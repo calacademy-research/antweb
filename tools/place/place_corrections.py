@@ -690,6 +690,17 @@ class Rules:
         self.splits = list(splits)
 
 
+SHAPES_HERE = os.path.join(HERE, "shapes")                       # unit files kept in the repo, for split lines (file:<name>)
+
+
+def unit_file(level):
+    """The file named by a split line's unit level written file:<name> (a GeoJSON file in tools/place/shapes, its
+    units named by shapeName), for a country whose finer units geoBoundaries does not have (French Guiana: its
+    communes); None for a level of geoBoundaries (ADM2 ...). Only a plain file name, never a path."""
+    m = re.fullmatch(r"(?i)file:([A-Za-z0-9][A-Za-z0-9._-]*\.geojson)", (level or "").strip())
+    return m.group(1) if m else None
+
+
 def read_rules(path):
     new, convert, within, names, splits, sources, levels = set(), {}, collections.defaultdict(dict), [], [], {}, {}
     for line in map_lines(path):
@@ -704,8 +715,8 @@ def read_rules(path):
             levels[line[1]] = line[2].upper()
         elif kind == "name" and len(line) >= 5 and line[2].upper() in LEVELS + [NE_LEVEL]:
             names.append((line[1], line[2].upper(), line[3], line[4]))
-        elif kind == "split" and len(line) >= 6 and line[3].upper() in LEVELS:
-            splits.append((line[1], line[2], line[3].upper(), line[4], line[5], line[6] if len(line) > 6 else ""))
+        elif kind == "split" and len(line) >= 6 and (line[3].upper() in LEVELS or unit_file(line[3])):
+            splits.append((line[1], line[2], line[3] if unit_file(line[3]) else line[3].upper(), line[4], line[5], line[6] if len(line) > 6 else ""))
         elif len(line) >= 5 and line[1].upper() in LEVELS + [NE_LEVEL] and line[4].lower() == "new":
             new.add(tuple(line[:4]))
     return Rules(new, convert, within, names, splits, sources, levels)
@@ -1849,10 +1860,19 @@ class StateShapes:
         districts of Madagascar); a unit not named in the file has the state of the "*" line, if there is one."""
         entry = self.splits[chosen.country][plain(chosen.names[first])]
         key = (chosen.code, entry["level"])
+        name = unit_file(entry["level"])
         if key not in self._split_index:
-            geo = GeoSource(self.detail)
-            self._split_index[key] = geo.shapes(chosen.code, entry["level"]) if geo.has(chosen.code, entry["level"]) else None
-        where = "geoBoundaries " + chosen.code + " " + entry["level"]
+            if name is not None:                                 # units from a file kept in the repo (French Guiana's communes)
+                path = os.path.join(SHAPES_HERE, name)
+                if os.path.exists(path):
+                    features = [(mend(n), rings) for n, rings in cc.read_features(path)[0] if rings]
+                    self._split_index[key] = ([Unit(n) for n, _ in features], cc.index_of_shapes([r for _, r in features]))
+                else:
+                    self._split_index[key] = None
+            else:
+                geo = GeoSource(self.detail)
+                self._split_index[key] = geo.shapes(chosen.code, entry["level"]) if geo.has(chosen.code, entry["level"]) else None
+        where = "tools/place/shapes/" + name if name is not None else "geoBoundaries " + chosen.code + " " + entry["level"]
         if self._split_index[key] is None:
             return None, False, "", where + ": no file", "", ""
         units, index = self._split_index[key]
