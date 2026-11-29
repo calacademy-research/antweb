@@ -383,6 +383,7 @@ public class CountDb extends AntwebDb {
           return;
         }
 
+        long start = System.currentTimeMillis();
         String query = countable.getTaxonImageCountQuery();
         java.util.Map<String, Integer> sums = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         try (Statement stmt = DBUtil.getStatement(getConnection(), "imageCountCrawl()");
@@ -400,8 +401,54 @@ public class CountDb extends AntwebDb {
             s_log.warn("imageCountCrawl() query:" + query + " e:" + e);
             throw e;
         }
-        for (java.util.Map.Entry<String, Integer> e : sums.entrySet()) {
-            updateCountableTaxonImageCount(countable, e.getKey(), e.getValue(), null);
+        long counted = System.currentTimeMillis();
+        imageQueryMs += counted - start;
+        writeImageCounts(countable, sums);
+        imageWriteMs += System.currentTimeMillis() - counted;
+        imageRowsWritten += sums.size();
+    }
+
+    /** Time the image crawls of this CountDb spent counting (the queries) and writing, and the rows written (set 4's log line). */
+    private long imageQueryMs, imageWriteMs, imageRowsWritten;
+
+    /** "queries 40 s, writes 280 s, 512345 rows": the parts of this CountDb's image crawls, for set 4's log line. */
+    public String imageCrawlTimes() {
+        return "queries " + imageQueryMs / 1000 + " s, writes " + imageWriteMs / 1000 + " s, " + imageRowsWritten + " rows";
+    }
+
+    /**
+     * Writes one list's Images, the same statements as before (Countable.getUpdateImageCountSQL, one per row), sent as one
+     * batch in one transaction (2026-11-29, Brian Fisher: daily update stage two; production 11-19 to 11-28: geolocale lists
+     * 300 to 344 s, museum lists about 65 s, most of it one commit per row). The numbers written are unchanged. A failed
+     * statement rolls the list's rows back to what they were and the error goes up as before. When the caller already
+     * holds a transaction (autocommit off, as an upload does when it recounts the AntWeb-wide list), nothing is committed
+     * or rolled back here: the rows are written in the caller's transaction, as before.
+     */
+    void writeImageCounts(Countable countable, java.util.Map<String, Integer> sums) throws SQLException {
+        if (sums.isEmpty()) return;
+        Connection conn = getConnection();
+        boolean autoCommit = conn.getAutoCommit();
+        try {
+            if (autoCommit) conn.setAutoCommit(false);
+            try (Statement stmt = conn.createStatement()) {
+                int n = 0;
+                for (java.util.Map.Entry<String, Integer> e : sums.entrySet()) {
+                    stmt.addBatch(countable.getUpdateImageCountSQL(e.getKey(), e.getValue()));
+                    if (++n % 1000 == 0) stmt.executeBatch();
+                }
+                stmt.executeBatch();
+            }
+            if (autoCommit) conn.commit();
+        } catch (SQLException e) {
+            if (autoCommit) {
+                try { conn.rollback(); } catch (SQLException e2) { /* the first error is the one to report */ }
+            }
+            s_log.warn("writeImageCounts() " + countable + " e:" + e);
+            throw e;
+        } finally {
+            if (autoCommit) {
+                try { conn.setAutoCommit(true); } catch (SQLException e) { /* ignore */ }
+            }
         }
     }
 

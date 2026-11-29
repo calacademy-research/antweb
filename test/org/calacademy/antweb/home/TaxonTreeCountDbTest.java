@@ -343,4 +343,74 @@ public class TaxonTreeCountDbTest extends TestCase {
         CountCheck.Result r = invariants();
         assertEquals(list(r), 0, real(r, "list.images"));
     }
+
+    private Geolocale madagascar() {
+        Geolocale madagascar = new Geolocale();
+        madagascar.setId(MADAGASCAR);
+        madagascar.setName("Madagascar");
+        madagascar.setGeorank("country");
+        return madagascar;
+    }
+
+    /**
+     * Daily update stage two (2026-11-29): a list's Images are written as one batch in one transaction (CountDb.writeImageCounts;
+     * production: geolocale lists 300 to 344 s, mostly one commit per row). The numbers are those of testCountryImagesAreUnchanged,
+     * the connection is back in autocommit, and the log line's parts count the rows written.
+     */
+    public void testTheImagesOfAListAreWrittenInOneTransaction() throws Exception {
+        exec("update geolocale_taxon set image_count = 0 where geolocale_id = " + MADAGASCAR);
+        GeoImages crawl = new GeoImages(connection);
+        crawl.crawl(madagascar());
+        assertTrue("autocommit is back on", connection.getAutoCommit());
+        String g = "" + MADAGASCAR;
+        assertEquals(2, images("geolocale_taxon", "geolocale_id", g, FAMILY));
+        assertEquals(2, images("geolocale_taxon", "geolocale_id", g, PHEIDOLE));
+        assertEquals(1, images("geolocale_taxon", "geolocale_id", g, PA));
+        assertEquals(1, images("geolocale_taxon", "geolocale_id", g, PB));
+        String times = crawl.imageCrawlTimes();
+        assertTrue(times, times.matches("queries \\d+ s, writes \\d+ s, [1-9]\\d* rows"));
+        CountCheck.Result r = invariants();
+        assertEquals(list(r), 0, real(r, "list.images"));
+    }
+
+    /** A failed statement leaves every row of the list as it was (the batch is rolled back) and the error goes up, as before. */
+    public void testAFailedImageWriteLeavesTheListAsItWas() throws Exception {
+        exec("update geolocale_taxon set image_count = 7 where geolocale_id = " + MADAGASCAR);
+        Geolocale broken = new Geolocale() {
+            @Override
+            public String getUpdateImageCountSQL(String taxonName, int sum) {
+                return PB.equals(taxonName) ? "update no_such_table set image_count = 1" : super.getUpdateImageCountSQL(taxonName, sum);
+            }
+        };
+        broken.setId(MADAGASCAR);
+        broken.setName("Madagascar");
+        broken.setGeorank("country");
+        try {
+            new GeoImages(connection).crawl(broken);
+            fail("the failed statement must go up");
+        } catch (SQLException expected) {
+            // as before: the crawl stops with the error
+        }
+        assertTrue("autocommit is back on", connection.getAutoCommit());
+        assertEquals("no row of the list changed", 0, one("select count(*) from geolocale_taxon where geolocale_id = " + MADAGASCAR
+            + " and image_count <> 7"));
+    }
+
+    /**
+     * When the caller holds a transaction (an upload recounting the AntWeb-wide list, ProjTaxonCountDb.allAntwebImageCount),
+     * the rows are written in it and nothing is committed: the caller's rollback takes them back.
+     */
+    public void testInTheCallersTransactionNothingIsCommitted() throws Exception {
+        exec("update geolocale_taxon set image_count = 7 where geolocale_id = " + MADAGASCAR);
+        connection.setAutoCommit(false);
+        try {
+            new GeoImages(connection).crawl(madagascar());
+            assertFalse("still the caller's transaction", connection.getAutoCommit());
+            assertEquals("written in it", 1, images("geolocale_taxon", "geolocale_id", "" + MADAGASCAR, PA));
+            connection.rollback();
+        } finally {
+            connection.setAutoCommit(true);
+        }
+        assertEquals("the caller's rollback took them back", 7, images("geolocale_taxon", "geolocale_id", "" + MADAGASCAR, PA));
+    }
 }
