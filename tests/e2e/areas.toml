@@ -47,6 +47,7 @@ paths = [
 tests = [
   "test_public_pages_rest.py",         # collections pages, adm1 reports and downloads, API doc, old recent edits address (2026-11-03)
   "test_imaging_progress.py",          # anonymous, read-only (2026-11-08)
+  "test_geography_names_page.py",      # anonymous, read-only (2026-11-29)
   "test_page_speed.py",                # anonymous, read-only (2026-11-17)
   # whole files
   "test_actions.py",
@@ -454,6 +455,9 @@ paths = [
   "web/common/statusesDisplay.jsp",
   "web/common/taxonSetHeaderNotes.jsp",
   "src/org/calacademy/antweb/PlaceTaxonNotes.java",
+  "src/org/calacademy/antweb/util/GeographyNames.java",
+  "src/org/calacademy/antweb/util/ReportAction.java",
+  "web/reports/bioregionCountryList*",
 ]
 tests = [
   "test_place_recalc.py",              # Update statistics on a country and an adm1, as admin (2026-11-03)
@@ -469,6 +473,7 @@ tests = [
   "test_status_choice.py",             # views of lists (2026-11-02)
   "test_list_sources.py",              # views, genus rows (Species, Not curated, species imaged), the view Not curated, source icons, About this list (2026-11-02)
   "test_old_place_names.py",           # an old country or adm1 name in a link moves (301) to the current name (2026-11-10)
+  "test_geography_names_page.py",      # Country and adm1 names: AntWeb's spellings, accepted spellings, download (2026-11-29)
 ]
 
 [areas.downloads]

@@ -1204,6 +1204,40 @@ def split_world(states=None):
     return pc.Corrections(work.checker, states, shapes)
 
 
+def test_a_shape_split_by_the_units_of_a_file_in_the_repo():
+    """A split line's units may come from a GeoJSON file in tools/place/shapes (unit level file:<name>), for a country
+    whose finer units geoBoundaries does not have: French Guiana's communes (2026-11-29)."""
+    assert pc.unit_file("file:guf-communes.geojson") == "guf-communes.geojson" and pc.unit_file("FILE:a_b-1.geojson") == "a_b-1.geojson"
+    assert pc.unit_file("ADM2") is None and pc.unit_file("file:../x.geojson") is None and pc.unit_file("file:a/b.geojson") is None
+    assert pc.unit_file("file:x.zip") is None
+    with tempfile.TemporaryDirectory() as folder:
+        with open(os.path.join(folder, "units.geojson"), "w", encoding="utf-8") as f:
+            json.dump({"type": "FeatureCollection", "features": [
+                {"type": "Feature", "properties": {"shapeName": "R\u00e9gina"}, "geometry": {"type": "Polygon", "coordinates": [square(72, 0, 73, 2)]}},
+                {"type": "Feature", "properties": {"shapeName": "Town"}, "geometry": {"type": "Polygon", "coordinates": [square(70, 0, 72, 2)]}}]}, f)
+        with open(os.path.join(folder, "map.csv"), "w", encoding="utf-8") as f:
+            f.write("split,Splitland,Joined,file:units.geojson,R\u00e9gina,West,a law\nsplit,Splitland,Joined,file:units.geojson,*,Rest,the rest\n")
+        rules = pc.read_rules(os.path.join(folder, "map.csv"))
+        assert rules.splits == [("Splitland", "Joined", "file:units.geojson", "R\u00e9gina", "West", "a law"), ("Splitland", "Joined", "file:units.geojson", "*", "Rest", "the rest")]
+        old = pc.SHAPES_HERE
+        pc.SHAPES_HERE = folder
+        try:
+            work = setup()
+            shapes = pc.StateShapes(_made["store"], work.states, work.countries, [], None, rules)
+            c = pc.Corrections(work.checker, work.states, shapes)
+            r = c.work(row("casent0000140", "Splitland", 1.0, 72.5))
+            assert r[0].proposed == "West" and "R\u00e9gina (tools/place/shapes/units.geojson), which the mapping file gives to West" in r[0].basis, r
+            assert c.work(row("casent0000141", "Splitland", 1.0, 70.5))[0].proposed == "Rest"
+        finally:
+            pc.SHAPES_HERE = old
+    # the real file and lines: the communes of the arrondissement of Saint-Georges, and every other commune stays Cayenne
+    real = pc.read_rules(os.path.join(ROOT, "tools", "place", "adm1_shape_map.csv"))
+    guf = {s[3]: s[4] for s in real.splits if s[0] == "French Guiana"}
+    assert guf == {"Camopi": "Saint-Georges", "Ouanary": "Saint-Georges", "R\u00e9gina": "Saint-Georges", "Saint-Georges": "Saint-Georges", "*": "Cayenne"}, guf
+    names = sorted(n for n, _ in cc.read_features(os.path.join(ROOT, "tools", "place", "shapes", "guf-communes.geojson"))[0])
+    assert len(names) == 22 and {"Camopi", "Ouanary", "R\u00e9gina", "Saint-Georges", "Cayenne", "Kourou"} <= set(names), names
+
+
 def test_a_shape_split_by_the_units_of_a_finer_level():
     work = split_world()
     at = lambda lat, lon, **more: work.work(row("casent0000130", "Splitland", lat, lon, **more))

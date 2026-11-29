@@ -586,3 +586,10 @@ split,Kiribati,Phoenix Islands,ADM2,Banaba,Gilbert Islands,Banaba is administere
 split,Kiribati,Phoenix Islands,ADM2,Betio,Gilbert Islands,Tarawa
 split,Kiribati,Phoenix Islands,ADM2,Tarawa Ieta,Gilbert Islands,Tarawa
 split,Kiribati,Phoenix Islands,ADM2,Tarawa Teinainano,Gilbert Islands,Tarawa
+# French Guiana (2026-11-29): geoBoundaries GUF has only ADM3, the two arrondissements of before 2022. The communes come from
+# a file in the repo (unit level file:<name>; see split lines above).
+split,French Guiana,Cayenne,file:guf-communes.geojson,Camopi,Saint-Georges,"the arrondissement of Saint-Georges (Camopi, Ouanary, Regina, Saint-Georges) was made from that of Cayenne in 2022; the boundary file still draws them inside Cayenne. Communes from IGN (tools/place/shapes/guf-communes.geojson)"
+split,French Guiana,Cayenne,file:guf-communes.geojson,Ouanary,Saint-Georges,"the arrondissement of Saint-Georges (Camopi, Ouanary, Regina, Saint-Georges) was made from that of Cayenne in 2022; the boundary file still draws them inside Cayenne. Communes from IGN (tools/place/shapes/guf-communes.geojson)"
+split,French Guiana,Cayenne,file:guf-communes.geojson,Régina,Saint-Georges,"the arrondissement of Saint-Georges (Camopi, Ouanary, Regina, Saint-Georges) was made from that of Cayenne in 2022; the boundary file still draws them inside Cayenne. Communes from IGN (tools/place/shapes/guf-communes.geojson)"
+split,French Guiana,Cayenne,file:guf-communes.geojson,Saint-Georges,Saint-Georges,"the arrondissement of Saint-Georges (Camopi, Ouanary, Regina, Saint-Georges) was made from that of Cayenne in 2022; the boundary file still draws them inside Cayenne. Communes from IGN (tools/place/shapes/guf-communes.geojson)"
+split,French Guiana,Cayenne,file:guf-communes.geojson,*,Cayenne,every other commune of the shape stays Cayenne

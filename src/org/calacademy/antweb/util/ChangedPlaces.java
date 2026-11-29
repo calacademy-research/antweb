@@ -39,7 +39,7 @@ public final class ChangedPlaces {
     private final Map<String, Set<String>> bySpecimens = new HashMap<>();
     private final Map<String, Set<String>> byImages = new HashMap<>();
 
-    public static final String SPECIMENS_REASON = "specimens of this place were uploaded or renamed after the last nightly run";
+    public static final String SPECIMENS_REASON = "specimens of this place were uploaded, renamed or placed from their coordinates after the last nightly run";
     public static final String IMAGES_REASON = "images of this place's specimens were added after the last nightly run";
 
     private ChangedPlaces() {
@@ -93,14 +93,49 @@ public final class ChangedPlaces {
             specimenConditions.add("s.taxon_name in (select new_name from specimen_name_update where mode = 'changed' and run_date >= ?)");
             ++specimenParams;
         }
+        // The daily place step (tools/place/place_daily.py, 09:10, after the nightly count) writes adm1 from the coordinates
+        // (place_update, mode apply, applied 1): the places a specimen moved to and the ones it left keep the nightly's
+        // numbers until the next nightly run (2026-11-29: these differences were reported as real every day).
+        // Only the places themselves: an adm1 write changes no museum, bioregion or project number (review of #421).
+        boolean placed = db.tableExists("place_update") && db.placedSince(since);
         if (!specimenConditions.isEmpty()) {
             String cond = "(" + String.join(" or ", specimenConditions) + ")";
             c.fill(db, c.bySpecimens, cond, specimenParams, since, renames);
         }
+        if (placed) c.addPlacedPlaces(db, since);
         if (images && db.tableExists("image")) {
             c.fill(db, c.byImages, "s.code in (select image_of_id from image where upload_date >= ?)", 1, since, false);
         }
         return c;
+    }
+
+    /** The places the daily place step moved specimens to and out of after since: for an adm1 write the new and the old
+     *  adm1; for a country write the new and the old country, with the regions above them. */
+    private void addPlacedPlaces(Db db, Timestamp since) throws SQLException {
+        Set<String> countries = CountInvariants.keySet();
+        Set<String> adm1s = CountInvariants.keySet();
+        boolean hasIsland = db.columnExists("specimen", "island_country");
+        try (PreparedStatement stmt = db.connection.prepareStatement("select p.field, p.stored_value, s.country, "
+                + (hasIsland ? "s.island_country" : "null") + ", s.adm1 from place_update p join specimen s on s.code = p.code"
+                + " where p.mode = 'apply' and p.applied = 1 and p.created >= ?")) {
+            stmt.setTimestamp(1, since);
+            try (ResultSet r = stmt.executeQuery()) {
+                while (r.next()) {
+                    String field = r.getString(1), stored = r.getString(2), country = r.getString(3);
+                    if ("country".equals(field)) {   // a country write: the old and the new country (and their regions)
+                        if (country != null) countries.add(country);
+                        if (r.getString(4) != null) countries.add(r.getString(4));
+                        if (stored != null && !stored.isEmpty()) countries.add(stored);
+                    } else if ("adm1".equals(field) && country != null) {
+                        // an adm1 write moves a specimen within its country: the two adm1s only (review of #421)
+                        if (r.getString(5) != null) adm1s.add(r.getString(5) + "\u0000" + country);
+                        if (stored != null && !stored.isEmpty()) adm1s.add(stored + "\u0000" + country);
+                    }
+                }
+            }
+        }
+        Set<String> ids = geolocales(db, countries, adm1s);
+        bySpecimens.computeIfAbsent(CountCheck.GEOLOCALE, k -> CountInvariants.keySet()).addAll(ids);
     }
 
     /** The places of the specimens that meet cond (alias s; nParams parameters, all since) into out. */
@@ -233,6 +268,17 @@ public final class ChangedPlaces {
                     "select 1 from information_schema.tables where table_schema = database() and table_name = ?")) {
                 stmt.setString(1, table);
                 try (ResultSet r = stmt.executeQuery()) { return r.next(); }
+            }
+        }
+
+        /** Whether the daily place step wrote a specimen's place after since (place_update, mode apply, applied 1). */
+        boolean placedSince(Timestamp since) throws SQLException {
+            try (PreparedStatement stmt = connection.prepareStatement(
+                    "select 1 from place_update where mode = 'apply' and applied = 1 and created >= ? limit 1")) {
+                stmt.setTimestamp(1, since);
+                try (ResultSet r = stmt.executeQuery()) {
+                    return r.next();
+                }
             }
         }
 
