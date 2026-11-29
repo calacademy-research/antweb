@@ -39,7 +39,7 @@ public final class ChangedPlaces {
     private final Map<String, Set<String>> bySpecimens = new HashMap<>();
     private final Map<String, Set<String>> byImages = new HashMap<>();
 
-    public static final String SPECIMENS_REASON = "specimens of this place were uploaded or renamed after the last nightly run";
+    public static final String SPECIMENS_REASON = "specimens of this place were uploaded, renamed or placed from their coordinates after the last nightly run";
     public static final String IMAGES_REASON = "images of this place's specimens were added after the last nightly run";
 
     private ChangedPlaces() {
@@ -93,14 +93,42 @@ public final class ChangedPlaces {
             specimenConditions.add("s.taxon_name in (select new_name from specimen_name_update where mode = 'changed' and run_date >= ?)");
             ++specimenParams;
         }
+        // The daily place step (tools/place/place_daily.py, 09:10, after the nightly count) writes adm1 from the coordinates
+        // (place_update, mode apply, applied 1): the places a specimen moved to and the ones it left keep the nightly's
+        // numbers until the next nightly run (2026-11-29: these differences were reported as real every day).
+        boolean placed = db.tableExists("place_update") && db.placedSince(since);
+        if (placed) {
+            specimenConditions.add("s.code in (select code from place_update where mode = 'apply' and applied = 1 and created >= ?)");
+            ++specimenParams;
+        }
         if (!specimenConditions.isEmpty()) {
             String cond = "(" + String.join(" or ", specimenConditions) + ")";
             c.fill(db, c.bySpecimens, cond, specimenParams, since, renames);
         }
+        if (placed) c.addLeftPlaces(db, since);
         if (images && db.tableExists("image")) {
             c.fill(db, c.byImages, "s.code in (select image_of_id from image where upload_date >= ?)", 1, since, false);
         }
         return c;
+    }
+
+    /** The places the daily place step moved specimens out of after since: their stored adm1 (or country) before it wrote. */
+    private void addLeftPlaces(Db db, Timestamp since) throws SQLException {
+        Set<String> countries = CountInvariants.keySet();
+        Set<String> adm1s = CountInvariants.keySet();
+        try (PreparedStatement stmt = db.connection.prepareStatement("select p.field, p.stored_value, s.country from place_update p"
+                + " join specimen s on s.code = p.code where p.mode = 'apply' and p.applied = 1 and p.created >= ?"
+                + " and p.stored_value is not null and p.stored_value <> ''")) {
+            stmt.setTimestamp(1, since);
+            try (ResultSet r = stmt.executeQuery()) {
+                while (r.next()) {
+                    if ("country".equals(r.getString(1))) countries.add(r.getString(2));
+                    else if ("adm1".equals(r.getString(1)) && r.getString(3) != null) adm1s.add(r.getString(2) + "\u0000" + r.getString(3));
+                }
+            }
+        }
+        Set<String> ids = geolocales(db, countries, adm1s);
+        bySpecimens.computeIfAbsent(CountCheck.GEOLOCALE, k -> CountInvariants.keySet()).addAll(ids);
     }
 
     /** The places of the specimens that meet cond (alias s; nParams parameters, all since) into out. */
@@ -233,6 +261,17 @@ public final class ChangedPlaces {
                     "select 1 from information_schema.tables where table_schema = database() and table_name = ?")) {
                 stmt.setString(1, table);
                 try (ResultSet r = stmt.executeQuery()) { return r.next(); }
+            }
+        }
+
+        /** Whether the daily place step wrote a specimen's place after since (place_update, mode apply, applied 1). */
+        boolean placedSince(Timestamp since) throws SQLException {
+            try (PreparedStatement stmt = connection.prepareStatement(
+                    "select 1 from place_update where mode = 'apply' and applied = 1 and created >= ? limit 1")) {
+                stmt.setTimestamp(1, since);
+                try (ResultSet r = stmt.executeQuery()) {
+                    return r.next();
+                }
             }
         }
 

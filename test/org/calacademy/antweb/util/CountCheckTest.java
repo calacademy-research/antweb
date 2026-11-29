@@ -10,6 +10,7 @@ import java.util.List;
 import junit.framework.TestCase;
 
 import org.calacademy.antweb.upload.SpecimenNameUpdateDb;
+import org.calacademy.antweb.util.ChangedPlaces;
 import org.calacademy.antweb.util.CountCheck;
 
 /**
@@ -235,6 +236,37 @@ public class CountCheckTest extends TestCase {
         assertTrue(r.changed.specimens(CountCheck.GEOLOCALE, "7"));
         assertEquals(r.mismatches.toString(), 0, r.real());
         assertEquals(r.mismatches.toString(), 2, r.pending());
+    }
+
+    /**
+     * 2026-11-29: the daily place step (09:10, after the nightly count) writes adm1 from the coordinates. The places a
+     * specimen moved to and the one it left keep the nightly's numbers until the next run: pending, not real.
+     */
+    public void testThePlaceStepMakesThePlacesItMovedPending() throws Exception {
+        exec("create table geolocale (id int primary key, name varchar(128), georank varchar(20), parent varchar(128))");
+        exec("insert into geolocale values (7, 'Madagascar', 'country', 'Indian Ocean'), (8, 'Mauritius', 'country', 'Indian Ocean'),"
+            + " (3, 'Indian Ocean', 'subregion', 'Africa'), (1, 'Africa', 'region', null),"
+            + " (21, 'Analamanga', 'adm1', 'Madagascar'), (22, 'Antananarivo', 'adm1', 'Madagascar'), (23, 'Port Louis', 'adm1', 'Mauritius')");
+        exec("drop table if exists place_update");
+        exec("create table place_update (id bigint auto_increment primary key, run_date date, mode varchar(8), code varchar(128),"
+            + " field varchar(16), stored_value varchar(128), proposed varchar(128), applied tinyint default 0, created timestamp default current_timestamp)");
+        try {
+            exec("update specimen set adm1 = 'Analamanga' where code = 'casent1'");
+            exec("insert into place_update (run_date, mode, code, field, stored_value, proposed, applied)"
+                + " values (current_date, 'apply', 'casent1', 'adm1', 'Antananarivo', 'Analamanga', 1),"
+                + " (current_date, 'report', 'casent2', 'adm1', 'Port Louis', 'Analamanga', 0)");
+            CountCheck.Result r = check();
+            assertTrue("the place it moved to", r.changed.specimens(CountCheck.GEOLOCALE, "21"));
+            assertTrue("the place it left", r.changed.specimens(CountCheck.GEOLOCALE, "22"));
+            assertTrue("its country", r.changed.specimens(CountCheck.GEOLOCALE, "7"));
+            assertFalse("a report row moves nothing", r.changed.specimens(CountCheck.GEOLOCALE, "23"));
+            assertTrue(ChangedPlaces.SPECIMENS_REASON.contains("placed from their coordinates"));
+            exec("update place_update set created = '2020-01-01 09:10:00'");   // before the last nightly count: counted
+            r = check();
+            assertFalse(r.changed.specimens(CountCheck.GEOLOCALE, "21"));
+        } finally {
+            exec("drop table if exists place_update");
+        }
     }
 
     public void testListRowAddedAfterTheNightlyIsPending() throws Exception {
