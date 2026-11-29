@@ -302,7 +302,8 @@ def prune_backups(run_date, keep=KEEP_DAYS, reach=30):
     run_date (2026-11-29: one table a day was left for ever). Kept as long as place_update keeps the rows a rollback
     reads (KEEP_DAYS); reach covers days the step did not run, so a table is dropped at most reach days late."""
     day = datetime.date.fromisoformat(run_date)
-    return ["DROP TABLE IF EXISTS " + backup_table((day - datetime.timedelta(days=d)).isoformat()) for d in range(keep, keep + reach + 1)]
+    # place_update keeps the rows of run_date - keep days too (its DELETE is "< run_date - keep"): start one day later
+    return ["DROP TABLE IF EXISTS " + backup_table((day - datetime.timedelta(days=d)).isoformat()) for d in range(keep + 1, keep + reach + 2)]
 
 
 def applied_rows(run_date):
@@ -506,7 +507,10 @@ def main(argv=None, corrections=None, reader=None, counter=None):
             if left:
                 line += "; left out: " + left
             if not args.dry_run:
-                write_sql(project, args.container, prune_backups(run_date))
+                try:   # housekeeping after the apply has committed: never turns the day's line into FAILED (review of #422)
+                    write_sql(project, args.container, prune_backups(run_date))
+                except (RuntimeError, OSError, subprocess.SubprocessError) as e:
+                    line += "; old backup tables NOT dropped (" + str(e)[:120] + ")"
         log(line + (" (dry run, nothing written)" if args.dry_run else ""))
     return 0
 
