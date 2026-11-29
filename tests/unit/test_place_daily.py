@@ -260,13 +260,15 @@ def test_apply_mode_dry_run_and_guards():
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
                 pd.main(args, corrections=path, reader=lambda *a: (VALID, NOW, 0))
-            assert len(calls) == 2 and calls[0][0] == "START TRANSACTION" and calls[1][1].startswith("CREATE TABLE place_apply_bak_"), calls
+            assert len(calls) == 3 and calls[0][0] == "START TRANSACTION" and calls[1][1].startswith("CREATE TABLE place_apply_bak_"), calls
+            # then the backup tables of 60 to 90 days ago are dropped (2026-11-29: one table a day was kept for ever)
+            assert len(calls[2]) == 31 and all(x.startswith("DROP TABLE IF EXISTS place_apply_bak_") for x in calls[2]), calls[2]
             assert "applied 3 states" in out.getvalue() and "left out: " in out.getvalue(), out.getvalue()
             calls.clear()
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
                 pd.main(args, corrections=path, reader=lambda *a: (VALID, NOW, 3))   # already applied today
-            assert len(calls) == 1 and "today's apply run already wrote 3" in out.getvalue(), out.getvalue()
+            assert len(calls) == 2 and "today's apply run already wrote 3" in out.getvalue(), out.getvalue()   # the report rows, the prune
             calls.clear()
             limit = pd.MAX_APPLY
             pd.MAX_APPLY = 2
@@ -311,7 +313,7 @@ def test_apply_mode_dry_run_and_guards():
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
                 pd.main(args + ["--max-apply", "3"], corrections=path, reader=lambda *a: (VALID, NOW, 0))
-            assert len(calls) == 2 and "applied 3 states" in out.getvalue(), out.getvalue()
+            assert len(calls) == 3 and "applied 3 states" in out.getvalue(), out.getvalue()
             assert pd.MAX_APPLY == limit
             # a skip file that cannot be read stops the apply (review of #384)
             calls.clear()
@@ -326,6 +328,42 @@ def test_apply_mode_dry_run_and_guards():
             assert len(calls) == 1, calls          # the report rows only
         finally:
             pd.write_sql, pd.SKIP_FILE = was, skip
+
+
+def test_a_failed_drop_of_old_backup_tables_does_not_hide_the_apply():
+    """The drop runs after the apply has committed: when it fails, the day's line still says what was applied (review of #422)."""
+    import io
+    import contextlib
+    with tempfile.TemporaryDirectory() as d:
+        path = corrections_file(d, APPLY)
+        args = ["--mode", "apply", "--project", d, "--out-root", os.path.join(d, "out"), "--lock", os.path.join(d, "lock")]
+        was, skip = pd.write_sql, pd.SKIP_FILE
+
+        def fake(project, container, statements, *rest):
+            if statements and statements[0].startswith("DROP TABLE"):
+                raise RuntimeError("mysql failed: DROP command denied")
+        pd.write_sql = fake
+        pd.SKIP_FILE = os.path.join(d, "skip.txt")
+        with open(pd.SKIP_FILE, "w", encoding="utf-8") as f:
+            f.write("# no country left out\n")
+        try:
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                assert pd.main(args, corrections=path, reader=lambda *a: (VALID, NOW, 0)) == 0
+            text = out.getvalue()
+            assert "applied 3 states" in text and "old backup tables NOT dropped (mysql failed: DROP command denied)" in text, text
+            assert "FAILED" not in text, text
+        finally:
+            pd.write_sql, pd.SKIP_FILE = was, skip
+
+
+def test_old_backup_tables_are_dropped_after_the_rows_a_rollback_reads():
+    drops = pd.prune_backups("2026-11-29")
+    # the rows of 2026-09-30 are still in place_update on 2026-11-29 (DELETE ... < run_date - 60): its table stays that day
+    assert drops[0] == "DROP TABLE IF EXISTS place_apply_bak_20260929" and drops[-1] == "DROP TABLE IF EXISTS place_apply_bak_20260830", drops
+    assert "place_apply_bak_20260930" not in " ".join(drops)
+    assert len(drops) == 31 and pd.KEEP_DAYS == 60
+    assert "place_apply_bak_20261124" not in " ".join(drops)    # inside the 60 days: kept
 
 
 def test_the_skip_file_names_countries():

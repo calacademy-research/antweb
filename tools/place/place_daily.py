@@ -297,6 +297,15 @@ def apply_statements(rows, run_date):
     return out
 
 
+def prune_backups(run_date, keep=KEEP_DAYS, reach=30):
+    """DROP TABLE IF EXISTS for the backup tables of the apply runs between keep and keep + reach days before
+    run_date (2026-11-29: one table a day was left for ever). Kept as long as place_update keeps the rows a rollback
+    reads (KEEP_DAYS); reach covers days the step did not run, so a table is dropped at most reach days late."""
+    day = datetime.date.fromisoformat(run_date)
+    # place_update keeps the rows of run_date - keep days too (its DELETE is "< run_date - keep"): start one day later
+    return ["DROP TABLE IF EXISTS " + backup_table((day - datetime.timedelta(days=d)).isoformat()) for d in range(keep + 1, keep + reach + 2)]
+
+
 def applied_rows(run_date):
     """The rows of the apply run of run_date still applied (the WHERE of a select on place_update)."""
     return "run_date = " + quote(run_date) + " AND mode = 'apply' AND applied = 1 AND field = 'adm1'"
@@ -497,6 +506,11 @@ def main(argv=None, corrections=None, reader=None, counter=None):
                 line += "; would apply " + cc.n(len(todo)) + " states"
             if left:
                 line += "; left out: " + left
+            if not args.dry_run:
+                try:   # housekeeping after the apply has committed: never turns the day's line into FAILED (review of #422)
+                    write_sql(project, args.container, prune_backups(run_date))
+                except (RuntimeError, OSError, subprocess.SubprocessError) as e:
+                    line += "; old backup tables NOT dropped (" + str(e)[:120] + ")"
         log(line + (" (dry run, nothing written)" if args.dry_run else ""))
     return 0
 
