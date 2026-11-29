@@ -260,6 +260,8 @@ public class CountCheckTest extends TestCase {
             assertTrue("the place it left", r.changed.specimens(CountCheck.GEOLOCALE, "22"));
             assertTrue("its country", r.changed.specimens(CountCheck.GEOLOCALE, "7"));
             assertFalse("a report row moves nothing", r.changed.specimens(CountCheck.GEOLOCALE, "23"));
+            assertFalse("an adm1 write changes no project number (review of #421)", r.changed.specimens(CountCheck.PROJECT, "madants"));
+            assertFalse("nor a bioregion number", r.changed.specimens(CountCheck.BIOREGION, "Malagasy"));
             assertTrue(ChangedPlaces.SPECIMENS_REASON.contains("placed from their coordinates"));
             exec("update place_update set created = '2020-01-01 09:10:00'");   // before the last nightly count: counted
             r = check();

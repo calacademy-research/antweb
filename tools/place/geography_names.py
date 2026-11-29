@@ -5,7 +5,7 @@ geography_names.py: the shared list of geography names, for TaxonWorks and AntCa
 the file is an export of AntWeb's place table (geolocale), made again after every place change, never written by
 hand. Read-only.
 
-  python3 geography_names.py                      the list on standard output (antweb-prod: ssh root@165.232.137.86)
+  python3 geography_names.py                      the list on standard output (on antweb-prod)
   python3 geography_names.py --out FILE           the list into FILE
   python3 geography_names.py --project /root/antweb-next     on staging
 
@@ -50,10 +50,16 @@ def names_table(rows):
             if int(is_valid or 0) == 1 and blank(valid_name):
                 valid[("country", "", name)] = [("" if blank(iso) else iso.strip()), int(live or 0), set()]
                 country_of[name] = name
-    for rank, parent, name, is_valid, valid_name, live, iso in rows:
-        if rank == "country" and not (int(is_valid or 0) == 1 and blank(valid_name)) and not blank(valid_name) and valid_name in country_of:
-            country_of[name] = country_of[valid_name]
-            valid[("country", "", country_of[valid_name])][2].add(name)
+    olds = [(name, valid_name) for rank, parent, name, is_valid, valid_name, live, iso in rows
+            if rank == "country" and not (int(is_valid or 0) == 1 and blank(valid_name)) and not blank(valid_name)]
+    changed = True
+    while changed:                                               # an old name may lead to another old name: until none is left
+        changed = False
+        for name, valid_name in olds:
+            if name not in country_of and valid_name in country_of:
+                country_of[name] = country_of[valid_name]
+                valid[("country", "", country_of[valid_name])][2].add(name)
+                changed = True
     for rank, parent, name, is_valid, valid_name, live, iso in rows:
         if rank == "adm1" and int(is_valid or 0) == 1 and blank(valid_name) and parent in country_of:
             valid.setdefault(("adm1", country_of[parent], name), ["", int(live or 0), set()])

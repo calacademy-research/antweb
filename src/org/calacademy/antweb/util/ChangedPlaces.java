@@ -96,34 +96,38 @@ public final class ChangedPlaces {
         // The daily place step (tools/place/place_daily.py, 09:10, after the nightly count) writes adm1 from the coordinates
         // (place_update, mode apply, applied 1): the places a specimen moved to and the ones it left keep the nightly's
         // numbers until the next nightly run (2026-11-29: these differences were reported as real every day).
+        // Only the places themselves: an adm1 write changes no museum, bioregion or project number (review of #421).
         boolean placed = db.tableExists("place_update") && db.placedSince(since);
-        if (placed) {
-            specimenConditions.add("s.code in (select code from place_update where mode = 'apply' and applied = 1 and created >= ?)");
-            ++specimenParams;
-        }
         if (!specimenConditions.isEmpty()) {
             String cond = "(" + String.join(" or ", specimenConditions) + ")";
             c.fill(db, c.bySpecimens, cond, specimenParams, since, renames);
         }
-        if (placed) c.addLeftPlaces(db, since);
+        if (placed) c.addPlacedPlaces(db, since);
         if (images && db.tableExists("image")) {
             c.fill(db, c.byImages, "s.code in (select image_of_id from image where upload_date >= ?)", 1, since, false);
         }
         return c;
     }
 
-    /** The places the daily place step moved specimens out of after since: their stored adm1 (or country) before it wrote. */
-    private void addLeftPlaces(Db db, Timestamp since) throws SQLException {
+    /** The places the daily place step moved specimens to and out of after since: the country, island and adm1 they have
+     *  now, and the stored adm1 (or country) before it wrote, with the regions above them. */
+    private void addPlacedPlaces(Db db, Timestamp since) throws SQLException {
         Set<String> countries = CountInvariants.keySet();
         Set<String> adm1s = CountInvariants.keySet();
-        try (PreparedStatement stmt = db.connection.prepareStatement("select p.field, p.stored_value, s.country from place_update p"
-                + " join specimen s on s.code = p.code where p.mode = 'apply' and p.applied = 1 and p.created >= ?"
-                + " and p.stored_value is not null and p.stored_value <> ''")) {
+        boolean hasIsland = db.columnExists("specimen", "island_country");
+        try (PreparedStatement stmt = db.connection.prepareStatement("select p.field, p.stored_value, s.country, "
+                + (hasIsland ? "s.island_country" : "null") + ", s.adm1 from place_update p join specimen s on s.code = p.code"
+                + " where p.mode = 'apply' and p.applied = 1 and p.created >= ?")) {
             stmt.setTimestamp(1, since);
             try (ResultSet r = stmt.executeQuery()) {
                 while (r.next()) {
-                    if ("country".equals(r.getString(1))) countries.add(r.getString(2));
-                    else if ("adm1".equals(r.getString(1)) && r.getString(3) != null) adm1s.add(r.getString(2) + "\u0000" + r.getString(3));
+                    String field = r.getString(1), stored = r.getString(2), country = r.getString(3);
+                    if (country != null) countries.add(country);
+                    if (r.getString(4) != null) countries.add(r.getString(4));
+                    if (r.getString(5) != null && country != null) adm1s.add(r.getString(5) + "\u0000" + country);
+                    if (stored == null || stored.isEmpty()) continue;
+                    if ("country".equals(field)) countries.add(stored);
+                    else if ("adm1".equals(field) && country != null) adm1s.add(stored + "\u0000" + country);
                 }
             }
         }

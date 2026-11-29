@@ -9,6 +9,7 @@ import geography_names as gn  # noqa: E402
 ROWS = [
     ("country", "Eastern Africa", "Democratic Republic of the Congo", 1, "none", 1, "CD"),
     ("country", "", "DRC", 0, "Democratic Republic of the Congo", 0, ""),
+    ("country", "", "Belgian Congo", 0, "Zaire", 0, ""),                      # an old name of an old name (listed first)
     ("country", "", "Zaire", 0, "Democratic Republic of the Congo", 0, "null"),
     ("country", "Indian Ocean", "Madagascar", 1, "", 1, "MG"),
     ("country", "", "Old Land", 0, "", 0, ""),                                  # retired, names nothing: left out
@@ -28,7 +29,7 @@ ROWS = [
 def test_one_row_per_valid_country_and_adm1_with_its_variants():
     table = gn.names_table(ROWS)
     assert table == [
-        ["country", "", "Democratic Republic of the Congo", "CD", "1", "DRC | Zaire"],
+        ["country", "", "Democratic Republic of the Congo", "CD", "1", "Belgian Congo | DRC | Zaire"],
         ["country", "", "Madagascar", "MG", "1", ""],
         ["adm1", "Democratic Republic of the Congo", "Kinshasa", "", "1", "Kinshasa City"],
         ["adm1", "Madagascar", "Antsiranana", "", "0", ""],
