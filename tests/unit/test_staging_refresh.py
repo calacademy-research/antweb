@@ -145,11 +145,13 @@ def test_safe_list():
     yes = ["/root/ant-currentDump.sql.gz", "/root/2025-01-01.sql.gz", "/root/restore/2026-10-18.sql.gz",
            "/root/antweb-next/logs/web/compute.log.1.gz", "/root/antweb-next/logbak/emails.log.2.gz",
            "/root/antweb-watchdog-dumps/dump-1.txt", "/mnt/antweb/images/backup/ANTWEB1041055_D.20261018-153012.tif",
-           "/mnt/antweb/web/bak/2025/specimen1.txt"]
+           "/mnt/antweb/web/bak/2025/specimen1.txt", "/mnt/antweb/web/upload/20261101-0510-specimen1.txt",
+           "/root/antweb-place-fix/2026-11-10-1405-corrections"]
     no = ["/root/antweb-next/etc/db.properties", "/var/lib/docker/volumes/x", "/mnt/backup/db/daily/2026-10-18.sql.gz",
           "/mnt/antweb/images/x.jpg", "/root/staging-refresh/staging-before-refresh.sql.gz", "/root/antweb-next/logs/catalina.out",
           "/root/restore/../antweb-next/etc/x.sql.gz", "/root/antweb-watchdog-dumps/sub/x", "/root/.ssh/id_rsa", "/etc/passwd",
-          "/mnt/antweb/images/backup/sub/x.tif", "/mnt/antweb/images/casent0001/x.jpg", "/mnt/antweb/web/upload/x.txt",
+          "/mnt/antweb/images/backup/sub/x.tif", "/mnt/antweb/images/casent0001/x.jpg", "/root/antweb-place-fix/shapes",
+          "/root/antweb-place-fix/daily", "/root/antweb-place-fix/2026-11-10-1405-corrections/x", "/root/antweb-place-fix",
           "/mnt/antweb/web/bak/../upload/x.txt"]
     for p in yes:
         assert sh('on_safe_list "$1"', p, source=CLEANUP)[0] == 0, p
