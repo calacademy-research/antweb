@@ -1,0 +1,133 @@
+package org.calacademy.antweb.util;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+
+/**
+ * AntWeb's preferred spelling of every valid country and adm1, with the other spellings an upload translates to it
+ * (Phil Ward, 2026-11-29: curators want the list to write their files with). Read from the place table (geolocale) by
+ * ReportAction for bioregionCountryList.do and its download (action=geographyNames), the same rows and columns as
+ * tools/place/geography_names.py writes for TaxonWorks (the coordination board, 2026-11-24): level, country, value,
+ * iso_code, live, variants. A row that is not valid and names a valid place is a variant of it; one that names
+ * nothing (a retired unit) is left out. No database here: tests/GeographyNamesTest.
+ */
+public final class GeographyNames {
+
+    /** One row of the place table: georank, parent, name, is_valid, valid_name, is_live, isoCode, bioregion. */
+    public static final class Row {
+        final String rank, parent, name, validName, iso, bioregion;
+        final boolean valid, live;
+
+        public Row(String rank, String parent, String name, boolean valid, String validName, boolean live, String iso, String bioregion) {
+            this.rank = rank;
+            this.parent = parent;
+            this.name = name;
+            this.valid = valid && blank(validName);
+            this.validName = blank(validName) ? null : validName.trim();
+            this.live = live;
+            this.iso = blank(iso) ? "" : iso.trim();
+            this.bioregion = blank(bioregion) ? "" : bioregion.trim();
+        }
+    }
+
+    /** A valid country or adm1, as the list shows it. */
+    public static final class Name {
+        public final String level, country, value, iso, bioregion;
+        public final boolean live;
+        public final Set<String> variants = new TreeSet<>(Comparator.comparing((String v) -> v.toLowerCase(Locale.ROOT)).thenComparing(Comparator.naturalOrder()));
+        public final List<Name> adm1s = new ArrayList<>();      // a country's adm1s, by name
+
+        Name(String level, String country, String value, String iso, boolean live, String bioregion) {
+            this.level = level;
+            this.country = country;
+            this.value = value;
+            this.iso = iso;
+            this.live = live;
+            this.bioregion = bioregion;
+        }
+
+        /** Madagascar's six former provinces stay valid rows (the daily place report's table of Madagascar needs them),
+         *  but are not to be used: their specimens are placed in a region by coordinates (2026-11-15). */
+        public boolean former() {
+            return "adm1".equals(level) && FORMER.getOrDefault(country, Collections.emptySet()).contains(value);
+        }
+
+        public String variantText() {
+            return String.join(" | ", variants);
+        }
+    }
+
+    static final Map<String, Set<String>> FORMER = Map.of("Madagascar",
+        Set.of("Antananarivo", "Antsiranana", "Fianarantsoa", "Mahajanga", "Toamasina", "Toliara"));
+
+    private GeographyNames() {
+    }
+
+    /** The place table holds the texts "none" and "null" for no value. */
+    static boolean blank(String s) {
+        if (s == null) return true;
+        String t = s.trim().toLowerCase(Locale.ROOT);
+        return t.isEmpty() || "none".equals(t) || "null".equals(t);
+    }
+
+    /** The valid countries A to Z, each with its valid adm1s A to Z; every name with its variants. */
+    public static List<Name> countries(List<Row> rows) {
+        Map<String, Name> countries = new HashMap<>();
+        Map<String, String> countryOf = new HashMap<>();         // any country name -> the valid one
+        for (Row r : rows) {
+            if ("country".equals(r.rank) && r.valid && r.name != null) {
+                countries.put(r.name, new Name("country", "", r.name, r.iso, r.live, r.bioregion));
+                countryOf.put(r.name, r.name);
+            }
+        }
+        for (Row r : rows) {
+            if ("country".equals(r.rank) && !r.valid && r.validName != null && countryOf.containsKey(r.validName) && r.name != null) {
+                countryOf.put(r.name, countryOf.get(r.validName));
+                if (!r.name.equals(r.validName)) countries.get(countryOf.get(r.validName)).variants.add(r.name);
+            }
+        }
+        Map<String, Name> adm1s = new LinkedHashMap<>();         // valid country + "\u0000" + adm1 -> its Name
+        for (Row r : rows) {
+            if ("adm1".equals(r.rank) && r.valid && r.name != null && countryOf.containsKey(r.parent)) {
+                String c = countryOf.get(r.parent);
+                adm1s.putIfAbsent(c + "\u0000" + r.name, new Name("adm1", c, r.name, "", r.live, r.bioregion));
+            }
+        }
+        for (Row r : rows) {
+            if (!"adm1".equals(r.rank) || r.valid || r.validName == null || r.name == null || !countryOf.containsKey(r.parent)) continue;
+            Name target = adm1s.get(countryOf.get(r.parent) + "\u0000" + r.validName);
+            if (target != null && !r.name.equals(target.value)) target.variants.add(r.name);
+        }
+        Comparator<Name> byValue = Comparator.comparing((Name n) -> n.value.toLowerCase(Locale.ROOT)).thenComparing(n -> n.value);
+        for (Name a : adm1s.values()) countries.get(a.country).adm1s.add(a);
+        List<Name> out = new ArrayList<>(countries.values());
+        out.sort(byValue);
+        for (Name c : out) c.adm1s.sort(byValue);
+        return out;
+    }
+
+    /** The download: the file of tools/place/geography_names.py (tab-separated, a header line, countries first). */
+    public static String tsv(List<Name> countries) {
+        StringBuilder s = new StringBuilder("level\tcountry\tvalue\tiso_code\tlive\tvariants\n");
+        for (Name c : countries) line(s, c);
+        for (Name c : countries) for (Name a : c.adm1s) line(s, a);
+        return s.toString();
+    }
+
+    private static void line(StringBuilder s, Name n) {
+        s.append(n.level).append('\t').append(clean(n.country)).append('\t').append(clean(n.value)).append('\t').append(clean(n.iso)).append('\t')
+            .append(n.live ? "1" : "0").append('\t').append(clean(n.variantText())).append('\n');
+    }
+
+    private static String clean(String s) {
+        return s == null ? "" : s.replace('\t', ' ').replace('\n', ' ').replace('\r', ' ');
+    }
+}
