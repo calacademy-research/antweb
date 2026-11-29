@@ -258,7 +258,8 @@ public class CountCheckTest extends TestCase {
             CountCheck.Result r = check();
             assertTrue("the place it moved to", r.changed.specimens(CountCheck.GEOLOCALE, "21"));
             assertTrue("the place it left", r.changed.specimens(CountCheck.GEOLOCALE, "22"));
-            assertTrue("its country", r.changed.specimens(CountCheck.GEOLOCALE, "7"));
+            assertFalse("an adm1 write leaves its country, subregion and region as counted (review of #421)",
+                r.changed.specimens(CountCheck.GEOLOCALE, "7") || r.changed.specimens(CountCheck.GEOLOCALE, "3") || r.changed.specimens(CountCheck.GEOLOCALE, "1"));
             assertFalse("a report row moves nothing", r.changed.specimens(CountCheck.GEOLOCALE, "23"));
             assertFalse("an adm1 write changes no project number (review of #421)", r.changed.specimens(CountCheck.PROJECT, "madants"));
             assertFalse("nor a bioregion number", r.changed.specimens(CountCheck.BIOREGION, "Malagasy"));

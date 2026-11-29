@@ -109,8 +109,8 @@ public final class ChangedPlaces {
         return c;
     }
 
-    /** The places the daily place step moved specimens to and out of after since: the country, island and adm1 they have
-     *  now, and the stored adm1 (or country) before it wrote, with the regions above them. */
+    /** The places the daily place step moved specimens to and out of after since: for an adm1 write the new and the old
+     *  adm1; for a country write the new and the old country, with the regions above them. */
     private void addPlacedPlaces(Db db, Timestamp since) throws SQLException {
         Set<String> countries = CountInvariants.keySet();
         Set<String> adm1s = CountInvariants.keySet();
@@ -122,12 +122,15 @@ public final class ChangedPlaces {
             try (ResultSet r = stmt.executeQuery()) {
                 while (r.next()) {
                     String field = r.getString(1), stored = r.getString(2), country = r.getString(3);
-                    if (country != null) countries.add(country);
-                    if (r.getString(4) != null) countries.add(r.getString(4));
-                    if (r.getString(5) != null && country != null) adm1s.add(r.getString(5) + "\u0000" + country);
-                    if (stored == null || stored.isEmpty()) continue;
-                    if ("country".equals(field)) countries.add(stored);
-                    else if ("adm1".equals(field) && country != null) adm1s.add(stored + "\u0000" + country);
+                    if ("country".equals(field)) {   // a country write: the old and the new country (and their regions)
+                        if (country != null) countries.add(country);
+                        if (r.getString(4) != null) countries.add(r.getString(4));
+                        if (stored != null && !stored.isEmpty()) countries.add(stored);
+                    } else if ("adm1".equals(field) && country != null) {
+                        // an adm1 write moves a specimen within its country: the two adm1s only (review of #421)
+                        if (r.getString(5) != null) adm1s.add(r.getString(5) + "\u0000" + country);
+                        if (stored != null && !stored.isEmpty()) adm1s.add(stored + "\u0000" + country);
+                    }
                 }
             }
         }
