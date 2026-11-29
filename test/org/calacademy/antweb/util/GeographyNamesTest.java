@@ -23,6 +23,7 @@ public class GeographyNamesTest extends TestCase {
     private static final List<Row> ROWS = Arrays.asList(
         r("country", "Eastern Africa", "Democratic Republic of the Congo", 1, "none", 1, "CD", "Afrotropical"),
         r("country", "", "DRC", 0, "Democratic Republic of the Congo", 0, "", null),
+        r("country", "", "Belgian Congo", 0, "Zaire", 0, "", null),              // an old name of an old name (listed first)
         r("country", "", "Zaire", 0, "Democratic Republic of the Congo", 0, "null", null),
         r("country", "Indian Ocean", "Madagascar", 1, "", 1, "MG", "Malagasy"),
         r("country", "", "Old Land", 0, "", 0, "", null),                         // retired, names nothing: left out
@@ -43,7 +44,7 @@ public class GeographyNamesTest extends TestCase {
         Name drc = c.get(0), mdg = c.get(1);
         assertEquals("Democratic Republic of the Congo", drc.value);
         assertEquals("CD", drc.iso);
-        assertEquals("DRC | Zaire", drc.variantText());
+        assertEquals("Belgian Congo | DRC | Zaire", drc.variantText());
         assertEquals(1, drc.adm1s.size());
         assertEquals("Kinshasa", drc.adm1s.get(0).value);
         assertEquals("Kinshasa City", drc.adm1s.get(0).variantText());
@@ -59,7 +60,7 @@ public class GeographyNamesTest extends TestCase {
     public void testTheDownloadIsTheFileOfGeographyNamesPy() {
         String tsv = GeographyNames.tsv(GeographyNames.countries(ROWS));
         assertEquals("level\tcountry\tvalue\tiso_code\tlive\tvariants\n"
-            + "country\t\tDemocratic Republic of the Congo\tCD\t1\tDRC | Zaire\n"
+            + "country\t\tDemocratic Republic of the Congo\tCD\t1\tBelgian Congo | DRC | Zaire\n"
             + "country\t\tMadagascar\tMG\t1\t\n"
             + "adm1\tDemocratic Republic of the Congo\tKinshasa\t\t1\tKinshasa City\n"
             + "adm1\tMadagascar\tAntsiranana\t\t0\t\n"

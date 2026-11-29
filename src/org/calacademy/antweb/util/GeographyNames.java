@@ -88,10 +88,16 @@ public final class GeographyNames {
                 countryOf.put(r.name, r.name);
             }
         }
-        for (Row r : rows) {
-            if ("country".equals(r.rank) && !r.valid && r.validName != null && countryOf.containsKey(r.validName) && r.name != null) {
-                countryOf.put(r.name, countryOf.get(r.validName));
-                if (!r.name.equals(r.validName)) countries.get(countryOf.get(r.validName)).variants.add(r.name);
+        boolean changed = true;
+        while (changed) {                                        // an old name may lead to another old name (review of #421)
+            changed = false;
+            for (Row r : rows) {
+                if ("country".equals(r.rank) && !r.valid && r.validName != null && r.name != null && !countryOf.containsKey(r.name)
+                        && countryOf.containsKey(r.validName)) {
+                    countryOf.put(r.name, countryOf.get(r.validName));
+                    if (!r.name.equals(r.validName)) countries.get(countryOf.get(r.validName)).variants.add(r.name);
+                    changed = true;
+                }
             }
         }
         Map<String, Name> adm1s = new LinkedHashMap<>();         // valid country + "\u0000" + adm1 -> its Name
