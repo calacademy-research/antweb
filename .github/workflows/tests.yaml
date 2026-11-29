@@ -1085,6 +1085,9 @@ jobs:
       - name: Daily place step, report mode, without a database (tests/unit/test_place_daily.py)
         run: python3 tests/unit/test_place_daily.py
 
+      - name: Shared geography names, an export of the place table (tests/unit/test_geography_names.py)
+        run: python3 tests/unit/test_geography_names.py
+
       - name: Pheidole head export, plan and contact sheets without a database (tests/unit/test_pheidole_export.py)
         run: python3 tests/unit/test_pheidole_export.py
 
