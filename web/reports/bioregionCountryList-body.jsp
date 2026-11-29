@@ -1,81 +1,72 @@
-<%-- Body of bioregionCountryList.do (util.ReportAction): "Antweb Bioregion Country/Adm1 Info", three reference map
-     images, then per bioregion its countries in bold (with "(Primary bioregion: <name>)" when the country's
-     bioregion is a known one) and adm1 rows, from the request attribute bioregionCountryList (ReportAction, table
-     geolocale). Read-only. Docs: docs/catalog/actions.csv. --%><%@ page errorPage = "/error.jsp" %>
-
-<%@ taglib uri="/WEB-INF/struts-bean.tld" prefix="bean" %>
-<%@ taglib uri="/WEB-INF/struts-tiles.tld" prefix="tiles" %>
-<%@ taglib uri="/WEB-INF/struts-html.tld" prefix="html" %>
-<%@ taglib uri="/WEB-INF/struts-logic.tld" prefix="logic" %>
+<%-- Body of bioregionCountryList.do (util.ReportAction, public): "Country and adm1 names". Since 2026-11-29 (Phil Ward
+     asked for AntWeb's preferred spellings): every valid country A to Z with its ISO code and bioregion, then its valid
+     adm1s; after each name the other spellings an upload translates to it. From the request attribute geographyNames
+     (util.GeographyNames, table geolocale). The download (action=geographyNames) is the same list as a tab-separated
+     file, the one TaxonWorks gets (tools/place/geography_names.py). The three bioregion boundary maps stay at the end.
+     Read-only. Docs: docs/catalog/actions.csv; test: tests/e2e/test_geography_names_page.py. --%><%@ page errorPage = "/error.jsp" %>
 
 <%@ page import="org.calacademy.antweb.util.*" %>
-<%@ page import="org.calacademy.antweb.geolocale.*" %>
-<%@ page import="org.calacademy.antweb.*" %>
-<%@ page import="org.calacademy.antweb.Formatter" %>
-
 <%@ page import="java.util.*" %>
 
-<div class=left>
+<style>
+  .gn details { margin: 2px 0; }
+  .gn summary { cursor: pointer; }
+  .gn .also { color: #666; font-size: 90%; }
+  .gn .adm1s { margin: 2px 0 8px 22px; }
+  .gn .former { color: #999; }
+  .gn .letters a { margin-right: 6px; }
+</style>
+
+<div class="left gn">
 <br>
+<h1>Country and adm1 names</h1>
 
-<h1>Antweb Bioregion Country/Adm1 Info</h1>
-<br><br>
-<a href="<%= AntwebProps.getDomainApp() %>/image/indomalayaAustralasia.png"><img src="<%= AntwebProps.getDomainApp() %>/image/indomalayaAustralasia.png" border="0" width="300" title="Indomalaya / Australasia"></a>
-<a href="<%= AntwebProps.getDomainApp() %>/image/indomalayaPalearctic.jpg"><img src="<%= AntwebProps.getDomainApp() %>/image/indomalayaPalearctic.jpg" border="0" width="300" title="Indomalaya / Palearctic"></a>
-<a href="<%= AntwebProps.getDomainApp() %>/image/mexico.png"><img src="<%= AntwebProps.getDomainApp() %>/image/mexico.png" border="0" width="300" title="Mexico"></a>
+<p>The names AntWeb uses for countries and their first-level divisions (adm1: state, province, region, department).
+Please write these spellings in the Country and Adm1 columns of your upload files.
+The names after <i>also accepted</i> are other spellings and old names: an upload translates them to AntWeb's name, and the upload report lists them under "Recognized under AntWeb's place names".
+Adm1 names follow ISO 3166-2, in English for countries written in another script.
+A specimen with coordinates whose adm1 AntWeb does not know gets the adm1 its coordinates fall in.</p>
 
-<br>Countries in Bold, adm1s in gray.
-<br>
-
+<p><b>Download</b> the whole list as a tab-separated file: <a href="<%= AntwebProps.getDomainApp() %>/bioregionCountryList.do?action=geographyNames">antweb-geography-names.tsv</a>
+(columns: level, country, value, iso_code, live, variants).</p>
 
 <%
-    //String domainApp = AntwebProps.getDomainApp();
-    ArrayList<HashMap<String, String>> bioregionCountryList = (ArrayList<HashMap<String, String>>) request.getAttribute("bioregionCountryList");
+    List<GeographyNames.Name> countries = (List<GeographyNames.Name>) request.getAttribute("geographyNames");
+    if (countries == null) {
+%>
+<h2>The list could not be read just now. Please try again later.</h2>
+<%
+    } else {
+      int adm1Count = 0;
+      for (GeographyNames.Name c : countries) adm1Count += c.adm1s.size();
+      Set<Character> letters = new TreeSet<>();
+      for (GeographyNames.Name c : countries) if (!c.value.isEmpty()) letters.add(Character.toUpperCase(c.value.charAt(0)));
+%>
+<p><%= countries.size() %> countries, <%= String.format("%,d", adm1Count) %> adm1s. Click a country to see its adm1s.</p>
+<p class="letters"><% for (Character l : letters) { %><a href="#letter-<%= l %>"><%= l %></a><% } %></p>
+<%
+      Character last = null;
+      for (GeographyNames.Name c : countries) {
+        Character l = c.value.isEmpty() ? null : Character.toUpperCase(c.value.charAt(0));
+        if (l != null && !l.equals(last)) { last = l; %><a id="letter-<%= l %>"></a><% }
+%>
+<details id="<%= Html.escAttr(c.value) %>"><summary><b><%= Html.esc(c.value) %></b><%= c.iso.isEmpty() ? "" : " (" + Html.esc(c.iso) + ")" %><%= c.bioregion.isEmpty() ? "" : ", " + Html.esc(c.bioregion) %>,
+  <%= c.adm1s.size() %> adm1<%= c.adm1s.size() == 1 ? "" : "s" %><% if (!c.variants.isEmpty()) { %> <span class="also">also accepted: <%= Html.esc(c.variantText()) %></span><% } %></summary>
+<div class="adm1s">
+<%      if (c.adm1s.isEmpty()) { %><span class="also">No adm1s in AntWeb: leave Adm1 empty.</span><% }
+        for (GeographyNames.Name a : c.adm1s) {
+          if (a.former()) { %><span class="former"><%= Html.esc(a.value) %> (a former province: not used; please give the region)</span><br>
+<%        } else { %><%= Html.esc(a.value) %><%= !a.bioregion.isEmpty() && !a.bioregion.equals(c.bioregion) ? " <span class=\"also\">(" + Html.esc(a.bioregion) + ")</span>" : "" %><% if (!a.variants.isEmpty()) { %> <span class="also">also accepted: <%= Html.esc(a.variantText()) %></span><% } %><br>
+<%        }
+        } %>
+</div>
+</details>
+<%    }
+    } %>
 
-    String message = null; // (String) request.getAttribute("message");
-
-    if (bioregionCountryList == null) message = "Bioregion Country List is null";
-
-    if (message != null) out.println("<h2>" + message + "</h2>");
-
-    String lastBioregion = null;
-    String lastCountry = null;
-    
-    for (HashMap<String, String> bioregionCountry : bioregionCountryList) {
-      boolean displayBioregion = false;
-      String bioregion = bioregionCountry.get("bioregion");
-      if (!bioregion.equals(lastBioregion)) displayBioregion = true;
-      lastBioregion = bioregion;
-
-      boolean displayCountry = false; 
-      String country = bioregionCountry.get("country");
-      if (!country.equals(lastCountry)) displayCountry = true;
-      lastCountry = country;
-      
-      String adm1 = bioregionCountry.get("adm1");
-      String countryBioregion = bioregionCountry.get("countryBioregion");
-      String countryBioregionAbbrev = Bioregion.getAbbrev(countryBioregion);
-
-      //A.log("bioregionCountryLIst-body.jsp bioregion:" + bioregion + " country:" + country + " countryBioregion:" + countryBioregion + " countryBioregionAbbrev:" + countryBioregionAbbrev);
-
-      if (countryBioregionAbbrev != null) {
-        countryBioregionAbbrev = "(Primary bioregion: " + countryBioregion + ")";
-      } else {
-        countryBioregionAbbrev = "";
-      }
-      if (displayBioregion) { %>
-        <br><br><b>Bioregion: <%= bioregion %></b>
-   <% }
-      if (displayCountry) { %>
-        <br>&nbsp;&nbsp;<b><%= country %> <%= countryBioregionAbbrev %></b>
-   <% }
-
-      if (!"".equals(adm1)) { %>
-        <br>&nbsp;&nbsp;&nbsp;&nbsp;<%= adm1 %>
-   <% } %>      
-      
- <% } %>
-
-</div > 
-
-
+<h2 style="margin-top:24px">Bioregion boundaries</h2>
+<p>Where a country lies in two bioregions, its adm1s in the other one are marked with that bioregion above.</p>
+<a href="<%= AntwebProps.getDomainApp() %>/image/indomalayaAustralasia.png"><img src="<%= AntwebProps.getDomainApp() %>/image/indomalayaAustralasia.png" border="0" width="300" alt="Indomalaya / Australasia" title="Indomalaya / Australasia"></a>
+<a href="<%= AntwebProps.getDomainApp() %>/image/indomalayaPalearctic.jpg"><img src="<%= AntwebProps.getDomainApp() %>/image/indomalayaPalearctic.jpg" border="0" width="300" alt="Indomalaya / Palearctic" title="Indomalaya / Palearctic"></a>
+<a href="<%= AntwebProps.getDomainApp() %>/image/mexico.png"><img src="<%= AntwebProps.getDomainApp() %>/image/mexico.png" border="0" width="300" alt="Mexico" title="Mexico"></a>
+</div>

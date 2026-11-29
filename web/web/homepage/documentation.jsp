@@ -52,7 +52,7 @@
 	Adm1s, Countries and Bioregions</h3>
 <ul>
 	<li>
-		<a href="<%= domainApp %>/bioregionCountryList.do" target="_blank">List of Countries and adm1s</a> for each Bioregion</li>
+		<a href="<%= domainApp %>/bioregionCountryList.do" target="_blank">Country and adm1 names</a>: the spellings to use in upload files, with their bioregions</li>
 	<li>
 		<a href="<%= domainApp %>/countryAdm1List.do" target="_blank">List of Country names and alternate names</a></li>
 </ul>

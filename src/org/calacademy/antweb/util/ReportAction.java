@@ -19,8 +19,9 @@ import org.apache.commons.logging.LogFactory;
     
 /**
  * /countryAdm1List.do and /bioregionCountryList.do (public): the Countries and Adm1s report
- * (reports/countryAdm1List.jsp) and the Bioregions report (reports/bioregionCountryList.jsp: each valid country
- * by bioregion, plus the adm1s whose bioregion differs from their country's, from table geolocale).
+ * (reports/countryAdm1List.jsp) and the place names list (reports/bioregionCountryList.jsp, since 2026-11-29: every
+ * valid country A to Z with its ISO code and bioregion, its valid adm1s, and the other spellings an upload translates
+ * to each, GeographyNames; action=geographyNames downloads it as a tab-separated file).
  * action=antwebAdm1s and action=acceptedAdm1s download the adm1 lists as text (GeolocaleMgr). Read-only. Docs:
  * docs/catalog/actions.csv (no functional e2e test).
  */
@@ -67,69 +68,56 @@ public final class ReportAction extends AntwebAction {
 		  return null;
         }
          
+        // The preferred country and adm1 spellings, as a file (the same as tools/place/geography_names.py writes)
+        if ("geographyNames".equals(action)) {
+          List<GeographyNames.Name> names = geographyNames(request);
+          if (names == null) {
+            response.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE, "The place list could not be read; try again later.");
+            return null;
+          }
+          response.setContentType("text/tab-separated-values;charset=UTF-8");
+          response.setHeader("Content-disposition", "attachment; filename=antweb-geography-names.tsv");
+          response.getWriter().write(GeographyNames.tsv(names));
+          return null;
+        }
+
         if (target != null && target.contains("countryAdm1List")) {
           return mapping.findForward("countryAdm1List");
         }
 
         if (target != null && target.contains("bioregionCountryList")) {
-          ArrayList<HashMap<String, String>> bioregionCountryList = getBioregionCountryList(request);
-          request.setAttribute("bioregionCountryList", bioregionCountryList);
+          // Phil Ward, 2026-11-29: the preferred spelling of every country and adm1, with what an upload translates to it
+          request.setAttribute("geographyNames", geographyNames(request));
           return mapping.findForward("bioregionCountryList");
         }
         
         return null;
 	}	
 	
-/*
-select g.bioregion, g.name as country, '' as adm1, '' as countryBioregion from geolocale g 
-where g.georank = 'country' and g.is_valid = 1 
-union select adm1.bioregion, adm1.parent as country, adm1.name as adm1, country.bioregion as countryBioregion from geolocale adm1, geolocale country    
-where adm1.parent = country.name    and country.georank = 'country'    
-and adm1.georank = 'adm1'    
-and adm1.is_valid = 1    
-and adm1.bioregion != country.bioregion and adm1.bioregion is not null order by bioregion, country, adm1;
-*/
 
-    private ArrayList<HashMap<String, String>> getBioregionCountryList(HttpServletRequest request) {
-        ArrayList<HashMap<String, String>> bioregionCountryList = new ArrayList<>();
-		boolean success = false;
-		Connection connection = null;
+    /** Every valid country with its valid adm1s and their variants (GeographyNames), from table geolocale; null on a database error. */
+    private List<GeographyNames.Name> geographyNames(HttpServletRequest request) {
+        String dbMethodName = DBUtil.getDbMethodName("ReportAction.geographyNames()");
+        Connection connection = null;
         Statement stmt = null;
         ResultSet rset = null;
-        String dbMethodName = DBUtil.getDbMethodName("ReportAction.getBioregionCountryList()");
-		try {
-			DataSource dataSource = getDataSource(request, "conPool");
-			connection = DBUtil.getConnection(dataSource, dbMethodName);
-			stmt = connection.createStatement();
-			
-  	 	    String query = "select g.bioregion, g.name as country, '' as adm1, '' as countryBioregion from geolocale g " 
-  	 	      + "   where g.georank = 'country' and g.is_valid = 1" 
-              + " union select adm1.bioregion, adm1.parent as country, adm1.name as adm1, country.bioregion as countryBioregion from geolocale adm1, geolocale country "
-              + "   where adm1.parent = country.name " 
-              + "   and country.georank = 'country' "
-              + "   and adm1.georank = 'adm1' " 
-              + "   and adm1.is_valid = 1 "
-              + "   and adm1.bioregion != country.bioregion and adm1.bioregion is not null"
-              + " order by bioregion, country, adm1 ";
-            
-            s_log.debug("getBioregionCountryList() query:" + query);
-            
-			rset = stmt.executeQuery(query);	
-			while (rset.next()) {
-			    HashMap<String, String> map = new HashMap<>();
-				map.put("bioregion", rset.getString(1));
-                map.put("country", rset.getString(2));
-                map.put("adm1", rset.getString(3));
-                map.put("countryBioregion", rset.getString(4));
-                bioregionCountryList.add(map);                                 
-			}    
-                                      
-		} catch (SQLException e) {
-			s_log.error("getBioregionCountryList() e:" + e);
-		} finally {
+        try {
+            connection = DBUtil.getConnection(getDataSource(request, "conPool"), dbMethodName);
+            stmt = connection.createStatement();
+            rset = stmt.executeQuery("select georank, parent, name, is_valid, valid_name, is_live, isoCode, bioregion from geolocale"
+                + " where georank in ('country', 'adm1')");
+            List<GeographyNames.Row> rows = new ArrayList<>();
+            while (rset.next()) {
+                rows.add(new GeographyNames.Row(rset.getString(1), rset.getString(2), rset.getString(3), rset.getInt(4) == 1, rset.getString(5),
+                    rset.getInt(6) == 1, rset.getString(7), rset.getString(8)));
+            }
+            return GeographyNames.countries(rows);
+        } catch (SQLException e) {
+            s_log.error("geographyNames() e:" + e);
+            return null;
+        } finally {
             DBUtil.close(connection, stmt, rset, this, dbMethodName);
-		}
-        return bioregionCountryList;
+        }
     }
 
 }
