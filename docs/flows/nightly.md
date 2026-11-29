@@ -221,10 +221,10 @@ Three compute.log lines say how long their parts took, so a slow step can be rea
   minutes go ("check" is `parseLine` of each record, "save" its `processLine`), before deciding on saving records in
   batches.
 - "Image Count Crawl completed (specimens S s, taxa S s, roll-up S s, geolocale lists S s (queries S s, writes S s, N
-  rows), project lists ..., bioregion lists ..., museum lists ...)": `ImageCountDb.imageCountCrawls`. The list parts run
-  one query per place and one UPDATE per list row with images; since 2026-11-29 a place's UPDATEs go as one batch in one
-  transaction (`CountDb.writeImageCounts`; before, one commit per row: geolocale lists 300 to 344 s), with the same
-  numbers.
+  names), project lists ..., bioregion lists ..., museum lists ...)": `ImageCountDb.imageCountCrawls`. The list parts run
+  one query per place and one UPDATE per name with images (since 2026-11-29 the two are timed apart). On staging the
+  queries were about 80% of each list part (geolocale lists: queries 160 s, writes 30 s); the UPDATEs already go in
+  set 4's one transaction, so batching them saved nothing and was not kept.
 - "Place image counts: imaged specimens N in S s (read S s, stored S s, checked S s, copies S s, statements prepared
   S s); geolocale N places with images in S s (islands S s, countries S s, adm1s S s, regions and subregions S s,
   written S s); bioregion N places with images in S s (counted S s, written S s); ...": first the working set of the
