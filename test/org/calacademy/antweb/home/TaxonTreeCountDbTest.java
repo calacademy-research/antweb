@@ -324,11 +324,7 @@ public class TaxonTreeCountDbTest extends TestCase {
     /** The same crawl on the fixture's country writes the numbers the fixture has (nothing else changes). */
     public void testCountryImagesAreUnchanged() throws Exception {
         exec("update geolocale_taxon set image_count = 0 where geolocale_id = " + MADAGASCAR);
-        Geolocale madagascar = new Geolocale();
-        madagascar.setId(MADAGASCAR);
-        madagascar.setName("Madagascar");
-        madagascar.setGeorank("country");
-        new GeoImages(connection).crawl(madagascar);
+        new GeoImages(connection).crawl(madagascar());
         String g = "" + MADAGASCAR;
         // images of the ant only (2026-10-27): casent1 head (label left out), casent3 profile; casent5 a label only
         assertEquals(2, images("geolocale_taxon", "geolocale_id", g, FAMILY));
@@ -353,21 +349,17 @@ public class TaxonTreeCountDbTest extends TestCase {
     }
 
     /**
-     * Daily update stage two (2026-11-29): set 4's log line times each list kind's queries and writes apart. The numbers are
-     * those of testCountryImagesAreUnchanged and the line counts the names written.
+     * Daily update stage two (2026-11-29): set 4's log line times each list kind in parts (taxon tree, queries, roll-up,
+     * writes) and counts the UPDATEs sent, in the form the morning check reads (ImageCountDb.lap).
      */
-    public void testTheImageCrawlTimesItsQueriesAndWrites() throws Exception {
-        exec("update geolocale_taxon set image_count = 0 where geolocale_id = " + MADAGASCAR);
+    public void testTheImageCrawlLogLineHasItsParts() throws Exception {
         GeoImages crawl = new GeoImages(connection);
         crawl.crawl(madagascar());
-        String g = "" + MADAGASCAR;
-        assertEquals(2, images("geolocale_taxon", "geolocale_id", g, FAMILY));
-        assertEquals(2, images("geolocale_taxon", "geolocale_id", g, PHEIDOLE));
-        assertEquals(1, images("geolocale_taxon", "geolocale_id", g, PA));
-        assertEquals(1, images("geolocale_taxon", "geolocale_id", g, PB));
-        String times = crawl.imageCrawlTimes();
-        assertTrue(times, times.matches("queries \\d+ s, writes \\d+ s, [1-9]\\d* names"));
-        CountCheck.Result r = invariants();
-        assertEquals(list(r), 0, real(r, "list.images"));
+        String parts = "taxon tree \\d+ s, queries \\d+ s, roll-up \\d+ s, writes \\d+ s, [1-9]\\d* updates";
+        assertTrue(crawl.imageCrawlTimes(), crawl.imageCrawlTimes().matches(parts));
+        StringBuilder times = new StringBuilder();
+        long t = org.calacademy.antweb.home.ImageCountDb.lap(times, "roll-up", System.currentTimeMillis());
+        org.calacademy.antweb.home.ImageCountDb.lap(times, "geolocale lists", t, crawl);
+        assertTrue(times.toString(), times.toString().matches("roll-up \\d+ s, geolocale lists \\d+ s \\(" + parts + "\\)"));
     }
 }

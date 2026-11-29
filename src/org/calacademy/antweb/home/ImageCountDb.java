@@ -44,8 +44,8 @@ public class ImageCountDb extends AntwebDb {
          t = lap(times, "roll-up", t);
          s_log.info("done rollUpTaxonImageCounts()");
 
-         // Each list kind's time with its parts (2026-11-29, daily update stage two): "geolocale lists 60 s (queries
-         // 40 s, writes 20 s, 512345 rows)", so the next morning's log shows where the minutes went.
+         // Each list kind's time with its parts (2026-11-29, daily update stage two): "geolocale lists 191 s (taxon tree 2 s,
+         // queries 150 s, roll-up 8 s, writes 30 s, 182963 updates)", so the next morning's log shows where the minutes went.
          GeolocaleTaxonCountDb geo = new GeolocaleTaxonCountDb(getConnection());
          geo.imageCountCrawl();
          t = lap(times, "geolocale lists", t, geo);
@@ -63,7 +63,7 @@ public class ImageCountDb extends AntwebDb {
      }
 
      /** Adds "name N s" to times; returns now. */
-     static long lap(StringBuilder times, String name, long since) {
+     public static long lap(StringBuilder times, String name, long since) {
          long now = System.currentTimeMillis();
          if (times.length() > 0) times.append(", ");
          times.append(name).append(" ").append((now - since) / 1000).append(" s");
@@ -71,7 +71,7 @@ public class ImageCountDb extends AntwebDb {
      }
 
      /** As lap, with the list crawl's parts in parentheses (CountDb.imageCrawlTimes). */
-     static long lap(StringBuilder times, String name, long since, CountDb crawl) {
+     public static long lap(StringBuilder times, String name, long since, CountDb crawl) {
          long now = lap(times, name, since);
          times.append(" (").append(crawl.imageCrawlTimes()).append(")");
          return now;
