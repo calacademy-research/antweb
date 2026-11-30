@@ -220,9 +220,12 @@ Three compute.log lines say how long their parts took, so a slow step can be rea
   S s, upload report S s, commit S s" (since 2026-11-18, `UploadTimes`; TaxonWorksNightly): where the CAS load's
   minutes go ("check" is `parseLine` of each record, "save" its `processLine`), before deciding on saving records in
   batches.
-- "Image Count Crawl completed (specimens S s, taxa S s, roll-up S s, geolocale lists S s, project lists S s, bioregion
-  lists S s, museum lists S s)": `ImageCountDb.imageCountCrawls`. The list parts run one query per place and one UPDATE
-  per list row with images.
+- "Image Count Crawl completed (specimens S s, taxa S s, roll-up S s, geolocale lists S s (taxon tree S s, queries S s,
+  roll-up S s, writes S s, N updates), project lists ..., bioregion lists ..., museum lists ...)":
+  `ImageCountDb.imageCountCrawls`. Each list kind (since 2026-11-29 timed in parts, `CountDb.imageCrawlTimes`): the
+  taxon tree read once, one query per place (run and its rows read), the roll-up to the ancestors in memory, and one
+  UPDATE per name in a place's sums, ancestors included (an UPDATE for a name not on the list changes no row). The
+  UPDATEs already go in set 4's one transaction, so batching them saved nothing on staging and was not kept.
 - "Place image counts: imaged specimens N in S s (read S s, stored S s, checked S s, copies S s, statements prepared
   S s); geolocale N places with images in S s (islands S s, countries S s, adm1s S s, regions and subregions S s,
   written S s); bioregion N places with images in S s (counted S s, written S s); ...": first the working set of the

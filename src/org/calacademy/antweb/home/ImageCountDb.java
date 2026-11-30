@@ -44,23 +44,36 @@ public class ImageCountDb extends AntwebDb {
          t = lap(times, "roll-up", t);
          s_log.info("done rollUpTaxonImageCounts()");
 
-         new GeolocaleTaxonCountDb(getConnection()).imageCountCrawl();
-         t = lap(times, "geolocale lists", t);
-         new ProjTaxonCountDb(getConnection()).imageCountCrawl();
-         t = lap(times, "project lists", t);
-         new BioregionTaxonCountDb(getConnection()).imageCountCrawl();
-         t = lap(times, "bioregion lists", t);
-         new MuseumTaxonCountDb(getConnection()).imageCountCrawl();
-         lap(times, "museum lists", t);
+         // Each list kind's time with its parts (2026-11-29, daily update stage two): "geolocale lists 191 s (taxon tree 2 s,
+         // queries 150 s, roll-up 8 s, writes 30 s, 182963 updates)", so the next morning's log shows where the minutes went.
+         GeolocaleTaxonCountDb geo = new GeolocaleTaxonCountDb(getConnection());
+         geo.imageCountCrawl();
+         t = lap(times, "geolocale lists", t, geo);
+         ProjTaxonCountDb proj = new ProjTaxonCountDb(getConnection());
+         proj.imageCountCrawl();
+         t = lap(times, "project lists", t, proj);
+         BioregionTaxonCountDb bio = new BioregionTaxonCountDb(getConnection());
+         bio.imageCountCrawl();
+         t = lap(times, "bioregion lists", t, bio);
+         MuseumTaxonCountDb museum = new MuseumTaxonCountDb(getConnection());
+         museum.imageCountCrawl();
+         lap(times, "museum lists", t, museum);
 
   	      LogMgr.appendLog("compute.log", "  Image Count Crawl completed (" + times + ")", true);
      }
 
      /** Adds "name N s" to times; returns now. */
-     static long lap(StringBuilder times, String name, long since) {
+     public static long lap(StringBuilder times, String name, long since) {
          long now = System.currentTimeMillis();
          if (times.length() > 0) times.append(", ");
          times.append(name).append(" ").append((now - since) / 1000).append(" s");
+         return now;
+     }
+
+     /** As lap, with the list crawl's parts in parentheses (CountDb.imageCrawlTimes). */
+     public static long lap(StringBuilder times, String name, long since, CountDb crawl) {
+         long now = lap(times, name, since);
+         times.append(" (").append(crawl.imageCrawlTimes()).append(")");
          return now;
      }
 

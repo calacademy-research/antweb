@@ -383,26 +383,59 @@ public class CountDb extends AntwebDb {
           return;
         }
 
+        // The taxon tree is read once per CountDb (the first place of the first crawl), timed apart from the queries.
+        long t0 = System.currentTimeMillis();
+        taxonTree();
+        long start = System.currentTimeMillis();
+        imageTreeMs += start - t0;
         String query = countable.getTaxonImageCountQuery();
-        java.util.Map<String, Integer> sums = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        java.util.List<String[]> rows = new java.util.ArrayList<>();
+        java.util.List<Integer> rowSums = new java.util.ArrayList<>();
         try (Statement stmt = DBUtil.getStatement(getConnection(), "imageCountCrawl()");
              ResultSet rset = stmt.executeQuery(query)) {
             while (rset.next()) {
                 String taxonName = rset.getString("taxonName");
                 if (taxonName == null) continue;
-                int imageSum = rset.getInt("imageSum");
-                sums.merge(taxonName, imageSum, Integer::sum);
-                for (String ancestor : imageAncestors(taxonName, rset.getString("family"), rset.getString("subfamily"), rset.getString("genus"))) {
-                    sums.merge(ancestor, imageSum, Integer::sum);
-                }
+                rows.add(new String[] {taxonName, rset.getString("family"), rset.getString("subfamily"), rset.getString("genus")});
+                rowSums.add(rset.getInt("imageSum"));
             }
         } catch (SQLException e) {
             s_log.warn("imageCountCrawl() query:" + query + " e:" + e);
             throw e;
         }
+        long queried = System.currentTimeMillis();
+        imageQueryMs += queried - start;
+        java.util.Map<String, Integer> sums = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        for (int i = 0; i < rows.size(); i++) {
+            String[] row = rows.get(i);
+            int imageSum = rowSums.get(i);
+            sums.merge(row[0], imageSum, Integer::sum);
+            for (String ancestor : imageAncestors(row[0], row[1], row[2], row[3])) {
+                sums.merge(ancestor, imageSum, Integer::sum);
+            }
+        }
+        long counted = System.currentTimeMillis();
+        imageRollUpMs += counted - queried;
         for (java.util.Map.Entry<String, Integer> e : sums.entrySet()) {
             updateCountableTaxonImageCount(countable, e.getKey(), e.getValue(), null);
         }
+        imageWriteMs += System.currentTimeMillis() - counted;
+        imageUpdatesSent += sums.size();
+    }
+
+    /**
+     * The parts of this CountDb's image crawls, for set 4's log line (2026-11-29, Brian Fisher: daily update stage two):
+     * the one-time read of the taxon tree, the per-place queries (running them and reading their rows), the roll-up to
+     * the ancestors (in memory), and the writes: one UPDATE per name in a place's sums, its ancestors included, whatever
+     * the sum; an UPDATE for a name not on the list changes no row. The nightly already writes set 4 in one transaction,
+     * so sending the UPDATEs as a batch saved nothing on staging and the writes are as before.
+     */
+    private long imageTreeMs, imageQueryMs, imageRollUpMs, imageWriteMs, imageUpdatesSent;
+
+    /** "taxon tree 2 s, queries 150 s, roll-up 8 s, writes 30 s, 182963 updates": for set 4's log line. */
+    public String imageCrawlTimes() {
+        return "taxon tree " + imageTreeMs / 1000 + " s, queries " + imageQueryMs / 1000 + " s, roll-up " + imageRollUpMs / 1000
+            + " s, writes " + imageWriteMs / 1000 + " s, " + imageUpdatesSent + " updates";
     }
 
     /** taxon_name -> {taxarank, parent_taxon_name}, read once per CountDb (one crawl over every place). */
