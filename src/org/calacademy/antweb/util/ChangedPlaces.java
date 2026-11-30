@@ -96,7 +96,8 @@ public final class ChangedPlaces {
         // The daily place step (tools/place/place_daily.py, 09:10, after the nightly count) writes adm1 from the coordinates
         // (place_update, mode apply, applied 1): the places a specimen moved to and the ones it left keep the nightly's
         // numbers until the next nightly run (2026-11-29: these differences were reported as real every day).
-        // Only the places themselves: an adm1 write changes no museum, bioregion or project number (review of #421).
+        // Only the places themselves: an adm1 write changes no museum, bioregion or project number (review of #421); a
+        // bioregion the step filled with it (2026-11-30) makes that bioregion pending.
         boolean placed = db.tableExists("place_update") && db.placedSince(since);
         if (!specimenConditions.isEmpty()) {
             String cond = "(" + String.join(" or ", specimenConditions) + ")";
@@ -115,8 +116,11 @@ public final class ChangedPlaces {
         Set<String> countries = CountInvariants.keySet();
         Set<String> adm1s = CountInvariants.keySet();
         boolean hasIsland = db.columnExists("specimen", "island_country");
+        Set<String> bioregions = CountInvariants.keySet();
+        boolean hasBioregion = db.columnExists("specimen", "bioregion");
         try (PreparedStatement stmt = db.connection.prepareStatement("select p.field, p.stored_value, s.country, "
-                + (hasIsland ? "s.island_country" : "null") + ", s.adm1 from place_update p join specimen s on s.code = p.code"
+                + (hasIsland ? "s.island_country" : "null") + ", s.adm1, " + (hasBioregion ? "s.bioregion" : "null")
+                + " from place_update p join specimen s on s.code = p.code"
                 + " where p.mode = 'apply' and p.applied = 1 and p.created >= ?")) {
             stmt.setTimestamp(1, since);
             try (ResultSet r = stmt.executeQuery()) {
@@ -130,12 +134,18 @@ public final class ChangedPlaces {
                         // an adm1 write moves a specimen within its country: the two adm1s only (review of #421)
                         if (r.getString(5) != null) adm1s.add(r.getString(5) + "\u0000" + country);
                         if (stored != null && !stored.isEmpty()) adm1s.add(stored + "\u0000" + country);
+                    } else if ("bioregion".equals(field)) {
+                        // a bioregion the step filled from the state it wrote (2026-11-30): the new bioregion (and an
+                        // old one, if the text held one AntWeb counts) until the next nightly run
+                        if (r.getString(6) != null) bioregions.add(r.getString(6));
+                        if (stored != null && !stored.isEmpty()) bioregions.add(stored);
                     }
                 }
             }
         }
         Set<String> ids = geolocales(db, countries, adm1s);
         bySpecimens.computeIfAbsent(CountCheck.GEOLOCALE, k -> CountInvariants.keySet()).addAll(ids);
+        if (!bioregions.isEmpty()) bySpecimens.computeIfAbsent(CountCheck.BIOREGION, k -> CountInvariants.keySet()).addAll(bioregions);
     }
 
     /** The places of the specimens that meet cond (alias s; nParams parameters, all since) into out. */

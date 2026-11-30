@@ -124,7 +124,7 @@ public final class RedFlagsAction extends AntwebAction {
     /** The red-flagged specimens of a group (0: every group), of one reason (null: every reason); limit 0 = all. */
     public static List<Row> rows(Connection connection, int groupId, String issue, int limit) throws SQLException {
         String sql = "select code, taxon_name, country, adm1, decimal_latitude, decimal_longitude, bioregion, issue, access_group"
-            + " from specimen where flag = 'red'" + (groupId > 0 ? " and access_group = ?" : "") + (issue != null ? " and issue = ?" : "")
+            + " from specimen where " + org.calacademy.antweb.home.SpecimenDb.redFlagged(null) + (groupId > 0 ? " and access_group = ?" : "") + (issue != null ? " and issue = ?" : "")
             + " order by issue, country, adm1, code" + (limit > 0 ? " limit " + limit : "");
         List<Row> rows = new ArrayList<>();
         try (PreparedStatement stmt = connection.prepareStatement(sql)) {
@@ -154,7 +154,7 @@ public final class RedFlagsAction extends AntwebAction {
 
     /** Red-flagged specimens of a group (0: every group) by reason, the largest first. */
     public static Map<String, Integer> countsByIssue(Connection connection, int groupId) throws SQLException {
-        String sql = "select coalesce(issue, '') i, count(*) n from specimen where flag = 'red'" + (groupId > 0 ? " and access_group = ?" : "")
+        String sql = "select coalesce(issue, '') i, count(*) n from specimen where " + org.calacademy.antweb.home.SpecimenDb.redFlagged(null) + (groupId > 0 ? " and access_group = ?" : "")
             + " group by i order by n desc, i";
         Map<String, Integer> out = new LinkedHashMap<>();
         try (PreparedStatement stmt = connection.prepareStatement(sql)) {
@@ -170,7 +170,7 @@ public final class RedFlagsAction extends AntwebAction {
     public static Map<Integer, Integer> countsByGroup(Connection connection) throws SQLException {
         Map<Integer, Integer> out = new LinkedHashMap<>();
         try (PreparedStatement stmt = connection.prepareStatement(
-                "select access_group, count(*) n from specimen where flag = 'red' and access_group is not null"
+                "select access_group, count(*) n from specimen where " + org.calacademy.antweb.home.SpecimenDb.redFlagged(null) + " and access_group is not null"
                 + " group by access_group order by n desc, access_group");
              ResultSet r = stmt.executeQuery()) {
             while (r.next()) out.put(r.getInt(1), r.getInt(2));
@@ -252,11 +252,12 @@ public final class RedFlagsAction extends AntwebAction {
         return b.append("</table>").toString();
     }
 
-    static String rowsHtml(List<Row> rows, boolean showGroup, int groupId, String issue) {
+    public static String rowsHtml(List<Row> rows, boolean showGroup, int groupId, String issue) {
         if (rows.isEmpty()) return "";
         String domainApp = AntwebProps.getDomainApp();
+        // the reason URL-encoded, the whole address escaped once (review of #425)
         String download = domainApp + "/redFlags.do?format=tsv" + (groupId > 0 ? "&groupId=" + groupId : "")
-            + (issue != null ? "&issue=" + Html.escAttr(issue) : "");
+            + (issue != null ? "&issue=" + java.net.URLEncoder.encode(issue, java.nio.charset.StandardCharsets.UTF_8) : "");
         StringBuilder b = new StringBuilder("<p><a href=\"").append(Html.escAttr(download)).append("\" id=\"red-flags-download\">Download</a>")
             .append(" (every specimen of this list, tab-separated)");
         if (rows.size() > MAX_ROWS) b.append(". The first ").append(Formatter.commaFormat(MAX_ROWS)).append(" are shown below.");

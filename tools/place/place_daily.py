@@ -49,7 +49,10 @@ only when all of these hold (eligible(), unit-tested), otherwise it stays a repo
 At most MAX_APPLY changes a run (more: nothing is applied, the run logs it, someone looks; --max-apply N raises it
 for one run by hand, for the first run after the report week). Once a day: a second apply
 run the same day applies nothing. Before writing, the specimens' adm1 and adm1_verbatim go to the backup table
-place_apply_bak_<date>; the written rows are recorded in place_update (mode apply, applied 1).
+place_apply_bak_<date>; the written rows are recorded in place_update (mode apply, applied 1). Since 2026-11-30 a
+specimen with no bioregion whose new state has exactly one gets that bioregion too, as an upload would set it
+(bioregion_statements; recorded in place_update, field bioregion, the old value in stored_value; rolled back with the
+states).
 Rollback of one day: python3 place_daily.py --rollback <date> (from the backup table). To stop applying: the cron line
 back to report mode (the --mode apply removed).
 
@@ -293,7 +296,40 @@ def apply_statements(rows, run_date):
     for i in range(0, len(applied), BATCH):
         values = ",".join("(" + ",".join(quote(r[c]) for c in COLUMNS) + ",1)" for r in applied[i:i + BATCH])
         out.append("INSERT INTO place_update (" + ",".join(COLUMNS) + ",applied) VALUES " + values)
+    out.extend(bioregion_statements(run_date, codes))
     out.append("COMMIT")
+    return out
+
+
+def blank_sql(column):
+    """SQL true when column holds no bioregion: blank, "none" or "null" (Geolocale.noBioregion, no_bioregion)."""
+    return "COALESCE(NULLIF(NULLIF(TRIM(" + column + "), 'none'), 'null'), '') = ''"
+
+
+def bioregion_statements(run_date, codes):
+    """The bioregion that follows from a state just written (Brian Fisher, 2026-11-30): a specimen with no bioregion
+    whose new state is a valid state with exactly one bioregion (a bioregion and no second one) gets that bioregion,
+    as an upload of the same record would (SpecimenUploadParse: GeolocaleMgr.getGeolocaleBioregion). Each one is first
+    recorded in place_update (field bioregion, stored_value the old value, applied 1), then written from those rows, in
+    the apply run's transaction. A state with two bioregions, or a specimen that has a bioregion, is left alone.
+    Rollback: rollback_statements puts these back with the states."""
+    if not codes:
+        return []
+    out = []
+    for i in range(0, len(codes), BATCH):
+        out.append("INSERT INTO place_update (" + ",".join(COLUMNS) + ",applied)"
+                   " SELECT " + quote(run_date) + ", 'apply', s.code, LEFT(g.name, 100), 'bioregion', s.bioregion, TRIM(a.bioregion),"
+                   " 'state', NULL, 'the bioregion of the state written', 1"
+                   " FROM specimen s JOIN geolocale a ON a.georank = 'adm1' AND a.is_valid = 1 AND a.parent = s.country AND a.name = s.adm1"
+                   # only where the specimen now has the state this run wrote (an upload between the read and the write
+                   # leaves the state alone, and its bioregion too: review of #426)
+                   " JOIN place_update pa ON pa.code = s.code AND pa.run_date = " + quote(run_date) + " AND pa.mode = 'apply'"
+                   " AND pa.field = 'adm1' AND pa.applied = 1 AND BINARY s.adm1 = BINARY pa.proposed"
+                   " LEFT JOIN ant_group g ON g.id = s.access_group"
+                   " WHERE s.code IN (" + ",".join(quote(c) for c in codes[i:i + BATCH]) + ")"
+                   " AND " + blank_sql("s.bioregion") + " AND " + blank_sql("a.alt_bioregion") + " AND NOT " + blank_sql("a.bioregion"))
+    out.append("UPDATE specimen s JOIN place_update p ON p.code = s.code AND p.run_date = " + quote(run_date)
+               + " AND p.mode = 'apply' AND p.applied = 1 AND p.field = 'bioregion' SET s.bioregion = p.proposed WHERE " + blank_sql("s.bioregion"))
     return out
 
 
@@ -328,7 +364,17 @@ def rollback_statements(run_date):
     # one statement: a specimen put back and its place_update row marked not applied together; a kept row stays applied
     return ["SET SESSION innodb_lock_wait_timeout = 600", "START TRANSACTION", count % "before",
             "UPDATE " + join + " SET s.adm1 = b.adm1, s.adm1_verbatim = b.adm1_verbatim, p.applied = 0 WHERE " + where,
-            count % "after", "COMMIT"]
+            count % "after",
+            # the bioregions the run filled (bioregion_statements), only for the specimens whose state this rollback has
+            # put back (a specimen kept because it changed since keeps its bioregion too: review of #426), and where
+            # the specimen still has the bioregion the run wrote; after the counts, which are of the states
+            "UPDATE specimen s JOIN place_update p ON p.code = s.code AND p.run_date = " + quote(run_date)
+            + " AND p.mode = 'apply' AND p.applied = 1 AND p.field = 'bioregion'"
+            " JOIN place_update pa ON pa.code = s.code AND pa.run_date = p.run_date AND pa.mode = 'apply' AND pa.field = 'adm1'"
+            " AND pa.applied = 0"
+            " SET s.bioregion = p.stored_value, p.applied = 0 WHERE BINARY s.bioregion = BINARY p.proposed",
+            "SELECT 'bioregions', ROW_COUNT()",
+            "COMMIT"]
 
 
 def rollback_counts(run_date):
@@ -369,7 +415,9 @@ def read_boxes(project, container):
 
 
 def applied_today(project, container, run_date):
-    rows = cc.run_sql(project, "select count(*) from place_update where run_date = " + quote(run_date) + " and mode = 'apply'", container)
+    # the states written today (the bioregion rows that go with them are not counted: review of #426)
+    rows = cc.run_sql(project, "select count(*) from place_update where run_date = " + quote(run_date) + " and mode = 'apply'"
+                      " and field = 'adm1'", container)
     return int(rows[0][0]) if rows else 0
 
 
@@ -383,6 +431,11 @@ def write_sql(project, container, sql_statements, database="ant"):
     if p.returncode != 0:
         raise RuntimeError("mysql failed: " + p.stderr.decode("utf-8", "replace").strip()[:500])
     return [line.split("\t") for line in p.stdout.decode("utf-8", "replace").splitlines() if line]
+
+
+def rollback_bioregions(rows):
+    """The bioregions a rollback put back (its "bioregions" line), 0 when it has none."""
+    return next((int(r[1]) for r in rows or [] if len(r) == 2 and r[0] == "bioregions"), 0)
 
 
 def rollback_result(rows):
@@ -458,7 +511,8 @@ def main(argv=None, corrections=None, reader=None, counter=None):
             log("place-daily rollback " + args.rollback + " (dry run): would put back " + cc.n(back) + " specimens; " + cc.n(kept)
                 + " not put back (changed since or deleted)")
             return 0
-        result = rollback_result(write_sql(project, args.container, rollback_statements(args.rollback)))
+        selected = write_sql(project, args.container, rollback_statements(args.rollback))
+        result = rollback_result(selected)
         if result is None:   # committed, but the counts did not come back: said as a warning, not as a failure (review of #394)
             log("place-daily rollback " + args.rollback + ": committed; its counts were not read. Count with: select count(*) from place_update"
                 " where " + applied_rows(args.rollback))
@@ -467,7 +521,8 @@ def main(argv=None, corrections=None, reader=None, counter=None):
         if not back:   # an upload loaded the rest between the count and the UPDATE (review of #394)
             raise SystemExit("rollback " + args.rollback + ": nothing put back (" + cc.n(kept) + " applied specimens not put back: changed since or deleted)")
         log("place-daily rollback " + args.rollback + ": " + cc.n(back) + " specimens put back from " + backup_table(args.rollback) + "; "
-            + cc.n(kept) + " not put back (changed since, by an upload or edit, or deleted)")
+            + cc.n(kept) + " not put back (changed since, by an upload or edit, or deleted); "
+            + cc.n(rollback_bioregions(selected)) + " bioregions put back")
         return 0
     run_date = datetime.date.today().isoformat()
     started = time.time()

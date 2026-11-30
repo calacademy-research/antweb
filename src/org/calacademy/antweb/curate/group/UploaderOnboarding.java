@@ -44,6 +44,21 @@ public final class UploaderOnboarding {
 
     private static final Pattern ABBREV = Pattern.compile("[A-Za-z][A-Za-z0-9_-]*");
 
+    /**
+     * What is wrong with an upload group's short name, or null: required, a letter first, then letters, digits, - and _,
+     * at most MAX_ABBREV characters (Brian Fisher, 2026-11-30: required for every group; the same rule here and on the
+     * group form, SaveGroupAction).
+     */
+    public static String abbrevProblem(String abbrev) {
+        String a = abbrev == null ? "" : abbrev.trim();
+        if (a.isEmpty()) return "Enter a short name for the upload group (the AntCat institution code when there is one).";
+        if (a.length() > MAX_ABBREV || !ABBREV.matcher(a).matches()) {
+            return "The short name must start with a letter and contain only letters, digits, - and _ (at most "
+                + MAX_ABBREV + " characters), for example MCZC or Gomez.";
+        }
+        return null;
+    }
+
     // ------------------------------------------------------------------ input
 
     /** What the administrator entered on the form. */
@@ -115,12 +130,8 @@ public final class UploaderOnboarding {
             } else if (r.newGroupName.length() > MAX_GROUP_NAME || r.newGroupName.matches(".*[<>\"].*")) {
                 p.add("The upload group's full name must be at most " + MAX_GROUP_NAME + " characters, without < > or \".");
             }
-            if (r.newGroupAbbrev.isEmpty()) {
-                p.add("Enter a short name for the new upload group (the AntCat institution code when there is one).");
-            } else if (r.newGroupAbbrev.length() > MAX_ABBREV || !ABBREV.matcher(r.newGroupAbbrev).matches()) {
-                p.add("The short name must start with a letter and contain only letters, digits, - and _ (at most "
-                    + MAX_ABBREV + " characters), for example MCZC or Gomez.");
-            }
+            String abbrevProblem = abbrevProblem(r.newGroupAbbrev);
+            if (abbrevProblem != null) p.add(abbrevProblem);
         }
         return p;
     }

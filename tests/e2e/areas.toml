@@ -611,6 +611,7 @@ tests = [
   "test_logmgr.py",
   "test_name_updates.py",
   "test_red_flags.py",                 # red-flagged specimens page: list, filter, download (2026-11-30)
+  "test_group_short_name.py",         # upload group short names required; groups without one listed (2026-11-30)
   "test_daily_update.py",              # the Daily update page and its JSON for the morning check (2026-11-07)
   "test_check57_merges.py",
   "test_check57_removals.py",
