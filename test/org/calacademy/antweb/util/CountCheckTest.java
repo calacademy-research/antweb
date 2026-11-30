@@ -264,6 +264,12 @@ public class CountCheckTest extends TestCase {
             assertFalse("an adm1 write changes no project number (review of #421)", r.changed.specimens(CountCheck.PROJECT, "madants"));
             assertFalse("nor a bioregion number", r.changed.specimens(CountCheck.BIOREGION, "Malagasy"));
             assertTrue(ChangedPlaces.SPECIMENS_REASON.contains("placed from their coordinates"));
+            // 2026-11-30: a bioregion the step filled with the state it wrote makes that bioregion pending
+            exec("insert into place_update (run_date, mode, code, field, stored_value, proposed, applied)"
+                + " values (current_date, 'apply', 'casent1', 'bioregion', null, 'Malagasy', 1)");
+            r = check();
+            assertTrue("the bioregion filled", r.changed.specimens(CountCheck.BIOREGION, "Malagasy"));
+            assertFalse("still no project number", r.changed.specimens(CountCheck.PROJECT, "madants"));
             exec("update place_update set created = '2020-01-01 09:10:00'");   // before the last nightly count: counted
             r = check();
             assertFalse(r.changed.specimens(CountCheck.GEOLOCALE, "21"));
