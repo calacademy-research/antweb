@@ -175,10 +175,6 @@ public class GeolocaleTaxonCountDb extends CountDb {
      }
 
      /**
-      * Every place of a kind at once: columns placeId, taxonName, family, subfamily, genus, species, imageSum, the rows
-      * of each place's getTaxonImageCountQuery that have an image (the left join there gives the others imageSum 0).
-      */
-     /**
       * The imaged specimens (an image of the ant, not red-flagged: the image join of ANT_IMAGES_OF_SPECIMEN) with the
       * columns regionSpecimensSql reads, so the regions query collects about 67,000 specimens instead of every specimen of
       * every region's countries (staging 11-30: 125 s for the regions alone). A specimen without such an image adds 0.
@@ -193,6 +189,23 @@ public class GeolocaleTaxonCountDb extends CountDb {
       */
      static final String NAME = "g.name collate utf8mb3_general_ci";
 
+     /**
+      * The image join of ANT_IMAGES_OF_SPECIMEN as an inner join: only the imaged specimens. Checked when the class loads,
+      * so a change to that constant's text fails at once instead of quietly reading every specimen again (review of #424).
+      */
+     static final String IMAGES_ONLY = imagesOnly(StatisticsDb.ANT_IMAGES_OF_SPECIMEN);
+
+     public static String imagesOnly(String leftJoin) {
+          if (!leftJoin.startsWith(" left join image i on ")) {
+             throw new IllegalStateException("StatisticsDb.ANT_IMAGES_OF_SPECIMEN no longer starts with its left join: " + leftJoin);
+          }
+          return " join" + leftJoin.substring(" left join".length());
+     }
+
+     /**
+      * Every place of a kind at once: columns placeId, taxonName, family, subfamily, genus, species, imageSum, the rows
+      * of each place's getTaxonImageCountQuery that have an image (the left join there gives the others imageSum 0).
+      */
      public static String groupedImageQuery(String kind, List<Integer> ids) {
           StringBuilder in = new StringBuilder();
           for (Integer id : ids) in.append(in.length() == 0 ? "" : ",").append(id);
@@ -208,7 +221,7 @@ public class GeolocaleTaxonCountDb extends CountDb {
           return "select g.id placeId, s.taxon_name taxonName, s.family family, s.subfamily subfamily, s.genus genus,"
              + " s.species species, count(i.id) imageSum"
              + " from geolocale g" + place
-             + StatisticsDb.ANT_IMAGES_OF_SPECIMEN.replaceFirst("^ left join ", " join ")
+             + IMAGES_ONLY
              + " join geolocale_taxon gt on gt.geolocale_id = g.id and gt.taxon_name = s.taxon_name"
              + " where g.id in (" + in + ")"
              + " and s.status in " + org.calacademy.antweb.StatusSet.getCountables()
