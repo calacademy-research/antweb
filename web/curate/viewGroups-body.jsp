@@ -45,17 +45,19 @@
 <%
     // Every group needs a short name (Brian Fisher, 2026-11-30): the groups that have none, to fill in on their form.
     ArrayList<Group> noShortName = new ArrayList<>();
-    if (antwebGroups != null) for (Group g : antwebGroups) if (g.getAbbrev() == null || g.getAbbrev().trim().isEmpty()) noShortName.add(g);
+    // also a short name that breaks the rule: its form refuses every save until it is corrected (review of #426)
+    if (antwebGroups != null) for (Group g : antwebGroups) if (org.calacademy.antweb.curate.group.UploaderOnboarding.abbrevProblem(g.getAbbrev()) != null) noShortName.add(g);
 %>
     <div id="groups-without-short-name" style="border:1px solid #ccc;background:#f7f7f7;padding:8px 12px;margin:10px 0;max-width:760px">
 <% if (noShortName.isEmpty()) { %>
-    <p><b>Short names:</b> every upload group has one.</p>
+    <p><b>Short names:</b> every upload group has one that follows the rule.</p>
 <% } else { %>
-    <p><b><%= noShortName.size() %> upload group<%= noShortName.size() == 1 ? " has" : "s have" %> no short name yet.</b>
-    A short name is required (the AntCat institution code when there is one); open each group and fill it in:</p>
+    <p><b><%= noShortName.size() %> upload group<%= noShortName.size() == 1 ? " has" : "s have" %> no short name yet, or one that breaks the rule.</b>
+    A short name is required (the AntCat institution code when there is one; a letter first, then letters, digits, - or _, at most 20 characters).
+    Until it is set, the group's form cannot be saved. Open each group and fill it in:</p>
     <ul>
 <%   for (Group g : noShortName) { %>
-      <li><a href="<%= domainApp %>/viewGroup.do?id=<%= g.getId() %>"><%= g.getId() %>. <%= Html.esc(g.getName()) %></a></li>
+      <li><a href="<%= domainApp %>/viewGroup.do?id=<%= g.getId() %>"><%= g.getId() %>. <%= Html.esc(g.getName()) %></a><%= g.getAbbrev() == null || g.getAbbrev().trim().isEmpty() ? "" : " (now: " + Html.esc(g.getAbbrev()) + ")" %></li>
 <%   } %>
     </ul>
 <% } %>

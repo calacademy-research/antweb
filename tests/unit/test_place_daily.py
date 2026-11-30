@@ -502,15 +502,6 @@ def test_rollback_counts_and_refuses_when_nothing_is_applied():
         pd.write_sql = was
 
 
-if __name__ == "__main__":
-    n = 0
-    for name, fn in sorted(globals().items()):
-        if name.startswith("test_") and callable(fn):
-            fn()
-            n += 1
-    print(n, "tests passed")
-
-
 def test_a_state_written_fills_a_blank_bioregion_only():
     """2026-11-30 (Brian Fisher): the bioregion of a state just written, for specimens with none; recorded, then written."""
     sql = pd.bioregion_statements("2026-11-30", ["c1", "c2"])
@@ -526,4 +517,17 @@ def test_a_state_written_fills_a_blank_bioregion_only():
                                   "stored_value": "", "proposed": "Menabe", "basis": "", "flag": None, "note": None}], "2026-11-30")
     assert apply[-1] == "COMMIT" and apply[-2] == update.replace("IN ('c1','c2')", "IN ('c1')"), "inside the run's transaction"
     back = pd.rollback_statements("2026-11-30")
-    assert any("p.field = 'bioregion'" in x and "SET s.bioregion = p.stored_value" in x for x in back)
+    put_back = [x for x in back if "p.field = 'bioregion'" in x and "SET s.bioregion = p.stored_value" in x]
+    assert len(put_back) == 1 and "pa.field = 'adm1' AND pa.applied = 0" in put_back[0], "only where the state was put back"
+    assert pd.rollback_bioregions([["before", "3"], ["after", "1"], ["bioregions", "2"]]) == 2
+    assert pd.rollback_bioregions([["before", "3"], ["after", "1"]]) == 0
+
+
+if __name__ == "__main__":
+    n = 0
+    for name, fn in sorted(globals().items()):
+        if name.startswith("test_") and callable(fn):
+            fn()
+            n += 1
+    print(n, "tests passed")
+

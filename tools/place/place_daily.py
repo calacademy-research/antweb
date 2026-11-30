@@ -361,11 +361,15 @@ def rollback_statements(run_date):
     return ["SET SESSION innodb_lock_wait_timeout = 600", "START TRANSACTION", count % "before",
             "UPDATE " + join + " SET s.adm1 = b.adm1, s.adm1_verbatim = b.adm1_verbatim, p.applied = 0 WHERE " + where,
             count % "after",
-            # the bioregions the run filled (bioregion_statements), where the specimen still has the one it wrote; after
-            # the counts, which are of the states
+            # the bioregions the run filled (bioregion_statements), only for the specimens whose state this rollback has
+            # put back (a specimen kept because it changed since keeps its bioregion too: review of #426), and where
+            # the specimen still has the bioregion the run wrote; after the counts, which are of the states
             "UPDATE specimen s JOIN place_update p ON p.code = s.code AND p.run_date = " + quote(run_date)
             + " AND p.mode = 'apply' AND p.applied = 1 AND p.field = 'bioregion'"
+            " JOIN place_update pa ON pa.code = s.code AND pa.run_date = p.run_date AND pa.mode = 'apply' AND pa.field = 'adm1'"
+            " AND pa.applied = 0"
             " SET s.bioregion = p.stored_value, p.applied = 0 WHERE BINARY s.bioregion = BINARY p.proposed",
+            "SELECT 'bioregions', ROW_COUNT()",
             "COMMIT"]
 
 
@@ -407,7 +411,9 @@ def read_boxes(project, container):
 
 
 def applied_today(project, container, run_date):
-    rows = cc.run_sql(project, "select count(*) from place_update where run_date = " + quote(run_date) + " and mode = 'apply'", container)
+    # the states written today (the bioregion rows that go with them are not counted: review of #426)
+    rows = cc.run_sql(project, "select count(*) from place_update where run_date = " + quote(run_date) + " and mode = 'apply'"
+                      " and field = 'adm1'", container)
     return int(rows[0][0]) if rows else 0
 
 
@@ -421,6 +427,11 @@ def write_sql(project, container, sql_statements, database="ant"):
     if p.returncode != 0:
         raise RuntimeError("mysql failed: " + p.stderr.decode("utf-8", "replace").strip()[:500])
     return [line.split("\t") for line in p.stdout.decode("utf-8", "replace").splitlines() if line]
+
+
+def rollback_bioregions(rows):
+    """The bioregions a rollback put back (its "bioregions" line), 0 when it has none."""
+    return next((int(r[1]) for r in rows or [] if len(r) == 2 and r[0] == "bioregions"), 0)
 
 
 def rollback_result(rows):
@@ -496,7 +507,8 @@ def main(argv=None, corrections=None, reader=None, counter=None):
             log("place-daily rollback " + args.rollback + " (dry run): would put back " + cc.n(back) + " specimens; " + cc.n(kept)
                 + " not put back (changed since or deleted)")
             return 0
-        result = rollback_result(write_sql(project, args.container, rollback_statements(args.rollback)))
+        selected = write_sql(project, args.container, rollback_statements(args.rollback))
+        result = rollback_result(selected)
         if result is None:   # committed, but the counts did not come back: said as a warning, not as a failure (review of #394)
             log("place-daily rollback " + args.rollback + ": committed; its counts were not read. Count with: select count(*) from place_update"
                 " where " + applied_rows(args.rollback))
@@ -505,7 +517,8 @@ def main(argv=None, corrections=None, reader=None, counter=None):
         if not back:   # an upload loaded the rest between the count and the UPDATE (review of #394)
             raise SystemExit("rollback " + args.rollback + ": nothing put back (" + cc.n(kept) + " applied specimens not put back: changed since or deleted)")
         log("place-daily rollback " + args.rollback + ": " + cc.n(back) + " specimens put back from " + backup_table(args.rollback) + "; "
-            + cc.n(kept) + " not put back (changed since, by an upload or edit, or deleted)")
+            + cc.n(kept) + " not put back (changed since, by an upload or edit, or deleted); "
+            + cc.n(rollback_bioregions(selected)) + " bioregions put back")
         return 0
     run_date = datetime.date.today().isoformat()
     started = time.time()
