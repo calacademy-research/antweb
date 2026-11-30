@@ -136,11 +136,101 @@ public class GeolocaleTaxonCountDb extends CountDb {
           resetImageCounts("geolocale_taxon");
 
           ArrayList<Geolocale> geolocales = GeolocaleMgr.getGeolocales();
-          //ArrayList<Project> projects = ProjectMgr.getProjects();
-          for (Geolocale geolocale : geolocales) {
-             //A.log("GeolocaleTaxonCountDb.imageCountCrawl() project:" + project);
-             imageCountCrawl(geolocale);
+          // Daily update stage two (2026-11-30, Brian Fisher): one query for every place of a kind instead of one per
+          // place (staging 11-29: 154 s of queries, thousands of them; every adm1 at once took 3 s). After the reset a
+          // name with no image here needs no row, so these read only the imaged specimens; the numbers are those of
+          // each place's own query (getTaxonImageCountQuery). A place of no grouped kind keeps its own query.
+          Map<String, List<Integer>> kinds = new LinkedHashMap<>();
+          for (Geolocale g : geolocales) {
+             String kind = imageKind(g);
+             if (kind != null) kinds.computeIfAbsent(kind, k -> new ArrayList<>()).add(g.getId());
           }
+          readTaxonTree();
+          Map<Integer, List<String[]>> rows = new HashMap<>();
+          Map<Integer, List<Integer>> sums = new HashMap<>();
+          for (Map.Entry<String, List<Integer>> e : kinds.entrySet()) {
+             readGroupedImageRows(groupedImageQuery(e.getKey(), e.getValue()), rows, sums);
+          }
+          for (Geolocale geolocale : geolocales) {
+             if (imageKind(geolocale) == null) {
+                imageCountCrawl(geolocale);
+             } else if (rows.containsKey(geolocale.getId())) {
+                writeImageRows(geolocale, rows.get(geolocale.getId()), sums.get(geolocale.getId()));
+             }
+          }
+     }
+
+     /**
+      * The kind of a place for the grouped image query, as Geolocale.getSpecimenPlaceCriteria and getSpecimenPlaceJoin
+      * read its specimens: island (specimen.island_country), adm1 (its country and name), country (specimen.country),
+      * region (a region or subregion: the specimens of its countries). Null: the place's own query.
+      */
+     public static String imageKind(Geolocale g) {
+          if (g == null || g.getName() == null) return null;
+          if (g.isIsland()) return "island";
+          if (Georank.ADM1.equals(g.getGeorank())) return "adm1";
+          if (Georank.COUNTRY.equals(g.getGeorank())) return "country";
+          if (g.isCountedFromCountries()) return "region";
+          return null;
+     }
+
+     /**
+      * Every place of a kind at once: columns placeId, taxonName, family, subfamily, genus, species, imageSum, the rows
+      * of each place's getTaxonImageCountQuery that have an image (the left join there gives the others imageSum 0).
+      */
+     /**
+      * The imaged specimens (an image of the ant, not red-flagged: the image join of ANT_IMAGES_OF_SPECIMEN) with the
+      * columns regionSpecimensSql reads, so the regions query collects about 67,000 specimens instead of every specimen of
+      * every region's countries (staging 11-30: 125 s for the regions alone). A specimen without such an image adds 0.
+      */
+     static final String IMAGED = "(select distinct sp.code, sp.taxon_name, sp.country, sp.island_country, sp.status from specimen sp"
+         + " join image i on i.image_of_id = sp.code and " + StatisticsDb.ANT_IMAGE + " and " + SpecimenDb.notRedFlagged("sp") + ")";
+
+     /**
+      * The place's name compared under the specimen columns' rule (utf8mb3_general_ci: accents and capitals do not count),
+      * as each place's own query compares a literal with specimen.adm1 or country. geolocale.name is utf8mb3_bin: compared
+      * as it is, Atlántico missed specimens filed as Atlantico (staging 11-30: 35 adm1s, 1,720 images).
+      */
+     static final String NAME = "g.name collate utf8mb3_general_ci";
+
+     public static String groupedImageQuery(String kind, List<Integer> ids) {
+          StringBuilder in = new StringBuilder();
+          for (Integer id : ids) in.append(in.length() == 0 ? "" : ",").append(id);
+          String place;
+          switch (kind) {
+             case "island": place = " join specimen s on s.island_country = " + NAME; break;
+             case "adm1": place = " join specimen s on s.country = g.parent and s.adm1 = " + NAME; break;
+             case "country": place = " join specimen s on s.country = " + NAME; break;
+             case "region": place = " join (select distinct rs.k, rs.code from (" + Geolocale.regionSpecimensSql("", IMAGED, IMAGED) + ") rs) rsc"
+                 + " on rsc.k = g.id join specimen s on s.code = rsc.code"; break;
+             default: throw new IllegalArgumentException(kind);
+          }
+          return "select g.id placeId, s.taxon_name taxonName, s.family family, s.subfamily subfamily, s.genus genus,"
+             + " s.species species, count(i.id) imageSum"
+             + " from geolocale g" + place
+             + StatisticsDb.ANT_IMAGES_OF_SPECIMEN.replaceFirst("^ left join ", " join ")
+             + " join geolocale_taxon gt on gt.geolocale_id = g.id and gt.taxon_name = s.taxon_name"
+             + " where g.id in (" + in + ")"
+             + " and s.status in " + org.calacademy.antweb.StatusSet.getCountables()
+             + " group by g.id, s.taxon_name, s.family, s.subfamily, s.genus, s.species";
+     }
+
+     private void readGroupedImageRows(String query, Map<Integer, List<String[]>> rows, Map<Integer, List<Integer>> sums) throws SQLException {
+          long start = System.currentTimeMillis();
+          try (Statement stmt = DBUtil.getStatement(getConnection(), "imageCountCrawl() grouped");
+               ResultSet rset = stmt.executeQuery(query)) {
+             while (rset.next()) {
+                String taxonName = rset.getString("taxonName");
+                if (taxonName == null) continue;
+                int id = rset.getInt("placeId");
+                rows.computeIfAbsent(id, k -> new ArrayList<>()).add(new String[] {taxonName, rset.getString("family"), rset.getString("subfamily"), rset.getString("genus")});
+                sums.computeIfAbsent(id, k -> new ArrayList<>()).add(rset.getInt("imageSum"));
+             }
+          } catch (SQLException e) {
+             s_log.warn("imageCountCrawl() grouped query:" + query + " e:" + e);
+             throw e;
+          }
+          imageQueryMs += System.currentTimeMillis() - start;
      }
      
      public void imageCountCrawl(int geolocaleId) 

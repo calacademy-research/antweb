@@ -362,4 +362,54 @@ public class TaxonTreeCountDbTest extends TestCase {
         org.calacademy.antweb.home.ImageCountDb.lap(times, "geolocale lists", t, crawl);
         assertTrue(times.toString(), times.toString().matches("roll-up \\d+ s, geolocale lists \\d+ s \\(" + parts + "\\)"));
     }
+
+    /** The rows of a query with an image: "placeId|taxonName|family|subfamily|genus|imageSum" (placeId given, or read). */
+    private java.util.SortedSet<String> imageRows(String sql, Integer placeId) throws Exception {
+        java.util.SortedSet<String> out = new java.util.TreeSet<>();
+        try (Statement st = connection.createStatement(); ResultSet r = st.executeQuery(sql)) {
+            while (r.next()) {
+                if (r.getInt("imageSum") == 0) continue;
+                int id = placeId != null ? placeId : r.getInt("placeId");
+                out.add(id + "|" + r.getString("taxonName") + "|" + r.getString("family") + "|" + r.getString("subfamily")
+                    + "|" + r.getString("genus") + "|" + r.getInt("imageSum"));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Daily update stage two (2026-11-30): the query for every place of a kind gives each place exactly the rows of its own
+     * query that have an image (the others are 0 after the reset): a country, an adm1 and a subregion (its countries).
+     */
+    public void testTheGroupedImageQueryGivesEachPlaceItsOwnRows() throws Exception {
+        // As on staging and production (11-30): geolocale.name is utf8mb3_bin, specimen.adm1 utf8mb3_general_ci; the specimens
+        // spell the adm1 without its accent and in other capitals than the place, which the place's own query still matches.
+        exec("alter table geolocale modify name varchar(128) character set utf8mb3 collate utf8mb3_bin");
+        exec("alter table specimen modify adm1 varchar(64) character set utf8mb3 collate utf8mb3_general_ci,"
+            + " modify country varchar(64) character set utf8mb3 collate utf8mb3_general_ci");
+        exec("update geolocale set name = 'Atsinánana' where id = " + ATSINANANA);
+        exec("update specimen set adm1 = 'ATSINANANA' where country = 'Madagascar'");
+        exec("insert into geolocale_taxon (geolocale_id, taxon_name) select " + ATSINANANA + ", taxon_name from geolocale_taxon where geolocale_id = " + MADAGASCAR);
+        Geolocale adm1 = new Geolocale();
+        adm1.setId(ATSINANANA);
+        adm1.setName("Atsinánana");
+        adm1.setGeorank("adm1");
+        adm1.setParent("Madagascar");
+        Geolocale subregion = new Geolocale();
+        subregion.setId(INDIAN_OCEAN);
+        subregion.setName("Indian Ocean");
+        subregion.setGeorank("subregion");
+        Object[][] cases = {{madagascar(), "country"}, {adm1, "adm1"}, {subregion, "region"}};
+        for (Object[] c : cases) {
+            Geolocale g = (Geolocale) c[0];
+            assertEquals(g.getName(), c[1], GeolocaleTaxonCountDb.imageKind(g));
+            java.util.SortedSet<String> own = imageRows(g.getTaxonImageCountQuery(), g.getId());
+            java.util.SortedSet<String> grouped = imageRows(GeolocaleTaxonCountDb.groupedImageQuery((String) c[1], java.util.List.of(g.getId())), null);
+            assertFalse(g.getName() + " has images", own.isEmpty());
+            assertEquals(g.getName(), own, grouped);
+        }
+        Geolocale island = madagascar();
+        island.setIsIsland(true);
+        assertEquals("island", GeolocaleTaxonCountDb.imageKind(island));
+    }
 }
