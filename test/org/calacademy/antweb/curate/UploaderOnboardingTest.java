@@ -256,4 +256,17 @@ public class UploaderOnboardingTest extends TestCase {
             assertFalse(bad, lower.contains(bad));
         }
     }
+
+    /** One short-name rule for every group, used by Add an uploader and the group form (2026-11-30: required). */
+    public void testShortNameRule() {
+        assertNotNull("required", UploaderOnboarding.abbrevProblem(null));
+        assertNotNull("required", UploaderOnboarding.abbrevProblem("  "));
+        assertNull(UploaderOnboarding.abbrevProblem("MCZC"));
+        assertNull(UploaderOnboarding.abbrevProblem(" Gomez "));
+        assertNull(UploaderOnboarding.abbrevProblem("UC-Davis_2"));
+        assertNotNull("a letter first", UploaderOnboarding.abbrevProblem("62"));
+        assertNotNull("no spaces", UploaderOnboarding.abbrevProblem("UC Davis"));
+        assertNotNull("at most 20", UploaderOnboarding.abbrevProblem("A23456789012345678901"));
+        assertFalse("Add an uploader says so too", UploaderOnboarding.inputProblems(request("a@b.org", 0, "Museum X", "")).isEmpty());
+    }
 }

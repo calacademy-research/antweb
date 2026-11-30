@@ -25,7 +25,7 @@ import org.calacademy.antweb.home.GroupDb;
 
 /**
  * /saveGroup.do: saves an upload group from the form of curate/viewGroup.jsp (name, short name, admin curator),
- * admins only, POST only (PostOnly.confirm). A new group gets the next free number; step=delete deletes one
+ * admins only, POST only (PostOnly.confirm). The short name is required (UploaderOnboarding.abbrevProblem, 2026-11-30). A new group gets the next free number; step=delete deletes one
  * that has no logins and no specimens (GroupDb.whyNotDeletable). Writes table ant_group, reloads GroupMgr, then
  * curate/saveGroupSuccess.jsp. Docs: docs/guides/adding-an-uploader.md. Tests: tests/e2e/test_curator.py,
  * test_request_handling.py.
@@ -102,8 +102,15 @@ public final class SaveGroupAction extends AntwebAction {
                 return mapping.findForward("message");
             }
 
+            // A short name is required for every group (Brian Fisher, 2026-11-30; the same rule as Add an uploader).
+            String abbrevProblem = UploaderOnboarding.abbrevProblem(form.getAbbrev());
+            if (abbrevProblem != null) {
+                request.setAttribute("message", "Nothing was saved. " + Html.esc(abbrevProblem)
+                    + " Use your browser's Back button to return to the form.");
+                return mapping.findForward("message");
+            }
             group.setAdminLoginId(adminLoginId);
-            group.setAbbrev(form.getAbbrev());
+            group.setAbbrev(form.getAbbrev().trim());
 
             if (isNew) {
                 new GroupDb(connection).saveGroup(group);

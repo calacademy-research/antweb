@@ -63,8 +63,8 @@
     <br><span style="color:#666">Required. The name people see on specimen pages and in the list of contributors: the institution, the lab, or "Curator" and the person's name for a personal collection. Examples: <code>Archbold Biological Station</code>, <code>Economo Ant Lab</code>, <code>Curator Kiko Gomez</code>.</span></p>
 
     <p><b>Short name</b> (Institution Abbreviation)<br>
-    <input type="text" class="input_200" name="abbrev" value="<%= Html.escAttr(thisGroup.getAbbrev() == null ? "" : thisGroup.getAbbrev()) %>">
-    <br><span style="color:#666">Used in reports and summaries where the full name does not fit. Use the institution's code from <a href="https://antcat.org/institutions" target="_blank">AntCat's list of institutions</a> when there is one; otherwise the institution's own abbreviation, or the person's surname for a personal collection. Letters only, no group number. Examples: <code>ABS</code> (Archbold Biological Station), <code>MEM</code> (Mississippi Entomological Museum), <code>OIST</code>, <code>Gomez</code>.</span></p>
+    <input type="text" class="input_200" name="abbrev" required maxlength="20" pattern="[A-Za-z][A-Za-z0-9_-]*" value="<%= Html.escAttr(thisGroup.getAbbrev() == null ? "" : thisGroup.getAbbrev()) %>">
+    <br><span style="color:#666">Required. Used in reports and summaries where the full name does not fit. Use the institution's code from <a href="https://antcat.org/institutions" target="_blank">AntCat's list of institutions</a> when there is one; otherwise the institution's own abbreviation, or the person's surname for a personal collection. A letter first, then letters, digits, - or _ (at most 20 characters); no group number. Examples: <code>ABS</code> (Archbold Biological Station), <code>MEM</code> (Mississippi Entomological Museum), <code>OIST</code>, <code>Gomez</code>.</span></p>
 
 <%
     String selected = null;

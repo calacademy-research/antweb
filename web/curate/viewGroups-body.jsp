@@ -1,6 +1,7 @@
 <%-- Body of the upload groups list: what an upload group is, a link to Add an uploader, the group queries, a
-     "New upload group" button (POST to newGroup.do) and every group (session attribute antwebGroups, table
-     ant_group) with links to its form and public page. Read-only. Docs: docs/guides/adding-an-uploader.md. --%>
+     "New upload group" button (POST to newGroup.do), the groups that still have no short name (required since
+     2026-11-30) and every group (session attribute antwebGroups, table ant_group) with links to its form and public
+     page. Read-only. Docs: docs/guides/adding-an-uploader.md. --%>
 <%@ page errorPage = "/error.jsp" %>
 <%@ taglib uri="/WEB-INF/struts-bean.tld" prefix="bean" %>
 <%@ taglib uri="/WEB-INF/struts-html.tld" prefix="html" %>
@@ -41,6 +42,25 @@
     <b>New upload group only (no login): <input type=submit class=submit value="Add &#187;"></b>
     </form>
     
+<%
+    // Every group needs a short name (Brian Fisher, 2026-11-30): the groups that have none, to fill in on their form.
+    ArrayList<Group> noShortName = new ArrayList<>();
+    if (antwebGroups != null) for (Group g : antwebGroups) if (g.getAbbrev() == null || g.getAbbrev().trim().isEmpty()) noShortName.add(g);
+%>
+    <div id="groups-without-short-name" style="border:1px solid #ccc;background:#f7f7f7;padding:8px 12px;margin:10px 0;max-width:760px">
+<% if (noShortName.isEmpty()) { %>
+    <p><b>Short names:</b> every upload group has one.</p>
+<% } else { %>
+    <p><b><%= noShortName.size() %> upload group<%= noShortName.size() == 1 ? " has" : "s have" %> no short name yet.</b>
+    A short name is required (the AntCat institution code when there is one); open each group and fill it in:</p>
+    <ul>
+<%   for (Group g : noShortName) { %>
+      <li><a href="<%= domainApp %>/viewGroup.do?id=<%= g.getId() %>"><%= g.getId() %>. <%= Html.esc(g.getName()) %></a></li>
+<%   } %>
+    </ul>
+<% } %>
+    </div>
+
     <br><br>
     <p><h2>Existing upload groups:</h2>
 
