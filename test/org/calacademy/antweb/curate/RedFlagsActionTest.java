@@ -93,4 +93,24 @@ public class RedFlagsActionTest extends TestCase {
         assertEquals("plain", RedFlagsAction.cell("plain"));
         assertEquals("", RedFlagsAction.cell(null));
     }
+
+    /** The page's rows: every value escaped, codes and the reason URL-encoded in the links (review of #425). */
+    public void testTheListEscapesAndEncodes() throws Exception {
+        RedFlagsAction.Row r = new RedFlagsAction.Row();
+        r.code = "a&b #1";
+        r.taxonName = "<i>x</i>";
+        r.country = "C\"d";
+        r.adm1 = null;
+        r.issue = "latLonNotInCountryBounds";
+        r.groupId = 0;
+        String html = RedFlagsAction.rowsHtml(java.util.List.of(r), true, 0, "a&b c");
+        assertTrue(html, html.contains("specimen.do?code=a%26b+%231"));
+        assertTrue(html, html.contains("&gt;a&amp;b #1</a>") || html.contains(">a&amp;b #1</a>"));
+        assertTrue(html, html.contains("&lt;i&gt;x&lt;/i&gt;"));
+        assertFalse(html, html.contains("<i>x</i>"));
+        assertTrue(html, html.contains("issue=a%26b+c"));
+        assertFalse("escaped once", html.contains("&amp;amp;"));
+        assertTrue("a specimen with no group", html.contains("(no group)"));
+        assertTrue("one shared rule", org.calacademy.antweb.home.SpecimenDb.redFlagged(null).equals("flag = 'red'"));
+    }
 }

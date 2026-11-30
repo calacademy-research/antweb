@@ -703,6 +703,12 @@ public class SpecimenDb extends AntwebDb {
         return "(" + alias + ".flag is null or " + alias + ".flag != 'red')";
     }
 
+    /** The specimens notRedFlagged leaves out (alias null: no alias), for the Red-flagged specimens page (RedFlagsAction,
+     *  review of #425): one rule, so that page lists exactly the specimens searches, counts and maps leave out. */
+    public static String redFlagged(String alias) {
+        return (alias == null ? "" : alias + ".") + "flag = 'red'";
+    }
+
     public static String getFlagCriteria(String option) {
         if (FLAG_INCLUDE.equals(option)) return " 1 = 1 ";
         if (FLAG_ONLY.equals(option)) return " (flag = 'red') ";
