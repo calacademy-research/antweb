@@ -1,0 +1,82 @@
+package test.org.calacademy.antweb.curate;
+
+import java.sql.Connection;
+import java.util.List;
+import java.util.Map;
+
+import junit.framework.TestCase;
+
+import org.calacademy.antweb.curate.RedFlagsAction;
+
+import test.org.calacademy.antweb.util.NumbersTestDb;
+
+/**
+ * The data of the Red-flagged specimens page (RedFlagsAction, 2026-11-30): only red-flagged specimens, a curator's
+ * group only, the counts by reason and by group, the reason filter, and a download row for every specimen with every
+ * column. Runs on the NumbersTestDb schema (CI: MySQL 8.4) with two columns the page reads added (issue, longitude).
+ */
+public class RedFlagsActionTest extends TestCase {
+
+    private Connection connection;
+
+    protected void setUp() throws Exception {
+        connection = NumbersTestDb.connect();
+        NumbersTestDb.fill(connection);
+        NumbersTestDb.exec(connection, "alter table specimen add column issue varchar(128), add column decimal_longitude double");
+        NumbersTestDb.exec(connection, "insert into specimen (code, taxon_name, status, country, adm1, access_group, flag, issue,"
+            + " decimal_latitude, decimal_longitude, bioregion) values"
+            + " ('rf1', 'myrmicinaepheidole a', 'valid', 'Madagascar', 'Atsinanana', 1, 'red', 'latLonNotInCountryBounds', -40.5, 47.1, 'Malagasy'),"
+            + " ('rf2', 'myrmicinaepheidole a', 'valid', 'Madagascar', 'Atsinanana', 1, 'red', 'latLonNotInAdm1Bounds', -18.9, 47.5, 'Malagasy'),"
+            + " ('rf3', 'myrmicinaepheidole a', 'valid', 'Madagascar', null, 1, 'red', 'latLonNotInCountryBounds', null, null, 'Malagasy'),"
+            + " ('rf4', 'myrmicinaepheidole b', 'valid', 'Madagascar', null, 2, 'red', 'genusOutsideNativeBioregion', null, null, 'Malagasy'),"
+            + " ('ok1', 'myrmicinaepheidole b', 'valid', 'Madagascar', null, 1, null, null, null, null, 'Malagasy')");
+    }
+
+    protected void tearDown() throws Exception {
+        if (connection != null) connection.close();
+    }
+
+    public void testAGroupsRedFlaggedSpecimensOnly() throws Exception {
+        List<RedFlagsAction.Row> rows = RedFlagsAction.rows(connection, 1, null, 0);
+        assertEquals(3, rows.size());
+        for (RedFlagsAction.Row r : rows) {
+            assertTrue(r.code, r.code.startsWith("rf"));
+            assertEquals(1, r.groupId);
+        }
+        assertEquals("every group", 4, RedFlagsAction.rows(connection, 0, null, 0).size());
+        assertEquals("one reason", 2, RedFlagsAction.rows(connection, 1, "latLonNotInCountryBounds", 0).size());
+        assertEquals("a limit", 1, RedFlagsAction.rows(connection, 1, null, 1).size());
+    }
+
+    public void testCountsByReasonAndByGroup() throws Exception {
+        Map<String, Integer> byIssue = RedFlagsAction.countsByIssue(connection, 1);
+        assertEquals(Integer.valueOf(2), byIssue.get("latLonNotInCountryBounds"));
+        assertEquals(Integer.valueOf(1), byIssue.get("latLonNotInAdm1Bounds"));
+        assertEquals("the largest first", "latLonNotInCountryBounds", byIssue.keySet().iterator().next());
+        Map<Integer, Integer> byGroup = RedFlagsAction.countsByGroup(connection);
+        assertEquals(Integer.valueOf(3), byGroup.get(1));
+        assertEquals(Integer.valueOf(1), byGroup.get(2));
+    }
+
+    public void testTheDownloadHasEveryColumnOfEveryRow() throws Exception {
+        String tsv = RedFlagsAction.tsv(RedFlagsAction.rows(connection, 0, null, 0));
+        String[] lines = tsv.split("\n");
+        assertEquals(RedFlagsAction.TSV_HEADER.trim(), lines[0]);
+        assertEquals(5, lines.length);
+        int width = lines[0].split("\t", -1).length;
+        for (String line : lines) assertEquals(line, width, line.split("\t", -1).length);
+        assertTrue(tsv, tsv.contains("rf1\tmyrmicinaepheidole a\tMadagascar\tAtsinanana\t-40.5\t47.1\tMalagasy\t"));
+    }
+
+    public void testWhatAViewerMayAskFor() throws Exception {
+        org.calacademy.antweb.Group own = new org.calacademy.antweb.Group();
+        own.setId(57);
+        assertEquals("a curator: own group, whatever is asked", 57, RedFlagsAction.groupId(false, own, "1"));
+        assertEquals("a curator without a group sees nothing", -1, RedFlagsAction.groupId(false, null, "1"));
+        assertEquals("an admin: the group asked", 1, RedFlagsAction.groupId(true, null, "1"));
+        assertEquals("an admin: every group by default", 0, RedFlagsAction.groupId(true, null, null));
+        assertEquals(0, RedFlagsAction.groupId(true, null, "x"));
+        assertNull("a reason is a code, nothing else", RedFlagsAction.cleanIssue("x' or '1'='1"));
+        assertEquals("latLonNotInAdm1Bounds", RedFlagsAction.cleanIssue(" latLonNotInAdm1Bounds "));
+    }
+}
