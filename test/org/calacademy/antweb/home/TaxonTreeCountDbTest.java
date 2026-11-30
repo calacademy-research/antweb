@@ -408,8 +408,25 @@ public class TaxonTreeCountDbTest extends TestCase {
             assertFalse(g.getName() + " has images", own.isEmpty());
             assertEquals(g.getName(), own, grouped);
         }
+        // An island: its specimens are those with specimen.island_country = its name (as its own page counts them).
+        exec("update specimen set island_country = 'MADAGASCAR' where country = 'Madagascar'");
         Geolocale island = madagascar();
         island.setIsIsland(true);
         assertEquals("island", GeolocaleTaxonCountDb.imageKind(island));
+        java.util.SortedSet<String> own = imageRows(island.getTaxonImageCountQuery(), island.getId());
+        assertFalse("the island has images", own.isEmpty());
+        assertEquals("island", own, imageRows(GeolocaleTaxonCountDb.groupedImageQuery("island", java.util.List.of(island.getId())), null));
+    }
+
+    /** The grouped queries read only the imaged specimens; a changed image join stops the class at once (review of #424). */
+    public void testTheImagesOnlyJoinIsChecked() {
+        assertTrue(GeolocaleTaxonCountDb.groupedImageQuery("adm1", java.util.List.of(1)).contains(" join image i on "));
+        assertFalse(GeolocaleTaxonCountDb.groupedImageQuery("adm1", java.util.List.of(1)).contains("left join image"));
+        try {
+            GeolocaleTaxonCountDb.imagesOnly(" join image i on i.image_of_id = s.code");
+            fail("a join that is not the left join is refused");
+        } catch (IllegalStateException expected) {
+            // as wanted
+        }
     }
 }

@@ -595,6 +595,13 @@ We would like to remove getChildImages.  Not needed now in the new UI
           <forward name="success" path="/curate/nameUpdates.jsp"/>
       </action>
 
+      <!-- Red-flagged specimens and why, list and download (curators their group, admins all; RedFlagsAction, 2026-11-30). -->
+      <action path="/redFlags"
+              type="org.calacademy.antweb.curate.RedFlagsAction"
+              scope="request">
+          <forward name="success" path="/curate/redFlags.jsp"/>
+      </action>
+
       <!-- Old genus concepts: proposals from AntCat's data, approve / reject (admins; genus_concept_rule). -->
       <action path="/genusConceptRules"
               type="org.calacademy.antweb.curate.GenusConceptRulesAction"
