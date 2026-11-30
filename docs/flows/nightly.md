@@ -226,6 +226,10 @@ Three compute.log lines say how long their parts took, so a slow step can be rea
   taxon tree read once, one query per place (run and its rows read), the roll-up to the ancestors in memory, and one
   UPDATE per name in a place's sums, ancestors included (an UPDATE for a name not on the list changes no row). The
   UPDATEs already go in set 4's one transaction, so batching them saved nothing on staging and was not kept.
+  Since 2026-11-30 the geolocale lists run one query per kind of place (`GeolocaleTaxonCountDb.groupedImageQuery`:
+  islands, adm1s, countries, regions and subregions) instead of one per place, reading only the imaged specimens (after
+  the reset a name with no image here needs no row); a place of no such kind keeps its own query. Staging 11-29: every
+  adm1 in one query 3 s; the per-place queries of the geolocale lists 154 s.
 - "Place image counts: imaged specimens N in S s (read S s, stored S s, checked S s, copies S s, statements prepared
   S s); geolocale N places with images in S s (islands S s, countries S s, adm1s S s, regions and subregions S s,
   written S s); bioregion N places with images in S s (counted S s, written S s); ...": first the working set of the
