@@ -186,14 +186,21 @@ public class GeolocaleTaxonCountDb extends CountDb {
      static final String IMAGED = "(select distinct sp.code, sp.taxon_name, sp.country, sp.island_country, sp.status from specimen sp"
          + " join image i on i.image_of_id = sp.code and " + StatisticsDb.ANT_IMAGE + " and " + SpecimenDb.notRedFlagged("sp") + ")";
 
+     /**
+      * The place's name compared under the specimen columns' rule (utf8mb3_general_ci: accents and capitals do not count),
+      * as each place's own query compares a literal with specimen.adm1 or country. geolocale.name is utf8mb3_bin: compared
+      * as it is, Atlántico missed specimens filed as Atlantico (staging 11-30: 35 adm1s, 1,720 images).
+      */
+     static final String NAME = "g.name collate utf8mb3_general_ci";
+
      public static String groupedImageQuery(String kind, List<Integer> ids) {
           StringBuilder in = new StringBuilder();
           for (Integer id : ids) in.append(in.length() == 0 ? "" : ",").append(id);
           String place;
           switch (kind) {
-             case "island": place = " join specimen s on s.island_country = g.name"; break;
-             case "adm1": place = " join specimen s on s.country = g.parent and s.adm1 = g.name"; break;
-             case "country": place = " join specimen s on s.country = g.name"; break;
+             case "island": place = " join specimen s on s.island_country = " + NAME; break;
+             case "adm1": place = " join specimen s on s.country = g.parent and s.adm1 = " + NAME; break;
+             case "country": place = " join specimen s on s.country = " + NAME; break;
              case "region": place = " join (select distinct rs.k, rs.code from (" + Geolocale.regionSpecimensSql("", IMAGED, IMAGED) + ") rs) rsc"
                  + " on rsc.k = g.id join specimen s on s.code = rsc.code"; break;
              default: throw new IllegalArgumentException(kind);

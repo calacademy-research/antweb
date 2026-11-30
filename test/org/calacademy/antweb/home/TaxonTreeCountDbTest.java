@@ -382,11 +382,17 @@ public class TaxonTreeCountDbTest extends TestCase {
      * query that have an image (the others are 0 after the reset): a country, an adm1 and a subregion (its countries).
      */
     public void testTheGroupedImageQueryGivesEachPlaceItsOwnRows() throws Exception {
-        exec("update specimen set adm1 = 'Atsinanana' where country = 'Madagascar'");
+        // As on staging and production (11-30): geolocale.name is utf8mb3_bin, specimen.adm1 utf8mb3_general_ci; the specimens
+        // spell the adm1 without its accent and in other capitals than the place, which the place's own query still matches.
+        exec("alter table geolocale modify name varchar(128) character set utf8mb3 collate utf8mb3_bin");
+        exec("alter table specimen modify adm1 varchar(64) character set utf8mb3 collate utf8mb3_general_ci,"
+            + " modify country varchar(64) character set utf8mb3 collate utf8mb3_general_ci");
+        exec("update geolocale set name = 'Atsinánana' where id = " + ATSINANANA);
+        exec("update specimen set adm1 = 'ATSINANANA' where country = 'Madagascar'");
         exec("insert into geolocale_taxon (geolocale_id, taxon_name) select " + ATSINANANA + ", taxon_name from geolocale_taxon where geolocale_id = " + MADAGASCAR);
         Geolocale adm1 = new Geolocale();
         adm1.setId(ATSINANANA);
-        adm1.setName("Atsinanana");
+        adm1.setName("Atsinánana");
         adm1.setGeorank("adm1");
         adm1.setParent("Madagascar");
         Geolocale subregion = new Geolocale();
