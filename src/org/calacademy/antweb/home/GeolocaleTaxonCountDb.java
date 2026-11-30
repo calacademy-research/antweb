@@ -178,6 +178,14 @@ public class GeolocaleTaxonCountDb extends CountDb {
       * Every place of a kind at once: columns placeId, taxonName, family, subfamily, genus, species, imageSum, the rows
       * of each place's getTaxonImageCountQuery that have an image (the left join there gives the others imageSum 0).
       */
+     /**
+      * The imaged specimens (an image of the ant, not red-flagged: the image join of ANT_IMAGES_OF_SPECIMEN) with the
+      * columns regionSpecimensSql reads, so the regions query collects about 67,000 specimens instead of every specimen of
+      * every region's countries (staging 11-30: 125 s for the regions alone). A specimen without such an image adds 0.
+      */
+     static final String IMAGED = "(select distinct sp.code, sp.taxon_name, sp.country, sp.island_country, sp.status from specimen sp"
+         + " join image i on i.image_of_id = sp.code and " + StatisticsDb.ANT_IMAGE + " and " + SpecimenDb.notRedFlagged("sp") + ")";
+
      public static String groupedImageQuery(String kind, List<Integer> ids) {
           StringBuilder in = new StringBuilder();
           for (Integer id : ids) in.append(in.length() == 0 ? "" : ",").append(id);
@@ -186,7 +194,7 @@ public class GeolocaleTaxonCountDb extends CountDb {
              case "island": place = " join specimen s on s.island_country = g.name"; break;
              case "adm1": place = " join specimen s on s.country = g.parent and s.adm1 = g.name"; break;
              case "country": place = " join specimen s on s.country = g.name"; break;
-             case "region": place = " join (select distinct rs.k, rs.code from (" + Geolocale.regionSpecimensSql("") + ") rs) rsc"
+             case "region": place = " join (select distinct rs.k, rs.code from (" + Geolocale.regionSpecimensSql("", IMAGED, IMAGED) + ") rs) rsc"
                  + " on rsc.k = g.id join specimen s on s.code = rsc.code"; break;
              default: throw new IllegalArgumentException(kind);
           }
