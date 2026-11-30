@@ -319,8 +319,12 @@ def bioregion_statements(run_date, codes):
     for i in range(0, len(codes), BATCH):
         out.append("INSERT INTO place_update (" + ",".join(COLUMNS) + ",applied)"
                    " SELECT " + quote(run_date) + ", 'apply', s.code, LEFT(g.name, 100), 'bioregion', s.bioregion, TRIM(a.bioregion),"
-                   " 'state', '', 'the bioregion of the state written', 1"
+                   " 'state', NULL, 'the bioregion of the state written', 1"
                    " FROM specimen s JOIN geolocale a ON a.georank = 'adm1' AND a.is_valid = 1 AND a.parent = s.country AND a.name = s.adm1"
+                   # only where the specimen now has the state this run wrote (an upload between the read and the write
+                   # leaves the state alone, and its bioregion too: review of #426)
+                   " JOIN place_update pa ON pa.code = s.code AND pa.run_date = " + quote(run_date) + " AND pa.mode = 'apply'"
+                   " AND pa.field = 'adm1' AND pa.applied = 1 AND BINARY s.adm1 = BINARY pa.proposed"
                    " LEFT JOIN ant_group g ON g.id = s.access_group"
                    " WHERE s.code IN (" + ",".join(quote(c) for c in codes[i:i + BATCH]) + ")"
                    " AND " + blank_sql("s.bioregion") + " AND " + blank_sql("a.alt_bioregion") + " AND NOT " + blank_sql("a.bioregion"))

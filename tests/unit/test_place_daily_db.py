@@ -68,7 +68,8 @@ def test_apply_then_rollback(project):
     mysql("create table specimen (code varchar(128) not null primary key, country varchar(128), adm1 varchar(128), access_group int,"
           " bioregion varchar(64)) default charset=utf8mb4;"
           "insert into specimen values ('s1', 'Madagascar', 'Toliara', 1, null), ('s2', 'Madagascar', 'Toliara', 1, 'Malagasy'),"
-          " ('s3', 'Madagascar', 'Fianarantsoa', 1, 'none'), ('s4', 'Madagascar', 'Diana', 1, null), ('s5', 'Madagascar', 'Toliara', 1, null);"
+          " ('s3', 'Madagascar', 'Fianarantsoa', 1, 'none'), ('s4', 'Madagascar', 'Diana', 1, null), ('s5', 'Madagascar', 'Toliara', 1, null),"
+          " ('s6', 'Madagascar', 'Toliara', 1, null);"
           # the states' bioregions (2026-11-30): Menabe one, Atsimo-Andrefana one (alt "none" is no second one), Ihorombe two
           "create table geolocale (id int primary key, name varchar(128), georank varchar(20), parent varchar(128), is_valid tinyint,"
           " bioregion varchar(64), alt_bioregion varchar(64)) default charset=utf8mb4;"
@@ -77,13 +78,16 @@ def test_apply_then_rollback(project):
           "create table ant_group (id int primary key, name varchar(128)) default charset=utf8mb4; insert into ant_group values (1, 'CAS')")
     mysql(open(UPGRADE, encoding="utf-8").read())
     rows = [proposal("s1", "Toliara", "Menabe"), proposal("s2", "Toliara", "Atsimo-Andrefana"), proposal("s3", "Fianarantsoa", "Ihorombe"),
-            proposal("s5", "Toliara", "Menabe")]
+            proposal("s5", "Toliara", "Menabe"),
+            # s6: an upload changed it after the report read it ("Androy" read, "Toliara" now): its state is not written,
+            # and no bioregion is filled for it (review of #426)
+            proposal("s6", "Androy", "Menabe")]
     pd.write_sql(project, CONTAINER, pd.apply_statements(rows, DAY), DB)
     assert state() == {"s1": ("Menabe", "Toliara"), "s2": ("Atsimo-Andrefana", "Toliara"), "s3": ("Ihorombe", "Fianarantsoa"),
-                       "s4": ("Diana", "<null>"), "s5": ("Menabe", "Toliara")}, state()
-    assert applied() == {"s1": 1, "s2": 1, "s3": 1, "s5": 1}, applied()
+                       "s4": ("Diana", "<null>"), "s5": ("Menabe", "Toliara"), "s6": ("Toliara", "<null>")}, state()
+    assert applied() == {"s1": 1, "s2": 1, "s3": 1, "s5": 1, "s6": 1}, applied()
     # the bioregion of the state written: s1 had none and Menabe has one; s2 kept its own; Ihorombe has two, so s3 keeps "none"
-    assert bioregions() == {"s1": "Malagasy", "s2": "Malagasy", "s3": "none", "s4": "<null>", "s5": "Malagasy"}, bioregions()
+    assert bioregions() == {"s1": "Malagasy", "s2": "Malagasy", "s3": "none", "s4": "<null>", "s5": "Malagasy", "s6": "<null>"}, bioregions()
     filled = mysql("select code, ifnull(stored_value, '<null>'), proposed, upload_group, applied from place_update"
                    " where run_date = '%s' and field = 'bioregion' order by code" % DAY)
     assert filled == [["s1", "<null>", "Malagasy", "CAS", "1"], ["s5", "<null>", "Malagasy", "CAS", "1"]], filled
@@ -91,16 +95,16 @@ def test_apply_then_rollback(project):
     # an upload since sets s5's state, and the bioregion it gives is the one the run had filled (review of #426)
     mysql("update specimen set adm1 = 'Boeny', adm1_verbatim = null where code = 's5'")
     before = [int(mysql(q)[0][0]) for q in pd.rollback_counts(DAY)]
-    assert before == [4, 2], before
+    assert before == [5, 2], before
     assert int(mysql(pd.backup_exists(DAY))[0][0]) == 1
     back, kept = pd.rollback_result(pd.write_sql(project, CONTAINER, pd.rollback_statements(DAY), DB))
-    assert (back, kept) == (2, 2), (back, kept)
+    assert (back, kept) == (2, 3), (back, kept)
     assert state() == {"s1": ("Toliara", "<null>"), "s2": ("Toliara", "<null>"), "s3": ("Haute Matsiatra", "<null>"),
-                       "s4": ("Diana", "<null>"), "s5": ("Boeny", "<null>")}, state()
-    assert applied() == {"s1": 0, "s2": 0, "s3": 1, "s5": 1}, applied()      # the kept rows stay applied
+                       "s4": ("Diana", "<null>"), "s5": ("Boeny", "<null>"), "s6": ("Toliara", "<null>")}, state()
+    assert applied() == {"s1": 0, "s2": 0, "s3": 1, "s5": 1, "s6": 1}, applied()      # the kept rows stay applied
     assert bioregions()["s1"] == "<null>", "the bioregion the run filled is put back"
     assert bioregions()["s5"] == "Malagasy", "a specimen kept (changed since) keeps its bioregion"
-    assert pd.rollback_result(pd.write_sql(project, CONTAINER, pd.rollback_statements(DAY), DB)) == (0, 2)
+    assert pd.rollback_result(pd.write_sql(project, CONTAINER, pd.rollback_statements(DAY), DB)) == (0, 3)
     assert state()["s3"] == ("Haute Matsiatra", "<null>")
     mysql("drop table " + pd.backup_table(DAY))            # the backup table gone: the refusal's check sees it
     assert int(mysql(pd.backup_exists(DAY))[0][0]) == 0

@@ -128,7 +128,7 @@
         <!-- input border="0" type="image"  width="98" height="36" name="delete" value="Delete" -->
         <% if (!isNewGroup) { %>
         <%-- Refused by SaveGroupAction while the group has logins or specimens. --%>
-        <input type="submit" name="step" value="delete" onclick="return confirm('Delete this upload group? This is refused while it has logins or specimens.')">
+        <input type="submit" name="step" value="delete" formnovalidate onclick="return confirm('Delete this upload group? This is refused while it has logins or specimens.')">
         <% } %>
 
 

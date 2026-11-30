@@ -512,6 +512,7 @@ def test_a_state_written_fills_a_blank_bioregion_only():
         assert part in insert, part
     assert update.startswith("UPDATE specimen s JOIN place_update p") and "p.field = 'bioregion'" in update
     assert update.endswith("WHERE " + pd.blank_sql("s.bioregion")), "never over a bioregion the specimen has"
+    assert "BINARY s.adm1 = BINARY pa.proposed" in insert, "only where the state was written"
     assert pd.bioregion_statements("2026-11-30", []) == []
     apply = pd.apply_statements([{"run_date": "2026-11-30", "mode": "apply", "code": "c1", "upload_group": "g", "field": "adm1",
                                   "stored_value": "", "proposed": "Menabe", "basis": "", "flag": None, "note": None}], "2026-11-30")
