@@ -60,7 +60,7 @@ public final class RedFlagsAction extends AntwebAction {
         Login accessLogin = LoginMgr.getAccessLogin(request);
         boolean isAdmin = LoginMgr.isAdmin(accessLogin);
         int groupId = groupId(isAdmin, accessLogin == null ? null : accessLogin.getGroup(), request.getParameter("groupId"));
-        String issue = cleanIssue(request.getParameter("issue"));
+        String issueParam = cleanIssue(request.getParameter("issue"));
         boolean tsv = "tsv".equals(request.getParameter("format"));
 
         Connection connection = null;
@@ -68,6 +68,9 @@ public final class RedFlagsAction extends AntwebAction {
         try {
             DataSource dataSource = getDataSource(request, "conPool");
             connection = DBUtil.getConnection(dataSource, dbMethodName);
+            Map<String, Integer> byIssue = groupId < 0 ? new LinkedHashMap<>() : countsByIssue(connection, groupId);
+            // a reason is one the list holds (review of #425: the stored values decide, not a pattern)
+            String issue = issueParam != null && byIssue.containsKey(issueParam) ? issueParam : null;
             if (tsv) {
                 List<Row> rows = groupId < 0 ? new ArrayList<>() : rows(connection, groupId, issue, 0);
                 response.setContentType("text/tab-separated-values;charset=UTF-8");
@@ -76,7 +79,6 @@ public final class RedFlagsAction extends AntwebAction {
                 response.getWriter().write(tsv(rows));
                 return null;
             }
-            Map<String, Integer> byIssue = groupId < 0 ? new LinkedHashMap<>() : countsByIssue(connection, groupId);
             Map<Integer, Integer> byGroup = isAdmin ? countsByGroup(connection) : new LinkedHashMap<>();
             List<Row> rows = groupId < 0 ? new ArrayList<>() : rows(connection, groupId, issue, MAX_ROWS + 1);
 
@@ -111,10 +113,12 @@ public final class RedFlagsAction extends AntwebAction {
         }
     }
 
-    /** A reason code as stored (letters and digits, as MessageMgr's keys), else null (every reason). */
+    /** The reason asked for, trimmed (at most the column's 128 characters), else null (every reason). execute() keeps it
+     *  only when it is one of the stored reasons of the list (countsByIssue). */
     public static String cleanIssue(String issue) {
         if (issue == null || issue.isBlank()) return null;
-        return issue.trim().matches("[A-Za-z0-9]{1,64}") ? issue.trim() : null;
+        String t = issue.trim();
+        return t.length() <= 128 ? t : null;
     }
 
     /** The red-flagged specimens of a group (0: every group), of one reason (null: every reason); limit 0 = all. */
@@ -166,7 +170,8 @@ public final class RedFlagsAction extends AntwebAction {
     public static Map<Integer, Integer> countsByGroup(Connection connection) throws SQLException {
         Map<Integer, Integer> out = new LinkedHashMap<>();
         try (PreparedStatement stmt = connection.prepareStatement(
-                "select access_group, count(*) n from specimen where flag = 'red' group by access_group order by n desc, access_group");
+                "select access_group, count(*) n from specimen where flag = 'red' and access_group is not null"
+                + " group by access_group order by n desc, access_group");
              ResultSet r = stmt.executeQuery()) {
             while (r.next()) out.put(r.getInt(1), r.getInt(2));
         }
@@ -193,8 +198,12 @@ public final class RedFlagsAction extends AntwebAction {
         return b.toString();
     }
 
-    private static String cell(String s) {
-        return s == null ? "" : s.replaceAll("[\\t\\r\\n]+", " ");
+    /** A value for the file: tabs and line breaks become spaces; a value that a spreadsheet would read as a formula
+     *  (=, +, -, @ first) gets a ' in front (review of #425: the values come from upload files). */
+    public static String cell(String s) {
+        if (s == null) return "";
+        String v = s.replaceAll("[\\t\\r\\n\\x0B\\x0C\\x1C-\\x1E\\x85\\u2028\\u2029]+", " ");
+        return !v.isEmpty() && "=+-@".indexOf(v.charAt(0)) >= 0 ? "'" + v : v;
     }
 
     public static final String HELP = ReportHelp.box(
@@ -256,14 +265,15 @@ public final class RedFlagsAction extends AntwebAction {
         int n = 0;
         for (Row r : rows) {
             if (++n > MAX_ROWS) break;
-            b.append("<tr><td><a href=\"").append(Html.escAttr(domainApp + "/specimen.do?code=" + r.code)).append("\">").append(Html.esc(r.code)).append("</a></td>")
+            b.append("<tr><td><a href=\"").append(Html.escAttr(domainApp + "/specimen.do?code="
+                + java.net.URLEncoder.encode(r.code == null ? "" : r.code, java.nio.charset.StandardCharsets.UTF_8))).append("\">").append(Html.esc(r.code)).append("</a></td>")
              .append("<td>").append(Html.esc(r.taxonName)).append("</td>")
              .append("<td>").append(Html.esc(r.country)).append("</td>")
              .append("<td>").append(Html.esc(r.adm1)).append("</td>")
              .append("<td>").append(r.lat == null || r.lon == null ? "" : r.lat + ", " + r.lon).append("</td>")
              .append("<td>").append(Html.esc(r.bioregion)).append("</td>")
              .append("<td>").append(Html.esc(reason(r.issue))).append("</td>")
-             .append(showGroup ? "<td>" + Html.esc(NameUpdatesAction.groupName(r.groupId)) + "</td>" : "").append("</tr>");
+             .append(showGroup ? "<td>" + Html.esc(r.groupId > 0 ? NameUpdatesAction.groupName(r.groupId) : "(no group)") + "</td>" : "").append("</tr>");
         }
         return b.append("</table>").toString();
     }

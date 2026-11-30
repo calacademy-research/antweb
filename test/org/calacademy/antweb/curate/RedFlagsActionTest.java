@@ -76,7 +76,21 @@ public class RedFlagsActionTest extends TestCase {
         assertEquals("an admin: the group asked", 1, RedFlagsAction.groupId(true, null, "1"));
         assertEquals("an admin: every group by default", 0, RedFlagsAction.groupId(true, null, null));
         assertEquals(0, RedFlagsAction.groupId(true, null, "x"));
-        assertNull("a reason is a code, nothing else", RedFlagsAction.cleanIssue("x' or '1'='1"));
         assertEquals("latLonNotInAdm1Bounds", RedFlagsAction.cleanIssue(" latLonNotInAdm1Bounds "));
+        assertNull("longer than the column", RedFlagsAction.cleanIssue("x".repeat(129)));
+        assertNull(RedFlagsAction.cleanIssue(" "));
+        // execute() keeps a reason only when the list holds it; a value that is not one is no filter at all
+        assertFalse(RedFlagsAction.countsByIssue(connection, 1).containsKey("x' or '1'='1"));
+    }
+
+    /** A download value never starts like a spreadsheet formula, and stays one cell (review of #425). */
+    public void testDownloadCellsAreSafe() throws Exception {
+        NumbersTestDb.exec(connection, "update specimen set adm1 = '=HYPERLINK(\"x\")', country = '+1\tline' where code = 'rf1'");
+        String tsv = RedFlagsAction.tsv(RedFlagsAction.rows(connection, 1, "latLonNotInCountryBounds", 0));
+        assertTrue(tsv, tsv.contains("\t'+1 line\t'=HYPERLINK(\"x\")\t"));
+        for (String line : tsv.split("\n")) assertEquals(line, 9, line.split("\t", -1).length);
+        assertEquals("'-5", RedFlagsAction.cell("-5"));
+        assertEquals("plain", RedFlagsAction.cell("plain"));
+        assertEquals("", RedFlagsAction.cell(null));
     }
 }

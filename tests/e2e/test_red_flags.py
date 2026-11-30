@@ -37,9 +37,10 @@ def _page(session, query=""):
 
 
 @pytest.mark.skipif(not IS_STAGING, reason="test logins: staging only")
-@needs("noupload")
+@needs("uploader")
 def test_curator_sees_own_group_only():
-    s, _token, _id = login("noupload")
+    """The uploader login has a group (the staging test group): ?groupId=1 (CAS) is ignored for it."""
+    s, _token, _id = login("uploader")
     text = _page(s, "?groupId=1")
     assert 'name="groupId"' not in text, "curators get no group filter"
     assert "All groups:" not in text, "a curator's groupId parameter is ignored"
@@ -66,7 +67,7 @@ def test_download_is_tab_separated():
     _deployed(classify(r))
     assert r.status_code == 200, r.status_code
     assert "tab-separated" in r.headers.get("Content-Type", ""), r.headers.get("Content-Type")
-    lines = r.text.splitlines()
+    lines = [line for line in r.text.split("\n") if line]
     assert lines and lines[0] == HEADER, lines[:1]
     width = HEADER.count("\t")
     assert all(line.count("\t") == width for line in lines[1:]), "every row has every column"

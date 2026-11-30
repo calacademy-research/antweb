@@ -96,6 +96,7 @@
   "/museum": "message",
   "/museums": "ok",
   "/nameUpdates": "login",
+  "/redFlags": "login",
   "/genusConceptRules": "login",
   "/newGroup": "login",
   "/newLogin": "login",
