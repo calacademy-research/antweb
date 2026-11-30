@@ -383,11 +383,8 @@ public class CountDb extends AntwebDb {
           return;
         }
 
-        // The taxon tree is read once per CountDb (the first place of the first crawl), timed apart from the queries.
-        long t0 = System.currentTimeMillis();
-        taxonTree();
+        readTaxonTree();
         long start = System.currentTimeMillis();
-        imageTreeMs += start - t0;
         String query = countable.getTaxonImageCountQuery();
         java.util.List<String[]> rows = new java.util.ArrayList<>();
         java.util.List<Integer> rowSums = new java.util.ArrayList<>();
@@ -403,8 +400,17 @@ public class CountDb extends AntwebDb {
             s_log.warn("imageCountCrawl() query:" + query + " e:" + e);
             throw e;
         }
+        imageQueryMs += System.currentTimeMillis() - start;
+        writeImageRows(countable, rows, rowSums);
+    }
+
+    /**
+     * The roll-up and the writes of one place's image rows (taxonName, family, subfamily, genus; imageSum), whether they
+     * came from the place's own query (imageCountCrawl) or from a query for every place of its kind (2026-11-30, Brian
+     * Fisher: daily update stage two; GeolocaleTaxonCountDb.imageCountCrawl). Each name and its ancestors get the sum.
+     */
+    protected void writeImageRows(Countable countable, java.util.List<String[]> rows, java.util.List<Integer> rowSums) throws SQLException {
         long queried = System.currentTimeMillis();
-        imageQueryMs += queried - start;
         java.util.Map<String, Integer> sums = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         for (int i = 0; i < rows.size(); i++) {
             String[] row = rows.get(i);
@@ -430,7 +436,16 @@ public class CountDb extends AntwebDb {
      * the sum; an UPDATE for a name not on the list changes no row. The nightly already writes set 4 in one transaction,
      * so sending the UPDATEs as a batch saved nothing on staging and the writes are as before.
      */
-    private long imageTreeMs, imageQueryMs, imageRollUpMs, imageWriteMs, imageUpdatesSent;
+    private long imageTreeMs, imageRollUpMs, imageWriteMs, imageUpdatesSent;
+    /** Time in image queries, the per-place ones and those for every place of a kind (GeolocaleTaxonCountDb). */
+    protected long imageQueryMs;
+
+    /** The taxon tree is read once per CountDb (the first place of the first crawl), timed apart from the queries. */
+    protected void readTaxonTree() throws SQLException {
+        long t0 = System.currentTimeMillis();
+        taxonTree();
+        imageTreeMs += System.currentTimeMillis() - t0;
+    }
 
     /** "taxon tree 2 s, queries 150 s, roll-up 8 s, writes 30 s, 182963 updates": for set 4's log line. */
     public String imageCrawlTimes() {
