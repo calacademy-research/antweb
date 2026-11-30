@@ -509,3 +509,21 @@ if __name__ == "__main__":
             fn()
             n += 1
     print(n, "tests passed")
+
+
+def test_a_state_written_fills_a_blank_bioregion_only():
+    """2026-11-30 (Brian Fisher): the bioregion of a state just written, for specimens with none; recorded, then written."""
+    sql = pd.bioregion_statements("2026-11-30", ["c1", "c2"])
+    insert, update = sql[0], sql[-1]
+    assert insert.startswith("INSERT INTO place_update") and "'bioregion'" in insert and "IN ('c1','c2')" in insert
+    for part in (pd.blank_sql("s.bioregion"), pd.blank_sql("a.alt_bioregion"), "NOT " + pd.blank_sql("a.bioregion"),
+                 "a.georank = 'adm1' AND a.is_valid = 1 AND a.parent = s.country AND a.name = s.adm1"):
+        assert part in insert, part
+    assert update.startswith("UPDATE specimen s JOIN place_update p") and "p.field = 'bioregion'" in update
+    assert update.endswith("WHERE " + pd.blank_sql("s.bioregion")), "never over a bioregion the specimen has"
+    assert pd.bioregion_statements("2026-11-30", []) == []
+    apply = pd.apply_statements([{"run_date": "2026-11-30", "mode": "apply", "code": "c1", "upload_group": "g", "field": "adm1",
+                                  "stored_value": "", "proposed": "Menabe", "basis": "", "flag": None, "note": None}], "2026-11-30")
+    assert apply[-1] == "COMMIT" and apply[-2] == update.replace("IN ('c1','c2')", "IN ('c1')"), "inside the run's transaction"
+    back = pd.rollback_statements("2026-11-30")
+    assert any("p.field = 'bioregion'" in x and "SET s.bioregion = p.stored_value" in x for x in back)

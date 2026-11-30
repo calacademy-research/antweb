@@ -49,7 +49,10 @@ only when all of these hold (eligible(), unit-tested), otherwise it stays a repo
 At most MAX_APPLY changes a run (more: nothing is applied, the run logs it, someone looks; --max-apply N raises it
 for one run by hand, for the first run after the report week). Once a day: a second apply
 run the same day applies nothing. Before writing, the specimens' adm1 and adm1_verbatim go to the backup table
-place_apply_bak_<date>; the written rows are recorded in place_update (mode apply, applied 1).
+place_apply_bak_<date>; the written rows are recorded in place_update (mode apply, applied 1). Since 2026-11-30 a
+specimen with no bioregion whose new state has exactly one gets that bioregion too, as an upload would set it
+(bioregion_statements; recorded in place_update, field bioregion, the old value in stored_value; rolled back with the
+states).
 Rollback of one day: python3 place_daily.py --rollback <date> (from the backup table). To stop applying: the cron line
 back to report mode (the --mode apply removed).
 
@@ -293,7 +296,36 @@ def apply_statements(rows, run_date):
     for i in range(0, len(applied), BATCH):
         values = ",".join("(" + ",".join(quote(r[c]) for c in COLUMNS) + ",1)" for r in applied[i:i + BATCH])
         out.append("INSERT INTO place_update (" + ",".join(COLUMNS) + ",applied) VALUES " + values)
+    out.extend(bioregion_statements(run_date, codes))
     out.append("COMMIT")
+    return out
+
+
+def blank_sql(column):
+    """SQL true when column holds no bioregion: blank, "none" or "null" (Geolocale.noBioregion, no_bioregion)."""
+    return "COALESCE(NULLIF(NULLIF(TRIM(" + column + "), 'none'), 'null'), '') = ''"
+
+
+def bioregion_statements(run_date, codes):
+    """The bioregion that follows from a state just written (Brian Fisher, 2026-11-30): a specimen with no bioregion
+    whose new state is a valid state with exactly one bioregion (a bioregion and no second one) gets that bioregion,
+    as an upload of the same record would (SpecimenUploadParse: GeolocaleMgr.getGeolocaleBioregion). Each one is first
+    recorded in place_update (field bioregion, stored_value the old value, applied 1), then written from those rows, in
+    the apply run's transaction. A state with two bioregions, or a specimen that has a bioregion, is left alone.
+    Rollback: rollback_statements puts these back with the states."""
+    if not codes:
+        return []
+    out = []
+    for i in range(0, len(codes), BATCH):
+        out.append("INSERT INTO place_update (" + ",".join(COLUMNS) + ",applied)"
+                   " SELECT " + quote(run_date) + ", 'apply', s.code, LEFT(g.name, 100), 'bioregion', s.bioregion, TRIM(a.bioregion),"
+                   " 'state', '', 'the bioregion of the state written', 1"
+                   " FROM specimen s JOIN geolocale a ON a.georank = 'adm1' AND a.is_valid = 1 AND a.parent = s.country AND a.name = s.adm1"
+                   " LEFT JOIN ant_group g ON g.id = s.access_group"
+                   " WHERE s.code IN (" + ",".join(quote(c) for c in codes[i:i + BATCH]) + ")"
+                   " AND " + blank_sql("s.bioregion") + " AND " + blank_sql("a.alt_bioregion") + " AND NOT " + blank_sql("a.bioregion"))
+    out.append("UPDATE specimen s JOIN place_update p ON p.code = s.code AND p.run_date = " + quote(run_date)
+               + " AND p.mode = 'apply' AND p.applied = 1 AND p.field = 'bioregion' SET s.bioregion = p.proposed WHERE " + blank_sql("s.bioregion"))
     return out
 
 
@@ -328,7 +360,13 @@ def rollback_statements(run_date):
     # one statement: a specimen put back and its place_update row marked not applied together; a kept row stays applied
     return ["SET SESSION innodb_lock_wait_timeout = 600", "START TRANSACTION", count % "before",
             "UPDATE " + join + " SET s.adm1 = b.adm1, s.adm1_verbatim = b.adm1_verbatim, p.applied = 0 WHERE " + where,
-            count % "after", "COMMIT"]
+            count % "after",
+            # the bioregions the run filled (bioregion_statements), where the specimen still has the one it wrote; after
+            # the counts, which are of the states
+            "UPDATE specimen s JOIN place_update p ON p.code = s.code AND p.run_date = " + quote(run_date)
+            + " AND p.mode = 'apply' AND p.applied = 1 AND p.field = 'bioregion'"
+            " SET s.bioregion = p.stored_value, p.applied = 0 WHERE BINARY s.bioregion = BINARY p.proposed",
+            "COMMIT"]
 
 
 def rollback_counts(run_date):
