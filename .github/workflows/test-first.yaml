@@ -1,0 +1,107 @@
+name: Test first
+
+# Release gate check 11 (tools/release/README.md; Brian Fisher, 2026-12-05). A pull request that changes code must bring
+# a test that FAILS on the code before the change and passes after it: tools/release/test_first.py runs the PR's added
+# or changed Python unit and Java tests on a copy of base (where the PR leaves master) with the PR's test files, then
+# on the head. No secrets: e2e tests never run here (production must not run a PR's code; review of #427); their red
+# run is an e2e run on staging while staging has master's code, which the gate finds itself.
+# The only way past is a PR comment from Brian's account: Test-first: exempt <head sha> (Brian <date>: <words>)
+on:
+  pull_request:
+    branches: [master]
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+    inputs:
+      base:
+        description: "Base commit (the code before the change)"
+        required: true
+      head:
+        description: "Head commit (the code after the change)"
+        required: true
+      pr:
+        description: "Pull request number (Brian's comments are read for an exemption line); optional"
+        required: false
+
+concurrency:
+  group: test-first-${{ github.event.pull_request.number || github.event.inputs.head }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+
+jobs:
+  test-first:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.inputs.head }}
+      PR: ${{ github.event.pull_request.number || github.event.inputs.pr }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.HEAD_SHA }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: pytest (pytest-style unit test files run under it)
+        run: python3 -m pip install --quiet --break-system-packages pytest
+
+      - name: Base, PR text and what to run
+        env:
+          INPUT_BASE: ${{ github.event.inputs.base }}
+          GH_TOKEN: ${{ github.token }}   # only here: the PR's tests run in a later step, without it (review of 9791f9f)
+        run: |
+          set -euo pipefail
+          git fetch -q origin master
+          if [ -n "${INPUT_BASE:-}" ]; then base="$INPUT_BASE"; else base=$(git merge-base origin/master "$HEAD_SHA"); fi
+          echo "BASE_SHA=$base" >> "$GITHUB_ENV"
+          echo '[]' > /tmp/comments.json
+          if [ -n "${PR:-}" ]; then gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" --jq '.[]' | jq -s . > /tmp/comments.json; fi
+          python3 tools/release/test_first.py plan --base "$base" --head "$HEAD_SHA" --exempt-file /tmp/comments.json --json /tmp/plan.json
+          python3 - <<'EOF' >> "$GITHUB_ENV"
+          import json
+          p = json.load(open("/tmp/plan.json"))
+          needed = bool(p["code_files"]) and not p["exempt"]
+          print(f"TF_JAVA={'1' if needed and p['tests']['java'] else ''}")
+          EOF
+
+      - name: MySQL 8.4 for the Java *DbTest classes
+        if: env.TF_JAVA == '1'
+        run: |
+          set -euo pipefail
+          docker network create testfirst
+          docker run -d --name mysql --network testfirst -e TZ=America/Los_Angeles -e MYSQL_ROOT_PASSWORD=ci-root \
+            -e MYSQL_DATABASE=ant -e MYSQL_USER=antweb -e MYSQL_PASSWORD=CHANGE_ME \
+            -v "$PWD/docker/mysql/mysql.cnf:/etc/mysql/conf.d/custom.cnf:ro" mysql:8.4 --mysql-native-password=ON
+          ok=0
+          for i in $(seq 1 90); do
+            if docker exec mysql mysql -uroot -pci-root -h127.0.0.1 -e "select 1" >/dev/null 2>&1; then ok=1; break; fi
+            sleep 2
+          done
+          [ "$ok" = 1 ] || { docker logs mysql 2>&1 | tail -30; echo "::error::MySQL did not start"; exit 1; }
+          docker exec mysql mysql -uroot -pci-root -h127.0.0.1 -e "ALTER USER 'antweb'@'%' IDENTIFIED WITH mysql_native_password BY 'CHANGE_ME'"
+          for s in ant_islandtest ant_extracttest; do
+            docker exec mysql mysql -uroot -pci-root -h127.0.0.1 -e "GRANT ALL ON $s.* TO 'antweb'@'%'"
+          done
+
+      - name: Test first (red on the old code, green on the new)
+        run: |
+          set -uo pipefail
+          extra=""
+          [ "${TF_JAVA:-}" = 1 ] && extra="$extra --java --java-network testfirst"
+          python3 tools/release/test_first.py run --base "$BASE_SHA" --head "$HEAD_SHA" --exempt-file /tmp/comments.json \
+            --json /tmp/test-first.json $extra | tee /tmp/test-first.txt
+          code=${PIPESTATUS[0]}
+          { echo '## Test first'; echo; echo '```'; cat /tmp/test-first.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          first=$(head -1 /tmp/test-first.txt)
+          if [ "$code" = 0 ]; then echo "::notice title=test first::$first"; else echo "::error title=test first::$first"; fi
+          exit "$code"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-first
+          path: /tmp/test-first.json
+          if-no-files-found: ignore
