@@ -641,6 +641,32 @@ public class UploadReportPageTest extends TestCase {
         assertEquals("list", UploadReportPage.listLabel("https://www.antweb.org/list.do?action=introducedSpecimen&groupId=1"));
     }
 
+    /**
+     * Brian Fisher, 2026-12-05: a country or adm1 problem in a specimen report links the page of AntWeb's country and
+     * adm1 names (bioregionCountryList.do), so the curator can see which names AntWeb takes. Other sections do not.
+     */
+    public void testPlaceSectionsLinkTheCountryAndAdm1Names() {
+        Fixture x = wardUpload();
+        x.at(500, "zzcode1");
+        x.mgr.addCountWithDetail(MessageMgr.countryMissing, "zzcode1");
+        x.at(501, "zzcode2");
+        x.mgr.addToMessages(MessageMgr.adm1Missing, "Madagascar", "zzcode2");
+        x.at(502, "zzcode3");
+        x.mgr.addToMessages(MessageMgr.notValidAdm1, adm1("England", 1));
+        x.at(503, "zzcode4");
+        x.mgr.addToMessages(MessageMgr.notValidCountries, "Wales");
+        x.at(504, "zza");
+        x.mgr.addToMapMessages(MessageMgr.genusOutsideNativeBioregion, "Allomerus not native to Australasia Region", "<a href='x'>zza</a>");
+        x.done();
+        String page = x.render();
+        String link = "href=\"" + x.facts.domainApp + "/bioregionCountryList.do\"";
+        for (String key : new String[] {MessageMgr.countryMissing, MessageMgr.adm1Missing, MessageMgr.notValidAdm1, MessageMgr.notValidCountries}) {
+            String sec = sectionHtml(page, key);
+            assertTrue(key + ": " + sec, sec.contains(link) && sec.contains(">AntWeb's country and adm1 names</a>"));
+        }
+        assertFalse(sectionHtml(page, MessageMgr.genusOutsideNativeBioregion).contains("bioregionCountryList.do"));
+    }
+
     /** A details page keeps at most MAX_DETAILS lines; the rest are counted, and the section still counts them all
      *  (Claude review of #322: a CAS upload without countries would hold every line in memory). */
     public void testDetailsAreCapped() {

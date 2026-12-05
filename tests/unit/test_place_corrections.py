@@ -297,13 +297,15 @@ def test_mapping_file_of_the_repository():
         ("Madagascar", "ADM1", "Vatovavy", "Vatovavy"), ("Madagascar", "ADM1", "Fitovinany", "Fitovinany"), ("Madagascar", "ADM1", "Ambatosoa", "Ambatosoa")}
     assert rules.convert["Madagascar"] == ["Antananarivo", "Antsiranana", "Fianarantsoa", "Mahajanga", "Toamasina", "Toliara"]
     # 2026-11-19: old coarser units converted by coordinates in seven more countries; within lines only for Madagascar
-    assert sorted(rules.convert) == ["Dominican Republic", "Fiji", "Ireland", "Kenya", "Madagascar", "Malawi", "Morocco", "Nepal", "Philippines", "Uganda",
-                                     "United Kingdom"]
+    assert sorted(rules.convert) == ["Dominican Republic", "Fiji", "Ireland", "Kenya", "Madagascar", "Malawi", "Morocco", "Nepal", "Philippines", "Uganda"]
+    # Brian Fisher, 2026-12-05: adm0, adm1, adm2 are a place hierarchy, so the United Kingdom's nations are its adm1s
+    # and the counties its adm2s: the nations are no longer converted to the local authority of the point
+    assert "United Kingdom" not in rules.convert
     # 2026-11-20: the levels of Uganda (districts, ADM3) and Slovenia (municipalities, ADM2)
     assert rules.levels == {"Uganda": "ADM3", "Slovenia": "ADM2"}
     # the current units (Brian Fisher, 2026-11-19): the UK's nations and Ireland's provinces converted; Norway's counties of 2024;
     # Nepal's provinces, the five zones split between two provinces converted
-    assert rules.convert["United Kingdom"] == ["England", "Northern Ireland", "Scotland", "Wales"] and len(rules.convert["Nepal"]) == 5
+    assert len(rules.convert["Nepal"]) == 5
     assert sorted({r[3] for r in rows if r[0] == "Norway"}) == ["Agder", "Innlandet", "Trøndelag", "Vestland"] and len([r for r in rows if r[0] == "Norway"]) == 8
     assert ("Nepal", "ADM1", "Province 1", "Koshi") in rules.names and len([n for n in rules.names if n[0] == "Slovenia"]) == 58
     assert rules.convert["Kenya"] == ["Central", "Coast", "Eastern", "North-Eastern", "Nyanza", "Rift Valley"] and len(rules.convert["Dominican Republic"]) == 10

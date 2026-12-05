@@ -63,7 +63,23 @@ public final class GeographyNames {
         public String variantText() {
             return String.join(" | ", variants);
         }
+
+        /** A country's variants are what curators wrote in the Country column for it (old names, spellings, parts such as
+         *  Wales), not adm1s (Michele Esposito, 2026-12-05: "214 adm1s also accepted: England | ..." read as adm1s). */
+        public String variantLabel() {
+            return "country".equals(level) ? "in the Country column, also read as this country:" : "also accepted:";
+        }
+
+        /** What a country's adm1s are, where a familiar unit is not one (empty for every other name). */
+        public String note() {
+            return "country".equals(level) ? NOTES.getOrDefault(value, "") : "";
+        }
     }
+
+    /** United Kingdom: adm0, adm1, adm2 are a place hierarchy, so the four nations are the adm1s and the counties and
+     *  districts the adm2s (Brian Fisher, 2026-12-05). */
+    static final Map<String, String> NOTES = Map.of("United Kingdom",
+        "The adm1s of the United Kingdom are England, Scotland, Wales and Northern Ireland. A county or district is the adm2.");
 
     static final Map<String, Set<String>> FORMER = Map.of("Madagascar",
         Set.of("Antananarivo", "Antsiranana", "Fianarantsoa", "Mahajanga", "Toamasina", "Toliara"));
