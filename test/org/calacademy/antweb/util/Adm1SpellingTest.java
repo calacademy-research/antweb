@@ -69,6 +69,27 @@ public class Adm1SpellingTest extends TestCase {
         return a == null ? null : a.getName();
     }
 
+    /**
+     * Brian Fisher, 2026-12-05: adm0, adm1, adm2 are a place hierarchy; the United Kingdom's nations are its adm1s and
+     * its counties and districts the adm2s. A file with adm1 = Kent is stored as adm1 England, adm2 Kent: the row of a
+     * finer unit (source "adm2", valid_name its adm1) gives the adm2 when the file has none. An old name of the adm1
+     * itself (Nimba County) is not an adm2, and an adm2 the file gives is never replaced.
+     */
+    public void testAFinerUnitGivenAsAdm1IsStoredAsAdm2UnderItsAdm1() {
+        adm1("England", "United Kingdom", true, null);
+        adm1("Kent", "United Kingdom", false, "England");
+        adm1s.get("Kent", "United Kingdom").setSource(GeolocaleMgr.ADM2_SOURCE);
+        assertEquals("England", stored("Kent", "United Kingdom"));
+        assertEquals("Kent", GeolocaleMgr.adm2ToStore(adm1s, "Kent", "United Kingdom", null));
+        assertEquals("Kent", GeolocaleMgr.adm2ToStore(adm1s, "Kent", "United Kingdom", "  "));
+        assertNull("the file's own adm2 stays", GeolocaleMgr.adm2ToStore(adm1s, "Kent", "United Kingdom", "Canterbury"));
+        assertNull("the adm1 itself", GeolocaleMgr.adm2ToStore(adm1s, "England", "United Kingdom", null));
+        assertNull("an old name is not a finer unit", GeolocaleMgr.adm2ToStore(adm1s, "Nimba County", "Liberia", null));
+        assertNull("not a row", GeolocaleMgr.adm2ToStore(adm1s, "Atlantis", "United Kingdom", null));
+        assertNull(GeolocaleMgr.adm2ToStore(adm1s, null, "United Kingdom", null));
+        assertNull(GeolocaleMgr.adm2ToStore(null, "Kent", "United Kingdom", null));
+    }
+
     public void testValidStatesAreStoredAsTheyAre() {
         assertEquals("Nimba", stored("Nimba", "Liberia"));
         assertEquals("Grand Est", stored("Grand Est", "France"));

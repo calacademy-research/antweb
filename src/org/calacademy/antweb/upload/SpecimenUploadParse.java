@@ -705,7 +705,12 @@ public abstract class SpecimenUploadParse extends SpecimenUploadProcess {
 				    // 2026-11-20 (Brian Fisher): the same name written otherwise is listed apart from another name of the state
 				    String section = GeolocaleMgr.adm1SpellingKey(adm1).equals(GeolocaleMgr.adm1SpellingKey(validAdm1.getName()))
 				        ? MessageMgr.adm1SpellingStored : MessageMgr.adm1NameCorrected;
-				    getMessageMgr().addToMessages(section, countrySpellingLine(country + ": " + adm1, validAdm1.getName()));
+				    // Brian Fisher, 2026-12-05 (adm0, adm1, adm2 are a place hierarchy): a finer unit given as adm1 (United
+				    // Kingdom: Kent) is stored as its adm1 (England) and kept as the adm2 when the file has none.
+				    String finer = GeolocaleMgr.getAdm2ToStore(adm1, country, (String) specimenItem.get("adm2"));
+				    if (finer != null) specimenItem.put("adm2", finer);
+				    getMessageMgr().addToMessages(section, countrySpellingLine(country + ": " + adm1,
+				        finer == null ? validAdm1.getName() : validAdm1.getName() + " (adm1), " + finer + " kept as adm2"));
 				    specimenItem.put("adm1", validAdm1.getName());
 				  }
 				  adm1 = validAdm1.getName(); // also used for bioregion validation

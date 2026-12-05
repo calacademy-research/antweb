@@ -1002,6 +1002,30 @@ A.log("isValid() " + name + " = " + geolocale.getName() + "?");
         return own;
     }
 
+    /** geolocale.source of an adm1 row that is a finer unit (an adm2) of the valid adm1 in its valid_name: the United
+     *  Kingdom's counties and districts under its four nations (Brian Fisher, 2026-12-05: adm0, adm1, adm2 are a place
+     *  hierarchy). The name is still recognized in the adm1 column; the upload stores the adm1 and keeps it as the adm2. */
+    public static final String ADM2_SOURCE = "adm2";
+
+    /**
+     * The adm2 the upload stores when the file's adm1 is such a finer unit and the file gives no adm2: the unit's own
+     * name ("Kent" for adm1 Kent, stored as adm1 England, adm2 Kent). Null in every other case: the file's adm2 stays,
+     * and an old name of the adm1 itself (Nimba County) is not an adm2. Exact name only: no guess by spelling.
+     */
+    public static @Nullable String adm2ToStore(MultiKeyMap<String, Adm1> adm1s, String adm1, String country, String adm2) {
+        if (adm1s == null || adm1 == null || country == null) return null;
+        if (adm2 != null && !adm2.trim().isEmpty()) return null;
+        Adm1 row = adm1s.get(adm1, country);
+        if (row == null || row.isValid() || !ADM2_SOURCE.equals(row.getSource())) return null;
+        if (row.getValidName() == null || row.getValidName().trim().isEmpty()) return null;
+        return row.getName();
+    }
+
+    /** adm2ToStore on the loaded places (SpecimenUploadParse.parseLine). */
+    public static @Nullable String getAdm2ToStore(String adm1, String country, String adm2) {
+        return adm2ToStore(adm1CountryMap, adm1, country, adm2);
+    }
+
     /** adm1ToStore on the loaded places (the specimen upload, SpecimenUploadParse.parseLine). Null before they are loaded. */
     public static @Nullable Adm1 getAdm1ToStore(String adm1, String country) {
         return adm1ToStore(adm1CountryMap, adm1SpellingMap, adm1, country);
