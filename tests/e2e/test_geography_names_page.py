@@ -21,8 +21,10 @@ def test_the_page_lists_countries_with_their_adm1s_and_accepted_spellings():
     assert "<b>Madagascar</b> (MG), Malagasy" in text, "Madagascar line"
     assert "Analamanga" in text
     assert "a former province: not used" in text
-    # a country with old names lists them as accepted
-    assert "also accepted:" in text
+    # a country with old names lists them as other names of the country, not as adm1s (Michele Esposito, 2026-12-05)
+    assert "other names of the country:" in text
+    # the United Kingdom says its adm1s are the counties and districts, not the four nations (Brian Fisher, 2026-11-25)
+    assert "England, Scotland, Wales and Northern Ireland are not adm1s" in text
     assert "bioregionCountryList.do?action=geographyNames" in text
 
 

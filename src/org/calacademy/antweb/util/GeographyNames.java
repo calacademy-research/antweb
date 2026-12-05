@@ -63,7 +63,23 @@ public final class GeographyNames {
         public String variantText() {
             return String.join(" | ", variants);
         }
+
+        /** A country's variants are other names of the country, not adm1s (Michele Esposito, 2026-12-05: the list
+         *  "214 adm1s also accepted: England | ..." read as accepted adm1s). */
+        public String variantLabel() {
+            return "country".equals(level) ? "other names of the country:" : "also accepted:";
+        }
+
+        /** What a country's adm1s are, where a familiar unit is not one (empty for every other name). */
+        public String note() {
+            return "country".equals(level) ? NOTES.getOrDefault(value, "") : "";
+        }
     }
+
+    /** United Kingdom: the counties and districts are the adm1s; the four nations are not (Brian Fisher, 2026-11-25). */
+    static final Map<String, String> NOTES = Map.of("United Kingdom",
+        "England, Scotland, Wales and Northern Ireland are not adm1s in AntWeb: give the county or district. "
+        + "A specimen with coordinates gets its county or district from them.");
 
     static final Map<String, Set<String>> FORMER = Map.of("Madagascar",
         Set.of("Antananarivo", "Antsiranana", "Fianarantsoa", "Mahajanga", "Toamasina", "Toliara"));

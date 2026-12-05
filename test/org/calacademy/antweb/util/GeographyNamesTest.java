@@ -57,6 +57,28 @@ public class GeographyNamesTest extends TestCase {
         assertEquals("DIANA | Diego-Suarez", mdg.adm1s.get(1).variantText());
     }
 
+    /** Michele Esposito, 2026-12-05: "214 adm1s also accepted: England | Great Britain | Scotland" read as if England
+     *  and Scotland were accepted adm1s. They are other names of the country; the United Kingdom's adm1s are its
+     *  counties and districts (Brian Fisher, 2026-11-25), and the page says so. */
+    public void testCountryNamesAreLabelledAndTheUnitedKingdomSaysWhatItsAdm1sAre() {
+        List<Name> c = GeographyNames.countries(Arrays.asList(
+            r("country", "Northern Europe", "United Kingdom", 1, "", 1, "GB", "Palearctic"),
+            r("country", "", "England", 0, "United Kingdom", 0, "", null),
+            r("adm1", "United Kingdom", "Kent", 1, "", 1, "", "Palearctic"),
+            r("adm1", "United Kingdom", "England", 0, "", 0, "", null),
+            r("country", "Indian Ocean", "Madagascar", 1, "", 1, "MG", "Malagasy"),
+            r("adm1", "Madagascar", "Diana", 1, null, 1, "", "Malagasy"),
+            r("adm1", "Madagascar", "Diego-Suarez", 0, "Diana", 0, "", null)));
+        Name mdg = c.get(0), uk = c.get(1);
+        assertEquals("United Kingdom", uk.value);
+        assertEquals("other names of the country:", uk.variantLabel());
+        assertEquals("also accepted:", mdg.adm1s.get(0).variantLabel());
+        assertTrue(uk.note(), uk.note().contains("England, Scotland, Wales and Northern Ireland are not adm1s"));
+        assertTrue(uk.note(), uk.note().contains("county or district"));
+        assertEquals("", mdg.note());
+        assertEquals("", uk.adm1s.get(0).note());
+    }
+
     public void testTheDownloadIsTheFileOfGeographyNamesPy() {
         String tsv = GeographyNames.tsv(GeographyNames.countries(ROWS));
         assertEquals("level\tcountry\tvalue\tiso_code\tlive\tvariants\n"
