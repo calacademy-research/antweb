@@ -58,8 +58,8 @@ public class GeographyNamesTest extends TestCase {
     }
 
     /** Michele Esposito, 2026-12-05: "214 adm1s also accepted: England | Great Britain | Scotland" read as if England
-     *  and Scotland were accepted adm1s. They are other names of the country; the United Kingdom's adm1s are its
-     *  counties and districts (Brian Fisher, 2026-11-25), and the page says so. */
+     *  and Scotland were accepted adm1s. They are what the Country column may hold. Brian Fisher, 2026-12-05: the nations are the adm1s, the
+     *  counties and districts the adm2s, and the page says so. */
     public void testCountryNamesAreLabelledAndTheUnitedKingdomSaysWhatItsAdm1sAre() {
         List<Name> c = GeographyNames.countries(Arrays.asList(
             r("country", "Northern Europe", "United Kingdom", 1, "", 1, "GB", "Palearctic"),
@@ -71,10 +71,10 @@ public class GeographyNamesTest extends TestCase {
             r("adm1", "Madagascar", "Diego-Suarez", 0, "Diana", 0, "", null)));
         Name mdg = c.get(0), uk = c.get(1);
         assertEquals("United Kingdom", uk.value);
-        assertEquals("other names of the country:", uk.variantLabel());
+        assertEquals("in the Country column, also read as this country:", uk.variantLabel());
         assertEquals("also accepted:", mdg.adm1s.get(0).variantLabel());
-        assertTrue(uk.note(), uk.note().contains("England, Scotland, Wales and Northern Ireland are not adm1s"));
-        assertTrue(uk.note(), uk.note().contains("county or district"));
+        assertTrue(uk.note(), uk.note().contains("The adm1s of the United Kingdom are England, Scotland, Wales and Northern Ireland"));
+        assertTrue(uk.note(), uk.note().contains("A county or district is the adm2"));
         assertEquals("", mdg.note());
         assertEquals("", uk.adm1s.get(0).note());
     }

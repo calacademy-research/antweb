@@ -23,7 +23,7 @@
 
 <p>The names AntWeb uses for countries and their first-level divisions (adm1: state, province, region, department).
 Please write these spellings in the Country and Adm1 columns of your upload files.
-The names after <i>other names of the country</i> and <i>also accepted</i> are other spellings and old names (of the country, or of the adm1 they follow): an upload translates them to AntWeb's name, and the upload report lists them under "Recognized under AntWeb's place names".
+The names after <i>in the Country column, also read as this country</i> and <i>also accepted</i> are other spellings, old names and parts of the country that curators have written as the country (or other names of the adm1 they follow): an upload translates them to AntWeb's name, and the upload report lists them under "Recognized under AntWeb's place names".
 Adm1 names follow ISO 3166-2, in English for countries written in another script.
 A specimen with coordinates whose adm1 AntWeb does not know gets the adm1 its coordinates fall in.</p>
 

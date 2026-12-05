@@ -464,9 +464,9 @@ Trinidad and Tobago,NE,Western Tobago,Tobago
 # 2026-11-19, the countries at another level (Brian Fisher: no biological question here; follow the current units,
 # and update them about once a year). AntWeb's valid states read on the country pages, shapes in geoBoundaries and
 # Natural Earth, all on 2026-11-19.
-#   United Kingdom: England, Scotland, Wales and Northern Ireland were valid states beside the local authorities;
-#   they are converted by coordinates, and the local authorities (geoBoundaries ADM2) are the states.
-convert,United Kingdom,England,Northern Ireland,Scotland,Wales
+#   United Kingdom: from 2026-11-25 to 2026-12-05 the nations were converted by coordinates to the local authorities.
+#   Brian Fisher, 2026-12-05: adm0, adm1, adm2 are a place hierarchy, so the nations are the adm1s and the local
+#   authorities the adm2s. No convert line; the country is in place_daily_skip.txt until its shapes are the nations.
 #   Ireland: the four provinces were valid beside the counties; converted by coordinates. Natural Earth draws the
 #   counties (geoBoundaries ADM2 is the local electoral areas); it still has North and South Tipperary (one county
 #   since 2014).

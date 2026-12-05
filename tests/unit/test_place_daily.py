@@ -368,7 +368,7 @@ def test_old_backup_tables_are_dropped_after_the_rows_a_rollback_reads():
 
 def test_the_skip_file_names_countries():
     skip = pd.skipped_countries()
-    assert skip == {"Oman", "American Samoa", "Monaco"}, skip   # French Guiana released 2026-11-29 (split lines with its communes)
+    assert skip == {"Oman", "American Samoa", "Monaco", "United Kingdom"}, skip   # French Guiana released 2026-11-29 (split lines with its communes)
     # held for a day, released 2026-11-24: Fiji's province file is the statistics office's (pacificdata.org) and puts 22
     # known places right; where it stands against stored provinces, the stored ones disagree among themselves (the same
     # point filed under Ba and Naitasiri). Belize: two files agree; the one conflict is a peak 0.4 km from the line.
@@ -524,6 +524,12 @@ def test_a_state_written_fills_a_blank_bioregion_only():
     assert pd.rollback_bioregions([["before", "3"], ["after", "1"]]) == 0
 
 
+def test_the_united_kingdom_is_held_until_its_shapes_are_the_nations():
+    """Brian Fisher, 2026-12-05: the UK's adm1s are the four nations. The boundary file in use draws its local
+    authorities (ADM2), so the apply mode leaves the UK out until it reads the nations."""
+    assert "United Kingdom" in pd.skipped_countries()
+
+
 if __name__ == "__main__":
     n = 0
     for name, fn in sorted(globals().items()):
@@ -531,4 +537,3 @@ if __name__ == "__main__":
             fn()
             n += 1
     print(n, "tests passed")
-
