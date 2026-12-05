@@ -5,7 +5,7 @@ name: Test first
 # or changed Python unit and Java tests on a copy of base (where the PR leaves master) with the PR's test files, then
 # on the head. No secrets: e2e tests never run here (production must not run a PR's code; review of #427); their red
 # run is an e2e run on staging while staging has master's code, which the gate finds itself.
-# The only way past is a PR comment from Brian's account: Test-first: exempt (Brian <date>: <words>)
+# The only way past is a PR comment from Brian's account: Test-first: exempt <head sha> (Brian <date>: <words>)
 on:
   pull_request:
     branches: [master]
@@ -38,7 +38,6 @@ jobs:
     env:
       HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.inputs.head }}
       PR: ${{ github.event.pull_request.number || github.event.inputs.pr }}
-      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -52,6 +51,7 @@ jobs:
       - name: Base, PR text and what to run
         env:
           INPUT_BASE: ${{ github.event.inputs.base }}
+          GH_TOKEN: ${{ github.token }}   # only here: the PR's tests run in a later step, without it (review of 9791f9f)
         run: |
           set -euo pipefail
           git fetch -q origin master

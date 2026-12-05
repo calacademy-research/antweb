@@ -52,7 +52,9 @@ UNIT = "tests/unit/test_*.py"
 JAVA = "test/*Test.java"
 E2E = "tests/e2e/test_*.py"
 BRIAN_LOGIN = "bpescador"   # Brian Fisher's GitHub account: the only one whose comment can exempt a PR
-EXEMPT = re.compile(r"^\s*Test-first:\s*exempt\s*\((Brian \d{4}-\d{2}-\d{2}: .{8,})\)\s*$", re.M | re.I)
+# Test-first: exempt <head sha, 7 or more characters> (Brian <date>: <words>); the sha ties it to one commit (review
+# of 9791f9f: otherwise it counted for every later push, as check 4's "nightly-checked: <sha>" was tied for that reason)
+EXEMPT = re.compile(r"^\s*Test-first:\s*exempt\s+([0-9a-f]{7,40})\s*\((Brian \d{4}-\d{2}-\d{2}: .{8,})\)\s*$", re.M | re.I)
 TIMEOUT = 900
 
 
@@ -69,18 +71,20 @@ def needs_test(files):
     return [f for f in files if not any(not_code(f, p) for p in NOT_CODE)]
 
 
-def exemption(text):
-    """Brian's words from a "Test-first: exempt (Brian <date>: <words>)" line, or None."""
-    m = EXEMPT.search(text or "")
-    return m.group(1).strip() if m else None
+def exemption(text, head):
+    """Brian's words from a "Test-first: exempt <sha> (Brian <date>: <words>)" line whose sha starts the head, or None."""
+    for m in EXEMPT.finditer(text or ""):
+        if head and head.lower().startswith(m.group(1).lower()):
+            return m.group(2).strip()
+    return None
 
 
-def exemption_from_comments(comments):
+def exemption_from_comments(comments, head):
     """Brian's words from the newest PR comment of BRIAN_LOGIN with an exemption line (review of #427: a line in the
     PR text could be added by anyone who can edit it), or None."""
     for c in reversed(comments or []):
         if (c.get("user") or {}).get("login") == BRIAN_LOGIN:
-            words = exemption(c.get("body"))
+            words = exemption(c.get("body"), head)
             if words:
                 return words
     return None
@@ -305,7 +309,7 @@ def main(argv=None):
     base = git("rev-parse", args.base).strip()
     changed = changed_files(base, head)
     code = needs_test([p for _, p in changed])
-    exempt = exemption_from_comments(json.loads(Path(args.exempt_file).read_text() or "[]")) if args.exempt_file else None
+    exempt = exemption_from_comments(json.loads(Path(args.exempt_file).read_text() or "[]"), head) if args.exempt_file else None
     tests = tests_of(changed)
     results = []
     if args.action == "run" and code and not exempt:

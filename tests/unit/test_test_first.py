@@ -29,14 +29,23 @@ def test_what_is_code():
         == ["web/help/howto.md", "docker/antweb/NOTES.md"]
 
 
-def test_exemption_needs_brians_dated_words():
-    assert tf.exemption("Rollback: revert\nTest-first: exempt (Brian 2026-12-05: wording of a help box only)\n") \
-        == "Brian 2026-12-05: wording of a help box only"
-    assert tf.exemption("Test-first: exempt") is None
-    assert tf.exemption("Test-first: exempt (Claude 2026-12-05: trivial change here)") is None
-    assert tf.exemption("Test-first: exempt (Brian: no date given here)") is None
-    assert tf.exemption("Test-first: exempt (Brian 2026-12-05: ok)") is None, "a few real words, not a token"
-    assert tf.exemption(None) is None
+def test_exemption_needs_brians_dated_words_and_the_head():
+    """Review of 9791f9f: an exemption names the commit it was given for, so a later push needs a new one (as check 4's
+    "nightly-checked: <sha>")."""
+    head = "9791f9fc22c0b8516e8ea3769bea3dab22f2cc3f"
+    assert tf.exemption("Rollback: revert\nTest-first: exempt 9791f9f (Brian 2026-12-05: wording of a help box only)\n",
+                        head) == "Brian 2026-12-05: wording of a help box only"
+    assert tf.exemption(f"Test-first: exempt {head} (Brian 2026-12-05: wording of a help box only)", head)
+    assert tf.exemption("Test-first: exempt 1234567 (Brian 2026-12-05: wording of a help box only)", head) is None, \
+        "another commit"
+    assert tf.exemption("Test-first: exempt (Brian 2026-12-05: wording of a help box only)", head) is None, "no commit"
+    assert tf.exemption("Test-first: exempt 9791f9 (Brian 2026-12-05: wording of a help box only)", head) is None, \
+        "at least 7 characters"
+    assert tf.exemption("Test-first: exempt", head) is None
+    assert tf.exemption("Test-first: exempt 9791f9f (Claude 2026-12-05: trivial change here)", head) is None
+    assert tf.exemption("Test-first: exempt 9791f9f (Brian: no date given here)", head) is None
+    assert tf.exemption("Test-first: exempt 9791f9f (Brian 2026-12-05: ok)", head) is None, "a few real words"
+    assert tf.exemption(None, head) is None
 
 
 def test_which_tests_count():
@@ -85,9 +94,12 @@ def test_verdicts():
     assert tf.verdict([green_green, red_green], ["src/A.java"], None) == ("pass", "a")
 
 
+_TMP = tempfile.TemporaryDirectory(prefix="tf-tests-")   # removed when the run ends (review of 9791f9f)
+
+
 def _repo():
     """A git repository with tools/add.py (a bug: subtracts) on master; returns its path."""
-    d = Path(tempfile.mkdtemp(prefix="tf-repo-"))
+    d = Path(tempfile.mkdtemp(prefix="tf-repo-", dir=_TMP.name))
     g = lambda *a: subprocess.run(["git", *a], cwd=d, check=True, capture_output=True)
     g("init", "-q", "-b", "master")
     g("config", "user.email", "t@example.org")
@@ -148,7 +160,11 @@ def test_end_to_end_no_test_refused_unless_exempt():
     g("commit", "-qm", "fix without a test")
     code, out = _check(repo)
     assert code == 1 and "adds or changes no test" in out, out
-    line = "Test-first: exempt (Brian 2026-12-05: emergency fix, test follows tomorrow)\n"
+    sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True).stdout.strip()
+    line = f"Test-first: exempt {sha[:9]} (Brian 2026-12-05: emergency fix, test follows tomorrow)\n"
+    code, out = _check(repo, [{"user": {"login": "bpescador"},
+                               "body": "Test-first: exempt 0000000 (Brian 2026-12-05: emergency fix, test follows tomorrow)"}])
+    assert code == 1, "an exemption for another commit: " + out
     code, out = _check(repo, [{"user": {"login": "someone"}, "body": line}])
     assert code == 1, "only Brian's account can exempt: " + out
     code, out = _check(repo, [{"user": {"login": "bpescador"}, "body": line}])

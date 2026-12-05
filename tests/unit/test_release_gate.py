@@ -449,12 +449,23 @@ def test_check_11_a_pr_that_changes_the_check_itself_needs_brians_exemption():
 
 def test_check_11_exemption_only_from_brians_comment():
     """Review of #427: a line in the PR text could be added by anyone who can edit the PR."""
-    line = "Test-first: exempt (Brian 2026-12-05: emergency fix, test follows)"
-    assert gate.test_first.exemption_from_comments([{"user": {"login": "bpescador"}, "body": line}]) \
-        == "Brian 2026-12-05: emergency fix, test follows"
-    assert gate.test_first.exemption_from_comments([{"user": {"login": "someone-else"}, "body": line}]) is None
-    assert gate.test_first.exemption_from_comments([{"user": {"login": "github-actions[bot]"}, "body": line}]) is None
-    assert gate.test_first.exemption_from_comments([]) is None
+    head = "abcdef1234567890abcdef1234567890abcdef12"
+    line = "Test-first: exempt abcdef1 (Brian 2026-12-05: emergency fix, test follows)"
+    ex = gate.test_first.exemption_from_comments
+    assert ex([{"user": {"login": "bpescador"}, "body": line}], head) == "Brian 2026-12-05: emergency fix, test follows"
+    assert ex([{"user": {"login": "bpescador"}, "body": line}], "1234567" + head[7:]) is None, "a later push"
+    assert ex([{"user": {"login": "someone-else"}, "body": line}], head) is None
+    assert ex([{"user": {"login": "github-actions[bot]"}, "body": line}], head) is None
+    assert ex([], head) is None
+
+
+def test_check_11_an_unreadable_e2e_file_fails_check_11_only():
+    """Review of 9791f9f: a syntax error in a PR's e2e file (or a gh error) stopped the whole gate."""
+    pr_files = [{"filename": "tests/e2e/test_x.py", "status": "modified", "patch": "@@ -1 +1 @@\n-a\n+def test_x(:"}]
+    names, error = gate.safe_changed_e2e_functions(pr_files, lambda path: "def test_x(:\n")
+    assert names == set() and error and "tests/e2e/test_x.py" in error, (names, error)
+    ok, text = gate.test_first_state(["src/A.java"], None, [], None, error)
+    assert ok is False and "could not read" in text, text
 
 
 def test_check_11_staging_red_run_matches_the_real_annotation_names():

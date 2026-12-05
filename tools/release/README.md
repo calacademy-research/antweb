@@ -15,7 +15,7 @@ production daily update status (checks 6 and 8, one request).
 | 6 | window | not between 04:45 Pacific and the end of today's daily update (read from `dailyUpdate.do?format=json`; at the latest 08:15). No run of today opens it before 05:15, read by the gate or by hand. The HTML form of the page has no date and never opens the window. If the status cannot be read, `--daily-update-ended` says a person read that the run that started today has ended (from 05:15). This is not `--daily-update-checked`: "not running" is also true before today's run starts |
 | 7 | rollback | the PR text has a "Rollback:" line |
 | 8 | daily | the daily update is not running on production: one GET of `dailyUpdate.do?format=json` (no sign-in; `ANTWEB_DAILY_UPDATE_URL` to read it elsewhere, for example through a tunnel). If it cannot be read (Cloudflare challenge, no network, an answer the gate does not know) the check says "unknown - check dailyUpdate.do by hand" and fails, unless `--daily-update-checked` says it was read by hand and is not running |
-| 11 | testfirst | a PR that changes code brings a test that failed on the code before the change (below), or Brian's account commented `Test-first: exempt (Brian <date>: <words>)`. Docs, tests and the version files alone need nothing |
+| 11 | testfirst | a PR that changes code brings a test that failed on the code before the change (below), or Brian's account commented `Test-first: exempt <head sha> (Brian <date>: <words>)` for the head. Docs, tests and the version files alone need nothing |
 
 After the merge: production deployed this commit (Deploy workflow, header commit), a read-only production smoke
 run, and the next production nightly ran clean including set 5 (compute.log).
@@ -44,11 +44,14 @@ The **Test first** workflow (`.github/workflows/test-first.yaml`, every PR to ma
   in a test function the PR adds or changes, while staging had the tree of one of the newest 50 master commits. The
   annotations name a test without its file, so a test name that another e2e file also uses is no evidence: give a new
   test a name of its own.
+- A new test that imports what the PR adds is red on base (an ImportError), as a Java test that does not compile on
+  base: this shows the test needs the change, not that the old code was wrong.
 - A test red on both sides could not run in the job (it needs a container this job lacks): "unjudged", listed, no
   evidence.
 
 The only way past is a PR comment from Brian's GitHub account (`bpescador`), one line in his own words:
-`Test-first: exempt (Brian 2026-12-05: <why>)`. Claude works through the same account and never writes that line
+`Test-first: exempt <head sha, 7 or more characters> (Brian 2026-12-05: <why>)`. It counts only for that commit: a
+later push needs a new comment (as check 4's `nightly-checked: <sha>`). Claude works through the same account and never writes that line
 unless Brian gave the words in chat. The newest such comment counts until it is deleted: deleting it withdraws the
 exemption.
 

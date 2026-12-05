@@ -39,7 +39,7 @@ tools/release/README.md):
               after Joe Russack's review): the "Test first" workflow passed on the head (tools/release/test_first.py:
               unit and Java tests red on base and green on the head), or an e2e run of the head failed in test
               functions the PR adds or changes while staging had master's code (a recent master commit's tree), or
-              Brian's account commented "Test-first: exempt (Brian <date>: <words>)". Docs, tests and the version
+              Brian's account commented "Test-first: exempt <head sha> (Brian <date>: <words>)". Docs, tests and the version
               files alone need nothing.
 
 Read-only: it only reads the GitHub API (through the gh command line tool), the repository, and one GET of the
@@ -345,7 +345,7 @@ def daily_check(fetch, checked_by_hand):
     return False, f"{UNKNOWN_DAILY} ({detail}); when it is not running, rerun with --daily-update-checked"
 
 
-def test_first_state(files, exempt_words, tf_runs, red_staging_run):
+def test_first_state(files, exempt_words, tf_runs, red_staging_run, e2e_error=None):
     """(ok, text) for check 11. exempt_words: Brian's words from his exemption comment, or None; tf_runs: the "Test
     first" runs of the head, oldest first; red_staging_run: an e2e run of the head that failed in the PR's changed e2e
     test functions while staging had master's code, or None."""
@@ -353,6 +353,8 @@ def test_first_state(files, exempt_words, tf_runs, red_staging_run):
         return True, "no code changed (docs, tests, version files): no test needed"
     if exempt_words:
         return True, f"exempt: {exempt_words}"
+    if e2e_error:
+        return False, f"could not read the PR's e2e tests ({e2e_error}); fix them, or Brian's exemption comment"
     own = [f for f in files if f in test_first.CHECK_FILES]
     if own:
         return False, (f"changes the test-first check itself ({', '.join(own)}), whose run then proves nothing: "
@@ -380,6 +382,18 @@ def changed_e2e_functions(pr_files, content_of):
         lines = test_first.added_lines(f.get("patch") or "")
         names |= {i.rsplit("::", 1)[-1] for i in test_first.changed_test_functions(content_of(f["filename"]), lines)}
     return names
+
+
+def safe_changed_e2e_functions(pr_files, content_of):
+    """(names, error): changed_e2e_functions, with an unreadable file or a gh error as check 11's failure instead of a
+    gate run that does not finish (review of 9791f9f)."""
+    for f in pr_files:
+        if f.get("status") in ("added", "modified") and fnmatch.fnmatch(f["filename"], test_first.E2E):
+            try:
+                ast.parse(content_of(f["filename"]))
+            except Exception as e:   # SyntaxError, or the contents API failing
+                return set(), f"{f['filename']}: {type(e).__name__}"
+    return changed_e2e_functions(pr_files, content_of), None
 
 
 def unique_e2e_names(names, pr_paths, root=ROOT):
@@ -627,11 +641,11 @@ def main(argv=None):
 
     check(8, "daily", *daily)
 
-    exempt_words = test_first.exemption_from_comments(comments)
-    red_run = None
+    exempt_words = test_first.exemption_from_comments(comments, head)
+    red_run, e2e_error = None, None
     if test_first.needs_test(files) and not exempt_words:
-        changed_functions = unique_e2e_names(changed_e2e_functions(pr_files, lambda path: raw_file(path, head)),
-                                             [f["filename"] for f in pr_files])
+        changed_functions, e2e_error = safe_changed_e2e_functions(pr_files, lambda path: raw_file(path, head))
+        changed_functions = unique_e2e_names(changed_functions, [f["filename"] for f in pr_files])
         if changed_functions:
             # "master's code": the tree of any of the newest master commits (master may move on after the PR branched)
             master_trees = {c["commit"]["tree"]["sha"] for c in gh(f"repos/{REPO}/commits?sha=master&per_page=50")}
@@ -644,7 +658,7 @@ def main(argv=None):
                         and red_on_base_staging(failed_tests(annotations_of(e2e["id"])), changed_functions):
                     red_run = e2e
                     break
-    check(11, "testfirst", *test_first_state(files, exempt_words, runs_for(head, "Test first"), red_run))
+    check(11, "testfirst", *test_first_state(files, exempt_words, runs_for(head, "Test first"), red_run, e2e_error))
 
     ok = all(results)
     print("GATE OPEN" if ok else "GATE CLOSED")
