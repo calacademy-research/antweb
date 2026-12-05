@@ -475,6 +475,12 @@ def test_check_11_staging_red_run_matches_the_real_annotation_names():
     assert not gate.red_on_base_staging({"test_old"}, names), "a failure of a test the PR did not touch is no evidence"
 
 
+def test_a_repeated_e2e_test_name_is_no_evidence():
+    """Review of 6e798a6: annotations carry no file name, and some test names occur in several e2e files."""
+    names = {"test_page_needs_login", "test_a_name_only_the_pr_has"}
+    assert gate.unique_e2e_names(names, ["tests/e2e/test_red_flags.py"], ROOT) == {"test_a_name_only_the_pr_has"}
+
+
 def test_changed_e2e_functions_from_a_real_github_patch_with_context():
     """Review of f44ab47: GitHub's patches carry 3 context lines; a test next to the change is not changed."""
     head_text = ("def test_old():\n    assert 1\n\n"

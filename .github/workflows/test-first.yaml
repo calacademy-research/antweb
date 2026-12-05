@@ -34,7 +34,7 @@ permissions:
 jobs:
   test-first:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 120
     env:
       HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.inputs.head }}
       PR: ${{ github.event.pull_request.number || github.event.inputs.pr }}

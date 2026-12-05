@@ -46,6 +46,7 @@ Read-only: it only reads the GitHub API (through the gh command line tool), the 
 production daily update status (no sign-in).
 """
 import argparse
+import ast
 import datetime as dt
 import fnmatch
 import importlib.util
@@ -381,6 +382,21 @@ def changed_e2e_functions(pr_files, content_of):
     return names
 
 
+def unique_e2e_names(names, pr_paths, root=ROOT):
+    """The names that no other e2e file (of master's checkout at root) defines as a test: a failure annotation names a
+    test without its file, so a repeated name cannot say which test failed (review of 6e798a6)."""
+    others = set()
+    for f in sorted(Path(root).glob("tests/e2e/test_*.py")):
+        if str(f.relative_to(root)) in pr_paths:
+            continue
+        try:
+            tree = ast.parse(f.read_text(encoding="utf-8", errors="replace"))
+        except SyntaxError:
+            continue
+        others |= {n.name for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+    return {n for n in names if n not in others}
+
+
 def red_on_base_staging(failed, changed_functions):
     """True when a failed e2e test is one the PR adds or changes. The run's annotations name tests without their file
     ("test_y", "TestX::test_y", "test_y[param]": review of #427), so they are matched by function name."""
@@ -614,7 +630,8 @@ def main(argv=None):
     exempt_words = test_first.exemption_from_comments(comments)
     red_run = None
     if test_first.needs_test(files) and not exempt_words:
-        changed_functions = changed_e2e_functions(pr_files, lambda path: raw_file(path, head))
+        changed_functions = unique_e2e_names(changed_e2e_functions(pr_files, lambda path: raw_file(path, head)),
+                                             [f["filename"] for f in pr_files])
         if changed_functions:
             # "master's code": the tree of any of the newest master commits (master may move on after the PR branched)
             master_trees = {c["commit"]["tree"]["sha"] for c in gh(f"repos/{REPO}/commits?sha=master&per_page=50")}

@@ -61,6 +61,11 @@ def test_changed_e2e_functions_only():
     assert tf.changed_test_functions(src, {11}) == [], "a helper is not a test"
     assert tf.changed_test_functions(src, {17}) == ["TestPages::test_b"]
     assert tf.changed_test_functions(src, {4}) == ["test_old"]
+    # review of 6e798a6: a class docstring or attribute must not crash the gate
+    cls = ('class TestForm:\n    """Doc."""\n    pytestmark = []\n\n    def test_a(self):\n        assert 1\n\n'
+           '    def test_b(self):\n        assert 2\n')
+    assert tf.changed_test_functions(cls, {9}) == ["TestForm::test_b"]
+    assert tf.changed_test_functions(cls, {2}) == ["TestForm::test_a", "TestForm::test_b"], "a class-level change: all"
     diff = "@@ -3,0 +4,2 @@\n+a\n+b\n@@ -10 +12 @@\n-x\n+y\n@@ -20,2 +21,0 @@\n-gone\n"
     assert tf.added_lines(diff) == {4, 5, 12}
     # review of f44ab47: a GitHub patch has context lines; only the + lines count (new-file numbers)
@@ -177,6 +182,12 @@ def test_end_to_end_a_pytest_style_file_runs_under_pytest():
     assert tf.unit_command(repo / "tests/unit/test_add_pytest.py")[1:3] == ["-m", "pytest"]
     assert tf.unit_command(repo / "tests/unit/test_old.py")[1:] == [str(repo / "tests/unit/test_old.py")]
     assert tf.unit_command(TOOL.parents[2] / "tests/unit/test_test_first.py")[1:2] != ["-m"], "a __main__ block: script"
+    # review of 6e798a6: class-style and async test files run under pytest too
+    for i, body in enumerate(["class TestX:\n    def test_a(self):\n        assert 0\n",
+                              "async def test_a():\n    assert 0\n"]):
+        f = repo / f"tests/unit/test_style{i}.py"
+        f.write_text(body)
+        assert tf.unit_command(f)[1:3] == ["-m", "pytest"], body
 
 
 if __name__ == "__main__":

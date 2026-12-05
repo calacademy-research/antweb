@@ -133,7 +133,8 @@ def changed_test_functions(source, lines):
         elif isinstance(node, ast.ClassDef) and node.name.startswith("Test"):
             for sub in node.body:
                 if isinstance(sub, (ast.FunctionDef, ast.AsyncFunctionDef)) and sub.name.startswith("test"):
-                    if span(sub) & lines or (span(node) & lines and not any(span(s) & lines for s in node.body)):
+                    funcs = [s for s in node.body if isinstance(s, (ast.FunctionDef, ast.AsyncFunctionDef))]
+                    if span(sub) & lines or (span(node) & lines and not any(span(s) & lines for s in funcs)):
                         ids.append(f"{node.name}::{sub.name}")
     return ids
 
@@ -191,7 +192,8 @@ def unit_command(path):
     script (review of #427), so it runs under pytest. Every other file runs as a script, the CI style here (a
     __main__ block, or checks at the top level)."""
     source = path.read_text(encoding="utf-8", errors="replace")
-    if re.search(r"^if __name__ == .__main__.:", source, re.M) or not re.search(r"^def test", source, re.M):
+    tests = re.search(r"^(async def test|def test|class Test)", source, re.M)
+    if re.search(r"^if __name__ == .__main__.:", source, re.M) or not tests:
         return [sys.executable, str(path)]
     return [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", str(path)]
 

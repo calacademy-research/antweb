@@ -41,7 +41,9 @@ The **Test first** workflow (`.github/workflows/test-first.yaml`, every PR to ma
   #427: a PR could change the workflow or the tests, and some GETs write). So: put master on staging, run the PR's
   e2e tests against it (Actions > End-to-end tests > Run workflow, branch = the PR's, full off), see the new or
   changed test fail, then stage the PR as usual. The gate finds that run itself: an e2e run of the head that failed
-  in a test function the PR adds or changes, while staging had the tree of one of the newest 50 master commits.
+  in a test function the PR adds or changes, while staging had the tree of one of the newest 50 master commits. The
+  annotations name a test without its file, so a test name that another e2e file also uses is no evidence: give a new
+  test a name of its own.
 - A test red on both sides could not run in the job (it needs a container this job lacks): "unjudged", listed, no
   evidence.
 
