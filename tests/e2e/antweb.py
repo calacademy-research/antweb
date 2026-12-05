@@ -18,10 +18,7 @@ from pathlib import Path
 import requests
 
 BASE_URL = os.environ.get("ANTWEB_URL", "https://staging.antweb.org").rstrip("/")
-# ANTWEB_PRODUCTION=1: the target is production though the address is not (the test-first run reaches production's
-# Tomcat through an SSH tunnel to 127.0.0.1; tools/release/test_first.py): read only, see conftest.py.
-IS_PRODUCTION = ("www.antweb.org" in BASE_URL or BASE_URL.endswith("//antweb.org")
-                 or os.environ.get("ANTWEB_PRODUCTION") == "1")
+IS_PRODUCTION = "www.antweb.org" in BASE_URL or BASE_URL.endswith("//antweb.org")
 REPO_ROOT = Path(__file__).resolve().parents[2]
 STRUTS_CONFIG = REPO_ROOT / "WEB-INF" / "struts-config.xml"
 

@@ -414,18 +414,43 @@ def test_check_11_test_first():
     ok = lambda **kw: {"status": "completed", "conclusion": "success", "id": 1, **kw}
     bad = {"status": "completed", "conclusion": "failure", "id": 2}
     code = ["src/org/calacademy/antweb/A.java", "tests/unit/test_a.py"]
-    assert gate.test_first_state(["docs/a.md", "tests/e2e/test_x.py"], "", [], None)[0] is True
-    assert gate.test_first_state(code, "", [ok()], None) == (True, "Test first passed, run 1")
-    assert gate.test_first_state(code, "", [ok(), bad], None)[0] is False, "the newest run decides"
-    assert gate.test_first_state(code, "", [bad, ok(id=3)], None)[0] is True
-    assert gate.test_first_state(code, "", [], None) == (False, "no finished Test first run for the head")
-    assert gate.test_first_state(code, "", [bad], {"id": 9}) == (True, "red on staging with the base's code: e2e run 9")
-    assert gate.test_first_state(code, "Test-first: exempt (Brian 2026-12-05: help text wording only)", [bad], None) \
+    assert gate.test_first_state(["docs/a.md", "tests/e2e/test_x.py"], None, [], None)[0] is True
+    assert gate.test_first_state(code, None, [ok()], None) == (True, "Test first passed, run 1")
+    assert gate.test_first_state(code, None, [ok(), bad], None)[0] is False, "the newest run decides"
+    assert gate.test_first_state(code, None, [bad, ok(id=3)], None)[0] is True
+    assert gate.test_first_state(code, None, [], None) == (False, "no finished Test first run for the head")
+    assert gate.test_first_state(code, None, [bad], {"id": 9}) == (True, "red on staging with master's code: e2e run 9")
+    assert gate.test_first_state(code, "Brian 2026-12-05: help text wording only", [bad], None) \
         == (True, "exempt: Brian 2026-12-05: help text wording only")
-    assert gate.test_first_state(code, "", [{"status": "completed", "conclusion": "cancelled", "id": 4}], None)[0] is False
-    assert gate.red_on_base_staging({"test_login.py::test_from_species_page"}, ["tests/e2e/test_login.py"])
-    assert gate.red_on_base_staging({"tests/e2e/test_login.py::test_x"}, ["tests/e2e/test_login.py"])
-    assert not gate.red_on_base_staging({"test_other.py::test_x"}, ["tests/e2e/test_login.py"])
+    assert gate.test_first_state(code, None, [{"status": "completed", "conclusion": "cancelled", "id": 4}], None)[0] is False
+
+
+def test_check_11_exemption_only_from_brians_comment():
+    """Review of #427: a line in the PR text could be added by anyone who can edit the PR."""
+    line = "Test-first: exempt (Brian 2026-12-05: emergency fix, test follows)"
+    assert gate.test_first.exemption_from_comments([{"user": {"login": "bpescador"}, "body": line}]) \
+        == "Brian 2026-12-05: emergency fix, test follows"
+    assert gate.test_first.exemption_from_comments([{"user": {"login": "someone-else"}, "body": line}]) is None
+    assert gate.test_first.exemption_from_comments([{"user": {"login": "github-actions[bot]"}, "body": line}]) is None
+    assert gate.test_first.exemption_from_comments([]) is None
+
+
+def test_check_11_staging_red_run_matches_the_real_annotation_names():
+    """Review of #427: the e2e annotations name a test without its file (conftest.py: _plain_id(...).split("::")[-1])."""
+    head_text = ("def test_old():\n    assert 1\n\n"
+                 "def test_from_species_page():\n    assert 2\n\n"
+                 "class TestForm:\n    def test_button(self):\n        assert 3\n")
+    pr_files = [{"filename": "tests/e2e/test_login.py", "status": "modified",
+                 "patch": "@@ -3,0 +4,2 @@\n+def test_from_species_page():\n+    assert 2\n@@ -8 +9 @@\n-x\n+        assert 3"},
+                {"filename": "src/org/calacademy/antweb/A.java", "status": "modified", "patch": "@@ -1 +1 @@\n-a\n+b"}]
+    names = gate.changed_e2e_functions(pr_files, lambda path: head_text)
+    assert names == {"test_from_species_page", "test_button"}, names
+    conftest = (ROOT / "tests/e2e/conftest.py").read_text(encoding="utf-8")
+    assert '.split("::", 1)[-1]' in conftest, "the annotations still name tests without their file"
+    assert gate.red_on_base_staging({"test_from_species_page"}, names)
+    assert gate.red_on_base_staging({"TestForm::test_button"}, names)
+    assert gate.red_on_base_staging({"test_from_species_page[/x.do]"}, names)
+    assert not gate.red_on_base_staging({"test_old"}, names), "a failure of a test the PR did not touch is no evidence"
 
 
 if __name__ == "__main__":

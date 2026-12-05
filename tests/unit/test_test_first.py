@@ -1,7 +1,8 @@
 """The test-first check (tools/release/test_first.py; Brian Fisher, 2026-12-05): a PR that changes code needs a test
 that fails on the code before the change and passes after it. Pure rules, then the check end to end on a small git
-repository of its own, then the read-only production guard of the e2e tests."""
+repository of its own."""
 import importlib.util
+import json
 import os
 import subprocess
 import sys
@@ -65,16 +66,12 @@ def test_verdicts():
     red_green = {"kind": "unit", "id": "a", "base": "red", "head": "green"}
     green_green = {"kind": "unit", "id": "b", "base": "green", "head": "green"}
     both_red = {"kind": "unit", "id": "c", "base": "red", "head": "red"}
-    e2e_red = {"kind": "e2e", "id": "d", "base": "red", "head": "staging run"}
-    e2e_skip = {"kind": "e2e", "id": "e", "base": "skipped", "head": "staging run"}
     assert tf.verdict([], [], None)[0] == "not-needed"
     assert tf.verdict([], ["src/A.java"], "Brian 2026-12-05: copy change only")[0] == "exempt"
-    assert tf.verdict([], ["src/A.java"], None) == ("fail", "the PR changes code but adds or changes no test")
+    assert tf.verdict([], ["src/A.java"], None)[0] == "fail"
     assert tf.verdict([green_green], ["src/A.java"], None)[0] == "fail", "a test green on the old code proves nothing"
     assert tf.verdict([both_red], ["src/A.java"], None)[0] == "fail", "unjudged is no evidence"
-    assert tf.verdict([e2e_skip], ["src/A.java"], None)[0] == "fail"
     assert tf.verdict([green_green, red_green], ["src/A.java"], None) == ("pass", "a")
-    assert tf.verdict([e2e_red], ["src/A.java"], None) == ("pass", "d")
 
 
 def _repo():
@@ -93,13 +90,13 @@ def _repo():
     return d, g
 
 
-def _check(repo, body=None):
+def _check(repo, comments=None):
     env = {**os.environ, "TEST_FIRST_REPO": str(repo)}
     args = [sys.executable, str(TOOL), "run", "--base", "master", "--head", "HEAD"]
-    if body is not None:
-        f = repo.parent / (repo.name + "-body.txt")
-        f.write_text(body)
-        args += ["--body-file", str(f)]
+    if comments is not None:
+        f = repo.parent / (repo.name + "-comments.json")
+        f.write_text(json.dumps(comments))
+        args += ["--exempt-file", str(f)]
     p = subprocess.run(args, env=env, capture_output=True, text=True, cwd=repo)
     return p.returncode, p.stdout + p.stderr
 
@@ -140,7 +137,10 @@ def test_end_to_end_no_test_refused_unless_exempt():
     g("commit", "-qm", "fix without a test")
     code, out = _check(repo)
     assert code == 1 and "adds or changes no test" in out, out
-    code, out = _check(repo, "Test-first: exempt (Brian 2026-12-05: emergency fix, test follows tomorrow)\n")
+    line = "Test-first: exempt (Brian 2026-12-05: emergency fix, test follows tomorrow)\n"
+    code, out = _check(repo, [{"user": {"login": "someone"}, "body": line}])
+    assert code == 1, "only Brian's account can exempt: " + out
+    code, out = _check(repo, [{"user": {"login": "bpescador"}, "body": line}])
     assert code == 0 and "EXEMPT" in out, out
 
 
@@ -155,16 +155,22 @@ def test_end_to_end_docs_only_needs_nothing():
     assert code == 0 and "NOT-NEEDED" in out, out
 
 
-def test_production_guard_of_the_e2e_tests():
-    """ANTWEB_PRODUCTION=1 (the test-first run against production): only GET and HEAD go out, logins skip."""
-    conftest = (ROOT / "tests/e2e/conftest.py").read_text(encoding="utf-8")
-    assert 'READ_ONLY_METHODS = {"GET", "HEAD"}' in conftest
-    assert "requests.Session.request = guarded" in conftest
-    assert "staging_accounts.login = no_login" in conftest and "antweb.post_login = no_login" in conftest
-    assert "_install_production_guard()" in conftest
-    assert "read-only production run: no browser tests" in conftest
-    antweb = (ROOT / "tests/e2e/antweb.py").read_text(encoding="utf-8")
-    assert 'os.environ.get("ANTWEB_PRODUCTION") == "1"' in antweb.split("IS_PRODUCTION = ", 1)[1][:300]
+def test_end_to_end_a_pytest_style_file_runs_under_pytest():
+    """Review of #427: a test file without a __main__ block only defines functions; run as a script it exits 0 on both
+    sides, so it runs under pytest."""
+    repo, g = _repo()
+    g("checkout", "-qb", "fix")
+    (repo / "tools/add.py").write_text("def add(a, b):\n    return a + b\n")
+    (repo / "tests/unit/test_add_pytest.py").write_text(
+        "import sys, pathlib\nsys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / 'tools'))\n"
+        "from add import add\n\ndef test_add():\n    assert add(2, 3) == 5\n")
+    g("add", ".")
+    g("commit", "-qm", "fix with a pytest-style test")
+    code, out = _check(repo)
+    assert code == 0 and "test_add_pytest.py: base red, head green" in out, out
+    assert tf.unit_command(repo / "tests/unit/test_add_pytest.py")[1:3] == ["-m", "pytest"]
+    assert tf.unit_command(repo / "tests/unit/test_old.py")[1:] == [str(repo / "tests/unit/test_old.py")]
+    assert tf.unit_command(TOOL.parents[2] / "tests/unit/test_test_first.py")[1:2] != ["-m"], "a __main__ block: script"
 
 
 if __name__ == "__main__":

@@ -2,16 +2,14 @@ name: Test first
 
 # Release gate check 11 (tools/release/README.md; Brian Fisher, 2026-12-05). A pull request that changes code must bring
 # a test that FAILS on the code before the change and passes after it: tools/release/test_first.py runs the PR's added
-# or changed tests on base (where the PR leaves master) and on the head.
-#   - Python unit tests and Java tests: on a copy of base with the PR's test files, then on the head (here).
-#   - e2e tests: only the test functions the PR adds or changes, against PRODUCTION, which still runs the old code,
-#     through an SSH tunnel to Tomcat's local port, READ-ONLY (ANTWEB_PRODUCTION=1: anything but GET or HEAD, and
-#     every login, skips the test; tests/e2e/conftest.py). Green on the head is the staging run (gate check 2).
-# The only way past is a line in the PR text in Brian's words: Test-first: exempt (Brian <date>: <words>)
+# or changed Python unit and Java tests on a copy of base (where the PR leaves master) with the PR's test files, then
+# on the head. No secrets: e2e tests never run here (production must not run a PR's code; review of #427); their red
+# run is an e2e run on staging while staging has master's code, which the gate finds itself.
+# The only way past is a PR comment from Brian's account: Test-first: exempt (Brian <date>: <words>)
 on:
   pull_request:
     branches: [master]
-    types: [opened, synchronize, reopened, edited]
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
     inputs:
       base:
@@ -21,7 +19,7 @@ on:
         description: "Head commit (the code after the change)"
         required: true
       pr:
-        description: "Pull request number (its text is read for an exemption line); optional"
+        description: "Pull request number (Brian's comments are read for an exemption line); optional"
         required: false
 
 concurrency:
@@ -31,6 +29,7 @@ concurrency:
 permissions:
   contents: read
   pull-requests: read
+  issues: read
 
 jobs:
   test-first:
@@ -55,15 +54,14 @@ jobs:
           git fetch -q origin master
           if [ -n "${INPUT_BASE:-}" ]; then base="$INPUT_BASE"; else base=$(git merge-base origin/master "$HEAD_SHA"); fi
           echo "BASE_SHA=$base" >> "$GITHUB_ENV"
-          : > /tmp/body.txt
-          if [ -n "${PR:-}" ]; then gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '.body // ""' > /tmp/body.txt; fi
-          python3 tools/release/test_first.py plan --base "$base" --head "$HEAD_SHA" --body-file /tmp/body.txt --json /tmp/plan.json
+          echo '[]' > /tmp/comments.json
+          if [ -n "${PR:-}" ]; then gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" --jq '.[]' | jq -s . > /tmp/comments.json; fi
+          python3 tools/release/test_first.py plan --base "$base" --head "$HEAD_SHA" --exempt-file /tmp/comments.json --json /tmp/plan.json
           python3 - <<'EOF' >> "$GITHUB_ENV"
           import json
           p = json.load(open("/tmp/plan.json"))
           needed = bool(p["code_files"]) and not p["exempt"]
           print(f"TF_JAVA={'1' if needed and p['tests']['java'] else ''}")
-          print(f"TF_E2E={'1' if needed and p['tests']['e2e'] else ''}")
           EOF
 
       - name: MySQL 8.4 for the Java *DbTest classes
@@ -85,45 +83,12 @@ jobs:
             docker exec mysql mysql -uroot -pci-root -h127.0.0.1 -e "GRANT ALL ON $s.* TO 'antweb'@'%'"
           done
 
-      - name: Read-only tunnel to production (the old code) for the e2e tests
-        if: env.TF_E2E == '1'
-        env:
-          SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
-          SSH_HOST: ${{ secrets.SSH_HOST }}
-          SSH_USER: ${{ secrets.SSH_USER }}
-        run: |
-          set -euo pipefail
-          mkdir -p ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_rsa
-          chmod 600 ~/.ssh/id_rsa
-          ssh-keyscan -t ed25519,ecdsa,rsa "$SSH_HOST" 2>/dev/null | awk '{print $2" "$3}' | sort -u > /tmp/scanned
-          cut -d" " -f2,3 .github/known_hosts | sort -u > /tmp/pinned
-          if [ -z "$(comm -12 /tmp/scanned /tmp/pinned)" ]; then
-            rm -f ~/.ssh/id_rsa
-            echo "::error::Production did not answer with a pinned host key (.github/known_hosts)."
-            exit 1
-          fi
-          comm -12 /tmp/scanned /tmp/pinned | sed "s|^|$SSH_HOST |" > ~/.ssh/known_hosts
-          prod=$(ssh -o StrictHostKeyChecking=yes -o ConnectTimeout=30 "$SSH_USER@$SSH_HOST" 'cat "$HOME/antweb/etc/git-commit"' < /dev/null | tr -d '[:space:]' || true)
-          ssh -o StrictHostKeyChecking=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ConnectTimeout=30 \
-            -f -N -L 18081:127.0.0.1:8081 "$SSH_USER@$SSH_HOST"
-          # The tunnel is up: the key goes before any test code runs.
-          rm -f ~/.ssh/id_rsa
-          echo "Production runs ${prod:-unknown}" >> "$GITHUB_STEP_SUMMARY"
-          if [ -n "$prod" ] && git merge-base --is-ancestor "$HEAD_SHA" "$prod" 2>/dev/null; then
-            echo "::warning::Production already runs this head ($prod): the e2e tests cannot show red on the old code."
-          fi
-          python3 -m pip install --quiet -r tests/e2e/requirements.txt
-          echo "ANTWEB_URL=http://127.0.0.1:18081" >> "$GITHUB_ENV"
-          echo "ANTWEB_PRODUCTION=1" >> "$GITHUB_ENV"
-
       - name: Test first (red on the old code, green on the new)
         run: |
           set -uo pipefail
           extra=""
           [ "${TF_JAVA:-}" = 1 ] && extra="$extra --java --java-network testfirst"
-          [ "${TF_E2E:-}" = 1 ] && extra="$extra --e2e-production"
-          python3 tools/release/test_first.py run --base "$BASE_SHA" --head "$HEAD_SHA" --body-file /tmp/body.txt \
+          python3 tools/release/test_first.py run --base "$BASE_SHA" --head "$HEAD_SHA" --exempt-file /tmp/comments.json \
             --json /tmp/test-first.json $extra | tee /tmp/test-first.txt
           code=${PIPESTATUS[0]}
           { echo '## Test first'; echo; echo '```'; cat /tmp/test-first.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

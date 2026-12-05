@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Test first: a pull request that changes code must bring a test that FAILS on the code before the change.
 
-    python3 tools/release/test_first.py plan --base SHA [--head SHA] [--body-file F] [--json out.json]
-    python3 tools/release/test_first.py run  --base SHA [--head SHA] [--body-file F] [--json out.json]
-                                            [--java] [--e2e-production]
+    python3 tools/release/test_first.py plan --base SHA [--head SHA] [--exempt-file F] [--json out.json]
+    python3 tools/release/test_first.py run  --base SHA [--head SHA] [--exempt-file F] [--json out.json] [--java]
 
 Brian Fisher, 2026-12-05 (after Joe Russack's review of the AntWeb and AntCat pull requests since October: the tests
 went in with the fixes, so nothing showed they would have caught the bugs). Adapted from bin/test_first.py of the CAS
@@ -12,20 +11,20 @@ dev-process skill (calacademy-research/cas-ai, skills/dev-process).
 The rule, for base = where the PR leaves master and head = the PR head:
   * A PR that changes code (anything but docs, release notes, tests and the version files: needs_test) needs at least
     one test, added or changed in base..head, that is RED on base and GREEN on head.
-  * The only way past is Brian's word in the PR text, one line:  Test-first: exempt (Brian 2026-12-05: <his words>)
+  * The only way past is Brian's word in a PR comment from his GitHub account (BRIAN_LOGIN), one line:
+        Test-first: exempt (Brian 2026-12-05: <his words>)
+    Claude works through the same account and never writes that line unless Brian gave the words in chat.
 
-What runs where:
-  * tests/unit/test_*.py (Python, run as scripts): on a copy of base with head's test files, then on head.
-  * test/**/*Test.java (JUnit 3/4, junit.textui.TestRunner): --java. Compiles all of src/ of base (then of head) in
-    the tomcat:11-jdk21 image, against WEB-INF/lib and Tomcat's jars, with a MySQL 8.4 for the *DbTest classes, then
-    the changed test classes against it (the package of the tests is test.*, so the checkout is the source path). A test that does not compile on base is
-    red: it uses what the change adds.
-  * tests/e2e/test_*.py: --e2e-production. Only the test functions the PR adds or changes, against PRODUCTION, which
-    still runs the old code (ANTWEB_URL, normally an SSH tunnel to Tomcat's local port, with ANTWEB_PRODUCTION=1: read
-    only, every request that is not GET or HEAD and every login is skipped, tests/e2e/conftest.py). Green on head is
-    the staging run of the release gate (check 2). Tests that must log in or write cannot run on production: for
-    those the gate accepts an e2e run of the head that failed in the changed tests while staging had the base's code
-    (release gate check 11).
+What runs here (the Test first workflow):
+  * tests/unit/test_*.py: on a copy of base with head's test files, then on head; run as a script when the file has
+    a __main__ block, otherwise under pytest.
+  * test/**/*Test.java (JUnit, junit.textui.TestRunner): --java. Compiles all of src/ of base (then of head) in the
+    tomcat:11-jdk21 image, against WEB-INF/lib and Tomcat's jars, with a MySQL 8.4 for the *DbTest classes, then the
+    changed test classes against it (the package of the tests is test.*, so the checkout is the source path). A test
+    that does not compile on base is red: it uses what the change adds.
+  * e2e tests (tests/e2e) are never run here: they need a site with the old code, and production must not run a PR's
+    code (review of #427). Their red run is an e2e run on staging while staging has master's code; release gate
+    check 11 finds it (tools/release/README.md, "Test first").
 A test red on both sides could not run here (it needs a database or container the job does not have): "unjudged",
 listed, not evidence. Exit 0: not needed, exempt, or at least one test red on base and green on head. Exit 1: none.
 """
@@ -39,7 +38,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 # TEST_FIRST_REPO: another checkout (tests/unit/test_test_first.py runs the check on a small repository of its own)
@@ -51,6 +49,7 @@ NOT_CODE = ["docs/*", "release-notes/*", "tests/*", "test/*", "*.md", ".version"
 UNIT = "tests/unit/test_*.py"
 JAVA = "test/*Test.java"
 E2E = "tests/e2e/test_*.py"
+BRIAN_LOGIN = "bpescador"   # Brian Fisher's GitHub account: the only one whose comment can exempt a PR
 EXEMPT = re.compile(r"^\s*Test-first:\s*exempt\s*\((Brian \d{4}-\d{2}-\d{2}: .{8,})\)\s*$", re.M | re.I)
 TIMEOUT = 900
 
@@ -66,10 +65,21 @@ def needs_test(files):
     return [f for f in files if not any(fnmatch.fnmatch(f, p) for p in NOT_CODE)]
 
 
-def exemption(body):
-    """Brian's words from a "Test-first: exempt (Brian <date>: <words>)" line of the PR text, or None."""
-    m = EXEMPT.search(body or "")
+def exemption(text):
+    """Brian's words from a "Test-first: exempt (Brian <date>: <words>)" line, or None."""
+    m = EXEMPT.search(text or "")
     return m.group(1).strip() if m else None
+
+
+def exemption_from_comments(comments):
+    """Brian's words from the newest PR comment of BRIAN_LOGIN with an exemption line (review of #427: a line in the
+    PR text could be added by anyone who can edit it), or None."""
+    for c in reversed(comments or []):
+        if (c.get("user") or {}).get("login") == BRIAN_LOGIN:
+            words = exemption(c.get("body"))
+            if words:
+                return words
+    return None
 
 
 def tests_of(changed):
@@ -126,13 +136,11 @@ def verdict(results, code_files, exempt):
         return "not-needed", "no code changed"
     if exempt:
         return "exempt", exempt
-    # an e2e test's green on head is the staging run of the release gate (check 2), not this job
-    proof = [r for r in results if r["base"] == "red" and (r["head"] == "green" or
-                                                           (r["kind"] == "e2e" and r["head"] == "staging run"))]
+    proof = [r for r in results if r["base"] == "red" and r["head"] == "green"]
     if proof:
         return "pass", ", ".join(r["id"] for r in proof[:6]) + (" and more" if len(proof) > 6 else "")
     if not results:
-        return "fail", "the PR changes code but adds or changes no test"
+        return "fail", "the PR changes code but adds or changes no test this job runs (e2e tests: a staging run on master's code, gate check 11)"
     return "fail", "no added or changed test failed on the code before the change"
 
 
@@ -165,11 +173,21 @@ def remove_tree(d):
     shutil.rmtree(d, ignore_errors=True)
 
 
+def unit_command(path):
+    """A file that defines test functions but has no __main__ block to call them would exit 0 on both sides as a
+    script (review of #427), so it runs under pytest. Every other file runs as a script, the CI style here (a
+    __main__ block, or checks at the top level)."""
+    source = path.read_text(encoding="utf-8", errors="replace")
+    if re.search(r"^if __name__ == .__main__.:", source, re.M) or not re.search(r"^def test", source, re.M):
+        return [sys.executable, str(path)]
+    return [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", str(path)]
+
+
 def unit_results(files, base_root, head_root):
     out = []
     for f in files:
-        b, blog = run([sys.executable, f], base_root)
-        h, hlog = run([sys.executable, f], head_root)
+        b, blog = run(unit_command(Path(head_root) / f)[:-1] + [f], base_root)
+        h, hlog = run(unit_command(Path(head_root) / f)[:-1] + [f], head_root)
         out.append(result("unit", f, b, h, blog, hlog))
     return out
 
@@ -240,38 +258,6 @@ def java_results(files, base_root, head_root, network):
     return out
 
 
-def e2e_results(files, head, base):
-    """Run the changed test functions of each file against production (old code): red there is the evidence; green on
-    head comes from the staging run (gate check 2)."""
-    ids = []
-    for f in files:
-        diff = git("diff", "-U0", base, head, "--", f)
-        source = git("show", f"{head}:{f}")
-        ids += [f"{f}::{t}" for t in changed_test_functions(source, added_lines(diff))]
-    if not ids:
-        return []
-    if os.environ.get("ANTWEB_PRODUCTION") != "1" or not os.environ.get("ANTWEB_URL"):
-        raise SystemExit("--e2e-production needs ANTWEB_URL and ANTWEB_PRODUCTION=1 (read-only run)")
-    xml = Path(tempfile.mkdtemp()) / "e2e.xml"
-    run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", f"--junitxml={xml}", *ids], ROOT,
-        timeout=1800)
-    out = []
-    for case in (ET.parse(xml).getroot().iter("testcase") if xml.exists() else []):
-        name = case.get("name", "").split("[", 1)[0]
-        f = case.get("file") or ""
-        bad = case.find("failure") if case.find("failure") is not None else case.find("error")
-        skipped = case.find("skipped") is not None
-        ident = next((i for i in ids if i.endswith("::" + name) or i.endswith(name)), name)
-        state = "skipped" if skipped else ("red" if bad is not None else "green")
-        r = {"kind": "e2e", "id": ident, "base": state, "head": "staging run"}
-        if bad is not None:
-            r["base_log"] = (bad.get("message") or "")[:600]
-        if state == "skipped":
-            r["note"] = "skipped on production (logs in or writes): needs a staging run on the base's code"
-        out.append(r)
-    return out
-
-
 def changed_files(base, head):
     rows = [l.split("\t") for l in git("diff", "--name-status", "--no-renames", base, head).splitlines() if l.strip()]
     return [(r[0], r[-1]) for r in rows]
@@ -293,21 +279,18 @@ def main(argv=None):
     ap.add_argument("action", choices=["plan", "run"])
     ap.add_argument("--base", required=True, help="where the PR leaves master (git merge-base origin/master HEAD)")
     ap.add_argument("--head", default="HEAD")
-    ap.add_argument("--body-file", help="the PR text (for an exemption line)")
+    ap.add_argument("--exempt-file", help="the PR comments of BRIAN_LOGIN, as JSON (gh api .../issues/N/comments)")
     ap.add_argument("--json", type=Path)
     ap.add_argument("--java", action="store_true", help="run changed Java tests (needs docker and the network NAME "
                                                          "of a MySQL 8.4 container called mysql: --java-network)")
     ap.add_argument("--java-network", default="testfirst")
-    ap.add_argument("--e2e-production", action="store_true",
-                    help="run changed e2e test functions against production (read-only; ANTWEB_URL, ANTWEB_PRODUCTION=1)")
     args = ap.parse_args(argv)
 
     head = git("rev-parse", args.head).strip()
     base = git("rev-parse", args.base).strip()
     changed = changed_files(base, head)
     code = needs_test([p for _, p in changed])
-    body = Path(args.body_file).read_text() if args.body_file else ""
-    exempt = exemption(body)
+    exempt = exemption_from_comments(json.loads(Path(args.exempt_file).read_text() or "[]")) if args.exempt_file else None
     tests = tests_of(changed)
     results = []
     if args.action == "run" and code and not exempt:
@@ -317,8 +300,6 @@ def main(argv=None):
             results += unit_results(tests["unit"], tree, ROOT)
             if args.java and tests["java"]:
                 results += java_results(tests["java"], tree, ROOT, args.java_network)
-            if args.e2e_production and tests["e2e"]:
-                results += e2e_results(tests["e2e"], head, base)
         finally:
             remove_tree(tree)
     v, reason = verdict(results, code, exempt) if args.action == "run" else ("plan", f"tests: {tests}")

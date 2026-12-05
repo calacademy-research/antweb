@@ -9,8 +9,7 @@ button sent what browsers send, an Origin header, and was refused).
   b. The API page's "Register for a free API key" link opens the registration page, which shows its form (or
      "Registration opens soon"), with no JavaScript error. Nothing is submitted (the form sends an email).
 
-Skipped without Playwright, without the test login (a), and in the read-only production run (conftest.py skips every
-browser test there: a browser can submit what the request guard cannot see).
+Skipped without Playwright, and (a) without the test login or outside staging.
 """
 from urllib.parse import urlsplit
 
