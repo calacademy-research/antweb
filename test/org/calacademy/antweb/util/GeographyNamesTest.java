@@ -64,8 +64,10 @@ public class GeographyNamesTest extends TestCase {
         List<Name> c = GeographyNames.countries(Arrays.asList(
             r("country", "Northern Europe", "United Kingdom", 1, "", 1, "GB", "Palearctic"),
             r("country", "", "England", 0, "United Kingdom", 0, "", null),
-            r("adm1", "United Kingdom", "Kent", 1, "", 1, "", "Palearctic"),
-            r("adm1", "United Kingdom", "England", 0, "", 0, "", null),
+            r("adm1", "United Kingdom", "England", 1, "", 1, "", "Palearctic"),
+            new Row("adm1", "United Kingdom", "Kent", false, "England", false, "", null, "adm2"),
+            new Row("adm1", "United Kingdom", "Surrey", false, "England", false, "", null, "adm2"),
+            new Row("adm1", "United Kingdom", "Eng.", false, "England", false, "", null, "geolocaleMgr"),
             r("country", "Indian Ocean", "Madagascar", 1, "", 1, "MG", "Malagasy"),
             r("adm1", "Madagascar", "Diana", 1, null, 1, "", "Malagasy"),
             r("adm1", "Madagascar", "Diego-Suarez", 0, "Diana", 0, "", null)));
@@ -77,6 +79,24 @@ public class GeographyNamesTest extends TestCase {
         assertTrue(uk.note(), uk.note().contains("A county or district is the adm2"));
         assertEquals("", mdg.note());
         assertEquals("", uk.adm1s.get(0).note());
+        // review of #428: the counties are not listed as other names of England, but as its adm2s
+        Name england = uk.adm1s.get(0);
+        assertEquals("Eng.", england.alsoText());
+        assertEquals("Kent | Surrey", england.finerText());
+        assertEquals("the download keeps every name an upload takes", "Eng. | Kent | Surrey", england.variantText());
+        assertEquals("Diego-Suarez", mdg.adm1s.get(0).alsoText());
+        assertEquals("", mdg.adm1s.get(0).finerText());
+        assertTrue(GeographyNames.FINER_LABEL, GeographyNames.FINER_LABEL.contains("adm2"));
+    }
+
+    /** Review of #428: the code is live before the data change; until the nations are the valid adm1s the note would
+     *  contradict the list under it, so it is not shown. */
+    public void testNoNoteWhileTheCountiesAreStillTheAdm1s() {
+        List<Name> c = GeographyNames.countries(Arrays.asList(
+            r("country", "Northern Europe", "United Kingdom", 1, "", 1, "GB", "Palearctic"),
+            r("adm1", "United Kingdom", "Kent", 1, "", 1, "", "Palearctic"),
+            r("adm1", "United Kingdom", "England", 0, "", 0, "", null)));
+        assertEquals("", c.get(0).note());
     }
 
     public void testTheDownloadIsTheFileOfGeographyNamesPy() {

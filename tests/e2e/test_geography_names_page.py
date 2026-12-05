@@ -23,8 +23,11 @@ def test_the_page_lists_countries_with_their_adm1s_and_accepted_spellings():
     assert "a former province: not used" in text
     # a country lists what the Country column may hold for it, not as adm1s (Michele Esposito, 2026-12-05)
     assert "in the Country column, also read as this country:" in text
-    # the United Kingdom says its adm1s are the four nations and a county is the adm2 (Brian Fisher, 2026-12-05)
-    assert "The adm1s of the United Kingdom are England, Scotland, Wales and Northern Ireland" in text
+    # the United Kingdom says its adm1s are the four nations and a county is the adm2 (Brian Fisher, 2026-12-05), once
+    # the place table says so too: until then the counties are still listed as the adm1s and no note contradicts them
+    note = "The adm1s of the United Kingdom are England, Scotland, Wales and Northern Ireland" in text
+    counties_as_adm2 = "its counties and districts (adm2); written in the Adm1 column, each is stored as the adm2:" in text
+    assert note == counties_as_adm2, (note, counties_as_adm2)
     assert "bioregionCountryList.do?action=geographyNames" in text
 
 

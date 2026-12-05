@@ -655,12 +655,19 @@ public class UploadReportPageTest extends TestCase {
         x.mgr.addToMessages(MessageMgr.notValidAdm1, adm1("England", 1));
         x.at(503, "zzcode4");
         x.mgr.addToMessages(MessageMgr.notValidCountries, "Wales");
+        x.mgr.addToMessages(MessageMgr.countryNotFound, "Atlantis");
+        x.mgr.addToMessages(MessageMgr.antcatPlaceNotKnown, "Formica zz: Atlantis");
+        x.at(505, "zzcode5");
+        x.mgr.addToMessages(MessageMgr.latLonNotInCountryBounds, "zzcode5", "not in Madagascar");
+        x.at(506, "zzcode6");
+        x.mgr.addToMessages(MessageMgr.latLonNotInAdm1Bounds, "zzcode6", "not in Diana");
         x.at(504, "zza");
         x.mgr.addToMapMessages(MessageMgr.genusOutsideNativeBioregion, "Allomerus not native to Australasia Region", "<a href='x'>zza</a>");
         x.done();
         String page = x.render();
         String link = "href=\"" + x.facts.domainApp + "/bioregionCountryList.do\"";
-        for (String key : new String[] {MessageMgr.countryMissing, MessageMgr.adm1Missing, MessageMgr.notValidAdm1, MessageMgr.notValidCountries}) {
+        assertEquals(8, UploadReportPage.PLACE_SECTIONS.size());
+        for (String key : UploadReportPage.PLACE_SECTIONS) {
             String sec = sectionHtml(page, key);
             assertTrue(key + ": " + sec, sec.contains(link) && sec.contains(">AntWeb's country and adm1 names</a>"));
         }

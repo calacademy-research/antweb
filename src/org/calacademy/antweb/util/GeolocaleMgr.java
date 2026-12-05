@@ -1008,22 +1008,62 @@ A.log("isValid() " + name + " = " + geolocale.getName() + "?");
     public static final String ADM2_SOURCE = "adm2";
 
     /**
+     * The finer unit (an adm2 kept as an adm1 row, ADM2_SOURCE) the file's adm1 names, or null: the row of this exact
+     * name, else the one row of the country written like it (adm1SpellingKey: KENT, "Kent."), the way adm1ToStore finds
+     * the adm1 (review of #428: KENT was stored as England and the county lost). Two finer units written alike: none.
+     * A row of the exact name that is not a finer unit (an old name: Nimba County) is not one by spelling either.
+     */
+    public static @Nullable Adm1 finerUnit(MultiKeyMap<String, Adm1> adm1s, String adm1, String country) {
+        if (adm1s == null || adm1 == null || country == null) return null;
+        Adm1 row = adm1s.get(adm1, country);
+        if (row != null) return isFinerUnit(row) ? row : null;
+        String key = adm1SpellingKey(adm1);
+        if (key.isEmpty()) return null;
+        Adm1 found = null;
+        for (Adm1 other : adm1s.values()) {
+            if (other == null || !country.equals(other.getParent()) || !isFinerUnit(other)) continue;
+            if (!key.equals(adm1SpellingKey(other.getName()))) continue;
+            if (found != null && found != other) return null;
+            found = other;
+        }
+        return found;
+    }
+
+    private static boolean isFinerUnit(Adm1 row) {
+        return !row.isValid() && ADM2_SOURCE.equals(row.getSource()) && row.getName() != null
+            && row.getValidName() != null && !row.getValidName().trim().isEmpty();
+    }
+
+    /**
      * The adm2 the upload stores when the file's adm1 is such a finer unit and the file gives no adm2: the unit's own
-     * name ("Kent" for adm1 Kent, stored as adm1 England, adm2 Kent). Null in every other case: the file's adm2 stays,
-     * and an old name of the adm1 itself (Nimba County) is not an adm2. Exact name only: no guess by spelling.
+     * name ("Kent" for adm1 Kent or KENT, stored as adm1 England, adm2 Kent). Null in every other case: the file's
+     * adm2 stays, and an old name of the adm1 itself (Nimba County) is not an adm2.
      */
     public static @Nullable String adm2ToStore(MultiKeyMap<String, Adm1> adm1s, String adm1, String country, String adm2) {
-        if (adm1s == null || adm1 == null || country == null) return null;
         if (adm2 != null && !adm2.trim().isEmpty()) return null;
-        Adm1 row = adm1s.get(adm1, country);
-        if (row == null || row.isValid() || !ADM2_SOURCE.equals(row.getSource())) return null;
-        if (row.getValidName() == null || row.getValidName().trim().isEmpty()) return null;
-        return row.getName();
+        Adm1 row = finerUnit(adm1s, adm1, country);
+        return row == null ? null : row.getName();
+    }
+
+    /**
+     * What the upload report says an uploaded adm1 was stored as: the valid adm1; for a finer unit also what became of
+     * it (review of #428: with an adm2 in the file the county is not kept, and the curator is told).
+     */
+    public static String storedAdm1Text(String validAdm1, String finer, String fileAdm2) {
+        if (finer == null) return validAdm1;
+        if (fileAdm2 == null || fileAdm2.trim().isEmpty()) return validAdm1 + " (adm1), " + finer + " kept as adm2";
+        if (adm1SpellingKey(finer).equals(adm1SpellingKey(fileAdm2))) return validAdm1 + " (adm1), adm2 " + finer;
+        return validAdm1 + " (adm1); " + finer + " is an adm2 and is not kept, your adm2 " + fileAdm2.trim() + " stays";
     }
 
     /** adm2ToStore on the loaded places (SpecimenUploadParse.parseLine). */
     public static @Nullable String getAdm2ToStore(String adm1, String country, String adm2) {
         return adm2ToStore(adm1CountryMap, adm1, country, adm2);
+    }
+
+    /** finerUnit on the loaded places (SpecimenUploadParse.parseLine). */
+    public static @Nullable Adm1 getFinerUnit(String adm1, String country) {
+        return finerUnit(adm1CountryMap, adm1, country);
     }
 
     /** adm1ToStore on the loaded places (the specimen upload, SpecimenUploadParse.parseLine). Null before they are loaded. */
