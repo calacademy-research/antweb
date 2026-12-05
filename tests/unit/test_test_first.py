@@ -1,0 +1,173 @@
+"""The test-first check (tools/release/test_first.py; Brian Fisher, 2026-12-05): a PR that changes code needs a test
+that fails on the code before the change and passes after it. Pure rules, then the check end to end on a small git
+repository of its own, then the read-only production guard of the e2e tests."""
+import importlib.util
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+TOOL = ROOT / "tools/release/test_first.py"
+spec = importlib.util.spec_from_file_location("test_first", TOOL)
+tf = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(tf)
+
+
+def test_what_is_code():
+    files = ["src/org/calacademy/antweb/A.java", "web/curate/x.jsp", "tools/place/place_daily.py", "docs/flows/a.md",
+             "release-notes/1.2.3.md", "tests/unit/test_a.py", "test/org/calacademy/antweb/ATest.java", "README.md",
+             ".version", "web/documentation/releaseNum.jsp", "docker/caddy/Caddyfile", ".github/workflows/e2e.yaml"]
+    assert tf.needs_test(files) == ["src/org/calacademy/antweb/A.java", "web/curate/x.jsp",
+                                    "tools/place/place_daily.py", "docker/caddy/Caddyfile",
+                                    ".github/workflows/e2e.yaml"]
+    assert tf.needs_test(["docs/a.md", "tests/e2e/test_x.py"]) == []
+
+
+def test_exemption_needs_brians_dated_words():
+    assert tf.exemption("Rollback: revert\nTest-first: exempt (Brian 2026-12-05: wording of a help box only)\n") \
+        == "Brian 2026-12-05: wording of a help box only"
+    assert tf.exemption("Test-first: exempt") is None
+    assert tf.exemption("Test-first: exempt (Claude 2026-12-05: trivial change here)") is None
+    assert tf.exemption("Test-first: exempt (Brian: no date given here)") is None
+    assert tf.exemption("Test-first: exempt (Brian 2026-12-05: ok)") is None, "a few real words, not a token"
+    assert tf.exemption(None) is None
+
+
+def test_which_tests_count():
+    changed = [("A", "tests/unit/test_new.py"), ("M", "test/org/calacademy/antweb/home/XDbTest.java"),
+               ("D", "tests/unit/test_gone.py"), ("M", "tests/e2e/test_login.py"), ("M", "tests/unit/helpers.py"),
+               ("A", "src/org/calacademy/antweb/Y.java")]
+    assert tf.tests_of(changed) == {"unit": ["tests/unit/test_new.py"],
+                                    "java": ["test/org/calacademy/antweb/home/XDbTest.java"],
+                                    "e2e": ["tests/e2e/test_login.py"]}
+    assert tf.java_class("test/org/calacademy/antweb/home/XDbTest.java") == "test.org.calacademy.antweb.home.XDbTest"
+
+
+def test_changed_e2e_functions_only():
+    src = ("import pytest\n\n"
+           "def test_old():\n    assert 1\n\n"
+           "@pytest.mark.skipif(False, reason='x')\n"
+           "def test_new():\n    assert 2\n\n"
+           "def helper():\n    return 3\n\n"
+           "class TestPages:\n    def test_a(self):\n        assert 1\n\n    def test_b(self):\n        assert 2\n")
+    assert tf.changed_test_functions(src, {6}) == ["test_new"], "a changed decorator counts"
+    assert tf.changed_test_functions(src, {8}) == ["test_new"]
+    assert tf.changed_test_functions(src, {11}) == [], "a helper is not a test"
+    assert tf.changed_test_functions(src, {17}) == ["TestPages::test_b"]
+    assert tf.changed_test_functions(src, {4}) == ["test_old"]
+    diff = "@@ -3,0 +4,2 @@\n+a\n+b\n@@ -10 +12 @@\n-x\n+y\n@@ -20,2 +21,0 @@\n-gone\n"
+    assert tf.added_lines(diff) == {4, 5, 12}
+
+
+def test_verdicts():
+    red_green = {"kind": "unit", "id": "a", "base": "red", "head": "green"}
+    green_green = {"kind": "unit", "id": "b", "base": "green", "head": "green"}
+    both_red = {"kind": "unit", "id": "c", "base": "red", "head": "red"}
+    e2e_red = {"kind": "e2e", "id": "d", "base": "red", "head": "staging run"}
+    e2e_skip = {"kind": "e2e", "id": "e", "base": "skipped", "head": "staging run"}
+    assert tf.verdict([], [], None)[0] == "not-needed"
+    assert tf.verdict([], ["src/A.java"], "Brian 2026-12-05: copy change only")[0] == "exempt"
+    assert tf.verdict([], ["src/A.java"], None) == ("fail", "the PR changes code but adds or changes no test")
+    assert tf.verdict([green_green], ["src/A.java"], None)[0] == "fail", "a test green on the old code proves nothing"
+    assert tf.verdict([both_red], ["src/A.java"], None)[0] == "fail", "unjudged is no evidence"
+    assert tf.verdict([e2e_skip], ["src/A.java"], None)[0] == "fail"
+    assert tf.verdict([green_green, red_green], ["src/A.java"], None) == ("pass", "a")
+    assert tf.verdict([e2e_red], ["src/A.java"], None) == ("pass", "d")
+
+
+def _repo():
+    """A git repository with tools/add.py (a bug: subtracts) on master; returns its path."""
+    d = Path(tempfile.mkdtemp(prefix="tf-repo-"))
+    g = lambda *a: subprocess.run(["git", *a], cwd=d, check=True, capture_output=True)
+    g("init", "-q", "-b", "master")
+    g("config", "user.email", "t@example.org")
+    g("config", "user.name", "t")
+    (d / "tools").mkdir()
+    (d / "tests/unit").mkdir(parents=True)
+    (d / "tools/add.py").write_text("def add(a, b):\n    return a - b\n")
+    (d / "tests/unit/test_old.py").write_text("assert 1 == 1\n")
+    g("add", ".")
+    g("commit", "-qm", "base")
+    return d, g
+
+
+def _check(repo, body=None):
+    env = {**os.environ, "TEST_FIRST_REPO": str(repo)}
+    args = [sys.executable, str(TOOL), "run", "--base", "master", "--head", "HEAD"]
+    if body is not None:
+        f = repo.parent / (repo.name + "-body.txt")
+        f.write_text(body)
+        args += ["--body-file", str(f)]
+    p = subprocess.run(args, env=env, capture_output=True, text=True, cwd=repo)
+    return p.returncode, p.stdout + p.stderr
+
+
+TEST_ADD = ("import sys, pathlib\nsys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / 'tools'))\n"
+            "from add import add\nassert add(2, 3) == 5, add(2, 3)\n")
+
+
+def test_end_to_end_a_fix_with_a_test_that_fails_first_passes():
+    repo, g = _repo()
+    g("checkout", "-qb", "fix")
+    (repo / "tools/add.py").write_text("def add(a, b):\n    return a + b\n")
+    (repo / "tests/unit/test_add.py").write_text(TEST_ADD)
+    g("add", ".")
+    g("commit", "-qm", "fix")
+    code, out = _check(repo)
+    assert code == 0, out
+    assert "PASS" in out and "tests/unit/test_add.py: base red, head green" in out, out
+
+
+def test_end_to_end_a_test_that_passes_on_the_old_code_is_refused():
+    repo, g = _repo()
+    g("checkout", "-qb", "fix")
+    (repo / "tools/add.py").write_text("def add(a, b):\n    return a + b\n")
+    (repo / "tests/unit/test_weak.py").write_text("assert True\n")
+    g("add", ".")
+    g("commit", "-qm", "fix with a weak test")
+    code, out = _check(repo)
+    assert code == 1, out
+    assert "FAIL" in out and "base green" in out, out
+
+
+def test_end_to_end_no_test_refused_unless_exempt():
+    repo, g = _repo()
+    g("checkout", "-qb", "fix")
+    (repo / "tools/add.py").write_text("def add(a, b):\n    return a + b  # fixed\n")
+    g("add", ".")
+    g("commit", "-qm", "fix without a test")
+    code, out = _check(repo)
+    assert code == 1 and "adds or changes no test" in out, out
+    code, out = _check(repo, "Test-first: exempt (Brian 2026-12-05: emergency fix, test follows tomorrow)\n")
+    assert code == 0 and "EXEMPT" in out, out
+
+
+def test_end_to_end_docs_only_needs_nothing():
+    repo, g = _repo()
+    g("checkout", "-qb", "docs")
+    (repo / "docs").mkdir()
+    (repo / "docs/a.md").write_text("words\n")
+    g("add", ".")
+    g("commit", "-qm", "docs")
+    code, out = _check(repo)
+    assert code == 0 and "NOT-NEEDED" in out, out
+
+
+def test_production_guard_of_the_e2e_tests():
+    """ANTWEB_PRODUCTION=1 (the test-first run against production): only GET and HEAD go out, logins skip."""
+    conftest = (ROOT / "tests/e2e/conftest.py").read_text(encoding="utf-8")
+    assert 'READ_ONLY_METHODS = {"GET", "HEAD"}' in conftest
+    assert "requests.Session.request = guarded" in conftest
+    assert "staging_accounts.login = no_login" in conftest and "antweb.post_login = no_login" in conftest
+    assert "_install_production_guard()" in conftest
+    antweb = (ROOT / "tests/e2e/antweb.py").read_text(encoding="utf-8")
+    assert 'os.environ.get("ANTWEB_PRODUCTION") == "1"' in antweb.split("IS_PRODUCTION = ", 1)[1][:300]
+
+
+if __name__ == "__main__":
+    for name, fn in list(globals().items()):
+        if name.startswith("test_") and callable(fn):
+            fn()
+    print("ok")

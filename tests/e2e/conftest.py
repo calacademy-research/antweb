@@ -13,6 +13,41 @@ import pytest
 import antweb
 import areas
 
+# ---------- read-only production run (ANTWEB_PRODUCTION=1, tools/release/test_first.py) ----------
+# The test-first check runs a pull request's new tests against production, which still has the old code, through a
+# tunnel to Tomcat's local port. Nothing may change there and no test login may be sent: every request that is not a
+# GET or HEAD, and every login, SKIPS the test (a skip is no evidence either way).
+
+READ_ONLY_METHODS = {"GET", "HEAD"}
+
+
+def production_guard(method):
+    """Skip the test when it would send anything but GET or HEAD to production (tests/unit/test_test_first.py)."""
+    if os.environ.get("ANTWEB_PRODUCTION") == "1" and str(method).upper() not in READ_ONLY_METHODS:
+        pytest.skip(f"read-only production run: {str(method).upper()} refused")
+
+
+def _install_production_guard():
+    if os.environ.get("ANTWEB_PRODUCTION") != "1":
+        return
+    import requests
+    original = requests.Session.request
+
+    def guarded(self, method, url, *a, **kw):
+        production_guard(method)
+        return original(self, method, url, *a, **kw)
+
+    requests.Session.request = guarded
+
+    def no_login(*a, **kw):
+        pytest.skip("read-only production run: no test login")
+
+    antweb.post_login = no_login
+    import staging_accounts
+    staging_accounts.login = no_login
+    staging_accounts.post_login = no_login
+
+
 # ---------- quick / full runs and parallel workers (areas.toml, README "Quick and full runs") ----------
 
 
@@ -22,6 +57,7 @@ def pytest_configure(config):
     for name in areas.areas():
         config.addinivalue_line("markers", f"area_{name}: tests of the {name} area (areas.toml)")
     config._e2e_started = time.time()
+    _install_production_guard()
 
 
 def _in_parallel_run(config):

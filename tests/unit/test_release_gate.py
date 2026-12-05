@@ -397,11 +397,6 @@ def test_gate_targets_only_the_pr_concerned():
     assert gate_targets.read_open(["374 aaa", "", "x y", "376 bbb"]) == {374: "aaa", 376: "bbb"}
 
 
-if __name__ == "__main__":
-    for name, fn in list(globals().items()):
-        if name.startswith("test_") and callable(fn):
-            fn()
-    print("ok")
 
 
 def test_workflow_keeps_the_status_of_the_later_gating():
@@ -412,3 +407,29 @@ def test_workflow_keeps_the_status_of_the_later_gating():
     assert 'started=$(date -u +%Y-%m-%dT%H:%M:%SZ)' in wf
     assert '[[ "$lastchecked" > "$started" ]]' in wf
     assert '· checked $started"' in wf
+
+
+def test_check_11_test_first():
+    """Brian Fisher, 2026-12-05: code needs a test that failed on the code before the change."""
+    ok = lambda **kw: {"status": "completed", "conclusion": "success", "id": 1, **kw}
+    bad = {"status": "completed", "conclusion": "failure", "id": 2}
+    code = ["src/org/calacademy/antweb/A.java", "tests/unit/test_a.py"]
+    assert gate.test_first_state(["docs/a.md", "tests/e2e/test_x.py"], "", [], None)[0] is True
+    assert gate.test_first_state(code, "", [ok()], None) == (True, "Test first passed, run 1")
+    assert gate.test_first_state(code, "", [ok(), bad], None)[0] is False, "the newest run decides"
+    assert gate.test_first_state(code, "", [bad, ok(id=3)], None)[0] is True
+    assert gate.test_first_state(code, "", [], None) == (False, "no finished Test first run for the head")
+    assert gate.test_first_state(code, "", [bad], {"id": 9}) == (True, "red on staging with the base's code: e2e run 9")
+    assert gate.test_first_state(code, "Test-first: exempt (Brian 2026-12-05: help text wording only)", [bad], None) \
+        == (True, "exempt: Brian 2026-12-05: help text wording only")
+    assert gate.test_first_state(code, "", [{"status": "completed", "conclusion": "cancelled", "id": 4}], None)[0] is False
+    assert gate.red_on_base_staging({"test_login.py::test_from_species_page"}, ["tests/e2e/test_login.py"])
+    assert gate.red_on_base_staging({"tests/e2e/test_login.py::test_x"}, ["tests/e2e/test_login.py"])
+    assert not gate.red_on_base_staging({"test_other.py::test_x"}, ["tests/e2e/test_login.py"])
+
+
+if __name__ == "__main__":
+    for name, fn in list(globals().items()):
+        if name.startswith("test_") and callable(fn):
+            fn()
+    print("ok")

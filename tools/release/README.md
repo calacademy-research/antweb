@@ -15,12 +15,40 @@ production daily update status (checks 6 and 8, one request).
 | 6 | window | not between 04:45 Pacific and the end of today's daily update (read from `dailyUpdate.do?format=json`; at the latest 08:15). No run of today opens it before 05:15, read by the gate or by hand. The HTML form of the page has no date and never opens the window. If the status cannot be read, `--daily-update-ended` says a person read that the run that started today has ended (from 05:15). This is not `--daily-update-checked`: "not running" is also true before today's run starts |
 | 7 | rollback | the PR text has a "Rollback:" line |
 | 8 | daily | the daily update is not running on production: one GET of `dailyUpdate.do?format=json` (no sign-in; `ANTWEB_DAILY_UPDATE_URL` to read it elsewhere, for example through a tunnel). If it cannot be read (Cloudflare challenge, no network, an answer the gate does not know) the check says "unknown - check dailyUpdate.do by hand" and fails, unless `--daily-update-checked` says it was read by hand and is not running |
+| 11 | testfirst | a PR that changes code brings a test that failed on the code before the change (below), or the PR text has `Test-first: exempt (Brian <date>: <words>)`. Docs, tests and the version files alone need nothing |
 
 After the merge: production deployed this commit (Deploy workflow, header commit), a read-only production smoke
 run, and the next production nightly ran clean including set 5 (compute.log).
 
 Decided by Brian Fisher, 2026-11-05 (claude/antweb-release-gate-draft.md in the project): Claude runs the gate by
 hand for a week; then it becomes a required check on master (a repository setting; Brian's yes 2026-11-17).
+
+## Test first (check 11; Brian Fisher, 2026-12-05)
+
+Joe Russack (CAS) reviewed the pull requests since October: the tests went in with the fixes, so nothing showed that
+a test would have caught its bug (#116 login from species pages, #258 the mount check, #264 merged with a failing
+check, AntCat #1633 the API key button). The rule, adapted from the CAS dev-process skill (calacademy-research/cas-ai,
+`skills/dev-process/bin/test_first.py`): write the test, watch it fail on the current code, then fix.
+
+The **Test first** workflow (`.github/workflows/test-first.yaml`, every PR to master, again when the PR text changes)
+runs `tools/release/test_first.py` on base (where the PR leaves master) and head:
+
+- **Python unit tests** (`tests/unit/test_*.py`) and **Java tests** (`test/**/*Test.java`, with a MySQL 8.4): on a copy
+  of base with the PR's test files, then on the head. A Java test that does not compile on base counts as red: it uses
+  what the change adds.
+- **e2e tests** (`tests/e2e/test_*.py`): only the test functions the PR adds or changes, against **production**, which
+  still runs the old code, through an SSH tunnel, read-only (`ANTWEB_PRODUCTION=1`: anything but GET or HEAD, and
+  every login, skips the test). Green on the head is the staging run (check 2).
+- Tests that log in or write never run on production. For those: deploy master to staging, run the e2e tests of the
+  PR head (Actions > End-to-end tests > Run workflow, branch = the PR's, full off), see the changed tests fail, then
+  stage the PR as usual. The gate finds that run itself (an e2e run of the head that failed in the PR's changed e2e
+  test files while staging had the base's code).
+- A test red on both sides could not run in the job (it needs a container this job lacks): "unjudged", listed, no
+  evidence.
+
+The only way past is Brian's own words in the PR text, one line: `Test-first: exempt (Brian 2026-12-05: <why>)`.
+Run it by hand: `python3 tools/release/test_first.py run --base $(git merge-base origin/master HEAD)` (add `--java`
+with a MySQL container named mysql on the network given by `--java-network`).
 
 ## The gate as a GitHub check (2026-11-17)
 
