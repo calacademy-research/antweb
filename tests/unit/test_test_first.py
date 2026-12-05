@@ -162,6 +162,7 @@ def test_production_guard_of_the_e2e_tests():
     assert "requests.Session.request = guarded" in conftest
     assert "staging_accounts.login = no_login" in conftest and "antweb.post_login = no_login" in conftest
     assert "_install_production_guard()" in conftest
+    assert "read-only production run: no browser tests" in conftest
     antweb = (ROOT / "tests/e2e/antweb.py").read_text(encoding="utf-8")
     assert 'os.environ.get("ANTWEB_PRODUCTION") == "1"' in antweb.split("IS_PRODUCTION = ", 1)[1][:300]
 

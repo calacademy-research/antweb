@@ -69,6 +69,12 @@ def pytest_collection_modifyitems(config, items):
     """Markers from areas.toml; in a parallel run every test not in [parallel] goes to one serial group."""
     cfg = areas.load()
     parallel_run = _in_parallel_run(config)
+    if os.environ.get("ANTWEB_PRODUCTION") == "1":
+        # a browser can submit forms the request guard never sees: no browser test in the read-only production run
+        skip_browser = pytest.mark.skip(reason="read-only production run: no browser tests")
+        for item in items:
+            if {"browser", "playwright"} & set(getattr(item, "fixturenames", ())) or item.path.name.startswith("test_browser"):
+                item.add_marker(skip_browser)
     for item in items:
         file_name = item.path.name
         test_name = getattr(item, "originalname", None) or item.name.split("[", 1)[0]
