@@ -352,6 +352,12 @@ def test_first_state(files, exempt_words, tf_runs, red_staging_run):
         return True, "no code changed (docs, tests, version files): no test needed"
     if exempt_words:
         return True, f"exempt: {exempt_words}"
+    own = [f for f in files if f in test_first.CHECK_FILES]
+    if own:
+        return False, (f"changes the test-first check itself ({', '.join(own)}), whose run then proves nothing: "
+                       "Brian's exemption comment after reading the change")
+    # only the pull_request runs of the workflow file count (a workflow_dispatch run takes any base; review of f44ab47)
+    tf_runs = [r for r in tf_runs if r.get("event") == "pull_request" and r.get("path") == test_first.CHECK_FILES[1]]
     done = [r for r in tf_runs if r.get("status") == "completed" and r.get("conclusion") != "cancelled"]
     if done and done[-1].get("conclusion") == "success":
         return True, f"Test first passed, run {done[-1]['id']}"

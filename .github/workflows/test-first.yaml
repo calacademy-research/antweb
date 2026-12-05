@@ -46,6 +46,9 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: pytest (pytest-style unit test files run under it)
+        run: python3 -m pip install --quiet --break-system-packages pytest
+
       - name: Base, PR text and what to run
         env:
           INPUT_BASE: ${{ github.event.inputs.base }}

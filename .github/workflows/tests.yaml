@@ -1920,7 +1920,7 @@ jobs:
         # Check 8: a running daily update or an unreadable dailyUpdate.do closes the gate (no network use in this test).
         run: python3 tests/unit/test_release_gate.py
 
-      - name: Test first (check 11), a fix brings a test red on the old code and green on the new; exemptions only in Brian's dated words; e2e runs on production read-only (tests/unit/test_test_first.py)
+      - name: Test first (check 11), a fix brings a test red on the old code and green on the new; exemptions only by a comment from Brian's account; e2e tests never run on production (tests/unit/test_test_first.py)
         run: python3 tests/unit/test_test_first.py
 
       - name: The nightly counts the place list totals after set 4, on their own connection (tests/unit/test_place_totals_connection.py)

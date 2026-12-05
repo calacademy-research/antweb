@@ -46,6 +46,8 @@ ROOT = Path(os.environ.get("TEST_FIRST_REPO") or Path(__file__).resolve().parent
 # Not code: a PR that changes only these needs no test (a release PR changes .version, releaseNum.jsp and the notes).
 NOT_CODE = ["docs/*", "release-notes/*", "tests/*", "test/*", "*.md", ".version",
             "web/documentation/releaseNum.jsp", ".gitignore", "LICENSE*"]
+TOP_LEVEL_ONLY = {"*.md", "LICENSE*"}   # Markdown below the top (web/help/*.md) is site content, as in gate check 2
+CHECK_FILES = ["tools/release/test_first.py", ".github/workflows/test-first.yaml"]   # what produces the Test first run
 UNIT = "tests/unit/test_*.py"
 JAVA = "test/*Test.java"
 E2E = "tests/e2e/test_*.py"
@@ -62,7 +64,9 @@ def git(*args, cwd=ROOT):
 
 def needs_test(files):
     """The changed files that are code (not NOT_CODE)."""
-    return [f for f in files if not any(fnmatch.fnmatch(f, p) for p in NOT_CODE)]
+    def not_code(f, p):
+        return fnmatch.fnmatch(f, p) and not (p in TOP_LEVEL_ONLY and "/" in f)
+    return [f for f in files if not any(not_code(f, p) for p in NOT_CODE)]
 
 
 def exemption(text):
@@ -95,11 +99,20 @@ def tests_of(changed):
 
 
 def added_lines(diff_text):
-    """Line numbers (in the new file) that a `git diff -U0` adds or changes."""
-    lines = set()
-    for m in re.finditer(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@", diff_text, re.M):
-        start, count = int(m.group(1)), int(m.group(2) if m.group(2) is not None else 1)
-        lines.update(range(start, start + count))
+    """Line numbers (in the new file) of the + lines of a unified diff (`git diff -U0`, or GitHub's patch with its
+    context lines: those are not changes)."""
+    lines, n = set(), None
+    for line in diff_text.splitlines():
+        m = re.match(r"@@ -\S+ \+(\d+)(?:,\d+)? @@", line)
+        if m:
+            n = int(m.group(1))
+        elif n is None or line.startswith("\\"):
+            continue
+        elif line.startswith("+"):
+            lines.add(n)
+            n += 1
+        elif not line.startswith("-"):
+            n += 1
     return lines
 
 

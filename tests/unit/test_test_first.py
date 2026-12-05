@@ -24,6 +24,9 @@ def test_what_is_code():
                                     "tools/place/place_daily.py", "docker/caddy/Caddyfile",
                                     ".github/workflows/e2e.yaml"]
     assert tf.needs_test(["docs/a.md", "tests/e2e/test_x.py"]) == []
+    # review of f44ab47: Markdown served by the site is site content (gate check 2 counts it so too)
+    assert tf.needs_test(["web/help/howto.md", "docker/antweb/NOTES.md", "docs/flows/x/y.md", "CHANGES.md"]) \
+        == ["web/help/howto.md", "docker/antweb/NOTES.md"]
 
 
 def test_exemption_needs_brians_dated_words():
@@ -60,6 +63,9 @@ def test_changed_e2e_functions_only():
     assert tf.changed_test_functions(src, {4}) == ["test_old"]
     diff = "@@ -3,0 +4,2 @@\n+a\n+b\n@@ -10 +12 @@\n-x\n+y\n@@ -20,2 +21,0 @@\n-gone\n"
     assert tf.added_lines(diff) == {4, 5, 12}
+    # review of f44ab47: a GitHub patch has context lines; only the + lines count (new-file numbers)
+    github = "@@ -10,7 +10,9 @@ def f():\n a\n b\n c\n+new1\n+new2\n-gone\n d\n e\n\\ No newline at end of file\n"
+    assert tf.added_lines(github) == {13, 14}
 
 
 def test_verdicts():

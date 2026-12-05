@@ -47,7 +47,16 @@ The **Test first** workflow (`.github/workflows/test-first.yaml`, every PR to ma
 
 The only way past is a PR comment from Brian's GitHub account (`bpescador`), one line in his own words:
 `Test-first: exempt (Brian 2026-12-05: <why>)`. Claude works through the same account and never writes that line
-unless Brian gave the words in chat. Run the check by hand:
+unless Brian gave the words in chat. The newest such comment counts until it is deleted: deleting it withdraws the
+exemption.
+
+The gate counts only the Test first runs of `.github/workflows/test-first.yaml` started by the pull request itself (not
+a by-hand run, which takes any base). A PR that changes `tools/release/test_first.py` or that workflow produces its own
+Test first result, so it passes check 11 only with Brian's exemption comment, written after reading the change.
+Markdown counts as "not code" only at the top level and under `docs/`: Markdown elsewhere (`web/help/*.md`) is served
+by the site.
+
+Run the check by hand:
 `python3 tools/release/test_first.py run --base $(git merge-base origin/master HEAD)` (add `--java` with a MySQL
 container named mysql on the network given by `--java-network`).
 

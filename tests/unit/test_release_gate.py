@@ -411,8 +411,9 @@ def test_workflow_keeps_the_status_of_the_later_gating():
 
 def test_check_11_test_first():
     """Brian Fisher, 2026-12-05: code needs a test that failed on the code before the change."""
-    ok = lambda **kw: {"status": "completed", "conclusion": "success", "id": 1, **kw}
-    bad = {"status": "completed", "conclusion": "failure", "id": 2}
+    wf = {"event": "pull_request", "path": ".github/workflows/test-first.yaml"}
+    ok = lambda **kw: {"status": "completed", "conclusion": "success", "id": 1, **wf, **kw}
+    bad = {"status": "completed", "conclusion": "failure", "id": 2, **wf}
     code = ["src/org/calacademy/antweb/A.java", "tests/unit/test_a.py"]
     assert gate.test_first_state(["docs/a.md", "tests/e2e/test_x.py"], None, [], None)[0] is True
     assert gate.test_first_state(code, None, [ok()], None) == (True, "Test first passed, run 1")
@@ -422,7 +423,28 @@ def test_check_11_test_first():
     assert gate.test_first_state(code, None, [bad], {"id": 9}) == (True, "red on staging with master's code: e2e run 9")
     assert gate.test_first_state(code, "Brian 2026-12-05: help text wording only", [bad], None) \
         == (True, "exempt: Brian 2026-12-05: help text wording only")
-    assert gate.test_first_state(code, None, [{"status": "completed", "conclusion": "cancelled", "id": 4}], None)[0] is False
+    assert gate.test_first_state(code, None, [{"status": "completed", "conclusion": "cancelled", "id": 4, **wf}], None)[0] is False
+
+
+def test_check_11_counts_only_pull_request_runs_of_the_workflow_file():
+    """Review of f44ab47: a workflow_dispatch run (any base) or another workflow named "Test first" proves nothing."""
+    code = ["src/org/calacademy/antweb/A.java"]
+    run = lambda **kw: {"status": "completed", "conclusion": "success", "id": 5, "event": "pull_request",
+                        "path": ".github/workflows/test-first.yaml", **kw}
+    assert gate.test_first_state(code, None, [run()], None)[0] is True
+    assert gate.test_first_state(code, None, [run(event="workflow_dispatch")], None)[0] is False
+    assert gate.test_first_state(code, None, [run(path=".github/workflows/other.yaml")], None)[0] is False
+
+
+def test_check_11_a_pr_that_changes_the_check_itself_needs_brians_exemption():
+    """Review of f44ab47: the Test first run uses the PR's own copy of the workflow and of test_first.py."""
+    run = {"status": "completed", "conclusion": "success", "id": 6, "event": "pull_request",
+           "path": ".github/workflows/test-first.yaml"}
+    for f in ("tools/release/test_first.py", ".github/workflows/test-first.yaml"):
+        ok, text = gate.test_first_state(["src/A.java", f], None, [run], None)
+        assert ok is False and "changes the test-first check" in text, text
+        assert gate.test_first_state(["src/A.java", f], None, [], {"id": 9})[0] is False
+        assert gate.test_first_state(["src/A.java", f], "Brian 2026-12-05: reviewed the change to the check", [], None)[0]
 
 
 def test_check_11_exemption_only_from_brians_comment():
@@ -451,6 +473,15 @@ def test_check_11_staging_red_run_matches_the_real_annotation_names():
     assert gate.red_on_base_staging({"TestForm::test_button"}, names)
     assert gate.red_on_base_staging({"test_from_species_page[/x.do]"}, names)
     assert not gate.red_on_base_staging({"test_old"}, names), "a failure of a test the PR did not touch is no evidence"
+
+
+def test_changed_e2e_functions_from_a_real_github_patch_with_context():
+    """Review of f44ab47: GitHub's patches carry 3 context lines; a test next to the change is not changed."""
+    head_text = ("def test_old():\n    assert 1\n\n"
+                 "def test_new():\n    assert 2\n")
+    patch = ("@@ -1,2 +1,5 @@\n def test_old():\n     assert 1\n+\n+def test_new():\n+    assert 2\n")
+    pr_files = [{"filename": "tests/e2e/test_x.py", "status": "modified", "patch": patch}]
+    assert gate.changed_e2e_functions(pr_files, lambda path: head_text) == {"test_new"}
 
 
 if __name__ == "__main__":
