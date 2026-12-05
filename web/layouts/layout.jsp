@@ -54,6 +54,8 @@
 <meta property="og:image" content="<%= AntwebProps.getImgDomainApp() %><%= ogImage %>" />
  <!-- was: /image/new_antweb_logo.png" was: http://www.antweb.org -->
 <meta property="og:title" content="<%= Html.escAttr(ogTitle) %>" />
+<meta property="og:site_name" content="AntWeb" />
+<meta property="og:type" content="website" />
 
 <% if (ogDesc != null) { %>
 <meta property="og:description" content="<%= Html.escAttr(ogDesc) %>" />
