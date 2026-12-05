@@ -18,6 +18,7 @@ tests = [
   "test_api.py",
   "test_header_version.py",
   "test_browser.py",            # JavaScript errors, header search boxes, asset versions, phone width
+  "test_browser_clicks.py",     # what users click, in a browser: login from a species page, the API key link (2026-12-05)
   "test_privacy.py",            # private files and folder listings not public
   "test_jsp_allow_list.py",     # direct JSP calls refused
   "test_login_needed.py",

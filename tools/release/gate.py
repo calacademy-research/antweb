@@ -34,12 +34,22 @@ tools/release/README.md):
               When the page cannot be read (Cloudflare challenge, no network, unexpected answer) the check fails as
               "unknown - check dailyUpdate.do by hand"; --daily-update-checked (the page was read by hand) lets it pass.
 
+ (Checks 9 and 10 run after a deploy: the production smoke run and the morning check, docs/runbook.md.)
+11. testfirst A PR that changes code brings a test that FAILED on the code before the change (Brian Fisher, 2026-12-05,
+              after Joe Russack's review): the "Test first" workflow passed on the head (tools/release/test_first.py:
+              unit and Java tests red on base and green on the head), or an e2e run of the head failed in test
+              functions the PR adds or changes while staging had master's code (a recent master commit's tree), or
+              Brian's account commented "Test-first: exempt <head sha> (Brian <date>: <words>)". Docs, tests and the version
+              files alone need nothing.
+
 Read-only: it only reads the GitHub API (through the gh command line tool), the repository, and one GET of the
 production daily update status (no sign-in).
 """
 import argparse
+import ast
 import datetime as dt
 import fnmatch
+import importlib.util
 import json
 import os
 import re
@@ -108,6 +118,12 @@ NO_SITE_PATHS = [
 # and c3e1f3c: a label could stay on a newer or an older head); only members and collaborators count.
 NIGHTLY_MARK = re.compile(r"^nightly-checked:\s*([0-9a-f]{7,40})\b", re.M)
 TRUSTED = {"OWNER", "MEMBER", "COLLABORATOR"}
+
+
+# check 11 shares its rules (what is code, the exemption line, which files are e2e tests) with the Test first workflow
+_spec = importlib.util.spec_from_file_location("test_first", Path(__file__).with_name("test_first.py"))
+test_first = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(test_first)
 
 
 # ---- the checks, as plain functions (tests/unit/test_release_gate.py) ----
@@ -329,6 +345,78 @@ def daily_check(fetch, checked_by_hand):
     return False, f"{UNKNOWN_DAILY} ({detail}); when it is not running, rerun with --daily-update-checked"
 
 
+def test_first_state(files, exempt_words, tf_runs, red_staging_run, e2e_error=None):
+    """(ok, text) for check 11. exempt_words: Brian's words from his exemption comment, or None; tf_runs: the "Test
+    first" runs of the head, oldest first; red_staging_run: an e2e run of the head that failed in the PR's changed e2e
+    test functions while staging had master's code, or None."""
+    if not test_first.needs_test(files):
+        return True, "no code changed (docs, tests, version files): no test needed"
+    if exempt_words:
+        return True, f"exempt: {exempt_words}"
+    if e2e_error:
+        return False, f"could not read the PR's e2e tests ({e2e_error}); fix them, or Brian's exemption comment"
+    own = [f for f in files if f in test_first.CHECK_FILES]
+    if own:
+        return False, (f"changes the test-first check itself ({', '.join(own)}), whose run then proves nothing: "
+                       "Brian's exemption comment after reading the change")
+    # only the pull_request runs of the workflow file count (a workflow_dispatch run takes any base; review of f44ab47)
+    tf_runs = [r for r in tf_runs if r.get("event") == "pull_request" and r.get("path") == test_first.CHECK_FILES[1]]
+    done = [r for r in tf_runs if r.get("status") == "completed" and r.get("conclusion") != "cancelled"]
+    if done and done[-1].get("conclusion") == "success":
+        return True, f"Test first passed, run {done[-1]['id']}"
+    if red_staging_run:
+        return True, f"red on staging with master's code: e2e run {red_staging_run['id']}"
+    if not done:
+        return False, "no finished Test first run for the head"
+    return False, (f"Test first {done[-1]['conclusion']} (run {done[-1]['id']}): add a test that fails on the code "
+                   "before the change, or an e2e run while staging has master's code, or Brian's exemption comment")
+
+
+def changed_e2e_functions(pr_files, content_of):
+    """The test function names (the part after the last ::) that the PR adds or changes in tests/e2e/test_*.py, from
+    each file's patch (GitHub's PR files list) and its text at the head (content_of(path))."""
+    names = set()
+    for f in pr_files:
+        if f.get("status") not in ("added", "modified") or not fnmatch.fnmatch(f["filename"], test_first.E2E):
+            continue
+        lines = test_first.added_lines(f.get("patch") or "")
+        names |= {i.rsplit("::", 1)[-1] for i in test_first.changed_test_functions(content_of(f["filename"]), lines)}
+    return names
+
+
+def safe_changed_e2e_functions(pr_files, content_of):
+    """(names, error): changed_e2e_functions, with an unreadable file or a gh error as check 11's failure instead of a
+    gate run that does not finish (review of 9791f9f)."""
+    for f in pr_files:
+        if f.get("status") in ("added", "modified") and fnmatch.fnmatch(f["filename"], test_first.E2E):
+            try:
+                ast.parse(content_of(f["filename"]))
+            except Exception as e:   # SyntaxError, or the contents API failing
+                return set(), f"{f['filename']}: {type(e).__name__}"
+    return changed_e2e_functions(pr_files, content_of), None
+
+
+def unique_e2e_names(names, pr_paths, root=ROOT):
+    """The names that no other e2e file (of master's checkout at root) defines as a test: a failure annotation names a
+    test without its file, so a repeated name cannot say which test failed (review of 6e798a6)."""
+    others = set()
+    for f in sorted(Path(root).glob("tests/e2e/test_*.py")):
+        if str(f.relative_to(root)) in pr_paths:
+            continue
+        try:
+            tree = ast.parse(f.read_text(encoding="utf-8", errors="replace"))
+        except SyntaxError:
+            continue
+        others |= {n.name for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+    return {n for n in names if n not in others}
+
+
+def red_on_base_staging(failed, changed_functions):
+    """True when a failed e2e test is one the PR adds or changes. The run's annotations name tests without their file
+    ("test_y", "TestX::test_y", "test_y[param]": review of #427), so they are matched by function name."""
+    return any(n.split("[", 1)[0].rsplit("::", 1)[-1] in changed_functions for n in failed)
+
+
 def has_rollback(body):
     return bool(re.search(r"(?im)^\W*rollback\W*:", body or ""))
 
@@ -426,6 +514,12 @@ def gh_all(path, key=None):
     return items
 
 
+def raw_file(path, ref):
+    """A file's text at a commit."""
+    return subprocess.run(["gh", "api", "-H", "Accept: application/vnd.github.raw", f"repos/{REPO}/contents/{path}?ref={ref}"],
+                          capture_output=True, text=True, check=True).stdout
+
+
 _TREES = {}
 
 
@@ -486,7 +580,8 @@ def main(argv=None):
 
     pr = gh(f"repos/{REPO}/pulls/{args.pr}")
     head = pr["head"]["sha"]
-    files = [f["filename"] for f in gh_all(f"repos/{REPO}/pulls/{args.pr}/files?per_page=100")]
+    pr_files = gh_all(f"repos/{REPO}/pulls/{args.pr}/files?per_page=100")
+    files = [f["filename"] for f in pr_files]
     results = []
 
     def check(n, name, ok, text):
@@ -545,6 +640,25 @@ def main(argv=None):
           else "no 'Rollback:' line in the PR text")
 
     check(8, "daily", *daily)
+
+    exempt_words = test_first.exemption_from_comments(comments, head)
+    red_run, e2e_error = None, None
+    if test_first.needs_test(files) and not exempt_words:
+        changed_functions, e2e_error = safe_changed_e2e_functions(pr_files, lambda path: raw_file(path, head))
+        changed_functions = unique_e2e_names(changed_functions, [f["filename"] for f in pr_files])
+        if changed_functions:
+            # "master's code": the tree of any of the newest master commits (master may move on after the PR branched)
+            master_trees = {c["commit"]["tree"]["sha"] for c in gh(f"repos/{REPO}/commits?sha=master&per_page=50")}
+            staging_runs = gh(f"repos/{REPO}/actions/workflows/deploy-staging.yaml/runs?branch=staging&per_page={STAGING_HISTORY}")["workflow_runs"]
+            for e2e in reversed(runs_for(head, "End-to-end tests")):
+                if e2e["status"] != "completed" or e2e["conclusion"] != "failure":
+                    continue
+                if any(e2e_while_staged(e2e["created_at"], e2e.get("updated_at") or e2e["created_at"], staging_runs,
+                                        tree_of, t) for t in master_trees) \
+                        and red_on_base_staging(failed_tests(annotations_of(e2e["id"])), changed_functions):
+                    red_run = e2e
+                    break
+    check(11, "testfirst", *test_first_state(files, exempt_words, runs_for(head, "Test first"), red_run, e2e_error))
 
     ok = all(results)
     print("GATE OPEN" if ok else "GATE CLOSED")

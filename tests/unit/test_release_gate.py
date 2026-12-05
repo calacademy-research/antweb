@@ -397,11 +397,6 @@ def test_gate_targets_only_the_pr_concerned():
     assert gate_targets.read_open(["374 aaa", "", "x y", "376 bbb"]) == {374: "aaa", 376: "bbb"}
 
 
-if __name__ == "__main__":
-    for name, fn in list(globals().items()):
-        if name.startswith("test_") and callable(fn):
-            fn()
-    print("ok")
 
 
 def test_workflow_keeps_the_status_of_the_later_gating():
@@ -412,3 +407,102 @@ def test_workflow_keeps_the_status_of_the_later_gating():
     assert 'started=$(date -u +%Y-%m-%dT%H:%M:%SZ)' in wf
     assert '[[ "$lastchecked" > "$started" ]]' in wf
     assert '· checked $started"' in wf
+
+
+def test_check_11_test_first():
+    """Brian Fisher, 2026-12-05: code needs a test that failed on the code before the change."""
+    wf = {"event": "pull_request", "path": ".github/workflows/test-first.yaml"}
+    ok = lambda **kw: {"status": "completed", "conclusion": "success", "id": 1, **wf, **kw}
+    bad = {"status": "completed", "conclusion": "failure", "id": 2, **wf}
+    code = ["src/org/calacademy/antweb/A.java", "tests/unit/test_a.py"]
+    assert gate.test_first_state(["docs/a.md", "tests/e2e/test_x.py"], None, [], None)[0] is True
+    assert gate.test_first_state(code, None, [ok()], None) == (True, "Test first passed, run 1")
+    assert gate.test_first_state(code, None, [ok(), bad], None)[0] is False, "the newest run decides"
+    assert gate.test_first_state(code, None, [bad, ok(id=3)], None)[0] is True
+    assert gate.test_first_state(code, None, [], None) == (False, "no finished Test first run for the head")
+    assert gate.test_first_state(code, None, [bad], {"id": 9}) == (True, "red on staging with master's code: e2e run 9")
+    assert gate.test_first_state(code, "Brian 2026-12-05: help text wording only", [bad], None) \
+        == (True, "exempt: Brian 2026-12-05: help text wording only")
+    assert gate.test_first_state(code, None, [{"status": "completed", "conclusion": "cancelled", "id": 4, **wf}], None)[0] is False
+
+
+def test_check_11_counts_only_pull_request_runs_of_the_workflow_file():
+    """Review of f44ab47: a workflow_dispatch run (any base) or another workflow named "Test first" proves nothing."""
+    code = ["src/org/calacademy/antweb/A.java"]
+    run = lambda **kw: {"status": "completed", "conclusion": "success", "id": 5, "event": "pull_request",
+                        "path": ".github/workflows/test-first.yaml", **kw}
+    assert gate.test_first_state(code, None, [run()], None)[0] is True
+    assert gate.test_first_state(code, None, [run(event="workflow_dispatch")], None)[0] is False
+    assert gate.test_first_state(code, None, [run(path=".github/workflows/other.yaml")], None)[0] is False
+
+
+def test_check_11_a_pr_that_changes_the_check_itself_needs_brians_exemption():
+    """Review of f44ab47: the Test first run uses the PR's own copy of the workflow and of test_first.py."""
+    run = {"status": "completed", "conclusion": "success", "id": 6, "event": "pull_request",
+           "path": ".github/workflows/test-first.yaml"}
+    for f in ("tools/release/test_first.py", ".github/workflows/test-first.yaml"):
+        ok, text = gate.test_first_state(["src/A.java", f], None, [run], None)
+        assert ok is False and "changes the test-first check" in text, text
+        assert gate.test_first_state(["src/A.java", f], None, [], {"id": 9})[0] is False
+        assert gate.test_first_state(["src/A.java", f], "Brian 2026-12-05: reviewed the change to the check", [], None)[0]
+
+
+def test_check_11_exemption_only_from_brians_comment():
+    """Review of #427: a line in the PR text could be added by anyone who can edit the PR."""
+    head = "abcdef1234567890abcdef1234567890abcdef12"
+    line = "Test-first: exempt abcdef1 (Brian 2026-12-05: emergency fix, test follows)"
+    ex = gate.test_first.exemption_from_comments
+    assert ex([{"user": {"login": "bpescador"}, "body": line}], head) == "Brian 2026-12-05: emergency fix, test follows"
+    assert ex([{"user": {"login": "bpescador"}, "body": line}], "1234567" + head[7:]) is None, "a later push"
+    assert ex([{"user": {"login": "someone-else"}, "body": line}], head) is None
+    assert ex([{"user": {"login": "github-actions[bot]"}, "body": line}], head) is None
+    assert ex([], head) is None
+
+
+def test_check_11_an_unreadable_e2e_file_fails_check_11_only():
+    """Review of 9791f9f: a syntax error in a PR's e2e file (or a gh error) stopped the whole gate."""
+    pr_files = [{"filename": "tests/e2e/test_x.py", "status": "modified", "patch": "@@ -1 +1 @@\n-a\n+def test_x(:"}]
+    names, error = gate.safe_changed_e2e_functions(pr_files, lambda path: "def test_x(:\n")
+    assert names == set() and error and "tests/e2e/test_x.py" in error, (names, error)
+    ok, text = gate.test_first_state(["src/A.java"], None, [], None, error)
+    assert ok is False and "could not read" in text, text
+
+
+def test_check_11_staging_red_run_matches_the_real_annotation_names():
+    """Review of #427: the e2e annotations name a test without its file (conftest.py: _plain_id(...).split("::")[-1])."""
+    head_text = ("def test_old():\n    assert 1\n\n"
+                 "def test_from_species_page():\n    assert 2\n\n"
+                 "class TestForm:\n    def test_button(self):\n        assert 3\n")
+    pr_files = [{"filename": "tests/e2e/test_login.py", "status": "modified",
+                 "patch": "@@ -3,0 +4,2 @@\n+def test_from_species_page():\n+    assert 2\n@@ -8 +9 @@\n-x\n+        assert 3"},
+                {"filename": "src/org/calacademy/antweb/A.java", "status": "modified", "patch": "@@ -1 +1 @@\n-a\n+b"}]
+    names = gate.changed_e2e_functions(pr_files, lambda path: head_text)
+    assert names == {"test_from_species_page", "test_button"}, names
+    conftest = (ROOT / "tests/e2e/conftest.py").read_text(encoding="utf-8")
+    assert '.split("::", 1)[-1]' in conftest, "the annotations still name tests without their file"
+    assert gate.red_on_base_staging({"test_from_species_page"}, names)
+    assert gate.red_on_base_staging({"TestForm::test_button"}, names)
+    assert gate.red_on_base_staging({"test_from_species_page[/x.do]"}, names)
+    assert not gate.red_on_base_staging({"test_old"}, names), "a failure of a test the PR did not touch is no evidence"
+
+
+def test_a_repeated_e2e_test_name_is_no_evidence():
+    """Review of 6e798a6: annotations carry no file name, and some test names occur in several e2e files."""
+    names = {"test_page_needs_login", "test_a_name_only_the_pr_has"}
+    assert gate.unique_e2e_names(names, ["tests/e2e/test_red_flags.py"], ROOT) == {"test_a_name_only_the_pr_has"}
+
+
+def test_changed_e2e_functions_from_a_real_github_patch_with_context():
+    """Review of f44ab47: GitHub's patches carry 3 context lines; a test next to the change is not changed."""
+    head_text = ("def test_old():\n    assert 1\n\n"
+                 "def test_new():\n    assert 2\n")
+    patch = ("@@ -1,2 +1,5 @@\n def test_old():\n     assert 1\n+\n+def test_new():\n+    assert 2\n")
+    pr_files = [{"filename": "tests/e2e/test_x.py", "status": "modified", "patch": patch}]
+    assert gate.changed_e2e_functions(pr_files, lambda path: head_text) == {"test_new"}
+
+
+if __name__ == "__main__":
+    for name, fn in list(globals().items()):
+        if name.startswith("test_") and callable(fn):
+            fn()
+    print("ok")
