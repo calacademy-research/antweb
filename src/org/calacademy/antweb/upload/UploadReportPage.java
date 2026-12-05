@@ -74,6 +74,13 @@ public final class UploadReportPage {
         GROUP_LEADS.put(MessageMgr.ALREADY_IN_ANTWEB, "Another collection uploaded these codes first; AntWeb keeps their record. Nothing to fix in your data.");
     }
 
+    /** Sections about a country or adm1: they link the page of AntWeb's country and adm1 names (Brian Fisher,
+     *  2026-12-05), so the curator sees which names AntWeb takes. */
+    public static final java.util.Set<String> PLACE_SECTIONS = java.util.Set.of(MessageMgr.countryMissing, MessageMgr.adm1Missing,
+        MessageMgr.notValidCountries, MessageMgr.countryNotFound, MessageMgr.notValidAdm1,
+        MessageMgr.latLonNotInCountryBounds, MessageMgr.latLonNotInAdm1Bounds, MessageMgr.antcatPlaceNotKnown);
+    public static final String PLACE_NAMES_LABEL = "AntWeb's country and adm1 names";
+
     /** What AntWeb did with the lines of a section, when the heading does not say it plainly. */
     private static final Map<String, String> ACTIONS = new LinkedHashMap<>();
     static {
@@ -344,6 +351,8 @@ public final class UploadReportPage {
             .append(detailLabel(s.key)).append("</a>");
         if (s.listHref != null) b.append(" <a class=\"rep-detail\" href=\"").append(Html.escAttr(s.listHref)).append("\">")
             .append(listLabel(s.listHref)).append("</a>");
+        if (PLACE_SECTIONS.contains(s.key)) b.append(" <a class=\"rep-detail\" href=\"").append(Html.escAttr(app + "/bioregionCountryList.do"))
+            .append("\">").append(PLACE_NAMES_LABEL).append("</a>");   // fixed text
         b.append("</h3>");
         if (!open) b.append("</summary>");
         b.append("\n");
