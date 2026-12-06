@@ -868,6 +868,12 @@ A.log("isValid() " + name + " = " + geolocale.getName() + "?");
         if (matching_adm1.isValid()) {return matching_adm1;}
 
         Adm1 valid_adm1 = adm1s.get(matching_adm1.getValidName(), country);
+        // 2026-12-06: a name may lead to the valid state through other names (another name of a finer unit: Durham ->
+        // Durham, County -> England). At most a few steps, so that rows naming each other end.
+        for (int step = 0; step < 4 && valid_adm1 != null && !valid_adm1.isValid() && valid_adm1 != matching_adm1; step++) {
+            String next = valid_adm1.getValidName();
+            valid_adm1 = next == null || next.trim().isEmpty() ? null : adm1s.get(next, country);
+        }
 
         if (valid_adm1 == null) {
             // This will show up in the upload report.
@@ -1004,7 +1010,8 @@ A.log("isValid() " + name + " = " + geolocale.getName() + "?");
 
     /** geolocale.source of an adm1 row that is a finer unit (an adm2) of the valid adm1 in its valid_name: the United
      *  Kingdom's counties and districts under its four nations (Brian Fisher, 2026-12-05: adm0, adm1, adm2 are a place
-     *  hierarchy). The name is still recognized in the adm1 column; the upload stores the adm1 and keeps it as the adm2. */
+     *  hierarchy). The name is still recognized in the adm1 column; the upload stores the adm1 and the unit as the adm2.
+     *  Another name of such a unit has the unit in its valid_name (2026-12-06). */
     public static final String ADM2_SOURCE = "adm2";
 
     /**
@@ -1012,21 +1019,42 @@ A.log("isValid() " + name + " = " + geolocale.getName() + "?");
      * name, else the one row of the country written like it (adm1SpellingKey: KENT, "Kent."), the way adm1ToStore finds
      * the adm1 (review of #428: KENT was stored as England and the county lost). Two finer units written alike: none.
      * A row of the exact name that is not a finer unit (an old name: Nimba County) is not one by spelling either.
+     * Another name of a unit gives the unit (unitOf).
      */
     public static @Nullable Adm1 finerUnit(MultiKeyMap<String, Adm1> adm1s, String adm1, String country) {
         if (adm1s == null || adm1 == null || country == null) return null;
         Adm1 row = adm1s.get(adm1, country);
-        if (row != null) return isFinerUnit(row) ? row : null;
+        if (row != null) return unitOf(adm1s, row, country);
         String key = adm1SpellingKey(adm1);
         if (key.isEmpty()) return null;
         Adm1 found = null;
         for (Adm1 other : adm1s.values()) {
-            if (other == null || !country.equals(other.getCountry()) || !isFinerUnit(other)) continue;
+            if (other == null || !country.equals(other.getCountry()) || other.isValid()) continue;
             if (!key.equals(adm1SpellingKey(other.getName()))) continue;
-            if (found != null && found != other) return null;
-            found = other;
+            Adm1 unit = unitOf(adm1s, other, country);
+            if (unit == null) continue;
+            if (found != null && found != unit) return null;
+            found = unit;
         }
         return found;
+    }
+
+    /**
+     * The finer unit a row that is not valid stands for, or null: the row itself when its valid_name is a valid adm1
+     * (Kent -> England), else the unit its valid_name leads to (2026-12-06: another name of a unit, Durham -> Durham,
+     * County -> England; Belgium's Brabant-Wallon -> Brabant wallon -> Région wallonne). The unit is the last row before
+     * the valid adm1 and must carry the marker; a name of the adm1 itself (Eng. -> England) is not a unit.
+     */
+    private static @Nullable Adm1 unitOf(MultiKeyMap<String, Adm1> adm1s, Adm1 row, String country) {
+        Adm1 at = row;
+        for (int step = 0; step < 4 && at != null && !at.isValid(); step++) {
+            String next = at.getValidName();
+            Adm1 to = next == null || next.trim().isEmpty() ? null : adm1s.get(next, country);
+            if (to == null || to == at) return null;
+            if (to.isValid()) return isFinerUnit(at) ? at : null;
+            at = to;
+        }
+        return null;
     }
 
     /** Whether a geolocale.source value is the marker ADM2_SOURCE. Capitals and blanks around it aside, the way MySQL
@@ -1044,15 +1072,15 @@ A.log("isValid() " + name + " = " + geolocale.getName() + "?");
     /**
      * The adm2 the upload stores when the file's adm1 is such a finer unit and the file gives no adm2, or the same
      * unit written otherwise ("kent"): the unit's own name ("Kent" for adm1 Kent or KENT, stored as adm1 England, adm2
-     * Kent; review of #428: the report said "adm2 Kent" while "kent" was stored). Null in every other case: the file's
-     * adm2 stays, and an old name of the adm1 itself (Nimba County) is not an adm2.
+     * Kent; review of #428: the report said "adm2 Kent" while "kent" was stored), whatever the file's adm2 column
+     * holds (Brian Fisher, 2026-12-06). Null when the adm1 is not a finer unit: the file's adm2 stays, and an old name
+     * of the adm1 itself (Nimba County) is not an adm2.
      */
     public static @Nullable String adm2ToStore(MultiKeyMap<String, Adm1> adm1s, String adm1, String country, String adm2) {
-        boolean none = adm2 == null || adm2.trim().isEmpty();
+        // Brian Fisher, 2026-12-06 (Fiji: adm1 Kadavu, adm2 Tavuki is stored as Eastern / Kadavu): the unit in the Adm1
+        // column is the adm2 whatever the file's adm2 column holds; a finer place there is not kept (the report says so)
         Adm1 row = finerUnit(adm1s, adm1, country);
-        if (row == null) return null;
-        if (none) return row.getName();
-        return !adm2.equals(row.getName()) && adm1SpellingKey(adm2).equals(adm1SpellingKey(row.getName())) ? row.getName() : null;
+        return row == null ? null : row.getName();
     }
 
     /**
@@ -1060,10 +1088,16 @@ A.log("isValid() " + name + " = " + geolocale.getName() + "?");
      * it (review of #428: with an adm2 in the file the county is not kept, and the curator is told).
      */
     public static String storedAdm1Text(String validAdm1, String finer, String fileAdm2) {
+        return storedAdm1Text(validAdm1, finer, fileAdm2, false);
+    }
+
+    /** sameUnit: the file's adm2 names the same unit (itself, written otherwise, or another name of it: Adm1 Durham
+     *  and adm2 Durham are both Durham, County; review of #432: such a line was told its adm2 was not kept). */
+    public static String storedAdm1Text(String validAdm1, String finer, String fileAdm2, boolean sameUnit) {
         if (finer == null) return validAdm1;
         if (fileAdm2 == null || fileAdm2.trim().isEmpty()) return validAdm1 + " (adm1), " + finer + " kept as adm2";
-        if (adm1SpellingKey(finer).equals(adm1SpellingKey(fileAdm2))) return validAdm1 + " (adm1), adm2 " + finer;
-        return validAdm1 + " (adm1); " + finer + " is an adm2 and is not kept, your adm2 " + fileAdm2.trim() + " stays";
+        if (sameUnit || adm1SpellingKey(finer).equals(adm1SpellingKey(fileAdm2))) return validAdm1 + " (adm1), adm2 " + finer;
+        return validAdm1 + " (adm1), " + finer + " kept as adm2; your adm2 " + fileAdm2.trim() + " is not kept";
     }
 
     /** adm2ToStore on the loaded places (SpecimenUploadParse.parseLine). */
@@ -1346,7 +1380,8 @@ A.log("isValid() " + name + " = " + geolocale.getName() + "?");
         if (adm1s == null || adm1Name == null || countryName == null) return null;
         Adm1 old = adm1s.get(adm1Name, countryName);
         if (old == null || old.isValid() || noValidName(old.getValidName())) return null;
-        Adm1 current = adm1s.get(old.getValidName(), countryName);
+        // through other old names too, as the upload reads them (2026-12-06: Durham -> Durham, County -> England)
+        Adm1 current = validAdm1Exact(adm1s, adm1Name, countryName);
         if (current == null || !current.isValid() || adm1Name.equals(current.getName())) return null;
         return current.getName();
     }

@@ -67,11 +67,21 @@ def names_table(rows):
     for rank, parent, name, is_valid, valid_name, live, iso in rows:
         if rank == "adm1" and int(is_valid or 0) == 1 and blank(valid_name) and parent in country_of:
             valid.setdefault(("adm1", country_of[parent], name), ["", int(live or 0), set()])
+    not_valid = {}                                               # (country row, name) -> valid_name, of adm1 rows that are not valid
+    for rank, parent, name, is_valid, valid_name, live, iso in rows:
+        if rank == "adm1" and not (int(is_valid or 0) == 1 and blank(valid_name)) and not blank(valid_name):
+            not_valid.setdefault((parent, name), valid_name)
     for rank, parent, name, is_valid, valid_name, live, iso in rows:
         if rank != "adm1" or (int(is_valid or 0) == 1 and blank(valid_name)) or blank(valid_name) or parent not in country_of:
             continue
         key = ("adm1", country_of[parent], valid_name)
-        if key in valid and name != valid_name:
+        # 2026-12-06: a name may lead to the adm1 through other names (another name of an adm2: Durham -> Durham,
+        # County -> England); a few steps at most, so that rows naming each other end (GeographyNames.java does the same)
+        via, steps = valid_name, 0
+        while key not in valid and steps < 4 and (parent, via) in not_valid and not_valid[(parent, via)] != via:
+            via, steps = not_valid[(parent, via)], steps + 1
+            key = ("adm1", country_of[parent], via)
+        if key in valid and name != key[2]:
             valid[key][2].add(name)
     order = sorted(valid, key=lambda k: (k[0] != "country", k[1].lower(), k[2].lower(), k[2]))
     return [[level, country, value, valid[(level, country, value)][0], str(valid[(level, country, value)][1]),

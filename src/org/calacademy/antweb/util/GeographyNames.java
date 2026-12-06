@@ -156,12 +156,28 @@ public final class GeographyNames {
                 adm1s.putIfAbsent(c + "\u0000" + r.name, new Name("adm1", c, r.name, "", r.live, r.bioregion));
             }
         }
+        Map<String, Row> notValid = new HashMap<>();
+        for (Row r : rows) {
+            if ("adm1".equals(r.rank) && !r.valid && r.name != null) notValid.putIfAbsent(r.parent + "\u0000" + r.name, r);
+        }
         for (Row r : rows) {
             if (!"adm1".equals(r.rank) || r.valid || r.validName == null || r.name == null || !countryOf.containsKey(r.parent)) continue;
             Name target = adm1s.get(countryOf.get(r.parent) + "\u0000" + r.validName);
+            boolean finer = GeolocaleMgr.isAdm2Source(r.source);
+            // 2026-12-06: another name of a finer unit (Durham -> Durham, County -> England) is listed with the adm1's
+            // adm2 names; a few steps at most, so that rows naming each other end
+            String via = r.validName;
+            for (int step = 0; step < 4 && target == null && via != null; step++) {
+                Row to = notValid.get(r.parent + "\u0000" + via);
+                if (to == null || to == r) break;
+                finer = finer || GeolocaleMgr.isAdm2Source(to.source);
+                via = to.validName;
+                target = via == null ? null : adm1s.get(countryOf.get(r.parent) + "\u0000" + via);
+                if (target != null && !GeolocaleMgr.isAdm2Source(to.source)) finer = false;   // a name of a name of the adm1 itself
+            }
             if (target != null && !r.name.equals(target.value)) {
                 target.variants.add(r.name);
-                if (GeolocaleMgr.isAdm2Source(r.source)) target.finer.add(r.name);
+                if (finer) target.finer.add(r.name);
             }
         }
         Comparator<Name> byValue = Comparator.comparing((Name n) -> n.value.toLowerCase(Locale.ROOT)).thenComparing(n -> n.value);
