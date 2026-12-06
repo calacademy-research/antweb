@@ -70,7 +70,7 @@ def test_the_nations_are_made_valid_and_every_unit_names_one_nation_once():
         if m.group(3) == "1":
             counts[m.group(2)] = len(names(x))
     assert counts == {"England": 149, "Scotland": 32, "Wales": 22, "Northern Ireland": 11}, counts
-    assert sum(counts.values()) == 214 and len(units) == 220, (sum(counts.values()), len(units))
+    assert sum(counts.values()) == 214 and len(units) == 223, (sum(counts.values()), len(units))
     assert units["Kent"] == "England" and units["Fife"] == "Scotland" and units["Powys"] == "Wales" and units["Belfast City"] == "Northern Ireland"
 
 
@@ -91,7 +91,14 @@ def test_old_names_of_a_county_follow_it_and_the_checks_name_what_is_wrong():
     assert any("group by valid_name" in c for c in checks), checks                      # each nation's adm2 rows
     assert any("not exists" in c and "v.is_valid=1" in c for c in checks), checks        # rows naming no valid adm1
     assert any("is_live" in c for c in checks), checks                                   # the nations as they stand
-    assert "England 151, Scotland 32, Wales 23, Northern Ireland 14" in SQL
+    assert "England 154, Scotland 32, Wales 23, Northern Ireland 14" in SQL
+    # production, 2026-12-05 19:31 PT: 229 rows. Bournemouth, Poole and Northamptonshire (units merged or split since)
+    # are old rows that named nothing: adm2s of England. Channel Islands and Isle of Man are not part of the United
+    # Kingdom and stay as they are (check c lists exactly those two).
+    old = [x for x in s if x.startswith("update geolocale set valid_name='England', source='adm2'")]
+    assert len(old) == 1 and names(old[0]) == ["Bournemouth", "Durham", "Greater London", "Northamptonshire", "Poole"], old
+    assert "Channel Islands" not in "\n".join(s) and "Isle of Man" not in "\n".join(s)
+    assert "Expected: Channel Islands and Isle of Man" in SQL
 
 
 def test_the_loader_reads_the_marker():

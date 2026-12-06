@@ -24,7 +24,8 @@ update geolocale set is_valid=1, valid_name=null where georank='adm1' and parent
     'England', 'Scotland', 'Wales', 'Northern Ireland'
 );
 
--- 3. England's counties and districts (149), and two old rows that named nothing.
+-- 3. England's counties and districts (149), and five old rows: Durham (another name of Durham, County), Greater
+--    London, and Bournemouth, Poole and Northamptonshire (units merged or split since; they named nothing).
 update geolocale set is_valid=0, valid_name='England', source='adm2' where georank='adm1' and parent='United Kingdom' and is_valid=1 and name in (
     'Barking and Dagenham', 'Barnet', 'Barnsley', 'Bath and North East Somerset', 'Bedford', 'Bexley',
     'Birmingham', 'Blackburn with Darwen', 'Blackpool', 'Bolton', 'Bracknell Forest', 'Bradford', 'Brent',
@@ -50,7 +51,7 @@ update geolocale set is_valid=0, valid_name='England', source='adm2' where geora
     'Windsor and Maidenhead', 'Wirral', 'Wokingham', 'Wolverhampton', 'Worcestershire', 'York'
 );
 update geolocale set valid_name='England', source='adm2' where georank='adm1' and parent='United Kingdom' and is_valid=0 and name in (
-    'Durham', 'Greater London'
+    'Bournemouth', 'Durham', 'Greater London', 'Northamptonshire', 'Poole'
 );
 
 -- 4. Scotland's council areas (32).
@@ -86,7 +87,8 @@ update geolocale set valid_name='Northern Ireland', source='adm2' where georank=
 
 -- 6b. Any other row that is another name of a unit converted above (valid_name = a county) follows it: it becomes an
 --     adm2 of the same nation. Left alone it would name a row that is no longer valid and stop being read. Production
---     had none on 2026-12-05 (224 rows: 4 nations, 214 units, the 6 old rows named above); this is for a row added since.
+--     had none on 2026-12-05 (229 rows: 4 nations, 214 units, the 9 old rows named above, and Channel Islands and
+--     Isle of Man, which are not part of the United Kingdom and are left as they are); this is for a row added since.
 update geolocale o join geolocale c on c.georank='adm1' and c.parent='United Kingdom' and c.source='adm2' and c.name=o.valid_name
   set o.valid_name=c.valid_name, o.source='adm2'
   where o.georank='adm1' and o.parent='United Kingdom' and o.is_valid=0 and o.id<>c.id and (o.source is null or o.source<>'adm2');
@@ -96,12 +98,14 @@ update geolocale o join geolocale c on c.georank='adm1' and c.parent='United Kin
 update specimen s join geolocale g on g.georank='adm1' and g.parent='United Kingdom' and g.source='adm2' and g.name=s.adm1 left join geolocale k on k.georank='adm1' and k.parent='United Kingdom' and k.source='adm2' and k.name=s.adm2 and k.name<>'Greater London' set s.adm2=if(k.id is null, g.name, s.adm2), s.adm1=g.valid_name where s.country='United Kingdom';
 
 -- 8. Checks.
---    a. Expected on production: is_valid 1: 4 rows; is_valid 0 / source adm2: 220 rows; no other line.
+--    a. Expected on production: is_valid 1: 4 rows; is_valid 0 / source adm2: 223 rows; is_valid 0 / source Flickr: 2 rows
+--       (Channel Islands, Isle of Man).
 select is_valid, ifnull(source,'') source, count(*) n from geolocale where georank='adm1' and parent='United Kingdom' group by 1,2;
---    b. The adm2 rows of each nation. Expected: England 151, Scotland 32, Wales 23, Northern Ireland 14 (a smaller
+--    b. The adm2 rows of each nation. Expected: England 154, Scotland 32, Wales 23, Northern Ireland 14 (a smaller
 --       number means a name in the lists above is written differently in the table).
 select valid_name, count(*) n from geolocale where georank='adm1' and parent='United Kingdom' and source='adm2' group by valid_name;
---    c. Rows that are not valid and name no valid adm1 of the United Kingdom. Expected: no rows.
+--    c. Rows that are not valid and name no valid adm1 of the United Kingdom. Expected: Channel Islands and Isle of Man
+--       (not part of the United Kingdom; retired rows), and no other.
 select o.name, o.valid_name from geolocale o where o.georank='adm1' and o.parent='United Kingdom' and o.is_valid=0
   and not exists (select 1 from geolocale v where v.georank='adm1' and v.parent='United Kingdom' and v.is_valid=1 and v.name=o.valid_name);
 --    d. The nations as they stand (is_live decides whether the country page lists them).
