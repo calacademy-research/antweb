@@ -69,9 +69,9 @@ container named mysql on the network given by `--java-network`).
 
 `.github/workflows/release-gate.yaml` runs the gate and writes the commit status
 `release-gate` on its head: green for GATE OPEN, red with the first failing check otherwise; the run's summary has
-each PR's full output. It runs again on a push, label or text change of a PR (not a fork's), a finished Tests,
-End-to-end tests, Deploy Staging or Claude review run (which writes the review comment), every hour at :07 and at
-04:46 Pacific. A PR event, or a finished run of a PR's head, gates only that PR; the hourly, 04:46 and manual
+each PR's full output. It runs again on a finished Tests,
+End-to-end tests, Deploy Staging, Claude review or Test first run of this repository (not of a fork's PR), every hour at :07 and at
+04:46 Pacific; never on a pull request event itself (see below). A finished run of a PR's head gates only that PR; the hourly, 04:46 and manual
 runs, and runs with no PR (Deploy Staging serves a merge of the staged head), gate every open PR
 (`tools/release/gate_targets.py`, 2026-11-18: re-gating every PR on every event could reach the API's hourly limit).
 
@@ -88,8 +88,10 @@ runs, and runs with no PR (Deploy Staging serves a merge of the staged head), ga
   comments of members and collaborators count.
 - Checks 6 and 8 depend on the time: a status stays as written until the next run (hourly, and at 04:46 Pacific),
   so Claude still runs the gate by hand at merge time.
-- The workflow runs on `pull_request_target`: its file and the gate's code come from master, so a PR cannot change
-  what writes its own status. No PR code runs in it.
+- The workflow starts on finished runs (Tests, End-to-end tests, Deploy Staging, Claude review, Test first), hourly
+  and by hand, never on a pull request event (2026-12-06: every `pull_request_target` run ended as startup_failure).
+  Its file and the gate's code come from master, so a PR cannot change what writes its own status. No PR code runs
+  in it. A change of a PR's text alone (the Rollback: line) is read by the next hourly run.
 - Check 2 and the staging procedure: the PR is staged as `git checkout --detach <head>; git merge -s ours
   origin/staging`, a commit with the head's tree; the full e2e run is for the PR head (label full-e2e).
 - Check 8 reads `dailyUpdate.do?format=json` through an SSH tunnel to production (the Deploy key, pinned host keys).
