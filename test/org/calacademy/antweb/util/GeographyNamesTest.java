@@ -115,6 +115,23 @@ public class GeographyNamesTest extends TestCase {
         assertTrue(GeographyNames.FINER_LABEL, GeographyNames.FINER_LABEL.contains("adm2"));
     }
 
+    /** 2026-12-06: another name of a finer unit (valid_name = the unit) is listed with the adm1's adm2 names, and stays
+     *  a variant in the download (it is still read in the Adm1 column). */
+    public void testAnotherNameOfAFinerUnitIsListedUnderTheAdm1() {
+        List<Name> c = GeographyNames.countries(Arrays.asList(
+            r("country", "Northern Europe", "United Kingdom", 1, "", 1, "GB", "Palearctic"),
+            r("adm1", "United Kingdom", "England", 1, "", 1, "", "Palearctic"),
+            new Row("adm1", "United Kingdom", "Durham, County", false, "England", false, "", null, "adm2"),
+            new Row("adm1", "United Kingdom", "Durham", false, "Durham, County", false, "", null, "adm2"),
+            new Row("adm1", "United Kingdom", "Co. Durham", false, "Durham", false, "", null, "antweb"),
+            new Row("adm1", "United Kingdom", "Eng.", false, "England", false, "", null, "antweb")));
+        Name england = c.get(0).adm1s.get(0);
+        assertEquals(1, c.get(0).adm1s.size());
+        assertEquals("Co. Durham | Durham | Durham, County", england.finerText());
+        assertEquals("Eng.", england.alsoText());
+        assertTrue(england.variants.contains("Durham") && england.variants.contains("Co. Durham"));
+    }
+
     public void testTheDownloadIsTheFileOfGeographyNamesPy() {
         String tsv = GeographyNames.tsv(GeographyNames.countries(ROWS));
         assertEquals("level\tcountry\tvalue\tiso_code\tlive\tvariants\n"

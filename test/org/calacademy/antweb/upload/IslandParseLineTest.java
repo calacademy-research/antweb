@@ -514,7 +514,7 @@ public class IslandParseLineTest extends TestCase {
         assertEquals("Kent", noAdm2.get("adm2"));
         Hashtable<String, Object> own = parseWithAdm2("United Kingdom", "Kent", "Canterbury");
         assertEquals("England", own.get("adm1"));
-        assertEquals("the file's own adm2 stays", "Canterbury", own.get("adm2"));
+        assertEquals("the county is the adm2; the file's finer place is not kept (Brian Fisher, 2026-12-06)", "Kent", own.get("adm2"));
         assertEquals("the same county written otherwise in the file's adm2", "Kent", parseWithAdm2("United Kingdom", "Kent", "KENT").get("adm2"));
         Hashtable<String, Object> england = parseWithAdm2("United Kingdom", "England", "Kent");
         assertEquals("England", england.get("adm1"));
@@ -534,7 +534,7 @@ public class IslandParseLineTest extends TestCase {
         String namesPart = names < finer ? report.substring(names, finer) : report.substring(names);
         assertTrue(finerPart, finerPart.contains("United Kingdom: Kent -&gt; England (adm1), Kent kept as adm2")
             && finerPart.contains("United Kingdom: KENT -&gt; England (adm1), Kent kept as adm2")
-            && finerPart.contains("United Kingdom: Kent -&gt; England (adm1); Kent is an adm2 and is not kept, your adm2 Canterbury stays"));
+            && finerPart.contains("United Kingdom: Kent -&gt; England (adm1), Kent kept as adm2; your adm2 Canterbury is a finer place and is not kept"));
         assertFalse(namesPart, namesPart.contains("Kent") || namesPart.contains("KENT"));
         assertTrue(namesPart, namesPart.contains("United Kingdom: Eng. -&gt; England") && namesPart.contains("Liberia: Nimba County -&gt; Nimba"));
     }

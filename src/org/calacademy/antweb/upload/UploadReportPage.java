@@ -99,7 +99,7 @@ public final class UploadReportPage {
         ACTIONS.put(MessageMgr.countrySpellingCorrected, "Loaded under AntWeb's spelling of the country (it differed only by capitals, accents or blanks). Nothing to fix.");
         ACTIONS.put(MessageMgr.adm1NameCorrected, "Loaded under AntWeb's adm1: the file has another name of it (an old name, or the name in another language). Nothing to fix.");
         ACTIONS.put(MessageMgr.adm1SpellingStored, "Loaded under AntWeb's adm1, which is written the same apart from capitals, accents or punctuation. Nothing to fix.");
-        ACTIONS.put(MessageMgr.adm2GivenAsAdm1, "Loaded under the adm1 the place lies in: the name in your Adm1 column is an adm2 (the level below; in the United Kingdom, a county or district). AntWeb keeps it as the adm2 unless your file has its own adm2. Nothing to fix.");
+        ACTIONS.put(MessageMgr.adm2GivenAsAdm1, "Loaded under the adm1 the place lies in: the name in your Adm1 column is an adm2 (the level below; in the United Kingdom, a county or district). AntWeb keeps it as the adm2; a finer place in your adm2 column is not kept (the line says so). Nothing to fix.");
         ACTIONS.put(MessageMgr.invalidDateCollectedStart, "Loaded without this date.");
         ACTIONS.put(MessageMgr.invalidDateCollectedEnd, "Loaded without this date.");
         ACTIONS.put(MessageMgr.invalidDateDetermined, "Loaded without this date.");

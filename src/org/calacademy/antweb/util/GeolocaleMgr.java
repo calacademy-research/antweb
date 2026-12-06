@@ -868,6 +868,12 @@ A.log("isValid() " + name + " = " + geolocale.getName() + "?");
         if (matching_adm1.isValid()) {return matching_adm1;}
 
         Adm1 valid_adm1 = adm1s.get(matching_adm1.getValidName(), country);
+        // 2026-12-06: a name may lead to the valid state through other names (another name of a finer unit: Durham ->
+        // Durham, County -> England). At most a few steps, so that rows naming each other end.
+        for (int step = 0; step < 4 && valid_adm1 != null && !valid_adm1.isValid() && valid_adm1 != matching_adm1; step++) {
+            String next = valid_adm1.getValidName();
+            valid_adm1 = next == null || next.trim().isEmpty() ? null : adm1s.get(next, country);
+        }
 
         if (valid_adm1 == null) {
             // This will show up in the upload report.
@@ -1016,17 +1022,37 @@ A.log("isValid() " + name + " = " + geolocale.getName() + "?");
     public static @Nullable Adm1 finerUnit(MultiKeyMap<String, Adm1> adm1s, String adm1, String country) {
         if (adm1s == null || adm1 == null || country == null) return null;
         Adm1 row = adm1s.get(adm1, country);
-        if (row != null) return isFinerUnit(row) ? row : null;
+        if (row != null) return unitOf(adm1s, row, country);
         String key = adm1SpellingKey(adm1);
         if (key.isEmpty()) return null;
         Adm1 found = null;
         for (Adm1 other : adm1s.values()) {
-            if (other == null || !country.equals(other.getCountry()) || !isFinerUnit(other)) continue;
+            if (other == null || !country.equals(other.getCountry()) || other.isValid()) continue;
             if (!key.equals(adm1SpellingKey(other.getName()))) continue;
-            if (found != null && found != other) return null;
-            found = other;
+            Adm1 unit = unitOf(adm1s, other, country);
+            if (unit == null) continue;
+            if (found != null && found != unit) return null;
+            found = unit;
         }
         return found;
+    }
+
+    /**
+     * The finer unit a row that is not valid stands for, or null: the row itself when its valid_name is a valid adm1
+     * (Kent -> England), else the unit its valid_name leads to (2026-12-06: another name of a unit, Durham -> Durham,
+     * County -> England; Belgium's Brabant-Wallon -> Brabant wallon -> Région wallonne). The unit is the last row before
+     * the valid adm1 and must carry the marker; a name of the adm1 itself (Eng. -> England) is not a unit.
+     */
+    private static @Nullable Adm1 unitOf(MultiKeyMap<String, Adm1> adm1s, Adm1 row, String country) {
+        Adm1 at = row;
+        for (int step = 0; step < 4 && at != null && !at.isValid(); step++) {
+            String next = at.getValidName();
+            Adm1 to = next == null || next.trim().isEmpty() ? null : adm1s.get(next, country);
+            if (to == null || to == at) return null;
+            if (to.isValid()) return isFinerUnit(at) ? at : null;
+            at = to;
+        }
+        return null;
     }
 
     /** Whether a geolocale.source value is the marker ADM2_SOURCE. Capitals and blanks around it aside, the way MySQL
@@ -1048,11 +1074,10 @@ A.log("isValid() " + name + " = " + geolocale.getName() + "?");
      * adm2 stays, and an old name of the adm1 itself (Nimba County) is not an adm2.
      */
     public static @Nullable String adm2ToStore(MultiKeyMap<String, Adm1> adm1s, String adm1, String country, String adm2) {
-        boolean none = adm2 == null || adm2.trim().isEmpty();
+        // Brian Fisher, 2026-12-06 (Fiji: adm1 Kadavu, adm2 Tavuki is stored as Eastern / Kadavu): the unit in the Adm1
+        // column is the adm2 whatever the file's adm2 column holds; a finer place there is not kept (the report says so)
         Adm1 row = finerUnit(adm1s, adm1, country);
-        if (row == null) return null;
-        if (none) return row.getName();
-        return !adm2.equals(row.getName()) && adm1SpellingKey(adm2).equals(adm1SpellingKey(row.getName())) ? row.getName() : null;
+        return row == null ? null : row.getName();
     }
 
     /**
@@ -1063,7 +1088,7 @@ A.log("isValid() " + name + " = " + geolocale.getName() + "?");
         if (finer == null) return validAdm1;
         if (fileAdm2 == null || fileAdm2.trim().isEmpty()) return validAdm1 + " (adm1), " + finer + " kept as adm2";
         if (adm1SpellingKey(finer).equals(adm1SpellingKey(fileAdm2))) return validAdm1 + " (adm1), adm2 " + finer;
-        return validAdm1 + " (adm1); " + finer + " is an adm2 and is not kept, your adm2 " + fileAdm2.trim() + " stays";
+        return validAdm1 + " (adm1), " + finer + " kept as adm2; your adm2 " + fileAdm2.trim() + " is a finer place and is not kept";
     }
 
     /** adm2ToStore on the loaded places (SpecimenUploadParse.parseLine). */
