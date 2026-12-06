@@ -90,6 +90,19 @@ def test_the_daily_place_step_leaves_the_six_alone():
     assert set(COUNTRIES) <= names
 
 
+def test_the_box_file_backs_up_first_and_writes_only_the_fixed_box():
+    """adm1_boxes_from_units.sql: the box of an adm1 that got its units is the box around its units' boxes."""
+    sql = open(os.path.join(ROOT, "tools", "place", "adm1_boxes_from_units.sql"), encoding="utf-8").read()
+    code = "\n".join(line for line in sql.splitlines() if not line.lstrip().startswith("--"))
+    st = [s.strip() for s in code.split(";\n") if s.strip()]
+    assert st[0].startswith("create table place_adm1_box_bak_20261206")
+    updates = [s for s in st if s.startswith("update")]
+    assert len(updates) == 1 and "set a.bounding_box_fixed = concat(u.l, ', ', u.bo, ', ', u.r, ', ', u.t)" in updates[0]
+    assert "a.is_valid=1" in updates[0] and "source='adm2'" in updates[0] and "regexp" in updates[0]
+    assert "'Fiji'" not in code and "'United Kingdom'" not in code
+    assert "-- Rollback" in sql and not re.search(r"\b(drop|truncate|delete|insert)\b", code)
+
+
 if __name__ == "__main__":
     n = 0
     for name, fn in sorted(globals().items()):
