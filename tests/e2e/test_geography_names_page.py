@@ -27,10 +27,9 @@ def test_the_page_lists_countries_with_their_adm1s_and_accepted_spellings():
     # the place table says so too: until then the counties are still listed as the adm1s and no note contradicts them
     note = "The adm1s of the United Kingdom are England, Scotland, Wales and Northern Ireland" in text
     counties_as_adm2 = "its adm2 names (the level below the adm1); written in the Adm1 column, each is stored as the adm2:" in text
-    assert note == counties_as_adm2, (note, counties_as_adm2)
-    # only the United Kingdom's four nations have adm2 names so far (review of #428: a marked row in another country
-    # would show them there with no note)
-    assert text.count("its adm2 names (the level below the adm1)") in (0, 4), text.count("its adm2 names (the level below the adm1)")
+    # the note is there only with the UK's own adm2 names; other countries have adm2 names too since 2026-12-06 (Belgium,
+    # Fiji and six more took GADM level 1 as the adm1), so the label alone no longer says the UK was changed
+    assert counties_as_adm2 or not note, (note, counties_as_adm2)
     assert "bioregionCountryList.do?action=geographyNames" in text
 
 
