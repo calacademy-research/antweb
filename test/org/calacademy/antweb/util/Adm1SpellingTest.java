@@ -104,6 +104,11 @@ public class Adm1SpellingTest extends TestCase {
         }
         assertEquals("St. Helens", GeolocaleMgr.adm2ToStore(adm1s, "ST HELENS", "United Kingdom", ""));
         assertNull("the file's own adm2 stays", GeolocaleMgr.adm2ToStore(adm1s, "KENT", "United Kingdom", "Canterbury"));
+        // review of #428 (third): the file's adm2 is the same county written otherwise: AntWeb's name of it is stored,
+        // as the report says ("England (adm1), adm2 Kent")
+        assertEquals("Kent", GeolocaleMgr.adm2ToStore(adm1s, "Kent", "United Kingdom", "kent"));
+        assertEquals("Kent", GeolocaleMgr.adm2ToStore(adm1s, "KENT", "United Kingdom", " KENT. "));
+        assertNull("already AntWeb's name: nothing to change", GeolocaleMgr.adm2ToStore(adm1s, "KENT", "United Kingdom", "Kent"));
         assertNull("another country", GeolocaleMgr.adm2ToStore(adm1s, "KENT", "Liberia", null));
         assertNull("an old name written otherwise is not a finer unit", GeolocaleMgr.adm2ToStore(adm1s, "NIMBA COUNTY", "Liberia", null));
         assertEquals("Kent", GeolocaleMgr.finerUnit(adm1s, "kent", "United Kingdom").getName());

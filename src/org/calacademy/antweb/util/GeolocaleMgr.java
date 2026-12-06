@@ -1042,14 +1042,17 @@ A.log("isValid() " + name + " = " + geolocale.getName() + "?");
     }
 
     /**
-     * The adm2 the upload stores when the file's adm1 is such a finer unit and the file gives no adm2: the unit's own
-     * name ("Kent" for adm1 Kent or KENT, stored as adm1 England, adm2 Kent). Null in every other case: the file's
+     * The adm2 the upload stores when the file's adm1 is such a finer unit and the file gives no adm2, or the same
+     * unit written otherwise ("kent"): the unit's own name ("Kent" for adm1 Kent or KENT, stored as adm1 England, adm2
+     * Kent; review of #428: the report said "adm2 Kent" while "kent" was stored). Null in every other case: the file's
      * adm2 stays, and an old name of the adm1 itself (Nimba County) is not an adm2.
      */
     public static @Nullable String adm2ToStore(MultiKeyMap<String, Adm1> adm1s, String adm1, String country, String adm2) {
-        if (adm2 != null && !adm2.trim().isEmpty()) return null;
+        boolean none = adm2 == null || adm2.trim().isEmpty();
         Adm1 row = finerUnit(adm1s, adm1, country);
-        return row == null ? null : row.getName();
+        if (row == null) return null;
+        if (none) return row.getName();
+        return !adm2.equals(row.getName()) && adm1SpellingKey(adm2).equals(adm1SpellingKey(row.getName())) ? row.getName() : null;
     }
 
     /**

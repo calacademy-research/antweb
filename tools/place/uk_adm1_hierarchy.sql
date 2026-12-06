@@ -18,8 +18,9 @@ select parent, count(*) n from geolocale where georank='adm1' and source='adm2' 
 create table place_uk_hier_bak_20261206 as select * from geolocale where georank='adm1' and parent='United Kingdom';
 create table place_uk_hier_spec_20261206 as select code, adm1, adm2 from specimen where country='United Kingdom';
 
--- 2. The four nations are the valid adm1s.
-update geolocale set is_valid=1 where georank='adm1' and parent='United Kingdom' and name in (
+-- 2. The four nations are the valid adm1s. A valid row names no other row: valid_name is cleared (a nation that kept
+--    one would not be listed on bioregionCountryList.do, nor its counties under it).
+update geolocale set is_valid=1, valid_name=null where georank='adm1' and parent='United Kingdom' and name in (
     'England', 'Scotland', 'Wales', 'Northern Ireland'
 );
 
@@ -83,17 +84,36 @@ update geolocale set valid_name='Northern Ireland', source='adm2' where georank=
     'Armagh, Banbridge and Craigavon', 'Belfast', 'Mid Ulster'
 );
 
+-- 6b. Any other row that is another name of a unit converted above (valid_name = a county) follows it: it becomes an
+--     adm2 of the same nation. Left alone it would name a row that is no longer valid and stop being read. Production
+--     had none on 2026-12-05 (224 rows: 4 nations, 214 units, the 6 old rows named above); this is for a row added since.
+update geolocale o join geolocale c on c.georank='adm1' and c.parent='United Kingdom' and c.source='adm2' and c.name=o.valid_name
+  set o.valid_name=c.valid_name, o.source='adm2'
+  where o.georank='adm1' and o.parent='United Kingdom' and o.is_valid=0 and o.id<>c.id and (o.source is null or o.source<>'adm2');
+
 -- 7. Specimens: the county in adm1 moves to adm2 and the nation becomes the adm1. An adm2 that is itself a county
 --    stays (it is the finer one); any other adm2 (a vaguer text) is replaced by the county.
 update specimen s join geolocale g on g.georank='adm1' and g.parent='United Kingdom' and g.source='adm2' and g.name=s.adm1 left join geolocale k on k.georank='adm1' and k.parent='United Kingdom' and k.source='adm2' and k.name=s.adm2 and k.name<>'Greater London' set s.adm2=if(k.id is null, g.name, s.adm2), s.adm1=g.valid_name where s.country='United Kingdom';
 
--- 8. Checks. Expected on production: is_valid 1 / source not adm2: 4 rows; is_valid 0 / source adm2: 220 rows; any
---    other line is an older row that was not valid before and is unchanged. Specimens only under the four nations
---    or with no adm1.
+-- 8. Checks.
+--    a. Expected on production: is_valid 1: 4 rows; is_valid 0 / source adm2: 220 rows; no other line.
 select is_valid, ifnull(source,'') source, count(*) n from geolocale where georank='adm1' and parent='United Kingdom' group by 1,2;
+--    b. The adm2 rows of each nation. Expected: England 151, Scotland 32, Wales 23, Northern Ireland 14 (a smaller
+--       number means a name in the lists above is written differently in the table).
+select valid_name, count(*) n from geolocale where georank='adm1' and parent='United Kingdom' and source='adm2' group by valid_name;
+--    c. Rows that are not valid and name no valid adm1 of the United Kingdom. Expected: no rows.
+select o.name, o.valid_name from geolocale o where o.georank='adm1' and o.parent='United Kingdom' and o.is_valid=0
+  and not exists (select 1 from geolocale v where v.georank='adm1' and v.parent='United Kingdom' and v.is_valid=1 and v.name=o.valid_name);
+--    d. The nations as they stand (is_live decides whether the country page lists them).
+select name, is_valid, valid_name, is_live, ifnull(source,'') source from geolocale where georank='adm1' and parent='United Kingdom' and is_valid=1;
+--    e. Specimens: only under the four nations, or with no adm1.
 select adm1, count(*) specimens, sum(adm2 is not null and adm2<>'') with_adm2 from specimen where country='United Kingdom' group by 1 order by 2 desc;
 
 -- Rollback (both statements, then reload the places):
 --   update geolocale g join place_uk_hier_bak_20261206 b on b.id=g.id
 --     set g.is_valid=b.is_valid, g.valid_name=b.valid_name, g.source=b.source;
 --   update specimen s join place_uk_hier_spec_20261206 b on b.code=s.code set s.adm1=b.adm1, s.adm2=b.adm2;
+-- The specimen rollback covers the specimens in the backup. A United Kingdom specimen uploaded after the change keeps
+-- adm1 = its nation, which is not a valid adm1 after the rollback: list them with
+--   select code, adm1, adm2 from specimen where country='United Kingdom' and code not in (select code from place_uk_hier_spec_20261206);
+-- and upload them again, or set their adm1 by hand.

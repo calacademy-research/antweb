@@ -515,6 +515,7 @@ public class IslandParseLineTest extends TestCase {
         Hashtable<String, Object> own = parseWithAdm2("United Kingdom", "Kent", "Canterbury");
         assertEquals("England", own.get("adm1"));
         assertEquals("the file's own adm2 stays", "Canterbury", own.get("adm2"));
+        assertEquals("the same county written otherwise in the file's adm2", "Kent", parseWithAdm2("United Kingdom", "Kent", "KENT").get("adm2"));
         Hashtable<String, Object> england = parseWithAdm2("United Kingdom", "England", "Kent");
         assertEquals("England", england.get("adm1"));
         assertEquals("Kent", england.get("adm2"));
