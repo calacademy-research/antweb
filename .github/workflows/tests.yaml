@@ -1929,6 +1929,9 @@ jobs:
       - name: Test first (check 11), a fix brings a test red on the old code and green on the new; exemptions only by a comment from Brian's account; e2e tests never run on production (tests/unit/test_test_first.py)
         run: python3 tests/unit/test_test_first.py
 
+      - name: Open Graph site name and type on every page, for Wikipedia's Citoid (tests/unit/test_open_graph_tags.py)
+        run: python3 tests/unit/test_open_graph_tags.py
+
       - name: The nightly counts the place list totals after set 4, on their own connection (tests/unit/test_place_totals_connection.py)
         # 2026-11-06: inside set 4 they kept its connection past the long pool's 60 minutes; set 4 failed.
         run: python3 tests/unit/test_place_totals_connection.py
