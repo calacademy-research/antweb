@@ -16,7 +16,11 @@ One row per valid country and adm1 (tab-separated, UTF-8, a header line):
   iso_code  the country's two-letter ISO 3166-1 code, where AntWeb has one (countries only)
   live      1 when the place is listed on the site
   variants  every old name or other spelling AntWeb translates to the value (geolocale rows that are not valid
-            and name it as their valid name), separated by " | "
+            and name it as their valid name), separated by " | ". For an adm1 these include its adm2 names
+            (geolocale.source = 'adm2': the United Kingdom's counties and districts under its four nations, Brian
+            Fisher 2026-12-05): AntWeb takes such a name in the Adm1 column, stores the adm1 and keeps the name as
+            the adm2. A reader that maps a variant to its value must keep the variant as the adm2 for these; the
+            page bioregionCountryList.do lists them apart ("its adm2 names").
 
 Rows that are not valid and name no valid place (retired units) are left out. Madagascar's six former provinces
 are valid rows with live 0: do not use them, their specimens are placed by coordinates. The first file was made
