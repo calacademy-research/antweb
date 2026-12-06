@@ -45,6 +45,19 @@ def test_the_file_has_the_header_of_the_first_file_and_tabs_only_between_cells()
     assert lines[-1] == "adm1\tX\tA B\t\t1\tC D"
 
 
+def test_the_page_asks_for_the_label_at_run_time():
+    """Staging, 2026-12-05: the page still showed the label's first wording after the text was changed in
+    GeographyNames. A JSP that reads a `static final String` gets the text compiled into it, and Tomcat compiles a
+    JSP again only when the JSP file itself changes. The page calls a method instead."""
+    import os
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+    jsp = open(os.path.join(root, "web", "reports", "bioregionCountryList-body.jsp"), encoding="utf-8").read()
+    java = open(os.path.join(root, "src", "org", "calacademy", "antweb", "util", "GeographyNames.java"), encoding="utf-8").read()
+    assert "GeographyNames.FINER_LABEL" not in jsp
+    assert "GeographyNames.finerLabel()" in jsp
+    assert "public static String finerLabel()" in java
+
+
 if __name__ == "__main__":
     n = 0
     for name, fn in sorted(globals().items()):

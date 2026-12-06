@@ -57,7 +57,7 @@ A specimen with coordinates whose adm1 AntWeb does not know gets the adm1 its co
 <%      } %><%      if (c.adm1s.isEmpty()) { %><span class="also">No adm1s in AntWeb: leave Adm1 empty.</span><% }
         for (GeographyNames.Name a : c.adm1s) {
           if (a.former()) { %><span class="former"><%= Html.esc(a.value) %> (a former province: not used; please give the region)</span><br>
-<%        } else { %><%= Html.esc(a.value) %><%= !a.bioregion.isEmpty() && !a.bioregion.equals(c.bioregion) ? " <span class=\"also\">(" + Html.esc(a.bioregion) + ")</span>" : "" %><% if (!a.alsoText().isEmpty()) { %> <span class="also">also accepted: <%= Html.esc(a.alsoText()) %></span><% } %><% if (!a.finer.isEmpty()) { %> <span class="also"><%= GeographyNames.FINER_LABEL %> <%= Html.esc(a.finerText()) %></span><% } %><br>
+<%        } else { %><%= Html.esc(a.value) %><%= !a.bioregion.isEmpty() && !a.bioregion.equals(c.bioregion) ? " <span class=\"also\">(" + Html.esc(a.bioregion) + ")</span>" : "" %><% if (!a.alsoText().isEmpty()) { %> <span class="also">also accepted: <%= Html.esc(a.alsoText()) %></span><% } %><% if (!a.finer.isEmpty()) { %> <span class="also"><%= GeographyNames.finerLabel() %> <%= Html.esc(a.finerText()) %></span><% } %><br>
 <%        }
         } %>
 </div>
