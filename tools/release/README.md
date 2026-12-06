@@ -69,9 +69,9 @@ container named mysql on the network given by `--java-network`).
 
 `.github/workflows/release-gate.yaml` runs the gate and writes the commit status
 `release-gate` on its head: green for GATE OPEN, red with the first failing check otherwise; the run's summary has
-each PR's full output. It runs again on a push, label or text change of a PR (not a fork's), a finished Tests,
-End-to-end tests, Deploy Staging or Claude review run (which writes the review comment), every hour at :07 and at
-04:46 Pacific. A PR event, or a finished run of a PR's head, gates only that PR; the hourly, 04:46 and manual
+each PR's full output. It runs again on a finished Tests,
+End-to-end tests, Deploy Staging, Claude review or Test first run of this repository (not of a fork's PR), every hour at :07 and at
+04:46 Pacific; never on a pull request event itself (see below). A finished run of a PR's head gates only that PR; the hourly, 04:46 and manual
 runs, and runs with no PR (Deploy Staging serves a merge of the staged head), gate every open PR
 (`tools/release/gate_targets.py`, 2026-11-18: re-gating every PR on every event could reach the API's hourly limit).
 

@@ -510,9 +510,12 @@ def test_the_workflow_starts_only_on_events_that_start_it():
     code = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
     on = code.split("\non:\n", 1)[1].split("\nconcurrency:", 1)[0]
     assert "pull_request_target" not in on and "pull_request:" not in on, on
-    for started_by_a_push in ("Tests", "End-to-end tests", "Claude review", "Test first"):
-        assert '"%s"' % started_by_a_push in on, started_by_a_push
+    for trigger in ("Tests", "End-to-end tests", "Deploy Staging", "Claude review", "Test first"):
+        assert '"%s"' % trigger in on, trigger
     assert "schedule:" in on and "workflow_dispatch:" in on
+    # review of #436: a finished run of a fork's PR must not start the job (it reads a production key)
+    job = code.split("\njobs:\n", 1)[1].split("steps:", 1)[0]
+    assert "github.event.workflow_run.head_repository.full_name == github.repository" in job, job
 
 
 if __name__ == "__main__":
