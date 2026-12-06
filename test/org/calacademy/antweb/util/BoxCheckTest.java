@@ -167,11 +167,20 @@ public class BoxCheckTest extends TestCase {
     /** The same places as in the last email are not emailed again the next day (the step stays yellow). */
     public void testTheSameListIsEmailedOnce() {
         BoxCheck.forgetEmailed();
-        assertTrue(BoxCheck.newSinceLastEmail("Belgium\tRégion wallonne|Indonesia\tKalimantan Timur"));
-        assertFalse(BoxCheck.newSinceLastEmail("Belgium\tRégion wallonne|Indonesia\tKalimantan Timur"));
-        assertFalse("a place fixed since: nothing new", BoxCheck.newSinceLastEmail("Indonesia\tKalimantan Timur"));
-        assertTrue("a new place: emailed", BoxCheck.newSinceLastEmail("Indonesia\tKalimantan Timur|Peru\tLima"));
-        BoxCheck.forgetEmailed();
+        try {
+            List<BoxCheck.Tally> none = new java.util.ArrayList<>();
+            BoxCheck.Noter taken = (subject, body) -> true;
+            List<String> two = java.util.Arrays.asList("Italy: Sicilia / Sicily", "Peru: Lima / Lima Province");
+            assertTrue(BoxCheck.tell(none, two, taken));
+            assertFalse(BoxCheck.tell(none, two, taken));
+            assertFalse("a place fixed since: nothing new", BoxCheck.tell(none, two.subList(1, 2), taken));
+            assertTrue("a new place: emailed",
+                BoxCheck.tell(none, java.util.Arrays.asList("Peru: Lima / Lima Province", "Chile: Maule / Maulé"), taken));
+            // review of #435: a subject without a list of places written alike
+            assertEquals("0 pairs of places written alike", BoxCheck.emailSubject(none, null));
+        } finally {
+            BoxCheck.forgetEmailed();
+        }
     }
 
     private static List<BoxCheck.Tally> oneWrong() {

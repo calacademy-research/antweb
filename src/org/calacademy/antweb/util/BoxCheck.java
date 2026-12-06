@@ -184,7 +184,8 @@ public final class BoxCheck {
 
     /** The email's subject, without the site's name: "2 places have a wrong bounding box". Unit-tested. */
     public static String emailSubject(List<Tally> wrong, List<String> twins) {
-        if (wrong.isEmpty()) return twins.size() + (twins.size() == 1 ? " pair" : " pairs") + " of places written alike";
+        int alike = twins == null ? 0 : twins.size();
+        if (wrong.isEmpty()) return alike + (alike == 1 ? " pair" : " pairs") + " of places written alike";
         return wrong.size() + (wrong.size() == 1 ? " place has" : " places have") + " a wrong bounding box";
     }
 
@@ -228,8 +229,11 @@ public final class BoxCheck {
     /**
      * Tells the daily update (noter) about the listed places, with an email only when the list names a place the last
      * email did not. Nothing listed: nothing is told and the last email is forgotten, so a place that is fixed and
-     * wrong again later is emailed again. The list counts as emailed only when the noter took the warning (review of
-     * #435: a set run by hand has no daily update to take it; the next daily update then still sends the email).
+     * wrong again later is emailed again (also after a clean set run by hand: one email more at worst). The list
+     * counts as emailed only when the noter took the warning (review of #435: a set run by hand has no daily update
+     * to take it; the next daily update then still sends the email). Taken is not sent: the daily update sends the
+     * email when the step closes, and an email lost there (mail off, the run cut off) is not sent again until the
+     * list changes or AntWeb restarts; the step stays yellow meanwhile (docs/runbook.md).
      * Returns whether an email was asked for and taken. Unit-tested.
      */
     public static synchronized boolean tell(List<Tally> wrong, List<String> twins, Noter noter) {
@@ -248,18 +252,6 @@ public final class BoxCheck {
 
     /** The places of the last email (kept in memory: after a restart the list is emailed once more). */
     private static java.util.Set<String> s_emailed = new java.util.HashSet<>();
-
-    /**
-     * True when listed (keys joined by "|") names a place the last email did not: only then is an email sent. The
-     * list is remembered either way, so a place that was fixed and comes back is emailed again. Unit-tested.
-     */
-    public static synchronized boolean newSinceLastEmail(String listed) {
-        java.util.Set<String> now = new java.util.HashSet<>();
-        if (listed != null) for (String k : listed.split("\\|")) if (!k.isEmpty()) now.add(k);
-        boolean fresh = !s_emailed.containsAll(now);
-        s_emailed = now;
-        return fresh;
-    }
 
     public static synchronized void forgetEmailed() {
         s_emailed = new java.util.HashSet<>();
