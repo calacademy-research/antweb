@@ -203,6 +203,23 @@ public class IslandParseLineTest extends TestCase {
         return parse(country, adm1, "", "");
     }
 
+    /** A line of a file that also has an adm2 column. */
+    @SuppressWarnings("unchecked")
+    private Hashtable<String, Object> parseWithAdm2(String country, String adm1, String adm2) throws Exception {
+        String header = HEADER + "\tadm2";
+        ArrayList<String> columns = (ArrayList<String>) method("getSpecimenColumns", String.class).invoke(upload, header);
+        ArrayList<String> others = (ArrayList<String>) method("getOtherColumns", String.class).invoke(upload, header);
+        Login curator = new Login();
+        curator.setGroupId(group.getId());
+        Hashtable<String, Object> specimen = new Hashtable<>();
+        ++line;
+        String theLine = "test" + String.format("%07d", line) + "\tmyrmicinae\tpheidole\tmegacephala\t" + country + "\t" + adm1 + "\t\t\t" + adm2;
+        Object error = method("parseLine", String.class, int.class, Hashtable.class, Hashtable.class, ArrayList.class, ArrayList.class,
+            String.class, Login.class).invoke(upload, theLine, line, specimen, new Hashtable<String, Object>(), others, columns, "uk.txt", curator);
+        assertNull(country + " + " + adm1 + " + " + adm2 + ": " + error, error);
+        return specimen;
+    }
+
     /** country, island_country, adm1, region, subregion, bioregion ("-" where the specimen has none). */
     private static String place(Hashtable<String, Object> specimen) {
         StringBuilder out = new StringBuilder();
@@ -470,6 +487,55 @@ public class IslandParseLineTest extends TestCase {
         assertTrue(report, names >= 0 && spelling > names && report.indexOf("Liberia: nimba -&gt; Nimba") > spelling
             && report.indexOf("Liberia: Nimba County -&gt; Nimba") < spelling);
         assertFalse(MessageMgr.CORRECTED.contains(MessageMgr.adm1SpellingStored));
+    }
+
+    /**
+     * Brian Fisher, 2026-12-05 (adm0, adm1, adm2 are a place hierarchy): a United Kingdom county in the Adm1 column is
+     * stored as adm1 = its nation, adm2 = the county. Review of #428 (second): through parseLine itself, so that the
+     * specimen to store is checked (the helpers are tested in Adm1SpellingTest): the county by its name or written
+     * otherwise, the file's own adm2 kept, and the report lists it under its own heading, not as another name of England.
+     */
+    public void testAUnitedKingdomCountyInTheAdm1ColumnIsStoredUnderItsNationWithTheCountyAsAdm2() throws Exception {
+        country(77, "United Kingdom", "Europe", "Northern Europe", null, false, true, null, "Palearctic", null);
+        adm1(9001, "England", "United Kingdom", true, null, "Palearctic");
+        adm1(9002, "Kent", "United Kingdom", false, "England", "Palearctic");
+        adm1s.get("Kent", "United Kingdom").setSource(GeolocaleMgr.ADM2_SOURCE);
+        adm1(9003, "Eng.", "United Kingdom", false, "England", "Palearctic");      // another name of England itself
+        placesInMemory();
+
+        Hashtable<String, Object> kent = parse("United Kingdom", "Kent");
+        assertEquals("England", kent.get("adm1"));
+        assertEquals("Kent", kent.get("adm2"));
+        Hashtable<String, Object> capitals = parse("United Kingdom", "KENT");
+        assertEquals("England", capitals.get("adm1"));
+        assertEquals("the county under AntWeb's name of it", "Kent", capitals.get("adm2"));
+        Hashtable<String, Object> noAdm2 = parseWithAdm2("United Kingdom", "Kent", "");
+        assertEquals("England", noAdm2.get("adm1"));
+        assertEquals("Kent", noAdm2.get("adm2"));
+        Hashtable<String, Object> own = parseWithAdm2("United Kingdom", "Kent", "Canterbury");
+        assertEquals("England", own.get("adm1"));
+        assertEquals("the file's own adm2 stays", "Canterbury", own.get("adm2"));
+        Hashtable<String, Object> england = parseWithAdm2("United Kingdom", "England", "Kent");
+        assertEquals("England", england.get("adm1"));
+        assertEquals("Kent", england.get("adm2"));
+        Hashtable<String, Object> plain = parse("United Kingdom", "England");
+        assertEquals("England", plain.get("adm1"));
+        assertNull("no adm2 is made up", plain.get("adm2"));
+        Hashtable<String, Object> other = parse("United Kingdom", "Eng.");
+        assertEquals("England", other.get("adm1"));
+        assertNull("another name of the adm1 is not an adm2", other.get("adm2"));
+        assertNull("an old name elsewhere is not an adm2", parse("Liberia", "Nimba County").get("adm2"));
+
+        String report = report();
+        int finer = report.indexOf("adm2 written in the Adm1 column"), names = report.indexOf("adm1 recognized under another name");
+        assertTrue(report, finer >= 0 && names >= 0);
+        String finerPart = finer < names ? report.substring(finer, names) : report.substring(finer);
+        String namesPart = names < finer ? report.substring(names, finer) : report.substring(names);
+        assertTrue(finerPart, finerPart.contains("United Kingdom: Kent -&gt; England (adm1), Kent kept as adm2")
+            && finerPart.contains("United Kingdom: KENT -&gt; England (adm1), Kent kept as adm2")
+            && finerPart.contains("United Kingdom: Kent -&gt; England (adm1); Kent is an adm2 and is not kept, your adm2 Canterbury stays"));
+        assertFalse(namesPart, namesPart.contains("Kent") || namesPart.contains("KENT"));
+        assertTrue(namesPart, namesPart.contains("United Kingdom: Eng. -&gt; England") && namesPart.contains("Liberia: Nimba County -&gt; Nimba"));
     }
 
     /** The caches are put back: another test in the same run sees what it would have seen. */

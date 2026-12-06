@@ -23,10 +23,16 @@ public final class GeographyNames {
 
     /** One row of the place table: georank, parent, name, is_valid, valid_name, is_live, isoCode, bioregion. */
     public static final class Row {
-        final String rank, parent, name, validName, iso, bioregion;
+        final String rank, parent, name, validName, iso, bioregion, source;
         final boolean valid, live;
 
         public Row(String rank, String parent, String name, boolean valid, String validName, boolean live, String iso, String bioregion) {
+            this(rank, parent, name, valid, validName, live, iso, bioregion, null);
+        }
+
+        /** With geolocale.source: "adm2" marks an adm1 row that is a finer unit of its valid_name (GeolocaleMgr.ADM2_SOURCE). */
+        public Row(String rank, String parent, String name, boolean valid, String validName, boolean live, String iso, String bioregion, String source) {
+            this.source = source;
             this.rank = rank;
             this.parent = parent;
             this.name = name;
@@ -44,6 +50,8 @@ public final class GeographyNames {
         public final boolean live;
         public final Set<String> variants = new TreeSet<>(Comparator.comparing((String v) -> v.toLowerCase(Locale.ROOT)).thenComparing(Comparator.naturalOrder()));
         public final List<Name> adm1s = new ArrayList<>();      // a country's adm1s, by name
+        /** The variants of an adm1 that are finer units of it (adm2s: England's counties), a subset of variants. */
+        public final Set<String> finer = new TreeSet<>(Comparator.comparing((String v) -> v.toLowerCase(Locale.ROOT)).thenComparing(Comparator.naturalOrder()));
 
         Name(String level, String country, String value, String iso, boolean live, String bioregion) {
             this.level = level;
@@ -63,7 +71,42 @@ public final class GeographyNames {
         public String variantText() {
             return String.join(" | ", variants);
         }
+
+        /** The other names of the adm1 itself: its variants without its finer units. */
+        public String alsoText() {
+            List<String> also = new ArrayList<>(variants);
+            also.removeAll(finer);
+            return String.join(" | ", also);
+        }
+
+        public String finerText() {
+            return String.join(" | ", finer);
+        }
+
+        /** A country's variants are what curators wrote in the Country column for it (old names, spellings, parts such as
+         *  Wales), not adm1s (Michele Esposito, 2026-12-05: "214 adm1s also accepted: England | ..." read as adm1s). */
+        public String variantLabel() {
+            return "country".equals(level) ? "in the Country column, also read as this country:" : "also accepted:";
+        }
+
+        /** What a country's adm1s are, where a familiar unit is not one (empty for every other name). Only once the
+         *  place table says so (an adm1 of the country has finer units): the code is live before the data change, and
+         *  the note must not contradict the list under it (review of #428). */
+        public String note() {
+            if (!"country".equals(level)) return "";
+            for (Name a : adm1s) if (!a.finer.isEmpty()) return NOTES.getOrDefault(value, "");
+            return "";
+        }
     }
+
+    /** United Kingdom: adm0, adm1, adm2 are a place hierarchy, so the four nations are the adm1s and the counties and
+     *  districts the adm2s (Brian Fisher, 2026-12-05). */
+    static final Map<String, String> NOTES = Map.of("United Kingdom",
+        "The adm1s of the United Kingdom are England, Scotland, Wales and Northern Ireland. A county or district is the adm2.");
+
+    /** Before an adm1's finer units on the page. For any country (the United Kingdom's note says they are its counties
+     *  and districts). */
+    public static final String FINER_LABEL = "its adm2 names (the level below the adm1); written in the Adm1 column, each is stored as the adm2:";
 
     static final Map<String, Set<String>> FORMER = Map.of("Madagascar",
         Set.of("Antananarivo", "Antsiranana", "Fianarantsoa", "Mahajanga", "Toamasina", "Toliara"));
@@ -110,7 +153,10 @@ public final class GeographyNames {
         for (Row r : rows) {
             if (!"adm1".equals(r.rank) || r.valid || r.validName == null || r.name == null || !countryOf.containsKey(r.parent)) continue;
             Name target = adm1s.get(countryOf.get(r.parent) + "\u0000" + r.validName);
-            if (target != null && !r.name.equals(target.value)) target.variants.add(r.name);
+            if (target != null && !r.name.equals(target.value)) {
+                target.variants.add(r.name);
+                if (GeolocaleMgr.isAdm2Source(r.source)) target.finer.add(r.name);
+            }
         }
         Comparator<Name> byValue = Comparator.comparing((Name n) -> n.value.toLowerCase(Locale.ROOT)).thenComparing(n -> n.value);
         for (Name a : adm1s.values()) countries.get(a.country).adm1s.add(a);

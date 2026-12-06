@@ -104,12 +104,12 @@ public final class ReportAction extends AntwebAction {
         try {
             connection = DBUtil.getConnection(getDataSource(request, "conPool"), dbMethodName);
             stmt = connection.createStatement();
-            rset = stmt.executeQuery("select georank, parent, name, is_valid, valid_name, is_live, isoCode, bioregion from geolocale"
+            rset = stmt.executeQuery("select georank, parent, name, is_valid, valid_name, is_live, isoCode, bioregion, source from geolocale"
                 + " where georank in ('country', 'adm1')");
             List<GeographyNames.Row> rows = new ArrayList<>();
             while (rset.next()) {
                 rows.add(new GeographyNames.Row(rset.getString(1), rset.getString(2), rset.getString(3), rset.getInt(4) == 1, rset.getString(5),
-                    rset.getInt(6) == 1, rset.getString(7), rset.getString(8)));
+                    rset.getInt(6) == 1, rset.getString(7), rset.getString(8), rset.getString(9)));
             }
             return GeographyNames.countries(rows);
         } catch (SQLException e) {

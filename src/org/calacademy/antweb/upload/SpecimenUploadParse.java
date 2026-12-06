@@ -703,9 +703,18 @@ public abstract class SpecimenUploadParse extends SpecimenUploadProcess {
 				if (validAdm1 != null) {
 				  if (!validAdm1.getName().equals(adm1)) {
 				    // 2026-11-20 (Brian Fisher): the same name written otherwise is listed apart from another name of the state
-				    String section = GeolocaleMgr.adm1SpellingKey(adm1).equals(GeolocaleMgr.adm1SpellingKey(validAdm1.getName()))
-				        ? MessageMgr.adm1SpellingStored : MessageMgr.adm1NameCorrected;
-				    getMessageMgr().addToMessages(section, countrySpellingLine(country + ": " + adm1, validAdm1.getName()));
+				    // Brian Fisher, 2026-12-05 (adm0, adm1, adm2 are a place hierarchy): a finer unit given as adm1 (United
+				    // Kingdom: Kent) is stored as its adm1 (England) and kept as the adm2 when the file has none.
+				    // Review of #428: found by spelling too (KENT); with an adm2 in the file the report says the county is not kept.
+				    String fileAdm2 = (String) specimenItem.get("adm2");
+				    Geolocale finerRow = GeolocaleMgr.getFinerUnit(adm1, country);
+				    String finer = finerRow == null ? null : finerRow.getName();
+				    // an adm2 in the Adm1 column has its own section (review of #428: not "another name" of the adm1)
+				    String section = MessageMgr.adm1RecognizedSection(adm1, validAdm1.getName(), finer != null);
+				    String adm2ToStore = GeolocaleMgr.getAdm2ToStore(adm1, country, fileAdm2);
+				    if (adm2ToStore != null) specimenItem.put("adm2", adm2ToStore);
+				    getMessageMgr().addToMessages(section, countrySpellingLine(country + ": " + adm1,
+				        GeolocaleMgr.storedAdm1Text(validAdm1.getName(), finer, fileAdm2)));
 				    specimenItem.put("adm1", validAdm1.getName());
 				  }
 				  adm1 = validAdm1.getName(); // also used for bioregion validation

@@ -23,7 +23,7 @@
 
 <p>The names AntWeb uses for countries and their first-level divisions (adm1: state, province, region, department).
 Please write these spellings in the Country and Adm1 columns of your upload files.
-The names after <i>also accepted</i> are other spellings and old names: an upload translates them to AntWeb's name, and the upload report lists them under "Recognized under AntWeb's place names".
+The names after <i>in the Country column, also read as this country</i> and <i>also accepted</i> are other spellings, old names and parts of the country that curators have written as the country (or other names of the adm1 they follow): an upload translates them to AntWeb's name, and the upload report lists them under "Recognized under AntWeb's place names".
 Adm1 names follow ISO 3166-2, in English for countries written in another script.
 A specimen with coordinates whose adm1 AntWeb does not know gets the adm1 its coordinates fall in.</p>
 
@@ -51,12 +51,13 @@ A specimen with coordinates whose adm1 AntWeb does not know gets the adm1 its co
         if (l != null && !l.equals(last)) { last = l; %><a id="letter-<%= l %>"></a><% }
 %>
 <details id="<%= Html.escAttr(c.value) %>"><summary><b><%= Html.esc(c.value) %></b><%= c.iso.isEmpty() ? "" : " (" + Html.esc(c.iso) + ")" %><%= c.bioregion.isEmpty() ? "" : ", " + Html.esc(c.bioregion) %>,
-  <%= c.adm1s.size() %> adm1<%= c.adm1s.size() == 1 ? "" : "s" %><% if (!c.variants.isEmpty()) { %> <span class="also">also accepted: <%= Html.esc(c.variantText()) %></span><% } %></summary>
+  <%= c.adm1s.size() %> adm1<%= c.adm1s.size() == 1 ? "" : "s" %><% if (!c.variants.isEmpty()) { %> <span class="also"><%= c.variantLabel() %> <%= Html.esc(c.variantText()) %></span><% } %></summary>
 <div class="adm1s">
-<%      if (c.adm1s.isEmpty()) { %><span class="also">No adm1s in AntWeb: leave Adm1 empty.</span><% }
+<%      if (!c.note().isEmpty()) { %><span class="also"><%= Html.esc(c.note()) %></span><br>
+<%      } %><%      if (c.adm1s.isEmpty()) { %><span class="also">No adm1s in AntWeb: leave Adm1 empty.</span><% }
         for (GeographyNames.Name a : c.adm1s) {
           if (a.former()) { %><span class="former"><%= Html.esc(a.value) %> (a former province: not used; please give the region)</span><br>
-<%        } else { %><%= Html.esc(a.value) %><%= !a.bioregion.isEmpty() && !a.bioregion.equals(c.bioregion) ? " <span class=\"also\">(" + Html.esc(a.bioregion) + ")</span>" : "" %><% if (!a.variants.isEmpty()) { %> <span class="also">also accepted: <%= Html.esc(a.variantText()) %></span><% } %><br>
+<%        } else { %><%= Html.esc(a.value) %><%= !a.bioregion.isEmpty() && !a.bioregion.equals(c.bioregion) ? " <span class=\"also\">(" + Html.esc(a.bioregion) + ")</span>" : "" %><% if (!a.alsoText().isEmpty()) { %> <span class="also">also accepted: <%= Html.esc(a.alsoText()) %></span><% } %><% if (!a.finer.isEmpty()) { %> <span class="also"><%= GeographyNames.FINER_LABEL %> <%= Html.esc(a.finerText()) %></span><% } %><br>
 <%        }
         } %>
 </div>

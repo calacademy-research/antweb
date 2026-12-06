@@ -162,6 +162,18 @@ public class MessageMgr {
      *  in AntWeb's spelling and listed apart from the other names; in the Recognized group (RECOGNIZED_SECTIONS), not a
      *  correction. */
     public static final String adm1SpellingStored = "adm1SpellingStored";
+    /** An adm2 written in the Adm1 column (United Kingdom: Kent), stored under its adm1 (England) and kept as the adm2
+     *  when the file has none (Brian Fisher, 2026-12-05: adm0, adm1, adm2 are a place hierarchy). Its own section
+     *  (review of #428: under "adm1 recognized under another name" it read as if Kent were another name of England). */
+    public static final String adm2GivenAsAdm1 = "adm2GivenAsAdm1";
+
+    /** The section of an uploaded adm1 stored under another text: an adm2 in the Adm1 column, the same name written
+     *  otherwise, or another name of the adm1. */
+    public static String adm1RecognizedSection(String uploaded, String valid, boolean finerUnit) {
+        if (finerUnit) return adm2GivenAsAdm1;
+        return org.calacademy.antweb.util.GeolocaleMgr.adm1SpellingKey(uploaded).equals(org.calacademy.antweb.util.GeolocaleMgr.adm1SpellingKey(valid))
+            ? adm1SpellingStored : adm1NameCorrected;
+    }
     public static final String unrecognizedColumn = "unrecognizedColumn";
     public static final String invalidColumn = "invalidColumn";
     public static final String notValidAdm1 = "notValidAdm1";
@@ -370,6 +382,7 @@ public class MessageMgr {
       testList.add(new Test(countrySpellingCorrected, SET, "<b>Country written with other capitals, accents or blanks <font color=green>(uploaded in AntWeb's spelling)</font></b>"));
       testList.add(new Test(adm1NameCorrected, SET, "<b>adm1 recognized under another name <font color=green>(uploaded under AntWeb's adm1)</font></b>"));
       testList.add(new Test(adm1SpellingStored, SET, "<b>adm1 written with other capitals, accents or punctuation <font color=green>(uploaded in AntWeb's spelling)</font></b>"));
+      testList.add(new Test(adm2GivenAsAdm1, SET, "<b>adm2 written in the Adm1 column <font color=green>(uploaded under its adm1)</font></b>"));
       testList.add(new Test(invalidLatLon, STR, "<b>Invalid lat/lon <font color=red>(not uploaded)</font></b>"));
       testList.add(new Test(unrecognizedColumn, STR, "<b>" + COLUMNS_IGNORED_HEADING + "</b>"));
       testList.add(new Test(invalidColumn, SET, "<b>Invalid Column Count <font color=red>(not uploaded)</font></b>"));
@@ -725,7 +738,7 @@ public class MessageMgr {
      *  it is no longer counted as corrected (before: CORRECTED, "Other corrections (please fix in your data)"). */
     public static final String RECOGNIZED = "recognized";
     public static final Set<String> RECOGNIZED_SECTIONS = Collections.unmodifiableSet(new LinkedHashSet<>(Arrays.asList(
-        countrySpellingCorrected, adm1NameCorrected, adm1SpellingStored)));
+        countrySpellingCorrected, adm1NameCorrected, adm1SpellingStored, adm2GivenAsAdm1)));
 
     private static String kind(Test test) {
       String a = attention(test.getKey(), test.getHeading());

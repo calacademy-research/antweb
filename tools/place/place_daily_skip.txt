@@ -12,6 +12,10 @@
 # 2026-11-29: French Guiana was taken off: its Saint-Georges communes are told apart inside the Cayenne shape by split
 # lines with a file of IGN's communes (adm1_shape_map.csv); it had been held since its specimens were placed by commune
 # on 2026-11-25.
+# 2026-12-05: the United Kingdom is back on the list (Brian Fisher: adm0, adm1, adm2 are a place hierarchy; the four
+# nations are the adm1s, the counties and districts the adm2s). The boundary file in use draws the local authorities,
+# so a proposal would be an adm2. Remove the line once the UK reads a file of the nations.
+United Kingdom
 Oman
 American Samoa      # no mapping (ADM3)
 Monaco              # no mapping (ADM2)
