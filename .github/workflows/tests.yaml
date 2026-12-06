@@ -902,7 +902,7 @@ jobs:
                      util.BackgroundJobsTest:16 upload.UploadNameReasonsTest:6 curate.UploadAsOptionsTest:4 \
                      upload.UploadReportExistsTest:3 upload.SpecimenNameHistoryTest:9 util.SpecimenCodesTest:6 util.RelevantQueriesTest:2 util.QueriesReviewTest:15 \
                      util.JobSummaryTest:8 upload.SubfamilyFromGenusTest:9 upload.LocalityCodePlainTest:6 \
-                     util.CountrySpellingTest:8 util.Adm1SpellingTest:13 util.Adm1NamesNoteTest:4 util.DuplicateStateTest:5 util.PlaceBioregionTest:10 upload.IslandCountryTest:10 upload.IslandParseLineTest:15 upload.AntcatLocalityTest:9 util.QuoteTrimTest:5 util.GeographyNamesTest:5 util.DataExtractTest:19 upload.AntcatStatusTest:3; do
+                     util.CountrySpellingTest:8 util.Adm1SpellingTest:14 util.Adm1NamesNoteTest:4 util.DuplicateStateTest:5 util.PlaceBioregionTest:10 upload.IslandCountryTest:10 upload.IslandParseLineTest:15 upload.AntcatLocalityTest:9 util.QuoteTrimTest:5 util.GeographyNamesTest:6 util.DataExtractTest:19 upload.AntcatStatusTest:3; do
               cls=${t%%:*}; n=${t##*:}
               # AntwebProps ends the JVM with status 0 when a settings file is missing: require the summary line.
               java -Dantweb.test=/t -Dantweb.web=/web -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.$cls > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
@@ -1094,6 +1094,16 @@ jobs:
         # the marker is the one the upload reads (GeolocaleMgr.ADM2_SOURCE), the backups come first, every county
         # names one nation once, nothing outside the United Kingdom is touched, the rollback is there.
         run: python3 tests/unit/test_uk_adm1_hierarchy_sql.py
+
+      - name: Belgium and Fiji, GADM level 1 as the adm1; five UK names (tests/unit/test_gadm_level1_sql.py)
+        # Brian Fisher, 2026-12-05: GADM level 1 decides which level is the adm1. The SQL is run by hand; the test
+        # reads it: the marker, the check and the backups first, nothing outside the country, every unit once.
+        run: python3 tests/unit/test_gadm_level1_sql.py
+
+      - name: Six more countries, GADM level 1 as the adm1 (tests/unit/test_six_gadm_level1_sql.py)
+        # Lithuania, Latvia, Malta, Kosovo, Azerbaijan, Slovenia. The SQL is run by hand; the test reads it: check and
+        # backups first, each unit once, names compared letter for letter, the daily place step leaves them alone.
+        run: python3 tests/unit/test_six_gadm_level1_sql.py
 
       - name: Pheidole head export, plan and contact sheets without a database (tests/unit/test_pheidole_export.py)
         run: python3 tests/unit/test_pheidole_export.py

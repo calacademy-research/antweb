@@ -73,7 +73,7 @@ public class Adm1SpellingTest extends TestCase {
      * Brian Fisher, 2026-12-05: adm0, adm1, adm2 are a place hierarchy; the United Kingdom's nations are its adm1s and
      * its counties and districts the adm2s. A file with adm1 = Kent is stored as adm1 England, adm2 Kent: the row of a
      * finer unit (source "adm2", valid_name its adm1) gives the adm2 when the file has none. An old name of the adm1
-     * itself (Nimba County) is not an adm2, and an adm2 the file gives is never replaced.
+     * itself (Nimba County) is not an adm2. Since 2026-12-06 the unit is the adm2 whatever the file's adm2 column holds.
      */
     public void testAFinerUnitGivenAsAdm1IsStoredAsAdm2UnderItsAdm1() {
         adm1("England", "United Kingdom", true, null);
@@ -82,7 +82,9 @@ public class Adm1SpellingTest extends TestCase {
         assertEquals("England", stored("Kent", "United Kingdom"));
         assertEquals("Kent", GeolocaleMgr.adm2ToStore(adm1s, "Kent", "United Kingdom", null));
         assertEquals("Kent", GeolocaleMgr.adm2ToStore(adm1s, "Kent", "United Kingdom", "  "));
-        assertNull("the file's own adm2 stays", GeolocaleMgr.adm2ToStore(adm1s, "Kent", "United Kingdom", "Canterbury"));
+        // Brian Fisher, 2026-12-06 (Fiji: adm1 Kadavu, adm2 Tavuki -> Eastern / Kadavu): the unit in the Adm1 column is
+        // the adm2; a finer place in the file's adm2 column is not kept
+        assertEquals("Kent", GeolocaleMgr.adm2ToStore(adm1s, "Kent", "United Kingdom", "Canterbury"));
         assertNull("the adm1 itself", GeolocaleMgr.adm2ToStore(adm1s, "England", "United Kingdom", null));
         assertNull("an old name is not a finer unit", GeolocaleMgr.adm2ToStore(adm1s, "Nimba County", "Liberia", null));
         assertNull("not a row", GeolocaleMgr.adm2ToStore(adm1s, "Atlantis", "United Kingdom", null));
@@ -103,7 +105,12 @@ public class Adm1SpellingTest extends TestCase {
             assertEquals(written, "Kent", GeolocaleMgr.adm2ToStore(adm1s, written, "United Kingdom", null));
         }
         assertEquals("St. Helens", GeolocaleMgr.adm2ToStore(adm1s, "ST HELENS", "United Kingdom", ""));
-        assertNull("the file's own adm2 stays", GeolocaleMgr.adm2ToStore(adm1s, "KENT", "United Kingdom", "Canterbury"));
+        assertEquals("Kent", GeolocaleMgr.adm2ToStore(adm1s, "KENT", "United Kingdom", "Canterbury"));
+        // review of #428 (third): the file's adm2 is the same county written otherwise: AntWeb's name of it is stored,
+        // as the report says ("England (adm1), adm2 Kent")
+        assertEquals("Kent", GeolocaleMgr.adm2ToStore(adm1s, "Kent", "United Kingdom", "kent"));
+        assertEquals("Kent", GeolocaleMgr.adm2ToStore(adm1s, "KENT", "United Kingdom", " KENT. "));
+        assertEquals("Kent", GeolocaleMgr.adm2ToStore(adm1s, "KENT", "United Kingdom", "Kent"));
         assertNull("another country", GeolocaleMgr.adm2ToStore(adm1s, "KENT", "Liberia", null));
         assertNull("an old name written otherwise is not a finer unit", GeolocaleMgr.adm2ToStore(adm1s, "NIMBA COUNTY", "Liberia", null));
         assertEquals("Kent", GeolocaleMgr.finerUnit(adm1s, "kent", "United Kingdom").getName());
@@ -122,13 +129,51 @@ public class Adm1SpellingTest extends TestCase {
         assertNull(GeolocaleMgr.adm2ToStore(adm1s, "ST HELENS", "United Kingdom", null));
     }
 
-    /** Review of #428: with an adm2 in the file, the county in the adm1 column is not kept; the report says so. */
+    /**
+     * Review of #430 and Belgium (2026-12-06: 582 specimens stored under "Brabant-Wallon", an old name of the province
+     * Brabant wallon): another name of a finer unit names the unit, not the adm1 (valid_name = the unit, source adm2).
+     * The upload stores the adm1 the unit lies in and the unit's own name as the adm2, so one county is not split
+     * across two adm2 values ("Durham" and "Durham, County").
+     */
+    public void testAnotherNameOfAFinerUnitIsStoredUnderTheUnitsName() {
+        adm1("England", "United Kingdom", true, null);
+        adm1("Durham, County", "United Kingdom", false, "England");
+        adm1s.get("Durham, County", "United Kingdom").setSource(GeolocaleMgr.ADM2_SOURCE);
+        adm1("Durham", "United Kingdom", false, "Durham, County");
+        adm1s.get("Durham", "United Kingdom").setSource(GeolocaleMgr.ADM2_SOURCE);
+        adm1("Co. Durham", "United Kingdom", false, "Durham");                    // a name of a name, not marked
+        adm1("Nowhere", "United Kingdom", false, "Gone");                         // leads nowhere
+        adm1("Loop A", "United Kingdom", false, "Loop B");
+        adm1("Loop B", "United Kingdom", false, "Loop A");
+        for (String written : new String[] {"Durham", "DURHAM", "Durham, County", "durham county", "Co. Durham"}) {
+            assertEquals(written, "England", stored(written, "United Kingdom"));
+            assertEquals(written, "Durham, County", GeolocaleMgr.adm2ToStore(adm1s, written, "United Kingdom", null));
+            assertEquals(written, "Durham, County", GeolocaleMgr.finerUnit(adm1s, written, "United Kingdom").getName());
+        }
+        assertNull(stored("Nowhere", "United Kingdom"));
+        assertNull("rows that name each other end, they do not hang", stored("Loop A", "United Kingdom"));
+        assertNull(GeolocaleMgr.finerUnit(adm1s, "Loop A", "United Kingdom"));
+        assertNull(GeolocaleMgr.finerUnit(adm1s, "Nowhere", "United Kingdom"));
+        // review of #432: a link by such a name leads to the adm1's page, as the upload reads the name
+        assertEquals("England", GeolocaleMgr.currentAdm1Name(adm1s, "Co. Durham", "United Kingdom"));
+        assertEquals("England", GeolocaleMgr.currentAdm1Name(adm1s, "Durham, County", "United Kingdom"));
+        assertNull(GeolocaleMgr.currentAdm1Name(adm1s, "Loop A", "United Kingdom"));
+        // a name of the adm1 itself is still not a finer unit
+        adm1("Eng.", "United Kingdom", false, "England");
+        assertEquals("England", stored("Eng.", "United Kingdom"));
+        assertNull(GeolocaleMgr.finerUnit(adm1s, "Eng.", "United Kingdom"));
+    }
+
+    /** Review of #428: with an adm2 in the file, the county in the adm1 column is not kept; the report says so.
+     *  Since 2026-12-06 the county is kept and the file's finer adm2 is not. */
     public void testTheReportLineSaysWhatBecameOfTheFinerUnit() {
         assertEquals("England", GeolocaleMgr.storedAdm1Text("England", null, null));
         assertEquals("England (adm1), Kent kept as adm2", GeolocaleMgr.storedAdm1Text("England", "Kent", null));
         assertEquals("England (adm1), Kent kept as adm2", GeolocaleMgr.storedAdm1Text("England", "Kent", " "));
-        assertEquals("England (adm1); Kent is an adm2 and is not kept, your adm2 Canterbury stays",
+        assertEquals("England (adm1), Kent kept as adm2; your adm2 Canterbury is not kept",
             GeolocaleMgr.storedAdm1Text("England", "Kent", "Canterbury"));
+        // review of #432: the file's adm2 is another name of the same unit
+        assertEquals("England (adm1), adm2 Durham, County", GeolocaleMgr.storedAdm1Text("England", "Durham, County", "Durham", true));
         assertEquals("England (adm1), adm2 Kent", GeolocaleMgr.storedAdm1Text("England", "Kent", "kent"));
     }
 

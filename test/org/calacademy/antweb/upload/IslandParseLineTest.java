@@ -501,8 +501,19 @@ public class IslandParseLineTest extends TestCase {
         adm1(9002, "Kent", "United Kingdom", false, "England", "Palearctic");
         adm1s.get("Kent", "United Kingdom").setSource(GeolocaleMgr.ADM2_SOURCE);
         adm1(9003, "Eng.", "United Kingdom", false, "England", "Palearctic");      // another name of England itself
+        // review of #432: another name of a county, through parseLine (stored adm2 and report section)
+        adm1(9004, "Durham, County", "United Kingdom", false, "England", "Palearctic");
+        adm1s.get("Durham, County", "United Kingdom").setSource(GeolocaleMgr.ADM2_SOURCE);
+        adm1(9005, "Durham", "United Kingdom", false, "Durham, County", "Palearctic");
+        adm1s.get("Durham", "United Kingdom").setSource(GeolocaleMgr.ADM2_SOURCE);
         placesInMemory();
 
+        for (String written : new String[] {"Durham", "DURHAM", "Durham, County"}) {
+            Hashtable<String, Object> durham = parse("United Kingdom", written);
+            assertEquals(written, "England", durham.get("adm1"));
+            assertEquals(written, "Durham, County", durham.get("adm2"));
+        }
+        assertEquals("Durham, County", parseWithAdm2("United Kingdom", "Durham", "Durham").get("adm2"));
         Hashtable<String, Object> kent = parse("United Kingdom", "Kent");
         assertEquals("England", kent.get("adm1"));
         assertEquals("Kent", kent.get("adm2"));
@@ -514,7 +525,8 @@ public class IslandParseLineTest extends TestCase {
         assertEquals("Kent", noAdm2.get("adm2"));
         Hashtable<String, Object> own = parseWithAdm2("United Kingdom", "Kent", "Canterbury");
         assertEquals("England", own.get("adm1"));
-        assertEquals("the file's own adm2 stays", "Canterbury", own.get("adm2"));
+        assertEquals("the county is the adm2; the file's finer place is not kept (Brian Fisher, 2026-12-06)", "Kent", own.get("adm2"));
+        assertEquals("the same county written otherwise in the file's adm2", "Kent", parseWithAdm2("United Kingdom", "Kent", "KENT").get("adm2"));
         Hashtable<String, Object> england = parseWithAdm2("United Kingdom", "England", "Kent");
         assertEquals("England", england.get("adm1"));
         assertEquals("Kent", england.get("adm2"));
@@ -533,8 +545,12 @@ public class IslandParseLineTest extends TestCase {
         String namesPart = names < finer ? report.substring(names, finer) : report.substring(names);
         assertTrue(finerPart, finerPart.contains("United Kingdom: Kent -&gt; England (adm1), Kent kept as adm2")
             && finerPart.contains("United Kingdom: KENT -&gt; England (adm1), Kent kept as adm2")
-            && finerPart.contains("United Kingdom: Kent -&gt; England (adm1); Kent is an adm2 and is not kept, your adm2 Canterbury stays"));
-        assertFalse(namesPart, namesPart.contains("Kent") || namesPart.contains("KENT"));
+            && finerPart.contains("United Kingdom: Kent -&gt; England (adm1), Kent kept as adm2; your adm2 Canterbury is not kept"));
+        assertTrue(finerPart, finerPart.contains("United Kingdom: Durham -&gt; England (adm1), Durham, County kept as adm2")
+            && finerPart.contains("United Kingdom: DURHAM -&gt; England (adm1), Durham, County kept as adm2")
+            && finerPart.contains("United Kingdom: Durham -&gt; England (adm1), adm2 Durham, County"));
+        assertFalse(finerPart, finerPart.contains("Durham is not kept"));
+        assertFalse(namesPart, namesPart.contains("Kent") || namesPart.contains("KENT") || namesPart.contains("Durham"));
         assertTrue(namesPart, namesPart.contains("United Kingdom: Eng. -&gt; England") && namesPart.contains("Liberia: Nimba County -&gt; Nimba"));
     }
 
