@@ -1095,6 +1095,16 @@ jobs:
         # names one nation once, nothing outside the United Kingdom is touched, the rollback is there.
         run: python3 tests/unit/test_uk_adm1_hierarchy_sql.py
 
+      - name: Belgium and Fiji, GADM level 1 as the adm1; five UK names (tests/unit/test_gadm_level1_sql.py)
+        # Brian Fisher, 2026-12-05: GADM level 1 decides which level is the adm1. The SQL is run by hand; the test
+        # reads it: the marker, the check and the backups first, nothing outside the country, every unit once.
+        run: python3 tests/unit/test_gadm_level1_sql.py
+
+      - name: Six more countries, GADM level 1 as the adm1 (tests/unit/test_six_gadm_level1_sql.py)
+        # Lithuania, Latvia, Malta, Kosovo, Azerbaijan, Slovenia. The SQL is run by hand; the test reads it: check and
+        # backups first, each unit once, names compared letter for letter, the daily place step leaves them alone.
+        run: python3 tests/unit/test_six_gadm_level1_sql.py
+
       - name: Pheidole head export, plan and contact sheets without a database (tests/unit/test_pheidole_export.py)
         run: python3 tests/unit/test_pheidole_export.py
 
