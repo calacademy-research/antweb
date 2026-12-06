@@ -88,8 +88,10 @@ runs, and runs with no PR (Deploy Staging serves a merge of the staged head), ga
   comments of members and collaborators count.
 - Checks 6 and 8 depend on the time: a status stays as written until the next run (hourly, and at 04:46 Pacific),
   so Claude still runs the gate by hand at merge time.
-- The workflow runs on `pull_request_target`: its file and the gate's code come from master, so a PR cannot change
-  what writes its own status. No PR code runs in it.
+- The workflow starts on finished runs (Tests, End-to-end tests, Deploy Staging, Claude review, Test first), hourly
+  and by hand, never on a pull request event (2026-12-06: every `pull_request_target` run ended as startup_failure).
+  Its file and the gate's code come from master, so a PR cannot change what writes its own status. No PR code runs
+  in it. A change of a PR's text alone (the Rollback: line) is read by the next hourly run.
 - Check 2 and the staging procedure: the PR is staged as `git checkout --detach <head>; git merge -s ours
   origin/staging`, a commit with the head's tree; the full e2e run is for the PR head (label full-e2e).
 - Check 8 reads `dailyUpdate.do?format=json` through an SSH tunnel to production (the Deploy key, pinned host keys).
