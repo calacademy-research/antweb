@@ -59,6 +59,18 @@ Nothing is cached per request: species lists, maps and field guides are built fr
 
 Place pages: in memory from [`geolocale`](../data-model.md#geolocale), [`project`](../data-model.md#project), [`museum`](../data-model.md#museum), [`bioregion`](../data-model.md#bioregion); [`place_image_count`](../data-model.md#place_image_count); [`object_map`](../data-model.md#object_map); [`description_edit`](../data-model.md#description_edit). Species lists and field guides: [`geolocale_taxon`](../data-model.md#geolocale_taxon), [`proj_taxon`](../data-model.md#proj_taxon), [`museum_taxon`](../data-model.md#museum_taxon), [`bioregion_taxon`](../data-model.md#bioregion_taxon), [`taxon`](../data-model.md#taxon), [`taxon_prop`](../data-model.md#taxon_prop), [`specimen`](../data-model.md#specimen), [`image`](../data-model.md#image). Maps: [`specimen`](../data-model.md#specimen) (coordinates) and [`object_map`](../data-model.md#object_map).
 
+## Adm1 and adm2: a place hierarchy
+
+Brian Fisher, 2026-12-05: "adm0 adm1 adm2 are place heirchies: if UK = adm0 then I think Wales has to be adm1." Whatever AntWeb treats as the country (adm0), the first level below it is its adm1 and the next its adm2. This replaces the decision of 2026-11-25, which made the United Kingdom's 214 counties and districts its adm1s and rejected England, Scotland, Wales and Northern Ireland (Michele Esposito, 2026-12-05).
+
+- **United Kingdom:** the adm1s are England, Scotland, Wales and Northern Ireland; the counties, council areas and districts are adm2s.
+- **In the place table** (`geolocale` has no adm2 rank; adm2 is a text field of the specimen): an adm2 that curators write in the Adm1 column stays an adm1-rank row that is not valid, with `valid_name` = its adm1 and `source` = `adm2` (`GeolocaleMgr.ADM2_SOURCE`; read without regard to capitals or blanks, `isAdm2Source`).
+- **At upload** (`SpecimenUploadParse.parseLine`, `GeolocaleMgr.finerUnit`, `adm2ToStore`): "Kent", "KENT" or "Kent." in the Adm1 column is stored as adm1 England, adm2 Kent. A file's own adm2 is never replaced (adm1 Kent, adm2 Canterbury: England, Canterbury). The report lists the line under "adm2 written in the Adm1 column", in the group "Recognized under AntWeb's place names (nothing to fix)".
+- **On `bioregionCountryList.do`** (`GeographyNames`): under each such adm1, "its adm2 names", apart from "also accepted"; the United Kingdom carries a note saying what its adm1s are. The download keeps every name in `variants` (see the header of `tools/place/geography_names.py`).
+- **The daily place step** leaves the United Kingdom alone (`tools/place/place_daily_skip.txt`); its nations are no longer converted to the local authority of the point (`adm1_shape_map.csv`).
+- **The data change** is `tools/place/uk_adm1_hierarchy.sql` (backups, rollback and checks inside; run by hand on staging, then production, then reload the places on technical.do). `tests/unit/test_uk_adm1_hierarchy_sql.py` reads it.
+- Tests: `Adm1SpellingTest`, `IslandParseLineTest`, `GeographyNamesTest`, `UploadReportPageTest`, `tests/e2e/test_geography_names_page.py`.
+
 ## Numbers shown
 
 [numbers.md](../numbers.md) #20 to #37 (place pages), #38 to #49 (species lists), #53 (field guide summaries), #57 to #60 (images view, comparisons), #73 to #79 (list pages, endemic and introduced).

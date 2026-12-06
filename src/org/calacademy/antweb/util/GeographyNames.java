@@ -104,8 +104,9 @@ public final class GeographyNames {
     static final Map<String, String> NOTES = Map.of("United Kingdom",
         "The adm1s of the United Kingdom are England, Scotland, Wales and Northern Ireland. A county or district is the adm2.");
 
-    /** Before an adm1's finer units on the page. */
-    public static final String FINER_LABEL = "its counties and districts (adm2); written in the Adm1 column, each is stored as the adm2:";
+    /** Before an adm1's finer units on the page. For any country (the United Kingdom's note says they are its counties
+     *  and districts). */
+    public static final String FINER_LABEL = "its adm2 names (the level below the adm1); written in the Adm1 column, each is stored as the adm2:";
 
     static final Map<String, Set<String>> FORMER = Map.of("Madagascar",
         Set.of("Antananarivo", "Antsiranana", "Fianarantsoa", "Mahajanga", "Toamasina", "Toliara"));
@@ -154,7 +155,7 @@ public final class GeographyNames {
             Name target = adm1s.get(countryOf.get(r.parent) + "\u0000" + r.validName);
             if (target != null && !r.name.equals(target.value)) {
                 target.variants.add(r.name);
-                if ("adm2".equals(r.source)) target.finer.add(r.name);
+                if (GeolocaleMgr.isAdm2Source(r.source)) target.finer.add(r.name);
             }
         }
         Comparator<Name> byValue = Comparator.comparing((Name n) -> n.value.toLowerCase(Locale.ROOT)).thenComparing(n -> n.value);

@@ -1021,7 +1021,7 @@ A.log("isValid() " + name + " = " + geolocale.getName() + "?");
         if (key.isEmpty()) return null;
         Adm1 found = null;
         for (Adm1 other : adm1s.values()) {
-            if (other == null || !country.equals(other.getParent()) || !isFinerUnit(other)) continue;
+            if (other == null || !country.equals(other.getCountry()) || !isFinerUnit(other)) continue;
             if (!key.equals(adm1SpellingKey(other.getName()))) continue;
             if (found != null && found != other) return null;
             found = other;
@@ -1029,8 +1029,15 @@ A.log("isValid() " + name + " = " + geolocale.getName() + "?");
         return found;
     }
 
+    /** Whether a geolocale.source value is the marker ADM2_SOURCE. Capitals and blanks around it aside, the way MySQL
+     *  compares the value in the data change that sets it by hand (review of #428: a row marked "ADM2" would be taken
+     *  as another name of its adm1, and the county dropped without a message). */
+    public static boolean isAdm2Source(String source) {
+        return source != null && ADM2_SOURCE.equalsIgnoreCase(source.trim());
+    }
+
     private static boolean isFinerUnit(Adm1 row) {
-        return !row.isValid() && ADM2_SOURCE.equals(row.getSource()) && row.getName() != null
+        return !row.isValid() && isAdm2Source(row.getSource()) && row.getName() != null
             && row.getValidName() != null && !row.getValidName().trim().isEmpty();
     }
 

@@ -303,7 +303,7 @@ def test_mapping_file_of_the_repository():
     assert "United Kingdom" not in rules.convert
     # 2026-11-20: the levels of Uganda (districts, ADM3) and Slovenia (municipalities, ADM2)
     assert rules.levels == {"Uganda": "ADM3", "Slovenia": "ADM2"}
-    # the current units (Brian Fisher, 2026-11-19): the UK's nations and Ireland's provinces converted; Norway's counties of 2024;
+    # the current units (Brian Fisher, 2026-11-19): Ireland's provinces converted (the UK's nations until 2026-12-05, now its adm1s); Norway's counties of 2024;
     # Nepal's provinces, the five zones split between two provinces converted
     assert len(rules.convert["Nepal"]) == 5
     assert sorted({r[3] for r in rows if r[0] == "Norway"}) == ["Agder", "Innlandet", "Trøndelag", "Vestland"] and len([r for r in rows if r[0] == "Norway"]) == 8

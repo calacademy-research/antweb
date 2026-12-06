@@ -657,6 +657,7 @@ public class UploadReportPageTest extends TestCase {
         x.mgr.addToMessages(MessageMgr.notValidCountries, "Wales");
         x.mgr.addToMessages(MessageMgr.countryNotFound, "Atlantis");
         x.mgr.addToMessages(MessageMgr.antcatPlaceNotKnown, "Formica zz: Atlantis");
+        x.mgr.addToMessages(MessageMgr.adm2GivenAsAdm1, "United Kingdom: Kent -&gt; England (adm1), Kent kept as adm2");
         x.at(505, "zzcode5");
         x.mgr.addToMessages(MessageMgr.latLonNotInCountryBounds, "zzcode5", "not in Madagascar");
         x.at(506, "zzcode6");
@@ -666,12 +667,16 @@ public class UploadReportPageTest extends TestCase {
         x.done();
         String page = x.render();
         String link = "href=\"" + x.facts.domainApp + "/bioregionCountryList.do\"";
-        assertEquals(8, UploadReportPage.PLACE_SECTIONS.size());
+        assertEquals(9, UploadReportPage.PLACE_SECTIONS.size());
         for (String key : UploadReportPage.PLACE_SECTIONS) {
             String sec = sectionHtml(page, key);
             assertTrue(key + ": " + sec, sec.contains(link) && sec.contains(">AntWeb's country and adm1 names</a>"));
         }
         assertFalse(sectionHtml(page, MessageMgr.genusOutsideNativeBioregion).contains("bioregionCountryList.do"));
+        // review of #428 (second): an adm2 in the Adm1 column says what AntWeb did with it, not "another name of it"
+        String finer = sectionHtml(page, MessageMgr.adm2GivenAsAdm1);
+        assertTrue(finer, finer.contains("is an adm2") && finer.contains("Nothing to fix"));
+        assertFalse(finer, finer.contains("another name of it"));
     }
 
     /** A details page keeps at most MAX_DETAILS lines; the rest are counted, and the section still counts them all

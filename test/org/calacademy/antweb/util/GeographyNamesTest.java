@@ -99,6 +99,22 @@ public class GeographyNamesTest extends TestCase {
         assertEquals("", c.get(0).note());
     }
 
+    /** Review of #428 (second): the marker is read as the upload reads it (GeolocaleMgr.isAdm2Source: capitals and
+     *  blanks aside), and the words before an adm1's adm2s fit any country, not only the United Kingdom. */
+    public void testTheMarkerAndTheLabelFitAnyCountry() {
+        List<Name> c = GeographyNames.countries(Arrays.asList(
+            r("country", "Southern Europe", "Slovenia", 1, "", 1, "SI", "Palearctic"),
+            r("adm1", "Slovenia", "Gorenjska", 1, "", 1, "", "Palearctic"),
+            new Row("adm1", "Slovenia", "Kranj", false, "Gorenjska", false, "", null, " ADM2 "),
+            new Row("adm1", "Slovenia", "Upper Carniola", false, "Gorenjska", false, "", null, "adm2x")));
+        Name region = c.get(0).adm1s.get(0);
+        assertEquals("Kranj", region.finerText());
+        assertEquals("Upper Carniola", region.alsoText());
+        assertEquals("only the United Kingdom has a note", "", c.get(0).note());
+        assertFalse(GeographyNames.FINER_LABEL, GeographyNames.FINER_LABEL.contains("counties"));
+        assertTrue(GeographyNames.FINER_LABEL, GeographyNames.FINER_LABEL.contains("adm2"));
+    }
+
     public void testTheDownloadIsTheFileOfGeographyNamesPy() {
         String tsv = GeographyNames.tsv(GeographyNames.countries(ROWS));
         assertEquals("level\tcountry\tvalue\tiso_code\tlive\tvariants\n"

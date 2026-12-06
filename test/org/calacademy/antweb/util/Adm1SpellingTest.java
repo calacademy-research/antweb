@@ -132,6 +132,46 @@ public class Adm1SpellingTest extends TestCase {
         assertEquals("England (adm1), adm2 Kent", GeolocaleMgr.storedAdm1Text("England", "Kent", "kent"));
     }
 
+    /** Review of #428 (second): the marker is typed by hand in the data change, and MySQL compares it without regard
+     *  to capitals or trailing blanks; the upload reads it the same way, so a row marked "ADM2 " is not silently taken
+     *  as another name of England (which would drop the county). */
+    public void testTheMarkerIsReadWithOtherCapitalsOrBlanks() {
+        adm1("England", "United Kingdom", true, null);
+        adm1("Kent", "United Kingdom", false, "England");
+        adm1s.get("Kent", "United Kingdom").setSource(" ADM2 ");
+        assertEquals("Kent", GeolocaleMgr.adm2ToStore(adm1s, "Kent", "United Kingdom", null));
+        assertEquals("Kent", GeolocaleMgr.adm2ToStore(adm1s, "KENT", "United Kingdom", null));
+        adm1s.get("Kent", "United Kingdom").setSource("adm2x");
+        assertNull(GeolocaleMgr.adm2ToStore(adm1s, "Kent", "United Kingdom", null));
+        assertTrue(GeolocaleMgr.isAdm2Source("Adm2"));
+        assertFalse(GeolocaleMgr.isAdm2Source(null));
+        assertFalse(GeolocaleMgr.isAdm2Source("geolocaleMgr"));
+    }
+
+    /** Review of #428 (second): "Kent -> England (adm1), Kent kept as adm2" stood under "adm1 recognized under another
+     *  name", as if Kent were another name of England. An adm2 in the Adm1 column has its own section, recognized
+     *  (nothing to fix), whatever its spelling. */
+    public void testAnAdm2InTheAdm1ColumnHasItsOwnReportSection() {
+        String key = MessageMgr.adm2GivenAsAdm1;
+        assertEquals(key, MessageMgr.adm1RecognizedSection("Kent", "England", true));
+        assertEquals(key, MessageMgr.adm1RecognizedSection("KENT", "England", true));
+        assertEquals(MessageMgr.adm1NameCorrected, MessageMgr.adm1RecognizedSection("Nimba County", "Nimba", false));
+        assertEquals(MessageMgr.adm1SpellingStored, MessageMgr.adm1RecognizedSection("nimba", "Nimba", false));
+        assertTrue(MessageMgr.RECOGNIZED_SECTIONS.contains(key));
+        assertFalse(MessageMgr.CORRECTED.contains(key));
+        String heading = MessageMgr.getMessageDisplay(key);
+        assertTrue(heading, heading.contains("<b>adm2 written in the Adm1 column"));
+        assertFalse(heading, heading.contains("another name"));
+        assertNull(MessageMgr.attention(key, heading));
+        MessageMgr m = new MessageMgr();
+        m.addToMessages(key, SpecimenUploadParse.countrySpellingLine("United Kingdom: Kent", "England (adm1), Kent kept as adm2"));
+        assertEquals(0, m.getCorrectedCount());
+        assertEquals(1, m.getRecognizedCount());
+        for (MessageMgr.ReportSection sec : m.reportSections()) {
+            if (key.equals(sec.key)) assertEquals(MessageMgr.RECOGNIZED, sec.kind);
+        }
+    }
+
     public void testValidStatesAreStoredAsTheyAre() {
         assertEquals("Nimba", stored("Nimba", "Liberia"));
         assertEquals("Grand Est", stored("Grand Est", "France"));
