@@ -714,7 +714,8 @@ public abstract class SpecimenUploadParse extends SpecimenUploadProcess {
 				    String adm2ToStore = GeolocaleMgr.getAdm2ToStore(adm1, country, fileAdm2);
 				    if (adm2ToStore != null) specimenItem.put("adm2", adm2ToStore);
 				    getMessageMgr().addToMessages(section, countrySpellingLine(country + ": " + adm1,
-				        GeolocaleMgr.storedAdm1Text(validAdm1.getName(), finer, fileAdm2)));
+				        GeolocaleMgr.storedAdm1Text(validAdm1.getName(), finer, fileAdm2,
+				            finerRow != null && fileAdm2 != null && GeolocaleMgr.getFinerUnit(fileAdm2, country) == finerRow)));
 				    specimenItem.put("adm1", validAdm1.getName());
 				  }
 				  adm1 = validAdm1.getName(); // also used for bioregion validation
