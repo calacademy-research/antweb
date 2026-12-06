@@ -501,6 +501,23 @@ def test_changed_e2e_functions_from_a_real_github_patch_with_context():
     assert gate.changed_e2e_functions(pr_files, lambda path: head_text) == {"test_new"}
 
 
+def test_the_workflow_starts_only_on_events_that_start_it():
+    """2026-12-06: since about 2026-12-01 every pull_request_target run of the Release gate ended as "startup_failure"
+    (57 runs, an email each to Brian Fisher; the same file started on its other events). The gate is started by the
+    runs that every push to a PR starts (Tests, Test first, ...), hourly and by hand: the file and the gate's code still
+    come from master on those events."""
+    text = (ROOT / ".github/workflows/release-gate.yaml").read_text(encoding="utf-8")
+    code = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
+    on = code.split("\non:\n", 1)[1].split("\nconcurrency:", 1)[0]
+    assert "pull_request_target" not in on and "pull_request:" not in on, on
+    for trigger in ("Tests", "End-to-end tests", "Deploy Staging", "Claude review", "Test first"):
+        assert '"%s"' % trigger in on, trigger
+    assert "schedule:" in on and "workflow_dispatch:" in on
+    # review of #436: a finished run of a fork's PR must not start the job (it reads a production key)
+    job = code.split("\njobs:\n", 1)[1].split("steps:", 1)[0]
+    assert "github.event.workflow_run.head_repository.full_name == github.repository" in job, job
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_") and callable(fn):
