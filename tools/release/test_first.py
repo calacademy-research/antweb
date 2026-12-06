@@ -12,8 +12,11 @@ The rule, for base = where the PR leaves master and head = the PR head:
   * A PR that changes code (anything but docs, release notes, tests and the version files: needs_test) needs at least
     one test, added or changed in base..head, that is RED on base and GREEN on head.
   * The only way past is Brian's word in a PR comment from his GitHub account (BRIAN_LOGIN), one line:
-        Test-first: exempt (Brian 2026-12-05: <his words>)
+        Test-first: exempt <head sha> (Brian 2026-12-05: <his words>)
     Claude works through the same account and never writes that line unless Brian gave the words in chat.
+  * Standing rule (Brian Fisher, 2026-12-06, so that he is not asked for a yes each time): a pull request opened by
+    Dependabot that changes only dependency files (DEPENDENCY_FILES) needs no test. The Tests workflow and the
+    security scan still run on it. A PR that changes the check itself keeps needing his comment.
 
 What runs here (the Test first workflow):
   * tests/unit/test_*.py: on a copy of base with head's test files, then on head; run as a script when the file has
@@ -48,6 +51,8 @@ NOT_CODE = ["docs/*", "release-notes/*", "tests/*", "test/*", "*.md", ".version"
             "web/documentation/releaseNum.jsp", ".gitignore", "LICENSE*"]
 TOP_LEVEL_ONLY = {"*.md", "LICENSE*"}   # Markdown below the top (web/help/*.md) is site content, as in gate check 2
 CHECK_FILES = ["tools/release/test_first.py", ".github/workflows/test-first.yaml"]   # what produces the Test first run
+DEPENDABOT = "dependabot[bot]"               # the author of Dependabot's pull requests
+DEPENDENCY_FILES = ["api/*/requirements.txt", "tests/e2e/requirements.txt"]   # what a version bump changes
 UNIT = "tests/unit/test_*.py"
 JAVA = "test/*Test.java"
 E2E = "tests/e2e/test_*.py"
@@ -64,11 +69,20 @@ def git(*args, cwd=ROOT):
 
 # ---- the plan (pure functions: tests/unit/test_test_first.py) ----
 
-def needs_test(files):
-    """The changed files that are code (not NOT_CODE)."""
+def needs_test(files, author=None):
+    """The changed files that are code (not NOT_CODE). None for a Dependabot PR (author: the login that opened the PR)
+    whose code files are all dependency files: the standing rule of 2026-12-06."""
     def not_code(f, p):
         return fnmatch.fnmatch(f, p) and not (p in TOP_LEVEL_ONLY and "/" in f)
-    return [f for f in files if not any(not_code(f, p) for p in NOT_CODE)]
+    code = [f for f in files if not any(not_code(f, p) for p in NOT_CODE)]
+    if dependency_bump(code, author):
+        return []
+    return code
+
+
+def dependency_bump(code, author):
+    """Whether these code files are a Dependabot bump of dependency files only."""
+    return bool(code) and author == DEPENDABOT and all(any(fnmatch.fnmatch(f, p) for p in DEPENDENCY_FILES) for f in code)
 
 
 def exemption(text, head):
@@ -298,6 +312,7 @@ def main(argv=None):
     ap.add_argument("action", choices=["plan", "run"])
     ap.add_argument("--base", required=True, help="where the PR leaves master (git merge-base origin/master HEAD)")
     ap.add_argument("--head", default="HEAD")
+    ap.add_argument("--author", help="the login that opened the PR (Dependabot's dependency bumps need no test)")
     ap.add_argument("--exempt-file", help="the PR comments of BRIAN_LOGIN, as JSON (gh api .../issues/N/comments)")
     ap.add_argument("--json", type=Path)
     ap.add_argument("--java", action="store_true", help="run changed Java tests (needs docker and the network NAME "
@@ -308,7 +323,7 @@ def main(argv=None):
     head = git("rev-parse", args.head).strip()
     base = git("rev-parse", args.base).strip()
     changed = changed_files(base, head)
-    code = needs_test([p for _, p in changed])
+    code = needs_test([p for _, p in changed], args.author)
     exempt = exemption_from_comments(json.loads(Path(args.exempt_file).read_text() or "[]"), head) if args.exempt_file else None
     tests = tests_of(changed)
     results = []

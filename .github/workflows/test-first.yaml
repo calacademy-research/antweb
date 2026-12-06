@@ -38,6 +38,7 @@ jobs:
     env:
       HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.inputs.head }}
       PR: ${{ github.event.pull_request.number || github.event.inputs.pr }}
+      PR_AUTHOR: ${{ github.event.pull_request.user.login }}   # Dependabot's dependency bumps need no test (Brian, 2026-12-06)
     steps:
       - uses: actions/checkout@v4
         with:
@@ -59,7 +60,7 @@ jobs:
           echo "BASE_SHA=$base" >> "$GITHUB_ENV"
           echo '[]' > /tmp/comments.json
           if [ -n "${PR:-}" ]; then gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" --jq '.[]' | jq -s . > /tmp/comments.json; fi
-          python3 tools/release/test_first.py plan --base "$base" --head "$HEAD_SHA" --exempt-file /tmp/comments.json --json /tmp/plan.json
+          python3 tools/release/test_first.py plan --base "$base" --head "$HEAD_SHA" --author "${PR_AUTHOR:-}" --exempt-file /tmp/comments.json --json /tmp/plan.json
           python3 - <<'EOF' >> "$GITHUB_ENV"
           import json
           p = json.load(open("/tmp/plan.json"))
@@ -91,7 +92,7 @@ jobs:
           set -uo pipefail
           extra=""
           [ "${TF_JAVA:-}" = 1 ] && extra="$extra --java --java-network testfirst"
-          python3 tools/release/test_first.py run --base "$BASE_SHA" --head "$HEAD_SHA" --exempt-file /tmp/comments.json \
+          python3 tools/release/test_first.py run --base "$BASE_SHA" --head "$HEAD_SHA" --author "${PR_AUTHOR:-}" --exempt-file /tmp/comments.json \
             --json /tmp/test-first.json $extra | tee /tmp/test-first.txt
           code=${PIPESTATUS[0]}
           { echo '## Test first'; echo; echo '```'; cat /tmp/test-first.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

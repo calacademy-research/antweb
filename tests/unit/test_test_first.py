@@ -29,6 +29,27 @@ def test_what_is_code():
         == ["web/help/howto.md", "docker/antweb/NOTES.md"]
 
 
+def test_a_dependabot_bump_of_dependency_files_only_needs_no_test():
+    """Brian Fisher, 2026-12-06 ("I agree with the Table so a YES to those rules"): a Dependabot bump that touches only
+    the dependency files passes without his yes each time. Only Dependabot's own PRs, and only those files."""
+    bot = "dependabot[bot]"
+    assert tf.needs_test(["api/v3.1/requirements.txt"], bot) == []
+    assert tf.needs_test(["api/v3.1/requirements.txt", "tests/e2e/requirements.txt", "docs/a.md"], bot) == []
+    assert tf.needs_test(["api/v3.1/requirements.txt"]) == ["api/v3.1/requirements.txt"], "not without the author"
+    assert tf.needs_test(["api/v3.1/requirements.txt"], "bpescador") == ["api/v3.1/requirements.txt"]
+    assert tf.needs_test(["api/v3.1/requirements.txt", "api/v3.1/api.py"], bot) == ["api/v3.1/requirements.txt", "api/v3.1/api.py"], \
+        "a bump that also changes code is judged like any PR"
+    assert tf.needs_test(["tools/release/test_first.py"], bot) == ["tools/release/test_first.py"]
+
+
+def test_the_docstring_gives_the_exemption_line_the_check_accepts():
+    """Review of #427: the module text gave the line without the head sha, which the check refuses without a message."""
+    line = [l.strip() for l in tf.__doc__.splitlines() if l.strip().startswith("Test-first: exempt")]
+    assert line, tf.__doc__[:600]
+    sample = line[0].replace("<head sha>", "abcdef1").replace("<his words>", "help text wording only")
+    assert tf.exemption(sample, "abcdef1234"), sample
+
+
 def test_exemption_needs_brians_dated_words_and_the_head():
     """Review of 9791f9f: an exemption names the commit it was given for, so a later push needs a new one (as check 4's
     "nightly-checked: <sha>")."""
