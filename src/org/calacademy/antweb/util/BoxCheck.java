@@ -165,14 +165,11 @@ public final class BoxCheck {
             if (!wrong.isEmpty() || !twins.isEmpty()) {
                 s_log.warn("run() " + line);
                 AdminAlertMgr.addIfFresh(line, TITLE, AdminAlertMgr.WEEK, connection);
-                // the email in plain words, once per list: the same places are not emailed again the next day
-                // (Brian Fisher, 2026-12-06); the step stays yellow and the line above stays in compute.log
-                StringBuilder listed = new StringBuilder();
-                for (Tally t : wrong) listed.append(listed.length() == 0 ? "" : "|").append(t.country).append("\t").append(t.adm1);
-                for (String twin : twins) listed.append(listed.length() == 0 ? "" : "|").append("alike\t").append(twin);
-                boolean email = newSinceLastEmail(listed.toString());
-                DailyUpdate.noteWarning("boxCheck", line, email ? emailSubject(wrong, twins) : null, email ? emailBody(wrong, twins) : null);
             }
+            // the email in plain words, once per list: the same places are not emailed again the next day
+            // (Brian Fisher, 2026-12-06); the step stays yellow and the line above stays in compute.log
+            final String said = line;
+            tell(wrong, twins, (subject, body) -> DailyUpdate.noteWarning("boxCheck", said, subject, body));
             return line;
         } catch (Exception e) {
             s_log.error("run() e:" + e);
@@ -221,6 +218,32 @@ public final class BoxCheck {
             if (twins.size() > LISTED) sb.append("\n- and ").append(twins.size() - LISTED).append(" more");
         }
         return sb.toString();
+    }
+
+    /** Takes the warning with the email's subject and body (both null: no email); true when a daily update took it. */
+    public interface Noter {
+        boolean note(String subject, String body);
+    }
+
+    /**
+     * Tells the daily update (noter) about the listed places, with an email only when the list names a place the last
+     * email did not. Nothing listed: nothing is told and the last email is forgotten, so a place that is fixed and
+     * wrong again later is emailed again. The list counts as emailed only when the noter took the warning (review of
+     * #435: a set run by hand has no daily update to take it; the next daily update then still sends the email).
+     * Returns whether an email was asked for and taken. Unit-tested.
+     */
+    public static synchronized boolean tell(List<Tally> wrong, List<String> twins, Noter noter) {
+        if (wrong.isEmpty() && (twins == null || twins.isEmpty())) {
+            forgetEmailed();
+            return false;
+        }
+        java.util.Set<String> now = new java.util.HashSet<>();
+        for (Tally t : wrong) now.add(t.country + "\t" + t.adm1);
+        if (twins != null) for (String twin : twins) now.add("alike\t" + twin);
+        boolean fresh = !s_emailed.containsAll(now);
+        boolean taken = noter.note(fresh ? emailSubject(wrong, twins) : null, fresh ? emailBody(wrong, twins) : null);
+        if (taken || !fresh) s_emailed = now;
+        return fresh && taken;
     }
 
     /** The places of the last email (kept in memory: after a restart the list is emailed once more). */

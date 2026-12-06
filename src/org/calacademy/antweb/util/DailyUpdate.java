@@ -530,18 +530,24 @@ public final class DailyUpdate {
     /**
      * As noteWarning(key, detail), with the email in the step's own words (the box check, 2026-12-06): subject without
      * the site's name, and the whole body. subject null: no email for this warning (the same list was emailed on an
-     * earlier day); the step is yellow all the same.
+     * earlier day); the step is yellow all the same. Returns whether the warning was taken: a daily update is running
+     * and key is its running step (review of #435: the caller remembers a list as emailed only then).
      */
-    public static void noteWarning(String key, String detail, String subject, String body) {
+    public static boolean noteWarning(String key, String detail, String subject, String body) {
+        boolean taken = false;
         try {
             synchronized (DailyUpdate.class) {
                 Run run = s_run;
-                if (run != null && key.equals(run.current)) run.ownMail.put(key, new String[] {subject, body});
+                if (run != null && key.equals(run.current)) {
+                    run.ownMail.put(key, new String[] {subject, body});
+                    taken = true;
+                }
             }
         } catch (Throwable e) {
             s_log.warn("noteWarning() " + key + " e:" + e);
         }
         note(key, WARNING, detail);
+        return taken;
     }
 
     /** The running step key did nothing on purpose (switched off, or skipped): it ends as skipped. */
@@ -716,9 +722,10 @@ public final class DailyUpdate {
         String[] own = "differences".equals(kind) ? run.ownMail.get(key) : null;
         if (own != null && own[0] == null) return;      // a warning that says: no email this time
         if (!run.emailed.add(id)) return;
+        String where = "Where the daily update is: " + AntwebProps.getDomainApp() + "/dailyUpdate.do (administrators).";
         if (s_testMode) {
             s_testEmails.add(id);
-            if (own != null) s_testEmailTexts.add("AntWeb: " + own[0] + "\n" + own[1]);
+            if (own != null) s_testEmailTexts.add("AntWeb: " + own[0] + "\n" + own[1] + "\n\n" + where);
             return;
         }
         Step s = step(key);
@@ -727,32 +734,18 @@ public final class DailyUpdate {
         // a warning of another step than the count check (the box check, 2026-11-18) says its own text (review of #377)
         boolean differences = "differences".equals(kind) && COUNT_CHECK.equals(key);
         boolean otherWarning = "differences".equals(kind) && !differences;
-        String subject = differences ? "AntWeb " + env + ": the count check after the daily update found differences"
+        // the step's own words (the box check, 2026-12-06): the site is named only on staging, the body is the step's,
+        // with where the Daily update page is (review of #435: the body sends the reader there)
+        final String subject = own != null ? "AntWeb" + (AntwebProps.isStageMode() ? " staging" : "") + ": " + own[0]
+            : differences ? "AntWeb " + env + ": the count check after the daily update found differences"
             : otherWarning ? "AntWeb " + env + ": daily update step found something to look at: " + label
             : "AntWeb " + env + ": daily update step " + ("failed".equals(kind) ? "failed" : "running long") + ": " + label;
-        String body = "Daily update of " + iso(run.start) + " (Pacific), step " + (index(key) + 1) + " of " + STEPS.size()
+        final String body = own != null ? own[1] + "\n\n" + where
+            : "Daily update of " + iso(run.start) + " (Pacific), step " + (index(key) + 1) + " of " + STEPS.size()
             + ", " + label + ": " + what + (what.endsWith(".") ? "" : ".") + "\n\n"
             + (differences ? "The report (administrators): " + AntwebProps.getDomainApp() + "/countCheck.do\n"
                 + "A real difference is a number on the site that does not equal its recount and that no change since the daily update explains.\n\n" : "")
-            + "Where the daily update is: " + AntwebProps.getDomainApp()
-            + "/dailyUpdate.do (administrators). Details: compute.log (Log Manager).";
-        if (own != null) {
-            // the step's own words (the box check): the site is named only on staging, the body is the step's
-            final String ownSubject = "AntWeb" + (AntwebProps.isStageMode() ? " staging" : "") + ": " + own[0];
-            final String ownBody = own[1];
-            try {
-                writer().execute(() -> {
-                    try {
-                        Emailer.sendMail(AntwebUtil.getDevEmail(), ownSubject, ownBody);
-                    } catch (Throwable e) {
-                        s_log.warn("emailOnce() " + id + " e:" + e);
-                    }
-                });
-            } catch (Throwable e) {
-                s_log.warn("emailOnce() " + id + " not queued e:" + e);
-            }
-            return;
-        }
+            + where + " Details: compute.log (Log Manager).";
         try {
             // On the writer thread (SES can take seconds), without a database connection (the email must go out when
             // the database is the problem).

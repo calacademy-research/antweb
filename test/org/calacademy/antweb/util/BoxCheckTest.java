@@ -173,4 +173,33 @@ public class BoxCheckTest extends TestCase {
         assertTrue("a new place: emailed", BoxCheck.newSinceLastEmail("Indonesia\tKalimantan Timur|Peru\tLima"));
         BoxCheck.forgetEmailed();
     }
+
+    private static List<BoxCheck.Tally> oneWrong() {
+        Map<String, BoxCheck.Tally> t = new LinkedHashMap<>();
+        BoxCheck.add(t, "Madagascar", "Betsiboka", box(1.0, 1.0, 2.0, 2.0), 9.0, 9.0, 124);
+        BoxCheck.add(t, "Madagascar", "Betsiboka", box(1.0, 1.0, 2.0, 2.0), 1.5, 1.5, 45);
+        return BoxCheck.wrongBoxes(t.values(), BoxCheck.MIN_FLAGGED, BoxCheck.PERCENT);
+    }
+
+    /**
+     * Review of #435: a place that is listed, fixed (a day with nothing listed) and wrong again is emailed again; and a
+     * list is remembered as emailed only when the daily update took the warning (a set run by hand takes none: the
+     * next daily update then still sends the email).
+     */
+    public void testFixedAndWrongAgainIsEmailedAndOnlyATakenWarningCounts() {
+        BoxCheck.forgetEmailed();
+        List<String> none = new java.util.ArrayList<>();
+        List<String> subjects = new java.util.ArrayList<>();
+        BoxCheck.Noter taken = (subject, body) -> { subjects.add(subject); return true; };
+        assertTrue(BoxCheck.tell(oneWrong(), none, taken));
+        assertFalse("the same list the next day: no email", BoxCheck.tell(oneWrong(), none, taken));
+        assertFalse("nothing listed: nothing to say", BoxCheck.tell(new java.util.ArrayList<>(), none, taken));
+        assertTrue("fixed, then wrong again: emailed", BoxCheck.tell(oneWrong(), none, taken));
+        assertEquals(java.util.Arrays.asList("1 place has a wrong bounding box", null, "1 place has a wrong bounding box"), subjects);
+
+        BoxCheck.forgetEmailed();
+        assertFalse("no daily update took the warning", BoxCheck.tell(oneWrong(), none, (subject, body) -> false));
+        assertTrue("so the next daily update still sends it", BoxCheck.tell(oneWrong(), none, taken));
+        BoxCheck.forgetEmailed();
+    }
 }
