@@ -128,4 +128,49 @@ public class BoxCheckTest extends TestCase {
         assertFalse(BoxCheck.isChecked(null));
         assertFalse(BoxCheck.isChecked("box extended north"));
     }
+
+    /**
+     * The email (Brian Fisher, 2026-12-06: "no one can understand a box check"; the phrase is "bounding box"): what is
+     * wrong, what it does to curators, each place with its numbers, how to fix it. Nothing about places that need no
+     * action (marked "box checked", or without a box).
+     */
+    public void testTheEmailSaysWhatIsWrongAndHowToFixIt() {
+        Map<String, BoxCheck.Tally> t = new LinkedHashMap<>();
+        BoxCheck.add(t, "Belgium", "Région wallonne", box(4.0, 50.0, 4.1, 50.1), 50.5, 5.5, 7572);
+        BoxCheck.add(t, "Belgium", "Région wallonne", box(4.0, 50.0, 4.1, 50.1), 50.05, 4.05, 2630);
+        BoxCheck.add(t, "Indonesia", "Kalimantan Timur", box(1.0, 1.0, 2.0, 2.0), 9.0, 9.0, 124);
+        BoxCheck.add(t, "Indonesia", "Kalimantan Timur", box(1.0, 1.0, 2.0, 2.0), 1.5, 1.5, 45);
+        BoxCheck.add(t, "Niger", "Nowhere", NO_BOX, 1.0, 1.0, 5);
+        List<BoxCheck.Tally> wrong = BoxCheck.wrongBoxes(t.values(), BoxCheck.MIN_FLAGGED, BoxCheck.PERCENT);
+        assertEquals("2 places have a wrong bounding box", BoxCheck.emailSubject(wrong, new java.util.ArrayList<>()));
+        String body = BoxCheck.emailBody(wrong, new java.util.ArrayList<>());
+        assertTrue(body, body.startsWith("These places have a bounding box that does not fit their own specimens. Until it is corrected,"
+            + " upload reports will wrongly tell curators that these specimens' coordinates are outside the place.\n\n"));
+        assertTrue(body, body.contains("- Région wallonne (Belgium): 7,572 of its 10,202 specimens are outside its bounding box\n"));
+        assertTrue(body, body.contains("- Kalimantan Timur (Indonesia): 124 of 169\n"));
+        assertTrue(body, body.contains("To fix: open the place in the Geolocale Manager and correct \"bounding box fixed\" (left, bottom, right, top)."
+            + " If the bounding box is right and the specimens are wrong, write \"box checked\" in the place's admin note;"
+            + " it is then no longer reported."));
+        assertFalse(body, body.contains("no box") || body.contains("Nowhere") || body.contains("Box check"));
+
+        List<BoxCheck.Tally> one = wrong.subList(0, 1);
+        assertEquals("1 place has a wrong bounding box", BoxCheck.emailSubject(one, new java.util.ArrayList<>()));
+        assertTrue(BoxCheck.emailBody(one, new java.util.ArrayList<>()).startsWith("This place has a bounding box that does not fit its own specimens."));
+
+        // two valid places written alike are said in words of their own
+        List<String> twins = java.util.Arrays.asList("Italy: Sicilia / Sicily");
+        assertEquals("1 pair of places written alike", BoxCheck.emailSubject(new java.util.ArrayList<>(), twins));
+        String both = BoxCheck.emailBody(wrong, twins);
+        assertTrue(both, both.contains("Valid places of one country written alike (make one an old name of the other in the Geolocale Manager):\n- Italy: Sicilia / Sicily"));
+    }
+
+    /** The same places as in the last email are not emailed again the next day (the step stays yellow). */
+    public void testTheSameListIsEmailedOnce() {
+        BoxCheck.forgetEmailed();
+        assertTrue(BoxCheck.newSinceLastEmail("Belgium\tRégion wallonne|Indonesia\tKalimantan Timur"));
+        assertFalse(BoxCheck.newSinceLastEmail("Belgium\tRégion wallonne|Indonesia\tKalimantan Timur"));
+        assertFalse("a place fixed since: nothing new", BoxCheck.newSinceLastEmail("Indonesia\tKalimantan Timur"));
+        assertTrue("a new place: emailed", BoxCheck.newSinceLastEmail("Indonesia\tKalimantan Timur|Peru\tLima"));
+        BoxCheck.forgetEmailed();
+    }
 }

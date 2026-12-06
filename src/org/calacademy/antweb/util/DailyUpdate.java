@@ -363,6 +363,8 @@ public final class DailyUpdate {
         final Map<String, Long> usual;
         final Map<String, Row> rows = new LinkedHashMap<>();   // in memory, for the banner (no database read per page)
         final Set<String> emailed = new HashSet<>();
+        /** step key -> {subject, body} of a warning that words its own email; subject null: no email. */
+        final Map<String, String[]> ownMail = new HashMap<>();
         String current;              // key of the running step, or null
         String currentResult;        // result to give the running step when it ends (null: ok)
         String currentDetail;
@@ -522,6 +524,23 @@ public final class DailyUpdate {
 
     /** The running step key ended with something to look at (BoxCheck): yellow, done, one email per run. */
     public static void noteWarning(String key, String detail) {
+        note(key, WARNING, detail);
+    }
+
+    /**
+     * As noteWarning(key, detail), with the email in the step's own words (the box check, 2026-12-06): subject without
+     * the site's name, and the whole body. subject null: no email for this warning (the same list was emailed on an
+     * earlier day); the step is yellow all the same.
+     */
+    public static void noteWarning(String key, String detail, String subject, String body) {
+        try {
+            synchronized (DailyUpdate.class) {
+                Run run = s_run;
+                if (run != null && key.equals(run.current)) run.ownMail.put(key, new String[] {subject, body});
+            }
+        } catch (Throwable e) {
+            s_log.warn("noteWarning() " + key + " e:" + e);
+        }
         note(key, WARNING, detail);
     }
 
@@ -694,9 +713,12 @@ public final class DailyUpdate {
     private static void emailOnce(Run run, String key, String kind, String what) {
         // A step that ran long and then failed gets both emails; an overrun noticed while it ran is not sent again at its end.
         String id = key + ":" + kind;
+        String[] own = "differences".equals(kind) ? run.ownMail.get(key) : null;
+        if (own != null && own[0] == null) return;      // a warning that says: no email this time
         if (!run.emailed.add(id)) return;
         if (s_testMode) {
             s_testEmails.add(id);
+            if (own != null) s_testEmailTexts.add("AntWeb: " + own[0] + "\n" + own[1]);
             return;
         }
         Step s = step(key);
@@ -714,6 +736,23 @@ public final class DailyUpdate {
                 + "A real difference is a number on the site that does not equal its recount and that no change since the daily update explains.\n\n" : "")
             + "Where the daily update is: " + AntwebProps.getDomainApp()
             + "/dailyUpdate.do (administrators). Details: compute.log (Log Manager).";
+        if (own != null) {
+            // the step's own words (the box check): the site is named only on staging, the body is the step's
+            final String ownSubject = "AntWeb" + (AntwebProps.isStageMode() ? " staging" : "") + ": " + own[0];
+            final String ownBody = own[1];
+            try {
+                writer().execute(() -> {
+                    try {
+                        Emailer.sendMail(AntwebUtil.getDevEmail(), ownSubject, ownBody);
+                    } catch (Throwable e) {
+                        s_log.warn("emailOnce() " + id + " e:" + e);
+                    }
+                });
+            } catch (Throwable e) {
+                s_log.warn("emailOnce() " + id + " not queued e:" + e);
+            }
+            return;
+        }
         try {
             // On the writer thread (SES can take seconds), without a database connection (the email must go out when
             // the database is the problem).
@@ -791,6 +830,7 @@ public final class DailyUpdate {
     private static volatile boolean s_testMode = false;
     private static final Map<String, Long> s_testUsual = new HashMap<>();
     private static final List<String> s_testEmails = java.util.Collections.synchronizedList(new ArrayList<>());
+    private static final List<String> s_testEmailTexts = java.util.Collections.synchronizedList(new ArrayList<>());
 
     /** Tests: on, no database or email; usual: the usual times the next run starts with. */
     public static synchronized void testMode(boolean on, Map<String, Long> usual) {
@@ -798,11 +838,17 @@ public final class DailyUpdate {
         s_testUsual.clear();
         if (usual != null) s_testUsual.putAll(usual);
         s_testEmails.clear();
+        s_testEmailTexts.clear();
     }
 
     /** Tests: "step:failed", "step:overrun" or "step:differences" for each email that would have gone out. */
     public static List<String> testEmails() {
         return new ArrayList<>(s_testEmails);
+    }
+
+    /** Tests: subject, a newline, body of each email a step worded itself. */
+    public static List<String> testEmailTexts() {
+        return new ArrayList<>(s_testEmailTexts);
     }
 
     /** Tests: the running step started seconds ago (for the overrun check), then the check runs once. */

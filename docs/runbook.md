@@ -1505,6 +1505,13 @@ The scheduled code audits (`.github/workflows/claude-audit.yml`) and the automat
 
 ## A state's box flags correct specimens
 
+The email (since 2026-12-06, Brian Fisher: the old text was not understandable) is worded for a reader who does not
+know the check: subject "AntWeb: N places have a wrong bounding box", then what it does to curators, each place with
+its numbers, and how to fix it (`BoxCheck.emailBody`). It goes out when the list names a place the last email did not
+(kept in memory: once more after a restart); the step is yellow every day until the bounding box is fixed. Places
+marked "box checked" or without a bounding box are only on the Daily update page.
+
+
 The daily box check (`BoxCheck`, since 2026-11-18) lists states whose stored box (bounding box fixed, else bounding box) flags at least 10 and at least 20% of their own specimens with coordinates. The upload report tells curators those records are out of bounds, so a wrong box makes curators change correct data (Betsiboka, Madagascar: Phil Ward, 2026-11-18).
 
 1. Open the Geolocale Manager for the state and compare its box with the state's real extent (the specimens on its map, or the shape file: `tools/place`, `box_check.py` on the server writes every state's stored box against its shape's box).

@@ -165,7 +165,13 @@ public final class BoxCheck {
             if (!wrong.isEmpty() || !twins.isEmpty()) {
                 s_log.warn("run() " + line);
                 AdminAlertMgr.addIfFresh(line, TITLE, AdminAlertMgr.WEEK, connection);
-                DailyUpdate.noteWarning("boxCheck", line);
+                // the email in plain words, once per list: the same places are not emailed again the next day
+                // (Brian Fisher, 2026-12-06); the step stays yellow and the line above stays in compute.log
+                StringBuilder listed = new StringBuilder();
+                for (Tally t : wrong) listed.append(listed.length() == 0 ? "" : "|").append(t.country).append("\t").append(t.adm1);
+                for (String twin : twins) listed.append(listed.length() == 0 ? "" : "|").append("alike\t").append(twin);
+                boolean email = newSinceLastEmail(listed.toString());
+                DailyUpdate.noteWarning("boxCheck", line, email ? emailSubject(wrong, twins) : null, email ? emailBody(wrong, twins) : null);
             }
             return line;
         } catch (Exception e) {
@@ -173,6 +179,67 @@ public final class BoxCheck {
             DailyUpdate.noteFailed("boxCheck", String.valueOf(e));
             return TITLE + " FAILED e:" + e;
         }
+    }
+
+    private static String n(int number) {
+        return String.format(java.util.Locale.US, "%,d", number);
+    }
+
+    /** The email's subject, without the site's name: "2 places have a wrong bounding box". Unit-tested. */
+    public static String emailSubject(List<Tally> wrong, List<String> twins) {
+        if (wrong.isEmpty()) return twins.size() + (twins.size() == 1 ? " pair" : " pairs") + " of places written alike";
+        return wrong.size() + (wrong.size() == 1 ? " place has" : " places have") + " a wrong bounding box";
+    }
+
+    /**
+     * The email in plain words (Brian Fisher, 2026-12-06: "no one can understand a box check"; the phrase is "bounding
+     * box"): what is wrong, what it does to curators, each place with its numbers, how to fix it. Places that need no
+     * action (marked "box checked", or without a bounding box) are not in it: they are on the Daily update page.
+     */
+    public static String emailBody(List<Tally> wrong, List<String> twins) {
+        StringBuilder sb = new StringBuilder();
+        if (!wrong.isEmpty()) {
+            sb.append(wrong.size() == 1 ? "This place has a bounding box that does not fit its own specimens."
+                    : "These places have a bounding box that does not fit their own specimens.")
+                .append(" Until it is corrected, upload reports will wrongly tell curators that these specimens' coordinates")
+                .append(" are outside the place.\n\n");
+            for (int i = 0; i < Math.min(LISTED, wrong.size()); i++) {
+                Tally t = wrong.get(i);
+                sb.append("- ").append(t.adm1).append(" (").append(t.country).append("): ").append(n(t.flagged)).append(" of ");
+                if (i == 0) sb.append("its ").append(n(t.specimens)).append(" specimens are outside its bounding box\n");
+                else sb.append(n(t.specimens)).append("\n");
+            }
+            if (wrong.size() > LISTED) sb.append("- and ").append(wrong.size() - LISTED).append(" more (Daily update page)\n");
+            sb.append("\nTo fix: open the place in the Geolocale Manager and correct \"bounding box fixed\" (left, bottom, right, top).")
+                .append(" If the bounding box is right and the specimens are wrong, write \"").append(CHECKED_MARK)
+                .append("\" in the place's admin note; it is then no longer reported.");
+        }
+        if (twins != null && !twins.isEmpty()) {
+            sb.append(sb.length() == 0 ? "" : "\n\n")
+                .append("Valid places of one country written alike (make one an old name of the other in the Geolocale Manager):");
+            for (int i = 0; i < Math.min(LISTED, twins.size()); i++) sb.append("\n- ").append(twins.get(i));
+            if (twins.size() > LISTED) sb.append("\n- and ").append(twins.size() - LISTED).append(" more");
+        }
+        return sb.toString();
+    }
+
+    /** The places of the last email (kept in memory: after a restart the list is emailed once more). */
+    private static java.util.Set<String> s_emailed = new java.util.HashSet<>();
+
+    /**
+     * True when listed (keys joined by "|") names a place the last email did not: only then is an email sent. The
+     * list is remembered either way, so a place that was fixed and comes back is emailed again. Unit-tested.
+     */
+    public static synchronized boolean newSinceLastEmail(String listed) {
+        java.util.Set<String> now = new java.util.HashSet<>();
+        if (listed != null) for (String k : listed.split("\\|")) if (!k.isEmpty()) now.add(k);
+        boolean fresh = !s_emailed.containsAll(now);
+        s_emailed = now;
+        return fresh;
+    }
+
+    public static synchronized void forgetEmailed() {
+        s_emailed = new java.util.HashSet<>();
     }
 
     /** The part of the line for valid states written alike ("" when there are none). Unit-tested. */

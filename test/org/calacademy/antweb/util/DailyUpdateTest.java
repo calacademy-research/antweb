@@ -177,6 +177,30 @@ public class DailyUpdateTest extends TestCase {
         assertNull(DailyUpdate.iso(null));
     }
 
+    /** A warning with an email text of its own (the box check, 2026-12-06) sends that text; without one, no email. */
+    public void testWarningWithItsOwnEmail() {
+        DailyUpdate.resetForTest();
+        DailyUpdate.testMode(true, new HashMap<>());
+        DailyUpdate.beginRun();
+        DailyUpdate.start("boxCheck");
+        DailyUpdate.noteWarning("boxCheck", "Box check: 1 state's box", "1 place has a wrong bounding box", "This place has a bounding box");
+        DailyUpdate.start("statsPage");
+        assertEquals(Arrays.asList("boxCheck:differences"), DailyUpdate.testEmails());
+        assertEquals(Arrays.asList("AntWeb: 1 place has a wrong bounding box\nThis place has a bounding box"), DailyUpdate.testEmailTexts());
+        DailyUpdate.resetForTest();
+        DailyUpdate.testMode(true, new HashMap<>());
+        DailyUpdate.beginRun();
+        DailyUpdate.start("boxCheck");
+        DailyUpdate.noteWarning("boxCheck", "Box check: 1 state's box", null, null);
+        DailyUpdate.start("statsPage");
+        StepView box = null;
+        for (StepView v : DailyUpdate.activeView()) if (v.step.key.equals("boxCheck")) box = v;
+        assertTrue("still yellow", box != null && box.warning);
+        assertEquals("already emailed on an earlier day: no email", 0, DailyUpdate.testEmails().size());
+        DailyUpdate.resetForTest();
+        DailyUpdate.testMode(false, null);
+    }
+
     /** The box check (BoxCheck, 2026-11-18) ends yellow when a state's box flags its own specimens. */
     public void testBoxCheckWarning() {
         DailyUpdate.resetForTest();
