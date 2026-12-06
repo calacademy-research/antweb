@@ -97,7 +97,9 @@ def test_the_box_file_backs_up_first_and_writes_only_the_fixed_box():
     st = [s.strip() for s in code.split(";\n") if s.strip()]
     assert st[0].startswith("create table place_adm1_box_bak_20261206")
     updates = [s for s in st if s.startswith("update")]
-    assert len(updates) == 1 and "set a.bounding_box_fixed = concat(u.l, ', ', u.bo, ', ', u.r, ', ', u.t)" in updates[0]
+    assert len(updates) == 1 and "then concat(u.l, ', ', u.bo, ', ', u.r, ', ', u.t)" in updates[0]
+    # a box only when every unit has one: a box around some of the units would flag correct specimens
+    assert "when u.units = u.boxes" in updates[0] and "else a.bounding_box_fixed end" in updates[0]
     assert "a.is_valid=1" in updates[0] and "source='adm2'" in updates[0] and "regexp" in updates[0]
     assert "'Fiji'" not in code and "'United Kingdom'" not in code
     assert "-- Rollback" in sql and not re.search(r"\b(drop|truncate|delete|insert)\b", code)
