@@ -106,6 +106,12 @@ public final class GeographyNames {
 
     /** Before an adm1's finer units on the page. For any country (the United Kingdom's note says they are its counties
      *  and districts). */
+    public static String finerLabel() {
+        // a method for the JSP: a JSP that reads the constant keeps the text it was compiled with until the JSP file
+        // itself changes (staging showed the first wording after the text was changed here, 2026-12-05)
+        return FINER_LABEL;
+    }
+
     public static final String FINER_LABEL = "its adm2 names (the level below the adm1); written in the Adm1 column, each is stored as the adm2:";
 
     static final Map<String, Set<String>> FORMER = Map.of("Madagascar",
