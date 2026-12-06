@@ -658,6 +658,11 @@ def main(argv=None):
 
     exempt_words = test_first.exemption_from_comments(comments, head)
     author = (pr.get("user") or {}).get("login")
+    if author == test_first.DEPENDABOT:      # the standing rule counts only when every commit is Dependabot's own
+        try:
+            author = test_first.bump_author(author, gh(f"repos/{REPO}/pulls/{args.pr}/commits?per_page=100"))
+        except Exception:
+            author = None
     red_run, e2e_error, lookup_error = None, None, None
     if test_first.needs_test(files, author) and not exempt_words:
         changed_functions, e2e_error = safe_changed_e2e_functions(pr_files, lambda path: raw_file(path, head))

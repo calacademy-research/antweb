@@ -34,12 +34,39 @@ def test_a_dependabot_bump_of_dependency_files_only_needs_no_test():
     the dependency files passes without his yes each time. Only Dependabot's own PRs, and only those files."""
     bot = "dependabot[bot]"
     assert tf.needs_test(["api/v3.1/requirements.txt"], bot) == []
-    assert tf.needs_test(["api/v3.1/requirements.txt", "tests/e2e/requirements.txt", "docs/a.md"], bot) == []
+    assert tf.needs_test(["api/v3.1/requirements.txt", "tests/e2e/requirements.txt", "docs/a.md"], bot) == [], \
+        "tests/ is not code anyway"
     assert tf.needs_test(["api/v3.1/requirements.txt"]) == ["api/v3.1/requirements.txt"], "not without the author"
     assert tf.needs_test(["api/v3.1/requirements.txt"], "bpescador") == ["api/v3.1/requirements.txt"]
     assert tf.needs_test(["api/v3.1/requirements.txt", "api/v3.1/api.py"], bot) == ["api/v3.1/requirements.txt", "api/v3.1/api.py"], \
         "a bump that also changes code is judged like any PR"
     assert tf.needs_test(["tools/release/test_first.py"], bot) == ["tools/release/test_first.py"]
+
+
+def test_the_standing_rule_counts_only_when_every_commit_is_dependabots_own():
+    """Review of #431: the rule trusted who opened the PR; anyone with write access can push a commit of their own to a
+    Dependabot branch. Every commit must be Dependabot's and signed (GitHub marks Dependabot's own commits verified);
+    without the list of commits the rule does not apply."""
+    bot = "dependabot[bot]"
+    own = {"author": {"login": bot}, "commit": {"verification": {"verified": True}}}
+    human = {"author": {"login": "someone"}, "commit": {"verification": {"verified": True}}}
+    unsigned = {"author": {"login": bot}, "commit": {"verification": {"verified": False}}}
+    assert tf.bump_author(bot, [own, own]) == bot
+    assert tf.bump_author(bot, [own, human]) is None, "a commit pushed by someone else"
+    assert tf.bump_author(bot, [own, unsigned]) is None, "a commit that only names Dependabot as its author"
+    assert tf.bump_author(bot, [own, {"author": None, "commit": {}}]) is None
+    assert tf.bump_author(bot, []) is None and tf.bump_author(bot, None) is None, "no list of commits: no rule"
+    assert tf.bump_author("bpescador", [own]) == "bpescador"
+    assert tf.needs_test(["api/v3.1/requirements.txt"], tf.bump_author(bot, [own, human])) == ["api/v3.1/requirements.txt"]
+
+
+def test_the_workflow_gives_the_check_the_author_and_the_commits():
+    """Review of #431: without --author and --commits-file on both calls Dependabot's PRs fail Test first again."""
+    text = (ROOT / ".github/workflows/test-first.yaml").read_text()
+    wired = '--author "${PR_AUTHOR:-}" --commits-file /tmp/commits.json'
+    assert text.count("test_first.py plan ") == 1 and text.count("test_first.py run ") == 1, "the two calls"
+    assert text.count(wired) == 2, "plan and run both get the author and the commits"
+    assert "pulls/$PR/commits" in text, "the commits come from the PR"
 
 
 def test_the_docstring_gives_the_exemption_line_the_check_accepts():
