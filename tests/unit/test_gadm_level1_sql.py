@@ -129,6 +129,14 @@ def test_the_five_united_kingdom_names_point_at_their_county():
     assert "Rollback" in sql and "set valid_name='England'" in sql
 
 
+def test_daily_place_step_leaves_belgium_and_fiji_alone():
+    """A proposal of the daily place step could be a province, which is now an adm2: both countries are skipped."""
+    path = os.path.join(os.path.dirname(__file__), "..", "..", "tools", "place", "place_daily_skip.txt")
+    with open(path, encoding="utf-8") as f:
+        names = {line.split("#")[0].strip() for line in f}
+    assert {"Belgium", "Fiji", "United Kingdom"} <= names
+
+
 if __name__ == "__main__":
     n = 0
     for name, fn in sorted(globals().items()):

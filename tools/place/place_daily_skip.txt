@@ -15,7 +15,13 @@
 # 2026-12-05: the United Kingdom is back on the list (Brian Fisher: adm0, adm1, adm2 are a place hierarchy; the four
 # nations are the adm1s, the counties and districts the adm2s). The boundary file in use draws the local authorities,
 # so a proposal would be an adm2. Remove the line once the UK reads a file of the nations.
+# 2026-12-06: Belgium and Fiji are on the list (Brian Fisher: GADM level 1 decides which level is the adm1; Belgium's
+# regions and Fiji's divisions are the adm1s, the provinces the adm2s: be_adm1_gadm_level1.sql, fj_adm1_gadm_level1.sql).
+# Which level the boundary file draws for them has not been checked; a proposal could be a province, which is now an
+# adm2. Remove a line once that country's report rows are seen to be regions or divisions.
 United Kingdom
+Belgium
+Fiji
 Oman
 American Samoa      # no mapping (ADM3)
 Monaco              # no mapping (ADM2)
