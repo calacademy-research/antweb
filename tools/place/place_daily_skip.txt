@@ -17,7 +17,7 @@
 # so a proposal would be an adm2. Remove the line once the UK reads a file of the nations.
 # 2026-12-06: Belgium and Fiji are on the list (Brian Fisher: GADM level 1 decides which level is the adm1; Belgium's
 # regions and Fiji's divisions are the adm1s, the provinces the adm2s: be_adm1_gadm_level1.sql, fj_adm1_gadm_level1.sql).
-# Which level the boundary file draws for them has not been checked; a proposal could be a province, which is now an
+# Fiji's boundary file draws the provinces; Belgium's level has not been checked. A proposal would be a province, now an
 # adm2. Remove a line once that country's report rows are seen to be regions or divisions.
 United Kingdom
 Belgium
