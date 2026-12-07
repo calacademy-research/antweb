@@ -244,7 +244,9 @@ update geolocale set valid_name='Zapadnobački okrug' where georank='adm1' and p
 update geolocale set valid_name='Zlatiborski okrug' where georank='adm1' and parent='Serbia' and is_valid=0 and ifnull(source,'')<>'adm2' and binary name = binary 'Zlatibor';
 update geolocale set is_valid=0, valid_name=null where georank='adm1' and parent='Serbia' and binary name = binary 'Vojvodina';
 
--- 6. Specimens under a unit, or under another name of one: adm1 = the unit's adm1, adm2 = the unit's own name
+-- 6. Specimens under a unit, or under another name of one: adm1 = the unit's adm1, adm2 = the unit's own name.
+--    The specimen's adm1 is matched as the site matches it (the column's collation, not binary), the same statement
+--    as in six_adm1_gadm_level1.sql; Serbia has two specimens.
 --    (Brian Fisher, 2026-12-06: the unit in the Adm1 column is the adm2 whatever the file's adm2 holds).
 update specimen s join geolocale g on g.georank='adm1' and g.parent=s.country and g.name=s.adm1
   join geolocale u on u.georank='adm1' and u.parent=s.country and u.source='adm2' and binary u.name = binary if(ifnull(g.source,'')='adm2', g.name, g.valid_name)
@@ -265,14 +267,14 @@ select g.name, g.valid_name from geolocale g where g.georank='adm1' and g.parent
 --    e. Specimens. Expected on production: Beograd 1 (no adm2), Južnobanatski okrug 1 (adm2 Vršac).
 select adm1, adm2, count(*) n from specimen where country='Serbia' group by adm1, adm2;
 
--- Rollback (three statements, then reload the places):
---   update geolocale g join place_rs_gadm1_bak_20261207 b on b.id=g.id
---     set g.is_valid=b.is_valid, g.valid_name=b.valid_name, g.source=b.source;
---   delete from geolocale where georank='adm1' and parent='Serbia' and source='gadm1_20261207';
+-- Rollback (three statements IN THIS ORDER, then reload the places; the first reads the adm2 marker the second removes):
 --   update specimen s join place_rs_gadm1_spec_20261207 b on b.code=s.code set s.adm1=b.adm1, s.adm2=b.adm2
 --     where s.adm1 <> b.adm1 and exists (select 1 from geolocale u where u.georank='adm1' and u.parent='Serbia'
 --       and u.source='adm2' and binary u.name = binary s.adm2 and binary u.valid_name = binary s.adm1);
 --     (only the specimens step 6 moved and nobody changed since: adm1 a district, adm2 one of its units)
+--   update geolocale g join place_rs_gadm1_bak_20261207 b on b.id=g.id
+--     set g.is_valid=b.is_valid, g.valid_name=b.valid_name, g.source=b.source;
+--   delete from geolocale where georank='adm1' and parent='Serbia' and source='gadm1_20261207';
 -- then: drop table place_rs_gadm1_bak_20261207; drop table place_rs_gadm1_spec_20261207;
 --
 -- Afterwards, the districts' bounding boxes (the new rows have none):

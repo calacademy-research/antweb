@@ -34,6 +34,9 @@ Slovenia
 # 2026-12-07: Serbia is on the list (rs_adm1_gadm_level1.sql: its 24 districts and Beograd are the adm1s, the
 # municipalities the adm2s). Its boundary file's level has not been checked; a proposal could be a municipality.
 Serbia
+# 2026-12-07: Ghana has its 16 regions of 2018 (audit_cleanup_20261207.sql); the seven new ones have no bounding box yet
+# and its boundary file's regions have not been checked against them.
+Ghana
 Oman
 American Samoa      # no mapping (ADM3)
 Monaco              # no mapping (ADM2)

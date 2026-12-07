@@ -327,7 +327,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--cache", default="/root/gadm-cache", help="where the GADM files are kept (not in the repository)")
     ap.add_argument("--names", action="store_true", help="print GADM's names of each country and what matched; no SQL")
-    ap.add_argument("--date", default=datetime.date.today().strftime("%Y%m%d"), help="for the backup table's name")
+    ap.add_argument("--date", default=datetime.date.today().strftime("%Y%m%d"),
+                    help="for the backup table's name; a second run on one day needs another (20261207rs), or create table fails")
     ap.add_argument("--margin", type=float, default=0.01)
     ap.add_argument("--audit", action="store_true", help="read 'country, iso3, adm1, specimens' lines (tab-separated) of "
                     "AntWeb's valid adm1s from standard input; print which GADM level each country's adm1s are; no SQL")
