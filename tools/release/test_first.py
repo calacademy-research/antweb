@@ -92,7 +92,9 @@ def bump_author(opener, commits):
     as Dependabot's commits here are (#349). Reviews of #431: anyone with write access can push to a Dependabot
     branch; the author is only an email address anyone can write, and the signature is the committer's.
     A human commit (also "Update branch" in the web page) ends the rule for the PR: "@dependabot rebase" keeps it.
-    Without the list of commits: None, the rule does not apply."""
+    Without the list of commits: None, the rule does not apply. What this does not stop (third review): someone with
+    write access who gets GitHub itself to commit and sign in Dependabot's name; the rule saves Brian a yes on
+    routine bumps, the PR's diff is still read before a merge."""
     if opener != DEPENDABOT:
         return opener
     def own(c):

@@ -454,6 +454,16 @@ def test_check_11_judges_a_dependabot_pr_by_its_commits():
     assert author is None and "rate limit" in error, (author, error)
     ok, text = gate.test_first_state(["api/v3.1/requirements.txt"], None, [], None, author=author, commits_error=error)
     assert not ok and "could not read the PR's commits" in text and "rate limit" in text, text
+    # third review: the failed lookup counts only where the rule could have passed the PR; a fault in the code is not
+    # read as "GitHub did not answer"
+    passed = [{"id": 5, "event": "pull_request", "path": ".github/workflows/test-first.yaml", "status": "completed", "conclusion": "success"}]
+    ok, text = gate.test_first_state(["docker/antweb/Dockerfile"], None, passed, None, author=None, commits_error=error)
+    assert ok and "Test first passed" in text, text
+    try:
+        gate.safe_red_staging_run(lambda: {}["missing"])
+        assert False, "a KeyError is a fault in the gate, not a failed lookup"
+    except KeyError:
+        pass
 
 
 def test_check_11_a_dependabot_bump_of_dependency_files_passes():
@@ -468,7 +478,6 @@ def test_check_11_a_dependabot_bump_of_dependency_files_passes():
 def test_check_11_a_github_error_is_a_failed_check_not_a_gate_that_stops():
     """Review of #427: a rate limit or a failed gh call while looking for the red e2e run ended the gate with no
     output for the other checks."""
-    import subprocess
 
     def fails():
         raise subprocess.CalledProcessError(1, ["gh", "api", "x"], stderr="API rate limit exceeded")

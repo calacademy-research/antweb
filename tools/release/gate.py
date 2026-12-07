@@ -350,7 +350,7 @@ def safe_red_staging_run(find):
     stops without output for the other checks (review of #427)."""
     try:
         return find(), None
-    except (subprocess.CalledProcessError, json.JSONDecodeError, KeyError, TypeError, OSError) as e:
+    except (subprocess.CalledProcessError, json.JSONDecodeError, OSError) as e:   # not KeyError, TypeError: our faults
         detail = (getattr(e, "stderr", None) or str(e)).strip().splitlines()
         return None, f"{type(e).__name__}: {detail[-1] if detail else ''}"[:200]
 
@@ -376,7 +376,7 @@ def test_first_state(files, exempt_words, tf_runs, red_staging_run, e2e_error=No
         return True, "no code changed (docs, tests, version files): no test needed"
     if exempt_words:
         return True, f"exempt: {exempt_words}"
-    if commits_error:
+    if commits_error and not test_first.needs_test(files, test_first.DEPENDABOT):   # only where the rule could pass it
         return False, f"could not read the PR's commits for the Dependabot rule ({commits_error}); run the gate again"
     if e2e_error:
         return False, f"could not read the PR's e2e tests ({e2e_error}); fix them, or Brian's exemption comment"
