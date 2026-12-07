@@ -3,6 +3,7 @@
 
     python3 tools/release/test_first.py plan --base SHA [--head SHA] [--exempt-file F] [--json out.json]
     python3 tools/release/test_first.py run  --base SHA [--head SHA] [--exempt-file F] [--json out.json] [--java]
+    both also take [--author LOGIN --commits-file F] for the Dependabot rule (bump_author; the workflow gives them)
 
 Brian Fisher, 2026-12-05 (after Joe Russack's review of the AntWeb and AntCat pull requests since October: the tests
 went in with the fixes, so nothing showed they would have caught the bugs). Adapted from bin/test_first.py of the CAS
@@ -89,7 +90,7 @@ def dependency_bump(code, author):
 def bump_author(opener, commits):
     """The author to judge the PR by: DEPENDABOT only when Dependabot opened it and every commit (commits: the API's
     pulls/N/commits) is Dependabot's own: author Dependabot, committer GitHub itself (web-flow) and a valid signature,
-    as Dependabot's commits here are (#349). Reviews of #431: anyone with write access can push to a Dependabot
+    as Dependabot's commits here are (#349; to check: gh api repos/OWNER/REPO/pulls/N/commits). Reviews of #431: anyone with write access can push to a Dependabot
     branch; the author is only an email address anyone can write, and the signature is the committer's.
     A human commit (also "Update branch" in the web page) ends the rule for the PR: "@dependabot rebase" keeps it.
     Without the list of commits: None, the rule does not apply. What this does not stop (third review): someone with

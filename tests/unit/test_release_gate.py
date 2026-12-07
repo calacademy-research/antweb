@@ -460,7 +460,7 @@ def test_check_11_judges_a_dependabot_pr_by_its_commits():
     ok, text = gate.test_first_state(["docker/antweb/Dockerfile"], None, passed, None, author=None, commits_error=error)
     assert ok and "Test first passed" in text, text
     try:
-        gate.safe_red_staging_run(lambda: {}["missing"])
+        gate.safe_gh(lambda: {}["missing"])
         assert False, "a KeyError is a fault in the gate, not a failed lookup"
     except KeyError:
         pass
@@ -482,8 +482,8 @@ def test_check_11_a_github_error_is_a_failed_check_not_a_gate_that_stops():
     def fails():
         raise subprocess.CalledProcessError(1, ["gh", "api", "x"], stderr="API rate limit exceeded")
 
-    assert gate.safe_red_staging_run(lambda: {"id": 9}) == ({"id": 9}, None)
-    run, error = gate.safe_red_staging_run(fails)
+    assert gate.safe_gh(lambda: {"id": 9}) == ({"id": 9}, None)
+    run, error = gate.safe_gh(fails)
     assert run is None and "rate limit" in error, error
     ok, text = gate.test_first_state(["src/A.java"], None, [], None, lookup_error=error)
     assert ok is False and "rate limit" in text and "again" in text, text

@@ -345,9 +345,10 @@ def daily_check(fetch, checked_by_hand):
     return False, f"{UNKNOWN_DAILY} ({detail}); when it is not running, rerun with --daily-update-checked"
 
 
-def safe_red_staging_run(find):
-    """(run, None), or (None, why) when GitHub did not answer: a failed gh call is a failed check 11, not a gate that
-    stops without output for the other checks (review of #427)."""
+def safe_gh(find):
+    """(what find() gives, None), or (None, why) when GitHub did not answer: a failed gh call is a failed check 11,
+    not a gate that stops without output for the other checks (review of #427). Used for the red e2e run on staging
+    and for a Dependabot PR's commits (pr_author)."""
     try:
         return find(), None
     except (subprocess.CalledProcessError, json.JSONDecodeError, OSError) as e:   # not KeyError, TypeError: our faults
@@ -360,7 +361,7 @@ def pr_author(opener, fetch_commits):
     PR's commits (fetch_commits: every page of pulls/N/commits), and why they could not be read (reviews of #431)."""
     if opener != test_first.DEPENDABOT:
         return opener, None
-    commits, error = safe_red_staging_run(fetch_commits)
+    commits, error = safe_gh(fetch_commits)
     return (None, error) if error else (test_first.bump_author(opener, commits), None)
 
 
@@ -691,7 +692,7 @@ def main(argv=None):
             return None
 
         if changed_functions:
-            red_run, lookup_error = safe_red_staging_run(find_red_run)
+            red_run, lookup_error = safe_gh(find_red_run)
     check(11, "testfirst", *test_first_state(files, exempt_words, runs_for(head, "Test first"), red_run, e2e_error,
                                               author, lookup_error, commits_error))
 

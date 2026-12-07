@@ -165,9 +165,15 @@ def _repo():
     return d, g
 
 
-def _check(repo, comments=None):
+def _check(repo, comments=None, author=None, commits=None):
     env = {**os.environ, "TEST_FIRST_REPO": str(repo)}
     args = [sys.executable, str(TOOL), "run", "--base", "master", "--head", "HEAD"]
+    if author is not None:
+        args += ["--author", author]
+    if commits is not None:
+        f = repo.parent / (repo.name + "-commits.json")
+        f.write_text(json.dumps(commits))
+        args += ["--commits-file", str(f)]
     if comments is not None:
         f = repo.parent / (repo.name + "-comments.json")
         f.write_text(json.dumps(comments))
@@ -202,6 +208,28 @@ def test_end_to_end_a_test_that_passes_on_the_old_code_is_refused():
     code, out = _check(repo)
     assert code == 1, out
     assert "FAIL" in out and "base green" in out, out
+
+
+def test_end_to_end_a_dependabot_bump_by_its_commits():
+    """Review of a57c383: the whole command with --author and --commits-file, as the workflow calls it."""
+    repo, g = _repo()
+    (repo / "api/v3.1").mkdir(parents=True)
+    (repo / "api/v3.1/requirements.txt").write_text("flask==3.0.0\n")
+    g("add", ".")
+    g("commit", "-qm", "requirements")
+    g("checkout", "-qb", "dependabot/pip/flask")
+    (repo / "api/v3.1/requirements.txt").write_text("flask==3.0.3\n")
+    g("add", ".")
+    g("commit", "-qm", "Bump flask")
+    bot = "dependabot[bot]"
+    own = {"author": {"login": bot}, "committer": {"login": "web-flow"}, "commit": {"verification": {"verified": True, "reason": "valid"}}}
+    human = dict(own, author={"login": "someone"})
+    code, out = _check(repo, author=bot, commits=[own])
+    assert code == 0 and "FAIL" not in out, out
+    code, out = _check(repo, author=bot, commits=[own, human])
+    assert code == 1 and "FAIL" in out, out
+    code, out = _check(repo, author=bot, commits=[])
+    assert code == 1, "an empty list of commits (the workflow's default) is no rule: " + out
 
 
 def test_end_to_end_no_test_refused_unless_exempt():
