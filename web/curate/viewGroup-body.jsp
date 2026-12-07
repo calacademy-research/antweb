@@ -75,7 +75,8 @@
            selected = "";
            if (thisGroup.getAdminLoginId() == 0) selected = " selected"; else selected = "";
     %>    <option value="0"<%= selected %>>None</option> <%
-           ArrayList<Curator> curatorList = new ArrayList<>(LoginMgr.getCurators());  // a copy: the shared list is never sorted
+           ArrayList<Curator> loadedCurators = LoginMgr.getCurators();  // null while the caches load after a restart
+           ArrayList<Curator> curatorList = loadedCurators == null ? new ArrayList<>() : new ArrayList<>(loadedCurators);  // a copy: the shared list is never sorted
            Collections.sort(curatorList, Curator.CuratorNameComparator);
            for (Curator curator: curatorList) {
              if (curator.getId() == thisGroup.getAdminLoginId()) {
