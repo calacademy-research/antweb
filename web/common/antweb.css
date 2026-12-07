@@ -197,10 +197,10 @@ a {
     padding:0 4px;
     box-sizing:border-box;
 }
-.searchBoxes2 .search_submit {   /* Go: as high as the field, with some room between them */
+.searchBoxes2 .search_submit {   /* Go: as high as the field, a little room between them */
     height:20px;
     padding:0 6px;
-    margin-left:6px;
+    margin-left:3px;
     box-sizing:border-box;
     top:0;
 }
