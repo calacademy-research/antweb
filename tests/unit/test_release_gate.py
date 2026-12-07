@@ -1,6 +1,7 @@
 """The release gate's checks (tools/release/gate.py) and the known-failures list (tests/e2e/known-failures.toml)."""
 import json
 import os
+import subprocess
 import datetime as dt
 import importlib.util
 from pathlib import Path
@@ -435,6 +436,62 @@ def test_check_11_counts_only_pull_request_runs_of_the_workflow_file():
     assert gate.test_first_state(code, None, [run()], None)[0] is True
     assert gate.test_first_state(code, None, [run(event="workflow_dispatch")], None)[0] is False
     assert gate.test_first_state(code, None, [run(path=".github/workflows/other.yaml")], None)[0] is False
+
+
+def test_check_11_judges_a_dependabot_pr_by_its_commits():
+    """Reviews of #431: the gate goes by the PR's commits, not only by who opened it; and when the commits cannot be
+    read, check 11 says so."""
+    bot = "dependabot[bot]"
+    own = {"author": {"login": bot}, "committer": {"login": "web-flow"}, "commit": {"verification": {"verified": True, "reason": "valid"}}}
+    other = dict(own, committer={"login": "someone"})
+    asked = []
+    assert gate.pr_author("bpescador", lambda: asked.append(1)) == ("bpescador", None) and not asked, "no lookup for people"
+    assert gate.pr_author(bot, lambda: [own]) == (bot, None)
+    assert gate.pr_author(bot, lambda: [own, other]) == (None, None)
+
+    def down():
+        raise subprocess.CalledProcessError(1, "gh", stderr="HTTP 403: rate limit")
+    author, error = gate.pr_author(bot, down)
+    assert author is None and "rate limit" in error, (author, error)
+    ok, text = gate.test_first_state(["api/v3.1/requirements.txt"], None, [], None, author=author, commits_error=error)
+    assert not ok and "could not read the PR's commits" in text and "rate limit" in text, text
+    # third review: the failed lookup counts only where the rule could have passed the PR; a fault in the code is not
+    # read as "GitHub did not answer"
+    passed = [{"id": 5, "event": "pull_request", "path": ".github/workflows/test-first.yaml", "status": "completed", "conclusion": "success"}]
+    ok, text = gate.test_first_state(["docker/antweb/Dockerfile"], None, passed, None, author=None, commits_error=error)
+    assert ok and "Test first passed" in text, text
+    try:
+        gate.safe_gh(lambda: {}["missing"])
+        assert False, "a KeyError is a fault in the gate, not a failed lookup"
+    except KeyError:
+        pass
+
+
+def test_check_11_a_dependabot_bump_of_dependency_files_passes():
+    """Brian Fisher, 2026-12-06: the standing rule (tools/release/README.md, "Test first")."""
+    ok, text = gate.test_first_state(["api/v3.1/requirements.txt"], None, [], None, author="dependabot[bot]")
+    assert ok and "Dependabot" in text, text
+    assert gate.test_first_state(["api/v3.1/requirements.txt"], None, [], None, author="bpescador")[0] is False
+    assert gate.test_first_state(["api/v3.1/requirements.txt", "src/A.java"], None, [], None, author="dependabot[bot]")[0] is False
+    assert gate.test_first_state(["api/v3.1/requirements.txt"], None, [], None)[0] is False
+
+
+def test_check_11_a_github_error_is_a_failed_check_not_a_gate_that_stops():
+    """Review of #427: a rate limit or a failed gh call while looking for the red e2e run ended the gate with no
+    output for the other checks."""
+
+    def fails():
+        raise subprocess.CalledProcessError(1, ["gh", "api", "x"], stderr="API rate limit exceeded")
+
+    assert gate.safe_gh(lambda: {"id": 9}) == ({"id": 9}, None)
+    run, error = gate.safe_gh(fails)
+    assert run is None and "rate limit" in error, error
+    ok, text = gate.test_first_state(["src/A.java"], None, [], None, lookup_error=error)
+    assert ok is False and "rate limit" in text and "again" in text, text
+    wf = {"event": "pull_request", "path": ".github/workflows/test-first.yaml"}
+    passed = {"status": "completed", "conclusion": "success", "id": 1, **wf}
+    assert gate.test_first_state(["src/A.java"], None, [passed], None, lookup_error=error)[0] is True, \
+        "a passed Test first run needs no e2e evidence"
 
 
 def test_check_11_a_pr_that_changes_the_check_itself_needs_brians_exemption():

@@ -66,6 +66,10 @@ jobs:
         # 2026-11-17: species pages read the genus rows of their whole subfamily (Species extends Genus extends Subfamily).
         run: python3 tests/unit/test_browse_rank_checks.py
 
+      - name: A species page reads its specimens in a few queries, not two a specimen (tests/unit/test_species_page_batch.py)
+        # 2026-12-07: Pheidole megacephala (2,452 specimens) took about 4,900 queries, 2.4 s on production.
+        run: python3 tests/unit/test_species_page_batch.py
+
       - name: Each Java test step expects the number of tests its class has (tests/unit/test_ci_test_counts.py)
         run: python3 tests/unit/test_ci_test_counts.py
 
@@ -690,6 +694,11 @@ jobs:
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.BrowseActionRankTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (4 tests)" /tmp/out.txt
+            # SpecimenBatchTest (2026-12-07): the code lists of the species page queries and what a specimen makes of its image rows
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/SpecimenBatchTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.SpecimenBatchTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (5 tests)" /tmp/out.txt
           '
 
       - name: Java unit tests of imaged counts on species pages (red-flagged specimens not counted; 2026-11-17)

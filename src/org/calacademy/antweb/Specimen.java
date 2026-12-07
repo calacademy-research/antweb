@@ -507,63 +507,117 @@ public class Specimen extends Taxon implements Serializable, Comparable<Taxon>  
     }
             
     public void setImages(Connection connection) throws SQLException {
+        applyImages(loadImageRows(connection, java.util.Collections.singletonList(getCode())).get(codeKey(getCode())));
+    }
 
-        //if (getTaxonName().contains("insularis")) A.log("setImages() code:" + getCode());
+    /** One row of the image table for a specimen: shot type, shot number, whether a tiff is kept. */
+    public static final class ImageRow {
+        public final String shot;
+        public final int number;
+        public final boolean hasTiff;
+        public ImageRow(String shot, int number, boolean hasTiff) {
+            this.shot = shot;
+            this.number = number;
+            this.hasTiff = hasTiff;
+        }
+    }
 
+    /** How many codes one query names (Species.setChildren: a species page of thousands of specimens). */
+    public static final int CODES_PER_QUERY = 500;
+
+    /** The codes in lists of at most size, in order. Unit-tested. */
+    public static List<List<String>> codeLists(List<String> codes, int size) {
+        List<List<String>> lists = new ArrayList<>();
+        for (int i = 0; i < codes.size(); i += size) lists.add(codes.subList(i, Math.min(codes.size(), i + size)));
+        return lists;
+    }
+
+    /** The codes as the inside of an SQL in (...) list, each quoted and escaped (DBUtil.sqlLiteral: quote and backslash). Unit-tested. */
+    public static String codeInList(List<String> codes) {
+        StringBuilder sb = new StringBuilder();
+        for (String code : codes) sb.append(sb.length() == 0 ? "" : ",").append(DBUtil.sqlLiteral(code));
+        return sb.toString();
+    }
+
+    /** The key a code is found by in the maps of loadImageRows and loadTaxonomicInfo: the database compares codes
+     *  without case and without spaces at the end (the one-specimen queries did so through the collation). Unit-tested. */
+    public static String codeKey(String code) {
+        return code == null ? "" : code.replaceAll(" +$", "").toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /**
+     * The image rows of these specimens, by codeKey, CODES_PER_QUERY codes a query (2026-12-07: a species page read
+     * them with one query a specimen). A code without images has no entry. The query of setImages and setHasImages.
+     */
+    public static java.util.Map<String, List<ImageRow>> loadImageRows(Connection connection, List<String> codes) throws SQLException {
+        java.util.Map<String, List<ImageRow>> byCode = new HashMap<>();
+        for (List<String> some : codeLists(codes, CODES_PER_QUERY)) {
+            String query = "select image_of_id, shot_type, shot_number, has_tiff from image where "
+                + " image_of_id in (" + codeInList(some) + ")"
+                + " and source_table = 'specimen'";
+            Statement stmt = null;
+            ResultSet rset = null;
+            try {
+                stmt = DBUtil.getStatement(connection, "Specimen.loadImageRows()");
+                rset = stmt.executeQuery(query);
+                while (rset.next()) {
+                    byCode.computeIfAbsent(codeKey(rset.getString(1)), k -> new ArrayList<>())
+                        .add(new ImageRow(rset.getString(2), rset.getInt(3), rset.getInt(4) == 1));
+                }
+            } catch (SQLException e) {
+                s_log.error("loadImageRows() e:" + e + " codes:" + some.size());
+                throw e;
+            } finally {
+                DBUtil.close(stmt, rset, "Specimen.loadImageRows()");
+            }
+        }
+        return byCode;
+    }
+
+    /** The images of this specimen from its image rows (null: none): what setImages keeps. Unit-tested. */
+    public void applyImages(List<ImageRow> rows) {
         // we have to get one good specimen and load up all
         // the shots into the images hashtable
         Hashtable<String, SpecimenImage> myImages = new Hashtable<>();
-
-        String query = null;
-        Statement stmt = null;
-        ResultSet rset = null;
-        try {
-            query = 
-                "select shot_type, shot_number, has_tiff from image where "
-                    + " image_of_id='" + AntFormatter.escapeQuotes(getCode()) + "'" 
-                    + " and source_table = 'specimen'";
-
-            stmt = DBUtil.getStatement(connection, "setImages()");
-            rset = stmt.executeQuery(query);
-            String shot = null;
-            int shotNumber = 0;
-            int hasTiff = 0;
-            String combo = null;
-            SpecimenImage specImage = null;
-
-            //if ("casent0227526".equals(getCode()) A.log("setImages() query:" + query);
-
-            while (rset.next()) {
-                shot = rset.getString(1);
-                shotNumber = rset.getInt(2);
-                hasTiff = rset.getInt(3);
-                combo = shot + shotNumber;
-                specImage = new SpecimenImage();
-                specImage.setShot(shot);
+        if (rows != null) {
+            for (ImageRow row : rows) {
+                SpecimenImage specImage = new SpecimenImage();
+                specImage.setShot(row.shot);
                 specImage.setCode(getCode());
-                specImage.setNumber(shotNumber);
-                specImage.setHasTiff(hasTiff == 1);
-                //specImage.setPaths();
-                myImages.put(combo, specImage);
-
-                //if ("casent0227526".equals(getCode())) A.log("setImages() specImage:"  + specImage);
-
+                specImage.setNumber(row.number);
+                specImage.setHasTiff(row.hasTiff);
+                myImages.put(row.shot + row.number, specImage);
             }
-
-        } catch (SQLException e) {
-            s_log.error("setImages() e:" + e + " query:" + query);
-            throw e;
-        } finally {
-            DBUtil.close(stmt, rset, this, "setImages()");
         }
-
         this.images = myImages; // setting Taxon.java protected Hashtable images;
-
-        //if ("casent0227526".equals(getCode())) A.log("setImages() images1:" + this.images + " images2:" + myImages + " images3:" + getImages() + " query:" + query);
-        
     }
-        
-        
+
+    /**
+     * Fills the specimens (by codeKey) from their specimen rows, CODES_PER_QUERY codes a query: what setTaxonomicInfo
+     * reads for one. As there, a failed query is logged and the specimens keep what they had.
+     */
+    public static void loadTaxonomicInfo(Connection connection, java.util.Map<String, Specimen> byCode, List<String> codes) {
+        for (List<String> some : codeLists(codes, CODES_PER_QUERY)) {
+            Statement stmt = null;
+            ResultSet rset = null;
+            try {
+                String theQuery = "select " + getTaxonomicInfoColumns()
+                        + " from specimen where code in (" + codeInList(some) + ")";
+                stmt = DBUtil.getStatement(connection, "Specimen.loadTaxonomicInfo()");
+                rset = stmt.executeQuery(theQuery);
+                while (rset.next()) {
+                    Specimen specimen = byCode.get(codeKey(rset.getString("code")));
+                    if (specimen != null) specimen.populateTaxonomicInfo(rset);
+                }
+            } catch (SQLException e) {
+                s_log.error("loadTaxonomicInfo() e:" + e);
+            } finally {
+                DBUtil.close(stmt, rset, "Specimen.loadTaxonomicInfo()");
+            }
+        }
+    }
+
+
     /**
      * Brian Fisher, 2026-10-27 (docs/numbers.md B71; Q12 of 2026-10-22: labels never count): a specimen with only label
      * photos is not imaged. Its species page lists it with the no-photos mark, and it does not count in "(M imaged)",
@@ -615,55 +669,28 @@ public class Specimen extends Taxon implements Serializable, Comparable<Taxon>  
 
     public void setHasImages(Connection connection, Overview overview) throws SQLException {
         // We don't use overview here
-        boolean hasOne = false;
-        String theQuery = null;
+        applyHasImages(loadImageRows(connection, java.util.Collections.singletonList(getCode())).get(codeKey(getCode())));
+    }
+
+    /** The image counts of this specimen from its image rows (null: none): what setHasImages keeps. Unit-tested. */
+    public void applyHasImages(List<ImageRow> rows) {
         int theImageCount = 0;
         int antImageCount = 0;
         int labels = 0;
-
-
-        Statement stmt = null;
-        ResultSet rset = null;
-        try {
-            theQuery =
-                "select shot_type, shot_number, has_tiff from image where "
-                    + " image_of_id='" + AntFormatter.escapeQuotes(getCode()) + "'" 
-                    + " and source_table = 'specimen'";
-
-            stmt = DBUtil.getStatement(connection, "setHasImages()");
-            rset = stmt.executeQuery(theQuery);
-
-            while (rset.next()) {
+        if (rows != null) {
+            for (ImageRow row : rows) {
                 // Now we always count them.
-                ++theImageCount; // += rset.getInt(1);   // What?  Why.  Increment, no?
-                if (isAntShot(rset.getString(1))) ++antImageCount;
-                if (ImageCounts.isLabel(rset.getString(1))) ++labels;
-                /*
-                if (!"l".equals(rset.getString(1))) {
-                    // ++theImageCount; // += rset.getInt(1);   // What?  Why.  Increment, no?
-                } else {
-                    A.log("This will create a bad image count for code:" + code); 
-                }
-                */
+                ++theImageCount;
+                if (isAntShot(row.shot)) ++antImageCount;
+                if (ImageCounts.isLabel(row.shot)) ++labels;
             }
-
-            if (theImageCount > 0) {
-                setHasImagesCount(theImageCount);
-            }
-            hasOne = antImageCount > 0;   // labels never make a specimen imaged (B71, 2026-10-27)
-            setImageCount(theImageCount);
-            setLabelImageCount(labels);
-            
-            //A.log("setHasImages() query:" + theQuery);
-
-        } catch (SQLException e) {
-            s_log.error("setHasImages() e:" + e);
-            throw e;            
-        } finally {
-            DBUtil.close(stmt, rset, this, "setHasImages()");
         }
-        //A.log("setHasImages(" + project + ") imageCount:" + theImageCount + " query:" + theQuery);
-        this.hasImages = hasOne;
+        if (theImageCount > 0) {
+            setHasImagesCount(theImageCount);
+        }
+        setImageCount(theImageCount);
+        setLabelImageCount(labels);
+        this.hasImages = antImageCount > 0;   // labels never make a specimen imaged (B71, 2026-10-27)
     }
 
     private String detailXml;
