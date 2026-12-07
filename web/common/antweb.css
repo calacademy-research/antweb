@@ -192,10 +192,10 @@ a {
 }
 
 /* header search fields: white on the grey bar; a ring only for keyboard focus */
-#navigation .input_200 {
+.searchBoxes2 .input_200 {   /* class selectors only, so responsive.css can still size it on phones */
     padding:2px 4px;
 }
-#navigation .input_200:focus-visible {
+.searchBoxes2 .input_200:focus-visible {
     outline:2px solid #253035;
     outline-offset:1px;
 }

@@ -364,7 +364,8 @@
         min-width: 0;
         width: 100%;
         font-size: 16px;           /* 16 px or more: iOS does not zoom into the box on focus */
-        padding: 5px 6px;
+        height: 32px;              /* same height as the Go button */
+        padding: 0 6px;
         box-sizing: border-box;
     }
     .searchBoxes2 .search td:last-child {
@@ -373,7 +374,9 @@
     }
     .searchBoxes2 .search_submit {
         font-size: 15px;
-        padding: 5px 12px;
+        height: 32px;
+        padding: 0 12px;
+        box-sizing: border-box;
         top: 0;
     }
     .ac_results {
