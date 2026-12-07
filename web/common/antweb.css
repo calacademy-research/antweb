@@ -85,9 +85,9 @@ a {
   color:white;
 }
 
-/* Site footer (layout.jsp): full width and black like the header, pushed to the bottom of the window
-   on short pages (body is a column; the footer takes the space left). Site links one per line, then
-   round Facebook and GitHub icons. */
+/* Site footer (layout.jsp, copyright.jsp), after AntCat's and the Academy's: black and full width, at the
+   bottom of the window on short pages (body is a column; the footer takes the space left). Link columns
+   with small headings, the Academy and AntCat logos on the right, then the small print. */
 body {
     min-height:100vh;
     display:flex;
@@ -99,45 +99,94 @@ body > .container {   /* margin:auto would also share out the free height */
 }
 #site_footer {
     margin-top:auto;
-    padding-top:24px;
+    padding-top:32px;
 }
 #site_footer .site_footer_inner {
     background-color:#000;
-    color:#fff;
-    padding:20px 0 24px;
+    color:#b9b9b9;
+    font-size:12px;
+    line-height:1.5;
 }
-#site_links {
+#site_footer .footer_top,
+#site_footer .footer_bottom {
     width:976px;
     max-width:100%;
     margin:0 auto;
     box-sizing:border-box;
-    font-size:13px;
+}
+#site_footer .footer_top {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:24px;
+    padding:28px 0 24px;
+}
+#site_links {
+    display:flex;
+    gap:56px;
+}
+#site_footer h2 {
+    margin:0 0 6px;
+    font-size:11px;
     font-weight:bold;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:#8a8a8a;
 }
 #site_links ul li {
-    line-height:2;
+    font-size:13px;
+    line-height:1.9;
 }
-#site_links a,
-#site_links a:visited {
+#site_footer a,
+#site_footer a:visited {
     color:#fff;
 }
-#site_links a:hover {
+#site_footer a:hover {
     color:#fff;
     border-bottom:1px dotted #fff;
+}
+#site_footer a:focus-visible {
+    outline:2px solid #fff;
+    outline-offset:2px;
 }
 #site_links ul.social {
     display:flex;
     gap:12px;
-    margin-top:10px;
+    padding-top:4px;
 }
-#site_links ul.social a,
-#site_links ul.social a:hover {
+#site_footer ul.social a,
+#site_footer ul.social a:hover,
+#site_footer .footer_partners a,
+#site_footer .footer_partners a:hover {
     display:block;
     border-bottom:0;
     line-height:0;
 }
 #site_links svg {
     fill:currentColor;
+}
+#site_footer .footer_partners {
+    display:flex;
+    align-items:center;
+    gap:32px;
+}
+#site_footer .footer_bottom {
+    border-top:1px solid #333;
+    padding:14px 0 18px;
+}
+#site_footer .footer_legal p {
+    margin:0 0 6px;
+}
+#site_footer .footer_legal .footer_copyright {
+    margin:10px 0 0;
+    color:#8a8a8a;
+}
+#site_footer .footer_legal a {
+    color:#d6d6d6;
+}
+#site_footer .footer_sep {
+    padding:0 4px;
 }
 
 .curator_login {

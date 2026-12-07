@@ -263,9 +263,19 @@
     body.aw-nav-open #browseby {
         display: block;
     }
-    /* site footer: side padding like the page; links big enough to tap */
+    /* site footer: side padding like the page; columns and logos stack; links big enough to tap */
+    #site_footer .footer_top,
+    #site_footer .footer_bottom {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+    #site_footer .footer_top {
+        flex-direction: column;
+        align-items: flex-start;
+    }
     #site_links {
-        padding: 0 10px;
+        flex-wrap: wrap;
+        gap: 16px 40px;
     }
     #site_links ul li a {
         display: inline-block;
