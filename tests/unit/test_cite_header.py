@@ -38,6 +38,17 @@ class CiteHeaderTest(unittest.TestCase):
             self.assertNotIn("getFullJspTarget(request)", line, field + " copies the address visited")
             self.assertIn("taxon.getUrl()", line, field)
 
+    def test_a_homonym_page_cites_the_homonyms_own_address(self):
+        # PR #444 (Vera de Kok): homonymPage-body.jsp copied the address visited, stray parameters included.
+        # A homonym's getUrl() keeps the encoded authorDate that tells it apart from the valid name.
+        jsp = read("web/homonymPage-body.jsp")
+        for field in ("for_print", "for_web"):
+            line = next(l for l in jsp.splitlines() if 'id="%s"' % field in l)
+            self.assertNotIn("getFullJspTarget(request)", line, field + " copies the address visited")
+            self.assertIn("taxon.getUrl()", line, field)
+        homonym = read("src/org/calacademy/antweb/Homonym.java")
+        self.assertIn("&authorDate=", homonym)
+
     def test_the_two_go_buttons_do_not_share_an_id(self):
         for rel in ("web/search/taxonNameSearchBox.jsp", "web/search/placeNameSearchBox.jsp"):
             jsp = read(rel)
