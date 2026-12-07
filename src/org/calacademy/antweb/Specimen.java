@@ -532,17 +532,17 @@ public class Specimen extends Taxon implements Serializable, Comparable<Taxon>  
         return lists;
     }
 
-    /** The codes as the inside of an SQL in (...) list, each quoted and escaped. Unit-tested. */
+    /** The codes as the inside of an SQL in (...) list, each quoted and escaped (DBUtil.sqlLiteral: quote and backslash). Unit-tested. */
     public static String codeInList(List<String> codes) {
         StringBuilder sb = new StringBuilder();
-        for (String code : codes) sb.append(sb.length() == 0 ? "" : ",").append("'").append(AntFormatter.escapeQuotes(code)).append("'");
+        for (String code : codes) sb.append(sb.length() == 0 ? "" : ",").append(DBUtil.sqlLiteral(code));
         return sb.toString();
     }
 
     /** The key a code is found by in the maps of loadImageRows and loadTaxonomicInfo: the database compares codes
-     *  without case (the one-specimen queries did so through the collation). Unit-tested. */
+     *  without case and without spaces at the end (the one-specimen queries did so through the collation). Unit-tested. */
     public static String codeKey(String code) {
-        return code == null ? "" : code.toLowerCase(java.util.Locale.ROOT);
+        return code == null ? "" : code.replaceAll(" +$", "").toLowerCase(java.util.Locale.ROOT);
     }
 
     /**

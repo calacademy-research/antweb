@@ -37,12 +37,17 @@ public class SpecimenBatchTest extends TestCase {
 
     public void testACodeWithAQuoteCannotLeaveTheList() {
         assertEquals("'casent1','o''brien-2'", Specimen.codeInList(Arrays.asList("casent1", "o'brien-2")));
+        // review of 206b8cb: MySQL reads a backslash as an escape, so a code ending in one would swallow the closing quote
+        assertEquals("'a\\\\','b'", Specimen.codeInList(Arrays.asList("a\\", "b")));
+        assertEquals("'say \"x\"'", Specimen.codeInList(Arrays.asList("say \"x\"")));
     }
 
     public void testCodesMatchWhateverTheirCase() {
         // the one-specimen queries compare with the database's case-insensitive collation
         assertEquals(Specimen.codeKey("CASENT0001"), Specimen.codeKey("casent0001"));
         assertEquals("", Specimen.codeKey(null));
+        // and without the spaces at the end (the database's PAD SPACE comparison)
+        assertEquals(Specimen.codeKey("casent0001"), Specimen.codeKey("casent0001  "));
     }
 
     public void testTheImagesOfASpecimenFromItsRows() {
