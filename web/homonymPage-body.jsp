@@ -46,8 +46,8 @@
 
 <!-- homonymPage-body.jsp -->
 
-<input id="for_print" type="text" value="AntWeb. Available from: <%= Html.escAttr(HttpUtil.getFullJspTarget(request)) %>">
-<input id="for_web" type="text" value="URL: <%= Html.escAttr(HttpUtil.getFullJspTarget(request)) %>">
+<input id="for_print" type="text" value="AntWeb. Available from: <%= Html.escAttr(taxon.getUrl()) %>">
+<input id="for_web" type="text" value="URL: <%= Html.escAttr(taxon.getUrl()) %>">
 <div id="page_contents">
 
 <%
