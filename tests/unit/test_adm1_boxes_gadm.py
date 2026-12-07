@@ -81,6 +81,15 @@ def test_the_countries_written_are_the_seven_with_boxes_from_units():
     assert sql is None and len(problems) == 7
 
 
+def test_the_units_of_a_country_are_listed_with_their_level_1():
+    """--units ISO: GADM's level 2 with the level 1 each unit lies in, for a country whose adm1s are still to be set
+    (Serbia, 2026-12-07): one line a unit, level 1 first, sorted."""
+    features = [{"properties": {"NAME_1": "Borski", "NAME_2": "Negotin", "VARNAME_2": "NA", "TYPE_2": "Opština"}},
+                {"properties": {"NAME_1": "Borski", "NAME_2": "Bor", "VARNAME_2": "Bor Grad", "TYPE_2": "Grad"}},
+                {"properties": {"NAME_1": "GradBeograd", "NAME_2": "Barajevo", "VARNAME_2": "", "TYPE_2": "Opština"}}]
+    assert tool.unit_lines(features) == ["Borski\tBor\tBor Grad\tGrad", "Borski\tNegotin\t\tOpština", "GradBeograd\tBarajevo\t\tOpština"]
+
+
 def test_the_adm1s_are_those_of_the_files_that_made_them():
     six = read("six_adm1_gadm_level1.sql")
     block = six[six.index("insert into gadm1_adm1 (country, adm1) values"):]

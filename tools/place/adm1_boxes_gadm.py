@@ -17,6 +17,7 @@ for seven countries (DEFAULT_COUNTRIES); the United Kingdom and Fiji keep AntWeb
 names them.
 
     python3 tools/place/adm1_boxes_gadm.py --names                 the GADM names of every country (to check a match)
+    python3 tools/place/adm1_boxes_gadm.py --units SRB             GADM's level 2 units of a country with their level 1
     python3 tools/place/adm1_boxes_gadm.py > /root/adm1_boxes_gadm.sql
     then: the SQL file on staging, reload the places, and after the checks the same on production.
 
@@ -34,7 +35,7 @@ import unicodedata
 import urllib.request
 import zipfile
 
-GADM_URL = "https://geodata.ucdavis.edu/gadm/gadm4.1/json/gadm41_{iso}_1.json.zip"
+GADM_URL = "https://geodata.ucdavis.edu/gadm/gadm4.1/json/gadm41_{iso}_{level}.json.zip"
 ISO = {"United Kingdom": "GBR", "Belgium": "BEL", "Fiji": "FJI", "Azerbaijan": "AZE", "Kosovo": "XKO", "Latvia": "LVA",
        "Lithuania": "LTU", "Malta": "MLT", "Slovenia": "SVN"}
 
@@ -189,12 +190,23 @@ def build(fetch, date, countries=None, margin=0.01):
     return (None if problems else sql(boxes, date, margin)), problems
 
 
-def fetch_gadm(iso, cache):
-    """The level 1 features of a country from the cache, or from GADM (then kept in the cache)."""
-    path = os.path.join(cache, "gadm41_" + iso + "_1.json")
+def unit_lines(features):
+    """GADM's level 2 units, one line each: level 1 name, unit name, its other names, its kind; tab-separated, sorted."""
+    def clean(value):
+        return "" if value in (None, "NA") else str(value).strip()
+    lines = []
+    for f in features:
+        p = f.get("properties") or {}
+        lines.append("\t".join(clean(p.get(k)) for k in ("NAME_1", "NAME_2", "VARNAME_2", "TYPE_2")))
+    return sorted(lines)
+
+
+def fetch_gadm(iso, cache, level=1):
+    """The features of a country at a level from the cache, or from GADM (then kept in the cache)."""
+    path = os.path.join(cache, "gadm41_" + iso + "_" + str(level) + ".json")
     if not os.path.exists(path):
         os.makedirs(cache, exist_ok=True)
-        with urllib.request.urlopen(GADM_URL.format(iso=iso), timeout=120) as answer:
+        with urllib.request.urlopen(GADM_URL.format(iso=iso, level=level), timeout=120) as answer:
             data = answer.read()
         with zipfile.ZipFile(io.BytesIO(data)) as z:
             inner = [n for n in z.namelist() if n.endswith(".json")]
@@ -212,9 +224,19 @@ def main(argv=None):
     ap.add_argument("--names", action="store_true", help="print GADM's names of each country and what matched; no SQL")
     ap.add_argument("--date", default=datetime.date.today().strftime("%Y%m%d"), help="for the backup table's name")
     ap.add_argument("--margin", type=float, default=0.01)
+    ap.add_argument("--units", metavar="ISO", help="print GADM's level 2 units of a country (ISO 3166 alpha-3, as GADM "
+                    "writes it) with the level 1 of each; no SQL")
     ap.add_argument("--countries", help="comma-separated, in place of: " + ", ".join(DEFAULT_COUNTRIES))
     args = ap.parse_args(argv)
     fetch = lambda iso: fetch_gadm(iso, args.cache)
+    if args.units:
+        if not re.fullmatch(r"[A-Z]{3}", args.units):
+            print("--units takes three capital letters, as GADM writes the country (SRB)", file=sys.stderr)
+            return 1
+        print("level 1\tunit\tother names\tkind")
+        for line in unit_lines(fetch_gadm(args.units, args.cache, level=2)):
+            print(line)
+        return 0
     if args.names:
         for country in sorted(ADM1S):
             features = fetch(ISO[country])
