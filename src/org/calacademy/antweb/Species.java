@@ -262,36 +262,45 @@ these other _cf1 etc.
         try {
           stmt = DBUtil.getStatement(connection, "Species.setChildren()");
           rset = stmt.executeQuery(query);
-          Specimen child;
-
-          //A.log("Species.setChildren(5) overview:" + overview + " getChildImages:" + getChildImages + " query:" + query);
-
-          int i = 0;
-          while (rset.next()) {
-            ++i;
-            child = new Specimen();
+          // 2026-12-07 (Brian Fisher: slow species pages): the image rows and the specimen rows of all specimens are
+          // read in a few queries (Specimen.CODES_PER_QUERY codes each), not two queries a specimen: Pheidole megacephala
+          // (2,452 specimens) took about 4,900 queries, 2.4 s on production. Each specimen is filled in the order as before.
+          java.util.List<String> codes = new ArrayList<>();
+          while (rset.next()) codes.add(rset.getString("code"));
+          java.util.Map<String, java.util.List<Specimen.ImageRow>> imageRows = Specimen.loadImageRows(connection, codes);
+          java.util.Map<String, Specimen> byCode = new java.util.HashMap<>();
+          java.util.List<Specimen> made = new ArrayList<>();
+          for (String code : codes) {
+            Specimen child = new Specimen();
             child.setRank(Rank.SPECIMEN);
             child.setSubfamily(subfamily);
             child.setGenus(genus);
             child.setSpecies(species);
-            child.setCode(rset.getString("code"));
+            child.setCode(code);
             child.setStatus(getStatus());
+            made.add(child);
+            byCode.put(Specimen.codeKey(code), child);
+          }
+
+          int i = 0;
+          for (Specimen child : made) {
+            ++i;
+            java.util.List<Specimen.ImageRow> rows = imageRows.get(Specimen.codeKey(child.getCode()));
             if (getChildImages) {
-                child.setImages(connection, overview, caste);
+                child.applyImages(rows);
             } else {
-                child.setHasImages(connection, overview);
+                child.applyHasImages(rows);
             }
             if (AntwebDebug.isDebugTaxon(getTaxonName())) s_log.debug("setChildren(7) setHasImages code:" + child.getCode() + " hasImages:" + child.getHasImages());
 
             if (getChildMaps && i < Taxon.getMaxSafeChildrenCount() && overview instanceof LocalityOverview) {
                 child.setMap(new Map(child, (LocalityOverview) overview, connection));
             }
-            child.setTaxonomicInfo(connection);   // is this needed?  Yes, for now.
-            child.generateBrowserParams(); 
-            // child.init(); // added Oct 3, 2012 Mark.  No, can't.  Specimen has all in setTaxonomicInfo(), bad.            
+          }
+          Specimen.loadTaxonomicInfo(connection, byCode, codes);   // is this needed?  Yes, for now.
+          for (Specimen child : made) {
+            child.generateBrowserParams();
             child.initTaxonSet(connection, overview);
-
-            //A.log("setChildren() overview:" + overview + " child:" + child.getTaxonName() + " code:" + child.getCode() + " bioregion:" + child.getBioregion());
             theseChildren.add(child);
           }
         } catch (SQLException e) {
