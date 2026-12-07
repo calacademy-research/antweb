@@ -68,12 +68,19 @@ a {
     border-bottom: 1px dotted #fff;
 }
 
+/* Release number and deployed commit, in the site footer after the GitHub icon (layout.jsp). */
 #version {
-    float:left;
-    margin-top:24px;
+    font-size:12px;
+    white-space:nowrap;
+    padding-left:4px;
 }
-
-/* Deployed git commit next to the version: smaller and lighter. */
+#site_footer ul.social #version a {   /* text links, not icons */
+    display:inline;
+    line-height:normal;
+}
+#site_footer ul.social #version a:hover {
+    border-bottom:1px dotted #fff;
+}
 #version .aw-commit {
     font-size: 0.8em;
     opacity: 0.65;
@@ -152,6 +159,7 @@ body > .container {   /* margin:auto would also share out the free height */
 }
 #site_links ul.social {
     display:flex;
+    align-items:center;
     gap:12px;
     padding-top:4px;
 }

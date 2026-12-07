@@ -1,16 +1,15 @@
 <%-- The site header (tiles attribute academyHeader of common/antweb-defs.jsp, antwebSecure-defs.jsp and the unused
      overview-defs.jsp). Prints only Server Initializing and stops while AntwebMgr is not populated. Otherwise:
-     common/location.jsp (https redirect), the release number (documentation/releaseNum.jsp) linked to the GitHub
-     releases with the deployed commit (GitCommit), the admin alert line for administrators
+     common/location.jsp (https redirect), the admin alert line for administrators
      (common/adminAlertInc.jsp), the logo, the phone menu button and common/loginPanel.jsp. The site links (About, Participate,
-     Press, Photos, Contact, AntCat, API, Facebook, GitHub) are in the footer (layout.jsp). Docs: docs/guides/page-style.md,
+     Press, Photos, Contact, API, Facebook, GitHub) and the release number with the deployed commit are in the
+     footer (layout.jsp). Docs: docs/guides/page-style.md,
      docs/RELEASING.md. Tests: tests/e2e/test_header_version.py, tests/e2e/test_tool_pages_style.py. --%><%@ page import="java.util.*" %>
 
 <%@ page import="org.calacademy.antweb.Utility" %>
 <%@ page import="org.calacademy.antweb.util.*" %>
 <%@ page import = "org.calacademy.antweb.Group" %>
 <%@ page import = "org.calacademy.antweb.Login" %>
-<% String antwebRelease = "0"; %>
 
 <%@ include file="location.jsp" %>
 
@@ -52,7 +51,6 @@
 /*    */
 %>
 
-<%@include file="/documentation/releaseNum.jsp" %>
 
 <%
     Login accessLogin = LoginMgr.getAccessLogin(request);
@@ -68,11 +66,6 @@
     <div class="header">
         <div id="logo"><a href="<%= AntwebProps.getDomainApp() %>/"><img src="<%= logo %>" width='<%= logoWidth %>' title="[AntWeb]"></a></div>
 
-        <div id="version">
-            <a href="https://github.com/calacademy-research/antweb/releases" title="Release notes (change log)">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;v<%=antwebRelease %></a><%
-            String gitCommit = GitCommit.shortHash();
-            if (gitCommit != null) { %><span class="aw-commit"> &middot; <a href="<%= GitCommit.url() %>" title="Deployed commit on GitHub"><%= gitCommit %></a></span><% } %>
-        </div>
         
         <%-- Phone menu button: hidden at desktop widths (responsive.css); responsive.js toggles body.aw-nav-open,
              which shows login and the Browse menu on small screens. --%>
