@@ -29,6 +29,58 @@ def test_what_is_code():
         == ["web/help/howto.md", "docker/antweb/NOTES.md"]
 
 
+def test_a_dependabot_bump_of_dependency_files_only_needs_no_test():
+    """Brian Fisher, 2026-12-06 ("I agree with the Table so a YES to those rules"): a Dependabot bump that touches only
+    the dependency files passes without his yes each time. Only Dependabot's own PRs, and only those files."""
+    bot = "dependabot[bot]"
+    assert tf.needs_test(["api/v3.1/requirements.txt"], bot) == []
+    assert tf.needs_test(["api/v3.1/requirements.txt", "tests/e2e/requirements.txt", "docs/a.md"], bot) == [], \
+        "tests/ is not code anyway"
+    assert tf.needs_test(["api/v3.1/requirements.txt"]) == ["api/v3.1/requirements.txt"], "not without the author"
+    assert tf.needs_test(["api/v3.1/requirements.txt"], "bpescador") == ["api/v3.1/requirements.txt"]
+    assert tf.needs_test(["api/v3.1/requirements.txt", "api/v3.1/api.py"], bot) == ["api/v3.1/requirements.txt", "api/v3.1/api.py"], \
+        "a bump that also changes code is judged like any PR"
+    assert tf.needs_test(["tools/release/test_first.py"], bot) == ["tools/release/test_first.py"]
+
+
+def test_the_standing_rule_counts_only_when_every_commit_is_dependabots_own():
+    """Review of #431: the rule trusted who opened the PR; anyone with write access can push a commit of their own to a
+    Dependabot branch. Every commit must be Dependabot's and signed (GitHub marks Dependabot's own commits verified);
+    without the list of commits the rule does not apply."""
+    bot = "dependabot[bot]"
+    signed = {"verification": {"verified": True, "reason": "valid"}}
+    own = {"author": {"login": bot}, "committer": {"login": "web-flow"}, "commit": signed}
+    human = {"author": {"login": "someone"}, "committer": {"login": "web-flow"}, "commit": signed}
+    unsigned = {"author": {"login": bot}, "committer": {"login": "web-flow"}, "commit": {"verification": {"verified": False, "reason": "unsigned"}}}
+    # second review: the signature is the committer's; the author is only an email address anyone can write
+    in_its_name = {"author": {"login": bot}, "committer": {"login": "someone"}, "commit": signed}
+    assert tf.bump_author(bot, [own, in_its_name]) is None, "Dependabot as author, signed by someone else as committer"
+    assert tf.bump_author(bot, [own, own]) == bot
+    assert tf.bump_author(bot, [own, human]) is None, "a commit pushed by someone else"
+    assert tf.bump_author(bot, [own, unsigned]) is None, "a commit that only names Dependabot as its author"
+    assert tf.bump_author(bot, [own, {"author": None, "commit": {}}]) is None
+    assert tf.bump_author(bot, []) is None and tf.bump_author(bot, None) is None, "no list of commits: no rule"
+    assert tf.bump_author("bpescador", [own]) == "bpescador"
+    assert tf.needs_test(["api/v3.1/requirements.txt"], tf.bump_author(bot, [own, human])) == ["api/v3.1/requirements.txt"]
+
+
+def test_the_workflow_gives_the_check_the_author_and_the_commits():
+    """Review of #431: without --author and --commits-file on both calls Dependabot's PRs fail Test first again."""
+    text = (ROOT / ".github/workflows/test-first.yaml").read_text()
+    wired = '--author "${PR_AUTHOR:-}" --commits-file /tmp/commits.json'
+    assert text.count("test_first.py plan ") == 1 and text.count("test_first.py run ") == 1, "the two calls"
+    assert text.count(wired) == 2, "plan and run both get the author and the commits"
+    assert "pulls/$PR/commits" in text, "the commits come from the PR"
+
+
+def test_the_docstring_gives_the_exemption_line_the_check_accepts():
+    """Review of #427: the module text gave the line without the head sha, which the check refuses without a message."""
+    line = [l.strip() for l in tf.__doc__.splitlines() if l.strip().startswith("Test-first: exempt")]
+    assert line, tf.__doc__[:600]
+    sample = line[0].replace("<head sha>", "abcdef1").replace("<his words>", "help text wording only")
+    assert tf.exemption(sample, "abcdef1234"), sample
+
+
 def test_exemption_needs_brians_dated_words_and_the_head():
     """Review of 9791f9f: an exemption names the commit it was given for, so a later push needs a new one (as check 4's
     "nightly-checked: <sha>")."""
@@ -113,9 +165,15 @@ def _repo():
     return d, g
 
 
-def _check(repo, comments=None):
+def _check(repo, comments=None, author=None, commits=None):
     env = {**os.environ, "TEST_FIRST_REPO": str(repo)}
     args = [sys.executable, str(TOOL), "run", "--base", "master", "--head", "HEAD"]
+    if author is not None:
+        args += ["--author", author]
+    if commits is not None:
+        f = repo.parent / (repo.name + "-commits.json")
+        f.write_text(json.dumps(commits))
+        args += ["--commits-file", str(f)]
     if comments is not None:
         f = repo.parent / (repo.name + "-comments.json")
         f.write_text(json.dumps(comments))
@@ -150,6 +208,28 @@ def test_end_to_end_a_test_that_passes_on_the_old_code_is_refused():
     code, out = _check(repo)
     assert code == 1, out
     assert "FAIL" in out and "base green" in out, out
+
+
+def test_end_to_end_a_dependabot_bump_by_its_commits():
+    """Review of a57c383: the whole command with --author and --commits-file, as the workflow calls it."""
+    repo, g = _repo()
+    (repo / "api/v3.1").mkdir(parents=True)
+    (repo / "api/v3.1/requirements.txt").write_text("flask==3.0.0\n")
+    g("add", ".")
+    g("commit", "-qm", "requirements")
+    g("checkout", "-qb", "dependabot/pip/flask")
+    (repo / "api/v3.1/requirements.txt").write_text("flask==3.0.3\n")
+    g("add", ".")
+    g("commit", "-qm", "Bump flask")
+    bot = "dependabot[bot]"
+    own = {"author": {"login": bot}, "committer": {"login": "web-flow"}, "commit": {"verification": {"verified": True, "reason": "valid"}}}
+    human = dict(own, author={"login": "someone"})
+    code, out = _check(repo, author=bot, commits=[own])
+    assert code == 0 and "FAIL" not in out, out
+    code, out = _check(repo, author=bot, commits=[own, human])
+    assert code == 1 and "FAIL" in out, out
+    code, out = _check(repo, author=bot, commits=[])
+    assert code == 1, "an empty list of commits (the workflow's default) is no rule: " + out
 
 
 def test_end_to_end_no_test_refused_unless_exempt():

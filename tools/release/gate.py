@@ -345,14 +345,40 @@ def daily_check(fetch, checked_by_hand):
     return False, f"{UNKNOWN_DAILY} ({detail}); when it is not running, rerun with --daily-update-checked"
 
 
-def test_first_state(files, exempt_words, tf_runs, red_staging_run, e2e_error=None):
+def safe_gh(find):
+    """(what find() gives, None), or (None, why) when GitHub did not answer: a failed gh call is a failed check 11,
+    not a gate that stops without output for the other checks (review of #427). Used for the red e2e run on staging
+    and for a Dependabot PR's commits (pr_author)."""
+    try:
+        return find(), None
+    except (subprocess.CalledProcessError, json.JSONDecodeError, OSError) as e:   # not KeyError, TypeError: our faults
+        detail = (getattr(e, "stderr", None) or str(e)).strip().splitlines()
+        return None, f"{type(e).__name__}: {detail[-1] if detail else ''}"[:200]
+
+
+def pr_author(opener, fetch_commits):
+    """(author, error) to judge check 11 by: the opener; for a Dependabot PR what test_first.bump_author makes of the
+    PR's commits (fetch_commits: every page of pulls/N/commits), and why they could not be read (reviews of #431)."""
+    if opener != test_first.DEPENDABOT:
+        return opener, None
+    commits, error = safe_gh(fetch_commits)
+    return (None, error) if error else (test_first.bump_author(opener, commits), None)
+
+
+def test_first_state(files, exempt_words, tf_runs, red_staging_run, e2e_error=None, author=None, lookup_error=None,
+                     commits_error=None):
     """(ok, text) for check 11. exempt_words: Brian's words from his exemption comment, or None; tf_runs: the "Test
     first" runs of the head, oldest first; red_staging_run: an e2e run of the head that failed in the PR's changed e2e
-    test functions while staging had master's code, or None."""
-    if not test_first.needs_test(files):
+    test functions while staging had master's code, or None; author: what pr_author gives; lookup_error: why the
+    search for that e2e run could not be made; commits_error: why a Dependabot PR's commits could not be read."""
+    if not test_first.needs_test(files, author):
+        if test_first.needs_test(files):
+            return True, "Dependabot bump of dependency files only: no test needed (standing rule, Brian 2026-12-06)"
         return True, "no code changed (docs, tests, version files): no test needed"
     if exempt_words:
         return True, f"exempt: {exempt_words}"
+    if commits_error and not test_first.needs_test(files, test_first.DEPENDABOT):   # only where the rule could pass it
+        return False, f"could not read the PR's commits for the Dependabot rule ({commits_error}); run the gate again"
     if e2e_error:
         return False, f"could not read the PR's e2e tests ({e2e_error}); fix them, or Brian's exemption comment"
     own = [f for f in files if f in test_first.CHECK_FILES]
@@ -366,6 +392,8 @@ def test_first_state(files, exempt_words, tf_runs, red_staging_run, e2e_error=No
         return True, f"Test first passed, run {done[-1]['id']}"
     if red_staging_run:
         return True, f"red on staging with master's code: e2e run {red_staging_run['id']}"
+    if lookup_error:
+        return False, f"could not look for a red e2e run on staging ({lookup_error}); run the gate again"
     if not done:
         return False, "no finished Test first run for the head"
     return False, (f"Test first {done[-1]['conclusion']} (run {done[-1]['id']}): add a test that fails on the code "
@@ -642,11 +670,15 @@ def main(argv=None):
     check(8, "daily", *daily)
 
     exempt_words = test_first.exemption_from_comments(comments, head)
-    red_run, e2e_error = None, None
-    if test_first.needs_test(files) and not exempt_words:
+    # the standing rule for Dependabot counts only when every commit is Dependabot's own
+    author, commits_error = pr_author((pr.get("user") or {}).get("login"),
+                                      lambda: gh_all(f"repos/{REPO}/pulls/{args.pr}/commits?per_page=100"))
+    red_run, e2e_error, lookup_error = None, None, None
+    if test_first.needs_test(files, author) and not exempt_words:
         changed_functions, e2e_error = safe_changed_e2e_functions(pr_files, lambda path: raw_file(path, head))
         changed_functions = unique_e2e_names(changed_functions, [f["filename"] for f in pr_files])
-        if changed_functions:
+
+        def find_red_run():
             # "master's code": the tree of any of the newest master commits (master may move on after the PR branched)
             master_trees = {c["commit"]["tree"]["sha"] for c in gh(f"repos/{REPO}/commits?sha=master&per_page=50")}
             staging_runs = gh(f"repos/{REPO}/actions/workflows/deploy-staging.yaml/runs?branch=staging&per_page={STAGING_HISTORY}")["workflow_runs"]
@@ -656,9 +688,13 @@ def main(argv=None):
                 if any(e2e_while_staged(e2e["created_at"], e2e.get("updated_at") or e2e["created_at"], staging_runs,
                                         tree_of, t) for t in master_trees) \
                         and red_on_base_staging(failed_tests(annotations_of(e2e["id"])), changed_functions):
-                    red_run = e2e
-                    break
-    check(11, "testfirst", *test_first_state(files, exempt_words, runs_for(head, "Test first"), red_run, e2e_error))
+                    return e2e
+            return None
+
+        if changed_functions:
+            red_run, lookup_error = safe_gh(find_red_run)
+    check(11, "testfirst", *test_first_state(files, exempt_words, runs_for(head, "Test first"), red_run, e2e_error,
+                                              author, lookup_error, commits_error))
 
     ok = all(results)
     print("GATE OPEN" if ok else "GATE CLOSED")

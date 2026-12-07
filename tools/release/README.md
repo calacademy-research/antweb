@@ -55,6 +55,22 @@ later push needs a new comment (as check 4's `nightly-checked: <sha>`). Claude w
 unless Brian gave the words in chat. The newest such comment counts until it is deleted: deleting it withdraws the
 exemption.
 
+Standing rules (Brian Fisher, 2026-12-06: "I agree with the Table so a YES to those rules", so that he is not asked
+for a yes on every such PR):
+
+| Case | Rule |
+|---|---|
+| Docs-only or tests-only PR | passes, no test needed |
+| Dependabot PR that changes only dependency files (`api/*/requirements.txt`; `tests/e2e/requirements.txt` is tests-only anyway) | passes, no test needed; the Tests workflow and the security scan still run. Only while every commit is Dependabot's own (author Dependabot, committed and signed by GitHub): a commit pushed by anyone else (also "Update branch" on the PR page) ends the rule for that PR; "@dependabot rebase" keeps it |
+| PR whose only new test is an end-to-end test | passes when an e2e run on staging failed in that test while staging had master's code |
+| PR that changes the check itself (`tools/release/test_first.py`, the Test first workflow) | Brian's exemption comment, after reading the change |
+
+The exemption rests on the author of the comment (`bpescador`). Claude works through the same account, so the control
+is a convention: Claude writes the line only with Brian's words from chat, quoted in it.
+
+A PR that was already open when the check (or a change to it) was merged has no Test first run for its head until a
+commit is pushed to it, or it is closed and reopened.
+
 The gate counts only the Test first runs of `.github/workflows/test-first.yaml` started by the pull request itself (not
 a by-hand run, which takes any base). A PR that changes `tools/release/test_first.py` or that workflow produces its own
 Test first result, so it passes check 11 only with Brian's exemption comment, written after reading the change.
