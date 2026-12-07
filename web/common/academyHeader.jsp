@@ -2,8 +2,8 @@
      overview-defs.jsp). Prints only Server Initializing and stops while AntwebMgr is not populated. Otherwise:
      common/location.jsp (https redirect), the release number (documentation/releaseNum.jsp) linked to the GitHub
      releases with the deployed commit (GitCommit), the admin alert line for administrators
-     (common/adminAlertInc.jsp), the logo, the phone menu button, the site links (About, Participate, Press,
-     Favorites, Contact, AntCat, API ...) and common/loginPanel.jsp. Docs: docs/guides/page-style.md,
+     (common/adminAlertInc.jsp), the logo, the phone menu button and common/loginPanel.jsp. The site links (About, Participate,
+     Press, Photos, Contact, AntCat, API, Facebook, GitHub) are in the footer (layout.jsp). Docs: docs/guides/page-style.md,
      docs/RELEASING.md. Tests: tests/e2e/test_header_version.py, tests/e2e/test_tool_pages_style.py. --%><%@ page import="java.util.*" %>
 
 <%@ page import="org.calacademy.antweb.Utility" %>
@@ -75,23 +75,11 @@
         </div>
         
         <%-- Phone menu button: hidden at desktop widths (responsive.css); responsive.js toggles body.aw-nav-open,
-             which shows the site links, login and the Browse menu on small screens. --%>
-        <button type="button" id="aw_menu_toggle" class="aw-menu-toggle" aria-controls="site_links browseby" aria-expanded="false" aria-label="Menu" title="Menu">
+             which shows login and the Browse menu on small screens. --%>
+        <button type="button" id="aw_menu_toggle" class="aw-menu-toggle" aria-controls="browseby" aria-expanded="false" aria-label="Menu" title="Menu">
             <span class="aw-menu-bar"></span><span class="aw-menu-bar"></span><span class="aw-menu-bar"></span>
         </button>
 
-        <div id="site_links">
-			<ul>
-				<li><a href="<%= domainApp %>/about.do">About</a></li>
-				<li><a href="<%= domainApp %>/documentation.do">Participate</a></li>
-				<li><a href="<%= domainApp %>/press.do">Press</a></li>
-				<li><a href="<%= domainApp %>/favs.do">Favorites</a><img src='<%= AntwebProps.getDomainApp() %>/image/yellow-star-md.png' width=10/></li>
-				<li><a href="<%= domainApp %>/contact.do">Contact</a></li>
-				<li><a href="https://www.antcat.org/" target="new">AntCat</a></li>
-				<li><a href="<%= domainApp %>/api.do" target="new">API</a></li>
-				<li><a href="https://www.facebook.com/Antweb.org" target="new"><img src="<%= AntwebProps.getDomainApp() %>/image/fb.png" title="Follow AntWeb on Facebook"></a>&nbsp;&nbsp;&nbsp;</li>
-			</ul>
-        </div>
 
         <div id="login">    
             <%@ include file="/common/loginPanel.jsp" %>    

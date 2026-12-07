@@ -85,23 +85,36 @@ a {
   color:white;
 }
 
+/* Site links in the footer (layout.jsp): a column of links, then round Facebook and GitHub icons. */
+#footer {
+    display:flex;
+    gap:40px;
+    align-items:flex-start;
+}
+#footer_text {
+    flex:1 1 0;
+    min-width:0;
+}
 #site_links {
-    padding-left:28px;
-    float: left;
+    flex:none;
+    font-size:13px;
 }
-
 #site_links ul li {
-    margin-top:24px;
-    border-right: 1px solid #fff;
-    float: left;
-    padding-left: 7px;
-    padding-right: 7px;
+    line-height:1.8;
 }
-
-#site_links ul li:last-child {
-    border: medium none;
-    padding-left: 14px;
-    padding-right: 0;
+#site_links ul.social {
+    display:flex;
+    gap:10px;
+    margin-top:8px;
+}
+#site_links ul.social a,
+#site_links ul.social a:hover {
+    display:block;
+    border-bottom:0;
+    line-height:0;
+}
+#site_links svg {
+    fill:currentColor;
 }
 
 .curator_login {
