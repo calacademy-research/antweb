@@ -77,6 +77,10 @@
     %>    <option value="0"<%= selected %>>None</option> <%
            ArrayList<Curator> loadedCurators = LoginMgr.getCurators();  // null while the caches load after a restart
            ArrayList<Curator> curatorList = loadedCurators == null ? new ArrayList<>() : new ArrayList<>(loadedCurators);  // a copy: the shared list is never sorted
+           if (loadedCurators == null && thisGroup.getAdminLoginId() != 0) {
+             // the list is still loading: keep the current admin curator selected, so saving the form does not clear it
+    %>    <option value="<%= thisGroup.getAdminLoginId() %>" selected>current admin curator (login <%= thisGroup.getAdminLoginId() %>; the list is still loading)</option> <%
+           }
            Collections.sort(curatorList, Curator.CuratorNameComparator);
            for (Curator curator: curatorList) {
              if (curator.getId() == thisGroup.getAdminLoginId()) {

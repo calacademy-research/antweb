@@ -34,6 +34,10 @@ class ShootTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             shoot.chosen("nosuchpage")
 
+    def test_cells_keep_one_row_per_page(self):
+        self.assertEqual(shoot.cell("Cite\nthis\tpage "), "Cite this page")
+        self.assertEqual(shoot.cell(None), "")
+
     def test_the_covered_check_compares_the_element_at_the_middle(self):
         self.assertIn("elementFromPoint", shoot.COVERED_JS)
         self.assertIn("#cite", shoot.CONTROLS)

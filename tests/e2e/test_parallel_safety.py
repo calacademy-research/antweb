@@ -33,11 +33,16 @@ def test_shared_lists_are_not_sorted_in_place():
     assert "new ArrayList<>(shared)" in _read(SRC / "ArtistAction.java")
     assert "new ArrayList<>(shared)" in _read(SRC / "CuratorAction.java")
     web = REPO_ROOT / "web"
-    for jsp, shared in (("imageUploader/imageUploader-body.jsp", "ArtistMgr.getArtists()"),
-                        ("curate/viewGroup-body.jsp", "LoginMgr.getCurators()")):
+    # (page, the shared list, the name the page copies it from: the list itself, or a local holding it while it
+    # may still be null after a restart, #445)
+    for jsp, shared, copied in (("imageUploader/imageUploader-body.jsp", "ArtistMgr.getArtists()", "ArtistMgr.getArtists()"),
+                                ("curate/viewGroup-body.jsp", "LoginMgr.getCurators()", "loadedCurators")):
         text = _read(web / jsp)
         assert not re.search(r"(sort\(|Collections\.sort\()\s*" + re.escape(shared), text), jsp
-        assert f"new ArrayList<>({shared})" in text, f"{jsp} sorts the shared list"
+        if copied != shared:
+            assert re.search(re.escape(copied) + r"\s*=\s*" + re.escape(shared), text), f"{jsp}: {copied} holds {shared}"
+            assert not re.search(r"(sort\(|Collections\.sort\()\s*" + re.escape(copied), text), jsp
+        assert f"new ArrayList<>({copied})" in text, f"{jsp} sorts the shared list"
 
 
 def test_concurrent_sorted_lists_answer_normally():

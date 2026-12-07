@@ -73,6 +73,11 @@ def file_name(n, key, width_name):
     return "%02d-%s-%s.png" % (n, key, width_name)
 
 
+def cell(text):
+    """One index.tsv cell: tabs and line breaks (a link's text, an error message) would split the row."""
+    return re.sub(r"[\t\r\n]+", " ", text or "").strip()
+
+
 def chosen(only):
     keys = [k for k, _, _ in PAGES]
     if not only:
@@ -98,6 +103,7 @@ def main(argv=None):
     if rules:
         args.append("--host-resolver-rules=" + rules)
     rows = ["file\tpage\turl\tstatus\tjs_errors\tcovered_controls\twhat_to_see"]
+    failed = []
     with sync_playwright() as p:
         b = p.chromium.launch(args=args)
         for width_name, w, h in WIDTHS:
@@ -120,13 +126,19 @@ def main(argv=None):
                     pg.screenshot(path=os.path.join(a.out, name), full_page=True)
                 except Exception as e:
                     covered = ["(page failed: %s)" % str(e).splitlines()[0][:100]]
-                rows.append("\t".join([name, key, path, status, " | ".join(errors), " | ".join(covered), what]))
+                if not status.startswith("2"):
+                    failed.append(name)
+                rows.append("\t".join(cell(x) for x in [name, key, path, status, " | ".join(errors), " | ".join(covered), what]))
                 print(name, status, "errors:%d" % len(errors), "covered:%d" % len(covered), flush=True)
                 pg.close()
             ctx.close()
         b.close()
     with open(os.path.join(a.out, "index.tsv"), "w", encoding="utf-8") as f:
         f.write("\n".join(rows) + "\n")
+    if failed:
+        # the run must not look green when pages did not load (a dropped tunnel, a restart)
+        print("::error::%d page(s) did not load: %s" % (len(failed), ", ".join(failed)), flush=True)
+        return 1
     return 0
 
 

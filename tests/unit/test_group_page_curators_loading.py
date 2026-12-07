@@ -22,6 +22,14 @@ class GroupPageCuratorsLoadingTest(unittest.TestCase):
                             "copying LoginMgr.getCurators() fails while it is null (after a restart)")
         self.assertIn("LoginMgr.getCurators()", jsp, "the page still lists the curators")
 
+    def test_saving_while_the_list_loads_keeps_the_admin_curator(self):
+        # review of #445: with only "None" in the list, a browser submits 0 and the group would lose its admin curator
+        with open(os.path.join(ROOT, "web/curate/viewGroup-body.jsp"), encoding="utf-8", errors="replace") as f:
+            jsp = f.read()
+        m = re.search(r"if \(loadedCurators == null && thisGroup\.getAdminLoginId\(\) != 0\)(.{0,400})", jsp, re.S)
+        self.assertIsNotNone(m, "while the list loads, the current admin curator is offered")
+        self.assertRegex(m.group(1), r'<option value="<%= thisGroup\.getAdminLoginId\(\) %>" selected>')
+
 
 if __name__ == "__main__":
     unittest.main()
