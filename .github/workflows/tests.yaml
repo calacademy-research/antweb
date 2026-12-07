@@ -46,6 +46,10 @@ jobs:
         run: python3 tests/unit/test_catalog_tool.py
       - name: Species page header and citation (search bar does not cover Cite this page; citation is the name's own address; one slash in classification links) (tests/unit/test_cite_header.py)
         run: python3 tests/unit/test_cite_header.py
+      - name: Upload group page opens while the curators list is still loading after a restart (tests/unit/test_group_page_curators_loading.py)
+        run: python3 tests/unit/test_group_page_curators_loading.py
+      - name: Eyetest screenshot tool (page list, file names; tests/unit/test_eyetest_shoot.py)
+        run: python3 tests/unit/test_eyetest_shoot.py
 
       - name: Every number on the site names its test (docs/numbers.md)
         # Each kind of number AntWeb shows has a row: status yes, partly or not yet; the tests it names exist;
