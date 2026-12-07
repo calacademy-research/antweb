@@ -1,0 +1,80 @@
+name: Eyetest screenshots
+
+# Screenshots of AntWeb's main page types at laptop and phone width, for an eyetest (visual review: Claude reads
+# every screenshot; Joe Russack's eyetest skill, calacademy-research/cas-ai, skills/eyetest). On demand only, against
+# staging through the same SSH tunnel as the e2e tests, as an anonymous visitor (GET requests only). The screenshots
+# and index.tsv (JavaScript errors and covered controls of each page) are the run's artifact, kept 14 days.
+# Script: tools/eyetest/shoot.py.
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Pages to shoot (keys of tools/eyetest/shoot.py PAGES, comma separated); empty: all"
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  eyetest:
+    runs-on: ubuntu-24.04
+    # In the e2e tests' queue: one run at a time against staging.
+    concurrency:
+      group: e2e-https://staging.antweb.org
+      cancel-in-progress: false
+    timeout-minutes: 30
+    env:
+      ANTWEB_URL: https://staging.antweb.org
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r tests/e2e/requirements.txt
+      - run: python -m playwright install --with-deps chromium
+      - name: Tunnel to staging over SSH
+        if: ${{ env.ANTWEB_URL == 'https://staging.antweb.org' }}
+        timeout-minutes: 8
+        env:
+          SSH_KEY: ${{ secrets.STAGING_SSH_PRIVATE_KEY }}
+          SSH_HOST: ${{ secrets.STAGING_SSH_HOST }}
+          SSH_USER: ${{ secrets.STAGING_SSH_USER }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          # Host key check, as the deploys do: staging must answer with a key pinned in .github/known_hosts.
+          ssh-keyscan -t ed25519,ecdsa,rsa "$SSH_HOST" 2>/dev/null | awk '{print $2" "$3}' | sort -u > /tmp/scanned
+          cut -d" " -f2,3 .github/known_hosts | sort -u > /tmp/pinned
+          if [ -z "$(comm -12 /tmp/scanned /tmp/pinned)" ]; then
+            echo "::error::Staging did not answer with a pinned host key (.github/known_hosts). Tests stopped."
+            exit 1
+          fi
+          comm -12 /tmp/scanned /tmp/pinned | sed "s|^|$SSH_HOST |" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+          sudo ssh -i ~/.ssh/id_rsa -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o StrictHostKeyChecking=yes -o ExitOnForwardFailure=yes \
+            -o ServerAliveInterval=30 -o ConnectTimeout=30 -f -N -L 443:127.0.0.1:443 "$SSH_USER@$SSH_HOST"
+          # The tunnel is up (ssh -f returns after logging in): the key file goes before any test code runs.
+          rm -f ~/.ssh/id_rsa
+          echo "127.0.0.1 staging.antweb.org" | sudo tee -a /etc/hosts
+          # Staging may use a Cloudflare Origin Certificate: trust Cloudflare's origin CA too.
+          curl -sSf --max-time 30 -o /tmp/cf-origin-ca.pem https://developers.cloudflare.com/ssl/static/origin_ca_rsa_root.pem
+          cat "$(python -m certifi)" /tmp/cf-origin-ca.pem > /tmp/ca-bundle.pem
+          echo "REQUESTS_CA_BUNDLE=/tmp/ca-bundle.pem" >> "$GITHUB_ENV"
+          # Chromium (test_browser.py): same host mapping as /etc/hosts, and accept the origin
+          # certificate (Chromium ignores REQUESTS_CA_BUNDLE; requests-based tests verify it).
+          echo "ANTWEB_BROWSER_HOST_RULES=MAP staging.antweb.org 127.0.0.1" >> "$GITHUB_ENV"
+          echo "ANTWEB_BROWSER_IGNORE_HTTPS_ERRORS=1" >> "$GITHUB_ENV"
+          curl -sS --max-time 60 --retry 3 --retry-delay 20 --retry-all-errors --cacert /tmp/ca-bundle.pem -o /dev/null -w 'staging via tunnel: HTTP %{http_code}\n' https://staging.antweb.org/
+      - name: Screenshots
+        env:
+          ONLY: ${{ inputs.only }}
+        run: python3 tools/eyetest/shoot.py --base "$ANTWEB_URL" --out eyetest-out --only "$ONLY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eyetest-screenshots
+          path: eyetest-out
+          retention-days: 14

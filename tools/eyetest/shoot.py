@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""shoot.py: screenshots of AntWeb's main page types for an eyetest (visual review), laptop and phone width.
+
+Why: Brian Fisher, 2026-12-07, after Vera de Kok's report that "Cite this page" took no clicks: our tests read the
+page HTML, not what is on screen. Joe Russack's eyetest / eyedev skill (calacademy-research/cas-ai, skills/eyetest):
+a real browser takes a screenshot of each page, and Claude reads every screenshot and describes it in one sentence
+before calling anything passed. This script takes the screenshots; the review is the reading. It also records, for
+each page, the controls whose middle is covered by another element (the "Cite this page" kind of bug) and the
+page's JavaScript errors, in index.tsv next to the screenshots.
+
+    python3 tools/eyetest/shoot.py --base https://staging.antweb.org --out eyetest-out [--only species,genus]
+
+Run by .github/workflows/eyetest.yaml (on demand, against staging through the same SSH tunnel as the e2e tests);
+the screenshots come back as the run's artifact. Anonymous visitor only (no login). Read-only: GET requests.
+tests/unit/test_eyetest_shoot.py tests the page list and the file names without a browser.
+"""
+import argparse
+import os
+import re
+import sys
+
+# (key, address, what a visitor should see). One of each main page type.
+PAGES = [
+    ("home", "/", "home page: search, AntWeb in numbers, recent images"),
+    ("species", "/description.do?genus=pheidole&species=megacephala&rank=species", "species page with images and map"),
+    ("genus", "/description.do?genus=strumigenys&rank=genus", "genus page: overview and species list links"),
+    ("subfamily", "/description.do?subfamily=formicinae&rank=subfamily", "subfamily page"),
+    ("specimen", "/specimen.do?code=casent0005904", "specimen page: images, data, map"),
+    ("images", "/images.do?genus=strumigenys&species=emmae&rank=species", "species images page"),
+    ("browse", "/browse.do?genus=tetramorium&species=bicarinatum&rank=species", "species specimens list"),
+    ("country", "/country.do?name=Madagascar", "country page: numbers and lists"),
+    ("adm1", "/adm1.do?name=California&country=United%20States", "state page"),
+    ("bioregion", "/bioregion.do?name=Malagasy", "bioregion page"),
+    ("genus_list", "/taxonomicPage.do?rank=genus&countryName=Madagascar", "genus list of a country"),
+    ("species_list", "/taxonomicPage.do?rank=species&countryName=Comoros", "species list of a country"),
+    ("museum", "/museum.do?code=CASC", "museum page"),
+    ("search", "/advSearch.do", "advanced search form"),
+    ("search_results", "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&genus=mystrium&resultRank=specimen&output=list", "search results"),
+    ("statistics", "/statsPage.do", "statistics page"),
+    ("imaging", "/imagingProgress.do", "imaging progress page"),
+    ("about", "/about.do", "about page"),
+    ("api", "/api.do", "API page"),
+]
+
+WIDTHS = [("laptop", 1280, 900), ("phone", 390, 844)]
+
+# Controls a visitor clicks: header links, menus, page tools, buttons.
+CONTROLS = ("a[href], button, input[type=submit], input[type=button], #cite, [role=button]")
+
+COVERED_JS = """(sel) => {
+  const out = [];
+  for (const e of document.querySelectorAll(sel)) {
+    const r = e.getBoundingClientRect();
+    if (r.width < 4 || r.height < 4) continue;
+    const st = getComputedStyle(e);
+    if (st.visibility === 'hidden' || st.display === 'none' || st.pointerEvents === 'none') continue;
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
+    const hit = document.elementFromPoint(x, y);
+    if (!hit || hit === e || e.contains(hit) || hit.contains(e)) continue;
+    const label = (e.innerText || e.value || e.getAttribute('aria-label') || e.id || e.tagName).trim().slice(0, 40);
+    const by = hit.id ? '#' + hit.id : (hit.className && typeof hit.className === 'string' ? '.' + hit.className.split(' ')[0] : hit.tagName);
+    out.push(label + ' (covered by ' + by + ')');
+  }
+  return out.slice(0, 20);
+}"""
+
+
+def file_name(n, key, width_name):
+    """'03-genus-laptop.png': numbered in page order, so a reader goes through them in order."""
+    if not re.fullmatch(r"[a-z0-9_]+", key) or not re.fullmatch(r"[a-z]+", width_name):
+        raise ValueError("bad key or width: %r %r" % (key, width_name))
+    return "%02d-%s-%s.png" % (n, key, width_name)
+
+
+def chosen(only):
+    keys = [k for k, _, _ in PAGES]
+    if not only:
+        return list(PAGES)
+    want = [w.strip() for w in only.split(",") if w.strip()]
+    unknown = [w for w in want if w not in keys]
+    if unknown:
+        raise SystemExit("unknown page(s): %s (known: %s)" % (", ".join(unknown), ", ".join(keys)))
+    return [p for p in PAGES if p[0] in want]
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--base", required=True)
+    ap.add_argument("--out", default="eyetest-out")
+    ap.add_argument("--only", default="")
+    a = ap.parse_args(argv)
+    pages = chosen(a.only)
+    from playwright.sync_api import sync_playwright
+    os.makedirs(a.out, exist_ok=True)
+    args = []
+    rules = os.environ.get("ANTWEB_BROWSER_HOST_RULES")
+    if rules:
+        args.append("--host-resolver-rules=" + rules)
+    rows = ["file\tpage\turl\tstatus\tjs_errors\tcovered_controls\twhat_to_see"]
+    with sync_playwright() as p:
+        b = p.chromium.launch(args=args)
+        for width_name, w, h in WIDTHS:
+            ctx = b.new_context(viewport={"width": w, "height": h},
+                                ignore_https_errors=bool(os.environ.get("ANTWEB_BROWSER_IGNORE_HTTPS_ERRORS")))
+            for n, (key, path, what) in enumerate(pages, 1):
+                pg = ctx.new_page()
+                errors = []
+                pg.on("pageerror", lambda e, errors=errors: errors.append(str(e)[:120]))
+                name = file_name(n, key, width_name)
+                status = ""
+                try:
+                    r = pg.goto(a.base.rstrip("/") + path, wait_until="load", timeout=90000)
+                    status = str(r.status) if r else ""
+                    try:
+                        pg.wait_for_load_state("networkidle", timeout=15000)
+                    except Exception:
+                        pass
+                    covered = pg.evaluate(COVERED_JS, CONTROLS)
+                    pg.screenshot(path=os.path.join(a.out, name), full_page=True)
+                except Exception as e:
+                    covered = ["(page failed: %s)" % str(e).splitlines()[0][:100]]
+                rows.append("\t".join([name, key, path, status, " | ".join(errors), " | ".join(covered), what]))
+                print(name, status, "errors:%d" % len(errors), "covered:%d" % len(covered), flush=True)
+                pg.close()
+            ctx.close()
+        b.close()
+    with open(os.path.join(a.out, "index.tsv"), "w", encoding="utf-8") as f:
+        f.write("\n".join(rows) + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
