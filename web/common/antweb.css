@@ -197,6 +197,10 @@ a {
     padding:0 4px;
     box-sizing:border-box;
 }
+.searchBoxes2 .advanced_search_link {
+    padding:7px 0 0 12px;
+    font-size:13px;
+}
 .searchBoxes2 .search_submit {   /* Go: as high as the field, a little room between them */
     height:20px;
     padding:0 6px;

@@ -334,6 +334,10 @@
         padding-top: 6px;
         text-align: left;
     }
+    .searchBoxes2 > .advanced_search_link {    /* below the two boxes on phones */
+        order: 3;
+        padding: 6px 0 0;
+    }
     /* the search box sits in a one-row table; lay the row out as a flex line instead */
     .searchBoxes2 .search table,
     .searchBoxes2 .search tbody {
