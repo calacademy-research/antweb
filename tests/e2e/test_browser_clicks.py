@@ -8,6 +8,8 @@ button sent what browsers send, an Origin header, and was refused).
      and land back on the species page logged in (staging only, the test uploader account; paced like every login).
   b. The API page's "Register for a free API key" link opens the registration page, which shows its form (or
      "Registration opens soon"), with no JavaScript error. Nothing is submitted (the form sends an email).
+  c. "Cite this page" on a species page opens the citation (its middle is not covered by the header's search fields),
+     and the citation gives the name's own address (PR #439).
 
 Skipped without Playwright, and (a) without the test login or outside staging.
 """
@@ -79,6 +81,38 @@ def test_api_key_link_opens_the_registration_form(browser):  # noqa: F811
                 assert pg.locator(f'form [name="{field}"]').count() == 1, f"the form has its {field} field"
             submit = pg.locator('form [type="submit"]')
             assert submit.count() >= 1 and submit.first.is_enabled(), "the form can be sent"
+        assert not pg.errors, pg.errors
+    finally:
+        ctx.close()
+
+
+CITED = "/description.do?genus=formica&species=atra&rank=species"
+
+
+def test_cite_this_page_opens_the_citation(browser):  # noqa: F811
+    """c. "Cite this page" on a species page opens the citation panel on desktop (PR #439, Vera de Kok, 2026-12-07:
+    the header's search fields hung below the grey bar, over #cite, and took its clicks). The citation's address is
+    the name's own page, not the address visited (a stray parameter used to be copied into citations), and the
+    classification links have no double slash after the host."""
+    ctx, pg = _page(browser)
+    try:
+        pg.goto(BASE_URL + CITED + "&Schilling")
+        cite = pg.locator("#cite")
+        assert cite.count() == 1, "the species page has its Cite this page link"
+        box = cite.bounding_box()
+        x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+        hit = pg.evaluate("([x, y]) => { const e = document.elementFromPoint(x, y); "
+                          "return e ? (e.closest('#cite') ? 'cite' : (e.id || e.className || e.tagName)) : '' }", [x, y])
+        assert hit == "cite", f"the middle of Cite this page is covered by {hit!r}"
+        pg.mouse.click(x, y)
+        assert pg.locator("#citation_overlay").is_visible(), "clicking Cite this page opens the citation"
+        for_web = pg.input_value("#for_web")
+        assert "Schilling" not in for_web, f"the citation copies the visited address: {for_web}"
+        assert "genus=formica" in for_web and "species=atra" in for_web, for_web
+        assert "//description.do" not in for_web, for_web
+        hrefs = pg.eval_on_selector_all("#classification a[href]", "els => els.map(e => e.getAttribute('href'))")
+        doubled = [h for h in hrefs if "//" in h.split("://", 1)[-1]]
+        assert not doubled, f"classification links with a double slash: {doubled}"
         assert not pg.errors, pg.errors
     finally:
         ctx.close()
