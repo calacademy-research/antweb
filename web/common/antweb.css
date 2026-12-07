@@ -458,12 +458,13 @@ Currently on live we show:
     text-align:right;
     float:right;
     color:#556b83;        /* same as other links (base.css a) */
+    border-bottom:1px dotted transparent; /* room for the hover underline, so nothing below moves */
     padding-left:16px;
     background: url("../image/cite_page.png") no-repeat scroll left -1px transparent;
 }
 
 #cite:hover {
-    border-bottom:1px dotted #556b83;
+    border-bottom-color:#556b83;
 }
 
 #citation_overlay {
