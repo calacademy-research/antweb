@@ -27,8 +27,10 @@
   
   String facet = HttpUtil.getFacet(request);
  
-  String strutsTarget = facet;
-  String otherViewTarget = facet;
+  // getFacet gives "/description.do" etc.; these are joined as domainApp + "/" + target: without the facet's own
+  // slash (the classification links had antweb.org//description.do; PR #439)
+  String strutsTarget = (facet != null && facet.startsWith("/")) ? facet.substring(1) : facet;
+  String otherViewTarget = strutsTarget;
   
    if ((requestURI.indexOf("index.jsp") != -1) || (request.getRequestURI().indexOf(".jsp") == -1)) { %>
 

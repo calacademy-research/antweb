@@ -334,9 +334,9 @@
         padding-top: 6px;
         text-align: left;
     }
-    .searchBoxes2 > .search:first-child {      /* the magnifier link to Advanced Search */
+    .searchBoxes2 > .advanced_search_link {    /* below the two boxes on phones */
         order: 3;
-        padding-top: 4px;
+        padding: 6px 0 0;
     }
     /* the search box sits in a one-row table; lay the row out as a flex line instead */
     .searchBoxes2 .search table,
@@ -368,16 +368,19 @@
         min-width: 0;
         width: 100%;
         font-size: 16px;           /* 16 px or more: iOS does not zoom into the box on focus */
-        padding: 5px 6px;
+        height: 32px;              /* same height as the Go button */
+        padding: 0 6px;
         box-sizing: border-box;
     }
     .searchBoxes2 .search td:last-child {
         flex: none;
         padding-left: 6px;
     }
-    .searchBoxes2 #search_submit {
+    .searchBoxes2 .search_submit {
         font-size: 15px;
-        padding: 5px 12px;
+        height: 32px;
+        padding: 0 12px;
+        box-sizing: border-box;
         top: 0;
     }
     .ac_results {

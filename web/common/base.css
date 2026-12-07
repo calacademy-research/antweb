@@ -114,10 +114,16 @@ a img, img {
     display:block;
     background-color:#a3a3a3;
     border-bottom:1px solid #b9b9b9;
-    height:24px;
+    min-height:24px; /* grows with the search boxes, so they no longer hang over the page below (Cite this page) */
     z-index:55;
     position:relative;
     margin-bottom:12px;
+}
+
+#navigation .header::after {
+    content:"";
+    display:block;
+    clear:both;
 }
 
 #subnavigation {
@@ -142,7 +148,7 @@ a img, img {
     border:1px solid #b9b9b9;
 }
 
-#search_submit {
+#search_submit, .search_submit {
     position:relative;
     top:-1px;
     font-family:inherit;
