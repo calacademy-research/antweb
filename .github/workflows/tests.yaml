@@ -1105,6 +1105,11 @@ jobs:
         # backups first, each unit once, names compared letter for letter, the daily place step leaves them alone.
         run: python3 tests/unit/test_six_gadm_level1_sql.py
 
+      - name: Bounding boxes of adm1s from GADM outlines (tests/unit/test_adm1_boxes_gadm.py)
+        # 2026-12-07: the tool is run by hand and reads GADM over the network; the test gives it outlines: the box of an
+        # outline, none across the date line, names matched, no SQL while an adm1 has no outline, backup and rollback.
+        run: python3 tests/unit/test_adm1_boxes_gadm.py
+
       - name: Pheidole head export, plan and contact sheets without a database (tests/unit/test_pheidole_export.py)
         run: python3 tests/unit/test_pheidole_export.py
 

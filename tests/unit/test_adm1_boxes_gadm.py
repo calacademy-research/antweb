@@ -1,0 +1,109 @@
+"""tools/place/adm1_boxes_gadm.py: the bounding boxes of the adm1s of the nine countries whose adm1 is GADM level 1
+(Brian Fisher, 2026-12-07: "bounding boxes from the GADM outlines (many current ones are too small)"). The tool reads
+GADM's level 1 outlines and writes SQL that is run by hand. No network here: the tests give it outlines.
+
+Run: python3 tests/unit/test_adm1_boxes_gadm.py
+"""
+import importlib.util
+import os
+import re
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+spec = importlib.util.spec_from_file_location("adm1_boxes_gadm", os.path.join(ROOT, "tools", "place", "adm1_boxes_gadm.py"))
+tool = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(tool)
+
+
+def read(name):
+    return open(os.path.join(ROOT, "tools", "place", name), encoding="utf-8").read()
+
+
+def square(left, bottom, right, top):
+    return [[[left, bottom], [right, bottom], [right, top], [left, top], [left, bottom]]]
+
+
+def feature(name, geometry, varname="NA", nl="NA"):
+    return {"type": "Feature", "properties": {"NAME_1": name, "VARNAME_1": varname, "NL_NAME_1": nl}, "geometry": geometry}
+
+
+def test_the_box_of_an_outline():
+    polygon = {"type": "Polygon", "coordinates": square(14.18, 35.80, 14.35, 36.08)}
+    assert tool.box(polygon) == (14.18, 35.80, 14.35, 36.08)
+    islands = {"type": "MultiPolygon", "coordinates": [square(14.18, 35.80, 14.35, 36.08), square(14.50, 35.70, 14.57, 35.90)]}
+    assert tool.box(islands) == (14.18, 35.70, 14.57, 36.08), "every part of the outline counts"
+
+
+def test_an_outline_across_the_date_line_gets_no_box():
+    """Fiji's Eastern and Northern divisions lie on both sides of 180 degrees: a box of the smallest and largest
+    longitude would span the world. AntWeb's own boxes of Fiji stay."""
+    across = {"type": "MultiPolygon", "coordinates": [square(178.2, -17.0, 179.9, -16.1), square(-179.9, -17.5, -178.3, -16.0)]}
+    assert tool.crosses_date_line(tool.box(across))
+    assert not tool.crosses_date_line((14.18, 35.70, 14.57, 36.08))
+
+
+def test_names_are_compared_without_accents_spaces_and_the_word_for_the_unit():
+    key = tool.key
+    assert key("Northern Ireland") == key("NorthernIreland"), "GADM writes some names without their spaces"
+    assert key("Klaipėdos apskritis") == key("Klaipėdos") == key("Klaipedos")
+    assert key("Đakovica") == key("Dakovica") and key("Għawdex") == key("Ghawdex") and key("Ċentrali") == key("Centrali")
+    assert key("Goriška") == key("Goriska") and key("Rīga") == key("Riga")
+    assert key("Kurzeme") != key("Zemgale")
+
+
+def test_every_adm1_finds_one_outline_by_its_names():
+    features = [feature("Bruxelles", {"type": "Polygon", "coordinates": square(4.24, 50.76, 4.48, 50.91)}, varname="Brussels|Brussel"),
+                feature("Vlaanderen", {"type": "Polygon", "coordinates": square(2.54, 50.67, 5.92, 51.51)}),
+                feature("Wallonie", {"type": "Polygon", "coordinates": square(2.84, 49.50, 6.41, 50.81)})]
+    found, missing = tool.match("Belgium", features)
+    assert missing == [], missing
+    assert found["Vlaams Gewest"] == (2.54, 50.67, 5.92, 51.51)
+    assert found["Région wallonne"] == (2.84, 49.50, 6.41, 50.81)
+    assert set(found) == set(tool.ADM1S["Belgium"])
+    found, missing = tool.match("Belgium", features[:2])
+    assert missing == ["Région wallonne"], "an adm1 without an outline is named, not guessed"
+
+
+def test_the_adm1s_are_those_of_the_files_that_made_them():
+    six = read("six_adm1_gadm_level1.sql")
+    block = six[six.index("insert into gadm1_adm1 (country, adm1) values"):]
+    block = block[:block.index(";")]
+    by_country = {}
+    for country, adm1 in re.findall(r"\('((?:[^']|'')*)', '((?:[^']|'')*)'\)", block):
+        by_country.setdefault(country, set()).add(adm1.replace("''", "'"))
+    for country, names in by_country.items():
+        assert set(tool.ADM1S[country]) == names, country
+    assert sorted(tool.ADM1S["United Kingdom"]) == ["England", "Northern Ireland", "Scotland", "Wales"]
+    assert sorted(tool.ADM1S["Fiji"]) == ["Central", "Eastern", "Northern", "Rotuma", "Western"]
+    assert "Vlaams Gewest" in read("be_adm1_gadm_level1.sql") and len(tool.ADM1S["Belgium"]) == 3
+    assert len(tool.ADM1S) == 9 and sum(len(v) for v in tool.ADM1S.values()) == 61
+
+
+def test_the_sql_backs_up_first_writes_each_box_once_and_can_be_undone():
+    boxes = {"Malta": {"Għawdex": (14.18, 36.00, 14.35, 36.08), "Xlokk": (14.45, 35.80, 14.58, 35.90)},
+             "Fiji": {"Eastern": (-180.0, -21.0, 180.0, -16.0)}}
+    sql = tool.sql(boxes, "20261207", margin=0.01)
+    code = [l for l in sql.splitlines() if l.strip() and not l.startswith("--")]
+    assert code[0] == "set names utf8mb4;"
+    assert code[1].startswith("create table place_adm1_box_bak_20261207 as select id, parent, name, bounding_box, bounding_box_fixed from geolocale")
+    updates = [l for l in code if l.startswith("update geolocale set bounding_box_fixed")]
+    assert len(updates) == 2, "the box across the date line is left out"
+    assert updates[0] == ("update geolocale set bounding_box_fixed='14.170000, 35.990000, 14.360000, 36.090000' "
+                          "where georank='adm1' and is_valid=1 and parent='Malta' and binary name = binary 'Għawdex';")
+    assert "Fiji: Eastern" in sql and "date line" in sql
+    assert "-- Rollback" in sql and "place_adm1_box_bak_20261207 b on b.id=g.id set g.bounding_box_fixed=b.bounding_box_fixed" in sql
+    assert tool.sql({"Malta": {"O'Test": (1.0, 2.0, 3.0, 4.0)}}, "20261207", margin=0).count("'O''Test'") == 1
+
+
+def test_nothing_is_written_while_an_adm1_has_no_outline():
+    def fetch(iso):
+        return [feature("Central", {"type": "Polygon", "coordinates": square(177.9, -18.4, 178.8, -17.5)})] if iso == "FJI" else []
+    sql, problems = tool.build(fetch, "20261207", countries=["Fiji"])
+    assert sql is None
+    assert any("Fiji" in p and "Rotuma" in p for p in problems), problems
+
+
+if __name__ == "__main__":
+    for name, test in sorted(globals().items()):
+        if name.startswith("test_") and callable(test):
+            test()
+    print("ok")
