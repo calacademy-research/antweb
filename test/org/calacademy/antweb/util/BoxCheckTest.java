@@ -197,18 +197,21 @@ public class BoxCheckTest extends TestCase {
      */
     public void testFixedAndWrongAgainIsEmailedAndOnlyATakenWarningCounts() {
         BoxCheck.forgetEmailed();
-        List<String> none = new java.util.ArrayList<>();
-        List<String> subjects = new java.util.ArrayList<>();
-        BoxCheck.Noter taken = (subject, body) -> { subjects.add(subject); return true; };
-        assertTrue(BoxCheck.tell(oneWrong(), none, taken));
-        assertFalse("the same list the next day: no email", BoxCheck.tell(oneWrong(), none, taken));
-        assertFalse("nothing listed: nothing to say", BoxCheck.tell(new java.util.ArrayList<>(), none, taken));
-        assertTrue("fixed, then wrong again: emailed", BoxCheck.tell(oneWrong(), none, taken));
-        assertEquals(java.util.Arrays.asList("1 place has a wrong bounding box", null, "1 place has a wrong bounding box"), subjects);
+        try {
+            List<String> none = new java.util.ArrayList<>();
+            List<String> subjects = new java.util.ArrayList<>();
+            BoxCheck.Noter taken = (subject, body) -> { subjects.add(subject); return true; };
+            assertTrue(BoxCheck.tell(oneWrong(), none, taken));
+            assertFalse("the same list the next day: no email", BoxCheck.tell(oneWrong(), none, taken));
+            assertFalse("nothing listed: nothing to say", BoxCheck.tell(new java.util.ArrayList<>(), none, taken));
+            assertTrue("fixed, then wrong again: emailed", BoxCheck.tell(oneWrong(), none, taken));
+            assertEquals(java.util.Arrays.asList("1 place has a wrong bounding box", null, "1 place has a wrong bounding box"), subjects);
 
-        BoxCheck.forgetEmailed();
-        assertFalse("no daily update took the warning", BoxCheck.tell(oneWrong(), none, (subject, body) -> false));
-        assertTrue("so the next daily update still sends it", BoxCheck.tell(oneWrong(), none, taken));
-        BoxCheck.forgetEmailed();
+            BoxCheck.forgetEmailed();
+            assertFalse("no daily update took the warning", BoxCheck.tell(oneWrong(), none, (subject, body) -> false));
+            assertTrue("so the next daily update still sends it", BoxCheck.tell(oneWrong(), none, taken));
+        } finally {
+            BoxCheck.forgetEmailed();
+        }
     }
 }
