@@ -103,6 +103,21 @@ def test_the_units_of_a_country_are_listed_with_their_level_1():
     assert tool.unit_lines(features) == ["Borski\tBor\tBor Grad\tGrad", "Borski\tNegotin\t\tOpština", "GradBeograd\tBarajevo\t\tOpština"]
 
 
+def test_the_audit_says_which_level_a_countrys_adm1s_are():
+    """--audit (Brian Fisher, 2026-12-07: every country at once, not one at a time): AntWeb's valid adm1s of a country
+    against GADM's level 1 and level 2 names."""
+    level1 = ["Borski", "Raški", "GradBeograd"]
+    level2 = ["Bor", "Negotin", "Raška", "NoviPazar", "Kraljevo"]
+    assert tool.verdict(["Borski okrug", "Raški okrug", "Beograd"], level1 + ["Beograd"], level2)[0] == "level 1"
+    v = tool.verdict(["Bor", "Negotin", "Novi Pazar", "Kraljevo", "Vojvodina"], level1, level2)
+    assert v[0] == "LEVEL 2" and v[1] == 0 and v[2] == 4, v
+    assert tool.verdict(["Bor", "Borski okrug", "Raški okrug", "Elsewhere", "Other"], level1, level2)[0] == "MIXED"
+    assert tool.verdict(["A", "B"], [], [])[0] == "no GADM level 1"
+    # names from a GADM file's text, without reading its outlines
+    text = '{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"GID_1":"SRB.1_1","NAME_1":"Borski","VARNAME_1":"Bor|Borski okrug","NL_NAME_1":"NA"},"geometry":{"type":"MultiPolygon","coordinates":[[[[1,2],[3,4]]]]}},{"type":"Feature","properties":{"GID_1":"SRB.2_1","NAME_1":"Raški","VARNAME_1":"NA","NL_NAME_1":"NA"},"geometry":{"type":"Polygon","coordinates":[[[1,2]]]}}]}'
+    assert tool.names_in_text(text, 1) == [["Borski", "Bor", "Borski okrug"], ["Raški"]]
+
+
 def test_the_adm1s_are_those_of_the_files_that_made_them():
     six = read("six_adm1_gadm_level1.sql")
     block = six[six.index("insert into gadm1_adm1 (country, adm1) values"):]

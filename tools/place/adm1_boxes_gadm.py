@@ -18,6 +18,7 @@ for seven countries (DEFAULT_COUNTRIES); the United Kingdom and Fiji keep AntWeb
 names them.
 
     python3 tools/place/adm1_boxes_gadm.py --names                 the GADM names of every country (to check a match)
+    mysql ... | python3 tools/place/adm1_boxes_gadm.py --audit     every country: are its adm1s GADM level 1 or 2?
     python3 tools/place/adm1_boxes_gadm.py --units SRB             GADM's level 2 units of a country with their level 1
     python3 tools/place/adm1_boxes_gadm.py > /root/adm1_boxes_gadm.sql
     then: the SQL file on staging, reload the places, and after the checks the same on production.
@@ -33,6 +34,7 @@ import os
 import re
 import sys
 import unicodedata
+import urllib.error
 import urllib.request
 import zipfile
 
@@ -198,6 +200,101 @@ def build(fetch, date, countries=None, margin=0.01):
     return (None if problems else sql(boxes, date, margin)), problems
 
 
+def names_in_text(text, level):
+    """The names of every unit of a GADM file, from its text (the properties come before each outline): one list a
+    unit, GADM's name first, then its other names. The outlines are not parsed (a large country's file is 100 MB)."""
+    out = []
+    for m in re.finditer(r'"properties"\s*:\s*(\{[^{}]*\})', text):
+        p = json.loads(m.group(1))
+        names = [p.get("NAME_%d" % level)]
+        for field in ("VARNAME_%d" % level, "NL_NAME_%d" % level):
+            names += (p.get(field) or "").split("|")
+        names = [n.strip() for n in names if n and n.strip() and n.strip() != "NA"]
+        if names:
+            out.append(names)
+    return out
+
+
+def verdict(antweb, level1, level2):
+    """(what level AntWeb's valid adm1s of a country are, how many are a GADM level 1 name, how many a level 2 name).
+    level1, level2: every name GADM has at that level (other names included)."""
+    if not level1:
+        return ("no GADM level 1", 0, 0)
+    k1, k2 = {key(n) for n in level1}, {key(n) for n in level2}
+    in1 = sum(1 for n in antweb if key(n) in k1)
+    in2 = sum(1 for n in antweb if key(n) in k2 and key(n) not in k1)
+    n = len(antweb)
+    if n and in1 >= 0.8 * n:
+        return ("level 1", in1, in2)
+    if n and in2 >= 0.6 * n and in1 < 0.5 * n:
+        return ("LEVEL 2", in1, in2)
+    return ("MIXED", in1, in2)
+
+
+def gadm_text(iso, cache, level):
+    """The text of a country's GADM file at a level, from the cache (kept zipped) or from GADM; None when GADM has
+    no such file (a territory without that level)."""
+    path = os.path.join(cache, "gadm41_%s_%d.json.zip" % (iso, level))
+    if not os.path.exists(path):
+        os.makedirs(cache, exist_ok=True)
+        try:
+            with urllib.request.urlopen(GADM_URL.format(iso=iso, level=level), timeout=300) as answer:
+                data = answer.read()
+        except urllib.error.HTTPError as e:
+            if e.code in (403, 404):
+                return None
+            raise
+        with open(path, "wb") as f:
+            f.write(data)
+    with zipfile.ZipFile(path) as z:
+        inner = [n for n in z.namelist() if n.endswith(".json")]
+        return z.read(inner[0]).decode("utf-8") if inner else None
+
+
+def audit(lines, cache, out=sys.stdout):
+    """--audit: lines "country<TAB>iso3<TAB>adm1<TAB>specimens" (AntWeb's valid adm1s). One line a country, then the
+    names that did not match for every country that is not at level 1."""
+    countries = {}
+    for line in lines:
+        parts = line.rstrip("\n").split("\t")
+        if len(parts) >= 4 and parts[0] != "country":
+            c = countries.setdefault(parts[0], {"iso": parts[1], "names": [], "specimens": 0})
+            c["names"].append(parts[2])
+            c["specimens"] += int(parts[3] or 0)
+    details = []
+    print("country\tiso3\tverdict\tadm1s\tGADM level 1\tare level 1\tare level 2\tspecimens", file=out)
+    for country in sorted(countries):
+        c = countries[country]
+        iso = ISO.get(country, c["iso"])
+        if not re.fullmatch(r"[A-Z]{3}", iso or ""):
+            print("\t".join([country, iso or "", "no ISO code", str(len(c["names"])), "", "", "", str(c["specimens"])]), file=out)
+            continue
+        t1 = gadm_text(iso, cache, 1)
+        units1 = names_in_text(t1, 1) if t1 else []
+        del t1
+        level1 = [n for u in units1 for n in u]
+        v = verdict(c["names"], level1, [])
+        level2 = []
+        if v[0] not in ("level 1", "no GADM level 1"):
+            t2 = gadm_text(iso, cache, 2)
+            level2 = [n for u in (names_in_text(t2, 2) if t2 else []) for n in u]
+            del t2
+            v = verdict(c["names"], level1, level2)
+        print("\t".join([country, iso, v[0], str(len(c["names"])), str(len(units1)), str(v[1]), str(v[2]), str(c["specimens"])]), file=out)
+        out.flush()
+        if v[0] in ("LEVEL 2", "MIXED"):
+            k1, k2 = {key(n) for n in level1}, {key(n) for n in level2}
+            neither = sorted(n for n in c["names"] if key(n) not in k1 and key(n) not in k2)
+            mine = {key(n) for n in c["names"]}
+            unused = sorted(u[0] for u in units1 if not any(key(n) in mine for n in u))
+            details.append(country + " (" + v[0] + "): GADM level 1 = " + "; ".join(sorted(u[0] for u in units1))[:700]
+                           + "\n    AntWeb adm1s that are neither level: " + ("; ".join(neither)[:500] or "none")
+                           + "\n    GADM level 1 units AntWeb has no valid row for: " + ("; ".join(unused)[:500] or "none"))
+    print("", file=out)
+    for d in details:
+        print(d, file=out)
+
+
 def unit_lines(features):
     """GADM's level 2 units, one line each: level 1 name, unit name, its other names, its kind; tab-separated, sorted."""
     def clean(value):
@@ -232,11 +329,16 @@ def main(argv=None):
     ap.add_argument("--names", action="store_true", help="print GADM's names of each country and what matched; no SQL")
     ap.add_argument("--date", default=datetime.date.today().strftime("%Y%m%d"), help="for the backup table's name")
     ap.add_argument("--margin", type=float, default=0.01)
+    ap.add_argument("--audit", action="store_true", help="read 'country, iso3, adm1, specimens' lines (tab-separated) of "
+                    "AntWeb's valid adm1s from standard input; print which GADM level each country's adm1s are; no SQL")
     ap.add_argument("--units", metavar="ISO", help="print GADM's level 2 units of a country (ISO 3166 alpha-3, as GADM "
                     "writes it) with the level 1 of each; no SQL")
     ap.add_argument("--countries", help="comma-separated, in place of: " + ", ".join(DEFAULT_COUNTRIES))
     args = ap.parse_args(argv)
     fetch = lambda iso: fetch_gadm(iso, args.cache)
+    if args.audit:
+        audit(sys.stdin, args.cache)
+        return 0
     if args.units:
         if not re.fullmatch(r"[A-Z]{3}", args.units):
             print("--units takes three capital letters, as GADM writes the country (SRB)", file=sys.stderr)
