@@ -193,7 +193,16 @@ a {
 
 /* header search fields: white on the grey bar; a ring only for keyboard focus */
 .searchBoxes2 .input_200 {   /* class selectors only, so responsive.css can still size it on phones */
-    padding:2px 4px;
+    height:20px;
+    padding:0 4px;
+    box-sizing:border-box;
+}
+.searchBoxes2 .search_submit {   /* Go: as high as the field, with some room between them */
+    height:20px;
+    padding:0 6px;
+    margin-left:6px;
+    box-sizing:border-box;
+    top:0;
 }
 .searchBoxes2 .input_200:focus-visible {
     outline:2px solid #253035;
