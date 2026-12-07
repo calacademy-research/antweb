@@ -105,7 +105,7 @@ def test_cite_this_page_opens_the_citation(browser):  # noqa: F811
                           "return e ? (e.closest('#cite') ? 'cite' : (e.id || e.className || e.tagName)) : '' }", [x, y])
         assert hit == "cite", f"the middle of Cite this page is covered by {hit!r}"
         pg.mouse.click(x, y)
-        assert pg.locator("#citation_overlay").is_visible(), "clicking Cite this page opens the citation"
+        pg.locator("#citation_overlay").wait_for(state="visible", timeout=5000)   # clicking opens the citation
         for_web = pg.input_value("#for_web")
         assert "Schilling" not in for_web, f"the citation copies the visited address: {for_web}"
         assert "genus=formica" in for_web and "species=atra" in for_web, for_web
