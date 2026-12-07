@@ -290,9 +290,50 @@ body > .container {   /* margin:auto would also share out the free height */
     padding:0 4px;
     box-sizing:border-box;
 }
-.searchBoxes2 .advanced_search_link {
-    padding:7px 0 0 12px;
-    font-size:13px;
+/* Black header (academyHeader.jsp): logo, the Taxa and Places search, then login above Advanced search. */
+#masthead {
+    height:auto;
+    min-height:45px;
+}
+#masthead .header {
+    display:flex;
+    align-items:center;
+    gap:24px;
+    min-height:45px;
+}
+#masthead #logo {
+    flex:none;
+}
+#masthead .searchBoxes1 {
+    float:none;
+    flex:1 1 auto;
+    display:flex;
+    justify-content:flex-end;
+}
+#masthead .searchBoxes2 .search {
+    padding-top:0;
+}
+#header_right {
+    flex:none;
+    display:flex;
+    flex-direction:column;
+    align-items:flex-end;
+    gap:3px;
+    padding:6px 0;
+}
+#header_right #login {
+    position:static;
+    float:none;
+}
+#header_right .advanced_search_link {
+    font-size:12px;
+    font-weight:bold;
+}
+#header_right .advanced_search_link a {
+    color:#fff;
+}
+#header_right .advanced_search_link a:hover {
+    border-bottom:1px dotted #fff;
 }
 .searchBoxes2 .search_submit {   /* Go: as high as the field, a little room between them */
     height:20px;

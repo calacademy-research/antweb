@@ -8,7 +8,7 @@
                 <table>
                   <tr>
                     <td>
-                      <font color="#fff" size="2">&nbsp;&nbsp;&nbsp;<a href="<%= AntwebProps.getDomainApp() %>/browse.do?name=formicidae&rank=family&project=allantwebants">Taxa:</a></font>
+                      <font color="#fff" size="2"><a href="<%= AntwebProps.getDomainApp() %>/browse.do?name=formicidae&rank=family&project=allantwebants">Taxa:</a></font>
                       <input type="text" class="input_200" id="taxonName" name="taxonName" aria-label="Search taxon names" size="30"/>
                     </td>
                     <td>

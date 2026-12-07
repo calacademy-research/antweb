@@ -251,13 +251,54 @@
         background: #333;
     }
 
-    #login,
+    #header_right,
     #browseby {
         display: none;
     }
-    body.aw-nav-open #login,
+    body.aw-nav-open #header_right,
     body.aw-nav-open #browseby {
         display: block;
+    }
+    /* black header on phones: logo and menu button, then the search boxes full width, then (menu open)
+       login and Advanced search */
+    #masthead .header {
+        flex-wrap: wrap;
+        gap: 0;
+    }
+    #masthead #logo {
+        min-height: 46px;          /* the row of the menu button; the search starts below it */
+    }
+    #masthead .searchBoxes1 {
+        flex: 1 1 100%;
+        display: block;
+        padding: 0 10px 10px;
+        box-sizing: border-box;
+    }
+    #masthead .searchBoxes2 .search {
+        padding-top: 6px;
+    }
+    /* the grey Browse bar only shows with the menu open */
+    #navigation {
+        display: none;
+    }
+    body.aw-nav-open #navigation {
+        display: block;
+    }
+    body:not(.aw-nav-open) #masthead {
+        margin-bottom: 12px;       /* the room the grey bar leaves below itself */
+    }
+    #header_right {
+        flex: 1 1 100%;
+        padding: 0 10px 12px;
+        box-sizing: border-box;
+    }
+    #header_right #login,
+    #header_right #login a,
+    #header_right .advanced_search_link {
+        font-size: 14px;
+    }
+    #header_right .advanced_search_link {
+        padding-top: 4px;
     }
     /* site footer: side padding like the page; columns and logos stack; links big enough to tap */
     #site_footer .footer_top,
@@ -325,10 +366,6 @@
         width: 100%;
         padding-top: 6px;
         text-align: left;
-    }
-    .searchBoxes2 > .advanced_search_link {    /* below the two boxes on phones */
-        order: 3;
-        padding: 6px 0 0;
     }
     /* the search box sits in a one-row table; lay the row out as a flex line instead */
     .searchBoxes2 .search table,

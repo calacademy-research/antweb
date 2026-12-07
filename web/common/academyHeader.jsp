@@ -1,7 +1,8 @@
 <%-- The site header (tiles attribute academyHeader of common/antweb-defs.jsp, antwebSecure-defs.jsp and the unused
      overview-defs.jsp). Prints only Server Initializing and stops while AntwebMgr is not populated. Otherwise:
      common/location.jsp (https redirect), the admin alert line for administrators
-     (common/adminAlertInc.jsp), the logo, the phone menu button and common/loginPanel.jsp. The site links (About, Participate,
+     (common/adminAlertInc.jsp), the logo, the phone menu button, the Taxa and Places search (common/searchBar.jsp)
+     and, on the right, common/loginPanel.jsp above the Advanced search link. The site links (About, Participate,
      Press, Photos, Contact, API, Facebook, GitHub) and the release number with the deployed commit are in the
      footer (layout.jsp). Docs: docs/guides/page-style.md,
      docs/RELEASING.md. Tests: tests/e2e/test_header_version.py, tests/e2e/test_tool_pages_style.py. --%><%@ page import="java.util.*" %>
@@ -68,15 +69,24 @@
 
         
         <%-- Phone menu button: hidden at desktop widths (responsive.css); responsive.js toggles body.aw-nav-open,
-             which shows login and the Browse menu on small screens. --%>
+             which shows login, Advanced search and the Browse menu on small screens. --%>
         <button type="button" id="aw_menu_toggle" class="aw-menu-toggle" aria-controls="browseby" aria-expanded="false" aria-label="Menu" title="Menu">
             <span class="aw-menu-bar"></span><span class="aw-menu-bar"></span><span class="aw-menu-bar"></span>
         </button>
 
 
-        <div id="login">    
-            <%@ include file="/common/loginPanel.jsp" %>    
-        </div> <!-- login -->
+        <%-- Taxa and Places search (common/searchBar.jsp), moved here from the grey menu bar. --%>
+        <div class="searchBoxes1">
+        <%@ include file="/common/searchBar.jsp" %>
+        </div>
+
+        <%-- Right: login above the Advanced Search link. --%>
+        <div id="header_right">
+            <div id="login">    
+                <%@ include file="/common/loginPanel.jsp" %>    
+            </div> <!-- login -->
+            <div class="advanced_search_link"><a href="<%= domainApp %>/advSearch.do">Advanced search</a></div>
+        </div>
 
     </div> <!-- header -->
 
