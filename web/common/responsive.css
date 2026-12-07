@@ -334,10 +334,6 @@
         padding-top: 6px;
         text-align: left;
     }
-    .searchBoxes2 > .search:first-child {      /* the magnifier link to Advanced Search */
-        order: 3;
-        padding-top: 4px;
-    }
     /* the search box sits in a one-row table; lay the row out as a flex line instead */
     .searchBoxes2 .search table,
     .searchBoxes2 .search tbody {

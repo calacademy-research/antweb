@@ -191,9 +191,8 @@ a {
     text-align:right;
 }
 
-/* header search fields: base.css resets every input to border:0 */
+/* header search fields: white on the grey bar; a ring only for keyboard focus */
 #navigation .input_200 {
-    border:1px solid #767676;
     padding:2px 4px;
 }
 #navigation .input_200:focus-visible {
@@ -458,11 +457,13 @@ Currently on live we show:
     position:relative;
     text-align:right;
     float:right;
-    font-size:12px;
-    color:#3E3E3E;
-    font-weight:bold;
+    color:#556b83;        /* same as other links (base.css a) */
     padding-left:16px;
     background: url("../image/cite_page.png") no-repeat scroll left -1px transparent;
+}
+
+#cite:hover {
+    border-bottom:1px dotted #556b83;
 }
 
 #citation_overlay {
