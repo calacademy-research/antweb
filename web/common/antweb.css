@@ -191,6 +191,16 @@ a {
     text-align:right;
 }
 
+/* header search fields: base.css resets every input to border:0 */
+#navigation .input_200 {
+    border:1px solid #767676;
+    padding:2px 4px;
+}
+#navigation .input_200:focus-visible {
+    outline:2px solid #253035;
+    outline-offset:1px;
+}
+
 .searchBoxes3 {
     float:left;
     padding-top:5px;    

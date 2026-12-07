@@ -12,10 +12,10 @@
                   <tr>
                     <td>
                         <font color="#fff" size="2"><a href="<%= AntwebProps.getDomainApp() %>/region.do">Places:</a></font>
-                        <input type="text" class="input_200" id="placeName" name="placeName" size="21"/>
+                        <input type="text" class="input_200" id="placeName" name="placeName" aria-label="Search places" size="21"/>
                     </td>
                     <td>
-                      <input id="search_submit" type="submit" value="Go">      
+                      <input class="search_submit" type="submit" value="Go">      
                     </td>	
                   </tr>
                 </table>
