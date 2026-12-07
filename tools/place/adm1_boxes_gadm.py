@@ -260,7 +260,7 @@ def audit(lines, cache, out=sys.stdout):
         if len(parts) >= 4 and parts[0] != "country":
             c = countries.setdefault(parts[0], {"iso": parts[1], "names": [], "specimens": 0})
             c["names"].append(parts[2])
-            c["specimens"] += int(parts[3] or 0)
+            c["specimens"] += int(parts[3]) if parts[3].isdigit() else 0     # mysql prints NULL for none
     details = []
     print("country\tiso3\tverdict\tadm1s\tGADM level 1\tare level 1\tare level 2\tspecimens", file=out)
     for country in sorted(countries):
@@ -335,6 +335,9 @@ def main(argv=None):
                     "writes it) with the level 1 of each; no SQL")
     ap.add_argument("--countries", help="comma-separated, in place of: " + ", ".join(DEFAULT_COUNTRIES))
     args = ap.parse_args(argv)
+    if not re.fullmatch(r"[0-9A-Za-z_]+", args.date):
+        print("--date becomes part of a table's name: letters, digits and _ only (20261207)", file=sys.stderr)
+        return 1
     fetch = lambda iso: fetch_gadm(iso, args.cache)
     if args.audit:
         audit(sys.stdin, args.cache)

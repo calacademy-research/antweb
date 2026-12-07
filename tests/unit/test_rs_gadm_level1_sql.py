@@ -122,7 +122,8 @@ def test_names_are_compared_letter_for_letter_and_specimens_move_as_in_the_six_c
 def test_the_rollback_restores_rows_and_specimens():
     assert "update geolocale g join place_rs_gadm1_bak_20261207 b on b.id=g.id" in SQL
     assert "delete from geolocale where georank='adm1' and parent='Serbia' and source='gadm1_20261207';" in SQL
-    assert "update specimen s join place_rs_gadm1_spec_20261207 b on b.code=s.code set s.adm1=b.adm1, s.adm2=b.adm2;" in SQL
+    assert "update specimen s join place_rs_gadm1_spec_20261207 b on b.code=s.code set s.adm1=b.adm1, s.adm2=b.adm2\n" in SQL
+    assert "binary u.name = binary s.adm2 and binary u.valid_name = binary s.adm1" in SQL, "only the specimens step 6 moved"
 
 
 def test_the_daily_place_step_leaves_serbia_alone():

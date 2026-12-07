@@ -99,5 +99,7 @@ select a.parent, a.name, b.name from geolocale a join geolocale b on a.parent=b.
 
 -- Rollback (two statements, then reload the places):
 --   update geolocale g join place_audit_cleanup_bak_20261207 b on b.id=g.id set g.is_valid=b.is_valid, g.valid_name=b.valid_name;
+--   select adm1, count(*) n from specimen where country='Ghana' and adm1 in ('Ahafo', 'Bono', 'Bono East', 'North East', 'Oti', 'Savannah', 'Western North') group by adm1;
+--     (must return no rows: a specimen filed under a new region since then would lose its adm1's row; move it first)
 --   delete from geolocale where georank='adm1' and parent='Ghana' and source='iso_20261207';
 -- then: drop table place_audit_cleanup_bak_20261207;

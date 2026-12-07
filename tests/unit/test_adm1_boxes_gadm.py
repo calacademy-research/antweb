@@ -118,6 +118,14 @@ def test_the_audit_says_which_level_a_countrys_adm1s_are():
     assert tool.names_in_text(text, 1) == [["Borski", "Bor", "Borski okrug"], ["Raški"]]
 
 
+def test_a_date_that_cannot_be_a_table_name_is_refused_and_null_counts_are_none():
+    import io
+    assert tool.main(["--date", "2026-12-07", "--cache", "/nonexistent"]) == 1
+    out = io.StringIO()
+    tool.audit(["Nowhere\t\tA\tNULL\n", "Nowhere\t\tB\t3\n"], "/nonexistent", out=out)
+    assert out.getvalue().splitlines()[1].split("\t") == ["Nowhere", "", "no ISO code", "2", "", "", "", "3"]
+
+
 def test_the_adm1s_are_those_of_the_files_that_made_them():
     six = read("six_adm1_gadm_level1.sql")
     block = six[six.index("insert into gadm1_adm1 (country, adm1) values"):]

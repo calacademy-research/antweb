@@ -269,7 +269,10 @@ select adm1, adm2, count(*) n from specimen where country='Serbia' group by adm1
 --   update geolocale g join place_rs_gadm1_bak_20261207 b on b.id=g.id
 --     set g.is_valid=b.is_valid, g.valid_name=b.valid_name, g.source=b.source;
 --   delete from geolocale where georank='adm1' and parent='Serbia' and source='gadm1_20261207';
---   update specimen s join place_rs_gadm1_spec_20261207 b on b.code=s.code set s.adm1=b.adm1, s.adm2=b.adm2;
+--   update specimen s join place_rs_gadm1_spec_20261207 b on b.code=s.code set s.adm1=b.adm1, s.adm2=b.adm2
+--     where s.adm1 <> b.adm1 and exists (select 1 from geolocale u where u.georank='adm1' and u.parent='Serbia'
+--       and u.source='adm2' and binary u.name = binary s.adm2 and binary u.valid_name = binary s.adm1);
+--     (only the specimens step 6 moved and nobody changed since: adm1 a district, adm2 one of its units)
 -- then: drop table place_rs_gadm1_bak_20261207; drop table place_rs_gadm1_spec_20261207;
 --
 -- Afterwards, the districts' bounding boxes (the new rows have none):
