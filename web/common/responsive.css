@@ -294,8 +294,16 @@
     }
     #header_right #login,
     #header_right #login a,
+    #header_right .curator_login,
     #header_right .advanced_search_link {
         font-size: 14px;
+    }
+    #page_tools {
+        float: none;
+        clear: both;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        padding-top: 6px;
     }
     #header_right .advanced_search_link {
         padding-top: 4px;

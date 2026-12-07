@@ -325,6 +325,9 @@ body > .container {   /* margin:auto would also share out the free height */
     position:static;
     float:none;
 }
+#header_right #login,
+#header_right #login a,
+#header_right .curator_login,
 #header_right .advanced_search_link {
     font-size:12px;
     font-weight:bold;
@@ -599,19 +602,28 @@ Currently on live we show:
     float:left;
 }
 
-#cite {
-    cursor:pointer;
-    position:relative;
-    text-align:right;
+/* Page tools at the top right (siteNav.jsp): View in AntCat with the AntCat icon, Cite this page with a
+   link icon; link colour, dotted underline on hover (the border is always there, so nothing moves). */
+#page_tools {
     float:right;
-    color:#556b83;        /* same as other links (base.css a) */
-    border-bottom:1px dotted transparent; /* room for the hover underline, so nothing below moves */
-    padding-left:16px;
-    background: url("../image/cite_page.png") no-repeat scroll left -1px transparent;
+    display:flex;
+    gap:18px;
+    font-size:14px;
 }
-
-#cite:hover {
+#page_tools .page_tool,
+#page_tools a.page_tool:visited {
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    color:#556b83;
+    cursor:pointer;
+    border-bottom:1px dotted transparent;
+}
+#page_tools .page_tool:hover {
     border-bottom-color:#556b83;
+}
+#page_tools .aw-ico {
+    flex:none;
 }
 
 #citation_overlay {
