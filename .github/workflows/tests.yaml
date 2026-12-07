@@ -1110,6 +1110,11 @@ jobs:
         # outline, none across the date line, names matched, no SQL while an adm1 has no outline, backup and rollback.
         run: python3 tests/unit/test_adm1_boxes_gadm.py
 
+      - name: Duplicate and outdated adm1 rows of four countries (tests/unit/test_audit_cleanup_sql.py)
+        # 2026-12-07: Bangladesh, Estonia, Guinea-Bissau, Ghana. The SQL is run by hand; the test applies its statements
+        # to production's rows: one valid row a place, every other name names a valid row, check and backup first.
+        run: python3 tests/unit/test_audit_cleanup_sql.py
+
       - name: Pheidole head export, plan and contact sheets without a database (tests/unit/test_pheidole_export.py)
         run: python3 tests/unit/test_pheidole_export.py
 

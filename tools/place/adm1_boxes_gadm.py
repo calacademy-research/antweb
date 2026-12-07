@@ -12,8 +12,9 @@ What it does: for each country it reads GADM 4.1 level 1 (one file a country fro
 --cache, never in the repository: GADM's licence does not allow redistribution), finds the outline of each AntWeb
 adm1 by name, and prints SQL that writes bounding_box_fixed (left, bottom, right, top; the upload reads it before
 bounding_box) with a margin of 0.01 degrees (about 1 km: a specimen on the coast). Nothing is printed while an adm1
-of a country has no outline (the names are listed instead). An outline across the date line gets no box (Fiji's
-Eastern and Northern divisions: the rows keep AntWeb's own boxes).
+of a country has no outline (the names are listed instead). An outline across the date line gets no box. Written
+for seven countries (DEFAULT_COUNTRIES); the United Kingdom and Fiji keep AntWeb's own boxes unless --countries
+names them.
 
     python3 tools/place/adm1_boxes_gadm.py --names                 the GADM names of every country (to check a match)
     python3 tools/place/adm1_boxes_gadm.py > /root/adm1_boxes_gadm.sql
@@ -59,7 +60,16 @@ OTHER_NAMES = {
     ("Belgium", "Région de Bruxelles-Capitale"): ["Bruxelles", "Brussels", "Brussel"],
     ("Belgium", "Région wallonne"): ["Wallonie", "Wallonia"],
     ("Belgium", "Vlaams Gewest"): ["Vlaanderen", "Flanders"],
+    # GADM 4.1 writes these two counties by their town (the other eight in the genitive, as ISO does)
+    ("Lithuania", "Šiaulių apskritis"): ["Šiauliai"],
+    ("Lithuania", "Telšių apskritis"): ["Telšiai"],
 }
+
+# The countries written without --countries: the seven whose adm1 boxes came from their units' boxes or are missing.
+# The United Kingdom's four nations and Fiji's divisions have boxes of their own that fit their specimens (the daily
+# bounding box check lists none); GADM 4.1 gives England no name (two unnamed outlines), and two of Fiji's divisions
+# lie across the date line.
+DEFAULT_COUNTRIES = ["Azerbaijan", "Belgium", "Kosovo", "Latvia", "Lithuania", "Malta", "Slovenia"]
 
 LETTERS = str.maketrans({"đ": "d", "Đ": "d", "ħ": "h", "Ħ": "h", "ı": "i", "ə": "a", "Ə": "a", "ł": "l", "Ł": "l", "ø": "o", "Ø": "o"})
 UNIT_WORDS = re.compile(r"\b(apskritis|county|region|division)\b")
@@ -169,7 +179,7 @@ def build(fetch, date, countries=None, margin=0.01):
     """(sql or None, problems): fetch(iso) gives the level 1 features of a country. No SQL while an adm1 of any
     country has no outline: the problems name it and the names GADM has."""
     boxes, problems = {}, []
-    for country in countries or sorted(ADM1S):
+    for country in countries or DEFAULT_COUNTRIES:
         features = fetch(ISO[country])
         found, missing = match(country, features)
         if missing:
@@ -202,6 +212,7 @@ def main(argv=None):
     ap.add_argument("--names", action="store_true", help="print GADM's names of each country and what matched; no SQL")
     ap.add_argument("--date", default=datetime.date.today().strftime("%Y%m%d"), help="for the backup table's name")
     ap.add_argument("--margin", type=float, default=0.01)
+    ap.add_argument("--countries", help="comma-separated, in place of: " + ", ".join(DEFAULT_COUNTRIES))
     args = ap.parse_args(argv)
     fetch = lambda iso: fetch_gadm(iso, args.cache)
     if args.names:
@@ -213,7 +224,12 @@ def main(argv=None):
             for f in features:
                 print("    " + " / ".join(names_of(f)) + "  " + "%.3f, %.3f, %.3f, %.3f" % box(f["geometry"]))
         return 0
-    text, problems = build(fetch, args.date, margin=args.margin)
+    countries = [c.strip() for c in args.countries.split(",")] if args.countries else None
+    unknown = [c for c in countries or [] if c not in ADM1S]
+    if unknown:
+        print("NOT WRITTEN: no such country here: " + ", ".join(unknown), file=sys.stderr)
+        return 1
+    text, problems = build(fetch, args.date, countries=countries, margin=args.margin)
     if problems:
         for p in problems:
             print("NOT WRITTEN: " + p, file=sys.stderr)

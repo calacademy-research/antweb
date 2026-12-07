@@ -63,6 +63,24 @@ def test_every_adm1_finds_one_outline_by_its_names():
     assert missing == ["Région wallonne"], "an adm1 without an outline is named, not guessed"
 
 
+def test_lithuanias_two_counties_gadm_writes_by_their_town():
+    """Production, 2026-12-07 (--names): GADM 4.1 has "Šiauliai" and "Telšiai" where the other eight counties are
+    "Alytaus", "Kauno" ...: the two had no outline."""
+    names = ["Alytaus", "Kauno", "Klaipedos", "Marijampoles", "Panevezio", "Šiauliai", "Taurages", "Telšiai", "Utenos", "Vilniaus"]
+    features = [feature(n, {"type": "Polygon", "coordinates": square(21.0 + i, 54.0, 22.0 + i, 55.0)}) for i, n in enumerate(names)]
+    found, missing = tool.match("Lithuania", features)
+    assert missing == [], missing
+    assert found["Šiaulių apskritis"] == (26.0, 54.0, 27.0, 55.0) and found["Telšių apskritis"] == (28.0, 54.0, 29.0, 55.0)
+
+
+def test_the_countries_written_are_the_seven_with_boxes_from_units():
+    assert tool.DEFAULT_COUNTRIES == ["Azerbaijan", "Belgium", "Kosovo", "Latvia", "Lithuania", "Malta", "Slovenia"]
+    asked = []
+    sql, problems = tool.build(lambda iso: asked.append(iso) or [], "20261207")
+    assert sorted(asked) == ["AZE", "BEL", "LTU", "LVA", "MLT", "SVN", "XKO"], "the United Kingdom and Fiji keep their own boxes"
+    assert sql is None and len(problems) == 7
+
+
 def test_the_adm1s_are_those_of_the_files_that_made_them():
     six = read("six_adm1_gadm_level1.sql")
     block = six[six.index("insert into gadm1_adm1 (country, adm1) values"):]
