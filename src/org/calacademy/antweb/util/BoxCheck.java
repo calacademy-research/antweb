@@ -165,14 +165,96 @@ public final class BoxCheck {
             if (!wrong.isEmpty() || !twins.isEmpty()) {
                 s_log.warn("run() " + line);
                 AdminAlertMgr.addIfFresh(line, TITLE, AdminAlertMgr.WEEK, connection);
-                DailyUpdate.noteWarning("boxCheck", line);
             }
+            // the email in plain words, once per list: the same places are not emailed again the next day
+            // (Brian Fisher, 2026-12-06); the step stays yellow and the line above stays in compute.log
+            final String said = line;
+            tell(wrong, twins, (subject, body) -> DailyUpdate.noteWarning("boxCheck", said, subject, body));
             return line;
         } catch (Exception e) {
             s_log.error("run() e:" + e);
             DailyUpdate.noteFailed("boxCheck", String.valueOf(e));
             return TITLE + " FAILED e:" + e;
         }
+    }
+
+    private static String n(int number) {
+        return String.format(java.util.Locale.US, "%,d", number);
+    }
+
+    /** The email's subject, without the site's name: "2 places have a wrong bounding box". Unit-tested. */
+    public static String emailSubject(List<Tally> wrong, List<String> twins) {
+        int alike = twins == null ? 0 : twins.size();
+        if (wrong.isEmpty()) return alike + (alike == 1 ? " pair" : " pairs") + " of places written alike";
+        return wrong.size() + (wrong.size() == 1 ? " place has" : " places have") + " a wrong bounding box";
+    }
+
+    /**
+     * The email in plain words (Brian Fisher, 2026-12-06: "no one can understand a box check"; the phrase is "bounding
+     * box"): what is wrong, what it does to curators, each place with its numbers, how to fix it. Places that need no
+     * action (marked "box checked", or without a bounding box) are not in it: they are on the Daily update page.
+     */
+    public static String emailBody(List<Tally> wrong, List<String> twins) {
+        StringBuilder sb = new StringBuilder();
+        if (!wrong.isEmpty()) {
+            sb.append(wrong.size() == 1 ? "This place has a bounding box that does not fit its own specimens."
+                    : "These places have a bounding box that does not fit their own specimens.")
+                .append(" Until it is corrected, upload reports will wrongly tell curators that these specimens' coordinates")
+                .append(" are outside the place.\n\n");
+            for (int i = 0; i < Math.min(LISTED, wrong.size()); i++) {
+                Tally t = wrong.get(i);
+                sb.append("- ").append(t.adm1).append(" (").append(t.country).append("): ").append(n(t.flagged)).append(" of ");
+                if (i == 0) sb.append("its ").append(n(t.specimens)).append(" specimens are outside its bounding box\n");
+                else sb.append(n(t.specimens)).append("\n");
+            }
+            if (wrong.size() > LISTED) sb.append("- and ").append(wrong.size() - LISTED).append(" more (Daily update page)\n");
+            sb.append("\nTo fix: open the place in the Geolocale Manager and correct \"bounding box fixed\" (left, bottom, right, top).")
+                .append(" If the bounding box is right and the specimens are wrong, write \"").append(CHECKED_MARK)
+                .append("\" in the place's admin note; it is then no longer reported.");
+        }
+        if (twins != null && !twins.isEmpty()) {
+            sb.append(sb.length() == 0 ? "" : "\n\n")
+                .append("Valid places of one country written alike (make one an old name of the other in the Geolocale Manager):");
+            for (int i = 0; i < Math.min(LISTED, twins.size()); i++) sb.append("\n- ").append(twins.get(i));
+            if (twins.size() > LISTED) sb.append("\n- and ").append(twins.size() - LISTED).append(" more");
+        }
+        return sb.toString();
+    }
+
+    /** Takes the warning with the email's subject and body (both null: no email); true when a daily update took it. */
+    public interface Noter {
+        boolean note(String subject, String body);
+    }
+
+    /**
+     * Tells the daily update (noter) about the listed places, with an email only when the list names a place the last
+     * email did not. Nothing listed: nothing is told and the last email is forgotten, so a place that is fixed and
+     * wrong again later is emailed again (also after a clean set run by hand: one email more at worst). The list
+     * counts as emailed only when the noter took the warning (review of #435: a set run by hand has no daily update
+     * to take it; the next daily update then still sends the email). Taken is not sent: the daily update sends the
+     * email when the step closes, and an email lost there (mail off, the run cut off) is not sent again until the
+     * list changes or AntWeb restarts; the step stays yellow meanwhile (docs/runbook.md).
+     * Returns whether an email was asked for and taken. Unit-tested.
+     */
+    public static synchronized boolean tell(List<Tally> wrong, List<String> twins, Noter noter) {
+        if (wrong.isEmpty() && (twins == null || twins.isEmpty())) {
+            forgetEmailed();
+            return false;
+        }
+        java.util.Set<String> now = new java.util.HashSet<>();
+        for (Tally t : wrong) now.add(t.country + "\t" + t.adm1);
+        if (twins != null) for (String twin : twins) now.add("alike\t" + twin);
+        boolean fresh = !s_emailed.containsAll(now);
+        boolean taken = noter.note(fresh ? emailSubject(wrong, twins) : null, fresh ? emailBody(wrong, twins) : null);
+        if (taken || !fresh) s_emailed = now;
+        return fresh && taken;
+    }
+
+    /** The places of the last email (kept in memory: after a restart the list is emailed once more). */
+    private static java.util.Set<String> s_emailed = new java.util.HashSet<>();
+
+    public static synchronized void forgetEmailed() {
+        s_emailed = new java.util.HashSet<>();
     }
 
     /** The part of the line for valid states written alike ("" when there are none). Unit-tested. */
