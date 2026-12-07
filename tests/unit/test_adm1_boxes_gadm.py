@@ -73,6 +73,19 @@ def test_lithuanias_two_counties_gadm_writes_by_their_town():
     assert found["Šiaulių apskritis"] == (26.0, 54.0, 27.0, 55.0) and found["Telšių apskritis"] == (28.0, 54.0, 29.0, 55.0)
 
 
+def test_serbias_districts_find_gadms_names():
+    """GADM 4.1 (staging, --units SRB, 2026-12-07): "Južno-Banatski", "GradBeograd", "Šumadijski"; AntWeb writes them as
+    ISO does: "Južnobanatski okrug", "Beograd", "Šumadijski okrug"."""
+    gadm = ["Borski", "Braničevski", "GradBeograd", "Jablanički", "Južno-Banatski", "Južno-Bački", "Kolubarski", "Mačvanski",
+            "Moravički", "Nišavski", "Pirotski", "Podunavski", "Pomoravski", "Pčinjski", "Rasinski", "Raški", "Severno-Banatski",
+            "Severno-Bački", "Srednje-Banatski", "Sremski", "Toplički", "Zaječarski", "Zapadno-Bački", "Zlatiborski", "Šumadijski"]
+    features = [feature(n, {"type": "Polygon", "coordinates": square(19.0 + i * 0.1, 43.0, 19.1 + i * 0.1, 44.0)}) for i, n in enumerate(gadm)]
+    found, missing = tool.match("Serbia", features)
+    assert missing == [] and len(found) == 25, missing
+    assert found["Beograd"][0] == 19.2 and round(found["Južnobanatski okrug"][0], 1) == 19.4
+    assert "Serbia" not in tool.DEFAULT_COUNTRIES
+
+
 def test_the_countries_written_are_the_seven_with_boxes_from_units():
     assert tool.DEFAULT_COUNTRIES == ["Azerbaijan", "Belgium", "Kosovo", "Latvia", "Lithuania", "Malta", "Slovenia"]
     asked = []
@@ -99,10 +112,13 @@ def test_the_adm1s_are_those_of_the_files_that_made_them():
         by_country.setdefault(country, set()).add(adm1.replace("''", "'"))
     for country, names in by_country.items():
         assert set(tool.ADM1S[country]) == names, country
+    serbia = read("rs_adm1_gadm_level1.sql")
+    block = serbia[serbia.index("insert into gadm1_adm1 (country, adm1) values"):]
+    assert set(tool.ADM1S["Serbia"]) == set(re.findall(r"\('Serbia', '([^']+)'\)", block[:block.index(";")]))
     assert sorted(tool.ADM1S["United Kingdom"]) == ["England", "Northern Ireland", "Scotland", "Wales"]
     assert sorted(tool.ADM1S["Fiji"]) == ["Central", "Eastern", "Northern", "Rotuma", "Western"]
     assert "Vlaams Gewest" in read("be_adm1_gadm_level1.sql") and len(tool.ADM1S["Belgium"]) == 3
-    assert len(tool.ADM1S) == 9 and sum(len(v) for v in tool.ADM1S.values()) == 61
+    assert len(tool.ADM1S) == 10 and sum(len(v) for v in tool.ADM1S.values()) == 86
 
 
 def test_the_sql_backs_up_first_writes_each_box_once_and_can_be_undone():

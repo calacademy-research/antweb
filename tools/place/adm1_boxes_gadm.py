@@ -2,7 +2,8 @@
 """adm1_boxes_gadm.py: the bounding boxes of adm1s from GADM's level 1 outlines, as SQL to run by hand.
 
 Why: Brian Fisher, 2026-12-07: "bounding boxes from the GADM outlines (many current ones are too small)". Since
-2026-12-06 the adm1 of nine countries is GADM level 1 (uk_adm1_hierarchy.sql, be_/fj_/six_adm1_gadm_level1.sql). The
+2026-12-06 the adm1 of nine countries is GADM level 1 (uk_adm1_hierarchy.sql, be_/fj_/six_adm1_gadm_level1.sql; Serbia
+since rs_adm1_gadm_level1.sql). The
 boxes of the new adm1s were made from the boxes of their units (adm1_boxes_from_units.sql), but many units' boxes are
 a geocoded point, so such a box is too small or missing (Kosovo, Lithuania, Malta, Slovenia: mostly none). The upload
 report tells a curator that a specimen's coordinates are outside its adm1 by this box, and the daily bounding box
@@ -37,7 +38,7 @@ import zipfile
 
 GADM_URL = "https://geodata.ucdavis.edu/gadm/gadm4.1/json/gadm41_{iso}_{level}.json.zip"
 ISO = {"United Kingdom": "GBR", "Belgium": "BEL", "Fiji": "FJI", "Azerbaijan": "AZE", "Kosovo": "XKO", "Latvia": "LVA",
-       "Lithuania": "LTU", "Malta": "MLT", "Slovenia": "SVN"}
+       "Lithuania": "LTU", "Malta": "MLT", "Slovenia": "SVN", "Serbia": "SRB"}
 
 # AntWeb's valid adm1s of the nine countries (the files that made them; test_the_adm1s_are_those_of_the_files...).
 ADM1S = {
@@ -54,6 +55,12 @@ ADM1S = {
     "Malta": ["Għawdex", "Nofsinhar", "Tramuntana", "Xlokk", "Ċentrali"],
     "Slovenia": ["Gorenjska", "Goriška", "Jugovzhodna Slovenija", "Koroška", "Notranjsko-kraška", "Obalno-kraška",
                  "Osrednjeslovenska", "Podravska", "Pomurska", "Savinjska", "Spodnjeposavska", "Zasavska"],
+    # rs_adm1_gadm_level1.sql (2026-12-07); not in DEFAULT_COUNTRIES: --countries Serbia, after that file has run
+    "Serbia": ["Beograd", "Borski okrug", "Braničevski okrug", "Jablanički okrug", "Južnobanatski okrug", "Južnobački okrug",
+               "Kolubarski okrug", "Mačvanski okrug", "Moravički okrug", "Nišavski okrug", "Pirotski okrug", "Podunavski okrug",
+               "Pomoravski okrug", "Pčinjski okrug", "Rasinski okrug", "Raški okrug", "Severnobanatski okrug", "Severnobački okrug",
+               "Srednjebanatski okrug", "Sremski okrug", "Toplički okrug", "Zaječarski okrug", "Zapadnobački okrug",
+               "Zlatiborski okrug", "Šumadijski okrug"],
 }
 
 # Other names GADM may write for an AntWeb adm1 (AntWeb writes Belgium's regions as ISO 3166-2 does).
@@ -64,6 +71,7 @@ OTHER_NAMES = {
     # GADM 4.1 writes these two counties by their town (the other eight in the genitive, as ISO does)
     ("Lithuania", "Šiaulių apskritis"): ["Šiauliai"],
     ("Lithuania", "Telšių apskritis"): ["Telšiai"],
+    ("Serbia", "Beograd"): ["GradBeograd"],     # GADM: "Južno-Banatski", "GradBeograd"; AntWeb as ISO: "Južnobanatski okrug"
 }
 
 # The countries written without --countries: the seven whose adm1 boxes came from their units' boxes or are missing.
@@ -73,7 +81,7 @@ OTHER_NAMES = {
 DEFAULT_COUNTRIES = ["Azerbaijan", "Belgium", "Kosovo", "Latvia", "Lithuania", "Malta", "Slovenia"]
 
 LETTERS = str.maketrans({"đ": "d", "Đ": "d", "ħ": "h", "Ħ": "h", "ı": "i", "ə": "a", "Ə": "a", "ł": "l", "Ł": "l", "ø": "o", "Ø": "o"})
-UNIT_WORDS = re.compile(r"\b(apskritis|county|region|division)\b")
+UNIT_WORDS = re.compile(r"\b(apskritis|okrug|county|region|division)\b")
 
 
 def key(name):

@@ -1115,6 +1115,11 @@ jobs:
         # to production's rows: one valid row a place, every other name names a valid row, check and backup first.
         run: python3 tests/unit/test_audit_cleanup_sql.py
 
+      - name: Serbia, GADM level 1 as the adm1 (tests/unit/test_rs_gadm_level1_sql.py)
+        # 2026-12-07: 24 districts and Beograd; the municipalities are adm2s. The SQL is run by hand; the test applies it
+        # to production's 177 rows: 25 valid adm1s, 144 adm2 rows, backups first, the daily place step leaves Serbia alone.
+        run: python3 tests/unit/test_rs_gadm_level1_sql.py
+
       - name: Pheidole head export, plan and contact sheets without a database (tests/unit/test_pheidole_export.py)
         run: python3 tests/unit/test_pheidole_export.py
 
