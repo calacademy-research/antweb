@@ -21,6 +21,9 @@ set names utf8mb4;
 
 -- 0. Before: no row of Serbia may carry the marker yet. This must return no rows; if it returns any, stop.
 select parent, name, valid_name from geolocale where georank='adm1' and parent='Serbia' and source='adm2';
+--    And no specimen may sit under a name that becomes another name of a district, or under Vojvodina (step 5 does
+--    not move specimens: there were none on 2026-12-07). This must return no rows too; if it returns any, stop.
+select adm1, count(*) n from specimen where country='Serbia' and adm1 in ('Branichevo', 'Jablanica', 'Juzhna Bachka', 'Juzhni Banat', 'Kolubara', 'Machva', 'Moravica', 'Nishava', 'Pchinja', 'Podunavlje', 'Pomoravlje', 'Rashka', 'Rasina', 'Severna Bachka', 'Severni Banat', 'Shumadija', 'Srednji Banat', 'Syrmia', 'Toplica', 'Vojvodina', 'Zajechar', 'Zapadna Bachka', 'Zlatibor') group by adm1;
 
 -- 1. Backups (the rollback at the end reads them).
 create table place_rs_gadm1_bak_20261207 as select * from geolocale where georank='adm1' and parent='Serbia';
@@ -268,3 +271,6 @@ select adm1, adm2, count(*) n from specimen where country='Serbia' group by adm1
 --   delete from geolocale where georank='adm1' and parent='Serbia' and source='gadm1_20261207';
 --   update specimen s join place_rs_gadm1_spec_20261207 b on b.code=s.code set s.adm1=b.adm1, s.adm2=b.adm2;
 -- then: drop table place_rs_gadm1_bak_20261207; drop table place_rs_gadm1_spec_20261207;
+--
+-- Afterwards, the districts' bounding boxes (the new rows have none):
+--   python3 tools/place/adm1_boxes_gadm.py --countries Serbia --date 20261207rs > adm1_boxes_rs.sql, and run that file.

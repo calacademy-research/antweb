@@ -11,6 +11,8 @@
 --                  Bono, Bono East, North East, Oti, Savannah, Western North). Brong-Ahafo (not valid, no specimens)
 --                  was split in three and stays without a valid name. Specimens stay where they are: those of
 --                  Northern (12), Volta (1) and Western (39) may lie in a new region (to check by coordinates).
+--                  The new regions have no bounding box (GADM 4.1 still has the regions of before 2018) and
+--                  Northern, Volta and Western keep boxes that cover them: boxes for Ghana are a follow-up.
 -- No specimen carries a name that stops being valid here (production, read 2026-12-07; check 0 below stops otherwise).
 -- Names are compared letter for letter (binary). The file holds letters outside ASCII: run it with
 -- mysql --default-character-set=utf8mb4, once, on staging and then on production; then reload the places.

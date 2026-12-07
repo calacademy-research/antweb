@@ -59,6 +59,10 @@ def test_the_check_and_the_backups_come_before_any_change():
     before = STATEMENTS[:first_change]
     assert before[0].startswith("set names utf8mb4")
     assert before[1].startswith("select") and "source='adm2'" in before[1] and "parent='Serbia'" in before[1]
+    # review of 24b63b5: specimens under a name step 5 changes are looked for before anything changes
+    stopped = {m.group(2) for m in map(OLD.match, STATEMENTS) if m} | {"Vojvodina"}
+    assert before[2].startswith("select adm1, count(*) n from specimen where country='Serbia' and adm1 in (")
+    assert set(re.findall(r"'([^']+)'", before[2].split(" in (")[1])) == stopped and len(stopped) == 23
     assert any(s.startswith("create table place_rs_gadm1_bak_20261207") for s in before)
     assert any(s.startswith("create table place_rs_gadm1_spec_20261207") for s in before)
     assert not re.search(r"\b(drop|truncate|delete)\b", CODE), "the file deletes nothing"
