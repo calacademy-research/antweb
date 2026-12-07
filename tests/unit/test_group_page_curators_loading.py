@@ -4,7 +4,8 @@ still loading its caches after a restart.
 2026-12-07: the full e2e run of #438 failed on newGroup.do with a NullPointerException ("Cannot invoke
 Collection.toArray() because c is null"): the page copied LoginMgr.getCurators(), which is null until the login
 cache has loaded (a few minutes after a restart). Every other caller (CountCheckAction.curatorNumbers,
-CuratorAction) already checks for null. The page now shows the list empty (only "None") until it has loaded.
+CuratorAction) already checks for null. Until it has loaded the page shows "None" and, for a group that has one, its
+current admin curator (selected), so saving the form then does not clear the admin curator.
 """
 import os
 import re

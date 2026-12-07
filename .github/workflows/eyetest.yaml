@@ -18,9 +18,11 @@ permissions:
 jobs:
   eyetest:
     runs-on: ubuntu-24.04
-    # In the e2e tests' queue: one run at a time against staging.
+    # Its own queue, not the e2e tests' one: a concurrency group keeps only one waiting run, so sharing it would
+    # cancel a waiting e2e run (master deploys to production). The eyetest only reads pages; if it runs while an
+    # e2e run restarts staging, those pages show as failed in index.tsv and the run is red: run it again.
     concurrency:
-      group: e2e-https://staging.antweb.org
+      group: eyetest-https://staging.antweb.org
       cancel-in-progress: false
     timeout-minutes: 30
     env:

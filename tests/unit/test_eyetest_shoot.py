@@ -34,6 +34,29 @@ class ShootTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             shoot.chosen("nosuchpage")
 
+    def test_file_numbers_do_not_depend_on_only(self):
+        keys = [k for k, _, _ in shoot.PAGES]
+        self.assertEqual(shoot.number("species"), keys.index("species") + 1)
+        src = open(os.path.join(ROOT, "tools/eyetest/shoot.py")).read()
+        self.assertIn("file_name(number(key)", src)
+        self.assertNotIn("enumerate(pages", src)
+
+    def test_a_page_without_screenshot_fails_the_run(self):
+        src = open(os.path.join(ROOT, "tools/eyetest/shoot.py")).read()
+        branch = src.split("except Exception as e:", 1)[1].split("if not status", 1)[0]
+        self.assertIn("failed.append(name)", branch)
+
+    def test_controls_below_the_first_screen_are_checked(self):
+        self.assertIn("scrollIntoView", shoot.COVERED_JS)
+        self.assertNotIn("x >= innerWidth || y >= innerHeight) continue", shoot.COVERED_JS)
+
+    def test_own_queue_so_no_waiting_e2e_run_is_cancelled(self):
+        wf = open(os.path.join(ROOT, ".github/workflows/eyetest.yaml")).read()
+        e2e = open(os.path.join(ROOT, ".github/workflows/e2e.yaml")).read()
+        self.assertIn("group: e2e-", e2e)
+        self.assertNotIn("group: e2e-", wf)
+        self.assertIn("group: eyetest-", wf)
+
     def test_cells_keep_one_row_per_page(self):
         self.assertEqual(shoot.cell("Cite\nthis\tpage "), "Cite this page")
         self.assertEqual(shoot.cell(None), "")

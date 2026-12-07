@@ -55,13 +55,21 @@ COVERED_JS = """(sel) => {
     const st = getComputedStyle(e);
     if (st.visibility === 'hidden' || st.display === 'none' || st.pointerEvents === 'none') continue;
     const x = r.left + r.width / 2, y = r.top + r.height / 2;
-    if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
-    const hit = document.elementFromPoint(x, y);
+    let cx = x, cy = y;
+    if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) {
+      // below the first screen (a footer link, a lower "Cite this page"): scroll it to the middle, then look
+      e.scrollIntoView({block: 'center', inline: 'center'});
+      const r2 = e.getBoundingClientRect();
+      cx = r2.left + r2.width / 2; cy = r2.top + r2.height / 2;
+      if (cx < 0 || cy < 0 || cx >= innerWidth || cy >= innerHeight) continue;
+    }
+    const hit = document.elementFromPoint(cx, cy);
     if (!hit || hit === e || e.contains(hit) || hit.contains(e)) continue;
     const label = (e.innerText || e.value || e.getAttribute('aria-label') || e.id || e.tagName).trim().slice(0, 40);
     const by = hit.id ? '#' + hit.id : (hit.className && typeof hit.className === 'string' ? '.' + hit.className.split(' ')[0] : hit.tagName);
     out.push(label + ' (covered by ' + by + ')');
   }
+  scrollTo(0, 0);
   return out.slice(0, 20);
 }"""
 
@@ -71,6 +79,11 @@ def file_name(n, key, width_name):
     if not re.fullmatch(r"[a-z0-9_]+", key) or not re.fullmatch(r"[a-z]+", width_name):
         raise ValueError("bad key or width: %r %r" % (key, width_name))
     return "%02d-%s-%s.png" % (n, key, width_name)
+
+
+def number(key):
+    """The page's place in PAGES (from 1): the same file name in a full run and with --only."""
+    return [k for k, _, _ in PAGES].index(key) + 1
 
 
 def cell(text):
@@ -109,11 +122,11 @@ def main(argv=None):
         for width_name, w, h in WIDTHS:
             ctx = b.new_context(viewport={"width": w, "height": h},
                                 ignore_https_errors=bool(os.environ.get("ANTWEB_BROWSER_IGNORE_HTTPS_ERRORS")))
-            for n, (key, path, what) in enumerate(pages, 1):
+            for key, path, what in pages:
                 pg = ctx.new_page()
                 errors = []
                 pg.on("pageerror", lambda e, errors=errors: errors.append(str(e)[:120]))
-                name = file_name(n, key, width_name)
+                name = file_name(number(key), key, width_name)
                 status = ""
                 try:
                     r = pg.goto(a.base.rstrip("/") + path, wait_until="load", timeout=90000)
@@ -126,7 +139,8 @@ def main(argv=None):
                     pg.screenshot(path=os.path.join(a.out, name), full_page=True)
                 except Exception as e:
                     covered = ["(page failed: %s)" % str(e).splitlines()[0][:100]]
-                if not status.startswith("2"):
+                    failed.append(name)  # loaded but no screenshot: a missing PNG must not pass
+                if not status.startswith("2") and name not in failed:
                     failed.append(name)
                 rows.append("\t".join(cell(x) for x in [name, key, path, status, " | ".join(errors), " | ".join(covered), what]))
                 print(name, status, "errors:%d" % len(errors), "covered:%d" % len(covered), flush=True)
