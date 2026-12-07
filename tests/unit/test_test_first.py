@@ -48,9 +48,13 @@ def test_the_standing_rule_counts_only_when_every_commit_is_dependabots_own():
     Dependabot branch. Every commit must be Dependabot's and signed (GitHub marks Dependabot's own commits verified);
     without the list of commits the rule does not apply."""
     bot = "dependabot[bot]"
-    own = {"author": {"login": bot}, "commit": {"verification": {"verified": True}}}
-    human = {"author": {"login": "someone"}, "commit": {"verification": {"verified": True}}}
-    unsigned = {"author": {"login": bot}, "commit": {"verification": {"verified": False}}}
+    signed = {"verification": {"verified": True, "reason": "valid"}}
+    own = {"author": {"login": bot}, "committer": {"login": "web-flow"}, "commit": signed}
+    human = {"author": {"login": "someone"}, "committer": {"login": "web-flow"}, "commit": signed}
+    unsigned = {"author": {"login": bot}, "committer": {"login": "web-flow"}, "commit": {"verification": {"verified": False, "reason": "unsigned"}}}
+    # second review: the signature is the committer's; the author is only an email address anyone can write
+    in_its_name = {"author": {"login": bot}, "committer": {"login": "someone"}, "commit": signed}
+    assert tf.bump_author(bot, [own, in_its_name]) is None, "Dependabot as author, signed by someone else as committer"
     assert tf.bump_author(bot, [own, own]) == bot
     assert tf.bump_author(bot, [own, human]) is None, "a commit pushed by someone else"
     assert tf.bump_author(bot, [own, unsigned]) is None, "a commit that only names Dependabot as its author"

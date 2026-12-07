@@ -355,17 +355,29 @@ def safe_red_staging_run(find):
         return None, f"{type(e).__name__}: {detail[-1] if detail else ''}"[:200]
 
 
-def test_first_state(files, exempt_words, tf_runs, red_staging_run, e2e_error=None, author=None, lookup_error=None):
+def pr_author(opener, fetch_commits):
+    """(author, error) to judge check 11 by: the opener; for a Dependabot PR what test_first.bump_author makes of the
+    PR's commits (fetch_commits: every page of pulls/N/commits), and why they could not be read (reviews of #431)."""
+    if opener != test_first.DEPENDABOT:
+        return opener, None
+    commits, error = safe_red_staging_run(fetch_commits)
+    return (None, error) if error else (test_first.bump_author(opener, commits), None)
+
+
+def test_first_state(files, exempt_words, tf_runs, red_staging_run, e2e_error=None, author=None, lookup_error=None,
+                     commits_error=None):
     """(ok, text) for check 11. exempt_words: Brian's words from his exemption comment, or None; tf_runs: the "Test
     first" runs of the head, oldest first; red_staging_run: an e2e run of the head that failed in the PR's changed e2e
-    test functions while staging had master's code, or None; author: the login that opened the PR; lookup_error: why
-    the search for that e2e run could not be made."""
+    test functions while staging had master's code, or None; author: what pr_author gives; lookup_error: why the
+    search for that e2e run could not be made; commits_error: why a Dependabot PR's commits could not be read."""
     if not test_first.needs_test(files, author):
         if test_first.needs_test(files):
             return True, "Dependabot bump of dependency files only: no test needed (standing rule, Brian 2026-12-06)"
         return True, "no code changed (docs, tests, version files): no test needed"
     if exempt_words:
         return True, f"exempt: {exempt_words}"
+    if commits_error:
+        return False, f"could not read the PR's commits for the Dependabot rule ({commits_error}); run the gate again"
     if e2e_error:
         return False, f"could not read the PR's e2e tests ({e2e_error}); fix them, or Brian's exemption comment"
     own = [f for f in files if f in test_first.CHECK_FILES]
@@ -657,12 +669,9 @@ def main(argv=None):
     check(8, "daily", *daily)
 
     exempt_words = test_first.exemption_from_comments(comments, head)
-    author = (pr.get("user") or {}).get("login")
-    if author == test_first.DEPENDABOT:      # the standing rule counts only when every commit is Dependabot's own
-        try:
-            author = test_first.bump_author(author, gh(f"repos/{REPO}/pulls/{args.pr}/commits?per_page=100"))
-        except Exception:
-            author = None
+    # the standing rule for Dependabot counts only when every commit is Dependabot's own
+    author, commits_error = pr_author((pr.get("user") or {}).get("login"),
+                                      lambda: gh_all(f"repos/{REPO}/pulls/{args.pr}/commits?per_page=100"))
     red_run, e2e_error, lookup_error = None, None, None
     if test_first.needs_test(files, author) and not exempt_words:
         changed_functions, e2e_error = safe_changed_e2e_functions(pr_files, lambda path: raw_file(path, head))
@@ -684,7 +693,7 @@ def main(argv=None):
         if changed_functions:
             red_run, lookup_error = safe_red_staging_run(find_red_run)
     check(11, "testfirst", *test_first_state(files, exempt_words, runs_for(head, "Test first"), red_run, e2e_error,
-                                              author, lookup_error))
+                                              author, lookup_error, commits_error))
 
     ok = all(results)
     print("GATE OPEN" if ok else "GATE CLOSED")

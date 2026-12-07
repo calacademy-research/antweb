@@ -52,6 +52,7 @@ NOT_CODE = ["docs/*", "release-notes/*", "tests/*", "test/*", "*.md", ".version"
 TOP_LEVEL_ONLY = {"*.md", "LICENSE*"}   # Markdown below the top (web/help/*.md) is site content, as in gate check 2
 CHECK_FILES = ["tools/release/test_first.py", ".github/workflows/test-first.yaml"]   # what produces the Test first run
 DEPENDABOT = "dependabot[bot]"               # the author of Dependabot's pull requests
+GITHUB_COMMITTER = "web-flow"                # the committer of commits GitHub makes and signs itself (Dependabot's)
 DEPENDENCY_FILES = ["api/*/requirements.txt"]   # what a version bump changes (tests/e2e/requirements.txt: not code)
 UNIT = "tests/unit/test_*.py"
 JAVA = "test/*Test.java"
@@ -87,15 +88,17 @@ def dependency_bump(code, author):
 
 def bump_author(opener, commits):
     """The author to judge the PR by: DEPENDABOT only when Dependabot opened it and every commit (commits: the API's
-    pulls/N/commits) is Dependabot's own and verified, as GitHub marks the commits Dependabot signs. Review of #431:
-    anyone with write access can push to a Dependabot branch, and an author's name alone can be written by anyone.
+    pulls/N/commits) is Dependabot's own: author Dependabot, committer GitHub itself (web-flow) and a valid signature,
+    as Dependabot's commits here are (#349). Reviews of #431: anyone with write access can push to a Dependabot
+    branch; the author is only an email address anyone can write, and the signature is the committer's.
     A human commit (also "Update branch" in the web page) ends the rule for the PR: "@dependabot rebase" keeps it.
     Without the list of commits: None, the rule does not apply."""
     if opener != DEPENDABOT:
         return opener
     def own(c):
-        return ((c.get("author") or {}).get("login") == DEPENDABOT
-                and bool(((c.get("commit") or {}).get("verification") or {}).get("verified")))
+        signature = (c.get("commit") or {}).get("verification") or {}
+        return ((c.get("author") or {}).get("login") == DEPENDABOT and (c.get("committer") or {}).get("login") == GITHUB_COMMITTER
+                and signature.get("verified") is True and signature.get("reason") == "valid")
     return DEPENDABOT if commits and all(own(c) for c in commits) else None
 
 

@@ -1,6 +1,7 @@
 """The release gate's checks (tools/release/gate.py) and the known-failures list (tests/e2e/known-failures.toml)."""
 import json
 import os
+import subprocess
 import datetime as dt
 import importlib.util
 from pathlib import Path
@@ -434,6 +435,25 @@ def test_check_11_counts_only_pull_request_runs_of_the_workflow_file():
     assert gate.test_first_state(code, None, [run()], None)[0] is True
     assert gate.test_first_state(code, None, [run(event="workflow_dispatch")], None)[0] is False
     assert gate.test_first_state(code, None, [run(path=".github/workflows/other.yaml")], None)[0] is False
+
+
+def test_check_11_judges_a_dependabot_pr_by_its_commits():
+    """Reviews of #431: the gate goes by the PR's commits, not only by who opened it; and when the commits cannot be
+    read, check 11 says so."""
+    bot = "dependabot[bot]"
+    own = {"author": {"login": bot}, "committer": {"login": "web-flow"}, "commit": {"verification": {"verified": True, "reason": "valid"}}}
+    other = dict(own, committer={"login": "someone"})
+    asked = []
+    assert gate.pr_author("bpescador", lambda: asked.append(1)) == ("bpescador", None) and not asked, "no lookup for people"
+    assert gate.pr_author(bot, lambda: [own]) == (bot, None)
+    assert gate.pr_author(bot, lambda: [own, other]) == (None, None)
+
+    def down():
+        raise subprocess.CalledProcessError(1, "gh", stderr="HTTP 403: rate limit")
+    author, error = gate.pr_author(bot, down)
+    assert author is None and "rate limit" in error, (author, error)
+    ok, text = gate.test_first_state(["api/v3.1/requirements.txt"], None, [], None, author=author, commits_error=error)
+    assert not ok and "could not read the PR's commits" in text and "rate limit" in text, text
 
 
 def test_check_11_a_dependabot_bump_of_dependency_files_passes():

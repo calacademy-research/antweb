@@ -61,7 +61,7 @@ for a yes on every such PR):
 | Case | Rule |
 |---|---|
 | Docs-only or tests-only PR | passes, no test needed |
-| Dependabot PR that changes only dependency files (`api/*/requirements.txt`; `tests/e2e/requirements.txt` is tests-only anyway) | passes, no test needed; the Tests workflow and the security scan still run. Only while every commit is Dependabot's own, signed one: a commit pushed by anyone else (also "Update branch" on the PR page) ends the rule for that PR; "@dependabot rebase" keeps it |
+| Dependabot PR that changes only dependency files (`api/*/requirements.txt`; `tests/e2e/requirements.txt` is tests-only anyway) | passes, no test needed; the Tests workflow and the security scan still run. Only while every commit is Dependabot's own (author Dependabot, committed and signed by GitHub): a commit pushed by anyone else (also "Update branch" on the PR page) ends the rule for that PR; "@dependabot rebase" keeps it |
 | PR whose only new test is an end-to-end test | passes when an e2e run on staging failed in that test while staging had master's code |
 | PR that changes the check itself (`tools/release/test_first.py`, the Test first workflow) | Brian's exemption comment, after reading the change |
 
