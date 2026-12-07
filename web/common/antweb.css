@@ -85,27 +85,50 @@ a {
   color:white;
 }
 
-/* Site links in the footer (layout.jsp): a column of links, then round Facebook and GitHub icons. */
-#footer {
+/* Site footer (layout.jsp): full width and black like the header, pushed to the bottom of the window
+   on short pages (body is a column; the footer takes the space left). Site links one per line, then
+   round Facebook and GitHub icons. */
+body {
+    min-height:100vh;
     display:flex;
-    gap:40px;
-    align-items:flex-start;
+    flex-direction:column;
 }
-#footer_text {
-    flex:1 1 0;
-    min-width:0;
+body > .container {   /* margin:auto would also share out the free height */
+    margin-top:0;
+    margin-bottom:0;
+}
+#site_footer {
+    margin-top:auto;
+    padding-top:24px;
+}
+#site_footer .site_footer_inner {
+    background-color:#000;
+    color:#fff;
+    padding:20px 0 24px;
 }
 #site_links {
-    flex:none;
+    width:976px;
+    max-width:100%;
+    margin:0 auto;
+    box-sizing:border-box;
     font-size:13px;
+    font-weight:bold;
 }
 #site_links ul li {
-    line-height:1.8;
+    line-height:2;
+}
+#site_links a,
+#site_links a:visited {
+    color:#fff;
+}
+#site_links a:hover {
+    color:#fff;
+    border-bottom:1px dotted #fff;
 }
 #site_links ul.social {
     display:flex;
-    gap:10px;
-    margin-top:8px;
+    gap:12px;
+    margin-top:10px;
 }
 #site_links ul.social a,
 #site_links ul.social a:hover {

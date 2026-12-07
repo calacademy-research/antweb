@@ -315,7 +315,7 @@ def test_phone_header_search_and_menu(phone, name):
 
         toggle = page.locator("#aw_menu_toggle")
         assert toggle.is_visible(), f"{path}: no menu button at 390 px"
-        assert page.locator("#footer #site_links").count() == 1, f"{path}: site links not in the footer"
+        assert page.locator("#site_footer #site_links").count() == 1, f"{path}: site links not in the site footer"
         assert not page.locator("#browseby").is_visible(), f"{path}: Browse menu should start folded away"
         toggle.click()
         page.locator("#browseby").wait_for(state="visible", timeout=5000)
@@ -335,7 +335,7 @@ def test_desktop_layout_unchanged(desktop, name):
     page = _open_settled(desktop, path)
     try:
         assert not page.locator("#aw_menu_toggle").is_visible(), f"{path}: phone menu button shown at 1280 px"
-        assert page.locator("#footer #site_links").is_visible(), f"{path}: footer site links hidden at 1280 px"
+        assert page.locator("#site_footer #site_links").is_visible(), f"{path}: site footer links hidden at 1280 px"
         assert page.locator("#browseby").is_visible(), f"{path}: Browse menu hidden at 1280 px"
         header = page.locator("#masthead .header").bounding_box()
         assert header and abs(header["width"] - 1000) <= 1, f"{path}: header is no longer 1000 px wide: {header}"

@@ -263,10 +263,9 @@
     body.aw-nav-open #browseby {
         display: block;
     }
-    /* footer: site links above the copyright text, links big enough to tap */
-    #footer {
-        flex-direction: column;
-        gap: 16px;
+    /* site footer: side padding like the page; links big enough to tap */
+    #site_links {
+        padding: 0 10px;
     }
     #site_links ul li a {
         display: inline-block;
