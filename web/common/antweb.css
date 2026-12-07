@@ -191,6 +191,28 @@ a {
     text-align:right;
 }
 
+/* header search fields: white on the grey bar; a ring only for keyboard focus */
+.searchBoxes2 .input_200 {   /* class selectors only, so responsive.css can still size it on phones */
+    height:20px;
+    padding:0 4px;
+    box-sizing:border-box;
+}
+.searchBoxes2 .advanced_search_link {
+    padding:7px 0 0 12px;
+    font-size:13px;
+}
+.searchBoxes2 .search_submit {   /* Go: as high as the field, a little room between them */
+    height:20px;
+    padding:0 6px;
+    margin-left:3px;
+    box-sizing:border-box;
+    top:0;
+}
+.searchBoxes2 .input_200:focus-visible {
+    outline:2px solid #253035;
+    outline-offset:1px;
+}
+
 .searchBoxes3 {
     float:left;
     padding-top:5px;    
@@ -448,11 +470,14 @@ Currently on live we show:
     position:relative;
     text-align:right;
     float:right;
-    font-size:12px;
-    color:#3E3E3E;
-    font-weight:bold;
+    color:#556b83;        /* same as other links (base.css a) */
+    border-bottom:1px dotted transparent; /* room for the hover underline, so nothing below moves */
     padding-left:16px;
     background: url("../image/cite_page.png") no-repeat scroll left -1px transparent;
+}
+
+#cite:hover {
+    border-bottom-color:#556b83;
 }
 
 #citation_overlay {
