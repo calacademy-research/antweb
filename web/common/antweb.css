@@ -303,6 +303,9 @@ body > .container {   /* margin:auto would also share out the free height */
 }
 #masthead #logo {
     flex:none;
+    align-self:flex-start;   /* the logo image sits against the top, as before */
+    height:auto;             /* base.css gives the box 30 px; the image is 45 px */
+    line-height:0;
 }
 #masthead .searchBoxes1 {
     float:none;

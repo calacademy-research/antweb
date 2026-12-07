@@ -3,7 +3,7 @@
      common/location.jsp (https redirect), the admin alert line for administrators
      (common/adminAlertInc.jsp), the logo, the phone menu button, the Taxa and Places search (common/searchBar.jsp)
      and, on the right, common/loginPanel.jsp above the Advanced search link. The site links (About, Participate,
-     Press, Photos, Contact, API, Facebook, GitHub) and the release number with the deployed commit are in the
+     Press, Images, Contact, API, Facebook, GitHub) and the release number with the deployed commit are in the
      footer (layout.jsp). Docs: docs/guides/page-style.md,
      docs/RELEASING.md. Tests: tests/e2e/test_header_version.py, tests/e2e/test_tool_pages_style.py. --%><%@ page import="java.util.*" %>
 

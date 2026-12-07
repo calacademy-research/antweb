@@ -301,7 +301,7 @@ $(function() {
             <div class="footer_col">
                 <h2>Explore</h2>
                 <ul>
-                    <li><a href="<%= AntwebProps.getDomainApp() %>/favs.do">Photos</a></li>
+                    <li><a href="<%= AntwebProps.getDomainApp() %>/favs.do">Images</a></li>
                     <li><a href="<%= AntwebProps.getDomainApp() %>/advSearch.do">Advanced search</a></li>
                     <li><a href="<%= AntwebProps.getDomainApp() %>/api.do" target="new">API</a></li>
                 </ul>
