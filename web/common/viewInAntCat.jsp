@@ -7,7 +7,8 @@
     // (PlaceTotals.isIdentifiedToGenus, Brian Fisher's rule of 2026-10-22).
     String antcatViewName = java.util.Objects.toString(taxon.getPrettyConciseName(), "").trim();
     // Already shown at the top right by common/siteNav.jsp (page tools) for the request's taxon: not again here.
-    if (!Boolean.TRUE.equals(request.getAttribute("awAntcatInPageTools"))
+    // (only when it is the same name: image, comparison and map bodies can show another taxon)
+    if (!antcatViewName.equals(request.getAttribute("awAntcatInPageTools"))
         && !antcatViewName.isEmpty() && org.calacademy.antweb.home.PlaceTotals.isIdentifiedToGenus(taxon.getGenus())) {
 %>
 <div id="antcat_view">

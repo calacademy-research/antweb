@@ -33,6 +33,12 @@ def _taxon_path(rank):
     return f"/description.do?genus={genus}&species={species}&subspecies={subspecies}&rank=subspecies&project=worldants"
 
 
+
+def antcat_links(html):
+    """The View in AntCat links of a page: the page tool at the top right and the one in the body."""
+    return re.findall(r'id="(antcat_tool|antcat_view)"', html)
+
+
 @pytest.mark.parametrize("rank", RANKS)
 def test_taxon_page_at_each_rank(rank):
     """Title "<Rank>: <Name> - AntWeb", the rank in the heading, the Overview / child list / Images links,
@@ -49,10 +55,11 @@ def test_taxon_page_at_each_rank(rank):
     assert links(r.text, "images"), f"{path}: no link to the images page (images.do)"
     if name.startswith("("):
         # a placeholder not identified to genus has no AntCat entry: no View in AntCat link (2026-10-27)
-        assert 'id="antcat_view"' not in r.text, f"{path}: View in AntCat link for a placeholder"
+        assert not antcat_links(r.text), f"{path}: View in AntCat link for a placeholder"
         return
     assert "antcat.org/catalog" in r.text, f"{path}: no View in AntCat link"
-    assert 'id="antcat_view"' in r.text
+    # one link: in the page tools at the top right (id antcat_tool, 2026-12-08) or in the body (id antcat_view)
+    assert len(antcat_links(r.text)) == 1, f"{path}: View in AntCat links {antcat_links(r.text)}"
     # Finding F11 (fixed 2026-10-26): https, and the name URL-encoded (a subspecies has spaces).
     m = re.search(r'href="(https?://www\.antcat\.org/catalog/search\?[^"]*)"', r.text)
     assert m and m.group(1).startswith("https://"), f"{path}: AntCat link {m and m.group(1)!r}"
@@ -67,7 +74,7 @@ def test_placeholder_genus_has_no_antcat_link():
     r = fetch(path)
     if r.status_code != 200 or not title(r).startswith("Genus:"):
         pytest.skip(f"{path}: no placeholder genus page on this server")
-    assert 'id="antcat_view"' not in r.text, f"{path}: View in AntCat link for a placeholder"
+    assert not antcat_links(r.text), f"{path}: View in AntCat link for a placeholder"
     assert "qq=&" not in r.text, f"{path}: an AntCat search for an empty name"
 
 

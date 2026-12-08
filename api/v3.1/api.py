@@ -375,7 +375,7 @@ API_DOWN_MESSAGE = apiDownMessage(V4_OPEN)
 API_DOCS_URL = prodServer + "/" + apiUri
 API_TERMS_URL = API_DOCS_URL + "#terms"
 LLMS_URL = prodServer + "/llms.txt"
-CITATION = "AntWeb. Version [version shown in the page header]. California Academy of Sciences, online at https://www.antweb.org. Accessed [day month year]."
+CITATION = "AntWeb. Version [version shown on every AntWeb page]. California Academy of Sciences, online at https://www.antweb.org. Accessed [day month year]."
 # The terms of use as on the API page (#terms), so programs that cannot open the page (Cloudflare challenges it) read them
 # here.
 API_TERMS = [

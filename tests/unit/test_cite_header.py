@@ -52,6 +52,18 @@ class CiteHeaderTest(unittest.TestCase):
         self.assertIn('"&authorDate=" + org.calacademy.antweb.util.Html.url(authorDate)', make.group(1),
                       "the author date is added, URL-encoded (spaces, commas, parentheses, &)")
 
+    def test_page_tools_cannot_break_the_page(self):
+        # Review of #447: the AntCat page tool is built after page_context opens; a wrong object under "taxon" or an
+        # exception must not leave the div unclosed or drop Cite this page. The body's link hides only for the same name.
+        nav = read("web/common/siteNav.jsp")
+        tools = nav[nav.index('<div id="page_tools">'):nav.index('id="cite"')]
+        self.assertIn("instanceof Taxon", tools)
+        self.assertNotIn('(Taxon) request.getAttribute("taxon")', tools)
+        self.assertIn("catch (Exception antcatEx)", tools)
+        self.assertIn('id="antcat_tool"', tools)
+        body = read("web/common/viewInAntCat.jsp")
+        self.assertIn('antcatViewName.equals(request.getAttribute("awAntcatInPageTools"))', body)
+
     def test_every_homonym_address_keeps_the_author_date(self):
         # The Homonym Report links description.do?taxonName=...&status=homonym&authorDate=...; BrowseAction's
         # taxonNameRedirect sends the visitor to fetchTaxon.getUrl(targetDo). Homonym overrode only getUrl(), so the
