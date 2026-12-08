@@ -81,6 +81,7 @@
   </tr>
  </logic:equal>
 </logic:iterate>
+<jsp:include page="common/imageUse.jsp" flush="true"/>
 <jsp:include page="common/copyright.jsp" flush="true"/>
 
 </body>

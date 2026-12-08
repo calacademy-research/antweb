@@ -71,6 +71,16 @@ class CiteHeaderTest(unittest.TestCase):
         self.assertEqual(cols[2].count("<li>"), 4, "Explore column: four links")
         self.assertIn("How to cite", cols[2])
 
+    def test_footer_decisions_of_2026_12_08(self):
+        # Brian: the image-use rules stay on the single-image pages (the footer links to How to cite); the link to
+        # favs.do is "Favorite images", not "Images" (it is not all images).
+        for page in ("web/displayOneShot.jsp", "web/displaySpecimenImage.jsp"):
+            self.assertIn('<jsp:include page="common/imageUse.jsp" flush="true"/>', read(page), page)
+        use = read("web/common/imageUse.jsp")
+        self.assertIn("attribution to its photographer", use)
+        self.assertIn("citing_antweb.jsp", use)
+        self.assertIn('/favs.do">Favorite images</a>', read("web/layouts/layout.jsp"))
+
     def test_page_tools_cannot_break_the_page(self):
         # Review of #447: the AntCat page tool is built after page_context opens; a wrong object under "taxon" or an
         # exception must not leave the div unclosed or drop Cite this page. The body's link hides only for the same name.
