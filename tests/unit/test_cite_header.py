@@ -73,9 +73,16 @@ class CiteHeaderTest(unittest.TestCase):
         self.assertLess(promos.index("home_museums"), promos.index('class="home_button"'))
         layout = read("web/layouts/layout.jsp")
         cols = layout.split('<div class="footer_col">')
-        self.assertEqual(cols[1].count("<li>"), 4, "AntWeb column: four links")
-        self.assertEqual(cols[2].count("<li>"), 4, "Explore column: four links")
-        self.assertIn("How to cite", cols[2])
+        # Footer option A (Brian 12-08): the links researchers use, so the end of a long page offers a next place
+        # to go; every link is a page that exists (struts-config or a JSP).
+        self.assertEqual(len(cols), 5, "AntWeb, Browse, Data, Connect")
+        for i, (name, n) in enumerate((("AntWeb", 5), ("Browse", 5), ("Data", 5)), 1):
+            self.assertIn("<h2>%s</h2>" % name, cols[i])
+            self.assertEqual(cols[i].count("<li>"), n, name)
+        config = read("WEB-INF/struts-config.xml")
+        for href in re.findall(r'getDomainApp\(\) %>/([A-Za-z_]+)\.do"', "".join(cols[1:4])):
+            self.assertIn('path="/%s"' % href, config, href + ".do is not an action")
+        self.assertIn("citing_antweb.jsp", cols[1])
 
     def test_footer_decisions_of_2026_12_08(self):
         # Brian: the image-use rules stay on the single-image pages (the footer links to How to cite); the link to

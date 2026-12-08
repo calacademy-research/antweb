@@ -131,7 +131,8 @@ body > .container {   /* margin:auto would also share out the free height */
 }
 #site_links {
     display:flex;
-    gap:56px;
+    flex-wrap:wrap;
+    gap:20px 48px;
 }
 #site_footer h2 {
     margin:0 0 6px;

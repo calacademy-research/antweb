@@ -294,17 +294,29 @@ $(function() {
                 <ul>
                     <li><a href="<%= AntwebProps.getDomainApp() %>/about.do">About</a></li>
                     <li><a href="<%= AntwebProps.getDomainApp() %>/documentation.do">Participate</a></li>
-                    <li><a href="<%= AntwebProps.getDomainApp() %>/press.do">Press</a></li>
                     <li><a href="<%= AntwebProps.getDomainApp() %>/contact.do">Contact</a></li>
+                    <li><a href="<%= AntwebProps.getDomainApp() %>/citing_antweb.jsp">How to cite</a></li>
+                    <li><a href="<%= AntwebProps.getDomainApp() %>/press.do">Press</a></li>
                 </ul>
             </div>
             <div class="footer_col">
-                <h2>Explore</h2>
+                <h2>Browse</h2>
                 <ul>
-                    <li><a href="<%= AntwebProps.getDomainApp() %>/favs.do">Favorite images</a></li>
+                    <li><a href="<%= AntwebProps.getDomainApp() %>/bioregions.do">Bioregions</a></li>
+                    <li><a href="<%= AntwebProps.getDomainApp() %>/countries.do">Countries</a></li>
+                    <li><a href="<%= AntwebProps.getDomainApp() %>/museums.do">Museums</a></li>
+                    <li><a href="<%= AntwebProps.getDomainApp() %>/projects.do">Projects</a></li>
+                    <li><a href="<%= AntwebProps.getDomainApp() %>/worldants.do">World Ant Collections</a></li>
+                </ul>
+            </div>
+            <div class="footer_col">
+                <h2>Data</h2>
+                <ul>
                     <li><a href="<%= AntwebProps.getDomainApp() %>/advSearch.do">Advanced search</a></li>
+                    <li><a href="<%= AntwebProps.getDomainApp() %>/favs.do">Favorite images</a></li>
+                    <li><a href="<%= AntwebProps.getDomainApp() %>/statsPage.do">Statistics</a></li>
+                    <li><a href="<%= AntwebProps.getDomainApp() %>/imagingProgress.do">Imaging progress</a></li>
                     <li><a href="<%= AntwebProps.getDomainApp() %>/api.do" target="new">API</a></li>
-                    <li><a href="<%= AntwebProps.getDomainApp() %>/citing_antweb.jsp">How to cite</a></li>
                 </ul>
             </div>
             <div class="footer_col">
