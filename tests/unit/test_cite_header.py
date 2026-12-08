@@ -72,7 +72,7 @@ class CiteHeaderTest(unittest.TestCase):
         one = re.search(r"public String getUrl\(String targetDo\) \{(.*?)\}", homonym, re.S)
         self.assertTrue(one, "Homonym overrides getUrl(String targetDo)")
         self.assertIn("getAuthorDate()", one.group(1))
-        self.assertIn("makeUrl(targetDo,", one.group(1))
+        self.assertIn('makeUrl("description.do",', one.group(1), "a homonym has one page: its description page")
         plain = re.search(r"public String getUrl\(\) \{(.*?)\}", homonym, re.S)
         self.assertIn('getUrl("description.do")', plain.group(1), "getUrl() goes through the same method")
 

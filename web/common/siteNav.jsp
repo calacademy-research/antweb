@@ -167,8 +167,8 @@
 				  Object antcatObj = request.getAttribute("taxon");
 				  if (antcatObj instanceof Taxon) {
 				    Taxon antcatTaxon = (Taxon) antcatObj;
-				    String n = java.util.Objects.toString(antcatTaxon.getPrettyConciseName(), "").trim();
-				    if (!n.isEmpty() && org.calacademy.antweb.home.PlaceTotals.isIdentifiedToGenus(antcatTaxon.getGenus())) antcatName = n;
+				    String antcatToolName = java.util.Objects.toString(antcatTaxon.getPrettyConciseName(), "").trim();
+				    if (!antcatToolName.isEmpty() && org.calacademy.antweb.home.PlaceTotals.isIdentifiedToGenus(antcatTaxon.getGenus())) antcatName = antcatToolName;
 				  }
 				} catch (Exception antcatEx) {
 				  antcatName = "";

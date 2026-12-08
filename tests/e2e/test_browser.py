@@ -510,6 +510,21 @@ def test_home_page_links_look_like_links(request, where):
         assert not plain, f"{where}: home page links that look like body text: {plain}"
         low = [(l["text"], round(l["contrast"], 1)) for l in links if l["contrast"] < 4.5]
         assert not low, f"{where}: home page links below 4.5:1 contrast: {low}"
+        # The site footer (black, 2026-12-08) is a block of link columns: its text links need the same contrast.
+        footer = page.evaluate("""() => {
+          const rgb = s => (s.match(/[\\d.]+/g) || []).slice(0, 3).map(Number);
+          const lum = c => { const v = c.map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
+                             return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+          const out = [];
+          document.querySelectorAll('#site_footer a').forEach(a => {
+            if (!a.textContent.trim() || !a.getClientRects().length) return;
+            const l = lum(rgb(getComputedStyle(a).color));
+            out.push([a.textContent.trim().slice(0, 40), Math.round((l + 0.05) / 0.05 * 10) / 10]);
+          });
+          return out;
+        }""")
+        assert len(footer) >= 6, f"{where}: only {len(footer)} text links in the site footer"
+        assert not [f for f in footer if f[1] < 4.5], f"{where}: footer links below 4.5:1 on black: {footer}"
         button = page.locator("#home_lower a.home_button", has_text="See the World Ant Collections")
         assert button.is_visible(), f"{where}: no World Ant Collections button"
         assert button.get_attribute("href").endswith("/worldants.do")

@@ -70,7 +70,7 @@
         
         <%-- Phone menu button: hidden at desktop widths (responsive.css); responsive.js toggles body.aw-nav-open,
              which shows login, Advanced search and the Browse menu on small screens. --%>
-        <button type="button" id="aw_menu_toggle" class="aw-menu-toggle" aria-controls="browseby" aria-expanded="false" aria-label="Menu" title="Menu">
+        <button type="button" id="aw_menu_toggle" class="aw-menu-toggle" aria-controls="browseby header_right" aria-expanded="false" aria-label="Menu" title="Menu">
             <span class="aw-menu-bar"></span><span class="aw-menu-bar"></span><span class="aw-menu-bar"></span>
         </button>
 
