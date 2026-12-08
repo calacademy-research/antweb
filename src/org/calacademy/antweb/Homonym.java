@@ -312,7 +312,13 @@ public class Homonym extends Taxon implements Serializable {
     }
 
     public String getUrl() {
-      return makeUrl("description.do", getRank(), getSubfamily(), getGenus(), getSpecies(), getSubspecies(), getAuthorDate());
+      return getUrl("description.do");
+    }
+
+    // Also for description.do, browse.do or images.do (BrowseAction.taxonNameRedirect): without it the redirect of a
+    // homonym link (taxonName, status=homonym, authorDate) used Taxon.getUrl(targetDo) and landed on the valid name.
+    public String getUrl(String targetDo) {
+      return makeUrl(targetDo, getRank(), getSubfamily(), getGenus(), getSpecies(), getSubspecies(), getAuthorDate());
     }
     
     public String makeUrl(String targetDo, String rank, String subfamily, String genus, String species, String subspecies, String authorDate) {
