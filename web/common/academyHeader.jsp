@@ -3,7 +3,7 @@
      common/location.jsp (https redirect), the admin alert line for administrators
      (common/adminAlertInc.jsp), the logo, the phone menu button, the Taxa and Places search (common/searchBar.jsp)
      and, on the right, common/loginPanel.jsp above the Advanced search link. The site links (About, Participate,
-     Press, Images, Contact, API, Facebook, GitHub) and the release number with the deployed commit are in the
+     Press, Contact, How to cite, Favorite images, Advanced search, API, Facebook, GitHub) and the release number with the deployed commit are in the
      footer (layout.jsp). Docs: docs/guides/page-style.md,
      docs/RELEASING.md. Tests: tests/e2e/test_header_version.py, tests/e2e/test_tool_pages_style.py. --%><%@ page import="java.util.*" %>
 
@@ -11,6 +11,9 @@
 <%@ page import="org.calacademy.antweb.util.*" %>
 <%@ page import = "org.calacademy.antweb.Group" %>
 <%@ page import = "org.calacademy.antweb.Login" %>
+
+<%-- for html:form in the search boxes (common/searchBar.jsp, a static include) --%>
+<%@ taglib uri="/WEB-INF/struts-html.tld" prefix="html" %>
 
 <%@ include file="location.jsp" %>
 

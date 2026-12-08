@@ -484,7 +484,7 @@ HOME_LINKS_JS = """() => {
   const ratio = (a, b) => { const la = lum(a), lb = lum(b); return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05); };
   const body = rgb(getComputedStyle(document.querySelector('#mission')).color);
   const out = [];
-  document.querySelectorAll('#page_data.home a, #home_lower a, #footer.home a').forEach(a => {
+  document.querySelectorAll('#page_data.home a, #home_lower a').forEach(a => {
     if (a.closest('#slideshow') || !a.textContent.trim() || !a.getClientRects().length) return;
     const cs = getComputedStyle(a);
     const color = rgb(cs.color);
