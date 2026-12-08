@@ -16,3 +16,5 @@
     AntWeb integrates information from a variety of sources: taxonomic authority files in Excel, specimen data in Biota, and images taken using Automontage and a Leica microscope. This information is combined and stored in a MySQL database, and dynamically served to the Web using Apache's Tomcat servlet container. AntWeb's software is written in Java, and built using the aptly named Apache Ant. 
 
 </div> 
+</div><%-- closes the page body's container, left open until 2026-12-08 --%>
+</div><%-- closes the page body's container, left open until 2026-12-08 --%>

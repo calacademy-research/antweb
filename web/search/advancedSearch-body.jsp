@@ -781,4 +781,5 @@ Click <b>SHOW | HIDE</b> to add more criteria to your search.
 </div>
 
 </html:form>
+</div><%-- the left column opened before the status select (was left open) --%>
 

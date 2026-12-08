@@ -22,7 +22,10 @@
 
                 <script>
                     // was $("#tax...
-                    $("#placeName").autocomplete("<%= AntwebProps.getDomainApp() %>/search/autoCompletePlaceKeys.jsp"); 
+                    // choosing a suggestion goes there at once, as on AntCat (Enter on a typed name still submits the form)
+                    $("#placeName").autocomplete("<%= AntwebProps.getDomainApp() %>/search/autoCompletePlaceKeys.jsp", {
+                        onItemSelect: function() { document.getElementById("placeName").form.submit(); }
+                    });
                 </script>
         
                 </html:form>

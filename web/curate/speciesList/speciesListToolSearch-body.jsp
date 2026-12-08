@@ -237,3 +237,4 @@ Each text box can take multiple entries, separated by commas or spaces.
 
 	</div>
 </div>
+</div><%-- closes the page body's container, left open until 2026-12-08 --%>

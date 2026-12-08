@@ -68,12 +68,19 @@ a {
     border-bottom: 1px dotted #fff;
 }
 
+/* Release number and deployed commit, in the site footer after the GitHub icon (layout.jsp). */
 #version {
-    float:left;
-    margin-top:24px;
+    font-size:12px;
+    white-space:nowrap;
+    padding-left:4px;
 }
-
-/* Deployed git commit next to the version: smaller and lighter. */
+#site_footer ul.social #version a {   /* text links, not icons */
+    display:inline;
+    line-height:normal;
+}
+#site_footer ul.social #version a:hover {
+    border-bottom:1px dotted #fff;
+}
 #version .aw-commit {
     font-size: 0.8em;
     opacity: 0.65;
@@ -85,23 +92,113 @@ a {
   color:white;
 }
 
+/* Site footer (layout.jsp, copyright.jsp), after AntCat's and the Academy's: black and full width, at the
+   bottom of the window on short pages (body is a column; the footer takes the space left). Link columns
+   with small headings, the Academy and AntCat logos on the right, then the small print. */
+body {
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+}
+body > .container {   /* margin:auto would also share out the free height */
+    margin-top:0;
+    margin-bottom:0;
+}
+#site_footer {
+    margin-top:auto;
+    padding-top:32px;
+}
+#site_footer .site_footer_inner {
+    background-color:#000;
+    color:#b9b9b9;
+    font-size:12px;
+    line-height:1.5;
+    font-weight:normal;      /* a page body that leaves a <b> open made the whole footer bold (museum page, 12-08) */
+    font-style:normal;
+    text-align:left;
+}
+#site_footer .footer_top,
+#site_footer .footer_bottom {
+    width:976px;
+    max-width:100%;
+    margin:0 auto;
+    box-sizing:border-box;
+}
+#site_footer .footer_top {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:24px;
+    padding:16px 12px 12px;   /* less empty black (Brian 2026-12-08); 12 px at the sides so nothing touches the window's edge */
+}
 #site_links {
-    padding-left:28px;
-    float: left;
+    display:flex;
+    flex-wrap:wrap;
+    gap:20px 48px;
 }
-
+#site_footer h2 {
+    margin:0 0 6px;
+    font-size:11px;
+    font-weight:bold;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:#8a8a8a;
+}
 #site_links ul li {
-    margin-top:24px;
-    border-right: 1px solid #fff;
-    float: left;
-    padding-left: 7px;
-    padding-right: 7px;
+    font-size:13px;
+    line-height:1.6;
 }
-
-#site_links ul li:last-child {
-    border: medium none;
-    padding-left: 14px;
-    padding-right: 0;
+#site_footer a,
+#site_footer a:visited {
+    color:#fff;
+}
+#site_footer a:hover {
+    color:#fff;
+    border-bottom:1px dotted #fff;
+}
+#site_footer a:focus-visible {
+    outline:2px solid #fff;
+    outline-offset:2px;
+}
+#site_links ul.social {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding-top:4px;
+}
+#site_footer ul.social a,
+#site_footer ul.social a:hover,
+#site_footer .footer_partners a,
+#site_footer .footer_partners a:hover {
+    display:block;
+    border-bottom:0;
+    line-height:0;
+}
+#site_links svg {
+    fill:currentColor;
+}
+#site_footer .footer_partners {
+    display:flex;
+    align-items:center;
+    gap:32px;
+}
+#site_footer .footer_bottom {
+    border-top:1px solid #333;
+    padding:10px 12px 12px;
+}
+#site_footer .footer_legal p {
+    margin:0 0 6px;
+}
+#site_footer .footer_legal .footer_copyright {
+    margin:10px 0 0;
+    color:#8a8a8a;
+}
+#site_footer .footer_legal a {
+    color:#d6d6d6;
+}
+#site_footer .footer_sep {
+    padding:0 4px;
 }
 
 .curator_login {
@@ -197,9 +294,60 @@ a {
     padding:0 4px;
     box-sizing:border-box;
 }
-.searchBoxes2 .advanced_search_link {
-    padding:7px 0 0 12px;
-    font-size:13px;
+/* Black header (academyHeader.jsp): logo, the Taxa and Places search, then login above Advanced search. */
+#masthead {
+    height:auto;
+    min-height:45px;
+}
+#masthead .header {
+    display:flex;
+    align-items:center;
+    gap:24px;
+    min-height:45px;
+}
+#masthead #logo {
+    flex:none;
+    align-self:center;       /* centred in the black bar, whatever its height (Brian 2026-12-08; it sat against the top) */
+    height:auto;             /* base.css gives the box 30 px; the image is 45 px */
+    line-height:0;
+    /* base.css draws the old logo as a background and adds 4 px of padding: with the taller box that showed as a
+       thin white line right of the logo image (Brian 2026-12-08) */
+    background:none;
+    padding-right:0;
+}
+#masthead .searchBoxes1 {
+    float:none;
+    flex:1 1 auto;
+    display:flex;
+    justify-content:flex-end;
+}
+#masthead .searchBoxes2 .search {
+    padding-top:0;
+}
+#header_right {
+    flex:none;
+    display:flex;
+    flex-direction:column;
+    align-items:flex-end;
+    gap:3px;
+    padding:6px 0;
+}
+#header_right #login {
+    position:static;
+    float:none;
+}
+#header_right #login,
+#header_right #login a,
+#header_right .curator_login,
+#header_right .advanced_search_link {
+    font-size:12px;
+    font-weight:bold;
+}
+#header_right .advanced_search_link a {
+    color:#fff;
+}
+#header_right .advanced_search_link a:hover {
+    border-bottom:1px dotted #fff;
 }
 .searchBoxes2 .search_submit {   /* Go: as high as the field, a little room between them */
     height:20px;
@@ -465,19 +613,28 @@ Currently on live we show:
     float:left;
 }
 
-#cite {
-    cursor:pointer;
-    position:relative;
-    text-align:right;
+/* Page tools at the top right (siteNav.jsp): View in AntCat with the AntCat icon, Cite this page with a
+   link icon; link colour, dotted underline on hover (the border is always there, so nothing moves). */
+#page_tools {
     float:right;
-    color:#556b83;        /* same as other links (base.css a) */
-    border-bottom:1px dotted transparent; /* room for the hover underline, so nothing below moves */
-    padding-left:16px;
-    background: url("../image/cite_page.png") no-repeat scroll left -1px transparent;
+    display:flex;
+    gap:18px;
+    font-size:14px;
 }
-
-#cite:hover {
+#page_tools .page_tool,
+#page_tools a.page_tool:visited {
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    color:#556b83;
+    cursor:pointer;
+    border-bottom:1px dotted transparent;
+}
+#page_tools .page_tool:hover {
     border-bottom-color:#556b83;
+}
+#page_tools .aw-ico {
+    flex:none;
 }
 
 #citation_overlay {
@@ -1335,9 +1492,11 @@ input[type="checkbox"] {
     text-decoration:none;
 }
 .home_museums {
-    margin:6px 0 0;
-    padding-left:18px;
-    line-height:1.5;
+    margin:6px 0 8px;
+    padding-left:0;          /* same left edge, type size and line spacing as the paragraph above it */
+    list-style:none;
+    font-size:inherit;
+    line-height:inherit;
 }
 
 #home_upper {
@@ -1555,6 +1714,24 @@ input[type="checkbox"] {
    button and the six museum links on the right, so the black area is filled. */
 .promo.right {
     float:right;
+}
+/* The three sit in one row and start at the same height at any window width or zoom (2026-12-08: as floats of a
+   fixed width the third dropped below the second when the row was a few pixels short). Phones: responsive.css. */
+#promo_container {
+    display:flex;
+    align-items:flex-start;
+    gap:40px;
+}
+#promo_container > .promo,
+#promo_container > .promo.middle,
+#promo_container > .promo.right {
+    float:none;
+    flex:1 1 0;
+    width:auto;
+    margin:0;
+}
+#promo_container > .clear {
+    display:none;
 }
 
 

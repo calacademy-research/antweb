@@ -8,7 +8,7 @@
 
 **Access:** use the API, not crawling or scraping of AntWeb's web pages. Follow robots.txt. Do not harvest the whole database, run an automated mirror, or synchronize it in full through the API without arranging access with the AntWeb team first: antweb@antweb.org. The limits do not change the rights the CC BY 4.0 licence grants.
 
-**Citation:** research and publications substantially based on AntWeb should cite AntWeb with the version or access date and keep the original specimen codes and provenance: "AntWeb. Version [version shown in the page header]. California Academy of Sciences, online at https://www.antweb.org. Accessed [day month year]." Citing an aggregator alone does not credit the AntWeb source.
+**Citation:** research and publications substantially based on AntWeb should cite AntWeb with the version or access date and keep the original specimen codes and provenance: "AntWeb. Version [version shown on every AntWeb page]. California Academy of Sciences, online at https://www.antweb.org. Accessed [day month year]." Citing an aggregator alone does not credit the AntWeb source.
 
 **Images and licence:** AntWeb images and data are licensed CC BY 4.0. Credit the photographer, AntWeb and the specimen code, and link to the AntWeb record where practical. Each image in /v4/images names its photographer and the collection that uploaded it (photographer, photographerId, uploader, uploaderId); its files are on static.antweb.org.
 

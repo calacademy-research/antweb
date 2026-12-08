@@ -212,6 +212,30 @@ def test_header_autocomplete(desktop, box, typed, expected):
         page.close()
 
 
+@pytest.mark.parametrize("box,typed,expected,lands", [
+    ("#taxonName", "campon", "Camponotus", "description.do"),
+    ("#placeName", "madag", "Madagascar", "country.do"),
+])
+def test_choosing_a_suggestion_goes_there(desktop, box, typed, expected, lands):
+    """Choosing a suggestion in the header's Taxa or Places box opens that page at once, as on AntCat: no second
+    step of pressing Go (Brian 2026-12-08). Before, the click only filled the field."""
+    page = desktop.new_page()
+    try:
+        page.goto(BASE_URL + "/", wait_until="load")
+        field_ = page.locator(box).first
+        field_.click()
+        field_.press_sequentially(typed, delay=80)
+        suggestion = page.locator(".ac_results li", has_text=expected).first
+        suggestion.wait_for(state="visible", timeout=SUGGEST_TIMEOUT_MS)
+        with page.expect_navigation(timeout=30000):
+            suggestion.click()
+        page.wait_for_load_state("load")
+        assert lands in page.url or expected.lower() in page.url.lower(), f"{box}: landed on {page.url}"
+        assert "/index" not in page.url and page.url.rstrip("/") != BASE_URL.rstrip("/"), page.url
+    finally:
+        page.close()
+
+
 # b. no uncaught JavaScript errors -------------------------------------------------------
 
 @pytest.mark.parametrize("name", list(KEY_PAGES))
@@ -315,14 +339,14 @@ def test_phone_header_search_and_menu(phone, name):
 
         toggle = page.locator("#aw_menu_toggle")
         assert toggle.is_visible(), f"{path}: no menu button at 390 px"
-        assert not page.locator("#site_links").is_visible(), f"{path}: site links should start folded away"
+        assert page.locator("#site_footer #site_links").count() == 1, f"{path}: site links not in the site footer"
+        assert not page.locator("#browseby").is_visible(), f"{path}: Browse menu should start folded away"
         toggle.click()
-        page.locator("#site_links").wait_for(state="visible", timeout=5000)
-        assert page.locator("#browseby").is_visible(), f"{path}: Browse menu not shown after the menu button"
+        page.locator("#browseby").wait_for(state="visible", timeout=5000)
         assert toggle.get_attribute("aria-expanded") == "true"
         _assert_fits(page, path, "with the menu open")
         toggle.click()
-        page.locator("#site_links").wait_for(state="hidden", timeout=5000)
+        page.locator("#browseby").wait_for(state="hidden", timeout=5000)
         assert not _unexpected(page.errors), page.errors
     finally:
         page.close()
@@ -335,7 +359,7 @@ def test_desktop_layout_unchanged(desktop, name):
     page = _open_settled(desktop, path)
     try:
         assert not page.locator("#aw_menu_toggle").is_visible(), f"{path}: phone menu button shown at 1280 px"
-        assert page.locator("#site_links").is_visible(), f"{path}: site links hidden at 1280 px"
+        assert page.locator("#site_footer #site_links").is_visible(), f"{path}: site footer links hidden at 1280 px"
         assert page.locator("#browseby").is_visible(), f"{path}: Browse menu hidden at 1280 px"
         header = page.locator("#masthead .header").bounding_box()
         assert header and abs(header["width"] - 1000) <= 1, f"{path}: header is no longer 1000 px wide: {header}"
@@ -484,7 +508,7 @@ HOME_LINKS_JS = """() => {
   const ratio = (a, b) => { const la = lum(a), lb = lum(b); return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05); };
   const body = rgb(getComputedStyle(document.querySelector('#mission')).color);
   const out = [];
-  document.querySelectorAll('#page_data.home a, #home_lower a, #footer.home a').forEach(a => {
+  document.querySelectorAll('#page_data.home a, #home_lower a').forEach(a => {
     if (a.closest('#slideshow') || !a.textContent.trim() || !a.getClientRects().length) return;
     const cs = getComputedStyle(a);
     const color = rgb(cs.color);
@@ -510,6 +534,21 @@ def test_home_page_links_look_like_links(request, where):
         assert not plain, f"{where}: home page links that look like body text: {plain}"
         low = [(l["text"], round(l["contrast"], 1)) for l in links if l["contrast"] < 4.5]
         assert not low, f"{where}: home page links below 4.5:1 contrast: {low}"
+        # The site footer (black, 2026-12-08) is a block of link columns: its text links need the same contrast.
+        footer = page.evaluate("""() => {
+          const rgb = s => (s.match(/[\\d.]+/g) || []).slice(0, 3).map(Number);
+          const lum = c => { const v = c.map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
+                             return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+          const out = [];
+          document.querySelectorAll('#site_footer a').forEach(a => {
+            if (!a.textContent.trim() || !a.getClientRects().length) return;
+            const l = lum(rgb(getComputedStyle(a).color));
+            out.push([a.textContent.trim().slice(0, 40), Math.round((l + 0.05) / 0.05 * 10) / 10]);
+          });
+          return out;
+        }""")
+        assert len(footer) >= 6, f"{where}: only {len(footer)} text links in the site footer"
+        assert not [f for f in footer if f[1] < 4.5], f"{where}: footer links below 4.5:1 on black: {footer}"
         button = page.locator("#home_lower a.home_button", has_text="See the World Ant Collections")
         assert button.is_visible(), f"{where}: no World Ant Collections button"
         assert button.get_attribute("href").endswith("/worldants.do")

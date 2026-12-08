@@ -312,6 +312,14 @@ public class Homonym extends Taxon implements Serializable {
     }
 
     public String getUrl() {
+      return getUrl("description.do");
+    }
+
+    // BrowseAction.taxonNameRedirect asks for the address on description.do, browse.do or images.do. Without this the
+    // redirect of a homonym link (taxonName, status=homonym, authorDate) used Taxon.getUrl(targetDo) and landed on the
+    // valid name. A homonym has one page, its description page (homonymPage.jsp): browse.do and images.do with an
+    // author date answer an empty page (staging run of 2026-12-08), so every target leads to description.do.
+    public String getUrl(String targetDo) {
       return makeUrl("description.do", getRank(), getSubfamily(), getGenus(), getSpecies(), getSubspecies(), getAuthorDate());
     }
     

@@ -39,3 +39,4 @@
 <p>In both cases, the "Accessed" date should be the date you accessed the content, in "day Month Year" format.</p>
 
 </div>
+</div><%-- closes the page body's container, left open until 2026-12-08 --%>
