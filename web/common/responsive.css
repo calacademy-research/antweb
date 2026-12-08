@@ -727,6 +727,10 @@
     #promo_container {
         display: block;            /* one under the other on a phone (a row on wider screens, antweb.css) */
     }
+    #promo_container > .promo,
+    #promo_container > .promo.right {
+        margin: 0 0 14px;          /* space between the two when stacked */
+    }
     #contributors,
     #get_involved {
         float: none;
