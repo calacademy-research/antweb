@@ -24,3 +24,4 @@ You are now logged out. <a href="login.do">Click here</a> to log back in.
 <div class="admin_right"> </div>
 
 <!-- Body of Text Ends -->
+</div><%-- closes the page body's container, left open until 2026-12-08 --%>
