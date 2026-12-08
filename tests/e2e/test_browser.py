@@ -212,6 +212,30 @@ def test_header_autocomplete(desktop, box, typed, expected):
         page.close()
 
 
+@pytest.mark.parametrize("box,typed,expected,lands", [
+    ("#taxonName", "campon", "Camponotus", "description.do"),
+    ("#placeName", "madag", "Madagascar", "country.do"),
+])
+def test_choosing_a_suggestion_goes_there(desktop, box, typed, expected, lands):
+    """Choosing a suggestion in the header's Taxa or Places box opens that page at once, as on AntCat: no second
+    step of pressing Go (Brian 2026-12-08). Before, the click only filled the field."""
+    page = desktop.new_page()
+    try:
+        page.goto(BASE_URL + "/", wait_until="load")
+        field_ = page.locator(box).first
+        field_.click()
+        field_.press_sequentially(typed, delay=80)
+        suggestion = page.locator(".ac_results li", has_text=expected).first
+        suggestion.wait_for(state="visible", timeout=SUGGEST_TIMEOUT_MS)
+        with page.expect_navigation(timeout=30000):
+            suggestion.click()
+        page.wait_for_load_state("load")
+        assert lands in page.url or expected.lower() in page.url.lower(), f"{box}: landed on {page.url}"
+        assert "/index" not in page.url and page.url.rstrip("/") != BASE_URL.rstrip("/"), page.url
+    finally:
+        page.close()
+
+
 # b. no uncaught JavaScript errors -------------------------------------------------------
 
 @pytest.mark.parametrize("name", list(KEY_PAGES))

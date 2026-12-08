@@ -104,6 +104,12 @@ class CiteHeaderTest(unittest.TestCase):
         self.assertLess(header.index('taglib uri="/WEB-INF/struts-html.tld" prefix="html"'),
                         header.index('<%@ include file="/common/searchBar.jsp" %>'))
 
+    def test_choosing_a_suggestion_submits_the_header_search(self):
+        for rel, field in (("web/search/taxonNameSearchBox.jsp", "taxonName"), ("web/search/placeNameSearchBox.jsp", "placeName")):
+            jsp = read(rel)
+            self.assertIn("onItemSelect", jsp, rel)
+            self.assertIn('document.getElementById("%s").form.submit()' % field, jsp, rel)
+
     def test_page_tools_cannot_break_the_page(self):
         # Review of #447: the AntCat page tool is built after page_context opens; a wrong object under "taxon" or an
         # exception must not leave the div unclosed or drop Cite this page. The body's link hides only for the same name.
