@@ -3,8 +3,8 @@
      nothing more on the home page (request URI with index.jsp or without .jsp); an empty page_context on the pages
      in its list (about, login, the World Ant Collections pages, the list pages, search pages ...); elsewhere the
      place navigation (projectNav, bioregionNav, museumNav, regionNav, subregionNav, countryNav or adm1Nav.jsp), then
-     taxonNav.jsp when the session holds a taxon, else allNav.jsp, and the Cite this page overlay
-     (common/citeInclude.jsp). Exceptions are logged, not shown. Docs: docs/flows/places.md,
+     taxonNav.jsp when the session holds a taxon, else allNav.jsp, and on the right View in AntCat (for the
+     request's taxon) and Cite this page with its overlay (common/citeInclude.jsp). Exceptions are logged, not shown. Docs: docs/flows/places.md,
      docs/flows/taxon-pages.md. Tests: tests/e2e/test_login_needed.py. --%>
 <%@ taglib uri="/WEB-INF/struts-bean.tld" prefix="bean" %>
 <%@ taglib uri="/WEB-INF/struts-html.tld" prefix="html" %>
@@ -158,7 +158,28 @@
 				}
 
 		  %>
-			  <div id="cite">Cite this page</div>
+			  <%-- Page tools on the right: View in AntCat (for the request's taxon; viewInAntCat.jsp in the body then
+			       shows nothing) and Cite this page. --%>
+			  <div id="page_tools"><%
+				// In its own try, and only for a Taxon: a failure here must not leave page_context unclosed or drop Cite this page.
+				String antcatName = "";
+				try {
+				  Object antcatObj = request.getAttribute("taxon");
+				  if (antcatObj instanceof Taxon) {
+				    Taxon antcatTaxon = (Taxon) antcatObj;
+				    String antcatToolName = java.util.Objects.toString(antcatTaxon.getPrettyConciseName(), "").trim();
+				    if (!antcatToolName.isEmpty() && org.calacademy.antweb.home.PlaceTotals.isIdentifiedToGenus(antcatTaxon.getGenus())) antcatName = antcatToolName;
+				  }
+				} catch (Exception antcatEx) {
+				  antcatName = "";
+				}
+				if (!antcatName.isEmpty()) {
+				  // the name, so viewInAntCat.jsp in the body hides its link only when it is the same name
+				  request.setAttribute("awAntcatInPageTools", antcatName); %>
+				<a class="page_tool" id="antcat_tool" href="https://www.antcat.org/catalog/search?utf8=%E2%9C%93&st=m&qq=<%= java.net.URLEncoder.encode(antcatName, java.nio.charset.StandardCharsets.UTF_8) %>&commit=Go" target="new"><img class="aw-ico" src="<%= AntwebProps.getDomainApp() %>/image/antcat_favicon.png" width="14" height="14" alt="">View in AntCat</a><%
+				} %>
+				<span class="page_tool" id="cite"><svg class="aw-ico" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Cite this page</span>
+			  </div>
 			  <div id="citation_overlay">
 				  <div id="citation_info_overlay">
 					  <div class="left"><h3>Citing AntWeb</h3></div><div class="right" id="close_citation_overlay">X</div>

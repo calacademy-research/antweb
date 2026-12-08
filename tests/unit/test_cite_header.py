@@ -47,7 +47,93 @@ class CiteHeaderTest(unittest.TestCase):
             self.assertNotIn("getFullJspTarget(request)", line, field + " copies the address visited")
             self.assertIn("taxon.getUrl()", line, field)
         homonym = read("src/org/calacademy/antweb/Homonym.java")
-        self.assertIn("&authorDate=", homonym)
+        make = re.search(r"public String makeUrl\(String targetDo,[^)]*String authorDate\) \{(.*?)\n    \}", homonym, re.S)
+        self.assertTrue(make, "Homonym.makeUrl(targetDo, ..., authorDate)")
+        self.assertIn('"&authorDate=" + org.calacademy.antweb.util.Html.url(authorDate)', make.group(1),
+                      "the author date is added, URL-encoded (spaces, commas, parentheses, &)")
+
+    def test_home_page_faults_of_the_new_header_and_footer(self):
+        # Brian on staging, 2026-12-08: a white line right of the logo; the museums column out of line with the two
+        # beside it; too much empty black in the footer.
+        css = read("web/common/antweb.css")
+        logo = css[css.index("#masthead #logo {"):]
+        logo = logo[:logo.index("}")]
+        self.assertIn("background:none", logo)
+        self.assertIn("align-self:center", logo, "the logo is centred vertically in the black bar")
+        self.assertIn("padding-right:0", logo)
+        row = css[css.rindex("#promo_container {"):]
+        self.assertIn("display:flex", row[:row.index("}")])
+        self.assertIn("align-items:flex-start", row[:row.index("}")])
+        phone = read("web/common/responsive.css")
+        self.assertRegex(phone, r"#promo_container \{\s*display: block;")
+        # two columns: Ant Course | World Ant Collections with its museums and then the button
+        home = read("web/index-body.jsp")
+        promos = home[home.index('<div id="promo_container">'):]
+        self.assertEqual(promos.count('<div class="promo'), 2)
+        self.assertLess(promos.index("World Ant Collections</a></b>"), promos.index("home_museums"))
+        self.assertLess(promos.index("home_museums"), promos.index('class="home_button"'))
+        layout = read("web/layouts/layout.jsp")
+        cols = layout.split('<div class="footer_col">')
+        inner = css[css.index("#site_footer .site_footer_inner {"):]
+        self.assertIn("font-weight:normal", inner[:inner.index("}")], "the footer does not inherit bold from a page")
+        # Footer option A (Brian 12-08): the links researchers use, so the end of a long page offers a next place
+        # to go; every link is a page that exists (struts-config or a JSP).
+        self.assertEqual(len(cols), 5, "AntWeb, Browse, Data, Connect")
+        for i, (name, n) in enumerate((("AntWeb", 5), ("Browse", 5), ("Data", 5)), 1):
+            self.assertIn("<h2>%s</h2>" % name, cols[i])
+            self.assertEqual(cols[i].count("<li>"), n, name)
+        config = read("WEB-INF/struts-config.xml")
+        for href in re.findall(r'getDomainApp\(\) %>/([A-Za-z_]+)\.do"', "".join(cols[1:4])):
+            self.assertIn('path="/%s"' % href, config, href + ".do is not an action")
+        self.assertIn("citing_antweb.jsp", cols[1])
+
+    def test_footer_decisions_of_2026_12_08(self):
+        # Brian: the image-use rules stay on the single-image page (the footer links to How to cite); the link to
+        # favs.do is "Favorite images", not "Images" (it is not all images).
+        # the live single-image page is bigPicture.do (displayOneShot.jsp and displaySpecimenImage.jsp are unused)
+        big = read("web/bigPicture-body.jsp")
+        self.assertLess(big.index('class="big_picture"'), big.index('<jsp:include page="/common/imageUse.jsp" flush="true"/>'))
+        use = read("web/common/imageUse.jsp")
+        self.assertIn("attribution to its photographer", use)
+        self.assertIn("citing_antweb.jsp", use)
+        self.assertIn('/favs.do">Favorite images</a>', read("web/layouts/layout.jsp"))
+
+    def test_header_declares_the_tag_library_of_its_search_forms(self):
+        # searchBar.jsp (html:form in the two search boxes) is a static include; the including file declares the tags.
+        header = read("web/common/academyHeader.jsp")
+        self.assertIn('<%@ include file="/common/searchBar.jsp" %>', header)
+        self.assertLess(header.index('taglib uri="/WEB-INF/struts-html.tld" prefix="html"'),
+                        header.index('<%@ include file="/common/searchBar.jsp" %>'))
+
+    def test_choosing_a_suggestion_submits_the_header_search(self):
+        for rel, field in (("web/search/taxonNameSearchBox.jsp", "taxonName"), ("web/search/placeNameSearchBox.jsp", "placeName")):
+            jsp = read(rel)
+            self.assertIn("onItemSelect", jsp, rel)
+            self.assertIn('document.getElementById("%s").form.submit()' % field, jsp, rel)
+
+    def test_page_tools_cannot_break_the_page(self):
+        # Review of #447: the AntCat page tool is built after page_context opens; a wrong object under "taxon" or an
+        # exception must not leave the div unclosed or drop Cite this page. The body's link hides only for the same name.
+        nav = read("web/common/siteNav.jsp")
+        tools = nav[nav.index('<div id="page_tools">'):nav.index('id="cite"')]
+        self.assertIn("instanceof Taxon", tools)
+        self.assertNotIn('(Taxon) request.getAttribute("taxon")', tools)
+        self.assertIn("catch (Exception antcatEx)", tools)
+        self.assertIn('id="antcat_tool"', tools)
+        body = read("web/common/viewInAntCat.jsp")
+        self.assertIn('antcatViewName.equals(request.getAttribute("awAntcatInPageTools"))', body)
+
+    def test_every_homonym_address_keeps_the_author_date(self):
+        # The Homonym Report links description.do?taxonName=...&status=homonym&authorDate=...; BrowseAction's
+        # taxonNameRedirect sends the visitor to fetchTaxon.getUrl(targetDo). Homonym overrode only getUrl(), so the
+        # redirect used Taxon.getUrl(targetDo) and landed on the valid name (2026-12-07, Protamblyopone Dlussky 1981).
+        homonym = read("src/org/calacademy/antweb/Homonym.java")
+        one = re.search(r"public String getUrl\(String targetDo\) \{(.*?)\}", homonym, re.S)
+        self.assertTrue(one, "Homonym overrides getUrl(String targetDo)")
+        self.assertIn("getAuthorDate()", one.group(1))
+        self.assertIn('makeUrl("description.do",', one.group(1), "a homonym has one page: its description page")
+        plain = re.search(r"public String getUrl\(\) \{(.*?)\}", homonym, re.S)
+        self.assertIn('getUrl("description.do")', plain.group(1), "getUrl() goes through the same method")
 
     def test_the_two_go_buttons_do_not_share_an_id(self):
         for rel in ("web/search/taxonNameSearchBox.jsp", "web/search/placeNameSearchBox.jsp"):

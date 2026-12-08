@@ -107,12 +107,10 @@ window.api = root.data("scrollable");
         Ant Course is a 10-day workshop designed for systematists, ecologists, behaviorists, conservation biologists, whose research require a greater understanding of ant taxonomy and field research techniques. Emphasis is on the evolution, classification and identification of ant genera.  <a href="https://www.antcourse.org/">Read&nbsp;More&nbsp;&#187;</a>
 
     </div>
-    <div class="promo middle">
+    <%-- Two columns (2026-12-08, design review): the museums and the button belong to World Ant Collections. --%>
+    <div class="promo right">
         <b><a href="<%= domainApp %>/worldants.do">World Ant Collections</a></b><br />
         We at AntWeb have been busy taking photos of many of the world's great ant collections.  Visit the AntWeb <a href="<%= domainApp %>/worldants.do">World Ant Collection</a> to see the collections and get information about where they are housed.
-    </div>
-    <div class="promo right">
-        <a class="home_button" href="<%= domainApp %>/worldants.do">See the World Ant Collections &rarr;</a>
         <ul class="home_museums">
             <li><a href="<%= domainApp %>/basel.do">Basel</a> (Santschi collection)</li>
             <li><a href="<%= domainApp %>/berlin.do">Berlin</a> (Roger collection)</li>
@@ -121,6 +119,7 @@ window.api = root.data("scrollable");
             <li><a href="<%= domainApp %>/genoa.do">Genoa</a> (Emery collection)</li>
             <li><a href="<%= domainApp %>/oxford.do">Oxford</a> (Hope, Crawley and Bingham collections)</li>
         </ul>
+        <a class="home_button" href="<%= domainApp %>/worldants.do">See the World Ant Collections &rarr;</a>
     </div>
     <div class="clear"></div>
 </div>

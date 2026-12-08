@@ -262,6 +262,8 @@ if (theImage.getNumber() > 1) {
 <div class="big_picture">
     <img src="<%= AntwebProps.getImgDomainApp() %><%= theImage.getHighres() %>">
 </div>
+<%-- how to credit the image, under the image people copy (Brian 2026-12-08) --%>
+<jsp:include page="/common/imageUse.jsp" flush="true"/>
 
 <% if (LoginMgr.isCurator(request)) { %>
     <div id="overview_data" class="plain">
