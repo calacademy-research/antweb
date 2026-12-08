@@ -1,7 +1,7 @@
 <%-- The Browse menus and search bar, statically included by common/siteNav.jsp and the unused overviewNav.jsp: opens
      div navigation (no menus when the request URI contains login.jsp), the Global, Georegions, Bioregions, Projects
-     and Museums menus (common/globalMenu, georegionMenu, regionMenu, projectMenu, bioregionMenu, museumMenu.jsp) and
-     common/searchBar.jsp; then opens div contents (class home on the home page), closed by layouts/layout.jsp. Docs:
+     and Museums menus (common/globalMenu, georegionMenu, regionMenu, projectMenu, bioregionMenu, museumMenu.jsp; the
+     search bar is in the black header, common/academyHeader.jsp); then opens div contents (class home on the home page), closed by layouts/layout.jsp. Docs:
      docs/flows/places.md, docs/flows/search.md. --%><%@ page import="java.util.*" %>
 <%@ page import="org.calacademy.antweb.util.*" %>
 <%@ page import="org.calacademy.antweb.geolocale.*" %>
@@ -34,10 +34,6 @@
                     <li class="menu_l1" data-submenu="projects"><a class="browse_options">Projects</a></li>
                     <li class="menu_l1" data-submenu="museums"><a class="browse_options">Museums</a></li>
             </ul>
-        </div>
-
-        <div class="searchBoxes1">
-        <%@ include file="/common/searchBar.jsp" %>
         </div>
 
         <div class="clear"></div>
