@@ -52,6 +52,25 @@ class CiteHeaderTest(unittest.TestCase):
         self.assertIn('"&authorDate=" + org.calacademy.antweb.util.Html.url(authorDate)', make.group(1),
                       "the author date is added, URL-encoded (spaces, commas, parentheses, &)")
 
+    def test_home_page_faults_of_the_new_header_and_footer(self):
+        # Brian on staging, 2026-12-08: a white line right of the logo; the museums column out of line with the two
+        # beside it; too much empty black in the footer.
+        css = read("web/common/antweb.css")
+        logo = css[css.index("#masthead #logo {"):]
+        logo = logo[:logo.index("}")]
+        self.assertIn("background:none", logo)
+        self.assertIn("padding-right:0", logo)
+        row = css[css.rindex("#promo_container {"):]
+        self.assertIn("display:flex", row[:row.index("}")])
+        self.assertIn("align-items:flex-start", row[:row.index("}")])
+        phone = read("web/common/responsive.css")
+        self.assertRegex(phone, r"#promo_container \{\s*display: block;")
+        layout = read("web/layouts/layout.jsp")
+        cols = layout.split('<div class="footer_col">')
+        self.assertEqual(cols[1].count("<li>"), 4, "AntWeb column: four links")
+        self.assertEqual(cols[2].count("<li>"), 4, "Explore column: four links")
+        self.assertIn("How to cite", cols[2])
+
     def test_page_tools_cannot_break_the_page(self):
         # Review of #447: the AntCat page tool is built after page_context opens; a wrong object under "taxon" or an
         # exception must not leave the div unclosed or drop Cite this page. The body's link hides only for the same name.

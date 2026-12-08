@@ -124,10 +124,10 @@ body > .container {   /* margin:auto would also share out the free height */
 #site_footer .footer_top {
     display:flex;
     flex-wrap:wrap;
-    align-items:center;
+    align-items:flex-start;
     justify-content:space-between;
     gap:24px;
-    padding:28px 0 24px;
+    padding:16px 12px 12px;   /* less empty black (Brian 2026-12-08); 12 px at the sides so nothing touches the window's edge */
 }
 #site_links {
     display:flex;
@@ -143,7 +143,7 @@ body > .container {   /* margin:auto would also share out the free height */
 }
 #site_links ul li {
     font-size:13px;
-    line-height:1.9;
+    line-height:1.6;
 }
 #site_footer a,
 #site_footer a:visited {
@@ -181,7 +181,7 @@ body > .container {   /* margin:auto would also share out the free height */
 }
 #site_footer .footer_bottom {
     border-top:1px solid #333;
-    padding:14px 0 18px;
+    padding:10px 12px 12px;
 }
 #site_footer .footer_legal p {
     margin:0 0 6px;
@@ -306,6 +306,10 @@ body > .container {   /* margin:auto would also share out the free height */
     align-self:flex-start;   /* the logo image sits against the top, as before */
     height:auto;             /* base.css gives the box 30 px; the image is 45 px */
     line-height:0;
+    /* base.css draws the old logo as a background and adds 4 px of padding: with the taller box that showed as a
+       thin white line right of the logo image (Brian 2026-12-08) */
+    background:none;
+    padding-right:0;
 }
 #masthead .searchBoxes1 {
     float:none;
@@ -1704,6 +1708,24 @@ input[type="checkbox"] {
    button and the six museum links on the right, so the black area is filled. */
 .promo.right {
     float:right;
+}
+/* The three sit in one row and start at the same height at any window width or zoom (2026-12-08: as floats of a
+   fixed width the third dropped below the second when the row was a few pixels short). Phones: responsive.css. */
+#promo_container {
+    display:flex;
+    align-items:flex-start;
+    gap:40px;
+}
+#promo_container > .promo,
+#promo_container > .promo.middle,
+#promo_container > .promo.right {
+    float:none;
+    flex:1 1 0;
+    width:auto;
+    margin:0;
+}
+#promo_container > .clear {
+    display:none;
 }
 
 

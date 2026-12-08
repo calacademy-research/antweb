@@ -296,7 +296,6 @@ $(function() {
                     <li><a href="<%= AntwebProps.getDomainApp() %>/documentation.do">Participate</a></li>
                     <li><a href="<%= AntwebProps.getDomainApp() %>/press.do">Press</a></li>
                     <li><a href="<%= AntwebProps.getDomainApp() %>/contact.do">Contact</a></li>
-                    <li><a href="<%= AntwebProps.getDomainApp() %>/citing_antweb.jsp">How to cite</a></li>
                 </ul>
             </div>
             <div class="footer_col">
@@ -305,6 +304,7 @@ $(function() {
                     <li><a href="<%= AntwebProps.getDomainApp() %>/favs.do">Images</a></li>
                     <li><a href="<%= AntwebProps.getDomainApp() %>/advSearch.do">Advanced search</a></li>
                     <li><a href="<%= AntwebProps.getDomainApp() %>/api.do" target="new">API</a></li>
+                    <li><a href="<%= AntwebProps.getDomainApp() %>/citing_antweb.jsp">How to cite</a></li>
                 </ul>
             </div>
             <div class="footer_col">
