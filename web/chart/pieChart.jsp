@@ -10,6 +10,8 @@
 // sideways on a phone (2026-12-08). Height and title size follow the width.
 var pieBox = document.getElementById("pieChart");
 var pieRoom = (pieBox && pieBox.parentNode && pieBox.parentNode.clientWidth) || 590;
+// never wider than the window either: inside an inline element the box has no width to measure
+pieRoom = Math.min(pieRoom, document.documentElement.clientWidth - 24);
 var pieWidth = Math.max(260, Math.min(590, pieRoom));
 var pieSmall = pieWidth < 480;
 var pie = new d3pie("pieChart", {

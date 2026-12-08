@@ -22,6 +22,18 @@ class PhoneWidthPagesTest(unittest.TestCase):
         self.assertIn('"canvasWidth": pieWidth', pie)
         self.assertIn("Math.min(590, pieRoom)", pie)
 
+    def test_pie_chart_never_wider_than_the_window(self):
+        # The museum page drew its pies inside an open <b> (an inline box has no width to measure), so the chart
+        # fell back to 590 px there: the window's width caps it as well.
+        pie = read("web/chart/pieChart.jsp")
+        self.assertIn("document.documentElement.clientWidth", pie)
+
+    def test_museum_lines_close_their_bold(self):
+        page = read("web/overview-body.jsp")
+        for line in page.splitlines():
+            if "types at the museum" in line or "type specimens from the museum" in line:
+                self.assertEqual(line.count("<b>"), line.count("</b>"), line[:80])
+
     def test_pie_titles_are_plain(self):
         for rel in ("web/overview-body.jsp", "web/overviews-body.jsp"):
             self.assertNotIn("'Pie Chart'", read(rel), rel)
