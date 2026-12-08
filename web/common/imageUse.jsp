@@ -1,4 +1,4 @@
-<%-- How to credit AntWeb images in print and on websites. Shown on the single-image pages (displayOneShot.jsp,
-     displaySpecimenImage.jsp), where people copy an image; the site footer links to How to cite instead (Brian
+<%-- How to credit AntWeb images in print and on websites. Shown under the picture on the large image page
+     (bigPicture-body.jsp, bigPicture.do), where people copy an image; the site footer links to How to cite instead (Brian
      2026-12-08). Tests: tests/unit/test_cite_header.py. --%><%@ page import="org.calacademy.antweb.util.AntwebProps" %>
 <p class="image_use">We encourage use of AntWeb images. In print, each image must include attribution to its photographer, the specimen code of the image, and "from www.antweb.org" in each figure caption. For websites, images must include photographer attribution and be clearly identified as coming from <a href="<%= AntwebProps.getDomainApp() %>">www.antweb.org</a>, with a backward link to the respective source page. <a href="<%= AntwebProps.getDomainApp() %>/citing_antweb.jsp">See How to Cite AntWeb</a>.</p>

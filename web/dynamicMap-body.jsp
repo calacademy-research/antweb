@@ -229,6 +229,7 @@
 			<div class="clear"></div>
 		</div>
 	</div>
+</div><%-- page_contents of the specimen branch (was left open) --%>
 <%
     } else {  
       //A.log("Must be a taxon or Geolocale, or museum?");
@@ -314,4 +315,3 @@
 <%
     }
 %>
-</div><%-- closes the page body's container, left open until 2026-12-08 --%>

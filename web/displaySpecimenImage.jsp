@@ -70,7 +70,6 @@
     </logic:equal>
   </logic:iterate>
  </logic:equal>
-<jsp:include page="common/imageUse.jsp" flush="true"/>
 <jsp:include page="common/copyright.jsp" flush="true"/>
 </body>
 </html:html>

@@ -2,7 +2,9 @@
 
 2026-12-08: the Advanced Search page left one div open, so everything after the page body sat inside the page's
 976 px column. With the old footer nobody saw it; the new full-width black site footer showed as a narrow box on
-that page (eyetest screenshot 14-search-laptop). A count of all page bodies found 16 more with a div left open.
+that page (eyetest screenshot 14-search-laptop). A count of all page bodies found 12 more with a div left open
+(four others close theirs as "</div >"; the map page leaves it open in its specimen branch only: the count cannot
+see branches, so a close goes inside the branch that opened the div).
 The layout (layouts/layout.jsp) opens and closes its own containers: a body is balanced by itself.
 """
 import glob
@@ -21,7 +23,7 @@ def balance(rel):
     s = open(os.path.join(ROOT, rel), encoding="utf-8", errors="replace").read()
     s = re.sub(r"<%--.*?--%>", "", s, flags=re.S)
     s = re.sub(r"<!--.*?-->", "", s, flags=re.S)
-    return len(re.findall(r"<div\b", s)) - len(re.findall(r"</div>", s))
+    return len(re.findall(r"<div\b", s)) - len(re.findall(r"</div\s*>", s))   # "</div >" is a close too
 
 
 class PageBodiesCloseTheirDivsTest(unittest.TestCase):

@@ -88,10 +88,11 @@ class CiteHeaderTest(unittest.TestCase):
         self.assertIn("citing_antweb.jsp", cols[1])
 
     def test_footer_decisions_of_2026_12_08(self):
-        # Brian: the image-use rules stay on the single-image pages (the footer links to How to cite); the link to
+        # Brian: the image-use rules stay on the single-image page (the footer links to How to cite); the link to
         # favs.do is "Favorite images", not "Images" (it is not all images).
-        for page in ("web/displayOneShot.jsp", "web/displaySpecimenImage.jsp"):
-            self.assertIn('<jsp:include page="common/imageUse.jsp" flush="true"/>', read(page), page)
+        # the live single-image page is bigPicture.do (displayOneShot.jsp and displaySpecimenImage.jsp are unused)
+        big = read("web/bigPicture-body.jsp")
+        self.assertLess(big.index('class="big_picture"'), big.index('<jsp:include page="/common/imageUse.jsp" flush="true"/>'))
         use = read("web/common/imageUse.jsp")
         self.assertIn("attribution to its photographer", use)
         self.assertIn("citing_antweb.jsp", use)
