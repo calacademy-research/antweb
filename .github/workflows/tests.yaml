@@ -46,6 +46,8 @@ jobs:
         run: python3 tests/unit/test_catalog_tool.py
       - name: Species page header and citation (search bar does not cover Cite this page; citation is the name's own address; one slash in classification links) (tests/unit/test_cite_header.py)
         run: python3 tests/unit/test_cite_header.py
+      - name: API documentation says what to do with HTTP 403 and 429 (tests/unit/test_api_docs_refusals.py)
+        run: python3 tests/unit/test_api_docs_refusals.py
       - name: Upload group page opens while the curators list is still loading after a restart (tests/unit/test_group_page_curators_loading.py)
         run: python3 tests/unit/test_group_page_curators_loading.py
       - name: Eyetest screenshot tool (page list, file names; tests/unit/test_eyetest_shoot.py)

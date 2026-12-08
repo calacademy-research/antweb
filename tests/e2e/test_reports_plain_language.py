@@ -74,6 +74,21 @@ def test_homonym_links():
 
 # ---------- anonymous ----------
 
+HOMONYM_LINK = "/description.do?taxonName=amblyoponinaeprotamblyopone&status=homonym&authorDate=Dlussky%2C+1981"
+
+
+def test_a_homonym_report_link_opens_the_homonym():
+    """The Homonym Report's link form (taxonName, status=homonym, authorDate) lands on the homonym's page, and its
+    citation keeps the author date (2026-12-07: it redirected to the valid name, Protamblyopone)."""
+    s = new_session()
+    r = s.get(BASE_URL + HOMONYM_LINK, timeout=TIMEOUT)
+    assert r.status_code == 200, (r.status_code, r.url)
+    assert "authorDate=" in r.url, "redirected without the author date: " + r.url
+    assert "<!-- homonymPage-body.jsp -->" in r.text, "not the homonym page: " + r.url
+    cite = re.search(r'id="for_web" type="text" value="URL: ([^"]*)"', r.text)
+    assert cite and "authorDate=Dlussky" in cite.group(1), cite and cite.group(1)
+
+
 @pytest.mark.parametrize("url", ADMIN_PAGES)
 def test_admin_report_needs_login(url):
     assert get(new_session(), url).category == "login", url

@@ -47,7 +47,22 @@ class CiteHeaderTest(unittest.TestCase):
             self.assertNotIn("getFullJspTarget(request)", line, field + " copies the address visited")
             self.assertIn("taxon.getUrl()", line, field)
         homonym = read("src/org/calacademy/antweb/Homonym.java")
-        self.assertIn("&authorDate=", homonym)
+        make = re.search(r"public String makeUrl\(String targetDo,[^)]*String authorDate\) \{(.*?)\n    \}", homonym, re.S)
+        self.assertTrue(make, "Homonym.makeUrl(targetDo, ..., authorDate)")
+        self.assertIn('"&authorDate=" + org.calacademy.antweb.util.Html.url(authorDate)', make.group(1),
+                      "the author date is added, URL-encoded (spaces, commas, parentheses, &)")
+
+    def test_every_homonym_address_keeps_the_author_date(self):
+        # The Homonym Report links description.do?taxonName=...&status=homonym&authorDate=...; BrowseAction's
+        # taxonNameRedirect sends the visitor to fetchTaxon.getUrl(targetDo). Homonym overrode only getUrl(), so the
+        # redirect used Taxon.getUrl(targetDo) and landed on the valid name (2026-12-07, Protamblyopone Dlussky 1981).
+        homonym = read("src/org/calacademy/antweb/Homonym.java")
+        one = re.search(r"public String getUrl\(String targetDo\) \{(.*?)\}", homonym, re.S)
+        self.assertTrue(one, "Homonym overrides getUrl(String targetDo)")
+        self.assertIn("getAuthorDate()", one.group(1))
+        self.assertIn("makeUrl(targetDo,", one.group(1))
+        plain = re.search(r"public String getUrl\(\) \{(.*?)\}", homonym, re.S)
+        self.assertIn('getUrl("description.do")', plain.group(1), "getUrl() goes through the same method")
 
     def test_the_two_go_buttons_do_not_share_an_id(self):
         for rel in ("web/search/taxonNameSearchBox.jsp", "web/search/placeNameSearchBox.jsp"):
