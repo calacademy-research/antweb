@@ -58,8 +58,12 @@ KEY_PAGES = {
     "advancedSearch": "/advSearch.do",
     "login": "/login.do",
     "country": "/country.do?name=Madagascar",
+    "museum": "/museum.do?code=CASC",
+    "api": "/api.do",
 }
-PHONE_PAGES = {k: KEY_PAGES[k] for k in ("home", "genus", "species", "specimen", "images")}
+# country, museum and api since 2026-12-09: the pie charts were a fixed 590 px and the API page's long addresses
+# did not wrap, so these pages scrolled sideways on a phone (eyetest screenshots of 2026-12-08).
+PHONE_PAGES = {k: KEY_PAGES[k] for k in ("home", "genus", "species", "specimen", "images", "country", "museum", "api")}
 
 # Uncaught errors known and accepted (substring of the message). Keep empty; add only with an issue link.
 KNOWN_PAGE_ERRORS: list[str] = []
