@@ -59,6 +59,7 @@ class CiteHeaderTest(unittest.TestCase):
         logo = css[css.index("#masthead #logo {"):]
         logo = logo[:logo.index("}")]
         self.assertIn("background:none", logo)
+        self.assertIn("align-self:center", logo, "the logo is centred vertically in the black bar")
         self.assertIn("padding-right:0", logo)
         row = css[css.rindex("#promo_container {"):]
         self.assertIn("display:flex", row[:row.index("}")])

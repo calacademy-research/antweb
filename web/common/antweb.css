@@ -307,7 +307,7 @@ body > .container {   /* margin:auto would also share out the free height */
 }
 #masthead #logo {
     flex:none;
-    align-self:flex-start;   /* the logo image sits against the top, as before */
+    align-self:center;       /* centred in the black bar, whatever its height (Brian 2026-12-08; it sat against the top) */
     height:auto;             /* base.css gives the box 30 px; the image is 45 px */
     line-height:0;
     /* base.css draws the old logo as a background and adds 4 px of padding: with the taller box that showed as a
