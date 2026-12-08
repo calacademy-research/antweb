@@ -87,6 +87,13 @@ class CiteHeaderTest(unittest.TestCase):
         self.assertIn("citing_antweb.jsp", use)
         self.assertIn('/favs.do">Favorite images</a>', read("web/layouts/layout.jsp"))
 
+    def test_header_declares_the_tag_library_of_its_search_forms(self):
+        # searchBar.jsp (html:form in the two search boxes) is a static include; the including file declares the tags.
+        header = read("web/common/academyHeader.jsp")
+        self.assertIn('<%@ include file="/common/searchBar.jsp" %>', header)
+        self.assertLess(header.index('taglib uri="/WEB-INF/struts-html.tld" prefix="html"'),
+                        header.index('<%@ include file="/common/searchBar.jsp" %>'))
+
     def test_page_tools_cannot_break_the_page(self):
         # Review of #447: the AntCat page tool is built after page_context opens; a wrong object under "taxon" or an
         # exception must not leave the div unclosed or drop Cite this page. The body's link hides only for the same name.

@@ -195,6 +195,19 @@ def test_geolocale_id_not_a_number_gets_a_message():
 
 # ---------- the header Taxa box (quick search) and taxonName / antcatId links ----------
 
+def test_header_search_boxes_are_real_forms():
+    """The Taxa and Places boxes in the header are forms that send the name to description.do and to the place
+    search. 2026-12-08 (#447 on staging): the boxes moved into the header file, which did not declare the Struts tag
+    library, so the page held the literal text <html:form ...> and Go did nothing."""
+    r = fetch("/")
+    assert_ok(r, "/")
+    assert "<html:form" not in r.text and "</html:form>" not in r.text, "a Struts form tag reached the browser as text"
+    forms = re.findall(r"<form\b[^>]*>", r.text)
+    assert any("description.do" in f for f in forms), f"no form to description.do in the header: {forms}"
+    taxa = re.search(r"<form\b[^>]*description\.do[^>]*>(.*?)</form>", r.text, re.S)
+    assert taxa and 'name="taxonName"' in taxa.group(1), "the Taxa field is not inside its form"
+
+
 def test_taxon_name_redirects_to_the_taxon_page():
     """The header Taxa box sends description.do?taxonName=...; AntWeb redirects to the taxon's page."""
     r = fetch("/description.do?taxonName=Camponotus")
