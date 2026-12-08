@@ -65,6 +65,12 @@ class CiteHeaderTest(unittest.TestCase):
         self.assertIn("align-items:flex-start", row[:row.index("}")])
         phone = read("web/common/responsive.css")
         self.assertRegex(phone, r"#promo_container \{\s*display: block;")
+        # two columns: Ant Course | World Ant Collections with its museums and then the button
+        home = read("web/index-body.jsp")
+        promos = home[home.index('<div id="promo_container">'):]
+        self.assertEqual(promos.count('<div class="promo'), 2)
+        self.assertLess(promos.index("World Ant Collections</a></b>"), promos.index("home_museums"))
+        self.assertLess(promos.index("home_museums"), promos.index('class="home_button"'))
         layout = read("web/layouts/layout.jsp")
         cols = layout.split('<div class="footer_col">')
         self.assertEqual(cols[1].count("<li>"), 4, "AntWeb column: four links")

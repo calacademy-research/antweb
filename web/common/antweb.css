@@ -1488,9 +1488,11 @@ input[type="checkbox"] {
     text-decoration:none;
 }
 .home_museums {
-    margin:6px 0 0;
-    padding-left:18px;
-    line-height:1.5;
+    margin:6px 0 8px;
+    padding-left:0;          /* same left edge, type size and line spacing as the paragraph above it */
+    list-style:none;
+    font-size:inherit;
+    line-height:inherit;
 }
 
 #home_upper {
