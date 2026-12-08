@@ -480,7 +480,7 @@ if (!HttpUtil.isOffline()) {
    //AntwebUtil.log("overview-body.jsp 1 jsonData:" + jsonData);
    if (jsonData != null && !"".equals(jsonData)) {
 
-     String title = "Species per Subfamily 'Pie Chart'";
+     String title = "Species per subfamily";
      String subtitle = ""; //Distribution of Specimen";
      String footer = ""; //Source: Data submitted to Antweb.org";
      
@@ -501,7 +501,7 @@ if (!HttpUtil.isOffline()) {
    //AntwebUtil.log("overview-body.jsp 2 jsonData:" + jsonData);
    if (jsonData != null && !"".equals(jsonData) && !isSpeciesListOnly) {
    
-     String title = "Specimens per Subfamily 'Pie Chart'";
+     String title = "Specimens per subfamily";
      String subtitle = ""; //Distribution of Specimen";
      String footer = ""; //Source: Data submitted to Antweb.org";
 

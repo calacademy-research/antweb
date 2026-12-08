@@ -787,3 +787,23 @@
         padding-top: 4px;
     }
 }
+
+/* API page (documentation/api/apiV3_1-body.jsp) on a phone: long addresses wrap; code blocks and tables scroll
+   sideways inside their own box, never the page (2026-12-09). */
+@media (max-width: 760px) {
+    #api_doc,
+    #api_doc p,
+    #api_doc li {
+        overflow-wrap: anywhere;
+    }
+    #api_doc pre,
+    #api_doc table {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto;
+    }
+    #api_doc code {
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+    }
+}

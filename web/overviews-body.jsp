@@ -105,7 +105,7 @@ else heading = heading + "s";
 
 <%
   if (true) {
-    String title = "Image Submissions 'Pie Chart'";
+    String title = "Image submissions";
     String subtitle = "Distribution of image files by " + overviews.get(0).getHeading();
     String footer = "Source: Data submitted to Antweb.org";
     String jsonData = "";
@@ -140,7 +140,7 @@ else heading = heading + "s";
 
 <%
   if (true) {
-    String title = "Specimen Submissions 'Pie Chart'";
+    String title = "Specimen submissions";
     String subtitle = "Distribution of Specimen by " + overviews.get(0).getHeading();
     String footer = "Source: Data submitted to Antweb.org";
     String jsonData = "";
