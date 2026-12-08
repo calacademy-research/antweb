@@ -73,6 +73,8 @@ class CiteHeaderTest(unittest.TestCase):
         self.assertLess(promos.index("home_museums"), promos.index('class="home_button"'))
         layout = read("web/layouts/layout.jsp")
         cols = layout.split('<div class="footer_col">')
+        inner = css[css.index("#site_footer .site_footer_inner {"):]
+        self.assertIn("font-weight:normal", inner[:inner.index("}")], "the footer does not inherit bold from a page")
         # Footer option A (Brian 12-08): the links researchers use, so the end of a long page offers a next place
         # to go; every link is a page that exists (struts-config or a JSP).
         self.assertEqual(len(cols), 5, "AntWeb, Browse, Data, Connect")

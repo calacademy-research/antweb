@@ -113,6 +113,9 @@ body > .container {   /* margin:auto would also share out the free height */
     color:#b9b9b9;
     font-size:12px;
     line-height:1.5;
+    font-weight:normal;      /* a page body that leaves a <b> open made the whole footer bold (museum page, 12-08) */
+    font-style:normal;
+    text-align:left;
 }
 #site_footer .footer_top,
 #site_footer .footer_bottom {
