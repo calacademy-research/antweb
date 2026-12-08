@@ -19,7 +19,10 @@
 
                 <script>
                     // was $("#tax...
-                    $("#taxonName").autocomplete("<%= AntwebProps.getDomainApp() %>/search/autoCompleteKeys.jsp"); 
+                    // choosing a suggestion goes there at once, as on AntCat (Enter on a typed name still submits the form)
+                    $("#taxonName").autocomplete("<%= AntwebProps.getDomainApp() %>/search/autoCompleteKeys.jsp", {
+                        onItemSelect: function() { document.getElementById("taxonName").form.submit(); }
+                    });
                 </script>
     
                 </html:form>
