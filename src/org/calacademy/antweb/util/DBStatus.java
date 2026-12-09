@@ -223,7 +223,7 @@ public class DBStatus {
                 if (lastEmail == null || AntwebUtil.minsSince(lastEmail) > emailFreq) {
                     lastEmail = new Date();
                     String recipients = AntwebUtil.getDevEmail();
-                    String subject = "Antweb Server Busy";
+                    String subject = "AntWeb Server Busy";
                     String body = serverBusyReport;
                     //s_log.warn("cpuCheck() Send " + message + " to recipients:" + recipients);
                     Emailer.sendMail(recipients, subject, body);
@@ -263,7 +263,7 @@ public class DBStatus {
               if (lastEmail == null || AntwebUtil.minsSince(lastEmail) > emailFreq) {
                 lastEmail = new Date();
                 String recipients = AntwebUtil.getDevEmail();
-                String subject = "Antweb Server Busy";
+                String subject = "AntWeb Server Busy";
                 String body = serverBusyReport;
                 //s_log.warn("cpuCheck() Send " + message + " to recipients:" + recipients);
                 Emailer.sendMail(recipients, subject, body);

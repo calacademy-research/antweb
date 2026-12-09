@@ -307,7 +307,7 @@ public class Emailer {
 
     public static void send(String body) {
       String recipients = AntwebUtil.getDevEmail();
-      String subject = "Antweb Server Message";
+      String subject = "AntWeb Server Message";
       Emailer.sendMail(recipients, subject, body);
     }
 

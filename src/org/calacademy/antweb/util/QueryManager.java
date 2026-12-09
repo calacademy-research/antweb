@@ -107,7 +107,7 @@ public abstract class QueryManager {
     public static String runDevIntegrityQueries(Connection connection) throws SQLException {
         String message = "</b>";
         message += "<h1>Dev Integrity</h1>";
-        message += " * - These AntWeb issues imply issues for Antweb developers to resolve.";
+        message += " * - These AntWeb issues imply issues for AntWeb developers to resolve.";
         ArrayList<NamedQuery> queryList = Queries.getNamedQueryList(Queries.getDevIntegrityNames());
         for (NamedQuery namedQuery : queryList) {
           message += checkSection(namedQuery, connection);

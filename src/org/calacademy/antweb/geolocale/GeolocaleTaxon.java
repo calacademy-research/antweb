@@ -132,9 +132,9 @@ public class GeolocaleTaxon extends OverviewTaxon {
        if ("antwiki".equals(getSource())) return "<a title='From Antwiki data'>A</a>";
        if ("specimen".equals(getSource())) return "<a title='From specimen data'>S</a>";
        if ("adm1Specimen".equals(getSource())) return "<a title='From specimen adm1 data'>s</a>";
-       if ("speciesListTool".equals(getSource())) return "<a title='Antweb curator'>T</a>";
-       if ("curator".equals(getSource())) return "<a title='Antweb curator'>T</a>";
-       if ("speciesListUpload".equals(getSource())) return "<a title='Antweb curator'>T</a>";
+       if ("speciesListTool".equals(getSource())) return "<a title='AntWeb curator'>T</a>";
+       if ("curator".equals(getSource())) return "<a title='AntWeb curator'>T</a>";
+       if ("speciesListUpload".equals(getSource())) return "<a title='AntWeb curator'>T</a>";
        return "";
     }
     
