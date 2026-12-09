@@ -3,7 +3,9 @@ name: Eyetest screenshots
 # Screenshots of AntWeb's main page types at laptop and phone width, for an eyetest (visual review: Claude reads
 # every screenshot; Joe Russack's eyetest skill, calacademy-research/cas-ai, skills/eyetest). On demand only, against
 # staging through the same SSH tunnel as the e2e tests, as an anonymous visitor (GET requests only). The screenshots
-# and index.tsv (JavaScript errors and covered controls of each page) are the run's artifact, kept 14 days.
+# and index.tsv (JavaScript errors and covered controls of each page) are the run's artifact, kept 14 days, and
+# are also pushed to the public branch eyetest-shots, where they stay until the next run replaces them (pages an
+# anonymous visitor of staging sees; nothing private).
 # Script: tools/eyetest/shoot.py.
 on:
   workflow_dispatch:
@@ -86,7 +88,12 @@ jobs:
   # no SSH secrets and runs no code of the repository.
   publish:
     needs: eyetest
-    if: always()
+    # also after a failed eyetest job (pages that did not load are worth seeing), not after a cancel or a skip
+    if: ${{ !cancelled() && needs.eyetest.result != 'skipped' }}
+    # one publish at a time, in the order the runs asked: an older run never overwrites a newer one's screenshots
+    concurrency:
+      group: eyetest-publish
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -107,5 +114,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
+          if git diff --cached --quiet; then echo "no screenshots in the artifact: nothing to publish"; exit 0; fi
           git commit -q -m "Eyetest screenshots of run $RUN"
           git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" eyetest-shots
