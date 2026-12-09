@@ -242,6 +242,7 @@ public final class SearchAction extends DispatchAction {
         session.setAttribute("fullAdvancedSearchResults", results.getResults());
         session.removeAttribute("searchResults");
         session.setAttribute("searchTitle", title);
+        request.setAttribute("searchListNotFound", searchAction.listsNotFound(request, searchParameters));   // 2026-12-09
         session.setAttribute(FieldGuideResultsAction.SEARCH_CASTE, searchParameters.getCaste());   // field guide caste (2026-10-27)
         //A.log("SearchAction.doAdvancedSearch() resultRank:" + resultRank);
         
@@ -375,6 +376,7 @@ public final class SearchAction extends DispatchAction {
 
         SearchPaging paging = null;
         ArrayList<ResultItem> rows = null;
+        java.util.List<String> notFound = null;
         Connection connection = null;
         String dbMethodName = DBUtil.getDbMethodName("SearchAction.doPagedSpecimenSearch()");
         try {
@@ -382,6 +384,7 @@ public final class SearchAction extends DispatchAction {
             connection = DBUtil.getConnection(dataSource, dbMethodName);
             AdvancedSearch search = searchAction.buildSearch(connection, searchParameters);
             int total = search.countPaged();
+            notFound = searchAction.listsNotFound(search);
             paging = new SearchPaging(total, page, sortBy, sortOrder, searchParameters);
             paging.setQueryString(request.getQueryString());  // for advancedSearchResults.do (F25)
             rows = search.getPage(paging.getOrderBy(), SearchPaging.PAGE_SIZE, paging.getOffset());
@@ -400,6 +403,7 @@ public final class SearchAction extends DispatchAction {
         session.removeAttribute("searchResults");
         session.removeAttribute("taxonList");
         session.setAttribute("searchTitle", title);
+        request.setAttribute("searchListNotFound", notFound);   // names or codes of a pasted list that found nothing (2026-12-09)
         session.setAttribute(FieldGuideResultsAction.SEARCH_CASTE, searchParameters.getCaste());   // field guide caste (2026-10-27)
         session.setAttribute("resultSetModifier", DownloadLimits.count(paging.getTotal()));
         session.setAttribute("resultRank", ResultRank.SPECIMEN);

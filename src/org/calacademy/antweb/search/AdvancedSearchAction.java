@@ -299,6 +299,36 @@ public class AdvancedSearchAction extends AntwebAction {
 		return searchResults;
 	}
 
+	/** The notes of a search's pasted lists (AdvancedSearch.listsNotFound); a failure here never fails the search. */
+	public java.util.List<String> listsNotFound(AdvancedSearch search) {
+		try {
+			return search.listsNotFound();
+		} catch (Exception e) {
+			s_log.warn("listsNotFound() e:" + e);
+			return new ArrayList<>();
+		}
+	}
+
+	/** The same for a search that is not paged (results by species, genus, ...): its own short connection, and only
+	 *  when a box holds a list (a line break or a comma), so other searches are not slowed. */
+	public java.util.List<String> listsNotFound(HttpServletRequest request, SearchParameters searchParameters) {
+		String boxes = searchParameters.getName() + "\u0000" + searchParameters.getSpecimenCode() + "\u0000"
+			+ searchParameters.getCollectionCode() + "\u0000" + searchParameters.getLocalityCode();
+		if (!boxes.matches("(?s).*[,\\s].*")) return new ArrayList<>();
+		Connection connection = null;
+		String dbMethodName = DBUtil.getDbMethodName("AdvancedSearchAction.listsNotFound()");
+		try {
+			DataSource dataSource = getDataSource(request, "mediumConPool");
+			connection = DBUtil.getConnection(dataSource, dbMethodName);
+			return listsNotFound(buildSearch(connection, searchParameters));
+		} catch (Exception e) {
+			s_log.warn("listsNotFound() e:" + e);
+			return new ArrayList<>();
+		} finally {
+			DBUtil.close(connection, this, dbMethodName);
+		}
+	}
+
 	/** The search of the form's parameters, on this connection (also used by the paged specimen list). */
 	public AdvancedSearch buildSearch(Connection connection, SearchParameters searchParameters) {
 		AdvancedSearch search = new AdvancedSearch();

@@ -176,6 +176,7 @@ if (size < 1) { %>
 <!-- 3 -->
 
 <div class="page_divider project"></div>
+<%@ include file="/search/listNotFound.jsp" %>
 <div id="totals_and_tools_container">
     <div id="totals_and_tools">
         <h2 class="display_count"><%= showingHtml %> Specimens<% if (searchPaging != null) { %> (<span class="numbers"><%= imagedSpecimenCount %></span> imaged on this page)<% } else if (imagedSpecimenCount > 0) { %> (<span class="numbers"><%= imagedSpecimenCount %></span> imaged)<% } %></h2>

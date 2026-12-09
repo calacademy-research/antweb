@@ -816,18 +816,24 @@ select specimen.code, specimen.taxon_name, image.shot_type, image.shot_number, i
      * "pseudorufa". Now an entry matches the whole name, the name without its subfamily ("formica rufa") or the
      * last words of the name after a space ("rufa": the species or subspecies part). Not equals: none of them.
      */
+    /** The words of a name of a list: "Camponotus (Myrmosericus) hova" is Camponotus hova (the subgenus is left out). */
+    public static String[] nameWords(String entry) {
+        return entry.trim().replaceAll("\\s+", " ").replaceFirst("^(\\S+) \\([^)]*\\) ", "$1 ").split(" ");
+    }
+
     public static String getTaxonNameEqualsString(String searchType, String value) {
         boolean negative = isNegative(searchType);
         StringBuilder sb = new StringBuilder();
         List<String> entries = searchEntries("sp.taxon_name", value);
-        // A list of names (two or more entries, 2026-12-09: pasted from a spreadsheet): each name of two or three
-        // words is that species or subspecies exactly, found through the taxon table as one "in" list, so a list of
+        // A list of names (two or more entries, 2026-12-09: pasted from a spreadsheet): each name of two words is
+        // that species with its subspecies (Brian Fisher 2026-12-09), each name of three words that subspecies only,
+        // found through the taxon table as one "in" list, so a list of
         // hundreds of names stays quick. One-word entries, one name alone and "not equals" are searched as before.
         StringBuilder names = new StringBuilder();
         if (!negative && entries.size() > 1) {
             List<String> rest = new ArrayList<>();
             for (String entry : entries) {
-                String[] w = entry.replaceFirst("^(\\S+) \\([^)]*\\) ", "$1 ").split(" ");   // Genus (Subgenus) species
+                String[] w = nameWords(entry);
                 if (w.length != 2 && w.length != 3) {
                     rest.add(entry);
                     continue;
@@ -835,7 +841,7 @@ select specimen.code, specimen.taxon_name, image.shot_type, image.shot_number, i
                 names.append(names.length() == 0 ? "(" : " or (")
                      .append("t.genus = '").append(singleQuoted(w[0])).append("' and t.species = '").append(singleQuoted(w[1])).append("'");
                 if (w.length == 3) names.append(" and t.subspecies = '").append(singleQuoted(w[2])).append("' and t.taxarank = 'subspecies')");
-                else names.append(" and t.taxarank = 'species')");
+                else names.append(" and t.taxarank in ('species', 'subspecies'))");   // the species with its subspecies
             }
             if (names.length() > 0) {
                 sb.append("sp.taxon_name in (select t.taxon_name from taxon t where ").append(names).append(")");

@@ -441,6 +441,69 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         return w;
     }
 
+    /**
+     * For each pasted list of this search (names with "Equals"; specimen, collection or locality codes), the note
+     * that says which entries found no specimen (SearchListCheck.message); empty when there is no list or every
+     * entry found one. One "select distinct" per list over the search's own criteria. Call it before reading rows
+     * (getResults overwrites the name).
+     */
+    public List<String> listsNotFound() throws SearchException, SQLException {
+        List<String> notes = new ArrayList<>();
+        String where = getPagedWhere();
+        String name = getName();
+        if (name != null && !name.trim().startsWith("(") && "equals".equals(getSearchType())) {
+            List<String> entries = searchEntries("sp.taxon_name", name);
+            int names = 0;
+            for (String entry : entries) if (nameWords(entry).length == 2 || nameWords(entry).length == 3) ++names;
+            if (entries.size() > 1 && names > 0) {
+                List<String[]> rows = new ArrayList<>();
+                for (String[] row : distinct("sp.genus, sp.species, sp.subspecies", 3, where)) rows.add(row);
+                addNote(notes, SearchListCheck.message("names", names, SearchListCheck.namesNotFound(entries, SearchListCheck.nameKeys(rows))));
+            }
+        }
+        addCodeNote(notes, "specimen codes", "sp.code", specimenCode, specimenCodeSearchType, where);
+        addCodeNote(notes, "collection codes", "sp.collectioncode", collectionCode, collectionCodeSearchType, where);
+        addCodeNote(notes, "locality codes", "sp.localitycode", localityCode, localityCodeSearchType, where);
+        return notes;
+    }
+
+    private static void addNote(List<String> notes, String note) {
+        if (note != null) notes.add(note);
+    }
+
+    private void addCodeNote(List<String> notes, String what, String property, String value, String searchType, String where) throws SQLException {
+        if (value == null || isNegative(searchType)) return;
+        List<String> entries = searchEntries(property, value);
+        if (entries.size() < 2) return;
+        java.util.Set<String> found = new java.util.HashSet<>();
+        for (String[] row : distinct(property, 1, where)) found.add(row[0]);
+        addNote(notes, SearchListCheck.message(what, entries.size(), SearchListCheck.codesNotFound(entries, found)));
+    }
+
+    private List<String[]> distinct(String columns, int n, String where) throws SQLException {
+        String query = "select distinct " + columns + pagedFrom(where) + where;
+        List<String[]> rows = new ArrayList<>();
+        Statement stmt = null;
+        ResultSet rset = null;
+        try {
+            stmt = connection.createStatement();
+            Date startTime = new Date();
+            rset = stmt.executeQuery(query);
+            DBUtil.profileQuery("AdvancedSearch.listsNotFound", startTime, query);
+            while (rset.next()) {
+                String[] row = new String[n];
+                for (int i = 0; i < n; i++) row[i] = rset.getString(i + 1);
+                rows.add(row);
+            }
+            return rows;
+        } catch (SQLException e) {
+            s_log.error("listsNotFound() e:" + e + " query:" + query);
+            throw e;
+        } finally {
+            DBUtil.close(stmt, rset, this, "listsNotFound()");
+        }
+    }
+
     /** Number of specimens the search finds (the paged list's total). */
     public int countPaged() throws SearchException, SQLException {
         String where = getPagedWhere();
