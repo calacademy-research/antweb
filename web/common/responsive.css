@@ -788,9 +788,10 @@
     }
 }
 
-/* API page (documentation/api/apiV3_1-body.jsp) on a phone: long addresses wrap; code blocks and tables scroll
-   sideways inside their own box, never the page (2026-12-09). */
-@media (max-width: 760px) {
+/* API page (documentation/api/apiV3_1-body.jsp) on a phone or a tablet in portrait (up to 1000 px the page's
+   container is fluid): long addresses wrap; code blocks and tables scroll sideways inside their own box, never the
+   page (2026-12-09). */
+@media (max-width: 1000px) {
     #api_doc,
     #api_doc p,
     #api_doc li {

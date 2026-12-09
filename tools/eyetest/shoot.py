@@ -40,6 +40,11 @@ PAGES = [
     ("imaging", "/imagingProgress.do", "imaging progress page"),
     ("about", "/about.do", "about page"),
     ("api", "/api.do", "API page"),
+    # pages whose body left a container open until 2026-12-08 (the full-width footer sat in a narrow box)
+    ("cite", "/citing_antweb.jsp", "How to cite AntWeb"),
+    ("endemic", "/endemic.do?geolocaleId=1", "endemic species list of a place"),
+    ("map", "/bigMap.do?specimen=casent0005904", "map page of a specimen"),
+    ("introduced", "/introduced.do?bioregionName=Malagasy", "introduced species list of a bioregion"),
 ]
 
 WIDTHS = [("laptop", 1280, 900), ("phone", 390, 844)]
@@ -116,7 +121,7 @@ def main(argv=None):
     if rules:
         args.append("--host-resolver-rules=" + rules)
     rows = ["file\tpage\turl\tstatus\tjs_errors\tcovered_controls\twhat_to_see"]
-    failed = []
+    failed, unchecked = [], []
     with sync_playwright() as p:
         b = p.chromium.launch(args=args)
         for width_name, w, h in WIDTHS:
@@ -138,10 +143,14 @@ def main(argv=None):
                     # the screenshot first: the covered check scrolls controls into view, which also moves lists
                     # that scroll sideways, and a screenshot taken after it showed them cut off (2026-12-08)
                     pg.screenshot(path=os.path.join(a.out, name), full_page=True)
-                    covered = pg.evaluate(COVERED_JS, CONTROLS)
+                    try:
+                        covered = pg.evaluate(COVERED_JS, CONTROLS)
+                    except Exception as e:   # the screenshot exists: say what failed, and fail the run
+                        covered = ["(covered check failed: %s)" % str(e).splitlines()[0][:100]]
+                        unchecked.append(name)
                 except Exception as e:
                     covered = ["(page failed: %s)" % str(e).splitlines()[0][:100]]
-                    failed.append(name)  # loaded but no screenshot: a missing PNG must not pass
+                    failed.append(name)  # no screenshot: a missing PNG must not pass
                 if not status.startswith("2") and name not in failed:
                     failed.append(name)
                 rows.append("\t".join(cell(x) for x in [name, key, path, status, " | ".join(errors), " | ".join(covered), what]))
@@ -154,8 +163,9 @@ def main(argv=None):
     if failed:
         # the run must not look green when pages did not load (a dropped tunnel, a restart)
         print("::error::%d page(s) did not load: %s" % (len(failed), ", ".join(failed)), flush=True)
-        return 1
-    return 0
+    if unchecked:
+        print("::error::covered check failed on %d page(s) (screenshots taken): %s" % (len(unchecked), ", ".join(unchecked)), flush=True)
+    return 1 if failed or unchecked else 0
 
 
 if __name__ == "__main__":
