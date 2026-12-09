@@ -220,7 +220,7 @@ def test_pages_show_no_raw_database_timestamps(path):
     r = fetch(path)
     assert_ok(r, path)
     assert not re.search(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d", r.text), \
-        f"{path}: " + re.search(r".{60}\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d", r.text, re.S).group(0)[-90:]
+        f"{path}: " + re.search(r".{0,60}\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d", r.text, re.S).group(0)[-90:]
     if "specimen.do" in path:
         assert not re.search(r"<li>\s*false\s*</li>", r.text), f"{path}: a bare false"
 

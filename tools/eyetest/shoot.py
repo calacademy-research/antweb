@@ -40,6 +40,10 @@ PAGES = [
     ("imaging", "/imagingProgress.do", "imaging progress page"),
     ("about", "/about.do", "about page"),
     ("api", "/api.do", "API page"),
+    # pages whose body left a container open until 2026-12-08 (the full-width footer sat in a narrow box)
+    ("cite", "/citing_antweb.jsp", "How to cite AntWeb"),
+    ("endemic", "/endemic.do?geolocaleId=1", "endemic species list of a place"),
+    ("map", "/bigMap.do?specimen=casent0005904", "map page of a specimen"),
 ]
 
 WIDTHS = [("laptop", 1280, 900), ("phone", 390, 844)]
@@ -138,10 +142,14 @@ def main(argv=None):
                     # the screenshot first: the covered check scrolls controls into view, which also moves lists
                     # that scroll sideways, and a screenshot taken after it showed them cut off (2026-12-08)
                     pg.screenshot(path=os.path.join(a.out, name), full_page=True)
-                    covered = pg.evaluate(COVERED_JS, CONTROLS)
+                    try:
+                        covered = pg.evaluate(COVERED_JS, CONTROLS)
+                    except Exception as e:   # the screenshot exists: say what failed, and fail the run
+                        covered = ["(covered check failed: %s)" % str(e).splitlines()[0][:100]]
+                        failed.append(name)
                 except Exception as e:
                     covered = ["(page failed: %s)" % str(e).splitlines()[0][:100]]
-                    failed.append(name)  # loaded but no screenshot: a missing PNG must not pass
+                    failed.append(name)  # no screenshot: a missing PNG must not pass
                 if not status.startswith("2") and name not in failed:
                     failed.append(name)
                 rows.append("\t".join(cell(x) for x in [name, key, path, status, " | ".join(errors), " | ".join(covered), what]))
