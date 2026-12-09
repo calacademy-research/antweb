@@ -46,10 +46,10 @@ def test_statspage_valid_species_count_species_and_subspecies():
     shown = _number(m.group(1))
     assert shown > 0
     # Global Data table (StatSet): Extant and Fossil rows of valid Subfamilies, Genera, Species, Subspecies.
-    rows = dict(re.findall(r"<tr align=right><td>(Extant|Fossil)</td>((?:<td>\d+</td>){4})</tr>", html))
+    rows = dict(re.findall(r"<tr align=right><td>(Extant|Fossil)</td>((?:<td>[\d,]+</td>){4})</tr>", html))
     if "Extant" in rows and "Fossil" in rows:
-        extant = [int(v) for v in re.findall(r"\d+", rows["Extant"])]
-        fossil = [int(v) for v in re.findall(r"\d+", rows["Fossil"])]
+        extant = [_number(v) for v in re.findall(r"[\d,]+", rows["Extant"])]
+        fossil = [_number(v) for v in re.findall(r"[\d,]+", rows["Fossil"])]
         species = extant[2] + extant[3] + fossil[2] + fossil[3]
         # Equal unless some taxa have no fossil flag; before 2026-10-21 the subfamilies and genera were added too.
         assert species <= shown < species + extant[0] + extant[1], (
@@ -130,3 +130,16 @@ def test_port_of_entry_is_a_species_list_without_numbers():
     listing = _ok("/taxonomicPage.do?rank=species&project=poeants")
     if 'id="port-of-entry-list-note"' in listing:
         assert "orderBy=specimens" not in listing and "orderBy=images" not in listing, "Port of Entry list shows count columns"
+
+
+def test_statspage_table_counts_have_thousands_separators():
+    """Bioregion Data and Museum Data (StatSet rows): 14,532, not 14532 (2026-12-09)."""
+    html = _ok("/statsPage.do")
+    bare = re.findall(r"<tr align=right><td>[^<]*</td>(?:<td>[\d,]+</td>)*<td>\d{4,}</td>", html)
+    assert not bare, f"statsPage.do: counts without a separator: {bare[:3]}"
+
+
+def test_api_page_shows_no_current_view():
+    """The API documentation has no view to change: no "Current View: allantwebants" above its title."""
+    html = _ok("/api.do")
+    assert "Current View" not in html, "api.do shows a Current View line"
