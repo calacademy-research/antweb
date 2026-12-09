@@ -44,6 +44,16 @@ class PhoneWidthPagesTest(unittest.TestCase):
         block = css[css.index("#api_doc,"):]
         self.assertIn("overflow-wrap: anywhere", block)
         self.assertIn("overflow-x: auto", block)
+        # up to 1000 px (a tablet in portrait), where the page's container is fluid too (review of #448)
+        head = css[css.rindex("@media", 0, css.index("#api_doc,")):css.index("#api_doc,")]
+        self.assertIn("max-width: 1000px", head)
+
+    def test_footer_links_to_other_sites_do_not_hand_over_the_window(self):
+        layout = read("web/layouts/layout.jsp")
+        footer = layout[layout.index('id="site_footer"'):]
+        for line in footer.splitlines():
+            if 'target="new"' in line and 'href="https://' in line:
+                self.assertIn('rel="noopener"', line, line.strip()[:70])
 
 
 if __name__ == "__main__":
