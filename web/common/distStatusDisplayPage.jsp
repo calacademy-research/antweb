@@ -13,7 +13,7 @@
 
 <title>Distribution Status Display Page</title>
 
-<h2><u>Antweb Distribution Status Display Page</u></h2>
+<h2><u>AntWeb Distribution Status Display Page</u></h2>
 
 <br><img src="<%= AntwebProps.getDomainApp() %>/image/1x1.gif" width="11" height="12" border="0"> <b>Native</b> - This ant taxon is native to this location. This is the default.
 <p><img src="<%= AntwebProps.getDomainApp() %>/image/redI.png" width="11" height="12" border="0"> <b>Introduced</b> - This species of ant is not native to this bioregion.

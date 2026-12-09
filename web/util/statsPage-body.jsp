@@ -21,7 +21,7 @@
 
 <div id="page_contents">
 <br>
-<h1> Antweb Statistics</h1>
+<h1> AntWeb Statistics</h1>
 <% java.util.Date statsCountedAt = (java.util.Date) request.getAttribute("statsCountedAt"); %>
 <% if (statsCountedAt != null) { %><p id="stats-counted-at">The tables below were counted at <%= new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm z").format(statsCountedAt) %>. They are counted once a day, at the end of the nightly update.</p><% } %>
 <br><br><br>

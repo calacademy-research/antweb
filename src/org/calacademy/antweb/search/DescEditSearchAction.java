@@ -28,7 +28,7 @@ public final class DescEditSearchAction extends AntwebAction {
     private static final Log s_log = LogFactory.getLog(DescEditSearchAction.class);
 
     public String getSearchTitle(SearchParameters searchParameters) {
-        return "Taxons with Description Edits Made to Antweb";
+        return "Taxons with Description Edits Made to AntWeb";
     }
         
     public ArrayList<ResultItem> getSearchResults(HttpServletRequest request, HttpServletResponse response,

@@ -14,7 +14,7 @@
 <%@ taglib uri="/WEB-INF/struts-tiles.tld" prefix="tiles" %>
 
 <%
-  String titleString = "Antweb Statistics";
+  String titleString = "AntWeb Statistics";
   String metaString = "<meta name='keywords' content='AntWeb,ants,ant,formicidae,statistics '/>";
   metaString+= "<meta name='description' content='AntWeb Statistics Page.'/>";
 %>

@@ -26,7 +26,7 @@
 
 <title>Database Status</title>
 
-<h1>Antweb DB Status</h1>
+<h1>AntWeb DB Status</h1>
 <a href = "<%= domainApp %>">Home</a> | <a href = "<%= domainApp %>/curate.do">Curator Tools</a> | <a href='<%= domainApp %>/dbStatus.do'>Refresh</a><br><br><br>
 
 Busy Connections:<%= DBUtil.getServerBusyConnectionCount() %>

@@ -224,7 +224,7 @@ if (localityLink != null) { %>
      //A.log("specimen-body.jsp  adm1:" + adm1);
      if (adm1 != null) {
        String warnNote = "";
-       if (!GeolocaleMgr.isAccepted(adm1)) warnNote = "&nbsp;<font color=red>(Not Antweb valid Adm1)</font>";
+       if (!GeolocaleMgr.isAccepted(adm1)) warnNote = "&nbsp;<font color=red>(Not AntWeb valid Adm1)</font>";
        out.println("<ul><li><b>Adm1: </b></li><li><a href='" + Html.escAttr(adm1.getThisPageTarget()) + "'>" + Html.esc(adm1.getName()) + "</a></li></ul>" + warnNote);
      } else {
        String unrecognizedAdm1Value = "";

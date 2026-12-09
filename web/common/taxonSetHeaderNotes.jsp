@@ -118,7 +118,7 @@ if (true) {
           note += "data from Antcat.org.";
       } else if ("allantwebants".equals(headerProject.getName())) {
           note += " a) specimen records of any species,"
-          + " b) AntCat.org type locality information. All Antweb list is not managed by curators.";
+          + " b) AntCat.org type locality information. All AntWeb list is not managed by curators.";
       } else if ("fossilants".equals(headerProject.getName())) {
           note += " Antcat fossil records and curator added records.";
       } else {
@@ -136,7 +136,7 @@ if (
       boolean isUseChildren = ((Geolocale) overview).getIsUseChildren();
       aboutList.append("<p>(Administrators) Species in the \"Georegion\" lists are based on specimen records of valid species from the region, on literature, and on curation."
           + " Any curator may add or remove valid species from the list and also morphospecies"
-          + " (which must have at least one record in Antweb though not necessary from the specific georegion).");
+          + " (which must have at least one record in AntWeb though not necessary from the specific georegion).");
       if (isUseChildren) {
           aboutList.append(" This list is based on it's children ").append(Georank.getChildPluralRank((Geolocale) overview).toLowerCase()).append(".");
       }

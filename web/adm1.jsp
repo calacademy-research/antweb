@@ -24,7 +24,7 @@
       return;
     }
 
-    String titleStr = "Adm1: " + overview.getTitle() + " - Antweb";
+    String titleStr = "Adm1: " + overview.getTitle() + " - AntWeb";
 %>
 
 <%@include file="/common/antweb-defs.jsp" %>

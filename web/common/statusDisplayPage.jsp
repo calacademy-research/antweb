@@ -11,7 +11,7 @@
 
 <title>Status Display Page</title>
 
-<h2><u>Antweb Status Display Page</u></h2>
+<h2><u>AntWeb Status Display Page</u></h2>
 
 <br><br>
 <h3><u>Antcat Taxon Statuses</u></h3>
@@ -28,7 +28,7 @@
 <p><img src="<%= AntwebProps.getDomainApp() %>/image/um.png" width="11" height="12" border="0"> <b>Unavailable Misspelling</b>
 
 <br><br>
-<h3><u>Antweb Taxon Statuses</u></h3>
+<h3><u>AntWeb Taxon Statuses</u></h3>
 <p><img src="<%= AntwebProps.getDomainApp() %>/image/unrecognized.png" width="11" height="12" border="0"> <b>Unrecognized</b> - This ant is not valid (listed in the Bolton World catalog) and it is not a morphotaxon or indetermined.
 <p><img src="<%= AntwebProps.getDomainApp() %>/image/morphoTaxon.gif" width="11" height="12" border="0"> <b>Morphotaxon</b> - Morphospecies codes are used to indicate "indetermined" or "undescribed" species. This taxon comes from a specimen file, and is not a "valid" taxon name.  May be recognized by it's taxon name which will contain at least one of the following (1, 2, 3, 4, 5, 6, 7, 8, 9, 0, "-", "_", "(", ")", ".").  Also included are single letter names.
 <p><img src="<%= AntwebProps.getDomainApp() %>/image/indetermined.png" width="11" height="12" border="0"> <b>Indetermined</b> - This taxon comes from a specimen file and has been flagged in it's name as indet (or undet).

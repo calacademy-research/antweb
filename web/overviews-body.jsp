@@ -42,7 +42,7 @@ else heading = heading + "s";
 <% if (overviews.get(0) instanceof Museum) { %>
 <br><b>Museum</b> refers to any institution or organization that owns and manages scientific collections. This includes <b>Institutional Collections, Personal Collections, Project Collections</b>.  Specimens associated with a museum are grouped by the information in the "owned by" field in specimen records.  
 <br><br><br>
-<h3><u>Kinds of Collections Antweb</u></h3>
+<h3><u>Kinds of Collections AntWeb</u></h3>
 <ul>
 <li><b>&nbsp;&nbsp;&nbsp;Institutional Collections</b> are those that have been formally accessioned into an institution and are curated and cared for by the institution.  Example: BMNH
 </li>

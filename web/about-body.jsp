@@ -53,8 +53,8 @@ Information Facility (GBIF) and Wikipedia.
 
  the "Accessed" date should be the date you accessed the content, in "day Month Year" format.</p>
 
-<br><span style="text-decoration:underline"><b>Taxonomic names in Antweb</b></span></p>
-<p>Taxonomic names in Antweb are provided from two
+<br><span style="text-decoration:underline"><b>Taxonomic names in AntWeb</b></span></p>
+<p>Taxonomic names in AntWeb are provided from two
 sources: AntCat.org for valid names and names used for specimen records. You can filter from viewing just valid names or viewing valid names and morphospecies. </p>
 <p> </p>
 <p>Because identifications and images are linked to specimens

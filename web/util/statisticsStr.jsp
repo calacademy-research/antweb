@@ -13,10 +13,10 @@
   String domainApp = util.getDomainApp();
 %>  
 <head>
-<title>Antweb Realtime Statistics</title>
+<title>AntWeb Realtime Statistics</title>
 <link rel="shortcut icon" href="<%= domainApp %><%= org.calacademy.antweb.util.Asset.url(application, "/image/favicon.ico") %>" />
 </head>
-<h1>Antweb Realtime Statistics</h1>
+<h1>AntWeb Realtime Statistics</h1>
 
 <a href = "<%= domainApp %>">Home</a> | <a href = "<%= domainApp %>/curate.do">Curator Tools</a><br><br><br>
 
