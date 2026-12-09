@@ -57,6 +57,21 @@ class ShootTest(unittest.TestCase):
         self.assertNotIn("group: e2e-", wf)
         self.assertIn("group: eyetest-", wf)
 
+    def test_screenshots_reach_a_branch_from_a_job_without_secrets(self):
+        # 2026-12-08: the reviewer's session cannot download a run's artifact; it can fetch a branch.
+        wf = open(os.path.join(ROOT, ".github/workflows/eyetest.yaml")).read()
+        shoot_job, publish = wf.split("\n  publish:", 1)
+        self.assertIn("contents: read", shoot_job)
+        self.assertNotIn("contents: write", shoot_job)
+        self.assertIn("contents: write", publish)
+        self.assertNotIn("secrets.", publish)
+        self.assertNotIn("actions/checkout", publish, "runs no code of the repository")
+        self.assertIn("eyetest-shots", publish)
+
+    def test_the_screenshot_is_taken_before_the_covered_check_scrolls(self):
+        src = open(os.path.join(ROOT, "tools/eyetest/shoot.py")).read()
+        self.assertLess(src.index("pg.screenshot("), src.index("pg.evaluate(COVERED_JS"))
+
     def test_cells_keep_one_row_per_page(self):
         self.assertEqual(shoot.cell("Cite\nthis\tpage "), "Cite this page")
         self.assertEqual(shoot.cell(None), "")

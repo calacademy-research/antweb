@@ -135,8 +135,10 @@ def main(argv=None):
                         pg.wait_for_load_state("networkidle", timeout=15000)
                     except Exception:
                         pass
-                    covered = pg.evaluate(COVERED_JS, CONTROLS)
+                    # the screenshot first: the covered check scrolls controls into view, which also moves lists
+                    # that scroll sideways, and a screenshot taken after it showed them cut off (2026-12-08)
                     pg.screenshot(path=os.path.join(a.out, name), full_page=True)
+                    covered = pg.evaluate(COVERED_JS, CONTROLS)
                 except Exception as e:
                     covered = ["(page failed: %s)" % str(e).splitlines()[0][:100]]
                     failed.append(name)  # loaded but no screenshot: a missing PNG must not pass

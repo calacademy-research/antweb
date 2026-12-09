@@ -80,3 +80,32 @@ jobs:
           name: eyetest-screenshots
           path: eyetest-out
           retention-days: 14
+
+  # The screenshots also go to the branch eyetest-shots (one commit, replaced by every run), because the reviewer's
+  # session can fetch a branch but cannot download a run's artifact. A job of its own: only it may write, and it has
+  # no SSH secrets and runs no code of the repository.
+  publish:
+    needs: eyetest
+    if: always()
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: eyetest-screenshots
+          path: shots
+      - name: Push to the branch eyetest-shots
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+        run: |
+          cd shots
+          git init -q -b eyetest-shots
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Eyetest screenshots of run $RUN"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" eyetest-shots
