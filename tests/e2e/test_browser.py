@@ -650,3 +650,33 @@ def test_sort_dropdown_keeps_the_search(desktop):
         assert _showing(page) == before, f"sorted search shows {_showing(page)} specimens, the search {before}"
     finally:
         page.close()
+
+
+# Rows without a value (label only) on the specimen, collection and locality pages are hidden; a link at the end
+# of the data block shows them again (Brian 2026-12-09). Without JavaScript every row shows, as before.
+EMPTY_ROWS_JS = """() => { const rows = [...document.querySelectorAll('#overview_data ul')].filter(u => {
+        const li = [...u.children].filter(e => e.tagName === 'LI');
+        return li.length && li[0].querySelector('b') && !li.slice(1).some(l => l.textContent.trim() || l.querySelector('img, a, input'));
+    });
+    const shown = rows.filter(u => u.offsetParent !== null).length;
+    const link = document.querySelector('#empty_rows_toggle a');
+    return {empty: rows.length, shown, link: link ? link.textContent.trim() : null}; }"""
+
+
+def test_specimen_page_hides_empty_rows_and_shows_them_on_request(desktop):
+    path = KEY_PAGES["specimen"]
+    page = _open_settled(desktop, path)
+    try:
+        before = page.evaluate(EMPTY_ROWS_JS)
+        if before["empty"] == 0:
+            pytest.skip(f"{path}: this specimen has no empty row")
+        assert before["shown"] == 0, f"{path}: {before['shown']} empty rows are shown"
+        assert before["link"] and str(before["empty"]) in before["link"] and before["link"].startswith("Show"), \
+            f"{path}: toggle link is {before['link']!r} for {before['empty']} empty rows"
+        page.click("#empty_rows_toggle a")
+        after = page.evaluate(EMPTY_ROWS_JS)
+        assert after["shown"] == after["empty"], f"{path}: after the click {after['shown']} of {after['empty']} empty rows show"
+        assert after["link"].startswith("Hide"), f"{path}: the link still reads {after['link']!r}"
+        assert not _unexpected(page.errors), f"{path}: uncaught JS errors: {page.errors}"
+    finally:
+        page.close()

@@ -41,6 +41,18 @@ class ViewNameAndMapWidthTest(unittest.TestCase):
         self.assertIn("that are not native there.", body)
 
 
+    def test_empty_rows_are_hidden_with_a_toggle_on_specimen_collection_and_locality_pages(self):
+        # Brian 2026-12-09: hide rows without a value (15 of 40 on CASENT0102117), with a link that shows them.
+        for body in ("web/specimen-body.jsp", "web/collection-body.jsp", "web/locality-body.jsp"):
+            self.assertIn('<%@ include file="/common/emptyRows.jsp" %>', read(body), body)
+        inc = read("web/common/emptyRows.jsp")
+        self.assertIn("#overview_data", inc)
+        self.assertIn("empty_row", inc)
+        self.assertIn("Show ", inc)
+        self.assertIn("Hide ", inc)
+        self.assertIn(".empty_row", read("web/common/antweb.css"))
+
+
 
 if __name__ == "__main__":
     unittest.main()
