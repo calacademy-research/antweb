@@ -756,6 +756,9 @@ jobs:
             grep -q "^OK (4 tests)" /tmp/out.txt
           '
 
+      - name: Map page fits a phone; the default view is named All Antweb (tests/unit/test_view_name_and_map_width.py)
+        run: python3 tests/unit/test_view_name_and_map_width.py
+
       - name: Download guards in the pages (no See all link, nofollow search links, robots.txt) (tests/unit/test_download_guards.py)
         run: python3 tests/unit/test_download_guards.py
 

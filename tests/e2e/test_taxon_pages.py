@@ -291,3 +291,13 @@ def test_a_type_specimen_shows_the_type_row():
     row = re.search(r"<b>Type: </b></li>\s*<li>(.*?)</li>", r.text, re.S)
     assert row and re.search(r"\byes\b", row.group(1)), f"{path}: no Type row with yes"
 
+
+def test_default_view_is_named_all_antweb():
+    """A first visit has no chosen view: the Current View line names it by its title (All Antweb), never by the
+    database key allantwebants (endemic.do showed "Current View: allantwebants", 2026-12-09)."""
+    path = "/endemic.do?geolocaleId=1"
+    r = new_session().get(BASE_URL + path, timeout=60)
+    assert_ok(r, path)
+    view = re.search(r'<div id="current_view">(.*?)</div>', r.text, re.S)
+    assert view, f"{path}: no Current View line"
+    assert ">allantwebants<" not in re.sub(r"\s+", "", view.group(1)), f"{path}: Current View shows the key allantwebants"
