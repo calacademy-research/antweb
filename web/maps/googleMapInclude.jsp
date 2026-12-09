@@ -51,7 +51,7 @@
 
 <!-- Leaflet map container -->
 <div id="<%= divName %>"
-     style="<%= heightAndWidth %>border:1px solid #b9b9b9; overflow:hidden;">
+     style="<%= heightAndWidth %>max-width:100%; box-sizing:border-box; border:1px solid #b9b9b9; overflow:hidden;">
 </div>
 
 <% if (!"thirds".equals(object) && !"dynamic".equals(object)) {

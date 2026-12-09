@@ -23,12 +23,12 @@ class ViewNameAndMapWidthTest(unittest.TestCase):
     def test_map_box_never_wider_than_its_container(self):
         box = read("web/maps/googleMapInclude.jsp")
         style = re.search(r'<div id="<%= divName %>"\s+style="([^"]*)"', box).group(1)
-        self.assertIn("max-width:100%", style)
-        self.assertIn("box-sizing:border-box", style)
+        self.assertIn("max-width:100%", style.replace(" ", ""))
+        self.assertIn("box-sizing:border-box", style.replace(" ", ""))
 
     def test_default_view_is_the_loaded_project(self):
         src = read("src/org/calacademy/antweb/util/OverviewMgr.java")
-        self.assertNotIn("overview = new Project(Project.ALLANTWEBANTS)", src)
+        self.assertNotIn("overview = new Project(Project.ALLANTWEBANTS)", src.split("static Overview allAntweb()")[0])
         self.assertIn("allAntweb()", src)
         helper = src[src.index("static Overview allAntweb()"):]
         self.assertIn("ProjectMgr.getProject(Project.ALLANTWEBANTS)", helper[:600])

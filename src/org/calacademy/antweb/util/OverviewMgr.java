@@ -29,11 +29,23 @@ public class OverviewMgr {
       HttpSession session = request.getSession();
       Overview overview = (Overview) session.getAttribute("overview");
       if (overview == null) {
-        overview = new Project(Project.ALLANTWEBANTS);       
+        overview = allAntweb();
         // Should we set it in the session?
       }
       return overview;
     }
+    /** The view of a visit that has chosen none: the loaded project (title "All Antweb"), so that pages name it by
+     *  its title and not by the key allantwebants (2026-12-09). A bare one only before the projects are loaded. */
+    static Overview allAntweb() {
+      Overview loaded = null;
+      try {
+        loaded = ProjectMgr.getProject(Project.ALLANTWEBANTS);
+      } catch (RuntimeException e) {
+        // not loaded yet
+      }
+      return loaded != null ? loaded : new Project(Project.ALLANTWEBANTS);
+    }
+
     public static void setOverview(HttpServletRequest request, Overviewable overview) {      
       // JSP pages will get overview from the request this way.
       request.setAttribute("overview", overview);       
@@ -47,7 +59,7 @@ public class OverviewMgr {
 
         Overview overview = OverviewMgr.findOverview(request);
 
-        if (overview == null) overview = new Project(Project.ALLANTWEBANTS);
+        if (overview == null) overview = allAntweb();
         OverviewMgr.setOverview(request, overview);   
         return overview;
     }
