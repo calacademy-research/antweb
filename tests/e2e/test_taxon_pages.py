@@ -279,3 +279,15 @@ def test_antcat_id_opens_the_taxon_page():
     assert_ok(page)
     assert title(page).startswith("Subfamily: Formicinae"), title(page)
     assert re.search(r"[?&]subfamily=formicinae", page.url), page.url
+
+
+def test_a_type_specimen_shows_the_type_row():
+    """The Type row is kept for a specimen with a type status (CASENT0101371, a paralectotype): "Type: yes"."""
+    path = "/specimen.do?code=casent0101371"
+    r = fetch(path)
+    assert_ok(r, path)
+    if not re.search(r"<b>Type status: </b></li>\s*<li>\s*\w", r.text):
+        pytest.skip("casent0101371 has no type status on this server")
+    row = re.search(r"<b>Type: </b></li>\s*<li>(.*?)</li>", r.text, re.S)
+    assert row and re.search(r"\byes\b", row.group(1)), f"{path}: no Type row with yes"
+
