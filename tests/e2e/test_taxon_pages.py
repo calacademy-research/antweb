@@ -290,8 +290,8 @@ def test_a_type_specimen_shows_the_type_row():
     assert status, f"{path}: no Type status label (the page's markup changed: correct this test)"
     if not re.sub(r"<[^>]+>", "", status.group(1)).strip():
         pytest.skip("casent0101371 has no type status on this server")
-    row = re.search(r"<b>Type: </b></li>\s*<li>(.*?)</li>", r.text, re.S)
-    assert row and re.search(r"\byes\b", row.group(1)), f"{path}: no Type row with yes"
+    row = re.search(r"<b>\s*Type:\s*</b>\s*</li>\s*<li>(.*?)</li>", r.text, re.S)
+    assert row and re.search(r"\byes\b", row.group(1), re.I), f"{path}: no Type row with yes"
 
 
 def test_default_view_is_named_all_antweb():
@@ -303,6 +303,3 @@ def test_default_view_is_named_all_antweb():
     view = re.search(r'<div id="current_view">(.*?)</div>', r.text, re.S)
     assert view, f"{path}: no Current View line"
     assert ">allantwebants<" not in re.sub(r"\s+", "", view.group(1)), f"{path}: Current View shows the key allantwebants"
-
-    row = re.search(r"<b>\s*Type:\s*</b>\s*</li>\s*<li>(.*?)</li>", r.text, re.S)
-    assert row and re.search(r"\byes\b", row.group(1), re.I), f"{path}: no Type row with yes"

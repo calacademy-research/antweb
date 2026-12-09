@@ -10,10 +10,12 @@
   for (var i = 0; i < lists.length; i++) {
     var items = [];
     for (var c = lists[i].firstElementChild; c; c = c.nextElementSibling) if (c.tagName === "LI") items.push(c);
-    if (!items.length || !items[0].querySelector("b")) continue;
+    // the label is the first item (bold on the specimen page, plain on the collection and locality pages)
+    if (!items.length || !items[0].textContent.trim()) continue;
+    if (items.length === 1 && !items[0].querySelector("b")) continue;   // a one-item list that is not a label
     var hasValue = false;
     for (var j = 1; j < items.length; j++) {
-      if (items[j].textContent.trim() || items[j].querySelector("img, a, input")) { hasValue = true; break; }
+      if (items[j].textContent.trim() || items[j].querySelector("img, a, input, select, textarea, button, form")) { hasValue = true; break; }
     }
     if (!hasValue) rows.push(lists[i]);
   }

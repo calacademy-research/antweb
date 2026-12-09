@@ -656,17 +656,25 @@ def test_sort_dropdown_keeps_the_search(desktop):
 # of the data block shows them again (Brian 2026-12-09). Without JavaScript every row shows, as before.
 EMPTY_ROWS_JS = """() => { const rows = [...document.querySelectorAll('#overview_data ul')].filter(u => {
         const li = [...u.children].filter(e => e.tagName === 'LI');
-        return li.length && li[0].querySelector('b') && !li.slice(1).some(l => l.textContent.trim() || l.querySelector('img, a, input'));
+        return li.length && li[0].textContent.trim() && (li.length > 1 || li[0].querySelector('b'))
+            && !li.slice(1).some(l => l.textContent.trim() || l.querySelector('img, a, input, select, textarea, button, form'));
     });
     const shown = rows.filter(u => u.offsetParent !== null).length;
     const link = document.querySelector('#empty_rows_toggle a');
     return {empty: rows.length, shown, link: link ? link.textContent.trim() : null}; }"""
 
 
-def test_specimen_page_hides_empty_rows_and_shows_them_on_request(desktop):
-    path = KEY_PAGES["specimen"]
+EMPTY_ROW_PAGES = {"specimen": KEY_PAGES["specimen"], "collection": "/collection.do?name=ANTC2113",
+                   "locality": "/locality.do?code=Ngerimel"}
+
+
+@pytest.mark.parametrize("name", list(EMPTY_ROW_PAGES))
+def test_page_hides_empty_rows_and_shows_them_on_request(desktop, name):
+    path = EMPTY_ROW_PAGES[name]
     page = _open_settled(desktop, path)
     try:
+        if page.locator("#overview_data").count() == 0:
+            pytest.skip(f"{path}: no such record on this server")
         before = page.evaluate(EMPTY_ROWS_JS)
         if before["empty"] == 0:
             pytest.skip(f"{path}: this specimen has no empty row")
