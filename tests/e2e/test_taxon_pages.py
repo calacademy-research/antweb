@@ -302,4 +302,5 @@ def test_default_view_is_named_all_antweb():
     assert_ok(r, path)
     view = re.search(r'<div id="current_view">(.*?)</div>', r.text, re.S)
     assert view, f"{path}: no Current View line"
-    assert ">allantwebants<" not in re.sub(r"\s+", "", view.group(1)), f"{path}: Current View shows the key allantwebants"
+    text = re.sub(r"<[^>]+>", " ", view.group(1))
+    assert "allantwebants" not in text, f"{path}: Current View shows the key allantwebants: {text.strip()!r}"

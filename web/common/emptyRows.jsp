@@ -6,7 +6,10 @@
   var block = document.getElementById("overview_data");
   if (!block) return;
   var rows = [];
-  var lists = block.getElementsByTagName("ul");
+  // only the data rows, which are direct children of the block: never a list inside curator notes, the name
+  // history or another include
+  var lists = [];
+  for (var u = block.firstElementChild; u; u = u.nextElementSibling) if (u.tagName === "UL") lists.push(u);
   for (var i = 0; i < lists.length; i++) {
     var items = [];
     for (var c = lists[i].firstElementChild; c; c = c.nextElementSibling) if (c.tagName === "LI") items.push(c);
