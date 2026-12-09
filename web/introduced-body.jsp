@@ -37,7 +37,7 @@
 
 <br><h2>Introduced for <%= overview.getHeading() %>: <%= overview.getName() %> </h2>
 
-<br>Introduced species (and subspecies) are not native to the given <%= overview.getName() %>.
+<br>Species and subspecies recorded in <%= overview.getName() %> that are not native there.
 <br>
 <%
     int count = 0;
