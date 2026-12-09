@@ -105,7 +105,7 @@
   "table_rows": 2,
   "taxon_links": 49,
   "text_length": 10440,
-  "title": "Browsing family Formicidae in All Antweb - AntWeb"
+  "title": "Browsing family Formicidae in All AntWeb - AntWeb"
  },
  "/browse.do?subfamily=formicinae&rank=subfamily": {
   "headings": [
@@ -121,7 +121,7 @@
   "table_rows": 2,
   "taxon_links": 128,
   "text_length": 12242,
-  "title": "Browsing subfamily Formicinae in All Antweb - AntWeb"
+  "title": "Browsing subfamily Formicinae in All AntWeb - AntWeb"
  },
  "/collection.do?name=ANTC2113": {
   "headings": [
@@ -256,7 +256,7 @@
  "/endemic.do?geolocaleId=2": {
   "headings": [
    "h3:Citing AntWeb",
-   "h2:Endemics for Country: Comoros"
+   "h2:Endemic ants of Comoros"
   ],
   "images": 14,
   "specimen_links": 0,
@@ -328,7 +328,7 @@
  "/introduced.do?geolocaleId=3178": {
   "headings": [
    "h3:Citing AntWeb",
-   "h2:Introduced for State/Province: Analamanga"
+   "h2:Introduced ants of Analamanga"
   ],
   "images": 14,
   "specimen_links": 0,
@@ -538,7 +538,7 @@
  "/taxonomicPage.do?rank=subfamily&project=allantwebants": {
   "headings": [
    "h3:Citing AntWeb",
-   "h1:Project: All Antweb",
+   "h1:Project: All AntWeb",
    "h2:23 Subfamilies (valid and curated)"
   ],
   "images": 49,
@@ -547,6 +547,6 @@
   "table_rows": 2,
   "taxon_links": 33,
   "text_length": 10046,
-  "title": "All Antweb Ants (Subfamilies) - Antweb"
+  "title": "All AntWeb Ants (Subfamilies) - Antweb"
  }
 }
