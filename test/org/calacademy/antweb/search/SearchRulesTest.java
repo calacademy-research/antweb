@@ -126,4 +126,35 @@ public class SearchRulesTest extends TestCase {
         String none = title(null, null, "casent1,casent2", "notEquals");
         assertEquals("Specimen Code is none of 2 codes (CASENT1, CASENT2)", none);
     }
+
+    /** 2026-12-09 (the ant team in Madagascar): a list of names pasted from a spreadsheet into the taxon name box,
+     *  one name per line, genus and species in one cell or in two (a tab between them). Each name of two or three
+     *  words is matched as that species or subspecies exactly, through the taxon table (one indexed "in" list). */
+    public void testANameListPastedFromASpreadsheet() {
+        assertEquals(Arrays.asList("Camponotus hova", "Mystrium rogeri", "Pheidole (Pheidole) longispinosa scabrata"),
+            GenericSearch.searchEntries("sp.taxon_name", "Camponotus\thova\r\nMystrium  rogeri\n\nPheidole (Pheidole) longispinosa scabrata\n"));
+        String c = GenericSearch.getTaxonNameEqualsString("equals", "Camponotus\thova\nPheidole (Pheidole) longispinosa scabrata\no'x y");
+        assertEquals("sp.taxon_name in (select t.taxon_name from taxon t where"
+            + " (t.genus = 'Camponotus' and t.species = 'hova' and t.taxarank = 'species')"
+            + " or (t.genus = 'Pheidole' and t.species = 'longispinosa' and t.subspecies = 'scabrata' and t.taxarank = 'subspecies')"
+            + " or (t.genus = 'o''x' and t.species = 'y' and t.taxarank = 'species'))", c);
+        // a one-word entry in the list keeps its meaning (the genus-less epithet), next to the exact names
+        String mixed = GenericSearch.getTaxonNameEqualsString("equals", "Camponotus hova\nrufa");
+        assertTrue(mixed, mixed.startsWith("(sp.taxon_name in (select t.taxon_name from taxon t where (t.genus = 'Camponotus' and t.species = 'hova' and t.taxarank = 'species'))"
+            + " or (sp.taxon_name = 'rufa' or "));
+        // one name alone, and "not equals", are searched as before
+        assertTrue(GenericSearch.getTaxonNameEqualsString("equals", "formica rufa").startsWith("(sp.taxon_name = 'formica rufa' or "));
+        assertTrue(GenericSearch.getTaxonNameEqualsString("notEquals", "formica rufa\nformica fusca").startsWith("not (sp.taxon_name = 'formica rufa' or "));
+    }
+
+    public void testTitleOfANameList() {
+        org.calacademy.antweb.search.SearchParameters p = new org.calacademy.antweb.search.SearchParameters();
+        p.setName("Camponotus\thova\nMystrium rogeri\nMystrium mysticum\nMystrium voeltzkowi");
+        p.setSearchType("equals");
+        assertEquals("Name is one of 4 names (Camponotus hova, Mystrium rogeri, Mystrium mysticum, ...)",
+            new org.calacademy.antweb.search.AdvancedSearchAction().getSearchTitle(p));
+        p.setCollectionCode("BLF001\nBLF002");
+        p.setCollectionCodeSearchType("contains");
+        assertTrue(new org.calacademy.antweb.search.AdvancedSearchAction().getSearchTitle(p).endsWith("Collection Code is one of 2 codes (BLF001, BLF002)"));
+    }
 }
