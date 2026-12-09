@@ -34,6 +34,13 @@ class ViewNameAndMapWidthTest(unittest.TestCase):
         self.assertIn("ProjectMgr.getProject(Project.ALLANTWEBANTS)", helper[:600])
         self.assertIn("new Project(Project.ALLANTWEBANTS)", helper[:600], "before the projects are loaded")
 
+    def test_introduced_page_sentence_reads_as_a_sentence(self):
+        # was: "Introduced species (and subspecies) are not native to the given Malagasy."
+        body = read("web/introduced-body.jsp")
+        self.assertNotIn("to the given", body)
+        self.assertIn("that are not native there.", body)
+
+
 
 if __name__ == "__main__":
     unittest.main()
