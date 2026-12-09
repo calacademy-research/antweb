@@ -369,8 +369,8 @@ Images:
     Museum museum = (Museum) overview;
     String code = museum.getCode();
     
-  		 out.println("<br><br><b>List of species with types at the museum: <a rel='nofollow' href='" + AntwebProps.getDomainApp() + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&ownedBy=" + code + "&type=type&resultRank=species&output=list'>here</a>");
-		 out.println("<br><b>List of type specimens from the museum: <a rel='nofollow' href='" + AntwebProps.getDomainApp() + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&ownedBy=" + code + "&type=type&resultRank=specimen&output=list'>here</a>");
+  		 out.println("<br><br><b>List of species with types at the museum: <a rel='nofollow' href='" + AntwebProps.getDomainApp() + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&ownedBy=" + code + "&type=type&resultRank=species&output=list'>here</a></b>");
+		 out.println("<br><b>List of type specimens from the museum: <a rel='nofollow' href='" + AntwebProps.getDomainApp() + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&ownedBy=" + code + "&type=type&resultRank=specimen&output=list'>here</a></b>");
   }
 
     // For the notes field
@@ -480,7 +480,7 @@ if (!HttpUtil.isOffline()) {
    //AntwebUtil.log("overview-body.jsp 1 jsonData:" + jsonData);
    if (jsonData != null && !"".equals(jsonData)) {
 
-     String title = "Species per Subfamily 'Pie Chart'";
+     String title = "Species per subfamily";
      String subtitle = ""; //Distribution of Specimen";
      String footer = ""; //Source: Data submitted to Antweb.org";
      
@@ -501,7 +501,7 @@ if (!HttpUtil.isOffline()) {
    //AntwebUtil.log("overview-body.jsp 2 jsonData:" + jsonData);
    if (jsonData != null && !"".equals(jsonData) && !isSpeciesListOnly) {
    
-     String title = "Specimens per Subfamily 'Pie Chart'";
+     String title = "Specimens per subfamily";
      String subtitle = ""; //Distribution of Specimen";
      String footer = ""; //Source: Data submitted to Antweb.org";
 

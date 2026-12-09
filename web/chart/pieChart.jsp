@@ -6,11 +6,19 @@
 
 
 <script>
+// As wide as the page allows, at most 590 px: a fixed 590 made country, state, bioregion and museum pages scroll
+// sideways on a phone (2026-12-08). Height and title size follow the width.
+var pieBox = document.getElementById("pieChart");
+var pieRoom = (pieBox && pieBox.parentNode && pieBox.parentNode.clientWidth) || 590;
+// never wider than the window either: inside an inline element the box has no width to measure
+pieRoom = Math.min(pieRoom, document.documentElement.clientWidth - 24);
+var pieWidth = Math.max(260, Math.min(590, pieRoom));
+var pieSmall = pieWidth < 480;
 var pie = new d3pie("pieChart", {
 	"header": {
 		"title": {
 			"text": "<%= title %>",
-			"fontSize": 22,
+			"fontSize": pieSmall ? 16 : 22,
 			"font": "verdana"
 		},
 		"subtitle": {
@@ -29,9 +37,9 @@ var pie = new d3pie("pieChart", {
 		"location": "bottom-center"
 	},
 	"size": {
-		"canvasHeight": 400,
-		"canvasWidth": 590,
-		"pieOuterRadius": "85%"
+		"canvasHeight": Math.round(pieWidth * 400 / 590) + (pieSmall ? 40 : 0),
+		"canvasWidth": pieWidth,
+		"pieOuterRadius": pieSmall ? "70%" : "85%"
 	},
 	"data": {
 		"smallSegmentGrouping": {
@@ -43,7 +51,7 @@ var pie = new d3pie("pieChart", {
 	},
 	"labels": {
 		"outer": {
-			"pieDistance": 32
+			"pieDistance": pieSmall ? 14 : 32
 		},
 		"inner": {
 			"hideWhenLessThanPercentage": 4

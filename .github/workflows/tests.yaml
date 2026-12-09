@@ -48,6 +48,8 @@ jobs:
         run: python3 tests/unit/test_cite_header.py
       - name: Every page body closes its divs, so the site footer is full width on every page (tests/unit/test_search_page_closes_its_divs.py)
         run: python3 tests/unit/test_search_page_closes_its_divs.py
+      - name: Pie charts and the API page fit a phone screen (tests/unit/test_phone_width_pages.py)
+        run: python3 tests/unit/test_phone_width_pages.py
       - name: API documentation says what to do with HTTP 403 and 429 (tests/unit/test_api_docs_refusals.py)
         run: python3 tests/unit/test_api_docs_refusals.py
       - name: Upload group page opens while the curators list is still loading after a restart (tests/unit/test_group_page_curators_loading.py)
