@@ -4,7 +4,8 @@ specimen codes (tests/e2e/test_search_code_lists.py):
 - a list of collection codes, one per line: the collection code box is a box of several lines and each code is searched;
 - a list of taxon names, one per line, genus and species in one cell ("Mystrium rogeri") or in two cells (a tab
   between them): the taxon name box is a box of several lines; each name finds that species exactly, and the list
-  finds as many specimens as its names find one by one.
+  finds as many specimens as its names find one by one;
+- the results say which names or codes of the list found nothing.
 
 Read-only.
 """
@@ -51,11 +52,30 @@ def test_a_list_of_names_finds_what_its_names_find_one_by_one():
     assert "is one of 4 names" in title, "the results title does not say how many names were searched"
 
 
-def test_a_name_of_the_list_is_that_species_only():
-    """Mystrium rogeri in a list does not find other species or the genus's unidentified specimens."""
+def test_a_name_of_the_list_is_that_species_with_its_subspecies():
+    """Mystrium rogeri in a list finds what genus Mystrium and species rogeri find (the species and its subspecies,
+    Brian Fisher 2026-12-09), not other species or the genus's unidentified specimens."""
     r = _by_name("Mystrium rogeri\nZzgenus zzspecies")
-    assert _found(r) == _found(_by_name("Mystrium rogeri"))
+    assert _found(r) == _found(_get("&genusSearchType=equals&genus=Mystrium&speciesSearchType=equals&species=rogeri"))
     assert _found(r) < _found(_get("&genusSearchType=equals&genus=Mystrium"))
+
+
+def _note(r):
+    m = re.search(r'<p id="search_list_not_found"[^>]*>(.*?)</p>', r.text, re.S)
+    return unescape(re.sub(r"\s+", " ", m.group(1))).strip() if m else None
+
+
+def test_the_results_say_which_names_and_codes_found_nothing():
+    for rank in ("specimen", "species"):
+        r = new_session().get(
+            BASE_URL + SEARCH.replace("resultRank=specimen", "resultRank=" + rank) + "&searchType=equals&name="
+            + quote_plus("\n".join(NAMES + ["Zzgenus zzspecies", "Zzgenus other"])), timeout=max(TIMEOUT, 120))
+        assert r.status_code == 200
+        assert _note(r) == "2 of 5 names found no specimens in this search: Zzgenus zzspecies, Zzgenus other", (rank, _note(r))
+    # every name found: no note; and the note of an earlier search is not shown again
+    assert _note(_by_name("\n".join(NAMES))) is None
+    r = _get("&specimenCodeSearchType=equals&specimenCode=" + quote_plus("zzcode000001\nzzcode000002") + "&country=Madagascar")
+    assert _note(r) == "2 of 2 specimen codes found no specimens in this search: zzcode000001, zzcode000002", _note(r)
 
 
 def test_a_long_list_of_names_is_quick():
