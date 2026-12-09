@@ -2582,10 +2582,10 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
             //A.log("getDateCollected() min:" + min + " max:" + max + " query:" + theQuery);
 
             if (min != null && min.equals(max)) {
-              collectDateRange = "collected on " + min;
+              collectDateRange = "collected on " + DateUtil.day(min);
             } else {
-              if (min != null) collectDateRange += "collected between " + min + " ";
-              if (max != null) collectDateRange += " and " + max;
+              if (min != null) collectDateRange += "collected between " + DateUtil.day(min);
+              if (max != null) collectDateRange += " and " + DateUtil.day(max);
             }
             //s_log.info("setCollectDateRange() collectDateRange:" + collectDateRange + " q:" + theQuery);
         } catch (Exception e) {

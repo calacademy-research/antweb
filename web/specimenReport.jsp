@@ -395,7 +395,7 @@ if (sortedBy == null) {
                         <span class="<%= ("collectedby".equals(sortedBy) ? "sorted_by" : "") %>">Collected By: <%= Html.esc(Utility.notBlankValue(thisChild.getCollectedBy())) %></span><br />
 <% //A.log("specimenReport.jsp code:" + thisChild.getCode() + " sortedBy:" + sortedBy + " dateCollectedStart:" + thisChild.getDateCollectedStart()); %>
                         <span class="<%= ("datecollected".equals(sortedBy) ? "sorted_by" : "") %>">Date Collected: <%= Html.esc(Utility.notBlankValue(thisChild.getDateCollectedStart())) %></span><br />
-                        <span class="<%= ("created".equals(sortedBy) ? "sorted_by" : "") %>">Uploaded: <%= Utility.notBlankValue(thisChild.getCreated()) %></span><br />
+                        <span class="<%= ("created".equals(sortedBy) ? "sorted_by" : "") %>">Uploaded: <%= org.calacademy.antweb.util.DateUtil.day(thisChild.getCreated()) %></span><br />
                         <% String groupLink = "";
                            if (thisChild.getGroup() != null) groupLink = thisChild.getGroup().getLink();   // a specimen without a group no longer breaks the list (2026-10-29)
                            //groupLink = thisChild.getGroupName();

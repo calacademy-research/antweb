@@ -162,6 +162,16 @@ public abstract class DateUtil {
     return new SimpleDateFormat(format).format(theDate);
   }
 
+  // For pages: a date as visitors read it, never the database's "2026-01-20 00:00:00.0". Nothing for no date.
+  public static String day(Date theDate) {
+    return theDate == null ? "" : getFormatDateStr(theDate, "yyyy-MM-dd");
+  }
+
+  // A moment, to the minute: "2026-12-05 05:08".
+  public static String dayTime(Date theDate) {
+    return theDate == null ? "" : getFormatDateStr(theDate, "yyyy-MM-dd HH:mm");
+  }
+
   // Take an String of unknown date format and return a string in the correct format. Used for Specimen upload.
   // A range ("8-11 Feb 2010") gives its first day (Brian Fisher, 2026-10-29); the end date column uses getConstructEndDateStr.
   public static String getConstructDateStr(String dateStr) {

@@ -470,12 +470,15 @@ if (casteValue == null) casteValue = "undefined";
 </ul>
 <% } %>
 
+<%-- Only for a type: "Type: false" on every other specimen told a visitor nothing (2026-12-09). --%>
+<% if (specimen.getIsType()) { %>
 <ul>
 <li><b>Type: </b></li>
 <li>
 <logic:present name="specimen" property="isType"><logic:equal name="specimen" property="isType" value="true"><img src="<%= AntwebProps.getDomainApp() %>/image/has_type_status_icon.png"></logic:equal></logic:present>
-<bean:write name="specimen" property="isType"/></li>
+yes</li>
 </ul>
+<% } %>
 
 
 <% if (Utility.displayEmptyOrNotBlank(specimen.getMedium())) { %>   
@@ -531,7 +534,7 @@ if (casteValue == null) casteValue = "undefined";
 
 <ul>
 <li><b>Last Modified: </b></li>
-<li><%= Html.esc(specimen.getLastModified()) %> &nbsp;</li>
+<li><%= DateUtil.dayTime(specimen.getLastModified()) %> &nbsp;</li>
 </ul>
 
 <%-- Name History (road map step 6, 2026-10-21): name updates, uploaded vs filed name, the curator's decision on a
