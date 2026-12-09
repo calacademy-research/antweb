@@ -665,8 +665,21 @@ EMPTY_ROWS_JS = """() => { const rows = [...document.querySelectorAll('#overview
     const nested = marked.filter(u => u.parentElement.id !== 'overview_data').length;
     const withValue = marked.filter(u => [...u.children].slice(1).some(l => l.textContent.trim())).length;
     const code = [...document.querySelectorAll('#overview_data > ul')].find(u => /^Collection code:/.test(u.textContent.trim()));
+    // a section heading (h3) followed, up to the next heading, by hidden rows and nothing else a reader sees
+    const bare = [...document.querySelectorAll('#overview_data > h3')].filter(h => {
+        if (h.offsetParent === null) return false;
+        let rowsSeen = 0, other = false;
+        for (let n = h.nextSibling; n && !(n.nodeType === 1 && n.tagName === 'H3'); n = n.nextSibling) {
+            if (n.nodeType === 3) { if (n.textContent.trim()) other = true; continue; }
+            if (n.nodeType !== 1 || n.id === 'empty_rows_toggle' || n.tagName === 'SCRIPT') continue;
+            if (n.tagName === 'UL' && n.classList.contains('empty_row')) { rowsSeen++; continue; }
+            if (n.offsetParent !== null && (n.textContent.trim() || n.querySelector('img, a, input, select, textarea'))) other = true;
+        }
+        return rowsSeen > 0 && !other;
+    }).map(h => h.textContent.trim());
     return {empty: rows.length, shown, link: link ? link.textContent.trim() : null, marked: marked.length, nested, withValue,
-            codeShown: code ? code.offsetParent !== null : null}; }"""
+            codeShown: code ? code.offsetParent !== null : null, bare,
+            role: link ? link.getAttribute('role') : null, expanded: link ? link.getAttribute('aria-expanded') : null}; }"""
 
 
 EMPTY_ROW_PAGES = {"specimen": KEY_PAGES["specimen"], "collection": "/collection.do?name=ANTC2113",
@@ -692,10 +705,35 @@ def test_page_hides_empty_rows_and_shows_them_on_request(desktop, name):
         assert before["shown"] == 0, f"{path}: {before['shown']} empty rows are shown"
         assert before["link"] and str(before["empty"]) in before["link"] and before["link"].startswith("Show"), \
             f"{path}: toggle link is {before['link']!r} for {before['empty']} empty rows"
+        # 2026-12-09 (review of #454): no bare heading over hidden rows; the link says what it is and its state
+        assert before["bare"] == [], f"{path}: heading shown over hidden rows only: {before['bare']}"
+        assert before["role"] == "button" and before["expanded"] == "false", \
+            f"{path}: toggle link has role {before['role']!r}, aria-expanded {before['expanded']!r}"
         page.click("#empty_rows_toggle a")
         after = page.evaluate(EMPTY_ROWS_JS)
+        assert after["expanded"] == "true", f"{path}: after the click aria-expanded is {after['expanded']!r}"
         assert after["shown"] == after["empty"], f"{path}: after the click {after['shown']} of {after['empty']} empty rows show"
         assert after["link"].startswith("Hide"), f"{path}: the link still reads {after['link']!r}"
+        assert not _unexpected(page.errors), f"{path}: uncaught JS errors: {page.errors}"
+    finally:
+        page.close()
+
+
+# A map of one point (a specimen's map) opened at the closest zoom: a green tile with a dot (staging screenshots,
+# 2026-12-09). It opens at zoom 8, with the surroundings; the zoom is read from the addresses of the map tiles.
+TILE_ZOOMS_JS = """() => [...document.querySelectorAll('img.leaflet-tile')].map(i => {
+        const m = /\\/(\\d+)\\/\\d+\\/\\d+(\\.png)?(\\?|$)/.exec(i.src); return m ? parseInt(m[1], 10) : null; }).filter(z => z !== null)"""
+
+
+def test_specimen_map_opens_with_its_surroundings(desktop):
+    path = "/bigMap.do?specimen=casent0005904"
+    page = _open_settled(desktop, path)
+    try:
+        if page.locator(".leaflet-container").count() == 0:
+            pytest.skip(f"{path}: no map on this server")
+        zooms = page.evaluate(TILE_ZOOMS_JS)
+        assert zooms, f"{path}: no map tiles found"
+        assert max(zooms) <= 10, f"{path}: the map opens at zoom {max(zooms)} (a single point should open at about 8)"
         assert not _unexpected(page.errors), f"{path}: uncaught JS errors: {page.errors}"
     finally:
         page.close()
