@@ -286,8 +286,9 @@ def test_a_type_specimen_shows_the_type_row():
     path = "/specimen.do?code=casent0101371"
     r = fetch(path)
     assert_ok(r, path)
-    if not re.search(r"<b>Type status: </b></li>\s*<li>\s*\w", r.text):
+    status = re.search(r"<b>\s*Type status:\s*</b>\s*</li>\s*<li>(.*?)</li>", r.text, re.S)
+    assert status, f"{path}: no Type status label (the page's markup changed: correct this test)"
+    if not re.sub(r"<[^>]+>", "", status.group(1)).strip():
         pytest.skip("casent0101371 has no type status on this server")
-    row = re.search(r"<b>Type: </b></li>\s*<li>(.*?)</li>", r.text, re.S)
-    assert row and re.search(r"\byes\b", row.group(1)), f"{path}: no Type row with yes"
-
+    row = re.search(r"<b>\s*Type:\s*</b>\s*</li>\s*<li>(.*?)</li>", r.text, re.S)
+    assert row and re.search(r"\byes\b", row.group(1), re.I), f"{path}: no Type row with yes"

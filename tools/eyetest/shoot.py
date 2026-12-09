@@ -153,6 +153,8 @@ def main(argv=None):
                     failed.append(name)  # no screenshot: a missing PNG must not pass
                 if not status.startswith("2") and name not in failed:
                     failed.append(name)
+                    if name in unchecked:   # one error line per page: it did not load
+                        unchecked.remove(name)
                 rows.append("\t".join(cell(x) for x in [name, key, path, status, " | ".join(errors), " | ".join(covered), what]))
                 print(name, status, "errors:%d" % len(errors), "covered:%d" % len(covered), flush=True)
                 pg.close()

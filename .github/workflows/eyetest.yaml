@@ -108,6 +108,9 @@ jobs:
         with:
           name: eyetest-screenshots
           path: shots
+      - name: Say so when nothing was published
+        if: ${{ steps.shots.outcome != 'success' }}
+        run: echo "::warning::no screenshots artifact could be downloaded - the branch eyetest-shots still holds an earlier run's screenshots"
       - name: Push to the branch eyetest-shots
         if: ${{ steps.shots.outcome == 'success' }}
         env:
