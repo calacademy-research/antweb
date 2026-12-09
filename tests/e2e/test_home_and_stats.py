@@ -54,7 +54,7 @@ def test_statistics_page_sections():
         if 'data-stat="starting"' not in r.text:
             break
         time.sleep(30)
-    assert title(r) == "Antweb Statistics", title(r)
+    assert title(r) == "AntWeb Statistics", title(r)
     for section in STATS_SECTIONS:
         assert f"<h2>{section}</h2>" in r.text, f"statsPage.do: no {section!r} section"
     m = re.search(r'<b data-stat="valid-species">([\d,]+) valid species \+ ssp\.</b>', r.text)

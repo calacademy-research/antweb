@@ -1,7 +1,7 @@
 {
  "/": {
   "headings": [
-   "h3:Antweb Community"
+   "h3:AntWeb Community"
   ],
   "images": 14,
   "specimen_links": 0,
@@ -23,7 +23,7 @@
   "table_rows": 14,
   "taxon_links": 1,
   "text_length": 9768,
-  "title": "Adm1: Antananarivo, Madagascar - Antweb"
+  "title": "Adm1: Antananarivo, Madagascar - AntWeb"
  },
  "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&subregion=Eastern Africa&country=Comoros&resultRank=specimen": {
   "headings": [
@@ -164,7 +164,7 @@
   "table_rows": 17,
   "taxon_links": 4,
   "text_length": 13545,
-  "title": "Country Comoros - Antweb"
+  "title": "Country Comoros - AntWeb"
  },
  "/curator.do?id=79": {
   "headings": [
@@ -354,7 +354,7 @@
   "table_rows": 17,
   "taxon_links": 4,
   "text_length": 14786,
-  "title": "Island Hawaii - Antweb"
+  "title": "Island Hawaii - AntWeb"
  },
  "/locality.do?code=Ngerimel": {
   "headings": [
@@ -388,7 +388,7 @@
  "/museums.do": {
   "headings": [
    "h1:Museums:",
-   "h3:Kinds of Collections Antweb"
+   "h3:Kinds of Collections AntWeb"
   ],
   "images": 14,
   "specimen_links": 0,
@@ -439,7 +439,7 @@
   "table_rows": 14,
   "taxon_links": 1,
   "text_length": 9031,
-  "title": "Region: Africa - Antweb"
+  "title": "Region: Africa - AntWeb"
  },
  "/specimen.do?name=casent0103190": {
   "headings": [
@@ -475,7 +475,7 @@
  },
  "/statsPage.do": {
   "headings": [
-   "h1:Antweb Statistics",
+   "h1:AntWeb Statistics",
    "h2:Current Statistics:",
    "h2:Global Data:",
    "h2:Images:",
@@ -491,7 +491,7 @@
   "table_rows": 100,
   "taxon_links": 1,
   "text_length": 12353,
-  "title": "Antweb Statistics"
+  "title": "AntWeb Statistics"
  },
  "/subregion.do?name=Polynesia": {
   "headings": [
@@ -504,7 +504,7 @@
   "table_rows": 14,
   "taxon_links": 1,
   "text_length": 9366,
-  "title": "Subregion: Polynesia - Antweb"
+  "title": "Subregion: Polynesia - AntWeb"
  },
  "/taxonomicPage.do?rank=genus&project=worldants": {
   "headings": [
@@ -518,7 +518,7 @@
   "table_rows": 2,
   "taxon_links": 1052,
   "text_length": 38603,
-  "title": "Bolton World Catalog Ants (Genera) - Antweb"
+  "title": "Bolton World Catalog Ants (Genera) - AntWeb"
  },
  "/taxonomicPage.do?rank=species&countryName=Algeria": {
   "headings": [
@@ -533,7 +533,7 @@
   "table_rows": 2,
   "taxon_links": 699,
   "text_length": 32628,
-  "title": "Algeria Ants (Species) - Antweb"
+  "title": "Algeria Ants (Species) - AntWeb"
  },
  "/taxonomicPage.do?rank=subfamily&project=allantwebants": {
   "headings": [
@@ -547,6 +547,6 @@
   "table_rows": 2,
   "taxon_links": 33,
   "text_length": 10046,
-  "title": "All AntWeb Ants (Subfamilies) - Antweb"
+  "title": "All AntWeb Ants (Subfamilies) - AntWeb"
  }
 }

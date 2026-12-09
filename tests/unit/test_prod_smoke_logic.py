@@ -30,7 +30,7 @@ BODY = {
     "/description.do": "Camponotus maculatus",
     "/specimen.do": "Specimen CASENT0103190",
     "/advancedSearch.do": "Specimens from Comoros",
-    "/statsPage.do": "Antweb Statistics",
+    "/statsPage.do": "AntWeb Statistics",
 }
 CHALLENGE = "<html><head><title>Just a moment...</title></head><body>challenge-platform</body></html>"
 

@@ -61,7 +61,7 @@ def test_list_and_place_page(kind):
 
 @pytest.mark.parametrize("rank, plural", [("subfamily", "Subfamilies"), ("genus", "Genera"), ("species", "Species")])
 def test_species_list_of_a_country(rank, plural):
-    """The country page's list links: "<Place> Ants (<Rank plural>) - Antweb", one row per taxon linked to
+    """The country page's list links: "<Place> Ants (<Rank plural>) - AntWeb", one row per taxon linked to
     its taxon page at that rank."""
     r = fetch("/country.do?name=Madagascar")
     assert_ok(r)
@@ -71,7 +71,7 @@ def test_species_list_of_a_country(rank, plural):
     page = fetch(path)
     assert_ok(page, path)
     t = title(page)
-    assert t.startswith("Madagascar") and t.endswith(f" Ants ({plural}) - Antweb"), t
+    assert t.startswith("Madagascar") and t.endswith(f" Ants ({plural}) - AntWeb"), t
     rows = [p for p in links(page.text, "description") if params(p).get("rank") == rank]
     assert rows, f"{path}: no {rank} rows"
 
@@ -128,7 +128,7 @@ def test_adm1_page_of_its_country():
     page = fetch(adm1s[0])
     assert_ok(page, adm1s[0])
     t = title(page)
-    assert t.startswith("Adm1: ") and params(adm1s[0])["name"] in t and t.endswith(" - Antweb"), t
+    assert t.startswith("Adm1: ") and params(adm1s[0])["name"] in t and t.endswith(" - AntWeb"), t
 
 
 @pytest.mark.parametrize("path", ["/country.do?name=Madagascar", "/adm1.do?name=California&country=United+States"])
