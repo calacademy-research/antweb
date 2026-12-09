@@ -48,7 +48,7 @@
       ++count;
       String prettyTaxonName = Taxon.getPrettyTaxonName(taxonName);
       %>
-      <br><%= count %>. <a href='<%= AntwebProps.getDomainApp() %>/description.do?taxonName=<%= taxonName %>'><%= prettyTaxonName %></a>
+      <br><%= count %>. <a href='<%= AntwebProps.getDomainApp() %>/description.do?taxonName=<%= taxonName %>'><i><%= prettyTaxonName %></i></a>
       <%
     }
 
