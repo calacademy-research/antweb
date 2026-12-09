@@ -120,7 +120,7 @@ def main(argv=None):
     if rules:
         args.append("--host-resolver-rules=" + rules)
     rows = ["file\tpage\turl\tstatus\tjs_errors\tcovered_controls\twhat_to_see"]
-    failed = []
+    failed, unchecked = [], []
     with sync_playwright() as p:
         b = p.chromium.launch(args=args)
         for width_name, w, h in WIDTHS:
@@ -146,7 +146,7 @@ def main(argv=None):
                         covered = pg.evaluate(COVERED_JS, CONTROLS)
                     except Exception as e:   # the screenshot exists: say what failed, and fail the run
                         covered = ["(covered check failed: %s)" % str(e).splitlines()[0][:100]]
-                        failed.append(name)
+                        unchecked.append(name)
                 except Exception as e:
                     covered = ["(page failed: %s)" % str(e).splitlines()[0][:100]]
                     failed.append(name)  # no screenshot: a missing PNG must not pass
@@ -162,8 +162,9 @@ def main(argv=None):
     if failed:
         # the run must not look green when pages did not load (a dropped tunnel, a restart)
         print("::error::%d page(s) did not load: %s" % (len(failed), ", ".join(failed)), flush=True)
-        return 1
-    return 0
+    if unchecked:
+        print("::error::covered check failed on %d page(s) (screenshots taken): %s" % (len(unchecked), ", ".join(unchecked)), flush=True)
+    return 1 if failed or unchecked else 0
 
 
 if __name__ == "__main__":

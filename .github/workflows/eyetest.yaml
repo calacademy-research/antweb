@@ -90,7 +90,8 @@ jobs:
     needs: eyetest
     # also after a failed eyetest job (pages that did not load are worth seeing), not after a cancel or a skip
     if: ${{ !cancelled() && needs.eyetest.result != 'skipped' }}
-    # one publish at a time, in the order the runs asked: an older run never overwrites a newer one's screenshots
+    # one publish at a time: an older run never overwrites a newer one's screenshots (of three runs asked close
+    # together the middle one's publish may be cancelled; the newest always wins)
     concurrency:
       group: eyetest-publish
       cancel-in-progress: false
@@ -99,11 +100,16 @@ jobs:
       contents: write
     timeout-minutes: 10
     steps:
+      # no artifact when the eyetest job failed before its first screenshot: then there is nothing to publish,
+      # and this job stays green (one red job is enough)
       - uses: actions/download-artifact@v4
+        id: shots
+        continue-on-error: true
         with:
           name: eyetest-screenshots
           path: shots
       - name: Push to the branch eyetest-shots
+        if: ${{ steps.shots.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
