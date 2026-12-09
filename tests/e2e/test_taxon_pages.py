@@ -208,6 +208,23 @@ def test_header_search_boxes_are_real_forms():
     assert taxa and 'name="taxonName"' in taxa.group(1), "the Taxa field is not inside its form"
 
 
+@pytest.mark.parametrize("path", [
+    "/description.do?genus=mystrium&species=mysticum&rank=species",
+    "/browse.do?genus=mystrium&species=mysticum&rank=species",
+    "/specimen.do?code=casent0005904",
+])
+def test_pages_show_no_raw_database_timestamps(path):
+    """Dates read as 2026-01-20 (a moment as 2026-12-05 05:08), never the database's "2026-01-20 00:00:00.0"
+    (species page Collect Date Range, specimen lists Uploaded, specimen page Last Modified; 2026-12-09). The
+    specimen page shows no "Type: false"."""
+    r = fetch(path)
+    assert_ok(r, path)
+    assert not re.search(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d", r.text), \
+        f"{path}: " + re.search(r".{60}\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d", r.text, re.S).group(0)[-90:]
+    if "specimen.do" in path:
+        assert not re.search(r"<li>\s*false\s*</li>", r.text), f"{path}: a bare false"
+
+
 def test_taxon_name_redirects_to_the_taxon_page():
     """The header Taxa box sends description.do?taxonName=...; AntWeb redirects to the taxon's page."""
     r = fetch("/description.do?taxonName=Camponotus")
