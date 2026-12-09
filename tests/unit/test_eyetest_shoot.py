@@ -43,8 +43,24 @@ class ShootTest(unittest.TestCase):
 
     def test_a_page_without_screenshot_fails_the_run(self):
         src = open(os.path.join(ROOT, "tools/eyetest/shoot.py")).read()
-        branch = src.split("except Exception as e:", 1)[1].split("if not status", 1)[0]
+        branch = src.split('"(page failed:', 1)[1].split("if not status", 1)[0]
         self.assertIn("failed.append(name)", branch)
+
+    def test_a_failed_covered_check_is_not_reported_as_a_page_that_did_not_load(self):
+        # review of #451: the run's error line said "did not load" for a page that loaded and was photographed
+        src = open(os.path.join(ROOT, "tools/eyetest/shoot.py")).read()
+        inner = src.split('"(covered check failed:', 1)[1].split('"(page failed:', 1)[0]
+        self.assertIn("unchecked.append(name)", inner)
+        self.assertNotIn("failed.append(name)", inner)
+        self.assertIn("covered check failed on", src)
+
+    def test_publish_does_nothing_when_the_run_made_no_screenshots(self):
+        # review of #451: an eyetest job that fails before its first screenshot uploads no artifact; the download
+        # step then failed and the run showed two red jobs
+        wf = open(os.path.join(ROOT, ".github/workflows/eyetest.yaml")).read()
+        publish = wf.split("\n  publish:", 1)[1]
+        self.assertIn("continue-on-error: true", publish)
+        self.assertIn("steps.shots.outcome == 'success'", publish)
 
     def test_controls_below_the_first_screen_are_checked(self):
         self.assertIn("scrollIntoView", shoot.COVERED_JS)
