@@ -46,7 +46,7 @@ class ViewNameAndMapWidthTest(unittest.TestCase):
         for body in ("web/specimen-body.jsp", "web/collection-body.jsp", "web/locality-body.jsp"):
             self.assertIn('<%@ include file="/common/emptyRows.jsp" %>', read(body), body)
         inc = read("web/common/emptyRows.jsp")
-        self.assertIn("#overview_data", inc)
+        self.assertIn("overview_data", inc)
         self.assertIn("empty_row", inc)
         self.assertIn("Show ", inc)
         self.assertIn("Hide ", inc)

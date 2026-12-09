@@ -2439,3 +2439,8 @@ padding:0;
 
 /* All specimen names (2026-11-03): a name removed from the place's list, shown with its specimens */
 .removed-from-list { color: #a33; font-size: 0.85em; font-weight: normal; margin-left: 6px; white-space: nowrap; }
+
+/* Rows without a value on specimen, collection and locality pages (common/emptyRows.jsp, 2026-12-09) */
+#overview_data ul.empty_row { display:none; }
+#overview_data.show_empty_rows ul.empty_row { display:block; }
+#empty_rows_toggle { clear:both; padding-top:10px; font-size:12px; }
