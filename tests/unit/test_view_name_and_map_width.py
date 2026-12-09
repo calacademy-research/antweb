@@ -34,12 +34,23 @@ class ViewNameAndMapWidthTest(unittest.TestCase):
         self.assertIn("ProjectMgr.getProject(Project.ALLANTWEBANTS)", helper[:600])
         self.assertIn("new Project(Project.ALLANTWEBANTS)", helper[:600], "before the projects are loaded")
 
-    def test_introduced_page_sentence_reads_as_a_sentence(self):
-        # was: "Introduced species (and subspecies) are not native to the given Malagasy."
-        body = read("web/introduced-body.jsp")
-        self.assertNotIn("to the given", body)
-        self.assertIn("that are not native there.", body)
+    def test_endemic_and_introduced_pages_use_brians_wording(self):
+        # Brian 2026-12-09: "Endemic ants of Burundi", "Introduced ants of the Malagasy bioregion" and the texts below.
+        endemic, introduced = read("web/endemic-body.jsp"), read("web/introduced-body.jsp")
+        self.assertIn("<h2>Endemic ants of <%= place %></h2>", endemic)
+        self.assertIn("Species and subspecies recorded in <%= place %> but nowhere else in AntWeb within the same "
+                      "geographic category. This list excludes morphospecies, indeterminate or unidentifiable "
+                      "specimens, unrecognized names, fossils, and introduced populations.", endemic)
+        self.assertIn("<h2>Introduced ants of <%= place %></h2>", introduced)
+        self.assertIn("Species and subspecies recorded in <%= place %> that are not native to that area.", introduced)
+        for body in (endemic, introduced):
+            self.assertIn('"the " + Html.esc(overview.getName()) + " bioregion"', body)
+            self.assertNotIn(" for <%= overview.getHeading() %>", body)
 
+    def test_default_view_is_spelled_all_antweb_with_a_capital_w(self):
+        project = read("src/org/calacademy/antweb/Project.java")
+        self.assertIn('"All AntWeb"', project)
+        self.assertNotIn("All Antweb Ants</a>", project)
 
     def test_empty_rows_are_hidden_with_a_toggle_on_specimen_collection_and_locality_pages(self):
         # Brian 2026-12-09: hide rows without a value (15 of 40 on CASENT0102117), with a link that shows them.
