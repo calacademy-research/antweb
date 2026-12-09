@@ -72,6 +72,7 @@
 			 || (uri.contains("staff.jsp")) 
 			 || (uri.contains("curators.jsp")) 
 			 || (uri.contains("documentation.jsp")) 
+			 || (uri.contains("apiV3_1.jsp"))   // the API documentation: no "Current View: allantwebants" (2026-12-09)
 			 || (uri.contains("releaseNotes.jsp")) 
 			 || (uri.contains("press.jsp")) 
 			 || (uri.contains("contact.jsp")) 
