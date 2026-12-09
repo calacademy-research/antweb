@@ -44,6 +44,7 @@ PAGES = [
     ("cite", "/citing_antweb.jsp", "How to cite AntWeb"),
     ("endemic", "/endemic.do?geolocaleId=1", "endemic species list of a place"),
     ("map", "/bigMap.do?specimen=casent0005904", "map page of a specimen"),
+    ("introduced", "/introduced.do?bioregionName=Malagasy", "introduced species list of a bioregion"),
 ]
 
 WIDTHS = [("laptop", 1280, 900), ("phone", 390, 844)]

@@ -106,7 +106,7 @@ class ShootTest(unittest.TestCase):
 
     def test_pages_whose_open_div_was_closed_are_on_the_list(self):
         keys = [k for k, _, _ in shoot.PAGES]
-        for key in ("cite", "endemic", "map"):
+        for key in ("cite", "endemic", "map", "introduced"):
             self.assertIn(key, keys)
 
     def test_cells_keep_one_row_per_page(self):
