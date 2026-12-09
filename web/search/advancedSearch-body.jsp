@@ -147,7 +147,9 @@ Click <b>SHOW | HIDE</b> to add more criteria to your search.
 		</div>
 
 		<div class=adv_right_col>
-		<html:text styleClass="input_150" property="name" />
+		<%-- A box of several lines: a list of names pasted from a spreadsheet, one per line (genus and species in one
+		     cell or in two), is searched as those species (GenericSearch.getTaxonNameEqualsString, 2026-12-09). --%>
+		<html:textarea styleClass="input_150" property="name" rows="3" title="One or more names, one per line or separated by commas: Camponotus hova"/>
 		</div>
 
 		<br clear=all>
@@ -366,7 +368,7 @@ Click <b>SHOW | HIDE</b> to add more criteria to your search.
 			</html:select>
 			</div>
 			<div class=adv_right_col>
-			<html:text styleClass="input_150" property="localityCode"/>
+			<html:textarea styleClass="input_150" property="localityCode" rows="3" title="One or more locality codes, one per line or separated by spaces or commas"/>
 			</div>
 
 			<br clear=all>
@@ -458,7 +460,7 @@ Click <b>SHOW | HIDE</b> to add more criteria to your search.
 			</html:select>
 			</div>
 			<div class=adv_right_col>
-			<html:text styleClass="input_150" property="collectionCode"/>
+			<html:textarea styleClass="input_150" property="collectionCode" rows="3" title="One or more collection codes, one per line or separated by spaces or commas"/>
 			</div>
 
 			<br clear=all>
