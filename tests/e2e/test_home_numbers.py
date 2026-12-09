@@ -81,10 +81,10 @@ def test_statspage_has_the_home_numbers_and_the_details():
         n(key)
     assert n("species-imaged") <= n("species-with-specimens") <= n("living-species")
     assert n("fossil-species-imaged") <= n("fossil-species") and n("morphospecies-imaged") <= n("morphospecies")
-    rows = dict(re.findall(r"<tr align=right><td>(Extant|Fossil)</td>((?:<td>\d+</td>){4})</tr>", html))
+    rows = dict(re.findall(r"<tr align=right><td>(Extant|Fossil)</td>((?:<td>[\d,]+</td>){4})</tr>", html))
     if "Extant" in rows and "Fossil" in rows:
-        extant = [int(v) for v in re.findall(r"\d+", rows["Extant"])]
-        fossil = [int(v) for v in re.findall(r"\d+", rows["Fossil"])]
+        extant = [int(v.replace(",", "")) for v in re.findall(r"[\d,]+", rows["Extant"])]
+        fossil = [int(v.replace(",", "")) for v in re.findall(r"[\d,]+", rows["Fossil"])]
         assert n("living-species") == extant[2], f"valid living species {n('living-species')}, Global Data Extant species {extant[2]}"
         assert n("fossil-species") == fossil[2], f"fossil species {n('fossil-species')}, Global Data Fossil species {fossil[2]}"
         assert n("living-subspecies") == extant[3], f"living subspecies {n('living-subspecies')}, Global Data Extant subspecies {extant[3]}"

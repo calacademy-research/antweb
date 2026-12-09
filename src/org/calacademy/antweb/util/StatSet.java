@@ -87,8 +87,13 @@ public class StatSet {
     
     public String toString() {
       String retVal = "";
-      retVal += "<tr align=right><td>" + Html.esc(name) + "</td><td>" + value1 + "</td><td>" + value2 + "</td><td>" + value3 + "</td><td>" + value4 + "</td></tr>"; 
+      retVal += "<tr align=right><td>" + Html.esc(name) + "</td><td>" + show(value1) + "</td><td>" + show(value2) + "</td><td>" + show(value3) + "</td><td>" + show(value4) + "</td></tr>";
       return retVal;
+    }
+
+    /** A count as the page shows it: 14,532 (design rule 9, 2026-12-09). getValue gives the plain number. */
+    private static String show(int value) {
+      return org.calacademy.antweb.Formatter.commaFormat(value);
     }
 
     public String getFooter() {

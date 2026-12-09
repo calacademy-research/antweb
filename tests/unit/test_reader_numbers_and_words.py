@@ -22,7 +22,8 @@ class ReaderNumbersAndWordsTest(unittest.TestCase):
     def test_statset_rows_format_their_counts(self):
         src = read("src/org/calacademy/antweb/util/StatSet.java")
         row = src[src.index("public String toString()"):src.index("public String getFooter()")]
-        self.assertEqual(row.count("commaFormat("), 4, "each of the four values through Formatter.commaFormat")
+        self.assertEqual(row.count("show(value"), 4, "each of the four values through show()")
+        self.assertIn("commaFormat(value)", src)
 
     def test_api_page_has_no_current_view_line(self):
         nav = read("web/common/siteNav.jsp")
