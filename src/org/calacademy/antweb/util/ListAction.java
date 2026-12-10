@@ -19,7 +19,8 @@ import org.apache.commons.logging.LogFactory;
  * /list.do (also /favs.do): assorted lists by action=. Public: likes (favourite images, imageLikes.jsp),
  * pictureLikes (util/list.jsp); recentDescEdits redirects to /recentDescEdits.do. Curators: introducedSpecimen and multiBioregionTaxaList
  * (groupId=; util/listTable.jsp, util/listOfLists.jsp). Admins: usrAdm, usrAdmLastLogin (util/list.jsp) and
- * casentDAnomalies (specimen parts, -D codes, with different names; HTML or CSV, PartsReport). Reads tables
+ * casentDAnomalies (specimen parts, -D codes, with different names; HTML or CSV, PartsReport) and codesHeldElsewhere
+ * (an institution's specimen codes held by other groups; HTML or CSV, CodesElsewhereReport). Reads tables
  * image_like, description_edit, specimen and login; writes nothing. Bots are refused. Docs:
  * docs/catalog/actions.csv. Tests: tests/e2e/test_parts_by_group.py, test_check57_merges.py,
  * test_admin_staging.py.
@@ -73,8 +74,36 @@ public final class ListAction extends AntwebAction {
 
           // s_log.warn("execute action:" + action);
             // Admin report: refuse others with the log-in page (it was an empty page for them).
-            if ("casentDAnomalies".equals(action)) {
+            if ("casentDAnomalies".equals(action) || "codesHeldElsewhere".equals(action)) {
                 ActionForward denied = Check.admin(request, mapping); if (denied != null) return denied;
+            }
+            if ("codesHeldElsewhere".equals(action)) {
+                // Specimen codes of an institution held by other groups (CodesElsewhereReport, 2026-12-10)
+                String prefix = CodesElsewhereReport.parsePrefix(request.getParameter("prefix"));
+                Integer owner = PartsReport.parseGroupId(request.getParameter("groupId"));
+                int ownerId = owner == null ? CodesElsewhereReport.DEFAULT_OWNER_GROUP : owner;
+                Integer holder = PartsReport.parseGroupId(request.getParameter("holder"));
+                List<CodesElsewhereReport.Row> rows = new SpecimenDb(connection).getCodesHeldElsewhere(prefix, ownerId);
+                for (CodesElsewhereReport.Row r : rows) {
+                    Group g = GroupMgr.getGroup(r.groupId);
+                    r.curators = g == null ? "" : g.getCuratorList();
+                }
+                if ("csv".equals(request.getParameter("format"))) {
+                    byte[] body = CodesElsewhereReport.csv(rows, holder, AntwebProps.getDomainApp())
+                        .getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                    response.setContentType("text/csv; charset=UTF-8");
+                    response.setHeader("Content-Disposition", "attachment; filename=\"" + CodesElsewhereReport.csvFileName(prefix, holder) + "\"");
+                    response.setHeader("Cache-Control", "no-store");
+                    response.setHeader("X-Content-Type-Options", "nosniff");
+                    response.setContentLength(body.length);
+                    response.getOutputStream().write(body);
+                    response.getOutputStream().flush();
+                    return null;
+                }
+                Group ownerGroup = GroupMgr.getGroup(ownerId);
+                request.setAttribute("message", CodesElsewhereReport.html(rows, prefix, ownerGroup == null ? null : ownerGroup.getName(), holder, AntwebProps.getDomainApp()));
+                request.setAttribute("header", "Specimen codes held by other groups - AntWeb");
+                return mapping.findForward("adminHtmlMessage");
             }
             switch (action) {
                 case "pictureLikes": {
