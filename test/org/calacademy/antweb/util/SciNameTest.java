@@ -39,4 +39,18 @@ public class SciNameTest extends TestCase {
         assertEquals("Formicinae", SciName.specimenHtml("", "Formicinae"));
         assertEquals("(formicinae)", SciName.specimenHtml("(formicinae)", "(formicinae)"));
     }
+
+    /** Brian 2026-12-10: the endemic and introduced lists give author and year after each name, outside the link. */
+    public void testAuthorFollowsTheNameUpright() {
+        assertEquals(" <span class=\"sci_author\">Forel, 1895</span>", SciName.authorHtml("Forel, 1895"));
+        assertEquals(" <span class=\"sci_author\">(Smith, 1858)</span>", SciName.authorHtml(" (Smith, 1858) "));
+        assertEquals(" <span class=\"sci_author\">Yoshimura &amp; Fisher, 2014</span>", SciName.authorHtml("Yoshimura & Fisher, 2014"));
+        assertEquals(" <span class=\"sci_author\">Yoshimura &amp; Fisher, 2014</span>", SciName.authorHtml("Yoshimura &amp; Fisher, 2014"));
+    }
+
+    public void testNoAuthorGivesNothingAndMarkupIsEscaped() {
+        assertEquals("", SciName.authorHtml(null));
+        assertEquals("", SciName.authorHtml("  "));
+        assertEquals(" <span class=\"sci_author\">&lt;b&gt;x</span>", SciName.authorHtml("<b>x"));
+    }
 }

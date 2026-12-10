@@ -77,6 +77,14 @@ class ItalicNamesSectionsMapZoomTest(unittest.TestCase):
             self.assertIsNotNone(row, body + ": the numbered row was not found")
             self.assertEqual("<i><%= prettyTaxonName %></i>", row.group(1), body)
 
+    def test_endemic_and_introduced_names_carry_author_and_year_outside_the_link(self):
+        # Brian 2026-12-10: author and year after each name, not part of the link, in the page's text colour
+        for body in ("web/endemic-body.jsp", "web/introduced-body.jsp"):
+            src = read(body)
+            self.assertRegex(src, r"<br><%= count %>\. <a href='[^']*'><i><%= prettyTaxonName %></i></a><%= author %>", body)
+            self.assertIn("SciName.authorHtml(", src, body)
+            self.assertIn("TaxonMgr.getTaxon(taxonName)", src, body)
+
     def test_taxon_and_specimen_titles_use_sciname(self):
         title = read("web/common/taxonTitle.jsp")
         self.assertIn("SciName.html(taxon.getRank(), taxon.getPrettyName())", title)

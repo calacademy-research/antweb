@@ -786,7 +786,7 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/util/SciNameTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.SciNameTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (4 tests)" /tmp/out.txt
+            grep -q "^OK (6 tests)" /tmp/out.txt
           '
       - name: Counts with a thousands separator; no Current View line on the API page (StatSetShowTest, tests/unit/test_reader_numbers_and_words.py)
         run: |
