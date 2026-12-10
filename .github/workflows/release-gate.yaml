@@ -35,11 +35,13 @@ concurrency:
   group: release-gate-${{ github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.head_sha || 'all' }}
   cancel-in-progress: false
 
+# Write rights for the merge of an approved PR whose gate is open, and to start Deploy and Release after it
+# (auto-merge, Brian Fisher 2026-12-10). Still no PR code runs here: the workflow and the gate come from master.
 permissions:
-  contents: read
-  actions: read
+  contents: write
+  actions: write
   statuses: write
-  pull-requests: read
+  pull-requests: write
 
 jobs:
   gate:
@@ -91,6 +93,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           RUN_PRS: ${{ toJSON(github.event.workflow_run.pull_requests) }}
           RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          APPROVED_LABEL: approved
         run: |
           set +e -uo pipefail   # a closed gate exits 1: go on with the next PR
           open=$(gh api "repos/$REPO/pulls?state=open&base=master&per_page=100" --jq '.[] | "\(.number) \(.head.sha)"')
@@ -121,4 +124,21 @@ jobs:
             desc="$(printf '%s' "$desc" | cut -c1-105) · checked $started"
             gh api -X POST "repos/$REPO/statuses/$head" -f state="$state" -f context=release-gate \
               -f description="$desc" -f target_url="$RUN_URL" >/dev/null
+            # Auto-merge (Brian Fisher 2026-12-10): a PR Brian approved (label "approved", added by Claude after his
+            # yes in chat) merges as soon as its gate is open, at the head that was gated; no session has to be running.
+            if [ "$code" = 0 ] && gh api "repos/$REPO/issues/$pr/labels" --jq '.[].name' | grep -qx "$APPROVED_LABEL"; then
+              if gh api -X PUT "repos/$REPO/pulls/$pr/merge" -f sha="$head" -f merge_method=merge \
+                   -f commit_title="Merge pull request #$pr (approved; release gate open)" >/tmp/merge.json 2>&1; then
+                echo "PR #$pr merged (approved, gate open)"
+                echo "**PR #$pr merged automatically** (approved, GATE OPEN)" >> "$GITHUB_STEP_SUMMARY"
+                # a merge made with this token starts no push workflow: start Deploy (and Release for a version bump)
+                gh api -X POST "repos/$REPO/actions/workflows/deploy.yaml/dispatches" -f ref=master
+                if gh api "repos/$REPO/pulls/$pr/files?per_page=100" --jq '.[].filename' | grep -qx ".version"; then
+                  gh api -X POST "repos/$REPO/actions/workflows/release.yaml/dispatches" -f ref=master
+                fi
+                break   # one merge per run: the next run gates the others against the new master
+              else
+                echo "PR #$pr: merge refused: $(cat /tmp/merge.json)"
+              fi
+            fi
           done

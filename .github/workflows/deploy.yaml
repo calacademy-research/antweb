@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - master
+  workflow_dispatch:   # started by the release gate after an automatic merge (its token starts no push workflow)
 
 # One deploy at a time: two merges in a row started two deploys that ran git on the server at the same time,
 # and the second failed with exit 128 (2026-10-23). A newer push waits for the running deploy; only the
