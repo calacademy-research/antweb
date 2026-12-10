@@ -51,5 +51,16 @@ class LayoutScript(unittest.TestCase):
             self.assertNotIn("<!--", script, "an HTML comment inside a script of layout.jsp")
 
 
+class SpecimenListScript(unittest.TestCase):
+    """2026-12-10, full run of #460: a search sent from the form carries sortBy, and specimen_list.js scrolled to
+    #specimen_list_header, which the Compare images page does not have: "Cannot read properties of undefined
+    (reading 'top')" stopped the rest of the script."""
+
+    def test_scroll_only_when_the_list_header_exists(self):
+        with open(os.path.join(ROOT, "web/common/specimen_list.js"), encoding="utf-8") as f:
+            src = f.read()
+        self.assertIn('if (sort_by && $("#specimen_list_header").length)', src)
+
+
 if __name__ == "__main__":
     unittest.main()
