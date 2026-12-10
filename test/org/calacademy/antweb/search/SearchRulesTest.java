@@ -232,7 +232,7 @@ public class SearchRulesTest extends TestCase {
     public void testAMixedPastedListWithContains() {
         assertEquals("(sp.taxon_name in (select t.taxon_name from taxon t where"
             + " (t.genus = 'Camponotus' and t.species = 'hova' and t.taxarank in ('species', 'subspecies')))"
-            + " or sp.taxon_name like '%Pheidole%' or sp.taxon_name like '%50\\%\\_x%')",
+            + " or sp.taxon_name like '%Pheidole%' or sp.taxon_name like '%50\\\\%\\\\_x%')",
             GenericSearch.getTaxonNameEqualsString("contains", "Camponotus hova\nPheidole\n50%_x"));
         // with Equals the one-word entry is the whole name or its last word, as before
         assertTrue(GenericSearch.getTaxonNameEqualsString("equals", "Camponotus hova\nrufa").contains(" or (sp.taxon_name = 'rufa' or "));
