@@ -88,6 +88,13 @@ def test_a_pasted_list_is_a_list_of_names_with_contains_too():
         _note(_by_name("Zzgenus zzspecies Author, 1900"))
 
 
+def test_a_genus_in_a_pasted_list_still_finds_the_genus_with_contains():
+    """Review of #458: "Mystrium rogeri" and "Stigmatomma" pasted with Contains: the genus line finds the genus."""
+    genus = _found(_get("&searchType=contains&name=Stigmatomma"))
+    both = _found(_get("&searchType=contains&name=" + quote_plus("Mystrium rogeri\nStigmatomma")))
+    assert genus > 0 and both == genus + _found(_by_name("Mystrium rogeri\nZzgenus zzspecies")), (genus, both)
+
+
 def test_a_name_list_and_a_code_list_each_get_their_line():
     r = _get("&searchType=equals&name=" + quote_plus("\n".join(NAMES + ["Zzgenus zzspecies"]))
              + "&collectionCodeSearchType=equals&collectionCode=" + quote_plus("zzcoll001\nzzcoll002"))
