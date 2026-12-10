@@ -30,7 +30,7 @@ public final class RecentImageSearchAction extends AntwebAction {
     private static final Log s_log = LogFactory.getLog(RecentImageSearchAction.class);
 
     public String getSearchTitle(SearchParameters searchParameters) {
-        return "Specimens with Images Recently Uploaded to Antweb";
+        return "Specimens with Images Recently Uploaded to AntWeb";
     }
         
     public ArrayList<ResultItem> getSearchResults(HttpServletRequest request, HttpServletResponse response,

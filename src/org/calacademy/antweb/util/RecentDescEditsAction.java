@@ -51,7 +51,7 @@ public final class RecentDescEditsAction extends AntwebAction {
             connection = DBUtil.getConnection(dataSource, dbMethodName);
             request.getSession().setAttribute("taxon", null);
             ArrayList<DescEdit> descEdits = new DescEditDb(connection).getRecentDescEdits();
-            request.setAttribute("message", "Antweb Recent Description Edits");
+            request.setAttribute("message", "AntWeb Recent Description Edits");
             request.setAttribute("descEdits", descEdits);
         } catch (SQLException e) {
             s_log.error("execute() e:" + e);

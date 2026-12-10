@@ -39,7 +39,7 @@
 
         <p>AntWeb.org is the world's largest online database of images, specimen records, and natural history information on ants. It is community driven and open to contribution from anyone with specimen records, natural history comments, or images.</p> 
         
-        <p>This API allows for programatic access to the Antweb database, making the antweb data available to the public in an Json format.</p>
+        <p>This API allows for programatic access to the AntWeb database, making the antweb data available to the public in an Json format.</p>
 
         <h2 id="terms">Access and terms of use</h2>
         <p><b>Publisher:</b> AntWeb, California Academy of Sciences. <b>Contact:</b> antweb@antweb.org. <b>Last updated:</b> November 2026.</p>
@@ -169,7 +169,7 @@
             </tr>
             <tr>
                 <td><b>Specimen Code</b></td>
-                <td>The unique identifier of a particular specimen on Antweb (ex: specimenCode=inb0003695883)</td>
+                <td>The unique identifier of a particular specimen on AntWeb (ex: specimenCode=inb0003695883)</td>
             </tr>
             
             <tr>
@@ -352,7 +352,7 @@
 
             <tr>
                 <td><b>Taxon Name</b></td>
-                <td>Antweb unique identifier for a particular taxon (&taxonName= )</td>
+                <td>AntWeb unique identifier for a particular taxon (&taxonName= )</td>
             </tr>
              <tr>
                 <td><b>taxarank</b></td>
@@ -458,7 +458,7 @@
             </tr>
             <tr>
                 <td><b>Specimen Code</b></td>
-                <td>The unique identifier of a particular specimen on Antweb (specimenCode=inb0003695883)</td>
+                <td>The unique identifier of a particular specimen on AntWeb (specimenCode=inb0003695883)</td>
             </tr>
             <tr>
                 <td><b>Shot Type</b></td>
@@ -490,7 +490,7 @@
         <table class="arguments">    
             <tr>
                 <td><b>Taxon Name</b></td>
-                <td>Show all images of taxa using Antweb specific unique identifier for a given taxon (taxonName= )</td>
+                <td>Show all images of taxa using AntWeb specific unique identifier for a given taxon (taxonName= )</td>
             </tr>
             <tr>
                 <td><b>Subfamily</b></td>
@@ -510,11 +510,11 @@
             </tr>
             <tr>
                 <td><b>Specimen Code</b></td>
-                <td>The unique identifier of a particular specimen on Antweb (specimenCode=inb0003695883)</td>
+                <td>The unique identifier of a particular specimen on AntWeb (specimenCode=inb0003695883)</td>
             </tr>
             <tr>
                 <td><b>Image ID</b></td>
-                <td>Antweb specific unique identifier of a given image (imageId= )</td>
+                <td>AntWeb specific unique identifier of a given image (imageId= )</td>
             </tr>
             <!-- tr>
                 <td><b>Upload Date</b></td>
@@ -556,7 +556,7 @@
         <table class="arguments">
             <tr>
                 <td><b>Geolocale ID</b></td>
-                <td>Antweb unique identifier for a particular geolocale (&geolocaleId= )</td>
+                <td>AntWeb unique identifier for a particular geolocale (&geolocaleId= )</td>
             </tr>
             <tr>
                 <td><b>Geolocale Name</b></td>
@@ -597,7 +597,7 @@
         <table class="arguments">
             <tr>
                 <td><b>Geolocale ID</b></td>
-                <td>Antweb unique identifier for a particular geolocale (geolocaleId= )</td>            
+                <td>AntWeb unique identifier for a particular geolocale (geolocaleId= )</td>            
             </tr>
             <tr>
                 <td><b>Geolocale Name</b></td>
@@ -625,7 +625,7 @@
             </tr>
             <tr>
                 <td><b>Taxon Name</b></td>
-                <td>Antweb unique identifier for a particular taxon (&taxonName= )</td>
+                <td>AntWeb unique identifier for a particular taxon (&taxonName= )</td>
             </tr>
             <tr>
                 <td><b>taxarank</b></td>
@@ -678,7 +678,7 @@
         <table class="arguments">
             <tr>
                 <td><b>Geolocale ID</b></td>
-                <td>Antweb unique identifier for a particular geolocale (geolocaleId= )</td>            
+                <td>AntWeb unique identifier for a particular geolocale (geolocaleId= )</td>            
             </tr>
             <tr>
                 <td><b>Geolocale Name</b></td>
@@ -728,7 +728,7 @@
             </tr>
             <tr>
                 <td><b>Taxon Name</b></td>
-                <td>Antweb unique identifier for a particular taxon</td>
+                <td>AntWeb unique identifier for a particular taxon</td>
             </tr>
             <tr>
                 <td><b>taxarank</b></td>

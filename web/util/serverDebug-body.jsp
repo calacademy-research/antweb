@@ -26,7 +26,7 @@
 <h1><u>Server Debug</u></h1>
 
 <br>
-<br>This feature allows Antweb developers to set/unset the value of a runtime variable. Useful for debugging when one
+<br>This feature allows AntWeb developers to set/unset the value of a runtime variable. Useful for debugging when one
 wants to turn the debugging on/off without having to recompile or restart the server. One debug can be set at a time
 and will (Correction: should) persist across restarts.
 <br>

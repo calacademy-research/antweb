@@ -268,7 +268,7 @@ public class Check {
     // ActionForward g = Check.compute(request, mapping); if (g != null) return g;
     public static ActionForward compute(HttpServletRequest request, ActionMapping mapping) {
         if (UtilDataAction.isInComputeProcess()) {
-            String message = "Antweb is currently in it's re-computation process.  Please try again shortly.";
+            String message = "AntWeb is currently in it's re-computation process.  Please try again shortly.";
             request.setAttribute("message", message);
             return mapping.findForward("message");
         }

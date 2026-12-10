@@ -11,7 +11,7 @@
   String domainApp = util.getDomainApp();
 %>  
 <head>
-<title>Antweb Realtime Statistics.</title>
+<title>AntWeb Realtime Statistics.</title>
 <link rel="shortcut icon" href="<%= domainApp %><%= org.calacademy.antweb.util.Asset.url(application, "/image/favicon.ico") %>" />
 </head>
 

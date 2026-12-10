@@ -18,7 +18,7 @@
 
     Overview overview = OverviewMgr.getOverview(request);
 
-    String titleStr = "Region: " + overview.getTitle() + " - Antweb";
+    String titleStr = "Region: " + overview.getTitle() + " - AntWeb";
 %>
 
 <%@include file="/common/antweb-defs.jsp" %>

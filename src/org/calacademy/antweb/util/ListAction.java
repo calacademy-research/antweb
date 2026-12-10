@@ -78,7 +78,7 @@ public final class ListAction extends AntwebAction {
             }
             switch (action) {
                 case "pictureLikes": {
-                    String message = "Antweb Liked Pictures List";
+                    String message = "AntWeb Liked Pictures List";
                     request.setAttribute("message", message);
                     ArrayList list = ImageDb.getLikesLinkList(connection);
                     request.setAttribute("list", list);
@@ -86,7 +86,7 @@ public final class ListAction extends AntwebAction {
                 }
                 case "likes": {
                     // Favorites
-                    String message = "Antweb Liked Pictures List";
+                    String message = "AntWeb Liked Pictures List";
                     request.setAttribute("message", message);
                     ArrayList<LikeObject> list = ImageDb.getLikesObjectList(connection);
                     request.setAttribute("likeObjectList", list);
@@ -111,7 +111,7 @@ public final class ListAction extends AntwebAction {
 
                     if (LoginMgr.isAdmin(request)) {
                         if (action.equals("usrAdm")) {
-                            String message = "Antweb user Admin List";
+                            String message = "AntWeb user Admin List";
                             request.setAttribute("message", message);
                             ArrayList<String> list = LoginDb.getUsrAdmList(connection);
                             //A.log("ListAction.execute() accessGroup:" + accessGroup + " isAdmin:" + accessGroup.isAdmin() + " size:" + list.size());
@@ -119,7 +119,7 @@ public final class ListAction extends AntwebAction {
                             return mapping.findForward("list");
                         }
                         if (action.equals("usrAdmLastLogin")) {
-                            String message = "Antweb Last Login List";
+                            String message = "AntWeb Last Login List";
                             request.setAttribute("message", message);
                             ArrayList<String> list = LoginDb.getUsrAdmLastLoginList(connection);
                             request.setAttribute("list", list);

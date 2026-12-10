@@ -119,7 +119,7 @@
             <div class="aw-row">
                 <label for="curate-upload-type">Upload type</label>
                 <select name="action" id="curate-upload-type">
-                    <option value="specimenUpload" selected>Antweb
+                    <option value="specimenUpload" selected>AntWeb
                     <option value="taxonWorksUpload">TaxonWorks
                 </select>
             </div>

@@ -35,9 +35,12 @@
 <div id="page_data">
     <div id="overview_data">
 
-<br><h2>Introduced for <%= overview.getHeading() %>: <%= overview.getName() %> </h2>
+<%  // "Burundi", "Analamanga"; a bioregion reads "the Malagasy bioregion" (Brian 2026-12-09)
+    String place = "Bioregion".equals(overview.getHeading()) ? "the " + Html.esc(overview.getName()) + " bioregion" : Html.esc(overview.getName());
+%>
+<br><h2>Introduced ants of <%= place %></h2>
 
-<br>Introduced species (and subspecies) are not native to the given <%= overview.getName() %>.
+<br>Species and subspecies recorded in <%= place %> that are not native to that area.
 <br>
 <%
     int count = 0;

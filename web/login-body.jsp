@@ -82,7 +82,7 @@ if (target != null) {
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 <% } %>
 
-<br><br><br><br>To access full Antweb functionality anonymously: <input border="0" type="submit" name="value" class="tool_label" style="float:none;" value="Browse">  
+<br><br><br><br>To access full AntWeb functionality anonymously: <input border="0" type="submit" name="value" class="tool_label" style="float:none;" value="Browse">  
 
 <script language="JavaScript">
 document.loginForm.userName.focus();

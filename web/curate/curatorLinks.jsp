@@ -23,7 +23,7 @@
 <div class="aw-card aw-admin" id="curate-admin-functions">
     <h2>Administrator functions<span class="aw-badge">Admin</span></h2>
     <ul class="aw-links">
-      <li><a href="<%= domainApp %>/statistics.do">Antweb Statistics</a> (statistics tables by project, museum, bioregion and upload)</li>
+      <li><a href="<%= domainApp %>/statistics.do">AntWeb Statistics</a> (statistics tables by project, museum, bioregion and upload)</li>
       <li><a href="<%= domainApp %>/serverStatus.do">Server Status</a> (connections, running jobs, upload down time, pages being served; links to database status and restart status)</li>
       <li><a href="<%= domainApp %>/technical.do">Technical page</a> (reload in-memory lists, regenerate content and statistics, run a nightly set, debugging)</li>
 <%
