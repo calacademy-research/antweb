@@ -20,7 +20,6 @@ JAVA_TEXT = {
     "src/org/calacademy/antweb/util/AntwebSystem.java": ['String subject = "AntWeb " + message;'],
     "src/org/calacademy/antweb/util/DBStatus.java": ['"AntWeb Server Busy"'],
     "src/org/calacademy/antweb/util/UtilAction.java": ['"Test Message from AntWeb"'],
-    "src/org/calacademy/antweb/util/UtilDataAction.java": ['"All AntWeb regenerated"'],
     "src/org/calacademy/antweb/util/QueryManager.java": ["issues for AntWeb developers"],
     "src/org/calacademy/antweb/upload/UploadReportPage.java": ['"AntWeb version"'],
     "src/org/calacademy/antweb/upload/MessageMgr.java": ["Not valid AntWeb Biogeographic Regions", "Not AntWeb valid countries",
