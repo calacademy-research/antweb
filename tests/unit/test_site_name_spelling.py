@@ -15,6 +15,7 @@ WORD = re.compile(r"(?<![A-Za-z./\"@_])Antweb(?![A-Za-z.(_]|\s*=)|\"Antweb(?![A-
 ALLOWED = ("Submitting_image_files_to_Antweb",)
 # Text set in Java that a visitor, a curator or an email reader sees. Log lines and the API's name stay.
 JAVA_TEXT = {
+    "src/org/calacademy/antweb/util/LogMgrAction.java": [">AntWeb Log</a>", ">AntWeb Info Log</a>"],
     "src/org/calacademy/antweb/util/Emailer.java": ['"AntWeb Server Message"'],
     "src/org/calacademy/antweb/util/AntwebSystem.java": ['String subject = "AntWeb " + message;'],
     "src/org/calacademy/antweb/util/DBStatus.java": ['"AntWeb Server Busy"'],
@@ -71,7 +72,7 @@ class SiteNameSpellingTest(unittest.TestCase):
                 src = f.read()
             for w in wanted:
                 self.assertIn(w, src, rel)
-            for old in ("Antweb Server", "Antweb curator", "Antweb version", "valid Antweb", "Antweb valid", "Antweb services",
+            for old in ("Antweb Server", ">Antweb Log<", ">Antweb Info Log<", "Antweb curator", "Antweb version", "valid Antweb", "Antweb valid", "Antweb services",
                         "from Antweb\"", "Antweb developers", "All Antweb regenerated", '"Antweb " + message'):
                 self.assertNotIn(old, src, rel)
 

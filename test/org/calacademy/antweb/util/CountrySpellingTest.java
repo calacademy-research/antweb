@@ -19,7 +19,7 @@ import org.calacademy.antweb.util.GeolocaleMgr;
  * corrects the specimens already stored; the upload now applies the same rule, so the next upload of the same file
  * does not bring the other spelling back: a name that differs from exactly one valid country, not an island, only
  * by capitals, accents or blanks is stored as that country, and the upload report lists it. None or several such
- * countries: stored as uploaded and reported as "Not Antweb valid countries", as before.
+ * countries: stored as uploaded and reported as "Not AntWeb valid countries", as before.
  *
  * The cases are those of tests/unit/test_place_fix.py (test_country_spelling_and_old_name), with the same places.
  * No database: the countries are made here (GeolocaleMgr.countriesBySpelling, validCountry, countrySpelledLike).
