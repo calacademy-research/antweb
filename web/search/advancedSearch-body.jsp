@@ -131,7 +131,12 @@ function setSectionOpens() {
 Search the AntWeb database for world ants, including types. 
 Click <b>SHOW | HIDE</b> to add more criteria to your search.
 
+<%-- The long help text is closed at first and opens on a click (Brian Fisher 2026-12-10); the boxes that take
+     a list carry their own short hints. --%>
+<details id="search_help" style="margin:8px 0;">
+<summary style="cursor:pointer; font-weight:bold; color:#556b83;">How to search: exact searches, several entries, pasted lists</summary>
 <jsp:include page="/search/instruct.jsp" flush="true"/>
+</details>
 
 <p><h3>Scientific Name:</h3>
 
@@ -779,8 +784,11 @@ Click <b>SHOW | HIDE</b> to add more criteria to your search.
 			  <html:option value="mapLocality">Map localities</html:option>
 			  <html:option value="compareImages">Compare images</html:option>
 			</html:select>
-			<br>&nbsp;&nbsp;&nbsp;* Map defaults to locality if count > 1000.
-			<br>&nbsp;&nbsp;&nbsp;* Compare images: the images of up to 10 species side by side (paste their names, one per line, into Taxonomic name).
+			</div>
+			<%-- the notes under Output use the width of the form (in the left column they ran down a narrow strip) --%>
+			<div id="adv_output_notes" style="clear:both; font-size:12px; color:#555; padding:4px 0 8px;">
+			Map defaults to locality if count &gt; 1000.
+			Compare images: the images of up to 10 species side by side (paste their names, one per line, into Taxonomic name).
 			</div>
 
 		    <p align=center><input src="<%= AntwebProps.getDomainApp() %>/image/magnifyGlassButton.png" border="0" type=image value="Search &#187;"></p>

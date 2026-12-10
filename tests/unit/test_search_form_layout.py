@@ -27,7 +27,7 @@ class SearchFormLayout(unittest.TestCase):
         self.assertIn("Map defaults to locality", notes.group(1))
         self.assertIn("Compare images", notes.group(1))
         self.assertLess(BODY.index('property="output"'), BODY.index('id="adv_output_notes"'))
-        self.assertLess(BODY.index('id="adv_output_notes"'), BODY.index("magnifyGlassButton.png"))
+        self.assertLess(BODY.index('id="adv_output_notes"'), BODY.rindex("magnifyGlassButton.png"))   # the form's own Search button, the last one
 
 
 if __name__ == "__main__":
