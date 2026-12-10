@@ -1,5 +1,6 @@
 <%-- Body of Compare images (SearchAction.doCompareImages, 2026-12-10, the ant team in Madagascar): the images of a
-     few species side by side. One column a species, in the order the names were pasted; the images of ONE view
+     few species side by side (the view "All three" shows head, profile and dorsal of each specimen side by side:
+     an option for the team to judge, Brian Fisher 2026-12-10). One column a species, in the order the names were pasted; the images of ONE view
      (head, profile, dorsal) of ONE caste (worker, major or soldier, queen, male, or all) down each column, type
      specimens first. The switches say how many specimens each choice has; a choice without images cannot be chosen.
      A slider sets the column width (wide columns load the high resolution files); a click enlarges an image, the
@@ -28,7 +29,7 @@
 #ci_size { width:160px; vertical-align:middle; }
 /* The table is as wide as the window, not as the page column: with 4 or 5 species every pixel counts. It scrolls
    inside its own box, in both directions, so the species names stay in view at the top while the images scroll. */
-#compare_images { position:relative; left:50%; width:98vw; margin-left:-49vw; box-sizing:border-box; overflow:auto;
+#compare_images { outline:none; position:relative; left:50%; width:98vw; margin-left:-49vw; box-sizing:border-box; overflow:auto;
     max-height:calc(100vh - 20px); border-top:1px solid #ccc; border-bottom:1px solid #ccc; background:#fff; }
 #compare_images .ci_grid { display:flex; align-items:flex-start; gap:10px; padding:0 10px 10px; width:max-content; min-width:100%; box-sizing:border-box; }
 #compare_images .ci_column { flex:0 0 auto; width:var(--ci-w, 300px); }
@@ -37,6 +38,9 @@
 #compare_images .ci_head .ci_count { display:block; color:#555; font-size:12px; }
 #compare_images .ci_tile { margin:0 0 12px; }
 #compare_images .ci_tile img { display:block; width:100%; height:auto; background:#eee; cursor:zoom-in; min-height:60px; }
+#compare_images .ci_trio { display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; align-items:start; }
+#compare_images .ci_trio img { min-height:40px; }
+#compare_images .ci_missing { background:#f3f3f3; color:#999; font-size:11px; text-align:center; padding:18px 2px; }
 #compare_images .ci_tile figcaption { font-size:12px; padding:3px 0 0; color:#333; }
 #compare_images .ci_type { background:#b00020; color:#fff; border-radius:3px; padding:0 5px; margin-right:4px; font-size:11px; text-transform:capitalize; }
 #compare_images .ci_none { color:#777; padding:8px 0; }
@@ -77,7 +81,9 @@
 <script>
 (function () {
   var data = JSON.parse(document.getElementById('compare_images_data').textContent);
-  var VIEWS = [['h', 'Head'], ['p', 'Profile'], ['d', 'Dorsal']];
+  var VIEWS = [['h', 'Head'], ['p', 'Profile'], ['d', 'Dorsal'], ['all', 'All three']];
+  var SHOTS = ['h', 'p', 'd'];
+  var ALL_FACTOR = 1.5;  // "All three": a column is this many times as wide, for three images side by side
   var CASTES = [['worker', 'Worker'], ['major', 'Major / soldier'], ['queen', 'Queen'], ['male', 'Male'], ['all', 'All']];
   var HIGH_FROM = 520;   // columns wider than this load the high resolution file
   var box = document.getElementById('compare_images');
@@ -90,7 +96,7 @@
   if (data.truncated) document.getElementById('ci_truncated').hidden = false;
 
   function has(sp, view, caste) {
-    return sp.shots[view] && (caste === 'all' || sp.caste === caste);
+    return (view === 'all' || sp.shots[view]) && (caste === 'all' || sp.caste === caste);
   }
   function count(view, caste) {
     var n = 0;
@@ -119,6 +125,9 @@
     var w = Math.floor((box.clientWidth - 20 - (n - 1) * 10) / n);
     return Math.max(180, Math.min(w, 500));
   }
+  // "All three" shows head, profile and dorsal of a specimen side by side: wider columns, each image a third of one.
+  function columnWidth() { return state.view === 'all' ? state.w * ALL_FACTOR : state.w; }
+  function imageSize() { return (state.view === 'all' ? columnWidth() / 3 : state.w) > HIGH_FROM ? 'high' : 'med'; }
   function src(code, view, n, size) {
     return data.imgRoot + '/images/' + encodeURIComponent(code) + '/' + encodeURIComponent(code) + '_' + view + '_' + n + '_' + size + '.jpg';
   }
@@ -161,8 +170,9 @@
     buttons(document.getElementById('ci_castes'), CASTES, 'caste', state.caste,
       function (c) { return count(state.view, c); },
       function (c) { state.caste = c; draw(); });
-    var size = state.w > HIGH_FROM ? 'high' : 'med';
-    box.style.setProperty('--ci-w', state.w + 'px');
+    var all = state.view === 'all';
+    var size = imageSize();
+    box.style.setProperty('--ci-w', columnWidth() + 'px');
     slider.value = state.w;
     grid.textContent = '';
     shown = [];
@@ -175,7 +185,17 @@
       var tiles = [];
       c.specimens.forEach(function (sp) {
         if (!has(sp, state.view, state.caste)) return;
-        sp.shots[state.view].forEach(function (n) { tiles.push({ col: ci, row: tiles.length, sp: sp, n: n, name: c.name }); });
+        if (all) {   // one row a specimen: its first head, profile and dorsal image
+          var views = {};
+          SHOTS.forEach(function (v) { if (sp.shots[v]) views[v] = sp.shots[v][0]; });
+          tiles.push({ col: ci, row: tiles.length, sp: sp, views: views, name: c.name });
+        } else {
+          sp.shots[state.view].forEach(function (n) {
+            var views = {};
+            views[state.view] = n;
+            tiles.push({ col: ci, row: tiles.length, sp: sp, views: views, name: c.name });
+          });
+        }
       });
       var specimens = {};
       tiles.forEach(function (t) { specimens[t.sp.code] = 1; });
@@ -183,16 +203,24 @@
       head.appendChild(text('span', 'ci_count', ns === 0 ? 'no image' : ns.toLocaleString('en-US') + (ns === 1 ? ' specimen' : ' specimens')));
       col.appendChild(head);
       if (!tiles.length) {
-        col.appendChild(text('div', 'ci_none', 'No ' + viewName(state.view) + ' image' + (state.caste === 'all' ? '' : ' of a ' + casteName(state.caste)) + '.'));
+        col.appendChild(text('div', 'ci_none', 'No ' + (all ? '' : viewName(state.view) + ' ') + 'image' + (state.caste === 'all' ? '' : ' of a ' + casteName(state.caste)) + '.'));
       }
       tiles.forEach(function (t) {
         var fig = text('figure', 'ci_tile');
-        var img = document.createElement('img');
-        img.loading = 'lazy';
-        img.alt = c.name + ' ' + t.sp.code + ' ' + viewName(state.view);
-        img.src = src(t.sp.code, state.view, t.n, size);
-        img.addEventListener('click', function () { enlarge(t.col, t.row); });
-        fig.appendChild(img);
+        var holder = all ? text('div', 'ci_trio') : fig;
+        (all ? SHOTS : [state.view]).forEach(function (v) {
+          if (!t.views[v]) {   // "All three": the place of a missing view stays, so the views line up down the column
+            holder.appendChild(text('div', 'ci_missing', 'no ' + viewName(v)));
+            return;
+          }
+          var img = document.createElement('img');
+          img.loading = 'lazy';
+          img.alt = c.name + ' ' + t.sp.code + ' ' + viewName(v);
+          img.src = src(t.sp.code, v, t.views[v], size);
+          img.addEventListener('click', function () { enlarge(t.col, t.row, v); });
+          holder.appendChild(img);
+        });
+        if (all) fig.appendChild(holder);
         var cap = document.createElement('figcaption');
         if (t.sp.type) cap.appendChild(text('span', 'ci_type', t.sp.type));
         var link = text('a', null, t.sp.code.toUpperCase());
@@ -209,12 +237,13 @@
   }
 
   var overlay = document.getElementById('ci_enlarged');
-  function enlarge(col, row) {
+  function enlarge(col, row, view) {
     var tiles = shown[col];
     if (!tiles || !tiles.length) return false;
     var t = tiles[Math.min(row, tiles.length - 1)];
-    open = { col: col, row: t.row };
-    overlay.querySelector('img').src = src(t.sp.code, state.view, t.n, 'high');
+    if (!t.views[view]) view = SHOTS.filter(function (v) { return t.views[v]; })[0];   // this specimen lacks that view
+    open = { col: col, row: t.row, view: view };
+    overlay.querySelector('img').src = src(t.sp.code, view, t.views[view], 'high');
     overlay.querySelector('img').alt = t.name + ' ' + t.sp.code;
     var cap = overlay.querySelector('.ci_caption');
     cap.textContent = '';
@@ -225,7 +254,7 @@
     link.href = data.app + '/specimen.do?code=' + encodeURIComponent(t.sp.code);
     cap.appendChild(link);
     cap.appendChild(document.createTextNode((t.sp.type ? ' \u00b7 ' + t.sp.type : '') + ' \u00b7 ' + casteName(t.sp.caste) + (t.sp.country ? ' \u00b7 ' + t.sp.country : '')
-      + ' \u00b7 ' + (t.row + 1) + ' of ' + tiles.length));
+      + ' \u00b7 ' + viewName(view) + ' \u00b7 ' + (t.row + 1) + ' of ' + tiles.length));
     overlay.hidden = false;
     return true;
   }
@@ -234,11 +263,11 @@
     if (!open) return;
     if (dr) {
       var r = open.row + dr;
-      if (r >= 0 && r < shown[open.col].length) enlarge(open.col, r);
+      if (r >= 0 && r < shown[open.col].length) enlarge(open.col, r, open.view);
       return;
     }
     for (var c = open.col + dc; c >= 0 && c < shown.length; c += dc) {   // skip species without an image
-      if (enlarge(c, open.row)) return;
+      if (enlarge(c, open.row, open.view)) return;
     }
   }
   overlay.addEventListener('click', function (e) { if (e.target === overlay || e.target.id === 'ci_close') close(); });
@@ -253,10 +282,10 @@
     e.preventDefault();
   });
   slider.addEventListener('input', function () {
-    var wasHigh = state.w > HIGH_FROM;
+    var before = imageSize();
     state.w = +slider.value;
-    if ((state.w > HIGH_FROM) !== wasHigh) { draw(); return; }   // other files: draw again; else only the width changes
-    box.style.setProperty('--ci-w', state.w + 'px');
+    if (imageSize() !== before) { draw(); return; }   // other files: draw again; else only the width changes
+    box.style.setProperty('--ci-w', columnWidth() + 'px');
     writeHash();
   });
   window.addEventListener('hashchange', function () { var before = JSON.stringify(state); readHash(); if (JSON.stringify(state) !== before) draw(); });
