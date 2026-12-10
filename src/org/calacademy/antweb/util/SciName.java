@@ -32,12 +32,13 @@ public class SciName {
 
     /**
      * Author and year after a name in a list (endemic.do, introduced.do; Brian 2026-12-10): upright, outside the
-     * name's link, with a space before it. Nothing when the name has no author. The text is escaped.
+     * name's link, with a space before it. Nothing when the name has no author. The text is escaped, but for the italics the database holds around "et al.".
      */
     public static String authorHtml(String authorDate) {
         if (authorDate == null || authorDate.trim().isEmpty()) return "";
         String text = authorDate.trim().replace("&amp;", "&")
-            .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+            .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            .replace("&lt;i&gt;", "<i>").replace("&lt;/i&gt;", "</i>");   // "<i>et al.</i>" as stored
         return " <span class=\"sci_author\">" + text + "</span>";
     }
 }
