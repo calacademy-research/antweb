@@ -53,7 +53,7 @@ public final class PageAction extends AntwebAction {
 /*
         String page = AntwebProps.getDomainApp() + "/" + name + ".jsp";
         s_log.warn("execute() page:" + page);
-        String title = "Antweb - " + name;
+        String title = "AntWeb - " + name;
         String output = "<html><head><title>" + title + "</title><frameset cols = \"100%\">"
           + "<frame src =\"" + page + "\"/></frameset></head><body></body></html>";
         response.setContentType("text/html");

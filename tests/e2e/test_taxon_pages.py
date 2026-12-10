@@ -292,3 +292,15 @@ def test_a_type_specimen_shows_the_type_row():
         pytest.skip("casent0101371 has no type status on this server")
     row = re.search(r"<b>\s*Type:\s*</b>\s*</li>\s*<li>(.*?)</li>", r.text, re.S)
     assert row and re.search(r"\byes\b", row.group(1), re.I), f"{path}: no Type row with yes"
+
+
+def test_default_view_is_named_all_antweb():
+    """A first visit has no chosen view: the Current View line names it by its title (All Antweb), never by the
+    database key allantwebants (endemic.do showed "Current View: allantwebants", 2026-12-09)."""
+    path = "/endemic.do?geolocaleId=1"
+    r = new_session().get(BASE_URL + path, timeout=60)
+    assert_ok(r, path)
+    view = re.search(r'<div id="current_view">(.*?)</div>', r.text, re.S)
+    assert view, f"{path}: no Current View line"
+    text = re.sub(r"<[^>]+>", " ", view.group(1))
+    assert "allantwebants" not in text, f"{path}: Current View shows the key allantwebants: {text.strip()!r}"

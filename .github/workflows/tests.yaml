@@ -756,6 +756,11 @@ jobs:
             grep -q "^OK (4 tests)" /tmp/out.txt
           '
 
+      - name: The site's name is written AntWeb on every page (tests/unit/test_site_name_spelling.py)
+        run: python3 tests/unit/test_site_name_spelling.py
+
+      - name: Map page fits a phone; the default view is named All Antweb (tests/unit/test_view_name_and_map_width.py)
+        run: python3 tests/unit/test_view_name_and_map_width.py
       - name: Counts with a thousands separator; no Current View line on the API page (StatSetShowTest, tests/unit/test_reader_numbers_and_words.py)
         run: |
           python3 tests/unit/test_reader_numbers_and_words.py

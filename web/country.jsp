@@ -21,7 +21,7 @@
 
   //A.log("country.jsp overview:" + overview);
 
-  String titleStr = overview.getHeading() + " " + overview.getTitle() + " - Antweb";
+  String titleStr = overview.getHeading() + " " + overview.getTitle() + " - AntWeb";
 
   //A.log("country.jsp " + heading + OverviewMgr.getOverview(request));
 %>

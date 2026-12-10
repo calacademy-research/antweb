@@ -36,7 +36,7 @@ connections, and the server's settings. Look here when the site is slow, or to f
 <% // Object o = null;  o.toString(); // uncomment this line to create stacktrace %>
 
 <div class="aw-card" id="server-operation">
-<h2>Antweb Operation</h2>
+<h2>AntWeb Operation</h2>
 <table class="aw-kv">
 <tr><th scope="row">Concurrent Requests</th><td><%= SessionRequestFilter.getConcurrentRequests() %></td></tr>
 <tr><th scope="row">Requests per second</th><td><%= SessionRequestFilter.getRequestsPerSecond() %></td></tr>
@@ -114,7 +114,7 @@ String serverDetails = (String) request.getAttribute("serverDetails");
 <tr><th scope="row">DomainApp</th><td><%= domainApp %></td></tr>
 <tr><th scope="row">SecureDomainApp</th><td><%= AntwebProps.getSecureDomainApp() %></td></tr>
 <tr><th scope="row">ImgDomainApp</th><td><%= AntwebProps.getImgDomainApp() %></td></tr>
-<tr><th scope="row">Antweb Props</th><td><%= AntwebProps.htmlReport() %></td></tr>
+<tr><th scope="row">AntWeb Props</th><td><%= AntwebProps.htmlReport() %></td></tr>
 <tr><th scope="row">Your Local Address</th><td><%= request.getLocalAddr() %></td></tr>
 <tr><th scope="row">Your Remote Address</th><td><%= request.getRemoteAddr() %></td></tr>
 <tr><th scope="row">Your RemoteHost</th><td><%= request.getRemoteHost() %></td></tr>

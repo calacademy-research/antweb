@@ -22,7 +22,7 @@
 <br>Preferred adm1s in bold. Alternative Adm1s in gray followed by preferred name in parentheses.
 <br>
 <br><b>Downloadable tab-delimited mapping files:</b>
-<br>&nbsp;&nbsp;&nbsp;Antweb adm1/country mapping: <a href="<%= AntwebProps.getDomainApp() %>/countryAdm1List.do?action=antwebAdm1s">antwebAdm1s.txt</a>
+<br>&nbsp;&nbsp;&nbsp;AntWeb adm1/country mapping: <a href="<%= AntwebProps.getDomainApp() %>/countryAdm1List.do?action=antwebAdm1s">antwebAdm1s.txt</a>
 <br>&nbsp;&nbsp;&nbsp;Accepted adm1/country mapping: <a href="<%= AntwebProps.getDomainApp() %>/countryAdm1List.do?action=acceptedAdm1s">acceptedAdm1s.txt</a>
 <br>
 

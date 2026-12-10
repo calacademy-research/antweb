@@ -84,7 +84,7 @@ window.api = root.data("scrollable");
 
 <div id="contributor_container">
     <div id="contributors">
-<h3>Antweb Community</h3>
+<h3>AntWeb Community</h3>
        <br>&nbsp;&nbsp;&nbsp;<b><a href="<%= AntwebProps.getDomainApp() %>/groups.do?orderBy=specimens">Specimen Contributors</a></b><br />
        <br>&nbsp;&nbsp;&nbsp;<b><a href="<%= AntwebProps.getDomainApp() %>/curators.do?sortBy=specimenUploadCount">Curators</a></b><br />
        <br>&nbsp;&nbsp;&nbsp;<b><a href="<%= AntwebProps.getDomainApp() %>/museums.do">Museums</a></b><br />
@@ -94,7 +94,7 @@ window.api = root.data("scrollable");
 
     <div id="get_involved">
         <b><a href="/staff.do">Meet the rest of the team!</a></b><br />
-            <p>Many curators already contribute to AntWeb - would you like to join us?  Curators can edit the home page of the geographic section they curate, upload specimen data and authority files, and control a number of other aspects of their project. Learn how to <a href=https://www.antweb.org/documentation.do> submit data to Antweb</a>.
+            <p>Many curators already contribute to AntWeb - would you like to join us?  Curators can edit the home page of the geographic section they curate, upload specimen data and authority files, and control a number of other aspects of their project. Learn how to <a href=https://www.antweb.org/documentation.do> submit data to AntWeb</a>.
 
 <p>If you would like to join us, contact us at - <a href="mailto:antweb@antweb.org">antweb@antweb.org</a>.
        </div>

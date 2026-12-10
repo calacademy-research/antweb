@@ -63,7 +63,8 @@ KEY_PAGES = {
 }
 # country, museum and api since 2026-12-09: the pie charts were a fixed 590 px and the API page's long addresses
 # did not wrap, so these pages scrolled sideways on a phone (eyetest screenshots of 2026-12-08).
-PHONE_PAGES = {k: KEY_PAGES[k] for k in ("home", "genus", "species", "specimen", "images", "country", "museum", "api")}
+PHONE_PAGES = {k: KEY_PAGES[k] for k in ("home", "genus", "species", "specimen", "images", "country", "museum", "api",
+                                             "bigMap")}
 
 # Uncaught errors known and accepted (substring of the message). Keep empty; add only with an issue link.
 KNOWN_PAGE_ERRORS: list[str] = []
@@ -701,3 +702,52 @@ def test_compare_images_switches(desktop):
     finally:
         page.close()
 
+
+
+# Rows without a value (label only) on the specimen, collection and locality pages are hidden; a link at the end
+# of the data block shows them again (Brian 2026-12-09). Without JavaScript every row shows, as before.
+EMPTY_ROWS_JS = """() => { const rows = [...document.querySelectorAll('#overview_data > ul')].filter(u => {
+        const li = [...u.children].filter(e => e.tagName === 'LI');
+        return li.length && li[0].textContent.trim() && (li.length > 1 || li[0].querySelector('b'))
+            && !li.slice(1).some(l => l.textContent.trim() || l.querySelector('img, a, input, select, textarea, button, form'));
+    });
+    const shown = rows.filter(u => u.offsetParent !== null).length;
+    const link = document.querySelector('#empty_rows_toggle a');
+    const marked = [...document.querySelectorAll('.empty_row')];
+    const nested = marked.filter(u => u.parentElement.id !== 'overview_data').length;
+    const withValue = marked.filter(u => [...u.children].slice(1).some(l => l.textContent.trim())).length;
+    const code = [...document.querySelectorAll('#overview_data > ul')].find(u => /^Collection code:/.test(u.textContent.trim()));
+    return {empty: rows.length, shown, link: link ? link.textContent.trim() : null, marked: marked.length, nested, withValue,
+            codeShown: code ? code.offsetParent !== null : null}; }"""
+
+
+EMPTY_ROW_PAGES = {"specimen": KEY_PAGES["specimen"], "collection": "/collection.do?name=ANTC2113",
+                   "locality": "/locality.do?code=Ngerimel"}
+
+
+@pytest.mark.parametrize("name", list(EMPTY_ROW_PAGES))
+def test_page_hides_empty_rows_and_shows_them_on_request(desktop, name):
+    path = EMPTY_ROW_PAGES[name]
+    page = _open_settled(desktop, path)
+    try:
+        if page.locator("#overview_data").count() == 0:
+            pytest.skip(f"{path}: no such record on this server")
+        before = page.evaluate(EMPTY_ROWS_JS)
+        if before["empty"] == 0:
+            # casent0103190 had 12 empty rows on 2026-12-09: none found there means the rows' markup changed
+            assert name != "specimen", f"{path}: no empty data row found (are the rows still direct children of #overview_data?)"
+            pytest.skip(f"{path}: this page has no empty row")
+        assert before["marked"] == before["empty"], f"{path}: {before['marked']} rows marked, {before['empty']} are empty"
+        assert before["nested"] == 0, f"{path}: a list outside the data rows (notes, name history) is hidden"
+        assert before["withValue"] == 0, f"{path}: a row with a value is hidden"
+        assert before["codeShown"] is not False, f"{path}: the Collection code row is hidden"
+        assert before["shown"] == 0, f"{path}: {before['shown']} empty rows are shown"
+        assert before["link"] and str(before["empty"]) in before["link"] and before["link"].startswith("Show"), \
+            f"{path}: toggle link is {before['link']!r} for {before['empty']} empty rows"
+        page.click("#empty_rows_toggle a")
+        after = page.evaluate(EMPTY_ROWS_JS)
+        assert after["shown"] == after["empty"], f"{path}: after the click {after['shown']} of {after['empty']} empty rows show"
+        assert after["link"].startswith("Hide"), f"{path}: the link still reads {after['link']!r}"
+        assert not _unexpected(page.errors), f"{path}: uncaught JS errors: {page.errors}"
+    finally:
+        page.close()

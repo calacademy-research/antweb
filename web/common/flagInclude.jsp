@@ -14,5 +14,5 @@
    //A.log("specimen-body.jsp flag:" + specimen.getFlag());
    if (specimen != null && "red".equals(specimen.getFlag())) {
     %>
-<h3><font color=red>Red Flag<a title='Until resolved, specimen will not be available through advanced search and other Antweb features'>*</a>: <%= MessageMgr.getMessageDisplay(specimen.getIssue()) %></font></h3>
+<h3><font color=red>Red Flag<a title='Until resolved, specimen will not be available through advanced search and other AntWeb features'>*</a>: <%= MessageMgr.getMessageDisplay(specimen.getIssue()) %></font></h3>
 <% } %>

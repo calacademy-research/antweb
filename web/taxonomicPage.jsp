@@ -22,7 +22,7 @@
        AntwebUtil.log("taxonomicPage.jsp taxaPage is null for request:" + HttpUtil.getTarget(request));
        return;   
    }
-   titleString += "Antweb";   
+   titleString += "AntWeb";   
    //if (AntwebProps.isDevMode()) AntwebUtil.log(titleString);
 %>
 

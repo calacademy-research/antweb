@@ -35,8 +35,11 @@
 <div id="page_data">
     <div id="overview_data">
 
-<br><h2>Endemics for <%= overview.getHeading() %>: <%= overview.getName() %> </h2>
-<p class="endemic-definition">Valid species and subspecies recorded here and in no other place of the same kind in AntWeb. Morphospecies, indetermined, unidentifiable and unrecognized names, fossils and records of introduced populations are not counted.</p>
+<%  // "Burundi", "Analamanga"; a bioregion reads "the Malagasy bioregion" (Brian 2026-12-09)
+    String place = "Bioregion".equals(overview.getHeading()) ? "the " + Html.esc(overview.getName()) + " bioregion" : Html.esc(overview.getName());
+%>
+<br><h2>Endemic ants of <%= place %></h2>
+<p class="endemic-definition">Species and subspecies recorded in <%= place %> but nowhere else in AntWeb within the same geographic category. This list excludes morphospecies, indeterminate or unidentifiable specimens, unrecognized names, fossils, and introduced populations.</p>
 
 <%
     int count = 0;

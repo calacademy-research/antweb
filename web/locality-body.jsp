@@ -276,3 +276,5 @@
 	<br />
 	<p>Specimen data uploaded by <%= institutionsStr %> | <a href="mailto:<%= amissEmail %>?subject=Regarding AntWeb page <%= Html.escAttr(the_page) %>">See something amiss? Send us an email.</a></p>
 </div>
+
+<%@ include file="/common/emptyRows.jsp" %>

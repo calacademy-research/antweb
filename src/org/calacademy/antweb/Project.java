@@ -390,6 +390,8 @@ public class Project extends LocalityOverview implements SpeciesListable, Compar
     }
 
     public String getTitle() {
+        // The database row of the default view says "All Antweb"; the site's name is written AntWeb (Brian 2026-12-09).
+        if (ALLANTWEBANTS.equals(getName()) && "All Antweb".equals(title)) return "All AntWeb";
         return title;
     }
     public void setTitle(String title) {
@@ -812,7 +814,7 @@ group by taxonName
     public static String getAllAntwebLi(String url) {
       //A.log("Project.getAllAntwebLi() url:" + url + " perf:" + Project.isPerformanceSensitive(url) + " taxonPage:" + isTaxonPage(url));
 
-      if (!Project.isTaxonPage(url)) return "<li><a href=\"" + AntwebProps.getDomainApp() + "/project.do?name=allantwebants\">All Antweb Ants</a></li>";
+      if (!Project.isTaxonPage(url)) return "<li><a href=\"" + AntwebProps.getDomainApp() + "/project.do?name=allantwebants\">All AntWeb Ants</a></li>";
       if (Project.isPerformanceSensitive(url)) return "";
 
       return "<li><a href=\"" + Html.escAttr(url + "&project=allantwebants") + "\">All AntWeb Ants</a></li>";

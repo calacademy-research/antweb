@@ -45,7 +45,7 @@
 
 <% 
    String ogTitle = (String) request.getAttribute("ogTitle"); // OpenGraphMgr.getOGTitle();
-   if (ogTitle == null) ogTitle = "Antweb";
+   if (ogTitle == null) ogTitle = "AntWeb";
    String ogImage = (String) request.getAttribute("ogImage"); // OpenGraphMgr.getOGImage();
    if (ogImage == null) ogImage = "/image/new_antweb_logo.png";
    String ogDesc = (String) request.getAttribute("ogDesc"); // OpenGraphMgr.getOGDesc();
