@@ -678,6 +678,9 @@ def test_compare_images_switches(desktop):
         assert profiles.count() > 0
         assert all("_p_" in src for src in profiles.evaluate_all("els => els.map(e => e.getAttribute('src') || e.dataset.src)"))
         assert "view=p" in page.evaluate("location.hash")
+        # the address is still the search (the page has a <base>: a bare "#..." would leave the search out)
+        assert "output=compareImages" in page.url and "advancedSearch.do" in page.url, page.url
+        assert "\u00c2" not in page.locator("#compare_images").inner_text(), "garbled separator in the captions"
         for button in page.locator("#ci_castes button:not([disabled])").all():
             button.click()
             assert page.locator("#compare_images .ci_tile").count() > 0, "an enabled caste shows no image"

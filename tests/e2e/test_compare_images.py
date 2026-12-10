@@ -35,6 +35,7 @@ def test_columns_follow_the_pasted_names():
     r = _get(COMPARE)
     assert r.status_code == 200, r.status_code
     assert 'id="compare_images"' in r.text
+    assert "\u00c2" not in r.text, "a character of the page is garbled (the page is not sent as UTF-8 text)"
     data = _data(r.text)
     names = [c["name"] for c in data["columns"]]
     assert names[:3] == NAMES or [n for n in names if n in NAMES] == NAMES, names
