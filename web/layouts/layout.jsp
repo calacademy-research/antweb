@@ -194,8 +194,9 @@ if ($.cookie('thumbs')) {
     String sortByExtras = HttpUtil.getAfterQuestionMark(targetMinusSort);
 %>
 
-<!-- layout.jsp A dubious piece of javascript code. This logic should be in a jsp not as javascript. It is for the sort
-     function on the browse.do specimen page and advanced search results. -->
+<%-- layout.jsp A dubious piece of javascript code. This logic should be in a jsp not as javascript. It is for the sort
+     function on the browse.do specimen page and advanced search results. (A JSP comment: as an HTML comment of two
+     lines inside this script its second line was read as code and the whole block failed, 2026-12-10.) --%>
 
 $(function() {
     var full_query = '<%= Html.js(sortByExtras) %>';

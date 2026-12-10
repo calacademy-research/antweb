@@ -788,10 +788,10 @@ Click <b>SHOW | HIDE</b> to add more criteria to your search.
 			#adv_submit_bar .adv_bar_label { font-weight:bold; margin-right:4px; }
 			label.adv_out { position:relative; }
 			label.adv_out input { position:absolute; opacity:0; width:1px; height:1px; }
-			label.adv_out span { display:inline-block; padding:6px 12px; border:1px solid #999; border-radius:4px; background:#fff; color:#222; cursor:pointer; }
+			label.adv_out span { display:inline-block; padding:6px 10px; border:1px solid #999; border-radius:4px; background:#fff; color:#222; cursor:pointer; }
 			label.adv_out input:checked + span { background:#556b83; border-color:#556b83; color:#fff; }
 			label.adv_out input:focus-visible + span { outline:2px solid #253035; outline-offset:1px; }
-			#adv_search_button { margin-left:12px; padding:8px 26px; border:0; border-radius:4px; background:#253035; color:#fff; font:inherit; font-weight:bold; cursor:pointer; }
+			#adv_search_button { margin-left:6px; padding:7px 18px; border:0; border-radius:4px; background:#253035; color:#fff; font:inherit; font-weight:bold; cursor:pointer; }
 			#adv_search_button:hover { background:#556b83; }
 			#adv_output_notes { clear:both; font-size:12px; color:#555; padding:4px 0 0; }
 			@media (max-width: 700px) { label.adv_out span, #adv_search_button { min-height:40px; box-sizing:border-box; padding-top:10px; padding-bottom:10px; } #adv_search_button { margin-left:0; } }
