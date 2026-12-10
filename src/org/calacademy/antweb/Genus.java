@@ -142,8 +142,10 @@ public class Genus extends Subfamily implements Serializable {
             long[] imageParts = Taxon.IMAGE_NANOS.get();
             imageParts[0] = 0;
             imageParts[1] = 0;
+            // images.do speed (2026-12-10): the children are read first, the specimen of each child without a picked
+            // default is chosen for all of them at once (Taxon.unpickedDefaults), then each child is set up as before
+            ArrayList<Taxon> readChildren = new ArrayList<>();
             while (rset.next()) {
-                ++i;
                 String rank = rset.getString("taxarank");
 
                 t0 = System.nanoTime();
@@ -160,6 +162,19 @@ public class Genus extends Subfamily implements Serializable {
                     }
                 }
                 readNanos += System.nanoTime() - t0;
+                readChildren.add(child);
+            }
+            if (getChildImages && !readChildren.isEmpty()) {
+                t0 = System.nanoTime();
+                ArrayList<String> names = new ArrayList<>();
+                for (Taxon c : readChildren) names.add(c.getTaxonName());
+                Taxon.UNPICKED.set(Taxon.unpickedDefaults(connection, overview, caste, names));
+                imageParts[0] += System.nanoTime() - t0;
+            }
+            try {
+            for (Taxon readChild : readChildren) {
+                ++i;
+                child = readChild;
 
                 // setupTime += (((new GregorianCalendar()).getTimeInMillis()) - now);
                 //  s_log.info("setChildren setup time:" + setupTime);
@@ -206,6 +221,9 @@ We get both... that can't be right.
 
                 //A.log("setChildren() project:" + project + " child:" + child.getTaxonName() + " + this:" + this);                                
                 theseChildren.add(child);
+            }
+            } finally {
+                Taxon.UNPICKED.remove();
             }
             //s_log.info("mt" + mapTime + ", it: " + imageTime + ", bt: " + browserTime + " , st" + setupTime);
             setChildrenCount(theseChildren.size());
