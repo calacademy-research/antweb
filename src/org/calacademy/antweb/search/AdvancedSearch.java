@@ -211,6 +211,9 @@ theQuery += " from taxon left outer join specimen as sp on taxon.taxon_name = sp
                 boolean inList = name.trim().startsWith("(");
                 if (!inList && ("equals".equals(searchType) || isNegative(searchType))) {
                     where.add(getTaxonNameEqualsString(searchType, name));
+                } else if ("contains".equals(searchType) && isNameList(name)) {
+                    // a pasted list of names, or a name with its author: searched as names (2026-12-10)
+                    where.add(getTaxonNameEqualsString("equals", name));
                 } else {
                     where.add(getSearchString("sp.taxon_name", searchType, name));
                 }
@@ -451,11 +454,12 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         List<String> notes = new ArrayList<>();
         String where = getPagedWhere();
         String name = getName();
-        if (name != null && !name.trim().startsWith("(") && "equals".equals(getSearchType())) {
+        if (name != null && !name.trim().startsWith("(")
+            && ("equals".equals(getSearchType()) || ("contains".equals(getSearchType()) && isNameList(name)))) {
             List<String> entries = searchEntries("sp.taxon_name", name);
             int names = 0;
             for (String entry : entries) if (nameWords(entry).length == 2 || nameWords(entry).length == 3) ++names;
-            if (entries.size() > 1 && names > 0) {
+            if (names > 0 && (entries.size() > 1 || isNameList(name))) {
                 List<String[]> rows = new ArrayList<>();
                 for (String[] row : distinct("sp.genus, sp.species, sp.subspecies", 3, where)) rows.add(row);
                 addNote(notes, SearchListCheck.message("names", names, SearchListCheck.namesNotFound(entries, SearchListCheck.nameKeys(rows))));

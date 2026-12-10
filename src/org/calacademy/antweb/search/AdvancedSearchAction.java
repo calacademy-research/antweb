@@ -122,7 +122,7 @@ public class AdvancedSearchAction extends AntwebAction {
 		for (int i = 0; i < entries.size() && i < 3; i++) shown.append(i > 0 ? ", " : "").append(entries.get(i));
 		if (entries.size() > 3) shown.append(", ...");
 		if (sb.length() > 0) sb.append(", ");
-		sb.append("Name " + ("contains".equals(searchType) ? "contains one of " : GenericSearch.isNegative(searchType) ? "is none of " : "is one of ")
+		sb.append("Name " + ("contains".equals(searchType) && !GenericSearch.isNameList(value) ? "contains one of " : GenericSearch.isNegative(searchType) ? "is none of " : "is one of ")
 			+ entries.size() + " names (" + shown + ")");
 	}
 

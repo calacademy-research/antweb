@@ -149,8 +149,8 @@ Click <b>SHOW | HIDE</b> to add more criteria to your search.
 		<div class=adv_right_col>
 		<%-- A box of several lines: a list of names pasted from a spreadsheet, one per line (genus and species in one
 		     cell or in two), is searched as those species (GenericSearch.getTaxonNameEqualsString, 2026-12-09). --%>
-		<html:textarea styleClass="input_150" property="name" rows="3" title="One name, or a list of names, one per line: genus and species (Mystrium rogeri). With Equals, each name of a list finds that species."/>
-		<div class="adv_list_hint" style="font-size:12px; color:#555; margin-top:2px;">One name, or paste a list of names, one per line (genus and species, as copied from Excel).</div>
+		<html:textarea styleClass="input_150" property="name" rows="3" title="One name, or a list of names, one per line: genus and species (Mystrium rogeri). Each name of a pasted list finds that species, with its subspecies; authors and years are ignored."/>
+		<div class="adv_list_hint" style="font-size:12px; color:#555; margin-top:2px;">One name, or paste a list of names, one per line (genus and species, as copied from Excel; an author and year are ignored).</div>
 		</div>
 
 		<br clear=all>
