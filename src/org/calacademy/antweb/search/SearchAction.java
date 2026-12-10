@@ -185,13 +185,16 @@ public final class SearchAction extends DispatchAction {
         if (Output.COMPARE_IMAGES.equals(output)) {
             // Its two queries read every matching specimen with an image: for visitors who are not logged in, a few
             // at a time, like the other searches that are not paged.
-            boolean slot = LoginMgr.getAccessLogin(request) != null || s_fullSearchLimiter.tryAcquire();
-            if (!slot) return HttpUtil.sendMessage(request, mapping,
-                "Too many searches of this kind are running. Please try again in a minute, or log in.");
+            boolean acquired = false;
+            if (LoginMgr.getAccessLogin(request) == null) {
+                acquired = s_fullSearchLimiter.tryAcquire();
+                if (!acquired) return HttpUtil.sendMessage(request, mapping,
+                    "Too many searches of this kind are running. Please try again in a minute, or log in.");
+            }
             try {
                 return doCompareImages(searchParameters, request, mapping);
             } finally {
-                if (LoginMgr.getAccessLogin(request) == null) s_fullSearchLimiter.release();
+                if (acquired) s_fullSearchLimiter.release();
             }
         }
         session.removeAttribute("advancedSearchPaging");

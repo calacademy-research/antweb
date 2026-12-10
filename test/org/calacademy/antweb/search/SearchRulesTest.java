@@ -197,4 +197,32 @@ public class SearchRulesTest extends TestCase {
         // one name alone keeps its year if someone types one (searched as before)
         assertEquals(Arrays.asList("1899"), GenericSearch.searchEntries("sp.taxon_name", "1899"));
     }
+
+    /** 2026-12-10 (review of #457, and the form's default "Contains"): one name with its author is that species too;
+     *  author particles and rank words are not subspecies; a pasted list is a list of names whatever the search type. */
+    public void testOneNameWithItsAuthorAndPastedListsWithContains() {
+        assertEquals(Arrays.asList("Camponotus", "hova"), Arrays.asList(GenericSearch.nameWords("Camponotus hova de Andrade")));
+        assertEquals(Arrays.asList("Camponotus", "hova"), Arrays.asList(GenericSearch.nameWords("Camponotus hova van der Meer")));
+        assertEquals(Arrays.asList("Camponotus", "hova", "radamae"), Arrays.asList(GenericSearch.nameWords("Camponotus hova var. radamae Forel")));
+        assertEquals(Arrays.asList("Camponotus", "hova", "radamae"), Arrays.asList(GenericSearch.nameWords("Camponotus hova subsp. radamae")));
+        assertEquals(Arrays.asList("Tetramorium", "caespitum"), Arrays.asList(GenericSearch.nameWords("Tetramorium caespitum (Linnaeus")));
+        // one name with its author, Equals: the species, through the same path as a list
+        assertEquals("sp.taxon_name in (select t.taxon_name from taxon t where"
+            + " (t.genus = 'Mystrium' and t.species = 'rogeri' and t.taxarank in ('species', 'subspecies')))",
+            GenericSearch.getTaxonNameEqualsString("equals", "Mystrium rogeri Forel, 1899"));
+        assertEquals("sp.taxon_name in (select t.taxon_name from taxon t where"
+            + " (t.genus = 'Tetramorium' and t.species = 'caespitum' and t.taxarank in ('species', 'subspecies')))",
+            GenericSearch.getTaxonNameEqualsString("equals", "Tetramorium caespitum (Linnaeus, 1758)"));
+        // one plain name is searched as before
+        assertTrue(GenericSearch.getTaxonNameEqualsString("equals", "formica rufa").startsWith("(sp.taxon_name = 'formica rufa' or "));
+        // which values are a list of names (searched as names also with "Contains", the form's default)
+        assertTrue(GenericSearch.isNameList("Mystrium rogeri\nMystrium mysticum"));
+        assertTrue(GenericSearch.isNameList("Mystrium\trogeri\r\nMystrium\tmysticum"));
+        assertTrue(GenericSearch.isNameList("Mystrium rogeri Forel, 1899"));
+        assertFalse(GenericSearch.isNameList("formica ruf, formica fus"));   // typed with commas: "Contains" stays a part-of-name search
+        assertFalse(GenericSearch.isNameList("Mystrium rogeri"));
+        assertFalse(GenericSearch.isNameList("rufa\nfusca"));
+        assertFalse(GenericSearch.isNameList("(\"a\", \"b\")"));
+        assertFalse(GenericSearch.isNameList(null));
+    }
 }

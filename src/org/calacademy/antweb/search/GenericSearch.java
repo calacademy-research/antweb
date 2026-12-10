@@ -824,8 +824,38 @@ select specimen.code, specimen.taxon_name, image.shot_type, image.shot_number, i
     public static String[] nameWords(String entry) {
         String[] w = entry.trim().replaceAll("\\s+", " ").replaceFirst("^(\\S+) \\([^)]*\\) ", "$1 ").split(" ");
         if (w.length <= 2) return w;
-        boolean subspecies = Character.isLowerCase(w[2].charAt(0));
-        return subspecies ? new String[] {w[0], w[1], w[2]} : new String[] {w[0], w[1]};
+        // "Camponotus hova var. radamae": the rank word is left out. "Camponotus hova de Andrade": a particle of
+        // an author's name starts with a small letter and is not a subspecies.
+        int third = RANK_WORDS.contains(w[2].toLowerCase()) && w.length > 3 ? 3 : 2;
+        boolean subspecies = Character.isLowerCase(w[third].charAt(0)) && !AUTHOR_PARTICLES.contains(w[third]);
+        return subspecies ? new String[] {w[0], w[1], w[third]} : new String[] {w[0], w[1]};
+    }
+
+    private static final java.util.Set<String> RANK_WORDS = new java.util.HashSet<>(java.util.Arrays.asList(
+        "var.", "var", "subsp.", "subsp", "ssp.", "ssp", "st.", "r.", "f.", "forma", "natio"));
+    private static final java.util.Set<String> AUTHOR_PARTICLES = new java.util.HashSet<>(java.util.Arrays.asList(
+        "de", "da", "do", "dos", "das", "del", "della", "di", "du", "van", "von", "der", "den", "le", "la", "el", "af", "zu", "ter", "ten", "et", "and", "in"));
+
+    /** An entry that is a name with more than the name: its author ("Mystrium rogeri Forel") or a subgenus. */
+    private static boolean isNameWithMore(String entry) {
+        String[] w = nameWords(entry);
+        return (w.length == 2 || w.length == 3) && w.length < entry.trim().split("\\s+").length;
+    }
+
+    /**
+     * Is the taxon name box's value a list of names, to be searched as names whatever the search type (the form's
+     * default is "Contains")? Yes when it was pasted (it has a line break) and holds at least one name of two or
+     * three words, or when an entry carries its author or a subgenus. A list typed with commas ("formica ruf,
+     * formica fus") is not: with "Contains" it stays a search for parts of names. 2026-12-10.
+     */
+    public static boolean isNameList(String value) {
+        if (value == null || value.trim().startsWith("(")) return false;
+        boolean pasted = value.trim().matches("(?s).*[\\r\\n].*");
+        for (String entry : searchEntries("sp.taxon_name", value)) {
+            if (isNameWithMore(entry)) return true;
+            if (pasted && (nameWords(entry).length == 2 || nameWords(entry).length == 3)) return true;
+        }
+        return false;
     }
 
     /**
@@ -843,7 +873,8 @@ select specimen.code, specimen.taxon_name, image.shot_type, image.shot_number, i
         // found through the taxon table as one "in" list, so a list of
         // hundreds of names stays quick. One-word entries, one name alone and "not equals" are searched as before.
         StringBuilder names = new StringBuilder();
-        if (!negative && entries.size() > 1) {
+        boolean oneWithMore = entries.size() == 1 && isNameWithMore(entries.get(0));   // one name with its author
+        if (!negative && (entries.size() > 1 || oneWithMore)) {
             List<String> rest = new ArrayList<>();
             for (String entry : entries) {
                 String[] w = nameWords(entry);

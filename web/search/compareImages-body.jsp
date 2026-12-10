@@ -332,7 +332,9 @@
   draw();
   window.addEventListener('resize', function () {   // while fitting, the columns follow the window
     if (!state.fit) return;
+    var before = imageSize();
     state.w = fitWidth(180, 500);
+    if (imageSize() !== before) { draw(); return; }   // wider columns may need the high resolution files
     box.style.setProperty('--ci-w', columnWidth() + 'px');
     slider.value = state.w;
   });
