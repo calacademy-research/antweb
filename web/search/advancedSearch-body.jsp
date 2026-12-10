@@ -726,6 +726,7 @@ Click <b>SHOW | HIDE</b> to add more criteria to your search.
 			<div class=adv_left_col>
 			<% String statusSetDefault = advancedSearchForm.getStatusSet(); %>
 			<%@include file="/common/statusSetSelectDisplay.jsp" %>
+			</div><%-- this column was left open: everything below it sat in its 250 px (2026-12-10) --%>
 
 			<%
 			A.log("images:" + advancedSearchForm.getImagesOnly()); 
@@ -777,21 +778,36 @@ Click <b>SHOW | HIDE</b> to add more criteria to your search.
 
 			<br clear=all>
 
-			<div class=adv_left_col>
-			Output: <html:select styleClass="input_150" property="output" value="list">
-			  <html:option value="list">List</html:option>
-			  <html:option value="mapSpecimen">Map specimens</html:option>
-			  <html:option value="mapLocality">Map localities</html:option>
-			  <html:option value="compareImages">Compare images</html:option>
-			</html:select>
-			</div>
-			<%-- the notes under Output use the width of the form (in the left column they ran down a narrow strip) --%>
-			<div id="adv_output_notes" style="clear:both; font-size:12px; color:#555; padding:4px 0 8px;">
+			<%-- Show results as (Brian Fisher 2026-12-10): the four outputs were a pulldown at the very bottom that
+			     the ant team did not open. Now visible choices (radio buttons drawn as buttons) beside a Search
+			     button with a word, in a bar that stays at the bottom of the window while the form is filled in
+			     (position:sticky: at the end of the form it rests in its place). --%>
+			<style>
+			#adv_submit_bar { position:sticky; bottom:0; z-index:5; clear:both; display:flex; flex-wrap:wrap; gap:6px 8px; align-items:center;
+			    background:#fff; border-top:1px solid #ccc; box-shadow:0 -6px 8px -8px rgba(0,0,0,.35); padding:10px 0; margin-top:10px; }
+			#adv_submit_bar .adv_bar_label { font-weight:bold; margin-right:4px; }
+			label.adv_out { position:relative; }
+			label.adv_out input { position:absolute; opacity:0; width:1px; height:1px; }
+			label.adv_out span { display:inline-block; padding:6px 12px; border:1px solid #999; border-radius:4px; background:#fff; color:#222; cursor:pointer; }
+			label.adv_out input:checked + span { background:#556b83; border-color:#556b83; color:#fff; }
+			label.adv_out input:focus-visible + span { outline:2px solid #253035; outline-offset:1px; }
+			#adv_search_button { margin-left:12px; padding:8px 26px; border:0; border-radius:4px; background:#253035; color:#fff; font:inherit; font-weight:bold; cursor:pointer; }
+			#adv_search_button:hover { background:#556b83; }
+			#adv_output_notes { clear:both; font-size:12px; color:#555; padding:4px 0 0; }
+			@media (max-width: 700px) { label.adv_out span, #adv_search_button { min-height:40px; box-sizing:border-box; padding-top:10px; padding-bottom:10px; } #adv_search_button { margin-left:0; } }
+			</style>
+			<div id="adv_output_notes">
 			Map defaults to locality if count &gt; 1000.
 			Compare images: the images of up to 10 species side by side (paste their names, one per line, into Taxonomic name).
 			</div>
-
-		    <p align=center><input src="<%= AntwebProps.getDomainApp() %>/image/magnifyGlassButton.png" border="0" type=image value="Search &#187;"></p>
+			<div id="adv_submit_bar">
+			  <span class="adv_bar_label">Show results as</span>
+			  <label class="adv_out"><input type="radio" name="output" value="list" checked><span>List</span></label>
+			  <label class="adv_out"><input type="radio" name="output" value="mapSpecimen"><span>Map specimens</span></label>
+			  <label class="adv_out"><input type="radio" name="output" value="mapLocality"><span>Map localities</span></label>
+			  <label class="adv_out"><input type="radio" name="output" value="compareImages"><span>Compare images</span></label>
+			  <button type="submit" id="adv_search_button">Search</button>
+			</div><%-- end adv_submit_bar --%>
 		
     </div>
 </div>
@@ -808,5 +824,5 @@ Click <b>SHOW | HIDE</b> to add more criteria to your search.
   }
 })();
 </script>
-</div><%-- the left column opened before the status select (was left open) --%>
+
 
