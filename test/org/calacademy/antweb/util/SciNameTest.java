@@ -52,5 +52,7 @@ public class SciNameTest extends TestCase {
         assertEquals("", SciName.authorHtml(null));
         assertEquals("", SciName.authorHtml("  "));
         assertEquals(" <span class=\"sci_author\">&lt;b&gt;x</span>", SciName.authorHtml("<b>x"));
+        // the database holds "et al." with its italics; they stay markup (seen on staging 2026-12-10)
+        assertEquals(" <span class=\"sci_author\">Hita Garcia <i>et al.</i>, 2010</span>", SciName.authorHtml("Hita Garcia <i>et al.</i>, 2010"));
     }
 }
