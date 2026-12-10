@@ -21,42 +21,61 @@
 #compare_images_page .ci_search { color:#555; margin:0 0 8px; overflow-wrap:anywhere; }
 #ci_controls { display:flex; flex-wrap:wrap; gap:8px 24px; align-items:center; margin:8px 0; }
 #ci_controls .ci_group { display:flex; flex-wrap:wrap; gap:4px; align-items:center; }
-#ci_controls .ci_label { font-weight:bold; margin-right:4px; }
+#ci_controls .ci_label { font-weight:bold; margin-right:4px; min-width:48px; }
 #ci_controls button { font:inherit; padding:5px 10px; border:1px solid #999; background:#fff; color:#222; border-radius:4px; cursor:pointer; }
-#ci_controls button[aria-pressed="true"] { background:#3a5a22; border-color:#3a5a22; color:#fff; }
-#ci_controls button[disabled] { color:#aaa; border-color:#ddd; cursor:default; }
+/* The pressed switch, the rule under the names and the slider use the site's slate blue (its link colour). */
+#ci_controls button[aria-pressed="true"] { background:#556b83; border-color:#556b83; color:#fff; }
+#ci_controls button[disabled] { color:#aaa; border-color:#ddd; background:#f6f6f6; cursor:default; }
 #ci_controls button .ci_n { opacity:.8; margin-left:4px; }
-#ci_size { width:160px; vertical-align:middle; }
+#ci_size { width:160px; vertical-align:middle; accent-color:#556b83; }
 /* The table is as wide as the window, not as the page column: with 4 or 5 species every pixel counts. It scrolls
    inside its own box, in both directions, so the species names stay in view at the top while the images scroll. */
 #compare_images { outline:none; position:relative; left:50%; width:98vw; margin-left:-49vw; box-sizing:border-box; overflow:auto;
-    max-height:calc(100vh - 20px); border-top:1px solid #ccc; border-bottom:1px solid #ccc; background:#fff; }
-#compare_images .ci_grid { display:flex; align-items:flex-start; gap:10px; padding:0 10px 10px; width:max-content; min-width:100%; box-sizing:border-box; }
+    max-height:calc(100vh - 20px); border-top:1px solid #ccc; border-bottom:1px solid #ccc; background:#fff;
+    scrollbar-gutter:stable; box-shadow:inset 0 -12px 12px -12px rgba(0,0,0,.25); }   /* the shadow says: more below */
+#compare_images .ci_grid { display:flex; align-items:flex-start; gap:0; padding:0 10px 10px; width:max-content; min-width:100%; box-sizing:border-box; }
 #compare_images .ci_column { flex:0 0 auto; width:var(--ci-w, 300px); }
-#compare_images .ci_head { position:sticky; top:0; z-index:2; background:#fff; padding:8px 0 6px; border-bottom:2px solid #3a5a22; margin-bottom:8px; }
-#compare_images .ci_head a { font-size:15px; font-weight:bold; font-style:italic; }
+/* a thin line and room between species, so a species' three views (4 px apart) read as one group */
+#compare_images .ci_column + .ci_column { margin-left:16px; padding-left:16px; border-left:1px solid #e4e4e4; }
+#compare_images .ci_head { position:sticky; top:0; z-index:2; background:#fff; padding:8px 0 6px; border-bottom:2px solid #556b83; margin-bottom:8px; }
+#compare_images .ci_head a { font-size:15px; font-weight:bold; font-style:italic; color:#253035; }
+#compare_images .ci_head a:hover { text-decoration:underline; }
 #compare_images .ci_head .ci_count { display:block; color:#555; font-size:12px; }
 #compare_images .ci_tile { margin:0 0 12px; }
 #compare_images .ci_tile img { display:block; width:100%; height:auto; background:#eee; cursor:zoom-in; min-height:60px; }
-#compare_images .ci_trio { display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; align-items:start; }
+#compare_images .ci_trio { display:grid; grid-template-columns:repeat(3, 1fr); gap:3px; align-items:start; }
 #compare_images .ci_trio img { min-height:40px; }
-#compare_images .ci_missing { background:#f3f3f3; color:#999; font-size:11px; text-align:center; padding:18px 2px; }
+#compare_images .ci_missing { background:#f3f3f3; color:#767676; font-size:12px; aspect-ratio:4/3; display:flex; align-items:center; justify-content:center; }
 #compare_images .ci_tile figcaption { font-size:12px; padding:3px 0 0; color:#333; }
-#compare_images .ci_type { background:#b00020; color:#fff; border-radius:3px; padding:0 5px; margin-right:4px; font-size:11px; text-transform:capitalize; }
-#compare_images .ci_none { color:#777; padding:8px 0; }
+/* a caption is two lines: the type label and the code; the caste and the country (no dot left dangling by a wrap) */
+#compare_images .ci_bit { display:block; }
+#compare_images .ci_bit + .ci_bit { color:#555; }
+#compare_images .ci_type { background:#b00020; color:#fff; border-radius:3px; padding:1px 6px; margin-right:4px; font-size:12px; text-transform:capitalize; }
+#compare_images .ci_none { color:#767676; background:#f3f3f3; padding:24px 8px; text-align:center; }
 #ci_enlarged { position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,.92); display:flex; flex-direction:column; align-items:center; justify-content:center; }
 #ci_enlarged[hidden] { display:none; }
 #ci_enlarged img { max-width:96vw; max-height:86vh; }
 #ci_enlarged .ci_caption { color:#fff; padding:8px 12px; font-size:14px; text-align:center; }
 #ci_enlarged .ci_caption a { color:#fff; text-decoration:underline; }
-#ci_enlarged .ci_hint { color:#bbb; font-size:12px; }
+#ci_enlarged .ci_keys { color:#bbb; font-size:12px; }
+#compare_images_page .ci_help { color:#555; margin:6px 0; }
+#ci_truncated { margin:8px 0; padding:6px 10px; border-left:4px solid #c8a200; background:#fff8dc; }
+@media (hover: none) { .ci_keys { display:none; } }   /* no arrow keys on a touch screen */
 #ci_enlarged button { position:absolute; top:10px; right:14px; font-size:16px; padding:6px 12px; }
-/* Phones: switches a finger can hit (40 px, design rule 13); the table keeps its own sideways scroll. */
+/* Phones: switches and links a finger can hit (40 px, design rule 13). The table is lower than the screen
+   (100dvh: the screen as it is with the browser's bars), so the page under it can still be reached; it snaps to
+   a species when scrolled sideways. */
 @media (max-width: 700px) {
-  #ci_size { width:110px; }
+  #ci_size { width:110px; min-height:40px; }
   #ci_controls { gap:8px 12px; }
   #ci_controls button { min-height:40px; padding:6px 12px; }
   #compare_images_page h1 { font-size:22px; }
+  #compare_images { max-height:calc(100dvh - 72px); scroll-snap-type:x proximity; }
+  #compare_images .ci_grid { padding:0 6px 10px; }
+  #compare_images .ci_column { scroll-snap-align:start; }
+  #compare_images .ci_column + .ci_column { margin-left:8px; padding-left:8px; }
+  #compare_images .ci_tile figcaption a { display:inline-block; padding:8px 0; }
+  #ci_enlarged button { min-height:40px; }
 }
 </style>
 
@@ -65,7 +84,7 @@
 <h1>Compare images</h1>
 <p class="ci_search"><%= Html.esc(compareImagesTitle == null ? "" : compareImagesTitle) %></p>
 <%@ include file="/search/listNotFound.jsp" %>
-<p id="ci_truncated" class="search_list_not_found" hidden style="margin:8px 0; padding:6px 10px; border-left:4px solid #c8a200; background:#fff8dc;">This search has more images than one page shows (<%= org.calacademy.antweb.search.CompareImages.MAX_IMAGES %>); some specimens are left out. Add criteria to the search to see them all.</p>
+<p id="ci_truncated" class="search_list_not_found" hidden>This search has more images than one page shows (<%= org.calacademy.antweb.search.CompareImages.MAX_IMAGES %>); some specimens are left out. Add criteria to the search to see them all.</p>
 
 <div id="ci_controls">
   <div class="ci_group" id="ci_views" role="group" aria-label="View"><span class="ci_label">View</span></div>
@@ -73,14 +92,14 @@
   <div class="ci_group"><label class="ci_label" for="ci_size">Image size</label><input type="range" id="ci_size" min="140" max="1200" step="20"></div>
 </div>
 
-<div id="compare_images" tabindex="0"><div class="ci_grid"></div></div>
-<p class="ci_hint" style="color:#555; margin:6px 0;">Click an image to enlarge it; then the left and right arrow keys step to the neighbouring species, up and down to the next specimen. Type specimens come first in each column. The address of this page keeps the view, caste and size.</p>
+<p class="ci_help">Click an image to enlarge it<span class="ci_keys">; the arrow keys then step to the next species or specimen</span>. Type specimens come first in each column.</p>
 
+<div id="compare_images" tabindex="0"><div class="ci_grid"></div></div>
 <div id="ci_enlarged" hidden role="dialog" aria-label="Enlarged image">
   <button type="button" id="ci_close">Close</button>
   <img alt="">
   <div class="ci_caption"></div>
-  <div class="ci_hint">Arrow keys: left and right change species, up and down change specimen. Esc closes.</div>
+  <div class="ci_keys">Arrow keys: left and right change species, up and down change specimen. Esc closes.</div>
 </div>
 
 <script id="compare_images_data" type="application/json"><%= compareImagesJson %></script>
@@ -95,7 +114,8 @@
   var box = document.getElementById('compare_images');
   var grid = box.querySelector('.ci_grid');
   var slider = document.getElementById('ci_size');
-  var state = { view: 'h', caste: null, w: 0 };
+  var GAP = 33;          // between two columns: margin, line, padding (the style block)
+  var state = { view: 'h', caste: null, w: 0, fit: true };   // fit: the columns fill the window until the slider is moved
   var shown = [];        // per column, the tiles shown: {col, row, code, n, sp, name}
   var open = null;       // the enlarged tile: {col, row}
 
@@ -118,21 +138,28 @@
     while ((m = re.exec(h))) {
       if (m[1] === 'view' && VIEWS.some(function (v) { return v[0] === m[2]; })) state.view = m[2];
       if (m[1] === 'caste' && CASTES.some(function (c) { return c[0] === m[2]; })) state.caste = m[2];
-      if (m[1] === 'w' && +m[2] >= 140 && +m[2] <= 1200) state.w = +m[2];
+      if (m[1] === 'w' && +m[2] >= 140 && +m[2] <= 1200) { state.w = +m[2]; state.fit = false; }
     }
   }
   function writeHash() {
-    var h = '#view=' + state.view + '&caste=' + state.caste + '&w=' + state.w;
+    var h = '#view=' + state.view + '&caste=' + state.caste + (state.fit ? '' : '&w=' + state.w);
     // The site's pages have a <base>: a bare "#..." would replace the address of the search with the base's.
     if (history.replaceState) history.replaceState(null, '', location.pathname + location.search + h); else location.hash = h;
   }
-  function fitWidth() {
+  // The width at which every column is in view, between a smallest and a largest (on a phone: two columns in view).
+  function fitWidth(smallest, largest) {
     var n = Math.max(data.columns.length, 1);
-    var w = Math.floor((box.clientWidth - 20 - (n - 1) * 10) / n);
-    return Math.max(180, Math.min(w, 500));
+    var gap = box.clientWidth < 700 ? 17 : GAP;
+    var w = Math.floor((box.clientWidth - 24 - (n - 1) * gap) / n);
+    return Math.max(Math.min(smallest, Math.floor((box.clientWidth - 30) / 2)), Math.min(w, largest));
   }
-  // "All three" shows head, profile and dorsal of a specimen side by side: wider columns, each image a third of one.
-  function columnWidth() { return state.view === 'all' ? state.w * ALL_FACTOR : state.w; }
+  // "All three" shows head, profile and dorsal of a specimen side by side. While the columns fit the window they
+  // all stay in view (not narrower than 270 px: three images of 88 px); after the slider is moved a column is
+  // ALL_FACTOR times the chosen width, each image a third of it.
+  function columnWidth() {
+    if (state.view !== 'all') return state.w;
+    return state.fit ? Math.max(Math.min(270, box.clientWidth - 30), fitWidth(270, 1500)) : state.w * ALL_FACTOR;
+  }
   function imageSize() { return (state.view === 'all' ? columnWidth() / 3 : state.w) > HIGH_FROM ? 'high' : 'med'; }
   function src(code, view, n, size) {
     return data.imgRoot + '/images/' + encodeURIComponent(code) + '/' + encodeURIComponent(code) + '_' + view + '_' + n + '_' + size + '.jpg';
@@ -231,8 +258,11 @@
         if (t.sp.type) cap.appendChild(text('span', 'ci_type', t.sp.type));
         var link = text('a', null, t.sp.code.toUpperCase());
         link.href = data.app + '/specimen.do?code=' + encodeURIComponent(t.sp.code);
-        cap.appendChild(link);
-        cap.appendChild(document.createTextNode(' \u00b7 ' + casteName(t.sp.caste) + (t.sp.country ? ' \u00b7 ' + t.sp.country : '')));
+        var first = text('span', 'ci_bit');
+        while (cap.firstChild) first.appendChild(cap.firstChild);   // the type label, if any
+        first.appendChild(link);
+        cap.appendChild(first);
+        cap.appendChild(text('span', 'ci_bit', casteName(t.sp.caste) + (t.sp.country ? ' \u00b7 ' + t.sp.country : '')));
         fig.appendChild(cap);
         col.appendChild(fig);
       });
@@ -290,6 +320,7 @@
   slider.addEventListener('input', function () {
     var before = imageSize();
     state.w = +slider.value;
+    state.fit = false;
     if (imageSize() !== before) { draw(); return; }   // other files: draw again; else only the width changes
     box.style.setProperty('--ci-w', columnWidth() + 'px');
     writeHash();
@@ -297,8 +328,14 @@
   window.addEventListener('hashchange', function () { var before = JSON.stringify(state); readHash(); if (JSON.stringify(state) !== before) draw(); });
 
   readHash();
-  if (!state.w) state.w = fitWidth();
+  if (!state.w) state.w = fitWidth(180, 500);
   draw();
+  window.addEventListener('resize', function () {   // while fitting, the columns follow the window
+    if (!state.fit) return;
+    state.w = fitWidth(180, 500);
+    box.style.setProperty('--ci-w', columnWidth() + 'px');
+    slider.value = state.w;
+  });
 })();
 </script>
 </div>
