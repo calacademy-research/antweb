@@ -213,7 +213,7 @@ theQuery += " from taxon left outer join specimen as sp on taxon.taxon_name = sp
                     where.add(getTaxonNameEqualsString(searchType, name));
                 } else if ("contains".equals(searchType) && isNameList(name)) {
                     // a pasted list of names, or a name with its author: searched as names (2026-12-10)
-                    where.add(getTaxonNameEqualsString("equals", name));
+                    where.add(getTaxonNameEqualsString("contains", name));
                 } else {
                     where.add(getSearchString("sp.taxon_name", searchType, name));
                 }

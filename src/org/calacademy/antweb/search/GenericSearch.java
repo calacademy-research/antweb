@@ -826,7 +826,8 @@ select specimen.code, specimen.taxon_name, image.shot_type, image.shot_number, i
         if (w.length <= 2) return w;
         // "Camponotus hova var. radamae": the rank word is left out. "Camponotus hova de Andrade": a particle of
         // an author's name starts with a small letter and is not a subspecies.
-        int third = RANK_WORDS.contains(w[2].toLowerCase()) && w.length > 3 ? 3 : 2;
+        if (RANK_WORDS.contains(w[2].toLowerCase()) && w.length == 3) return new String[] {w[0], w[1]};   // "... var." and no more
+        int third = RANK_WORDS.contains(w[2].toLowerCase()) ? 3 : 2;
         boolean subspecies = Character.isLowerCase(w[third].charAt(0)) && !AUTHOR_PARTICLES.contains(w[third]);
         return subspecies ? new String[] {w[0], w[1], w[third]} : new String[] {w[0], w[1]};
     }
@@ -866,6 +867,9 @@ select specimen.code, specimen.taxon_name, image.shot_type, image.shot_number, i
      */
     public static String getTaxonNameEqualsString(String searchType, String value) {
         boolean negative = isNegative(searchType);
+        // "contains" comes here only for a list of names (isNameList): its names are matched as names, its other
+        // entries (a genus alone) stay parts of a name.
+        boolean contains = "contains".equals(searchType);
         StringBuilder sb = new StringBuilder();
         List<String> entries = searchEntries("sp.taxon_name", value);
         // A list of names (two or more entries, 2026-12-09: pasted from a spreadsheet): each name of two words is
@@ -895,7 +899,8 @@ select specimen.code, specimen.taxon_name, image.shot_type, image.shot_number, i
         }
         for (String entry : entries) {
             String q = singleQuoted(entry);
-            String one = "(sp.taxon_name = '" + q + "' or sp.taxon_name = concat(sp.subfamily, '" + q + "')"
+            String one = contains ? "sp.taxon_name like '%" + singleQuoted(likeLiteral(entry)) + "%'"
+                : "(sp.taxon_name = '" + q + "' or sp.taxon_name = concat(sp.subfamily, '" + q + "')"
                 + " or sp.taxon_name like '% " + singleQuoted(likeLiteral(entry)) + "')";
             if (sb.length() > 0) sb.append(negative ? " and " : " or ");
             sb.append(negative ? "not " + one : one);
