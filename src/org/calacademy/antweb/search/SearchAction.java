@@ -182,6 +182,7 @@ public final class SearchAction extends DispatchAction {
             && (output == null || "".equals(output) || Output.LIST.equals(output))) {
           return doPagedSpecimenSearch(searchParameters, request, mapping);
         }
+        if (Output.COMPARE_IMAGES.equals(output)) return doCompareImages(searchParameters, request, mapping);
         session.removeAttribute("advancedSearchPaging");
 
         if (LoginMgr.getAccessLogin(request) == null) {
@@ -362,6 +363,38 @@ public final class SearchAction extends DispatchAction {
      * advancedSearchResults (Map, Compare and Field Guide tools work on them; checkboxes index them).
      * The search itself is kept as advancedSearchPaging for the Download Data box (getSearchList.do).
      */
+    /**
+     * Advanced search with Output "Compare images" (2026-12-10): the images of a few species side by side
+     * (CompareImages; web/search/compareImages.jsp). The page's data goes in the request; nothing is kept in the session.
+     */
+    private ActionForward doCompareImages(SearchParameters searchParameters, HttpServletRequest request, ActionMapping mapping)
+        throws SearchException, SQLException {
+        Date startTime = new Date();
+        AdvancedSearchAction searchAction = new AdvancedSearchAction();
+        searchAction.setServlet(servlet);
+        String title = searchAction.getSearchTitle(searchParameters);
+        CompareImages compare = null;
+        java.util.List<String> notFound = null;
+        Connection connection = null;
+        String dbMethodName = DBUtil.getDbMethodName("SearchAction.doCompareImages()");
+        try {
+            DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "mediumConPool");
+            connection = DBUtil.getConnection(dataSource, dbMethodName);
+            AdvancedSearch search = searchAction.buildSearch(connection, searchParameters);
+            compare = search.compareImages();
+            notFound = searchAction.listsNotFound(search);
+        } finally {
+            DBUtil.close(connection, this, dbMethodName);
+        }
+        request.setAttribute("compareImagesJson", compare.toJson(AntwebProps.getImgDomainApp(), AntwebProps.getDomainApp()));
+        request.setAttribute("compareImagesTitle", title);
+        request.setAttribute("searchListNotFound", notFound);
+        request.setAttribute("isSearchPage", "true");
+        String execTime = HttpUtil.finish(request, startTime);
+        searchLog("doCompareImages() time:" + execTime + " species:" + compare.speciesWithImages() + " images:" + compare.imageCount() + " title:" + title);
+        return mapping.findForward("compareImages");
+    }
+
     private ActionForward doPagedSpecimenSearch(SearchParameters searchParameters, HttpServletRequest request, ActionMapping mapping)
         throws SearchException, SQLException {
         HttpSession session = request.getSession();

@@ -773,8 +773,10 @@ Click <b>SHOW | HIDE</b> to add more criteria to your search.
 			  <html:option value="list">List</html:option>
 			  <html:option value="mapSpecimen">Map specimens</html:option>
 			  <html:option value="mapLocality">Map localities</html:option>
+			  <html:option value="compareImages">Compare images</html:option>
 			</html:select>
 			<br>&nbsp;&nbsp;&nbsp;* Map defaults to locality if count > 1000.
+			<br>&nbsp;&nbsp;&nbsp;* Compare images: the images of up to 10 species side by side (paste their names, one per line, into Taxonomic name).
 			</div>
 
 		    <p align=center><input src="<%= AntwebProps.getDomainApp() %>/image/magnifyGlassButton.png" border="0" type=image value="Search &#187;"></p>

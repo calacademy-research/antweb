@@ -504,6 +504,55 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         }
     }
 
+    /**
+     * Compare images (2026-12-10): the head, profile and dorsal images of the search's specimens, by species.
+     * Meant for a few species: a search with more than CompareImages.MAX_SPECIES imaged species is refused in plain
+     * words (SearchException, shown on the message page). Two queries over the search's own criteria: the count of
+     * imaged species, then the image rows (at most CompareImages.MAX_IMAGES; more are cut and the page says so).
+     * Call it before reading rows (getResults overwrites the name).
+     */
+    public CompareImages compareImages() throws SearchException, SQLException {
+        String where = getPagedWhere();
+        String name = getName();
+        CompareImages compare = new CompareImages(name != null && !name.trim().startsWith("(") ? searchEntries("sp.taxon_name", name) : null);
+        String from = pagedFrom(where) + " join image on image.image_of_id = sp.code and image.shot_type in ('h', 'p', 'd') ";
+        Statement stmt = null;
+        ResultSet rset = null;
+        String query = "select count(distinct sp.taxon_name)" + from + where;
+        try {
+            stmt = connection.createStatement();
+            Date startTime = new Date();
+            rset = stmt.executeQuery(query);
+            DBUtil.profileQuery("AdvancedSearch.compareImages count", startTime, query);
+            int species = rset.next() ? rset.getInt(1) : 0;
+            if (species > CompareImages.MAX_SPECIES) {
+                throw new SearchException("Compare images shows up to " + CompareImages.MAX_SPECIES + " species at a time; this search finds "
+                    + String.format("%,d", species) + " with images. Add names or other criteria to the search (a list of names in the Taxonomic name box, one per line).");
+            }
+            rset.close();
+            query = "select sp.code, sp.genus, sp.species, sp.subspecies, sp.caste, sp.subcaste, sp.type_status, sp.country, image.shot_type, image.shot_number"
+                + from + where + " order by sp.code, image.shot_type, image.shot_number limit " + (CompareImages.MAX_IMAGES + 1);
+            startTime = new Date();
+            rset = stmt.executeQuery(query);
+            DBUtil.profileQuery("AdvancedSearch.compareImages", startTime, query);
+            int rows = 0;
+            while (rset.next()) {
+                if (++rows > CompareImages.MAX_IMAGES) {
+                    compare.setTruncated(true);
+                    break;
+                }
+                compare.add(rset.getString(1), rset.getString(2), rset.getString(3), rset.getString(4), rset.getString(5), rset.getString(6),
+                    rset.getString(7), rset.getString(8), rset.getString(9), rset.getInt(10));
+            }
+            return compare;
+        } catch (SQLException e) {
+            s_log.error("compareImages() e:" + e + " query:" + query);
+            throw e;
+        } finally {
+            DBUtil.close(stmt, rset, this, "compareImages()");
+        }
+    }
+
     /** Number of specimens the search finds (the paged list's total). */
     public int countPaged() throws SearchException, SQLException {
         String where = getPagedWhere();
