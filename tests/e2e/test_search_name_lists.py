@@ -73,6 +73,21 @@ def test_a_name_of_the_list_is_that_species_with_its_subspecies():
     assert _found(r) < _found(_get("&genusSearchType=equals&genus=Mystrium"))
 
 
+def test_a_pasted_list_is_a_list_of_names_with_contains_too():
+    """The form's default for the taxon name is Contains: a pasted list finds the same specimens as with Equals and
+    names what found nothing; one name with its author is that species (review of #457)."""
+    text = "\n".join(NAMES + ["Zzgenus zzspecies"])
+    equals = _by_name(text)
+    contains = _get("&searchType=contains&name=" + quote_plus(text))
+    assert _found(contains) == _found(equals) > 0
+    assert _note(contains) == "1 of 4 names found no specimens in this search: Zzgenus zzspecies", _note(contains)
+    one = _found(_by_name("Mystrium rogeri"))
+    assert _found(_by_name("Mystrium rogeri Forel, 1899")) == _found(_get("&genusSearchType=equals&genus=Mystrium&speciesSearchType=equals&species=rogeri")) >= one > 0
+    assert _found(_get("&searchType=contains&name=" + quote_plus("Mystrium rogeri Forel, 1899"))) >= one
+    assert _note(_by_name("Zzgenus zzspecies Author, 1900")) == "1 of 1 names found no specimens in this search: Zzgenus zzspecies Author", \
+        _note(_by_name("Zzgenus zzspecies Author, 1900"))
+
+
 def test_a_name_list_and_a_code_list_each_get_their_line():
     r = _get("&searchType=equals&name=" + quote_plus("\n".join(NAMES + ["Zzgenus zzspecies"]))
              + "&collectionCodeSearchType=equals&collectionCode=" + quote_plus("zzcoll001\nzzcoll002"))
