@@ -46,6 +46,8 @@ jobs:
         run: python3 tests/unit/test_catalog_tool.py
       - name: Species page header and citation (search bar does not cover Cite this page; citation is the name's own address; one slash in classification links) (tests/unit/test_cite_header.py)
         run: python3 tests/unit/test_cite_header.py
+      - name: Search results offer Compare images as a button (tests/unit/test_compare_images_button.py)
+        run: python3 tests/unit/test_compare_images_button.py
       - name: Every page body closes its divs, so the site footer is full width on every page (tests/unit/test_search_page_closes_its_divs.py)
         run: python3 tests/unit/test_search_page_closes_its_divs.py
       - name: Pie charts and the API page fit a phone screen (tests/unit/test_phone_width_pages.py)

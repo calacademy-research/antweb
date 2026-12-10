@@ -80,12 +80,12 @@ def test_too_many_species_are_refused_in_plain_words():
 
 def test_the_results_of_a_search_link_to_compare_images():
     r = _get(SEARCH + "&searchType=equals&name=" + quote_plus("\n".join(NAMES)))
-    m = re.search(r'<a id="compare_images_link" href="([^"]+)"', r.text)
+    m = re.search(r'<a id="compare_images_link"[^>]*href="([^"]+)"', r.text)
     assert m, "the specimen list has no Compare images link"
     assert "output=compareImages" in m.group(1) and "mystrium" in m.group(1).lower(), m.group(1)
     # the lists by species have the link too
     r = _get(SEARCH.replace("resultRank=specimen", "resultRank=species") + "&searchType=equals&name=" + quote_plus("\n".join(NAMES)))
-    m = re.search(r'<a id="compare_images_link" href="([^"]+)"', r.text)
+    m = re.search(r'<a id="compare_images_link"[^>]*href="([^"]+)"', r.text)
     assert m and "output=compareImages" in m.group(1) and "mystrium" in m.group(1).lower(), "the species list has no Compare images link"
 
 
