@@ -29,4 +29,15 @@ public class SciName {
         boolean toGenus = genus != null && !genus.trim().isEmpty() && !genus.trim().startsWith("(");
         return html(toGenus ? "genus" : null, name);
     }
+
+    /**
+     * Author and year after a name in a list (endemic.do, introduced.do; Brian 2026-12-10): upright, outside the
+     * name's link, with a space before it. Nothing when the name has no author. The text is escaped.
+     */
+    public static String authorHtml(String authorDate) {
+        if (authorDate == null || authorDate.trim().isEmpty()) return "";
+        String text = authorDate.trim().replace("&amp;", "&")
+            .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+        return " <span class=\"sci_author\">" + text + "</span>";
+    }
 }

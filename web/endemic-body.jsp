@@ -46,8 +46,10 @@
     for (String taxonName : endemics) {
       ++count;
       String prettyTaxonName = Taxon.getPrettyTaxonName(taxonName);
+      Taxon listed = TaxonMgr.getTaxon(taxonName);
+      String author = SciName.authorHtml(listed == null ? null : listed.getAuthorDate());
       %>
-      <br><%= count %>. <a href='<%= AntwebProps.getDomainApp() %>/description.do?taxonName=<%= taxonName %>'><i><%= prettyTaxonName %></i></a>
+      <br><%= count %>. <a href='<%= AntwebProps.getDomainApp() %>/description.do?taxonName=<%= taxonName %>'><i><%= prettyTaxonName %></i></a><%= author %>
       <%
     }
 
