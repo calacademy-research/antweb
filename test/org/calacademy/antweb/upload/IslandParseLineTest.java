@@ -258,7 +258,7 @@ public class IslandParseLineTest extends TestCase {
         assertEquals("Mexico | - | Galapagos | Americas | Central America | Neotropical", place(parse("Mexico", "Galapagos")));
         assertEquals("United States | - | Galapagos Islands | Americas | North America | Nearctic", place(parse("United States", "Galapagos Islands")));
         String report = report();
-        assertTrue(report, report.contains("<b>Not valid Antweb adm1</b>") && report.contains("adm1Name=Hawaii&amp;countryName=Mexico")
+        assertTrue(report, report.contains("<b>Not valid AntWeb adm1</b>") && report.contains("adm1Name=Hawaii&amp;countryName=Mexico")
             && report.contains("adm1Name=Galapagos&amp;countryName=Mexico") && report.contains("adm1Name=Galapagos+Islands&amp;countryName=United+States"));
         // no country in the file: the island by the adm1 (Hawaii), or through the country the adm1 belongs to (the
         // row Galapagos of Ecuador: the upload takes Ecuador, then the island)
@@ -281,9 +281,9 @@ public class IslandParseLineTest extends TestCase {
         assertEquals("Galapagos Islands | Galapagos Islands | Isabela | Americas | South America | Neotropical", place(parse("Galapagos Islands", "Isabela")));
         // the control: a state AntWeb does not know in a country that is not such a place is reported, as before
         assertEquals("United States | - | Atlantis | Americas | North America | Nearctic", place(parse("United States", "Atlantis")));
-        // "Not valid Antweb adm1" links each name to the adm1 manager (adm1Mgr.do?adm1Name=...)
+        // "Not valid AntWeb adm1" links each name to the adm1 manager (adm1Mgr.do?adm1Name=...)
         String report = report();
-        assertTrue(report, report.contains("<b>Not valid Antweb adm1</b>") && report.contains("adm1Name=Atlantis&amp;countryName=United+States"));
+        assertTrue(report, report.contains("<b>Not valid AntWeb adm1</b>") && report.contains("adm1Name=Atlantis&amp;countryName=United+States"));
         assertFalse(report, report.contains("adm1Name=Maui") || report.contains("adm1Name=Isabela"));
     }
 

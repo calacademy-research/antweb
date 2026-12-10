@@ -259,7 +259,7 @@ public class UtilAction extends AntwebAction {
 			  }
 			  if (action.equals("emailTest")) {
 			    String recipients = AntwebUtil.getDevEmail(); // + ", " + AntwebUtil.getAdminEmail();
-			    String subject = "Test Message from Antweb";
+			    String subject = "Test Message from AntWeb";
 			    String body = "This is a test message sent from the antweb server.";
 				Emailer.sendMail(recipients, subject, body);
 				String message = "Message sent";                    

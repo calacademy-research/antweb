@@ -61,4 +61,4 @@ def test_log_manager_links_the_info_log(admin):
     the Log Manager links it (2026-11-18: the line was looked for in the Antweb Log, which keeps WARN and above)."""
     r = admin.get(BASE_URL + "/logMgr.do?action=list", timeout=max(TIMEOUT, 60))
     assert r.status_code == 200
-    assert "action=antwebInfoLog" in r.text and "Antweb Info Log" in r.text
+    assert "action=antwebInfoLog" in r.text and "AntWeb Info Log" in r.text
