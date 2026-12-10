@@ -38,5 +38,18 @@ class SearchFormLayout(unittest.TestCase):
         self.assertLess(BODY.index('id="adv_output_notes"'), BODY.index('id="adv_search_button"'))
 
 
+class LayoutScript(unittest.TestCase):
+    """Found by the browser test of the search form (2026-12-10): the page layout's script held an HTML comment of
+    two lines. In a script only the first line of such a comment is a comment; the second ("function on the
+    browse.do ...") was read as code, so on every search sent from the form (it has sortBy) the whole script
+    block failed with "Unexpected identifier 'the'"."""
+
+    def test_no_html_comment_inside_a_script(self):
+        layout = (Path(__file__).resolve().parents[2] / "web/layouts/layout.jsp").read_text(encoding="utf-8", errors="replace")
+        layout = re.sub(r"<%--.*?--%>", "", layout, flags=re.S)
+        for script in re.findall(r"<script\b[^>]*>(.*?)</script>", layout, re.S):
+            self.assertNotIn("<!--", script, "an HTML comment inside a script of layout.jsp")
+
+
 if __name__ == "__main__":
     unittest.main()
