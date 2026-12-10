@@ -806,3 +806,31 @@ def test_specimen_map_opens_with_its_surroundings(desktop):
         assert not _unexpected(page.errors), f"{path}: uncaught JS errors: {page.errors}"
     finally:
         page.close()
+
+
+def test_search_form_choice_and_search_button_stay_in_view(desktop):
+    """Brian Fisher 2026-12-10: with names pasted at the top of the long form, the "Show results as" choices and
+    the Search button are in view without scrolling; choosing Compare images and Search opens the comparison."""
+    page = desktop.new_page()
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    try:
+        _goto(page, "/advSearch.do")
+        page.wait_for_selector("#adv_submit_bar")
+        page.fill("textarea[name='name']", "Mystrium rogeri\nMystrium mysticum")
+        box = page.locator("#adv_search_button").bounding_box()
+        assert box and 0 <= box["y"] and box["y"] + box["height"] <= page.viewport_size["height"], \
+            "the Search button is not in view at the top of the form: %s" % box
+        choice = page.locator("label.adv_out", has_text="Compare images")
+        cb = choice.bounding_box()
+        assert cb and cb["y"] + cb["height"] <= page.viewport_size["height"], "Compare images is not in view"
+        choice.click()
+        assert page.locator("input[name='output'][value='compareImages']").is_checked()
+        with page.expect_navigation(wait_until="domcontentloaded"):
+            page.click("#adv_search_button")
+        page.wait_for_selector("#compare_images .ci_column")
+        assert page.locator("#compare_images .ci_column").count() == 2
+        assert _unexpected(errors) == [], errors
+    finally:
+        page.close()
+

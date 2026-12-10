@@ -18,16 +18,24 @@ class SearchFormLayout(unittest.TestCase):
         self.assertRegex(m.group("summary"), r"(?i)how to search")
         self.assertEqual(BODY.count('<jsp:include page="/search/instruct.jsp"'), 1)
 
-    def test_output_notes_use_the_width_of_the_form(self):
-        column = re.search(r'<div class=adv_left_col>\s*Output:.*?</div>', BODY, re.S)
-        self.assertTrue(column)
-        self.assertNotIn("Map defaults to locality", column.group(0), "the notes are still in the narrow column")
-        notes = re.search(r'<div id="adv_output_notes"[^>]*style="[^"]*clear:both[^"]*"[^>]*>(.*?)</div>', BODY, re.S)
-        self.assertTrue(notes, "no full-width notes block under Output")
-        self.assertIn("Map defaults to locality", notes.group(1))
-        self.assertIn("Compare images", notes.group(1))
-        self.assertLess(BODY.index('property="output"'), BODY.index('id="adv_output_notes"'))
-        self.assertLess(BODY.index('id="adv_output_notes"'), BODY.rindex("magnifyGlassButton.png"))   # the form's own Search button, the last one
+    def test_output_is_a_row_of_buttons_with_a_search_button_that_stays_in_view(self):
+        """Brian Fisher 2026-12-10: the choices at the bottom were a pulldown nobody opened. Show results as: four
+        visible choices (radio buttons drawn as buttons, List chosen) beside a Search button with a word, in a
+        bar that stays at the bottom of the window while the form is filled in."""
+        bar = re.search(r'<div id="adv_submit_bar"[^>]*>(.*?)</div>\s*<%-- end adv_submit_bar --%>', BODY, re.S)
+        self.assertTrue(bar, "no adv_submit_bar")
+        inside = bar.group(1)
+        self.assertIn("Show results as", inside)
+        choices = re.findall(r'<label class="adv_out"[^>]*>\s*<input type="radio" name="output" value="(\w+)"( checked)?[^>]*>\s*<span>([^<]+)</span>', inside)
+        self.assertEqual([(v, t) for v, _, t in choices],
+                         [("list", "List"), ("mapSpecimen", "Map specimens"), ("mapLocality", "Map localities"), ("compareImages", "Compare images")])
+        self.assertEqual([v for v, checked, _ in choices if checked], ["list"])
+        self.assertRegex(inside, r'<button type="submit" id="adv_search_button"[^>]*>\s*Search\s*</button>')
+        self.assertNotIn('property="output"', BODY, "the Output pulldown is still there")
+        self.assertRegex(BODY, r'#adv_submit_bar\s*\{[^}]*position:\s*sticky;[^}]*bottom:\s*0', "the bar does not stay in view")
+        notes = re.search(r'<div id="adv_output_notes"[^>]*>(.*?)</div>', BODY, re.S)
+        self.assertTrue(notes and "Compare images" in notes.group(1) and "Map" in notes.group(1))
+        self.assertLess(BODY.index('id="adv_output_notes"'), BODY.index('id="adv_search_button"'))
 
 
 if __name__ == "__main__":
