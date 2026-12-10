@@ -376,9 +376,9 @@ public class MessageMgr {
       testList.add(new Test(adm1Missing, SET, "<b>Adm1 is missing, but expected for these countries <font color=green>(uploaded)</font></b>"));
       testList.add(new Test(countryNotFound, SET, "<b>Country not found</b>"));
       testList.add(new Test(antcatPlaceNotKnown, SET, "<b>" + ANTCAT_PLACE_NOT_KNOWN_HEADING + "</b>"));
-      testList.add(new Test(notValidBioregion, STR, "<b>Not valid Antweb Biogeographic Regions</b> "));
+      testList.add(new Test(notValidBioregion, STR, "<b>Not valid AntWeb Biogeographic Regions</b> "));
       //testList.add(new Test(adm1UpgradeToIsland, STR, "<b>Adm1 upgraded to Island Country</b>"));
-      testList.add(new Test(notValidCountries, STR, "<b>Not Antweb valid countries</b>"));
+      testList.add(new Test(notValidCountries, STR, "<b>Not AntWeb valid countries</b>"));
       testList.add(new Test(countrySpellingCorrected, SET, "<b>Country written with other capitals, accents or blanks <font color=green>(uploaded in AntWeb's spelling)</font></b>"));
       testList.add(new Test(adm1NameCorrected, SET, "<b>adm1 recognized under another name <font color=green>(uploaded under AntWeb's adm1)</font></b>"));
       testList.add(new Test(adm1SpellingStored, SET, "<b>adm1 written with other capitals, accents or punctuation <font color=green>(uploaded in AntWeb's spelling)</font></b>"));
@@ -386,7 +386,7 @@ public class MessageMgr {
       testList.add(new Test(invalidLatLon, STR, "<b>Invalid lat/lon <font color=red>(not uploaded)</font></b>"));
       testList.add(new Test(unrecognizedColumn, STR, "<b>" + COLUMNS_IGNORED_HEADING + "</b>"));
       testList.add(new Test(invalidColumn, SET, "<b>Invalid Column Count <font color=red>(not uploaded)</font></b>"));
-      testList.add(new Test(notValidAdm1, STR, "<b>Not valid Antweb adm1</b> <font color=green>(uploaded as sent; where there are coordinates, AntWeb sets the adm1 from them the next morning and keeps your text)</font>: click a name to see the country's adm1 names"));   // no request to fix what AntWeb handles (Brian Fisher, 2026-11-21; review of #420)
+      testList.add(new Test(notValidAdm1, STR, "<b>Not valid AntWeb adm1</b> <font color=green>(uploaded as sent; where there are coordinates, AntWeb sets the adm1 from them the next morning and keeps your text)</font>: click a name to see the country's adm1 names"));   // no request to fix what AntWeb handles (Brian Fisher, 2026-11-21; review of #420)
       //testList.add(new Test(noCasteNotes, STR, "<b>No life stage/sex data. Undiscernable <a href='" + AntwebProps.getDomainApp() + "/casteDisplayPage.do'>caste</a></b>"));
       testList.add(new Test(unrecognizedCaste, STR, "<b>Unrecognized Caste</b>")); // Not a recognized <a href='" + AntwebProps.getDomainApp() + "/casteList.do'>caste</a>
       testList.add(new Test(invalidDateCollectedStart, STR, "<b>Invalid Date Collected Start <font color=green>(uploaded without this date)</font></b>"));
@@ -567,7 +567,7 @@ public class MessageMgr {
               //message += "total:" + test.getCount() + ")";
             //}
             if ("red".equals(test.getFlag())) {
-              message = " <a title='Item uploaded but until the issue is resolved the item will be innaccessible through most Antweb services.'><font color=red>(Red Flag)</font></a>" + message;
+              message = " <a title='Item uploaded but until the issue is resolved the item will be innaccessible through most AntWeb services.'><font color=red>(Red Flag)</font></a>" + message;
               addToRedFlagCount(test.getCount());
             }
             getMessages().add(message);

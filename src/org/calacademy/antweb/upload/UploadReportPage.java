@@ -496,7 +496,7 @@ public final class UploadReportPage {
         kv(b, "Login Id", Html.esc(f.loginId));
         kv(b, "Date", Html.esc(f.date));
         kv(b, "Encoding", Html.esc(f.encoding));
-        kv(b, "Antweb version", Html.esc(f.version));
+        kv(b, "AntWeb version", Html.esc(f.version));
         kv(b, "Record Count", String.valueOf(f.recordCount));
         if (specimen) {
             kv(b, "Parsed", String.valueOf(f.parsed));

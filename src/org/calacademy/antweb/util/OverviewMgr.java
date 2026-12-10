@@ -41,7 +41,8 @@ public class OverviewMgr {
       try {
         loaded = ProjectMgr.getProject(Project.ALLANTWEBANTS);
       } catch (RuntimeException e) {
-        // not loaded yet
+        // not loaded yet (every page view just after a restart), so only at debug level
+        s_log.debug("allAntweb() the loaded project could not be read: " + e);
       }
       return loaded != null ? loaded : new Project(Project.ALLANTWEBANTS);
     }

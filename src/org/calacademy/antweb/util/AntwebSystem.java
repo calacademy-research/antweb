@@ -356,7 +356,7 @@ public class AntwebSystem {
            if (!messageSent) {
              messageSent = true;
              String recipients = AntwebUtil.getDevEmail();
-             String subject = "Antweb " + message;
+             String subject = "AntWeb " + message;
              String body = ".";
              s_log.warn("cpuCheck() Send " + message + " to recipients:" + recipients);
              Emailer.sendMail(recipients, subject, body);
