@@ -672,7 +672,7 @@ def test_compare_images_switches(desktop):
         assert all("_h_" in src for src in heads.evaluate_all("els => els.map(e => e.getAttribute('src') || e.dataset.src)"))
         # the switches say how many specimens each choice has, and an empty choice cannot be chosen
         labels = page.locator("#ci_views button").all_inner_texts()
-        assert len(labels) == 3 and all(re.search(r"(Head|Profile|Dorsal)\s+[\d,]+", t) for t in labels), labels
+        assert len(labels) == 4 and all(re.search(r"(Head|Profile|Dorsal|All three)\s+[\d,]+", t) for t in labels), labels
         page.click("#ci_views button[data-view='p']")
         profiles = page.locator("#compare_images .ci_tile img")
         assert profiles.count() > 0
@@ -694,6 +694,20 @@ def test_compare_images_switches(desktop):
         first = page.locator("#ci_enlarged img").get_attribute("src")
         page.keyboard.press("ArrowRight")
         assert page.locator("#ci_enlarged img").get_attribute("src") != first
+        page.keyboard.press("Escape")
+        assert page.locator("#ci_enlarged").is_hidden()
+        # "All three": head, profile and dorsal of the same specimen side by side (Brian Fisher 2026-12-10, an option
+        # for the team to judge): one row a specimen, its views in the order head, profile, dorsal
+        page.click("#ci_views button[data-view='all']")
+        rows = page.locator("#compare_images .ci_tile").evaluate_all(
+            "els => els.map(e => [...e.querySelectorAll('img')].map(i => (i.getAttribute('src').match(/_([hpd])_\\d+_/) || [])[1]))")
+        assert rows and all(r for r in rows), "a specimen row without an image"
+        assert any(r == ["h", "p", "d"] for r in rows), "no specimen shows head, profile and dorsal side by side"
+        assert all(r == sorted(r, key="hpd".index) for r in rows), "views out of order in a row"
+        assert "view=all" in page.evaluate("location.hash")
+        page.locator("#compare_images .ci_tile img").nth(1).click()
+        page.wait_for_selector("#ci_enlarged:not([hidden])")
+        page.keyboard.press("ArrowDown")
         page.keyboard.press("Escape")
         assert page.locator("#ci_enlarged").is_hidden()
         # the address keeps the choice: opened again, the same view shows
