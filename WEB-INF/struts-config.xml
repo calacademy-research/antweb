@@ -738,6 +738,7 @@ We would like to remove getChildImages.  Not needed now in the new UI
             parameter="searchMethod">
       <forward name="advancedTaxon" path="/search/advancedSearchResultsByTaxon.jsp"/>
       <forward name="advanced" path="/search/advancedSearchResults.jsp"/>
+      <forward name="compareImages" path="/search/compareImages.jsp"/>
       <forward name="dynamicMap" path="/dynamicMap.jsp"/>
     </action>
     <!-- To inactivate, replace with the action below. -->

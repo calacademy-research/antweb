@@ -37,7 +37,7 @@ public class AdvancedSearchAction extends AntwebAction {
 		addToSearch(sb, "genus", searchParameters.getGenus(), searchParameters.getGenusSearchType());
 		addToSearch(sb, "family", searchParameters.getFamily(), searchParameters.getFamilySearchType());
 		addToSearch(sb, "subfamily", searchParameters.getSubfamily(), searchParameters.getSubfamilySearchType());
-		addToSearch(sb, "name", searchParameters.getName(), searchParameters.getSearchType());
+		addNames(sb, searchParameters.getName(), searchParameters.getSearchType());
 		addToSearch(sb, "species", searchParameters.getSpecies(), searchParameters.getSpeciesSearchType());
 		addToSearch(sb, "subspecies", searchParameters.getSubspecies(), searchParameters.getSubspeciesSearchType());
 		addToSearch(sb, "locality name", searchParameters.getLocalityName(), searchParameters.getLocalityNameSearchType());
@@ -108,6 +108,22 @@ public class AdvancedSearchAction extends AntwebAction {
 		}
 		if (sb.length() > 0) sb.append(", ");
 		sb.append(codeListTitle(field, entries, GenericSearch.isNegative(searchType)));
+	}
+
+	/** The taxon name box: one name reads like any field; a list (2026-12-09) reads "Name is one of 40 names
+	 *  (Camponotus hova, Mystrium rogeri, Mystrium mysticum, ...)" instead of the whole list. */
+	private void addNames(StringBuffer sb, String value, String searchType) {
+		java.util.List<String> entries = GenericSearch.searchEntries("sp.taxon_name", value);
+		if (entries.size() < 2 || value.trim().startsWith("(")) {
+			addToSearch(sb, "name", value, searchType);
+			return;
+		}
+		StringBuilder shown = new StringBuilder();
+		for (int i = 0; i < entries.size() && i < 3; i++) shown.append(i > 0 ? ", " : "").append(entries.get(i));
+		if (entries.size() > 3) shown.append(", ...");
+		if (sb.length() > 0) sb.append(", ");
+		sb.append("Name " + ("contains".equals(searchType) ? "contains one of " : GenericSearch.isNegative(searchType) ? "is none of " : "is one of ")
+			+ entries.size() + " names (" + shown + ")");
 	}
 
 	static String codeListTitle(String field, java.util.List<String> entries, boolean negative) {
@@ -281,6 +297,37 @@ public class AdvancedSearchAction extends AntwebAction {
 		ArrayList<ResultItem> searchResults = search.getResults();
 		QueryProfiler.profile("advSearch", startTime);	 
 		return searchResults;
+	}
+
+	/** The notes of a search's pasted lists (AdvancedSearch.listsNotFound); a failure here never fails the search. */
+	public java.util.List<String> listsNotFound(AdvancedSearch search) {
+		try {
+			return search.listsNotFound();
+		} catch (Exception e) {
+			s_log.warn("listsNotFound() e:" + e);
+			return new ArrayList<>();
+		}
+	}
+
+	/** The same for a search that is not paged (results by species, genus, ...): its own short connection, and only
+	 *  when a box holds a list (a line break or a comma), so other searches are not slowed. */
+	public java.util.List<String> listsNotFound(HttpServletRequest request, SearchParameters searchParameters) {
+		// a name list has a comma or a line break (one name has a space); a code list any separator
+		String codes = searchParameters.getSpecimenCode() + "\u0000" + searchParameters.getCollectionCode() + "\u0000" + searchParameters.getLocalityCode();
+		String name = searchParameters.getName();
+		if (!(name != null && name.matches("(?s).*[,\\r\\n].*")) && !codes.trim().matches("(?s).*[,\\s].*")) return new ArrayList<>();
+		Connection connection = null;
+		String dbMethodName = DBUtil.getDbMethodName("AdvancedSearchAction.listsNotFound()");
+		try {
+			DataSource dataSource = getDataSource(request, "mediumConPool");
+			connection = DBUtil.getConnection(dataSource, dbMethodName);
+			return listsNotFound(buildSearch(connection, searchParameters));
+		} catch (Exception e) {
+			s_log.warn("listsNotFound() e:" + e);
+			return new ArrayList<>();
+		} finally {
+			DBUtil.close(connection, this, dbMethodName);
+		}
 	}
 
 	/** The search of the form's parameters, on this connection (also used by the paged specimen list). */
