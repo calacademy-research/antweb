@@ -57,8 +57,7 @@ class SpecimenListScript(unittest.TestCase):
     (reading 'top')" stopped the rest of the script."""
 
     def test_scroll_only_when_the_list_header_exists(self):
-        with open(os.path.join(ROOT, "web/common/specimen_list.js"), encoding="utf-8") as f:
-            src = f.read()
+        src = (Path(__file__).resolve().parents[2] / "web/common/specimen_list.js").read_text(encoding="utf-8")
         self.assertIn('if (sort_by && $("#specimen_list_header").length)', src)
 
 
