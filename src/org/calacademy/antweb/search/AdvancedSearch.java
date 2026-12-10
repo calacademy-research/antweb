@@ -518,7 +518,8 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         String from = pagedFrom(where) + " join image on image.image_of_id = sp.code and image.shot_type in ('h', 'p', 'd') ";
         Statement stmt = null;
         ResultSet rset = null;
-        String query = "select count(distinct sp.taxon_name)" + from + where;
+        // species, not names: a species and its subspecies count once ("up to 10 species")
+        String query = "select count(distinct sp.genus, sp.species)" + from + where;
         try {
             stmt = connection.createStatement();
             Date startTime = new Date();

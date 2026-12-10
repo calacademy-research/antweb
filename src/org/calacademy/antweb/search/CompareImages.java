@@ -51,8 +51,9 @@ public final class CompareImages {
     public CompareImages(List<String> pastedNames) {
         if (pastedNames == null) return;
         for (String name : pastedNames) {
-            String[] w = GenericSearch.nameWords(name.toLowerCase(Locale.ROOT));
+            String[] w = GenericSearch.nameWords(name);   // before lower-casing: an author's capital tells it from a subspecies
             if (w.length != 2 && w.length != 3) continue;
+            for (int i = 0; i < w.length; i++) w[i] = w[i].toLowerCase(Locale.ROOT);
             pasted.add(w);
             column(w[0], w[1], w.length == 3 ? w[2] : null);
         }

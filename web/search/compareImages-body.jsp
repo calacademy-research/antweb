@@ -51,7 +51,13 @@
 #ci_enlarged .ci_caption a { color:#fff; text-decoration:underline; }
 #ci_enlarged .ci_hint { color:#bbb; font-size:12px; }
 #ci_enlarged button { position:absolute; top:10px; right:14px; font-size:16px; padding:6px 12px; }
-@media (max-width: 700px) { #ci_size { width:110px; } }
+/* Phones: switches a finger can hit (40 px, design rule 13); the table keeps its own sideways scroll. */
+@media (max-width: 700px) {
+  #ci_size { width:110px; }
+  #ci_controls { gap:8px 12px; }
+  #ci_controls button { min-height:40px; padding:6px 12px; }
+  #compare_images_page h1 { font-size:22px; }
+}
 </style>
 
 <div id="page_contents">

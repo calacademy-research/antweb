@@ -182,7 +182,18 @@ public final class SearchAction extends DispatchAction {
             && (output == null || "".equals(output) || Output.LIST.equals(output))) {
           return doPagedSpecimenSearch(searchParameters, request, mapping);
         }
-        if (Output.COMPARE_IMAGES.equals(output)) return doCompareImages(searchParameters, request, mapping);
+        if (Output.COMPARE_IMAGES.equals(output)) {
+            // Its two queries read every matching specimen with an image: for visitors who are not logged in, a few
+            // at a time, like the other searches that are not paged.
+            boolean slot = LoginMgr.getAccessLogin(request) != null || s_fullSearchLimiter.tryAcquire();
+            if (!slot) return HttpUtil.sendMessage(request, mapping,
+                "Too many searches of this kind are running. Please try again in a minute, or log in.");
+            try {
+                return doCompareImages(searchParameters, request, mapping);
+            } finally {
+                if (LoginMgr.getAccessLogin(request) == null) s_fullSearchLimiter.release();
+            }
+        }
         session.removeAttribute("advancedSearchPaging");
 
         if (LoginMgr.getAccessLogin(request) == null) {
@@ -358,12 +369,6 @@ public final class SearchAction extends DispatchAction {
     }
 
     /**
-     * Advanced search, specimen list: one page of SearchPaging.PAGE_SIZE specimens in the order chosen
-     * (sortBy, sortOrder) and the total from a COUNT query. The page's rows are the session's
-     * advancedSearchResults (Map, Compare and Field Guide tools work on them; checkboxes index them).
-     * The search itself is kept as advancedSearchPaging for the Download Data box (getSearchList.do).
-     */
-    /**
      * Advanced search with Output "Compare images" (2026-12-10): the images of a few species side by side
      * (CompareImages; web/search/compareImages.jsp). The page's data goes in the request; nothing is kept in the session.
      */
@@ -395,6 +400,12 @@ public final class SearchAction extends DispatchAction {
         return mapping.findForward("compareImages");
     }
 
+    /**
+     * Advanced search, specimen list: one page of SearchPaging.PAGE_SIZE specimens in the order chosen
+     * (sortBy, sortOrder) and the total from a COUNT query. The page's rows are the session's
+     * advancedSearchResults (Map, Compare and Field Guide tools work on them; checkboxes index them).
+     * The search itself is kept as advancedSearchPaging for the Download Data box (getSearchList.do).
+     */
     private ActionForward doPagedSpecimenSearch(SearchParameters searchParameters, HttpServletRequest request, ActionMapping mapping)
         throws SearchException, SQLException {
         HttpSession session = request.getSession();
