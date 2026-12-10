@@ -82,4 +82,19 @@ def test_the_results_of_a_search_link_to_compare_images():
     r = _get(SEARCH + "&searchType=equals&name=" + quote_plus("\n".join(NAMES)))
     m = re.search(r'<a id="compare_images_link" href="([^"]+)"', r.text)
     assert m, "the specimen list has no Compare images link"
-    assert "output=compareImages" in m.group(1) and "Mystrium" in m.group(1).replace("+", " ").replace("%20", " ") or "mystrium" in m.group(1).lower()
+    assert "output=compareImages" in m.group(1) and "mystrium" in m.group(1).lower(), m.group(1)
+    # the lists by species have the link too
+    r = _get(SEARCH.replace("resultRank=specimen", "resultRank=species") + "&searchType=equals&name=" + quote_plus("\n".join(NAMES)))
+    m = re.search(r'<a id="compare_images_link" href="([^"]+)"', r.text)
+    assert m and "output=compareImages" in m.group(1) and "mystrium" in m.group(1).lower(), "the species list has no Compare images link"
+
+
+def test_names_pasted_with_their_authors_are_found():
+    """"Mystrium rogeri Forel, 1899" from a spreadsheet is Mystrium rogeri (review of #456)."""
+    plain = _data(_get(COMPARE).text)
+    r = _get(SEARCH + "&output=compareImages&searchType=equals&name="
+             + quote_plus("Mystrium rogeri Forel, 1899\nMystrium mysticum Roger, 1862\nMystrium voeltzkowi Forel, 1897"))
+    assert r.status_code == 200
+    assert "found no specimens" not in r.text, "a name with its author is reported as not found"
+    with_authors = _data(r.text)
+    assert [(c["name"], len(c["specimens"])) for c in with_authors["columns"]] == [(c["name"], len(c["specimens"])) for c in plain["columns"]]

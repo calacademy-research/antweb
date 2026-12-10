@@ -61,6 +61,15 @@ def test_a_name_of_the_list_is_that_species_with_its_subspecies():
     assert _found(r) < _found(_get("&genusSearchType=equals&genus=Mystrium"))
 
 
+def test_a_name_list_and_a_code_list_each_get_their_line():
+    r = _get("&searchType=equals&name=" + quote_plus("\n".join(NAMES + ["Zzgenus zzspecies"]))
+             + "&collectionCodeSearchType=equals&collectionCode=" + quote_plus("zzcoll001\nzzcoll002"))
+    notes = [unescape(re.sub(r"\s+", " ", n)).strip() for n in re.findall(r'<p[^>]*class="search_list_not_found"[^>]*>(.*?)</p>', r.text, re.S)]
+    assert len(notes) == 2 and notes[0].startswith("4 of 4 names") and notes[1].startswith("2 of 2 collection codes"), notes
+    ids = re.findall(r'<p id="([^"]+)" class="search_list_not_found"', r.text)
+    assert len(ids) == len(set(ids)), "two lines share an id: %s" % ids
+
+
 def _note(r):
     m = re.search(r'<p id="search_list_not_found"[^>]*>(.*?)</p>', r.text, re.S)
     return unescape(re.sub(r"\s+", " ", m.group(1))).strip() if m else None
