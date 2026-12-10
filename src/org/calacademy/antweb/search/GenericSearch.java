@@ -802,6 +802,11 @@ select specimen.code, specimen.taxon_name, image.shot_type, image.shot_number, i
             String entry = e.trim().replaceAll("\\s+", " ");
             if (!entry.isEmpty()) entries.add(entry);
         }
+        // A list of names pasted with authors ("Mystrium rogeri Forel, 1899"): the comma splits off the year, which
+        // is not a name. Only in a list; one entry alone is searched as typed.
+        if ("sp.taxon_name".equals(property) && entries.size() > 1) {
+            entries.removeIf(entry -> entry.matches("\\(?\\d{4}[a-z]?\\)?"));
+        }
         return entries;
     }
 
@@ -811,16 +816,24 @@ select specimen.code, specimen.taxon_name, image.shot_type, image.shot_number, i
     }
 
     /**
+     * The words of a name of a list: genus, species and, if given, subspecies. "Camponotus (Myrmosericus) hova" is
+     * Camponotus hova (the subgenus is left out); "Mystrium rogeri Forel" is Mystrium rogeri (a spreadsheet's author
+     * is not a subspecies: a third word counts only when it starts with a small letter; what follows it is left out).
+     * The second word is the species whatever its case ("Pheidole JTL202", a morphospecies code). One word stays one.
+     */
+    public static String[] nameWords(String entry) {
+        String[] w = entry.trim().replaceAll("\\s+", " ").replaceFirst("^(\\S+) \\([^)]*\\) ", "$1 ").split(" ");
+        if (w.length <= 2) return w;
+        boolean subspecies = Character.isLowerCase(w[2].charAt(0));
+        return subspecies ? new String[] {w[0], w[1], w[2]} : new String[] {w[0], w[1]};
+    }
+
+    /**
      * The taxon name box with "equals" or "not equals" (decided 2026-10-27). A specimen's taxon_name starts with
      * its subfamily ("formicinaeformica rufa"), so before, "equals" was a suffix match and "rufa" also found
      * "pseudorufa". Now an entry matches the whole name, the name without its subfamily ("formica rufa") or the
      * last words of the name after a space ("rufa": the species or subspecies part). Not equals: none of them.
      */
-    /** The words of a name of a list: "Camponotus (Myrmosericus) hova" is Camponotus hova (the subgenus is left out). */
-    public static String[] nameWords(String entry) {
-        return entry.trim().replaceAll("\\s+", " ").replaceFirst("^(\\S+) \\([^)]*\\) ", "$1 ").split(" ");
-    }
-
     public static String getTaxonNameEqualsString(String searchType, String value) {
         boolean negative = isNegative(searchType);
         StringBuilder sb = new StringBuilder();

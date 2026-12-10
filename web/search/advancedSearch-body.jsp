@@ -149,7 +149,8 @@ Click <b>SHOW | HIDE</b> to add more criteria to your search.
 		<div class=adv_right_col>
 		<%-- A box of several lines: a list of names pasted from a spreadsheet, one per line (genus and species in one
 		     cell or in two), is searched as those species (GenericSearch.getTaxonNameEqualsString, 2026-12-09). --%>
-		<html:textarea styleClass="input_150" property="name" rows="3" title="One or more names, one per line or separated by commas: Camponotus hova"/>
+		<html:textarea styleClass="input_150" property="name" rows="3" title="One name, or a list of names, one per line: genus and species (Mystrium rogeri). With Equals, each name of a list finds that species."/>
+		<div class="adv_list_hint" style="font-size:12px; color:#555; margin-top:2px;">One name, or paste a list of names, one per line (genus and species, as copied from Excel).</div>
 		</div>
 
 		<br clear=all>
@@ -368,7 +369,8 @@ Click <b>SHOW | HIDE</b> to add more criteria to your search.
 			</html:select>
 			</div>
 			<div class=adv_right_col>
-			<html:textarea styleClass="input_150" property="localityCode" rows="3" title="One or more locality codes, one per line or separated by spaces or commas"/>
+			<html:textarea styleClass="input_150" property="localityCode" rows="3" title="One locality code, or a list of codes, one per line or separated by spaces or commas"/>
+			<div class="adv_list_hint" style="font-size:12px; color:#555; margin-top:2px;">One code, or paste a list, one per line.</div>
 			</div>
 
 			<br clear=all>
@@ -460,7 +462,8 @@ Click <b>SHOW | HIDE</b> to add more criteria to your search.
 			</html:select>
 			</div>
 			<div class=adv_right_col>
-			<html:textarea styleClass="input_150" property="collectionCode" rows="3" title="One or more collection codes, one per line or separated by spaces or commas"/>
+			<html:textarea styleClass="input_150" property="collectionCode" rows="3" title="One collection code, or a list of codes, one per line or separated by spaces or commas"/>
+			<div class="adv_list_hint" style="font-size:12px; color:#555; margin-top:2px;">One code, or paste a list, one per line.</div>
 			</div>
 
 			<br clear=all>
@@ -500,7 +503,8 @@ Click <b>SHOW | HIDE</b> to add more criteria to your search.
 			<div class=adv_right_col>
 			<%-- A box of several lines, so a list pasted from a spreadsheet (one code per line) keeps its line breaks;
 			     codes may be separated by line breaks, tabs, spaces or commas (GenericSearch.getSearchString, 2026-10-26). --%>
-			<html:textarea styleClass="input_150" property="specimenCode" rows="3" title="One or more specimen codes, one per line or separated by spaces or commas"/>
+			<html:textarea styleClass="input_150" property="specimenCode" rows="3" title="One specimen code, or a list of codes, one per line or separated by spaces or commas"/>
+			<div class="adv_list_hint" style="font-size:12px; color:#555; margin-top:2px;">One code, or paste a list, one per line (several CASENT codes at once).</div>
 			</div>
 
 			<br clear=all>
@@ -785,5 +789,16 @@ Click <b>SHOW | HIDE</b> to add more criteria to your search.
 </div>
 
 </html:form>
+<%-- The boxes that take a pasted list show an example while they are empty (the Struts tag has no placeholder attribute). --%>
+<script id="adv_list_placeholders">
+(function () {
+  var examples = { name: 'Mystrium rogeri\nMystrium mysticum', specimenCode: 'CASENT0101670\nCASENT0104561',
+                   collectionCode: 'BLF01234\nBLF01235', localityCode: 'one code per line' };
+  for (var box in examples) {
+    var e = document.querySelector('textarea[name="' + box + '"]');
+    if (e) e.placeholder = examples[box];
+  }
+})();
+</script>
 </div><%-- the left column opened before the status select (was left open) --%>
 

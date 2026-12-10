@@ -178,4 +178,23 @@ public class SearchRulesTest extends TestCase {
         for (int i = 0; i < 150; i++) many.add("c" + i);
         assertTrue(org.calacademy.antweb.search.SearchListCheck.message("specimen codes", 200, many).endsWith(", c99 and 50 more"));
     }
+
+    /** 2026-12-10 (review of #456): names pasted from a spreadsheet often carry their author and year
+     *  ("Mystrium rogeri Forel, 1899"). The author is not a subspecies and the year is not a name. */
+    public void testNamesPastedWithTheirAuthors() {
+        assertEquals(Arrays.asList("Mystrium", "rogeri"), Arrays.asList(GenericSearch.nameWords("Mystrium rogeri Forel")));
+        assertEquals(Arrays.asList("Camponotus", "hova", "radamae"), Arrays.asList(GenericSearch.nameWords("Camponotus hova radamae Forel")));
+        assertEquals(Arrays.asList("Camponotus", "hova"), Arrays.asList(GenericSearch.nameWords("Camponotus (Myrmosericus) hova Forel & Emery 1891")));
+        assertEquals(Arrays.asList("Pheidole", "JTL202"), Arrays.asList(GenericSearch.nameWords("Pheidole JTL202")));   // a morphospecies code is the species
+        assertEquals(Arrays.asList("Pheidole", "mg001"), Arrays.asList(GenericSearch.nameWords("  Pheidole   mg001 ")));
+        assertEquals(Arrays.asList("rufa"), Arrays.asList(GenericSearch.nameWords("rufa")));
+        assertEquals(Arrays.asList("Mystrium rogeri Forel", "Mystrium mysticum Roger"),
+            GenericSearch.searchEntries("sp.taxon_name", "Mystrium rogeri Forel, 1899\nMystrium mysticum Roger, 1862"));
+        assertEquals("sp.taxon_name in (select t.taxon_name from taxon t where"
+            + " (t.genus = 'Mystrium' and t.species = 'rogeri' and t.taxarank in ('species', 'subspecies'))"
+            + " or (t.genus = 'Mystrium' and t.species = 'mysticum' and t.taxarank in ('species', 'subspecies')))",
+            GenericSearch.getTaxonNameEqualsString("equals", "Mystrium rogeri Forel, 1899\nMystrium mysticum Roger, 1862"));
+        // one name alone keeps its year if someone types one (searched as before)
+        assertEquals(Arrays.asList("1899"), GenericSearch.searchEntries("sp.taxon_name", "1899"));
+    }
 }

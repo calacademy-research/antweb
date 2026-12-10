@@ -312,9 +312,10 @@ public class AdvancedSearchAction extends AntwebAction {
 	/** The same for a search that is not paged (results by species, genus, ...): its own short connection, and only
 	 *  when a box holds a list (a line break or a comma), so other searches are not slowed. */
 	public java.util.List<String> listsNotFound(HttpServletRequest request, SearchParameters searchParameters) {
-		String boxes = searchParameters.getName() + "\u0000" + searchParameters.getSpecimenCode() + "\u0000"
-			+ searchParameters.getCollectionCode() + "\u0000" + searchParameters.getLocalityCode();
-		if (!boxes.matches("(?s).*[,\\s].*")) return new ArrayList<>();
+		// a name list has a comma or a line break (one name has a space); a code list any separator
+		String codes = searchParameters.getSpecimenCode() + "\u0000" + searchParameters.getCollectionCode() + "\u0000" + searchParameters.getLocalityCode();
+		String name = searchParameters.getName();
+		if (!(name != null && name.matches("(?s).*[,\\r\\n].*")) && !codes.trim().matches("(?s).*[,\\s].*")) return new ArrayList<>();
 		Connection connection = null;
 		String dbMethodName = DBUtil.getDbMethodName("AdvancedSearchAction.listsNotFound()");
 		try {

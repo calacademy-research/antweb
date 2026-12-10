@@ -94,4 +94,13 @@ public class CompareImagesTest extends TestCase {
         add(c, "x</script>", "a", "b", null, "worker", "", "", "<i>", "h", 1);
         assertFalse(c.toJson().contains("<"));
     }
+
+    @SuppressWarnings("unchecked")
+    public void testAPastedNameWithItsAuthorIsThatSpecies() {
+        CompareImages c = new CompareImages(Arrays.asList("Mystrium rogeri Forel", "Pheidole JTL202"));
+        add(c, "casent0000007", "mystrium", "rogeri", "", "male", "", "", "Madagascar", "h", 1);
+        add(c, "jtl000001", "pheidole", "jtl202", "", "worker", "", "", "Costa Rica", "h", 1);
+        List<Map<String, Object>> columns = (List<Map<String, Object>>) new Gson().fromJson(c.toJson(), Map.class).get("columns");
+        assertEquals(Arrays.asList("Mystrium rogeri", "Pheidole jtl202"), Arrays.asList(columns.stream().map(col -> col.get("name")).toArray()));
+    }
 }
