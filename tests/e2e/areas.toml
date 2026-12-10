@@ -55,6 +55,8 @@ tests = [
   "test_api.py",
   "test_browser.py",
   "test_search_code_lists.py",
+  "test_search_name_lists.py",
+  "test_compare_images.py",
   "test_check57_removals.py",
   "test_curator_species_lists.py",
   "test_documentation_links.py",
@@ -500,6 +502,8 @@ tests = [
   "test_search_pages.py",             # search form, results by taxon, recent images, Places box (step 2)
   "test_field_guide_compare.py",      # field guides and the compare tools (step 2)
   "test_search_code_lists.py",        # pasted code lists, sort, long addresses (2026-10-26)
+  "test_search_name_lists.py",        # pasted lists of names and collection codes (2026-12-09)
+  "test_compare_images.py",           # Compare images: a few species side by side (2026-12-10)
   "test_numbers_search.py",           # search result counts against the API (2026-10-27)
   "test_data_extract.py",             # admin data extract for a collaborator: job, manifest, downloads, access (2026-11-10)
   "test_browser.py",

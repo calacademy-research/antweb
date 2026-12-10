@@ -793,12 +793,19 @@ select specimen.code, specimen.taxon_name, image.shot_type, image.shot_number, i
             elements.add(quoted.substring(1, quoted.length() - 1));
         }
         String rest = m.replaceAll(",");
-        String separators = CODE_PROPERTIES.contains(property) ? "[,\\s]+" : ",";
+        // The taxon name box also takes one name per line (a list pasted from a spreadsheet, 2026-12-09); a tab
+        // inside a line (genus and species in two cells) becomes the space between the words below.
+        String separators = CODE_PROPERTIES.contains(property) ? "[,\\s]+" : "sp.taxon_name".equals(property) ? "[,\\r\\n]+" : ",";
         for (String e : rest.split(separators)) elements.add(e);
         ArrayList<String> entries = new ArrayList<>();
         for (String e : elements) {
             String entry = e.trim().replaceAll("\\s+", " ");
             if (!entry.isEmpty()) entries.add(entry);
+        }
+        // A list of names pasted with authors ("Mystrium rogeri Forel, 1899"): the comma splits off the year, which
+        // is not a name. Only in a list; one entry alone is searched as typed.
+        if ("sp.taxon_name".equals(property) && entries.size() > 1) {
+            entries.removeIf(entry -> entry.matches("\\(?\\d{4}[a-z]?\\)?"));
         }
         return entries;
     }
@@ -806,6 +813,49 @@ select specimen.code, specimen.taxon_name, image.shot_type, image.shot_number, i
     /** A value for a MySQL LIKE pattern: %, _ and the backslash match only themselves. */
     public static String likeLiteral(String value) {
         return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+    }
+
+    /**
+     * The words of a name of a list: genus, species and, if given, subspecies. "Camponotus (Myrmosericus) hova" is
+     * Camponotus hova (the subgenus is left out); "Mystrium rogeri Forel" is Mystrium rogeri (a spreadsheet's author
+     * is not a subspecies: a third word counts only when it starts with a small letter; what follows it is left out).
+     * The second word is the species whatever its case ("Pheidole JTL202", a morphospecies code). One word stays one.
+     */
+    public static String[] nameWords(String entry) {
+        String[] w = entry.trim().replaceAll("\\s+", " ").replaceFirst("^(\\S+) \\([^)]*\\) ", "$1 ").split(" ");
+        if (w.length <= 2) return w;
+        // "Camponotus hova var. radamae": the rank word is left out. "Camponotus hova de Andrade": a particle of
+        // an author's name starts with a small letter and is not a subspecies.
+        int third = RANK_WORDS.contains(w[2].toLowerCase()) && w.length > 3 ? 3 : 2;
+        boolean subspecies = Character.isLowerCase(w[third].charAt(0)) && !AUTHOR_PARTICLES.contains(w[third]);
+        return subspecies ? new String[] {w[0], w[1], w[third]} : new String[] {w[0], w[1]};
+    }
+
+    private static final java.util.Set<String> RANK_WORDS = new java.util.HashSet<>(java.util.Arrays.asList(
+        "var.", "var", "subsp.", "subsp", "ssp.", "ssp", "st.", "r.", "f.", "forma", "natio"));
+    private static final java.util.Set<String> AUTHOR_PARTICLES = new java.util.HashSet<>(java.util.Arrays.asList(
+        "de", "da", "do", "dos", "das", "del", "della", "di", "du", "van", "von", "der", "den", "le", "la", "el", "af", "zu", "ter", "ten", "et", "and", "in"));
+
+    /** An entry that is a name with more than the name: its author ("Mystrium rogeri Forel") or a subgenus. */
+    private static boolean isNameWithMore(String entry) {
+        String[] w = nameWords(entry);
+        return (w.length == 2 || w.length == 3) && w.length < entry.trim().split("\\s+").length;
+    }
+
+    /**
+     * Is the taxon name box's value a list of names, to be searched as names whatever the search type (the form's
+     * default is "Contains")? Yes when it was pasted (it has a line break) and holds at least one name of two or
+     * three words, or when an entry carries its author or a subgenus. A list typed with commas ("formica ruf,
+     * formica fus") is not: with "Contains" it stays a search for parts of names. 2026-12-10.
+     */
+    public static boolean isNameList(String value) {
+        if (value == null || value.trim().startsWith("(")) return false;
+        boolean pasted = value.trim().matches("(?s).*[\\r\\n].*");
+        for (String entry : searchEntries("sp.taxon_name", value)) {
+            if (isNameWithMore(entry)) return true;
+            if (pasted && (nameWords(entry).length == 2 || nameWords(entry).length == 3)) return true;
+        }
+        return false;
     }
 
     /**
@@ -817,13 +867,40 @@ select specimen.code, specimen.taxon_name, image.shot_type, image.shot_number, i
     public static String getTaxonNameEqualsString(String searchType, String value) {
         boolean negative = isNegative(searchType);
         StringBuilder sb = new StringBuilder();
-        for (String entry : searchEntries("sp.taxon_name", value)) {
+        List<String> entries = searchEntries("sp.taxon_name", value);
+        // A list of names (two or more entries, 2026-12-09: pasted from a spreadsheet): each name of two words is
+        // that species with its subspecies (Brian Fisher 2026-12-09), each name of three words that subspecies only,
+        // found through the taxon table as one "in" list, so a list of
+        // hundreds of names stays quick. One-word entries, one name alone and "not equals" are searched as before.
+        StringBuilder names = new StringBuilder();
+        boolean oneWithMore = entries.size() == 1 && isNameWithMore(entries.get(0));   // one name with its author
+        if (!negative && (entries.size() > 1 || oneWithMore)) {
+            List<String> rest = new ArrayList<>();
+            for (String entry : entries) {
+                String[] w = nameWords(entry);
+                if (w.length != 2 && w.length != 3) {
+                    rest.add(entry);
+                    continue;
+                }
+                names.append(names.length() == 0 ? "(" : " or (")
+                     .append("t.genus = '").append(singleQuoted(w[0])).append("' and t.species = '").append(singleQuoted(w[1])).append("'");
+                if (w.length == 3) names.append(" and t.subspecies = '").append(singleQuoted(w[2])).append("' and t.taxarank = 'subspecies')");
+                else names.append(" and t.taxarank in ('species', 'subspecies'))");   // the species with its subspecies
+            }
+            if (names.length() > 0) {
+                sb.append("sp.taxon_name in (select t.taxon_name from taxon t where ").append(names).append(")");
+                if (rest.isEmpty()) return sb.toString();
+                entries = rest;
+            }
+        }
+        for (String entry : entries) {
             String q = singleQuoted(entry);
             String one = "(sp.taxon_name = '" + q + "' or sp.taxon_name = concat(sp.subfamily, '" + q + "')"
                 + " or sp.taxon_name like '% " + singleQuoted(likeLiteral(entry)) + "')";
             if (sb.length() > 0) sb.append(negative ? " and " : " or ");
             sb.append(negative ? "not " + one : one);
         }
+        if (names.length() > 0) return "(" + sb + ")";
         return sb.length() == 0 ? " 1 = 1 " : sb.toString();
     }
 

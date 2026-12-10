@@ -4,7 +4,7 @@ import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 
 /**
- * Values of the advanced search's output field: list (the default), mapSpecimen and mapLocality. Read by
+ * Values of the advanced search's output field: list (the default), mapSpecimen, mapLocality and compareImages. Read by
  * SearchAction, MapResultsAction and the callers of AdvancedSearchAction.getGoogleMap (ObjectMapDb,
  * UtilDataAction).
  */
@@ -15,6 +15,8 @@ public final class Output {
     public static final String LIST = "list";
     public static final String MAP_SPECIMEN = "mapSpecimen";
     public static final String MAP_LOCALITY = "mapLocality";
+    /** The images of a few species side by side (CompareImages, 2026-12-10). */
+    public static final String COMPARE_IMAGES = "compareImages";
 
     public Output() {
     }

@@ -1,0 +1,106 @@
+package test.org.calacademy.antweb.search;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+
+import junit.framework.TestCase;
+
+import com.google.gson.Gson;
+
+import org.calacademy.antweb.search.CompareImages;
+
+/**
+ * Compare images (2026-12-10, the ant team in Madagascar): the images of a few species side by side, one column a
+ * species, one view (head, profile, dorsal) and one caste (worker, major or soldier, queen, male) at a time.
+ * The page's data: columns in the order the names were pasted, type specimens first in each column.
+ */
+public class CompareImagesTest extends TestCase {
+
+    public void testCasteOfASpecimen() {
+        assertEquals("worker", CompareImages.casteKey("worker", null));
+        assertEquals("worker", CompareImages.casteKey("Worker", "minor"));
+        assertEquals("major", CompareImages.casteKey("worker", "major/soldier"));
+        assertEquals("major", CompareImages.casteKey("worker", "Soldier"));
+        assertEquals("queen", CompareImages.casteKey("queen", "alate/dealate"));
+        assertEquals("male", CompareImages.casteKey("male", ""));
+        assertEquals("other", CompareImages.casteKey(null, null));
+        assertEquals("other", CompareImages.casteKey("larva", ""));
+    }
+
+    public void testTypesComeFirst() {
+        assertEquals(0, CompareImages.typeRank("Holotype of Camponotus hova"));
+        assertEquals(0, CompareImages.typeRank("lectotype"));
+        assertEquals(0, CompareImages.typeRank("neotype"));
+        assertEquals(1, CompareImages.typeRank("syntype of Formica hova"));
+        assertEquals(2, CompareImages.typeRank("paratype"));
+        assertEquals(2, CompareImages.typeRank("Paralectotype of X y"));
+        assertEquals(3, CompareImages.typeRank("type"));
+        assertEquals(9, CompareImages.typeRank(""));
+        assertEquals(9, CompareImages.typeRank(null));
+        // "holotype" inside "not the holotype" is not guessed at: any text naming a kind of type counts as that kind
+        assertEquals("holotype", CompareImages.typeLabel("Holotype of Camponotus hova"));
+        assertEquals("paralectotype", CompareImages.typeLabel("Paralectotype of X y"));
+        assertEquals("type", CompareImages.typeLabel("type of something"));
+        assertEquals("", CompareImages.typeLabel(null));
+    }
+
+    private static void add(CompareImages c, String code, String genus, String species, String subspecies, String caste,
+                            String subcaste, String type, String country, String shot, int number) {
+        c.add(code, genus, species, subspecies, caste, subcaste, type, country, shot, number);
+    }
+
+    @SuppressWarnings("unchecked")
+    public void testColumnsInThePastedOrderWithTypesFirst() {
+        CompareImages c = new CompareImages(Arrays.asList("Mystrium rogeri", "Camponotus (Myrmosericus) hova", "Zzgenus none"));
+        add(c, "casent0000002", "camponotus", "hova", null, "worker", "", "", "Madagascar", "h", 1);
+        add(c, "casent0000002", "camponotus", "hova", null, "worker", "", "", "Madagascar", "p", 1);
+        add(c, "casent0000002", "camponotus", "hova", null, "worker", "", "", "Madagascar", "h", 2);
+        add(c, "casent0000001", "camponotus", "hova", null, "worker", "major/soldier", "", "Comoros", "h", 1);
+        add(c, "casent0000009", "camponotus", "hova", null, "queen", "", "Syntype of Formica hova", "Madagascar", "d", 1);
+        add(c, "casent0000005", "camponotus", "hova", "radamae", "worker", "", "", "Madagascar", "h", 1);
+        add(c, "casent0000007", "mystrium", "rogeri", "", "male", "", "", "Madagascar", "h", 1);
+        add(c, "casent0000003", "anochetus", "goodmani", null, "worker", "", "", "Madagascar", "h", 1);
+        add(c, "casent0000003", "anochetus", "goodmani", null, "worker", "", "", "Madagascar", "l", 1);   // labels are left out
+
+        Map<String, Object> data = new Gson().fromJson(c.toJson(), Map.class);
+        List<Map<String, Object>> columns = (List<Map<String, Object>>) data.get("columns");
+        // pasted names first, in their order, a subspecies after its species, a pasted name without images kept;
+        // names that were not pasted (a search by genus) follow by name
+        assertEquals(Arrays.asList("Mystrium rogeri", "Camponotus hova", "Camponotus hova radamae", "Zzgenus none", "Anochetus goodmani"),
+            Arrays.asList(columns.stream().map(col -> col.get("name")).toArray()));
+        assertEquals("description.do?genus=camponotus&species=hova&subspecies=radamae&rank=subspecies", columns.get(2).get("url"));
+        assertEquals("description.do?genus=mystrium&species=rogeri&rank=species", columns.get(0).get("url"));
+        assertEquals(0, ((List<?>) columns.get(3).get("specimens")).size());
+
+        List<Map<String, Object>> hova = (List<Map<String, Object>>) columns.get(1).get("specimens");
+        // the syntype first, then by country (Comoros before Madagascar), then by code
+        assertEquals(Arrays.asList("casent0000009", "casent0000001", "casent0000002"),
+            Arrays.asList(hova.stream().map(s -> s.get("code")).toArray()));
+        assertEquals("syntype", hova.get(0).get("type"));
+        assertEquals("queen", hova.get(0).get("caste"));
+        assertEquals("major", hova.get(1).get("caste"));
+        assertEquals("Comoros", hova.get(1).get("country"));
+        Map<String, List<Double>> shots = (Map<String, List<Double>>) hova.get(2).get("shots");
+        assertEquals(Arrays.asList(1.0, 2.0), shots.get("h"));
+        assertEquals(Arrays.asList(1.0), shots.get("p"));
+        assertNull(shots.get("d"));
+        List<Map<String, Object>> anochetus = (List<Map<String, Object>>) columns.get(4).get("specimens");
+        assertNull(((Map<String, Object>) anochetus.get(0).get("shots")).get("l"));
+
+        assertEquals(4, c.speciesWithImages());
+        assertEquals(8, c.imageCount());
+        // the JSON goes inside a script element: no "<" as written
+        add(c, "x</script>", "a", "b", null, "worker", "", "", "<i>", "h", 1);
+        assertFalse(c.toJson().contains("<"));
+    }
+
+    @SuppressWarnings("unchecked")
+    public void testAPastedNameWithItsAuthorIsThatSpecies() {
+        CompareImages c = new CompareImages(Arrays.asList("Mystrium rogeri Forel", "Pheidole JTL202"));
+        add(c, "casent0000007", "mystrium", "rogeri", "", "male", "", "", "Madagascar", "h", 1);
+        add(c, "jtl000001", "pheidole", "jtl202", "", "worker", "", "", "Costa Rica", "h", 1);
+        List<Map<String, Object>> columns = (List<Map<String, Object>>) new Gson().fromJson(c.toJson(), Map.class).get("columns");
+        assertEquals(Arrays.asList("Mystrium rogeri", "Pheidole jtl202"), Arrays.asList(columns.stream().map(col -> col.get("name")).toArray()));
+    }
+}

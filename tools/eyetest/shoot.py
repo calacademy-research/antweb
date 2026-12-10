@@ -45,6 +45,9 @@ PAGES = [
     ("endemic", "/endemic.do?geolocaleId=1", "endemic species list of a place"),
     ("map", "/bigMap.do?specimen=casent0005904", "map page of a specimen"),
     ("introduced", "/introduced.do?bioregionName=Malagasy", "introduced species list of a bioregion"),
+    # Compare images (2026-12-10): three species side by side; then head, profile and dorsal of each specimen
+    ("compare", "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen&output=compareImages&searchType=equals&name=Mystrium+rogeri%0AMystrium+mysticum%0AMystrium+voeltzkowi", "Compare images: head images of three species side by side"),
+    ("compare_all", "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen&output=compareImages&searchType=equals&name=Mystrium+rogeri%0AMystrium+mysticum%0AMystrium+voeltzkowi#view=all", "Compare images, All three: head, profile and dorsal of each specimen"),
 ]
 
 WIDTHS = [("laptop", 1280, 900), ("phone", 390, 844)]

@@ -391,7 +391,7 @@ public class UploadReportPageTest extends TestCase {
         assertTrue(page, page.contains("Not loaded (fix these)"));
         // The section texts stay (tests and docs read them).
         assertTrue(page.contains("Code not found (not uploaded)"));
-        assertTrue(page.contains("Not valid Antweb adm1"));
+        assertTrue(page.contains("Not valid AntWeb adm1"));
         assertTrue(page.contains("Genus not in AntCat (not an ant?) (uploaded)"));
         assertTrue(page.contains("Some specimens were flagged as introduced"));
         assertTrue(page.contains("action=introducedSpecimen&amp;groupId=62"));
@@ -733,7 +733,7 @@ public class UploadReportPageTest extends TestCase {
             + "<br>" + b + "<b>This Log File:</b> " + f.logFileHtml
             + "<br>" + b + "<b>Date:</b> " + f.date
             + "<br>" + b + "<b>Encoding:</b> " + f.encoding
-            + "<br>" + b + "<b>Antweb version:</b> " + f.version
+            + "<br>" + b + "<b>AntWeb version:</b> " + f.version
             + "<br>" + b + "<b>Uploaded File:</b> " + f.uploadedFileHtml
             + "<br>" + b + "<b>Uploaded by:</b> " + f.uploadedBy
             + "<br>" + b + "<b>Group Id:</b> " + f.groupHtml

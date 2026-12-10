@@ -211,6 +211,9 @@ theQuery += " from taxon left outer join specimen as sp on taxon.taxon_name = sp
                 boolean inList = name.trim().startsWith("(");
                 if (!inList && ("equals".equals(searchType) || isNegative(searchType))) {
                     where.add(getTaxonNameEqualsString(searchType, name));
+                } else if ("contains".equals(searchType) && isNameList(name)) {
+                    // a pasted list of names, or a name with its author: searched as names (2026-12-10)
+                    where.add(getTaxonNameEqualsString("equals", name));
                 } else {
                     where.add(getSearchString("sp.taxon_name", searchType, name));
                 }
@@ -439,6 +442,120 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         if ("on".equals(getTypes())) w += " and (sp.type_status is not null and sp.type_status != '')";
         pagedWhere = w;
         return w;
+    }
+
+    /**
+     * For each pasted list of this search (names with "Equals"; specimen, collection or locality codes), the note
+     * that says which entries found no specimen (SearchListCheck.message); empty when there is no list or every
+     * entry found one. One "select distinct" per list over the search's own criteria. Call it before reading rows
+     * (getResults overwrites the name).
+     */
+    public List<String> listsNotFound() throws SearchException, SQLException {
+        List<String> notes = new ArrayList<>();
+        String where = getPagedWhere();
+        String name = getName();
+        if (name != null && !name.trim().startsWith("(")
+            && ("equals".equals(getSearchType()) || ("contains".equals(getSearchType()) && isNameList(name)))) {
+            List<String> entries = searchEntries("sp.taxon_name", name);
+            int names = 0;
+            for (String entry : entries) if (nameWords(entry).length == 2 || nameWords(entry).length == 3) ++names;
+            if (names > 0 && (entries.size() > 1 || isNameList(name))) {
+                List<String[]> rows = new ArrayList<>();
+                for (String[] row : distinct("sp.genus, sp.species, sp.subspecies", 3, where)) rows.add(row);
+                addNote(notes, SearchListCheck.message("names", names, SearchListCheck.namesNotFound(entries, SearchListCheck.nameKeys(rows))));
+            }
+        }
+        addCodeNote(notes, "specimen codes", "sp.code", specimenCode, specimenCodeSearchType, where);
+        addCodeNote(notes, "collection codes", "sp.collectioncode", collectionCode, collectionCodeSearchType, where);
+        addCodeNote(notes, "locality codes", "sp.localitycode", localityCode, localityCodeSearchType, where);
+        return notes;
+    }
+
+    private static void addNote(List<String> notes, String note) {
+        if (note != null) notes.add(note);
+    }
+
+    private void addCodeNote(List<String> notes, String what, String property, String value, String searchType, String where) throws SQLException {
+        if (value == null || isNegative(searchType)) return;
+        List<String> entries = searchEntries(property, value);
+        if (entries.size() < 2) return;
+        java.util.Set<String> found = new java.util.HashSet<>();
+        for (String[] row : distinct(property, 1, where)) found.add(row[0]);
+        addNote(notes, SearchListCheck.message(what, entries.size(), SearchListCheck.codesNotFound(entries, found)));
+    }
+
+    private List<String[]> distinct(String columns, int n, String where) throws SQLException {
+        String query = "select distinct " + columns + pagedFrom(where) + where;
+        List<String[]> rows = new ArrayList<>();
+        Statement stmt = null;
+        ResultSet rset = null;
+        try {
+            stmt = connection.createStatement();
+            Date startTime = new Date();
+            rset = stmt.executeQuery(query);
+            DBUtil.profileQuery("AdvancedSearch.listsNotFound", startTime, query);
+            while (rset.next()) {
+                String[] row = new String[n];
+                for (int i = 0; i < n; i++) row[i] = rset.getString(i + 1);
+                rows.add(row);
+            }
+            return rows;
+        } catch (SQLException e) {
+            s_log.error("listsNotFound() e:" + e + " query:" + query);
+            throw e;
+        } finally {
+            DBUtil.close(stmt, rset, this, "listsNotFound()");
+        }
+    }
+
+    /**
+     * Compare images (2026-12-10): the head, profile and dorsal images of the search's specimens, by species.
+     * Meant for a few species: a search with more than CompareImages.MAX_SPECIES imaged species is refused in plain
+     * words (SearchException, shown on the message page). Two queries over the search's own criteria: the count of
+     * imaged species, then the image rows (at most CompareImages.MAX_IMAGES; more are cut and the page says so).
+     * Call it before reading rows (getResults overwrites the name).
+     */
+    public CompareImages compareImages() throws SearchException, SQLException {
+        String where = getPagedWhere();
+        String name = getName();
+        CompareImages compare = new CompareImages(name != null && !name.trim().startsWith("(") ? searchEntries("sp.taxon_name", name) : null);
+        String from = pagedFrom(where) + " join image on image.image_of_id = sp.code and image.shot_type in ('h', 'p', 'd') ";
+        Statement stmt = null;
+        ResultSet rset = null;
+        // species, not names: a species and its subspecies count once ("up to 10 species")
+        String query = "select count(distinct sp.genus, sp.species)" + from + where;
+        try {
+            stmt = connection.createStatement();
+            Date startTime = new Date();
+            rset = stmt.executeQuery(query);
+            DBUtil.profileQuery("AdvancedSearch.compareImages count", startTime, query);
+            int species = rset.next() ? rset.getInt(1) : 0;
+            if (species > CompareImages.MAX_SPECIES) {
+                throw new SearchException("Compare images shows up to " + CompareImages.MAX_SPECIES + " species at a time; this search finds "
+                    + String.format("%,d", species) + " with images. Add names or other criteria to the search (a list of names in the Taxonomic name box, one per line).");
+            }
+            rset.close();
+            query = "select sp.code, sp.genus, sp.species, sp.subspecies, sp.caste, sp.subcaste, sp.type_status, sp.country, image.shot_type, image.shot_number"
+                + from + where + " order by sp.code, image.shot_type, image.shot_number limit " + (CompareImages.MAX_IMAGES + 1);
+            startTime = new Date();
+            rset = stmt.executeQuery(query);
+            DBUtil.profileQuery("AdvancedSearch.compareImages", startTime, query);
+            int rows = 0;
+            while (rset.next()) {
+                if (++rows > CompareImages.MAX_IMAGES) {
+                    compare.setTruncated(true);
+                    break;
+                }
+                compare.add(rset.getString(1), rset.getString(2), rset.getString(3), rset.getString(4), rset.getString(5), rset.getString(6),
+                    rset.getString(7), rset.getString(8), rset.getString(9), rset.getInt(10));
+            }
+            return compare;
+        } catch (SQLException e) {
+            s_log.error("compareImages() e:" + e + " query:" + query);
+            throw e;
+        } finally {
+            DBUtil.close(stmt, rset, this, "compareImages()");
+        }
     }
 
     /** Number of specimens the search finds (the paged list's total). */

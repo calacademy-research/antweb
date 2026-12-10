@@ -147,7 +147,10 @@ Click <b>SHOW | HIDE</b> to add more criteria to your search.
 		</div>
 
 		<div class=adv_right_col>
-		<html:text styleClass="input_150" property="name" />
+		<%-- A box of several lines: a list of names pasted from a spreadsheet, one per line (genus and species in one
+		     cell or in two), is searched as those species (GenericSearch.getTaxonNameEqualsString, 2026-12-09). --%>
+		<html:textarea styleClass="input_150" property="name" rows="3" title="One name, or a list of names, one per line: genus and species (Mystrium rogeri). Each name of a pasted list finds that species, with its subspecies; authors and years are ignored."/>
+		<div class="adv_list_hint" style="font-size:12px; color:#555; margin-top:2px;">One name, or paste a list of names, one per line (genus and species, as copied from Excel; an author and year are ignored).</div>
 		</div>
 
 		<br clear=all>
@@ -366,7 +369,8 @@ Click <b>SHOW | HIDE</b> to add more criteria to your search.
 			</html:select>
 			</div>
 			<div class=adv_right_col>
-			<html:text styleClass="input_150" property="localityCode"/>
+			<html:textarea styleClass="input_150" property="localityCode" rows="3" title="One locality code, or a list of codes, one per line or separated by spaces or commas"/>
+			<div class="adv_list_hint" style="font-size:12px; color:#555; margin-top:2px;">One code, or paste a list, one per line.</div>
 			</div>
 
 			<br clear=all>
@@ -458,7 +462,8 @@ Click <b>SHOW | HIDE</b> to add more criteria to your search.
 			</html:select>
 			</div>
 			<div class=adv_right_col>
-			<html:text styleClass="input_150" property="collectionCode"/>
+			<html:textarea styleClass="input_150" property="collectionCode" rows="3" title="One collection code, or a list of codes, one per line or separated by spaces or commas"/>
+			<div class="adv_list_hint" style="font-size:12px; color:#555; margin-top:2px;">One code, or paste a list, one per line.</div>
 			</div>
 
 			<br clear=all>
@@ -498,7 +503,8 @@ Click <b>SHOW | HIDE</b> to add more criteria to your search.
 			<div class=adv_right_col>
 			<%-- A box of several lines, so a list pasted from a spreadsheet (one code per line) keeps its line breaks;
 			     codes may be separated by line breaks, tabs, spaces or commas (GenericSearch.getSearchString, 2026-10-26). --%>
-			<html:textarea styleClass="input_150" property="specimenCode" rows="3" title="One or more specimen codes, one per line or separated by spaces or commas"/>
+			<html:textarea styleClass="input_150" property="specimenCode" rows="3" title="One specimen code, or a list of codes, one per line or separated by spaces or commas"/>
+			<div class="adv_list_hint" style="font-size:12px; color:#555; margin-top:2px;">One code, or paste a list, one per line (several CASENT codes at once).</div>
 			</div>
 
 			<br clear=all>
@@ -771,8 +777,10 @@ Click <b>SHOW | HIDE</b> to add more criteria to your search.
 			  <html:option value="list">List</html:option>
 			  <html:option value="mapSpecimen">Map specimens</html:option>
 			  <html:option value="mapLocality">Map localities</html:option>
+			  <html:option value="compareImages">Compare images</html:option>
 			</html:select>
 			<br>&nbsp;&nbsp;&nbsp;* Map defaults to locality if count > 1000.
+			<br>&nbsp;&nbsp;&nbsp;* Compare images: the images of up to 10 species side by side (paste their names, one per line, into Taxonomic name).
 			</div>
 
 		    <p align=center><input src="<%= AntwebProps.getDomainApp() %>/image/magnifyGlassButton.png" border="0" type=image value="Search &#187;"></p>
@@ -781,5 +789,16 @@ Click <b>SHOW | HIDE</b> to add more criteria to your search.
 </div>
 
 </html:form>
+<%-- The boxes that take a pasted list show an example while they are empty (the Struts tag has no placeholder attribute). --%>
+<script id="adv_list_placeholders">
+(function () {
+  var examples = { name: 'Mystrium rogeri\nMystrium mysticum', specimenCode: 'CASENT0101670\nCASENT0104561',
+                   collectionCode: 'BLF01234\nBLF01235', localityCode: 'one code per line' };
+  for (var box in examples) {
+    var e = document.querySelector('textarea[name="' + box + '"]');
+    if (e) e.placeholder = examples[box];
+  }
+})();
+</script>
 </div><%-- the left column opened before the status select (was left open) --%>
 

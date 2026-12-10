@@ -114,6 +114,7 @@ Select All
 <% if ("species".equals(resultRank) && preparedModifier != null && preparedModifier.trim().length() > 0) { %>
 <h2 class="display_count"><%= preparedModifier.trim() %></h2>
 <% } %>
+<%@ include file="/search/listNotFound.jsp" %>
 <div id="page_data">
 Sorry, nothing matches your request.
 </div>
@@ -127,6 +128,8 @@ Sorry, nothing matches your request.
 </logic:equal>
 
 <div class="page_divider project"></div>
+<%@ include file="/search/listNotFound.jsp" %>
+<%@ include file="/search/compareImagesLink.jsp" %>
 <div id="totals_and_tools_container">    
     <div id="totals_and_tools">
         <h2 class="display_count"><%= resultSetModifier %></span></h2>

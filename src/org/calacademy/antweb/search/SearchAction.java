@@ -182,6 +182,21 @@ public final class SearchAction extends DispatchAction {
             && (output == null || "".equals(output) || Output.LIST.equals(output))) {
           return doPagedSpecimenSearch(searchParameters, request, mapping);
         }
+        if (Output.COMPARE_IMAGES.equals(output)) {
+            // Its two queries read every matching specimen with an image: for visitors who are not logged in, a few
+            // at a time, like the other searches that are not paged.
+            boolean acquired = false;
+            if (LoginMgr.getAccessLogin(request) == null) {
+                acquired = s_fullSearchLimiter.tryAcquire();
+                if (!acquired) return HttpUtil.sendMessage(request, mapping,
+                    "Too many searches of this kind are running. Please try again in a minute, or log in.");
+            }
+            try {
+                return doCompareImages(searchParameters, request, mapping);
+            } finally {
+                if (acquired) s_fullSearchLimiter.release();
+            }
+        }
         session.removeAttribute("advancedSearchPaging");
 
         if (LoginMgr.getAccessLogin(request) == null) {
@@ -242,6 +257,7 @@ public final class SearchAction extends DispatchAction {
         session.setAttribute("fullAdvancedSearchResults", results.getResults());
         session.removeAttribute("searchResults");
         session.setAttribute("searchTitle", title);
+        request.setAttribute("searchListNotFound", searchAction.listsNotFound(request, searchParameters));   // 2026-12-09
         session.setAttribute(FieldGuideResultsAction.SEARCH_CASTE, searchParameters.getCaste());   // field guide caste (2026-10-27)
         //A.log("SearchAction.doAdvancedSearch() resultRank:" + resultRank);
         
@@ -356,6 +372,38 @@ public final class SearchAction extends DispatchAction {
     }
 
     /**
+     * Advanced search with Output "Compare images" (2026-12-10): the images of a few species side by side
+     * (CompareImages; web/search/compareImages.jsp). The page's data goes in the request; nothing is kept in the session.
+     */
+    private ActionForward doCompareImages(SearchParameters searchParameters, HttpServletRequest request, ActionMapping mapping)
+        throws SearchException, SQLException {
+        Date startTime = new Date();
+        AdvancedSearchAction searchAction = new AdvancedSearchAction();
+        searchAction.setServlet(servlet);
+        String title = searchAction.getSearchTitle(searchParameters);
+        CompareImages compare = null;
+        java.util.List<String> notFound = null;
+        Connection connection = null;
+        String dbMethodName = DBUtil.getDbMethodName("SearchAction.doCompareImages()");
+        try {
+            DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "mediumConPool");
+            connection = DBUtil.getConnection(dataSource, dbMethodName);
+            AdvancedSearch search = searchAction.buildSearch(connection, searchParameters);
+            compare = search.compareImages();
+            notFound = searchAction.listsNotFound(search);
+        } finally {
+            DBUtil.close(connection, this, dbMethodName);
+        }
+        request.setAttribute("compareImagesJson", compare.toJson(AntwebProps.getImgDomainApp(), AntwebProps.getDomainApp()));
+        request.setAttribute("compareImagesTitle", title);
+        request.setAttribute("searchListNotFound", notFound);
+        request.setAttribute("isSearchPage", "true");
+        String execTime = HttpUtil.finish(request, startTime);
+        searchLog("doCompareImages() time:" + execTime + " species:" + compare.speciesWithImages() + " images:" + compare.imageCount() + " title:" + title);
+        return mapping.findForward("compareImages");
+    }
+
+    /**
      * Advanced search, specimen list: one page of SearchPaging.PAGE_SIZE specimens in the order chosen
      * (sortBy, sortOrder) and the total from a COUNT query. The page's rows are the session's
      * advancedSearchResults (Map, Compare and Field Guide tools work on them; checkboxes index them).
@@ -375,6 +423,7 @@ public final class SearchAction extends DispatchAction {
 
         SearchPaging paging = null;
         ArrayList<ResultItem> rows = null;
+        java.util.List<String> notFound = null;
         Connection connection = null;
         String dbMethodName = DBUtil.getDbMethodName("SearchAction.doPagedSpecimenSearch()");
         try {
@@ -382,6 +431,7 @@ public final class SearchAction extends DispatchAction {
             connection = DBUtil.getConnection(dataSource, dbMethodName);
             AdvancedSearch search = searchAction.buildSearch(connection, searchParameters);
             int total = search.countPaged();
+            notFound = searchAction.listsNotFound(search);
             paging = new SearchPaging(total, page, sortBy, sortOrder, searchParameters);
             paging.setQueryString(request.getQueryString());  // for advancedSearchResults.do (F25)
             rows = search.getPage(paging.getOrderBy(), SearchPaging.PAGE_SIZE, paging.getOffset());
@@ -400,6 +450,7 @@ public final class SearchAction extends DispatchAction {
         session.removeAttribute("searchResults");
         session.removeAttribute("taxonList");
         session.setAttribute("searchTitle", title);
+        request.setAttribute("searchListNotFound", notFound);   // names or codes of a pasted list that found nothing (2026-12-09)
         session.setAttribute(FieldGuideResultsAction.SEARCH_CASTE, searchParameters.getCaste());   // field guide caste (2026-10-27)
         session.setAttribute("resultSetModifier", DownloadLimits.count(paging.getTotal()));
         session.setAttribute("resultRank", ResultRank.SPECIMEN);

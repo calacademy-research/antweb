@@ -937,7 +937,7 @@ public class UtilDataAction extends AntwebAction {
 		if (action.equals("regenerateAllAntweb")) {
             ProjTaxonDb projTaxonDb = new ProjTaxonDb(connection);
             projTaxonDb.regenerateAllAntweb();            // Proj_taxon records
-            message = "All AntWeb regenerated";
+            message = "All Antweb regenerated";
         }
 
 

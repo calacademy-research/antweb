@@ -652,6 +652,75 @@ def test_sort_dropdown_keeps_the_search(desktop):
         page.close()
 
 
+# Compare images (2026-12-10, the ant team in Madagascar): the view and caste switches, the size slider and the
+# enlarged image work in a browser. The data of the page is checked in test_compare_images.py.
+COMPARE_IMAGES = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen"
+                  "&output=compareImages&searchType=equals&name=Mystrium+rogeri%0AMystrium+mysticum%0AMystrium+voeltzkowi")
+
+
+def test_compare_images_switches(desktop):
+    page = desktop.new_page()
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    try:
+        resp = _goto(page, COMPARE_IMAGES)
+        assert resp and resp.status == 200
+        page.wait_for_selector("#compare_images .ci_column")
+        assert page.locator("#compare_images .ci_column").count() >= 3
+        heads = page.locator("#compare_images .ci_tile img")
+        assert heads.count() > 0, "no image shown at first (Head, the first caste with images)"
+        assert all("_h_" in src for src in heads.evaluate_all("els => els.map(e => e.getAttribute('src') || e.dataset.src)"))
+        # the switches say how many specimens each choice has, and an empty choice cannot be chosen
+        labels = page.locator("#ci_views button").all_inner_texts()
+        assert len(labels) == 4 and all(re.search(r"(Head|Profile|Dorsal|All three)\s+[\d,]+", t) for t in labels), labels
+        page.click("#ci_views button[data-view='p']")
+        profiles = page.locator("#compare_images .ci_tile img")
+        assert profiles.count() > 0
+        assert all("_p_" in src for src in profiles.evaluate_all("els => els.map(e => e.getAttribute('src') || e.dataset.src)"))
+        assert "view=p" in page.evaluate("location.hash")
+        # the address is still the search (the page has a <base>: a bare "#..." would leave the search out)
+        assert "output=compareImages" in page.url and "advancedSearch.do" in page.url, page.url
+        assert "\u00c2" not in page.locator("#compare_images").inner_text(), "garbled separator in the captions"
+        for button in page.locator("#ci_castes button:not([disabled])").all():
+            button.click()
+            assert page.locator("#compare_images .ci_tile").count() > 0, "an enabled caste shows no image"
+        assert page.locator("#ci_castes button[disabled]").count() + page.locator("#ci_castes button:not([disabled])").count() >= 4
+        # larger tiles use the high resolution image
+        page.eval_on_selector("#ci_size", "e => { e.value = e.max; e.dispatchEvent(new Event('input')); }")
+        assert "_high." in page.locator("#compare_images .ci_tile img").first.get_attribute("src")
+        # a click enlarges; the arrow keys step to the neighbouring species; Escape closes
+        page.locator("#compare_images .ci_tile img").first.click()
+        page.wait_for_selector("#ci_enlarged:not([hidden])")
+        first = page.locator("#ci_enlarged img").get_attribute("src")
+        page.keyboard.press("ArrowRight")
+        assert page.locator("#ci_enlarged img").get_attribute("src") != first
+        page.keyboard.press("Escape")
+        assert page.locator("#ci_enlarged").is_hidden()
+        # "All three": head, profile and dorsal of the same specimen side by side (Brian Fisher 2026-12-10, an option
+        # for the team to judge): one row a specimen, its views in the order head, profile, dorsal
+        page.click("#ci_views button[data-view='all']")
+        rows = page.locator("#compare_images .ci_tile").evaluate_all(
+            "els => els.map(e => [...e.querySelectorAll('img')].map(i => (i.getAttribute('src').match(/_([hpd])_\\d+_/) || [])[1]))")
+        assert rows and all(r for r in rows), "a specimen row without an image"
+        assert any(r == ["h", "p", "d"] for r in rows), "no specimen shows head, profile and dorsal side by side"
+        assert all(r == sorted(r, key="hpd".index) for r in rows), "views out of order in a row"
+        assert "view=all" in page.evaluate("location.hash")
+        page.locator("#compare_images .ci_tile img").nth(1).click()
+        page.wait_for_selector("#ci_enlarged:not([hidden])")
+        page.keyboard.press("ArrowDown")
+        page.keyboard.press("Escape")
+        assert page.locator("#ci_enlarged").is_hidden()
+        # the address keeps the choice: opened again, the same view shows
+        page.goto(BASE_URL + COMPARE_IMAGES + "#view=d", wait_until="domcontentloaded")
+        page.wait_for_selector("#compare_images .ci_column")
+        shown = page.locator("#compare_images .ci_tile img").evaluate_all("els => els.map(e => e.getAttribute('src') || e.dataset.src)")
+        assert shown and all("_d_" in src for src in shown)
+        assert _unexpected(errors) == [], errors
+    finally:
+        page.close()
+
+
+
 # Rows without a value (label only) on the specimen, collection and locality pages are hidden; a link at the end
 # of the data block shows them again (Brian 2026-12-09). Without JavaScript every row shows, as before.
 EMPTY_ROWS_JS = """() => { const rows = [...document.querySelectorAll('#overview_data > ul')].filter(u => {

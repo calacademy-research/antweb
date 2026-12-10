@@ -1,0 +1,199 @@
+package org.calacademy.antweb.search;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.TreeSet;
+
+import com.google.gson.Gson;
+
+/**
+ * Compare images (2026-12-10, the ant team in Madagascar): the data of the page that shows the images of a few
+ * species side by side (an Advanced Search with Output "Compare images"; AdvancedSearch.compareImages reads the
+ * rows, web/search/compareImages-body.jsp draws them). One column a species or subspecies, in the order the names
+ * were pasted into the taxon name box (a subspecies after its species; a pasted name without images keeps an empty
+ * column; other names follow by name). In a column the specimens with a head, profile or dorsal image, type
+ * specimens first (holotype, lectotype, neotype; syntype; paratype, paralectotype; other types), then by country and
+ * code. A specimen's caste is worker, major (a worker whose subcaste names a major or soldier), queen, male or
+ * other. Label and other shots are left out. No database here. Tests: CompareImagesTest, tests/e2e/test_compare_images.py.
+ */
+public final class CompareImages {
+
+    /** Species shown at a time. */
+    public static final int MAX_SPECIES = 10;
+    /** Image rows read; a search of a few species stays far below. */
+    public static final int MAX_IMAGES = 6000;
+
+    private static final class Specimen {
+        String code;
+        String caste;
+        String type;
+        int typeRank;
+        String country;
+        final Map<String, TreeSet<Integer>> shots = new TreeMap<>();
+    }
+
+    private static final class Column {
+        String name;
+        String url;
+        final Map<String, Specimen> specimens = new LinkedHashMap<>();
+    }
+
+    private final List<String[]> pasted = new ArrayList<>();   // lower-case words of each pasted name
+    private final Map<String, Column> columns = new LinkedHashMap<>();   // key: "genus species[ subspecies]"
+    private int images = 0;
+    private boolean truncated = false;
+
+    public CompareImages(List<String> pastedNames) {
+        if (pastedNames == null) return;
+        for (String name : pastedNames) {
+            String[] w = GenericSearch.nameWords(name);   // before lower-casing: an author's capital tells it from a subspecies
+            if (w.length != 2 && w.length != 3) continue;
+            for (int i = 0; i < w.length; i++) w[i] = w[i].toLowerCase(Locale.ROOT);
+            pasted.add(w);
+            column(w[0], w[1], w.length == 3 ? w[2] : null);
+        }
+    }
+
+    private static String low(String s) {
+        return s == null ? "" : s.trim().toLowerCase(Locale.ROOT);
+    }
+
+    public static String casteKey(String caste, String subcaste) {
+        String c = low(caste);
+        if ("male".equals(c) || "queen".equals(c)) return c;
+        if (!"worker".equals(c)) return "other";
+        String s = low(subcaste);
+        return s.contains("major") || s.contains("soldier") ? "major" : "worker";
+    }
+
+    private static final String[][] TYPE_KINDS = {
+        {"paralectotype", "2"}, {"paratype", "2"}, {"holotype", "0"}, {"lectotype", "0"}, {"neotype", "0"}, {"syntype", "1"}, {"type", "3"}};
+
+    private static String[] typeKind(String typeStatus) {
+        String t = low(typeStatus);
+        if (t.isEmpty()) return null;
+        for (String[] kind : TYPE_KINDS) if (t.contains(kind[0])) return kind;
+        return null;
+    }
+
+    /** 0 holotype, lectotype, neotype; 1 syntype; 2 paratype, paralectotype; 3 another type; 9 not a type. */
+    public static int typeRank(String typeStatus) {
+        String[] kind = typeKind(typeStatus);
+        return kind == null ? 9 : Integer.parseInt(kind[1]);
+    }
+
+    /** The kind of type named in the type status ("holotype"), "" when none. */
+    public static String typeLabel(String typeStatus) {
+        String[] kind = typeKind(typeStatus);
+        return kind == null ? "" : kind[0];
+    }
+
+    private Column column(String genus, String species, String subspecies) {
+        String g = low(genus), s = low(species), ss = low(subspecies);
+        String key = g + " " + s + (ss.isEmpty() ? "" : " " + ss);
+        Column col = columns.get(key);
+        if (col == null) {
+            col = new Column();
+            col.name = (g.isEmpty() ? "" : g.substring(0, 1).toUpperCase(Locale.ROOT) + g.substring(1)) + " " + s + (ss.isEmpty() ? "" : " " + ss);
+            col.url = "description.do?genus=" + enc(g) + "&species=" + enc(s) + (ss.isEmpty() ? "&rank=species" : "&subspecies=" + enc(ss) + "&rank=subspecies");
+            columns.put(key, col);
+        }
+        return col;
+    }
+
+    private static String enc(String s) {
+        return java.net.URLEncoder.encode(s, java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    /** One image row of the search: the specimen and one of its shots. Only head, profile and dorsal shots are kept. */
+    public void add(String code, String genus, String species, String subspecies, String caste, String subcaste,
+                    String typeStatus, String country, String shotType, int shotNumber) {
+        String shot = low(shotType);
+        if (!"h".equals(shot) && !"p".equals(shot) && !"d".equals(shot)) return;
+        if (code == null || low(genus).isEmpty() || low(species).isEmpty()) return;
+        Column col = column(genus, species, subspecies);
+        Specimen sp = col.specimens.get(code);
+        if (sp == null) {
+            sp = new Specimen();
+            sp.code = code;
+            sp.caste = casteKey(caste, subcaste);
+            sp.type = typeLabel(typeStatus);
+            sp.typeRank = typeRank(typeStatus);
+            sp.country = country == null ? "" : country.trim();
+            col.specimens.put(code, sp);
+        }
+        if (sp.shots.computeIfAbsent(shot, k -> new TreeSet<>()).add(shotNumber)) ++images;
+    }
+
+    public void setTruncated(boolean truncated) {
+        this.truncated = truncated;
+    }
+
+    public int speciesWithImages() {
+        int n = 0;
+        for (Column col : columns.values()) if (!col.specimens.isEmpty()) ++n;
+        return n;
+    }
+
+    public int imageCount() {
+        return images;
+    }
+
+    // Where a column stands: the pasted name it belongs to (its own, or its species'), then species before subspecies.
+    private int pastedIndex(String key) {
+        String[] w = key.split(" ");
+        int species = -1;
+        for (int i = 0; i < pasted.size(); i++) {
+            String[] p = pasted.get(i);
+            if (!p[0].equals(w[0]) || !p[1].equals(w[1])) continue;
+            if (p.length == w.length && (p.length == 2 || p[2].equals(w[2]))) return i;
+            if (p.length == 2 && species < 0) species = i;
+        }
+        return species;
+    }
+
+    /** The page's data as JSON, safe inside a script element (Gson writes &lt; as <). */
+    public String toJson() {
+        return toJson(null, null);
+    }
+
+    /** With the address of the image store (its /images folder holds the files) and of the site, for the page's links. */
+    public String toJson(String imgRoot, String app) {
+        List<String> keys = new ArrayList<>(columns.keySet());
+        keys.sort(Comparator.comparingInt((String k) -> { int i = pastedIndex(k); return i < 0 ? Integer.MAX_VALUE : i; })
+            .thenComparing(Comparator.naturalOrder()));
+        List<Map<String, Object>> cols = new ArrayList<>();
+        for (String key : keys) {
+            Column col = columns.get(key);
+            List<Specimen> specimens = new ArrayList<>(col.specimens.values());
+            specimens.sort(Comparator.comparingInt((Specimen s) -> s.typeRank)
+                .thenComparing(s -> s.country.toLowerCase(Locale.ROOT)).thenComparing(s -> s.code));
+            List<Map<String, Object>> list = new ArrayList<>();
+            for (Specimen s : specimens) {
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("code", s.code);
+                m.put("caste", s.caste);
+                m.put("type", s.type);
+                m.put("country", s.country);
+                m.put("shots", s.shots);
+                list.add(m);
+            }
+            Map<String, Object> c = new LinkedHashMap<>();
+            c.put("name", col.name);
+            c.put("url", col.url);
+            c.put("specimens", list);
+            cols.add(c);
+        }
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("columns", cols);
+        data.put("truncated", truncated);
+        if (imgRoot != null) data.put("imgRoot", imgRoot);
+        if (app != null) data.put("app", app);
+        return new Gson().toJson(data);
+    }
+}
