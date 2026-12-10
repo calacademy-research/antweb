@@ -245,5 +245,9 @@ public class SearchRulesTest extends TestCase {
         assertFalse(title, title.toLowerCase().contains("contains"));
         assertFalse(title, title.contains("1899"));
         assertTrue(title, title.toLowerCase().contains("mystrium rogeri"));
+        // "not equals" is searched as typed: its title must not say "is" (review of #459)
+        p.setSearchType("notEquals");
+        String not = new org.calacademy.antweb.search.AdvancedSearchAction().getSearchTitle(p);
+        assertTrue(not, not.toLowerCase().contains("not"));
     }
 }
