@@ -1,5 +1,5 @@
 <%-- The h1 title of taxon and specimen pages: rank and name (a dagger for fossils), for a specimen also its taxon
-     name, then author and date, the status icon (statusDisplayTitle.jsp) and the type specimen icon. Static include
+     name (in italics from genus rank down, SciName), then author and date, the status icon (statusDisplayTitle.jsp) and the type specimen icon. Static include
      of taxonPage-body, showBrowse-body, imagePage-body, specimen-body, specimenImages-body, homonymPage-body,
      oneView-body, dynamicMap-body and mapComparison-body. Uses the including page's taxon and dagger. --%><!-- taxonTitle.jsp -->
 <br>
@@ -16,7 +16,7 @@ if (taxon.getRank() != null) { // Otherwise SkipIt
        %>
        <%= headerTitle %>
 <%   } else { %>
-       <%= new Formatter().capitalizeFirstLetter(taxon.getRank()) %>: <%= dagger %><%= taxon.getPrettyName() %>
+       <%= new Formatter().capitalizeFirstLetter(taxon.getRank()) %>: <%= dagger %><%= org.calacademy.antweb.util.SciName.html(taxon.getRank(), taxon.getPrettyName()) %>
 <%   }
    } else {
      String target = HttpUtil.getTarget(request);
@@ -32,7 +32,7 @@ if (taxon.getRank() != null) { // Otherwise SkipIt
 	 Specimen specimenTaxon = (Specimen) taxon;
 	 //A.log("taxonTitle.jsp specimenTaxon subgenus:" + specimenTaxon.getSubgenus() + " prettyName:" + specimenTaxon.getTaxonPrettyName());
 	 %>
-	 <%= dagger %><%= specimenTaxon.getTaxonPrettyName() %> <%    
+	 <%= dagger %><%= org.calacademy.antweb.util.SciName.specimenHtml(specimenTaxon.getGenus(), specimenTaxon.getTaxonPrettyName()) %> <%    
 	 isType = specimenTaxon.getIsType();
    } 
  

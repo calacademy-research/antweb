@@ -126,7 +126,9 @@ function selectAll(thisForm) {
    Locality locality = collection.getLocality();
    if (locality == null) {
      AntwebUtil.log("collection-body.jsp collection:" + collection + " has null locality for request:" + request.getQueryString());
-     return;     
+     // the page ends here: the empty-row script, which the end of the page would have included
+     %><%@ include file="/common/emptyRows.jsp" %><%
+     return;
    }
    if (Utility.displayEmptyOrNotBlank(locality.getLocalityCode())) { %>
 
