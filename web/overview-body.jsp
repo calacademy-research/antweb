@@ -1,7 +1,7 @@
 <%-- Body of every place page (country, island, adm1, region, subregion, bioregion, museum and project pages; their
      tiles pages adm1.jsp, country.jsp ...). For the request's overview (OverviewMgr.getOverview): the heading with
      Overview, Taxa and Images menus (common/overviewHeading.jsp), the statistics table (each number with its
-     definition; request attribute placeImages), the Species and Specimens per Subfamily pies (chart/pieChart.jsp),
+     definition; request attribute placeImages), the place charts (chart/placeCharts.jsp: bars and progress, 2026-12-10),
      curator and admin sections, the page-text fields with [Edit] for curators and admins
      (common/descEdit/descEditFieldCK.jsp, imageDescEditField.jsp), and the map. A direct request of a place JSP
      prints "Invalid URL.  Direct JSP calls unsupported." (HttpUtil.isStaticCallCheck). Docs: docs/flows/places.md,
@@ -468,50 +468,10 @@ Images:
 
 <% 
 
-if (!HttpUtil.isOffline()) {
-
+// charts, option A (2026-12-10): bars drawn on the server, no d3 (chart/placeCharts.jsp)
 %>
-
-<script src="//cdnjs.cloudflare.com/ajax/libs/d3/3.4.4/d3.min.js"></script>
-<script src="<%= AntwebProps.getDomainApp() %><%= org.calacademy.antweb.util.Asset.url(application, "/chart/d3pie.min.js") %>"></script>
-
+<%@ include file="/chart/placeCharts.jsp" %>
 <%
-   String jsonData = overview.getTaxonSubfamilyDistJson();
-   //AntwebUtil.log("overview-body.jsp 1 jsonData:" + jsonData);
-   if (jsonData != null && !"".equals(jsonData)) {
-
-     String title = "Species per subfamily";
-     String subtitle = ""; //Distribution of Specimen";
-     String footer = ""; //Source: Data submitted to Antweb.org";
-     
-     // if (AntwebProps.isDevMode()) AntwebUtil.log("overview-body.jsp jsonData1:" + jsonData); 
-
-     if (!jsonData.contains("\"color\": \"null\"")) {    
-%>
-     <%@include file="/chart/pieChart.jsp" %>
-<% 
-     } else {
-       //AntwebUtil.log("overview-body.jsp color is not null for overview:" + overview);
-     }
-   } %>
-
-
-<%
-   jsonData = overview.getSpecimenSubfamilyDistJson();
-   //AntwebUtil.log("overview-body.jsp 2 jsonData:" + jsonData);
-   if (jsonData != null && !"".equals(jsonData) && !isSpeciesListOnly) {
-   
-     String title = "Specimens per subfamily";
-     String subtitle = ""; //Distribution of Specimen";
-     String footer = ""; //Source: Data submitted to Antweb.org";
-
-     //if (AntwebProps.isDevMode()) AntwebUtil.log("museum-body.jsp jsonData2:" + jsonData);
-     if (!jsonData.contains("\"color\": \"null\"")) {    
-%>        
-    <%@include file="/chart/pieChart.jsp" %>
-<%   }
-   }
-} // if !offline
 
 String author = ""; 
 String title = "";

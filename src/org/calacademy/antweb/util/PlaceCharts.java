@@ -1,0 +1,121 @@
+package org.calacademy.antweb.util;
+
+import java.util.*;
+
+import com.google.gson.*;
+
+/**
+ * Place-page charts, option A (Brian Fisher, 2026-12-10: "I like A ... switch them now to A bars and progress";
+ * canvas https://claude.ai/artifact/Qh4MLrkkyb9D1MQJNv6sET). Replaces the d3pie pies of web/overview-body.jsp with
+ * bars drawn on the server: species and specimens per subfamily (the slices the pies used,
+ * Overview.getTaxonSubfamilyDistJson and getSpecimenSubfamilyDistJson), the endemic / native / introduced bar
+ * and the imaging progress bar, from the numbers of the page's statistics table. No script, readable on a phone.
+ * Included by web/chart/placeCharts.jsp. Tests: PlaceChartsTest, tests/e2e/test_place_charts.py.
+ */
+public final class PlaceCharts {
+
+    private PlaceCharts() {}
+
+    public static final String BAR = "#556b83";
+    public static final String TRACK = "#e4e9ef";
+    public static final String DONE = "#2f7d5b";
+    public static final String ENDEMIC = "#34495e";
+    public static final String NATIVE = "#a9b6c4";
+    public static final String INTRODUCED = "#c46b1a";
+
+    /** One subfamily's number. */
+    public static final class Slice {
+        public final String label;
+        public final int value;
+        Slice(String label, int value) { this.label = label; this.value = value; }
+    }
+
+    /** The slices of the pies' JSON ("{label, value, color},{...}"), largest first; nothing for bad or empty input. */
+    public static List<Slice> slices(String json) {
+        List<Slice> out = new ArrayList<>();
+        if (json == null || json.isBlank()) return out;
+        try {
+            JsonArray a = JsonParser.parseString("[" + json + "]").getAsJsonArray();
+            for (JsonElement e : a) {
+                if (!e.isJsonObject()) continue;
+                JsonObject o = e.getAsJsonObject();
+                if (!o.has("label") || !o.has("value")) continue;
+                int v = o.get("value").getAsInt();
+                if (v > 0) out.add(new Slice(o.get("label").getAsString(), v));
+            }
+        } catch (RuntimeException e) {
+            return new ArrayList<>();
+        }
+        out.sort(Comparator.comparingInt((Slice s) -> -s.value).thenComparing(s -> s.label));
+        return out;
+    }
+
+    static String pct1(double part, double whole) { return String.format(Locale.ROOT, "%.1f", 100.0 * part / whole); }
+
+    static String pct0(int part, int whole) {
+        double p = 100.0 * part / whole;
+        if (p > 0 && p < 1) return "less than 1%";
+        return Math.round(p) + "%";
+    }
+
+    static String n(int v) { return String.format(Locale.ROOT, "%,d", v); }
+
+    static String section(String title, String note, String body) {
+        return "<div class=\"pc_section\"><h3 class=\"pc_title\">" + Html.esc(title) + "</h3>"
+            + (note == null || note.isEmpty() ? "" : "<div class=\"pc_note\">" + note + "</div>") + body + "</div>";
+    }
+
+    /** Horizontal bars, largest first; each label and number opens linkBase + the subfamily (lower case). */
+    public static String bars(String title, String note, List<Slice> slices, String linkBase) {
+        if (slices == null || slices.isEmpty()) return "";
+        int max = slices.get(0).value;
+        StringBuilder b = new StringBuilder("<div class=\"pc_bars\">");
+        for (Slice s : slices) {
+            String href = Html.escAttr(linkBase + Html.url(s.label.toLowerCase(Locale.ROOT)));
+            b.append("<div class=\"pc_row\"><a class=\"pc_label\" href=\"").append(href).append("\">").append(Html.esc(s.label)).append("</a>")
+             .append("<span class=\"pc_track\"><span class=\"pc_fill\" style=\"width:").append(pct1(s.value, max)).append("%\"></span></span>")
+             .append("<a class=\"pc_num\" href=\"").append(href).append("\">").append(n(s.value)).append("</a></div>");
+        }
+        return section(title, note, b.append("</div>").toString());
+    }
+
+    /** The valid species and subspecies split into endemic, native also elsewhere, and introduced. */
+    public static String endemism(int valid, int endemic, int introduced) {
+        if (valid <= 0 || endemic < 0 || introduced < 0 || endemic + introduced > valid) return "";
+        int nat = valid - endemic - introduced;
+        StringBuilder b = new StringBuilder("<div class=\"pc_stack\">");
+        if (endemic > 0) b.append("<span style=\"width:").append(pct1(endemic, valid)).append("%;background:").append(ENDEMIC).append("\"></span>");
+        if (nat > 0) b.append("<span style=\"width:").append(pct1(nat, valid)).append("%;background:").append(NATIVE).append("\"></span>");
+        if (introduced > 0) b.append("<span style=\"width:").append(pct1(introduced, valid)).append("%;background:").append(INTRODUCED).append("\"></span>");
+        b.append("</div><div class=\"pc_legend\">")
+         .append("<span><i style=\"background:").append(ENDEMIC).append("\"></i>Endemic ").append(n(endemic)).append(" (").append(pct0(endemic, valid)).append(")</span>")
+         .append("<span><i style=\"background:").append(NATIVE).append("\"></i>Native, also elsewhere ").append(n(nat)).append("</span>")
+         .append("<span><i style=\"background:").append(INTRODUCED).append("\"></i>Introduced ").append(n(introduced)).append("</span></div>");
+        return section("Endemic and introduced", "Of the " + n(valid) + " valid species and subspecies.", b.toString());
+    }
+
+    /** One progress bar: "label  n of total (p%)". */
+    public static String progress(String label, int part, int total) {
+        if (total <= 0 || part < 0 || part > total) return "";
+        return "<div class=\"pc_progress\"><div class=\"pc_progress_head\"><span>" + Html.esc(label) + "</span><b>"
+            + n(part) + " of " + n(total) + " (" + pct0(part, total) + ")</b></div>"
+            + "<span class=\"pc_track pc_track_round\"><span class=\"pc_fill\" style=\"width:" + pct1(part, total)
+            + "%;background:" + DONE + "\"></span></span></div>";
+    }
+
+    /** The style rules of the charts (once per page). */
+    public static final String CSS = "<style>"
+        + ".place_charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px 40px;margin:20px 0;max-width:1000px;font-size:14px}"
+        + ".pc_title{margin:0 0 4px;font-size:16px}.pc_note{color:#52606d;font-size:13px;margin-bottom:10px}"
+        + ".pc_bars{display:flex;flex-direction:column;gap:8px}"
+        + ".pc_row{display:grid;grid-template-columns:130px minmax(0,1fr) 60px;gap:10px;align-items:center}"
+        + ".pc_label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pc_num{text-align:right;font-weight:bold}"
+        + ".pc_track{display:block;height:16px;background:" + TRACK + ";border-radius:3px}"
+        + ".pc_track_round{height:14px;border-radius:7px}.pc_track_round .pc_fill{border-radius:7px}"
+        + ".pc_fill{display:block;height:100%;background:" + BAR + ";border-radius:3px;min-width:2px}"
+        + ".pc_progress{margin-bottom:12px}.pc_progress_head{display:flex;justify-content:space-between;gap:10px;margin-bottom:5px}"
+        + ".pc_stack{display:flex;height:24px;border-radius:4px;overflow:hidden;margin-bottom:8px}.pc_stack span{display:block;height:100%}"
+        + ".pc_legend{display:flex;flex-wrap:wrap;gap:6px 18px}.pc_legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}"
+        + "@media (max-width:480px){.pc_row{grid-template-columns:110px minmax(0,1fr) 52px}}"
+        + "</style>";
+}

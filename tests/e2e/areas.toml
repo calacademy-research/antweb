@@ -231,6 +231,7 @@ tests = [
   "test_page_editor.py::test_edit_session_anonymous",
   "test_page_editor.py::test_anonymous_save_is_refused_and_text_kept",
   "test_parts_by_group.py::test_group_page_and_csv_need_login",
+  "test_place_charts.py::test_place_page_uses_the_charts_include_not_d3",
   "test_codes_held_elsewhere.py::test_page_and_csv_need_login",
   "test_region_counts.py::test_specimens_definition",
   "test_region_counts.py::test_images_not_fewer_than_imaged_specimens",
@@ -469,6 +470,7 @@ tests = [
   "test_island_countries.py",          # Hawaii and Galapagos Islands are their own countries: parent's note, API, specimen page, endemics (2026-11-11)
   "test_fossil_page_counts.py",        # Fossil Ants and AntCat list pages name and open their own views (2026-11-11)
   "test_place_pages.py",               # place pages, their lists and species lists (step 2)
+  "test_place_charts.py",              # place-page charts, option A: bars and progress (2026-12-10)
   "test_geolocale_edit.py",
   "test_geolocale_edit_page.py",
   "test_region_counts.py",
