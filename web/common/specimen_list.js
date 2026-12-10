@@ -34,7 +34,7 @@ var trim_params = sortExtras(window.location.search);
 $("#sortby_extras").val(trim_params);
 
 var sort_by = url.param('sortBy');
-if (sort_by) {
+if (sort_by && $("#specimen_list_header").length) {   // pages without the list (Compare images) carry sortBy too (2026-12-10)
     $('html, body').animate({scrollTop: $("#specimen_list_header").offset().top}, 1500);
 }
 

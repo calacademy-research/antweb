@@ -6,6 +6,8 @@
     fillColor: "#ff3b3b",
     fillOpacity: 1
   };
+  const ONE_PLACE_ZOOM = 8;      // a map of one place opens with its surroundings (about 150 km around it)
+  const CLOSEST_FIT_ZOOM = 12;   // several places close together are not fitted closer than this
 
   const style = document.createElement("style");
   style.textContent = `
@@ -103,8 +105,16 @@
 
   function fitToDots(bucket) {
     if (!bucket || !bucket.dots.length) return;
-    const group = L.featureGroup(bucket.dots);
-    bucket.map.fitBounds(group.getBounds(), { padding: [30, 30] });
+    const bounds = L.featureGroup(bucket.dots).getBounds();
+    // One place (a specimen's map, or several records at one spot): fitting it gave the closest zoom, a green
+    // tile with a dot (2026-12-09). Show the surroundings instead; several places are never fitted closer than
+    // zoom 12.
+    const sw = bounds && bounds.getSouthWest(), ne = bounds && bounds.getNorthEast();
+    if (sw && ne && sw.lat === ne.lat && sw.lng === ne.lng) {
+      bucket.map.setView([sw.lat, sw.lng], ONE_PLACE_ZOOM);
+    } else {
+      bucket.map.fitBounds(bounds, { padding: [30, 30], maxZoom: CLOSEST_FIT_ZOOM });
+    }
   }
 
   // --- Basic dot map ---

@@ -1,6 +1,7 @@
 <%-- Rows without a value (a label and nothing after it) are hidden; a link at the end of the data block shows
      them again (Brian 2026-12-09: 15 of 40 rows were empty on CASENT0102117). Included at the end of the specimen,
-     collection and locality pages. Without JavaScript every row shows, as before. --%>
+     collection and locality pages. Without JavaScript every row shows, as before. A section heading with only
+     hidden rows under it is hidden too; the link carries role and aria-expanded for screen readers. --%>
 <script>
 (function () {
   var block = document.getElementById("overview_data");
@@ -23,16 +24,32 @@
     if (!hasValue) rows.push(lists[i]);
   }
   if (!rows.length) return;
+  if (document.getElementById("empty_rows_toggle")) return;   // the script is included once per page
   for (var k = 0; k < rows.length; k++) rows[k].classList.add("empty_row");
+  // a section heading with hidden rows under it and nothing else a reader sees is hidden with them
+  for (var h = block.firstElementChild; h; h = h.nextElementSibling) {
+    if (h.tagName !== "H3") continue;
+    var hidden = 0, other = false;
+    for (var n = h.nextSibling; n && !(n.nodeType === 1 && n.tagName === "H3"); n = n.nextSibling) {
+      if (n.nodeType === 3) { if (n.textContent.trim()) other = true; continue; }
+      if (n.nodeType !== 1 || n.tagName === "SCRIPT") continue;
+      if (n.tagName === "UL" && n.classList.contains("empty_row")) { hidden++; continue; }
+      if (n.textContent.trim() || n.querySelector("img, a, input, select, textarea, button, form")) other = true;
+    }
+    if (hidden && !other) h.classList.add("empty_section");
+  }
   var word = rows.length === 1 ? " empty field" : " empty fields";
   var p = document.createElement("p");
   p.id = "empty_rows_toggle";
   var a = document.createElement("a");
   a.href = "#";
+  a.setAttribute("role", "button");
+  a.setAttribute("aria-expanded", "false");
   a.textContent = "Show " + rows.length + word;
   a.onclick = function () {
     var showing = block.classList.toggle("show_empty_rows");
     a.textContent = (showing ? "Hide " : "Show ") + rows.length + word;
+    a.setAttribute("aria-expanded", showing ? "true" : "false");
     return false;
   };
   p.appendChild(a);

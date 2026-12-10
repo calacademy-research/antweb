@@ -351,3 +351,16 @@ def test_endemic_names_of_countries_are_named_species():
     if not checked:
         pytest.skip("no endemic name could be checked through the API " + ns.day_note())
     assert not bad, f"endemic names that are not valid {ns.day_note()} ({PENDING}):\n" + "\n".join(bad)
+
+
+def test_endemic_and_introduced_names_give_author_and_year():
+    """Brian Fisher (2026-12-10): each name of endemic.do and introduced.do is followed by its author and year,
+    outside the link. Madagascar's endemics and the Malagasy bioregion's introduced ants are described species,
+    so most rows carry one."""
+    for path in ("/endemic.do?geolocaleId=2", "/introduced.do?bioregionName=Malagasy"):
+        html = ns.get(path)
+        rows = len(ns.numbered_names(html))
+        authors = re.findall(r"</i></a> <span class=\"sci_author\">([^<]+)</span>", html)
+        assert rows, f"{path}: no numbered names"
+        assert len(authors) > rows * 0.8, f"{path}: {len(authors)} of {rows} names have an author"
+        assert all(re.search(r"\d{4}", a) for a in authors[:50]), f"{path}: author without a year in {authors[:50]}"
