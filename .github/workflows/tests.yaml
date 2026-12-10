@@ -759,6 +759,9 @@ jobs:
       - name: The site's name is written AntWeb on every page (tests/unit/test_site_name_spelling.py)
         run: python3 tests/unit/test_site_name_spelling.py
 
+      - name: Advanced Search form, help text shown on request and full-width Output notes (tests/unit/test_search_form_layout.py)
+        run: python3 tests/unit/test_search_form_layout.py
+
       - name: Map page fits a phone; the default view is named All AntWeb (tests/unit/test_view_name_and_map_width.py, ProjectTitleTest)
         run: |
           python3 tests/unit/test_view_name_and_map_width.py
