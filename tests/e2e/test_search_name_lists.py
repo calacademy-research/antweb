@@ -41,6 +41,18 @@ def test_name_and_code_boxes_keep_line_breaks():
         assert re.search(r'<textarea[^>]*name="%s"' % box, html), "the %s box is not a box of several lines" % box
 
 
+def test_the_form_says_that_a_list_can_be_pasted():
+    """Brian Fisher 2026-12-10: the team did not know that several specimen codes can be pasted. Each box that takes
+    a list says so in plain view (not only in a tooltip) and shows an example inside the empty box."""
+    html = new_session().get(BASE_URL + "/advSearch.do", timeout=TIMEOUT).text
+    hints = [unescape(re.sub(r"<[^>]+>", "", h)).strip() for h in re.findall(r'<div class="adv_list_hint"[^>]*>(.*?)</div>', html, re.S)]
+    assert len(hints) == 4 and all("one per line" in h for h in hints), hints
+    assert any("names" in h and "Excel" in h for h in hints), hints
+    for box in ("name", "collectionCode", "localityCode", "specimenCode"):
+        assert re.search(r'<textarea[^>]*name="%s"[^>]*title="[^"]*one per line' % box, html), "%s: no tooltip" % box
+    assert "adv_list_placeholders" in html and "CASENT0101670" in html and "Mystrium rogeri" in html, "no example in the empty boxes"
+
+
 def test_a_list_of_names_finds_what_its_names_find_one_by_one():
     each = [_found(_by_name(n)) for n in NAMES]
     assert all(each), "a species of the list has no specimens: %s" % dict(zip(NAMES, each))
