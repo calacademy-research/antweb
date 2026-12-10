@@ -16,7 +16,7 @@
   if (compareImagesJson == null) compareImagesJson = "{\"columns\":[]}";
 %>
 <style>
-#compare_images_page h1 { margin:12px 0 2px; }
+#compare_images_page h1 { float:none; padding-right:0; margin:12px 0 2px; }
 #compare_images_page .ci_search { color:#555; margin:0 0 8px; overflow-wrap:anywhere; }
 #ci_controls { display:flex; flex-wrap:wrap; gap:8px 24px; align-items:center; margin:8px 0; }
 #ci_controls .ci_group { display:flex; flex-wrap:wrap; gap:4px; align-items:center; }
@@ -111,7 +111,8 @@
   }
   function writeHash() {
     var h = '#view=' + state.view + '&caste=' + state.caste + '&w=' + state.w;
-    if (history.replaceState) history.replaceState(null, '', h); else location.hash = h;
+    // The site's pages have a <base>: a bare "#..." would replace the address of the search with the base's.
+    if (history.replaceState) history.replaceState(null, '', location.pathname + location.search + h); else location.hash = h;
   }
   function fitWidth() {
     var n = Math.max(data.columns.length, 1);
@@ -197,7 +198,7 @@
         var link = text('a', null, t.sp.code.toUpperCase());
         link.href = data.app + '/specimen.do?code=' + encodeURIComponent(t.sp.code);
         cap.appendChild(link);
-        cap.appendChild(document.createTextNode(' · ' + casteName(t.sp.caste) + (t.sp.country ? ' · ' + t.sp.country : '')));
+        cap.appendChild(document.createTextNode(' \u00b7 ' + casteName(t.sp.caste) + (t.sp.country ? ' \u00b7 ' + t.sp.country : '')));
         fig.appendChild(cap);
         col.appendChild(fig);
       });
@@ -219,12 +220,12 @@
     cap.textContent = '';
     var name = text('i', null, t.name);
     cap.appendChild(name);
-    cap.appendChild(document.createTextNode(' · '));
+    cap.appendChild(document.createTextNode(' \u00b7 '));
     var link = text('a', null, t.sp.code.toUpperCase());
     link.href = data.app + '/specimen.do?code=' + encodeURIComponent(t.sp.code);
     cap.appendChild(link);
-    cap.appendChild(document.createTextNode((t.sp.type ? ' · ' + t.sp.type : '') + ' · ' + casteName(t.sp.caste) + (t.sp.country ? ' · ' + t.sp.country : '')
-      + ' · ' + (t.row + 1) + ' of ' + tiles.length));
+    cap.appendChild(document.createTextNode((t.sp.type ? ' \u00b7 ' + t.sp.type : '') + ' \u00b7 ' + casteName(t.sp.caste) + (t.sp.country ? ' \u00b7 ' + t.sp.country : '')
+      + ' \u00b7 ' + (t.row + 1) + ' of ' + tiles.length));
     overlay.hidden = false;
     return true;
   }

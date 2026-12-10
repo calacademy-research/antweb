@@ -150,6 +150,7 @@ int size = advancedSearchResults.getResults().size();
 if (size < 1) { %>
     <div class="page_divider"></div>
     <div class="clear"></div>
+    <%@ include file="/search/listNotFound.jsp" %>
     <div id="page_data">
         Sorry, nothing matches your request.
     </div>
