@@ -225,4 +225,25 @@ public class SearchRulesTest extends TestCase {
         assertFalse(GenericSearch.isNameList("(\"a\", \"b\")"));
         assertFalse(GenericSearch.isNameList(null));
     }
+
+    /** 2026-12-10 (review of #458): in a pasted list searched with "Contains", a one-word entry (a genus) keeps
+     *  its meaning, part of a name; a rank word at the end is not a subspecies; the title of one name with its
+     *  author does not say "contains". */
+    public void testAMixedPastedListWithContains() {
+        assertEquals("(sp.taxon_name in (select t.taxon_name from taxon t where"
+            + " (t.genus = 'Camponotus' and t.species = 'hova' and t.taxarank in ('species', 'subspecies')))"
+            + " or sp.taxon_name like '%Pheidole%' or sp.taxon_name like '%50\\\\%\\\\_x%')",
+            GenericSearch.getTaxonNameEqualsString("contains", "Camponotus hova\nPheidole\n50%_x"));
+        // with Equals the one-word entry is the whole name or its last word, as before
+        assertTrue(GenericSearch.getTaxonNameEqualsString("equals", "Camponotus hova\nrufa").contains(" or (sp.taxon_name = 'rufa' or "));
+        assertEquals(Arrays.asList("Camponotus", "hova"), Arrays.asList(GenericSearch.nameWords("Camponotus hova var.")));
+        assertEquals(Arrays.asList("Camponotus", "hova"), Arrays.asList(GenericSearch.nameWords("Camponotus hova subsp")));
+        org.calacademy.antweb.search.SearchParameters p = new org.calacademy.antweb.search.SearchParameters();
+        p.setName("Mystrium rogeri Forel, 1899");
+        p.setSearchType("contains");
+        String title = new org.calacademy.antweb.search.AdvancedSearchAction().getSearchTitle(p);
+        assertFalse(title, title.toLowerCase().contains("contains"));
+        assertFalse(title, title.contains("1899"));
+        assertTrue(title, title.toLowerCase().contains("mystrium rogeri"));
+    }
 }

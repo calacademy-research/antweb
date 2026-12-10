@@ -114,6 +114,10 @@ public class AdvancedSearchAction extends AntwebAction {
 	 *  (Camponotus hova, Mystrium rogeri, Mystrium mysticum, ...)" instead of the whole list. */
 	private void addNames(StringBuffer sb, String value, String searchType) {
 		java.util.List<String> entries = GenericSearch.searchEntries("sp.taxon_name", value);
+		if (entries.size() == 1 && GenericSearch.isNameList(value)) {   // one name with its author: searched as that name
+			addToSearch(sb, "name", String.join(" ", GenericSearch.nameWords(entries.get(0))), "equals");
+			return;
+		}
 		if (entries.size() < 2 || value.trim().startsWith("(")) {
 			addToSearch(sb, "name", value, searchType);
 			return;
@@ -315,7 +319,7 @@ public class AdvancedSearchAction extends AntwebAction {
 		// a name list has a comma or a line break (one name has a space); a code list any separator
 		String codes = searchParameters.getSpecimenCode() + "\u0000" + searchParameters.getCollectionCode() + "\u0000" + searchParameters.getLocalityCode();
 		String name = searchParameters.getName();
-		if (!(name != null && name.matches("(?s).*[,\\r\\n].*")) && !codes.trim().matches("(?s).*[,\\s].*")) return new ArrayList<>();
+		if (!(name != null && (name.matches("(?s).*[,\\r\\n].*") || GenericSearch.isNameList(name))) && !codes.trim().matches("(?s).*[,\\s].*")) return new ArrayList<>();
 		Connection connection = null;
 		String dbMethodName = DBUtil.getDbMethodName("AdvancedSearchAction.listsNotFound()");
 		try {
