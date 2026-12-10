@@ -126,4 +126,56 @@ public class SearchRulesTest extends TestCase {
         String none = title(null, null, "casent1,casent2", "notEquals");
         assertEquals("Specimen Code is none of 2 codes (CASENT1, CASENT2)", none);
     }
+
+    /** 2026-12-09 (the ant team in Madagascar): a list of names pasted from a spreadsheet into the taxon name box,
+     *  one name per line, genus and species in one cell or in two (a tab between them). Each name of two or three
+     *  words is matched through the taxon table (one indexed "in" list): two words are the species with its
+     *  subspecies (Brian Fisher 2026-12-09), three words that subspecies only. */
+    public void testANameListPastedFromASpreadsheet() {
+        assertEquals(Arrays.asList("Camponotus hova", "Mystrium rogeri", "Pheidole (Pheidole) longispinosa scabrata"),
+            GenericSearch.searchEntries("sp.taxon_name", "Camponotus\thova\r\nMystrium  rogeri\n\nPheidole (Pheidole) longispinosa scabrata\n"));
+        String c = GenericSearch.getTaxonNameEqualsString("equals", "Camponotus\thova\nPheidole (Pheidole) longispinosa scabrata\no'x y");
+        assertEquals("sp.taxon_name in (select t.taxon_name from taxon t where"
+            + " (t.genus = 'Camponotus' and t.species = 'hova' and t.taxarank in ('species', 'subspecies'))"
+            + " or (t.genus = 'Pheidole' and t.species = 'longispinosa' and t.subspecies = 'scabrata' and t.taxarank = 'subspecies')"
+            + " or (t.genus = 'o''x' and t.species = 'y' and t.taxarank in ('species', 'subspecies')))", c);
+        // a one-word entry in the list keeps its meaning (the genus-less epithet), next to the exact names
+        String mixed = GenericSearch.getTaxonNameEqualsString("equals", "Camponotus hova\nrufa");
+        assertTrue(mixed, mixed.startsWith("(sp.taxon_name in (select t.taxon_name from taxon t where (t.genus = 'Camponotus' and t.species = 'hova' and t.taxarank in ('species', 'subspecies')))"
+            + " or (sp.taxon_name = 'rufa' or "));
+        // one name alone, and "not equals", are searched as before
+        assertTrue(GenericSearch.getTaxonNameEqualsString("equals", "formica rufa").startsWith("(sp.taxon_name = 'formica rufa' or "));
+        assertTrue(GenericSearch.getTaxonNameEqualsString("notEquals", "formica rufa\nformica fusca").startsWith("not (sp.taxon_name = 'formica rufa' or "));
+    }
+
+    public void testTitleOfANameList() {
+        org.calacademy.antweb.search.SearchParameters p = new org.calacademy.antweb.search.SearchParameters();
+        p.setName("Camponotus\thova\nMystrium rogeri\nMystrium mysticum\nMystrium voeltzkowi");
+        p.setSearchType("equals");
+        assertEquals("Name is one of 4 names (Camponotus hova, Mystrium rogeri, Mystrium mysticum, ...)",
+            new org.calacademy.antweb.search.AdvancedSearchAction().getSearchTitle(p));
+        p.setCollectionCode("BLF001\nBLF002");
+        p.setCollectionCodeSearchType("contains");
+        assertTrue(new org.calacademy.antweb.search.AdvancedSearchAction().getSearchTitle(p).endsWith("Collection Code is one of 2 codes (BLF001, BLF002)"));
+    }
+
+    /** 2026-12-09: the results say which names or codes of a pasted list found nothing in this search. */
+    public void testEntriesOfAListThatFoundNothing() {
+        java.util.Set<String> found = org.calacademy.antweb.search.SearchListCheck.nameKeys(Arrays.asList(
+            new String[] {"camponotus", "hova", null}, new String[] {"Pheidole", "longispinosa", "scabrata"}));
+        assertEquals(Arrays.asList("Mystrium rogeri", "Pheidole longispinosa zz"),
+            org.calacademy.antweb.search.SearchListCheck.namesNotFound(
+                Arrays.asList("Camponotus Hova", "Mystrium rogeri", "Pheidole (Pheidole) longispinosa", "pheidole longispinosa scabrata",
+                    "Pheidole longispinosa zz", "rufa"), found));
+        assertEquals(Arrays.asList("BLF002"), org.calacademy.antweb.search.SearchListCheck.codesNotFound(
+            Arrays.asList("blf001", "BLF002", "Blf003"), new java.util.HashSet<>(Arrays.asList("BLF001", "blf003"))));
+        assertEquals("2 of 40 names found no specimens in this search: Mystrium rogeri, A &lt;b",
+            org.calacademy.antweb.search.SearchListCheck.message("names", 40, Arrays.asList("Mystrium rogeri", "A <b")));
+        assertEquals("1 of 3 collection codes found no specimens in this search: BLF002",
+            org.calacademy.antweb.search.SearchListCheck.message("collection codes", 3, Arrays.asList("BLF002")));
+        assertNull(org.calacademy.antweb.search.SearchListCheck.message("names", 3, Arrays.asList()));
+        java.util.List<String> many = new java.util.ArrayList<>();
+        for (int i = 0; i < 150; i++) many.add("c" + i);
+        assertTrue(org.calacademy.antweb.search.SearchListCheck.message("specimen codes", 200, many).endsWith(", c99 and 50 more"));
+    }
 }

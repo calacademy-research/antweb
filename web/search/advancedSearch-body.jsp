@@ -147,7 +147,9 @@ Click <b>SHOW | HIDE</b> to add more criteria to your search.
 		</div>
 
 		<div class=adv_right_col>
-		<html:text styleClass="input_150" property="name" />
+		<%-- A box of several lines: a list of names pasted from a spreadsheet, one per line (genus and species in one
+		     cell or in two), is searched as those species (GenericSearch.getTaxonNameEqualsString, 2026-12-09). --%>
+		<html:textarea styleClass="input_150" property="name" rows="3" title="One or more names, one per line or separated by commas: Camponotus hova"/>
 		</div>
 
 		<br clear=all>
@@ -366,7 +368,7 @@ Click <b>SHOW | HIDE</b> to add more criteria to your search.
 			</html:select>
 			</div>
 			<div class=adv_right_col>
-			<html:text styleClass="input_150" property="localityCode"/>
+			<html:textarea styleClass="input_150" property="localityCode" rows="3" title="One or more locality codes, one per line or separated by spaces or commas"/>
 			</div>
 
 			<br clear=all>
@@ -458,7 +460,7 @@ Click <b>SHOW | HIDE</b> to add more criteria to your search.
 			</html:select>
 			</div>
 			<div class=adv_right_col>
-			<html:text styleClass="input_150" property="collectionCode"/>
+			<html:textarea styleClass="input_150" property="collectionCode" rows="3" title="One or more collection codes, one per line or separated by spaces or commas"/>
 			</div>
 
 			<br clear=all>
@@ -771,8 +773,10 @@ Click <b>SHOW | HIDE</b> to add more criteria to your search.
 			  <html:option value="list">List</html:option>
 			  <html:option value="mapSpecimen">Map specimens</html:option>
 			  <html:option value="mapLocality">Map localities</html:option>
+			  <html:option value="compareImages">Compare images</html:option>
 			</html:select>
 			<br>&nbsp;&nbsp;&nbsp;* Map defaults to locality if count > 1000.
+			<br>&nbsp;&nbsp;&nbsp;* Compare images: the images of up to 10 species side by side (paste their names, one per line, into Taxonomic name).
 			</div>
 
 		    <p align=center><input src="<%= AntwebProps.getDomainApp() %>/image/magnifyGlassButton.png" border="0" type=image value="Search &#187;"></p>

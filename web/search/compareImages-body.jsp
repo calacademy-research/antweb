@@ -1,0 +1,299 @@
+<%-- Body of Compare images (SearchAction.doCompareImages, 2026-12-10, the ant team in Madagascar): the images of a
+     few species side by side (the view "All three" shows head, profile and dorsal of each specimen side by side:
+     an option for the team to judge, Brian Fisher 2026-12-10). One column a species, in the order the names were pasted; the images of ONE view
+     (head, profile, dorsal) of ONE caste (worker, major or soldier, queen, male, or all) down each column, type
+     specimens first. The switches say how many specimens each choice has; a choice without images cannot be chosen.
+     A slider sets the column width (wide columns load the high resolution files); a click enlarges an image, the
+     arrow keys then step to the neighbouring species (left, right) or specimen (up, down). The view, caste and
+     width are kept in the address after "#", so a comparison can be bookmarked or sent.
+     Data: request attribute compareImagesJson (CompareImages.toJson: columns, specimens, shots, imgRoot, app),
+     written into a script element of type application/json; the script below draws from it. No session state.
+     Tests: tests/e2e/test_compare_images.py, test_browser.py (test_compare_images_switches), CompareImagesTest. --%>
+<%@ page language="java" %>
+<%@ page import="org.calacademy.antweb.util.*" %>
+<%
+  String compareImagesJson = (String) request.getAttribute("compareImagesJson");
+  String compareImagesTitle = (String) request.getAttribute("compareImagesTitle");
+  if (compareImagesJson == null) compareImagesJson = "{\"columns\":[]}";
+%>
+<style>
+#compare_images_page h1 { float:none; padding-right:0; margin:12px 0 2px; }
+#compare_images_page .ci_search { color:#555; margin:0 0 8px; overflow-wrap:anywhere; }
+#ci_controls { display:flex; flex-wrap:wrap; gap:8px 24px; align-items:center; margin:8px 0; }
+#ci_controls .ci_group { display:flex; flex-wrap:wrap; gap:4px; align-items:center; }
+#ci_controls .ci_label { font-weight:bold; margin-right:4px; }
+#ci_controls button { font:inherit; padding:5px 10px; border:1px solid #999; background:#fff; color:#222; border-radius:4px; cursor:pointer; }
+#ci_controls button[aria-pressed="true"] { background:#3a5a22; border-color:#3a5a22; color:#fff; }
+#ci_controls button[disabled] { color:#aaa; border-color:#ddd; cursor:default; }
+#ci_controls button .ci_n { opacity:.8; margin-left:4px; }
+#ci_size { width:160px; vertical-align:middle; }
+/* The table is as wide as the window, not as the page column: with 4 or 5 species every pixel counts. It scrolls
+   inside its own box, in both directions, so the species names stay in view at the top while the images scroll. */
+#compare_images { outline:none; position:relative; left:50%; width:98vw; margin-left:-49vw; box-sizing:border-box; overflow:auto;
+    max-height:calc(100vh - 20px); border-top:1px solid #ccc; border-bottom:1px solid #ccc; background:#fff; }
+#compare_images .ci_grid { display:flex; align-items:flex-start; gap:10px; padding:0 10px 10px; width:max-content; min-width:100%; box-sizing:border-box; }
+#compare_images .ci_column { flex:0 0 auto; width:var(--ci-w, 300px); }
+#compare_images .ci_head { position:sticky; top:0; z-index:2; background:#fff; padding:8px 0 6px; border-bottom:2px solid #3a5a22; margin-bottom:8px; }
+#compare_images .ci_head a { font-size:15px; font-weight:bold; font-style:italic; }
+#compare_images .ci_head .ci_count { display:block; color:#555; font-size:12px; }
+#compare_images .ci_tile { margin:0 0 12px; }
+#compare_images .ci_tile img { display:block; width:100%; height:auto; background:#eee; cursor:zoom-in; min-height:60px; }
+#compare_images .ci_trio { display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; align-items:start; }
+#compare_images .ci_trio img { min-height:40px; }
+#compare_images .ci_missing { background:#f3f3f3; color:#999; font-size:11px; text-align:center; padding:18px 2px; }
+#compare_images .ci_tile figcaption { font-size:12px; padding:3px 0 0; color:#333; }
+#compare_images .ci_type { background:#b00020; color:#fff; border-radius:3px; padding:0 5px; margin-right:4px; font-size:11px; text-transform:capitalize; }
+#compare_images .ci_none { color:#777; padding:8px 0; }
+#ci_enlarged { position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,.92); display:flex; flex-direction:column; align-items:center; justify-content:center; }
+#ci_enlarged[hidden] { display:none; }
+#ci_enlarged img { max-width:96vw; max-height:86vh; }
+#ci_enlarged .ci_caption { color:#fff; padding:8px 12px; font-size:14px; text-align:center; }
+#ci_enlarged .ci_caption a { color:#fff; text-decoration:underline; }
+#ci_enlarged .ci_hint { color:#bbb; font-size:12px; }
+#ci_enlarged button { position:absolute; top:10px; right:14px; font-size:16px; padding:6px 12px; }
+@media (max-width: 700px) { #ci_size { width:110px; } }
+</style>
+
+<div id="page_contents">
+<div id="compare_images_page">
+<h1>Compare images</h1>
+<p class="ci_search"><%= Html.esc(compareImagesTitle == null ? "" : compareImagesTitle) %></p>
+<%@ include file="/search/listNotFound.jsp" %>
+<p id="ci_truncated" class="search_list_not_found" hidden style="margin:8px 0; padding:6px 10px; border-left:4px solid #c8a200; background:#fff8dc;">This search has more images than one page shows (<%= org.calacademy.antweb.search.CompareImages.MAX_IMAGES %>); some specimens are left out. Add criteria to the search to see them all.</p>
+
+<div id="ci_controls">
+  <div class="ci_group" id="ci_views" role="group" aria-label="View"><span class="ci_label">View</span></div>
+  <div class="ci_group" id="ci_castes" role="group" aria-label="Caste"><span class="ci_label">Caste</span></div>
+  <div class="ci_group"><label class="ci_label" for="ci_size">Image size</label><input type="range" id="ci_size" min="140" max="1200" step="20"></div>
+</div>
+
+<div id="compare_images" tabindex="0"><div class="ci_grid"></div></div>
+<p class="ci_hint" style="color:#555; margin:6px 0;">Click an image to enlarge it; then the left and right arrow keys step to the neighbouring species, up and down to the next specimen. Type specimens come first in each column. The address of this page keeps the view, caste and size.</p>
+
+<div id="ci_enlarged" hidden role="dialog" aria-label="Enlarged image">
+  <button type="button" id="ci_close">Close</button>
+  <img alt="">
+  <div class="ci_caption"></div>
+  <div class="ci_hint">Arrow keys: left and right change species, up and down change specimen. Esc closes.</div>
+</div>
+
+<script id="compare_images_data" type="application/json"><%= compareImagesJson %></script>
+<script>
+(function () {
+  var data = JSON.parse(document.getElementById('compare_images_data').textContent);
+  var VIEWS = [['h', 'Head'], ['p', 'Profile'], ['d', 'Dorsal'], ['all', 'All three']];
+  var SHOTS = ['h', 'p', 'd'];
+  var ALL_FACTOR = 1.5;  // "All three": a column is this many times as wide, for three images side by side
+  var CASTES = [['worker', 'Worker'], ['major', 'Major / soldier'], ['queen', 'Queen'], ['male', 'Male'], ['all', 'All']];
+  var HIGH_FROM = 520;   // columns wider than this load the high resolution file
+  var box = document.getElementById('compare_images');
+  var grid = box.querySelector('.ci_grid');
+  var slider = document.getElementById('ci_size');
+  var state = { view: 'h', caste: null, w: 0 };
+  var shown = [];        // per column, the tiles shown: {col, row, code, n, sp, name}
+  var open = null;       // the enlarged tile: {col, row}
+
+  if (data.truncated) document.getElementById('ci_truncated').hidden = false;
+
+  function has(sp, view, caste) {
+    return (view === 'all' || sp.shots[view]) && (caste === 'all' || sp.caste === caste);
+  }
+  function count(view, caste) {
+    var n = 0;
+    data.columns.forEach(function (c) { c.specimens.forEach(function (sp) { if (has(sp, view, caste)) n++; }); });
+    return n;
+  }
+  function firstCaste(view) {
+    for (var i = 0; i < CASTES.length; i++) if (count(view, CASTES[i][0]) > 0) return CASTES[i][0];
+    return 'all';
+  }
+  function readHash() {
+    var m, re = /(view|caste|w)=([a-z0-9]+)/g, h = location.hash;
+    while ((m = re.exec(h))) {
+      if (m[1] === 'view' && VIEWS.some(function (v) { return v[0] === m[2]; })) state.view = m[2];
+      if (m[1] === 'caste' && CASTES.some(function (c) { return c[0] === m[2]; })) state.caste = m[2];
+      if (m[1] === 'w' && +m[2] >= 140 && +m[2] <= 1200) state.w = +m[2];
+    }
+  }
+  function writeHash() {
+    var h = '#view=' + state.view + '&caste=' + state.caste + '&w=' + state.w;
+    // The site's pages have a <base>: a bare "#..." would replace the address of the search with the base's.
+    if (history.replaceState) history.replaceState(null, '', location.pathname + location.search + h); else location.hash = h;
+  }
+  function fitWidth() {
+    var n = Math.max(data.columns.length, 1);
+    var w = Math.floor((box.clientWidth - 20 - (n - 1) * 10) / n);
+    return Math.max(180, Math.min(w, 500));
+  }
+  // "All three" shows head, profile and dorsal of a specimen side by side: wider columns, each image a third of one.
+  function columnWidth() { return state.view === 'all' ? state.w * ALL_FACTOR : state.w; }
+  function imageSize() { return (state.view === 'all' ? columnWidth() / 3 : state.w) > HIGH_FROM ? 'high' : 'med'; }
+  function src(code, view, n, size) {
+    return data.imgRoot + '/images/' + encodeURIComponent(code) + '/' + encodeURIComponent(code) + '_' + view + '_' + n + '_' + size + '.jpg';
+  }
+  function text(tag, cls, value) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (value != null) e.textContent = value;
+    return e;
+  }
+  function casteName(key) {
+    for (var i = 0; i < CASTES.length; i++) if (CASTES[i][0] === key) return CASTES[i][1].toLowerCase();
+    return key === 'other' ? 'caste not given' : key;
+  }
+  function viewName(key) {
+    for (var i = 0; i < VIEWS.length; i++) if (VIEWS[i][0] === key) return VIEWS[i][1].toLowerCase();
+    return key;
+  }
+
+  function buttons(holder, list, attr, current, counter, choose) {
+    Array.prototype.slice.call(holder.querySelectorAll('button')).forEach(function (b) { holder.removeChild(b); });
+    list.forEach(function (item) {
+      var n = counter(item[0]);
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('data-' + attr, item[0]);
+      b.setAttribute('aria-pressed', item[0] === current ? 'true' : 'false');
+      b.appendChild(document.createTextNode(item[1] + ' '));
+      b.appendChild(text('span', 'ci_n', n.toLocaleString('en-US')));
+      if (n === 0) b.disabled = true;
+      b.addEventListener('click', function () { choose(item[0]); });
+      holder.appendChild(b);
+    });
+  }
+
+  function draw() {
+    if (!state.caste || (count(state.view, state.caste) === 0 && count(state.view, 'all') > 0)) state.caste = firstCaste(state.view);
+    buttons(document.getElementById('ci_views'), VIEWS, 'view', state.view,
+      function (v) { return count(v, state.caste); },
+      function (v) { state.view = v; draw(); });
+    buttons(document.getElementById('ci_castes'), CASTES, 'caste', state.caste,
+      function (c) { return count(state.view, c); },
+      function (c) { state.caste = c; draw(); });
+    var all = state.view === 'all';
+    var size = imageSize();
+    box.style.setProperty('--ci-w', columnWidth() + 'px');
+    slider.value = state.w;
+    grid.textContent = '';
+    shown = [];
+    data.columns.forEach(function (c, ci) {
+      var col = text('div', 'ci_column');
+      var head = text('div', 'ci_head');
+      var a = text('a', null, c.name);
+      a.href = data.app + '/' + c.url;
+      head.appendChild(a);
+      var tiles = [];
+      c.specimens.forEach(function (sp) {
+        if (!has(sp, state.view, state.caste)) return;
+        if (all) {   // one row a specimen: its first head, profile and dorsal image
+          var views = {};
+          SHOTS.forEach(function (v) { if (sp.shots[v]) views[v] = sp.shots[v][0]; });
+          tiles.push({ col: ci, row: tiles.length, sp: sp, views: views, name: c.name });
+        } else {
+          sp.shots[state.view].forEach(function (n) {
+            var views = {};
+            views[state.view] = n;
+            tiles.push({ col: ci, row: tiles.length, sp: sp, views: views, name: c.name });
+          });
+        }
+      });
+      var specimens = {};
+      tiles.forEach(function (t) { specimens[t.sp.code] = 1; });
+      var ns = Object.keys(specimens).length;
+      head.appendChild(text('span', 'ci_count', ns === 0 ? 'no image' : ns.toLocaleString('en-US') + (ns === 1 ? ' specimen' : ' specimens')));
+      col.appendChild(head);
+      if (!tiles.length) {
+        col.appendChild(text('div', 'ci_none', 'No ' + (all ? '' : viewName(state.view) + ' ') + 'image' + (state.caste === 'all' ? '' : ' of a ' + casteName(state.caste)) + '.'));
+      }
+      tiles.forEach(function (t) {
+        var fig = text('figure', 'ci_tile');
+        var holder = all ? text('div', 'ci_trio') : fig;
+        (all ? SHOTS : [state.view]).forEach(function (v) {
+          if (!t.views[v]) {   // "All three": the place of a missing view stays, so the views line up down the column
+            holder.appendChild(text('div', 'ci_missing', 'no ' + viewName(v)));
+            return;
+          }
+          var img = document.createElement('img');
+          img.loading = 'lazy';
+          img.alt = c.name + ' ' + t.sp.code + ' ' + viewName(v);
+          img.src = src(t.sp.code, v, t.views[v], size);
+          img.addEventListener('click', function () { enlarge(t.col, t.row, v); });
+          holder.appendChild(img);
+        });
+        if (all) fig.appendChild(holder);
+        var cap = document.createElement('figcaption');
+        if (t.sp.type) cap.appendChild(text('span', 'ci_type', t.sp.type));
+        var link = text('a', null, t.sp.code.toUpperCase());
+        link.href = data.app + '/specimen.do?code=' + encodeURIComponent(t.sp.code);
+        cap.appendChild(link);
+        cap.appendChild(document.createTextNode(' \u00b7 ' + casteName(t.sp.caste) + (t.sp.country ? ' \u00b7 ' + t.sp.country : '')));
+        fig.appendChild(cap);
+        col.appendChild(fig);
+      });
+      shown.push(tiles);
+      grid.appendChild(col);
+    });
+    writeHash();
+  }
+
+  var overlay = document.getElementById('ci_enlarged');
+  function enlarge(col, row, view) {
+    var tiles = shown[col];
+    if (!tiles || !tiles.length) return false;
+    var t = tiles[Math.min(row, tiles.length - 1)];
+    if (!t.views[view]) view = SHOTS.filter(function (v) { return t.views[v]; })[0];   // this specimen lacks that view
+    open = { col: col, row: t.row, view: view };
+    overlay.querySelector('img').src = src(t.sp.code, view, t.views[view], 'high');
+    overlay.querySelector('img').alt = t.name + ' ' + t.sp.code;
+    var cap = overlay.querySelector('.ci_caption');
+    cap.textContent = '';
+    var name = text('i', null, t.name);
+    cap.appendChild(name);
+    cap.appendChild(document.createTextNode(' \u00b7 '));
+    var link = text('a', null, t.sp.code.toUpperCase());
+    link.href = data.app + '/specimen.do?code=' + encodeURIComponent(t.sp.code);
+    cap.appendChild(link);
+    cap.appendChild(document.createTextNode((t.sp.type ? ' \u00b7 ' + t.sp.type : '') + ' \u00b7 ' + casteName(t.sp.caste) + (t.sp.country ? ' \u00b7 ' + t.sp.country : '')
+      + ' \u00b7 ' + viewName(view) + ' \u00b7 ' + (t.row + 1) + ' of ' + tiles.length));
+    overlay.hidden = false;
+    return true;
+  }
+  function close() { overlay.hidden = true; open = null; }
+  function step(dc, dr) {
+    if (!open) return;
+    if (dr) {
+      var r = open.row + dr;
+      if (r >= 0 && r < shown[open.col].length) enlarge(open.col, r, open.view);
+      return;
+    }
+    for (var c = open.col + dc; c >= 0 && c < shown.length; c += dc) {   // skip species without an image
+      if (enlarge(c, open.row, open.view)) return;
+    }
+  }
+  overlay.addEventListener('click', function (e) { if (e.target === overlay || e.target.id === 'ci_close') close(); });
+  document.addEventListener('keydown', function (e) {
+    if (!open) return;
+    if (e.key === 'Escape') close();
+    else if (e.key === 'ArrowRight') step(1, 0);
+    else if (e.key === 'ArrowLeft') step(-1, 0);
+    else if (e.key === 'ArrowDown') step(0, 1);
+    else if (e.key === 'ArrowUp') step(0, -1);
+    else return;
+    e.preventDefault();
+  });
+  slider.addEventListener('input', function () {
+    var before = imageSize();
+    state.w = +slider.value;
+    if (imageSize() !== before) { draw(); return; }   // other files: draw again; else only the width changes
+    box.style.setProperty('--ci-w', columnWidth() + 'px');
+    writeHash();
+  });
+  window.addEventListener('hashchange', function () { var before = JSON.stringify(state); readHash(); if (JSON.stringify(state) !== before) draw(); });
+
+  readHash();
+  if (!state.w) state.w = fitWidth();
+  draw();
+})();
+</script>
+</div>
+</div>

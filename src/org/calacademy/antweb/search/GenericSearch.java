@@ -793,7 +793,9 @@ select specimen.code, specimen.taxon_name, image.shot_type, image.shot_number, i
             elements.add(quoted.substring(1, quoted.length() - 1));
         }
         String rest = m.replaceAll(",");
-        String separators = CODE_PROPERTIES.contains(property) ? "[,\\s]+" : ",";
+        // The taxon name box also takes one name per line (a list pasted from a spreadsheet, 2026-12-09); a tab
+        // inside a line (genus and species in two cells) becomes the space between the words below.
+        String separators = CODE_PROPERTIES.contains(property) ? "[,\\s]+" : "sp.taxon_name".equals(property) ? "[,\\r\\n]+" : ",";
         for (String e : rest.split(separators)) elements.add(e);
         ArrayList<String> entries = new ArrayList<>();
         for (String e : elements) {
@@ -814,16 +816,47 @@ select specimen.code, specimen.taxon_name, image.shot_type, image.shot_number, i
      * "pseudorufa". Now an entry matches the whole name, the name without its subfamily ("formica rufa") or the
      * last words of the name after a space ("rufa": the species or subspecies part). Not equals: none of them.
      */
+    /** The words of a name of a list: "Camponotus (Myrmosericus) hova" is Camponotus hova (the subgenus is left out). */
+    public static String[] nameWords(String entry) {
+        return entry.trim().replaceAll("\\s+", " ").replaceFirst("^(\\S+) \\([^)]*\\) ", "$1 ").split(" ");
+    }
+
     public static String getTaxonNameEqualsString(String searchType, String value) {
         boolean negative = isNegative(searchType);
         StringBuilder sb = new StringBuilder();
-        for (String entry : searchEntries("sp.taxon_name", value)) {
+        List<String> entries = searchEntries("sp.taxon_name", value);
+        // A list of names (two or more entries, 2026-12-09: pasted from a spreadsheet): each name of two words is
+        // that species with its subspecies (Brian Fisher 2026-12-09), each name of three words that subspecies only,
+        // found through the taxon table as one "in" list, so a list of
+        // hundreds of names stays quick. One-word entries, one name alone and "not equals" are searched as before.
+        StringBuilder names = new StringBuilder();
+        if (!negative && entries.size() > 1) {
+            List<String> rest = new ArrayList<>();
+            for (String entry : entries) {
+                String[] w = nameWords(entry);
+                if (w.length != 2 && w.length != 3) {
+                    rest.add(entry);
+                    continue;
+                }
+                names.append(names.length() == 0 ? "(" : " or (")
+                     .append("t.genus = '").append(singleQuoted(w[0])).append("' and t.species = '").append(singleQuoted(w[1])).append("'");
+                if (w.length == 3) names.append(" and t.subspecies = '").append(singleQuoted(w[2])).append("' and t.taxarank = 'subspecies')");
+                else names.append(" and t.taxarank in ('species', 'subspecies'))");   // the species with its subspecies
+            }
+            if (names.length() > 0) {
+                sb.append("sp.taxon_name in (select t.taxon_name from taxon t where ").append(names).append(")");
+                if (rest.isEmpty()) return sb.toString();
+                entries = rest;
+            }
+        }
+        for (String entry : entries) {
             String q = singleQuoted(entry);
             String one = "(sp.taxon_name = '" + q + "' or sp.taxon_name = concat(sp.subfamily, '" + q + "')"
                 + " or sp.taxon_name like '% " + singleQuoted(likeLiteral(entry)) + "')";
             if (sb.length() > 0) sb.append(negative ? " and " : " or ");
             sb.append(negative ? "not " + one : one);
         }
+        if (names.length() > 0) return "(" + sb + ")";
         return sb.length() == 0 ? " 1 = 1 " : sb.toString();
     }
 
