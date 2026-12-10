@@ -231,6 +231,7 @@ tests = [
   "test_page_editor.py::test_edit_session_anonymous",
   "test_page_editor.py::test_anonymous_save_is_refused_and_text_kept",
   "test_parts_by_group.py::test_group_page_and_csv_need_login",
+  "test_codes_held_elsewhere.py::test_page_and_csv_need_login",
   "test_region_counts.py::test_specimens_definition",
   "test_region_counts.py::test_images_not_fewer_than_imaged_specimens",
   "test_region_counts.py::test_country_specimens_row_points_to_specimen_taxa",
@@ -613,6 +614,7 @@ tests = [
   "test_nightly_jobs_ran.py",          # each nightly job wrote its line in the last nightly run (admin, read-only, 2026-11-04)
   "test_reports_plain_language.py",
   "test_parts_by_group.py",
+  "test_codes_held_elsewhere.py",       # specimen codes of an institution held by other groups, CSV per group (admin, 2026-12-10)
   "test_logmgr.py",
   "test_name_updates.py",
   "test_red_flags.py",                 # red-flagged specimens page: list, filter, download (2026-11-30)
