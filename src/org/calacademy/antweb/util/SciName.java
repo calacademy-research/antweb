@@ -23,10 +23,11 @@ public class SciName {
 
     /**
      * The taxon name of a specimen: in italics when the specimen is identified to genus. A specimen identified
-     * only to subfamily has no genus or a placeholder in brackets, "(formicinae)".
+     * only to subfamily has no genus, a placeholder in brackets, "(formicinae)", or "indet".
      */
     public static String specimenHtml(String genus, String name) {
-        boolean toGenus = genus != null && !genus.trim().isEmpty() && !genus.trim().startsWith("(");
+        // the place pages' rule (PlaceTotals.isIdentifiedToGenus): "(formicinae)", "indet" and "undet" are not a genus
+        boolean toGenus = genus != null && !genus.trim().isEmpty() && org.calacademy.antweb.home.PlaceTotals.isIdentifiedToGenus(genus);
         return html(toGenus ? "genus" : null, name);
     }
 

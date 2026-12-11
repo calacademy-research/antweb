@@ -1,0 +1,66 @@
+package test.org.calacademy.antweb.util;
+
+import java.util.*;
+
+import junit.framework.TestCase;
+
+import org.calacademy.antweb.util.PlaceCharts;
+
+/**
+ * Place-page charts, option A (Brian Fisher, 2026-12-10: "I like A ... switch them now to A bars and progress"):
+ * bars for species and specimens per subfamily, the endemic / native / introduced bar and the imaging progress bar,
+ * drawn on the server from the numbers of the page's statistics table. No database.
+ */
+public class PlaceChartsTest extends TestCase {
+
+    private static final String JSON = "{\"label\": \"Amblyoponinae\",\"value\": 35,\"color\": \"#daca61\"},"
+        + "{\"label\": \"Myrmicinae\",\"value\": 713,\"color\": \"#4daa4b\"},{\"label\": \"Ponerinae\",\"value\": 260,\"color\": \"#e98125\"}";
+
+    public void testSlicesAreReadAndSortedLargestFirst() {
+        List<PlaceCharts.Slice> s = PlaceCharts.slices(JSON);
+        assertEquals(3, s.size());
+        assertEquals("Myrmicinae", s.get(0).label);
+        assertEquals(713, s.get(0).value);
+        assertEquals("Amblyoponinae", s.get(2).label);
+        assertTrue(PlaceCharts.slices(null).isEmpty());
+        assertTrue(PlaceCharts.slices("").isEmpty());
+        assertTrue(PlaceCharts.slices("not json").isEmpty());
+    }
+
+    public void testBarsScaleToTheLargestAndLinkEachSubfamily() {
+        String html = PlaceCharts.bars("Species per subfamily", "note", PlaceCharts.slices(JSON), "https://x/taxonomicPage.do?countryName=Madagascar&rank=species&subfamily=");
+        assertTrue(html.contains("Species per subfamily"));
+        assertTrue(html.contains("width:100.0%"));
+        assertTrue(html.contains("width:36.5%"));
+        assertTrue(html.contains(">713<"));
+        assertTrue(html.contains("subfamily=myrmicinae"));
+        assertTrue(html.indexOf("Myrmicinae") < html.indexOf("Ponerinae"));
+        assertEquals("", PlaceCharts.bars("t", "n", new ArrayList<>(), "x"));
+    }
+
+    public void testEndemicBarSplitsTheValidSpecies() {
+        String html = PlaceCharts.endemism(869, 731, 40);
+        assertTrue(html.contains("Endemic 731 (84%)"));
+        assertTrue(html.contains("Native, also elsewhere 98"));
+        assertTrue(html.contains("Introduced 40"));
+        assertTrue(html.contains("width:84.1%"));
+        assertEquals("", PlaceCharts.endemism(0, 0, 0));
+        assertEquals("", PlaceCharts.endemism(10, 9, 5));     // numbers that do not add up draw nothing
+        assertEquals("", PlaceCharts.endemism(-1, 0, 0));
+    }
+
+    public void testProgressBar() {
+        String html = PlaceCharts.progress("Specimens imaged", 6166, 116882);
+        assertTrue(html.contains("6,166 of 116,882 (5%)"));
+        assertTrue(html.contains("width:5.3%"));
+        assertTrue(PlaceCharts.progress("x", 1, 2000).contains("(less than 1%)"));
+        assertEquals("", PlaceCharts.progress("x", 0, 0));
+        assertEquals("", PlaceCharts.progress("x", 5, 3));
+    }
+
+    public void testLabelsAreEscaped() {
+        String html = PlaceCharts.bars("t", "n", PlaceCharts.slices("{\"label\": \"<b>x</b>\",\"value\": 3}"), "u");
+        assertFalse(html.contains("<b>x</b>"));
+        assertTrue(html.contains("&lt;b&gt;x&lt;/b&gt;"));
+    }
+}

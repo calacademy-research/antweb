@@ -183,6 +183,8 @@
     Array.prototype.slice.call(holder.querySelectorAll('button')).forEach(function (b) { holder.removeChild(b); });
     list.forEach(function (item) {
       var n = counter(item[0]);
+      // design review 2026-12-10: no button for a choice with no images, except the one chosen
+      if (n === 0 && item[0] !== current) return;
       var b = document.createElement('button');
       b.type = 'button';
       b.setAttribute('data-' + attr, item[0]);

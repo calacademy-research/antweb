@@ -805,6 +805,33 @@ public class SpecimenDb extends AntwebDb {
      * by its base code together with the base specimen's own record; groups with more than one taxon name.
      * Each record carries the group that uploaded it, the museum code and the determination.
      */
+    /**
+     * The specimens whose code starts with the prefix but that a group other than the owner holds (list.do?action=
+     * codesHeldElsewhere, CodesElsewhereReport). The prefix is letters only (CodesElsewhereReport.parsePrefix).
+     */
+    public List<org.calacademy.antweb.util.CodesElsewhereReport.Row> getCodesHeldElsewhere(String prefix, int ownerGroupId) throws SQLException {
+        List<org.calacademy.antweb.util.CodesElsewhereReport.Row> rows = new ArrayList<>();
+        String query = "select s.code, s.access_group, g.name, s.taxon_name, date(s.created) from specimen s"
+            + " left join ant_group g on g.id = s.access_group"
+            + " where s.code like ? and (s.access_group is null or s.access_group != ?) order by s.code";
+        try (PreparedStatement ps = getConnection().prepareStatement(query)) {
+            ps.setString(1, prefix + "%");
+            ps.setInt(2, ownerGroupId);
+            try (ResultSet rset = ps.executeQuery()) {
+                while (rset.next()) {
+                    org.calacademy.antweb.util.CodesElsewhereReport.Row r = new org.calacademy.antweb.util.CodesElsewhereReport.Row();
+                    r.code = rset.getString(1);
+                    r.groupId = rset.getInt(2);
+                    r.groupName = rset.getString(3);
+                    r.taxonName = rset.getString(4);
+                    r.created = rset.getString(5);
+                    rows.add(r);
+                }
+            }
+        }
+        return rows;
+    }
+
     public List<PartGroup> getPartsWithDifferentNames() throws SQLException {
         String cols = "code, taxon_name, original_taxon_name, access_group, museum, determinedby, datedetermined, datedeterminedstr";
         String query = "select x.base, x.code, x.taxon_name, x.original_taxon_name, x.access_group, g.name,"

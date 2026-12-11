@@ -110,7 +110,8 @@
     // tile with a dot (2026-12-09). Show the surroundings instead; several places are never fitted closer than
     // zoom 12.
     const sw = bounds && bounds.getSouthWest(), ne = bounds && bounds.getNorthEast();
-    if (sw && ne && sw.lat === ne.lat && sw.lng === ne.lng) {
+    // records a few metres apart count as one place too (review of 020ad41): about 100 m
+    if (sw && ne && Math.abs(ne.lat - sw.lat) < 0.001 && Math.abs(ne.lng - sw.lng) < 0.001) {
       bucket.map.setView([sw.lat, sw.lng], ONE_PLACE_ZOOM);
     } else {
       bucket.map.fitBounds(bounds, { padding: [30, 30], maxZoom: CLOSEST_FIT_ZOOM });

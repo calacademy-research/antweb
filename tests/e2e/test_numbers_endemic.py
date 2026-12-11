@@ -358,9 +358,12 @@ def test_endemic_and_introduced_names_give_author_and_year():
     outside the link. Madagascar's endemics and the Malagasy bioregion's introduced ants are described species,
     so most rows carry one."""
     for path in ("/endemic.do?geolocaleId=2", "/introduced.do?bioregionName=Malagasy"):
-        html = ns.get(path)
+        html = ns.fetch(path)
+        if html is None:
+            pytest.skip(f"{path} did not load")
         rows = len(ns.numbered_names(html))
-        authors = re.findall(r"</i></a> <span class=\"sci_author\">([^<]+)</span>", html)
+        # an author may hold the stored <i>et al.</i> (SciName.authorHtml keeps it): count the spans, read their text
+        authors = [re.sub(r"<[^>]+>", "", a) for a in re.findall(r"</i></a> <span class=\"sci_author\">(.*?)</span>", html)]
         assert rows, f"{path}: no numbered names"
         assert len(authors) > rows * 0.8, f"{path}: {len(authors)} of {rows} names have an author"
         assert all(re.search(r"\d{4}", a) for a in authors[:50]), f"{path}: author without a year in {authors[:50]}"

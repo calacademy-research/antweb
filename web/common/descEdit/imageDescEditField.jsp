@@ -9,7 +9,7 @@
       if (canEditDesc || (desc.containsKey(thisDesc ))) { %>   
 
      <% if (canEditDesc) { %>
-          <p><a name="<%= thisDesc %>"></a><h3 style="float:left;"><%= descHeader %>:</h3>
+          <div class="aw_edit_only"><p><a name="<%= thisDesc %>"></a><h3 style="float:left;"><%= descHeader %>:</h3></div>
      <% } %>
 <%      String contents = (String) desc.get(thisDesc);
 
@@ -19,6 +19,7 @@
          Click "Source" (in the new editor: the &lt;&gt; Source code button) to edit html code.  Contact <%= AntwebUtil.getAdminEmail() %> with any issues.<br>
          <div class="clear"></div><%@ include file="/common/descEdit/ckEditorMinConfigDescEditForm.jsp" %>
        <% } else { %>
+         <div class="aw_edit_only">
          <p><small style="float:left; margin-top:14px; margin-left:5px;"> <a href="<%= org.calacademy.antweb.util.Html.escAttr(thisPageTarget) %>&editField=<%= thisDesc %>#<%= thisDesc %>">[Edit]</a> <%= org.calacademy.antweb.DescHistory.link(request, thisDesc, thisPageTarget) %></small><div class="clear"></div></p>
          <html:form method="POST" action='<%= org.calacademy.antweb.util.Csrf.action(request, "descEditImageUpload.do") %>' enctype="multipart/form-data"><%= org.calacademy.antweb.util.Csrf.field(request) %>
            <input type="hidden" name="homePageDirectory" value="curator" />
@@ -30,6 +31,7 @@
            <input type="submit" class="tool_label"  style="float:none;" value="Submit">
            <div class="clear"></div>
          </html:form>
+         </div>
          <%= (contents != null) ? contents : "" %>       
        <% } %>       
      <% } else { %>

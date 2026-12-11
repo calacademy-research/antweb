@@ -112,7 +112,8 @@
         <div class="links">
             <ul>
                 <li><a class="clean_url overview" href="<%= AntwebProps.getDomainApp() %>/description.do?<%= Html.escAttr(link_params) %>">Overview</a></li>
-                <li><a class="clean_url list" href="<%= AntwebProps.getDomainApp() %>/browse.do?<%= Html.escAttr(link_params) %>"><%= Rank.getNextPluralRank(rank) %></a></li>
+                <% String fgListName = Rank.getNextPluralRank(taxonRank);  // the taxon shown: fieldGuide.do often has no rank= (it printed "null") %>
+                <% if (fgListName != null) { %><li><a class="clean_url list" href="<%= AntwebProps.getDomainApp() %>/browse.do?<%= Html.escAttr(link_params) %>"><%= fgListName %></a></li><% } %>
                 <li><a class="clean_url images" href="<%= AntwebProps.getDomainApp() %>/images.do?<%= Html.escAttr(link_params) %>">Images</a></li>
             </ul>
         </div>

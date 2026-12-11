@@ -231,6 +231,8 @@ tests = [
   "test_page_editor.py::test_edit_session_anonymous",
   "test_page_editor.py::test_anonymous_save_is_refused_and_text_kept",
   "test_parts_by_group.py::test_group_page_and_csv_need_login",
+  "test_place_charts.py::test_place_page_uses_the_charts_include_not_d3",
+  "test_codes_held_elsewhere.py::test_page_and_csv_need_login",
   "test_region_counts.py::test_specimens_definition",
   "test_region_counts.py::test_images_not_fewer_than_imaged_specimens",
   "test_region_counts.py::test_country_specimens_row_points_to_specimen_taxa",
@@ -468,6 +470,7 @@ tests = [
   "test_island_countries.py",          # Hawaii and Galapagos Islands are their own countries: parent's note, API, specimen page, endemics (2026-11-11)
   "test_fossil_page_counts.py",        # Fossil Ants and AntCat list pages name and open their own views (2026-11-11)
   "test_place_pages.py",               # place pages, their lists and species lists (step 2)
+  "test_place_charts.py",              # place-page charts, option A: bars and progress (2026-12-10)
   "test_geolocale_edit.py",
   "test_geolocale_edit_page.py",
   "test_region_counts.py",
@@ -503,6 +506,7 @@ tests = [
   "test_field_guide_compare.py",      # field guides and the compare tools (step 2)
   "test_search_code_lists.py",        # pasted code lists, sort, long addresses (2026-10-26)
   "test_search_name_lists.py",        # pasted lists of names and collection codes (2026-12-09)
+  "test_search_place_lists.py",       # the box of place names (2026-12-11)
   "test_compare_images.py",           # Compare images: a few species side by side (2026-12-10)
   "test_numbers_search.py",           # search result counts against the API (2026-10-27)
   "test_data_extract.py",             # admin data extract for a collaborator: job, manifest, downloads, access (2026-11-10)
@@ -577,6 +581,7 @@ tests = [
   "test_display_cleanup.py",
   "test_upload_report_links.py",
   "test_specimen_name_history.py",     # added by #212
+  "test_specimen_page_image.py",       # the image beside a specimen page's details (2026-12-10)
   "test_genus_indet_places.py",        # genus pages: indet line, not-recorded notice; genus rows of indet specimens (2026-10-29)
 ]
 
@@ -613,6 +618,7 @@ tests = [
   "test_nightly_jobs_ran.py",          # each nightly job wrote its line in the last nightly run (admin, read-only, 2026-11-04)
   "test_reports_plain_language.py",
   "test_parts_by_group.py",
+  "test_codes_held_elsewhere.py",       # specimen codes of an institution held by other groups, CSV per group (admin, 2026-12-10)
   "test_logmgr.py",
   "test_name_updates.py",
   "test_red_flags.py",                 # red-flagged specimens page: list, filter, download (2026-11-30)

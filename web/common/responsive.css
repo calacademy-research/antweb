@@ -403,13 +403,14 @@
     .searchBoxes2 .search input[type="text"] {
         flex: 1 1 0;
         min-width: 0;
-        width: 100%;
+        width: 0;                  /* the flex fills the row; with 100% the box's size="30" widened the cell past a 390 px
+                                      screen in Chromium once the Go button was gone (2026-12-11) */
         font-size: 16px;           /* 16 px or more: iOS does not zoom into the box on focus */
         height: 32px;              /* same height as the Go button */
         padding: 0 6px;
         box-sizing: border-box;
     }
-    .searchBoxes2 .search td:last-child {
+    .searchBoxes2 .search td:last-child:not(:first-child) {   /* the Go cell, where there is one */
         flex: none;
         padding-left: 6px;
     }

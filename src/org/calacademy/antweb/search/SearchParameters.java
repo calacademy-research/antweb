@@ -59,6 +59,7 @@ public final class SearchParameters extends AdvancedSearchForm {
         typeDesignation = asForm.getTypeDesignation();
         localityName = asForm.getLocalityName();
         localityCode = asForm.getLocalityCode();
+        places = asForm.getPlaces();
         collectionCode = asForm.getCollectionCode();
         specimenCode = asForm.getSpecimenCode();
         habitat = asForm.getHabitat();

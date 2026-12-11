@@ -1,0 +1,56 @@
+"""Place-page charts, option A (Brian Fisher 2026-12-10: "I like A ... switch them now to A bars and progress").
+
+The country, adm1, bioregion, museum and project pages show bars for species and specimens per subfamily, the
+endemic / native / introduced bar and the imaging progress bar, drawn on the server (no d3). The bars' numbers
+are those of the subfamily slices the pies used; the endemic bar and the progress bar use the numbers of the
+page's statistics table. Unit-tested in PlaceChartsTest (CI).
+"""
+import re
+
+import pytest
+
+from antweb import BASE_URL, REPO_ROOT, TIMEOUT, classify, new_session
+
+
+def _page(path):
+    r = new_session().get(BASE_URL + path, timeout=max(TIMEOUT, 120))
+    if classify(r).category != "ok":
+        pytest.skip(f"{path}: {classify(r).category}")
+    return r.text
+
+
+def _stat(html, key):
+    m = re.search(r'<tr data-stat="%s" data-n="(-?\d+)"' % key, html)
+    return int(m.group(1)) if m else None
+
+
+def test_place_page_uses_the_charts_include_not_d3():
+    body = (REPO_ROOT / "web/overview-body.jsp").read_text(encoding="utf-8", errors="replace")
+    assert '<%@ include file="/chart/placeCharts.jsp" %>' in body
+    assert "d3pie" not in body and "d3.min.js" not in body
+
+
+def test_country_page_shows_bars_endemic_bar_and_progress():
+    html = _page("/country.do?name=Madagascar")
+    assert 'id="place_charts"' in html
+    assert "Species per subfamily" in html and "Specimens per subfamily" in html
+    assert "d3pie" not in html
+    nums = [int(n.replace(",", "")) for n in re.findall(r'<a class="pc_num" href="[^"]*">([\d,]+)</a>', html)]
+    assert nums, "no bars"
+    valid, endemic, introduced = _stat(html, "valid"), _stat(html, "endemic"), _stat(html, "introduced")
+    if valid and endemic is not None and introduced is not None and endemic + introduced <= valid:
+        assert "Endemic %s (" % f"{endemic:,}" in html
+        assert "Introduced %s<" % f"{introduced:,}" in html
+    # Brian Fisher 2026-12-11: "we don't care how many of the specimens are imaged, we care how many of the species
+    # from that place are imaged". The specimens-imaged bar is gone until the species-imaged bar replaces it.
+    assert "Specimens imaged" not in html
+
+
+def test_bars_are_largest_first_and_link_to_the_subfamily_here():
+    html = _page("/country.do?name=Madagascar")
+    block = html[html.index('id="place_charts"'):]
+    block = block[:block.index("Specimens per subfamily")] if "Specimens per subfamily" in block else block
+    nums = [int(n.replace(",", "")) for n in re.findall(r'<a class="pc_num" href="[^"]*">([\d,]+)</a>', block)]
+    assert nums == sorted(nums, reverse=True), nums
+    links = re.findall(r'<a class="pc_label" href="([^"]+)"', block)
+    assert links and all("rank=subfamily" in l and "subfamily=" in l and "Madagascar" in l for l in links), links[:3]

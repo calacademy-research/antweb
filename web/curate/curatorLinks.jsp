@@ -60,6 +60,7 @@
       <li><a href="<%= domainApp %>/taxonomicPage.do?rank=species&project=worldants&isImaged=false">Species without images</a> (AntCat species with no image on AntWeb)</li>
       <li><a href="<%= domainApp %>/recentDescEdits.do?action=recentDescEdits">Recent Description Edits</a> (the latest edits to taxon page text, and by whom)</li>
       <li><a href="<%= domainApp %>/list.do?action=casentDAnomalies">Specimen parts (-D codes) with different names</a> (usually an identification to correct in TaxonWorks or the upload file)</li>
+      <li><a href="<%= domainApp %>/list.do?action=codesHeldElsewhere">Specimen codes held by other groups</a> (CASENT codes another group uploaded first, so the CAS upload skips them; a list per group to send its curators)</li>
       <li><a href="<%= domainApp %>/query.do?action=taxaOutsideOfNativeBioregion">Taxa outside their native bioregions</a> (a list to check for misidentifications or introductions; it only reads data)</li>
       <li><a href="<%= domainApp %>/orphanedImages.do">Orphaned images</a> (images whose specimen record no longer exists)</li>
     </ul>

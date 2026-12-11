@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""Search results: Compare images is a button, not a text line (Brian Fisher 2026-12-10: the Madagascar team
+pasted species names and never found the comparison; the results page offered it only as a small link).
+
+Run: python3 tests/unit/test_compare_images_button.py
+"""
+import os
+import re
+import unittest
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+
+
+def read(rel):
+    with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
+        return f.read()
+
+
+class CompareImagesButtonTest(unittest.TestCase):
+
+    def test_link_is_styled_as_a_button_with_its_explanation(self):
+        src = read("web/search/compareImagesLink.jsp")
+        a = re.search(r'<a id="compare_images_link"[^>]*>', src)
+        self.assertIsNotNone(a)
+        self.assertIn('class="compare_images_button"', a.group(0))
+        css = re.search(r"\.compare_images_button\s*\{([^}]*)\}", src)
+        self.assertIsNotNone(css, "the button's style rule")
+        for prop in ("background", "color", "padding", "border-radius", "font-weight"):
+            self.assertIn(prop, css.group(1), prop)
+        self.assertIn("side by side", src)
+
+    def test_both_result_pages_show_it_above_the_list(self):
+        for body in ("web/search/advancedSearchResults-body.jsp", "web/search/advancedSearchResultsByTaxon-body.jsp"):
+            src = read(body)
+            self.assertLess(src.index('/search/compareImagesLink.jsp'), src.index('id="totals_and_tools_container"'), body)
+
+
+if __name__ == "__main__":
+    unittest.main()

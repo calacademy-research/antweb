@@ -1571,6 +1571,13 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
 
     private String selectCodeByCaste(ResultSet rset, String caste) 
       throws SQLException {
+        ArrayList<String[]> rows = new ArrayList<>();
+        while (rset.next()) rows.add(new String[] {rset.getString("code"), rset.getString("caste"), rset.getString("subcaste")});
+        return selectCodeByCaste(rows, caste);
+    }
+
+    /** The choice of selectCodeByCaste over rows of code, caste, subcaste in query order (UnpickedBatchTest). */
+    public static String selectCodeByCaste(java.util.List<String[]> rows, String caste) {
       
         /* Looking for a code with the given caste. Caste will be null, default, male, worker or queen.		
 		 If looking for a worker. 
@@ -1586,10 +1593,10 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
         String firstWorker = null;
         String firstQueen = null;
         String firstUndesignated = null;
-        while (rset.next()) {
+        for (String[] row : rows) {
         
-            String code = rset.getString("code");
-            String rsetCaste = rset.getString("caste");
+            String code = row[0];
+            String rsetCaste = row[1];
             boolean isMale = "male".equals(rsetCaste);
             boolean isWorker = "worker".equals(rsetCaste);
             boolean isQueen = "queen".equals(rsetCaste);
@@ -1611,7 +1618,7 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
             if ((caste == null || Caste.DEFAULT.equals(caste)) && isWorker) return code;
 
 			// When searching on a subcaste, they must be exact.
-			String rsetSubcaste = rset.getString("subcaste");
+			String rsetSubcaste = row[2];
 			//if (taxonDebug()) A.log("selectCodeByCaste() caste:" + caste + " rsetCaste:" + rsetCaste + " code:" + code);
 			if ("alateDealateQueen".equals(caste) && "alate/dealate".equals(rsetSubcaste)) return code;
 			if ("ergatoidQueen".equals(caste) && "ergatoid".equals(rsetSubcaste) && "queen".equals(rsetCaste)) return code;
@@ -1745,6 +1752,81 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
       return null;
     }
     
+    /*
+     images.do speed (Brian Fisher, 2026-12-10). For a list of species or subspecies (Genus.setChildren with images)
+     the specimen of each name without a picked default was chosen by getUnpickedDefault with two or three queries per
+     name: the name if it is in the place (getSpeciesNameSet), its head shots, then any shot. unpickedDefaults reads
+     the same rows for all the names at once; chooseUnpicked makes the same choice per name. While UNPICKED holds the
+     map, setImages of a species or subspecies takes its choice from it (a name in the map with null: none).
+     */
+    public static final ThreadLocal<java.util.Map<String, String>> UNPICKED = new ThreadLocal<>();
+
+    /** Per name: the head-shot rows' choice, else the any-shot rows' choice; null for a name not in the place. */
+    public static java.util.Map<String, String> chooseUnpicked(java.util.List<String> names, java.util.Set<String> eligible,
+            java.util.Map<String, java.util.List<String[]>> headRows, java.util.Map<String, java.util.List<String[]>> anyShotRows, String caste) {
+        if (caste == null) caste = Caste.DEFAULT;
+        java.util.Map<String, String> chosen = new HashMap<>();
+        for (String name : names) {
+            String code = null;
+            if (eligible.contains(name)) {
+                code = selectCodeByCaste(headRows.getOrDefault(name, new ArrayList<>()), caste);
+                if (code == null) code = selectCodeByCaste(anyShotRows.getOrDefault(name, new ArrayList<>()), caste);
+            }
+            chosen.put(name, code);
+        }
+        return chosen;
+    }
+
+    /** The specimen getUnpickedDefault would choose for each species or subspecies name, read in a few queries. */
+    public static java.util.Map<String, String> unpickedDefaults(Connection connection, Overview overview, String caste, java.util.List<String> names)
+            throws SQLException {
+        if (caste == null) caste = Caste.DEFAULT;
+        java.util.Set<String> eligible = new HashSet<>();
+        java.util.Map<String, java.util.List<String[]>> head = new HashMap<>();
+        java.util.Map<String, java.util.List<String[]>> anyShot = new HashMap<>();
+        boolean skip = overview instanceof Region || overview instanceof Subregion;   // as getUnpickedDefault
+        if (!skip) {
+            String overviewClause = overview != null ? overview.getFetchChildrenClause() : " where 1 = 1 ";
+            for (String setStr : setStrChunks(new ArrayList<>(names))) {
+                // as getSpeciesNameSet for one species or subspecies
+                try (Statement stmt = connection.createStatement();
+                     ResultSet rset = stmt.executeQuery("select taxon.taxon_name taxon_name from taxon" + overviewClause
+                         + " and taxon.taxon_name in " + setStr
+                         + " and taxarank in ('species', 'subspecies') and status in ('valid', 'morphotaxon', 'indetermined')")) {
+                    while (rset.next()) eligible.add(rset.getString("taxon_name"));
+                }
+            }
+            java.util.List<String> inPlace = new ArrayList<>();
+            for (String name : names) if (eligible.contains(name)) inPlace.add(name);
+            readRows(connection, caste, inPlace, " and shot_type = 'h'", head);
+            java.util.List<String> noHead = new ArrayList<>();
+            for (String name : inPlace) if (selectCodeByCaste(head.getOrDefault(name, new ArrayList<>()), caste) == null) noHead.add(name);
+            readRows(connection, caste, noHead, " and (shot_type = 'h' or shot_type = 'p' or shot_type = 'd' or shot_type = 'v')", anyShot);
+        }
+        return chooseUnpicked(names, eligible, head, anyShot, caste);
+    }
+
+    /** The rows of getUnpickedFromSpeciesSet for each name, in its order (code within a name). */
+    private static void readRows(Connection connection, String caste, java.util.List<String> names, String shotClause,
+            java.util.Map<String, java.util.List<String[]>> rows) throws SQLException {
+        for (String setStr : setStrChunks(names)) {
+            String query = "select code, taxon_name, caste, subcaste "
+                + " from specimen FORCE INDEX (specimen_taxon_name), image "
+                + " where specimen.code = image.image_of_id "
+                + shotClause
+                + " and shot_number = 1 "
+                + " and specimen.taxon_name in " + setStr
+                + " and " + Caste.getSpecimenClause(caste)
+                + " order by specimen.taxon_name, specimen.species, code";
+            try (Statement stmt = connection.createStatement(); ResultSet rset = stmt.executeQuery(query)) {
+                while (rset.next()) {
+                    rows.computeIfAbsent(rset.getString("taxon_name"), n -> new ArrayList<>())
+                        .add(new String[] {rset.getString("code"), rset.getString("caste"), rset.getString("subcaste")});
+                }
+            }
+        }
+    }
+
     private ArrayList<String> getSpeciesNameSet(Connection connection, Overview overview) {
       ArrayList<String> speciesNameSet = new ArrayList<>();
       Statement stmt = null;
@@ -1979,7 +2061,11 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
         if (taxonDebug()) s_log.debug("setImages(" + overview + ", " + caste + ") 1 taxonName:" + getTaxonName() + " code:" + chosenImageCode);
         
 		// well, no default Image, so try to find one good specimen for this family
-        if (chosenImageCode == null) {
+        java.util.Map<String, String> unpicked = UNPICKED.get();
+        boolean prefetched = chosenImageCode == null && unpicked != null && unpicked.containsKey(getTaxonName())
+            && (Rank.SPECIES.equals(getRank()) || Rank.SUBSPECIES.equals(getRank()));
+        if (prefetched) chosenImageCode = unpicked.get(getTaxonName());
+        if (chosenImageCode == null && !prefetched) {
           long t0 = System.nanoTime();
           chosenImageCode = getUnpickedDefault(connection, overview, caste);
           IMAGE_NANOS.get()[0] += System.nanoTime() - t0;

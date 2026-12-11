@@ -58,6 +58,7 @@ public class AdvancedSearch extends GenericSearch implements Serializable {
     private String localityName;
     private String localityNameSearchType;
     private String localityCode;
+    private String places;   // the box of place names (2026-12-11): country, island country, adm1 or adm2
     private String localityCodeSearchType;
     private String collectionCode;
     private String collectionCodeSearchType;
@@ -252,6 +253,8 @@ theQuery += " from taxon left outer join specimen as sp on taxon.taxon_name = sp
                 }
               }
             }
+            String placesSql = placesCondition(places);
+            if (placesSql != null) where.add(placesSql);
             if (adm1 != null && adm1.length() > 0) {
               if ("null".equals(adm1)) {
                 where.add("sp.adm1 is null");
@@ -882,6 +885,48 @@ add status to specimen
     public String getLocalityCode() {
         return this.localityCode;
     }
+    public String getPlaces() {
+        return places;
+    }
+    public void setPlaces(String places) {
+        this.places = places;
+    }
+
+    /** Most place names one search takes (the box of place names). */
+    public static final int MAX_PLACES = 200;
+
+    /**
+     * The names in the box of place names (Brian Fisher, 2026-12-11: "paste a series of adm1s? like Marin, Sonoma, or a
+     * couple of countries"): one per line, or separated by commas, semicolons or tabs; trimmed, each once (whatever its
+     * case), at most MAX_PLACES. Unit-tested (PlaceListSearchTest).
+     */
+    public static java.util.List<String> placeNames(String text) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (text == null) return out;
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (String part : text.split("[\\r\\n,;\\t]+")) {
+            String name = part.trim();
+            if (name.isEmpty() || !seen.add(name.toLowerCase(java.util.Locale.ROOT))) continue;
+            out.add(name);
+            if (out.size() >= MAX_PLACES) break;
+        }
+        return out;
+    }
+
+    /** The condition of the box of place names: each name as country, island country, adm1 or adm2; null when empty. */
+    public static String placesCondition(String text) {
+        java.util.List<String> names = placeNames(text);
+        if (names.isEmpty()) return null;
+        StringBuilder in = new StringBuilder();
+        for (String n : names) {
+            if (in.length() > 0) in.append(',');
+            in.append('\'').append(n.replace("\\", "\\\\").replace("'", "''")).append('\'');
+        }
+        String list = "(" + in + ")";
+        return "(sp.country in " + list + " or sp.island_country in " + list + " or sp.adm1 in " + list
+            + " or sp.adm2 in " + list + ")";
+    }
+
     public void setLocalityCode(String localityCode) {
         this.localityCode = localityCode;
     }  
