@@ -36,6 +36,9 @@ public class SciNameTest extends TestCase {
         assertEquals("<i>Mystrium mysticum</i>", SciName.specimenHtml("mystrium", "Mystrium mysticum"));
         assertEquals("<i>Camponotus</i>", SciName.specimenHtml("camponotus", "Camponotus"));
         assertEquals("Formicinae", SciName.specimenHtml(null, "Formicinae"));
+        // review of 020ad41: a genus of "indet" or "undet" is not an identification to genus (PlaceTotals rule)
+        assertEquals("indet sp.", SciName.specimenHtml("indet", "indet sp."));
+        assertEquals("undet", SciName.specimenHtml("Undet", "undet"));
         assertEquals("Formicinae", SciName.specimenHtml("", "Formicinae"));
         assertEquals("(formicinae)", SciName.specimenHtml("(formicinae)", "(formicinae)"));
     }
