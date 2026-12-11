@@ -21,6 +21,14 @@ class HeaderNoGoButtonsTest(unittest.TestCase):
             self.assertIn("onItemSelect", src, rel)            # choosing a suggestion submits at once
             self.assertIn('enterkeyhint="go"', src, rel)       # phones show a Go key instead
 
+    def test_phone_box_cell_still_fills_the_row(self):
+        """Full run of #462 (2026-12-11): without the Go button the box's cell is both td:first-child and
+        td:last-child, and the last-child rule (flex: none, for the Go cell) shrank it to 12 px on phones."""
+        with open(os.path.join(ROOT, "web/common/responsive.css"), encoding="utf-8") as f:
+            css = f.read()
+        self.assertNotIn(".searchBoxes2 .search td:last-child {", css)
+        self.assertIn(".searchBoxes2 .search td:last-child:not(:first-child) {", css)
+
 
 if __name__ == "__main__":
     unittest.main()
