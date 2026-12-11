@@ -46,7 +46,8 @@ def test_the_form_says_that_a_list_can_be_pasted():
     a list says so in plain view (not only in a tooltip) and shows an example inside the empty box."""
     html = new_session().get(BASE_URL + "/advSearch.do", timeout=TIMEOUT).text
     hints = [unescape(re.sub(r"<[^>]+>", "", h)).strip() for h in re.findall(r'<div class="adv_list_hint"[^>]*>(.*?)</div>', html, re.S)]
-    assert len(hints) == 4 and all("one per line" in h for h in hints), hints
+    # five boxes since 2026-12-11: names, specimen codes, collection codes, places, locality codes
+    assert len(hints) == 5 and all("one per line" in h for h in hints), hints
     assert any("names" in h and "Excel" in h for h in hints), hints
     for box in ("name", "collectionCode", "localityCode", "specimenCode"):
         assert re.search(r'<textarea[^>]*name="%s"[^>]*title="[^"]*one per line' % box, html), "%s: no tooltip" % box
