@@ -136,6 +136,22 @@ public final class PlaceCharts {
             + "%;background:" + DONE + "\"></span></span></div>";
     }
 
+    /**
+     * The imaging progress section (Brian Fisher, 2026-12-11: "we don't care how many of the specimens are imaged, we
+     * care how many of the species from that place are imaged"): the species and morphospecies of the place's list in
+     * its default view (stored nightly, PlaceViewTotalDb.speciesNames) with an image of the ant from any specimen in
+     * AntWeb (StatisticsDb.antImagedNamesKept; label images never count), and a link to the list's images view.
+     * placeWord: "country", "museum", ... Empty when not counted.
+     */
+    public static String speciesImaged(int imaged, int total, String placeWord, String imagesViewUrl) {
+        String bar = progress("Species imaged", imaged, total);
+        if (bar.isEmpty()) return "";
+        return "<div class=\"pc_section\"><h3 class=\"pc_title\">Imaging progress</h3>" + bar
+            + "<div class=\"pc_note\">Species and morphospecies on this " + Html.esc(placeWord == null ? "place" : placeWord)
+            + "'s list with at least one image of the ant, from any specimen in AntWeb. Label images are not counted."
+            + " See which: <a href=\"" + Html.escAttr(imagesViewUrl) + "\">species images</a>.</div></div>";
+    }
+
     /** The style rules of the charts (once per page). */
     public static final String CSS = "<style>"
         + ".place_charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px 40px;margin:20px 0;max-width:1000px;font-size:14px}"
@@ -149,6 +165,6 @@ public final class PlaceCharts {
         + ".pc_progress{margin-bottom:12px}.pc_progress_head{display:flex;justify-content:space-between;gap:10px;margin-bottom:5px}"
         + ".pc_stack{display:flex;height:24px;border-radius:4px;overflow:hidden;margin-bottom:8px}.pc_stack span{display:block;height:100%}"
         + ".pc_legend{display:flex;flex-wrap:wrap;gap:6px 18px}.pc_legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}"
-        + "@media (max-width:480px){.pc_row{grid-template-columns:110px minmax(0,1fr) 52px}}"
+        + "@media (max-width:480px){.pc_label{white-space:normal;overflow-wrap:anywhere}.pc_row{grid-template-columns:110px minmax(0,1fr) 52px}}"
         + "</style>";
 }

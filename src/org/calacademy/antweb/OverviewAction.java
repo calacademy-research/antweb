@@ -540,7 +540,14 @@ public final class OverviewAction extends DescriptionAction {
         try {
             request.setAttribute("placeImages", new PlaceImageCountDb(connection).read(type, key));
             // Genera and Species as the place's lists in the default view show them (2026-11-04; -1: not counted yet)
-            request.setAttribute("placeViewTotals", new org.calacademy.antweb.home.PlaceViewTotalDb(connection).read(overview));
+            org.calacademy.antweb.home.PlaceViewTotalDb viewTotals = new org.calacademy.antweb.home.PlaceViewTotalDb(connection);
+            request.setAttribute("placeViewTotals", viewTotals.read(overview));
+            // the bar of species imaged (2026-12-11): the stored names of the list, the imaged ones counted now
+            java.util.List<String> speciesNames = viewTotals.speciesNames(overview);
+            if (!speciesNames.isEmpty()) {
+                int imaged = org.calacademy.antweb.home.StatisticsDb.antImagedNamesKept(connection, speciesNames).size();
+                request.setAttribute("placeImagedSpecies", new int[] {imaged, speciesNames.size()});
+            }
             setPlaceRichness(request, connection, overview);
         } catch (SQLException e) {
             s_log.warn("setPlaceImages() " + type + " " + key + " e:" + e);
