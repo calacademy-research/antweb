@@ -574,6 +574,46 @@ public class Specimen extends Taxon implements Serializable, Comparable<Taxon>  
         return byCode;
     }
 
+    /**
+     * Key (shot + number) of the image beside the specimen page's details: profile, then head, then dorsal (each its
+     * lowest number), then any other view of the ant, then a label image; null when there is none. Before 2026-12-10
+     * only p1 was shown, so a specimen whose profile is number 2 looked image-less (Bradley Reynolds, antweb1008429). Unit-tested (SpecimenPageImageTest).
+     */
+    public String getPageImageKey() {
+        java.util.Map<String, SpecimenImage> imgs = getImages();
+        if (imgs == null || imgs.isEmpty()) return null;
+        java.util.List<String> keys = new java.util.ArrayList<>(imgs.keySet());
+        // shot then number (p2 before p10)
+        keys.sort(java.util.Comparator.comparing((String k) -> k.replaceAll("\\d+$", ""))
+            .thenComparingInt(k -> { String n = k.replaceAll("^\\D+", ""); return n.isEmpty() ? 0 : Integer.parseInt(n); }));
+        for (String shot : new String[] {"p", "h", "d"}) {
+            for (String key : keys) {
+                SpecimenImage img = imgs.get(key);
+                if (img != null && shot.equals(img.getShot())) return key;
+            }
+        }
+        String ant = null;
+        String label = null;
+        for (String key : keys) {
+            SpecimenImage img = imgs.get(key);
+            boolean isLabel = img != null && ImageCounts.isLabel(img.getShot());
+            if (isLabel) {
+                if (label == null) label = key;
+            } else if (ant == null) {
+                ant = key;
+            }
+        }
+        return ant != null ? ant : label;
+    }
+
+    /** True when the page image (getPageImageKey) is a label image: the page captions it "Label". */
+    public boolean isPageImageLabel() {
+        String key = getPageImageKey();
+        if (key == null) return false;
+        SpecimenImage img = getImages().get(key);
+        return img != null && ImageCounts.isLabel(img.getShot());
+    }
+
     /** The images of this specimen from its image rows (null: none): what setImages keeps. Unit-tested. */
     public void applyImages(List<ImageRow> rows) {
         // we have to get one good specimen and load up all

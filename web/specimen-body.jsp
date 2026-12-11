@@ -666,12 +666,20 @@ if (LoginMgr.isAdmin(request)) {
 
 if (!HttpUtil.isBot(request)) {
    if (specimen.getImages() != null) { %>    
-<logic:iterate id="theImage" name="specimen" collection="<%= specimen.getImages() %>">
-  <logic:equal name="theImage" property="key" value="p1">
-        <div class="slide medium last" style="background-image: url('<%= AntwebProps.getImgDomainApp() %><bean:write name="theImage" property="value.thumbview" />');" onclick="window.location='<%= AntwebProps.getDomainApp() %>/bigPicture.do?name=<%= Html.escAttr(Html.js(Html.url(specimen.getName()))) %>&shot=p&number=1';"></div>
+<%-- 2026-12-10: profile, else head, dorsal, another view, else a label image (Specimen.getPageImageKey); was p1 only,
+     so specimens with label images only showed none (Bradley Reynolds). Test: tests/e2e/test_specimen_page_image.py --%>
+<%
+     String pageImageKey = specimen.getPageImageKey();
+     SpecimenImage pageImage = pageImageKey == null ? null : specimen.getImages().get(pageImageKey);
+     if (pageImage != null) {
+       boolean pageImageIsLabel = specimen.isPageImageLabel();
+%>
+        <div id="specimen_page_image" class="slide medium last" data-shot="<%= Html.escAttr(pageImageKey) %>" style="background-image: url('<%= AntwebProps.getImgDomainApp() %><%= Html.escAttr(pageImage.getThumbview()) %>');" title="<%= pageImageIsLabel ? "Label image" : Html.escAttr(pageImage.getShotText()) + " view" %>" onclick="window.location='<%= AntwebProps.getDomainApp() %>/bigPicture.do?name=<%= Html.escAttr(Html.js(Html.url(specimen.getName()))) %>&shot=<%= Html.escAttr(pageImage.getShot()) %>&number=<%= pageImage.getNumber() %>';"></div>
         <div class="clear"></div>
-  </logic:equal>
-</logic:iterate>
+<%     if (pageImageIsLabel) { %>
+        <div id="specimen_page_image_caption" style="font-size:11px;margin:2px 0 6px;">Label image (no images of the ant). <a href="<%= AntwebProps.getDomainApp() %>/specimenImages.do?name=<%= Html.escAttr(Html.url(specimen.getName())) %>">All images</a></div>
+<%     }
+     } %>
 
 <%
  A.log("specimen-body.jsp isBot:" + HttpUtil.isBot(request));
