@@ -255,7 +255,9 @@ def list_rows(html):
     for i, (pos, no_photos, red_flag) in enumerate(starts):
         end = starts[i + 1][0] if i + 1 < len(starts) else len(html)
         chunk = html[pos:end]
-        rows.append({"html": chunk, "no_photos": no_photos, "red_flag": red_flag, "name": taxon_name_of(chunk),
+        # "Label only" (ImageCounts.text): label photos but none of the ant; not marked no-photos, not imaged (B71)
+        rows.append({"html": chunk, "no_photos": no_photos, "red_flag": red_flag, "label_only": bool(re.search(r">\s*Label only", chunk)),
+                     "name": taxon_name_of(chunk),
                      "endemic": 'title="Endemic"' in chunk.split("description.do?")[0],
                      "introduced": 'title="Introduced"' in chunk.split("description.do?")[0]})
     return rows
