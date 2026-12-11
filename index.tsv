@@ -1,0 +1,9 @@
+file	page	url	status	js_errors	covered_controls	what_to_see
+08-country-laptop.png	country	/country.do?name=Madagascar	200			country page: numbers and lists
+09-adm1-laptop.png	adm1	/adm1.do?name=California&country=United%20States	200			state page
+10-bioregion-laptop.png	bioregion	/bioregion.do?name=Malagasy	200			bioregion page
+13-museum-laptop.png	museum	/museum.do?code=CASC	200			museum page
+08-country-phone.png	country	/country.do?name=Madagascar	200		Atsimo-Andrefana (covered by A)	country page: numbers and lists
+09-adm1-phone.png	adm1	/adm1.do?name=California&country=United%20States	200			state page
+10-bioregion-phone.png	bioregion	/bioregion.do?name=Malagasy	200			bioregion page
+13-museum-phone.png	museum	/museum.do?code=CASC	200			museum page
