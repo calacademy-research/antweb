@@ -132,6 +132,6 @@ public final class PlaceCharts {
         + ".pc_progress{margin-bottom:12px}.pc_progress_head{display:flex;justify-content:space-between;gap:10px;margin-bottom:5px}"
         + ".pc_stack{display:flex;height:24px;border-radius:4px;overflow:hidden;margin-bottom:8px}.pc_stack span{display:block;height:100%}"
         + ".pc_legend{display:flex;flex-wrap:wrap;gap:6px 18px}.pc_legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}"
-        + "@media (max-width:480px){.pc_row{grid-template-columns:110px minmax(0,1fr) 52px}}"
+        + "@media (max-width:480px){.pc_label{white-space:normal;overflow-wrap:anywhere}.pc_row{grid-template-columns:110px minmax(0,1fr) 52px}}"
         + "</style>";
 }
