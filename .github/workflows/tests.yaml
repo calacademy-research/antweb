@@ -46,6 +46,9 @@ jobs:
         run: python3 tests/unit/test_catalog_tool.py
       - name: Species page header and citation (search bar does not cover Cite this page; citation is the name's own address; one slash in classification links) (tests/unit/test_cite_header.py)
         run: python3 tests/unit/test_cite_header.py
+      - name: Logo, italics in name lists, Compare images line (tests/unit/test_waiting_items_2026_12_11.py)
+        run: python3 -m pip install --quiet pillow && python3 tests/unit/test_waiting_items_2026_12_11.py
+
       - name: Place pages, logged-in clean view with an Edit page button (tests/unit/test_place_edit_toggle.py)
         run: python3 tests/unit/test_place_edit_toggle.py
 
