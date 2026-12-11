@@ -48,8 +48,11 @@ def test_one_place_is_counted_by_the_daily_fills_own_step():
     src = read("src/org/calacademy/antweb/home/PlaceViewTotalDb.java")
     step = body(src, "private void countAndStore(Overview place, String[] tk, String fingerprint)")
     # (2026-11-11: with the species rows of the view Valid for the AntCat list and Fossil Ants, -1 for every other place)
-    assert ("store(place, listRows(place, Rank.GENUS), listRows(place, Rank.SPECIES), listRows(place, Rank.SUBFAMILY),\n"
+    # (2026-12-11: the species list is built once, its count stored and its names kept for the bar of species imaged)
+    assert "TaxaPage species = listPage(place, Rank.SPECIES, StatusSet.defaultChoice(place));" in step
+    assert ("store(place, listRows(place, Rank.GENUS), species.getChildrenCount(), listRows(place, Rank.SUBFAMILY),\n"
             "            storesValidSpecies(place) ? listRows(place, Rank.SPECIES, StatusSet.LIST_VALID) : -1);") in step
+    assert "storeNames(place, speciesNames);" in step
     assert "writeState(tk, fingerprint, true);" in step
     # counted and stored in one method only: the daily fill and the single place both go through it
     assert src.count("store(place, listRows(") == 1
@@ -70,7 +73,8 @@ def test_one_place_is_counted_by_the_daily_fills_own_step():
     assert 'boolean state = LicenseUpdateDb.tableExists(connection, "place_view_total_state");' in schema
     assert "if (!totals) stmt.executeUpdate(createTable(charset, collation));" in schema
     assert "if (!state) stmt.executeUpdate(createStateTable(charset, collation));" in schema
-    assert schema.count("executeUpdate(") == 2
+    assert "if (!names) stmt.executeUpdate(createNameTable(charset, collation));" in schema   # 2026-12-11
+    assert schema.count("executeUpdate(") == 3
     # and it runs at start-up, with the other tables' checks
     assert "new org.calacademy.antweb.home.PlaceViewTotalDb(conn).ensureSchema();" in read("src/org/calacademy/antweb/util/LoginMgr.java")
     # fill() removes the rows of every place not in its list: never used for one place

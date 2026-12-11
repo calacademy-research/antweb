@@ -66,8 +66,10 @@ public class PlaceViewTotalDbTest extends TestCase {
         exec("update taxon set species = substring_index(taxon_name, ' ', -1) where taxarank in ('species', 'subspecies')");
         exec("drop table if exists place_view_total");
         exec("drop table if exists place_view_total_state");
+        exec("drop table if exists place_view_name");
         exec(PlaceViewTotalDb.createTable(null, null));
         exec(PlaceViewTotalDb.createStateTable(null, null));
+        exec(PlaceViewTotalDb.createNameTable(null, null));
         PlaceViewTotalDb.setAfterPlaceForTests(null);
     }
 
@@ -685,6 +687,23 @@ public class PlaceViewTotalDbTest extends TestCase {
      * place run in one transaction (autocommit off): the job's work so far was committed, so a failure later in the job
      * could no longer undo it. The schema check now asks whether the tables exist and creates only a missing one.
      */
+    /**
+     * The bar of species imaged (2026-12-11): the daily count stores the names of each place's species list, as many
+     * as the stored Species total, and a place removed loses them.
+     */
+    public void testTheSpeciesNamesOfEachListAreStoredWithItsTotal() throws Exception {
+        night(Arrays.asList(madagascar(), casc()));
+        PlaceViewTotalDb db = new PlaceViewTotalDb(connection);
+        List<String> names = db.speciesNames(madagascar());
+        assertEquals(stored("geolocale", "" + MADAGASCAR, "species"), names.size());
+        assertTrue("Madagascar has species on its list", names.size() > 0);
+        assertEquals(stored("museum", "CASC", "species"), db.speciesNames(casc()).size());
+        // counted again: replaced, not added to
+        exec("update place_view_total_state set rules = 'older rules'");
+        night(Arrays.asList(madagascar(), casc()));
+        assertEquals(names.size(), db.speciesNames(madagascar()).size());
+    }
+
     public void testTheSchemaCheckCommitsNothingWhenTheTablesExist() throws Exception {
         night(Arrays.asList(madagascar(), casc()));
         connection.setAutoCommit(false);
