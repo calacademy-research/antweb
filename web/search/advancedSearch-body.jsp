@@ -59,7 +59,6 @@ function setSectionOpens() {
 
 <div id="page_contents">
 
-	<br><br><br>
 
 <% // for autocomplete 
   if (false) { %>
