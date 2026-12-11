@@ -189,6 +189,12 @@ textarea.adv_list { display:block; width:100%; max-width:420px; box-sizing:borde
     <div class="adv_list_hint">One code, or paste a list, one per line.</div>
     <div class="adv_list_count" data-for="collectionCode" data-unit="codes" aria-live="polite"></div>
   </div>
+  <div class="adv_paste_cell">
+    <label class="adv_paste_label" for="adv_list_places">Places</label>
+    <html:textarea styleId="adv_list_places" styleClass="adv_list" property="places" rows="8" title="Countries, states or provinces (adm1) or counties (adm2): one per line or separated by commas. Each name finds the specimens collected there."/>
+    <div class="adv_list_hint">Countries, states, provinces or counties, one per line or separated by commas (Marin, Sonoma).</div>
+    <div class="adv_list_count" data-for="places" data-unit="places" aria-live="polite"></div>
+  </div>
 </div>
 </div><%-- end adv_paste_lists --%>
 
@@ -828,7 +834,8 @@ textarea.adv_list { display:block; width:100%; max-width:420px; box-sizing:borde
   function n(box, unit) {
     var v = box.value.trim();
     if (!v) return 0;
-    return (unit === 'names' ? v.split(/\n+/) : v.split(/[\s,]+/)).filter(function (x) { return x.trim(); }).length;
+    var parts = unit === 'names' ? v.split(/\n+/) : unit === 'places' ? v.split(/[\n,;\t]+/) : v.split(/[\s,]+/);
+    return parts.filter(function (x) { return x.trim(); }).length;
   }
   Array.prototype.slice.call(document.querySelectorAll('.adv_list_count')).forEach(function (out) {
     var box = document.querySelector('textarea[name="' + out.getAttribute('data-for') + '"]');
@@ -843,7 +850,7 @@ textarea.adv_list { display:block; width:100%; max-width:420px; box-sizing:borde
 <script id="adv_list_placeholders">
 (function () {
   var examples = { name: 'Mystrium rogeri\nMystrium mysticum', specimenCode: 'CASENT0101670\nCASENT0104561',
-                   collectionCode: 'BLF01234\nBLF01235', localityCode: 'one code per line' };
+                   collectionCode: 'BLF01234\nBLF01235', localityCode: 'one code per line', places: 'Comoros\nMayotte' };
   for (var box in examples) {
     var e = document.querySelector('textarea[name="' + box + '"]');
     if (e) e.placeholder = examples[box];

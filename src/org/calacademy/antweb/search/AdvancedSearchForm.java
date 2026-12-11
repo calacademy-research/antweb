@@ -71,6 +71,7 @@ public class AdvancedSearchForm extends TaxaFromSearchForm {
     String typeDesignation;
     String localityName;
     String localityCode;
+    String places;   // the box of place names (2026-12-11)
     String collectionCode;
     String specimenCode;
 
@@ -187,6 +188,7 @@ public class AdvancedSearchForm extends TaxaFromSearchForm {
 		typeDesignation = null;
 		localityName = null;
 		localityCode = null;
+		places = null;
 		collectionCode = null;
 		specimenCode = null;
 		project = null;
@@ -552,6 +554,13 @@ public class AdvancedSearchForm extends TaxaFromSearchForm {
     }
     public void setLocalityName(String localityName) {
         this.localityName = localityName;
+    }
+
+    public String getPlaces() {
+        return this.places;
+    }
+    public void setPlaces(String places) {
+        this.places = places;
     }
 
     public String getLocalityCode() {

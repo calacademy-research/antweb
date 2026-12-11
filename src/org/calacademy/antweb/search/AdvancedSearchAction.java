@@ -42,6 +42,13 @@ public class AdvancedSearchAction extends AntwebAction {
 		addToSearch(sb, "subspecies", searchParameters.getSubspecies(), searchParameters.getSubspeciesSearchType());
 		addToSearch(sb, "locality name", searchParameters.getLocalityName(), searchParameters.getLocalityNameSearchType());
 		addToSearch(sb, "adm2", searchParameters.getAdm2(), searchParameters.getAdm2SearchType());
+		// the box of place names (2026-12-11): "Place is one of 3 places (Marin, Sonoma, Napa)"
+		java.util.List<String> placeList = AdvancedSearch.placeNames(searchParameters.getPlaces());
+		if (!placeList.isEmpty()) {
+			if (sb.length() > 0) sb.append(", ");
+			sb.append(placeList.size() == 1 ? "Place is " + placeList.get(0)
+				: "Place is one of " + placeList.size() + " places (" + String.join(", ", placeList) + ")");
+		}
 
 		// a list of codes is matched exactly whatever was chosen (GenericSearch.codeSearchType, 2026-11-17): the title says so
 		addCodes(sb, "locality code", "sp.localitycode", searchParameters.getLocalityCode(), searchParameters.getLocalityCodeSearchType());
@@ -392,6 +399,7 @@ public class AdvancedSearchAction extends AntwebAction {
 		} else { 
 		  search.setLocalityName(""); 
 		}
+		search.setPlaces(searchParameters.getPlaces());
 		if (searchParameters.getLocalityCode() != null) {
 		  search.setLocalityCode(searchParameters.getLocalityCode().trim());
 		} else { search.setLocalityCode(""); }
