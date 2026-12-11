@@ -82,5 +82,69 @@ class BasicSearchCompact(unittest.TestCase):
         self.assertNotIn("<br>", src[i:src.index("<html:form", i)])
 
 
+class DesignReview20261211(unittest.TestCase):
+    """Design review of the search pages, 2026-12-10; Brian Fisher 2026-12-11: "build these so they are released
+    today". Points 1 to 7: the four list boxes open together at the top, large enough to check a pasted list, with a
+    count; readable form controls; Search the one filled button; species names in italics in the results; the sort
+    pulldown names the order the list is in; Compare images shows no buttons for choices with no images."""
+
+    ROOT = Path(__file__).resolve().parents[2]
+
+    def _section(self, sid):
+        i = BODY.index('<div id="%s"' % sid)
+        j = BODY.index("<h3>", i)
+        return BODY[i:j]
+
+    def test_1_the_four_list_boxes_are_open_together_at_the_top(self):
+        m = re.search(r'<div id="adv_paste_lists"[^>]*>(.*?)</div>\s*<%-- end adv_paste_lists --%>', BODY, re.S)
+        self.assertTrue(m, "no open section with the list boxes")
+        inside = m.group(1)
+        self.assertNotIn("display:none", inside)
+        for prop in ("name", "specimenCode", "collectionCode", "localityCode"):
+            self.assertIn('property="%s"' % prop, inside, prop)
+            self.assertEqual(BODY.count('property="%s"' % prop), 1, prop)
+        for prop in ("searchType", "specimenCodeSearchType", "collectionCodeSearchType", "localityCodeSearchType"):
+            self.assertIn('property="%s"' % prop, inside, prop)
+        self.assertLess(BODY.index('id="adv_paste_lists"'), BODY.index('<div id="geo"'))
+        for sid in ("geo", "coll", "spec"):
+            self.assertNotIn("<html:textarea", self._section(sid), sid)
+
+    def test_2_list_boxes_are_large_with_a_count(self):
+        boxes = re.findall(r"<html:textarea ([^>]*)/>", BODY)
+        self.assertEqual(len(boxes), 4)
+        for b in boxes:
+            self.assertIn('styleClass="adv_list"', b)
+            self.assertIn('rows="8"', b)
+        self.assertRegex(BODY, r"textarea\.adv_list\s*\{[^}]*max-width:\s*420px[^}]*\}")
+        self.assertRegex(BODY, r"textarea\.adv_list\s*\{[^}]*font:\s*13px[^}]*monospace")
+        self.assertIn('id="adv_list_counts"', BODY)
+
+    def test_3_form_controls_are_readable(self):
+        self.assertRegex(BODY, r"#page_data \.input_150\s*\{[^}]*font-size:\s*14px;[^}]*color:\s*#222")
+        self.assertRegex(BODY, r"@media \(max-width: 700px\)\s*\{[^}]*#page_data \.input_150\s*\{[^}]*min-height:\s*40px")
+
+    def test_4_search_is_the_one_filled_button(self):
+        checked = re.search(r"label\.adv_out input:checked \+ span\s*\{([^}]*)\}", BODY).group(1)
+        self.assertNotRegex(checked, r"background:\s*#556b83", "the chosen output is filled like a button")
+        self.assertIn("border", checked)
+        self.assertRegex(BODY, r"label\.adv_out input:checked \+ span::before\s*\{[^}]*content:")
+        self.assertRegex(BODY, r"#adv_search_button\s*\{[^}]*margin-left:\s*auto")
+        self.assertRegex(BODY, r"scroll-padding-bottom:\s*80px")
+
+    def test_5_species_names_in_the_results_are_italic(self):
+        report = (self.ROOT / "web/specimenReport.jsp").read_text(encoding="utf-8")
+        line = next(l for l in report.splitlines() if 'class="sd_specimen_name"><%@include' in l)
+        self.assertIn("SciName.specimenHtml(", line)
+
+    def test_6_the_sort_pulldown_names_the_order_of_the_list(self):
+        report = (self.ROOT / "web/specimenReport.jsp").read_text(encoding="utf-8")
+        opt = next(l for l in report.splitlines() if 'option value="taxonname"' in l)
+        self.assertIn('"name".equals(sortedBy)', opt)
+
+    def test_7_compare_images_shows_no_buttons_without_images(self):
+        ci = (self.ROOT / "web/search/compareImages-body.jsp").read_text(encoding="utf-8")
+        self.assertIn("if (n === 0 && item[0] !== current) return;", ci)
+
+
 if __name__ == "__main__":
     unittest.main()
