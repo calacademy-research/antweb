@@ -63,4 +63,18 @@ public class PlaceChartsTest extends TestCase {
         assertFalse(html.contains("<b>x</b>"));
         assertTrue(html.contains("&lt;b&gt;x&lt;/b&gt;"));
     }
+
+    /** Brian Fisher 2026-12-11: "we care how many of the species from that place are imaged" (valid and morphospecies). */
+    public void testSpeciesImagedSection() {
+        String html = PlaceCharts.speciesImaged(742, 1354, "country", "https://x/taxonomicPage.do?countryName=Madagascar&rank=species&statusSet=curated&images=true");
+        assertTrue(html, html.contains("Imaging progress"));
+        assertTrue(html, html.contains("Species imaged"));
+        assertTrue(html, html.contains("742 of 1,354 (55%)"));
+        assertTrue(html, html.contains("Species and morphospecies on this country&#39;s list") || html.contains("Species and morphospecies on this country's list"));
+        assertTrue(html, html.contains("Label images are not counted"));
+        assertTrue(html, html.contains("images=true"));
+        assertFalse(html, html.contains("Specimens imaged"));
+        assertEquals("", PlaceCharts.speciesImaged(0, 0, "country", "x"));
+        assertEquals("", PlaceCharts.speciesImaged(-1, 10, "country", "x"));
+    }
 }
