@@ -189,16 +189,6 @@ textarea.adv_list { display:block; width:100%; max-width:420px; box-sizing:borde
     <div class="adv_list_hint">One code, or paste a list, one per line.</div>
     <div class="adv_list_count" data-for="collectionCode" data-unit="codes" aria-live="polite"></div>
   </div>
-  <div class="adv_paste_cell">
-    <label class="adv_paste_label" for="adv_list_localityCode">Locality code</label>
-    <html:select styleClass="input_150" property="localityCodeSearchType">
-			  <html:option value="equals">Equals</html:option>
-			  <html:option value="contains">Contains</html:option>
-			</html:select>
-    <html:textarea styleId="adv_list_localityCode" styleClass="adv_list" property="localityCode" rows="8" title="One locality code, or a list of codes, one per line or separated by spaces or commas"/>
-    <div class="adv_list_hint">One code, or paste a list, one per line.</div>
-    <div class="adv_list_count" data-for="localityCode" data-unit="codes" aria-live="polite"></div>
-  </div>
 </div>
 </div><%-- end adv_paste_lists --%>
 
@@ -409,6 +399,22 @@ textarea.adv_list { display:block; width:100%; max-width:420px; box-sizing:borde
 
 			<br clear=all>
 
+
+			<div class=adv_left_col>
+			Locality code:
+			</div>
+			<div class=adv_mid_col>
+			<html:select styleClass="input_150" property="localityCodeSearchType">
+			  <html:option value="equals">Equals</html:option>
+			  <html:option value="contains">Contains</html:option>
+			</html:select>
+			</div>
+			<div class=adv_right_col>
+			<html:textarea styleClass="input_150" property="localityCode" rows="3" title="One locality code, or a list of codes, one per line or separated by spaces or commas"/>
+			<div class="adv_list_hint" style="font-size:12px; color:#555; margin-top:2px;">One code, or paste a list, one per line.</div>
+			</div>
+
+			<br clear=all>
 
 			<div class=adv_left_col>
 			Habitat:

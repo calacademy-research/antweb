@@ -14,13 +14,9 @@
         org.calacademy.antweb.util.PlaceCharts.slices(overview.getSpecimenSubfamilyDistJson()), pcSubfamilyBase);
     String pcEndemism = showEndemism ? org.calacademy.antweb.util.PlaceCharts.endemism(validShown,
         overview.getEndemicSpeciesCount(), overview.getIntroducedSpeciesCount()) : "";
-    String pcImaged = isSpeciesListOnly || placeImages == null ? "" : org.calacademy.antweb.util.PlaceCharts.progress(
-        "Specimens imaged", placeImages.imagedSpecimens, overview.getSpecimenCount());
-    if (!pcImaged.isEmpty()) {
-        pcImaged = "<div class=\"pc_section\"><h3 class=\"pc_title\">Imaging progress</h3>" + pcImaged
-            + "<div class=\"pc_note\">Label images are not counted. Which species have an image: <a href=\""
-            + Html.escAttr(listBase + "species" + curatedView + "&images=true") + "\">the species list's images view</a>.</div></div>";
-    }
+    // Brian Fisher 2026-12-11: "we care how many of the species from that place are imaged", not the specimens; the
+    // specimens-imaged bar is gone until a species-imaged bar (valid names and morphospecies of the list) replaces it.
+    String pcImaged = "";
     if (!(pcSpecies + pcSpecimens + pcEndemism + pcImaged).isEmpty()) {
 %>
 <%= org.calacademy.antweb.util.PlaceCharts.CSS %>
