@@ -46,6 +46,9 @@ jobs:
         run: python3 tests/unit/test_catalog_tool.py
       - name: Species page header and citation (search bar does not cover Cite this page; citation is the name's own address; one slash in classification links) (tests/unit/test_cite_header.py)
         run: python3 tests/unit/test_cite_header.py
+      - name: Place pages, logged-in clean view with an Edit page button (tests/unit/test_place_edit_toggle.py)
+        run: python3 tests/unit/test_place_edit_toggle.py
+
       - name: Header search boxes without Go buttons (tests/unit/test_header_no_go_buttons.py)
         run: python3 tests/unit/test_header_no_go_buttons.py
       - name: Field guide header names its list link after the taxon's rank (tests/unit/test_field_guide_header_links.py)
