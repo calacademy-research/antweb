@@ -12,7 +12,10 @@ ROOT = Path(__file__).resolve().parents[2]
 class WaitingItems(unittest.TestCase):
 
     def test_logo_head_on_transparent_background(self):
-        from PIL import Image
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("Pillow is not installed here (the Tests job installs it)")
         im = Image.open(ROOT / "web/image/antwebHeadIcon1.png").convert("RGBA")
         w, h = im.size
         for x, y in ((3, 3), (3, h - 4), (170, 3), (170, h - 4), (5, 80)):

@@ -559,8 +559,8 @@ public final class OverviewAction extends DescriptionAction {
      * PlaceViewTotalDb: the "Species / subspecies / morphospecies" each page shows); a geolocale not counted is
      * missing. Read here, not in PlaceViewTotalDb, so this page change does not touch nightly code.
      */
-    static Map<Integer, Integer> geolocaleSpecies(Connection connection, List<Integer> ids) throws SQLException {
-        Map<Integer, Integer> out = new HashMap<>();
+    static java.util.Map<Integer, Integer> geolocaleSpecies(Connection connection, List<Integer> ids) throws SQLException {
+        java.util.Map<Integer, Integer> out = new java.util.HashMap<>();
         if (ids.isEmpty() || !LicenseUpdateDb.tableExists(connection, "place_view_total")) return out;
         StringBuilder in = new StringBuilder();
         for (int i = 0; i < ids.size(); i++) in.append(i == 0 ? "?" : ",?");
@@ -607,7 +607,7 @@ public final class OverviewAction extends DescriptionAction {
         if (parts.size() < 2) return;
         List<Integer> ids = new ArrayList<>();
         for (Geolocale g : parts) ids.add(g.getId());
-        Map<Integer, Integer> species = geolocaleSpecies(connection, ids);
+        java.util.Map<Integer, Integer> species = geolocaleSpecies(connection, ids);
         List<PlaceCharts.Bar> bars = new ArrayList<>();
         for (Geolocale g : parts) {
             Integer n = species.get(g.getId());
