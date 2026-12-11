@@ -11,7 +11,7 @@ import re
 import pytest
 
 from public_pages import (assert_message, assert_ok, fetch, h1, imaged_specimen, links, message, params,
-                          specimen_page, title)
+                          specimen_page, text, title)
 from antweb import BASE_URL, new_session
 
 BIG_PICTURE = re.compile(r"bigPicture\.do\?name=([^&'\"]+)&(?:amp;)?shot=(\w+)&(?:amp;)?number=(\d+)")
@@ -180,3 +180,39 @@ def test_lower_case_map_alias():
     r = fetch("/bigmap.do?taxonName=formicinae&project=allantwebants")
     assert_ok(r)
     assert title(r).startswith("Map of "), title(r)
+
+
+# Design rule 8 (2026-12-09): scientific names of genus rank and below are in italics.
+H1_HTML = re.compile(r"<h1[^>]*>(.*?)</h1>", re.S | re.I)
+
+
+@pytest.mark.parametrize("path, name, italic", [
+    ("/description.do?genus=nesomyrmex&species=clavipilis&rank=species", "Nesomyrmex clavipilis", True),
+    ("/description.do?genus=camponotus&rank=genus", "Camponotus", True),
+    ("/description.do?subfamily=formicinae&rank=subfamily", "Formicinae", False),
+])
+def test_taxon_title_name_is_italic_from_genus_down(path, name, italic):
+    r = fetch(path)
+    assert_ok(r, path)
+    heads = H1_HTML.findall(r.text)
+    assert any(name in text(h) for h in heads), f"{path}: {name} not in a heading: {[text(h) for h in heads]}"
+    found = any(re.search(r"<i>\s*" + re.escape(name) + r"\s*</i>", h) for h in heads)
+    assert found == italic, f"{path}: {name} {'is not' if italic else 'is'} in italics in the title: {heads}"
+
+
+def test_specimen_title_taxon_name_is_italic():
+    code, page = _specimen()
+    heads = H1_HTML.findall(page)
+    assert any(re.search(r"<i>\s*[A-Z][a-z]+[^<]*</i>", h) for h in heads), f"{code}: no name in italics in the title: {heads}"
+    assert not any(re.search(r"<i>[^<]*" + re.escape(code.upper()), h) for h in heads), f"{code}: the specimen code is in italics"
+
+
+@pytest.mark.parametrize("path", ["/endemic.do?geolocaleId=2", "/introduced.do?bioregionName=Malagasy"])
+def test_endemic_and_introduced_names_are_italic(path):
+    r = fetch(path)
+    assert_ok(r, path)
+    rows = re.findall(r"<br>\d+\. <a href='[^']*/description\.do\?taxonName=[^']+'>(.*?)</a>", r.text)
+    if not rows:
+        pytest.skip(f"{path}: no names listed on this server")
+    plain = [x for x in rows if not re.fullmatch(r"<i>[^<]+</i>", x.strip())]
+    assert not plain, f"{path}: {len(plain)} of {len(rows)} names not in italics, for example {plain[:3]}"

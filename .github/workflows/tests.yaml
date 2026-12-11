@@ -807,6 +807,9 @@ jobs:
       - name: The site's name is written AntWeb on every page (tests/unit/test_site_name_spelling.py)
         run: python3 tests/unit/test_site_name_spelling.py
 
+      - name: Advanced Search form, help text shown on request and full-width Output notes (tests/unit/test_search_form_layout.py)
+        run: python3 tests/unit/test_search_form_layout.py
+
       - name: Map page fits a phone; the default view is named All AntWeb (tests/unit/test_view_name_and_map_width.py, ProjectTitleTest)
         run: |
           python3 tests/unit/test_view_name_and_map_width.py
@@ -819,6 +822,19 @@ jobs:
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.ProjectTitleTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (2 tests)" /tmp/out.txt
+          '
+      - name: Names in italics from genus down; no bare heading over hidden rows; a one-point map opens at zoom 8 (tests/unit/test_italic_names_sections_map_zoom.py, SciNameTest)
+        run: |
+          python3 tests/unit/test_italic_names_sections_map_zoom.py
+          docker run --rm --entrypoint sh -v "$PWD/test:/t:ro" antweb/antweb:dev -c '
+            set -e
+            C=/usr/local/antweb/WEB-INF/classes
+            CP="$C:/usr/local/antweb/WEB-INF/lib/*:/usr/local/tomcat/lib/*:/t/lib/junit-4.12.jar"
+            mkdir -p /tmp/tc
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/util/SciNameTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.SciNameTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (6 tests)" /tmp/out.txt
           '
       - name: Counts with a thousands separator; no Current View line on the API page (StatSetShowTest, tests/unit/test_reader_numbers_and_words.py)
         run: |

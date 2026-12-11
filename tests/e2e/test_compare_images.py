@@ -28,7 +28,9 @@ def _data(html):
 
 def test_the_search_form_offers_compare_images():
     html = _get("/advSearch.do").text
-    assert re.search(r'<option value="compareImages"[^>]*>\s*Compare images', html), "no Compare images choice under Output"
+    assert re.search(r'<input type="radio" name="output" value="compareImages"[^>]*>\s*<span>Compare images</span>', html), \
+        "no Compare images choice among the visible Show results as buttons"
+    assert re.search(r'<button type="submit" id="adv_search_button"', html), "no Search button with a word"
 
 
 def test_columns_follow_the_pasted_names():
