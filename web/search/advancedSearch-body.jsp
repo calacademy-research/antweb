@@ -416,7 +416,7 @@ textarea.adv_list { display:block; width:100%; max-width:420px; box-sizing:borde
 			</html:select>
 			</div>
 			<div class=adv_right_col>
-			<html:textarea styleClass="input_150" property="localityCode" rows="3" title="One locality code, or a list of codes, one per line or separated by spaces or commas"/>
+			<html:textarea styleClass="input_150" property="localityCode" rows="1" style="resize:vertical" title="One locality code, or a list of codes, one per line or separated by spaces or commas"/>
 			<div class="adv_list_hint" style="font-size:12px; color:#555; margin-top:2px;">One code, or paste a list, one per line.</div>
 			</div>
 

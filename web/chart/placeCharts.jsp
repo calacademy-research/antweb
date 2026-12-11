@@ -17,13 +17,17 @@
     // Brian Fisher 2026-12-11: "we care how many of the species from that place are imaged", not the specimens; the
     // specimens-imaged bar is gone until a species-imaged bar (valid names and morphospecies of the list) replaces it.
     String pcImaged = "";
-    if (!(pcSpecies + pcSpecimens + pcEndemism + pcImaged).isEmpty()) {
+    // species per adm1 (country) or per country (subregion, bioregion), Brian Fisher 2026-12-11; OverviewAction.setPlaceRichness
+    String pcRichness = (String) request.getAttribute("placeRichness");
+    if (pcRichness == null) pcRichness = "";
+    if (!(pcSpecies + pcSpecimens + pcEndemism + pcImaged + pcRichness).isEmpty()) {
 %>
 <%= org.calacademy.antweb.util.PlaceCharts.CSS %>
 <div class="place_charts" id="place_charts">
 <%= pcSpecies %>
 <div><%= pcImaged %><%= pcEndemism %></div>
 <%= pcSpecimens %>
+<%= pcRichness %>
 </div>
 <%
     }

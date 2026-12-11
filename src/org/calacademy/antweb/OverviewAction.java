@@ -541,8 +541,73 @@ public final class OverviewAction extends DescriptionAction {
             request.setAttribute("placeImages", new PlaceImageCountDb(connection).read(type, key));
             // Genera and Species as the place's lists in the default view show them (2026-11-04; -1: not counted yet)
             request.setAttribute("placeViewTotals", new org.calacademy.antweb.home.PlaceViewTotalDb(connection).read(overview));
+            setPlaceRichness(request, connection, overview);
         } catch (SQLException e) {
             s_log.warn("setPlaceImages() " + type + " " + key + " e:" + e);
         }
+    }
+
+    /**
+     * The stored Species of these geolocales by id (place_view_total, written by the daily update's
+     * PlaceViewTotalDb: the "Species / subspecies / morphospecies" each page shows); a geolocale not counted is
+     * missing. Read here, not in PlaceViewTotalDb, so this page change does not touch nightly code.
+     */
+    static Map<Integer, Integer> geolocaleSpecies(Connection connection, List<Integer> ids) throws SQLException {
+        Map<Integer, Integer> out = new HashMap<>();
+        if (ids.isEmpty() || !LicenseUpdateDb.tableExists(connection, "place_view_total")) return out;
+        StringBuilder in = new StringBuilder();
+        for (int i = 0; i < ids.size(); i++) in.append(i == 0 ? "?" : ",?");
+        try (PreparedStatement stmt = connection.prepareStatement("select list_key, n from place_view_total"
+                + " where list_type = 'geolocale' and taxarank = 'species' and list_key in (" + in + ")")) {
+            for (int i = 0; i < ids.size(); i++) stmt.setString(i + 1, "" + ids.get(i));
+            try (ResultSet r = stmt.executeQuery()) {
+                while (r.next()) {
+                    try { out.put(Integer.parseInt(r.getString(1)), r.getInt(2)); } catch (NumberFormatException e) { /* not an id */ }
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Most bars in the chart of species per part of a place. */
+    static final int RICHNESS_BARS = 30;
+
+    /**
+     * The chart of species per part of a place (Brian Fisher, 2026-12-11): a country's adm1s, a subregion's or a
+     * bioregion's countries, each with the Species stored for its own page (PlaceViewTotalDb, the daily update).
+     * Request attribute placeRichness (HTML, chart/placeCharts.jsp); nothing for other places.
+     */
+    static void setPlaceRichness(HttpServletRequest request, Connection connection, Overview overview) throws SQLException {
+        List<Geolocale> parts = new ArrayList<>();
+        String title;
+        String word;
+        if (overview instanceof Country) {
+            parts.addAll(GeolocaleMgr.getValidChildren(overview.getName(), "adm1"));
+            title = "Species per adm1";
+            word = "adm1";
+        } else if (overview instanceof Subregion) {
+            parts.addAll(GeolocaleMgr.getValidChildren(overview.getName(), "country"));
+            title = "Species per country";
+            word = "country";
+        } else if (overview instanceof Bioregion) {
+            List<Geolocale> countries = GeolocaleMgr.getValidCountries();
+            if (countries != null) for (Geolocale c : countries) if (overview.getName().equals(c.getBioregion())) parts.add(c);
+            title = "Species per country";
+            word = "country";
+        } else {
+            return;
+        }
+        if (parts.size() < 2) return;
+        List<Integer> ids = new ArrayList<>();
+        for (Geolocale g : parts) ids.add(g.getId());
+        Map<Integer, Integer> species = geolocaleSpecies(connection, ids);
+        List<PlaceCharts.Bar> bars = new ArrayList<>();
+        for (Geolocale g : parts) {
+            Integer n = species.get(g.getId());
+            if (n != null) bars.add(new PlaceCharts.Bar(g.getName(), g.getThisPageTarget(), n));
+        }
+        String html = PlaceCharts.richness(title, "Species and morphospecies on each " + word + "'s list, as its own page"
+            + " counts them, most first; a name opens that " + word + ".", bars, RICHNESS_BARS);
+        if (!html.isEmpty()) request.setAttribute("placeRichness", html);
     }
 }
