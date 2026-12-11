@@ -369,7 +369,7 @@ def test_old_backup_tables_are_dropped_after_the_rows_a_rollback_reads():
 def test_the_skip_file_names_countries():
     skip = pd.skipped_countries()
     assert skip == {"Oman", "American Samoa", "Monaco", "United Kingdom", "Belgium", "Fiji", "Azerbaijan", "Kosovo", "Latvia",
-                    "Lithuania", "Malta", "Slovenia", "Serbia", "Ghana"}, skip   # French Guiana released 2026-11-29 (split lines with its communes)
+                    "Lithuania", "Malta", "Slovenia", "Serbia"}, skip   # French Guiana released 2026-11-29 (split lines with its communes); Ghana 2026-12-11
     # held for a day, released 2026-11-24: Fiji's province file is the statistics office's (pacificdata.org) and puts 22
     # known places right; where it stands against stored provinces, the stored ones disagree among themselves (the same
     # point filed under Ba and Naitasiri). Belize: two files agree; the one conflict is a peak 0.4 km from the line.
