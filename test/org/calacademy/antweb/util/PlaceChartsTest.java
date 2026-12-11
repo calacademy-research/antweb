@@ -63,4 +63,30 @@ public class PlaceChartsTest extends TestCase {
         assertFalse(html.contains("<b>x</b>"));
         assertTrue(html.contains("&lt;b&gt;x&lt;/b&gt;"));
     }
+
+    /**
+     * Brian Fisher 2026-12-11: a country's species by adm1, a bioregion's and a subregion's by country ("for afrotropics
+     * you can quickly see what country has the most species"): most first, each label and number opens that place,
+     * at most max bars and a line for the rest.
+     */
+    public void testRichnessBars() {
+        java.util.List<PlaceCharts.Bar> bars = new java.util.ArrayList<>();
+        bars.add(new PlaceCharts.Bar("Kenya", "https://x/country.do?name=Kenya", 600));
+        bars.add(new PlaceCharts.Bar("Madagascar", "https://x/country.do?name=Madagascar", 1354));
+        bars.add(new PlaceCharts.Bar("Comoros", "https://x/country.do?name=Comoros", 0));
+        bars.add(new PlaceCharts.Bar("Gabon <b>", "https://x/country.do?name=Gabon", 450));
+        String html = PlaceCharts.richness("Species per country", "note", bars, 2);
+        assertTrue(html, html.contains("Species per country"));
+        assertTrue(html, html.indexOf("Madagascar") < html.indexOf("Kenya"));
+        assertTrue(html, html.contains("1,354"));
+        assertTrue(html, html.contains("href=\"https://x/country.do?name=Madagascar\""));
+        assertFalse("beyond max", html.contains(">Gabon"));
+        assertTrue(html, html.contains("and 1 more"));
+        assertFalse("no bar for 0", html.contains(">Comoros<"));
+        assertFalse(html.contains("<b>"));
+        assertEquals("", PlaceCharts.richness("t", "n", new java.util.ArrayList<>(), 10));
+        java.util.List<PlaceCharts.Bar> one = new java.util.ArrayList<>();
+        one.add(new PlaceCharts.Bar("Only", "u", 5));
+        assertEquals("one place is no comparison", "", PlaceCharts.richness("t", "n", one, 10));
+    }
 }
