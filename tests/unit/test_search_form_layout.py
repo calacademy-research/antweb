@@ -104,7 +104,7 @@ class DesignReview20261211(unittest.TestCase):
         self.assertNotIn("display:none", inside)
         for prop in ("name", "specimenCode", "collectionCode", "localityCode"):
             self.assertEqual(BODY.count('property="%s"' % prop), 1, prop)
-        for prop in ("name", "specimenCode", "collectionCode", "searchType", "specimenCodeSearchType", "collectionCodeSearchType"):
+        for prop in ("name", "specimenCode", "collectionCode", "places", "searchType", "specimenCodeSearchType", "collectionCodeSearchType"):
             self.assertIn('property="%s"' % prop, inside, prop)
         self.assertNotIn('property="localityCode"', inside)
         self.assertIn('property="localityCode"', self._section("geo"))
@@ -114,7 +114,7 @@ class DesignReview20261211(unittest.TestCase):
 
     def test_2_list_boxes_are_large_with_a_count(self):
         boxes = [b for b in re.findall(r"<html:textarea ([^>]*)/>", BODY) if 'property="localityCode"' not in b]
-        self.assertEqual(len(boxes), 3)
+        self.assertEqual(len(boxes), 4)   # names, specimen codes, collection codes, places (2026-12-11)
         for b in boxes:
             self.assertIn('styleClass="adv_list"', b)
             self.assertIn('rows="8"', b)
