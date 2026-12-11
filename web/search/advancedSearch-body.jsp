@@ -98,10 +98,14 @@ function setSectionOpens() {
 <% } %>
 
 
-<br><br>
-	<h1>Basic Search</h1>
-	<br>
+<%-- Basic Search (Google, the whole site): small and without blank lines around it, so Advanced Search starts high
+     on the page (Brian Fisher 2026-12-11: "too much white space above and below"; he rarely uses it). --%>
+<style>#basic_search { margin:6px 0 4px; } #basic_search .basic_search_title { font-size:16px; margin:0 0 2px; }
+#basic_search .gsc-control-cse { padding:4px 0 !important; } #basic_search .gsc-search-box { margin-bottom:0 !important; }</style>
+<div id="basic_search">
+	<h2 class="basic_search_title">Basic Search <span style="font-weight:normal;font-size:13px;color:#555">(Google, the whole site)</span></h2>
 	<%@ include file="/search/searchBox3.jsp" %>
+</div>
 
 	<html:form method="GET" action="advancedSearch">
 	<input type="hidden" name="searchMethod" value="advancedSearch">
@@ -116,8 +120,6 @@ function setSectionOpens() {
 	<!-- html: hidden property="otherGroupOpen"/ -->
 
 	<html:hidden property="typeGroupOpen"/>
-
-<br><br>
 
 	<h1>Advanced Search</h1>
     <div class="clear"></div>
