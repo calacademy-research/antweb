@@ -44,6 +44,13 @@ def test_country_page_shows_bars_endemic_bar_and_progress():
     # Brian Fisher 2026-12-11: "we don't care how many of the specimens are imaged, we care how many of the species
     # from that place are imaged". The specimens-imaged bar is gone until the species-imaged bar replaces it.
     assert "Specimens imaged" not in html
+    # the bar of species imaged (2026-12-11): once the daily update has stored the list's names, "N of M" with M the
+    # table's Species / subspecies / morphospecies
+    species = _stat(html, "species")
+    m = re.search(r"Species imaged</span><b>([\d,]+) of ([\d,]+) \(", html)
+    if m and species:
+        assert int(m.group(2).replace(",", "")) == species, (m.group(0), species)
+        assert int(m.group(1).replace(",", "")) <= species
 
 
 def test_bars_are_largest_first_and_link_to_the_subfamily_here():

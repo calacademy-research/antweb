@@ -16,7 +16,9 @@
         overview.getEndemicSpeciesCount(), overview.getIntroducedSpeciesCount()) : "";
     // Brian Fisher 2026-12-11: "we care how many of the species from that place are imaged", not the specimens; the
     // specimens-imaged bar is gone until a species-imaged bar (valid names and morphospecies of the list) replaces it.
-    String pcImaged = "";
+    int[] pcImagedSpecies = (int[]) request.getAttribute("placeImagedSpecies");   // {imaged, names}, OverviewAction
+    String pcImaged = pcImagedSpecies == null ? "" : org.calacademy.antweb.util.PlaceCharts.speciesImaged(
+        pcImagedSpecies[0], pcImagedSpecies[1], placeWord, listBase + "species" + curatedView + "&images=true");
     if (!(pcSpecies + pcSpecimens + pcEndemism + pcImaged).isEmpty()) {
 %>
 <%= org.calacademy.antweb.util.PlaceCharts.CSS %>

@@ -819,6 +819,23 @@ Rows of places not counted that night go with their totals.
 
 **Status.** In use (2026-11-09).
 
+### `place_view_name`
+
+**Purpose.** The names of each place's species list in its default view (2026-12-11, Brian Fisher: "we care how many of
+the species from that place are imaged"), stored with the place's `place_view_total` rows, so the place page can show
+"Species imaged: N of M" without building the list (11 s for Madagascar). The page counts the imaged names at page time
+(`StatisticsDb.antImagedNamesKept`; images change every day, the list only when the place is counted again).
+
+**Key.** (`list_type`, `list_key`, `taxon_name`), `list_type` and `list_key` as `place_view_total`.
+
+**Written by.** `PlaceViewTotalDb.countAndStore` (`storeNames`: the place's rows replaced), in the nightly fill and
+`recountPlace`; removed with the place (`removePlace`). Created by the application (`PlaceViewTotalDb.ensureSchema`).
+
+**Read by.** `PlaceViewTotalDb.speciesNames`, from `OverviewAction.setPlaceImages` (request attribute
+`placeImagedSpecies`, chart/placeCharts.jsp).
+
+**Status.** In use (2026-12-11).
+
 ### `place_specimen_name`
 
 **Purpose.** The not red-flagged ant specimens collected in each place, by name, counted with `place_genus_curation`

@@ -315,7 +315,7 @@ body.aw-editing #aw_edit_strip { display: block; }
   if (!HttpUtil.isBot(request) && overview instanceof LocalityOverview) {
     String listCriteria = ((LocalityOverview) overview).getSearchCriteria();
     if (listCriteria != null && !"".equals(listCriteria)) {
-      specimenListLink = "<a rel=\"nofollow\" href=\"" + AntwebProps.getDomainApp() + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&" + listCriteria + "&resultRank=specimen\">List all specimens collected in " + Html.esc(overview.getName()) + "</a> (every record, under any name, including those not counted above)";
+      specimenListLink = "<a rel=\"nofollow\" href=\"" + AntwebProps.getDomainApp() + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&" + listCriteria + "&resultRank=specimen\">List all specimens " + (isMuseum ? "held by " : "collected in ") + Html.esc(overview.getName()) + "</a> (every record, under any name, including those not counted above)";
     }
   }
   // Countries, islands and states: every name their specimens are filed under (the view All specimen names of the
