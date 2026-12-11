@@ -4,8 +4,8 @@ auto-merge"). Until now a PR went live only if a Claude session was running when
 restarted session or a used-up usage limit left approved, green work waiting for hours.
 
 The release-gate workflow (master's copy, on every finished Tests, End-to-end, Deploy Staging, Claude review or Test
-first run, and every hour) gates each open PR. A PR with the label "approved" whose gate exits 0 (GATE OPEN) is
-merged at the head that was gated. A merge made with the workflow's own token starts no push workflow, so the
+first run, and every hour) gates each open PR. A PR whose gate exits 0 (GATE OPEN), whose exact head carries the commit
+status "approved" written by an approver (APPROVERS), and whose head contains master is merged at the head that was gated. A merge made with the workflow's own token starts no push workflow, so the
 workflow starts Deploy itself (and Release when .version changed); Production smoke run follows Deploy as usual.
 
 Run: python3 tests/unit/test_auto_merge.py
@@ -36,6 +36,10 @@ class AutoMergeTest(unittest.TestCase):
         # approval is a status on the exact head, not a label on the PR (review of 40981e3)
         self.assertIn('commits/$head/statuses', between)
         self.assertIn('[ "$code" = 0 ] && [ "$appr" = success ]', between)
+        # only an approver's status counts, never a bot's or a workflow token's (review of 517ab81)
+        self.assertIn('.creator.type == \\"User\\"', between)
+        self.assertIn("index(\\$who) != null", between)
+        self.assertRegex(wf, r"APPROVERS: bpescador\b")
         self.assertNotIn("labels", between)
         # the head contains master's head: what was gated is what lands
         self.assertIn('compare/master...$head', between)
@@ -49,7 +53,8 @@ class AutoMergeTest(unittest.TestCase):
         self.assertIn("actions/workflows/release.yaml/dispatches", wf)
         self.assertIn('if ! gh api -X POST "repos/$REPO/actions/workflows/deploy.yaml/dispatches"', wf)
         self.assertIn('[ -z "${failed:-}" ]', wf)               # a failed dispatch fails the run
-        self.assertIn("gh api --paginate \"repos/$REPO/pulls/$pr/files", wf)
+        self.assertIn('files=$(gh api --paginate "repos/$REPO/pulls/$pr/files', wf)
+        self.assertNotIn('grep -qx ".version"', wf)                 # grep -q could break the pipe of a paginated list
         self.assertRegex(read(".github/workflows/release.yaml"), r"on:[\s\S]*workflow_dispatch:")
         self.assertRegex(read(".github/workflows/deploy.yaml"), r"on:\n  push:\n    branches:\n      - master\n  workflow_dispatch:")
 

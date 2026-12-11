@@ -94,6 +94,7 @@ jobs:
           RUN_PRS: ${{ toJSON(github.event.workflow_run.pull_requests) }}
           RUN_SHA: ${{ github.event.workflow_run.head_sha }}
           APPROVED_CONTEXT: approved
+          APPROVERS: bpescador   # the account that records Brian's approvals (Claude works as bpescador); never a bot
         run: |
           set +e -uo pipefail   # a closed gate exits 1: go on with the next PR
           open=$(gh api "repos/$REPO/pulls?state=open&base=master&per_page=100" --jq '.[] | "\(.number) \(.head.sha)"')
@@ -129,11 +130,14 @@ jobs:
             # a later push has no such status, so it cannot merge unapproved: review of 40981e3) and (2) the head
             # contains master's current head, so what was gated is what lands, and two approved PRs never merge one
             # after the other untested together (the second is then behind master and waits for an update and a new run).
-            appr=$(gh api "repos/$REPO/commits/$head/statuses?per_page=100" --jq "[.[] | select(.context == \"$APPROVED_CONTEXT\")][0].state // \"\"")
+            # only a status written by an approver counts: a PR's own workflow token could write one too (review of 517ab81)
+            appr=$(gh api "repos/$REPO/commits/$head/statuses?per_page=100" --jq "[.[] | select(.context == \"$APPROVED_CONTEXT\" and .creator.type == \"User\" and (.creator.login as \$who | \"$APPROVERS\" | split(\" \") | index(\$who) != null))][0].state // \"\"")
             if [ "$code" = 0 ] && [ "$appr" = success ]; then
               behind=$(gh api "repos/$REPO/compare/master...$head" --jq .behind_by)
               if [ "$behind" != 0 ]; then
                 echo "PR #$pr: approved and gate open, but $behind commit(s) behind master: not merged"
+              elif [ "$(gh api "repos/$REPO/compare/master...$head" --jq .behind_by)" != 0 ]; then
+                echo "PR #$pr: master moved while gating: not merged"   # checked again right before the merge
               elif gh api -X PUT "repos/$REPO/pulls/$pr/merge" -f sha="$head" -f merge_method=merge \
                    -f commit_title="Merge pull request #$pr (approved; release gate open)" >/tmp/merge.json 2>&1; then
                 echo "PR #$pr merged (approved, gate open)"
@@ -143,7 +147,8 @@ jobs:
                   echo "::error::PR #$pr merged but Deploy could not be started: start it by hand (Actions, Deploy, Run workflow)"
                   failed=1
                 fi
-                if gh api --paginate "repos/$REPO/pulls/$pr/files?per_page=100" --jq '.[].filename' | grep -qx ".version"; then
+                files=$(gh api --paginate "repos/$REPO/pulls/$pr/files?per_page=100" --jq '.[].filename')
+                if printf '%s\n' "$files" | grep -x ".version" >/dev/null; then
                   if ! gh api -X POST "repos/$REPO/actions/workflows/release.yaml/dispatches" -f ref=master; then
                     echo "::error::PR #$pr merged but Release could not be started: start it by hand"
                     failed=1
