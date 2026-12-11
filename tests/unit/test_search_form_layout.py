@@ -75,6 +75,12 @@ class BasicSearchCompact(unittest.TestCase):
         self.assertNotIn("<h1>Basic Search</h1>", src)
         self.assertIn('<h2 class="basic_search_title">Basic Search', src)
 
+    def test_no_blank_lines_at_the_top_of_the_page(self):
+        """The design review of 2026-12-10: three blank lines under page_contents still pushed the page down."""
+        src = (Path(__file__).resolve().parents[2] / "web/search/advancedSearch-body.jsp").read_text(encoding="utf-8")
+        i = src.index('<div id="page_contents">')
+        self.assertNotIn("<br>", src[i:src.index("<html:form", i)])
+
 
 if __name__ == "__main__":
     unittest.main()
