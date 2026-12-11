@@ -53,5 +53,19 @@ class WaitingItems(unittest.TestCase):
         self.assertIn('styleClass="input_150"', line)
 
 
+    def test_richness_chart_asks_for_children_by_the_parents_georank(self):
+        """Staging 2026-12-11: GeolocaleMgr.getValidChildren takes the parent's georank; "adm1" gave null and every
+        country page failed. The chart must never break its page."""
+        src = (ROOT / "src/org/calacademy/antweb/OverviewAction.java").read_text(encoding="utf-8")
+        body = src[src.index("static void setPlaceRichness("):]
+        self.assertIn('getValidChildren(overview.getName(), "country")', body)
+        self.assertIn('getValidChildren(overview.getName(), "subregion")', body)
+        self.assertNotIn('getValidChildren(overview.getName(), "adm1")', body)
+        self.assertIn("if (children != null)", src)
+        call = src[src.index("setPlaceRichness(request, connection, overview);") - 200:]
+        self.assertIn("try {", call[:250])
+        self.assertIn("catch (RuntimeException e)", call[:500])
+
+
 if __name__ == "__main__":
     unittest.main()
