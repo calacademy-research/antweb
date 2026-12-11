@@ -95,23 +95,26 @@ class DesignReview20261211(unittest.TestCase):
         j = BODY.index("<h3>", i)
         return BODY[i:j]
 
-    def test_1_the_four_list_boxes_are_open_together_at_the_top(self):
+    def test_1_the_list_boxes_are_open_together_at_the_top(self):
+        """Brian Fisher 2026-12-11: locality codes are an internal code nobody pastes; that box stays in Geographic
+        Distribution, closed as before."""
         m = re.search(r'<div id="adv_paste_lists"[^>]*>(.*?)</div>\s*<%-- end adv_paste_lists --%>', BODY, re.S)
         self.assertTrue(m, "no open section with the list boxes")
         inside = m.group(1)
         self.assertNotIn("display:none", inside)
         for prop in ("name", "specimenCode", "collectionCode", "localityCode"):
-            self.assertIn('property="%s"' % prop, inside, prop)
             self.assertEqual(BODY.count('property="%s"' % prop), 1, prop)
-        for prop in ("searchType", "specimenCodeSearchType", "collectionCodeSearchType", "localityCodeSearchType"):
+        for prop in ("name", "specimenCode", "collectionCode", "searchType", "specimenCodeSearchType", "collectionCodeSearchType"):
             self.assertIn('property="%s"' % prop, inside, prop)
+        self.assertNotIn('property="localityCode"', inside)
+        self.assertIn('property="localityCode"', self._section("geo"))
         self.assertLess(BODY.index('id="adv_paste_lists"'), BODY.index('<div id="geo"'))
-        for sid in ("geo", "coll", "spec"):
+        for sid in ("coll", "spec"):
             self.assertNotIn("<html:textarea", self._section(sid), sid)
 
     def test_2_list_boxes_are_large_with_a_count(self):
-        boxes = re.findall(r"<html:textarea ([^>]*)/>", BODY)
-        self.assertEqual(len(boxes), 4)
+        boxes = [b for b in re.findall(r"<html:textarea ([^>]*)/>", BODY) if 'property="localityCode"' not in b]
+        self.assertEqual(len(boxes), 3)
         for b in boxes:
             self.assertIn('styleClass="adv_list"', b)
             self.assertIn('rows="8"', b)
