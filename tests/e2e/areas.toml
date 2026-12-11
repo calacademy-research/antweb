@@ -580,6 +580,7 @@ tests = [
   "test_display_cleanup.py",
   "test_upload_report_links.py",
   "test_specimen_name_history.py",     # added by #212
+  "test_specimen_page_image.py",       # the image beside a specimen page's details (2026-12-10)
   "test_genus_indet_places.py",        # genus pages: indet line, not-recorded notice; genus rows of indet specimens (2026-10-29)
 ]
 
