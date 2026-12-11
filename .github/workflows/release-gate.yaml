@@ -9,7 +9,7 @@ name: Release gate
 # so Claude still runs the gate by hand at merge time). A finished run of a PR's head gates only that PR
 # (review of #375: re-gating every PR on every event could reach the API's hourly request limit); a run with no PR
 # (Deploy Staging, which serves a merge of the staged head), the hourly runs and a manual run gate every open PR.
-# Read-only except for the statuses it writes.
+# Writes the statuses, and merges a PR Brian approved once its gate is open (auto-merge, 2026-12-10, below).
 # No pull request trigger (2026-12-06): from about 2026-12-01 every pull_request_target run ended as "startup_failure"
 # before any job started (57 runs, the cause is on GitHub's side and not known; the same file started on every other
 # event). A push to a PR starts Tests and Test first, a label starts Claude review, and their finished runs start the
@@ -35,11 +35,13 @@ concurrency:
   group: release-gate-${{ github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.head_sha || 'all' }}
   cancel-in-progress: false
 
+# Write rights for the merge of an approved PR whose gate is open, and to start Deploy and Release after it
+# (auto-merge, Brian Fisher 2026-12-10). Still no PR code runs here: the workflow and the gate come from master.
 permissions:
-  contents: read
-  actions: read
+  contents: write
+  actions: write
   statuses: write
-  pull-requests: read
+  pull-requests: write
 
 jobs:
   gate:
@@ -91,6 +93,8 @@ jobs:
           EVENT: ${{ github.event_name }}
           RUN_PRS: ${{ toJSON(github.event.workflow_run.pull_requests) }}
           RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          APPROVED_CONTEXT: approved
+          APPROVERS: bpescador   # the account that records Brian's approvals (Claude works as bpescador); never a bot
         run: |
           set +e -uo pipefail   # a closed gate exits 1: go on with the next PR
           open=$(gh api "repos/$REPO/pulls?state=open&base=master&per_page=100" --jq '.[] | "\(.number) \(.head.sha)"')
@@ -121,4 +125,38 @@ jobs:
             desc="$(printf '%s' "$desc" | cut -c1-105) · checked $started"
             gh api -X POST "repos/$REPO/statuses/$head" -f state="$state" -f context=release-gate \
               -f description="$desc" -f target_url="$RUN_URL" >/dev/null
+            # Auto-merge (Brian Fisher 2026-12-10): a PR merges as soon as its gate is open, at the head that was gated,
+            # only if (1) that exact commit carries the status "approved" (written by Claude on the head Brian approved;
+            # a later push has no such status, so it cannot merge unapproved: review of 40981e3) and (2) the head
+            # contains master's current head, so what was gated is what lands, and two approved PRs never merge one
+            # after the other untested together (the second is then behind master and waits for an update and a new run).
+            # only a status written by an approver counts: a PR's own workflow token could write one too (review of 517ab81)
+            appr=$(gh api "repos/$REPO/commits/$head/statuses?per_page=100" --jq "[.[] | select(.context == \"$APPROVED_CONTEXT\" and .creator.type == \"User\" and (.creator.login as \$who | \"$APPROVERS\" | split(\" \") | index(\$who) != null))][0].state // \"\"")
+            if [ "$code" = 0 ] && [ "$appr" = success ]; then
+              behind=$(gh api "repos/$REPO/compare/master...$head" --jq .behind_by)
+              if [ "$behind" != 0 ]; then
+                echo "PR #$pr: approved and gate open, but $behind commit(s) behind master: not merged"
+              elif [ "$(gh api "repos/$REPO/compare/master...$head" --jq .behind_by)" != 0 ]; then
+                echo "PR #$pr: master moved while gating: not merged"   # checked again right before the merge
+              elif gh api -X PUT "repos/$REPO/pulls/$pr/merge" -f sha="$head" -f merge_method=merge \
+                   -f commit_title="Merge pull request #$pr (approved; release gate open)" >/tmp/merge.json 2>&1; then
+                echo "PR #$pr merged (approved, gate open)"
+                echo "**PR #$pr merged automatically** (approved, GATE OPEN)" >> "$GITHUB_STEP_SUMMARY"
+                # a merge made with this token starts no push workflow: start Deploy (and Release for a version bump)
+                if ! gh api -X POST "repos/$REPO/actions/workflows/deploy.yaml/dispatches" -f ref=master; then
+                  echo "::error::PR #$pr merged but Deploy could not be started: start it by hand (Actions, Deploy, Run workflow)"
+                  failed=1
+                fi
+                files=$(gh api --paginate "repos/$REPO/pulls/$pr/files?per_page=100" --jq '.[].filename')
+                if printf '%s\n' "$files" | grep -x ".version" >/dev/null; then
+                  if ! gh api -X POST "repos/$REPO/actions/workflows/release.yaml/dispatches" -f ref=master; then
+                    echo "::error::PR #$pr merged but Release could not be started: start it by hand"
+                    failed=1
+                  fi
+                fi
+              else
+                echo "::warning::PR #$pr: merge refused: $(cat /tmp/merge.json)"
+              fi
+            fi
           done
+          [ -z "${failed:-}" ]   # a merge whose Deploy or Release could not be started fails this run
