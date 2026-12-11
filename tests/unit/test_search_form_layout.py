@@ -61,5 +61,20 @@ class SpecimenListScript(unittest.TestCase):
         self.assertIn('if (sort_by && $("#specimen_list_header").length)', src)
 
 
+class BasicSearchCompact(unittest.TestCase):
+    """Brian Fisher 2026-12-11: "the basic search has too much white space above and below, pushing advanced search
+    too far down (I almost never use basic search)". No blank lines around it; a small heading."""
+
+    def test_no_blank_lines_around_basic_search(self):
+        src = (Path(__file__).resolve().parents[2] / "web/search/advancedSearch-body.jsp").read_text(encoding="utf-8")
+        i = src.index('id="basic_search"')
+        before = src[max(0, src.rfind("<% } %>", 0, i)):i]
+        after = src[i:src.index("<h1>Advanced Search</h1>")]
+        self.assertNotIn("<br>", before)
+        self.assertNotIn("<br>", after.replace("<br clear", ""))
+        self.assertNotIn("<h1>Basic Search</h1>", src)
+        self.assertIn('<h2 class="basic_search_title">Basic Search', src)
+
+
 if __name__ == "__main__":
     unittest.main()
