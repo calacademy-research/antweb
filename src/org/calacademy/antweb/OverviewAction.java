@@ -548,7 +548,11 @@ public final class OverviewAction extends DescriptionAction {
                 int imaged = org.calacademy.antweb.home.StatisticsDb.antImagedNamesKept(connection, speciesNames).size();
                 request.setAttribute("placeImagedSpecies", new int[] {imaged, speciesNames.size()});
             }
-            setPlaceRichness(request, connection, overview);
+            try {
+                setPlaceRichness(request, connection, overview);
+            } catch (RuntimeException e) {
+                s_log.warn("setPlaceRichness() " + type + " " + key + " e:" + e);
+            }
         } catch (SQLException e) {
             s_log.warn("setPlaceImages() " + type + " " + key + " e:" + e);
         }
@@ -576,6 +580,10 @@ public final class OverviewAction extends DescriptionAction {
         return out;
     }
 
+    private static void addAll(List<Geolocale> parts, List<? extends Geolocale> children) {
+        if (children != null) parts.addAll(children);
+    }
+
     /** Most bars in the chart of species per part of a place. */
     static final int RICHNESS_BARS = 30;
 
@@ -588,12 +596,15 @@ public final class OverviewAction extends DescriptionAction {
         List<Geolocale> parts = new ArrayList<>();
         String title;
         String word;
-        if (overview instanceof Country) {
-            parts.addAll(GeolocaleMgr.getValidChildren(overview.getName(), "adm1"));
+        // getValidChildren takes the parent's georank, not the children's (null for a wrong one)
+        if (overview instanceof Island) {
+            return;
+        } else if (overview instanceof Country) {
+            addAll(parts, GeolocaleMgr.getValidChildren(overview.getName(), "country"));
             title = "Species per adm1";
             word = "adm1";
         } else if (overview instanceof Subregion) {
-            parts.addAll(GeolocaleMgr.getValidChildren(overview.getName(), "country"));
+            addAll(parts, GeolocaleMgr.getValidChildren(overview.getName(), "subregion"));
             title = "Species per country";
             word = "country";
         } else if (overview instanceof Bioregion) {
