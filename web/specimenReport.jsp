@@ -107,7 +107,7 @@ if (sortedBy == null) {
           <option value="specimennotes" <%= ("specimennotes".equals(sortedBy) ? "selected" : "") %>>Specimen Notes</option>
           <!-- option value="subcaste" < %= ("subcaste".equals(sortedBy) ? "selected" : "") % >>Subcaste</option -->
         <% if (!pageContainer.equals("showBrowse")) { %>
-            <option value="taxonname" <%= ("taxonname".equals(sortedBy) ? "selected" : "") %>>Taxon Name</option>
+            <option value="taxonname" <%= ("taxonname".equals(sortedBy) || "name".equals(sortedBy) ? "selected" : "") %>>Taxon Name</option>
         <% } %>
           <option value="type" <%= ("type".equals(sortedBy) ? "selected" : "") %>>Type Status</option>
           <option value="created" <%= ("created".equals(sortedBy) ? "selected" : "") %>>Uploaded</option>
@@ -331,7 +331,7 @@ if (sortedBy == null) {
                     <%
                       if (!pageContainer.equals("showBrowse")) {
                        %>
-                      <div class="sd_specimen_name"><%@include file="/common/statusDisplayChild.jsp" %><a href="<%= AntwebProps.getDomainApp() %>/description.do?<%= thisChild.getBrowserParams() %>"><span class="<%= ("name".equals(sortedBy) ? "sorted_by" : "") %>"><%= new Formatter().capitalizeFirstLetter(thisChild.getSimpleName()) %></span></a></div>
+                      <div class="sd_specimen_name"><%@include file="/common/statusDisplayChild.jsp" %><a href="<%= AntwebProps.getDomainApp() %>/description.do?<%= thisChild.getBrowserParams() %>"><span class="<%= ("name".equals(sortedBy) || "taxonname".equals(sortedBy) ? "sorted_by" : "") %>"><%= org.calacademy.antweb.util.SciName.specimenHtml(thisChild.getGenus(), new Formatter().capitalizeFirstLetter(thisChild.getSimpleName())) %></span></a></div>
                    <% } else { %>
                       <div class="sd_specimen_name">&nbsp;</div>
                    <% } %>

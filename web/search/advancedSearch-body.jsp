@@ -139,27 +139,71 @@ Click <b>SHOW | HIDE</b> to add more criteria to your search.
 <jsp:include page="/search/instruct.jsp" flush="true"/>
 </details>
 
-<p><h3>Scientific Name:</h3>
-
-         <div class=adv_left_col>
-		Taxonomic name:
-        </div>
-
-		<div class=adv_mid_col>
-		<html:select styleClass="input_150" property="searchType">
+<%-- Design review 2026-12-10, Brian Fisher 2026-12-11: the four boxes that take a pasted list, open together at the
+     top (the code boxes were in closed sections, as Compare images once was), large enough to check a list by eye,
+     with a count under each (script adv_list_counts). Tests: tests/unit/test_search_form_layout.py,
+     tests/e2e/test_search_code_lists.py, test_search_name_lists.py. --%>
+<div id="adv_paste_lists">
+<style>
+#adv_paste_lists { margin:10px 0 14px; }
+#adv_paste_lists h3 { margin-bottom:2px; }
+.adv_paste_note { font-size:13px; color:#555; margin-bottom:8px; }
+.adv_paste_grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:14px 28px; max-width:900px; }
+.adv_paste_cell { min-width:0; }
+.adv_paste_label { display:block; font-weight:bold; margin-bottom:4px; }
+.adv_paste_cell select { margin-bottom:4px; }
+textarea.adv_list { display:block; width:100%; max-width:420px; box-sizing:border-box; font:13px/1.35 Menlo, Consolas, "Courier New", monospace; color:#222; padding:6px; border:1px solid #999; border-radius:3px; }
+.adv_paste_cell .adv_list_hint { font-size:12px; color:#555; margin-top:2px; max-width:420px; }
+.adv_list_count { font-size:12px; color:#1d4f80; font-weight:bold; min-height:1em; }
+</style>
+<h3>Names and codes</h3>
+<div class="adv_paste_note">Each box takes one entry, or a list pasted from a spreadsheet, one per line.</div>
+<div class="adv_paste_grid">
+  <div class="adv_paste_cell">
+    <label class="adv_paste_label" for="adv_list_name">Taxonomic name</label>
+    <html:select styleClass="input_150" property="searchType">
 		<html:option value="equals">Equals</html:option>
 		  <html:option value="contains">Contains</html:option>
 		</html:select>
-		</div>
+    <html:textarea styleId="adv_list_name" styleClass="adv_list" property="name" rows="8" title="One name, or a list of names, one per line: genus and species (Mystrium rogeri). Each name of a pasted list finds that species, with its subspecies; authors and years are ignored."/>
+    <div class="adv_list_hint">One name, or paste a list of names, one per line (genus and species, as copied from Excel; an author and year are ignored).</div>
+    <div class="adv_list_count" data-for="name" data-unit="names" aria-live="polite"></div>
+  </div>
+  <div class="adv_paste_cell">
+    <label class="adv_paste_label" for="adv_list_specimenCode">Specimen code</label>
+    <html:select styleClass="input_150" property="specimenCodeSearchType">
+			  <html:option value="equals">Equals</html:option>
+			  <html:option value="contains">Contains</html:option>
+			</html:select>
+    <html:textarea styleId="adv_list_specimenCode" styleClass="adv_list" property="specimenCode" rows="8" title="One specimen code, or a list of codes, one per line or separated by spaces or commas"/>
+    <div class="adv_list_hint">One code, or paste a list, one per line (several CASENT codes at once).</div>
+    <div class="adv_list_count" data-for="specimenCode" data-unit="codes" aria-live="polite"></div>
+  </div>
+  <div class="adv_paste_cell">
+    <label class="adv_paste_label" for="adv_list_collectionCode">Collection code</label>
+    <html:select styleClass="input_150" property="collectionCodeSearchType">
+			  <html:option value="equals">Equals</html:option>
+			  <html:option value="contains">Contains</html:option>
+			</html:select>
+    <html:textarea styleId="adv_list_collectionCode" styleClass="adv_list" property="collectionCode" rows="8" title="One collection code, or a list of codes, one per line or separated by spaces or commas"/>
+    <div class="adv_list_hint">One code, or paste a list, one per line.</div>
+    <div class="adv_list_count" data-for="collectionCode" data-unit="codes" aria-live="polite"></div>
+  </div>
+  <div class="adv_paste_cell">
+    <label class="adv_paste_label" for="adv_list_localityCode">Locality code</label>
+    <html:select styleClass="input_150" property="localityCodeSearchType">
+			  <html:option value="equals">Equals</html:option>
+			  <html:option value="contains">Contains</html:option>
+			</html:select>
+    <html:textarea styleId="adv_list_localityCode" styleClass="adv_list" property="localityCode" rows="8" title="One locality code, or a list of codes, one per line or separated by spaces or commas"/>
+    <div class="adv_list_hint">One code, or paste a list, one per line.</div>
+    <div class="adv_list_count" data-for="localityCode" data-unit="codes" aria-live="polite"></div>
+  </div>
+</div>
+</div><%-- end adv_paste_lists --%>
 
-		<div class=adv_right_col>
-		<%-- A box of several lines: a list of names pasted from a spreadsheet, one per line (genus and species in one
-		     cell or in two), is searched as those species (GenericSearch.getTaxonNameEqualsString, 2026-12-09). --%>
-		<html:textarea styleClass="input_150" property="name" rows="3" title="One name, or a list of names, one per line: genus and species (Mystrium rogeri). Each name of a pasted list finds that species, with its subspecies; authors and years are ignored."/>
-		<div class="adv_list_hint" style="font-size:12px; color:#555; margin-top:2px;">One name, or paste a list of names, one per line (genus and species, as copied from Excel; an author and year are ignored).</div>
-		</div>
+<p><h3>Scientific Name:</h3>
 
-		<br clear=all>
 
 		<div class=adv_left_col>
 		Family:
@@ -365,21 +409,6 @@ Click <b>SHOW | HIDE</b> to add more criteria to your search.
 
 			<br clear=all>
 
-			<div class=adv_left_col>
-			Locality code:
-			</div>
-			<div class=adv_mid_col>
-			<html:select styleClass="input_150" property="localityCodeSearchType">
-			  <html:option value="equals">Equals</html:option>
-			  <html:option value="contains">Contains</html:option>
-			</html:select>
-			</div>
-			<div class=adv_right_col>
-			<html:textarea styleClass="input_150" property="localityCode" rows="3" title="One locality code, or a list of codes, one per line or separated by spaces or commas"/>
-			<div class="adv_list_hint" style="font-size:12px; color:#555; margin-top:2px;">One code, or paste a list, one per line.</div>
-			</div>
-
-			<br clear=all>
 
 			<div class=adv_left_col>
 			Habitat:
@@ -458,21 +487,6 @@ Click <b>SHOW | HIDE</b> to add more criteria to your search.
 			</div>
 
 			<br clear=all>
-			<div class=adv_left_col>
-			Collection code:
-			</div>
-			<div class=adv_mid_col>
-			<html:select styleClass="input_150" property="collectionCodeSearchType">
-			  <html:option value="equals">Equals</html:option>
-			  <html:option value="contains">Contains</html:option>
-			</html:select>
-			</div>
-			<div class=adv_right_col>
-			<html:textarea styleClass="input_150" property="collectionCode" rows="3" title="One collection code, or a list of codes, one per line or separated by spaces or commas"/>
-			<div class="adv_list_hint" style="font-size:12px; color:#555; margin-top:2px;">One code, or paste a list, one per line.</div>
-			</div>
-
-			<br clear=all>
 
 			<div class=adv_left_col>
 			Date collected:
@@ -495,25 +509,6 @@ Click <b>SHOW | HIDE</b> to add more criteria to your search.
 		<p><h3>Specimen Information: <a class=footer_href href=# onclick="toggleSection('spec'); return false;" title="SHOW | HIDE">SHOW | HIDE</a></h3>
 		<div id="spec" style="display:none;">
 		
-			<div class=adv_left_col>
-			Specimen code:
-			</div>
-		
-			<div class=adv_mid_col>
-			<html:select styleClass="input_150" property="specimenCodeSearchType">
-			  <html:option value="equals">Equals</html:option>
-			  <html:option value="contains">Contains</html:option>
-			</html:select>
-			</div>
-		
-			<div class=adv_right_col>
-			<%-- A box of several lines, so a list pasted from a spreadsheet (one code per line) keeps its line breaks;
-			     codes may be separated by line breaks, tabs, spaces or commas (GenericSearch.getSearchString, 2026-10-26). --%>
-			<html:textarea styleClass="input_150" property="specimenCode" rows="3" title="One specimen code, or a list of codes, one per line or separated by spaces or commas"/>
-			<div class="adv_list_hint" style="font-size:12px; color:#555; margin-top:2px;">One code, or paste a list, one per line (several CASENT codes at once).</div>
-			</div>
-
-			<br clear=all>
 
 			<div class=adv_left_col>
 			Located at:
@@ -790,12 +785,15 @@ Click <b>SHOW | HIDE</b> to add more criteria to your search.
 			label.adv_out { position:relative; }
 			label.adv_out input { position:absolute; opacity:0; width:1px; height:1px; }
 			label.adv_out span { display:inline-block; padding:6px 10px; border:1px solid #999; border-radius:4px; background:#fff; color:#222; cursor:pointer; }
-			label.adv_out input:checked + span { background:#556b83; border-color:#556b83; color:#fff; }
+			label.adv_out input:checked + span { border:2px solid #2a6db0; color:#1d4f80; font-weight:bold; padding:5px 9px; }
+			label.adv_out input:checked + span::before { content:"\2713\00a0"; }
 			label.adv_out input:focus-visible + span { outline:2px solid #253035; outline-offset:1px; }
-			#adv_search_button { margin-left:6px; padding:7px 18px; border:0; border-radius:4px; background:#253035; color:#fff; font:inherit; font-weight:bold; cursor:pointer; }
-			#adv_search_button:hover { background:#556b83; }
+			#adv_search_button { margin-left:auto; padding:8px 22px; border:0; border-radius:4px; background:#2a6db0; color:#fff; font:inherit; font-weight:bold; cursor:pointer; }
+			#adv_search_button:hover { background:#1d4f80; }
+			html { scroll-padding-bottom:80px; }
+			#page_data .input_150 { font-size:14px; color:#222; padding:4px 6px; min-height:30px; box-sizing:border-box; }
 			#adv_output_notes { clear:both; font-size:12px; color:#555; padding:4px 0 0; }
-			@media (max-width: 700px) { label.adv_out span, #adv_search_button { min-height:40px; box-sizing:border-box; padding-top:10px; padding-bottom:10px; } #adv_search_button { margin-left:0; } }
+			@media (max-width: 700px) { #page_data .input_150 { min-height:40px; } label.adv_out span, #adv_search_button { min-height:40px; box-sizing:border-box; padding-top:10px; padding-bottom:10px; } #adv_search_button { margin-left:auto; } }
 			</style>
 			<div id="adv_output_notes">
 			Map defaults to locality if count &gt; 1000.<br>
@@ -817,6 +815,25 @@ Click <b>SHOW | HIDE</b> to add more criteria to your search.
 
 </html:form>
 <%-- The boxes that take a pasted list show an example while they are empty (the Struts tag has no placeholder attribute). --%>
+<%-- How many names or codes each list box holds, as it is filled (design review 2026-12-10). Codes: separated by
+     line breaks, tabs, spaces or commas, as GenericSearch reads them; names: one per line. --%>
+<script id="adv_list_counts">
+(function () {
+  function n(box, unit) {
+    var v = box.value.trim();
+    if (!v) return 0;
+    return (unit === 'names' ? v.split(/\n+/) : v.split(/[\s,]+/)).filter(function (x) { return x.trim(); }).length;
+  }
+  Array.prototype.slice.call(document.querySelectorAll('.adv_list_count')).forEach(function (out) {
+    var box = document.querySelector('textarea[name="' + out.getAttribute('data-for') + '"]');
+    if (!box) return;
+    var unit = out.getAttribute('data-unit');
+    function show() { var k = n(box, unit); out.textContent = k > 1 ? k.toLocaleString('en-US') + ' ' + unit : ''; }
+    box.addEventListener('input', show);
+    show();
+  });
+})();
+</script>
 <script id="adv_list_placeholders">
 (function () {
   var examples = { name: 'Mystrium rogeri\nMystrium mysticum', specimenCode: 'CASENT0101670\nCASENT0104561',
