@@ -797,15 +797,17 @@ Click <b>SHOW | HIDE</b> to add more criteria to your search.
 			@media (max-width: 700px) { label.adv_out span, #adv_search_button { min-height:40px; box-sizing:border-box; padding-top:10px; padding-bottom:10px; } #adv_search_button { margin-left:0; } }
 			</style>
 			<div id="adv_output_notes">
-			Map defaults to locality if count &gt; 1000.
+			Map defaults to locality if count &gt; 1000.<br>
 			Compare images: the images of up to 10 species side by side (paste their names, one per line, into Taxonomic name).
 			</div>
 			<div id="adv_submit_bar">
-			  <span class="adv_bar_label">Show results as</span>
+			  <span class="adv_bar_label" id="adv_bar_label">Show results as</span>
+			  <span role="radiogroup" aria-labelledby="adv_bar_label" style="display:contents">
 			  <label class="adv_out"><input type="radio" name="output" value="list" checked><span>List</span></label>
 			  <label class="adv_out"><input type="radio" name="output" value="mapSpecimen"><span>Map specimens</span></label>
 			  <label class="adv_out"><input type="radio" name="output" value="mapLocality"><span>Map localities</span></label>
 			  <label class="adv_out"><input type="radio" name="output" value="compareImages"><span>Compare images</span></label>
+			  </span>
 			  <button type="submit" id="adv_search_button">Search</button>
 			</div><%-- end adv_submit_bar --%>
 		

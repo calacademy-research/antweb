@@ -117,7 +117,8 @@ class ItalicNamesSectionsMapZoomTest(unittest.TestCase):
         self.assertTrue(node, "node is needed (it is on the GitHub runners)")
         maps = [["one", [-18.9], [47.5]],
                 ["same_place_twice", [-18.9, -18.9], [47.5, 47.5]],
-                ["two_close", [-18.9, -18.9001], [47.5, 47.5001]],
+                ["two_close", [-18.9, -18.9001], [47.5, 47.5001]],     # about 15 m apart: one place (review of 020ad41)
+                ["two_near", [-18.9, -18.95], [47.5, 47.55]],          # about 7 km apart: fitted, not closer than 12
                 ["two_far", [-18.9, 34.0], [47.5, -118.2]]]
         run = subprocess.run([node, "-e", MAP_HARNESS, os.path.join(ROOT, "web/maps/sdk/drawMap.js"), json.dumps(maps)],
                              capture_output=True, text=True, timeout=60)
@@ -127,7 +128,8 @@ class ItalicNamesSectionsMapZoomTest(unittest.TestCase):
         self.assertEqual(8, final_zoom(out["same_place_twice"]), out["same_place_twice"])
         self.assertEqual("setView", out["one"][-1]["fn"])
         self.assertEqual([-18.9, 47.5], [round(v, 4) for v in out["one"][-1]["center"]])
-        self.assertEqual(12, final_zoom(out["two_close"]), out["two_close"])
+        self.assertEqual(8, final_zoom(out["two_close"]), out["two_close"])
+        self.assertEqual("fitBounds", out["two_near"][-1]["fn"])
         self.assertEqual("fitBounds", out["two_far"][-1]["fn"])     # distant points are still fitted to their extent
         self.assertEqual(12, final_zoom(out["two_far"]))
 
