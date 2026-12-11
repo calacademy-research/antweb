@@ -75,8 +75,8 @@
   "specimen_links": 0,
   "status": 200,
   "table_rows": 17,
-  "taxon_links": 1,
-  "text_length": 9914,
+  "taxon_links": 51,
+  "text_length": 11106,
   "title": "Browsing Afrotropical Ants - AntWeb"
  },
  "/bioregions.do": {
@@ -162,7 +162,7 @@
   "specimen_links": 0,
   "status": 200,
   "table_rows": 17,
-  "taxon_links": 4,
+  "taxon_links": 32,
   "text_length": 13545,
   "title": "Country Comoros - AntWeb"
  },
@@ -352,7 +352,7 @@
   "specimen_links": 0,
   "status": 200,
   "table_rows": 17,
-  "taxon_links": 4,
+  "taxon_links": 30,
   "text_length": 14786,
   "title": "Island Hawaii - AntWeb"
  },
@@ -381,7 +381,7 @@
   "specimen_links": 0,
   "status": 200,
   "table_rows": 14,
-  "taxon_links": 1,
+  "taxon_links": 49,
   "text_length": 10459,
   "title": "British Museum of Natural History Ants - AntWeb"
  },
@@ -412,7 +412,7 @@
   "specimen_links": 1,
   "status": 200,
   "table_rows": 14,
-  "taxon_links": 1,
+  "taxon_links": 77,
   "text_length": 12411,
   "title": "Fossil Ants - AntWeb"
  },
@@ -437,8 +437,8 @@
   "specimen_links": 0,
   "status": 200,
   "table_rows": 14,
-  "taxon_links": 1,
-  "text_length": 9031,
+  "taxon_links": 45,
+  "text_length": 9963,
   "title": "Region: Africa - AntWeb"
  },
  "/specimen.do?name=casent0103190": {
@@ -502,7 +502,7 @@
   "specimen_links": 0,
   "status": 200,
   "table_rows": 14,
-  "taxon_links": 1,
+  "taxon_links": 33,
   "text_length": 9366,
   "title": "Subregion: Polynesia - AntWeb"
  },
