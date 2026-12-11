@@ -411,7 +411,9 @@ def test_species_browse_imaged_count_equals_the_specimens_with_images():
         rows = ns.list_rows(html)
         _consistent(where, b, len(rows), wrong)
         # a red-flagged specimen keeps its photos but is not counted imaged (2026-11-09; on this header since 2026-11-17)
-        with_photos = sum(1 for r in rows if not r["no_photos"] and not r["red_flag"])
+        # a specimen with label photos only is not marked no-photos but is not imaged either (B71; found 2026-12-10:
+        # Pheidole pallidula in project anomalousants, 36 imaged and 21 "Label only")
+        with_photos = sum(1 for r in rows if not r["no_photos"] and not r["red_flag"] and not r.get("label_only"))
         if b["n"] is not None and len(rows) == b["n"] and with_photos != b["m"]:
             wrong.append(f"{where}: {b['m']} imaged, {with_photos} of the {len(rows)} specimens listed have photos and no red flag")
         counts = _api_image_counts(link)

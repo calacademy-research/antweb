@@ -2030,6 +2030,9 @@ jobs:
       - name: Every e2e test file is in the quick set or an area (tests/unit/test_e2e_areas.py)
         run: python3 tests/unit/test_e2e_areas.py
 
+      - name: Approved PRs merge themselves when the release gate opens (tests/unit/test_auto_merge.py)
+        run: python3 tests/unit/test_auto_merge.py
+
       - name: Release gate checks and the known-failures list (tests/unit/test_release_gate.py)
         # An entry of tests/e2e/known-failures.toml needs a reason, who decided, and an end date at most 7 days on.
         # Check 8: a running daily update or an unreadable dailyUpdate.do closes the gate (no network use in this test).
