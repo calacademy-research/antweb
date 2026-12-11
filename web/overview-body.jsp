@@ -70,6 +70,41 @@
 
 <%@ include file="/common/overviewHeading.jsp" %>
 
+<%-- Logged-in viewers see the page as visitors do (Brian Fisher 2026-12-11: "the logged in viewer sees an ugly screen
+     ... click edit and the edit view is shown"). "Edit page" shows the tools (class aw_edit_only: Admin Info, Curator
+     Info, [Edit] and history links, empty fields, image upload forms); the choice is kept per viewer (localStorage).
+     The page opens editing when a field is open in the editor. Only hides: the server checks are those of each tool.
+     Test: tests/unit/test_place_edit_toggle.py. --%>
+<%  boolean awEditForced = !"none".equals(editField);
+    boolean awCanEdit = canEditDesc || LoginMgr.isCurator(request) || LoginMgr.isAdmin(accessLogin); %>
+<style>
+body:not(.aw-editing) .aw_edit_only { display: none !important; }
+#aw_edit_toggle { float: right; margin: -4px 0 6px 10px; padding: 5px 14px; border: 1px solid #2a6db0; border-radius: 16px; background: #fff; color: #1d4f80; font: inherit; font-weight: bold; cursor: pointer; }
+body.aw-editing #aw_edit_toggle { background: #2a6db0; color: #fff; }
+#aw_edit_strip { display: none; clear: both; margin: 4px 0 8px; padding: 6px 10px; background: #fff4d6; border: 1px solid #e0b84a; border-radius: 4px; font-size: 13px; }
+body.aw-editing #aw_edit_strip { display: block; }
+</style>
+<% if (awCanEdit) { %>
+<button type="button" id="aw_edit_toggle" aria-pressed="false">Edit page</button>
+<div id="aw_edit_strip">Editing tools are shown: [Edit] links, Admin and Curator Info, empty fields. <a href="#" id="aw_edit_done">Done editing</a></div>
+<script>
+(function () {
+  var KEY = 'aw.placeEdit', forced = <%= awEditForced ? "true" : "false" %>, on = forced;
+  try { if (!forced) on = localStorage.getItem(KEY) === '1'; } catch (e) {}
+  var btn = document.getElementById('aw_edit_toggle');
+  function apply() {
+    document.body.classList.toggle('aw-editing', on);
+    btn.textContent = on ? 'Done editing' : 'Edit page';
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  function flip(e) { if (e) e.preventDefault(); on = !on; try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (err) {} apply(); }
+  btn.addEventListener('click', flip);
+  document.getElementById('aw_edit_done').addEventListener('click', flip);
+  apply();
+})();
+</script>
+<% } %>
+
 <%
     String childrenList = "";
     if (LoginMgr.isCurator(request)) {
@@ -340,6 +375,10 @@
 #place-stats .ps_sub .ps_name { font-weight: normal; padding-left: 20px; }
 @media (max-width: 600px) { #place-stats .ps_name { white-space: normal; } }
 </style>
+<%-- charts, option A (2026-12-10): bars drawn on the server, no d3; right under the table since 2026-12-11 (design
+     review: they came after the page text and the author) --%>
+<div style="clear:both"></div>
+<%@ include file="/chart/placeCharts.jsp" %>
 
 
 
@@ -380,15 +419,18 @@ Images:
     if (LoginMgr.isCurator(request)) {
       // (No "Edit project settings" link for curators: editProject.do is for administrators, who get it under Admin Info.)
       if (overview instanceof Museum) { %>
+        <div class="aw_edit_only">
         <br><br><h2>Curator Info</h2>
         Museum counts are computed daily and may not reflect most recent specimen uploads.
 
           <br><b><%= overview.getRecalcButton(request) %></b> (curators and admins: recounts this museum's specimens, images and taxa now instead of in the nightly run; takes a few minutes)
+        </div>
      <%
       }
     }
 
 	if (LoginMgr.isAdmin(accessLogin)) { %>
+	<div class="aw_edit_only">
 	<br><br>
 	<h2>Admin Info</h2>
 	<%
@@ -425,15 +467,14 @@ Images:
          <br><b><%= overview.getGoogleMapFunctionLink() %></b><%= overview.getGoogleMapFunctionLinkDesc() %>
          <% } %>
 	     <br>
-	<% }
-    }
+	<% } %>
+	</div>
+<%  }
 
 	%>
 
-	<%    if (desc.get("author") != null) { %>
-	<br>
-	<h3><%= desc.get("author") %></h3>
-	<%    }
+	<%-- the author was printed twice, here above the text and under Author (design review 2026-12-11) --%>
+<%
     
     thisDesc = "contents"; 
     descHeader = "Contents"; 
@@ -466,11 +507,6 @@ Images:
     descNotes = "";   %>
    <%@ include file="/common/descEdit/descEditFieldCK.jsp" %>
 
-<% 
-
-// charts, option A (2026-12-10): bars drawn on the server, no d3 (chart/placeCharts.jsp)
-%>
-<%@ include file="/chart/placeCharts.jsp" %>
 <%
 
 String author = ""; 

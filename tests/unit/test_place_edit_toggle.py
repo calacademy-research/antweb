@@ -19,7 +19,10 @@ class PlaceEditToggle(unittest.TestCase):
         self.assertIn('id="aw_edit_toggle"', BODY)
         m = re.search(r"<% if \(([^)]*)\) \{ %>\s*<button type=\"button\" id=\"aw_edit_toggle\"", BODY)
         self.assertTrue(m, "the button is not shown on a condition")
-        self.assertIn("canEditDesc", m.group(1))
+        cond = m.group(1)
+        if cond == "awCanEdit":
+            cond = re.search(r"boolean awCanEdit = ([^;]*);", BODY).group(1)
+        self.assertIn("canEditDesc", cond)
         self.assertIn("localStorage", BODY)
         self.assertRegex(BODY, r"body:not\(\.aw-editing\) \.aw_edit_only\s*\{\s*display:\s*none\s*!important")
 
