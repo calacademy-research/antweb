@@ -104,7 +104,7 @@ public class PlaceViewTotalDb {
      * again by the next run instead of waiting for Sunday. 2026-11-09: the adm1 rule (B26 fixed: an adm1's specimens by
      * its country and name).
      */
-    public static final String RULES = "2026-11-09 adm1 by country";
+    public static final String RULES = "2026-12-11 species names";   // was "2026-11-09 adm1 by country"; bumped so every place stores its species names once
 
     /** A place counted longer ago than this is counted again, whatever its fingerprint. */
     static final int MAX_AGE_DAYS = 7;
@@ -143,6 +143,20 @@ public class PlaceViewTotalDb {
             + ") ENGINE=InnoDB" + PlaceGenusCurationDb.defaults(charset, collation);
     }
 
+    /**
+     * The names of each place's species list in its default view (2026-12-11), stored with its totals, for the place
+     * page's bar of species imaged (OverviewAction.setPlaceImages counts the imaged ones at page time: images change
+     * every day, the list only when the place's fingerprint does).
+     */
+    public static String createNameTable(String charset, String collation) {
+        return "CREATE TABLE IF NOT EXISTS place_view_name ("
+            + " list_type varchar(16) NOT NULL,"
+            + " list_key varchar(128) NOT NULL,"
+            + " taxon_name varchar(128) NOT NULL,"
+            + " PRIMARY KEY (list_type, list_key, taxon_name)"
+            + ") ENGINE=InnoDB" + PlaceGenusCurationDb.defaults(charset, collation);
+    }
+
     private static volatile boolean s_schemaChecked = false;
 
     /**
@@ -156,7 +170,8 @@ public class PlaceViewTotalDb {
         if (s_schemaChecked) return;
         boolean totals = LicenseUpdateDb.tableExists(connection, "place_view_total");
         boolean state = LicenseUpdateDb.tableExists(connection, "place_view_total_state");
-        if (!totals || !state) {
+        boolean names = LicenseUpdateDb.tableExists(connection, "place_view_name");
+        if (!totals || !state || !names) {
             String charset = null;
             String collation = null;
             try (Statement stmt = connection.createStatement()) {
@@ -166,6 +181,7 @@ public class PlaceViewTotalDb {
                 }
                 if (!totals) stmt.executeUpdate(createTable(charset, collation));
                 if (!state) stmt.executeUpdate(createStateTable(charset, collation));
+                if (!names) stmt.executeUpdate(createNameTable(charset, collation));
             }
         }
         s_schemaChecked = true;
@@ -203,6 +219,11 @@ public class PlaceViewTotalDb {
 
     /** The rows the place's list of this rank shows in a view (the address value: StatusSet.LIST_VALID, ...). */
     public int listRows(Overview overview, String rank, String choice) throws SQLException {
+        return listPage(overview, rank, choice).getChildrenCount();
+    }
+
+    /** The place's list of this rank in a view, built by the list page's own code. */
+    TaxaPage listPage(Overview overview, String rank, String choice) throws SQLException {
         TaxaPage page = new TaxaPage();
         if ((Rank.GENUS.equals(rank) && ListView.readsPlaceSpecimens(overview))
                 || (Rank.SPECIES.equals(rank) && ListView.addsSpecimenNames(overview))) {
@@ -212,7 +233,48 @@ public class PlaceViewTotalDb {
         // withSpecimen false, withFossil true: as TaxaPageAction calls it
         page.fetchChildren(connection, overview, rank, false, true, false, true, null, StatusSet.listStatusSet(choice, overview.getName()));
         if (Rank.GENUS.equals(rank)) page.findGenusRows(connection, overview, choice);
-        return page.getChildrenCount();
+        return page;
+    }
+
+    /** Replaces one place's stored species names (place_view_name). */
+    void storeNames(Overview overview, java.util.Collection<String> names) throws SQLException {
+        String[] tk = typeAndKey(overview);
+        if (tk == null || !LicenseUpdateDb.tableExists(connection, "place_view_name")) return;
+        try (PreparedStatement del = connection.prepareStatement("delete from place_view_name where list_type = ? and list_key = ?")) {
+            del.setString(1, tk[0]);
+            del.setString(2, tk[1]);
+            del.executeUpdate();
+        }
+        if (names.isEmpty()) return;
+        try (PreparedStatement stmt = connection.prepareStatement(
+                "insert ignore into place_view_name (list_type, list_key, taxon_name) values (?, ?, ?)")) {
+            int n = 0;
+            for (String name : names) {
+                if (name == null) continue;
+                stmt.setString(1, tk[0]);
+                stmt.setString(2, tk[1]);
+                stmt.setString(3, name);
+                stmt.addBatch();
+                if (++n % 1000 == 0) stmt.executeBatch();
+            }
+            stmt.executeBatch();
+        }
+    }
+
+    /** The stored species names of a place's list in its default view; empty when not stored (yet). */
+    public List<String> speciesNames(Overview overview) throws SQLException {
+        List<String> out = new ArrayList<>();
+        String[] tk = typeAndKey(overview);
+        if (tk == null || !LicenseUpdateDb.tableExists(connection, "place_view_name")) return out;
+        try (PreparedStatement stmt = connection.prepareStatement(
+                "select taxon_name from place_view_name where list_type = ? and list_key = ?")) {
+            stmt.setString(1, tk[0]);
+            stmt.setString(2, tk[1]);
+            try (ResultSet r = stmt.executeQuery()) {
+                while (r.next()) out.add(r.getString(1));
+            }
+        }
+        return out;
     }
 
     /**
@@ -675,14 +737,18 @@ public class PlaceViewTotalDb {
      */
     private void countAndStore(Overview place, String[] tk, String fingerprint) throws SQLException {
         // subfamilies too (2026-11-04: North America showed 15 stored, its Curated list 11)
-        store(place, listRows(place, Rank.GENUS), listRows(place, Rank.SPECIES), listRows(place, Rank.SUBFAMILY),
+        TaxaPage species = listPage(place, Rank.SPECIES, StatusSet.defaultChoice(place));
+        List<String> speciesNames = new ArrayList<>();
+        if (species.getChildren() != null) for (org.calacademy.antweb.Taxon t : species.getChildren()) speciesNames.add(t.getTaxonName());
+        store(place, listRows(place, Rank.GENUS), species.getChildrenCount(), listRows(place, Rank.SUBFAMILY),
             storesValidSpecies(place) ? listRows(place, Rank.SPECIES, StatusSet.LIST_VALID) : -1);
+        storeNames(place, speciesNames);   // 2026-12-11: the place page's bar of species imaged
         writeState(tk, fingerprint, true);
     }
 
     /** Removes one place's totals and state (its rows only). */
     private void removePlace(String[] tk) throws SQLException {
-        for (String table : new String[] {"place_view_total", "place_view_total_state"}) {
+        for (String table : new String[] {"place_view_total", "place_view_total_state", "place_view_name"}) {
             try (PreparedStatement stmt = connection.prepareStatement("delete from " + table + " where list_type = ? and list_key = ?")) {
                 stmt.setString(1, tk[0]);
                 stmt.setString(2, tk[1]);

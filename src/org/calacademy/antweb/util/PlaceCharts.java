@@ -103,6 +103,22 @@ public final class PlaceCharts {
             + "%;background:" + DONE + "\"></span></span></div>";
     }
 
+    /**
+     * The imaging progress section (Brian Fisher, 2026-12-11: "we don't care how many of the specimens are imaged, we
+     * care how many of the species from that place are imaged"): the species and morphospecies of the place's list in
+     * its default view (stored nightly, PlaceViewTotalDb.speciesNames) with an image of the ant from any specimen in
+     * AntWeb (StatisticsDb.antImagedNamesKept; label images never count), and a link to the list's images view.
+     * placeWord: "country", "museum", ... Empty when not counted.
+     */
+    public static String speciesImaged(int imaged, int total, String placeWord, String imagesViewUrl) {
+        String bar = progress("Species imaged", imaged, total);
+        if (bar.isEmpty()) return "";
+        return "<div class=\"pc_section\"><h3 class=\"pc_title\">Imaging progress</h3>" + bar
+            + "<div class=\"pc_note\">Species and morphospecies on this " + Html.esc(placeWord == null ? "place" : placeWord)
+            + "'s list with at least one image of the ant, from any specimen in AntWeb. Label images are not counted."
+            + " See which: <a href=\"" + Html.escAttr(imagesViewUrl) + "\">species images</a>.</div></div>";
+    }
+
     /** The style rules of the charts (once per page). */
     public static final String CSS = "<style>"
         + ".place_charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px 40px;margin:20px 0;max-width:1000px;font-size:14px}"
