@@ -36,6 +36,19 @@ class WaitingItems(unittest.TestCase):
         self.assertIn("' species: '", body)
         self.assertIn("document.createElement('i')", body)
 
+    def test_ghana_off_the_daily_place_skip_list(self):
+        """Brian Fisher 2026-12-11: yes, the daily place step places Ghana's specimens in the 2018 regions."""
+        lines = (ROOT / "tools/place/place_daily_skip.txt").read_text(encoding="utf-8").splitlines()
+        entries = [l.split("#")[0].strip() for l in lines if l.strip() and not l.lstrip().startswith("#")]
+        self.assertNotIn("Ghana", entries)
+
+    def test_locality_code_box_as_small_as_the_others(self):
+        """The Madagascar team, 2026-12-11: one line, like the other boxes of Geographic Distribution; a list still works."""
+        body = (ROOT / "web/search/advancedSearch-body.jsp").read_text(encoding="utf-8")
+        line = next(l for l in body.splitlines() if 'property="localityCode"' in l and "textarea" in l)
+        self.assertIn('rows="1"', line)
+        self.assertIn('styleClass="input_150"', line)
+
 
 if __name__ == "__main__":
     unittest.main()
