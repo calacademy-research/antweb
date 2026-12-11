@@ -410,7 +410,7 @@
         padding: 0 6px;
         box-sizing: border-box;
     }
-    .searchBoxes2 .search td:last-child {
+    .searchBoxes2 .search td:last-child:not(:first-child) {   /* the Go cell, where there is one */
         flex: none;
         padding-left: 6px;
     }
