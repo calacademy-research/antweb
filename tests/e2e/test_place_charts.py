@@ -78,3 +78,20 @@ def test_species_per_part_of_the_place(path, title):
     href, name, n = m.group(1).replace("&amp;", "&"), m.group(2), int(m.group(3).replace(",", ""))
     first = _page(href[href.index("/", 8):] if href.startswith("http") else href)
     assert _stat(first, "species") == n, (name, n, _stat(first, "species"))
+
+
+def test_bolton_catalog_shows_valid_species_per_country():
+    """Brian Fisher 2026-12-12: the Bolton World Catalog page shows the number of species per country, as the
+    bioregion pages do, but valid species only: each number is the Valid species / subspecies of that country's page."""
+    html = _page("/project.do?name=worldants")
+    i = html.find("Valid species per country")
+    assert i > 0, "no chart 'Valid species per country' on the Bolton World Catalog page"
+    rows = re.findall(r'<a class="pc_label" href="([^"]+)">([^<]+)</a><span class="pc_track">.*?<a class="pc_num" href="[^"]+">([\d,]+)</a>',
+                      html[i:i + 20000], re.S)
+    assert len(rows) >= 10, f"only {len(rows)} countries in the chart"
+    nums = [int(n.replace(",", "")) for _, _, n in rows]
+    assert nums == sorted(nums, reverse=True), nums
+    href, name, n = rows[0][0].replace("&amp;", "&"), rows[0][1], nums[0]
+    assert "country.do" in href, href
+    first = _page(href[href.index("/", 8):] if href.startswith("http") else href)
+    assert _stat(first, "valid") == n, (name, n, _stat(first, "valid"))
