@@ -48,6 +48,8 @@ jobs:
         run: python3 tests/unit/test_cite_header.py
       - name: Place pages, museum wording and chart labels on phones (tests/unit/test_place_wording.py)
         run: python3 tests/unit/test_place_wording.py
+      - name: Logo, italics in name lists, Compare images line (tests/unit/test_waiting_items_2026_12_11.py)
+        run: python3 -m pip install --quiet pillow && python3 tests/unit/test_waiting_items_2026_12_11.py
 
       - name: Place pages, logged-in clean view with an Edit page button (tests/unit/test_place_edit_toggle.py)
         run: python3 tests/unit/test_place_edit_toggle.py
@@ -759,7 +761,7 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/util/PlaceChartsTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.PlaceChartsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (6 tests)" /tmp/out.txt
+            grep -q "^OK (7 tests)" /tmp/out.txt
           '
 
       - name: Java unit tests of the rank checks of browse.do and images.do (exact rank, not instanceof; 2026-11-17)

@@ -107,6 +107,21 @@
 <script>
 (function () {
   var data = JSON.parse(document.getElementById('compare_images_data').textContent);
+  // The line under the title names the species compared (Brian 2026-12-11): "3 species: Mystrium rogeri, ..." in
+  // italics, instead of the search's wording ("Name is one of 3 names (...)"), which stays as its tooltip.
+  function speciesLine(cols) {
+    var p = document.querySelector('#compare_images_page .ci_search');
+    if (!p || !cols.length) return;
+    p.title = p.textContent;
+    p.textContent = cols.length + (cols.length === 1 ? ' species: ' : ' species: ');
+    cols.forEach(function (c, i) {
+      if (i) p.appendChild(document.createTextNode(', '));
+      var it = document.createElement('i');
+      it.textContent = c.name;
+      p.appendChild(it);
+    });
+  }
+  speciesLine(data.columns || []);
   var VIEWS = [['h', 'Head'], ['p', 'Profile'], ['d', 'Dorsal'], ['all', 'All three']];
   var SHOTS = ['h', 'p', 'd'];
   var ALL_FACTOR = 1.5;  // "All three": a column is this many times as wide, for three images side by side

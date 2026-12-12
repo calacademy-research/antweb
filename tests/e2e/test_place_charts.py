@@ -61,3 +61,20 @@ def test_bars_are_largest_first_and_link_to_the_subfamily_here():
     assert nums == sorted(nums, reverse=True), nums
     links = re.findall(r'<a class="pc_label" href="([^"]+)"', block)
     assert links and all("rank=subfamily" in l and "subfamily=" in l and "Madagascar" in l for l in links), links[:3]
+
+
+@pytest.mark.parametrize("path,title", [
+    ("/country.do?name=Madagascar", "Species per adm1"),
+    ("/bioregion.do?name=Afrotropical", "Species per country"),
+])
+def test_species_per_part_of_the_place(path, title):
+    """Brian Fisher 2026-12-11: a country's species by adm1, a bioregion's (and a subregion's) by country; each number
+    is the Species / subspecies / morphospecies of that place's page."""
+    html = _page(path)
+    i = html.find(title)
+    assert i > 0, f"{path}: no chart {title!r}"
+    m = re.search(r'<a class="pc_label" href="([^"]+)">([^<]+)</a>.*?<a class="pc_num" href="[^"]+">([\d,]+)</a>', html[i:], re.S)
+    assert m, f"{path}: the chart has no bars"
+    href, name, n = m.group(1).replace("&amp;", "&"), m.group(2), int(m.group(3).replace(",", ""))
+    first = _page(href[href.index("/", 8):] if href.startswith("http") else href)
+    assert _stat(first, "species") == n, (name, n, _stat(first, "species"))
