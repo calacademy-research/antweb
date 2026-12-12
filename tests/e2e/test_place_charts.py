@@ -33,7 +33,8 @@ def test_place_page_uses_the_charts_include_not_d3():
 def test_country_page_shows_bars_endemic_bar_and_progress():
     html = _page("/country.do?name=Madagascar")
     assert 'id="place_charts"' in html
-    assert "Species per subfamily" in html and "Specimens per subfamily" in html
+    # one chart, two columns (Brian Fisher 2026-12-12), not two long charts
+    assert "Species and specimens per subfamily" in html and "Specimens per subfamily" not in html
     assert "d3pie" not in html
     nums = [int(n.replace(",", "")) for n in re.findall(r'<a class="pc_num" href="[^"]*">([\d,]+)</a>', html)]
     assert nums, "no bars"
@@ -66,6 +67,7 @@ def test_bars_are_largest_first_and_link_to_the_subfamily_here():
 @pytest.mark.parametrize("path,title", [
     ("/country.do?name=Madagascar", "Species per adm1"),
     ("/bioregion.do?name=Afrotropical", "Species per country"),
+    ("/region.do?name=Africa", "Species per subregion"),   # Brian Fisher 2026-12-12
 ])
 def test_species_per_part_of_the_place(path, title):
     """Brian Fisher 2026-12-11: a country's species by adm1, a bioregion's (and a subregion's) by country; each number
@@ -93,5 +95,20 @@ def test_bolton_catalog_shows_valid_species_per_country():
     assert nums == sorted(nums, reverse=True), nums
     href, name, n = rows[0][0].replace("&amp;", "&"), rows[0][1], nums[0]
     assert "country.do" in href, href
+    first = _page(href[href.index("/", 8):] if href.startswith("http") else href)
+    assert _stat(first, "valid") == n, (name, n, _stat(first, "valid"))
+
+
+def test_bolton_catalog_shows_valid_species_per_bioregion():
+    """Brian Fisher 2026-12-12: beside the countries, the valid species of each bioregion; each number is the Valid
+    species / subspecies of that bioregion's page."""
+    html = _page("/project.do?name=worldants")
+    i = html.find("Valid species per bioregion")
+    assert i > 0, "no chart 'Valid species per bioregion' on the Bolton World Catalog page"
+    rows = re.findall(r'<a class="pc_label" href="([^"]+)">([^<]+)</a><span class="pc_track">.*?<a class="pc_num" href="[^"]+">([\d,]+)</a>',
+                      html[i:i + 8000], re.S)
+    assert len(rows) >= 5, rows
+    href, name, n = rows[0][0].replace("&amp;", "&"), rows[0][1], int(rows[0][2].replace(",", ""))
+    assert "bioregion.do" in href, href
     first = _page(href[href.index("/", 8):] if href.startswith("http") else href)
     assert _stat(first, "valid") == n, (name, n, _stat(first, "valid"))
