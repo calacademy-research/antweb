@@ -35,8 +35,10 @@ Slovenia
 # municipalities the adm2s). Its boundary file's level has not been checked; a proposal could be a municipality.
 Serbia
 # 2026-12-11: Ghana taken off (Brian Fisher): its boundary file (geoBoundaries GHA ADM1) has the 16 regions of 2018,
-# checked against AntWeb's specimens: 9 of Northern lie in Savannah (Mole National Park 5, Chama 2, "Togo (Kpandu)" 2),
-# none of Volta or Western move. It had been on the list since 2026-12-07 (audit_cleanup_20261207.sql).
+# checked against AntWeb's specimens: 9 stored as Northern have points in Savannah (Mole National Park 5, Chama 2,
+# "Togo (Kpandu)" 2). Northern is still a valid region, so the step leaves them (a valid stored state is never
+# overwritten) and reports them; only an empty adm1 or an old unit follows the point. It had been on the list since
+# 2026-12-07 (audit_cleanup_20261207.sql).
 Oman
 American Samoa      # no mapping (ADM3)
 Monaco              # no mapping (ADM2)
