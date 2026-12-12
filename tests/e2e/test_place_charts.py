@@ -128,3 +128,14 @@ def test_museum_page_shows_valid_species_per_country():
     valid = _stat(html, "valid")
     assert valid and nums[0] <= valid, (nums[0], valid)
     assert all("country.do" in h for h, _, _ in rows[:30]), rows[:3]
+
+
+def test_wide_charts_come_first_and_long_lists_take_two_columns():
+    """Brian Fisher 2026-12-12: no large white space beside a long chart. The subfamily chart comes first, then the
+    imaging and endemic bars side by side, then the species-per-place chart across the whole width, two columns."""
+    body = (REPO_ROOT / "web/chart/placeCharts.jsp").read_text(encoding="utf-8", errors="replace")
+    i = body.index('<div class="place_charts" id="place_charts">')
+    order = [body.index(x, i) for x in ("<%= pcSpecies %>", "<%= pcImaged %>", "<%= pcRichness %>")]
+    assert order == sorted(order), order
+    html = _page("/country.do?name=Madagascar")
+    assert 'class="pc_bars pc_cols"' in html

@@ -87,6 +87,10 @@ public class PlaceChartsTest extends TestCase {
         assertTrue(html, html.contains("<summary>Show all 3</summary>"));
         assertTrue("the rest inside the fold", html.indexOf(">Gabon &lt;b&gt;<") > fold);
         assertFalse(html.contains("and 1 more"));
+        // the whole width of the charts, its bars in two columns (Brian Fisher 2026-12-12: no large white space
+        // beside a long chart)
+        assertTrue(html, html.startsWith("<div class=\"pc_section pc_wide\">"));
+        assertTrue(html, html.contains("<div class=\"pc_bars pc_cols\">"));
         assertFalse("no bar for 0", html.contains(">Comoros<"));
         assertFalse(html.contains("<b>"));
         assertEquals("", PlaceCharts.richness("t", "n", new java.util.ArrayList<>(), 10));
