@@ -720,6 +720,29 @@ def test_compare_images_switches(desktop):
         page.close()
 
 
+# Compare images gives the window to the images (Brian Fisher 2026-12-12: "reduce white space as much as possible
+# to maximize the space for images, especially between columns"): at most 10 px between the images of two
+# neighbouring columns, and the images of a row take at least 96% of the table's width.
+COLUMN_GAPS_JS = """() => {
+    const cols = [...document.querySelectorAll('#compare_images .ci_column')];
+    const imgs = cols.map(c => c.querySelector('.ci_tile img')).filter(Boolean).map(i => i.getBoundingClientRect());
+    const gaps = imgs.slice(1).map((r, i) => Math.round(r.left - imgs[i].right));
+    const used = imgs.reduce((s, r) => s + r.width, 0);
+    return {gaps, share: used / document.getElementById('compare_images').clientWidth}; }"""
+
+
+def test_compare_images_columns_leave_little_white_space(desktop):
+    page = desktop.new_page()
+    try:
+        _goto(page, COMPARE_IMAGES)
+        page.wait_for_selector("#compare_images .ci_tile img")
+        m = page.evaluate(COLUMN_GAPS_JS)
+        assert m["gaps"] and max(m["gaps"]) <= 10, f"space between columns: {m['gaps']} px"
+        assert m["share"] >= 0.96, f"images take {m['share']:.0%} of the table's width"
+    finally:
+        page.close()
+
+
 
 # Rows without a value (label only) on the specimen, collection and locality pages are hidden; a link at the end
 # of the data block shows them again (Brian 2026-12-09). Without JavaScript every row shows, as before.
