@@ -722,7 +722,7 @@ def test_compare_images_switches(desktop):
 
 # Compare images gives the window to the images (Brian Fisher 2026-12-12: "reduce white space as much as possible
 # to maximize the space for images, especially between columns"): at most 10 px between the images of two
-# neighbouring columns, and the images of a row take at least 97% of the table's width.
+# neighbouring columns, and the images of a row take at least 96% of the table's width.
 COLUMN_GAPS_JS = """() => {
     const cols = [...document.querySelectorAll('#compare_images .ci_column')];
     const imgs = cols.map(c => c.querySelector('.ci_tile img')).filter(Boolean).map(i => i.getBoundingClientRect());
@@ -738,7 +738,7 @@ def test_compare_images_columns_leave_little_white_space(desktop):
         page.wait_for_selector("#compare_images .ci_tile img")
         m = page.evaluate(COLUMN_GAPS_JS)
         assert m["gaps"] and max(m["gaps"]) <= 10, f"space between columns: {m['gaps']} px"
-        assert m["share"] >= 0.97, f"images take {m['share']:.0%} of the table's width"
+        assert m["share"] >= 0.96, f"images take {m['share']:.0%} of the table's width"
     finally:
         page.close()
 

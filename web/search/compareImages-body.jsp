@@ -30,23 +30,23 @@
 #ci_size { width:160px; vertical-align:middle; accent-color:#556b83; }
 /* The table is as wide as the window, not as the page column: with 4 or 5 species every pixel counts. It scrolls
    inside its own box, in both directions, so the species names stay in view at the top while the images scroll. */
-#compare_images { outline:none; position:relative; left:50%; width:98vw; margin-left:-49vw; box-sizing:border-box; overflow:auto;
+#compare_images { outline:none; position:relative; left:50%; width:99vw; margin-left:-49.5vw; box-sizing:border-box; overflow:auto;
     max-height:calc(100vh - 20px); border-top:1px solid #ccc; border-bottom:1px solid #ccc; background:#fff;
     scrollbar-gutter:stable; box-shadow:inset 0 -12px 12px -12px rgba(0,0,0,.25); }   /* the shadow says: more below */
-#compare_images .ci_grid { display:flex; align-items:flex-start; gap:0; padding:0 10px 10px; width:max-content; min-width:100%; box-sizing:border-box; }
+#compare_images .ci_grid { display:flex; align-items:flex-start; gap:0; padding:0 4px 6px; width:max-content; min-width:100%; box-sizing:border-box; }
 #compare_images .ci_column { flex:0 0 auto; width:var(--ci-w, 300px); }
 /* a thin line and room between species, so a species' three views (4 px apart) read as one group */
-#compare_images .ci_column + .ci_column { margin-left:16px; padding-left:16px; border-left:1px solid #e4e4e4; }
-#compare_images .ci_head { position:sticky; top:0; z-index:2; background:#fff; padding:8px 0 6px; border-bottom:2px solid #556b83; margin-bottom:8px; }
+#compare_images .ci_column + .ci_column { margin-left:4px; padding-left:4px; border-left:1px solid #e4e4e4; }
+#compare_images .ci_head { position:sticky; top:0; z-index:2; background:#fff; padding:6px 0 4px; border-bottom:2px solid #556b83; margin-bottom:4px; }
 #compare_images .ci_head a { font-size:15px; font-weight:bold; font-style:italic; color:#253035; }
 #compare_images .ci_head a:hover { text-decoration:underline; }
 #compare_images .ci_head .ci_count { display:block; color:#555; font-size:12px; }
-#compare_images .ci_tile { margin:0 0 12px; }
+#compare_images .ci_tile { margin:0 0 8px; }
 #compare_images .ci_tile img { display:block; width:100%; height:auto; background:#eee; cursor:zoom-in; min-height:60px; }
 #compare_images .ci_trio { display:grid; grid-template-columns:repeat(3, 1fr); gap:3px; align-items:start; }
 #compare_images .ci_trio img { min-height:40px; }
 #compare_images .ci_missing { background:#f3f3f3; color:#767676; font-size:12px; aspect-ratio:4/3; display:flex; align-items:center; justify-content:center; }
-#compare_images .ci_tile figcaption { font-size:12px; padding:3px 0 0; color:#333; }
+#compare_images .ci_tile figcaption { font-size:12px; padding:2px 0 0; color:#333; line-height:1.3; }
 /* a caption is two lines: the type label and the code; the caste and the country (no dot left dangling by a wrap) */
 #compare_images .ci_bit { display:block; }
 #compare_images .ci_bit + .ci_bit { color:#555; }
@@ -72,9 +72,9 @@
   #ci_controls button { min-height:40px; padding:6px 12px; }
   #compare_images_page h1 { font-size:22px; }
   #compare_images { max-height:calc(100dvh - 72px); scroll-snap-type:x proximity; }
-  #compare_images .ci_grid { padding:0 6px 10px; }
+  #compare_images .ci_grid { padding:0 3px 6px; }
   #compare_images .ci_column { scroll-snap-align:start; }
-  #compare_images .ci_column + .ci_column { margin-left:8px; padding-left:8px; }
+  #compare_images .ci_column + .ci_column { margin-left:3px; padding-left:3px; }
   #compare_images .ci_tile figcaption a { display:inline-block; padding:8px 0; }
   #ci_enlarged button { min-height:40px; }
 }
@@ -130,7 +130,7 @@
   var box = document.getElementById('compare_images');
   var grid = box.querySelector('.ci_grid');
   var slider = document.getElementById('ci_size');
-  var GAP = 33;          // between two columns: margin, line, padding (the style block)
+  var GAP = 9;           // between two columns: margin, line, padding (the style block)
   var state = { view: 'h', caste: null, w: 0, fit: true };   // fit: the columns fill the window until the slider is moved
   var shown = [];        // per column, the tiles shown: {col, row, code, n, sp, name}
   var open = null;       // the enlarged tile: {col, row}
@@ -165,8 +165,8 @@
   // The width at which every column is in view, between a smallest and a largest (on a phone: two columns in view).
   function fitWidth(smallest, largest) {
     var n = Math.max(data.columns.length, 1);
-    var gap = box.clientWidth < 700 ? 17 : GAP;
-    var w = Math.floor((box.clientWidth - 24 - (n - 1) * gap) / n);
+    var gap = box.clientWidth < 700 ? 7 : GAP;
+    var w = Math.floor((box.clientWidth - 10 - (n - 1) * gap) / n);
     return Math.max(Math.min(smallest, Math.floor((box.clientWidth - 30) / 2)), Math.min(w, largest));
   }
   // "All three" shows head, profile and dorsal of a specimen side by side. While the columns fit the window they
