@@ -19,13 +19,17 @@
     int[] pcImagedSpecies = (int[]) request.getAttribute("placeImagedSpecies");   // {imaged, names}, OverviewAction
     String pcImaged = pcImagedSpecies == null ? "" : org.calacademy.antweb.util.PlaceCharts.speciesImaged(
         pcImagedSpecies[0], pcImagedSpecies[1], placeWord, listBase + "species" + curatedView + "&images=true");
-    if (!(pcSpecies + pcSpecimens + pcEndemism + pcImaged).isEmpty()) {
+    // species per adm1 (country) or per country (subregion, bioregion), Brian Fisher 2026-12-11; OverviewAction.setPlaceRichness
+    String pcRichness = (String) request.getAttribute("placeRichness");
+    if (pcRichness == null) pcRichness = "";
+    if (!(pcSpecies + pcSpecimens + pcEndemism + pcImaged + pcRichness).isEmpty()) {
 %>
 <%= org.calacademy.antweb.util.PlaceCharts.CSS %>
 <div class="place_charts" id="place_charts">
 <%= pcSpecies %>
 <div><%= pcImaged %><%= pcEndemism %></div>
 <%= pcSpecimens %>
+<%= pcRichness %>
 </div>
 <%
     }

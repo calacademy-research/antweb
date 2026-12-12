@@ -79,6 +79,39 @@ public final class PlaceCharts {
         return section(title, note, b.append("</div>").toString());
     }
 
+    /** One place in a chart of the parts of a place: its name, its page and its number. */
+    public static final class Bar {
+        public final String label;
+        public final String url;
+        public final int value;
+        public Bar(String label, String url, int value) { this.label = label; this.url = url; this.value = value; }
+    }
+
+    /**
+     * The species of each part of a place (Brian Fisher, 2026-12-11: a country's adm1s, a bioregion's or a subregion's
+     * countries; "for afrotropics you can quickly see what country has the most species"): most first, at most max
+     * bars and a line for the rest; parts with no species are left out. Empty when fewer than two parts have species.
+     */
+    public static String richness(String title, String note, List<Bar> bars, int max) {
+        List<Bar> list = new ArrayList<>();
+        if (bars != null) for (Bar b : bars) if (b != null && b.value > 0) list.add(b);
+        if (list.size() < 2) return "";
+        list.sort(Comparator.comparingInt((Bar b) -> -b.value).thenComparing(b -> b.label));
+        int top = list.get(0).value;
+        StringBuilder b = new StringBuilder("<div class=\"pc_bars\">");
+        int shown = Math.min(max, list.size());
+        for (int i = 0; i < shown; i++) {
+            Bar x = list.get(i);
+            String href = Html.escAttr(x.url);
+            b.append("<div class=\"pc_row\"><a class=\"pc_label\" href=\"").append(href).append("\">").append(Html.esc(x.label)).append("</a>")
+             .append("<span class=\"pc_track\"><span class=\"pc_fill\" style=\"width:").append(pct1(x.value, top)).append("%\"></span></span>")
+             .append("<a class=\"pc_num\" href=\"").append(href).append("\">").append(n(x.value)).append("</a></div>");
+        }
+        b.append("</div>");
+        if (list.size() > shown) b.append("<div class=\"pc_note\">and ").append(list.size() - shown).append(" more</div>");
+        return section(title, note, b.toString());
+    }
+
     /** The valid species and subspecies split into endemic, native also elsewhere, and introduced. */
     public static String endemism(int valid, int endemic, int introduced) {
         if (valid <= 0 || endemic < 0 || introduced < 0 || endemic + introduced > valid) return "";

@@ -164,6 +164,8 @@ NOTE_PAGES = [
 
 
 def _own_adm1s(html, country):
+    # the page's own list of adm1s, not the bars of the Species per adm1 chart (2026-12-11), which link valid adm1s
+    html = re.sub(r'<a class="pc_(?:label|num)"[^>]*>.*?</a>', "", html, flags=re.S)
     return [p for p in links(html, "adm1") if params(p).get("country") == country]
 
 
