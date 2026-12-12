@@ -27,9 +27,10 @@
 %>
 <%= org.calacademy.antweb.util.PlaceCharts.CSS %>
 <div class="place_charts" id="place_charts">
-<div><%= pcImaged %><%= pcEndemism %></div>
-<%= pcRichness %>
 <%= pcSpecies %>
+<%= pcImaged %>
+<%= pcEndemism %>
+<%= pcRichness %>
 </div>
 <%
     }

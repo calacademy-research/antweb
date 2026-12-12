@@ -141,22 +141,24 @@ public final class PlaceCharts {
         if (list.size() < 2) return "";
         list.sort(Comparator.comparingInt((Bar b) -> -b.value).thenComparing(b -> b.label));
         int top = list.get(0).value;
-        StringBuilder b = new StringBuilder("<div class=\"pc_bars\">");
+        // across the whole width of the charts, the bars in two columns (Brian Fisher 2026-12-12: no large white space
+        // beside a long chart); one column on a phone
+        StringBuilder b = new StringBuilder("<div class=\"pc_bars pc_cols\">");
         int shown = Math.min(max, list.size());
         for (int i = 0; i < shown; i++) richnessRow(b, list.get(i), top);
         b.append("</div>");
         // the rest folded away; a click shows every place (Brian Fisher 2026-12-12), no script needed
         if (list.size() > shown) {
-            b.append("<details class=\"pc_more\"><summary>Show all ").append(n(list.size())).append("</summary><div class=\"pc_bars\">");
+            b.append("<details class=\"pc_more\"><summary>Show all ").append(n(list.size())).append("</summary><div class=\"pc_bars pc_cols\">");
             for (int i = shown; i < list.size(); i++) richnessRow(b, list.get(i), top);
             b.append("</div></details>");
         }
-        return section(title, note, b.toString());
+        return section(title, note, b.toString()).replaceFirst("class=\"pc_section\"", "class=\"pc_section pc_wide\"");
     }
 
     private static void richnessRow(StringBuilder b, Bar x, int top) {
         String href = Html.escAttr(x.url);
-        b.append("<div class=\"pc_row\"><a class=\"pc_label\" href=\"").append(href).append("\">").append(Html.esc(x.label)).append("</a>")
+        b.append("<div class=\"pc_row\" title=\"").append(Html.escAttr(x.label)).append("\"><a class=\"pc_label\" href=\"").append(href).append("\">").append(Html.esc(x.label)).append("</a>")
          .append("<span class=\"pc_track\"><span class=\"pc_fill\" style=\"width:").append(pct1(x.value, top)).append("%\"></span></span>")
          .append("<a class=\"pc_num\" href=\"").append(href).append("\">").append(n(x.value)).append("</a></div>");
     }
@@ -206,7 +208,7 @@ public final class PlaceCharts {
         + ".place_charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px 40px;margin:20px 0;max-width:1000px;font-size:14px}"
         + ".pc_title{margin:0 0 4px;font-size:16px}.pc_note{color:#52606d;font-size:13px;margin-bottom:10px}"
         + ".pc_bars{display:flex;flex-direction:column;gap:8px}"
-        + ".pc_wide{grid-column:1/-1;max-width:760px}.pc_row2{display:grid;grid-template-columns:130px minmax(0,1fr) minmax(0,1fr);gap:10px 18px;align-items:center}"
+        + ".pc_wide{grid-column:1/-1}.pc_cols{display:block;column-count:2;column-gap:48px}.pc_cols .pc_row{break-inside:avoid;margin-bottom:8px}@media (max-width:700px){.pc_cols{column-count:1}}.pc_row2{display:grid;grid-template-columns:130px minmax(0,1fr) minmax(0,1fr);gap:10px 18px;align-items:center}"
         + ".pc_cell{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:8px;align-items:center}.pc_num2{text-align:right}"
         + ".pc_colhead{font-size:13px;color:#52606d;font-weight:bold}.pc_fill2{background:#8a9db1}"
         + ".pc_more summary{cursor:pointer;color:#1a5c8a;margin:8px 0;font-size:13px}.pc_more[open] summary{margin-bottom:8px}"
@@ -219,6 +221,6 @@ public final class PlaceCharts {
         + ".pc_stack{display:flex;height:24px;border-radius:4px;overflow:hidden;margin-bottom:8px}.pc_stack span{display:block;height:100%}"
         + ".pc_legend{display:flex;flex-wrap:wrap;gap:6px 18px}.pc_legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}"
         + "@media (max-width:480px){.pc_label{white-space:normal;overflow-wrap:anywhere}.pc_row{grid-template-columns:110px minmax(0,1fr) 52px}"
-        + ".pc_row2{grid-template-columns:92px minmax(0,1fr) minmax(0,1fr);gap:8px}.pc_cell{grid-template-columns:minmax(0,1fr) 50px;gap:4px}}"
+        + ".pc_cols{column-count:1}.pc_row2{grid-template-columns:92px minmax(0,1fr) minmax(0,1fr);gap:8px}.pc_cell{grid-template-columns:minmax(0,1fr) 50px;gap:4px}}"
         + "</style>";
 }
