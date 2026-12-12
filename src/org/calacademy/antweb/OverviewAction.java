@@ -580,6 +580,31 @@ public final class OverviewAction extends DescriptionAction {
         return out;
     }
 
+    /**
+     * The Bolton World Catalog page (Brian Fisher, 2026-12-12): the number of species per country, as the bioregion
+     * pages show, but valid species only: each country's Valid species / subspecies (geolocale.valid_species_count,
+     * the daily update), the number its own page shows. Read from the table, not the cached countries: the daily
+     * update writes it and the site is not restarted after it.
+     */
+    static void setValidSpeciesPerCountry(HttpServletRequest request, Connection connection) throws SQLException {
+        List<Geolocale> countries = GeolocaleMgr.getValidCountries();
+        if (countries == null || countries.size() < 2) return;
+        java.util.Map<Integer, Integer> valid = new java.util.HashMap<>();
+        try (PreparedStatement stmt = connection.prepareStatement(
+                "select id, valid_species_count from geolocale where georank = 'country'");
+             ResultSet r = stmt.executeQuery()) {
+            while (r.next()) valid.put(r.getInt(1), r.getInt(2));
+        }
+        List<PlaceCharts.Bar> bars = new ArrayList<>();
+        for (Geolocale c : countries) {
+            Integer n = valid.get(c.getId());
+            if (n != null) bars.add(new PlaceCharts.Bar(c.getName(), c.getThisPageTarget(), n));
+        }
+        String html = PlaceCharts.richness("Valid species per country", "Valid species and subspecies of each country,"
+            + " as its own page counts them (morphospecies not counted), most first; a name opens that country.", bars, RICHNESS_BARS);
+        if (!html.isEmpty()) request.setAttribute("placeRichness", html);
+    }
+
     private static void addAll(List<Geolocale> parts, List<? extends Geolocale> children) {
         if (children != null) parts.addAll(children);
     }
@@ -612,6 +637,9 @@ public final class OverviewAction extends DescriptionAction {
             if (countries != null) for (Geolocale c : countries) if (overview.getName().equals(c.getBioregion())) parts.add(c);
             title = "Species per country";
             word = "country";
+        } else if (overview instanceof Project && Project.WORLDANTS.equals(overview.getName())) {
+            setValidSpeciesPerCountry(request, connection);
+            return;
         } else {
             return;
         }
