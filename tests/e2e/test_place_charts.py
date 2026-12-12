@@ -112,3 +112,19 @@ def test_bolton_catalog_shows_valid_species_per_bioregion():
     assert "bioregion.do" in href, href
     first = _page(href[href.index("/", 8):] if href.startswith("http") else href)
     assert _stat(first, "valid") == n, (name, n, _stat(first, "valid"))
+
+
+def test_museum_page_shows_valid_species_per_country():
+    """Brian Fisher 2026-12-12: a museum page shows, per country, the valid species of the museum's specimens from
+    there (valid names, not fossils, as the museum's Valid species count; morphospecies not counted)."""
+    html = _page("/museum.do?code=CASC")
+    i = html.find("Valid species per country")
+    assert i > 0, "no chart 'Valid species per country' on the CAS museum page"
+    rows = re.findall(r'<a class="pc_label" href="([^"]+)">([^<]+)</a><span class="pc_track">.*?<a class="pc_num" href="[^"]+">([\d,]+)</a>',
+                      html[i:i + 60000], re.S)
+    assert len(rows) >= 10, f"only {len(rows)} countries"
+    nums = [int(n.replace(",", "")) for _, _, n in rows]
+    assert nums == sorted(nums, reverse=True), nums
+    valid = _stat(html, "valid")
+    assert valid and nums[0] <= valid, (nums[0], valid)
+    assert all("country.do" in h for h, _, _ in rows[:30]), rows[:3]
