@@ -580,6 +580,98 @@ public final class OverviewAction extends DescriptionAction {
         return out;
     }
 
+    /**
+     * The Bolton World Catalog page (Brian Fisher, 2026-12-12): the number of species per country, as the bioregion
+     * pages show, but valid species only: each country's Valid species / subspecies (geolocale.valid_species_count,
+     * the daily update), the number its own page shows. Read from the table, not the cached countries: the daily
+     * update writes it and the site is not restarted after it.
+     */
+    static void setValidSpeciesPerCountry(HttpServletRequest request, Connection connection) throws SQLException {
+        List<Geolocale> countries = GeolocaleMgr.getValidCountries();
+        if (countries == null || countries.size() < 2) return;
+        java.util.Map<Integer, Integer> valid = new java.util.HashMap<>();
+        try (PreparedStatement stmt = connection.prepareStatement(
+                "select id, valid_species_count from geolocale where georank = 'country'");
+             ResultSet r = stmt.executeQuery()) {
+            while (r.next()) valid.put(r.getInt(1), r.getInt(2));
+        }
+        List<PlaceCharts.Bar> bars = new ArrayList<>();
+        for (Geolocale c : countries) {
+            Integer n = valid.get(c.getId());
+            if (n != null) bars.add(new PlaceCharts.Bar(c.getName(), c.getThisPageTarget(), n));
+        }
+        String html = PlaceCharts.richness("Valid species per country", "Valid species and subspecies of each country,"
+            + " as its own page counts them (morphospecies not counted), most first; a name opens that country.", bars, RICHNESS_BARS);
+        if (!html.isEmpty()) request.setAttribute("placeRichness", html);
+    }
+
+    /**
+     * The Bolton World Catalog page (Brian Fisher, 2026-12-12): beside the countries, each bioregion's Valid species
+     * / subspecies (bioregion.valid_species_count, the number its own page shows). Request attribute
+     * placeRichness2 (chart/placeCharts.jsp).
+     */
+    static void setValidSpeciesPerBioregion(HttpServletRequest request, Connection connection) throws SQLException {
+        java.util.Map<String, Integer> valid = new java.util.HashMap<>();
+        try (PreparedStatement stmt = connection.prepareStatement("select name, valid_species_count from bioregion");
+             ResultSet r = stmt.executeQuery()) {
+            while (r.next()) valid.put(r.getString(1), r.getInt(2));
+        }
+        List<PlaceCharts.Bar> bars = new ArrayList<>();
+        java.util.List<Bioregion> bioregions = BioregionMgr.getBioregions();
+        if (bioregions != null) for (Bioregion b : bioregions) {
+            Integer n = valid.get(b.getName());
+            if (n != null) bars.add(new PlaceCharts.Bar(b.getTitle() == null || b.getTitle().isBlank() ? b.getName() : b.getTitle(), b.getThisPageTarget(), n));
+        }
+        String html = PlaceCharts.richness("Valid species per bioregion", "Valid species and subspecies of each bioregion,"
+            + " as its own page counts them (morphospecies not counted), most first; a name opens that bioregion.", bars, RICHNESS_BARS);
+        if (!html.isEmpty()) request.setAttribute("placeRichness2", html);
+    }
+
+    /** A museum's valid species per country, by museum code, with when they were counted (a day's cache). */
+    private static final java.util.concurrent.ConcurrentHashMap<String, Object[]> museumCountries = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final long MUSEUM_COUNTRIES_MS = 24L * 3600 * 1000;
+
+    /**
+     * A museum page (Brian Fisher, 2026-12-12): per country, the valid species of the museum's specimens from there:
+     * valid species and subspecies names, not fossils (the museum's own Valid species count), counted on the
+     * specimens identified to them; morphospecies not counted. Counted at the first view and kept a day; a count
+     * that takes more than 20 s, or fails, shows no chart.
+     */
+    static void setMuseumValidSpeciesPerCountry(HttpServletRequest request, Connection connection, String code) throws SQLException {
+        if (code == null || code.isBlank()) return;
+        Object[] cached = museumCountries.get(code);
+        java.util.Map<String, Integer> perCountry;
+        if (cached != null && System.currentTimeMillis() - (Long) cached[0] < MUSEUM_COUNTRIES_MS) {
+            @SuppressWarnings("unchecked") java.util.Map<String, Integer> c = (java.util.Map<String, Integer>) cached[1];
+            perCountry = c;
+        } else {
+            perCountry = new java.util.HashMap<>();
+            try (PreparedStatement stmt = connection.prepareStatement("select s.country, count(distinct s.taxon_name)"
+                    + " from specimen s join taxon t on t.taxon_name = s.taxon_name where s.museum = ?"
+                    + " and t.taxarank in ('species', 'subspecies') and t.status = 'valid' and t.fossil = 0"
+                    + " and s.country is not null and s.country <> '' group by s.country")) {
+                stmt.setString(1, code);
+                stmt.setQueryTimeout(20);
+                try (ResultSet r = stmt.executeQuery()) {
+                    while (r.next()) perCountry.put(r.getString(1), r.getInt(2));
+                }
+            }
+            museumCountries.put(code, new Object[] {System.currentTimeMillis(), perCountry});
+        }
+        // one bar a country page: two spellings of one country keep the larger count (distinct names do not add up)
+        java.util.Map<Integer, PlaceCharts.Bar> byCountry = new java.util.HashMap<>();
+        for (java.util.Map.Entry<String, Integer> e : perCountry.entrySet()) {
+            Geolocale country = GeolocaleMgr.getCountry(e.getKey());
+            if (country == null || !country.isValid()) continue;   // a country name AntWeb does not use: no page to open
+            PlaceCharts.Bar had = byCountry.get(country.getId());
+            if (had == null || had.value < e.getValue()) byCountry.put(country.getId(), new PlaceCharts.Bar(country.getName(), country.getThisPageTarget(), e.getValue()));
+        }
+        List<PlaceCharts.Bar> bars = new ArrayList<>(byCountry.values());
+        String html = PlaceCharts.richness("Valid species per country", "Valid species and subspecies (not fossils) of"
+            + " this museum's specimens from each country, most first; morphospecies not counted. A name opens that country.", bars, RICHNESS_BARS);
+        if (!html.isEmpty()) request.setAttribute("placeRichness", html);
+    }
+
     private static void addAll(List<Geolocale> parts, List<? extends Geolocale> children) {
         if (children != null) parts.addAll(children);
     }
@@ -590,6 +682,8 @@ public final class OverviewAction extends DescriptionAction {
     /**
      * The chart of species per part of a place (Brian Fisher, 2026-12-11): a country's adm1s, a subregion's or a
      * bioregion's countries, each with the Species stored for its own page (PlaceViewTotalDb, the daily update).
+     * Morphospecies count here, on purpose: country and region lists are curated, so their morphospecies mean
+     * something (Brian Fisher 2026-12-12). The Bolton World Catalog and museum charts count valid species only.
      * Request attribute placeRichness (HTML, chart/placeCharts.jsp); nothing for other places.
      */
     static void setPlaceRichness(HttpServletRequest request, Connection connection, Overview overview) throws SQLException {
@@ -603,6 +697,10 @@ public final class OverviewAction extends DescriptionAction {
             addAll(parts, GeolocaleMgr.getValidChildren(overview.getName(), "country"));
             title = "Species per adm1";
             word = "adm1";
+        } else if (overview instanceof Region) {
+            addAll(parts, GeolocaleMgr.getValidChildren(overview.getName(), "region"));   // Brian Fisher 2026-12-12
+            title = "Species per subregion";
+            word = "subregion";
         } else if (overview instanceof Subregion) {
             addAll(parts, GeolocaleMgr.getValidChildren(overview.getName(), "subregion"));
             title = "Species per country";
@@ -612,6 +710,13 @@ public final class OverviewAction extends DescriptionAction {
             if (countries != null) for (Geolocale c : countries) if (overview.getName().equals(c.getBioregion())) parts.add(c);
             title = "Species per country";
             word = "country";
+        } else if (overview instanceof Museum) {
+            setMuseumValidSpeciesPerCountry(request, connection, ((Museum) overview).getCode());
+            return;
+        } else if (overview instanceof Project && Project.WORLDANTS.equals(overview.getName())) {
+            setValidSpeciesPerCountry(request, connection);
+            setValidSpeciesPerBioregion(request, connection);
+            return;
         } else {
             return;
         }

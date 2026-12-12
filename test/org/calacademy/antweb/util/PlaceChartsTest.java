@@ -80,8 +80,17 @@ public class PlaceChartsTest extends TestCase {
         assertTrue(html, html.indexOf("Madagascar") < html.indexOf("Kenya"));
         assertTrue(html, html.contains("1,354"));
         assertTrue(html, html.contains("href=\"https://x/country.do?name=Madagascar\""));
-        assertFalse("beyond max", html.contains(">Gabon"));
-        assertTrue(html, html.contains("and 1 more"));
+        // beyond max: folded away, a click shows all (Brian Fisher 2026-12-12: "show the first 30 and then an option
+        // to expand to see all")
+        int fold = html.indexOf("<details class=\"pc_more\">");
+        assertTrue(html, fold > html.indexOf(">Kenya<"));
+        assertTrue(html, html.contains("<summary>Show all 3</summary>"));
+        assertTrue("the rest inside the fold", html.indexOf(">Gabon &lt;b&gt;<") > fold);
+        assertFalse(html.contains("and 1 more"));
+        // the whole width of the charts, its bars in two columns (Brian Fisher 2026-12-12: no large white space
+        // beside a long chart)
+        assertTrue(html, html.startsWith("<div class=\"pc_section pc_wide\">"));
+        assertTrue(html, html.contains("<div class=\"pc_bars pc_cols\">"));
         assertFalse("no bar for 0", html.contains(">Comoros<"));
         assertFalse(html.contains("<b>"));
         assertEquals("", PlaceCharts.richness("t", "n", new java.util.ArrayList<>(), 10));
@@ -102,5 +111,27 @@ public class PlaceChartsTest extends TestCase {
         assertFalse(html, html.contains("Specimens imaged"));
         assertEquals("", PlaceCharts.speciesImaged(0, 0, "country", "x"));
         assertEquals("", PlaceCharts.speciesImaged(-1, 10, "country", "x"));
+    }
+
+    /**
+     * Species and specimens per subfamily in one chart, two columns (Brian Fisher 2026-12-12: "combine the species
+     * and specimens per subfamily into one chart with two columns rather than two long charts"): one row a subfamily,
+     * in the order of its species; a subfamily with specimens and no species comes last, its species cell empty.
+     */
+    public void testSubfamiliesInOneChart() {
+        List<PlaceCharts.Slice> species = PlaceCharts.slices("{\"label\":\"Myrmicinae\",\"value\":900},{\"label\":\"Ponerinae\",\"value\":200}");
+        List<PlaceCharts.Slice> specimens = PlaceCharts.slices("{\"label\":\"Ponerinae\",\"value\":5000},{\"label\":\"Myrmicinae\",\"value\":3000},{\"label\":\"Leptanillinae\",\"value\":4}");
+        String html = PlaceCharts.subfamilies(species, specimens, "https://x/d.do?rank=subfamily&subfamily=");
+        assertTrue(html, html.contains("Species and specimens per subfamily"));
+        assertTrue(html, html.contains("<span class=\"pc_colhead\">Species</span>") && html.contains("<span class=\"pc_colhead\">Specimens</span>"));
+        int my = html.indexOf(">Myrmicinae<"), po = html.indexOf(">Ponerinae<"), le = html.indexOf(">Leptanillinae<");
+        assertTrue(html, my > 0 && my < po && po < le);
+        assertEquals("one row a subfamily", 3, html.split("class=\"pc_row2\"", -1).length - 1);
+        assertTrue(html, html.contains(">5,000<") && html.contains(">900<"));
+        assertTrue(html, html.contains("href=\"https://x/d.do?rank=subfamily&amp;subfamily=myrmicinae\""));
+        assertEquals("", PlaceCharts.subfamilies(new java.util.ArrayList<>(), new java.util.ArrayList<>(), "b"));
+        // without specimens (a species-list-only place): the species column alone
+        String only = PlaceCharts.subfamilies(species, new java.util.ArrayList<>(), "b");
+        assertTrue(only, only.contains("Species per subfamily") && !only.contains("Specimens"));
     }
 }

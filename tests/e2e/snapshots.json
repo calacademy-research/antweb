@@ -28,7 +28,7 @@
  "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&subregion=Eastern Africa&country=Comoros&resultRank=specimen": {
   "headings": [
    "h1:Advanced Search Results",
-   "h2:Showing 1\u2013200 of 3,206 Specimens (25 imaged on this page)",
+   "h2:Showing 1–200 of 3,206 Specimens (25 imaged on this page)",
    "h3:Download Specimen Data"
   ],
   "images": 255,
@@ -75,7 +75,7 @@
   "specimen_links": 0,
   "status": 200,
   "table_rows": 17,
-  "taxon_links": 51,
+  "taxon_links": 26,
   "text_length": 11106,
   "title": "Browsing Afrotropical Ants - AntWeb"
  },
@@ -161,7 +161,7 @@
   "specimen_links": 0,
   "status": 200,
   "table_rows": 17,
-  "taxon_links": 32,
+  "taxon_links": 18,
   "text_length": 13545,
   "title": "Country Comoros - AntWeb"
  },
@@ -350,7 +350,7 @@
   "specimen_links": 0,
   "status": 200,
   "table_rows": 17,
-  "taxon_links": 30,
+  "taxon_links": 18,
   "text_length": 14786,
   "title": "Island Hawaii - AntWeb"
  },
@@ -379,8 +379,8 @@
   "specimen_links": 0,
   "status": 200,
   "table_rows": 14,
-  "taxon_links": 49,
-  "text_length": 10459,
+  "taxon_links": 25,
+  "text_length": 11631,
   "title": "British Museum of Natural History Ants - AntWeb"
  },
  "/museums.do": {
@@ -409,7 +409,7 @@
   "specimen_links": 1,
   "status": 200,
   "table_rows": 14,
-  "taxon_links": 77,
+  "taxon_links": 39,
   "text_length": 12411,
   "title": "Fossil Ants - AntWeb"
  },
@@ -434,7 +434,7 @@
   "specimen_links": 0,
   "status": 200,
   "table_rows": 14,
-  "taxon_links": 45,
+  "taxon_links": 23,
   "text_length": 9963,
   "title": "Region: Africa - AntWeb"
  },
@@ -499,7 +499,7 @@
   "specimen_links": 0,
   "status": 200,
   "table_rows": 14,
-  "taxon_links": 33,
+  "taxon_links": 17,
   "text_length": 10400,
   "title": "Subregion: Polynesia - AntWeb"
  },

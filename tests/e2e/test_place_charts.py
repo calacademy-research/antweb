@@ -33,7 +33,8 @@ def test_place_page_uses_the_charts_include_not_d3():
 def test_country_page_shows_bars_endemic_bar_and_progress():
     html = _page("/country.do?name=Madagascar")
     assert 'id="place_charts"' in html
-    assert "Species per subfamily" in html and "Specimens per subfamily" in html
+    # one chart, two columns (Brian Fisher 2026-12-12), not two long charts
+    assert "Species and specimens per subfamily" in html and "Specimens per subfamily" not in html
     assert "d3pie" not in html
     nums = [int(n.replace(",", "")) for n in re.findall(r'<a class="pc_num" href="[^"]*">([\d,]+)</a>', html)]
     assert nums, "no bars"
@@ -55,8 +56,8 @@ def test_country_page_shows_bars_endemic_bar_and_progress():
 
 def test_bars_are_largest_first_and_link_to_the_subfamily_here():
     html = _page("/country.do?name=Madagascar")
-    block = html[html.index('id="place_charts"'):]
-    block = block[:block.index("Specimens per subfamily")] if "Specimens per subfamily" in block else block
+    block = html[html.index("Species and specimens per subfamily"):]
+    block = block[:block.index("</div></div>", block.index("pc_row2"))] if "pc_row2" in block else block
     nums = [int(n.replace(",", "")) for n in re.findall(r'<a class="pc_num" href="[^"]*">([\d,]+)</a>', block)]
     assert nums == sorted(nums, reverse=True), nums
     links = re.findall(r'<a class="pc_label" href="([^"]+)"', block)
@@ -66,6 +67,7 @@ def test_bars_are_largest_first_and_link_to_the_subfamily_here():
 @pytest.mark.parametrize("path,title", [
     ("/country.do?name=Madagascar", "Species per adm1"),
     ("/bioregion.do?name=Afrotropical", "Species per country"),
+    ("/region.do?name=Africa", "Species per subregion"),   # Brian Fisher 2026-12-12
 ])
 def test_species_per_part_of_the_place(path, title):
     """Brian Fisher 2026-12-11: a country's species by adm1, a bioregion's (and a subregion's) by country; each number
@@ -78,3 +80,62 @@ def test_species_per_part_of_the_place(path, title):
     href, name, n = m.group(1).replace("&amp;", "&"), m.group(2), int(m.group(3).replace(",", ""))
     first = _page(href[href.index("/", 8):] if href.startswith("http") else href)
     assert _stat(first, "species") == n, (name, n, _stat(first, "species"))
+
+
+def test_bolton_catalog_shows_valid_species_per_country():
+    """Brian Fisher 2026-12-12: the Bolton World Catalog page shows the number of species per country, as the
+    bioregion pages do, but valid species only: each number is the Valid species / subspecies of that country's page."""
+    html = _page("/project.do?name=worldants")
+    i = html.find("Valid species per country")
+    assert i > 0, "no chart 'Valid species per country' on the Bolton World Catalog page"
+    rows = re.findall(r'<a class="pc_label" href="([^"]+)">([^<]+)</a><span class="pc_track">.*?<a class="pc_num" href="[^"]+">([\d,]+)</a>',
+                      html[i:i + 20000], re.S)
+    assert len(rows) >= 10, f"only {len(rows)} countries in the chart"
+    nums = [int(n.replace(",", "")) for _, _, n in rows]
+    assert nums == sorted(nums, reverse=True), nums
+    href, name, n = rows[0][0].replace("&amp;", "&"), rows[0][1], nums[0]
+    assert "country.do" in href, href
+    first = _page(href[href.index("/", 8):] if href.startswith("http") else href)
+    assert _stat(first, "valid") == n, (name, n, _stat(first, "valid"))
+
+
+def test_bolton_catalog_shows_valid_species_per_bioregion():
+    """Brian Fisher 2026-12-12: beside the countries, the valid species of each bioregion; each number is the Valid
+    species / subspecies of that bioregion's page."""
+    html = _page("/project.do?name=worldants")
+    i = html.find("Valid species per bioregion")
+    assert i > 0, "no chart 'Valid species per bioregion' on the Bolton World Catalog page"
+    rows = re.findall(r'<a class="pc_label" href="([^"]+)">([^<]+)</a><span class="pc_track">.*?<a class="pc_num" href="[^"]+">([\d,]+)</a>',
+                      html[i:i + 8000], re.S)
+    assert len(rows) >= 5, rows
+    href, name, n = rows[0][0].replace("&amp;", "&"), rows[0][1], int(rows[0][2].replace(",", ""))
+    assert "bioregion.do" in href, href
+    first = _page(href[href.index("/", 8):] if href.startswith("http") else href)
+    assert _stat(first, "valid") == n, (name, n, _stat(first, "valid"))
+
+
+def test_museum_page_shows_valid_species_per_country():
+    """Brian Fisher 2026-12-12: a museum page shows, per country, the valid species of the museum's specimens from
+    there (valid names, not fossils, as the museum's Valid species count; morphospecies not counted)."""
+    html = _page("/museum.do?code=CASC")
+    i = html.find("Valid species per country")
+    assert i > 0, "no chart 'Valid species per country' on the CAS museum page"
+    rows = re.findall(r'<a class="pc_label" href="([^"]+)">([^<]+)</a><span class="pc_track">.*?<a class="pc_num" href="[^"]+">([\d,]+)</a>',
+                      html[i:i + 60000], re.S)
+    assert len(rows) >= 10, f"only {len(rows)} countries"
+    nums = [int(n.replace(",", "")) for _, _, n in rows]
+    assert nums == sorted(nums, reverse=True), nums
+    valid = _stat(html, "valid")
+    assert valid and nums[0] <= valid, (nums[0], valid)
+    assert all("country.do" in h for h, _, _ in rows[:30]), rows[:3]
+
+
+def test_wide_charts_come_first_and_long_lists_take_two_columns():
+    """Brian Fisher 2026-12-12: no large white space beside a long chart. The subfamily chart comes first, then the
+    imaging and endemic bars side by side, then the species-per-place chart across the whole width, two columns."""
+    body = (REPO_ROOT / "web/chart/placeCharts.jsp").read_text(encoding="utf-8", errors="replace")
+    i = body.index('<div class="place_charts" id="place_charts">')
+    order = [body.index(x, i) for x in ("<%= pcSpecies %>", "<%= pcImaged %>", "<%= pcRichness %>")]
+    assert order == sorted(order), order
+    html = _page("/country.do?name=Madagascar")
+    assert 'class="pc_bars pc_cols"' in html

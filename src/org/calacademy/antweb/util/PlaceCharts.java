@@ -79,6 +79,49 @@ public final class PlaceCharts {
         return section(title, note, b.append("</div>").toString());
     }
 
+    /**
+     * Species and specimens per subfamily in one chart, two columns (Brian Fisher, 2026-12-12: "combine the species
+     * and specimens per subfamily into one chart with two columns rather than two long charts"). One row a
+     * subfamily, in the order of its species; subfamilies with specimens and no species come last, their species cell
+     * empty. Each column's bars are scaled to that column's largest. Without specimens (a species-list-only place) the
+     * species bars alone; empty when there is neither.
+     */
+    public static String subfamilies(List<Slice> species, List<Slice> specimens, String linkBase) {
+        if (species == null) species = new ArrayList<>();
+        if (specimens == null || specimens.isEmpty()) {
+            return bars("Species per subfamily", "Species and morphospecies on this place's list, largest first; a name"
+                + " opens that subfamily here.", species, linkBase);
+        }
+        if (species.isEmpty() && specimens.isEmpty()) return "";
+        Map<String, Integer> sp = new LinkedHashMap<>();
+        for (Slice s : species) sp.put(s.label, s.value);
+        Map<String, Integer> spec = new HashMap<>();
+        for (Slice s : specimens) spec.put(s.label, s.value);
+        List<String> rows = new ArrayList<>(sp.keySet());
+        for (Slice s : specimens) if (!sp.containsKey(s.label)) rows.add(s.label);   // specimens sorted largest first
+        int maxSp = species.isEmpty() ? 1 : species.get(0).value;
+        int maxSpec = specimens.get(0).value;
+        StringBuilder b = new StringBuilder("<div class=\"pc_bars\"><div class=\"pc_row2 pc_head2\"><span></span>"
+            + "<span class=\"pc_colhead\">Species</span><span class=\"pc_colhead\">Specimens</span></div>");
+        for (String label : rows) {
+            String href = Html.escAttr(linkBase + Html.url(label.toLowerCase(Locale.ROOT)));
+            b.append("<div class=\"pc_row2\"><a class=\"pc_label\" href=\"").append(href).append("\">").append(Html.esc(label)).append("</a>");
+            Integer a = sp.get(label);
+            b.append("<span class=\"pc_cell\">");
+            if (a != null) b.append("<span class=\"pc_track\"><span class=\"pc_fill\" style=\"width:").append(pct1(a, maxSp)).append("%\"></span></span>")
+                            .append("<a class=\"pc_num\" href=\"").append(href).append("\">").append(n(a)).append("</a>");
+            b.append("</span><span class=\"pc_cell\">");
+            Integer c = spec.get(label);
+            if (c != null) b.append("<span class=\"pc_track\"><span class=\"pc_fill pc_fill2\" style=\"width:").append(pct1(c, maxSpec)).append("%\"></span></span>")
+                            .append("<span class=\"pc_num2\">").append(n(c)).append("</span>");
+            b.append("</span></div>");
+        }
+        b.append("</div>");
+        return section("Species and specimens per subfamily", "Species and morphospecies on this place's list, and the"
+            + " specimens in AntWeb from this place, by subfamily, most species first; a name opens that subfamily here.", b.toString())
+            .replaceFirst("class=\"pc_section\"", "class=\"pc_section pc_wide\"");   // the whole width of the charts
+    }
+
     /** One place in a chart of the parts of a place: its name, its page and its number. */
     public static final class Bar {
         public final String label;
@@ -98,18 +141,26 @@ public final class PlaceCharts {
         if (list.size() < 2) return "";
         list.sort(Comparator.comparingInt((Bar b) -> -b.value).thenComparing(b -> b.label));
         int top = list.get(0).value;
-        StringBuilder b = new StringBuilder("<div class=\"pc_bars\">");
+        // across the whole width of the charts, the bars in two columns (Brian Fisher 2026-12-12: no large white space
+        // beside a long chart); one column on a phone
+        StringBuilder b = new StringBuilder("<div class=\"pc_bars pc_cols\">");
         int shown = Math.min(max, list.size());
-        for (int i = 0; i < shown; i++) {
-            Bar x = list.get(i);
-            String href = Html.escAttr(x.url);
-            b.append("<div class=\"pc_row\"><a class=\"pc_label\" href=\"").append(href).append("\">").append(Html.esc(x.label)).append("</a>")
-             .append("<span class=\"pc_track\"><span class=\"pc_fill\" style=\"width:").append(pct1(x.value, top)).append("%\"></span></span>")
-             .append("<a class=\"pc_num\" href=\"").append(href).append("\">").append(n(x.value)).append("</a></div>");
-        }
+        for (int i = 0; i < shown; i++) richnessRow(b, list.get(i), top);
         b.append("</div>");
-        if (list.size() > shown) b.append("<div class=\"pc_note\">and ").append(list.size() - shown).append(" more</div>");
-        return section(title, note, b.toString());
+        // the rest folded away; a click shows every place (Brian Fisher 2026-12-12), no script needed
+        if (list.size() > shown) {
+            b.append("<details class=\"pc_more\"><summary>Show all ").append(n(list.size())).append("</summary><div class=\"pc_bars pc_cols\">");
+            for (int i = shown; i < list.size(); i++) richnessRow(b, list.get(i), top);
+            b.append("</div></details>");
+        }
+        return section(title, note, b.toString()).replaceFirst("class=\"pc_section\"", "class=\"pc_section pc_wide\"");
+    }
+
+    private static void richnessRow(StringBuilder b, Bar x, int top) {
+        String href = Html.escAttr(x.url);
+        b.append("<div class=\"pc_row\" title=\"").append(Html.escAttr(x.label)).append("\"><a class=\"pc_label\" href=\"").append(href).append("\">").append(Html.esc(x.label)).append("</a>")
+         .append("<span class=\"pc_track\"><span class=\"pc_fill\" style=\"width:").append(pct1(x.value, top)).append("%\"></span></span>")
+         .append("<a class=\"pc_num\" href=\"").append(href).append("\">").append(n(x.value)).append("</a></div>");
     }
 
     /** The valid species and subspecies split into endemic, native also elsewhere, and introduced. */
@@ -157,6 +208,10 @@ public final class PlaceCharts {
         + ".place_charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px 40px;margin:20px 0;max-width:1000px;font-size:14px}"
         + ".pc_title{margin:0 0 4px;font-size:16px}.pc_note{color:#52606d;font-size:13px;margin-bottom:10px}"
         + ".pc_bars{display:flex;flex-direction:column;gap:8px}"
+        + ".pc_wide{grid-column:1/-1}.pc_cols{display:block;column-count:2;column-gap:48px}.pc_cols .pc_row{break-inside:avoid;margin-bottom:8px}@media (max-width:700px){.pc_cols{column-count:1}}.pc_row2{display:grid;grid-template-columns:130px minmax(0,1fr) minmax(0,1fr);gap:10px 18px;align-items:center}"
+        + ".pc_cell{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:8px;align-items:center}.pc_num2{text-align:right}"
+        + ".pc_colhead{font-size:13px;color:#52606d;font-weight:bold}.pc_fill2{background:#8a9db1}"
+        + ".pc_more summary{cursor:pointer;color:#1a5c8a;margin:8px 0;font-size:13px}.pc_more[open] summary{margin-bottom:8px}"
         + ".pc_row{display:grid;grid-template-columns:130px minmax(0,1fr) 60px;gap:10px;align-items:center}"
         + ".pc_label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pc_num{text-align:right;font-weight:bold}"
         + ".pc_track{display:block;height:16px;background:" + TRACK + ";border-radius:3px}"
@@ -165,6 +220,7 @@ public final class PlaceCharts {
         + ".pc_progress{margin-bottom:12px}.pc_progress_head{display:flex;justify-content:space-between;gap:10px;margin-bottom:5px}"
         + ".pc_stack{display:flex;height:24px;border-radius:4px;overflow:hidden;margin-bottom:8px}.pc_stack span{display:block;height:100%}"
         + ".pc_legend{display:flex;flex-wrap:wrap;gap:6px 18px}.pc_legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}"
-        + "@media (max-width:480px){.pc_label{white-space:normal;overflow-wrap:anywhere}.pc_row{grid-template-columns:110px minmax(0,1fr) 52px}}"
+        + "@media (max-width:480px){.pc_label{white-space:normal;overflow-wrap:anywhere}.pc_row{grid-template-columns:110px minmax(0,1fr) 52px}"
+        + ".pc_cols{column-count:1}.pc_row2{grid-template-columns:92px minmax(0,1fr) minmax(0,1fr);gap:8px}.pc_cell{grid-template-columns:minmax(0,1fr) 50px;gap:4px}}"
         + "</style>";
 }
