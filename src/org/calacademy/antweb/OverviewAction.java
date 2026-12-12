@@ -682,6 +682,8 @@ public final class OverviewAction extends DescriptionAction {
     /**
      * The chart of species per part of a place (Brian Fisher, 2026-12-11): a country's adm1s, a subregion's or a
      * bioregion's countries, each with the Species stored for its own page (PlaceViewTotalDb, the daily update).
+     * Morphospecies count here, on purpose: country and region lists are curated, so their morphospecies mean
+     * something (Brian Fisher 2026-12-12). The Bolton World Catalog and museum charts count valid species only.
      * Request attribute placeRichness (HTML, chart/placeCharts.jsp); nothing for other places.
      */
     static void setPlaceRichness(HttpServletRequest request, Connection connection, Overview overview) throws SQLException {
