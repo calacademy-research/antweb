@@ -6,12 +6,11 @@
 <%
   {
     String pcSubfamilyBase = AntwebProps.getDomainApp() + "/description.do?" + overview.getParams() + "&rank=subfamily&subfamily=";
-    String pcSpecies = org.calacademy.antweb.util.PlaceCharts.bars("Species per subfamily",
-        "Species and morphospecies on this place's list, largest first; a name opens that subfamily here.",
-        org.calacademy.antweb.util.PlaceCharts.slices(overview.getTaxonSubfamilyDistJson()), pcSubfamilyBase);
-    String pcSpecimens = isSpeciesListOnly ? "" : org.calacademy.antweb.util.PlaceCharts.bars("Specimens per subfamily",
-        "Specimens in AntWeb from this place, largest first.",
-        org.calacademy.antweb.util.PlaceCharts.slices(overview.getSpecimenSubfamilyDistJson()), pcSubfamilyBase);
+    // species and specimens per subfamily in one chart, two columns (Brian Fisher 2026-12-12; PlaceCharts.subfamilies)
+    String pcSpecies = org.calacademy.antweb.util.PlaceCharts.subfamilies(
+        org.calacademy.antweb.util.PlaceCharts.slices(overview.getTaxonSubfamilyDistJson()),
+        isSpeciesListOnly ? null : org.calacademy.antweb.util.PlaceCharts.slices(overview.getSpecimenSubfamilyDistJson()), pcSubfamilyBase);
+    String pcSpecimens = "";
     String pcEndemism = showEndemism ? org.calacademy.antweb.util.PlaceCharts.endemism(validShown,
         overview.getEndemicSpeciesCount(), overview.getIntroducedSpeciesCount()) : "";
     // Brian Fisher 2026-12-11: "we care how many of the species from that place are imaged", not the specimens; the
@@ -22,14 +21,15 @@
     // species per adm1 (country) or per country (subregion, bioregion), Brian Fisher 2026-12-11; OverviewAction.setPlaceRichness
     String pcRichness = (String) request.getAttribute("placeRichness");
     if (pcRichness == null) pcRichness = "";
+    String pcRichness2 = (String) request.getAttribute("placeRichness2");   // Bolton World Catalog: per bioregion
+    if (pcRichness2 != null) pcRichness += pcRichness2;
     if (!(pcSpecies + pcSpecimens + pcEndemism + pcImaged + pcRichness).isEmpty()) {
 %>
 <%= org.calacademy.antweb.util.PlaceCharts.CSS %>
 <div class="place_charts" id="place_charts">
-<%= pcSpecies %>
 <div><%= pcImaged %><%= pcEndemism %></div>
-<%= pcSpecimens %>
 <%= pcRichness %>
+<%= pcSpecies %>
 </div>
 <%
     }

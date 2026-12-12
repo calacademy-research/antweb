@@ -605,6 +605,28 @@ public final class OverviewAction extends DescriptionAction {
         if (!html.isEmpty()) request.setAttribute("placeRichness", html);
     }
 
+    /**
+     * The Bolton World Catalog page (Brian Fisher, 2026-12-12): beside the countries, each bioregion's Valid species
+     * / subspecies (bioregion.valid_species_count, the number its own page shows). Request attribute
+     * placeRichness2 (chart/placeCharts.jsp).
+     */
+    static void setValidSpeciesPerBioregion(HttpServletRequest request, Connection connection) throws SQLException {
+        java.util.Map<String, Integer> valid = new java.util.HashMap<>();
+        try (PreparedStatement stmt = connection.prepareStatement("select name, valid_species_count from bioregion");
+             ResultSet r = stmt.executeQuery()) {
+            while (r.next()) valid.put(r.getString(1), r.getInt(2));
+        }
+        List<PlaceCharts.Bar> bars = new ArrayList<>();
+        java.util.List<Bioregion> bioregions = BioregionMgr.getBioregions();
+        if (bioregions != null) for (Bioregion b : bioregions) {
+            Integer n = valid.get(b.getName());
+            if (n != null) bars.add(new PlaceCharts.Bar(b.getTitle() == null || b.getTitle().isBlank() ? b.getName() : b.getTitle(), b.getThisPageTarget(), n));
+        }
+        String html = PlaceCharts.richness("Valid species per bioregion", "Valid species and subspecies of each bioregion,"
+            + " as its own page counts them (morphospecies not counted), most first; a name opens that bioregion.", bars, RICHNESS_BARS);
+        if (!html.isEmpty()) request.setAttribute("placeRichness2", html);
+    }
+
     private static void addAll(List<Geolocale> parts, List<? extends Geolocale> children) {
         if (children != null) parts.addAll(children);
     }
@@ -628,6 +650,10 @@ public final class OverviewAction extends DescriptionAction {
             addAll(parts, GeolocaleMgr.getValidChildren(overview.getName(), "country"));
             title = "Species per adm1";
             word = "adm1";
+        } else if (overview instanceof Region) {
+            addAll(parts, GeolocaleMgr.getValidChildren(overview.getName(), "region"));   // Brian Fisher 2026-12-12
+            title = "Species per subregion";
+            word = "subregion";
         } else if (overview instanceof Subregion) {
             addAll(parts, GeolocaleMgr.getValidChildren(overview.getName(), "subregion"));
             title = "Species per country";
@@ -639,6 +665,7 @@ public final class OverviewAction extends DescriptionAction {
             word = "country";
         } else if (overview instanceof Project && Project.WORLDANTS.equals(overview.getName())) {
             setValidSpeciesPerCountry(request, connection);
+            setValidSpeciesPerBioregion(request, connection);
             return;
         } else {
             return;

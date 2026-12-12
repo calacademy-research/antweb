@@ -56,8 +56,8 @@ def test_country_page_shows_bars_endemic_bar_and_progress():
 
 def test_bars_are_largest_first_and_link_to_the_subfamily_here():
     html = _page("/country.do?name=Madagascar")
-    block = html[html.index('id="place_charts"'):]
-    block = block[:block.index("Specimens per subfamily")] if "Specimens per subfamily" in block else block
+    block = html[html.index("Species and specimens per subfamily"):]
+    block = block[:block.index("</div></div>", block.index("pc_row2"))] if "pc_row2" in block else block
     nums = [int(n.replace(",", "")) for n in re.findall(r'<a class="pc_num" href="[^"]*">([\d,]+)</a>', block)]
     assert nums == sorted(nums, reverse=True), nums
     links = re.findall(r'<a class="pc_label" href="([^"]+)"', block)
