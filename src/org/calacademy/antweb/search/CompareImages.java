@@ -16,9 +16,10 @@ import com.google.gson.Gson;
  * species side by side (an Advanced Search with Output "Compare images"; AdvancedSearch.compareImages reads the
  * rows, web/search/compareImages-body.jsp draws them). One column a species or subspecies, in the order the names
  * were pasted into the taxon name box (a subspecies after its species; a pasted name without images keeps an empty
- * column; other names follow by name). In a column the specimens with a head, profile or dorsal image, type
- * specimens first (holotype, lectotype, neotype; syntype; paratype, paralectotype; other types), then by country and
- * code. A specimen's caste is worker, major (a worker whose subcaste names a major or soldier), queen, male or
+ * column; other names follow by name). In a column the specimens with a head, profile or dorsal image: first the
+ * specimens a curator picked to stand for a species (its default specimen, taxon_prop; Brian 2026-12-12: type images
+ * are often poor), then type specimens (holotype, lectotype, neotype; syntype; paratype, paralectotype; other types),
+ * then by country and code. A specimen's caste is worker, major (a worker whose subcaste names a major or soldier), queen, male or
  * other. Label and other shots are left out. No database here. Tests: CompareImagesTest, tests/e2e/test_compare_images.py.
  */
 public final class CompareImages {
@@ -33,6 +34,7 @@ public final class CompareImages {
         String caste;
         String type;
         int typeRank;
+        boolean picked;
         String country;
         final Map<String, TreeSet<Integer>> shots = new TreeMap<>();
     }
@@ -130,6 +132,20 @@ public final class CompareImages {
         if (sp.shots.computeIfAbsent(shot, k -> new TreeSet<>()).add(shotNumber)) ++images;
     }
 
+    /** The codes of every specimen read, for the query of the picked ones. */
+    public java.util.SortedSet<String> codes() {
+        java.util.SortedSet<String> codes = new TreeSet<>();
+        for (Column col : columns.values()) codes.addAll(col.specimens.keySet());
+        return codes;
+    }
+
+    /** The specimens a curator picked to stand for a species (any caste); they come first in their column. */
+    public void setPicked(java.util.Set<String> pickedCodes) {
+        if (pickedCodes == null) return;
+        for (Column col : columns.values())
+            for (Specimen s : col.specimens.values()) s.picked = pickedCodes.contains(s.code);
+    }
+
     public void setTruncated(boolean truncated) {
         this.truncated = truncated;
     }
@@ -171,7 +187,7 @@ public final class CompareImages {
         for (String key : keys) {
             Column col = columns.get(key);
             List<Specimen> specimens = new ArrayList<>(col.specimens.values());
-            specimens.sort(Comparator.comparingInt((Specimen s) -> s.typeRank)
+            specimens.sort(Comparator.comparingInt((Specimen s) -> s.picked ? 0 : 1).thenComparingInt(s -> s.typeRank)
                 .thenComparing(s -> s.country.toLowerCase(Locale.ROOT)).thenComparing(s -> s.code));
             List<Map<String, Object>> list = new ArrayList<>();
             for (Specimen s : specimens) {
@@ -179,6 +195,7 @@ public final class CompareImages {
                 m.put("code", s.code);
                 m.put("caste", s.caste);
                 m.put("type", s.type);
+                m.put("picked", s.picked);
                 m.put("country", s.country);
                 m.put("shots", s.shots);
                 list.add(m);

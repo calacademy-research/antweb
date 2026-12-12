@@ -103,4 +103,23 @@ public class CompareImagesTest extends TestCase {
         List<Map<String, Object>> columns = (List<Map<String, Object>>) new Gson().fromJson(c.toJson(), Map.class).get("columns");
         assertEquals(Arrays.asList("Mystrium rogeri", "Pheidole jtl202"), Arrays.asList(columns.stream().map(col -> col.get("name")).toArray()));
     }
+    /** Brian 2026-12-12: the type images are often poor; the images curators picked for a species come first, then types. */
+    @SuppressWarnings("unchecked")
+    public void testPickedSpecimensComeFirstThenTypes() {
+        CompareImages c = new CompareImages(Arrays.asList("Camponotus hova"));
+        add(c, "casent0000009", "camponotus", "hova", null, "worker", "", "Holotype of Camponotus hova", "Madagascar", "h", 1);
+        add(c, "casent0000001", "camponotus", "hova", null, "worker", "", "", "Comoros", "h", 1);
+        add(c, "casent0000004", "camponotus", "hova", null, "worker", "", "", "Madagascar", "h", 1);
+        add(c, "casent0000008", "camponotus", "hova", null, "worker", "", "paratype", "Madagascar", "h", 1);
+        assertEquals(new java.util.TreeSet<>(Arrays.asList("casent0000001", "casent0000004", "casent0000008", "casent0000009")), c.codes());
+        c.setPicked(new java.util.HashSet<>(Arrays.asList("casent0000004", "casent0000008", "notshown")));
+        List<Map<String, Object>> columns = (List<Map<String, Object>>) new Gson().fromJson(c.toJson(), Map.class).get("columns");
+        List<Map<String, Object>> hova = (List<Map<String, Object>>) columns.get(0).get("specimens");
+        // picked first (a picked paratype before a picked specimen that is no type), then the holotype, then the rest
+        assertEquals(Arrays.asList("casent0000008", "casent0000004", "casent0000009", "casent0000001"),
+            Arrays.asList(hova.stream().map(s -> s.get("code")).toArray()));
+        assertEquals(Boolean.TRUE, hova.get(0).get("picked"));
+        assertEquals(Boolean.TRUE, hova.get(1).get("picked"));
+        assertEquals(Boolean.FALSE, hova.get(2).get("picked"));
+    }
 }

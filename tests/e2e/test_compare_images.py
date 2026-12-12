@@ -45,7 +45,10 @@ def test_columns_follow_the_pasted_names():
         assert column["url"].startswith("description.do?genus=mystrium&species="), column["url"]
         if column["name"] in NAMES:
             assert column["specimens"], "%s has no imaged specimen" % column["name"]
-        ranks = [0 if s["type"] in ("holotype", "lectotype", "neotype") else 1 if s["type"] == "syntype"
+        # the images curators picked for the species come first (Brian 2026-12-12), then the types
+        picked = [s["picked"] for s in column["specimens"]]
+        assert picked == sorted(picked, reverse=True), "%s: picked specimens are not first: %s" % (column["name"], picked)
+        ranks = [-1 if s["picked"] else 0 if s["type"] in ("holotype", "lectotype", "neotype") else 1 if s["type"] == "syntype"
                  else 2 if s["type"] in ("paratype", "paralectotype") else 3 if s["type"] else 9 for s in column["specimens"]]
         assert ranks == sorted(ranks), "%s: types are not first: %s" % (column["name"], ranks)
         for s in column["specimens"]:

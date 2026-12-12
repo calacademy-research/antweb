@@ -552,6 +552,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 compare.add(rset.getString(1), rset.getString(2), rset.getString(3), rset.getString(4), rset.getString(5), rset.getString(6),
                     rset.getString(7), rset.getString(8), rset.getString(9), rset.getInt(10));
             }
+            compare.setPicked(pickedSpecimens(compare.codes()));
             return compare;
         } catch (SQLException e) {
             s_log.error("compareImages() e:" + e + " query:" + query);
@@ -559,6 +560,23 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         } finally {
             DBUtil.close(stmt, rset, this, "compareImages()");
         }
+    }
+
+    /** Of these codes, the specimens a curator picked to stand for a taxon (taxon_prop workerSpecimen, queenSpecimen, maleSpecimen). */
+    private java.util.Set<String> pickedSpecimens(java.util.Collection<String> codes) throws SQLException {
+        java.util.Set<String> picked = new java.util.HashSet<>();
+        if (codes.isEmpty()) return picked;
+        StringBuilder in = new StringBuilder();
+        for (int i = 0; i < codes.size(); i++) in.append(i == 0 ? "?" : ", ?");
+        String query = "select distinct value from taxon_prop where prop in ('workerSpecimen', 'queenSpecimen', 'maleSpecimen') and value in (" + in + ")";
+        try (java.sql.PreparedStatement ps = connection.prepareStatement(query)) {
+            int i = 0;
+            for (String code : codes) ps.setString(++i, code);
+            try (ResultSet rset = ps.executeQuery()) {
+                while (rset.next()) picked.add(rset.getString(1));
+            }
+        }
+        return picked;
     }
 
     /** Number of specimens the search finds (the paged list's total). */
