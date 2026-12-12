@@ -80,8 +80,13 @@ public class PlaceChartsTest extends TestCase {
         assertTrue(html, html.indexOf("Madagascar") < html.indexOf("Kenya"));
         assertTrue(html, html.contains("1,354"));
         assertTrue(html, html.contains("href=\"https://x/country.do?name=Madagascar\""));
-        assertFalse("beyond max", html.contains(">Gabon"));
-        assertTrue(html, html.contains("and 1 more"));
+        // beyond max: folded away, a click shows all (Brian Fisher 2026-12-12: "show the first 30 and then an option
+        // to expand to see all")
+        int fold = html.indexOf("<details class=\"pc_more\">");
+        assertTrue(html, fold > html.indexOf(">Kenya<"));
+        assertTrue(html, html.contains("<summary>Show all 3</summary>"));
+        assertTrue("the rest inside the fold", html.indexOf(">Gabon &lt;b&gt;<") > fold);
+        assertFalse(html.contains("and 1 more"));
         assertFalse("no bar for 0", html.contains(">Comoros<"));
         assertFalse(html.contains("<b>"));
         assertEquals("", PlaceCharts.richness("t", "n", new java.util.ArrayList<>(), 10));
