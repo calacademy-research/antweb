@@ -100,16 +100,22 @@ public final class PlaceCharts {
         int top = list.get(0).value;
         StringBuilder b = new StringBuilder("<div class=\"pc_bars\">");
         int shown = Math.min(max, list.size());
-        for (int i = 0; i < shown; i++) {
-            Bar x = list.get(i);
-            String href = Html.escAttr(x.url);
-            b.append("<div class=\"pc_row\"><a class=\"pc_label\" href=\"").append(href).append("\">").append(Html.esc(x.label)).append("</a>")
-             .append("<span class=\"pc_track\"><span class=\"pc_fill\" style=\"width:").append(pct1(x.value, top)).append("%\"></span></span>")
-             .append("<a class=\"pc_num\" href=\"").append(href).append("\">").append(n(x.value)).append("</a></div>");
-        }
+        for (int i = 0; i < shown; i++) richnessRow(b, list.get(i), top);
         b.append("</div>");
-        if (list.size() > shown) b.append("<div class=\"pc_note\">and ").append(list.size() - shown).append(" more</div>");
+        // the rest folded away; a click shows every place (Brian Fisher 2026-12-12), no script needed
+        if (list.size() > shown) {
+            b.append("<details class=\"pc_more\"><summary>Show all ").append(n(list.size())).append("</summary><div class=\"pc_bars\">");
+            for (int i = shown; i < list.size(); i++) richnessRow(b, list.get(i), top);
+            b.append("</div></details>");
+        }
         return section(title, note, b.toString());
+    }
+
+    private static void richnessRow(StringBuilder b, Bar x, int top) {
+        String href = Html.escAttr(x.url);
+        b.append("<div class=\"pc_row\"><a class=\"pc_label\" href=\"").append(href).append("\">").append(Html.esc(x.label)).append("</a>")
+         .append("<span class=\"pc_track\"><span class=\"pc_fill\" style=\"width:").append(pct1(x.value, top)).append("%\"></span></span>")
+         .append("<a class=\"pc_num\" href=\"").append(href).append("\">").append(n(x.value)).append("</a></div>");
     }
 
     /** The valid species and subspecies split into endemic, native also elsewhere, and introduced. */
@@ -157,6 +163,7 @@ public final class PlaceCharts {
         + ".place_charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px 40px;margin:20px 0;max-width:1000px;font-size:14px}"
         + ".pc_title{margin:0 0 4px;font-size:16px}.pc_note{color:#52606d;font-size:13px;margin-bottom:10px}"
         + ".pc_bars{display:flex;flex-direction:column;gap:8px}"
+        + ".pc_more summary{cursor:pointer;color:#1a5c8a;margin:8px 0;font-size:13px}.pc_more[open] summary{margin-bottom:8px}"
         + ".pc_row{display:grid;grid-template-columns:130px minmax(0,1fr) 60px;gap:10px;align-items:center}"
         + ".pc_label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pc_num{text-align:right;font-weight:bold}"
         + ".pc_track{display:block;height:16px;background:" + TRACK + ";border-radius:3px}"
