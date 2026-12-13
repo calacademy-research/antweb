@@ -231,7 +231,12 @@ def test_genus_rows_of_specimens_identified_only_to_genus():
                 " are not red-flagged)")
         assert NOTICE not in ns.text_of(ns.get(f"/images.do?{LIVIDOPONE}&bioregionName=Afrotropical"))
     valid_countries = {r.get("geolocaleName") for r in ns.geolocales("country")}
-    for subfamily, genus, parent in ns.pick(indet_genera(), 2, "genus-rows"):
+    # Only a genus that counts as a genus (valid or morphotaxon; PlaceTotals.countsAsGenus) makes a list row: a synonym
+    # genus's indet specimens (Chronoxenus (indet), Chronoxenus a junior synonym of Bothriomyrmex, Lieberman et al.
+    # 2026) make none. Staging 2026-12-12, sample day 739963: Sri Lanka.
+    counted = ns.counted_genus_names()
+    sample = [g for g in indet_genera() if counted is None or g[2].lower() in counted]
+    for subfamily, genus, parent in ns.pick(sample, 2, "genus-rows"):
         rows = ns.api_all(f"specimens?genus={quote_plus(genus)}&species=" + quote_plus("(indet)"), max_pages=4) or []
         by_country = {}
         for r in rows:
