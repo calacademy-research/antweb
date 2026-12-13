@@ -586,7 +586,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
     }
 
     private static final String PICK_PROPS = "('workerSpecimen', 'queenSpecimen', 'maleSpecimen')";
-    private static volatile Map<Integer, Double> artistPickRate = null;
+    private static volatile java.util.Map<Integer, Double> artistPickRate = null;
     private static volatile long artistPickRateAt = 0;
 
     /**
@@ -594,8 +594,8 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
      * Fisher, 2026-12-13; tools/imagepick): picked specimens over imaged specimens of the species that have a pick,
      * smoothed so a photographer with few specimens counts little ((picks + 1) / (specimens + 5)). Counted once a day.
      */
-    private Map<Integer, Double> artistPickRates() throws SQLException {
-        Map<Integer, Double> rates = artistPickRate;
+    private java.util.Map<Integer, Double> artistPickRates() throws SQLException {
+        java.util.Map<Integer, Double> rates = artistPickRate;
         if (rates != null && System.currentTimeMillis() - artistPickRateAt < 24L * 3600 * 1000) return rates;
         rates = new java.util.HashMap<>();
         String query = "select a.artist, sum(a.picked), count(*) from (select s.code,"
@@ -615,10 +615,10 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
     }
 
     /** Of these codes, the pick rate of the photographer of each one's head image (else its first image). */
-    private Map<String, Double> photographerRates(java.util.Collection<String> codes) throws SQLException {
-        Map<String, Double> out = new java.util.HashMap<>();
+    private java.util.Map<String, Double> photographerRates(java.util.Collection<String> codes) throws SQLException {
+        java.util.Map<String, Double> out = new java.util.HashMap<>();
         if (codes.isEmpty()) return out;
-        Map<Integer, Double> rates = artistPickRates();
+        java.util.Map<Integer, Double> rates = artistPickRates();
         StringBuilder in = new StringBuilder();
         for (int i = 0; i < codes.size(); i++) in.append(i == 0 ? "?" : ", ?");
         String query = "select image_of_id, artist from image where image_of_id in (" + in + ") and artist is not null"
