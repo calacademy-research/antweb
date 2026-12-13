@@ -108,7 +108,9 @@ def main(argv=None):
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--limit", type=int, default=0, help="first N specimens only (a trial run)")
     a = ap.parse_args(argv)
-    with open(a.candidates, newline="") as f:
+    # the database export is not always UTF-8 (photographer names such as "Zürich" come out as Latin-1): read the
+    # codes only, replacing what cannot be decoded
+    with open(a.candidates, newline="", encoding="utf-8", errors="replace") as f:
         codes = sorted({r["code"] for r in csv.DictReader(f, delimiter="\t") if r.get("code")})
     if a.limit:
         codes = codes[:a.limit]

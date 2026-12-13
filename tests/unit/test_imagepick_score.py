@@ -50,10 +50,12 @@ def test_whole_run_writes_one_row_per_image():
         with open(cand, "w") as f:
             f.write("code\ttaxon_name\tcaste\tis_type\tartist\tupload_date\tpicked\n")
             f.write("sharp1\tmyrmicinaex y\tworker\t0\tA\t2020-01-01\t1\n")
+        with open(cand, "ab") as f:  # a Latin-1 photographer name, as the database export gives (2026-12-13)
+            f.write("sharp2\tmyrmicinaex y\tworker\t0\tETH Z\xfcrich\t2020-01-01\t0\n".encode("latin-1"))
         out = os.path.join(root, "s.tsv")
         si.main(["--candidates", cand, "--images", root, "--out", out, "--workers", "1"])
         rows = open(out).read().strip().split("\n")
-        assert len(rows) == 1 + 3, rows  # header, then h, p, d
+        assert len(rows) == 1 + 6, rows  # header, then h, p, d of the two specimens
         assert rows[0].split("\t") == si.FIELDS
 
 
