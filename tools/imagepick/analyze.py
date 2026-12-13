@@ -41,6 +41,8 @@ def num(x):
 
 def specimens(cands, scores):
     by_code = defaultdict(dict)
+    scored = {r["code"] for r in scores}   # a run cut short (the 13 Dec reboot) leaves specimens unmeasured: skip them
+    cands = [c for c in cands if c["code"] in scored]
     for r in scores:
         if r.get("exists") == "1" and not r.get("error"):
             by_code[r["code"]][r["shot"]] = r
