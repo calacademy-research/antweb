@@ -553,6 +553,12 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                     rset.getString(7), rset.getString(8), rset.getString(9), rset.getInt(10));
             }
             compare.setPicked(pickedSpecimens(compare.codes()));
+            try {
+                compare.setSuggested(photographerRates(compare.codes()));
+            } catch (SQLException e) {   // without rates the suggestion still prefers full sets and non-types
+                s_log.warn("compareImages() photographer rates e:" + e);
+                compare.setSuggested(null);
+            }
             return compare;
         } catch (SQLException e) {
             s_log.error("compareImages() e:" + e + " query:" + query);
@@ -577,6 +583,57 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
             }
         }
         return picked;
+    }
+
+    private static final String PICK_PROPS = "('workerSpecimen', 'queenSpecimen', 'maleSpecimen')";
+    private static volatile Map<Integer, Double> artistPickRate = null;
+    private static volatile long artistPickRateAt = 0;
+
+    /**
+     * Of each photographer, how often curators picked one of their specimens when it was there to pick (Brian
+     * Fisher, 2026-12-13; tools/imagepick): picked specimens over imaged specimens of the species that have a pick,
+     * smoothed so a photographer with few specimens counts little ((picks + 1) / (specimens + 5)). Counted once a day.
+     */
+    private Map<Integer, Double> artistPickRates() throws SQLException {
+        Map<Integer, Double> rates = artistPickRate;
+        if (rates != null && System.currentTimeMillis() - artistPickRateAt < 24L * 3600 * 1000) return rates;
+        rates = new java.util.HashMap<>();
+        String query = "select a.artist, sum(a.picked), count(*) from (select s.code,"
+            + " (select i.artist from image i where i.image_of_id = s.code order by (i.shot_type = 'h') desc, i.shot_number limit 1) artist,"
+            + " exists (select 1 from taxon_prop tp where tp.value = s.code and tp.prop in " + PICK_PROPS + ") picked"
+            + " from specimen s where s.taxon_name in (select taxon_name from taxon_prop where prop in " + PICK_PROPS + ")"
+            + " and exists (select 1 from image i2 where i2.image_of_id = s.code)) a where a.artist is not null group by a.artist";
+        try (java.sql.PreparedStatement ps = connection.prepareStatement(query)) {
+            ps.setQueryTimeout(30);
+            try (ResultSet rset = ps.executeQuery()) {
+                while (rset.next()) rates.put(rset.getInt(1), (rset.getInt(2) + 1.0) / (rset.getInt(3) + 5.0));
+            }
+        }
+        artistPickRate = rates;
+        artistPickRateAt = System.currentTimeMillis();
+        return rates;
+    }
+
+    /** Of these codes, the pick rate of the photographer of each one's head image (else its first image). */
+    private Map<String, Double> photographerRates(java.util.Collection<String> codes) throws SQLException {
+        Map<String, Double> out = new java.util.HashMap<>();
+        if (codes.isEmpty()) return out;
+        Map<Integer, Double> rates = artistPickRates();
+        StringBuilder in = new StringBuilder();
+        for (int i = 0; i < codes.size(); i++) in.append(i == 0 ? "?" : ", ?");
+        String query = "select image_of_id, artist from image where image_of_id in (" + in + ") and artist is not null"
+            + " order by image_of_id, (shot_type = 'h') desc, shot_number";
+        try (java.sql.PreparedStatement ps = connection.prepareStatement(query)) {
+            int i = 0;
+            for (String code : codes) ps.setString(++i, code);
+            try (ResultSet rset = ps.executeQuery()) {
+                while (rset.next()) {
+                    String code = rset.getString(1);
+                    if (!out.containsKey(code)) out.put(code, rates.getOrDefault(rset.getInt(2), 0.0));
+                }
+            }
+        }
+        return out;
     }
 
     /** Number of specimens the search finds (the paged list's total). */

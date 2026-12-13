@@ -48,7 +48,8 @@ def test_columns_follow_the_pasted_names():
         # the images curators picked for the species come first (Brian 2026-12-12), then the types
         picked = [s["picked"] for s in column["specimens"]]
         assert picked == sorted(picked, reverse=True), "%s: picked specimens are not first: %s" % (column["name"], picked)
-        ranks = [-1 if s["picked"] else 0 if s["type"] in ("holotype", "lectotype", "neotype") else 1 if s["type"] == "syntype"
+        # then, for a caste no curator picked, the suggested specimen (Brian 2026-12-13), then the types
+        ranks = [-2 if s["picked"] else -1 if s.get("suggested") else 0 if s["type"] in ("holotype", "lectotype", "neotype") else 1 if s["type"] == "syntype"
                  else 2 if s["type"] in ("paratype", "paralectotype") else 3 if s["type"] else 9 for s in column["specimens"]]
         assert ranks == sorted(ranks), "%s: types are not first: %s" % (column["name"], ranks)
         for s in column["specimens"]:
@@ -103,3 +104,37 @@ def test_names_pasted_with_their_authors_are_found():
     assert "found no specimens" not in r.text, "a name with its author is reported as not found"
     with_authors = _data(r.text)
     assert [(c["name"], len(c["specimens"])) for c in with_authors["columns"]] == [(c["name"], len(c["specimens"])) for c in plain["columns"]]
+
+
+def test_a_specimen_is_suggested_where_no_curator_picked_one():
+    """Brian Fisher 2026-12-13: where no curator picked a specimen for a species and caste, AntWeb suggests one (a full
+    head, profile and dorsal set first, a non-type before a type, then the photographers curators pick most often).
+    One per species and caste; never where that caste was picked; never a specimen that is also picked."""
+    data = _data(_get(COMPARE).text)
+    suggested_somewhere = False
+    for column in data["columns"]:
+        specimens = column["specimens"]
+        def pick_caste(s):
+            return "worker" if s["caste"] == "major" else s["caste"]
+        picked_castes = {pick_caste(s) for s in specimens if s["picked"]}
+        by_caste = {}
+        for s in specimens:
+            assert not (s["picked"] and s.get("suggested")), s["code"]
+            if s.get("suggested"):
+                c = pick_caste(s)
+                assert c not in picked_castes, "%s: a %s is suggested although one was picked" % (column["name"], c)
+                assert c not in by_caste, "%s: two %s specimens suggested" % (column["name"], c)
+                by_caste[c] = s
+        for c, s in by_caste.items():
+            suggested_somewhere = True
+            same = [x for x in specimens if pick_caste(x) == c]
+            full = [x for x in same if set(x["shots"]) == {"h", "p", "d"}]
+            if full:
+                assert set(s["shots"]) == {"h", "p", "d"}, "%s: suggested %s lacks a view, %s has all three" % (
+                    column["name"], s["code"], full[0]["code"])
+            if any(not x["type"] for x in full):
+                assert not s["type"], "%s: a type is suggested over a non-type with all three views" % column["name"]
+        for c in {pick_caste(s) for s in specimens} - picked_castes - {"other"}:
+            assert c in by_caste, "%s: no %s picked and none suggested" % (column["name"], c)
+    # Mystrium voeltzkowi has no picked worker (staging and production, 13 Dec)
+    assert suggested_somewhere, "no specimen is suggested in the three Mystrium columns"
