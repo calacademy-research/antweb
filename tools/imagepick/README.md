@@ -24,3 +24,12 @@ and has it in its top 3 80% of the time. score_images.py adds image measures (sh
          sh -c 'pip install --quiet pillow numpy && python3 score_images.py --candidates candidates.tsv --images /images --out scores.tsv --workers 2'
 
 3. Copy candidates.tsv and scores.tsv to the Mac and attach them in the AntWeb chat.
+
+## Nightly scores (from 2026-12-14)
+
+Brian Fisher, 2026-12-14: score every image, and improve the scoring little by little. `image_score_nightly.py` runs at
+22:00 Pacific (`image-score.cron`, installed by hand in /etc/cron.d/antweb-image-score, staging first): up to 20,000
+images a night not yet scored (head, profile, dorsal; the medium JPEG), into the table `image_score`, stopping at 00:45.
+Log: `journalctl -t image-score`. `--check-sizes 1000` compares medium and high files on 1,000 head images.
+Nothing on the site reads the scores yet; the suggestion changes only after the scores are compared with the curators'
+picks and Brian has seen the numbers.
