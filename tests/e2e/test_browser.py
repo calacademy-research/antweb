@@ -857,3 +857,16 @@ def test_search_form_choice_and_search_button_stay_in_view(desktop):
     finally:
         page.close()
 
+
+
+def test_search_results_open_at_their_heading(desktop):
+    """Lucas Ralambo 2026-12-14: the results list opened scrolled past its heading and the Compare images button
+    (every search carries sortBy, and the page scrolled to the list whenever sortBy was there)."""
+    page = _open_settled(desktop, "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
+                         "&resultRank=specimen&output=list&genus=Pheidole&genusSearchType=equals&places=Diana&sortBy=taxonname")
+    try:
+        page.wait_for_timeout(2500)
+        y = page.evaluate("() => window.scrollY")
+        assert y < 50, f"the results page opened scrolled {y} px down"
+    finally:
+        page.close()
