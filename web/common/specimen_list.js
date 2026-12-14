@@ -15,7 +15,7 @@ $('#sortBy_select').on('change', function () {
     }
 
     var thetool = $("#show_tool").val();
-    var goto = action + "?" + theextras + "&sortBy=" + thesort + "&t=" + thetool;
+    var goto = action + "?" + theextras + "&sortBy=" + thesort + "&t=" + thetool + "&sorted=1";
     if (thesort != '') {
         window.location = goto; 
     }
@@ -33,7 +33,9 @@ var url = $.url();
 var trim_params = sortExtras(window.location.search);
 $("#sortby_extras").val(trim_params);
 
-var sort_by = url.param('sortBy');
+// Scroll to the list only after the visitor chose a sort here ("sorted=1"): every search carries sortBy, and a new
+// search opened scrolled past its heading and the Compare images button (Lucas Ralambo, 2026-12-14).
+var sort_by = url.param('sortBy') && url.param('sorted');
 if (sort_by && $("#specimen_list_header").length) {   // pages without the list (Compare images) carry sortBy too (2026-12-10)
     $('html, body').animate({scrollTop: $("#specimen_list_header").offset().top}, 1500);
 }
@@ -195,6 +197,6 @@ function sortExtras(search) {
     if (q === '') return '';
     return q.split('&').filter(function (p) {
         var name = p.split('=')[0];
-        return p !== '' && name !== 'sortBy' && name !== 't' && name !== 'page';
+        return p !== '' && name !== 'sortBy' && name !== 't' && name !== 'page' && name !== 'sorted';
     }).join('&');
 }

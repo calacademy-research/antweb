@@ -468,6 +468,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 addNote(notes, SearchListCheck.message("names", names, SearchListCheck.namesNotFound(entries, SearchListCheck.nameKeys(rows))));
             }
         }
+        for (String note : FormerPlaces.notes(placeNames(places))) notes.add(org.calacademy.antweb.util.Html.esc(note));   // 2026-12-14
         addCodeNote(notes, "specimen codes", "sp.code", specimenCode, specimenCodeSearchType, where);
         addCodeNote(notes, "collection codes", "sp.collectioncode", collectionCode, collectionCodeSearchType, where);
         addCodeNote(notes, "locality codes", "sp.localitycode", localityCode, localityCodeSearchType, where);
@@ -939,7 +940,8 @@ add status to specimen
 
     /** The condition of the box of place names: each name as country, island country, adm1 or adm2; null when empty. */
     public static String placesCondition(String text) {
-        java.util.List<String> names = placeNames(text);
+        // a former place (a province of Madagascar) is searched as itself and as its current places (2026-12-14)
+        java.util.List<String> names = FormerPlaces.expand(placeNames(text));
         if (names.isEmpty()) return null;
         StringBuilder in = new StringBuilder();
         for (String n : names) {

@@ -161,6 +161,9 @@
 	<div id="page_contents">
 	<h1><%= title %></h1>
 	<span class="right"><b><a href="#" onclick="history.back(); return false;">Back</a></b></span>
+<%    if (map != null && map.getNote() != null) { %>
+	<p id="map_note" class="search_list_not_found" style="clear:both; margin:8px 0; padding:6px 10px; border-left:4px solid #c8a200; background:#fff8dc;"><%= Html.esc(map.getNote()) %></p>
+<%    } %>
 		<div class="clear"></div>
 		<div class="page_divider"></div>
 	</div>

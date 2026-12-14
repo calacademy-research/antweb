@@ -670,7 +670,7 @@ def test_compare_images_switches(desktop):
         heads = page.locator("#compare_images .ci_tile img")
         assert heads.count() > 0, "no image shown at first (Head, the first caste with images)"
         assert all("_h_" in src for src in heads.evaluate_all("els => els.map(e => e.getAttribute('src') || e.dataset.src)"))
-        # the switches say how many specimens each choice has, and an empty choice cannot be chosen
+        # the switches say how many images (views) or specimens (castes) each choice has; an empty one cannot be chosen
         labels = page.locator("#ci_views button").all_inner_texts()
         assert len(labels) == 4 and all(re.search(r"(Head|Profile|Dorsal|All three)\s+[\d,]+", t) for t in labels), labels
         page.click("#ci_views button[data-view='p']")
@@ -693,7 +693,10 @@ def test_compare_images_switches(desktop):
         page.wait_for_selector("#ci_enlarged:not([hidden])")
         first = page.locator("#ci_enlarged img").get_attribute("src")
         page.keyboard.press("ArrowRight")
-        assert page.locator("#ci_enlarged img").get_attribute("src") != first
+        # the photo changes once it has loaded, together with its caption (Lucas Ralambo 2026-12-14)
+        page.wait_for_function("f => document.querySelector('#ci_enlarged img').getAttribute('src') != f", arg=first, timeout=20000)
+        code = page.evaluate("() => decodeURIComponent(document.querySelector('#ci_enlarged img').getAttribute('src').split('/images/')[1].split('/')[0])")
+        assert code.upper() in page.locator("#ci_enlarged .ci_caption").inner_text(), "the caption names another specimen than the photo"
         page.keyboard.press("Escape")
         assert page.locator("#ci_enlarged").is_hidden()
         # "All three": head, profile and dorsal of the same specimen side by side (Brian Fisher 2026-12-10, an option
@@ -857,3 +860,16 @@ def test_search_form_choice_and_search_button_stay_in_view(desktop):
     finally:
         page.close()
 
+
+
+def test_search_results_open_at_their_heading(desktop):
+    """Lucas Ralambo 2026-12-14: the results list opened scrolled past its heading and the Compare images button
+    (every search carries sortBy, and the page scrolled to the list whenever sortBy was there)."""
+    page = _open_settled(desktop, "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
+                         "&resultRank=specimen&output=list&genus=Pheidole&genusSearchType=equals&places=Diana&sortBy=taxonname")
+    try:
+        page.wait_for_timeout(2500)
+        y = page.evaluate("() => window.scrollY")
+        assert y < 50, f"the results page opened scrolled {y} px down"
+    finally:
+        page.close()

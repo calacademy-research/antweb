@@ -150,6 +150,9 @@ public final class MapResultsAction extends ResultsAction {
 				info += " chosenList(localities):" + chosenList.size();
 
 				s_log.warn("getMap() beforeSize:" + beforeChosenListSize + " afterSize:"  + chosenList.size());     
+				// say so on the page (Lucas Ralambo 2026-12-14: "Map specimens" silently became the locality map)
+				titleEnd = String.format("%,d specimens are more than %,d, so the map shows one point per locality (%,d localities).",
+					beforeChosenListSize, maxChosenListSize, chosenList.size());
 			} else { 
 			    mapLocalities = false;
    	   	  	    //titleEnd = " specimens" + titleTaxaClause + ")";			
@@ -164,6 +167,7 @@ public final class MapResultsAction extends ResultsAction {
 		map = new Map(chosenList, mapLocalities, specimenCount, localityCount, info, connection);	
 
 		map.setTitle(title);
+		if (titleEnd.length() > 0) map.setNote(titleEnd);
 		
 		//A.log("MapResultsAction.getMap() title:" + map.getTitle() + " resultRank:" + resultRank); //+ " chosenList:" + map.getChosenList() + " searchResults:" + searchResults);
         return map;

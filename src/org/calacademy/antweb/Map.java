@@ -963,6 +963,16 @@ public class Map {
     
     // ---
     
+    private String note;
+
+    /** A line under the map's title, e.g. why it shows localities instead of specimens (2026-12-14); plain text. */
+    public String getNote() {
+        return note;
+    }
+    public void setNote(String note) {
+        this.note = note;
+    }
+
     public void setTitle(String title) {
       this.title = title;
     }

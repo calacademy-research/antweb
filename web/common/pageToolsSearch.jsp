@@ -3,7 +3,7 @@
      (loadSearchResultsData). Docs: docs/flows/search.md. --%><!-- pageToolsSearch.jsp -->
         <div class="clear"></div>
         <div id="tools">
-            <div class="tool_label"><a href="#" onclick="showTools('compare_tools'); return false;">Compare Images</a></div>
+            <%-- the old Compare Images tool (getComparison, login only) removed 2026-12-14: the Compare images button above the list replaces it --%>
             
             <div class="tool_label"><a href="#" onclick="showTools('map_tools'); return false;">Map Results</a></div>
             
