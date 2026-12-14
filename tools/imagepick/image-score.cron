@@ -1,0 +1,9 @@
+# /etc/cron.d/antweb-image-score -- installed by hand, never by a deploy (staging first, then antweb-prod).
+# Every night 22:00 Pacific: tools/imagepick/image_score_nightly.py scores up to 20,000 images not yet scored (head,
+# profile, dorsal; the medium JPEG) into the table image_score, and stops at 00:45, before the 01:00 database dump
+# (Brian Fisher, 2026-12-14). Nothing on the site reads the scores yet. Log: journalctl -t image-score
+# Stop: rm /etc/cron.d/antweb-image-score   Undo: drop table image_score
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+MAILTO=""
+0 22 * * * root /usr/bin/python3 /root/antweb/tools/imagepick/image_score_nightly.py >/dev/null 2>&1   # one journal line per run
