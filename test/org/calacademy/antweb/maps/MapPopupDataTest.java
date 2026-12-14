@@ -44,4 +44,11 @@ public class MapPopupDataTest extends TestCase {
         assertEquals("'\\u003c/script\\u003e'", Map.jsString("</script>"));
         assertEquals("'a\\nb'", Map.jsString("a\nb"));
     }
+
+    /** A search's specimen map is drawn with one colour per species (Lucas Ralambo, 2026-12-14); the maps of
+     *  taxon, place and field guide pages keep the plain function (tests/unit/test_map_species_colours.py). */
+    public void testSearchMapIsDrawnBySpecies() {
+        assertEquals("drawGoogleMapSpecimensBySpecies(", Map.specimenMapFunction(true));
+        assertEquals("drawGoogleMapSpecimens(", Map.specimenMapFunction(false));
+    }
 }

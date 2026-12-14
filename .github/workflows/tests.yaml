@@ -407,7 +407,7 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/maps/MapPopupDataTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.maps.MapPopupDataTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (2 tests)" /tmp/out.txt
+            grep -q "^OK (3 tests)" /tmp/out.txt
           '
 
       - name: Java unit tests of the limits on simultaneous maps, comparisons and field guides (ConcurrencyLimiter)
@@ -440,6 +440,9 @@ jobs:
 
       - name: Map popups show decoded titles and link once-encoded codes (tests/unit/test_map_popups.py, runs drawMap.js in node)
         run: python3 tests/unit/test_map_popups.py
+
+      - name: A search's map has one colour per species and a legend (tests/unit/test_map_species_colours.py, runs drawMap.js in node)
+        run: python3 tests/unit/test_map_species_colours.py
 
       - name: Sorting a search keeps every search parameter (tests/unit/test_sort_extras.py, runs specimen_list.js in node)
         run: python3 tests/unit/test_sort_extras.py

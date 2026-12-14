@@ -34,6 +34,14 @@ def test_an_empty_map_search_says_nothing_matches():
     assert "nothing matches your request" in html, "an empty map search shows an empty map page with no message"
 
 
+def test_a_search_map_of_several_species_is_drawn_by_species():
+    """Every dot was the same red: six species on one map could not be told apart. The colours and the legend are
+    made in the browser (tests/unit/test_map_species_colours.py); here: the page asks for them."""
+    html = _get(SEARCH + "&output=mapSpecimen&searchType=equals&name=" + quote_plus("\n".join(PHEIDOLE[:3]))).text
+    assert "nothing matches your request" not in html, "the three Pheidole species have no map"
+    assert "drawGoogleMapSpecimensBySpecies(" in html, "the search map is not drawn with one colour per species"
+
+
 def test_results_have_one_compare_images_button():
     """The small "Compare Images" tool was the old comparison, which ends at a login page."""
     html = _get(SEARCH + "&output=list&searchType=equals&name=" + quote_plus("Pheidole ala")).text
