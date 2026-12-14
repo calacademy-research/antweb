@@ -172,7 +172,8 @@
   // --- Species colours (Lucas Ralambo, 2026-12-14: a map of six Pheidole species was all one red) ---
   // One species: the usual red, no legend. Two to ten: a colour each (a palette that stays apart for colour-blind
   // readers). More than ten: the nine with most specimens get a colour, the rest one grey line "other species (N)".
-  // Returns { colour: {name: colour}, legend: [[label, colour, specimens]] }, most specimens first.
+  // Each entry of names is one dot (one site: the map draws a species once per place). Returns
+  // { colour: {name: colour}, legend: [[label, colour, sites]] }, most sites first.
   const SPECIES_PALETTE = ["#e6194b", "#3cb44b", "#4363d8", "#f58231", "#911eb4", "#42d4f4", "#f032e6", "#9a6324",
                            "#000075", "#808000"];
   const OTHER_COLOUR = "#9e9e9e";
@@ -206,7 +207,7 @@
         + "font:12px/1.5 sans-serif;max-height:240px;overflow:auto";
       div.innerHTML = legend.map(([name, c, k]) => `<div><span style="display:inline-block;width:10px;height:10px;`
         + `border-radius:50%;background:${c};margin-right:6px;vertical-align:-1px"></span>`
-        + `${/^other species/.test(name) ? esc(name) : "<i>" + esc(name) + "</i>"} <span style="color:#666">(${k})</span></div>`).join("");
+        + `${/^other species/.test(name) ? esc(name) : "<i>" + esc(name) + "</i>"} <span style="color:#666">(${k} ${k === 1 ? "site" : "sites"})</span></div>`).join("");
       return div;
     };
     box.addTo(bucket.map);
@@ -216,7 +217,14 @@
   global.drawMapSpecimens = function (divName, latArray, lonArray, nameArray, codeArray, imageArray) {
     const bucket = initMap(divName, latArray?.[0] || 0, lonArray?.[0] || 0, 5);
     const species = speciesColours(nameArray);
-    for (let i = 0; i < latArray.length; i++) {
+    // The species with fewest sites are drawn last, so a rare one is not hidden under a common one's dots (Brian
+    // Fisher, 2026-12-14); the grey "other species" first of all.
+    const rank = {};
+    species.legend.forEach(([name], i) => { rank[name] = /^other species/.test(name) ? -1 : i; });
+    const sitesOf = i => present(nameArray?.[i]) || "(no name)";
+    const order = latArray.map((_, i) => i).sort((a, b) =>
+      (rank[sitesOf(a)] ?? -1) - (rank[sitesOf(b)] ?? -1) || a - b);
+    for (const i of order) {
       addDot(bucket, latArray[i], lonArray[i], popupHtml("specimen", nameArray?.[i], codeArray?.[i], imageArray?.[i]),
              species.colour[present(nameArray?.[i]) || "(no name)"]);
     }
