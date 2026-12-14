@@ -798,7 +798,7 @@ Default Images:
         <div class="clear"></div>        
 <%   // 2026-12-14 (Brian Fisher): no curator picked a specimen; AntWeb suggests one (Suggestion)
      if (taxon.getImageSuggested() != null) { %>
-        <div class="suggested_specimen" style="font-size:12px;color:#555;margin:2px 0 6px;">Specimen <a href="<%= AntwebProps.getDomainApp() %>/specimen.do?code=<%= Html.escAttr(Html.url(taxon.getImageSuggested())) %>"><%= Html.esc(taxon.getImageSuggested()) %></a>, suggested by AntWeb (no curator pick)</div>
+        <div class="suggested_specimen">Specimen <a href="<%= AntwebProps.getDomainApp() %>/specimen.do?code=<%= Html.escAttr(Html.url(taxon.getImageSuggested())) %>"><%= Html.esc(taxon.getImageSuggested()) %></a>, suggested by AntWeb (no curator pick)</div>
 <%   } %>
 <% } else {
      if (AntwebProps.isDevMode()) out.print("Dev: images " + taxon.getImages());
