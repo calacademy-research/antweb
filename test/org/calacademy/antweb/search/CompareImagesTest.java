@@ -122,4 +122,48 @@ public class CompareImagesTest extends TestCase {
         assertEquals(Boolean.TRUE, hova.get(1).get("picked"));
         assertEquals(Boolean.FALSE, hova.get(2).get("picked"));
     }
+
+    private static void addSet(CompareImages c, String code, String species, String caste, String type) {
+        for (String shot : new String[] {"h", "p", "d"}) add(c, code, "camponotus", species, null, caste, "", type, "Madagascar", shot, 1);
+    }
+
+    /**
+     * Brian 2026-12-13: where no curator picked a specimen for a species and caste, AntWeb suggests one, marked
+     * "suggested": a full head, profile and dorsal set first, a non-type before a type, then the photographers curators
+     * pick most often (their pick rate), then the code. One suggestion per caste with no pick; a pick of that caste wins.
+     */
+    @SuppressWarnings("unchecked")
+    public void testSuggestedWhereNoCuratorPicked() {
+        CompareImages c = new CompareImages(Arrays.asList("Camponotus hova", "Camponotus x"));
+        addSet(c, "casent0000009", "hova", "worker", "Holotype of Camponotus hova");
+        add(c, "casent0000001", "camponotus", "hova", null, "worker", "", "", "Madagascar", "h", 1);   // head only
+        addSet(c, "casent0000002", "hova", "worker", "");
+        addSet(c, "casent0000003", "hova", "worker", "");
+        addSet(c, "casent0000005", "hova", "queen", "");
+        addSet(c, "casent0000020", "x", "worker", "");
+        addSet(c, "casent0000021", "x", "worker", "");
+        addSet(c, "casent0000022", "x", "male", "paratype");
+        c.setPicked(new java.util.HashSet<>(Arrays.asList("casent0000020")));
+        Map<String, Double> rate = new java.util.HashMap<>();
+        rate.put("casent0000002", 0.10);
+        rate.put("casent0000003", 0.30);
+        rate.put("casent0000001", 0.90);   // the best photographer, but no full set
+        rate.put("casent0000021", 0.99);   // a worker of a species whose worker was picked: no suggestion
+        c.setSuggested(rate);
+        List<Map<String, Object>> columns = (List<Map<String, Object>>) new Gson().fromJson(c.toJson(), Map.class).get("columns");
+        List<Map<String, Object>> hova = (List<Map<String, Object>>) columns.get(0).get("specimens");
+        List<Map<String, Object>> x = (List<Map<String, Object>>) columns.get(1).get("specimens");
+        java.util.Set<Object> hovaSuggested = new java.util.HashSet<>();
+        for (Map<String, Object> s : hova) if (Boolean.TRUE.equals(s.get("suggested"))) hovaSuggested.add(s.get("code"));
+        assertEquals(new java.util.HashSet<>(Arrays.asList("casent0000003", "casent0000005")), hovaSuggested);
+        // suggested specimens come before types and the rest
+        assertEquals("casent0000003", hova.get(0).get("code"));
+        assertEquals("casent0000009", hova.get(2).get("code"));
+        java.util.Set<Object> xSuggested = new java.util.HashSet<>();
+        for (Map<String, Object> s : x) if (Boolean.TRUE.equals(s.get("suggested"))) xSuggested.add(s.get("code"));
+        // the worker was picked: no worker suggested; the male's only specimen is a paratype: still the best there is
+        assertEquals(new java.util.HashSet<>(Arrays.asList("casent0000022")), xSuggested);
+        assertEquals(Boolean.TRUE, x.get(0).get("picked"));
+        assertEquals(Boolean.FALSE, x.get(0).get("suggested"));
+    }
 }

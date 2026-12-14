@@ -148,7 +148,8 @@ def test_recent_images_needs_a_following_parameter():
 
 @pytest.mark.parametrize("typed, page", [
     ("madagascar", "/country.do?name=Madagascar"),
-    ("Antananarivo, Madagascar", "/adm1.do?name=Antananarivo"),
+    # Analamanga, not Antananarivo: the former provinces are not valid since 2026-12-13 (Brian Fisher)
+    ("Analamanga, Madagascar", "/adm1.do?name=Analamanga"),
 ])
 def test_place_name_opens_the_place_page(typed, page):
     """place.do?placeName= redirects to the place's page (lower case is capitalised; 'Adm1, Country' finds an adm1)."""

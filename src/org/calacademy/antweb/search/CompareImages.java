@@ -18,7 +18,8 @@ import com.google.gson.Gson;
  * were pasted into the taxon name box (a subspecies after its species; a pasted name without images keeps an empty
  * column; other names follow by name). In a column the specimens with a head, profile or dorsal image: first the
  * specimens a curator picked to stand for a species (its default specimen, taxon_prop; Brian 2026-12-12: type images
- * are often poor), then type specimens (holotype, lectotype, neotype; syntype; paratype, paralectotype; other types),
+ * are often poor), then, for a caste no curator picked, the specimen AntWeb suggests (setSuggested, 2026-12-13), then
+ * type specimens (holotype, lectotype, neotype; syntype; paratype, paralectotype; other types),
  * then by country and code. A specimen's caste is worker, major (a worker whose subcaste names a major or soldier), queen, male or
  * other. Label and other shots are left out. No database here. Tests: CompareImagesTest, tests/e2e/test_compare_images.py.
  */
@@ -35,6 +36,7 @@ public final class CompareImages {
         String type;
         int typeRank;
         boolean picked;
+        boolean suggested;
         String country;
         final Map<String, TreeSet<Integer>> shots = new TreeMap<>();
     }
@@ -146,6 +148,42 @@ public final class CompareImages {
             for (Specimen s : col.specimens.values()) s.picked = pickedCodes.contains(s.code);
     }
 
+    /** worker and major share the worker pick (workerSpecimen); other has no pick and gets no suggestion. */
+    private static String pickCaste(String caste) {
+        return "major".equals(caste) ? "worker" : caste;
+    }
+
+    private boolean fullSet(Specimen s) {
+        return s.shots.containsKey("h") && s.shots.containsKey("p") && s.shots.containsKey("d");
+    }
+
+    /**
+     * Where no curator picked a specimen for a species and caste, the one AntWeb suggests (Brian Fisher, 2026-12-13;
+     * tools/imagepick: his 1,340 picks): a full head, profile and dorsal set first (99% of picks), a non-type before a
+     * type (73%), then the photographer's pick rate (rate: specimen code to the pick rate of its photographer; curators
+     * favour the AntWeb imaging lab), then the code. One suggestion per species and caste; a pick of that caste wins.
+     */
+    public void setSuggested(Map<String, Double> rate) {
+        Map<String, Double> r = rate == null ? new java.util.HashMap<>() : rate;
+        for (Column col : columns.values()) {
+            java.util.Set<String> pickedCastes = new java.util.HashSet<>();
+            for (Specimen s : col.specimens.values()) if (s.picked) pickedCastes.add(pickCaste(s.caste));
+            Map<String, Specimen> best = new LinkedHashMap<>();
+            Comparator<Specimen> better = Comparator.comparingInt((Specimen s) -> fullSet(s) ? 0 : 1)
+                .thenComparingInt(s -> s.typeRank == 9 ? 0 : 1)
+                .thenComparingDouble(s -> -r.getOrDefault(s.code, 0.0))
+                .thenComparing(s -> s.code);
+            for (Specimen s : col.specimens.values()) {
+                s.suggested = false;
+                String caste = pickCaste(s.caste);
+                if ("other".equals(caste) || pickedCastes.contains(caste)) continue;
+                Specimen b = best.get(caste);
+                if (b == null || better.compare(s, b) < 0) best.put(caste, s);
+            }
+            for (Specimen s : best.values()) s.suggested = true;
+        }
+    }
+
     public void setTruncated(boolean truncated) {
         this.truncated = truncated;
     }
@@ -187,7 +225,7 @@ public final class CompareImages {
         for (String key : keys) {
             Column col = columns.get(key);
             List<Specimen> specimens = new ArrayList<>(col.specimens.values());
-            specimens.sort(Comparator.comparingInt((Specimen s) -> s.picked ? 0 : 1).thenComparingInt(s -> s.typeRank)
+            specimens.sort(Comparator.comparingInt((Specimen s) -> s.picked ? 0 : s.suggested ? 1 : 2).thenComparingInt(s -> s.typeRank)
                 .thenComparing(s -> s.country.toLowerCase(Locale.ROOT)).thenComparing(s -> s.code));
             List<Map<String, Object>> list = new ArrayList<>();
             for (Specimen s : specimens) {
@@ -196,6 +234,7 @@ public final class CompareImages {
                 m.put("caste", s.caste);
                 m.put("type", s.type);
                 m.put("picked", s.picked);
+                m.put("suggested", s.suggested);
                 m.put("country", s.country);
                 m.put("shots", s.shots);
                 list.add(m);

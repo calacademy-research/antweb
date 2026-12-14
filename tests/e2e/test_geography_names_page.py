@@ -17,10 +17,11 @@ def test_the_page_lists_countries_with_their_adm1s_and_accepted_spellings():
     text = html.unescape(r.text)
     assert "<h1>Country and adm1 names</h1>" in text
     assert "could not be read" not in text
-    # Madagascar: its ISO code and bioregion, a region, and a former province marked as not used
+    # Madagascar: its ISO code and bioregion and a region. The six former provinces are not valid since 2026-12-13
+    # (Brian Fisher), so they are no longer listed as adm1s; until then they showed as "a former province: not used".
     assert "<b>Madagascar</b> (MG), Malagasy" in text, "Madagascar line"
     assert "Analamanga" in text
-    assert "a former province: not used" in text
+    assert "Fianarantsoa (a former province" not in text
     # a country lists what the Country column may hold for it, not as adm1s (Michele Esposito, 2026-12-05)
     assert "in the Country column, also read as this country:" in text
     # the United Kingdom says its adm1s are the four nations and a county is the adm2 (Brian Fisher, 2026-12-05), once
