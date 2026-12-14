@@ -936,6 +936,19 @@ and a 2018 listing pasted in `db/upgrade/7.9/2018-01-11.sql`.
 
 **Status.** In use. No CREATE in the repository.
 
+### `image_score`
+
+**Purpose.** One row per image (head, profile or dorsal; never labels) with measures of its medium JPEG: `file_exists`,
+`bytes`, `width`, `height`, `lap_var` and `tenengrad` (sharpness), `contrast`, `bg_frac` (share of plain background),
+`error`, `scorer_version`, `scored_at` (Brian Fisher, 2026-12-14: score every image, improve the scoring little by
+little).
+
+**Key.** `image_id` (= `image.id`); `image_of_id` is the specimen code.
+
+**Written by.** `tools/imagepick/image_score_nightly.py` (cron 22:00 Pacific, `image-score.cron`), which creates the
+table on its first run. **Read by.** Nothing on the site yet; the suggestion (`search/Suggestion.java`) changes only
+after the scores are compared with the curators' picks.
+
 ### `image_upload`
 
 **Purpose.** One row per Image Uploader session (a batch of files): `group_id`, `curator_id`, `artist_id`,
