@@ -6,12 +6,9 @@ import os
 import sys
 import tempfile
 
-from PIL import Image, ImageDraw, ImageFilter
-
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "tools", "imagepick"))
 import image_score_nightly as n  # noqa: E402
-import score_images as si  # noqa: E402
 
 
 def test_candidates_are_unscored_ant_views_oldest_first():
@@ -45,6 +42,13 @@ def test_it_stops_at_00_45_and_never_runs_into_the_daily_update():
 
 
 def test_the_medium_file_is_scored_and_a_sharp_image_beats_a_blurred_one():
+    # Pillow and numpy are only in the scoring container and in the Tests step that installs them
+    try:
+        from PIL import Image, ImageDraw, ImageFilter
+        import score_images as si
+    except ImportError:
+        print("skipped (no Pillow or numpy here): the medium file test")
+        return
     with tempfile.TemporaryDirectory() as root:
         for code, blur in (("sharp1", 0), ("blur1", 6)):
             os.makedirs(os.path.join(root, code))
