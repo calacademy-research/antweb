@@ -166,18 +166,4 @@ public class CompareImagesTest extends TestCase {
         assertEquals(Boolean.TRUE, x.get(0).get("picked"));
         assertEquals(Boolean.FALSE, x.get(0).get("suggested"));
     }
-
-    /** Lucas Ralambo 2026-12-14: the photographer of each image, shown under it. */
-    @SuppressWarnings("unchecked")
-    public void testThePhotographerOfEachImage() {
-        CompareImages c = new CompareImages(Arrays.asList("Pheidole ala"));
-        c.add("casent0413606", "pheidole", "ala", null, "worker", "major/soldier", "", "Madagascar", "h", 1, "Michele Esposito");
-        c.add("casent0413606", "pheidole", "ala", null, "worker", "major/soldier", "", "Madagascar", "h", 2, " ");
-        c.add("casent0413606", "pheidole", "ala", null, "worker", "major/soldier", "", "Madagascar", "p", 1, null);
-        List<Map<String, Object>> columns = (List<Map<String, Object>>) new Gson().fromJson(c.toJson(), Map.class).get("columns");
-        Map<String, Object> sp = ((List<Map<String, Object>>) columns.get(0).get("specimens")).get(0);
-        Map<String, Object> artists = (Map<String, Object>) sp.get("artists");
-        assertEquals("Michele Esposito", artists.get("h_1"));
-        assertEquals(1, artists.size());
-    }
 }

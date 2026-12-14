@@ -40,13 +40,6 @@ def test_results_have_one_compare_images_button():
     assert "showTools('compare_tools')" not in html, "the old Compare Images tool is still offered"
 
 
-def test_compare_images_names_the_photographer():
-    data = _data(_get(COMPARE).text)
-    specimens = [s for c in data["columns"] for s in c["specimens"]]
-    assert specimens, "no specimens"
-    assert any(s.get("artists") for s in specimens), "no photographer in the page's data"
-
-
 def test_compare_images_page_has_one_per_species_and_shot_labels():
     html = _get(COMPARE).text
     assert 'id="ci_one"' in html, "no One per species button"

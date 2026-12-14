@@ -173,7 +173,6 @@
     data.columns.forEach(function (c) { chosen(c).forEach(function (sp) { present[sp.caste] = 1; }); });
     return Object.keys(present).sort(function (a, b) { return casteRank(a) - casteRank(b); });
   }
-  function artist(sp, view, n) { return sp.artists ? sp.artists[view + '_' + n] : null; }
   function firstCaste(view) {
     for (var i = 0; i < CASTES.length; i++) if (count(view, CASTES[i][0]) > 0) return CASTES[i][0];
     return 'all';
@@ -329,8 +328,6 @@
         cap.appendChild(first);
         cap.appendChild(text('span', 'ci_bit', casteName(t.sp.caste) + (t.sp.country ? ' \u00b7 ' + t.sp.country : '')));
         if (t.of) cap.appendChild(text('span', 'ci_bit ci_shot_of', viewName(state.view) + ' ' + t.of));
-        var who = artist(t.sp, all ? 'h' : state.view, all ? t.views.h : t.views[state.view]);
-        if (who) cap.appendChild(text('span', 'ci_bit ci_artist', 'Photo: ' + who));
         fig.appendChild(cap);
         col.appendChild(fig);
       });
@@ -377,8 +374,7 @@
     link.href = data.app + '/specimen.do?code=' + encodeURIComponent(t.sp.code);
     cap.appendChild(link);
     cap.appendChild(document.createTextNode((t.sp.picked ? ' \u00b7 picked' : t.sp.suggested ? ' \u00b7 suggested' : '') + (t.sp.type ? ' \u00b7 ' + t.sp.type : '') + ' \u00b7 ' + casteName(t.sp.caste) + (t.sp.country ? ' \u00b7 ' + t.sp.country : '')
-      + ' \u00b7 ' + viewName(view) + ' \u00b7 ' + (t.row + 1) + ' of ' + tiles.length
-      + (artist(t.sp, view, t.views[view]) ? ' \u00b7 Photo: ' + artist(t.sp, view, t.views[view]) : '')));
+      + ' \u00b7 ' + viewName(view) + ' \u00b7 ' + (t.row + 1) + ' of ' + tiles.length));
   }
   function close() { overlay.hidden = true; open = null; }
   function step(dc, dr) {

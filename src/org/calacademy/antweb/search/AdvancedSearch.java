@@ -539,9 +539,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                     + String.format("%,d", species) + " with images. Add names or other criteria to the search (a list of names in the Taxonomic name box, one per line).");
             }
             rset.close();
-            // with the photographer's name, shown under each image (Lucas Ralambo 2026-12-14)
             query = "select sp.code, sp.genus, sp.species, sp.subspecies, sp.caste, sp.subcaste, sp.type_status, sp.country, image.shot_type, image.shot_number"
-                + ", (select ar.name from artist ar where ar.id = image.artist) artist_name"
                 + from + where + " order by sp.code, image.shot_type, image.shot_number limit " + (CompareImages.MAX_IMAGES + 1);
             startTime = new Date();
             rset = stmt.executeQuery(query);
@@ -553,7 +551,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                     break;
                 }
                 compare.add(rset.getString(1), rset.getString(2), rset.getString(3), rset.getString(4), rset.getString(5), rset.getString(6),
-                    rset.getString(7), rset.getString(8), rset.getString(9), rset.getInt(10), rset.getString(11));
+                    rset.getString(7), rset.getString(8), rset.getString(9), rset.getInt(10));
             }
             compare.setPicked(pickedSpecimens(compare.codes()));
             try {
