@@ -36,10 +36,16 @@ def test_an_empty_map_search_says_nothing_matches():
 
 def test_a_search_map_of_several_species_is_drawn_by_species():
     """Every dot was the same red: six species on one map could not be told apart. The colours and the legend are
-    made in the browser (tests/unit/test_map_species_colours.py); here: the page asks for them."""
-    html = _get(SEARCH + "&output=mapSpecimen&searchType=equals&name=" + quote_plus("\n".join(PHEIDOLE[:3]))).text
-    assert "nothing matches your request" not in html, "the three Pheidole species have no map"
-    assert "drawGoogleMapSpecimensBySpecies(" in html, "the search map is not drawn with one colour per species"
+    made in the browser (tests/unit/test_map_species_colours.py); here: the page asks for them. A search of more
+    than 1,000 specimens is mapped by locality (no species), so the first pair with a specimen map is taken."""
+    for pair in (PHEIDOLE[:2], PHEIDOLE[2:4], PHEIDOLE[4:]):
+        html = _get(SEARCH + "&output=mapSpecimen&searchType=equals&name=" + quote_plus("\n".join(pair))).text
+        assert "nothing matches your request" not in html, "no map for %s" % ", ".join(pair)
+        if "one point per locality" in html:
+            continue
+        assert "drawGoogleMapSpecimensBySpecies(" in html, "the search map is not drawn with one colour per species"
+        return
+    raise AssertionError("every pair of the six Pheidole has more than 1,000 specimens: take rarer species for this test")
 
 
 def test_results_have_one_compare_images_button():
