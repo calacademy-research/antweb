@@ -796,6 +796,10 @@ Default Images:
         <div class="slide medium last" style="background-image: url('<%= AntwebProps.getImgDomainApp() %><%=((org.calacademy.antweb.SpecimenImage) taxon.getImages().get("h")).getThumbview() %>');" onclick="window.location='bigPicture.do?name=<%= Html.escAttr(Html.js(Html.url(((org.calacademy.antweb.SpecimenImage) taxon.getImages().get("h")).getCode()))) %>&shot=h&number=1<%= projectStr %>';">
         </div>
         <div class="clear"></div>        
+<%   // 2026-12-14 (Brian Fisher): no curator picked a specimen; AntWeb suggests one (Suggestion)
+     if (taxon.getImageSuggested() != null) { %>
+        <div class="suggested_specimen" style="font-size:12px;color:#555;margin:2px 0 6px;">Specimen <a href="<%= AntwebProps.getDomainApp() %>/specimen.do?code=<%= Html.escAttr(Html.url(taxon.getImageSuggested())) %>"><%= Html.esc(taxon.getImageSuggested()) %></a>, suggested by AntWeb (no curator pick)</div>
+<%   } %>
 <% } else {
      if (AntwebProps.isDevMode()) out.print("Dev: images " + taxon.getImages());
    }

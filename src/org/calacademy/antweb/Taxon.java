@@ -5,6 +5,7 @@ import org.apache.commons.logging.LogFactory;
 import org.calacademy.antweb.geolocale.*;
 import org.calacademy.antweb.home.ImageDb;
 import org.calacademy.antweb.home.ImagePickDb;
+import org.calacademy.antweb.search.Suggestion;
 import org.calacademy.antweb.sort.*;
 import org.calacademy.antweb.util.*;
 
@@ -1644,6 +1645,50 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
         return null;        
     }
 
+    /**
+     * The specimen AntWeb suggests where no curator picked one (Brian Fisher, 2026-12-14; Suggestion): selectCodeByCaste
+     * chooses the species (a row's fourth value, when there is one) and the caste as before; within that species, the
+     * rows of that caste (and subcaste, for a subcaste) are ranked by Suggestion and the best is taken. keys null: the
+     * old choice.
+     */
+    public static String suggestFromRows(java.util.List<String[]> rows, String caste, java.util.Map<String, Suggestion.Key> keys) {
+        String first = selectCodeByCaste(rows, caste);
+        if (first == null || keys == null) return first;
+        String[] chosen = null;
+        for (String[] row : rows) if (first.equals(row[0])) { chosen = row; break; }
+        String name = chosen.length > 3 ? chosen[3] : null;
+        String kind = casteKind(chosen[1]);
+        boolean bySubcaste = caste != null && !Caste.DEFAULT.equals(caste) && !"worker".equals(caste) && !"queen".equals(caste) && !"male".equals(caste);
+        java.util.List<String[]> same = new ArrayList<>();
+        for (String[] row : rows) {
+            if (name != null && !(row.length > 3 && name.equals(row[3]))) continue;
+            if (!kind.equals(casteKind(row[1]))) continue;
+            if (bySubcaste && !java.util.Objects.equals(chosen[2], row[2])) continue;
+            same.add(row);
+        }
+        return Suggestion.reorder(same, keys).get(0)[0];
+    }
+
+    private static String casteKind(String caste) {
+        return "worker".equals(caste) || "queen".equals(caste) || "male".equals(caste) ? caste : "undesignated";
+    }
+
+    /** suggestFromRows, with the keys of the rows of the chosen species read here; on a failure, the old choice. */
+    private static String suggestFromRows(Connection connection, java.util.List<String[]> rows, String caste) {
+        String first = selectCodeByCaste(rows, caste);
+        if (first == null) return null;
+        String name = null;
+        for (String[] row : rows) if (first.equals(row[0])) { name = row.length > 3 ? row[3] : null; break; }
+        java.util.Set<String> codes = new java.util.LinkedHashSet<>();
+        for (String[] row : rows) if (name == null || (row.length > 3 && name.equals(row[3]))) codes.add(row[0]);
+        try {
+            return suggestFromRows(rows, caste, Suggestion.keys(connection, codes));
+        } catch (SQLException e) {
+            s_log.warn("suggestFromRows() e:" + e);
+            return first;
+        }
+    }
+
     // if Genus, see if we can get the pick from a species in our geolocale.
     /* Large genera (2026-10-29, Brian Fisher: Crematogaster and Pheidole had no image on the Afrotropical genus
        images page). The names of a genus in a place were put in one "in (...)" list; a list over 10,000 characters
@@ -1739,8 +1784,10 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
 		stmt = DBUtil.getStatement(connection, "getUnpickedFromSpeciesSet()");
 		rset = stmt.executeQuery(query);
 
-		// now if we got a specimen, get its image information
-		String code = selectCodeByCaste(rset, caste);
+		// now if we got a specimen, get its image information: the suggestion within the species the old rule chose
+		ArrayList<String[]> rows = new ArrayList<>();
+		while (rset.next()) rows.add(new String[] {rset.getString("code"), rset.getString("caste"), rset.getString("subcaste"), rset.getString("taxon_name")});
+		String code = suggestFromRows(connection, rows, caste);
 		if (taxonDebug()) s_log.debug("getUnpickedFromSpeciesSet() caste:" + caste + " code:" + code + " taxonName:" + getTaxonName()); // + " speciesSetStr:" + speciesSetStr);
         return code;
 
@@ -1803,7 +1850,26 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
             for (String name : inPlace) if (selectCodeByCaste(head.getOrDefault(name, new ArrayList<>()), caste) == null) noHead.add(name);
             readRows(connection, caste, noHead, " and (shot_type = 'h' or shot_type = 'p' or shot_type = 'd' or shot_type = 'v')", anyShot);
         }
-        return chooseUnpicked(names, eligible, head, anyShot, caste);
+        java.util.Map<String, String> chosen = chooseUnpicked(names, eligible, head, anyShot, caste);
+        // the suggestion within each name's rows (Brian Fisher, 2026-12-14): the keys of all of them in a few reads
+        java.util.Map<String, java.util.List<String[]>> used = new HashMap<>();
+        java.util.Set<String> codes = new java.util.LinkedHashSet<>();
+        for (java.util.Map.Entry<String, String> e : chosen.entrySet()) {
+            if (e.getValue() == null) continue;
+            java.util.List<String[]> rows = head.getOrDefault(e.getKey(), new ArrayList<>());
+            if (selectCodeByCaste(rows, caste) == null) rows = anyShot.getOrDefault(e.getKey(), new ArrayList<>());
+            used.put(e.getKey(), rows);
+            for (String[] row : rows) codes.add(row[0]);
+        }
+        if (codes.isEmpty()) return chosen;
+        try {
+            java.util.Map<String, Suggestion.Key> keys = Suggestion.keys(connection, codes);
+            for (java.util.Map.Entry<String, java.util.List<String[]>> e : used.entrySet())
+                chosen.put(e.getKey(), suggestFromRows(e.getValue(), caste, keys));
+        } catch (SQLException e) {
+            s_log.warn("unpickedDefaults() suggestion e:" + e);
+        }
+        return chosen;
     }
 
     /** The rows of getUnpickedFromSpeciesSet for each name, in its order (code within a name). */
@@ -2065,6 +2131,7 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
         boolean prefetched = chosenImageCode == null && unpicked != null && unpicked.containsKey(getTaxonName())
             && (Rank.SPECIES.equals(getRank()) || Rank.SUBSPECIES.equals(getRank()));
         if (prefetched) chosenImageCode = unpicked.get(getTaxonName());
+        boolean picked = chosenImageCode != null && !prefetched;
         if (chosenImageCode == null && !prefetched) {
           long t0 = System.nanoTime();
           chosenImageCode = getUnpickedDefault(connection, overview, caste);
@@ -2093,6 +2160,14 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
 // If break here, doubled.
 
         this.images = myImages;
+        this.imageSuggested = !picked && (Rank.SPECIES.equals(getRank()) || Rank.SUBSPECIES.equals(getRank())) ? chosenImageCode : null;
+    }
+
+    private String imageSuggested = null;
+
+    /** The specimen of this species' images when AntWeb suggested it (no curator pick; Brian Fisher, 2026-12-14), else null. */
+    public String getImageSuggested() {
+        return imageSuggested;
     }
 
     private boolean taxonDebug() {

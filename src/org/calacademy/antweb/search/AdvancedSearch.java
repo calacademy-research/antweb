@@ -554,7 +554,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
             }
             compare.setPicked(pickedSpecimens(compare.codes()));
             try {
-                compare.setSuggested(photographerRates(compare.codes()));
+                compare.setSuggested(Suggestion.photographerRates(connection, compare.codes()));
             } catch (SQLException e) {   // without rates the suggestion still prefers full sets and non-types
                 s_log.warn("compareImages() photographer rates e:" + e);
                 compare.setSuggested(null);
@@ -583,63 +583,6 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
             }
         }
         return picked;
-    }
-
-    private static final String PICK_PROPS = "('workerSpecimen', 'queenSpecimen', 'maleSpecimen')";
-    private static volatile java.util.Map<Integer, Double> artistPickRate = null;
-    private static volatile long artistPickRateAt = 0;
-
-    /**
-     * Of each photographer, how often curators picked one of their specimens when it was there to pick (Brian
-     * Fisher, 2026-12-13; tools/imagepick): picked specimens over imaged specimens of the species that have a pick,
-     * smoothed so a photographer with few specimens counts little ((picks + 1) / (specimens + 5)). Counted once a day
-     * from the head image of each specimen; a failed count is not repeated for an hour.
-     */
-    private java.util.Map<Integer, Double> artistPickRates() throws SQLException {
-        java.util.Map<Integer, Double> rates = artistPickRate;
-        long age = System.currentTimeMillis() - artistPickRateAt;
-        // counted once a day; after a failure, not tried again for an hour (a slow database is not asked on every page)
-        if (rates != null && age < (rates.isEmpty() ? 3600L : 24L * 3600) * 1000) return rates;
-        artistPickRate = new java.util.HashMap<>();
-        artistPickRateAt = System.currentTimeMillis();
-        rates = new java.util.HashMap<>();
-        // one pass: the head image (shot 1) of every specimen of a species with a pick, and whether it is picked
-        String query = "select i.artist, count(distinct s.code), count(distinct tp.value)"
-            + " from specimen s"
-            + " join (select distinct taxon_name from taxon_prop where prop in " + PICK_PROPS + ") pt on pt.taxon_name = s.taxon_name"
-            + " join image i on i.image_of_id = s.code and i.shot_type = 'h' and i.shot_number = 1"
-            + " left join taxon_prop tp on tp.value = s.code and tp.prop in " + PICK_PROPS
-            + " where i.artist is not null group by i.artist";
-        try (java.sql.PreparedStatement ps = connection.prepareStatement(query)) {
-            ps.setQueryTimeout(20);
-            try (ResultSet rset = ps.executeQuery()) {
-                while (rset.next()) rates.put(rset.getInt(1), (rset.getInt(3) + 1.0) / (rset.getInt(2) + 5.0));
-            }
-        }
-        artistPickRate = rates;
-        return rates;
-    }
-
-    /** Of these codes, the pick rate of the photographer of each one's head image (else its first image). */
-    private java.util.Map<String, Double> photographerRates(java.util.Collection<String> codes) throws SQLException {
-        java.util.Map<String, Double> out = new java.util.HashMap<>();
-        if (codes.isEmpty()) return out;
-        java.util.Map<Integer, Double> rates = artistPickRates();
-        StringBuilder in = new StringBuilder();
-        for (int i = 0; i < codes.size(); i++) in.append(i == 0 ? "?" : ", ?");
-        String query = "select image_of_id, artist from image where image_of_id in (" + in + ") and artist is not null"
-            + " order by image_of_id, (shot_type = 'h') desc, shot_number";
-        try (java.sql.PreparedStatement ps = connection.prepareStatement(query)) {
-            int i = 0;
-            for (String code : codes) ps.setString(++i, code);
-            try (ResultSet rset = ps.executeQuery()) {
-                while (rset.next()) {
-                    String code = rset.getString(1);
-                    if (!out.containsKey(code)) out.put(code, rates.getOrDefault(rset.getInt(2), 0.0));
-                }
-            }
-        }
-        return out;
     }
 
     /** Number of specimens the search finds (the paged list's total). */
