@@ -57,6 +57,7 @@ tests = [
   "test_search_code_lists.py",
   "test_search_name_lists.py",
   "test_compare_images.py",
+  "test_lucas_feedback.py",
   "test_check57_removals.py",
   "test_curator_species_lists.py",
   "test_documentation_links.py",
@@ -508,6 +509,7 @@ tests = [
   "test_search_name_lists.py",        # pasted lists of names and collection codes (2026-12-09)
   "test_search_place_lists.py",       # the box of place names (2026-12-11)
   "test_compare_images.py",           # Compare images: a few species side by side (2026-12-10)
+  "test_lucas_feedback.py",           # Lucas Ralambo's test of search and Compare images (2026-12-14)
   "test_numbers_search.py",           # search result counts against the API (2026-10-27)
   "test_data_extract.py",             # admin data extract for a collaborator: job, manifest, downloads, access (2026-11-10)
   "test_browser.py",
