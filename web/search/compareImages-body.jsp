@@ -376,7 +376,8 @@
     cap.appendChild(document.createTextNode((t.sp.picked ? ' \u00b7 picked' : t.sp.suggested ? ' \u00b7 suggested' : '') + (t.sp.type ? ' \u00b7 ' + t.sp.type : '') + ' \u00b7 ' + casteName(t.sp.caste) + (t.sp.country ? ' \u00b7 ' + t.sp.country : '')
       + ' \u00b7 ' + viewName(view) + ' \u00b7 ' + (t.row + 1) + ' of ' + tiles.length));
   }
-  function close() { overlay.hidden = true; open = null; }
+  // closing cancels a photo still loading (it would open the view again when it arrives)
+  function close() { overlay.hidden = true; open = null; enlarge.token = (enlarge.token || 0) + 1; }
   function step(dc, dr) {
     if (!open) return;
     if (dr) {
