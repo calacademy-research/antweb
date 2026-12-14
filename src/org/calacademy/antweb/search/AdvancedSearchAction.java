@@ -133,8 +133,15 @@ public class AdvancedSearchAction extends AntwebAction {
 		for (int i = 0; i < entries.size() && i < 3; i++) shown.append(i > 0 ? ", " : "").append(entries.get(i));
 		if (entries.size() > 3) shown.append(", ...");
 		if (sb.length() > 0) sb.append(", ");
-		sb.append("Name " + ("contains".equals(searchType) && !GenericSearch.isNameList(value) ? "contains one of " : GenericSearch.isNegative(searchType) ? "is none of " : "is one of ")
-			+ entries.size() + " names (" + shown + ")");
+		// A pasted list with "Contains": names of two or three words are those names, a one-word entry (a genus
+		// alone) is part of a name, so a list with both is not "is one of" (review of #459, 2026-12-14).
+		boolean contains = "contains".equals(searchType);
+		boolean oneWordEntry = false;
+		for (String entry : entries) if (GenericSearch.nameWords(entry).length == 1) oneWordEntry = true;
+		String how = contains && !GenericSearch.isNameList(value) ? "contains one of "
+			: contains && oneWordEntry ? "is or contains one of "
+			: GenericSearch.isNegative(searchType) ? "is none of " : "is one of ";
+		sb.append("Name " + how + entries.size() + " names (" + shown + ")");
 	}
 
 	static String codeListTitle(String field, java.util.List<String> entries, boolean negative) {
