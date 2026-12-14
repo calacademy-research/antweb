@@ -37,7 +37,12 @@ FIELDS = ["code", "shot", "exists", "bytes", "width", "height", "lap_var", "tene
 
 
 def image_path(root, code, shot):
-    return os.path.join(root, code, f"{code}_{shot}_1_high.jpg")
+    return image_file(root, code, shot, 1, "high")
+
+
+def image_file(root, code, shot, number, size):
+    """The JPEG AntWeb serves for this image: size "high" (full size) or "med" (what pages show)."""
+    return os.path.join(root, code, f"{code}_{shot}_{number}_{size}.jpg")
 
 
 def grey_scaled(img):
@@ -79,9 +84,15 @@ def exif_fields(img):
 
 def measure(args):
     root, code, shot = args
+    row = measure_file(image_path(root, code, shot))
+    row.update(code=code, shot=shot)
+    return row
+
+
+def measure_file(p):
+    """The measures of one image file (FIELDS but code and shot); exists 0 when there is no such file."""
     row = {k: "" for k in FIELDS}
-    row.update(code=code, shot=shot, exists=0)
-    p = image_path(root, code, shot)
+    row.update(exists=0)
     try:
         if not os.path.exists(p):
             return row
