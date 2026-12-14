@@ -52,6 +52,8 @@ def test_empty_and_plain():
     assert sort_extras("?") == ""
     assert sort_extras("?genus=Mystrium&sortBy=code") == "genus=Mystrium"
     assert sort_extras("?sortBy=code&genus=Mystrium&sortByX=1") == "genus=Mystrium&sortByX=1"
+    # "sorted=1" marks a sort chosen on the page (it scrolls to the list); a new sort sets it again (2026-12-14)
+    assert sort_extras("?genus=Mystrium&sortBy=code&sorted=1") == "genus=Mystrium"
 
 
 if __name__ == "__main__":

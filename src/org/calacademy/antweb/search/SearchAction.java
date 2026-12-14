@@ -313,6 +313,10 @@ public final class SearchAction extends DispatchAction {
               forward = mapping.findForward("advancedTaxon");          
             }
           }
+          // a map of no specimens: the results page says nothing matches (Lucas Ralambo 2026-12-14: an empty map page)
+          if ((Output.MAP_LOCALITY.equals(output) || Output.MAP_SPECIMEN.equals(output)) && results.getResults().isEmpty()) {
+            return mapping.findForward("advanced");
+          }
           if (Output.MAP_LOCALITY.equals(output) || Output.MAP_SPECIMEN.equals(output)) {
 
             // Code copied from MapResultsAction.java.  

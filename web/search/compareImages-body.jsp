@@ -91,6 +91,7 @@
 <div id="ci_controls">
   <div class="ci_group" id="ci_views" role="group" aria-label="View"><span class="ci_label">View</span></div>
   <div class="ci_group" id="ci_castes" role="group" aria-label="Caste"><span class="ci_label">Caste</span></div>
+  <div class="ci_group"><button type="button" id="ci_one" aria-pressed="false" title="Only the specimen picked for each species and caste (or the one AntWeb suggests), so the columns line up">One per species</button></div>
   <div class="ci_group"><label class="ci_label" for="ci_size">Image size</label><input type="range" id="ci_size" min="140" max="1200" step="20"></div>
 </div>
 
@@ -132,7 +133,7 @@
   var grid = box.querySelector('.ci_grid');
   var slider = document.getElementById('ci_size');
   var GAP = 9;           // between two columns: margin, line, padding (the style block)
-  var state = { view: 'h', caste: null, w: 0, fit: true };   // fit: the columns fill the window until the slider is moved
+  var state = { view: 'h', caste: null, w: 0, fit: true, one: false };   // one: one specimen per species and caste (2026-12-14)   // fit: the columns fill the window until the slider is moved
   var shown = [];        // per column, the tiles shown: {col, row, code, n, sp, name}
   var open = null;       // the enlarged tile: {col, row}
 
@@ -146,20 +147,48 @@
     data.columns.forEach(function (c) { c.specimens.forEach(function (sp) { if (has(sp, view, caste)) n++; }); });
     return n;
   }
+  // The View buttons count images of that view (several shots of a specimen count each); "All three" counts specimens.
+  function countImages(view, caste) {
+    if (view === 'all') return count(view, caste);
+    var n = 0;
+    data.columns.forEach(function (c) { c.specimens.forEach(function (sp) { if (has(sp, view, caste)) n += sp.shots[view].length; }); });
+    return n;
+  }
+  var CASTE_ORDER = { worker: 0, major: 1, queen: 2, male: 3 };
+  function casteRank(c) { return c in CASTE_ORDER ? CASTE_ORDER[c] : 4; }
+  // The specimens of a column to show: under "All" castes grouped (minor workers, then majors, queens, males), each
+  // in the page's order (picked, suggested, types); with "One per species", the first of each caste only.
+  function chosen(c) {
+    var list = c.specimens.filter(function (sp) { return has(sp, state.view, state.caste); });
+    if (state.caste === 'all') list = list.map(function (sp, i) { return [sp, i]; })
+      .sort(function (a, b) { return casteRank(a[0].caste) - casteRank(b[0].caste) || a[1] - b[1]; })
+      .map(function (x) { return x[0]; });
+    if (!state.one) return list;
+    var seen = {};
+    return list.filter(function (sp) { if (seen[sp.caste]) return false; seen[sp.caste] = 1; return true; });
+  }
+  // With "One per species" under "All": the castes any column shows, so every column has a row for each.
+  function oneRows() {
+    var present = {};
+    data.columns.forEach(function (c) { chosen(c).forEach(function (sp) { present[sp.caste] = 1; }); });
+    return Object.keys(present).sort(function (a, b) { return casteRank(a) - casteRank(b); });
+  }
+  function artist(sp, view, n) { return sp.artists ? sp.artists[view + '_' + n] : null; }
   function firstCaste(view) {
     for (var i = 0; i < CASTES.length; i++) if (count(view, CASTES[i][0]) > 0) return CASTES[i][0];
     return 'all';
   }
   function readHash() {
-    var m, re = /(view|caste|w)=([a-z0-9]+)/g, h = location.hash;
+    var m, re = /(view|caste|w|one)=([a-z0-9]+)/g, h = location.hash;
     while ((m = re.exec(h))) {
       if (m[1] === 'view' && VIEWS.some(function (v) { return v[0] === m[2]; })) state.view = m[2];
       if (m[1] === 'caste' && CASTES.some(function (c) { return c[0] === m[2]; })) state.caste = m[2];
       if (m[1] === 'w' && +m[2] >= 140 && +m[2] <= 1200) { state.w = +m[2]; state.fit = false; }
+      if (m[1] === 'one') state.one = m[2] === '1';
     }
   }
   function writeHash() {
-    var h = '#view=' + state.view + '&caste=' + state.caste + (state.fit ? '' : '&w=' + state.w);
+    var h = '#view=' + state.view + '&caste=' + state.caste + (state.fit ? '' : '&w=' + state.w) + (state.one ? '&one=1' : '');
     // The site's pages have a <base>: a bare "#..." would replace the address of the search with the base's.
     if (history.replaceState) history.replaceState(null, '', location.pathname + location.search + h); else location.hash = h;
   }
@@ -217,13 +246,16 @@
   function draw() {
     if (!state.caste || (count(state.view, state.caste) === 0 && count(state.view, 'all') > 0)) state.caste = firstCaste(state.view);
     buttons(document.getElementById('ci_views'), VIEWS, 'view', state.view,
-      function (v) { return count(v, state.caste); },
+      function (v) { return countImages(v, state.caste); },
       function (v) { state.view = v; draw(); });
     buttons(document.getElementById('ci_castes'), CASTES, 'caste', state.caste,
       function (c) { return count(state.view, c); },
       function (c) { state.caste = c; draw(); });
     var all = state.view === 'all';
     var size = imageSize();
+    var oneBtn = document.getElementById('ci_one');
+    oneBtn.setAttribute('aria-pressed', state.one ? 'true' : 'false');
+    var rows = state.one && state.caste === 'all' ? oneRows() : null;
     box.style.setProperty('--ci-w', columnWidth() + 'px');
     slider.value = state.w;
     grid.textContent = '';
@@ -235,22 +267,30 @@
       a.href = data.app + '/' + c.url;
       head.appendChild(a);
       var tiles = [];
-      c.specimens.forEach(function (sp) {
-        if (!has(sp, state.view, state.caste)) return;
+      var list = chosen(c);
+      var gaps = {};   // "One per species" under "All": the caste of a row this column has no specimen for
+      if (rows) list = rows.map(function (caste) {
+        for (var i = 0; i < list.length; i++) if (list[i].caste === caste) return list[i];
+        gaps[caste] = 1;
+        return { caste: caste, missing: true };
+      });
+      list.forEach(function (sp) {
+        if (sp.missing) { tiles.push({ col: ci, row: tiles.length, sp: sp, views: {}, name: c.name, missing: true }); return; }
         if (all) {   // one row a specimen: its first head, profile and dorsal image
           var views = {};
           SHOTS.forEach(function (v) { if (sp.shots[v]) views[v] = sp.shots[v][0]; });
           tiles.push({ col: ci, row: tiles.length, sp: sp, views: views, name: c.name });
         } else {
-          sp.shots[state.view].forEach(function (n) {
+          var shots = sp.shots[state.view];
+          (state.one ? shots.slice(0, 1) : shots).forEach(function (n, k) {
             var views = {};
             views[state.view] = n;
-            tiles.push({ col: ci, row: tiles.length, sp: sp, views: views, name: c.name });
+            tiles.push({ col: ci, row: tiles.length, sp: sp, views: views, name: c.name, of: shots.length > 1 ? (k + 1) + ' of ' + shots.length : null });
           });
         }
       });
       var specimens = {};
-      tiles.forEach(function (t) { specimens[t.sp.code] = 1; });
+      tiles.forEach(function (t) { if (!t.missing) specimens[t.sp.code] = 1; });
       var ns = Object.keys(specimens).length;
       head.appendChild(text('span', 'ci_count', ns === 0 ? 'no image' : ns.toLocaleString('en-US') + (ns === 1 ? ' specimen' : ' specimens')));
       col.appendChild(head);
@@ -258,6 +298,10 @@
         col.appendChild(text('div', 'ci_none', 'No ' + (all ? '' : viewName(state.view) + ' ') + 'image' + (state.caste === 'all' ? '' : ' of a ' + casteName(state.caste)) + '.'));
       }
       tiles.forEach(function (t) {
+        if (t.missing) {   // keeps the row, so the castes line up across the columns
+          col.appendChild(text('div', 'ci_none ci_gap', 'No ' + casteName(t.sp.caste) + '.'));
+          return;
+        }
         var fig = text('figure', 'ci_tile');
         var holder = all ? text('div', 'ci_trio') : fig;
         (all ? SHOTS : [state.view]).forEach(function (v) {
@@ -284,6 +328,9 @@
         first.appendChild(link);
         cap.appendChild(first);
         cap.appendChild(text('span', 'ci_bit', casteName(t.sp.caste) + (t.sp.country ? ' \u00b7 ' + t.sp.country : '')));
+        if (t.of) cap.appendChild(text('span', 'ci_bit ci_shot_of', viewName(state.view) + ' ' + t.of));
+        var who = artist(t.sp, all ? 'h' : state.view, all ? t.views.h : t.views[state.view]);
+        if (who) cap.appendChild(text('span', 'ci_bit ci_artist', 'Photo: ' + who));
         fig.appendChild(cap);
         col.appendChild(fig);
       });
@@ -298,10 +345,29 @@
     var tiles = shown[col];
     if (!tiles || !tiles.length) return false;
     var t = tiles[Math.min(row, tiles.length - 1)];
+    if (t.missing) return false;
     if (!t.views[view]) view = SHOTS.filter(function (v) { return t.views[v]; })[0];   // this specimen lacks that view
     open = { col: col, row: t.row, view: view };
-    overlay.querySelector('img').src = src(t.sp.code, view, t.views[view], 'high');
-    overlay.querySelector('img').alt = t.name + ' ' + t.sp.code;
+    // The photo and its caption change together, once the new photo has loaded (Lucas Ralambo 2026-12-14: for a
+    // moment the old photo sat under the next species' name).
+    var token = (enlarge.token = (enlarge.token || 0) + 1);
+    var next = new Image();
+    var url = src(t.sp.code, view, t.views[view], 'high');
+    function show() {
+      if (token !== enlarge.token) return;   // a later step won
+      var img = overlay.querySelector('img');
+      img.src = url;
+      img.alt = t.name + ' ' + t.sp.code;
+      caption(t, view, tiles);
+      overlay.hidden = false;
+    }
+    next.onload = show;
+    next.onerror = show;
+    next.src = url;
+    if (next.complete) show();
+    return true;
+  }
+  function caption(t, view, tiles) {
     var cap = overlay.querySelector('.ci_caption');
     cap.textContent = '';
     var name = text('i', null, t.name);
@@ -311,9 +377,8 @@
     link.href = data.app + '/specimen.do?code=' + encodeURIComponent(t.sp.code);
     cap.appendChild(link);
     cap.appendChild(document.createTextNode((t.sp.picked ? ' \u00b7 picked' : t.sp.suggested ? ' \u00b7 suggested' : '') + (t.sp.type ? ' \u00b7 ' + t.sp.type : '') + ' \u00b7 ' + casteName(t.sp.caste) + (t.sp.country ? ' \u00b7 ' + t.sp.country : '')
-      + ' \u00b7 ' + viewName(view) + ' \u00b7 ' + (t.row + 1) + ' of ' + tiles.length));
-    overlay.hidden = false;
-    return true;
+      + ' \u00b7 ' + viewName(view) + ' \u00b7 ' + (t.row + 1) + ' of ' + tiles.length
+      + (artist(t.sp, view, t.views[view]) ? ' \u00b7 Photo: ' + artist(t.sp, view, t.views[view]) : '')));
   }
   function close() { overlay.hidden = true; open = null; }
   function step(dc, dr) {
@@ -338,6 +403,7 @@
     else return;
     e.preventDefault();
   });
+  document.getElementById('ci_one').addEventListener('click', function () { state.one = !state.one; draw(); });
   slider.addEventListener('input', function () {
     var before = imageSize();
     state.w = +slider.value;

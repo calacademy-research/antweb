@@ -39,6 +39,7 @@ public final class CompareImages {
         boolean suggested;
         String country;
         final Map<String, TreeSet<Integer>> shots = new TreeMap<>();
+        final Map<String, String> artists = new TreeMap<>();   // "h_1" -> photographer (2026-12-14)
     }
 
     private static final class Column {
@@ -117,6 +118,12 @@ public final class CompareImages {
     /** One image row of the search: the specimen and one of its shots. Only head, profile and dorsal shots are kept. */
     public void add(String code, String genus, String species, String subspecies, String caste, String subcaste,
                     String typeStatus, String country, String shotType, int shotNumber) {
+        add(code, genus, species, subspecies, caste, subcaste, typeStatus, country, shotType, shotNumber, null);
+    }
+
+    /** The same, with the image's photographer (null when not recorded). */
+    public void add(String code, String genus, String species, String subspecies, String caste, String subcaste,
+                    String typeStatus, String country, String shotType, int shotNumber, String artist) {
         String shot = low(shotType);
         if (!"h".equals(shot) && !"p".equals(shot) && !"d".equals(shot)) return;
         if (code == null || low(genus).isEmpty() || low(species).isEmpty()) return;
@@ -132,6 +139,7 @@ public final class CompareImages {
             col.specimens.put(code, sp);
         }
         if (sp.shots.computeIfAbsent(shot, k -> new TreeSet<>()).add(shotNumber)) ++images;
+        if (artist != null && !artist.trim().isEmpty()) sp.artists.put(shot + "_" + shotNumber, artist.trim());
     }
 
     /** The codes of every specimen read, for the query of the picked ones. */
@@ -237,6 +245,7 @@ public final class CompareImages {
                 m.put("suggested", s.suggested);
                 m.put("country", s.country);
                 m.put("shots", s.shots);
+                m.put("artists", s.artists);
                 list.add(m);
             }
             Map<String, Object> c = new LinkedHashMap<>();

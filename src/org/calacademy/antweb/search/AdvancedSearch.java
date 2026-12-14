@@ -468,6 +468,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 addNote(notes, SearchListCheck.message("names", names, SearchListCheck.namesNotFound(entries, SearchListCheck.nameKeys(rows))));
             }
         }
+        for (String note : FormerPlaces.notes(placeNames(places))) notes.add(org.calacademy.antweb.util.Html.esc(note));   // 2026-12-14
         addCodeNote(notes, "specimen codes", "sp.code", specimenCode, specimenCodeSearchType, where);
         addCodeNote(notes, "collection codes", "sp.collectioncode", collectionCode, collectionCodeSearchType, where);
         addCodeNote(notes, "locality codes", "sp.localitycode", localityCode, localityCodeSearchType, where);
@@ -538,7 +539,9 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                     + String.format("%,d", species) + " with images. Add names or other criteria to the search (a list of names in the Taxonomic name box, one per line).");
             }
             rset.close();
+            // with the photographer's name, shown under each image (Lucas Ralambo 2026-12-14)
             query = "select sp.code, sp.genus, sp.species, sp.subspecies, sp.caste, sp.subcaste, sp.type_status, sp.country, image.shot_type, image.shot_number"
+                + ", (select ar.name from artist ar where ar.id = image.artist) artist_name"
                 + from + where + " order by sp.code, image.shot_type, image.shot_number limit " + (CompareImages.MAX_IMAGES + 1);
             startTime = new Date();
             rset = stmt.executeQuery(query);
@@ -550,7 +553,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                     break;
                 }
                 compare.add(rset.getString(1), rset.getString(2), rset.getString(3), rset.getString(4), rset.getString(5), rset.getString(6),
-                    rset.getString(7), rset.getString(8), rset.getString(9), rset.getInt(10));
+                    rset.getString(7), rset.getString(8), rset.getString(9), rset.getInt(10), rset.getString(11));
             }
             compare.setPicked(pickedSpecimens(compare.codes()));
             try {
@@ -939,7 +942,8 @@ add status to specimen
 
     /** The condition of the box of place names: each name as country, island country, adm1 or adm2; null when empty. */
     public static String placesCondition(String text) {
-        java.util.List<String> names = placeNames(text);
+        // a former place (a province of Madagascar) is searched as itself and as its current places (2026-12-14)
+        java.util.List<String> names = FormerPlaces.expand(placeNames(text));
         if (names.isEmpty()) return null;
         StringBuilder in = new StringBuilder();
         for (String n : names) {

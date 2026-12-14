@@ -40,4 +40,15 @@ public class PlaceListSearchTest extends TestCase {
         for (int i = 0; i < 250; i++) sb.append("Place").append(i).append('\n');
         assertEquals(200, AdvancedSearch.placeNames(sb.toString()).size());
     }
+
+    /** Lucas Ralambo 2026-12-14: "Antsiranana, Mahajanga" with Pheidole found nothing; the specimens carry the regions. */
+    public void testAFormerProvinceIsSearchedAsItsRegions() {
+        String c = AdvancedSearch.placesCondition("Antsiranana, Mahajanga");
+        assertTrue(c, c.contains("'Antsiranana'") && c.contains("'Diana'") && c.contains("'Sava'") && c.contains("'Boeny'"));
+        assertTrue(AdvancedSearch.placesCondition("tamatave").contains("'Atsinanana'"));
+        assertFalse(AdvancedSearch.placesCondition("Diana").contains("'Sava'"));
+        java.util.List<String> notes = org.calacademy.antweb.search.FormerPlaces.notes(AdvancedSearch.placeNames("Antsiranana\nMarin"));
+        assertEquals(1, notes.size());
+        assertEquals("Antsiranana is a former province of Madagascar; AntWeb searched its regions too: Diana, Sava.", notes.get(0));
+    }
 }

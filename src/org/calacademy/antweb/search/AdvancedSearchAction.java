@@ -326,7 +326,8 @@ public class AdvancedSearchAction extends AntwebAction {
 		// a name list has a comma or a line break (one name has a space); a code list any separator
 		String codes = searchParameters.getSpecimenCode() + "\u0000" + searchParameters.getCollectionCode() + "\u0000" + searchParameters.getLocalityCode();
 		String name = searchParameters.getName();
-		if (!(name != null && (name.matches("(?s).*[,\\r\\n].*") || GenericSearch.isNameList(name))) && !codes.trim().matches("(?s).*[,\\s].*")) return new ArrayList<>();
+		if (!(name != null && (name.matches("(?s).*[,\\r\\n].*") || GenericSearch.isNameList(name))) && !codes.trim().matches("(?s).*[,\\s].*")
+			&& FormerPlaces.notes(AdvancedSearch.placeNames(searchParameters.getPlaces())).isEmpty()) return new ArrayList<>();   // a former place is named on the page (2026-12-14)
 		Connection connection = null;
 		String dbMethodName = DBUtil.getDbMethodName("AdvancedSearchAction.listsNotFound()");
 		try {
