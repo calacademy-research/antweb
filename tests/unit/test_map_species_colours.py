@@ -59,7 +59,7 @@ def call(function, points):
 def legend_rows(legend):
     """(species as shown, number of dots, colour) for each row of the legend."""
     rows = re.findall(r'<li[^>]*>.*?background:\s*(#[0-9a-fA-F]{6}).*?<(?:i|span) class="antweb-map-legend-name">(.*?)</(?:i|span)>'
-                      r'.*?(\d[\d,]*)\s*</li>', legend["html"], re.S)
+                      r'.*?(\d[\d,]*)\s*(?:</span>)?\s*</li>', legend["html"], re.S)
     return [(html.unescape(name), int(n.replace(",", "")), colour.lower()) for colour, name, n in rows]
 
 

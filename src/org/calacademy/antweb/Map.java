@@ -77,6 +77,7 @@ public class Map {
     protected String collectionCode = "";
 
     boolean mapLocalities = false;
+    boolean coloursBySpecies = false;   // a search's specimen map: one colour per species and a legend
     public static final int SPECIMEN_LIST_MAX_POINTS = 8000;   // maps of a list of specimens (search results)
     public static int MAXMAPPOINTS = 5000;  // was safely 1000, but we miss some results from madagasy.  Then was 5000
 
@@ -183,6 +184,8 @@ public class Map {
         setChosenList(specimens);
         // This is not the same as a Map(Locality). These are specimen codes but one for each locality to be mapped.
         setIsMapLocalities(mapLocalities);
+        // A search's map compares species (Lucas Ralambo, 2026-12-14: six Pheidole, every dot the same red).
+        coloursBySpecies = !mapLocalities;
         setInfo(info);
         if (specimens != null && specimens.size() > 0) {
             long thisTime = new GregorianCalendar().getTimeInMillis();
@@ -707,7 +710,7 @@ public class Map {
               } else if (isMapLocalities()) {
                 theString.append("drawGoogleMapLocalities(");      
               } else {                
-                theString.append("drawGoogleMapSpecimens(");
+                theString.append(specimenMapFunction(coloursBySpecies));
               }
               
               if (getPoints().size() > 1) {
@@ -768,6 +771,15 @@ public class Map {
         //A.slog("setGoogleMapFunction() points.size:" + getPoints().size());
 
         setGoogleMapFunction(googleString);
+    }
+
+    /**
+     * The JavaScript function (web/maps/drawGoogleMap.js) that draws a map of specimens, with its opening bracket:
+     * a search's map gives each species its own colour and a legend, every other map has red dots.
+     * Tests: MapPopupDataTest, tests/unit/test_map_species_colours.py.
+     */
+    public static String specimenMapFunction(boolean coloursBySpecies) {
+        return coloursBySpecies ? "drawGoogleMapSpecimensBySpecies(" : "drawGoogleMapSpecimens(";
     }
 
 //private static String s_googleString;

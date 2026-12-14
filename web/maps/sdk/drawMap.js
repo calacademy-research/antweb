@@ -24,6 +24,26 @@
       border-radius: 6px; 
       display: block;
     }
+    .antweb-map-legend {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid #b9b9b9;
+      border-radius: 4px;
+      padding: 6px 9px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #222;
+      max-width: 250px;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    .antweb-map-legend ul { list-style: none; margin: 2px 0 0; padding: 0; }
+    .antweb-map-legend li { display: flex; align-items: center; gap: 6px; margin: 0; padding: 0; }
+    .antweb-map-legend-dot {
+      flex: none; width: 10px; height: 10px; border-radius: 50%;
+      border: 1px solid #ffffff; box-shadow: 0 0 0 1px #777;
+    }
+    .antweb-map-legend-name { flex: 1; overflow-wrap: anywhere; }
+    .antweb-map-legend-n { flex: none; color: #555; font-variant-numeric: tabular-nums; }
   `;
   document.head.appendChild(style);
 
@@ -90,12 +110,13 @@
     return mapRegistry[divName];
   }
 
-  function addDot(bucket, lat, lon, html) {
+  // style: what differs from DOT_STYLE (a species' colour, a larger ring); none for the usual red dot
+  function addDot(bucket, lat, lon, html, style) {
     if (!bucket) return null;
     const y = parseFloat(lat), x = parseFloat(lon);
     if (isNaN(y) || isNaN(x)) return null;
 
-    const marker = L.circleMarker([y, x], DOT_STYLE);
+    const marker = L.circleMarker([y, x], style ? Object.assign({}, DOT_STYLE, style) : DOT_STYLE);
     if (html) marker.bindPopup(html, { autoClose: true, closeButton: true });
     marker.on("click", () => marker.openPopup());
     bucket.layer.addLayer(marker);
@@ -176,6 +197,92 @@
       addDot(bucket, latArray[i], lonArray[i], popupHtml("specimen", nameArray?.[i], codeArray?.[i], imageArray?.[i]));
     }
     fitToDots(bucket);
+  };
+
+  // --- Specimens of a search, one colour per species (Lucas Ralambo, 2026-12-14: six Pheidole species on one map,
+  // every dot the same red). Only the search's map asks for this (Map.specimenMapFunction); the maps of taxon,
+  // place and field guide pages stay red. Tests: tests/unit/test_map_species_colours.py.
+  // Colours told apart with the common forms of colour blindness (Okabe and Ito's set without its yellow, which is
+  // lost on the map, and a dark red for the eighth); the dots keep their white edge.
+  const SPECIES_COLOURS = ["#0072b2", "#d55e00", "#009e73", "#cc79a7", "#e69f00", "#56b4e9", "#000000", "#882255"];
+  const OTHER_SPECIES_COLOUR = "#8a8a8a";
+  const RING_STEP = 4, MAX_RINGS = 4;   // several species at one place: each earlier dot 4 px wider, up to 4 rings
+
+  // names: the species of each dot. Gives each dot's row and the legend's rows, the species with most dots first;
+  // with more species than colours the last row is "N other species" in grey.
+  function speciesRows(names) {
+    const count = new Map();
+    names.forEach(n => count.set(n, (count.get(n) || 0) + 1));
+    const order = Array.from(count.keys()).sort((a, b) => count.get(b) - count.get(a) || (a < b ? -1 : a > b ? 1 : 0));
+    const own = order.length <= SPECIES_COLOURS.length ? order.length : SPECIES_COLOURS.length - 1;
+    const rows = order.slice(0, own).map((name, i) => ({ name, n: count.get(name), colour: SPECIES_COLOURS[i], species: true }));
+    if (own < order.length) {
+      const rest = order.slice(own);
+      rows.push({ name: rest.length + " other species", n: rest.reduce((sum, name) => sum + count.get(name), 0),
+                  colour: OTHER_SPECIES_COLOUR, species: false });
+    }
+    const rowOf = new Map();
+    order.forEach((name, i) => rowOf.set(name, Math.min(i, rows.length - 1)));
+    return { rows, rowOf };
+  }
+
+  function legendHtml(rows) {
+    const items = rows.map(r => {
+      const tag = r.species ? "i" : "span";   // a species name in italics; "4 other species" is not a name
+      return `<li><span class="antweb-map-legend-dot" style="background:${r.colour}"></span>`
+          + `<${tag} class="antweb-map-legend-name">${esc(r.name)}</${tag}>`
+          + `<span class="antweb-map-legend-n">${r.n.toLocaleString("en-US")}</span></li>`;
+    });
+    return `<b title="The number after a name is its dots on this map: one for each place where the species was collected">`
+        + `Species</b><ul>${items.join("")}</ul>`;
+  }
+  global.antwebMapSpecies = { speciesRows, legendHtml };
+
+  global.drawMapSpeciesSpecimens = function (divName, latArray, lonArray, nameArray, codeArray, imageArray) {
+    const names = [];
+    for (let i = 0; i < latArray.length; i++) names.push(present(nameArray?.[i]) || "(no name)");
+    const { rows, rowOf } = speciesRows(names);
+    if (rows.length < 2) {   // one species: nothing to tell apart, the usual red map
+      return global.drawMapSpecimens(divName, latArray, lonArray, nameArray, codeArray, imageArray);
+    }
+    const bucket = initMap(divName, latArray?.[0] || 0, lonArray?.[0] || 0, 5);
+
+    // Two species collected at the same coordinates would hide each other: the dot drawn first is wider, so it
+    // shows as a ring around the next one (the species with more dots outside).
+    const places = new Map();
+    for (let i = 0; i < latArray.length; i++) {
+      const key = latArray[i] + ":" + lonArray[i];
+      if (!places.has(key)) places.set(key, []);
+      places.get(key).push(i);
+    }
+    const dots = [];
+    places.forEach(list => {
+      list.sort((a, b) => rowOf.get(names[a]) - rowOf.get(names[b]));
+      list.forEach((i, at) => {
+        const rings = Math.min(list.length - 1 - at, MAX_RINGS);
+        dots.push({ i, radius: DOT_STYLE.radius + RING_STEP * rings });
+      });
+    });
+    dots.sort((a, b) => b.radius - a.radius);   // wide dots first: a ring never covers a neighbour's dot
+    dots.forEach(d => {
+      addDot(bucket, latArray[d.i], lonArray[d.i],
+          popupHtml("specimen", nameArray?.[d.i], codeArray?.[d.i], imageArray?.[d.i]),
+          { fillColor: rows[rowOf.get(names[d.i])].colour, radius: d.radius });
+    });
+    fitToDots(bucket);
+
+    const legend = L.control({ position: "topleft" });
+    legend.onAdd = function () {
+      const div = document.createElement("div");
+      div.className = "antweb-map-legend";
+      div.innerHTML = legendHtml(rows);
+      if (L.DomEvent) {   // scrolling or clicking the legend does not move the map
+        L.DomEvent.disableClickPropagation(div);
+        L.DomEvent.disableScrollPropagation(div);
+      }
+      return div;
+    };
+    legend.addTo(bucket.map);
   };
 
   // --- Single Point ---

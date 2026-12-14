@@ -53,6 +53,17 @@
         else if (need("drawMap"))           global.drawMap(divName, lats, lons);
     };
 
+    // Specimens of a search: one colour per species and a legend (Map.specimenMapFunction; drawMap.js falls back
+    // to the plain red map for one species).
+    global.drawGoogleMapSpecimensBySpecies = function (mapType, divName, latArray, lonArray, nameArray, codeArray, imageArray) {
+        if (typeof global.drawMapSpeciesSpecimens !== "function") {
+            return global.drawGoogleMapSpecimens(mapType, divName, latArray, lonArray, nameArray, codeArray, imageArray);
+        }
+        var lats = toNumArray(latArray), lons = toNumArray(lonArray);
+        var names = toArray(nameArray||[]), codes = toArray(codeArray||[]), imgs = toArray(imageArray||[]);
+        global.drawMapSpeciesSpecimens(divName, lats, lons, names, codes, imgs);
+    };
+
     // Collections (codes only): the popup links the collection page, not locality.do (a collection
     // code is not a locality code).
     global.drawGoogleMapCollection = function (mapType, divName, latArray, lonArray, codeArray) {

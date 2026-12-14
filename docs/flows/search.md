@@ -21,7 +21,7 @@ Search results live in the visitor's HTTP session (`advancedSearchResults`, `adv
 | `...&page=2`, `...&sortBy=<field>&sortOrder=up|down` | Paging, sorting (applied before paging) |
 | `...&genusSearchType=equals&genus=<genus>` | A criterion; each field has a `<field>SearchType` (equals or contains; dates and elevation: greaterThanOrEqual, lessThanOrEqual) |
 | `...&resultRank=genus` (subfamily, species) | Taxa found, with the number of specimens |
-| `...&output=mapLocality` (mapSpecimen) | Map of the results (`dynamicMap.jsp`) |
+| `...&output=mapLocality` (mapSpecimen) | Map of the results (`dynamicMap.jsp`). A specimen map of two or more species has one colour per species and a legend (species with most dots first; more than eight species: seven colours and a grey "N other species"; species at the same coordinates show as rings), since 2026-12-14 (Lucas Ralambo's test): `Map.specimenMapFunction`, `web/maps/sdk/drawMap.js` `drawMapSpeciesSpecimens`; tests `tests/unit/test_map_species_colours.py`, `test_lucas_feedback.py`. The locality map (also used above 1,000 specimens) has one red dot per locality |
 | `advancedSearchResults.do` | The last results of the session again (`search.AdvancedSearchResultsAction`): a paged specimen search is redirected to `advancedSearch.do?<its query>&page=N` (`SearchPaging.reshowUrl()`, the query kept in `advancedSearchPaging` since 2026-10-27, F25); with parameters (Map, Compare) or without a paged search, the session list |
 | `recentSearchResults.do?searchMethod=recentImageSearch&daysAgo=30` (`&sortBy=code`, `shotType`) | Recent images |
 | `search.do` | Redirect to `advSearch.do` (`util.RedirectAction`) |
