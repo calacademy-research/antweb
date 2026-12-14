@@ -138,3 +138,21 @@ def test_a_specimen_is_suggested_where_no_curator_picked_one():
             assert c in by_caste, "%s: no %s picked and none suggested" % (column["name"], c)
     # Mystrium voeltzkowi has no picked worker (staging and production, 13 Dec)
     assert suggested_somewhere, "no specimen is suggested in the three Mystrium columns"
+
+
+def test_a_species_page_without_a_pick_shows_the_suggested_specimen():
+    """Brian Fisher 2026-12-14: a species without a picked worker shows the specimen AntWeb suggests (the rule of
+    Compare images) under its head image, marked as suggested. Mystrium voeltzkowi has no picked worker."""
+    html = _get("/description.do?genus=mystrium&species=voeltzkowi&rank=species").text
+    m = re.search(r'class="suggested_specimen".*?specimen\.do\?code=([A-Za-z0-9_.-]+)', html, re.S)
+    assert m, "the species page does not mark its suggested specimen"
+    code = m.group(1).lower()
+    data = _data(_get(SEARCH + "&output=compareImages&searchType=equals&name=" + quote_plus("Mystrium voeltzkowi")).text)
+    workers = [s for c in data["columns"] for s in c["specimens"] if s["caste"] in ("worker", "major")]
+    shown = [s for s in workers if s["code"].lower() == code]
+    assert shown, "%s is not a worker of Mystrium voeltzkowi on Compare images" % code
+    full = [s for s in workers if set(s["shots"]) == {"h", "p", "d"}]
+    if full:
+        assert set(shown[0]["shots"]) == {"h", "p", "d"}, "%s lacks a view, %s has all three" % (code, full[0]["code"])
+    if any(not s["type"] for s in full):
+        assert not shown[0]["type"], "a type is shown although a non-type has all three views"

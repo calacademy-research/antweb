@@ -735,7 +735,7 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/UnpickedBatchTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.UnpickedBatchTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (5 tests)" /tmp/out.txt
+            grep -q "^OK (7 tests)" /tmp/out.txt
           '
 
       - name: Java unit tests of the specimen codes held by other groups report (CSV per group; 2026-12-10)
