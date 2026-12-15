@@ -442,6 +442,8 @@ jobs:
 
       - name: Map popups show decoded titles and link once-encoded codes (tests/unit/test_map_popups.py, runs drawMap.js in node)
         run: python3 tests/unit/test_map_popups.py
+      - name: Search maps colour each species, with a legend (tests/unit/test_map_species_colours.py, runs drawMap.js in node)
+        run: python3 tests/unit/test_map_species_colours.py
 
       - name: Sorting a search keeps every search parameter (tests/unit/test_sort_extras.py, runs specimen_list.js in node)
         run: python3 tests/unit/test_sort_extras.py
