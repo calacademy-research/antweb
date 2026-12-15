@@ -166,4 +166,35 @@ public class CompareImagesTest extends TestCase {
         assertEquals(Boolean.TRUE, x.get(0).get("picked"));
         assertEquals(Boolean.FALSE, x.get(0).get("suggested"));
     }
+
+    /** Brian Fisher 2026-12-15: one suggested minor worker and one suggested major (in Pheidole the one suggestion for
+        both landed on a major, and no minor worker was marked). A picked major leaves the minor its suggestion. */
+    @SuppressWarnings("unchecked")
+    public void testAMinorWorkerAndAMajorAreEachSuggested() {
+        CompareImages c = new CompareImages(Arrays.asList("Pheidole ala", "Pheidole b"));
+        add(c, "casent0000031", "pheidole", "ala", null, "worker", "", "", "Madagascar", "h", 1);
+        add(c, "casent0000031", "pheidole", "ala", null, "worker", "", "", "Madagascar", "p", 1);
+        add(c, "casent0000031", "pheidole", "ala", null, "worker", "", "", "Madagascar", "d", 1);
+        add(c, "casent0000032", "pheidole", "ala", null, "worker", "", "", "Madagascar", "h", 1);
+        add(c, "casent0000032", "pheidole", "ala", null, "worker", "", "", "Madagascar", "p", 1);
+        add(c, "casent0000032", "pheidole", "ala", null, "worker", "", "", "Madagascar", "d", 1);
+        add(c, "casent0000041", "pheidole", "ala", null, "worker", "major/soldier", "", "Madagascar", "h", 1);
+        add(c, "casent0000041", "pheidole", "ala", null, "worker", "major/soldier", "", "Madagascar", "p", 1);
+        add(c, "casent0000041", "pheidole", "ala", null, "worker", "major/soldier", "", "Madagascar", "d", 1);
+        add(c, "casent0000051", "pheidole", "b", null, "worker", "", "", "Madagascar", "h", 1);
+        add(c, "casent0000051", "pheidole", "b", null, "worker", "", "", "Madagascar", "p", 1);
+        add(c, "casent0000051", "pheidole", "b", null, "worker", "", "", "Madagascar", "d", 1);
+        add(c, "casent0000061", "pheidole", "b", null, "worker", "major/soldier", "", "Madagascar", "h", 1);
+        c.setPicked(new java.util.HashSet<>(Arrays.asList("casent0000061")));
+        Map<String, Double> rate = new java.util.HashMap<>();
+        rate.put("casent0000041", 0.9);
+        rate.put("casent0000032", 0.5);
+        c.setSuggested(rate);
+        List<Map<String, Object>> columns = (List<Map<String, Object>>) new Gson().fromJson(c.toJson(), Map.class).get("columns");
+        java.util.Set<Object> ala = new java.util.HashSet<>(), b = new java.util.HashSet<>();
+        for (Map<String, Object> s : (List<Map<String, Object>>) columns.get(0).get("specimens")) if (Boolean.TRUE.equals(s.get("suggested"))) ala.add(s.get("code"));
+        for (Map<String, Object> s : (List<Map<String, Object>>) columns.get(1).get("specimens")) if (Boolean.TRUE.equals(s.get("suggested"))) b.add(s.get("code"));
+        assertEquals(new java.util.HashSet<>(Arrays.asList("casent0000032", "casent0000041")), ala);
+        assertEquals(new java.util.HashSet<>(Arrays.asList("casent0000051")), b);
+    }
 }

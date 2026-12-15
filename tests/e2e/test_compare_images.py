@@ -109,13 +109,13 @@ def test_names_pasted_with_their_authors_are_found():
 def test_a_specimen_is_suggested_where_no_curator_picked_one():
     """Brian Fisher 2026-12-13: where no curator picked a specimen for a species and caste, AntWeb suggests one (a full
     head, profile and dorsal set first, a non-type before a type, then the photographers curators pick most often).
-    One per species and caste; never where that caste was picked; never a specimen that is also picked."""
+    One per species and caste (minor worker, major, queen, male); never where that caste was picked; never a specimen that is also picked."""
     data = _data(_get(COMPARE).text)
     suggested_somewhere = False
     for column in data["columns"]:
         specimens = column["specimens"]
-        def pick_caste(s):
-            return "worker" if s["caste"] == "major" else s["caste"]
+        def pick_caste(s):   # a minor worker and a major are each suggested (Brian Fisher 2026-12-15)
+            return s["caste"]
         picked_castes = {pick_caste(s) for s in specimens if s["picked"]}
         by_caste = {}
         for s in specimens:
