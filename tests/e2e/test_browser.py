@@ -873,3 +873,32 @@ def test_search_results_open_at_their_heading(desktop):
         assert y < 50, f"the results page opened scrolled {y} px down"
     finally:
         page.close()
+
+
+def test_compare_images_zoom_to_an_area(desktop):
+    """Two students of the Madagascar ant team (2026-12-15): draw a box on one image (the eye) and every image of that
+    view zooms to the same part, from the high JPEG; the link keeps the box; Whole images undoes it."""
+    page = desktop.new_page()
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    try:
+        resp = _goto(page, COMPARE_IMAGES)
+        assert resp and resp.status == 200
+        page.wait_for_selector("#compare_images .ci_tile img")
+        page.click("#ci_zoom")
+        first = page.locator("#compare_images .ci_tile img").first
+        first.scroll_into_view_if_needed()
+        b = first.bounding_box()
+        page.mouse.move(b["x"] + b["width"] * 0.3, b["y"] + b["height"] * 0.3)
+        page.mouse.down()
+        page.mouse.move(b["x"] + b["width"] * 0.6, b["y"] + b["height"] * 0.6, steps=5)
+        page.mouse.up()
+        page.wait_for_selector("#compare_images .ci_zoom img")
+        assert re.search(r"z=h_\d+_\d+_\d+_\d+", page.evaluate("location.hash")), "the link does not keep the box"
+        srcs = page.locator("#compare_images .ci_zoom img").evaluate_all("els => els.map(e => e.getAttribute('src'))")
+        assert len(srcs) > 1 and all(s.endswith("_high.jpg") for s in srcs), srcs
+        page.click("#ci_unzoom")
+        assert page.locator("#compare_images .ci_zoom").count() == 0
+        assert not errors, errors
+    finally:
+        page.close()
