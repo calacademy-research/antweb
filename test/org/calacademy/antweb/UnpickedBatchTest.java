@@ -85,8 +85,12 @@ public class UnpickedBatchTest extends TestCase {
         List<String[]> rows = rows(row4("a1", "worker", null, "x a"), row4("a2", "worker", null, "x a"),
             row4("a3", "worker", "major/soldier", "x a"), row4("a4", "queen", null, "x a"), row4("b1", "worker", null, "x b"));
         assertEquals("a1", Taxon.selectCodeByCaste(rows, "default"));         // the old choice
-        assertEquals("a3", Taxon.suggestFromRows(rows, "default", keys));
-        assertEquals("a3", Taxon.suggestFromRows(rows, "worker", keys));
+        // Brian Fisher 2026-12-15: a minor worker by default; the major only when the caste selector asks for it
+        assertEquals("a2", Taxon.suggestFromRows(rows, "default", keys));
+        assertEquals("a2", Taxon.suggestFromRows(rows, "worker", keys));
+        assertEquals("a3", Taxon.suggestFromRows(rows, "majorSoldier", keys));
+        // only majors imaged: the major stands for the species
+        assertEquals("a3", Taxon.suggestFromRows(rows(row4("a3", "worker", "major/soldier", "x a"), row4("a4", "queen", null, "x a")), "default", keys));
         assertEquals("a4", Taxon.suggestFromRows(rows, "queen", keys));
         assertEquals("a1", Taxon.suggestFromRows(rows, "default", null));      // no keys: the old choice
         assertNull(Taxon.suggestFromRows(rows, "male", keys));
