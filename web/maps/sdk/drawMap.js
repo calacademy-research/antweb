@@ -90,12 +90,12 @@
     return mapRegistry[divName];
   }
 
-  function addDot(bucket, lat, lon, html) {
+  function addDot(bucket, lat, lon, html, fill) {
     if (!bucket) return null;
     const y = parseFloat(lat), x = parseFloat(lon);
     if (isNaN(y) || isNaN(x)) return null;
 
-    const marker = L.circleMarker([y, x], DOT_STYLE);
+    const marker = L.circleMarker([y, x], fill ? Object.assign({}, DOT_STYLE, { fillColor: fill }) : DOT_STYLE);
     if (html) marker.bindPopup(html, { autoClose: true, closeButton: true });
     marker.on("click", () => marker.openPopup());
     bucket.layer.addLayer(marker);
@@ -169,12 +169,70 @@
     fitToDots(bucket);
   };
 
+  // --- Species colours (Lucas Ralambo, 2026-12-14: a map of six Pheidole species was all one red) ---
+  // One species: the usual red, no legend. Two to ten: a colour each. More than ten: the nine with most sites get a
+  // colour, the rest one grey line "other species (N)".
+  // Each entry of names is one dot (one site: the map draws a species once per place). Returns
+  // { colour: {name: colour}, legend: [[label, colour, sites]] }, most sites first.
+  // The colours (blue, orange, dark red, green, dark purple, light purple, black, dark teal, red, magenta) were
+  // chosen and ordered by measurement, so that every pair, and each with the grey, stays apart as a protanope and
+  // as a deuteranope see them (they differ in lightness, not only in hue); the commonest species get the colours
+  // furthest apart. tests/unit/test_map_species_colours.py measures it: change a colour only with that test.
+  const SPECIES_PALETTE = ["#0072b2", "#e69f00", "#8b0000", "#008a17", "#490092", "#b66dff", "#000000", "#004949",
+                           "#ec4647", "#aa3377"];
+  const OTHER_COLOUR = "#9e9e9e";
+  function speciesColours(names) {
+    const counts = new Map();
+    (names || []).forEach(n => { const k = present(n) || "(no name)"; counts.set(k, (counts.get(k) || 0) + 1); });
+    const order = [...counts.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+    const colour = {}, legend = [];
+    if (order.length < 2) {
+      order.forEach(([n]) => { colour[n] = DOT_STYLE.fillColor; });
+      return { colour, legend };
+    }
+    const own = order.length <= SPECIES_PALETTE.length ? order : order.slice(0, SPECIES_PALETTE.length - 1);
+    own.forEach(([n, k], i) => { colour[n] = SPECIES_PALETTE[i]; legend.push([n, SPECIES_PALETTE[i], k]); });
+    const rest = order.slice(own.length);
+    if (rest.length) {
+      rest.forEach(([n]) => { colour[n] = OTHER_COLOUR; });
+      legend.push(["other species (" + rest.length + ")", OTHER_COLOUR, rest.reduce((t, [, k]) => t + k, 0)]);
+    }
+    return { colour, legend };
+  }
+  global.antwebMapColours = { speciesColours };
+
+  function addLegend(bucket, legend) {
+    if (!bucket || !legend.length || !L.control) return;
+    const box = L.control({ position: "bottomright" });
+    box.onAdd = function () {
+      const div = document.createElement("div");
+      div.className = "antweb_map_legend";
+      div.style.cssText = "background:#fff;padding:6px 8px;border-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.3);"
+        + "font:12px/1.5 sans-serif;max-height:240px;overflow:auto";
+      div.innerHTML = legend.map(([name, c, k]) => `<div><span style="display:inline-block;width:10px;height:10px;`
+        + `border-radius:50%;background:${c};margin-right:6px;vertical-align:-1px"></span>`
+        + `${/^other species/.test(name) ? esc(name) : "<i>" + esc(name) + "</i>"} <span style="color:#666">(${k} ${k === 1 ? "site" : "sites"})</span></div>`).join("");
+      return div;
+    };
+    box.addTo(bucket.map);
+  }
+
   // --- Specimens ---
   global.drawMapSpecimens = function (divName, latArray, lonArray, nameArray, codeArray, imageArray) {
     const bucket = initMap(divName, latArray?.[0] || 0, lonArray?.[0] || 0, 5);
-    for (let i = 0; i < latArray.length; i++) {
-      addDot(bucket, latArray[i], lonArray[i], popupHtml("specimen", nameArray?.[i], codeArray?.[i], imageArray?.[i]));
+    const species = speciesColours(nameArray);
+    // The species with fewest sites are drawn last, so a rare one is not hidden under a common one's dots (Brian
+    // Fisher, 2026-12-14); the grey "other species" first of all.
+    const rank = {};
+    species.legend.forEach(([name], i) => { rank[name] = /^other species/.test(name) ? -1 : i; });
+    const sitesOf = i => present(nameArray?.[i]) || "(no name)";
+    const order = latArray.map((_, i) => i).sort((a, b) =>
+      (rank[sitesOf(a)] ?? -1) - (rank[sitesOf(b)] ?? -1) || a - b);
+    for (const i of order) {
+      addDot(bucket, latArray[i], lonArray[i], popupHtml("specimen", nameArray?.[i], codeArray?.[i], imageArray?.[i]),
+             species.colour[present(nameArray?.[i]) || "(no name)"]);
     }
+    addLegend(bucket, species.legend);
     fitToDots(bucket);
   };
 

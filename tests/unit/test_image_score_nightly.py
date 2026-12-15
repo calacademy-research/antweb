@@ -15,7 +15,9 @@ def test_candidates_are_unscored_ant_views_oldest_first():
     sql = n.candidates_sql(20000)
     assert "left join image_score s on s.image_id = i.id" in sql and "s.image_id is null" in sql
     assert "i.shot_type in ('h', 'p', 'd')" in sql, "labels are never scored"
-    assert sql.rstrip().endswith("order by i.id limit 20000")
+    # rows of an older version are scored again, after the images never scored (2026-12-15: medium files to high)
+    assert "s.scorer_version <> '%s'" % n.VERSION in sql and n.VERSION != "1.0"
+    assert sql.rstrip().endswith("order by s.image_id is not null, i.id limit 20000")
 
 
 def test_rows_are_written_with_nulls_and_quotes():
@@ -28,7 +30,8 @@ def test_rows_are_written_with_nulls_and_quotes():
     assert sql[0].startswith("insert into image_score (image_id, image_of_id, shot_type, shot_number, file_exists")
     assert "(7, 'casent0001', 'h', 1, 1, 1200, 800, 600, 12.5, 340.0, 41.2, 0.61, null, '1.0', now())" in sql[0]
     assert "'o\\'brien1'" in sql[1] and "(8, 'o\\'brien1', 'p', 2, 0, null, null, null, null, null, null, null, null" in sql[1]
-    assert sql[0].rstrip().endswith("on duplicate key update image_id = image_id"), "a row scored twice is kept, not an error"
+    assert "on duplicate key update image_of_id = values(image_of_id)" in sql[0] and "scorer_version = values(scorer_version)" in sql[0], \
+        "a row scored again by a newer version replaces the old one"
 
 
 def test_it_stops_at_00_45_and_never_runs_into_the_daily_update():
