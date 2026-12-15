@@ -1666,6 +1666,13 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
             if (bySubcaste && !java.util.Objects.equals(chosen[2], row[2])) continue;
             same.add(row);
         }
+        // A minor worker by default; a major only when the caste selector asks for majors, or when no minor worker is
+        // imaged (Brian Fisher, 2026-12-15: in dimorphic genera the best-ranked worker was often a major).
+        if ("worker".equals(kind) && !bySubcaste) {
+            java.util.List<String[]> minors = new ArrayList<>();
+            for (String[] row : same) if (!"major/soldier".equals(row[2])) minors.add(row);
+            if (!minors.isEmpty()) same = minors;
+        }
         return Suggestion.reorder(same, keys).get(0)[0];
     }
 
