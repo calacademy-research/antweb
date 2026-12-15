@@ -148,9 +148,11 @@ public final class CompareImages {
             for (Specimen s : col.specimens.values()) s.picked = pickedCodes.contains(s.code);
     }
 
-    /** worker and major share the worker pick (workerSpecimen); other has no pick and gets no suggestion. */
+    /** A minor worker and a major are each suggested (Brian Fisher, 2026-12-15: in Pheidole the one suggestion for
+        both landed on a major, and no minor worker was marked); a pick covers the caste of the picked specimen itself.
+        other has no pick and gets no suggestion. */
     private static String pickCaste(String caste) {
-        return "major".equals(caste) ? "worker" : caste;
+        return caste;
     }
 
     private boolean fullSet(Specimen s) {
@@ -161,7 +163,8 @@ public final class CompareImages {
      * Where no curator picked a specimen for a species and caste, the one AntWeb suggests (Brian Fisher, 2026-12-13;
      * tools/imagepick: his 1,340 picks): a full head, profile and dorsal set first (99% of picks), a non-type before a
      * type (73%), then the photographer's pick rate (rate: specimen code to the pick rate of its photographer; curators
-     * favour the AntWeb imaging lab), then the code. One suggestion per species and caste; a pick of that caste wins.
+     * favour the AntWeb imaging lab), then the code. One suggestion per species and caste (minor worker, major, queen,
+     * male); a pick of that caste wins.
      */
     public void setSuggested(Map<String, Double> rate) {
         Map<String, Double> r = rate == null ? new java.util.HashMap<>() : rate;
