@@ -938,7 +938,7 @@ and a 2018 listing pasted in `db/upgrade/7.9/2018-01-11.sql`.
 
 ### `image_score`
 
-**Purpose.** One row per image (head, profile or dorsal; never labels) with measures of its medium JPEG: `file_exists`,
+**Purpose.** One row per image (head, profile or dorsal; never labels) with measures of its high JPEG: `file_exists`,
 `bytes`, `width`, `height`, `lap_var` and `tenengrad` (sharpness), `contrast`, `bg_frac` (share of plain background),
 `error`, `scorer_version`, `scored_at` (Brian Fisher, 2026-12-14: score every image, improve the scoring little by
 little).
