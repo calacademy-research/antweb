@@ -54,14 +54,6 @@
 #compare_images .ci_suggested { border:1px solid #2e7d32; color:#2e7d32; border-radius:3px; padding:0 5px; margin-right:4px; font-size:12px; }
 #compare_images .ci_type { background:#b00020; color:#fff; border-radius:3px; padding:1px 6px; margin-right:4px; font-size:12px; text-transform:capitalize; }
 #compare_images .ci_none { color:#767676; background:#f3f3f3; padding:24px 8px; text-align:center; }
-/* Zoom to an area (2026-12-15, two students of the Madagascar ant team): a box drawn on one image; every image of
-   that view shows the same part of its frame, from the high JPEG; each can be dragged to adjust. */
-#compare_images.ci_picking .ci_tile img { cursor:crosshair; }
-.ci_zoombox { position:fixed; border:2px solid #e6194b; background:rgba(230,25,75,.12); pointer-events:none; z-index:900; }
-#compare_images .ci_zoom { position:relative; overflow:hidden; background:#eee; cursor:grab; touch-action:none; min-height:60px; }
-#compare_images .ci_zoom:active { cursor:grabbing; }
-#compare_images .ci_tile .ci_zoom img { position:absolute; display:block; width:auto; height:auto; max-width:none; min-height:0; cursor:inherit; }
-#ci_unzoom[hidden] { display:none; }
 #ci_enlarged { position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,.92); display:flex; flex-direction:column; align-items:center; justify-content:center; }
 #ci_enlarged[hidden] { display:none; }
 #ci_enlarged img { max-width:96vw; max-height:86vh; }
@@ -100,11 +92,10 @@
   <div class="ci_group" id="ci_views" role="group" aria-label="View"><span class="ci_label">View</span></div>
   <div class="ci_group" id="ci_castes" role="group" aria-label="Caste"><span class="ci_label">Caste</span></div>
   <div class="ci_group"><button type="button" id="ci_one" aria-pressed="false" title="Only the specimen picked for each species and caste (or the one AntWeb suggests), so the columns line up">One per species</button></div>
-  <div class="ci_group"><button type="button" id="ci_zoom" aria-pressed="false" title="Draw a box on one image (around the eye, say): every image of that view zooms to the same part">Zoom to an area</button><button type="button" id="ci_unzoom" hidden>Whole images</button></div>
   <div class="ci_group"><label class="ci_label" for="ci_size">Image size</label><input type="range" id="ci_size" min="140" max="1200" step="20"></div>
 </div>
 
-<p class="ci_help">Click an image to enlarge it<span class="ci_keys">; the arrow keys then step to the next species or specimen</span>. To compare one part (the eye, say), press Zoom to an area and draw a box on any image: every image of that view zooms to the same part of its photo; drag an image to adjust it. The specimens picked to stand for each species come first in each column; where none was picked, AntWeb suggests one (a full set of views, not a type where possible). Then type specimens.</p>
+<p class="ci_help">Click an image to enlarge it<span class="ci_keys">; the arrow keys then step to the next species or specimen</span>. The specimens picked to stand for each species come first in each column; where none was picked, AntWeb suggests one (a full set of views, not a type where possible). Then type specimens.</p>
 
 <div id="compare_images" tabindex="0"><div class="ci_grid"></div></div>
 <div id="ci_enlarged" hidden role="dialog" aria-label="Enlarged image">
@@ -142,9 +133,7 @@
   var grid = box.querySelector('.ci_grid');
   var slider = document.getElementById('ci_size');
   var GAP = 9;           // between two columns: margin, line, padding (the style block)
-  var state = { view: 'h', caste: null, w: 0, fit: true, one: false, zoom: null, picking: false };
-  var nudge = {};        // a zoomed image moved by hand: {key: {dx, dy}} in parts of its photo (not kept in the link)
-  var zoomFrames = [];   // [frame, img, zoom, key] of the zoomed images drawn   // one: one specimen per species and caste (2026-12-14)   // fit: the columns fill the window until the slider is moved
+  var state = { view: 'h', caste: null, w: 0, fit: true, one: false };   // one: one specimen per species and caste (2026-12-14)   // fit: the columns fill the window until the slider is moved
   var shown = [];        // per column, the tiles shown: {col, row, code, n, sp, name}
   var open = null;       // the enlarged tile: {col, row}
 
@@ -189,25 +178,16 @@
     return 'all';
   }
   function readHash() {
-    var m, re = /(view|caste|w|one|z)=([a-z0-9_]+)/g, h = location.hash;
+    var m, re = /(view|caste|w|one)=([a-z0-9]+)/g, h = location.hash;
     while ((m = re.exec(h))) {
       if (m[1] === 'view' && VIEWS.some(function (v) { return v[0] === m[2]; })) state.view = m[2];
       if (m[1] === 'caste' && CASTES.some(function (c) { return c[0] === m[2]; })) state.caste = m[2];
       if (m[1] === 'w' && +m[2] >= 140 && +m[2] <= 1200) { state.w = +m[2]; state.fit = false; }
       if (m[1] === 'one') state.one = m[2] === '1';
-      if (m[1] === 'z') {
-        var zp = m[2].split('_');
-        if (zp.length === 5 && SHOTS.indexOf(zp[0]) >= 0) {
-          var f = zp.slice(1).map(function (x) { return Math.max(0, Math.min(1000, +x)) / 1000; });
-          if (f[2] > 0.01 && f[3] > 0.01) state.zoom = { v: zp[0], x: f[0], y: f[1], w: f[2], h: f[3] };
-        }
-      }
     }
   }
   function writeHash() {
-    var z = state.zoom;
-    var h = '#view=' + state.view + '&caste=' + state.caste + (state.fit ? '' : '&w=' + state.w) + (state.one ? '&one=1' : '')
-      + (z ? '&z=' + z.v + '_' + [z.x, z.y, z.w, z.h].map(function (f) { return Math.round(f * 1000); }).join('_') : '');
+    var h = '#view=' + state.view + '&caste=' + state.caste + (state.fit ? '' : '&w=' + state.w) + (state.one ? '&one=1' : '');
     // The site's pages have a <base>: a bare "#..." would replace the address of the search with the base's.
     if (history.replaceState) history.replaceState(null, '', location.pathname + location.search + h); else location.hash = h;
   }
@@ -263,7 +243,6 @@
   }
 
   function draw() {
-    zoomFrames = [];
     if (!state.caste || (count(state.view, state.caste) === 0 && count(state.view, 'all') > 0)) state.caste = firstCaste(state.view);
     buttons(document.getElementById('ci_views'), VIEWS, 'view', state.view,
       function (v) { return countImages(v, state.caste); },
@@ -329,7 +308,12 @@
             holder.appendChild(text('div', 'ci_missing', 'no ' + viewName(v)));
             return;
           }
-          holder.appendChild(picture(t, v, size, c.name));
+          var img = document.createElement('img');
+          img.loading = 'lazy';
+          img.alt = c.name + ' ' + t.sp.code + ' ' + viewName(v);
+          img.src = src(t.sp.code, v, t.views[v], size);
+          img.addEventListener('click', function () { enlarge(t.col, t.row, v); });
+          holder.appendChild(img);
         });
         if (all) fig.appendChild(holder);
         var cap = document.createElement('figcaption');
@@ -350,102 +334,8 @@
       shown.push(tiles);
       grid.appendChild(col);
     });
-    zoomButtons();
     writeHash();
   }
-
-  // One image of a tile: plain, or zoomed to the box of its view (drawn on the high JPEG, dragged to adjust).
-  function picture(t, v, size, name) {
-    var img = document.createElement('img');
-    img.alt = name + ' ' + t.sp.code + ' ' + viewName(v);
-    img.dataset.view = v;
-    var z = state.zoom && state.zoom.v === v ? state.zoom : null;
-    if (!z) {
-      img.loading = 'lazy';
-      img.src = src(t.sp.code, v, t.views[v], size);
-      img.addEventListener('click', function () { if (!state.picking) enlarge(t.col, t.row, v); });
-      return img;
-    }
-    var key = t.sp.code + '_' + v + '_' + t.views[v];
-    var frame = text('div', 'ci_zoom');
-    img.addEventListener('load', function () { layoutZoom(frame, img, z, key); });
-    img.src = src(t.sp.code, v, t.views[v], 'high');
-    frame.appendChild(img);
-    var start = null;
-    frame.addEventListener('pointerdown', function (e) {
-      start = { x: e.clientX, y: e.clientY, n: nudge[key] || { dx: 0, dy: 0 }, moved: false };
-      if (frame.setPointerCapture) frame.setPointerCapture(e.pointerId);
-      e.preventDefault();
-    });
-    frame.addEventListener('pointermove', function (e) {
-      if (!start || !img.clientWidth) return;
-      var dx = e.clientX - start.x, dy = e.clientY - start.y;
-      if (Math.abs(dx) + Math.abs(dy) > 4) start.moved = true;
-      if (!start.moved) return;
-      nudge[key] = { dx: start.n.dx - dx / img.clientWidth, dy: start.n.dy - dy / img.clientHeight };
-      layoutZoom(frame, img, z, key);
-    });
-    frame.addEventListener('pointerup', function () {
-      if (start && !start.moved) enlarge(t.col, t.row, v);
-      start = null;
-    });
-    zoomFrames.push([frame, img, z, key]);
-    return frame;
-  }
-  // The frame shows the box's part of the photo at the column's width.
-  function layoutZoom(frame, img, z, key) {
-    var nw = img.naturalWidth, nh = img.naturalHeight, fw = frame.clientWidth;
-    if (!nw || !nh || !fw) return;
-    var sc = fw / (z.w * nw), n = nudge[key] || { dx: 0, dy: 0 };
-    frame.style.height = Math.round(z.h * nh * sc) + 'px';
-    img.style.width = Math.round(nw * sc) + 'px';
-    img.style.height = Math.round(nh * sc) + 'px';
-    img.style.left = Math.round(-(z.x + n.dx) * nw * sc) + 'px';
-    img.style.top = Math.round(-(z.y + n.dy) * nh * sc) + 'px';
-  }
-  function relayoutZoom() { zoomFrames.forEach(function (f) { layoutZoom(f[0], f[1], f[2], f[3]); }); }
-
-  // Drawing the box: press Zoom to an area, then drag on any image.
-  var zoomBtn = document.getElementById('ci_zoom'), unzoomBtn = document.getElementById('ci_unzoom');
-  function zoomButtons() {
-    zoomBtn.setAttribute('aria-pressed', state.picking ? 'true' : 'false');
-    zoomBtn.textContent = state.picking ? 'Draw a box on an image\u2026' : 'Zoom to an area';
-    unzoomBtn.hidden = !state.zoom;
-    box.classList.toggle('ci_picking', state.picking);
-  }
-  zoomBtn.addEventListener('click', function () { state.picking = !state.picking; zoomButtons(); });
-  unzoomBtn.addEventListener('click', function () { state.zoom = null; state.picking = false; nudge = {}; draw(); });
-  box.addEventListener('pointerdown', function (e) {
-    if (!state.picking) return;
-    var img = e.target.closest && e.target.closest('.ci_tile img');
-    if (!img || img.closest('.ci_zoom')) return;
-    e.preventDefault();
-    var r = img.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY;
-    var mark = text('div', 'ci_zoombox');
-    document.body.appendChild(mark);
-    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
-    function rect(e2) {
-      var x1 = clamp(e2.clientX, r.left, r.right), y1 = clamp(e2.clientY, r.top, r.bottom);
-      return { l: Math.min(x0, x1), t: Math.min(y0, y1), w: Math.abs(x1 - x0), h: Math.abs(y1 - y0) };
-    }
-    function move(e2) {
-      var b = rect(e2);
-      mark.style.left = b.l + 'px'; mark.style.top = b.t + 'px'; mark.style.width = b.w + 'px'; mark.style.height = b.h + 'px';
-    }
-    function up(e2) {
-      document.removeEventListener('pointermove', move);
-      document.removeEventListener('pointerup', up);
-      mark.remove();
-      var b = rect(e2);
-      if (b.w < 8 || b.h < 8) return;   // a click, not a box: keep drawing
-      state.zoom = { v: img.dataset.view, x: (b.l - r.left) / r.width, y: (b.t - r.top) / r.height, w: b.w / r.width, h: b.h / r.height };
-      state.picking = false;
-      nudge = {};
-      draw();
-    }
-    document.addEventListener('pointermove', move);
-    document.addEventListener('pointerup', up);
-  });
 
   var overlay = document.getElementById('ci_enlarged');
   function enlarge(col, row, view) {
@@ -517,7 +407,6 @@
     state.fit = false;
     if (imageSize() !== before) { draw(); return; }   // other files: draw again; else only the width changes
     box.style.setProperty('--ci-w', columnWidth() + 'px');
-    relayoutZoom();
     writeHash();
   });
   window.addEventListener('hashchange', function () { var before = JSON.stringify(state); readHash(); if (JSON.stringify(state) !== before) draw(); });
@@ -532,7 +421,6 @@
     if (imageSize() !== before) { draw(); return; }   // wider columns may need the high resolution files
     box.style.setProperty('--ci-w', columnWidth() + 'px');
     slider.value = state.w;
-    relayoutZoom();
   });
 })();
 </script>
