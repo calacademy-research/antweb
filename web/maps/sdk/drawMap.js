@@ -170,12 +170,16 @@
   };
 
   // --- Species colours (Lucas Ralambo, 2026-12-14: a map of six Pheidole species was all one red) ---
-  // One species: the usual red, no legend. Two to ten: a colour each (a palette that stays apart for colour-blind
-  // readers). More than ten: the nine with most specimens get a colour, the rest one grey line "other species (N)".
+  // One species: the usual red, no legend. Two to ten: a colour each. More than ten: the nine with most sites get a
+  // colour, the rest one grey line "other species (N)".
   // Each entry of names is one dot (one site: the map draws a species once per place). Returns
   // { colour: {name: colour}, legend: [[label, colour, sites]] }, most sites first.
-  const SPECIES_PALETTE = ["#e6194b", "#3cb44b", "#4363d8", "#f58231", "#911eb4", "#42d4f4", "#f032e6", "#9a6324",
-                           "#000075", "#808000"];
+  // The colours (blue, orange, dark red, green, dark purple, light purple, black, dark teal, red, magenta) were
+  // chosen and ordered by measurement, so that every pair, and each with the grey, stays apart as a protanope and
+  // as a deuteranope see them (they differ in lightness, not only in hue); the commonest species get the colours
+  // furthest apart. tests/unit/test_map_species_colours.py measures it: change a colour only with that test.
+  const SPECIES_PALETTE = ["#0072b2", "#e69f00", "#8b0000", "#008a17", "#490092", "#b66dff", "#000000", "#004949",
+                           "#ec4647", "#aa3377"];
   const OTHER_COLOUR = "#9e9e9e";
   function speciesColours(names) {
     const counts = new Map();
