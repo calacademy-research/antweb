@@ -1,9 +1,12 @@
 """Search maps colour each species (Lucas Ralambo, 2026-12-14: on a map of six Pheidole species every dot was the
-same red, so the map could not tell them apart). Runs the real web/maps/sdk/drawMap.js under Node with the stand-in
-for Leaflet of tests/unit/map_popups_harness.js and checks web/maps/sdk/drawMap.js's antwebMapColours:
+same red, so the map could not tell them apart). Runs the real web/maps/sdk/drawMap.js under Node with a small
+stand-in for Leaflet (in this file) and checks web/maps/sdk/drawMap.js's antwebMapColours:
   - one species: the usual red, no legend;
-  - two to ten species: a colour each, the legend lists every species with its number of specimens, most first;
-  - more than ten: the nine with most specimens get a colour, the rest one grey "other species" line.
+  - two to ten species: a colour each, the legend lists every species with its number of sites, most first;
+  - more than ten: the nine with most sites get a colour, the rest one grey "other species" line;
+  - the ten colours stay apart for readers with red-green colour blindness (review of #473: the two commonest
+    species were a red and a green): every pair is compared as a protanope and as a deuteranope would see it
+    (Machado, Oliveira and Fernandes 2009, full severity; distance in OKLab x 100).
 
 Run: python3 tests/unit/test_map_species_colours.py   (also in .github/workflows/tests.yaml; needs node)
 """
@@ -34,7 +37,20 @@ const c = sandbox.antwebMapColours.speciesColours;
 const names = n => Array.from({ length: n }, (_, i) => "Pheidole sp" + i);
 const many = [].concat(...names(12).map((s, i) => Array(12 - i).fill(s)));
 try { sandbox.drawMapSpecimens("m", [1, 2, 3, 4], [1, 2, 3, 4], ["Pheidole rare", "Pheidole common", "Pheidole common", "Pheidole common"], ["a", "b", "c", "d"], []); } catch (e) { drawn.push("error " + e.message); }
-process.stdout.write(JSON.stringify({ drawn,
+// How far apart two colours are (OKLab distance x 100): as seen, and as seen without the red or the green cones.
+const CVD = { protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
+              deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.011820, 0.042940, 0.968881]] };
+const lin = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+const seen = (h, kind) => { const v = lin(h), M = CVD[kind]; return M ? M.map(r => Math.max(0, Math.min(1, r[0] * v[0] + r[1] * v[1] + r[2] * v[2]))) : v; };
+const oklab = ([r, g, b]) => { const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b),
+  m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s]; };
+const apart = (a, b, kind) => { const x = oklab(seen(a, kind)), y = oklab(seen(b, kind)); return 100 * Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
+const ten = c(names(10).map((s, i) => Array(10 - i).fill(s)).flat());
+const palette = ten.legend.map(l => l[1]), grey = c(many).legend[9][1], pairs = [];
+palette.concat(grey).forEach((a, i, all) => all.slice(i + 1).forEach(b =>
+  pairs.push([a, b, Math.round(apart(a, b)), Math.round(Math.min(apart(a, b, "protan"), apart(a, b, "deutan")))])));
+process.stdout.write(JSON.stringify({ drawn, palette, pairs,
   one: c(["Pheidole ala", "Pheidole ala"]),
   two: c(["Pheidole ala", "Pheidole goavana", "Pheidole ala"]),
   many: c(many),
@@ -65,6 +81,10 @@ def test_species_colours():
     assert len(many["legend"]) == 10 and many["legend"][-1][0] == "other species (3)", many["legend"][-1]
     coloured = {many["colour"][n] for n in ["Pheidole sp%d" % i for i in range(9)]}
     assert len(coloured) == 9 and many["colour"]["Pheidole sp11"] == many["legend"][-1][1]
+    # ten colours and the grey: every pair apart as seen (15) and as a protanope or deuteranope sees it (8)
+    assert len(set(r["palette"])) == 10, r["palette"]
+    close = [p for p in r["pairs"] if p[2] < 15 or p[3] < 8]
+    assert not close, "colours too close [a, b, as seen, red-green colour-blind]: %s" % close
 
 
 if __name__ == "__main__":
