@@ -7,7 +7,7 @@ Each night at 22:00 Pacific (cron file image-score.cron, installed by hand) this
   2. reads the oldest images not yet scored (head, profile and dorsal; labels never), at most --limit (20,000);
   3. scores them in chunks of --chunk images in a throwaway container (python, Pillow and numpy; image tag
      antweb-imagescore, built from tools/imagepick/Dockerfile when missing) that sees the image folder read-only and
-     reads the medium JPEG ("med", what pages show; Brian: the same photo as the high one);
+     reads the high JPEG (the medium one is too small to judge sharpness: see VERSION);
   4. writes each chunk's rows at once, so a run that is stopped keeps what it scored;
   5. stops at 00:45 (before the 01:00 database dump); started by hand it runs at most 4 hours and never between 04:30
      and 09:30 (the daily update and its morning);
@@ -38,7 +38,11 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "place"))
 
-VERSION = "1.0"
+# 2: the high JPEG. The medium one (version 1.0) ranked sharpness differently: on 500 head images of production
+# (2026-12-15) rank correlation medium/high was 0.59 for lap_var and 0.79 for tenengrad (0.998 contrast, 0.997
+# background), and the sharpest head of a species was the same specimen at both sizes in 63 of 115 species. Rows of an
+# older version are scored again, oldest first, after the images never scored.
+VERSION = "2"
 IMAGE_TAG = "antweb-imagescore:1"
 CONTAINER = "antweb_mysql_1"
 IMAGES = "/mnt/antweb/images"
@@ -67,11 +71,13 @@ COLUMNS = ["image_id", "image_of_id", "shot_type", "shot_number", "file_exists",
 
 
 def candidates_sql(limit):
-    """The oldest images not yet scored: head, profile and dorsal views only (labels are never scored)."""
+    """The oldest images not yet scored, then those scored by an older version: head, profile and dorsal views only
+    (labels are never scored)."""
     return ("select i.id, hex(i.image_of_id), i.shot_type, i.shot_number from image i"
             " left join image_score s on s.image_id = i.id"
-            " where s.image_id is null and i.shot_type in ('h', 'p', 'd') and i.image_of_id is not null"
-            " order by i.id limit " + str(int(limit)))
+            " where (s.image_id is null or s.scorer_version <> " + quote(VERSION) + ")"
+            " and i.shot_type in ('h', 'p', 'd') and i.image_of_id is not null"
+            " order by s.image_id is not null, i.id limit " + str(int(limit)))
 
 
 def quote(v):
@@ -84,7 +90,7 @@ def num(v):
 
 def insert_statements(rows, version, batch=500):
     """Insert statements for scored rows (dicts: id, code, shot, number and score_images.FIELDS). A row scored again
-    (two runs at once) keeps the first."""
+    (by a newer version) replaces the old one."""
     out = []
     for i in range(0, len(rows), batch):
         values = []
@@ -95,7 +101,7 @@ def insert_statements(rows, version, batch=500):
                 num(r["bytes"]), num(r["width"]), num(r["height"]), num(r["lap_var"]), num(r["tenengrad"]),
                 num(r["contrast"]), num(r["bg_frac"]), quote(err) if err else "null", quote(version), "now()"]) + ")")
         out.append("insert into image_score (" + ", ".join(COLUMNS) + ") values " + ", ".join(values)
-                   + " on duplicate key update image_id = image_id")
+                   + " on duplicate key update " + ", ".join(c + " = values(" + c + ")" for c in COLUMNS[1:]))
     return out
 
 
@@ -154,7 +160,7 @@ def main(argv=None):
     ap.add_argument("--limit", type=int, default=20000)
     ap.add_argument("--chunk", type=int, default=1000)
     ap.add_argument("--workers", type=int, default=2)
-    ap.add_argument("--size", default="med", choices=("med", "high"))
+    ap.add_argument("--size", default="high", choices=("med", "high"))
     ap.add_argument("--images", default=IMAGES)
     ap.add_argument("--project", default=None)
     ap.add_argument("--check-sizes", type=int, default=0, help="score N images at both sizes and print how alike they rank")
@@ -183,7 +189,7 @@ def main(argv=None):
         missing += sum(1 for r in rows if str(r["exists"]) == "0")
         errors += sum(1 for r in rows if r.get("error"))
     left = cc.run_sql(project, "select count(*) from image i left join image_score s on s.image_id = i.id"
-                      " where s.image_id is null and i.shot_type in ('h', 'p', 'd')", CONTAINER)
+                      " where (s.image_id is null or s.scorer_version <> " + quote(VERSION) + ") and i.shot_type in ('h', 'p', 'd')", CONTAINER)
     log("image-score: %d images scored (%d files missing, %d errors) in %d min; %s images left to score"
         % (done, missing, errors, (time.time() - started.timestamp()) // 60, left[0][0] if left else "?"))
     return 0
