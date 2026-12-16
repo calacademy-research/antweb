@@ -129,19 +129,20 @@ public class SearchRulesTest extends TestCase {
 
     /** 2026-12-09 (the ant team in Madagascar): a list of names pasted from a spreadsheet into the taxon name box,
      *  one name per line, genus and species in one cell or in two (a tab between them). Each name of two or three
-     *  words is matched through the taxon table (one indexed "in" list): two words are the species with its
-     *  subspecies (Brian Fisher 2026-12-09), three words that subspecies only. */
+     *  words is matched through the taxon table (one indexed "in" list): two words are that species only, three
+     *  words that subspecies only. A subspecies is found when its own name is in the list (Brian Fisher 2026-12-16:
+     *  "if a subspecies was asked for it needs to be in the list"; before, 12-09, a species brought its subspecies). */
     public void testANameListPastedFromASpreadsheet() {
         assertEquals(Arrays.asList("Camponotus hova", "Mystrium rogeri", "Pheidole (Pheidole) longispinosa scabrata"),
             GenericSearch.searchEntries("sp.taxon_name", "Camponotus\thova\r\nMystrium  rogeri\n\nPheidole (Pheidole) longispinosa scabrata\n"));
         String c = GenericSearch.getTaxonNameEqualsString("equals", "Camponotus\thova\nPheidole (Pheidole) longispinosa scabrata\no'x y");
         assertEquals("sp.taxon_name in (select t.taxon_name from taxon t where"
-            + " (t.genus = 'Camponotus' and t.species = 'hova' and t.taxarank in ('species', 'subspecies'))"
+            + " (t.genus = 'Camponotus' and t.species = 'hova' and t.taxarank = 'species')"
             + " or (t.genus = 'Pheidole' and t.species = 'longispinosa' and t.subspecies = 'scabrata' and t.taxarank = 'subspecies')"
-            + " or (t.genus = 'o''x' and t.species = 'y' and t.taxarank in ('species', 'subspecies')))", c);
+            + " or (t.genus = 'o''x' and t.species = 'y' and t.taxarank = 'species'))", c);
         // a one-word entry in the list keeps its meaning (the genus-less epithet), next to the exact names
         String mixed = GenericSearch.getTaxonNameEqualsString("equals", "Camponotus hova\nrufa");
-        assertTrue(mixed, mixed.startsWith("(sp.taxon_name in (select t.taxon_name from taxon t where (t.genus = 'Camponotus' and t.species = 'hova' and t.taxarank in ('species', 'subspecies')))"
+        assertTrue(mixed, mixed.startsWith("(sp.taxon_name in (select t.taxon_name from taxon t where (t.genus = 'Camponotus' and t.species = 'hova' and t.taxarank = 'species'))"
             + " or (sp.taxon_name = 'rufa' or "));
         // one name alone, and "not equals", are searched as before
         assertTrue(GenericSearch.getTaxonNameEqualsString("equals", "formica rufa").startsWith("(sp.taxon_name = 'formica rufa' or "));
@@ -163,7 +164,8 @@ public class SearchRulesTest extends TestCase {
     public void testEntriesOfAListThatFoundNothing() {
         java.util.Set<String> found = org.calacademy.antweb.search.SearchListCheck.nameKeys(Arrays.asList(
             new String[] {"camponotus", "hova", null}, new String[] {"Pheidole", "longispinosa", "scabrata"}));
-        assertEquals(Arrays.asList("Mystrium rogeri", "Pheidole longispinosa zz"),
+        // 2026-12-16: a subspecies' specimens do not make its species "found" (a species name is that species only)
+        assertEquals(Arrays.asList("Mystrium rogeri", "Pheidole (Pheidole) longispinosa", "Pheidole longispinosa zz"),
             org.calacademy.antweb.search.SearchListCheck.namesNotFound(
                 Arrays.asList("Camponotus Hova", "Mystrium rogeri", "Pheidole (Pheidole) longispinosa", "pheidole longispinosa scabrata",
                     "Pheidole longispinosa zz", "rufa"), found));
@@ -191,8 +193,8 @@ public class SearchRulesTest extends TestCase {
         assertEquals(Arrays.asList("Mystrium rogeri Forel", "Mystrium mysticum Roger"),
             GenericSearch.searchEntries("sp.taxon_name", "Mystrium rogeri Forel, 1899\nMystrium mysticum Roger, 1862"));
         assertEquals("sp.taxon_name in (select t.taxon_name from taxon t where"
-            + " (t.genus = 'Mystrium' and t.species = 'rogeri' and t.taxarank in ('species', 'subspecies'))"
-            + " or (t.genus = 'Mystrium' and t.species = 'mysticum' and t.taxarank in ('species', 'subspecies')))",
+            + " (t.genus = 'Mystrium' and t.species = 'rogeri' and t.taxarank = 'species')"
+            + " or (t.genus = 'Mystrium' and t.species = 'mysticum' and t.taxarank = 'species'))",
             GenericSearch.getTaxonNameEqualsString("equals", "Mystrium rogeri Forel, 1899\nMystrium mysticum Roger, 1862"));
         // one name alone keeps its year if someone types one (searched as before)
         assertEquals(Arrays.asList("1899"), GenericSearch.searchEntries("sp.taxon_name", "1899"));
@@ -208,10 +210,10 @@ public class SearchRulesTest extends TestCase {
         assertEquals(Arrays.asList("Tetramorium", "caespitum"), Arrays.asList(GenericSearch.nameWords("Tetramorium caespitum (Linnaeus")));
         // one name with its author, Equals: the species, through the same path as a list
         assertEquals("sp.taxon_name in (select t.taxon_name from taxon t where"
-            + " (t.genus = 'Mystrium' and t.species = 'rogeri' and t.taxarank in ('species', 'subspecies')))",
+            + " (t.genus = 'Mystrium' and t.species = 'rogeri' and t.taxarank = 'species'))",
             GenericSearch.getTaxonNameEqualsString("equals", "Mystrium rogeri Forel, 1899"));
         assertEquals("sp.taxon_name in (select t.taxon_name from taxon t where"
-            + " (t.genus = 'Tetramorium' and t.species = 'caespitum' and t.taxarank in ('species', 'subspecies')))",
+            + " (t.genus = 'Tetramorium' and t.species = 'caespitum' and t.taxarank = 'species'))",
             GenericSearch.getTaxonNameEqualsString("equals", "Tetramorium caespitum (Linnaeus, 1758)"));
         // one plain name is searched as before
         assertTrue(GenericSearch.getTaxonNameEqualsString("equals", "formica rufa").startsWith("(sp.taxon_name = 'formica rufa' or "));
@@ -231,7 +233,7 @@ public class SearchRulesTest extends TestCase {
      *  author does not say "contains". */
     public void testAMixedPastedListWithContains() {
         assertEquals("(sp.taxon_name in (select t.taxon_name from taxon t where"
-            + " (t.genus = 'Camponotus' and t.species = 'hova' and t.taxarank in ('species', 'subspecies')))"
+            + " (t.genus = 'Camponotus' and t.species = 'hova' and t.taxarank = 'species'))"
             + " or sp.taxon_name like '%Pheidole%' or sp.taxon_name like '%50\\\\%\\\\_x%')",
             GenericSearch.getTaxonNameEqualsString("contains", "Camponotus hova\nPheidole\n50%_x"));
         // with Equals the one-word entry is the whole name or its last word, as before
