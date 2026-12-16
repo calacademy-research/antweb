@@ -14,11 +14,49 @@ public class SciName {
         return "genus".equals(rank) || "subgenus".equals(rank) || "species".equals(rank) || "subspecies".equals(rank);
     }
 
-    /** The name, in italics when its rank is genus or below. A missing name gives an empty string. */
+    // Words in a name that are not a name: no italics (indet, a qualifier, a group).
+    private static final java.util.Set<String> NOT_A_NAME = new java.util.HashSet<>(java.util.Arrays.asList(
+        "indet", "undet", "sp", "spp", "cf", "nr", "aff", "group", "complex"));
+
+    /**
+     * Is this word of a name a scientific name? Letters only, two or more ("megacephala"), also in brackets (a
+     * subgenus, "(Myrmosericus)"). Not a name: "(indet)", a morphospecies code (anything with a digit, a hyphen,
+     * an underscore, a full stop or a question mark: "mg048", "jtl-022", "sikorae_group", "sp."), one letter
+     * alone, and qualifiers ("cf", "nr", "aff"). Brian Fisher 2026-12-16: they "are not valid names and should not
+     * be italiced anywhere you list genus and species names". web/maps/sdk/drawMap.js (sciNameHtml) and
+     * web/search/compareImages-body.jsp (sciNameInto) hold the same rule for the pages drawn by script.
+     */
+    public static boolean isNameWord(String word) {
+        if (word == null) return false;
+        String w = word;
+        if (w.length() > 2 && w.startsWith("(") && w.endsWith(")")) w = w.substring(1, w.length() - 1);
+        return w.matches("[A-Za-z]{2,}") && !NOT_A_NAME.contains(w.toLowerCase(java.util.Locale.ROOT));
+    }
+
+    /**
+     * The name, in italics when its rank is genus or below; the words of it that are not a name ("(indet)", a
+     * morphospecies code) stay upright: "<i>Pheidole</i> mg048". A missing name gives an empty string.
+     */
     public static String html(String rank, String name) {
         if (name == null) return "";
         if (name.trim().isEmpty() || !isItalicRank(rank)) return name;
-        return "<i>" + name + "</i>";
+        StringBuilder sb = new StringBuilder();
+        boolean open = false;
+        String[] words = name.split(" ", -1);
+        for (int i = 0; i < words.length; i++) {
+            boolean italic = isNameWord(words[i]);
+            if (open && !italic) { sb.append("</i>"); open = false; }
+            if (i > 0) sb.append(' ');
+            if (italic && !open) { sb.append("<i>"); open = true; }
+            sb.append(words[i]);
+        }
+        if (open) sb.append("</i>");
+        return sb.toString();
+    }
+
+    /** A genus, species or subspecies name in a list (already HTML): html("species", name). */
+    public static String name(String name) {
+        return html("species", name);
     }
 
     /**

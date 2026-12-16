@@ -38,7 +38,7 @@
 /* a thin line and room between species, so a species' three views (4 px apart) read as one group */
 #compare_images .ci_column + .ci_column { margin-left:4px; padding-left:4px; border-left:1px solid #e4e4e4; }
 #compare_images .ci_head { position:sticky; top:0; z-index:2; background:#fff; padding:6px 0 4px; border-bottom:2px solid #556b83; margin-bottom:4px; }
-#compare_images .ci_head a { font-size:15px; font-weight:bold; font-style:italic; color:#253035; }
+#compare_images .ci_head a { font-size:15px; font-weight:bold; color:#253035; }
 #compare_images .ci_head a:hover { text-decoration:underline; }
 #compare_images .ci_head .ci_count { display:block; color:#555; font-size:12px; }
 #compare_images .ci_tile { margin:0 0 8px; }
@@ -127,9 +127,28 @@
     p.textContent = cols.length + (cols.length === 1 ? ' species: ' : ' species: ');
     cols.forEach(function (c, i) {
       if (i) p.appendChild(document.createTextNode(', '));
-      var it = document.createElement('i');
-      it.textContent = c.name;
-      p.appendChild(it);
+      sciNameInto(p, c.name);
+    });
+  }
+  // A name: italics for the words that are names, upright for "(indet)" and morphospecies codes (Brian Fisher
+  // 2026-12-16). The same rule as SciName.isNameWord (Java) and sciNameHtml (web/maps/sdk/drawMap.js).
+  function sciNameInto(parent, name) {
+    var notAName = ['indet', 'undet', 'sp', 'spp', 'cf', 'nr', 'aff', 'group', 'complex'];
+    var run = null;
+    String(name == null ? '' : name).split(' ').forEach(function (word, i) {
+      var w = /^\(.+\)$/.test(word) ? word.slice(1, -1) : word;
+      var italic = /^[A-Za-z]{2,}$/.test(w) && notAName.indexOf(w.toLowerCase()) < 0;
+      if (!italic) run = null;
+      var space = i ? ' ' : '';
+      if (italic) {
+        if (run) { run.textContent += space + word; return; }
+        if (space) parent.appendChild(document.createTextNode(space));
+        run = document.createElement('i');
+        run.textContent = word;
+        parent.appendChild(run);
+      } else {
+        parent.appendChild(document.createTextNode(space + word));
+      }
     });
   }
   speciesLine(data.columns || []);
@@ -283,7 +302,8 @@
     data.columns.forEach(function (c, ci) {
       var col = text('div', 'ci_column');
       var head = text('div', 'ci_head');
-      var a = text('a', null, c.name);
+      var a = text('a', null, '');
+      sciNameInto(a, c.name);
       a.href = data.app + '/' + c.url;
       head.appendChild(a);
       var tiles = [];

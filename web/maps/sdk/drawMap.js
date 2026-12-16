@@ -199,7 +199,25 @@
     }
     return { colour, legend };
   }
-  global.antwebMapColours = { speciesColours };
+  // A name in the legend: italics for the words that are names, upright for "(indet)" and morphospecies codes
+  // (Brian Fisher 2026-12-16). The same rule as SciName.isNameWord (Java) and sciNameInto (Compare images).
+  const NOT_A_NAME = ["indet", "undet", "sp", "spp", "cf", "nr", "aff", "group", "complex"];
+  function isNameWord(word) {
+    const w = /^\(.+\)$/.test(word) ? word.slice(1, -1) : word;
+    return /^[A-Za-z]{2,}$/.test(w) && !NOT_A_NAME.includes(w.toLowerCase());
+  }
+  function sciNameHtml(name) {
+    let html = "", open = false;
+    String(name == null ? "" : name).split(" ").forEach((word, i) => {
+      const italic = isNameWord(word);
+      if (open && !italic) { html += "</i>"; open = false; }
+      if (i) html += " ";
+      if (italic && !open) { html += "<i>"; open = true; }
+      html += esc(word);
+    });
+    return html + (open ? "</i>" : "");
+  }
+  global.antwebMapColours = { speciesColours, sciNameHtml };
 
   function addLegend(bucket, legend) {
     if (!bucket || !legend.length || !L.control) return;
@@ -211,7 +229,7 @@
         + "font:12px/1.5 sans-serif;max-height:240px;overflow:auto";
       div.innerHTML = legend.map(([name, c, k]) => `<div><span style="display:inline-block;width:10px;height:10px;`
         + `border-radius:50%;background:${c};margin-right:6px;vertical-align:-1px"></span>`
-        + `${/^other species/.test(name) ? esc(name) : "<i>" + esc(name) + "</i>"} <span style="color:#666">(${k} ${k === 1 ? "site" : "sites"})</span></div>`).join("");
+        + `${/^other species/.test(name) ? esc(name) : sciNameHtml(name)} <span style="color:#666">(${k} ${k === 1 ? "site" : "sites"})</span></div>`).join("");
       return div;
     };
     box.addTo(bucket.map);

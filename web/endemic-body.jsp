@@ -49,7 +49,7 @@
       Taxon listed = TaxonMgr.getTaxon(taxonName);
       String author = SciName.authorHtml(listed == null ? null : listed.getAuthorDate());
       %>
-      <br><%= count %>. <a href='<%= AntwebProps.getDomainApp() %>/description.do?taxonName=<%= taxonName %>'><i><%= prettyTaxonName %></i></a><%= author %>
+      <br><%= count %>. <a href='<%= AntwebProps.getDomainApp() %>/description.do?taxonName=<%= taxonName %>'><%= SciName.name(prettyTaxonName) %></a><%= author %>
       <%
     }
 

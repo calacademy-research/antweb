@@ -66,12 +66,21 @@ def test_a_list_of_names_finds_what_its_names_find_one_by_one():
     assert "is one of 4 names" in unescape(re.sub(r"<[^>]+>", " ", page)), "the page does not say how many names were searched"
 
 
-def test_a_name_of_the_list_is_that_species_with_its_subspecies():
-    """Mystrium rogeri in a list finds what genus Mystrium and species rogeri find (the species and its subspecies,
-    Brian Fisher 2026-12-09), not other species or the genus's unidentified specimens."""
-    r = _by_name("Mystrium rogeri\nZzgenus zzspecies")
-    assert _found(r) == _found(_get("&genusSearchType=equals&genus=Mystrium&speciesSearchType=equals&species=rogeri"))
-    assert _found(r) < _found(_get("&genusSearchType=equals&genus=Mystrium"))
+def test_a_name_of_the_list_is_that_species_without_its_subspecies():
+    """A species name in a list finds that species only; a subspecies is found when its own name is in the list
+    (Brian Fisher 2026-12-16; before, 12-09, a species brought its subspecies). Pheidole megacephala has subspecies
+    with specimens: the list finds fewer specimens than genus Pheidole with species megacephala, and no subspecies
+    column on Compare images."""
+    r = _by_name("Pheidole megacephala\nZzgenus zzspecies")
+    with_subspecies = _found(_get("&genusSearchType=equals&genus=Pheidole&speciesSearchType=equals&species=megacephala"))
+    assert 0 < _found(r) < with_subspecies, (_found(r), with_subspecies)
+    assert _found(r) == _found(_by_name("Pheidole megacephala")), "a list and one name alone disagree"
+    page = _get("&output=compareImages&searchType=equals&name=" + quote_plus("Pheidole megacephala\nMystrium rogeri")).text
+    assert "megacephala atrox" not in page.lower(), "Compare images has a subspecies column that was not asked for"
+    # the subspecies comes when it is asked for
+    both = _by_name("Pheidole megacephala\nPheidole megacephala atrox")
+    assert _found(both) > _found(r)
+    assert _note(both) is None, _note(both)
 
 
 def test_a_pasted_list_is_a_list_of_names_with_contains_too():
@@ -83,7 +92,7 @@ def test_a_pasted_list_is_a_list_of_names_with_contains_too():
     assert _found(contains) == _found(equals) > 0
     assert _note(contains) == "1 of 4 names found no specimens in this search: Zzgenus zzspecies", _note(contains)
     one = _found(_by_name("Mystrium rogeri"))
-    assert _found(_by_name("Mystrium rogeri Forel, 1899")) == _found(_get("&genusSearchType=equals&genus=Mystrium&speciesSearchType=equals&species=rogeri")) >= one > 0
+    assert _found(_by_name("Mystrium rogeri Forel, 1899")) == one > 0
     assert _found(_get("&searchType=contains&name=" + quote_plus("Mystrium rogeri Forel, 1899"))) >= one
     assert _note(_by_name("Zzgenus zzspecies Author, 1900")) == "1 of 1 names found no specimens in this search: Zzgenus zzspecies Author", \
         _note(_by_name("Zzgenus zzspecies Author, 1900"))

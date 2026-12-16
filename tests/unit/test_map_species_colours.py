@@ -54,6 +54,8 @@ process.stdout.write(JSON.stringify({ drawn, palette, pairs,
   one: c(["Pheidole ala", "Pheidole ala"]),
   two: c(["Pheidole ala", "Pheidole goavana", "Pheidole ala"]),
   many: c(many),
+  sci: ["Pheidole megacephala", "Pheidole (indet)", "Pheidole mg048", "Pheidole sikorae_group", "Camponotus (Myrmosericus) rufoglaucus", "A <b>"]
+    .map(n => sandbox.antwebMapColours.sciNameHtml(n)),
 }));
 """
 
@@ -87,6 +89,24 @@ def test_species_colours():
     assert not close, "colours too close [a, b, as seen, red-green colour-blind]: %s" % close
 
 
+def test_names_that_are_not_names_are_upright():
+    """Brian Fisher 2026-12-16: "(indet)" and morphospecies codes are not valid names and are not in italics, in
+    the map legend, on Compare images and in the lists; the genus keeps its italics."""
+    r = run()
+    assert r["sci"] == ["<i>Pheidole megacephala</i>", "<i>Pheidole</i> (indet)", "<i>Pheidole</i> mg048",
+                        "<i>Pheidole</i> sikorae_group", "<i>Camponotus (Myrmosericus) rufoglaucus</i>",
+                        "A &lt;b&gt;"], r["sci"]
+    read = lambda rel: open(os.path.join(ROOT, rel), encoding="utf-8").read()
+    js = read("web/maps/sdk/drawMap.js")
+    assert '"<i>" + esc(name) + "</i>"' not in js, "the legend still puts the whole name in italics"
+    compare = read("web/search/compareImages-body.jsp")
+    assert "font-style:italic" not in compare.split(".ci_head a {")[1].split("}")[0], "Compare images: column heads all italic"
+    assert compare.count("sciNameInto(") >= 3, "Compare images: the species line and the column heads use sciNameInto"
+    for page in ("web/endemic-body.jsp", "web/introduced-body.jsp"):
+        assert "<i><%= prettyTaxonName %></i>" not in read(page) and "SciName.name(" in read(page), page
+
+
 if __name__ == "__main__":
     test_species_colours()
+    test_names_that_are_not_names_are_upright()
     print("map species colours: OK")
