@@ -200,6 +200,16 @@ def test_taxon_title_name_is_italic_from_genus_down(path, name, italic):
     assert found == italic, f"{path}: {name} {'is not' if italic else 'is'} in italics in the title: {heads}"
 
 
+def test_a_morphospecies_code_in_a_title_is_not_italic():
+    """Brian Fisher 2026-12-16: "(indet)" and morphospecies codes are not valid names: upright; the genus keeps its
+    italics."""
+    path = "/description.do?genus=pheidole&species=mg048&rank=species"
+    r = fetch(path)
+    assert_ok(r, path)
+    heads = H1_HTML.findall(r.text)
+    assert any(re.search(r"<i>\s*Pheidole\s*</i>\s*mg048", h) for h in heads), f"{path}: expected <i>Pheidole</i> mg048 in the title: {heads}"
+
+
 def test_specimen_title_taxon_name_is_italic():
     code, page = _specimen()
     heads = H1_HTML.findall(page)

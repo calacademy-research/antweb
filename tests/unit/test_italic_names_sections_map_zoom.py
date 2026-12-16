@@ -75,13 +75,13 @@ class ItalicNamesSectionsMapZoomTest(unittest.TestCase):
         for body in ("web/endemic-body.jsp", "web/introduced-body.jsp"):
             row = re.search(r"<br><%= count %>\. <a href='[^']*'>(.*?)</a>", read(body))
             self.assertIsNotNone(row, body + ": the numbered row was not found")
-            self.assertEqual("<i><%= prettyTaxonName %></i>", row.group(1), body)
+            self.assertEqual("<%= SciName.name(prettyTaxonName) %>", row.group(1), body)   # italics by SciName (2026-12-16)
 
     def test_endemic_and_introduced_names_carry_author_and_year_outside_the_link(self):
         # Brian 2026-12-10: author and year after each name, not part of the link, in the page's text colour
         for body in ("web/endemic-body.jsp", "web/introduced-body.jsp"):
             src = read(body)
-            self.assertRegex(src, r"<br><%= count %>\. <a href='[^']*'><i><%= prettyTaxonName %></i></a><%= author %>", body)
+            self.assertRegex(src, r"<br><%= count %>\. <a href='[^']*'><%= SciName\.name\(prettyTaxonName\) %></a><%= author %>", body)
             self.assertIn("SciName.authorHtml(", src, body)
             self.assertIn("TaxonMgr.getTaxon(taxonName)", src, body)
 

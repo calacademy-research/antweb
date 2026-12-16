@@ -58,4 +58,23 @@ public class SciNameTest extends TestCase {
         // the database holds "et al." with its italics; they stay markup (seen on staging 2026-12-10)
         assertEquals(" <span class=\"sci_author\">Hita Garcia <i>et al.</i>, 2010</span>", SciName.authorHtml("Hita Garcia <i>et al.</i>, 2010"));
     }
+
+    /** Brian Fisher 2026-12-16: "(indet) and morphospecies codes are not valid names and should not be italiced
+     *  anywhere you list genus and species names". The genus stays in italics; the part that is not a name is upright. */
+    public void testIndetAndMorphospeciesCodesAreUpright() {
+        assertEquals("<i>Pheidole</i> (indet)", SciName.html("species", "Pheidole (indet)"));
+        assertEquals("<i>Pheidole</i> mg048", SciName.html("species", "Pheidole mg048"));
+        assertEquals("<i>Crematogaster</i> jtl-022", SciName.html("species", "Crematogaster jtl-022"));
+        assertEquals("<i>Pheidole</i> sikorae_group", SciName.html("species", "Pheidole sikorae_group"));
+        assertEquals("<i>Tetramorium</i> a", SciName.html("species", "Tetramorium a"));
+        assertEquals("<i>Camponotus</i> sp. 3", SciName.html("species", "Camponotus sp. 3"));
+        assertEquals("<i>Pheidole</i> cf. <i>megacephala</i>", SciName.html("species", "Pheidole cf. megacephala"));
+        assertEquals("<i>Camponotus</i> indet", SciName.html("genus", "Camponotus indet"));
+        // a subgenus in brackets is a name; a subspecies after a code keeps its italics
+        assertEquals("<i>Camponotus (Myrmosericus) rufoglaucus</i>", SciName.html("species", "Camponotus (Myrmosericus) rufoglaucus"));
+        assertEquals("<i>Pheidole</i> (indet)", SciName.specimenHtml("pheidole", "Pheidole (indet)"));
+        assertEquals("<i>Pheidole</i> mg048", SciName.name("Pheidole mg048"));
+        assertEquals("<i>Mystrium rogeri</i>", SciName.name("Mystrium rogeri"));
+        assertEquals("", SciName.name(null));
+    }
 }
