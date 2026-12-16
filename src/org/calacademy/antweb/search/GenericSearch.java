@@ -873,7 +873,8 @@ select specimen.code, specimen.taxon_name, image.shot_type, image.shot_number, i
         StringBuilder sb = new StringBuilder();
         List<String> entries = searchEntries("sp.taxon_name", value);
         // A list of names (two or more entries, 2026-12-09: pasted from a spreadsheet): each name of two words is
-        // that species with its subspecies (Brian Fisher 2026-12-09), each name of three words that subspecies only,
+        // that species only (Brian Fisher 2026-12-16: "if a subspecies was asked for it needs to be in the list";
+        // from 12-09 to 12-16 a species brought its subspecies), each name of three words that subspecies only,
         // found through the taxon table as one "in" list, so a list of
         // hundreds of names stays quick. One-word entries, one name alone and "not equals" are searched as before.
         StringBuilder names = new StringBuilder();
@@ -889,7 +890,7 @@ select specimen.code, specimen.taxon_name, image.shot_type, image.shot_number, i
                 names.append(names.length() == 0 ? "(" : " or (")
                      .append("t.genus = '").append(singleQuoted(w[0])).append("' and t.species = '").append(singleQuoted(w[1])).append("'");
                 if (w.length == 3) names.append(" and t.subspecies = '").append(singleQuoted(w[2])).append("' and t.taxarank = 'subspecies')");
-                else names.append(" and t.taxarank in ('species', 'subspecies'))");   // the species with its subspecies
+                else names.append(" and t.taxarank = 'species')");   // that species only (2026-12-16; a subspecies is found by its own name)
             }
             if (names.length() > 0) {
                 sb.append("sp.taxon_name in (select t.taxon_name from taxon t where ").append(names).append(")");

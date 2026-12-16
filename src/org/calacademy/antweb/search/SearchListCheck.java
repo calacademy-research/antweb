@@ -31,8 +31,9 @@ public final class SearchListCheck {
         Set<String> keys = new HashSet<>();
         for (String[] row : genusSpeciesSubspecies) {
             String binomial = key(row[0]) + " " + key(row[1]);
-            keys.add(binomial);
-            if (!key(row[2]).isEmpty()) keys.add(binomial + " " + key(row[2]));
+            // 2026-12-16: a subspecies' specimens are found by its own name only, not by its species' name
+            if (key(row[2]).isEmpty()) keys.add(binomial);
+            else keys.add(binomial + " " + key(row[2]));
         }
         return keys;
     }
