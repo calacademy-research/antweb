@@ -132,7 +132,18 @@ def test_the_results_say_which_names_and_codes_found_nothing():
     assert _note(r) == "2 of 2 specimen codes found no specimens in this search: zzcode000001, zzcode000002", _note(r)
 
 
+def test_one_name_with_its_author_gets_its_note_on_results_by_species():
+    """Review of #459: "Mystrium rogeri Forel" (no comma, no line break) is a name with its author; results by
+    species look up its "found no specimens" line too (AdvancedSearchAction.listsNotFound)."""
+    r = new_session().get(BASE_URL + SEARCH.replace("resultRank=specimen", "resultRank=species") + "&searchType=equals&name="
+                          + quote_plus("Zzgenus zzspecies Author"), timeout=max(TIMEOUT, 120))
+    assert r.status_code == 200
+    assert _note(r) == "1 of 1 names found no specimens in this search: Zzgenus zzspecies Author", _note(r)
+
+
 def test_a_long_list_of_names_is_quick():
+    """The list is one indexed in-list on taxon (#458). Not covered: one-word entries with Contains (a genus alone),
+    each a scan of specimen for part of a name, as before #458 (review of #459); a long list of those is slow."""
     import time
     text = "\n".join(NAMES + ["Zzgenus zzspecies%03d" % i for i in range(300)])
     started = time.monotonic()

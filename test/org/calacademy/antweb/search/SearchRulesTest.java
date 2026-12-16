@@ -252,4 +252,23 @@ public class SearchRulesTest extends TestCase {
         String not = new org.calacademy.antweb.search.AdvancedSearchAction().getSearchTitle(p);
         assertTrue(not, not.toLowerCase().contains("not"));
     }
+
+    /** 2026-12-14 (review of #459): a pasted list searched with "Contains" that has one-word entries (a genus
+     *  alone) is not titled "is one of": those entries are searched as part of a name. */
+    public void testTitleOfAMixedListWithContains() {
+        org.calacademy.antweb.search.SearchParameters p = new org.calacademy.antweb.search.SearchParameters();
+        p.setName("Mystrium rogeri\nStigmatomma");
+        p.setSearchType("contains");
+        assertEquals("Name is or contains one of 2 names (Mystrium rogeri, Stigmatomma)",
+            new org.calacademy.antweb.search.AdvancedSearchAction().getSearchTitle(p));
+        // every entry a name of two or three words: each is that name
+        p.setName("Mystrium rogeri\nMystrium mysticum");
+        assertEquals("Name is one of 2 names (Mystrium rogeri, Mystrium mysticum)",
+            new org.calacademy.antweb.search.AdvancedSearchAction().getSearchTitle(p));
+        // with Equals a one-word entry is a whole name or its last word: "is one of" stays
+        p.setName("Mystrium rogeri\nStigmatomma");
+        p.setSearchType("equals");
+        assertEquals("Name is one of 2 names (Mystrium rogeri, Stigmatomma)",
+            new org.calacademy.antweb.search.AdvancedSearchAction().getSearchTitle(p));
+    }
 }
