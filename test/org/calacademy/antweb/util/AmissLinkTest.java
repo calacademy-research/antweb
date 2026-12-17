@@ -21,9 +21,24 @@ public class AmissLinkTest extends TestCase {
         assertFalse(href, href.substring(href.indexOf("subject="), href.indexOf("&body=")).contains("antweb.org"));
         String body = href.substring(href.indexOf("&body=") + 6);
         assertTrue("the address of the page opens the text, on a line of its own: " + body,
-            body.startsWith("Page%3A%20https%3A%2F%2Fwww.antweb.org%2Fspecimen.do%3Fcode%3Dcasent0203170%0A%0A"));
-        assertTrue(body, body.endsWith("What%20is%20amiss%3A%0A"));
+            body.startsWith("Page%3A%20https%3A%2F%2Fwww.antweb.org%2Fspecimen.do%3Fcode%3Dcasent0203170%0D%0A%0D%0A"));
+        assertTrue(body, body.endsWith("What%20is%20amiss%3A%0D%0A"));
         assertFalse("spaces are %20, a plus sign would be shown as a plus", href.contains("+"));
+    }
+
+    /** Review of #482: an address with a plus sign is a real address; it was sent to antweb@antweb.org instead. */
+    public void testAnAddressWithAPlusSignIsKept() {
+        assertTrue(AmissLink.href("curator+antweb@museum.org", "x", PAGE).startsWith("mailto:curator+antweb@museum.org?subject="));
+        assertTrue(AmissLink.href(" Curator.Name@Museum.ORG ", "x", PAGE).startsWith("mailto:Curator.Name@Museum.ORG?subject="));
+    }
+
+    /** RFC 6068: lines of a mailto body end in CR LF; a missing name reads as nothing, never "null". */
+    public void testTheTextHasProperLineBreaksAndNoNull() {
+        String href = AmissLink.href("curator@museum.org", "specimen CASENT0203170, " + null, PAGE);
+        assertTrue(href, href.contains("&body=Page%3A%20https%3A%2F%2Fwww.antweb.org%2Fspecimen.do%3Fcode%3Dcasent0203170%0D%0A%0D%0AWhat%20is%20amiss%3A%0D%0A"));
+        assertFalse(href, href.toLowerCase().contains("null"));
+        assertTrue(href, href.contains("subject=AntWeb%3A%20specimen%20CASENT0203170&"));
+        assertTrue(AmissLink.href("a@b.org", "locality null", PAGE).contains("subject=AntWeb%3A%20locality&"));
     }
 
     public void testAGroupWithoutAnAddressSendsToAntWebNotToNobody() {
@@ -44,6 +59,6 @@ public class AmissLinkTest extends TestCase {
 
     public void testWithoutAPageOrAWordOnWhatTheLinkStillWorks() {
         String href = AmissLink.href("curator@museum.org", null, null);
-        assertEquals("mailto:curator@museum.org?subject=AntWeb%3A%20something%20amiss&body=What%20is%20amiss%3A%0A", href);
+        assertEquals("mailto:curator@museum.org?subject=AntWeb%3A%20something%20amiss&body=What%20is%20amiss%3A%0D%0A", href);
     }
 }
