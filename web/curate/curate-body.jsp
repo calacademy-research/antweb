@@ -224,6 +224,7 @@
 <% } %>
     <li><a href="<%= domainApp %>/nameUpdates.do">Name update report</a>: specimens moved to the current valid name after a name changed in AntCat.</li>
     <li><a href="<%= domainApp %>/redFlags.do">Red-flagged specimens</a>: specimens AntWeb red-flagged at upload and why (coordinates outside the country or adm1, a genus outside its native bioregion), with a download; fix them in your source data.</li>
+    <li><a href="<%= domainApp %>/possibleOutliers.do">Possible distribution outliers</a>: records far outside their species' other records, to check.</li>
 <% if (LoginMgr.isAdmin(accessLogin)) { %>
     <li><a href="<%= domainApp %>/genusConceptRules.do">Old genus concepts</a>: genera whose species AntCat moved, by bioregion; approve a rule and the nightly run moves that bioregion's morphospecies and indets of the old genus.</li>
 <% } %>

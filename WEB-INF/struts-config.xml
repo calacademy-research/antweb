@@ -609,6 +609,14 @@ We would like to remove getChildImages.  Not needed now in the new UI
           <forward name="success" path="/curate/distributionOutliers.jsp"/>
       </action>
 
+      <!-- Possible distribution outliers: records far outside their species' other records, to check and answer
+           (curators their group, admins all; OutlierReviewAction, 2026-12-17). -->
+      <action path="/possibleOutliers"
+              type="org.calacademy.antweb.curate.OutlierReviewAction"
+              scope="request">
+          <forward name="success" path="/curate/possibleOutliers.jsp"/>
+      </action>
+
       <!-- Old genus concepts: proposals from AntCat's data, approve / reject (admins; genus_concept_rule). -->
       <action path="/genusConceptRules"
               type="org.calacademy.antweb.curate.GenusConceptRulesAction"
