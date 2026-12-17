@@ -18,7 +18,10 @@ import java.util.Set;
  *      Or, with or without coordinates: it holds the species' only specimen of its bioregion while the species has
  *      at least minSpecimens elsewhere.
  *   2. Not explained by the known distribution: its country is not one the caller names as known for the species
- *      (AntCat's distribution and type locality).
+ *      (AntCat's distribution and type locality). A known country does not explain a place with coordinates whose
+ *      nearest other place is in that same country and still more than minKm away: the country holds both the range
+ *      and the outlier (2026-12-16: the fixed example, Aphaenogaster occidentalis from Florida, described from the
+ *      United States, must be found).
  *   3. Not an introduced species there: its country is not one where the caller says the species is introduced.
  * Country names are compared without regard to case. Tests: OutlierRulesTest.
  */
@@ -94,7 +97,8 @@ public final class OutlierRules {
             perBioregion.merge(lower(p.bioregion), p.specimens, Integer::sum);
         }
         for (Place p : places) {
-            if (names(knownCountries, p.country) || names(introducedCountries, p.country)) continue;
+            if (names(introducedCountries, p.country)) continue;
+            boolean known = names(knownCountries, p.country);
             int elsewhere = total - p.specimens;
             Outlier far = null;
             if (p.hasCoordinates() && p.specimens < elsewhere) {
@@ -105,9 +109,11 @@ public final class OutlierRules {
                     double d = km(p.lat, p.lon, q.lat, q.lon);
                     if (d < best) { best = d; nearest = q; }
                 }
-                if (nearest != null && best > minKm) far = new Outlier(p, FAR, nearest, best);
+                boolean explained = known && !lower(p.country).equals(lower(nearest == null ? null : nearest.country));
+                if (nearest != null && best > minKm && !explained) far = new Outlier(p, FAR, nearest, best);
             }
             if (far != null) { found.add(far); continue; }
+            if (known) continue;
             String bioregion = lower(p.bioregion);
             if (!bioregion.isEmpty() && p.specimens == 1 && perBioregion.get(bioregion) == 1 && elsewhere >= minSpecimens)
                 found.add(new Outlier(p, ONLY_IN_BIOREGION, null, 0));

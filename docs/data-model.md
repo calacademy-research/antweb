@@ -235,6 +235,7 @@ unused and backup is a search of the code for SQL that names the table (2026-10-
 | `upload_line` | [8](#upload_line) | in use |
 | `worldants_upload` | [8](#worldants_upload) | in use |
 | `specimen_name_update` | [8](#specimen_name_update) | in use (2026-10-20) |
+| `distribution_outlier` | [8](#distribution_outlier) | in use (2026-12-16; written only, no page yet) |
 | `genus_concept_rule` | [8](#genus_concept_rule) | in use (2026-11-03) |
 | `background_job` | [8](#background_job) | in use (2026-10-20) |
 | `daily_update_step` | [8](#daily_update_step) | in use (2026-11-07) |
@@ -1276,6 +1277,32 @@ name (`mode = 'changed'`) or would move (`would_change`).
 (`SpecimenNameHistory`), `CountCheck`.
 
 **Status.** In use.
+
+### `distribution_outlier`
+
+**Purpose.** Species distribution outliers (Brian Fisher, proposal of 2026-12-11): the specimens of a valid ant
+species that lie far outside the species' other records, proposed to the specimen's upload group for review. One row
+per specimen.
+
+**Key.** `code` (specimen.code); indexes on `group_id` and `taxon_name`.
+
+**Key columns.** `taxon_name` (the species), `reason` (`far`: more than 1,000 km from the nearest other place of the
+species; `only in bioregion`: the species' only specimen of its bioregion while it has at least 10 elsewhere), `km`
+and `nearest_code` (far only: whole kilometres to the nearest other place and a specimen of it), `group_id`
+(specimen.access_group), `computed`.
+
+**Written by.** `OutlierDb.fill` (the rules: `curate/OutlierRules`), which replaces every row in one transaction. It
+reads the specimens of valid species and subspecies (no morphospecies, no fossils), ants only, not red-flagged; a
+country is explained by AntCat's type locality (`taxon.country` of the name and of the names whose current valid name
+it is; not `geolocale_taxon.source = 'antcat'`, which set 3 turns into `specimen` once the country has a specimen) or
+by the species being introduced there (`specimen.is_introduced`, `geolocale_taxon.is_introduced` of the country). A
+known country does not explain a record whose nearest other record is in that same country and still more than 1,000
+km away. No job calls it yet (a weekly job follows; not part of the daily update). Created by the application
+(`OutlierDb.ensureSchema`); record and undo in `db/upgrade/9.6.0/2026-12-16-distribution-outlier.sql`.
+
+**Read by.** Nothing yet (an admin page with the counts, then the curators' page "Possible distribution outliers").
+
+**Status.** In use (2026-12-16; written only).
 
 ### `background_job`
 
