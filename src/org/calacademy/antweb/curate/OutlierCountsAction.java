@@ -75,6 +75,17 @@ public final class OutlierCountsAction extends AntwebAction {
         return reason == null ? "" : reason;
     }
 
+    /** A taxon_name as its name reads: "myrmicinaepheidole megacephala" is "Pheidole megacephala" (the subfamily, which
+     *  ends in "inae", is cut off the first word). */
+    static String speciesName(String taxonName) {
+        if (taxonName == null) return "";
+        int space = taxonName.indexOf(' ');
+        String first = space < 0 ? taxonName : taxonName.substring(0, space);
+        int inae = first.indexOf("inae");
+        if (inae >= 0 && inae + 4 < first.length()) first = first.substring(inae + 4);
+        return capital(first) + (space < 0 ? "" : taxonName.substring(space));
+    }
+
     private static String capital(String s) {
         return s == null || s.isEmpty() ? "" : s.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + s.substring(1);
     }
@@ -83,7 +94,7 @@ public final class OutlierCountsAction extends AntwebAction {
         StringBuilder b = new StringBuilder("<h2>" + heading + "</h2><table class=\"aw-table\" id=\"" + id + "\">"
             + "<tr><th>" + column + "</th><th class=\"aw-num\">Specimens</th></tr>");
         for (Map.Entry<String, Integer> e : rows.entrySet()) {
-            String label = kind == 0 ? reason(e.getKey()) : kind == 1 ? capital(e.getKey()) : e.getKey();
+            String label = kind == 0 ? reason(e.getKey()) : kind == 1 ? capital(e.getKey()) : kind == 3 ? speciesName(e.getKey()) : e.getKey();
             b.append("<tr><td>").append(Html.esc(label)).append("</td><td class=\"aw-num\">")
              .append(String.format(java.util.Locale.US, "%,d", e.getValue())).append("</td></tr>");
         }
@@ -97,7 +108,9 @@ public final class OutlierCountsAction extends AntwebAction {
                 + "\"Count again\" counts them.</p>";
         }
         StringBuilder b = new StringBuilder("<p>Specimens proposed for review: <b><span id=\"outliers-total\">"
-            + String.format(java.util.Locale.US, "%,d", c.total) + "</span></b>");
+            + String.format(java.util.Locale.US, "%,d", c.total) + "</span></b>, of <span id=\"outliers-species\">"
+            + String.format(java.util.Locale.US, "%,d", c.species) + "</span> species at <span id=\"outliers-places\">"
+            + String.format(java.util.Locale.US, "%,d", c.places) + "</span> places");
         if (c.computed != null) b.append(" (counted ").append(new SimpleDateFormat("yyyy-MM-dd HH:mm").format(c.computed)).append(", server time)");
         b.append(".</p><p>The rules now: a place of the species more than "
             + String.format(java.util.Locale.US, "%,d", (long) OutlierDb.MIN_KM) + " km from its nearest other place, with fewer "
@@ -105,8 +118,10 @@ public final class OutlierCountsAction extends AntwebAction {
             + OutlierDb.MIN_SPECIMENS + " specimens elsewhere. Morphospecies, fossils and red-flagged specimens are left out.</p>");
         if (c.total == 0) return b.toString();
         b.append(table("outliers-by-reason", "By reason", "Reason", c.byReason, 0));
+        if (!c.byDistance.isEmpty()) b.append(table("outliers-by-distance", "Far records by distance to the nearest other place", "Distance", c.byDistance, 2));
         b.append(table("outliers-by-subfamily", "By subfamily", "Subfamily", c.bySubfamily, 1));
         b.append(table("outliers-by-group", "By upload group", "Upload group", c.byGroup, 2));
+        if (!c.bySpecies.isEmpty()) b.append(table("outliers-by-species", "The " + OutlierDb.TOP_SPECIES + " species with most specimens listed", "Species", c.bySpecies, 3));
         return b.toString();
     }
 }

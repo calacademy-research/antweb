@@ -87,7 +87,18 @@ public class OutlierDb {
         public final Map<String, Integer> bySubfamily = new LinkedHashMap<>();
         /** The upload group as "name (id)", or "group id" when the group is gone. */
         public final Map<String, Integer> byGroup = new LinkedHashMap<>();
+        /** How many species and how many places (a species at one latitude, longitude and country) the specimens are. */
+        public int species, places;
+        /** Specimens listed as far, by the distance to the nearest other place, the nearest band first; empty bands left out. */
+        public final Map<String, Integer> byDistance = new LinkedHashMap<>();
+        /** The TOP_SPECIES species with most specimens listed (taxon_name), the largest first, then by name. */
+        public final Map<String, Integer> bySpecies = new LinkedHashMap<>();
     }
+
+    public static final int TOP_SPECIES = 30;
+    /** The distance bands of Counts.byDistance: upper limits in km and their labels. */
+    private static final int[] BAND_LIMITS = {2000, 5000};
+    private static final String[] BAND_LABELS = {"1,000 to 2,000 km", "2,000 to 5,000 km", "more than 5,000 km"};
 
     /** One specimen proposed for review. km and nearestCode are null unless the reason is OutlierRules.FAR. */
     public static final class Row {
@@ -289,6 +300,21 @@ public class OutlierDb {
                     String name = r.getString(2);
                     c.byGroup.put(name == null ? "group " + r.getInt(1) : name + " (" + r.getInt(1) + ")", r.getInt(3));
                 }
+            }
+            try (ResultSet r = stmt.executeQuery("select count(distinct taxon_name) from " + TABLE)) {
+                if (r.next()) c.species = r.getInt(1);
+            }
+            try (ResultSet r = stmt.executeQuery("select count(*) from (select distinct o.taxon_name, s.decimal_latitude, s.decimal_longitude,"
+                    + " s.country from " + TABLE + " o join specimen s on s.code = o.code) p")) {
+                if (r.next()) c.places = r.getInt(1);
+            }
+            try (ResultSet r = stmt.executeQuery("select case when km < " + BAND_LIMITS[0] + " then 0 when km < " + BAND_LIMITS[1]
+                    + " then 1 else 2 end band, count(*) n from " + TABLE + " where km is not null group by band order by band")) {
+                while (r.next()) c.byDistance.put(BAND_LABELS[r.getInt(1)], r.getInt(2));
+            }
+            try (ResultSet r = stmt.executeQuery("select taxon_name, count(*) n from " + TABLE
+                    + " group by taxon_name order by n desc, taxon_name limit " + TOP_SPECIES)) {
+                while (r.next()) c.bySpecies.put(r.getString(1), r.getInt(2));
             }
         }
         return c;
