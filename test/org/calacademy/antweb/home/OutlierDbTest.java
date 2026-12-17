@@ -210,12 +210,16 @@ public class OutlierDbTest extends TestCase {
         assertEquals("{Florida Museum (21)=2, Nairobi (3)=1}", c.byGroup.toString());
         // 2026-12-16, after the first count on staging (4,164 specimens): curators work by species and place, and the
         // distances show what a higher limit would leave
-        assertEquals("species", 2, c.species);
+        assertEquals("species", 3, c.species);
         assertEquals("places", 3, c.places);
         assertEquals("{2,000 to 5,000 km=1, more than 5,000 km=1}", c.byDistance.toString());
-        assertEquals(2, c.bySpecies.size());
-        assertEquals("the species with most specimens first", Integer.valueOf(2), c.bySpecies.values().iterator().next());
-        assertEquals("ponerinaeponera far", new java.util.ArrayList<>(c.bySpecies.keySet()).get(1));
+        assertEquals("one specimen each: by name", "[" + OCC + ", " + SOLA + ", ponerinaeponera far]", c.bySpecies.keySet().toString());
+        exec(connection, "insert into " + OutlierDb.TABLE + " (code, taxon_name, reason, km, nearest_code, group_id, computed)"
+            + " values ('ponfar2', 'ponerinaeponera far', 'far', 1500, 'pon1', 21, now())");
+        OutlierDb.Counts more = db.counts();
+        assertEquals("the species with most specimens first", "ponerinaeponera far", more.bySpecies.keySet().iterator().next());
+        assertEquals("{1,000 to 2,000 km=1, 2,000 to 5,000 km=1, more than 5,000 km=1}", more.byDistance.toString());
+        exec(connection, "delete from " + OutlierDb.TABLE + " where code = 'ponfar2'");
         // a group that is gone keeps its number; an empty table is a count of nothing, with no date
         exec(connection, "delete from ant_group where id = 3");
         assertEquals("{Florida Museum (21)=2, group 3=1}", db.counts().byGroup.toString());
