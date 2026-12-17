@@ -1287,18 +1287,20 @@ per specimen.
 
 **Key.** `code` (specimen.code); indexes on `group_id` and `taxon_name`.
 
-**Key columns.** `taxon_name` (the species), `reason` (`far`: more than 1,000 km from the nearest other place of the
-species; `only in bioregion`: the species' only specimen of its bioregion while it has at least 10 elsewhere), `km`
-and `nearest_code` (far only: whole kilometres to the nearest other place and a specimen of it), `group_id`
-(specimen.access_group), `computed`.
+**Key columns.** `taxon_name` (the species), `reason` (`far`: far from the species' main population, measured
+against the species' own range, see `curate/OutlierRules`; `only in bioregion`: the species' only specimen of its
+bioregion while it has at least 10 elsewhere), `km` and `nearest_code` (far only: whole kilometres to the nearest
+place outside the outlier's group and a specimen of it), `group_id` (specimen.access_group), `computed`.
 
-**Written by.** `OutlierDb.fill` (the rules: `curate/OutlierRules`), which replaces every row in one transaction. It
-reads the specimens of valid species and subspecies (no morphospecies, no fossils), ants only, not red-flagged; a
-country is explained by AntCat's type locality (`taxon.country` of the name and of the names whose current valid name
-it is; not `geolocale_taxon.source = 'antcat'`, which set 3 turns into `specimen` once the country has a specimen) or
-by the species being introduced there (`specimen.is_introduced`, `geolocale_taxon.is_introduced` of the country). A
-known country does not explain a record whose nearest other record is in that same country and still more than 1,000
-km away. No job calls it yet (a weekly job follows; not part of the daily update). Created by the application
+**Written by.** `OutlierDb.fill` (the rules: `curate/OutlierRules`, rule of 2026-12-17), which replaces every row in
+one transaction. It reads the specimens of valid species and subspecies (no morphospecies, no fossils), ants only, not
+red-flagged. For a species with at least 5 collecting sites (places within 50 km are one site), far is more than half
+the width of its range (the third quartile of the distances between its sites), never less than 300 km; places that
+far from the main population are outliers unless they are more than a fifth of the species' places. With fewer sites:
+more than 1,000 km from the nearest other place. The country plays no part (until 2026-12-17 AntCat's type locality
+explained a record). A place where the species is introduced (`specimen.is_introduced`,
+`geolocale_taxon.is_introduced` of the country) is never an outlier. Started by administrators from
+`distributionOutliers.do` (a weekly job follows; not part of the daily update). Created by the application
 (`OutlierDb.ensureSchema`); record and undo in `db/upgrade/9.6.0/2026-12-16-distribution-outlier.sql`.
 
 **Read by.** `OutlierDb.counts` (total, by reason, by subfamily, by upload group); no page shows them yet (an admin

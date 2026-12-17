@@ -36,11 +36,11 @@ public final class OutlierCountsAction extends AntwebAction {
 
     public static final String HELP = ReportHelp.box(
         "How many specimens AntWeb would propose for review as possible distribution outliers: records of a valid ant "
-            + "species far outside the species' other records, in a country that the species' type locality (AntCat) "
-            + "does not explain and where the species is not introduced. Counts only, for administrators.",
+            + "species far outside the species' other records, where the species is not introduced. Far is measured against "
+            + "the species' own range. Counts only, for administrators.",
         "A record far outside a species' range is often a wrong identification or a wrong locality. The counts show "
             + "whether the rules find a list that curators can work through, before the curators' page is built.",
-        "Nothing yet. If the total is in the thousands, the distance or the 10-specimen rule is tightened first. "
+        "Nothing yet: the curators' page, where each upload group answers for its own records, follows. "
             + "\"Count again\" recomputes the list from the specimens as they are now (a background job).");
 
     public ActionForward execute(ActionMapping mapping, ActionForm form, HttpServletRequest request, HttpServletResponse response) {
@@ -70,8 +70,8 @@ public final class OutlierCountsAction extends AntwebAction {
 
     /** A reason as a person reads it. */
     static String reason(String reason) {
-        if (org.calacademy.antweb.curate.OutlierRules.FAR.equals(reason)) return "Far from the species' other records";
-        if (org.calacademy.antweb.curate.OutlierRules.ONLY_IN_BIOREGION.equals(reason)) return "The species' only specimen of its bioregion";
+        if (OutlierRules.FAR.equals(reason)) return "Far from the species' other records";
+        if (OutlierRules.ONLY_IN_BIOREGION.equals(reason)) return "The species' only specimen of its bioregion";
         return reason == null ? "" : reason;
     }
 
@@ -112,13 +112,16 @@ public final class OutlierCountsAction extends AntwebAction {
             + String.format(java.util.Locale.US, "%,d", c.species) + "</span> species at <span id=\"outliers-places\">"
             + String.format(java.util.Locale.US, "%,d", c.places) + "</span> places");
         if (c.computed != null) b.append(" (counted ").append(new SimpleDateFormat("yyyy-MM-dd HH:mm").format(c.computed)).append(", server time)");
-        b.append(".</p><p>The rules now: a place of the species more than "
-            + String.format(java.util.Locale.US, "%,d", (long) OutlierDb.MIN_KM) + " km from its nearest other place, with fewer "
-            + "specimens than the species has elsewhere; or the species' only specimen of a bioregion while it has at least "
-            + OutlierDb.MIN_SPECIMENS + " specimens elsewhere. Morphospecies, fossils and red-flagged specimens are left out.</p>");
+        b.append(".</p><p>The rules now: for a species with at least " + OutlierRules.MIN_SITES + " collecting sites, far is more than half "
+            + "the width of its own range, and never less than " + (long) OutlierRules.MIN_SCALED_KM + " km: places that far from the species' main "
+            + "population are proposed, unless they are more than a fifth of its places (a second population). For a species with "
+            + "fewer sites, a place more than " + String.format(java.util.Locale.US, "%,d", (long) OutlierDb.MIN_KM)
+            + " km from its nearest other place, with fewer specimens than the species has elsewhere. Also the species' only "
+            + "specimen of a bioregion while it has at least " + OutlierDb.MIN_SPECIMENS + " specimens elsewhere. The country plays no "
+            + "part. Records where the species is introduced, morphospecies, fossils and red-flagged specimens are left out.</p>");
         if (c.total == 0) return b.toString();
         b.append(table("outliers-by-reason", "By reason", "Reason", c.byReason, 0));
-        if (!c.byDistance.isEmpty()) b.append(table("outliers-by-distance", "Far records by distance to the nearest other place", "Distance", c.byDistance, 2));
+        if (!c.byDistance.isEmpty()) b.append(table("outliers-by-distance", "Far records by distance to the nearest record outside their group", "Distance", c.byDistance, 2));
         b.append(table("outliers-by-subfamily", "By subfamily", "Subfamily", c.bySubfamily, 1));
         b.append(table("outliers-by-group", "By upload group", "Upload group", c.byGroup, 2));
         if (!c.bySpecies.isEmpty()) b.append(table("outliers-by-species", "The " + OutlierDb.TOP_SPECIES + " species with most specimens listed", "Species", c.bySpecies, 3));

@@ -25,8 +25,8 @@ import static test.org.calacademy.antweb.util.NumbersTestDb.exec;
  *                               and CASENT8364515 from Pinecrest, Florida: the fixed example, which must be found.
  *                               A second Florida record is red-flagged (not a record), one is filed under a
  *                               morphospecies of the genus (not judged).
- *   Aphaenogaster mexicana      a synonym of it was described from Mexico (AntCat's type locality): its one far
- *                               record in Mexico is explained.
+ *   Aphaenogaster mexicana      a synonym of it was described from Mexico (AntCat's type locality): a far record
+ *                               in Mexico is found all the same, the country plays no part (Brian, 2026-12-17).
  *   Aphaenogaster vaga          a far record in Hawaii, where its specimens are marked introduced, and a far record
  *                               in Fiji, which Fiji's list marks introduced: neither is an outlier.
  *   Aphaenogaster sola          11 records without coordinates in the Nearctic and one in the Afrotropical: the only
@@ -84,7 +84,6 @@ public class OutlierDbTest extends TestCase {
         taxon(MEX, "species", "valid", MEX, "United States");
         taxon(G + " azteca", "species", "synonym", MEX, "Mexico (Veracruz)");
         specimens("mex", 4, MEX, 38.5, -121.7, "United States", "Nearctic", 1);
-        specimen("mexfar", MEX, 19.2, -96.1, "Mexico", "Neotropical", 1);
 
         taxon(VAGA, "species", "valid", VAGA, "United States");
         specimens("vaga", 4, VAGA, 38.5, -121.7, "United States", "Nearctic", 1);
@@ -144,7 +143,6 @@ public class OutlierDbTest extends TestCase {
         Map<String, OutlierDb.Row> found = byCode(new OutlierDb(connection).compute());
         assertNull("a red-flagged specimen is not listed", found.get("redfl"));
         assertNull("a morphospecies is not judged", found.get("mgfar"));
-        assertNull("the country of a synonym's type locality (AntCat) explains the record", found.get("mexfar"));
         assertNull("specimens marked introduced there", found.get("vagahi"));
         assertNull("the country's list marks the species introduced", found.get("vagafj"));
         assertNull("not an ant", found.get("beefar"));
@@ -230,9 +228,12 @@ public class OutlierDbTest extends TestCase {
         assertTrue(c.byReason.isEmpty());
     }
 
-    public void testTheKnownCountriesOfALocalityAsAntCatWritesIt() {
-        assertEquals("[mexico (veracruz), mexico, veracruz]", OutlierDb.countryNames("Mexico (Veracruz)").toString());
-        assertEquals("[kenya]", OutlierDb.countryNames(" Kenya ").toString());
-        assertEquals("[]", OutlierDb.countryNames(null).toString());
+    /** Until 2026-12-17 the country of a type locality (AntCat) explained a record in it. */
+    public void testTheCountryOfTheTypeLocalityPlaysNoPart() throws Exception {
+        specimen("mexfar", MEX, 19.2, -96.1, "Mexico", "Neotropical", 1);
+        Map<String, OutlierDb.Row> found = byCode(new OutlierDb(connection).compute());
+        assertNotNull("described from Mexico, and still far from the species' other records", found.get("mexfar"));
+        assertEquals(OutlierRules.FAR, found.get("mexfar").reason);
+        assertTrue(found.get("mexfar").nearestCode.startsWith("mex"));
     }
 }

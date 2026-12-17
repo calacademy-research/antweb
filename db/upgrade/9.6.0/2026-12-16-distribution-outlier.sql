@@ -1,7 +1,7 @@
 -- Species distribution outliers (Brian Fisher, proposal of 2026-12-11): the specimens of a valid ant species that lie
--- far outside the species' other records (start: more than 1,000 km from the nearest other place of the species, or
--- the species' only specimen of its bioregion with at least 10 elsewhere), whose country AntCat's type locality does
--- not explain and where the species is not introduced. One row per specimen, replaced whole by OutlierDb.fill (the
+-- far outside the species' other records (far is measured against the species' own range, curate/OutlierRules, rule
+-- of 2026-12-17; or the species' only specimen of its bioregion with at least 10 elsewhere), where the species is not
+-- introduced. One row per specimen, replaced whole by OutlierDb.fill (the
 -- rules: curate/OutlierRules). Nothing reads it yet; the weekly job, the admin counts and the curators' page follow.
 --
 --   distribution_outlier   key code
