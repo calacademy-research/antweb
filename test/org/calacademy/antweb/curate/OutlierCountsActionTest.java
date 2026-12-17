@@ -39,8 +39,9 @@ public class OutlierCountsActionTest extends TestCase {
         for (String id : new String[] {"outliers-by-reason", "outliers-by-subfamily", "outliers-by-group"}) {
             assertTrue(id, html.contains("<table class=\"aw-table\" id=\"" + id + "\">"));
         }
-        assertTrue(html, html.contains("<td>Far from the species' other records</td><td class=\"aw-num\">1,200</td>"));
-        assertTrue(html, html.contains("<td>The species' only specimen of its bioregion</td><td class=\"aw-num\">34</td>"));
+        // Html.esc writes an apostrophe as &#39;
+        assertTrue(html, html.contains("<td>Far from the species&#39; other records</td><td class=\"aw-num\">1,200</td>"));
+        assertTrue(html, html.contains("<td>The species&#39; only specimen of its bioregion</td><td class=\"aw-num\">34</td>"));
         assertTrue("a subfamily starts with a capital", html.contains("<td>Myrmicinae</td><td class=\"aw-num\">1,000</td>"));
         assertTrue("names are escaped", html.contains("<td>R&amp;D &lt;Lab&gt; (57)</td><td class=\"aw-num\">4</td>"));
         // counted, nothing found

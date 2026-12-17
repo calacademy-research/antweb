@@ -26,8 +26,10 @@ import org.calacademy.antweb.curate.OutlierRules;
  * https://claude.ai/artifact/W3xNigJ7QtYHFFfwE1NQ4F): reads the specimens of every valid ant species, asks the rules
  * (curate/OutlierRules; start 1,000 km and 10 specimens) which of a species' places lie far outside its other records,
  * and stores one row for each specimen of such a place in table distribution_outlier. counts() gives the proposal's
- * "one count before building" (total, by reason, by subfamily, by upload group). No job calls fill() and no page
- * shows the counts yet; the weekly job, the admin page and the curators' page follow.
+ * "one count before building" (total, by reason, by subfamily, by upload group), shown to administrators on
+ * distributionOutliers.do (OutlierCountsAction), where they also start fill() as a data job
+ * (utilData.do?action=distributionOutliers). It is not part of the daily update and has no schedule yet: the weekly
+ * run is set once the first run on staging shows how long it takes. The curators' page follows.
  *
  * What is read:
  *   the species      taxon rows of status valid, rank species or subspecies, not fossil (so no morphospecies: "their
@@ -63,6 +65,8 @@ public class OutlierDb {
     private static final Log s_log = LogFactory.getLog(OutlierDb.class);
 
     public static final String TABLE = "distribution_outlier";
+    /** Written to compute.log by the data job (utilData.do?action=distributionOutliers). */
+    public static final String LOG = "Distribution outliers counted";
 
     /** Brian Fisher, 2026-12-11: start at 1,000 km and 10 specimens, lower them if little is found. */
     public static final double MIN_KM = 1000;
