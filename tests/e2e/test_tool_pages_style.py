@@ -42,6 +42,7 @@ CONVERTED = [
     ("web/curate/apiKeys-body.jsp", "api-keys-page"),
     ("web/curate/dataExtract-body.jsp", "data-extract-page"),
     ("web/curate/redFlags-body.jsp", "red-flags-page"),
+    ("web/curate/distributionOutliers-body.jsp", "distribution-outliers-page"),
 ]
 # Bodies shared with the public layout: tool look only inside the admin layout.
 SHARED_BODIES = ["web/common/message-body.jsp", "web/common/unboldMessage-body.jsp"]
@@ -141,6 +142,8 @@ PAGES = [
     ("/apiKeys.do", "api-keys-page", ["<h1>API keys</h1>", 'id="api-keys-table"', "apiKeys.do?format=csv"]),
     ("/dataExtract.do", "data-extract-page", ["<h1>Data extract</h1>", 'id="data-extract-form"', 'id="data-extract-list"']),
     ("/redFlags.do", "red-flags-page", ["<h1>Red-flagged specimens</h1>", "What this shows:", 'id="red-flags-filter"']),
+    ("/distributionOutliers.do", "distribution-outliers-page",
+     ["<h1>Distribution outliers: the counts</h1>", "What this shows:", 'id="outliers-count-again"']),
     ("/listSpecimenUploads.do", "specimen-uploads-page", ["<th>Group</th>", 'class="aw-card"']),
     ("/listImageUploads.do", "image-uploads-page", ["image upload batches", "<th>Created</th>"]),
     ("/query.do?name=worldantsUploads", "admin-result-page", ["<h1>Query: worldantsUploads</h1>", 'class="query-check"']),

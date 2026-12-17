@@ -51,6 +51,7 @@
   "/descEditImageUpload": "login",
   "/description": "message",
   "/disputeMgr": "login",
+  "/distributionOutliers": "login",
   "/documentation": "ok",
   "/editGeolocale": "login",
   "/editLogin": "message",

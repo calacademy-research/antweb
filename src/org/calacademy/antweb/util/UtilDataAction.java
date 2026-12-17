@@ -53,7 +53,7 @@ public class UtilDataAction extends AntwebAction {
         "generateGeolocaleTaxaFromSpecimens", "geolocaleCountCrawl", "geolocaleTaxonFix",
         "fixGeolocaleTaxonParentage", "updateGeolocaleParentHierarchy",
         "projectCountCrawl", "populateMuseum", "populateBioregion", "updateTaxonSets", "crawlForType",
-        "imageCountCrawl", "placeImageCounts", "placeImageCountCompare", "placeGenusCuration", "placeViewTotals", "imagingProgress", "deleteConflictedDefaultImages", "genObjectMaps", "cleanupSpeciesListProxyRecords",
+        "imageCountCrawl", "placeImageCounts", "placeImageCountCompare", "placeGenusCuration", "placeViewTotals", "imagingProgress", "distributionOutliers", "deleteConflictedDefaultImages", "genObjectMaps", "cleanupSpeciesListProxyRecords",
         "verifyProjTaxon", "regenerateAllAntweb", "runCountCrawls", "countReport",
         "genGoogleMapFunction", "delGoogleMapFunction", "genGroupObjectMaps",
         "calcCaste", "setIsRestart", "siteWarning", "genRecentContent");
@@ -1026,6 +1026,17 @@ public class UtilDataAction extends AntwebAction {
 		  message = new org.calacademy.antweb.home.ImagingProgressDb(connection).fill();
 		  LogMgr.appendLog("compute.log", "  " + message, true);
 		  if (message.contains("FAILED")) DailyUpdate.noteFailed("imagingProgress", message);
+		}
+
+		// Species distribution outliers (Brian Fisher, proposal of 2026-12-11): the specimens of a valid ant species far
+		// outside the species' other records (OutlierDb, table distribution_outlier). Not part of the daily update:
+		// admins start it from distributionOutliers.do (utilData.do?action=distributionOutliers). Writes
+		// "Distribution outliers counted: N specimens" to compute.log.
+		if (action.equals("distributionOutliers")) {
+		  long start = System.currentTimeMillis();
+		  int n = new org.calacademy.antweb.home.OutlierDb(connection).fill();
+		  message = org.calacademy.antweb.home.OutlierDb.LOG + ": " + n + " specimens in " + (System.currentTimeMillis() - start) / 1000 + " s";
+		  LogMgr.appendLog("compute.log", "  " + message, true);
 		}
 
 		// The Not curated column of genus lists (Brian Fisher, 2026-11-02): per place and genus, the specimens collected
