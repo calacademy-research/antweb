@@ -27,10 +27,12 @@ def main():
     java = read("src", "org", "calacademy", "antweb", "curate", "speciesList", "SpeciesListUploader.java")
     assert 'fetchWorldantsUrl = "http://antcat-export:9090/antcat.antweb.txt";' in java, "the application's address changed"
     # a skipped night gives yesterday's file: both downloads (the daily update's and an administrator's) check its age
-    assert java.count("HttpUtil.downloadToFile(") == 1, "the names file is downloaded in one place, downloadFresh"
+    assert java.count("HttpUtil.downloadToFile(") == 2, "the names file is downloaded in one place, downloadFresh (dev mode without the limit)"
     assert java.count("downloadFresh(urlLoc, fileLoc)") == 2, "both downloads go through downloadFresh"
     fresh = java[java.index("static String downloadFresh("):]
-    assert "StaleFile.problem(" in fresh[:fresh.index("\n  }")], "downloadFresh checks the file's age (StaleFile)"
+    assert "StaleFile.MAX_AGE_MS" in fresh[:fresh.index("\n  }")], "downloadFresh gives the age limit to the download (StaleFile)"
+    http = read("src", "org", "calacademy", "antweb", "util", "HttpUtil.java")
+    assert "lastModified(String" not in http, "the date is read from the GET that brings the file, not a second request"
     for doc in (("docs", "flows", "antcat-to-antweb.md"), ("docs", "flows", "nightly.md")):
         text = read(*doc)
         assert ADDRESS in text, f"{doc[-1]} does not name {ADDRESS}"
