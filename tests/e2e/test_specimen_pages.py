@@ -244,3 +244,19 @@ def test_the_amiss_email_has_the_page_in_its_text_and_an_address():
     assert "antweb.org/" not in unquote(subject), "the address of the page is not in the subject"
     first_line = unquote(body).split("\r\n", 1)[0]
     assert first_line.startswith("Page: http") and first_line.endswith(f"/specimen/{code.upper()}"), first_line
+
+
+def test_the_amiss_email_subject_names_the_species():
+    """The subject named the specimen's code twice ("specimen CASENT0203170, CASENT0203170"): Specimen.getPrettyName
+    is the code. It is the species, as the page's title gives it (2026-12-17, seen on production after #482)."""
+    import html as html_lib
+    from urllib.parse import unquote
+    code, page = _specimen()
+    m = re.search(r'<a id="amiss-email" href="([^"]+)"', page)
+    assert m, "no amiss-email link on the specimen page"
+    subject = unquote(html_lib.unescape(m.group(1)).split("?subject=", 1)[1].split("&body=", 1)[0])
+    species = re.search(r"<h1>\s*Specimen:\s*\S+\s+([^<]+?)\s*</h1>", page)
+    assert subject.startswith(f"AntWeb: specimen {code.upper()}, "), subject
+    assert code.upper() not in subject[len(f"AntWeb: specimen {code.upper()}, "):], subject
+    if species:
+        assert subject.endswith(re.sub(r"<[^>]+>", "", species.group(1)).strip()), (subject, species.group(1))
