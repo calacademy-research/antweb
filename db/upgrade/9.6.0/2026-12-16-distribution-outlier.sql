@@ -8,7 +8,7 @@
 --     code                 specimen.code
 --     taxon_name           the species
 --     reason               far, only in bioregion
---     km                   far: whole kilometres to the nearest other place of the species; else null
+--     km                   far: whole kilometres to the nearest place outside the outlier's group; else null
 --     nearest_code         far: a specimen of that nearest place; else null
 --     group_id             specimen.access_group, the upload group that answers for the record
 --     computed             when the row was written

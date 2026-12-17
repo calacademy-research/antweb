@@ -114,7 +114,9 @@ public final class OutlierCountsAction extends AntwebAction {
         if (c.computed != null) b.append(" (counted ").append(new SimpleDateFormat("yyyy-MM-dd HH:mm").format(c.computed)).append(", server time)");
         b.append(".</p><p>The rules now: for a species with at least " + OutlierRules.MIN_SITES + " collecting sites, far is more than half "
             + "the width of its own range, and never less than " + (long) OutlierRules.MIN_SCALED_KM + " km: places that far from the species' main "
-            + "population are proposed, unless they are more than a fifth of its places (a second population). For a species with "
+            + "population are proposed, unless they are more than a fifth of its places (a second population). A far group is "
+            + "proposed only when it holds at most a fifth of the species' places, so for a species with few places two far "
+            + "records next to each other can still be read as a second population. For a species with "
             + "fewer sites, a place more than " + String.format(java.util.Locale.US, "%,d", (long) OutlierDb.MIN_KM)
             + " km from its nearest other place, with fewer specimens than the species has elsewhere. Also the species' only "
             + "specimen of a bioregion while it has at least " + OutlierDb.MIN_SPECIMENS + " specimens elsewhere. The country plays no "

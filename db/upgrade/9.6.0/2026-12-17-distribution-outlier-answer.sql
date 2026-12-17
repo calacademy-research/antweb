@@ -12,8 +12,12 @@
 --     login_id     login.id of who answered
 --     answered     when
 --
--- The application creates the table when it is missing (OutlierAnswerDb.ensureSchema, in the character set and
--- collation of taxon.taxon_name); this file records it and can be run by hand (safe to run twice).
+-- The application creates the table when the first answer is saved (OutlierAnswerDb.ensureSchema), in the character
+-- set and collation of taxon.taxon_name; this file records it. Do not run this file before the application has
+-- created the table, unless taxon uses the server's default character set and collation: the statement below names
+-- none, so the table would get the server default, and the joins on the text columns (taxon_name, place) with
+-- distribution_outlier and taxon would then fail or be slow ("Illegal mix of collations"). Once the table exists
+-- the statement changes nothing (safe to run twice).
 -- Undo: drop table distribution_outlier_answer;
 
 CREATE TABLE IF NOT EXISTS distribution_outlier_answer (
