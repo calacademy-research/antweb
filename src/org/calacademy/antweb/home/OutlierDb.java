@@ -32,7 +32,7 @@ import org.calacademy.antweb.curate.OutlierRules;
  * What is read:
  *   the species      taxon rows of status valid, rank species or subspecies, not fossil (so no morphospecies: "their
  *                    range is one curator's list"); each name is judged on the specimens filed under it
- *   its specimens    of family formicidae and not red-flagged (the condition of SpecimenDb.notRedFlagged)
+ *   its specimens    of family formicidae and not red-flagged (SpecimenDb.notRedFlagged)
  *   its places       the specimens grouped by latitude, longitude, country and bioregion (a locality); 0, 0 and a
  *                    missing latitude or longitude are no coordinates: judged by bioregion only
  *   known countries  AntCat's type locality: taxon.country of the name and of every name whose current valid name it
@@ -100,9 +100,6 @@ public class OutlierDb {
     // ------------------------------------------------------------------------------------------- table
 
     public static String createTable(String charset, String collation) {
-        String defaults = "";
-        if (charset != null && charset.matches("[a-z0-9_]+")) defaults += " DEFAULT CHARSET=" + charset;
-        if (collation != null && collation.matches("[a-z0-9_]+")) defaults += " COLLATE=" + collation;
         return "CREATE TABLE IF NOT EXISTS " + TABLE + " ("
             + " code varchar(128) NOT NULL,"
             + " taxon_name varchar(128) NOT NULL,"
@@ -114,17 +111,11 @@ public class OutlierDb {
             + " PRIMARY KEY (code),"
             + " KEY distribution_outlier_group (group_id),"
             + " KEY distribution_outlier_taxon (taxon_name)"
-            + ") ENGINE=InnoDB" + defaults;
+            + ") ENGINE=InnoDB" + PlaceGenusCurationDb.defaults(charset, collation);
     }
 
     public boolean tableExists() throws SQLException {
-        try (PreparedStatement ps = connection.prepareStatement("select 1 from information_schema.tables"
-                + " where table_schema = database() and table_name = ?")) {
-            ps.setString(1, TABLE);
-            try (ResultSet r = ps.executeQuery()) {
-                return r.next();
-            }
-        }
+        return LicenseUpdateDb.tableExists(connection, TABLE);
     }
 
     /** Creates the table when missing (only then: CREATE TABLE commits the caller's transaction), in taxon_name's collation. */
@@ -146,10 +137,10 @@ public class OutlierDb {
     /** A valid ant species or subspecies, not fossil (alias t): a morphospecies has status morphotaxon. */
     static final String SPECIES = "t.status = 'valid' and t.taxarank in ('species', 'subspecies') and (t.fossil is null or t.fossil = 0)";
 
-    /** Every specimen of those names that is an ant and not red-flagged (as SpecimenDb.notRedFlagged), a species after the other. */
+    /** Every specimen of those names that is an ant and not red-flagged, a species after the other. */
     static final String SPECIMENS_SQL = "select s.taxon_name, s.code, s.decimal_latitude, s.decimal_longitude, s.country, s.bioregion,"
         + " s.access_group, s.is_introduced from specimen s join taxon t on t.taxon_name = s.taxon_name"
-        + " where " + SPECIES + " and s.family = 'formicidae' and (s.flag is null or s.flag != 'red')"
+        + " where " + SPECIES + " and s.family = 'formicidae' and " + SpecimenDb.notRedFlagged("s")
         + " order by s.taxon_name, s.code";
 
     /** AntCat's type locality of a name, filed under its current valid name (the name itself when it has none). */
