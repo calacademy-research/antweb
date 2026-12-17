@@ -64,9 +64,30 @@ public class OutlierRulesTest extends TestCase {
         List<Outlier> found = OutlierRules.find(places, new HashSet<>(Arrays.asList("Mexico")), new HashSet<>(), 1000, 10);
         assertEquals(1, found.size());
         assertEquals("fl1", found.get(0).place.key);
-        // Florida is in the United States, which the species' distribution names: explained, when the country is known
-        found = OutlierRules.find(occidentalis(), new HashSet<>(Arrays.asList("united states")), new HashSet<>(), 1000, 10);
-        assertEquals(0, found.size());
+    }
+
+    /**
+     * The fixed example with the data as AntWeb has them: AntCat's type locality of Aphaenogaster occidentalis is in
+     * the United States, and so is Florida. A known country cannot explain a record whose nearest other record is in
+     * that same country and still more than the distance away (the country holds both the range and the outlier), so
+     * the Florida record is found. (Until 2026-12-16 a known country explained every record in it, and the example
+     * that must be found was not.)
+     */
+    public void testAKnownCountryDoesNotExplainARecordFarFromTheOthersInThatCountry() {
+        List<Outlier> found = OutlierRules.find(occidentalis(), new HashSet<>(Arrays.asList("united states")), new HashSet<>(), 1000, 10);
+        assertEquals(1, found.size());
+        assertEquals("fl1", found.get(0).place.key);
+        assertEquals(OutlierRules.FAR, found.get(0).reason);
+        // the nearest other record in another country: the known country explains it (described from Canada, say)
+        List<Place> places = new ArrayList<>(Arrays.asList(
+            place("ca1", 38.5, -121.7, "United States", "Nearctic", 40), place("yt1", 64.0, -139.4, "Canada", "Nearctic", 1)));
+        assertEquals(0, OutlierRules.find(places, new HashSet<>(Arrays.asList("Canada")), new HashSet<>(), 1000, 10).size());
+        // without coordinates a known country explains the record, whatever the bioregion
+        places = occidentalis();
+        places.add(place("x1", null, null, "Kenya", "Afrotropical", 1));
+        found = OutlierRules.find(places, new HashSet<>(Arrays.asList("Kenya")), new HashSet<>(), 1000, 10);
+        assertEquals(1, found.size());
+        assertEquals("fl1", found.get(0).place.key);
     }
 
     public void testAnIntroducedSpeciesIsNotAnOutlierThere() {
