@@ -1300,7 +1300,8 @@ known country does not explain a record whose nearest other record is in that sa
 km away. No job calls it yet (a weekly job follows; not part of the daily update). Created by the application
 (`OutlierDb.ensureSchema`); record and undo in `db/upgrade/9.6.0/2026-12-16-distribution-outlier.sql`.
 
-**Read by.** Nothing yet (an admin page with the counts, then the curators' page "Possible distribution outliers").
+**Read by.** `OutlierDb.counts` (total, by reason, by subfamily, by upload group); no page shows them yet (an admin
+page with the counts, then the curators' page "Possible distribution outliers").
 
 **Status.** In use (2026-12-16; written only).
 

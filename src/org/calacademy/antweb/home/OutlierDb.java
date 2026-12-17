@@ -25,8 +25,9 @@ import org.calacademy.antweb.curate.OutlierRules;
  * Species distribution outliers, the data (Brian Fisher, proposal of 2026-12-11,
  * https://claude.ai/artifact/W3xNigJ7QtYHFFfwE1NQ4F): reads the specimens of every valid ant species, asks the rules
  * (curate/OutlierRules; start 1,000 km and 10 specimens) which of a species' places lie far outside its other records,
- * and stores one row for each specimen of such a place in table distribution_outlier. Nothing reads the table yet;
- * the weekly job, the admin counts and the curators' page follow (the proposal's "one count before building" first).
+ * and stores one row for each specimen of such a place in table distribution_outlier. counts() gives the proposal's
+ * "one count before building" (total, by reason, by subfamily, by upload group). No job calls fill() and no page
+ * shows the counts yet; the weekly job, the admin page and the curators' page follow.
  *
  * What is read:
  *   the species      taxon rows of status valid, rank species or subspecies, not fossil (so no morphospecies: "their
@@ -71,6 +72,17 @@ public class OutlierDb {
 
     public OutlierDb(Connection connection) {
         this.connection = connection;
+    }
+
+    /** The stored rows counted, each map the largest count first, then by name: the proposal's "one count before building". */
+    public static final class Counts {
+        public int total;
+        /** When the rows were written; null when the table is empty. */
+        public Timestamp computed;
+        public final Map<String, Integer> byReason = new LinkedHashMap<>();
+        public final Map<String, Integer> bySubfamily = new LinkedHashMap<>();
+        /** The upload group as "name (id)", or "group id" when the group is gone. */
+        public final Map<String, Integer> byGroup = new LinkedHashMap<>();
     }
 
     /** One specimen proposed for review. km and nearestCode are null unless the reason is OutlierRules.FAR. */
@@ -259,6 +271,32 @@ public class OutlierDb {
             }
         }
         return rows;
+    }
+
+    /** The counts of the stored rows; null when the table does not exist (nothing computed on this server yet). Reads only. */
+    public Counts counts() throws SQLException {
+        if (!tableExists()) return null;
+        Counts c = new Counts();
+        try (Statement stmt = connection.createStatement()) {
+            try (ResultSet r = stmt.executeQuery("select count(*), max(computed) from " + TABLE)) {
+                if (r.next()) { c.total = r.getInt(1); c.computed = r.getTimestamp(2); }
+            }
+            try (ResultSet r = stmt.executeQuery("select reason, count(*) n from " + TABLE + " group by reason order by n desc, reason")) {
+                while (r.next()) c.byReason.put(r.getString(1), r.getInt(2));
+            }
+            try (ResultSet r = stmt.executeQuery("select ifnull(t.subfamily, '(no subfamily)') sf, count(*) n from " + TABLE + " o"
+                    + " left join taxon t on t.taxon_name = o.taxon_name group by sf order by n desc, sf")) {
+                while (r.next()) c.bySubfamily.put(r.getString(1), r.getInt(2));
+            }
+            try (ResultSet r = stmt.executeQuery("select o.group_id, g.name, count(*) n from " + TABLE + " o"
+                    + " left join ant_group g on g.id = o.group_id group by o.group_id, g.name order by n desc, g.name, o.group_id")) {
+                while (r.next()) {
+                    String name = r.getString(2);
+                    c.byGroup.put(name == null ? "group " + r.getInt(1) : name + " (" + r.getInt(1) + ")", r.getInt(3));
+                }
+            }
+        }
+        return c;
     }
 
     /**
