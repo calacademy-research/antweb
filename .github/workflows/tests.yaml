@@ -2109,6 +2109,9 @@ jobs:
       - name: deploy.sh no-restart list (tests/unit/test_deploy_paths.py)
         run: python3 tests/unit/test_deploy_paths.py
 
+      - name: AntCat's names file comes from antcat-prod, the same address on production and staging (tests/unit/test_antcat_export_address.py)
+        run: python3 tests/unit/test_antcat_export_address.py
+
       - name: The daily dump writes its status line for the mount check (tests/unit/test_dump_status.py)
         run: python3 tests/unit/test_dump_status.py
 
