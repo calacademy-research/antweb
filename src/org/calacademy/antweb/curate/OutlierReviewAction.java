@@ -60,6 +60,9 @@ public final class OutlierReviewAction extends AntwebAction {
 
     private static final Log s_log = LogFactory.getLog(OutlierReviewAction.class);
 
+    /** The answer value of the Reopen button (administrators). */
+    public static final String REOPEN = "reopen";
+
     public static final int MAX_ROWS = 500;
     /** Specimen codes shown for a place before "and N more". */
     public static final int CODES_SHOWN = 5;
@@ -114,8 +117,9 @@ public final class OutlierReviewAction extends AntwebAction {
                 String answer = request.getParameter("answer");
                 // the filter to go back to: the species of the answer is not the species filter
                 filter.taxonName = db.hasSpecies(cleanText(request.getParameter("filterTaxonName"))) ? cleanText(request.getParameter("filterTaxonName")) : null;
-                OutlierReviewDb.Result result = groupId < 0 ? new OutlierReviewDb.Result()
-                    : db.answer(isAdmin, groupId, taxonName, place, answer, request.getParameter("note"), accessLogin.getId(), accessLogin.getName());
+                OutlierReviewDb.Result result = new OutlierReviewDb.Result();
+                if (REOPEN.equals(answer)) result.saved = isAdmin && db.reopen(true, taxonName, place);
+                else if (groupId >= 0) result = db.answer(isAdmin, groupId, taxonName, place, answer, request.getParameter("note"), accessLogin.getId(), accessLogin.getName());
                 String sentence = resultSentence(result, taxonName, answer);
                 LogMgr.appendLog("admin.log", "possibleOutliers " + oneLine(answer) + " by " + accessLogin.getName() + " (id " + accessLogin.getId()
                     + ") for " + oneLine(taxonName) + " at " + oneLine(place) + ": " + sentence, true);
@@ -287,6 +291,7 @@ public final class OutlierReviewAction extends AntwebAction {
                 + (result.flagged == 1 ? " specimen was" : " specimens were") + " red-flagged.";
         }
         if (OutlierAnswerDb.UNSURE.equals(answer)) return "Saved for " + species + ": not sure. The record stays on the list.";
+        if (REOPEN.equals(answer)) return "Reopened for " + species + ": the record is on the list again.";
         return "Saved for " + species + ": correct record.";
     }
 
@@ -391,8 +396,16 @@ public final class OutlierReviewAction extends AntwebAction {
         StringBuilder b = new StringBuilder("<b>").append(Html.esc(answerWords(r.answer))).append("</b> (")
             .append(Html.esc(loginName.apply(r.answerLoginId))).append(", ").append(when(r)).append(")");
         if (r.note != null && !r.note.isEmpty()) b.append(": ").append(Html.esc(r.note));
-        if (OutlierAnswerDb.WRONG.equals(r.answer)) b.append("<br>The specimens stay red-flagged until the next upload of corrected data.");
+        if (OutlierAnswerDb.WRONG.equals(r.answer)) b.append("<br>The specimens are red-flagged, also after later uploads, until their name or place is corrected or the answer is reopened.");
         return b.toString();
+    }
+
+    /** Reopen, for administrators, on an answered row: the answer is deleted and the place is open again. */
+    private static String reopenHtml(Row r, String domainApp, String csrfField, String filterFields) {
+        return "<form method=\"post\" action=\"" + domainApp + PATH + "\" class=\"aw-form outlier-reopen\">" + csrfField
+            + "<input type=\"hidden\" name=\"taxonName\" value=\"" + Html.escAttr(r.taxonName) + "\">"
+            + "<input type=\"hidden\" name=\"place\" value=\"" + Html.escAttr(r.place) + "\">" + filterFields
+            + "<button type=\"submit\" name=\"answer\" value=\"" + REOPEN + "\">Reopen</button></form>";
     }
 
     /** The answer form of an open row: three buttons and a note, with the form token and the filter to come back to. */
@@ -411,7 +424,7 @@ public final class OutlierReviewAction extends AntwebAction {
      * The list: the download link, a sentence when more places exist than are shown, and a row for each place. Every
      * value is escaped; only an open row (no answer, or "not sure") has the answer form.
      * @param total how many places the filter holds (the rows are its first MAX_ROWS)
-     * @param showGroup administrators see the upload group of a place's specimens
+     * @param showGroup administrators: they see the upload group of a place's specimens, and Reopen on an answered row
      * @param csrfField the hidden field with the form token (Csrf.field)
      */
     public static String rowsHtml(List<Row> rows, int total, boolean showGroup, Filter f, String csrfField, IntFunction<String> loginName) {
@@ -458,6 +471,7 @@ public final class OutlierReviewAction extends AntwebAction {
             }
             b.append("<td>").append(answerHtml(r, loginName));
             if (r.isOpen()) b.append(formHtml(r, domainApp, csrfField, filterFields.toString()));
+            else if (showGroup) b.append(reopenHtml(r, domainApp, csrfField, filterFields.toString()));
             b.append("</td></tr>");
         }
         return b.append("</table>").toString();

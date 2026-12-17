@@ -122,6 +122,8 @@ public class OutlierReviewActionTest extends TestCase {
         assertTrue(html, html.contains("<b>Wrong identification or place</b> (login 9, 2026-12-17): label of another vial"
             + "<br>The specimens are red-flagged, also after later uploads, until their name or place is corrected or the answer is reopened."));
         assertEquals("said for wrong only", 1, count(html, "are red-flagged"));
+        assertTrue("a morphospecies code is not in italics", html.contains("<i>Pheidole</i> a "));
+        assertTrue(html, html.contains("?format=tsv&amp;show=answered\""));
         assertFalse("a curator cannot reopen", html.contains("Reopen"));
         // an administrator reopens an answered row; an open row has no Reopen
         html = OutlierReviewAction.rowsHtml(List.of(correct, wrong), 2, true, f, CSRF, WHO);
@@ -130,8 +132,6 @@ public class OutlierReviewActionTest extends TestCase {
         Row open = row("myrmicinaepheidole c", "5.00000,6.00000", 1200, "c3");
         html = OutlierReviewAction.rowsHtml(List.of(open), 1, true, new Filter(), CSRF, WHO);
         assertFalse(html, html.contains("value=\"reopen\""));
-        assertTrue("a morphospecies code is not in italics", html.contains("<i>Pheidole</i> a "));
-        assertTrue(html, html.contains("?format=tsv&amp;show=answered\""));
     }
 
     public void testAnAdministratorSeesTheGroupAndManyCodesAreCounted() {

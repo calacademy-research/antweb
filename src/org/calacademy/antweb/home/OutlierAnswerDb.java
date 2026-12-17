@@ -143,6 +143,16 @@ public class OutlierAnswerDb {
         }
     }
 
+    /** Deletes the answer of the species at the place (Reopen). Returns whether there was one. No table is made. */
+    public boolean delete(String taxonName, String place) throws SQLException {
+        if (taxonName == null || place == null || !tableExists()) return false;
+        try (PreparedStatement stmt = connection.prepareStatement("delete from " + TABLE + " where taxon_name = ? and place = ?")) {
+            stmt.setString(1, taxonName);
+            stmt.setString(2, place);
+            return stmt.executeUpdate() > 0;
+        }
+    }
+
     /** A proposal whose species and place have no answer, or "not sure" (aliases o and a). Needs the answer table: openFrom(). */
     public static final String OPEN_FROM = " from " + OutlierDb.TABLE + " o left join " + TABLE
         + " a on a.taxon_name = o.taxon_name and a.place = o.place where (a.answer is null or a.answer = '" + UNSURE + "')";
