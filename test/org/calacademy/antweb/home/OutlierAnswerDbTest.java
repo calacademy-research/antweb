@@ -104,6 +104,42 @@ public class OutlierAnswerDbTest extends TestCase {
         assertTrue(a.note.startsWith("it's \"so\"; drop table x -- "));
     }
 
+    /** The cut is on a whole character: a note whose 500th char is the first half of an emoji loses the emoji. */
+    public void testALongNoteIsNotCutInsideACharacter() throws Exception {
+        StringBuilder note = new StringBuilder();
+        while (note.length() < OutlierAnswerDb.NOTE_MAX - 1) note.append('x');
+        note.append("\uD83D\uDC1C and more");                  // an ant: chars 500 and 501
+        assertEquals(note.substring(0, OutlierAnswerDb.NOTE_MAX - 1), OutlierAnswerDb.cut(note.toString()));
+        assertEquals("a note that fits is kept", "ok \uD83D\uDC1C", OutlierAnswerDb.cut(" ok \uD83D\uDC1C "));
+        assertNull(OutlierAnswerDb.cut("   "));
+        assertNull(OutlierAnswerDb.cut(null));
+        db.save(OCC, FLORIDA, OutlierAnswerDb.UNSURE, note.toString(), 7);
+        String stored = db.get(OCC, FLORIDA).note;
+        assertEquals(OutlierAnswerDb.NOTE_MAX - 1, stored.length());
+        assertEquals('x', stored.charAt(stored.length() - 1));
+    }
+
+    /**
+     * Counting what is open creates nothing (review of 2026-12-17: a page that only reads ran CREATE TABLE): without
+     * the answer table every proposal is open, and the table is still missing afterwards. Only save() creates it.
+     */
+    public void testCountingWhatIsOpenCreatesNoTable() throws Exception {
+        exec(connection, "drop table " + OutlierAnswerDb.TABLE);
+        outlier("c1", OCC, FLORIDA, 1);
+        outlier("c2", OCC, FLORIDA, 1);
+        outlier("c3", OCC, TEXAS, 2);
+        assertEquals(3, db.open());
+        assertEquals(2, db.openPlaces());
+        Map<Integer, Integer> open = db.openByGroup();
+        assertEquals(Integer.valueOf(2), open.get(1));
+        assertEquals(Integer.valueOf(1), open.get(2));
+        assertNull(db.get(OCC, FLORIDA));
+        assertFalse("reading created the answer table", db.tableExists());
+        db.save(OCC, FLORIDA, OutlierAnswerDb.CORRECT, null, 7);
+        assertTrue("the first answer creates it", db.tableExists());
+        assertEquals(1, db.open());
+    }
+
     /**
      * One answer covers every specimen of the species at the place, also one uploaded later; the recount replaces
      * every row of distribution_outlier, and the answers, in their own table, stay.
