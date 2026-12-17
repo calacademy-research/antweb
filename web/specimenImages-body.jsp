@@ -207,7 +207,7 @@
    String amissEmail = AntwebUtil.getAdminEmail();
    if (specimen != null && specimen.getGroup() != null) amissEmail = specimen.getGroup().getAdminEmail();  
 %> 
-<a id="amiss-email" href="<%= Html.escAttr(org.calacademy.antweb.util.AmissLink.href(amissEmail, "specimen " + specimen.getCode().toUpperCase() + ", " + specimen.getPrettyName(), AntwebProps.getDomainApp() + "/specimen/" + specimen.getCode().toUpperCase())) %>">See something amiss? Send us an email.</a>
+<a id="amiss-email" href="<%= Html.escAttr(org.calacademy.antweb.util.AmissLink.href(amissEmail, specimen == null || specimen.getCode() == null ? null : "specimen " + specimen.getCode().toUpperCase() + ", " + specimen.getPrettyName(), specimen == null || specimen.getCode() == null ? thePage : AntwebProps.getDomainApp() + "/specimen/" + specimen.getCode().toUpperCase())) %>">See something amiss? Send us an email.</a>
 
 </div>
 

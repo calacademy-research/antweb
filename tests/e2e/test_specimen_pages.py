@@ -242,5 +242,5 @@ def test_the_amiss_email_has_the_page_in_its_text_and_an_address():
     subject, body = href.split("?subject=", 1)[1].split("&body=", 1)
     assert unquote(subject).startswith(f"AntWeb: specimen {code.upper()}, "), unquote(subject)
     assert "antweb.org/" not in unquote(subject), "the address of the page is not in the subject"
-    first_line = unquote(body).split("\n", 1)[0]
+    first_line = unquote(body).split("\r\n", 1)[0]
     assert first_line.startswith("Page: http") and first_line.endswith(f"/specimen/{code.upper()}"), first_line
