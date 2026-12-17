@@ -14,13 +14,16 @@ import static test.org.calacademy.antweb.util.NumbersTestDb.exec;
 
 /**
  * The curators' answers to proposed distribution outliers (OutlierAnswerDb, table distribution_outlier_answer; Brian
- * Fisher, proposal of 2026-12-11: each upload group answers for its own specimens, three answers, and an answer must
- * survive the weekly recount and a re-upload). On the numbers fixture (NumbersTestDb, CI: MySQL 8.4).
+ * Fisher, proposal of 2026-12-11: each upload group answers for its own specimens, three answers; 2026-12-17: one
+ * answer for a species at a place covers all its specimens there). An answer must survive the weekly recount and a
+ * re-upload. On the numbers fixture (NumbersTestDb, CI: MySQL 8.4).
  */
 public class OutlierAnswerDbTest extends TestCase {
 
     private static final String OCC = "myrmicinaeaphaenogaster occidentalis";
     private static final String FULVA = "myrmicinaeaphaenogaster fulva";
+    private static final String FLORIDA = "25.76000,-80.68000";
+    private static final String TEXAS = "30.30000,-97.70000";
 
     private Connection connection;
     private OutlierAnswerDb db;
@@ -48,9 +51,9 @@ public class OutlierAnswerDbTest extends TestCase {
         }
     }
 
-    private void outlier(String code, String name, int group) throws Exception {
-        exec(connection, "insert into " + OutlierDb.TABLE + " (code, taxon_name, reason, km, nearest_code, group_id, computed)"
-            + " values ('" + code + "', '" + name + "', 'far', 3000, 'near1', " + group + ", now())");
+    private void outlier(String code, String name, String place, int group) throws Exception {
+        exec(connection, "insert into " + OutlierDb.TABLE + " (code, taxon_name, reason, km, nearest_code, group_id, computed, place)"
+            + " values ('" + code + "', '" + name + "', 'far', 3000, 'near1', " + group + ", now(), '" + place + "')");
     }
 
     public void testTheTableIsCreatedOnceAndASecondCallChangesNothing() throws Exception {
@@ -66,72 +69,93 @@ public class OutlierAnswerDbTest extends TestCase {
         assertFalse(OutlierAnswerDb.isAnswer("maybe"));
         assertFalse(OutlierAnswerDb.isAnswer(null));
         try {
-            db.save("c1", OCC, "maybe", null, 7);
+            db.save(OCC, FLORIDA, "maybe", null, 7);
             fail("an answer that is not one of the three was stored");
         } catch (IllegalArgumentException expected) {
-            assertNull(db.get("c1"));
+            assertNull(db.get(OCC, FLORIDA));
         }
     }
 
     public void testAnAnswerIsStoredWithWhoAndWhenAndASecondAnswerReplacesIt() throws Exception {
-        db.save("c1", OCC, OutlierAnswerDb.UNSURE, "label hard to read", 7);
-        OutlierAnswerDb.Answer a = db.get("c1");
+        db.save(OCC, FLORIDA, OutlierAnswerDb.UNSURE, "label hard to read", 7);
+        OutlierAnswerDb.Answer a = db.get(OCC, FLORIDA);
         assertEquals(OutlierAnswerDb.UNSURE, a.answer);
         assertEquals(OCC, a.taxonName);
+        assertEquals(FLORIDA, a.place);
         assertEquals("label hard to read", a.note);
         assertEquals(7, a.loginId);
         assertNotNull(a.answered);
 
-        db.save("c1", OCC, OutlierAnswerDb.CORRECT, null, 9);
-        a = db.get("c1");
+        db.save(OCC, FLORIDA, OutlierAnswerDb.CORRECT, null, 9);
+        a = db.get(OCC, FLORIDA);
         assertEquals(OutlierAnswerDb.CORRECT, a.answer);
         assertNull(a.note);
         assertEquals(9, a.loginId);
-        assertEquals("one row for one specimen", 1, count("select count(*) from " + OutlierAnswerDb.TABLE));
+        assertEquals("one row for one species at one place", 1, count("select count(*) from " + OutlierAnswerDb.TABLE));
+        assertNull("another place of the species is not answered", db.get(OCC, TEXAS));
     }
 
     public void testALongNoteIsCutAndQuotesAreStoredAsText() throws Exception {
         StringBuilder longNote = new StringBuilder("it's \"so\"; drop table x -- ");
         while (longNote.length() < 700) longNote.append('x');
-        db.save("c'1", OCC, OutlierAnswerDb.WRONG, longNote.toString(), 7);
-        OutlierAnswerDb.Answer a = db.get("c'1");
+        db.save(OCC, "none:c\u00f4te d'ivoire", OutlierAnswerDb.WRONG, longNote.toString(), 7);
+        OutlierAnswerDb.Answer a = db.get(OCC, "none:c\u00f4te d'ivoire");
         assertEquals(OutlierAnswerDb.NOTE_MAX, a.note.length());
         assertTrue(a.note.startsWith("it's \"so\"; drop table x -- "));
     }
 
-    /** The recount replaces every row of distribution_outlier; the answers are in their own table and stay. */
-    public void testAnswersSurviveTheRecountAndSayWhichOutliersAreStillOpen() throws Exception {
-        outlier("c1", OCC, 1);
-        outlier("c2", OCC, 1);
-        outlier("c3", OCC, 2);
-        db.save("c1", OCC, OutlierAnswerDb.CORRECT, null, 7);
+    /**
+     * One answer covers every specimen of the species at the place, also one uploaded later; the recount replaces
+     * every row of distribution_outlier, and the answers, in their own table, stay.
+     */
+    public void testOneAnswerCoversEverySpecimenOfThePlaceAndSurvivesTheRecount() throws Exception {
+        outlier("c1", OCC, FLORIDA, 1);
+        outlier("c2", OCC, FLORIDA, 1);
+        outlier("c3", OCC, TEXAS, 2);
+        assertEquals("three specimens", 3, db.open());
+        assertEquals("at two places", 2, db.openPlaces());
+        db.save(OCC, FLORIDA, OutlierAnswerDb.CORRECT, null, 7);
+        assertEquals(1, db.open());
+        assertEquals(1, db.openPlaces());
 
-        exec(connection, "delete from " + OutlierDb.TABLE);            // the recount
-        outlier("c1", OCC, 1);
-        outlier("c2", OCC, 1);
-        outlier("c3", OCC, 2);
+        exec(connection, "delete from " + OutlierDb.TABLE);            // the recount, with a specimen uploaded since
+        outlier("c1", OCC, FLORIDA, 1);
+        outlier("c2", OCC, FLORIDA, 1);
+        outlier("c9", OCC, FLORIDA, 1);
+        outlier("c3", OCC, TEXAS, 2);
 
-        assertEquals(OutlierAnswerDb.CORRECT, db.get("c1").answer);
+        assertEquals(OutlierAnswerDb.CORRECT, db.get(OCC, FLORIDA).answer);
         Map<Integer, Integer> open = db.openByGroup();
-        assertEquals("c2 of group 1 is open, c1 is answered", Integer.valueOf(1), open.get(1));
+        assertNull("Florida is answered, also for the new specimen", open.get(1));
         assertEquals(Integer.valueOf(1), open.get(2));
-        assertEquals(2, db.open());
+        assertEquals(1, db.open());
     }
 
-    /** "Correct record" was said of the specimen under that name: identified as another species, it is asked again. */
-    public void testAnAnswerGivenUnderAnotherNameDoesNotAnswerTheSpecimenUnderItsNewName() throws Exception {
-        outlier("c1", FULVA, 1);
-        db.save("c1", OCC, OutlierAnswerDb.CORRECT, null, 7);
-        assertEquals("answered as occidentalis, now proposed as fulva: open again", 1, db.open());
-        db.save("c1", FULVA, OutlierAnswerDb.CORRECT, null, 7);
+    /** "Not sure" is an answer that leaves the place on the list: it is looked at, not settled. */
+    public void testNotSureLeavesThePlaceOpen() throws Exception {
+        outlier("c1", OCC, FLORIDA, 1);
+        db.save(OCC, FLORIDA, OutlierAnswerDb.UNSURE, null, 7);
+        assertEquals(1, db.open());
+        db.save(OCC, FLORIDA, OutlierAnswerDb.WRONG, null, 7);
+        assertEquals(0, db.open());
+    }
+
+    /** "Correct record" was said of that species at the place: a specimen there identified as another species is asked again. */
+    public void testAnAnswerForOneSpeciesDoesNotAnswerAnotherSpeciesAtThePlace() throws Exception {
+        outlier("c1", FULVA, FLORIDA, 1);
+        db.save(OCC, FLORIDA, OutlierAnswerDb.CORRECT, null, 7);
+        assertEquals("answered for occidentalis, proposed as fulva: open", 1, db.open());
+        db.save(FULVA, FLORIDA, OutlierAnswerDb.CORRECT, null, 7);
         assertEquals(0, db.open());
     }
 
     public void testNothingIsOpenWhenNothingIsProposedAndTheTablesMayBeMissing() throws Exception {
         assertEquals(0, db.open());
+        assertEquals(0, db.openPlaces());
         assertTrue(db.openByGroup().isEmpty());
         exec(connection, "drop table " + OutlierDb.TABLE);
         assertEquals("no outlier table yet: nothing open, no error", 0, db.open());
+        assertEquals(0, db.openPlaces());
         assertTrue(db.openByGroup().isEmpty());
     }
 }
