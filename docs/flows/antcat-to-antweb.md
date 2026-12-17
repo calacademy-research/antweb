@@ -18,7 +18,9 @@ Before the name update, specimens were not moved: a specimen got its current val
 
 ## 1. The export (antcat-export server)
 
-Droplet antcat-export (public 165.232.141.186, private 10.124.0.4). Full rebuild notes are in the project document `antcat-export-rebuild.md`; this is the data path.
+**Since 2026-12-18 AntWeb takes the file from antcat-prod** (private address 10.124.0.5, port 9090, container `antcat-export-http`; antcat-prod has written the same file every night since 2026-12-08, cron 00:45 Pacific, ready about 01:30). The steps below describe the droplet antcat-export, which served the file until 2026-12-18 and is closing (AntCat Operations; coordination board, 17 Dec 2026). A skipped night on antcat-prod leaves yesterday's file in place and AntWeb's import reports success on it: the alert for that is on the AntCat side.
+
+Droplet antcat-export (public 165.232.141.186, private 10.124.0.4 until 2026-12-18). Full rebuild notes are in the project document `antcat-export-rebuild.md`; this is the data path.
 
 | Step | Where | What |
 |---|---|---|
@@ -27,7 +29,7 @@ Droplet antcat-export (public 165.232.141.186, private 10.124.0.4). Full rebuild
 | 2 | `docker/download-database.sh` | over the private network `ssh root@10.124.0.5` (antcat-prod): `mysqldump --single-transaction` of `antcat`, gzip, copy back, archive a dated copy in `/root/antcat/database_archive/` (7 days kept), load it locally |
 | 3 | `bundle exec rake antweb:export` (`lib/tasks/antweb.rake`) | `Exporters::Antweb::Exporter` writes `data/output/antcat.antweb.txt` |
 | 4 | `download-database.sh` last lines | `cp` the file to `/root/antcat/database_export/antcat.antweb.txt` (not an atomic move) |
-| serve | container `web` (httpd), `docker/web_server_daemon.sh` | `http://antcat-export:9090/antcat.antweb.txt`; AntWeb resolves `antcat-export` to 10.124.0.4 through `extra_hosts` in `docker-compose.prod.yml` line 11 and `docker-compose.stage.yml` line 7 |
+| serve | container `web` (httpd), `docker/web_server_daemon.sh` | `http://antcat-export:9090/antcat.antweb.txt`; AntWeb resolves `antcat-export` to 10.124.0.5 (antcat-prod; 10.124.0.4, the droplet, until 2026-12-18) through `extra_hosts` in `docker-compose.prod.yml` line 11 and `docker-compose.stage.yml` line 7 |
 
 The export took about an hour on 2026-10-11 (finished 3:56 AM). If it fails, the file from the last good run stays in place and AntWeb loads that again (no date check on the AntWeb side).
 
