@@ -225,6 +225,7 @@
   "/description.do?genus=camponotus&rank=genus": "ok",
   "/description.do?genus=nesomyrmex&rank=genus": "ok",
   "/description.do?genus=nesomyrmex&species=clavipilis&rank=species": "ok",
+  "/distributionOutliers": "login",
   "/documentation.do": "ok",
   "/endemic.do?geolocaleId=1": "ok",
   "/endemic.do?geolocaleId=2": "ok",
