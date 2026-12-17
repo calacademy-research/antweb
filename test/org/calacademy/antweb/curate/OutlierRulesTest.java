@@ -90,12 +90,14 @@ public class OutlierRulesTest extends TestCase {
         assertEquals(611, found.get(0).km, 5);
     }
 
-    /** No range is so narrow that 300 km is far: below that a record is never proposed. */
-    public void testARecordLessThanThreeHundredKilometresOutIsNotFound() {
+    /** No range is so narrow that less than 500 km is far (Brian, 2026-12-17: start with the extremes; 300 km until then). */
+    public void testARecordLessThanFiveHundredKilometresOutIsNotFound() {
         List<Place> places = endemic();
-        places.add(place("near", -17.0, 47.0, "Madagascar", "Malagasy", 1));   // about 278 km north of the last site
+        places.add(place("near", -15.5, 47.0, "Madagascar", "Malagasy", 1));   // about 445 km north of the last site
         assertEquals(0, find(places).size());
-        assertEquals(300.0, OutlierRules.MIN_SCALED_KM, 0.001);
+        places.set(places.size() - 1, place("far", -14.8, 47.0, "Madagascar", "Malagasy", 1));   // about 523 km
+        assertEquals(Arrays.asList("far"), keys(find(places)));
+        assertEquals(500.0, OutlierRules.MIN_SCALED_KM, 0.001);
     }
 
     /** For a widespread species 1,200 km is within its normal spread (half its width is more). */
