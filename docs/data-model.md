@@ -236,6 +236,7 @@ unused and backup is a search of the code for SQL that names the table (2026-10-
 | `worldants_upload` | [8](#worldants_upload) | in use |
 | `specimen_name_update` | [8](#specimen_name_update) | in use (2026-10-20) |
 | `distribution_outlier` | [8](#distribution_outlier) | in use (2026-12-16; written only, no page yet) |
+| `distribution_outlier_answer` | [8](#distribution_outlier_answer) | in use (2026-12-17; no page writes it yet) |
 | `genus_concept_rule` | [8](#genus_concept_rule) | in use (2026-11-03) |
 | `background_job` | [8](#background_job) | in use (2026-10-20) |
 | `daily_update_step` | [8](#daily_update_step) | in use (2026-11-07) |
@@ -1304,6 +1305,27 @@ km away. No job calls it yet (a weekly job follows; not part of the daily update
 page with the counts, then the curators' page "Possible distribution outliers").
 
 **Status.** In use (2026-12-16; written only).
+
+### `distribution_outlier_answer`
+
+**Purpose.** The curators' answers to proposed distribution outliers (Brian Fisher, proposal of 2026-12-11: each
+upload group answers for its own specimens, administrators for any). One row for a specimen: the last answer given.
+Kept apart from `distribution_outlier`, whose rows are replaced at each recount, and from `specimen`, whose rows are
+replaced by each upload, so an answer survives both.
+
+**Key.** `code` (specimen.code).
+
+**Key columns.** `taxon_name` (the name the specimen was proposed under when it was answered; an answer counts only
+while the specimen is still proposed under that name), `answer` (`correct`: the species was collected there; `wrong`:
+the identification or the place is wrong; `unsure`), `note` (up to 500 characters), `login_id`, `answered`.
+
+**Written by.** `OutlierAnswerDb.save`; no page calls it yet (the curators' page "Possible distribution outliers"
+follows). Created by the application (`OutlierAnswerDb.ensureSchema`); record and undo in
+`db/upgrade/9.6.0/2026-12-17-distribution-outlier-answer.sql`.
+
+**Read by.** `OutlierAnswerDb.get`, `open` and `openByGroup` (proposals without an answer under their present name).
+
+**Status.** In use (2026-12-17; no page writes it yet).
 
 ### `background_job`
 
