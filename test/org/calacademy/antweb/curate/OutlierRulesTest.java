@@ -47,7 +47,7 @@ public class OutlierRulesTest extends TestCase {
         Outlier o = found.get(0);
         assertEquals("fl1", o.place.key);
         assertEquals(OutlierRules.FAR, o.reason);
-        assertEquals("ca2", o.nearest.key);   // nearest western record
+        assertEquals("ca1", o.nearest.key);   // the nearest western record (Davis, further east than Berkeley)
         assertTrue(o.km > 3500 && o.km < 4200);
     }
 
