@@ -1285,12 +1285,15 @@ name (`mode = 'changed'`) or would move (`would_change`).
 species that lie far outside the species' other records, proposed to the specimen's upload group for review. One row
 per specimen.
 
-**Key.** `code` (specimen.code); indexes on `group_id` and `taxon_name`.
+**Key.** `code` (specimen.code); indexes on `group_id` and on `taxon_name`, `place`.
 
 **Key columns.** `taxon_name` (the species), `reason` (`far`: far from the species' main population, measured
 against the species' own range, see `curate/OutlierRules`; `only in bioregion`: the species' only specimen of its
 bioregion while it has at least 10 elsewhere), `km` and `nearest_code` (far only: whole kilometres to the nearest
-place outside the outlier's group and a specimen of it), `group_id` (specimen.access_group), `computed`.
+place outside the outlier's group and a specimen of it), `group_id` (specimen.access_group), `computed`, `place` (the
+place as a key: "latitude,longitude" with five decimals, or "none:" and the country; with `taxon_name` it is what a
+curator answers for), `latitude`, `longitude`, `country`, `bioregion` (of the place, for the list and its filters).
+A table of 2026-12-16 without the place columns is dropped and made anew by `ensureSchema`.
 
 **Written by.** `OutlierDb.fill` (the rules: `curate/OutlierRules`, rule of 2026-12-17), which replaces every row in
 one transaction. It reads the specimens of valid species and subspecies (no morphospecies, no fossils), ants only, not
@@ -1311,21 +1314,22 @@ page with the counts, then the curators' page "Possible distribution outliers").
 ### `distribution_outlier_answer`
 
 **Purpose.** The curators' answers to proposed distribution outliers (Brian Fisher, proposal of 2026-12-11: each
-upload group answers for its own specimens, administrators for any). One row for a specimen: the last answer given.
+upload group answers for its own specimens, administrators for any; 2026-12-17: one answer for a species at a place
+covers all its specimens there, also one uploaded later). One row for a species at a place: the last answer given.
 Kept apart from `distribution_outlier`, whose rows are replaced at each recount, and from `specimen`, whose rows are
 replaced by each upload, so an answer survives both.
 
-**Key.** `code` (specimen.code).
+**Key.** `taxon_name`, `place` (as `distribution_outlier.place`).
 
-**Key columns.** `taxon_name` (the name the specimen was proposed under when it was answered; an answer counts only
-while the specimen is still proposed under that name), `answer` (`correct`: the species was collected there; `wrong`:
-the identification or the place is wrong; `unsure`), `note` (up to 500 characters), `login_id`, `answered`.
+**Key columns.** `answer` (`correct`: the species was collected there; `wrong`: the identification or the place is
+wrong; `unsure`: looked at, stays open), `note` (up to 500 characters), `login_id`, `answered`.
 
 **Written by.** `OutlierAnswerDb.save`; no page calls it yet (the curators' page "Possible distribution outliers"
 follows). Created by the application (`OutlierAnswerDb.ensureSchema`); record and undo in
 `db/upgrade/9.6.0/2026-12-17-distribution-outlier-answer.sql`.
 
-**Read by.** `OutlierAnswerDb.get`, `open` and `openByGroup` (proposals without an answer under their present name).
+**Read by.** `OutlierAnswerDb.get`, `open`, `openPlaces` and `openByGroup` (proposals whose species and place have no
+answer, or "not sure").
 
 **Status.** In use (2026-12-17; no page writes it yet).
 

@@ -48,6 +48,10 @@ import org.calacademy.antweb.curate.OutlierRules;
  *                 in whole kilometres; else null
  *   nearest_code  far: a specimen of that nearest place (the first by code); else null
  *   group_id      specimen.access_group, the upload group that answers for the record
+ *   place         the place as a key (placeKey): "latitude,longitude" with five decimals, or "none:" and the country in
+ *                 lower case for a place without coordinates. With taxon_name it is what a curator answers for
+ *                 (OutlierAnswerDb).
+ *   latitude, longitude, country, bioregion   of the place, for the list and its filters
  *   computed      when the row was written
  *
  * The application creates the table when it is missing (ensureSchema, in the character set and collation of
@@ -97,14 +101,26 @@ public class OutlierDb {
 
     /** One specimen proposed for review. km and nearestCode are null unless the reason is OutlierRules.FAR. */
     public static final class Row {
-        public final String code, taxonName, reason, nearestCode;
+        public final String code, taxonName, reason, nearestCode, country, bioregion, place;
         public final Integer km;
+        public final Double lat, lon;
         public final int groupId;
 
-        Row(String code, String taxonName, String reason, Integer km, String nearestCode, int groupId) {
+        Row(String code, String taxonName, String reason, Integer km, String nearestCode, int groupId,
+            Double lat, Double lon, String country, String bioregion) {
             this.code = code; this.taxonName = taxonName; this.reason = reason; this.km = km; this.nearestCode = nearestCode;
-            this.groupId = groupId;
+            this.groupId = groupId; this.lat = lat; this.lon = lon; this.country = country; this.bioregion = bioregion;
+            this.place = placeKey(lat, lon, country);
         }
+    }
+
+    public static final int PLACE_MAX = 64;
+
+    /** A place as a key: "latitude,longitude" with five decimals (about a metre), or "none:" and the country in lower case. */
+    public static String placeKey(Double lat, Double lon, String country) {
+        String key = lat != null && lon != null ? String.format(Locale.ROOT, "%.5f,%.5f", lat, lon)
+            : "none:" + (country == null ? "" : country.trim().toLowerCase(Locale.ROOT));
+        return key.length() > PLACE_MAX ? key.substring(0, PLACE_MAX) : key;
     }
 
     // ------------------------------------------------------------------------------------------- table
@@ -118,9 +134,14 @@ public class OutlierDb {
             + " nearest_code varchar(128) NULL,"
             + " group_id int NOT NULL DEFAULT 0,"
             + " computed datetime NULL,"
+            + " place varchar(" + PLACE_MAX + ") NOT NULL DEFAULT '',"
+            + " latitude double NULL,"
+            + " longitude double NULL,"
+            + " country varchar(128) NULL,"
+            + " bioregion varchar(64) NULL,"
             + " PRIMARY KEY (code),"
             + " KEY distribution_outlier_group (group_id),"
-            + " KEY distribution_outlier_taxon (taxon_name)"
+            + " KEY distribution_outlier_taxon (taxon_name, place)"
             + ") ENGINE=InnoDB" + PlaceGenusCurationDb.defaults(charset, collation);
     }
 
@@ -128,9 +149,23 @@ public class OutlierDb {
         return LicenseUpdateDb.tableExists(connection, TABLE);
     }
 
-    /** Creates the table when missing (only then: CREATE TABLE commits the caller's transaction), in taxon_name's collation. */
+    /** The table as it was before 2026-12-17 has no place columns. */
+    private boolean hasPlace() throws SQLException {
+        try (Statement stmt = connection.createStatement(); ResultSet r = stmt.executeQuery("select count(*) from information_schema.columns"
+                + " where table_schema = database() and table_name = '" + TABLE + "' and column_name = 'place'")) {
+            return r.next() && r.getInt(1) > 0;
+        }
+    }
+
+    /**
+     * Creates the table when missing (only then: CREATE TABLE commits the caller's transaction), in taxon_name's
+     * collation. A table without the place columns (2026-12-16) is dropped first: its rows are counted again by fill.
+     */
     public void ensureSchema() throws SQLException {
-        if (tableExists()) return;
+        if (tableExists()) {
+            if (hasPlace()) return;
+            try (Statement stmt = connection.createStatement()) { stmt.executeUpdate("drop table " + TABLE); }
+        }
         String charset = null;
         String collation = null;
         try (Statement stmt = connection.createStatement()) {
@@ -200,7 +235,7 @@ public class OutlierDb {
             Integer km = far ? Integer.valueOf((int) Math.round(o.km)) : null;
             String nearestCode = far ? spots.get(o.nearest.key).codes.get(0) : null;
             for (int i = 0; i < s.codes.size(); i++) {
-                rows.add(new Row(s.codes.get(i), taxonName, o.reason, km, nearestCode, s.groups.get(i)));
+                rows.add(new Row(s.codes.get(i), taxonName, o.reason, km, nearestCode, s.groups.get(i), s.lat, s.lon, s.country, s.bioregion));
             }
         }
     }
@@ -247,7 +282,7 @@ public class OutlierDb {
 
     /** The counts of the stored rows; null when the table does not exist (nothing computed on this server yet). Reads only. */
     public Counts counts() throws SQLException {
-        if (!tableExists()) return null;
+        if (!tableExists() || !hasPlace()) return null;
         Counts c = new Counts();
         try (Statement stmt = connection.createStatement()) {
             try (ResultSet r = stmt.executeQuery("select count(*), max(computed) from " + TABLE)) {
@@ -270,8 +305,7 @@ public class OutlierDb {
             try (ResultSet r = stmt.executeQuery("select count(distinct taxon_name) from " + TABLE)) {
                 if (r.next()) c.species = r.getInt(1);
             }
-            try (ResultSet r = stmt.executeQuery("select count(*) from (select distinct o.taxon_name, s.decimal_latitude, s.decimal_longitude,"
-                    + " s.country from " + TABLE + " o join specimen s on s.code = o.code) p")) {
+            try (ResultSet r = stmt.executeQuery("select count(*) from (select distinct taxon_name, place from " + TABLE + ") p")) {
                 if (r.next()) c.places = r.getInt(1);
             }
             try (ResultSet r = stmt.executeQuery("select case when km < " + BAND_LIMITS[0] + " then 0 when km < " + BAND_LIMITS[1]
@@ -301,7 +335,8 @@ public class OutlierDb {
                 stmt.executeUpdate("delete from " + TABLE);
             }
             try (PreparedStatement ps = connection.prepareStatement("insert into " + TABLE
-                    + " (code, taxon_name, reason, km, nearest_code, group_id, computed) values (?, ?, ?, ?, ?, ?, ?)")) {
+                    + " (code, taxon_name, reason, km, nearest_code, group_id, computed, place, latitude, longitude, country, bioregion)"
+                    + " values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
                 int n = 0;
                 for (Row row : rows) {
                     ps.setString(1, row.code);
@@ -311,6 +346,11 @@ public class OutlierDb {
                     ps.setString(5, row.nearestCode);
                     ps.setInt(6, row.groupId);
                     ps.setTimestamp(7, now);
+                    ps.setString(8, row.place);
+                    if (row.lat == null) ps.setNull(9, java.sql.Types.DOUBLE); else ps.setDouble(9, row.lat);
+                    if (row.lon == null) ps.setNull(10, java.sql.Types.DOUBLE); else ps.setDouble(10, row.lon);
+                    ps.setString(11, row.country);
+                    ps.setString(12, row.bioregion);
                     ps.addBatch();
                     if (++n % 500 == 0) ps.executeBatch();
                 }
