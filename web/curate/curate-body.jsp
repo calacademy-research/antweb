@@ -229,7 +229,7 @@
     <li><a href="<%= domainApp %>/genusConceptRules.do">Old genus concepts</a>: genera whose species AntCat moved, by bioregion; approve a rule and the nightly run moves that bioregion's morphospecies and indets of the old genus.</li>
 <% } %>
 <% if (LoginMgr.isAdmin(accessLogin)) { %>
-    <li><a href="<%= domainApp %>/distributionOutliers.do">Distribution outliers: the counts</a>: how many specimens lie far outside their species' other records (far for the species' own range, or the only specimen of a bioregion), by reason, subfamily and upload group. Counts only, before the curators' page is built.</li>
+    <li><a href="<%= domainApp %>/distributionOutliers.do">Distribution outliers: the counts</a>: how many specimens lie far outside their species' other records (far for the species' own range, or the only specimen of a bioregion), by reason, subfamily and upload group. Counts only; the list to work through is Possible distribution outliers.</li>
 <% } %>
 <% if (LoginMgr.isAdmin(accessLogin)) { %>
     <li><a href="<%= domainApp %>/countCheck.do">Check the counts</a>: recounts, from the specimen records, the numbers shown on a few sample country, project, museum and bioregion pages (specimens, species, genera, images) and lists any that differ from what the site shows. Usually nothing to do: the nightly run corrects them.</li>

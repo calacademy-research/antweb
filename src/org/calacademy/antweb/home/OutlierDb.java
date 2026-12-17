@@ -28,7 +28,7 @@ import org.calacademy.antweb.curate.OutlierRules;
  * "one count before building" (total, by reason, by subfamily, by upload group), shown to administrators on
  * distributionOutliers.do (OutlierCountsAction), where they also start fill() as a data job
  * (utilData.do?action=distributionOutliers). It is not part of the daily update and has no schedule yet: the weekly
- * run is set once the first run on staging shows how long it takes. The curators' page follows.
+ * run is set once the first run on staging shows how long it takes. The curators' page: OutlierReviewDb.
  *
  * What is read:
  *   the species      taxon rows of status valid, rank species or subspecies, not fossil (so no morphospecies: "their

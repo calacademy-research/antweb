@@ -150,10 +150,11 @@ public final class OutlierReviewAction extends AntwebAction {
                 OutlierReviewDb.Counts openCounts = db.counts(open);
                 OutlierReviewDb.Counts listed = OutlierReviewDb.OPEN.equals(filter.show) ? openCounts : db.counts(filter);
                 html.append(limitHtml(db.heldBack(filter.groupId)));
-                html.append(filterForm(isAdmin, filter, options, isAdmin ? db.openByGroup() : new LinkedHashMap<>()));
+                Map<Integer, Integer> openByGroup = isAdmin ? db.openByGroup() : new LinkedHashMap<>();
+                html.append(filterForm(isAdmin, filter, options, openByGroup));
                 html.append("<div class=\"aw-card\" id=\"possible-outliers-report\">");
                 html.append(countsHtml(openCounts.places, openCounts.specimens));
-                if (isAdmin) html.append(groupsHtml(db.openByGroup()));
+                if (isAdmin) html.append(groupsHtml(openByGroup));
                 html.append(rowsHtml(db.rows(filter, MAX_ROWS), listed.places, isAdmin, filter, Csrf.field(request), OutlierReviewAction::loginName));
                 html.append("</div>");
             }

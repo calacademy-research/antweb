@@ -24,7 +24,7 @@ import org.calacademy.antweb.util.*;
  * 2026-12-11, https://claude.ai/artifact/W3xNigJ7QtYHFFfwE1NQ4F, "Before building: one count"). Read-only: how many
  * specimens the outlier rules propose for review (table distribution_outlier, OutlierDb.counts): the total, by
  * reason, by subfamily and by upload group, and when they were counted. If the list is in the thousands, the distance
- * or the 10-specimen rule is tightened before the curators' page is built.
+ * or the 10-specimen rule is tightened. The curators' page is possibleOutliers.do (OutlierReviewAction).
  *
  * The count itself is a data job an administrator starts from this page: utilData.do?action=distributionOutliers
  * (OutlierDb.fill, in the background; not part of the daily update). Administrators only: nothing here is for
@@ -39,8 +39,8 @@ public final class OutlierCountsAction extends AntwebAction {
             + "species far outside the species' other records, where the species is not introduced. Far is measured against "
             + "the species' own range. Counts only, for administrators.",
         "A record far outside a species' range is often a wrong identification or a wrong locality. The counts show "
-            + "whether the rules find a list that curators can work through, before the curators' page is built.",
-        "Nothing yet: the curators' page, where each upload group answers for its own records, follows. "
+            + "whether the rules find a list that curators can work through.",
+        "Nothing here. Each upload group answers for its own records on the page \"Possible distribution outliers\". "
             + "\"Count again\" recomputes the list from the specimens as they are now (a background job).");
 
     public ActionForward execute(ActionMapping mapping, ActionForm form, HttpServletRequest request, HttpServletResponse response) {
