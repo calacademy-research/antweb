@@ -1295,7 +1295,7 @@ place outside the outlier's group and a specimen of it), `group_id` (specimen.ac
 **Written by.** `OutlierDb.fill` (the rules: `curate/OutlierRules`, rule of 2026-12-17), which replaces every row in
 one transaction. It reads the specimens of valid species and subspecies (no morphospecies, no fossils), ants only, not
 red-flagged. For a species with at least 5 collecting sites (places within 50 km are one site), far is more than half
-the width of its range (the third quartile of the distances between its sites), never less than 300 km; places that
+the width of its range (the third quartile of the distances between its sites), never less than 500 km; places that
 far from the main population are outliers unless they are more than a fifth of the species' places. With fewer sites:
 more than 1,000 km from the nearest other place. The country plays no part (until 2026-12-17 AntCat's type locality
 explained a record). A place where the species is introduced (`specimen.is_introduced`,

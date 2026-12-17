@@ -20,7 +20,7 @@ import java.util.Set;
  *   Sites.     Places within SITE_KM (50 km) of each other, chained, are one collecting site.
  *   Width.     The width of the range is the third quartile of the distances between the sites.
  *   Far.       With at least MIN_SITES (5) sites, far is more than half the width, and never less than MIN_SCALED_KM
- *              (300 km). With fewer sites the range is not known: far is more than the caller's fixed distance
+ *              (500 km; 300 km until 2026-12-17, raised to start with the extremes). With fewer sites the range is not known: far is more than the caller's fixed distance
  *              (1,000 km).
  *   Groups.    Places not far from each other, chained, are a group. The group with most specimens is the main
  *              population. With at least MIN_SITES sites, every place of another group that holds at most
@@ -100,7 +100,7 @@ public final class OutlierRules {
     /** Far is more than this share of the width of the range. */
     public static final double WIDTH_SHARE = 0.5;
     /** No range is so narrow that less than this is far. */
-    public static final double MIN_SCALED_KM = 300;
+    public static final double MIN_SCALED_KM = 500;
     /** A far group with more than this share of the species' places is a second population, not an outlier. */
     public static final double MAX_GROUP_SHARE = 0.2;
 
