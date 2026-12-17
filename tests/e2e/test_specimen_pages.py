@@ -226,3 +226,21 @@ def test_endemic_and_introduced_names_are_italic(path):
         pytest.skip(f"{path}: no names listed on this server")
     plain = [x for x in rows if not re.fullmatch(r"<i>[^<]+</i>", x.strip())]
     assert not plain, f"{path}: {len(plain)} of {len(rows)} names not in italics, for example {plain[:3]}"
+
+
+def test_the_amiss_email_has_the_page_in_its_text_and_an_address():
+    """Brian Fisher, 2026-12-17: "See something amiss? Send us an email." put the address of the page in the subject,
+    where it is not a link, and a group without a curator address got a link to nobody. Now the subject names the
+    specimen and the text opens with the address of the page (util/AmissLink)."""
+    import html as html_lib
+    from urllib.parse import unquote
+    code, page = _specimen()
+    m = re.search(r'<a id="amiss-email" href="([^"]+)"', page)
+    assert m, "no amiss-email link on the specimen page"
+    href = html_lib.unescape(m.group(1))
+    assert re.match(r"mailto:[^@?\s]+@[^@?\s]+\.[a-z]+\?subject=", href), href
+    subject, body = href.split("?subject=", 1)[1].split("&body=", 1)
+    assert unquote(subject).startswith(f"AntWeb: specimen {code.upper()}, "), unquote(subject)
+    assert "antweb.org/" not in unquote(subject), "the address of the page is not in the subject"
+    first_line = unquote(body).split("\n", 1)[0]
+    assert first_line.startswith("Page: http") and first_line.endswith(f"/specimen/{code.upper()}"), first_line

@@ -657,7 +657,7 @@ if (LoginMgr.isAdmin(request)) {
    String amissEmail = AntwebUtil.getAdminEmail();
    if (specimen != null && specimen.getGroup() != null) amissEmail = specimen.getGroup().getAdminEmail();  
 %>
-<a href="mailto:<%= Html.escAttr(amissEmail) %>?subject=Regarding AntWeb page <%= Html.escAttr(thePage) %>">See something amiss? Send us an email.</a>
+<a id="amiss-email" href="<%= Html.escAttr(org.calacademy.antweb.util.AmissLink.href(amissEmail, "specimen " + specimen.getCode().toUpperCase() + ", " + specimen.getPrettyName(), AntwebProps.getDomainApp() + "/specimen/" + specimen.getCode().toUpperCase())) %>">See something amiss? Send us an email.</a>
 
 </div>
 
