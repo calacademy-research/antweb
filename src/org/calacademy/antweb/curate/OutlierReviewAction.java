@@ -1,0 +1,480 @@
+package org.calacademy.antweb.curate;
+
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.IntFunction;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import javax.sql.DataSource;
+
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
+import org.apache.struts.action.ActionForm;
+import org.apache.struts.action.ActionForward;
+import org.apache.struts.action.ActionMapping;
+
+import org.calacademy.antweb.AntwebAction;
+import org.calacademy.antweb.Formatter;
+import org.calacademy.antweb.Login;
+import org.calacademy.antweb.home.OutlierAnswerDb;
+import org.calacademy.antweb.home.OutlierReviewDb;
+import org.calacademy.antweb.home.OutlierReviewDb.Filter;
+import org.calacademy.antweb.home.OutlierReviewDb.Options;
+import org.calacademy.antweb.home.OutlierReviewDb.Row;
+import org.calacademy.antweb.util.*;
+
+/**
+ * The curators' page "Possible distribution outliers" (possibleOutliers.do; Brian Fisher, proposal of 2026-12-11,
+ * https://claude.ai/artifact/W3xNigJ7QtYHFFfwE1NQ4F): records far outside their species' other records, to check.
+ * One row for a species at a place, the farthest first, with the specimens there, the distance to the nearest record
+ * outside the group of places, a link to the species' map, and three answers: "Correct record", "Wrong
+ * identification or place", "Not sure" (which leaves the place on the list), with an optional note.
+ *
+ * Who: curators see and answer for the records of their own upload group (a groupId parameter is ignored for them);
+ * administrators see every group, with a group filter and the open places by group. The data and the shown limit
+ * (far records under OutlierReviewDb.SHOWN_KM are held back: Brian, 2026-12-17, "start with the extreme"):
+ * home/OutlierReviewDb. The list shows the first MAX_ROWS places; format=tsv downloads every one.
+ *
+ * GET parameters (the filter): show (open, answered, all), groupId (administrators), bioregion, mainBioregion,
+ * country, subfamily, genus, project, taxonName, minKm. A value is kept only when it is one of the stored values
+ * (OutlierReviewDb.options); in SQL every value is a statement parameter.
+ * POST (the form token is checked by SessionRequestFilter): taxonName, place, answer, note, and the filter to go back
+ * to. The species and place must be a row of distribution_outlier, for a curator one of the curator's group. The
+ * answer is saved (OutlierAnswerDb) and the page redirects to the same list (Post/Redirect/Get) with one sentence.
+ *
+ * "Wrong" also red-flags the specimens of that species at that place (specimen.flag = 'red', the reason with who and
+ * when in specimen.issue; a curator's own group's specimens, an administrator's every group's), so they leave
+ * searches, counts and maps. The flag does not survive the group's next upload, which writes every specimen anew
+ * (for CAS the daily update): see OutlierReviewDb for what would keep it. Nothing here removes a red flag, and an
+ * answered place has no form: the page says the specimens stay red-flagged until the next upload of corrected data.
+ *
+ * Tests: OutlierReviewActionTest and OutlierReviewDbTest (unit), tests/e2e/test_possible_outliers.py.
+ */
+public final class OutlierReviewAction extends AntwebAction {
+
+    private static final Log s_log = LogFactory.getLog(OutlierReviewAction.class);
+
+    public static final int MAX_ROWS = 500;
+    /** Specimen codes shown for a place before "and N more". */
+    public static final int CODES_SHOWN = 5;
+    private static final String FLASH = "possibleOutliersFlash";
+    static final String PATH = "/possibleOutliers.do";
+
+    public static final String LIMIT_SENTENCE = "Showing records more than " + Formatter.commaFormat(OutlierReviewDb.SHOWN_KM)
+        + " km from the species' other records; the limit is lowered as the list is worked down.";
+
+    public static final String HELP = ReportHelp.box(
+        "Records that lie far outside the other records of their species. Each row is one species at one place, the farthest "
+            + "first. Curators see the records of their own upload group. Administrators see every group.",
+        "A record far outside a species' range is often a wrong identification or a wrong locality. It puts a wrong dot on "
+            + "the species' map and a wrong name on a country's list. Some are real: a new record, or an introduction.",
+        "Look at the specimen and its label, and at the species' map. Then answer. \"Correct record\": the species was "
+            + "collected there. \"Wrong identification or place\": the specimens there are red-flagged, so they leave searches, "
+            + "counts and maps; correct the data where it comes from (TaxonWorks for CAS, your upload file for other "
+            + "collections) and upload again. \"Not sure\": the row stays on the list. A note is optional. "
+            + "\"Download\" gives the whole list as a tab-separated file (opens in Excel).");
+
+    public ActionForward execute(ActionMapping mapping, ActionForm form, HttpServletRequest request, HttpServletResponse response) {
+        ActionForward a = Check.initLogin(request, mapping); if (a != null) return a;
+        ActionForward c = Check.curator(request, mapping); if (c != null) return c;
+
+        Login accessLogin = LoginMgr.getAccessLogin(request);
+        boolean isAdmin = LoginMgr.isAdmin(accessLogin);
+        int groupId = RedFlagsAction.groupId(isAdmin, accessLogin == null ? null : accessLogin.getGroup(), request.getParameter("groupId"));
+        boolean tsv = "tsv".equals(request.getParameter("format"));
+        boolean post = HttpUtil.isPost(request) && request.getParameter("answer") != null;
+
+        Connection connection = null;
+        String dbMethodName = DBUtil.getDbMethodName("OutlierReviewAction.execute()");
+        try {
+            DataSource dataSource = getDataSource(request, "conPool");
+            connection = DBUtil.getConnection(dataSource, dbMethodName);
+            OutlierReviewDb db = new OutlierReviewDb(connection);
+
+            Filter filter = new Filter();
+            filter.groupId = Math.max(groupId, 0);
+            Options options = new Options();
+            if (groupId >= 0 && db.ready()) {
+                options = db.options(isAdmin ? 0 : groupId, db.mainBioregions());
+                String taxonName = cleanText(request.getParameter("taxonName"));
+                clean(filter, options, request.getParameter("show"), request.getParameter("bioregion"), request.getParameter("mainBioregion"),
+                    request.getParameter("country"), request.getParameter("subfamily"), request.getParameter("genus"),
+                    request.getParameter("project"), db.hasSpecies(taxonName) ? taxonName : null, request.getParameter("minKm"));
+            }
+
+            if (post) {
+                String taxonName = request.getParameter("taxonName");
+                String place = request.getParameter("place");
+                String answer = request.getParameter("answer");
+                // the filter to go back to: the species of the answer is not the species filter
+                filter.taxonName = db.hasSpecies(cleanText(request.getParameter("filterTaxonName"))) ? cleanText(request.getParameter("filterTaxonName")) : null;
+                OutlierReviewDb.Result result = groupId < 0 ? new OutlierReviewDb.Result()
+                    : db.answer(isAdmin, groupId, taxonName, place, answer, request.getParameter("note"), accessLogin.getId(), accessLogin.getName());
+                String sentence = resultSentence(result, taxonName, answer);
+                LogMgr.appendLog("admin.log", "possibleOutliers " + answer + " by " + accessLogin.getName() + " (id " + accessLogin.getId()
+                    + ") for " + taxonName + " at " + place + ": " + sentence, true);
+                request.getSession().setAttribute(FLASH, sentence);
+                return new ActionForward(PATH + query(filter, isAdmin, null), true);
+            }
+
+            if (tsv) {
+                List<Row> rows = groupId < 0 ? new ArrayList<>() : db.rows(filter, 0);
+                response.setContentType("text/tab-separated-values;charset=UTF-8");
+                response.setHeader("Content-disposition", "attachment; filename=antweb-possible-outliers"
+                    + (filter.groupId > 0 ? "-group" + filter.groupId : "") + ".tsv");
+                response.getWriter().write(tsv(rows, OutlierReviewAction::loginName));
+                return null;
+            }
+
+            StringBuilder html = new StringBuilder();
+            Object flash = request.getSession().getAttribute(FLASH);
+            if (flash != null) {
+                request.getSession().removeAttribute(FLASH);
+                html.append("<p class=\"aw-warn\" id=\"possible-outliers-flash\"><b>").append(Html.esc(flash.toString())).append("</b></p>");
+            }
+            html.append(HELP);
+            if (groupId < 0) {
+                html.append("<div class=\"aw-card\" id=\"possible-outliers-report\"><p>Your login has no upload group, so there are no records to list.</p></div>");
+            } else if (!db.ready()) {
+                html.append("<div class=\"aw-card\" id=\"possible-outliers-report\"><p id=\"possible-outliers-not-counted\">The distribution "
+                    + "outliers have not been counted on this server yet.</p></div>");
+            } else {
+                Filter open = filter.copy();
+                open.show = OutlierReviewDb.OPEN;
+                OutlierReviewDb.Counts openCounts = db.counts(open);
+                OutlierReviewDb.Counts listed = OutlierReviewDb.OPEN.equals(filter.show) ? openCounts : db.counts(filter);
+                html.append(limitHtml(db.heldBack(filter.groupId)));
+                html.append(filterForm(isAdmin, filter, options, isAdmin ? db.openByGroup() : new LinkedHashMap<>()));
+                html.append("<div class=\"aw-card\" id=\"possible-outliers-report\">");
+                html.append(countsHtml(openCounts.places, openCounts.specimens));
+                if (isAdmin) html.append(groupsHtml(db.openByGroup()));
+                html.append(rowsHtml(db.rows(filter, MAX_ROWS), listed.places, isAdmin, filter, Csrf.field(request), OutlierReviewAction::loginName));
+                html.append("</div>");
+            }
+            request.setAttribute("html", html.toString());
+        } catch (SQLException | java.io.IOException e) {
+            s_log.error("execute() e:" + e);
+            request.setAttribute("message", "The possible distribution outliers could not be read. Please try again later.");
+            return mapping.findForward("message");
+        } finally {
+            DBUtil.close(connection, this, dbMethodName);
+        }
+        return mapping.findForward("success");
+    }
+
+    /** The name of who answered, as the page shows it; "login N" when the login is gone. */
+    static String loginName(int loginId) {
+        try {
+            Login login = LoginMgr.getLogin(loginId);
+            if (login != null && login.getName() != null && !login.getName().isEmpty()) return login.getName();
+        } catch (RuntimeException e) {
+            // not loaded
+        }
+        return "login " + loginId;
+    }
+
+    // ------------------------------------------------------------------------------------------- parameters
+
+    /** A text parameter: trimmed, at most 128 characters (the columns' length), else null. */
+    public static String cleanText(String value) {
+        if (value == null || value.isBlank()) return null;
+        String t = value.trim();
+        return t.length() <= 128 ? t : null;
+    }
+
+    /** The value when it is one of the stored values, else null (no filter). */
+    public static String pick(String value, List<String> stored) {
+        String t = cleanText(value);
+        return t != null && stored != null && stored.contains(t) ? t : null;
+    }
+
+    /** open (also for anything else), answered or all. */
+    public static String cleanShow(String show) {
+        if (OutlierReviewDb.ANSWERED.equals(show) || OutlierReviewDb.ALL.equals(show)) return show;
+        return OutlierReviewDb.OPEN;
+    }
+
+    /** The least distance asked for: a whole number of km, never below the shown limit; anything else is the limit. */
+    public static int cleanMinKm(String minKm) {
+        if (minKm == null) return OutlierReviewDb.SHOWN_KM;
+        try {
+            String digits = minKm.trim().replace(",", "");
+            if (!digits.matches("[0-9]{1,6}")) return OutlierReviewDb.SHOWN_KM;
+            return Math.max(OutlierReviewDb.SHOWN_KM, Integer.parseInt(digits));
+        } catch (NumberFormatException e) {
+            return OutlierReviewDb.SHOWN_KM;
+        }
+    }
+
+    /** Sets the filter from the request's values: each kept only when the options hold it. taxonName is checked by the caller. */
+    public static void clean(Filter f, Options o, String show, String bioregion, String mainBioregion, String country, String subfamily,
+                             String genus, String project, String taxonName, String minKm) {
+        f.show = cleanShow(show);
+        f.bioregion = pick(bioregion, o.bioregions);
+        f.mainBioregion = pick(mainBioregion, o.mainBioregions);
+        f.country = pick(country, o.countries);
+        f.subfamily = pick(subfamily, o.subfamilies);
+        f.genus = pick(genus, o.genera);
+        f.project = pick(project, o.projects);
+        f.taxonName = taxonName;
+        f.minKm = cleanMinKm(minKm);
+    }
+
+    /** The filter as request parameters, the defaults left out; groupId only for an administrator. */
+    static Map<String, String> params(Filter f, boolean isAdmin) {
+        Map<String, String> p = new LinkedHashMap<>();
+        if (!OutlierReviewDb.OPEN.equals(f.show)) p.put("show", f.show);
+        if (isAdmin && f.groupId > 0) p.put("groupId", String.valueOf(f.groupId));
+        if (f.bioregion != null) p.put("bioregion", f.bioregion);
+        if (f.mainBioregion != null) p.put("mainBioregion", f.mainBioregion);
+        if (f.country != null) p.put("country", f.country);
+        if (f.subfamily != null) p.put("subfamily", f.subfamily);
+        if (f.genus != null) p.put("genus", f.genus);
+        if (f.project != null) p.put("project", f.project);
+        if (f.taxonName != null) p.put("taxonName", f.taxonName);
+        if (f.minKm > OutlierReviewDb.SHOWN_KM) p.put("minKm", String.valueOf(f.minKm));
+        return p;
+    }
+
+    /** The filter as a query string ("" or "?a=b&c=d", each value URL-encoded), with one more parameter when extra is not null. */
+    public static String query(Filter f, boolean isAdmin, String extra) {
+        StringBuilder b = new StringBuilder();
+        if (extra != null) b.append(extra);
+        for (Map.Entry<String, String> e : params(f, isAdmin).entrySet()) {
+            b.append(b.length() == 0 ? "" : "&").append(e.getKey()).append('=').append(Html.url(e.getValue()));
+        }
+        return b.length() == 0 ? "" : "?" + b;
+    }
+
+    // ------------------------------------------------------------------------------------------- words
+
+    private static String capital(String s) {
+        return s == null || s.isEmpty() ? "" : s.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + s.substring(1);
+    }
+
+    /** The species as a person reads it, escaped, the genus and species words in italics: "<i>Pheidole megacephala</i>". */
+    public static String speciesHtml(String taxonName) {
+        return SciName.name(Html.esc(OutlierCountsAction.speciesName(taxonName)));
+    }
+
+    static String answerWords(String answer) {
+        if (OutlierAnswerDb.CORRECT.equals(answer)) return "Correct record";
+        if (OutlierAnswerDb.WRONG.equals(answer)) return "Wrong identification or place";
+        if (OutlierAnswerDb.UNSURE.equals(answer)) return "Not sure";
+        return answer == null ? "" : answer;
+    }
+
+    /** The sentence shown after an answer. */
+    public static String resultSentence(OutlierReviewDb.Result result, String taxonName, String answer) {
+        if (result == null || !result.saved) return "Nothing changed: that record is not on your list any more.";
+        String species = OutlierCountsAction.speciesName(taxonName);
+        if (OutlierAnswerDb.WRONG.equals(answer)) {
+            return "Saved for " + species + ": wrong identification or place. " + Formatter.commaFormat(result.flagged)
+                + (result.flagged == 1 ? " specimen was" : " specimens were") + " red-flagged.";
+        }
+        if (OutlierAnswerDb.UNSURE.equals(answer)) return "Saved for " + species + ": not sure. The record stays on the list.";
+        return "Saved for " + species + ": correct record.";
+    }
+
+    // ------------------------------------------------------------------------------------------- the page
+
+    /** The sentence of the shown limit and how many places wait below it. */
+    public static String limitHtml(int heldBack) {
+        return "<p id=\"possible-outliers-limit\">" + Html.esc(LIMIT_SENTENCE) + " <span id=\"possible-outliers-held-back\">"
+            + Formatter.commaFormat(heldBack) + "</span> open " + (heldBack == 1 ? "place is" : "places are")
+            + " held back below the limit. A species' only specimen of a bioregion is always listed.</p>";
+    }
+
+    public static String countsHtml(int openPlaces, int openSpecimens) {
+        return "<p>Open with these filters: <b><span id=\"possible-outliers-open-places\">" + Formatter.commaFormat(openPlaces) + "</span></b> "
+            + (openPlaces == 1 ? "place" : "places") + ", <span id=\"possible-outliers-open-specimens\">" + Formatter.commaFormat(openSpecimens)
+            + "</span> " + (openSpecimens == 1 ? "specimen" : "specimens") + ".</p>";
+    }
+
+    /** Administrators: open places by upload group, each linked to the group's list. */
+    public static String groupsHtml(Map<Integer, Integer> openByGroup) {
+        if (openByGroup == null || openByGroup.isEmpty()) return "";
+        String domainApp = AntwebProps.getDomainApp();
+        StringBuilder b = new StringBuilder("<h2>Open places by upload group</h2><table class=\"aw-table\" id=\"possible-outliers-by-group\">"
+            + "<tr><th>Upload group</th><th class=\"aw-num\">Open places</th></tr>");
+        for (Map.Entry<Integer, Integer> e : openByGroup.entrySet()) {
+            b.append("<tr><td><a href=\"").append(Html.escAttr(domainApp + PATH + "?groupId=" + e.getKey())).append("\">")
+             .append(Html.esc(e.getKey() > 0 ? NameUpdatesAction.groupName(e.getKey()) : "(no group)")).append("</a></td><td class=\"aw-num\">")
+             .append(Formatter.commaFormat(e.getValue())).append("</td></tr>");
+        }
+        return b.append("</table>").toString();
+    }
+
+    private static void select(StringBuilder b, String label, String name, String every, List<String> values, String chosen, boolean capital) {
+        if (values.isEmpty()) return;
+        b.append(Html.esc(label)).append(": <select name=\"").append(name).append("\" aria-label=\"").append(Html.escAttr(label))
+         .append("\"><option value=\"\">").append(Html.esc(every)).append("</option>");
+        for (String v : values) {
+            b.append("<option value=\"").append(Html.escAttr(v)).append("\"").append(v.equals(chosen) ? " selected" : "").append(">")
+             .append(Html.esc(capital ? capital(v) : v)).append("</option>");
+        }
+        b.append("</select> ");
+    }
+
+    public static String filterForm(boolean isAdmin, Filter f, Options o, Map<Integer, Integer> openByGroup) {
+        String domainApp = AntwebProps.getDomainApp();
+        StringBuilder b = new StringBuilder("<form method=\"get\" action=\"" + domainApp + PATH + "\" class=\"aw-card aw-row\" id=\"possible-outliers-filter\">");
+        b.append("Show: <select name=\"show\" aria-label=\"Show\">");
+        for (String show : new String[] {OutlierReviewDb.OPEN, OutlierReviewDb.ANSWERED, OutlierReviewDb.ALL}) {
+            b.append("<option value=\"").append(show).append("\"").append(show.equals(f.show) ? " selected" : "").append(">").append(capital(show)).append("</option>");
+        }
+        b.append("</select> ");
+        if (isAdmin) {
+            b.append("Group: <select name=\"groupId\" aria-label=\"Group\"><option value=\"0\">All groups</option>");
+            boolean chosenListed = false;
+            for (Map.Entry<Integer, Integer> e : openByGroup.entrySet()) {
+                if (e.getKey() <= 0) continue;
+                if (e.getKey() == f.groupId) chosenListed = true;
+                b.append("<option value=\"").append(e.getKey()).append("\"").append(e.getKey() == f.groupId ? " selected" : "").append(">")
+                 .append(Html.esc(NameUpdatesAction.groupName(e.getKey()))).append(" (").append(Formatter.commaFormat(e.getValue())).append(")</option>");
+            }
+            if (f.groupId > 0 && !chosenListed) {     // a group with nothing open left is still the group shown
+                b.append("<option value=\"").append(f.groupId).append("\" selected>").append(Html.esc(NameUpdatesAction.groupName(f.groupId))).append(" (0)</option>");
+            }
+            b.append("</select> ");
+        }
+        select(b, "Bioregion of the record", "bioregion", "Every bioregion", o.bioregions, f.bioregion, false);
+        select(b, "Species mainly in", "mainBioregion", "Every bioregion", o.mainBioregions, f.mainBioregion, false);
+        select(b, "Country", "country", "Every country", o.countries, f.country, false);
+        select(b, "Subfamily", "subfamily", "Every subfamily", o.subfamilies, f.subfamily, true);
+        select(b, "Genus", "genus", "Every genus", o.genera, f.genus, true);
+        select(b, "Project", "project", "Every project", o.projects, f.project, false);
+        b.append("At least <input type=\"number\" name=\"minKm\" aria-label=\"At least this many km\" min=\"").append(OutlierReviewDb.SHOWN_KM)
+         .append("\" step=\"100\" style=\"width:6em\" value=\"").append(f.minKm).append("\"> km ");
+        if (f.taxonName != null) {
+            b.append("<input type=\"hidden\" name=\"taxonName\" value=\"").append(Html.escAttr(f.taxonName)).append("\">");
+        }
+        b.append("<input type=\"submit\" value=\"Show\">");
+        if (f.taxonName != null) {
+            Filter every = f.copy();
+            every.taxonName = null;
+            b.append(" <span id=\"possible-outliers-species\">Only ").append(speciesHtml(f.taxonName)).append(". <a href=\"")
+             .append(Html.escAttr(domainApp + PATH + query(every, isAdmin, null))).append("\">Show every species</a></span>");
+        }
+        return b.append("</form>").toString();
+    }
+
+    private static String specimenLink(String domainApp, String code) {
+        return "<a href=\"" + Html.escAttr(domainApp + "/specimen.do?code=" + Html.url(code)) + "\">" + Html.esc(code) + "</a>";
+    }
+
+    private static String coordinates(Row r) {
+        return r.lat == null || r.lon == null ? "" : r.lat + ", " + r.lon;
+    }
+
+    private static String when(Row r) {
+        return r.answered == null ? "" : new SimpleDateFormat("yyyy-MM-dd").format(r.answered);
+    }
+
+    /** The answer of a row: what, who and when, and the note. */
+    private static String answerHtml(Row r, IntFunction<String> loginName) {
+        if (r.answer == null) return "";
+        StringBuilder b = new StringBuilder("<b>").append(Html.esc(answerWords(r.answer))).append("</b> (")
+            .append(Html.esc(loginName.apply(r.answerLoginId))).append(", ").append(when(r)).append(")");
+        if (r.note != null && !r.note.isEmpty()) b.append(": ").append(Html.esc(r.note));
+        if (OutlierAnswerDb.WRONG.equals(r.answer)) b.append("<br>The specimens stay red-flagged until the next upload of corrected data.");
+        return b.toString();
+    }
+
+    /** The answer form of an open row: three buttons and a note, with the form token and the filter to come back to. */
+    private static String formHtml(Row r, String domainApp, String csrfField, String filterFields) {
+        return "<form method=\"post\" action=\"" + domainApp + PATH + "\" class=\"aw-form outlier-answer\">" + csrfField
+            + "<input type=\"hidden\" name=\"taxonName\" value=\"" + Html.escAttr(r.taxonName) + "\">"
+            + "<input type=\"hidden\" name=\"place\" value=\"" + Html.escAttr(r.place) + "\">" + filterFields
+            + "<input type=\"text\" name=\"note\" maxlength=\"" + OutlierAnswerDb.NOTE_MAX + "\" placeholder=\"Note (optional)\" aria-label=\"Note\""
+            + " value=\"" + (OutlierAnswerDb.UNSURE.equals(r.answer) ? Html.escAttr(r.note) : "") + "\"><br>"
+            + "<button type=\"submit\" name=\"answer\" value=\"" + OutlierAnswerDb.CORRECT + "\">Correct record</button> "
+            + "<button type=\"submit\" name=\"answer\" value=\"" + OutlierAnswerDb.WRONG + "\">Wrong identification or place</button> "
+            + "<button type=\"submit\" name=\"answer\" value=\"" + OutlierAnswerDb.UNSURE + "\">Not sure</button></form>";
+    }
+
+    /**
+     * The list: the download link, a sentence when more places exist than are shown, and a row for each place. Every
+     * value is escaped; only an open row (no answer, or "not sure") has the answer form.
+     * @param total how many places the filter holds (the rows are its first MAX_ROWS)
+     * @param showGroup administrators see the upload group of a place's specimens
+     * @param csrfField the hidden field with the form token (Csrf.field)
+     */
+    public static String rowsHtml(List<Row> rows, int total, boolean showGroup, Filter f, String csrfField, IntFunction<String> loginName) {
+        if (rows.isEmpty()) return "<p id=\"possible-outliers-none\">No records with these filters. Nothing to do.</p>";
+        String domainApp = AntwebProps.getDomainApp();
+        StringBuilder b = new StringBuilder("<p><a href=\"").append(Html.escAttr(domainApp + PATH + query(f, showGroup, "format=tsv")))
+            .append("\" id=\"possible-outliers-download\">Download</a> (every place of this list, tab-separated)");
+        if (total > MAX_ROWS) {
+            b.append(". The first ").append(Formatter.commaFormat(MAX_ROWS)).append(" of ").append(Formatter.commaFormat(total))
+             .append(" places are shown below; answer them or narrow the filters to see the others.");
+        }
+        b.append("</p><table class=\"aw-table\" id=\"possible-outliers-list\"><tr><th>Species</th><th>Country</th><th>Bioregion</th>")
+         .append("<th>Latitude, longitude</th><th class=\"aw-num\">Specimens</th><th>Specimen codes</th><th>Distance to the nearest other record</th>")
+         .append("<th>Nearest record</th>").append(showGroup ? "<th>Group</th>" : "").append("<th>Answer</th></tr>");
+        StringBuilder filterFields = new StringBuilder();
+        for (Map.Entry<String, String> e : params(f, showGroup).entrySet()) {
+            // the answer's own taxonName is a field of the form: the species filter travels under another name
+            String name = "taxonName".equals(e.getKey()) ? "filterTaxonName" : e.getKey();
+            filterFields.append("<input type=\"hidden\" name=\"").append(name).append("\" value=\"").append(Html.escAttr(e.getValue())).append("\">");
+        }
+        int n = 0;
+        for (Row r : rows) {
+            if (++n > MAX_ROWS) break;
+            b.append("<tr><td>").append(speciesHtml(r.taxonName)).append(" <a href=\"")
+             .append(Html.escAttr(domainApp + "/bigMap.do?taxonName=" + Html.url(r.taxonName))).append("\">Map</a></td>")
+             .append("<td>").append(Html.esc(r.country)).append("</td>")
+             .append("<td>").append(Html.esc(r.bioregion)).append("</td>")
+             .append("<td>").append(coordinates(r)).append("</td>")
+             .append("<td class=\"aw-num\">").append(Formatter.commaFormat(r.codes.size())).append("</td><td>");
+            for (int i = 0; i < r.codes.size() && i < CODES_SHOWN; i++) b.append(i > 0 ? " " : "").append(specimenLink(domainApp, r.codes.get(i)));
+            if (r.codes.size() > CODES_SHOWN) b.append(" and ").append(Formatter.commaFormat(r.codes.size() - CODES_SHOWN)).append(" more");
+            b.append("</td><td>");
+            if (r.km != null) b.append(Formatter.commaFormat(r.km)).append(" km");
+            else b.append(Html.esc(OutlierCountsAction.reason(r.reason)));
+            b.append("</td><td>").append(r.nearestCode == null || r.nearestCode.isEmpty() ? "" : specimenLink(domainApp, r.nearestCode)).append("</td>");
+            if (showGroup) {
+                b.append("<td>");
+                boolean first = true;
+                for (int g : r.groups) {
+                    b.append(first ? "" : ", ").append(Html.esc(g > 0 ? NameUpdatesAction.groupName(g) : "(no group)"));
+                    first = false;
+                }
+                b.append("</td>");
+            }
+            b.append("<td>").append(answerHtml(r, loginName));
+            if (r.isOpen()) b.append(formHtml(r, domainApp, csrfField, filterFields.toString()));
+            b.append("</td></tr>");
+        }
+        return b.append("</table>").toString();
+    }
+
+    // ------------------------------------------------------------------------------------------- the download
+
+    public static final String TSV_HEADER = "taxon_name\tspecies\tcountry\tbioregion\tlatitude\tlongitude\tspecimens\tcodes\treason\tkm"
+        + "\tnearest_code\tgroup_id\tanswer\tanswered_by\tanswered\tnote\n";
+
+    /** Every row, tab-separated, one for a species at a place; the codes (and the groups) of a place joined by a space. */
+    public static String tsv(List<Row> rows, IntFunction<String> loginName) {
+        StringBuilder b = new StringBuilder(TSV_HEADER);
+        for (Row r : rows) {
+            StringBuilder groups = new StringBuilder();
+            for (int g : r.groups) groups.append(groups.length() == 0 ? "" : " ").append(g);
+            b.append(RedFlagsAction.cell(r.taxonName)).append('\t').append(RedFlagsAction.cell(OutlierCountsAction.speciesName(r.taxonName))).append('\t')
+             .append(RedFlagsAction.cell(r.country)).append('\t').append(RedFlagsAction.cell(r.bioregion)).append('\t')
+             .append(r.lat == null ? "" : r.lat).append('\t').append(r.lon == null ? "" : r.lon).append('\t')
+             .append(r.codes.size()).append('\t').append(RedFlagsAction.cell(String.join(" ", r.codes))).append('\t')
+             .append(RedFlagsAction.cell(r.reason)).append('\t').append(r.km == null ? "" : r.km).append('\t')
+             .append(RedFlagsAction.cell(r.nearestCode)).append('\t').append(groups).append('\t')
+             .append(RedFlagsAction.cell(r.answer)).append('\t').append(r.answer == null ? "" : RedFlagsAction.cell(loginName.apply(r.answerLoginId))).append('\t')
+             .append(when(r)).append('\t').append(RedFlagsAction.cell(r.note)).append('\n');
+        }
+        return b.toString();
+    }
+}
