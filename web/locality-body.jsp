@@ -274,7 +274,7 @@
 	   String amissEmail = locality.getAmissEmail();
 	%>
 	<br />
-	<p>Specimen data uploaded by <%= institutionsStr %> | <a href="mailto:<%= amissEmail %>?subject=Regarding AntWeb page <%= Html.escAttr(the_page) %>">See something amiss? Send us an email.</a></p>
+	<p>Specimen data uploaded by <%= institutionsStr %> | <a id="amiss-email" href="<%= Html.escAttr(org.calacademy.antweb.util.AmissLink.href(amissEmail, "locality " + (locality.getLocalityCode() != null ? locality.getLocalityCode() : locality.getLocalityName()), the_page)) %>">See something amiss? Send us an email.</a></p>
 </div>
 
 <%@ include file="/common/emptyRows.jsp" %>
