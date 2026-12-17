@@ -1357,20 +1357,6 @@ public abstract class HttpUtil {
     return conn;
   }
 
-    /** The Last-Modified date of a URL (a HEAD request), in milliseconds; 0 when the server does not say or cannot be asked. */
-    public static long lastModified(String theUrl) {
-      try {
-        URLConnection conn = openWithTimeouts(theUrl);
-        if (conn instanceof java.net.HttpURLConnection) ((java.net.HttpURLConnection) conn).setRequestMethod("HEAD");
-        long modified = conn.getLastModified();
-        if (conn instanceof java.net.HttpURLConnection) ((java.net.HttpURLConnection) conn).disconnect();
-        return modified;
-      } catch (IOException e) {
-        s_log.warn("lastModified() " + forLog(theUrl) + " e:" + e);
-        return 0;
-      }
-    }
-
     public static boolean urlExists(String url) {
       String content = null;
       try {
@@ -1680,11 +1666,29 @@ public abstract class HttpUtil {
      * try never leaves a half-written file under the real name.
      */
     public static String downloadToFile(String theUrl, String fileName) {
+        return downloadToFile(theUrl, fileName, 0);
+    }
+
+    /**
+     * The same, and a file older than maxAgeMs (its Last-Modified date in the same answer, read before the body) is
+     * not downloaded: StaleFile says why, and the file under the real name stays as it was (review of #483). A server
+     * that sends no date: the file is downloaded (a warning in the log). maxAgeMs 0: no limit.
+     */
+    public static String downloadToFile(String theUrl, String fileName, long maxAgeMs) {
         File target = new File(fileName);
         File part = new File(fileName + ".part");
         long expected;
         try {
             URLConnection conn = openWithTimeouts(theUrl);
+            if (maxAgeMs > 0) {
+                long now = System.currentTimeMillis();
+                long modified = conn.getLastModified();
+                if (modified <= 0) s_log.warn("downloadToFile() " + forLog(theUrl) + " sent no Last-Modified: the age of the file was not checked");
+                if (modified > 0 && now - modified > maxAgeMs) {
+                    if (conn instanceof java.net.HttpURLConnection) ((java.net.HttpURLConnection) conn).disconnect();
+                    return StaleFile.problem(modified, now);
+                }
+            }
             try (InputStream in = conn.getInputStream();
                  ReadableByteChannel rbc = Channels.newChannel(in);
                  FileOutputStream fos = new FileOutputStream(part)) {

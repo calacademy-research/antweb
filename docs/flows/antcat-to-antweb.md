@@ -100,7 +100,7 @@ Set 1 runs on one `longConPool` connection with auto-commit off (`UtilDataAction
   - The admin query `notValidTaxaFromSpecimenList` (`util/Queries.java`) lists the affected specimens per group.
   - CAS is affected only until the next TaxonWorks upload; other groups until they upload again. The old "reload last file" button (`reloadSpecimenList`) was removed in 2026-10.
 - Page text (`description_edit` other than taxonomic history), `taxon_prop` (default images and other properties) and favourite images under an old name are not moved.
-- Nothing checks that the AntCat file is from today.
+- Since 2026-12-18 the file's date is checked: a file older than 24 hours is not downloaded and the AntCat import fails with an alert (section 1).
 - Curator-made names on species lists whose current valid name AntCat changes are moved (step 7) but the move is not recorded in the list history.
 
 The first point is what the nightly name update (section 7) fixes, once it is in apply mode.

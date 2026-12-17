@@ -91,11 +91,9 @@ public class SpeciesListUploader {
    * where the file is a fixture.
    */
   static String downloadFresh(String urlLoc, String fileLoc) {
-    String error = HttpUtil.downloadToFile(urlLoc, fileLoc);
-    if (error != null || AntwebProps.isDevMode()) return error;
-    long modified = HttpUtil.lastModified(urlLoc);
-    if (modified <= 0) s_log.warn("downloadFresh() " + urlLoc + " sent no Last-Modified: the age of the file was not checked");
-    return StaleFile.problem(modified, System.currentTimeMillis());
+    // the date comes with the file (one answer), and a stale file never replaces the local copy (review of #483)
+    if (AntwebProps.isDevMode()) return HttpUtil.downloadToFile(urlLoc, fileLoc);
+    return HttpUtil.downloadToFile(urlLoc, fileLoc, StaleFile.MAX_AGE_MS);
   }
 
   /** The nightly's download before set 1 takes its connection (null until the first nightly since start-up). */
@@ -268,10 +266,11 @@ public class SpeciesListUploader {
       s_log.warn("notifyNightlyFailure() admin alert not added: " + e);
     }
     try {
-      Emailer.sendMail(AntwebUtil.getDevEmail(), "AntWeb: tonight's AntCat import could not fetch the AntCat file",
-        message + "\n\nThe name update was skipped tonight. AntWeb tries again at the next nightly (05:00);"
-        + " an admin can also run \"Import AntCat names now\" on the Technical page. On antcat-export check:"
-        + " ls -l /root/antcat/database_export/antcat.antweb.txt; ss -ltnp | grep 9090");
+      Emailer.sendMail(AntwebUtil.getDevEmail(), "AntWeb: today's AntCat import could not load a current AntCat file",
+        message + "\n\nThe name update was skipped today; yesterday's names stay. AntWeb tries again at the next daily"
+        + " update (05:00); an admin can also run \"Import AntCat names now\" on the Technical page. The file comes from"
+        + " antcat-prod (10.124.0.5, port 9090, written nightly about 01:30 Pacific): ask AntCat Operations whether last"
+        + " night's export ran.");
     } catch (Exception e) {
       s_log.warn("notifyNightlyFailure() email not sent: " + e);
     }
