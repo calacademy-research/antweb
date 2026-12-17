@@ -117,8 +117,8 @@ public final class OutlierReviewAction extends AntwebAction {
                 OutlierReviewDb.Result result = groupId < 0 ? new OutlierReviewDb.Result()
                     : db.answer(isAdmin, groupId, taxonName, place, answer, request.getParameter("note"), accessLogin.getId(), accessLogin.getName());
                 String sentence = resultSentence(result, taxonName, answer);
-                LogMgr.appendLog("admin.log", "possibleOutliers " + answer + " by " + accessLogin.getName() + " (id " + accessLogin.getId()
-                    + ") for " + taxonName + " at " + place + ": " + sentence, true);
+                LogMgr.appendLog("admin.log", "possibleOutliers " + oneLine(answer) + " by " + accessLogin.getName() + " (id " + accessLogin.getId()
+                    + ") for " + oneLine(taxonName) + " at " + oneLine(place) + ": " + sentence, true);
                 request.getSession().setAttribute(FLASH, sentence);
                 return new ActionForward(PATH + query(filter, isAdmin, null), true);
             }
@@ -225,6 +225,13 @@ public final class OutlierReviewAction extends AntwebAction {
         f.project = pick(project, o.projects);
         f.taxonName = taxonName;
         f.minKm = cleanMinKm(minKm);
+    }
+
+    /** A request value for a log line: one line, at most 200 characters (a line break in it would forge a log entry). */
+    static String oneLine(String s) {
+        if (s == null) return "";
+        String t = s.replaceAll("[\\r\\n\\t]+", " ");
+        return t.length() > 200 ? t.substring(0, 200) : t;
     }
 
     /** The filter as request parameters, the defaults left out; groupId only for an administrator. */
