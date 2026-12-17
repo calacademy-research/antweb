@@ -120,8 +120,16 @@ public class OutlierReviewActionTest extends TestCase {
         assertFalse(html, html.contains("_csrf"));
         assertTrue(html, html.contains("<b>Correct record</b> (login 9, 2026-12-16)"));
         assertTrue(html, html.contains("<b>Wrong identification or place</b> (login 9, 2026-12-17): label of another vial"
-            + "<br>The specimens stay red-flagged until the next upload of corrected data."));
-        assertEquals("said for wrong only", 1, count(html, "stay red-flagged"));
+            + "<br>The specimens are red-flagged, also after later uploads, until their name or place is corrected or the answer is reopened."));
+        assertEquals("said for wrong only", 1, count(html, "are red-flagged"));
+        assertFalse("a curator cannot reopen", html.contains("Reopen"));
+        // an administrator reopens an answered row; an open row has no Reopen
+        html = OutlierReviewAction.rowsHtml(List.of(correct, wrong), 2, true, f, CSRF, WHO);
+        assertEquals("one Reopen form for each answered row", 2, count(html, "value=\"reopen\""));
+        assertEquals(2, count(html, CSRF));
+        Row open = row("myrmicinaepheidole c", "5.00000,6.00000", 1200, "c3");
+        html = OutlierReviewAction.rowsHtml(List.of(open), 1, true, new Filter(), CSRF, WHO);
+        assertFalse(html, html.contains("value=\"reopen\""));
         assertTrue("a morphospecies code is not in italics", html.contains("<i>Pheidole</i> a "));
         assertTrue(html, html.contains("?format=tsv&amp;show=answered\""));
     }
@@ -298,6 +306,7 @@ public class OutlierReviewActionTest extends TestCase {
         r.saved = true;
         assertEquals("Saved for Pheidole a: correct record.", OutlierReviewAction.resultSentence(r, "myrmicinaepheidole a", "correct"));
         assertEquals("Saved for Pheidole a: not sure. The record stays on the list.", OutlierReviewAction.resultSentence(r, "myrmicinaepheidole a", "unsure"));
+        assertEquals("Reopened for Pheidole a: the record is on the list again.", OutlierReviewAction.resultSentence(r, "myrmicinaepheidole a", "reopen"));
         r.flagged = 3;
         assertEquals("Saved for Pheidole a: wrong identification or place. 3 specimens were red-flagged.",
             OutlierReviewAction.resultSentence(r, "myrmicinaepheidole a", "wrong"));

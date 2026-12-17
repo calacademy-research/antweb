@@ -61,6 +61,8 @@ public class OutlierReviewDbTest extends TestCase {
     private void outlier(String code, String name, String place, String reason, Integer km, int group, Double lat, Double lon,
                          String country, String bioregion) throws Exception {
         specimen(code, name, bioregion, group);
+        exec(connection, "update specimen set decimal_latitude = " + lat + ", decimal_longitude = " + lon + ", country = '" + country
+            + "' where code = '" + code + "'");
         exec(connection, "insert into " + OutlierDb.TABLE + " (code, taxon_name, reason, km, nearest_code, group_id, computed, place,"
             + " latitude, longitude, country, bioregion) values ('" + code + "', '" + name + "', '" + reason + "', " + km + ", "
             + (km == null ? "null" : "'near1'") + ", " + group + ", now(), '" + place + "', " + lat + ", " + lon + ", '" + country + "', '"
@@ -72,7 +74,7 @@ public class OutlierReviewDbTest extends TestCase {
         NumbersTestDb.fill(connection);
         exec(connection, "drop table if exists " + OutlierAnswerDb.TABLE);
         exec(connection, "drop table if exists " + OutlierDb.TABLE);
-        exec(connection, "alter table specimen add column issue varchar(128)");
+        exec(connection, "alter table specimen add column issue varchar(128), add column decimal_longitude double");
         new OutlierDb(connection).ensureSchema();
         db = new OutlierReviewDb(connection);
         answers = new OutlierAnswerDb(connection);
@@ -338,12 +340,74 @@ public class OutlierReviewDbTest extends TestCase {
         assertEquals("answered, so no longer open", Arrays.asList(TEXAS, MEXICO, KENYA), places(new Filter()));
     }
 
-    /** A curator flags the curator's own group's specimens; another group's at the same place stay as they are. */
-    public void testACuratorFlagsTheOwnGroupsSpecimensOnly() throws Exception {
+    /**
+     * Brian Fisher, 2026-12-17: "if a place is evaluated for a species, it should apply to all the specimens at the
+     * place". A curator answers for a place where the curator's group has a specimen; "wrong" then flags every
+     * specimen of that species there, of every group, also one uploaded since the count.
+     */
+    public void testACuratorsWrongFlagsEverySpecimenOfThatSpeciesAtThePlace() throws Exception {
+        specimen("c8", OCC, "Nearctic", 3);
+        exec(connection, "update specimen set decimal_latitude = 25.76, decimal_longitude = -80.68, country = 'United States' where code = 'c8'");
         OutlierReviewDb.Result r = db.answer(false, 1, OCC, FLORIDA, OutlierAnswerDb.WRONG, null, 7, "ana");
         assertTrue(r.saved);
-        assertEquals(2, r.flagged);
-        assertEquals("c1,c2", one("select group_concat(code order by code) from specimen where flag = 'red'"));
+        assertEquals(4, r.flagged);
+        assertEquals("c1,c2,c7,c8", one("select group_concat(code order by code) from specimen where flag = 'red'"));
+    }
+
+    /** An upload puts the group's specimens back without their flag: the answers "wrong" set it again. */
+    public void testTheFlagsOfWrongAnswersAreSetAgainAfterAnUpload() throws Exception {
+        db.answer(true, 0, OCC, FLORIDA, OutlierAnswerDb.WRONG, null, 1, "admin");
+        // group 1 uploads: its specimens are deleted and inserted anew, unflagged; one new at Florida, one corrected
+        exec(connection, "delete from specimen where access_group = 1");
+        for (String code : new String[] {"c1", "c2", "c9"}) {
+            specimen(code, OCC, "Nearctic", 1);
+            exec(connection, "update specimen set decimal_latitude = 25.76, decimal_longitude = -80.68, country = 'United States' where code = '" + code + "'");
+        }
+        specimen("c10", OCC, "Nearctic", 1);
+        exec(connection, "update specimen set decimal_latitude = 38.5, decimal_longitude = -121.7, country = 'United States' where code = 'c10'");
+        specimen("c11", FULVA, "Nearctic", 1);
+        exec(connection, "update specimen set decimal_latitude = 25.76, decimal_longitude = -80.68, country = 'United States' where code = 'c11'");
+        exec(connection, "update specimen set flag = null, issue = null where code = 'c7'");
+
+        assertEquals("the group's own: c1, c2 and the new c9", 3, db.reapplyWrong(1));
+        assertEquals("c1,c2,c9", one("select group_concat(code order by code) from specimen where flag = 'red'"));
+        String today = new java.text.SimpleDateFormat("yyyy-MM-dd").format(new Date());
+        assertEquals("Distribution outlier: wrong identification or place (answered " + today + ")", one("select issue from specimen where code = 'c9'"));
+        assertNull("corrected to another place", one("select flag from specimen where code = 'c10'"));
+        assertNull("another species at the place", one("select flag from specimen where code = 'c11'"));
+        assertNull("another group's specimen waits for that group's upload", one("select flag from specimen where code = 'c7'"));
+        assertEquals("every group", 1, db.reapplyWrong(0));
+        assertEquals("red", one("select flag from specimen where code = 'c7'"));
+        assertEquals("nothing twice", 0, db.reapplyWrong(0));
+    }
+
+    /** Without answers there is nothing to set again, and no table is made. */
+    public void testNothingIsSetAgainWithoutAnswers() throws Exception {
+        assertEquals(0, db.reapplyWrong(1));
+        assertFalse(answers.tableExists());
+        db.answer(true, 0, OCC, FLORIDA, OutlierAnswerDb.CORRECT, null, 1, "admin");
+        exec(connection, "update specimen set flag = null");
+        assertEquals("a correct record flags nothing", 0, db.reapplyWrong(0));
+    }
+
+    /**
+     * Reopen (administrators, Brian 2026-12-17): the answer is taken away, the place is open again, and the red
+     * flags that answer set are taken away; a flag with another reason stays. A curator cannot reopen.
+     */
+    public void testAnAdministratorReopensAnAnswer() throws Exception {
+        db.answer(true, 0, OCC, FLORIDA, OutlierAnswerDb.WRONG, null, 1, "admin");
+        exec(connection, "update specimen set issue = 'latLonNotInCountryBounds' where code = 'c7'");
+        assertFalse("a curator cannot reopen", db.reopen(false, OCC, FLORIDA));
+        assertNotNull(answers.get(OCC, FLORIDA));
+        assertTrue(db.reopen(true, OCC, FLORIDA));
+        assertNull(answers.get(OCC, FLORIDA));
+        assertEquals("only the flag of another reason stays", "c7", one("select group_concat(code order by code) from specimen where flag = 'red'"));
+        assertNull(one("select issue from specimen where code = 'c1'"));
+        assertTrue("open again", places(new Filter()).contains(FLORIDA));
+        assertFalse("nothing to reopen", db.reopen(true, OCC, FLORIDA));
+        db.answer(true, 0, OCC, TEXAS, OutlierAnswerDb.CORRECT, null, 1, "admin");
+        assertTrue(db.reopen(true, OCC, TEXAS));
+        assertNull(answers.get(OCC, TEXAS));
     }
 
     /** A specimen filed under another name since the count, or red-flagged already for its own reason, is left alone. */
