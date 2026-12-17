@@ -236,6 +236,7 @@ unused and backup is a search of the code for SQL that names the table (2026-10-
 | `worldants_upload` | [8](#worldants_upload) | in use |
 | `specimen_name_update` | [8](#specimen_name_update) | in use (2026-10-20) |
 | `distribution_outlier` | [8](#distribution_outlier) | in use (2026-12-16; written only, no page yet) |
+| `distribution_outlier_answer` | [8](#distribution_outlier_answer) | in use (2026-12-17; no page writes it yet) |
 | `genus_concept_rule` | [8](#genus_concept_rule) | in use (2026-11-03) |
 | `background_job` | [8](#background_job) | in use (2026-10-20) |
 | `daily_update_step` | [8](#daily_update_step) | in use (2026-11-07) |
@@ -1286,24 +1287,47 @@ per specimen.
 
 **Key.** `code` (specimen.code); indexes on `group_id` and `taxon_name`.
 
-**Key columns.** `taxon_name` (the species), `reason` (`far`: more than 1,000 km from the nearest other place of the
-species; `only in bioregion`: the species' only specimen of its bioregion while it has at least 10 elsewhere), `km`
-and `nearest_code` (far only: whole kilometres to the nearest other place and a specimen of it), `group_id`
-(specimen.access_group), `computed`.
+**Key columns.** `taxon_name` (the species), `reason` (`far`: far from the species' main population, measured
+against the species' own range, see `curate/OutlierRules`; `only in bioregion`: the species' only specimen of its
+bioregion while it has at least 10 elsewhere), `km` and `nearest_code` (far only: whole kilometres to the nearest
+place outside the outlier's group and a specimen of it), `group_id` (specimen.access_group), `computed`.
 
-**Written by.** `OutlierDb.fill` (the rules: `curate/OutlierRules`), which replaces every row in one transaction. It
-reads the specimens of valid species and subspecies (no morphospecies, no fossils), ants only, not red-flagged; a
-country is explained by AntCat's type locality (`taxon.country` of the name and of the names whose current valid name
-it is; not `geolocale_taxon.source = 'antcat'`, which set 3 turns into `specimen` once the country has a specimen) or
-by the species being introduced there (`specimen.is_introduced`, `geolocale_taxon.is_introduced` of the country). A
-known country does not explain a record whose nearest other record is in that same country and still more than 1,000
-km away. No job calls it yet (a weekly job follows; not part of the daily update). Created by the application
+**Written by.** `OutlierDb.fill` (the rules: `curate/OutlierRules`, rule of 2026-12-17), which replaces every row in
+one transaction. It reads the specimens of valid species and subspecies (no morphospecies, no fossils), ants only, not
+red-flagged. For a species with at least 5 collecting sites (places within 50 km are one site), far is more than half
+the width of its range (the third quartile of the distances between its sites), never less than 300 km; places that
+far from the main population are outliers unless they are more than a fifth of the species' places. With fewer sites:
+more than 1,000 km from the nearest other place. The country plays no part (until 2026-12-17 AntCat's type locality
+explained a record). A place where the species is introduced (`specimen.is_introduced`,
+`geolocale_taxon.is_introduced` of the country) is never an outlier. Started by administrators from
+`distributionOutliers.do` (a weekly job follows; not part of the daily update). Created by the application
 (`OutlierDb.ensureSchema`); record and undo in `db/upgrade/9.6.0/2026-12-16-distribution-outlier.sql`.
 
 **Read by.** `OutlierDb.counts` (total, by reason, by subfamily, by upload group); no page shows them yet (an admin
 page with the counts, then the curators' page "Possible distribution outliers").
 
 **Status.** In use (2026-12-16; written only).
+
+### `distribution_outlier_answer`
+
+**Purpose.** The curators' answers to proposed distribution outliers (Brian Fisher, proposal of 2026-12-11: each
+upload group answers for its own specimens, administrators for any). One row for a specimen: the last answer given.
+Kept apart from `distribution_outlier`, whose rows are replaced at each recount, and from `specimen`, whose rows are
+replaced by each upload, so an answer survives both.
+
+**Key.** `code` (specimen.code).
+
+**Key columns.** `taxon_name` (the name the specimen was proposed under when it was answered; an answer counts only
+while the specimen is still proposed under that name), `answer` (`correct`: the species was collected there; `wrong`:
+the identification or the place is wrong; `unsure`), `note` (up to 500 characters), `login_id`, `answered`.
+
+**Written by.** `OutlierAnswerDb.save`; no page calls it yet (the curators' page "Possible distribution outliers"
+follows). Created by the application (`OutlierAnswerDb.ensureSchema`); record and undo in
+`db/upgrade/9.6.0/2026-12-17-distribution-outlier-answer.sql`.
+
+**Read by.** `OutlierAnswerDb.get`, `open` and `openByGroup` (proposals without an answer under their present name).
+
+**Status.** In use (2026-12-17; no page writes it yet).
 
 ### `background_job`
 

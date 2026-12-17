@@ -48,6 +48,8 @@ public class OutlierCountsActionTest extends TestCase {
         assertTrue(html, html.contains("<td>Camponotus &lt;x&gt;</td><td class=\"aw-num\">3</td>"));
         assertTrue(html, html.contains("2026-12-16 18:30"));
         assertTrue(html, html.contains("more than 1,000 km"));
+        assertTrue(html, html.contains("more than half the width of its own range"));
+        assertTrue(html, html.contains("The country plays no part"));
         assertTrue(html, html.contains("at least 10 specimens elsewhere"));
         for (String id : new String[] {"outliers-by-reason", "outliers-by-subfamily", "outliers-by-group"}) {
             assertTrue(id, html.contains("<table class=\"aw-table\" id=\"" + id + "\">"));

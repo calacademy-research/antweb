@@ -10,7 +10,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -24,7 +23,7 @@ import org.calacademy.antweb.curate.OutlierRules;
 /**
  * Species distribution outliers, the data (Brian Fisher, proposal of 2026-12-11,
  * https://claude.ai/artifact/W3xNigJ7QtYHFFfwE1NQ4F): reads the specimens of every valid ant species, asks the rules
- * (curate/OutlierRules; start 1,000 km and 10 specimens) which of a species' places lie far outside its other records,
+ * (curate/OutlierRules; rule of 2026-12-17) which of a species' places lie far outside its other records,
  * and stores one row for each specimen of such a place in table distribution_outlier. counts() gives the proposal's
  * "one count before building" (total, by reason, by subfamily, by upload group), shown to administrators on
  * distributionOutliers.do (OutlierCountsAction), where they also start fill() as a data job
@@ -37,12 +36,6 @@ import org.calacademy.antweb.curate.OutlierRules;
  *   its specimens    of family formicidae and not red-flagged (SpecimenDb.notRedFlagged)
  *   its places       the specimens grouped by latitude, longitude, country and bioregion (a locality); 0, 0 and a
  *                    missing latitude or longitude are no coordinates: judged by bioregion only
- *   known countries  AntCat's type locality: taxon.country of the name and of every name whose current valid name it
- *                    is (the daily AntCat import files a name on the list of that country, SpeciesListUpload). AntCat
- *                    writes "Mexico (Veracruz)": the whole text, the country before the parentheses and the place in
- *                    them all count (countryNames). geolocale_taxon.source = 'antcat' is not read: set 3 of the daily
- *                    update turns it into 'specimen' as soon as the country has a specimen of the name
- *                    (TaxonSetDb.updateTaxonSetSource), so it never names a country where the species has records.
  *   introduced       a country where a specimen of the species is marked introduced (specimen.is_introduced, the one
  *                    rule of TaxonPropMgr.isIntroducedIn), or whose list marks the species introduced
  *                    (geolocale_taxon.is_introduced of a country)
@@ -51,7 +44,8 @@ import org.calacademy.antweb.curate.OutlierRules;
  *   code          specimen.code
  *   taxon_name    the species
  *   reason        OutlierRules.FAR or ONLY_IN_BIOREGION
- *   km            far: the distance to the nearest other place of the species, in whole kilometres; else null
+ *   km            far: the distance to the nearest place of the species outside the outlier's group (OutlierRules),
+ *                 in whole kilometres; else null
  *   nearest_code  far: a specimen of that nearest place (the first by code); else null
  *   group_id      specimen.access_group, the upload group that answers for the record
  *   computed      when the row was written
@@ -68,7 +62,8 @@ public class OutlierDb {
     /** Written to compute.log by the data job (utilData.do?action=distributionOutliers). */
     public static final String LOG = "Distribution outliers counted";
 
-    /** Brian Fisher, 2026-12-11: start at 1,000 km and 10 specimens, lower them if little is found. */
+    /** What is far for a species with fewer than OutlierRules.MIN_SITES sites (Brian Fisher, 2026-12-11: start at
+     *  1,000 km and 10 specimens); with more sites far is measured against the species' own range (OutlierRules). */
     public static final double MIN_KM = 1000;
     public static final int MIN_SPECIMENS = 10;
 
@@ -97,8 +92,8 @@ public class OutlierDb {
 
     public static final int TOP_SPECIES = 30;
     /** The distance bands of Counts.byDistance: upper limits in km and their labels. */
-    private static final int[] BAND_LIMITS = {2000, 5000};
-    private static final String[] BAND_LABELS = {"1,000 to 2,000 km", "2,000 to 5,000 km", "more than 5,000 km"};
+    private static final int[] BAND_LIMITS = {1000, 2000, 5000};
+    private static final String[] BAND_LABELS = {"under 1,000 km", "1,000 to 2,000 km", "2,000 to 5,000 km", "more than 5,000 km"};
 
     /** One specimen proposed for review. km and nearestCode are null unless the reason is OutlierRules.FAR. */
     public static final class Row {
@@ -158,37 +153,11 @@ public class OutlierDb {
         + " where " + SPECIES + " and s.family = 'formicidae' and " + SpecimenDb.notRedFlagged("s")
         + " order by s.taxon_name, s.code";
 
-    /** AntCat's type locality of a name, filed under its current valid name (the name itself when it has none). */
-    static final String KNOWN_SQL = "select case when current_valid_name is null or current_valid_name = '' then taxon_name"
-        + " else current_valid_name end, country from taxon where country is not null and country != ''";
-
     /** The countries whose list marks a name introduced. */
     static final String INTRODUCED_SQL = "select gt.taxon_name, g.name from geolocale_taxon gt join geolocale g on g.id = gt.geolocale_id"
         + " where gt.is_introduced = 1 and g.georank = 'country'";
 
-    /**
-     * The country names of a type locality as AntCat writes it, in lower case: "Mexico (Veracruz)" gives the whole
-     * text, "mexico" and "veracruz" (an island that is its own country in AntWeb is written in the parentheses:
-     * "Ecuador (Galapagos Is)"). Generous on purpose: a name too many explains a record, it never proposes one.
-     */
-    public static Set<String> countryNames(String locality) {
-        Set<String> names = new LinkedHashSet<>();
-        if (locality == null) return names;
-        String text = locality.trim().toLowerCase(Locale.ROOT);
-        if (text.isEmpty()) return names;
-        names.add(text);
-        int open = text.indexOf('(');
-        if (open >= 0) {
-            String before = text.substring(0, open).trim();
-            if (!before.isEmpty()) names.add(before);
-            int close = text.indexOf(')', open);
-            String inside = (close > open ? text.substring(open + 1, close) : text.substring(open + 1)).trim();
-            if (!inside.isEmpty()) names.add(inside);
-        }
-        return names;
-    }
-
-    private Map<String, Set<String>> countriesOf(String sql, boolean locality) throws SQLException {
+    private Map<String, Set<String>> countriesOf(String sql) throws SQLException {
         Map<String, Set<String>> map = new HashMap<>();
         try (Statement stmt = connection.createStatement(); ResultSet r = stmt.executeQuery(sql)) {
             while (r.next()) {
@@ -196,8 +165,7 @@ public class OutlierDb {
                 String country = r.getString(2);
                 if (name == null || country == null) continue;
                 Set<String> set = map.computeIfAbsent(name, k -> new HashSet<>());
-                if (locality) set.addAll(countryNames(country));
-                else set.add(country.trim().toLowerCase(Locale.ROOT));
+                set.add(country.trim().toLowerCase(Locale.ROOT));
             }
         }
         return map;
@@ -216,7 +184,7 @@ public class OutlierDb {
         }
     }
 
-    private static void judge(String taxonName, Map<String, Spot> spots, Set<String> known, Set<String> listIntroduced, List<Row> rows) {
+    private static void judge(String taxonName, Map<String, Spot> spots, Set<String> listIntroduced, List<Row> rows) {
         if (taxonName == null || spots.size() < 2) return;
         List<OutlierRules.Place> places = new ArrayList<>();
         Set<String> introduced = new HashSet<>();
@@ -226,8 +194,7 @@ public class OutlierDb {
             places.add(new OutlierRules.Place(e.getKey(), s.lat, s.lon, s.country, s.bioregion, s.codes.size()));
             if (s.introduced && s.country != null) introduced.add(s.country);
         }
-        Set<String> knownCountries = known == null ? new HashSet<>() : known;
-        for (OutlierRules.Outlier o : OutlierRules.find(places, knownCountries, introduced, MIN_KM, MIN_SPECIMENS)) {
+        for (OutlierRules.Outlier o : OutlierRules.find(places, introduced, MIN_KM, MIN_SPECIMENS)) {
             Spot s = spots.get(o.place.key);
             boolean far = OutlierRules.FAR.equals(o.reason) && o.nearest != null;
             Integer km = far ? Integer.valueOf((int) Math.round(o.km)) : null;
@@ -245,8 +212,7 @@ public class OutlierDb {
 
     /** The outliers as of now, by species and code. Reads only. */
     public List<Row> compute() throws SQLException {
-        Map<String, Set<String>> known = countriesOf(KNOWN_SQL, true);
-        Map<String, Set<String>> introduced = countriesOf(INTRODUCED_SQL, false);
+        Map<String, Set<String>> introduced = countriesOf(INTRODUCED_SQL);
         List<Row> rows = new ArrayList<>();
         try (Statement stmt = connection.createStatement(ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY)) {
             stmt.setFetchSize(Integer.MIN_VALUE);   // MySQL: row by row, the specimens are not all held in memory
@@ -257,7 +223,7 @@ public class OutlierDb {
                     String taxonName = r.getString(1);
                     if (taxonName == null) continue;
                     if (!taxonName.equals(current)) {
-                        judge(current, spots, known.get(current), introduced.get(current), rows);
+                        judge(current, spots, introduced.get(current), rows);
                         current = taxonName;
                         spots = new LinkedHashMap<>();
                     }
@@ -273,7 +239,7 @@ public class OutlierDb {
                     spot.groups.add(r.getInt(7));
                     if (r.getInt(8) == 1) spot.introduced = true;
                 }
-                judge(current, spots, known.get(current), introduced.get(current), rows);
+                judge(current, spots, introduced.get(current), rows);
             }
         }
         return rows;
@@ -309,7 +275,7 @@ public class OutlierDb {
                 if (r.next()) c.places = r.getInt(1);
             }
             try (ResultSet r = stmt.executeQuery("select case when km < " + BAND_LIMITS[0] + " then 0 when km < " + BAND_LIMITS[1]
-                    + " then 1 else 2 end band, count(*) n from " + TABLE + " where km is not null group by band order by band")) {
+                    + " then 1 when km < " + BAND_LIMITS[2] + " then 2 else 3 end band, count(*) n from " + TABLE + " where km is not null group by band order by band")) {
                 while (r.next()) c.byDistance.put(BAND_LABELS[r.getInt(1)], r.getInt(2));
             }
             try (ResultSet r = stmt.executeQuery("select taxon_name, count(*) n from " + TABLE
