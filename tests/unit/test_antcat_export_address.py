@@ -26,6 +26,11 @@ def main():
         assert hosts == [ADDRESS], f"{name}: antcat-export is {hosts}, expected [{ADDRESS}]"
     java = read("src", "org", "calacademy", "antweb", "curate", "speciesList", "SpeciesListUploader.java")
     assert 'fetchWorldantsUrl = "http://antcat-export:9090/antcat.antweb.txt";' in java, "the application's address changed"
+    # a skipped night gives yesterday's file: both downloads (the daily update's and an administrator's) check its age
+    assert java.count("HttpUtil.downloadToFile(") == 1, "the names file is downloaded in one place, downloadFresh"
+    assert java.count("downloadFresh(urlLoc, fileLoc)") == 2, "both downloads go through downloadFresh"
+    fresh = java[java.index("static String downloadFresh("):]
+    assert "StaleFile.problem(" in fresh[:fresh.index("\n  }\n")], "downloadFresh checks the file's age (StaleFile)"
     for doc in (("docs", "flows", "antcat-to-antweb.md"), ("docs", "flows", "nightly.md")):
         text = read(*doc)
         assert ADDRESS in text, f"{doc[-1]} does not name {ADDRESS}"
