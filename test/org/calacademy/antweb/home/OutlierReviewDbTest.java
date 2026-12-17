@@ -1,0 +1,389 @@
+package test.org.calacademy.antweb.home;
+
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Date;
+import java.util.List;
+import java.util.Map;
+
+import junit.framework.TestCase;
+
+import org.calacademy.antweb.home.OutlierAnswerDb;
+import org.calacademy.antweb.home.OutlierDb;
+import org.calacademy.antweb.home.OutlierReviewDb;
+import org.calacademy.antweb.home.OutlierReviewDb.Filter;
+import org.calacademy.antweb.home.OutlierReviewDb.Row;
+
+import test.org.calacademy.antweb.util.NumbersTestDb;
+
+import static test.org.calacademy.antweb.util.NumbersTestDb.exec;
+
+/**
+ * The data of the page "Possible distribution outliers" (OutlierReviewDb, possibleOutliers.do; Brian Fisher, proposal
+ * of 2026-12-11; 2026-12-17: start with the extremes, so far records under 1,000 km are held back). On the numbers
+ * fixture (NumbersTestDb, CI: MySQL 8.4) with specimen.issue added and made-up outlier rows:
+ *
+ *   Aphaenogaster occidentalis  mainly Nearctic   Florida   3,900 km  c1, c2 (group 1), c7 (group 2)
+ *                                                 Texas     2,500 km  c3 (group 2)
+ *   Aphaenogaster fulva         mainly Nearctic   Mexico    1,200 km  c4 (group 1)
+ *                                                 Kansas      700 km  c5 (group 1): below the shown limit
+ *   Ponera x                    mainly Malagasy   Kenya     the only specimen of its bioregion, c6 (group 2); on
+ *                                                           the list of project madants
+ */
+public class OutlierReviewDbTest extends TestCase {
+
+    private static final String OCC = "myrmicinaeaphaenogaster occidentalis";
+    private static final String FULVA = "myrmicinaeaphaenogaster fulva";
+    private static final String PONX = "ponerinaeponera x";
+    private static final String FLORIDA = "25.76000,-80.68000";
+    private static final String TEXAS = "30.30000,-97.70000";
+    private static final String MEXICO = "19.40000,-99.10000";
+    private static final String KANSAS = "39.00000,-98.00000";
+    private static final String KENYA = "none:kenya";
+
+    private Connection connection;
+    private OutlierReviewDb db;
+    private OutlierAnswerDb answers;
+
+    private void taxon(String name, String subfamily, String genus) throws Exception {
+        exec(connection, "insert into taxon (taxon_name, taxarank, status, family, subfamily, genus) values ('" + name
+            + "', 'species', 'valid', 'formicidae', '" + subfamily + "', '" + genus + "')");
+    }
+
+    private void specimen(String code, String name, String bioregion, int group) throws Exception {
+        exec(connection, "insert into specimen (code, taxon_name, status, family, bioregion, access_group) values ('" + code + "', '"
+            + name + "', 'valid', 'formicidae', '" + bioregion + "', " + group + ")");
+    }
+
+    private void outlier(String code, String name, String place, String reason, Integer km, int group, Double lat, Double lon,
+                         String country, String bioregion) throws Exception {
+        specimen(code, name, bioregion, group);
+        exec(connection, "insert into " + OutlierDb.TABLE + " (code, taxon_name, reason, km, nearest_code, group_id, computed, place,"
+            + " latitude, longitude, country, bioregion) values ('" + code + "', '" + name + "', '" + reason + "', " + km + ", "
+            + (km == null ? "null" : "'near1'") + ", " + group + ", now(), '" + place + "', " + lat + ", " + lon + ", '" + country + "', '"
+            + bioregion + "')");
+    }
+
+    protected void setUp() throws Exception {
+        connection = NumbersTestDb.connect();
+        NumbersTestDb.fill(connection);
+        exec(connection, "drop table if exists " + OutlierAnswerDb.TABLE);
+        exec(connection, "drop table if exists " + OutlierDb.TABLE);
+        exec(connection, "alter table specimen add column issue varchar(128)");
+        new OutlierDb(connection).ensureSchema();
+        db = new OutlierReviewDb(connection);
+        answers = new OutlierAnswerDb(connection);
+        taxon(OCC, "myrmicinae", "aphaenogaster");
+        taxon(FULVA, "myrmicinae", "aphaenogaster");
+        taxon(PONX, "ponerinae", "ponera");
+        for (int i = 0; i < 5; i++) specimen("occ" + i, OCC, "Nearctic", 1);
+        for (int i = 0; i < 4; i++) specimen("ful" + i, FULVA, "Nearctic", 1);
+        for (int i = 0; i < 11; i++) specimen("pon" + i, PONX, "Malagasy", 2);
+        outlier("c1", OCC, FLORIDA, "far", 3900, 1, 25.76, -80.68, "United States", "Nearctic");
+        outlier("c2", OCC, FLORIDA, "far", 3900, 1, 25.76, -80.68, "United States", "Nearctic");
+        outlier("c7", OCC, FLORIDA, "far", 3900, 2, 25.76, -80.68, "United States", "Nearctic");
+        outlier("c3", OCC, TEXAS, "far", 2500, 2, 30.3, -97.7, "United States", "Nearctic");
+        outlier("c4", FULVA, MEXICO, "far", 1200, 1, 19.4, -99.1, "Mexico", "Neotropical");
+        outlier("c5", FULVA, KANSAS, "far", 700, 1, 39.0, -98.0, "United States", "Nearctic");
+        outlier("c6", PONX, KENYA, "only in bioregion", null, 2, null, null, "Kenya", "Afrotropical");
+        exec(connection, "insert into proj_taxon (project_name, taxon_name) values ('madants', '" + PONX + "')");
+    }
+
+    protected void tearDown() throws Exception {
+        if (connection != null) {
+            exec(connection, "drop table if exists " + OutlierAnswerDb.TABLE);
+            exec(connection, "drop table if exists " + OutlierDb.TABLE);
+            connection.close();
+        }
+    }
+
+    private String one(String sql) throws Exception {
+        try (Statement stmt = connection.createStatement(); ResultSet r = stmt.executeQuery(sql)) {
+            return r.next() ? r.getString(1) : null;
+        }
+    }
+
+    private static List<String> places(List<Row> rows) {
+        List<String> places = new ArrayList<>();
+        for (Row r : rows) places.add(r.place);
+        return places;
+    }
+
+    private List<String> places(Filter f) throws Exception {
+        return places(db.rows(f, 0));
+    }
+
+    /** The farthest first, a place without a distance last; a far record under 1,000 km is not listed and not counted. */
+    public void testTheShownLimitAndTheOrder() throws Exception {
+        assertEquals(1000, OutlierReviewDb.SHOWN_KM);
+        Filter f = new Filter();
+        List<Row> rows = db.rows(f, 0);
+        assertEquals(Arrays.asList(FLORIDA, TEXAS, MEXICO, KENYA), places(rows));
+        Row florida = rows.get(0);
+        assertEquals(OCC, florida.taxonName);
+        assertEquals("far", florida.reason);
+        assertEquals(Integer.valueOf(3900), florida.km);
+        assertEquals("near1", florida.nearestCode);
+        assertEquals(Arrays.asList("c1", "c2", "c7"), florida.codes);
+        assertEquals("[1, 2]", florida.groups.toString());
+        assertEquals("United States", florida.country);
+        assertEquals("Nearctic", florida.bioregion);
+        assertEquals(25.76, florida.lat, 0.0001);
+        assertEquals(-80.68, florida.lon, 0.0001);
+        assertNull(florida.answer);
+        assertTrue(florida.isOpen());
+        Row kenya = rows.get(3);
+        assertEquals("only in bioregion", kenya.reason);
+        assertNull(kenya.km);
+        assertNull(kenya.lat);
+        assertNull(kenya.nearestCode);
+
+        OutlierReviewDb.Counts c = db.counts(f);
+        assertEquals(4, c.places);
+        assertEquals(6, c.specimens);
+        assertEquals("Kansas, 700 km, waits below the limit", 1, db.heldBack(0));
+        assertEquals(1, db.heldBack(1));
+        assertEquals(0, db.heldBack(2));
+        assertEquals("a limit on the places, not on the specimens", Arrays.asList(FLORIDA, TEXAS), places(db.rows(f, 2)));
+        assertEquals(3, db.rows(f, 2).get(0).codes.size());
+    }
+
+    /** A curator's group: its places, and of a place shared with another group its own specimens. */
+    public void testAGroupSeesItsOwnRecordsOnly() throws Exception {
+        Filter f = new Filter();
+        f.groupId = 1;
+        List<Row> rows = db.rows(f, 0);
+        assertEquals(Arrays.asList(FLORIDA, MEXICO), places(rows));
+        assertEquals(Arrays.asList("c1", "c2"), rows.get(0).codes);
+        assertEquals("[1]", rows.get(0).groups.toString());
+        assertEquals(2, db.counts(f).places);
+        assertEquals(3, db.counts(f).specimens);
+        f.groupId = 2;
+        assertEquals(Arrays.asList(FLORIDA, TEXAS, KENYA), places(f));
+        f.groupId = 99;
+        assertEquals(0, places(f).size());
+        assertEquals(0, db.counts(f).places);
+    }
+
+    public void testEachFilter() throws Exception {
+        Filter f = new Filter();
+        f.bioregion = "Neotropical";
+        assertEquals("the bioregion of the record", Arrays.asList(MEXICO), places(f));
+        f = new Filter();
+        f.country = "United States";
+        assertEquals(Arrays.asList(FLORIDA, TEXAS), places(f));
+        f = new Filter();
+        f.subfamily = "ponerinae";
+        assertEquals(Arrays.asList(KENYA), places(f));
+        f = new Filter();
+        f.genus = "aphaenogaster";
+        assertEquals(Arrays.asList(FLORIDA, TEXAS, MEXICO), places(f));
+        assertEquals(3, db.counts(f).places);
+        f = new Filter();
+        f.taxonName = FULVA;
+        assertEquals(Arrays.asList(MEXICO), places(f));
+        f = new Filter();
+        f.project = "madants";
+        assertEquals("the species is on the project's list", Arrays.asList(KENYA), places(f));
+        f.project = "nosuchproject";
+        assertEquals(0, places(f).size());
+        f = new Filter();
+        f.minKm = 2500;
+        assertEquals("at least that far: a place without a distance is left out", Arrays.asList(FLORIDA, TEXAS), places(f));
+        f.minKm = 2501;
+        assertEquals(Arrays.asList(FLORIDA), places(f));
+        f.minKm = 500;
+        assertEquals("never below the shown limit", Arrays.asList(FLORIDA, TEXAS, MEXICO, KENYA), places(f));
+        f = new Filter();
+        f.country = "United States";
+        f.groupId = 2;
+        f.minKm = 3000;
+        assertEquals("filters together", Arrays.asList(FLORIDA), places(f));
+        assertEquals(1, db.counts(f).specimens);
+        // a value with quotes is a value, not SQL
+        f = new Filter();
+        f.country = "x' or '1'='1";
+        assertEquals(0, places(f).size());
+    }
+
+    /** "Species mainly in": the bioregion that holds most of the species' specimens, from one grouped query. */
+    public void testTheMainBioregionOfASpecies() throws Exception {
+        Map<String, String> main = db.mainBioregions();
+        assertEquals("Nearctic", main.get(OCC));
+        assertEquals("5 of its 6 specimens", "Nearctic", main.get(FULVA));
+        assertEquals("Malagasy", main.get(PONX));
+        assertEquals("only the species that have outlier rows", 3, main.size());
+        Filter f = new Filter();
+        f.mainBioregion = "Malagasy";
+        assertEquals(Arrays.asList(KENYA), places(f));
+        assertEquals(1, db.counts(f).places);
+        f.mainBioregion = "Nearctic";
+        assertEquals("the Mexican record is Neotropical, its species mainly Nearctic", Arrays.asList(FLORIDA, TEXAS, MEXICO), places(f));
+        f.bioregion = "Neotropical";
+        assertEquals(Arrays.asList(MEXICO), places(f));
+        // a red-flagged specimen is not a record: with five more in the Neotropics, all red-flagged, fulva stays Nearctic
+        for (int i = 0; i < 5; i++) specimen("fulred" + i, FULVA, "Neotropical", 1);
+        exec(connection, "update specimen set flag = 'red' where code like 'fulred%'");
+        assertEquals("Nearctic", db.mainBioregions().get(FULVA));
+    }
+
+    public void testOpenAnsweredAndAll() throws Exception {
+        Filter f = new Filter();
+        assertEquals("open is the default", OutlierReviewDb.OPEN, f.show);
+        // before the first answer there is no answer table: everything is open, nothing answered, and no table is made
+        assertFalse(answers.tableExists());
+        f.show = OutlierReviewDb.ANSWERED;
+        assertEquals(0, places(f).size());
+        assertEquals(0, db.counts(f).places);
+        f.show = OutlierReviewDb.ALL;
+        assertEquals(4, places(f).size());
+        assertEquals(2, db.openByGroup().size());
+        assertFalse("reading made the answer table", answers.tableExists());
+
+        answers.save(OCC, FLORIDA, OutlierAnswerDb.CORRECT, "seen", 7);
+        answers.save(OCC, TEXAS, OutlierAnswerDb.UNSURE, "label?", 8);
+        f.show = OutlierReviewDb.OPEN;
+        List<Row> open = db.rows(f, 0);
+        assertEquals("not sure stays open", Arrays.asList(TEXAS, MEXICO, KENYA), places(open));
+        assertEquals(OutlierAnswerDb.UNSURE, open.get(0).answer);
+        assertEquals("label?", open.get(0).note);
+        assertEquals(8, open.get(0).answerLoginId);
+        assertNotNull(open.get(0).answered);
+        assertTrue(open.get(0).isOpen());
+        assertEquals(3, db.counts(f).places);
+        assertEquals(3, db.counts(f).specimens);
+        f.show = OutlierReviewDb.ANSWERED;
+        List<Row> answered = db.rows(f, 0);
+        assertEquals(Arrays.asList(FLORIDA), places(answered));
+        assertEquals(OutlierAnswerDb.CORRECT, answered.get(0).answer);
+        assertEquals(7, answered.get(0).answerLoginId);
+        assertFalse(answered.get(0).isOpen());
+        f.show = OutlierReviewDb.ALL;
+        assertEquals(4, places(f).size());
+        // an answer for a place below the limit takes it off the held-back count
+        assertEquals(1, db.heldBack(0));
+        answers.save(FULVA, KANSAS, OutlierAnswerDb.CORRECT, null, 7);
+        assertEquals(0, db.heldBack(0));
+    }
+
+    /** Administrators: open places by upload group, within the shown limit, the group with most first. */
+    public void testOpenPlacesByGroup() throws Exception {
+        Map<Integer, Integer> open = db.openByGroup();
+        assertEquals("Florida, Texas and Kenya", Integer.valueOf(3), open.get(2));
+        assertEquals("Florida and Mexico; Kansas is below the limit", Integer.valueOf(2), open.get(1));
+        assertEquals(Integer.valueOf(2), open.keySet().iterator().next());
+        answers.save(OCC, FLORIDA, OutlierAnswerDb.WRONG, null, 7);
+        open = db.openByGroup();
+        assertEquals(Integer.valueOf(2), open.get(2));
+        assertEquals(Integer.valueOf(1), open.get(1));
+    }
+
+    /** The filters offer the values the listed rows hold, for a curator those of the group. */
+    public void testTheValuesTheFiltersOffer() throws Exception {
+        OutlierReviewDb.Options o = db.options(0, db.mainBioregions());
+        assertEquals(Arrays.asList("Afrotropical", "Nearctic", "Neotropical"), o.bioregions);
+        assertEquals(Arrays.asList("Kenya", "Mexico", "United States"), o.countries);
+        assertEquals(Arrays.asList("myrmicinae", "ponerinae"), o.subfamilies);
+        assertEquals(Arrays.asList("aphaenogaster", "ponera"), o.genera);
+        assertEquals(Arrays.asList("madants"), o.projects);
+        assertEquals(Arrays.asList("Malagasy", "Nearctic"), o.mainBioregions);
+        o = db.options(1, db.mainBioregions());
+        assertEquals(Arrays.asList("Nearctic", "Neotropical"), o.bioregions);
+        assertEquals(Arrays.asList("Mexico", "United States"), o.countries);
+        assertEquals(Arrays.asList("myrmicinae"), o.subfamilies);
+        assertEquals(0, o.projects.size());
+        assertTrue(db.hasSpecies(OCC));
+        assertFalse(db.hasSpecies("myrmicinaeaphaenogaster nosuch"));
+        assertFalse(db.hasSpecies(null));
+    }
+
+    /** An answer is for a row of distribution_outlier; a curator answers for the curator's own group only. */
+    public void testAnAnswerIsCheckedAgainstTheListAndTheGroup() throws Exception {
+        assertTrue(db.isListed(OCC, FLORIDA, 0));
+        assertTrue(db.isListed(OCC, FLORIDA, 1));
+        assertFalse(db.isListed(OCC, TEXAS, 1));
+        assertFalse(db.isListed(OCC, "1.00000,1.00000", 0));
+        assertFalse(db.isListed(null, FLORIDA, 0));
+
+        assertFalse("another group's place", db.answer(false, 1, OCC, TEXAS, OutlierAnswerDb.CORRECT, null, 7, "ana").saved);
+        assertFalse("a curator without a group", db.answer(false, 0, OCC, FLORIDA, OutlierAnswerDb.CORRECT, null, 7, "ana").saved);
+        assertFalse("not a place of the list", db.answer(true, 0, OCC, "1.00000,1.00000", OutlierAnswerDb.CORRECT, null, 7, "ana").saved);
+        assertFalse("not one of the three answers", db.answer(true, 0, OCC, FLORIDA, "maybe", null, 7, "ana").saved);
+        assertFalse("nothing was stored", answers.tableExists());
+
+        OutlierReviewDb.Result r = db.answer(false, 2, OCC, TEXAS, OutlierAnswerDb.UNSURE, " label? ", 8, "ben");
+        assertTrue(r.saved);
+        assertEquals(0, r.flagged);
+        assertEquals(OutlierAnswerDb.UNSURE, answers.get(OCC, TEXAS).answer);
+        assertEquals("label?", answers.get(OCC, TEXAS).note);
+        assertEquals(8, answers.get(OCC, TEXAS).loginId);
+        assertTrue("an administrator answers for any group", db.answer(true, 0, OCC, TEXAS, OutlierAnswerDb.CORRECT, null, 1, "admin").saved);
+        assertEquals("correct and not sure flag nothing", "0", one("select count(*) from specimen where flag = 'red'"));
+    }
+
+    /** "Wrong" red-flags exactly the specimens of that species at that place, with the reason, who and when. */
+    public void testWrongRedFlagsTheSpecimensOfThatSpeciesAndPlace() throws Exception {
+        OutlierReviewDb.Result r = db.answer(true, 0, OCC, FLORIDA, OutlierAnswerDb.WRONG, "a Florida label on a California ant", 1, "admin");
+        assertTrue(r.saved);
+        assertEquals(3, r.flagged);
+        assertEquals(OutlierAnswerDb.WRONG, answers.get(OCC, FLORIDA).answer);
+        assertEquals("c1,c2,c7", one("select group_concat(code order by code) from specimen where flag = 'red'"));
+        String issue = one("select issue from specimen where code = 'c1'");
+        String today = new java.text.SimpleDateFormat("yyyy-MM-dd").format(new Date());
+        assertEquals("Distribution outlier: wrong identification or place (answered by admin, " + today + ")", issue);
+        assertEquals("the other place of the species is not touched", null, one("select flag from specimen where code = 'c3'"));
+        assertEquals("answered, so no longer open", Arrays.asList(TEXAS, MEXICO, KENYA), places(new Filter()));
+    }
+
+    /** A curator flags the curator's own group's specimens; another group's at the same place stay as they are. */
+    public void testACuratorFlagsTheOwnGroupsSpecimensOnly() throws Exception {
+        OutlierReviewDb.Result r = db.answer(false, 1, OCC, FLORIDA, OutlierAnswerDb.WRONG, null, 7, "ana");
+        assertTrue(r.saved);
+        assertEquals(2, r.flagged);
+        assertEquals("c1,c2", one("select group_concat(code order by code) from specimen where flag = 'red'"));
+    }
+
+    /** A specimen filed under another name since the count, or red-flagged already for its own reason, is left alone. */
+    public void testWrongLeavesAMovedOrAlreadyFlaggedSpecimenAlone() throws Exception {
+        exec(connection, "update specimen set taxon_name = '" + FULVA + "' where code = 'c1'");
+        exec(connection, "update specimen set flag = 'red', issue = 'latLonNotInCountryBounds' where code = 'c2'");
+        assertEquals(1, db.flagWrong(OCC, FLORIDA, 0, "x"));
+        assertEquals(null, one("select flag from specimen where code = 'c1'"));
+        assertEquals("latLonNotInCountryBounds", one("select issue from specimen where code = 'c2'"));
+        assertEquals("x", one("select issue from specimen where code = 'c7'"));
+    }
+
+    /** The reason fits specimen.issue (128 characters) and holds nothing a page would read as HTML. */
+    public void testTheReasonStoredWithTheRedFlag() throws Exception {
+        Date day = new java.text.SimpleDateFormat("yyyy-MM-dd").parse("2026-12-17");
+        assertEquals("Distribution outlier: wrong identification or place (answered by ana, 2026-12-17)", OutlierReviewDb.issue("ana", day));
+        assertEquals("Distribution outlier: wrong identification or place (answered by scriptx, 2026-12-17)",
+            OutlierReviewDb.issue("<script>'x\"&", day));
+        StringBuilder longName = new StringBuilder();
+        while (longName.length() < 200) longName.append("n");
+        String issue = OutlierReviewDb.issue(longName.toString(), day);
+        assertEquals(OutlierReviewDb.ISSUE_MAX, issue.length());
+        assertTrue(issue, issue.endsWith("n, 2026-12-17)"));
+        assertTrue(OutlierReviewDb.issue(null, day).contains("(answered by , 2026-12-17)"));
+    }
+
+    /** Before the first count there is nothing: no error, no table made. */
+    public void testNothingIsListedBeforeTheFirstCount() throws Exception {
+        exec(connection, "drop table " + OutlierDb.TABLE);
+        assertFalse(db.ready());
+        Filter f = new Filter();
+        assertEquals(0, db.rows(f, 0).size());
+        assertEquals(0, db.counts(f).places);
+        assertEquals(0, db.heldBack(0));
+        assertTrue(db.openByGroup().isEmpty());
+        assertTrue(db.mainBioregions().isEmpty());
+        assertEquals(0, db.options(0, db.mainBioregions()).countries.size());
+        assertFalse(db.isListed(OCC, FLORIDA, 0));
+        assertFalse(db.answer(true, 0, OCC, FLORIDA, OutlierAnswerDb.CORRECT, null, 1, "admin").saved);
+        assertEquals(0, db.flagWrong(OCC, FLORIDA, 0, "x"));
+        assertFalse(new OutlierDb(connection).tableExists());
+    }
+}
