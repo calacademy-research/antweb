@@ -1357,6 +1357,20 @@ public abstract class HttpUtil {
     return conn;
   }
 
+    /** The Last-Modified date of a URL (a HEAD request), in milliseconds; 0 when the server does not say or cannot be asked. */
+    public static long lastModified(String theUrl) {
+      try {
+        URLConnection conn = openWithTimeouts(theUrl);
+        if (conn instanceof java.net.HttpURLConnection) ((java.net.HttpURLConnection) conn).setRequestMethod("HEAD");
+        long modified = conn.getLastModified();
+        if (conn instanceof java.net.HttpURLConnection) ((java.net.HttpURLConnection) conn).disconnect();
+        return modified;
+      } catch (IOException e) {
+        s_log.warn("lastModified() " + forLog(theUrl) + " e:" + e);
+        return 0;
+      }
+    }
+
     public static boolean urlExists(String url) {
       String content = null;
       try {

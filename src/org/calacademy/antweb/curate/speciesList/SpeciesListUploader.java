@@ -83,6 +83,21 @@ public class SpeciesListUploader {
     return fetchWorldantsList(false);
   }
 
+  /**
+   * One download of the names file, and a look at its date on the server: a file older than 24 hours is last night's
+   * export missing (StaleFile; 2026-12-18), and counts as a failed download, so the daily update tries again for an
+   * hour, then marks the step failed and alerts, and yesterday's names stay. Returns null when the file is there and
+   * fresh, otherwise why not. A server that sends no date is not called old (a warning in the log). Not in dev mode,
+   * where the file is a fixture.
+   */
+  static String downloadFresh(String urlLoc, String fileLoc) {
+    String error = HttpUtil.downloadToFile(urlLoc, fileLoc);
+    if (error != null || AntwebProps.isDevMode()) return error;
+    long modified = HttpUtil.lastModified(urlLoc);
+    if (modified <= 0) s_log.warn("downloadFresh() " + urlLoc + " sent no Last-Modified: the age of the file was not checked");
+    return StaleFile.problem(modified, System.currentTimeMillis());
+  }
+
   /** The nightly's download before set 1 takes its connection (null until the first nightly since start-up). */
   private static volatile FetchRetry.Result s_lastPrefetch = null;
   private static volatile long s_lastPrefetchAt = 0;
@@ -97,7 +112,7 @@ public class SpeciesListUploader {
     String fileLoc = worldDir + "worldants_speciesList.txt";
     String urlLoc = fetchWorldantsUrl;
     FetchRetry.Result result = FetchRetry.run(() -> {
-        String error = HttpUtil.downloadToFile(urlLoc, fileLoc);
+        String error = downloadFresh(urlLoc, fileLoc);
         if (error != null) s_log.warn("prefetchWorldantsList() " + urlLoc + " failed: " + error);
         return error;
       }, FetchRetry.NIGHTLY_DEADLINE_MS, FetchRetry.NIGHTLY_WAIT_MS, FetchRetry.SYSTEM_CLOCK, FetchRetry.THREAD_SLEEP);
@@ -123,7 +138,7 @@ public class SpeciesListUploader {
     // The nightly downloaded the file just before set 1 (prefetchWorldantsList): use it, no second download.
     FetchRetry.Result before = s_lastPrefetch;
     boolean recent = nightly && before != null && System.currentTimeMillis() - s_lastPrefetchAt < 3L * 3600 * 1000;
-    FetchRetry.Result result = recent ? before : FetchRetry.once(() -> HttpUtil.downloadToFile(urlLoc, fileLoc));
+    FetchRetry.Result result = recent ? before : FetchRetry.once(() -> downloadFresh(urlLoc, fileLoc));
     if (!result.ok()) {
        String message = FetchRetry.failureMessage(urlLoc, result);
        uploadDetails.setMessage(message);
