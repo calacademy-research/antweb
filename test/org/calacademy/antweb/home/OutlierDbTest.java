@@ -192,6 +192,32 @@ public class OutlierDbTest extends TestCase {
         assertTrue("the caller's auto-commit is put back", connection.getAutoCommit());
     }
 
+    /** The "one count before building" of the proposal: total, by reason, by subfamily, by upload group. */
+    public void testCountsOfTheStoredRows() throws Exception {
+        OutlierDb db = new OutlierDb(connection);
+        assertNull("not computed yet: no table", db.counts());
+        exec(connection, "replace into ant_group (id, name) values (21, 'Florida Museum'), (3, 'Nairobi')");
+        exec(connection, "insert into taxon (taxon_name, taxarank, status, family, subfamily, fossil) values"
+            + " ('ponerinaeponera far', 'species', 'valid', 'formicidae', 'ponerinae', 0)");
+        specimens("pon", 3, "ponerinaeponera far", 38.5, -121.7, "United States", "Nearctic", 1);
+        specimen("ponfar1", "ponerinaeponera far", -33.9, 18.4, "South Africa", "Afrotropical", 21);
+        assertEquals(3, db.fill());
+        OutlierDb.Counts c = db.counts();
+        assertEquals(3, c.total);
+        assertNotNull(c.computed);
+        assertEquals("{far=2, only in bioregion=1}", c.byReason.toString());
+        assertEquals("the largest first, then by name", "{myrmicinae=2, ponerinae=1}", c.bySubfamily.toString());
+        assertEquals("{Florida Museum (21)=2, Nairobi (3)=1}", c.byGroup.toString());
+        // a group that is gone keeps its number; an empty table is a count of nothing, with no date
+        exec(connection, "delete from ant_group where id = 3");
+        assertEquals("{Florida Museum (21)=2, group 3=1}", db.counts().byGroup.toString());
+        exec(connection, "delete from " + OutlierDb.TABLE);
+        c = db.counts();
+        assertEquals(0, c.total);
+        assertNull(c.computed);
+        assertTrue(c.byReason.isEmpty());
+    }
+
     public void testTheKnownCountriesOfALocalityAsAntCatWritesIt() {
         assertEquals("[mexico (veracruz), mexico, veracruz]", OutlierDb.countryNames("Mexico (Veracruz)").toString());
         assertEquals("[kenya]", OutlierDb.countryNames(" Kenya ").toString());
