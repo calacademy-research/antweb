@@ -208,6 +208,14 @@ public class OutlierDbTest extends TestCase {
         assertEquals("{far=2, only in bioregion=1}", c.byReason.toString());
         assertEquals("the largest first, then by name", "{myrmicinae=2, ponerinae=1}", c.bySubfamily.toString());
         assertEquals("{Florida Museum (21)=2, Nairobi (3)=1}", c.byGroup.toString());
+        // 2026-12-16, after the first count on staging (4,164 specimens): curators work by species and place, and the
+        // distances show what a higher limit would leave
+        assertEquals("species", 2, c.species);
+        assertEquals("places", 3, c.places);
+        assertEquals("{2,000 to 5,000 km=1, more than 5,000 km=1}", c.byDistance.toString());
+        assertEquals(2, c.bySpecies.size());
+        assertEquals("the species with most specimens first", Integer.valueOf(2), c.bySpecies.values().iterator().next());
+        assertEquals("ponerinaeponera far", new java.util.ArrayList<>(c.bySpecies.keySet()).get(1));
         // a group that is gone keeps its number; an empty table is a count of nothing, with no date
         exec(connection, "delete from ant_group where id = 3");
         assertEquals("{Florida Museum (21)=2, group 3=1}", db.counts().byGroup.toString());
