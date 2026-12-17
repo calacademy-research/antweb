@@ -22,7 +22,8 @@ import java.util.Map;
  * later, and says nothing of a specimen there that is identified as another species. A proposal is open while its
  * species and place have no answer, or the answer "not sure" (open, openPlaces, openByGroup).
  *
- * The application creates the table when it is missing (ensureSchema). Record and undo:
+ * The application creates the table when the first answer is saved (save calls ensureSchema; nothing that only reads
+ * creates it: while it is missing every proposal is open). Record and undo:
  * db/upgrade/9.6.0/2026-12-17-distribution-outlier-answer.sql. Docs: docs/data-model.md.
  * Tests: test/.../home/OutlierAnswerDbTest.java.
  */
@@ -92,6 +93,20 @@ public class OutlierAnswerDb {
     }
 
     /**
+     * A note as it is stored: trimmed, null when empty, at most NOTE_MAX chars, cut on a whole character (a pair of
+     * surrogates, an emoji for one, is not split: half of one is not a character the database can store).
+     */
+    public static String cut(String note) {
+        if (note == null) return null;
+        String t = note.trim();
+        if (t.isEmpty()) return null;
+        if (t.length() <= NOTE_MAX) return t;
+        int end = NOTE_MAX;
+        if (Character.isHighSurrogate(t.charAt(end - 1)) && Character.isLowSurrogate(t.charAt(end))) end--;
+        return t.substring(0, end);
+    }
+
+    /**
      * Stores the answer for the species at the place, replacing an earlier one.
      * @param place the place as distribution_outlier.place has it (OutlierDb.placeKey)
      * @throws IllegalArgumentException when the answer is not one of the three; nothing is stored
@@ -99,20 +114,16 @@ public class OutlierAnswerDb {
     public void save(String taxonName, String place, String answer, String note, int loginId) throws SQLException {
         if (!isAnswer(answer)) throw new IllegalArgumentException("not an answer: " + answer);
         if (taxonName == null || taxonName.isEmpty() || place == null || place.isEmpty()) throw new IllegalArgumentException("no place");
-        if (note != null) {
-            note = note.trim();
-            if (note.isEmpty()) note = null;
-            else if (note.length() > NOTE_MAX) note = note.substring(0, NOTE_MAX);
-        }
         ensureSchema();
+        // the row alias (MySQL 8.0.19 and later), not VALUES(), which is deprecated in this place
         try (PreparedStatement stmt = connection.prepareStatement("insert into " + TABLE
-                + " (taxon_name, place, answer, note, login_id, answered) values (?, ?, ?, ?, ?, now())"
-                + " on duplicate key update answer = values(answer), note = values(note),"
-                + " login_id = values(login_id), answered = values(answered)")) {
+                + " (taxon_name, place, answer, note, login_id, answered) values (?, ?, ?, ?, ?, now()) as new"
+                + " on duplicate key update answer = new.answer, note = new.note,"
+                + " login_id = new.login_id, answered = new.answered")) {
             stmt.setString(1, taxonName);
             stmt.setString(2, place);
             stmt.setString(3, answer);
-            stmt.setString(4, note);
+            stmt.setString(4, cut(note));
             stmt.setInt(5, loginId);
             stmt.executeUpdate();
         }
@@ -132,9 +143,16 @@ public class OutlierAnswerDb {
         }
     }
 
-    /** A proposal whose species and place have no answer, or "not sure" (aliases o and a). */
+    /** A proposal whose species and place have no answer, or "not sure" (aliases o and a). Needs the answer table: openFrom(). */
     public static final String OPEN_FROM = " from " + OutlierDb.TABLE + " o left join " + TABLE
         + " a on a.taxon_name = o.taxon_name and a.place = o.place where (a.answer is null or a.answer = '" + UNSURE + "')";
+    /** The same before the first answer, when there is no answer table: every proposal is open (alias o). */
+    public static final String ALL_OPEN_FROM = " from " + OutlierDb.TABLE + " o where 1 = 1";
+
+    /** OPEN_FROM, or ALL_OPEN_FROM while the answer table is missing. Reads only: a count creates no table. */
+    public String openFrom() throws SQLException {
+        return tableExists() ? OPEN_FROM : ALL_OPEN_FROM;
+    }
 
     private boolean ready() throws SQLException {
         if (!LicenseUpdateDb.tableExists(connection, OutlierDb.TABLE)) return false;
@@ -142,7 +160,6 @@ public class OutlierAnswerDb {
                 + " where table_schema = database() and table_name = '" + OutlierDb.TABLE + "' and column_name = 'place'")) {
             if (!r.next() || r.getInt(1) == 0) return false;      // the table of 2026-12-16: not counted again yet
         }
-        ensureSchema();
         return true;
     }
 
@@ -150,7 +167,7 @@ public class OutlierAnswerDb {
     public int openPlaces() throws SQLException {
         if (!ready()) return 0;
         try (Statement stmt = connection.createStatement();
-             ResultSet r = stmt.executeQuery("select count(*) from (select distinct o.taxon_name, o.place" + OPEN_FROM + ") p")) {
+             ResultSet r = stmt.executeQuery("select count(*) from (select distinct o.taxon_name, o.place" + openFrom() + ") p")) {
             r.next();
             return r.getInt(1);
         }
@@ -159,7 +176,7 @@ public class OutlierAnswerDb {
     /** How many proposed specimens are open. 0 when nothing was counted yet. */
     public int open() throws SQLException {
         if (!ready()) return 0;
-        try (Statement stmt = connection.createStatement(); ResultSet r = stmt.executeQuery("select count(*)" + OPEN_FROM)) {
+        try (Statement stmt = connection.createStatement(); ResultSet r = stmt.executeQuery("select count(*)" + openFrom())) {
             r.next();
             return r.getInt(1);
         }
@@ -170,7 +187,7 @@ public class OutlierAnswerDb {
         Map<Integer, Integer> open = new LinkedHashMap<>();
         if (!ready()) return open;
         try (Statement stmt = connection.createStatement(); ResultSet r = stmt.executeQuery(
-                "select o.group_id, count(*) n" + OPEN_FROM + " group by o.group_id order by n desc, o.group_id")) {
+                "select o.group_id, count(*) n" + openFrom() + " group by o.group_id order by n desc, o.group_id")) {
             while (r.next()) open.put(r.getInt(1), r.getInt(2));
         }
         return open;
