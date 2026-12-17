@@ -32,7 +32,10 @@ import java.util.Set;
  *              other place).
  *   Bioregion. With or without coordinates, a place that holds the species' only specimen of its bioregion while the
  *              species has at least minSpecimens elsewhere is an outlier.
- *   Introduced. A place in a country where the caller says the species is introduced is never an outlier.
+ *   Introduced. A place in a country where the caller says the species is introduced is left out before anything is
+ *              measured: it is no site, adds nothing to the width, the groups, the main population, the totals or
+ *              the share of places, and is never an outlier. The range is the species' native places (review of
+ *              2026-12-17: a large introduced population made the native records the outliers).
  *
  * Compared on AntWeb's records of 2026-12-17 (623,290 specimens of 12,983 species) with the fixed 1,000 km rule and
  * with CoordinateCleaner's cc_outl (Zizka et al. 2019; its distance method is the fixed rule): notes of 2026-12-17.
@@ -143,14 +146,18 @@ public final class OutlierRules {
 
     /**
      * The outliers among the places of one species, in the order of the places.
-     * @param places every place of the species (not red-flagged specimens), one entry for each locality
-     * @param introducedCountries countries where the species is listed as introduced; may be empty
+     * @param all every place of the species (not red-flagged specimens), one entry for each locality
+     * @param introducedCountries countries where the species is listed as introduced; may be empty. Their places
+     *        are left out before anything is measured
      * @param fixedKm what is far for a species with fewer than MIN_SITES sites
      * @param minSpecimens for the only specimen of a bioregion: how many the species must have elsewhere
      */
-    public static List<Outlier> find(List<Place> places, Set<String> introducedCountries, double fixedKm, int minSpecimens) {
+    public static List<Outlier> find(List<Place> all, Set<String> introducedCountries, double fixedKm, int minSpecimens) {
         List<Outlier> found = new ArrayList<>();
-        if (places == null || places.size() < 2) return found;
+        if (all == null) return found;
+        List<Place> places = new ArrayList<>();      // the places where the species is not introduced
+        for (Place p : all) if (!names(introducedCountries, p.country)) places.add(p);
+        if (places.size() < 2) return found;
         int total = 0;
         Map<String, Integer> perBioregion = new HashMap<>();
         List<Place> c = new ArrayList<>();           // the places with coordinates
@@ -209,7 +216,6 @@ public final class OutlierRules {
             }
         }
         for (Place p : places) {
-            if (names(introducedCountries, p.country)) continue;
             Outlier o = far.get(p);
             if (o != null) { found.add(o); continue; }
             String bioregion = lower(p.bioregion);
