@@ -669,6 +669,7 @@ tests = [
   "test_request_limits.py",
   "test_header_version.py",
   "test_dates_pacific.py",
+  "test_site_check.py",                # /v3.1/site-check reaches Tomcat (outside uptime check, 2026-12-18)
 ]
 
 [areas.pages]
