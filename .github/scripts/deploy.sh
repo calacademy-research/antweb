@@ -200,3 +200,12 @@ compose ps antweb
 
 echo "Antweb container started at:"
 docker inspect -f 'StartedAt={{.State.StartedAt}} RestartCount={{.RestartCount}}' antweb_antweb_1
+
+# Old Docker build cache and images no container uses (2026-12-18): nothing removed them, every deploy added more,
+# and antweb-prod's disk reached 86% (14.5 GB of build cache, 18.7 GB of unused images). Anything older than 7 days
+# goes; the last week's stay for a quick rebuild. Never volumes (the databases). A failure here never fails the
+# deploy. Test: tests/unit/test_deploy_prune.py.
+echo "Removing Docker build cache and unused images older than 7 days..."
+docker builder prune -af --filter until=168h < /dev/null 2>&1 | tail -1 || true
+docker image prune -af --filter until=168h < /dev/null 2>&1 | tail -1 || true
+df -h / | tail -1 || true
