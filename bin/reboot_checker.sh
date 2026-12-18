@@ -250,7 +250,14 @@ elif [[ "$page_content" == *"case#"* ]]; then
 elif [[ -z "$page_content" ]]; then
     n=$(( $(empty_count) + 1 ))
     age=$(container_age)
-    if ! container_running; then
+    if [[ $is_busy == 1 ]]; then
+        # isRestart gave no answer in 10 s but isBusy did: an upload or a background job runs (third review of #484;
+        # the 2026-10-26 rule, never restart during an upload). Not counted.
+        set_count 0
+        str="isRestart gave no answer, but AntWeb answers isBusy: $busy; not restarting. $now"
+        echo "$str"
+        log_line "$str"
+    elif ! container_running; then
         set_count 0
         str="Empty response: the container is not running (stopped on purpose?); not starting it. $now"
         echo "$str"
