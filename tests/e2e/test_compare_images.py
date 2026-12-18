@@ -158,7 +158,7 @@ def test_a_species_page_without_a_pick_shows_the_suggested_specimen():
         assert not shown[0]["type"], "a type is shown although a non-type has all three views"
 
 
-# Michele Esposito, 2026-12-18: about 270 CASENT codes pasted in the specimen code box, refused as "217 species".
+# Michele Esposito, 2026-12-18: 259 CASENT codes pasted in the specimen code box, refused as "217 species".
 # A list of specimen codes is shown by specimen (one row a specimen, in the pasted order), whatever the species.
 MICHELE = """CASENT4105904 CASENT4108208 CASENT0143529 CASENT0166834 CASENT0169194 CASENT0192286 CASENT0261559
 CASENT0261609 CASENT0265017 CASENT0272342 CASENT0369586 CASENT0801399 CASENT0803139 CASENT4024265 CASENT4024607
@@ -190,3 +190,16 @@ class CompareImagesLimit:
 def test_the_species_limit_names_the_specimen_list():
     r = _get(SEARCH + "&output=compareImages&genusSearchType=equals&genus=Camponotus&country=Madagascar")
     assert "specimen codes" in re.sub(r"\s+", " ", r.text), "the refusal does not mention a list of specimen codes"
+
+
+def test_every_pasted_code_is_accounted_for():
+    # review of 18 Dec: two Mystrium rogeri workers of one collecting event, a repeat and a code that matches nothing
+    codes = ["CASENT0001154", "CASENT0001069", "CASENT0001154", "NO-MATCH-EXAMPLE"]
+    r = _get(SEARCH + "&output=compareImages&specimenCodeSearchType=equals&specimenCode=" + quote_plus("\n".join(codes)))
+    assert r.status_code == 200, r.status_code
+    data = _data(r.text)
+    report = data["report"]
+    assert (report["pasted"], report["repeated"], report["unmatched"]) == (4, 1, 1), report
+    assert [e["code"].lower() for e in data["entries"]] == ["casent0001154", "casent0001069", "no-match-example"], data["entries"]
+    assert data["entries"][2]["status"] == "noMatch"
+    assert [row["code"] for row in data["rows"]][:2] == ["casent0001154", "casent0001069"], "pasted order not kept"

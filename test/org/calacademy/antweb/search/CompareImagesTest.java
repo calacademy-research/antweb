@@ -237,4 +237,32 @@ public class CompareImagesTest extends TestCase {
         assertTrue(species, species.contains("217"));
         assertTrue(species, species.contains("specimen codes"));
     }
+
+    /** Every pasted entry is accounted for (review of 18 Dec): in the pasted order, each code once, as imaged, found
+        without a head, profile or dorsal image, or not matched by the search; with the counts of the input report. */
+    @SuppressWarnings("unchecked")
+    public void testEveryPastedCodeIsAccountedFor() {
+        CompareImages c = new CompareImages(null);
+        c.setSpecimenOrder(Arrays.asList("CASENT0001154", "CASENT0001069", "casent0001154", "NO-MATCH-EXAMPLE", "CASENT0000777"));
+        c.setFoundCodes(new java.util.HashSet<>(Arrays.asList("casent0001154", "casent0001069", "casent0000777")));
+        add(c, "casent0001069", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 1);
+        add(c, "casent0001069", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 2);
+        add(c, "casent0001154", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "p", 1);
+        Map<String, Object> data = new Gson().fromJson(c.toJson(), Map.class);
+        Map<String, Object> report = (Map<String, Object>) data.get("report");
+        assertEquals(5.0, report.get("pasted"));
+        assertEquals(1.0, report.get("repeated"));
+        assertEquals(1.0, report.get("unmatched"));
+        assertEquals(1.0, report.get("noImages"));
+        assertEquals(2.0, report.get("imaged"));
+        assertEquals(1.0, report.get("species"));
+        List<Map<String, Object>> entries = (List<Map<String, Object>>) data.get("entries");
+        assertEquals(4, entries.size());
+        assertEquals("casent0001154", entries.get(0).get("code"));
+        assertEquals("imaged", entries.get(0).get("status"));
+        assertEquals("casent0001069", entries.get(1).get("code"));
+        assertEquals("NO-MATCH-EXAMPLE", entries.get(2).get("code"));
+        assertEquals("noMatch", entries.get(2).get("status"));
+        assertEquals("noImages", entries.get(3).get("status"));
+    }
 }
