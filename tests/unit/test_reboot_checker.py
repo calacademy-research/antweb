@@ -1,0 +1,146 @@
+"""bin/reboot_checker.sh restarts AntWeb when the application gives no answer three checks running.
+
+On 2026-12-18 production hung from 05:15 to 05:42 (the /mnt/antweb mount stalled during the daily update): every
+5-minute check got an empty answer and logged "No action taken" until Brian Fisher restarted it by hand. Now:
+- an empty answer is counted (state file outside the container's folders); any other answer clears the count;
+- at the third empty answer in a row (15 minutes) the container is restarted, unless it started less than 10
+  minutes ago (still loading its caches), and logs/web/restart-notice.txt tells the application, which emails the
+  administrators once it is up again (RestartNotice);
+- --dry-run shows the count and what it would do, and changes nothing.
+
+curl and docker are replaced by small scripts on PATH; no server is needed. Run: python3 tests/unit/test_reboot_checker.py
+"""
+import datetime
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+SCRIPT = os.path.join(REPO, "bin", "reboot_checker.sh")
+
+FAKE_CURL = """#!/bin/bash
+# answers isRestart with $FAKE_ANSWER and isBusy with $FAKE_BUSY; empty when unset
+for a in "$@"; do u="$a"; done
+case "$u" in
+  *isRestart*) printf '%s' "$FAKE_ANSWER" ;;
+  *isBusy*) printf '%s' "$FAKE_BUSY" ;;
+esac
+"""
+
+FAKE_DOCKER = """#!/bin/bash
+echo "$*" >> "$FAKE_DOCKER_LOG"
+if [[ "$1" == inspect ]]; then echo "$FAKE_STARTED"; fi
+"""
+
+
+class RebootChecker(unittest.TestCase):
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        os.makedirs(os.path.join(self.tmp, "bin"))
+        os.makedirs(os.path.join(self.tmp, "logs", "detail"))
+        os.makedirs(os.path.join(self.tmp, "logs", "web"))
+        os.makedirs(os.path.join(self.tmp, "fake"))
+        self.state = os.path.join(self.tmp, "state")
+        shutil.copy(SCRIPT, os.path.join(self.tmp, "bin", "reboot_checker.sh"))
+        for name, body in (("curl", FAKE_CURL), ("docker", FAKE_DOCKER)):
+            p = os.path.join(self.tmp, "fake", name)
+            with open(p, "w") as f:
+                f.write(body)
+            os.chmod(p, 0o755)
+        self.docker_log = os.path.join(self.tmp, "docker.log")
+        self.notice = os.path.join(self.tmp, "logs", "web", "restart-notice.txt")
+        started = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=5)
+        self.started = started.strftime("%Y-%m-%dT%H:%M:%S.000000000Z")
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def run_checker(self, answer="", busy="", started=None, *args):
+        env = dict(os.environ)
+        env.update({
+            "PATH": os.path.join(self.tmp, "fake") + ":" + env["PATH"],
+            "FAKE_ANSWER": answer, "FAKE_BUSY": busy,
+            "FAKE_STARTED": started or self.started,
+            "FAKE_DOCKER_LOG": self.docker_log,
+            "REBOOT_STATE_DIR": self.state,
+        })
+        return subprocess.run(["bash", os.path.join(self.tmp, "bin", "reboot_checker.sh"), *args],
+                              env=env, capture_output=True, text=True)
+
+    def restarts(self):
+        if not os.path.exists(self.docker_log):
+            return 0
+        with open(self.docker_log) as f:
+            return sum(1 for line in f if line.startswith("restart antweb_antweb_1"))
+
+    def count(self):
+        p = os.path.join(self.state, "empty-count")
+        if not os.path.exists(p):
+            return 0
+        with open(p) as f:
+            return int(f.read().strip() or 0)
+
+    def test_two_empty_answers_restart_nothing(self):
+        self.run_checker()
+        self.run_checker()
+        self.assertEqual(self.restarts(), 0)
+        self.assertEqual(self.count(), 2)
+        self.assertFalse(os.path.exists(self.notice))
+
+    def test_third_empty_answer_restarts_and_leaves_a_notice(self):
+        for _ in range(3):
+            r = self.run_checker()
+        self.assertEqual(self.restarts(), 1, r.stdout + r.stderr)
+        self.assertEqual(self.count(), 0)
+        with open(self.notice) as f:
+            text = f.read()
+        self.assertIn("no answer", text)
+        self.assertIn("15 minutes", text)
+
+    def test_an_answer_clears_the_count(self):
+        self.run_checker()
+        self.run_checker()
+        self.run_checker(answer="<b>false</b>")
+        self.assertEqual(self.count(), 0)
+        self.run_checker()
+        self.assertEqual(self.restarts(), 0)
+
+    def test_no_restart_while_the_container_is_starting(self):
+        recent = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=3)) \
+            .strftime("%Y-%m-%dT%H:%M:%S.000000000Z")
+        for _ in range(4):
+            self.run_checker(started=recent)
+        self.assertEqual(self.restarts(), 0)
+        self.assertGreaterEqual(self.count(), 3)
+
+    def test_dry_run_shows_the_count_and_changes_nothing(self):
+        self.run_checker()
+        self.run_checker()
+        r = self.run_checker("", "", None, "--dry-run")
+        self.assertIn("2 empty answers in a row", r.stdout)
+        self.assertIn("would restart at the next empty answer", r.stdout)
+        self.assertEqual(self.count(), 2)
+        self.assertEqual(self.restarts(), 0)
+
+    def test_notice_is_not_written_through_a_link(self):
+        target = os.path.join(self.tmp, "elsewhere.txt")
+        with open(target, "w") as f:
+            f.write("keep\n")
+        os.symlink(target, self.notice)
+        for _ in range(3):
+            self.run_checker()
+        with open(target) as f:
+            self.assertEqual(f.read(), "keep\n")
+
+    def test_true_answer_still_restarts_at_once(self):
+        self.run_checker(answer="<b>true</b>")
+        self.assertEqual(self.restarts(), 1)
+
+
+if __name__ == "__main__":
+    result = unittest.main(exit=False, verbosity=2).result
+    sys.exit(0 if result.wasSuccessful() else 1)
