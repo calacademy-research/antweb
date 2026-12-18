@@ -197,4 +197,44 @@ public class CompareImagesTest extends TestCase {
         assertEquals(new java.util.HashSet<>(Arrays.asList("casent0000032", "casent0000041")), ala);
         assertEquals(new java.util.HashSet<>(Arrays.asList("casent0000051")), b);
     }
+
+    /** A pasted list of specimen codes (Michele Esposito 2026-12-18: about 270 CASENT codes of 217 species): one row a
+        specimen, in the pasted order, whatever the species; codes matched without regard to case. */
+    @SuppressWarnings("unchecked")
+    public void testASpecimenListIsShownBySpecimenInThePastedOrder() {
+        CompareImages c = new CompareImages(null);
+        c.setSpecimenOrder(Arrays.asList("CASENT0000003", "casent0000001", "CASENT0000002", "CASENT0000009"));
+        add(c, "casent0000001", "camponotus", "hova", null, "worker", "", "", "Madagascar", "h", 1);
+        add(c, "casent0000002", "pheidole", "ala", null, "queen", "", "Holotype of Pheidole ala", "Comoros", "p", 1);
+        add(c, "casent0000003", "mystrium", "rogeri", null, "male", "", "", "Madagascar", "d", 2);
+        Map<String, Object> data = new Gson().fromJson(c.toJson(), Map.class);
+        assertEquals(Boolean.TRUE, data.get("bySpecimen"));
+        assertEquals(4.0, data.get("listed"));
+        List<Map<String, Object>> rows = (List<Map<String, Object>>) data.get("rows");
+        assertEquals(3, rows.size());
+        assertEquals("casent0000003", rows.get(0).get("code"));
+        assertEquals("casent0000001", rows.get(1).get("code"));
+        assertEquals("casent0000002", rows.get(2).get("code"));
+        assertEquals("Mystrium rogeri", rows.get(0).get("name"));
+        assertEquals("holotype", rows.get(2).get("type"));
+        assertEquals("queen", rows.get(2).get("caste"));
+        assertTrue(((Map<String, Object>) rows.get(0).get("shots")).containsKey("d"));
+        assertTrue(c.isBySpecimen());
+        // a search by names keeps its columns and has no rows
+        Map<String, Object> names = new Gson().fromJson(new CompareImages(Arrays.asList("Mystrium rogeri")).toJson(), Map.class);
+        assertNull(names.get("bySpecimen"));
+        assertNull(names.get("rows"));
+    }
+
+    /** The limits say what to do for the kind of search: a list of codes is split, a search by names is narrowed. */
+    public void testTheLimitsSayWhatToDo() {
+        String list = CompareImages.tooManySpecimens(412);
+        assertTrue(list, list.contains(CompareImages.MAX_SPECIMENS + " specimens"));
+        assertTrue(list, list.contains("412"));
+        assertTrue(list, list.contains("Split the list"));
+        String species = CompareImages.tooManySpecies(217);
+        assertTrue(species, species.contains("10 species"));
+        assertTrue(species, species.contains("217"));
+        assertTrue(species, species.contains("specimen codes"));
+    }
 }

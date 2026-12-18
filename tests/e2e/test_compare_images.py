@@ -156,3 +156,37 @@ def test_a_species_page_without_a_pick_shows_the_suggested_specimen():
         assert set(shown[0]["shots"]) == {"h", "p", "d"}, "%s lacks a view, %s has all three" % (code, full[0]["code"])
     if any(not s["type"] for s in full):
         assert not shown[0]["type"], "a type is shown although a non-type has all three views"
+
+
+# Michele Esposito, 2026-12-18: about 270 CASENT codes pasted in the specimen code box, refused as "217 species".
+# A list of specimen codes is shown by specimen (one row a specimen, in the pasted order), whatever the species.
+MICHELE = """CASENT4105904 CASENT4108208 CASENT0143529 CASENT0166834 CASENT0169194 CASENT0192286 CASENT0261559
+CASENT0261609 CASENT0265017 CASENT0272342 CASENT0369586 CASENT0801399 CASENT0803139 CASENT4024265 CASENT4024607
+CASENT4024831 CASENT4024975 CASENT4025023 CASENT4025062 CASENT4025247 CASENT4025641 CASENT4025650 CASENT4025748
+CASENT4025764 CASENT4025770 CASENT4025778 CASENT4025780 CASENT4025782 CASENT4025791 CASENT4025994""".split()
+
+
+def test_a_list_of_specimen_codes_is_shown_by_specimen():
+    r = _get(SEARCH + "&output=compareImages&specimenCodeSearchType=equals&specimenCode=" + quote_plus("\n".join(MICHELE)))
+    assert r.status_code == 200, r.status_code
+    assert "species at a time" not in r.text, "a list of specimen codes was refused for its number of species"
+    data = _data(r.text)
+    assert data.get("bySpecimen") is True, sorted(data)
+    assert data["listed"] == len(MICHELE)
+    codes = [row["code"] for row in data["rows"]]
+    assert len(codes) >= 10, codes
+    order = [c.lower() for c in MICHELE]
+    assert codes == sorted(codes, key=order.index), "rows are not in the pasted order: %s" % codes
+    assert len({row["name"] for row in data["rows"]}) > CompareImagesLimit.SPECIES, "the list should span many species"
+    for row in data["rows"]:
+        assert row["shots"] and set(row["shots"]) <= {"h", "p", "d"}, row
+        assert row["caste"] in ("worker", "major", "queen", "male", "other"), row
+
+
+class CompareImagesLimit:
+    SPECIES = 10
+
+
+def test_the_species_limit_names_the_specimen_list():
+    r = _get(SEARCH + "&output=compareImages&genusSearchType=equals&genus=Camponotus&country=Madagascar")
+    assert "specimen codes" in re.sub(r"\s+", " ", r.text), "the refusal does not mention a list of specimen codes"
