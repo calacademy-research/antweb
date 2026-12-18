@@ -392,6 +392,8 @@ public class SessionRequestFilter implements Filter {
       }
       // Hourly: the storage mounts /mnt/antweb and /mnt/backup work (MountCheck, 2026-10-23).
       MountCheck.start();
+      // Once, a minute after start: email if bin/reboot_checker.sh restarted AntWeb for no answer (2026-12-18).
+      RestartNotice.start();
     }
 
     /** The next LAUNCHTIME:00:00 strictly after now, in the JVM's time zone. */
