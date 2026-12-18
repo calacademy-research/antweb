@@ -83,6 +83,19 @@ public class SpeciesListUploader {
     return fetchWorldantsList(false);
   }
 
+  /**
+   * One download of the names file, and a look at its date on the server: a file older than 24 hours is last night's
+   * export missing (StaleFile; 2026-12-18), and counts as a failed download, so the daily update tries again for an
+   * hour, then marks the step failed and alerts, and yesterday's names stay. Returns null when the file is there and
+   * fresh, otherwise why not. A server that sends no date is not called old (a warning in the log). Not in dev mode,
+   * where the file is a fixture.
+   */
+  static String downloadFresh(String urlLoc, String fileLoc) {
+    // the date comes with the file (one answer), and a stale file never replaces the local copy (review of #483)
+    if (AntwebProps.isDevMode()) return HttpUtil.downloadToFile(urlLoc, fileLoc);
+    return HttpUtil.downloadToFile(urlLoc, fileLoc, StaleFile.MAX_AGE_MS);
+  }
+
   /** The nightly's download before set 1 takes its connection (null until the first nightly since start-up). */
   private static volatile FetchRetry.Result s_lastPrefetch = null;
   private static volatile long s_lastPrefetchAt = 0;
@@ -97,7 +110,7 @@ public class SpeciesListUploader {
     String fileLoc = worldDir + "worldants_speciesList.txt";
     String urlLoc = fetchWorldantsUrl;
     FetchRetry.Result result = FetchRetry.run(() -> {
-        String error = HttpUtil.downloadToFile(urlLoc, fileLoc);
+        String error = downloadFresh(urlLoc, fileLoc);
         if (error != null) s_log.warn("prefetchWorldantsList() " + urlLoc + " failed: " + error);
         return error;
       }, FetchRetry.NIGHTLY_DEADLINE_MS, FetchRetry.NIGHTLY_WAIT_MS, FetchRetry.SYSTEM_CLOCK, FetchRetry.THREAD_SLEEP);
@@ -123,7 +136,7 @@ public class SpeciesListUploader {
     // The nightly downloaded the file just before set 1 (prefetchWorldantsList): use it, no second download.
     FetchRetry.Result before = s_lastPrefetch;
     boolean recent = nightly && before != null && System.currentTimeMillis() - s_lastPrefetchAt < 3L * 3600 * 1000;
-    FetchRetry.Result result = recent ? before : FetchRetry.once(() -> HttpUtil.downloadToFile(urlLoc, fileLoc));
+    FetchRetry.Result result = recent ? before : FetchRetry.once(() -> downloadFresh(urlLoc, fileLoc));
     if (!result.ok()) {
        String message = FetchRetry.failureMessage(urlLoc, result);
        uploadDetails.setMessage(message);
@@ -253,10 +266,11 @@ public class SpeciesListUploader {
       s_log.warn("notifyNightlyFailure() admin alert not added: " + e);
     }
     try {
-      Emailer.sendMail(AntwebUtil.getDevEmail(), "AntWeb: tonight's AntCat import could not fetch the AntCat file",
-        message + "\n\nThe name update was skipped tonight. AntWeb tries again at the next nightly (05:00);"
-        + " an admin can also run \"Import AntCat names now\" on the Technical page. On antcat-export check:"
-        + " ls -l /root/antcat/database_export/antcat.antweb.txt; ss -ltnp | grep 9090");
+      Emailer.sendMail(AntwebUtil.getDevEmail(), "AntWeb: today's AntCat import could not load a current AntCat file",
+        message + "\n\nThe name update was skipped today; yesterday's names stay. AntWeb tries again at the next daily"
+        + " update (05:00); an admin can also run \"Import AntCat names now\" on the Technical page. The file comes from"
+        + " antcat-prod (10.124.0.5, port 9090, written nightly about 01:30 Pacific): ask AntCat Operations whether last"
+        + " night's export ran.");
     } catch (Exception e) {
       s_log.warn("notifyNightlyFailure() email not sent: " + e);
     }
