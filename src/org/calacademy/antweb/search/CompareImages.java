@@ -170,8 +170,9 @@ public final class CompareImages {
     public void add(String code, String genus, String species, String subspecies, String caste, String subcaste,
                     String typeStatus, String country, String shotType, int shotNumber, String taxonName) {
         String shot = low(shotType);
-        boolean label = "l".equals(shot) && specimenOrder != null;
-        if (!"h".equals(shot) && !"p".equals(shot) && !"d".equals(shot) && !label) return;
+        // a pasted code list keeps every shot (label, ventral, second shots), like the old comparison it replaces
+        boolean anyShot = specimenOrder != null && !shot.isEmpty();
+        if (!"h".equals(shot) && !"p".equals(shot) && !"d".equals(shot) && !anyShot) return;
         if (taxonName != null && code != null) taxonNames.put(code, taxonName);
         if (code == null || low(genus).isEmpty() || low(species).isEmpty()) return;
         Column col = column(genus, species, subspecies);
@@ -276,7 +277,8 @@ public final class CompareImages {
         java.util.Set<String> labelOnly = new java.util.HashSet<>();
         for (Map<String, Object> r : rows) {
             Map<?, ?> shots = (Map<?, ?>) r.get("shots");
-            boolean views = shots.containsKey("h") || shots.containsKey("p") || shots.containsKey("d");
+            boolean views = false;   // any view of the ant itself; a label alone is "labelOnly"
+            for (Object k : shots.keySet()) if (!"l".equals(k)) views = true;
             (views ? imaged : labelOnly).add(low((String) r.get("code")));
             if (views) species.add((String) r.get("name"));
         }

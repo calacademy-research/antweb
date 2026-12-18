@@ -526,9 +526,9 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         // A pasted list of specimen codes (Michele Esposito 2026-12-18): shown by specimen, limited by specimens, not species.
         List<String> codeList = specimenCode != null && !isNegative(specimenCodeSearchType) ? searchEntries("sp.code", specimenCode) : null;
         if (codeList != null && codeList.size() >= 2) compare.setSpecimenOrder(codeList);
-        // a pasted list of codes also reads label shots (Brian Fisher 18 Dec), and counts the specimens with any of these
-        String from = pagedFrom(where) + " join image on image.image_of_id = sp.code and image.shot_type in ('h', 'p', 'd'"
-            + (compare.isBySpecimen() ? ", 'l'" : "") + ") ";
+        // a pasted list of codes reads every shot (Brian Fisher 18 Dec: what the old comparison showed, and more)
+        String from = pagedFrom(where) + " join image on image.image_of_id = sp.code"
+            + (compare.isBySpecimen() ? " " : " and image.shot_type in ('h', 'p', 'd') ");
         Statement stmt = null;
         ResultSet rset = null;
         // species, not names: a species and its subspecies count once ("up to 10 species")

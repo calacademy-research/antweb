@@ -79,6 +79,8 @@
 #compare_images .ci_sname a { color:#253035; }
 #compare_images .ci_smaps { font-size:12px; }
 #compare_images .ci_scap { font-size:11px; color:#555; line-height:1.3; padding-top:2px; }
+#compare_images .ci_snav button { font:inherit; font-size:11px; padding:0 5px; margin-left:2px; border:1px solid #999; background:#fff; border-radius:3px; cursor:pointer; }
+#compare_images .ci_snav button[aria-pressed="true"] { background:#556b83; border-color:#556b83; color:#fff; }
 #compare_images .ci_sstatus { grid-column:2 / -1; aspect-ratio:auto; padding:10px; justify-content:flex-start; }
 #compare_images .ci_shead { position:sticky; top:0; z-index:2; background:#fff; font-weight:bold; border-bottom:2px solid #556b83; padding:6px 0 4px; }
 @media (max-width: 700px) { #compare_images .ci_srow { grid-template-columns:repeat(var(--ci-n, 3), minmax(0, 1fr)); } #compare_images .ci_sname { grid-column:1 / -1; } }
@@ -146,7 +148,16 @@
     var VIEWS3 = [['h', 'head'], ['p', 'profile'], ['d', 'dorsal']];
     var SH = VIEWS3;
     var showLabel = /(^|[#&])label=1/.test(location.hash);   // the label beside the images (Brian Fisher 18 Dec)
-    function setViews() { SH = showLabel ? VIEWS3.concat([['l', 'label']]) : VIEWS3; }
+    // other views any specimen of the list has (ventral, and any other shot type), after head, profile, dorsal; the
+    // label last, on request. Every shot is shown, as in the old comparison this replaces (Brian Fisher 18 Dec).
+    var OTHER_NAMES = { v: 'ventral' };
+    var others = [];
+    rows.forEach(function (r) { Object.keys(r.shots).forEach(function (k) {
+      if ('hpdl'.indexOf(k) < 0 && others.indexOf(k) < 0) others.push(k);
+    }); });
+    others.sort();
+    var BASE = VIEWS3.concat(others.map(function (k) { return [k, OTHER_NAMES[k] || ('view ' + k)]; }));
+    function setViews() { SH = showLabel ? BASE.concat([['l', 'label']]) : BASE; }
     setViews();
     var box = document.getElementById('compare_images');
     var grid = box.querySelector('.ci_grid');
@@ -206,8 +217,9 @@
     if (help) help.textContent = 'One row a specimen, in the order of your list. Click an image to enlarge it; the arrow keys then step to the next specimen (up, down) or view (left, right).';
     function hashW() { var m = /w=(\d+)/.exec(location.hash); return m && +m[1] >= 140 && +m[1] <= 1200 ? +m[1] : 0; }
     var w = hashW() || Math.max(140, Math.min(360, Math.floor((box.clientWidth - 240) / 3)));
+    function shotOf(r, v) { return (r.pick && r.pick[v]) || r.shots[v][0]; }   // the shot of a view on show
     function src(r, v, size) {
-      var n = r.shots[v][0];
+      var n = shotOf(r, v);
       return data.imgRoot + '/images/' + encodeURIComponent(r.code) + '/' + encodeURIComponent(r.code) + '_' + v + '_' + n + '_' + size + '.jpg';
     }
     function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
@@ -241,7 +253,7 @@
           grid.appendChild(empty);
           return;
         }
-        if (onlyMissing && SH.every(function (v) { return r.shots[v[0]]; })) return;   // complete: hidden
+        if (onlyMissing && VIEWS3.concat(showLabel ? [['l']] : []).every(function (v) { return r.shots[v[0]]; })) return;   // complete (head, profile, dorsal, and the label when shown): hidden
         var i = rows.indexOf(r);
         var row = el('div', 'ci_srow');
         var name = el('div', 'ci_sname');
@@ -280,8 +292,22 @@
           var cell = el('div', 'ci_scell');
           cell.appendChild(img);
           var shots = r.shots[v[0]];
-          var cr = (r.credits || {})[v[0] + '_' + shots[0]];
-          var cap = el('div', 'ci_scap', (cr || '') + (shots.length > 1 ? (cr ? ' \u00b7 ' : '') + shots.length + ' ' + v[1] + ' shots' : ''));
+          var cur = shotOf(r, v[0]);
+          var cr = (r.credits || {})[v[0] + '_' + cur];
+          var cap = el('div', 'ci_scap', cr || '');
+          if (shots.length > 1) {   // every shot of the view: a button for each, the one on show pressed
+            var nav = el('span', 'ci_snav');
+            nav.appendChild(document.createTextNode((cr ? ' \u00b7 ' : '') + v[1] + ' shot '));
+            shots.forEach(function (n) {
+              var b = el('button', null, String(n));
+              b.type = 'button';
+              b.setAttribute('aria-pressed', n === cur ? 'true' : 'false');
+              b.title = v[1] + ' shot ' + n;
+              b.addEventListener('click', function () { r.pick = r.pick || {}; r.pick[v[0]] = n; draw(); });
+              nav.appendChild(b);
+            });
+            cap.appendChild(nav);
+          }
           if (cap.textContent) cell.appendChild(cap);
           row.appendChild(cell);
         });
