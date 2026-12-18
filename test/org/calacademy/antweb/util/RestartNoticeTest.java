@@ -52,6 +52,14 @@ public class RestartNoticeTest extends TestCase {
         assertTrue(n.length() <= RestartNotice.MAX_CHARS);
     }
 
+    /** Review of #484: the log line and the admin alert do not depend on the email. */
+    public void testRecordBeforeEmail() throws Exception {
+        java.util.List<String> steps = new java.util.ArrayList<>();
+        RestartNotice.report("note", "production",
+            () -> steps.add("log"), () -> steps.add("alert"), () -> { steps.add("email"); throw new RuntimeException("mail down"); });
+        assertEquals(java.util.Arrays.asList("log", "alert", "email"), steps);
+    }
+
     public void testEmailText() {
         String body = RestartNotice.body("2026-12-18T05:30:00-0800 restarted: no answer from the application for 15 minutes", "production");
         assertTrue(body, body.contains("restarted AntWeb production"));

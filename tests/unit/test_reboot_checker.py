@@ -38,7 +38,9 @@ echo "$*" >> "$FAKE_DOCKER_LOG"
 
 FAKE_DOCKER = """#!/bin/bash
 echo "$*" >> "$FAKE_DOCKER_LOG"
-if [[ "$1" == inspect ]]; then echo "$FAKE_STARTED"; fi
+if [[ "$1" == inspect ]]; then
+  if [[ "$*" == *Running* ]]; then echo "${FAKE_RUNNING:-true}"; else echo "$FAKE_STARTED"; fi
+fi
 """
 
 
@@ -65,7 +67,7 @@ class RebootChecker(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.tmp)
 
-    def run_checker(self, answer="", busy="", started=None, *args, probe="true"):
+    def run_checker(self, answer="", busy="", started=None, *args, probe="true", running="true", extra=None):
         env = dict(os.environ)
         env.update({
             "PATH": os.path.join(self.tmp, "fake") + ":" + env["PATH"],
@@ -74,7 +76,9 @@ class RebootChecker(unittest.TestCase):
             "FAKE_DOCKER_LOG": self.docker_log,
             "REBOOT_STATE_DIR": self.state,
             "MOUNT_PROBE": probe, "MOUNT_PROBE_SECS": "1", "RCLONE_UNIT": "rclone",
+            "FAKE_RUNNING": running,
         })
+        env.update(extra or {})
         return subprocess.run(["bash", os.path.join(self.tmp, "bin", "reboot_checker.sh"), *args],
                               env=env, capture_output=True, text=True)
 
@@ -135,7 +139,7 @@ class RebootChecker(unittest.TestCase):
         self.run_checker()
         r = self.run_checker("", "", None, "--dry-run")
         self.assertIn("2 empty answers in a row", r.stdout)
-        self.assertIn("would restart at the next empty answer", r.stdout)
+        self.assertIn("would restart now", r.stdout)
         self.assertEqual(self.count(), 2)
         self.assertEqual(self.restarts(), 0)
 
@@ -175,6 +179,42 @@ class RebootChecker(unittest.TestCase):
         self.run_checker(answer="<b>false</b>", probe="sleep 5")
         self.run_checker("<b>false</b>", "", None, "--dry-run", probe="sleep 5")
         self.assertEqual(self.rclone_restarts(), 0)
+
+    # review of #484 (2026-12-18)
+    def test_a_stopped_container_is_not_started(self):
+        for _ in range(4):
+            r = self.run_checker(running="false")
+        self.assertEqual(self.restarts(), 0, r.stdout)
+        self.assertIn("not running", r.stdout)
+
+    def test_mount_restart_at_most_once_an_hour(self):
+        for _ in range(6):
+            self.run_checker(answer="<b>false</b>", probe="sleep 5")
+        self.assertEqual(self.rclone_restarts(), 1)
+
+    def test_dry_run_runs_no_mount_probe(self):
+        marker = os.path.join(self.tmp, "probe-ran")
+        self.run_checker("<b>false</b>", "", None, "--dry-run", probe="touch " + marker)
+        self.assertFalse(os.path.exists(marker))
+
+    def test_no_new_probe_while_the_last_one_hangs(self):
+        count = os.path.join(self.tmp, "probes")
+        probe = "echo x >> " + count + "; sleep 30"
+        self.run_checker(answer="<b>false</b>", probe=probe)
+        self.run_checker(answer="<b>false</b>", probe=probe)
+        with open(count) as f:
+            self.assertEqual(len(f.read().split()), 1)
+
+    def test_empty_start_time_is_not_starting(self):
+        for _ in range(3):
+            self.run_checker(started=" ")
+        self.assertEqual(self.restarts(), 1)
+
+    def test_dry_run_says_restart_now_at_the_third(self):
+        self.run_checker()
+        self.run_checker()
+        r = self.run_checker("", "", None, "--dry-run")
+        self.assertIn("would restart now", r.stdout)
 
     def test_true_answer_still_restarts_at_once(self):
         self.run_checker(answer="<b>true</b>")
