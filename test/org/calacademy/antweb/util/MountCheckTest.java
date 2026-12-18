@@ -89,4 +89,33 @@ public class MountCheckTest extends TestCase {
         List<String> p = MountCheck.problems(antweb, new File("/nonexistent-mount"), false, "staging", System.currentTimeMillis(), 10_000);
         assertTrue(p.toString(), p.isEmpty());
     }
+
+    // 2026-12-18: the monthly dump stopped after 2026-10-01 unseen. bin/db-daily-dump.sh writes
+    // db-monthly-status.txt every night; it must say ok and be under 26 hours old.
+    private static File monthly(File dir, String line, long modified) throws Exception {
+        File f = new File(dir, MountCheck.MONTHLY_STATUS);
+        Files.write(f.toPath(), (line + "\n").getBytes("UTF-8"));
+        assertTrue(f.setLastModified(modified));
+        return f;
+    }
+
+    public void testMonthlyStatusOk() throws Exception {
+        long now = System.currentTimeMillis();
+        File f = monthly(tmp(), "ok 2026-12-19T01:02:00-0800 /mnt/backup/db/monthly/2026-12-18.sql.gz", now - 2 * HOUR);
+        assertNull(MountCheck.monthlyStatusProblem(f, now));
+    }
+
+    public void testMonthlyStatusFailedIsAProblem() throws Exception {
+        long now = System.currentTimeMillis();
+        File f = monthly(tmp(), "failed 2026-12-19T01:02:00-0800 /mnt/backup/db/monthly is missing", now - 2 * HOUR);
+        String p = MountCheck.monthlyStatusProblem(f, now);
+        assertNotNull(p);
+        assertTrue(p, p.contains("monthly"));
+    }
+
+    public void testMonthlyStatusOldIsAProblem() throws Exception {
+        long now = System.currentTimeMillis();
+        File f = monthly(tmp(), "ok 2026-12-01T01:02:00-0800 /mnt/backup/db/monthly/2026-12-01.sql.gz", now - 30 * HOUR);
+        assertNotNull(MountCheck.monthlyStatusProblem(f, now));
+    }
 }
