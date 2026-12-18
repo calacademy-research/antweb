@@ -2,7 +2,11 @@
      Compare Images, Map Results, Create Field Guide and Download Data buttons and the three select panels the
      page's JavaScript opens. Uses the including page's util. Docs: docs/flows/search.md. --%>        <div class="clear"></div>
         <div id="tools">
-            <%-- the old Compare Images tool (getComparison, login only) removed 2026-12-14: the Compare images button above the list replaces it --%>
+            <%-- the old Compare Images (select rows, Compare Selected: getComparison, login only). Removed 2026-12-14 by
+                 mistake and restored 2026-12-18: it shows each selected specimen's images, label and photographer, which
+                 the new Compare images does not; it stays until its replacement is live (Brian Fisher 2026-12-18).
+                 Test: tests/unit/test_search_old_compare.py --%>
+            <div class="tool_label"><a href="#" onclick="showTools('compare_tools'); return false;">Compare Images</a></div>
             <div class="tool_label"><a href="#" onclick="showTools('map_tools'); return false;">Map Results</a></div>
             <div class="tool_label"><a href="#" onclick="showTools('fieldguide_tools'); return false;">Create Field Guide</a></div>
             <div class="tool_label"><span id="download_data_search_results" onclick="loadSearchResultsData('<%= util.getDomainApp() %>'); return false;">Download Data</a></span></div>
