@@ -160,6 +160,9 @@ jobs:
       - name: The mount check writes into a folder that exists on the servers (tests/unit/test_mountcheck_dir.py)
         run: python3 tests/unit/test_mountcheck_dir.py
 
+      - name: deploy.sh removes old Docker build cache and unused images, never volumes (tests/unit/test_deploy_prune.py)
+        run: python3 tests/unit/test_deploy_prune.py
+
       - name: The nightly AntCat download runs before set 1 takes its connection (tests/unit/test_set1_prefetch.py)
         run: python3 tests/unit/test_set1_prefetch.py
 
