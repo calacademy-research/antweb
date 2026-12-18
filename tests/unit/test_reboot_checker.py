@@ -261,6 +261,13 @@ class RebootChecker(unittest.TestCase):
         self.assertEqual(self.restarts(), 0, r.stdout + r.stderr)
         self.assertIn("still running", r.stdout)
 
+    def test_a_lock_that_cannot_be_made_does_not_stop_the_check(self):
+        # CI's runner is not root and cannot make /var/lib/antweb-reboot-checker: the check must still run.
+        blocker = os.path.join(self.tmp, "plainfile")
+        open(blocker, "w").close()
+        r = self.run_checker(answer="<b>true</b>", extra={"REBOOT_STATE_DIR": os.path.join(blocker, "state")})
+        self.assertEqual(self.restarts(), 1, r.stdout + r.stderr)
+
     def test_dry_run_does_not_promise_a_restart_during_an_upload(self):
         self.run_checker(busy="busy: specimen upload")
         self.run_checker(busy="busy: specimen upload")
