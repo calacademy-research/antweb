@@ -65,6 +65,27 @@ container_age() {
     s=$(date -d "$started" +%s 2>/dev/null) || { echo 999999; return; }
     echo $(( $(date +%s) - s ))
 }
+# At most MAX_RESTARTS_PER_HOUR restarts for no answer an hour (second review of #484): a cause that comes back after
+# every start (MySQL down, say) must not restart AntWeb every 15 minutes for ever.
+MAX_RESTARTS_PER_HOUR=2
+restarts_file="$state_dir/empty-restarts"
+recent_restarts() {
+    local now t n=0
+    now=$(date +%s)
+    [[ -f "$restarts_file" && ! -L "$restarts_file" ]] || { echo 0; return; }
+    while read -r t; do [[ "$t" =~ ^[0-9]+$ ]] && (( now - t < 3600 )) && n=$((n + 1)); done < "$restarts_file"
+    echo "$n"
+}
+note_restart() {
+    mkdir -p "$state_dir" && chmod 700 "$state_dir"
+    local now keep=""
+    now=$(date +%s)
+    if [[ -f "$restarts_file" && ! -L "$restarts_file" ]]; then
+        keep=$(awk -v n="$now" '$1 ~ /^[0-9]+$/ && n - $1 < 3600' "$restarts_file")
+    fi
+    rm -f "$restarts_file"
+    { [[ -n "$keep" ]] && echo "$keep"; echo "$now"; } > "$restarts_file"
+}
 # Review of #484: a container stopped on purpose (staging refresh, a dump restore, maintenance) also gives no answer;
 # it is never started by this script.
 container_running() {
@@ -97,11 +118,23 @@ probe_secs="${MOUNT_PROBE_SECS:-20}"
 read_num() { local n=""; [[ -f "$1" && ! -L "$1" ]] && n=$(head -c 20 "$1" | tr -cd '0-9'); echo "${n:-0}"; }
 write_state() { mkdir -p "$state_dir" && chmod 700 "$state_dir"; rm -f "$1"; echo "$2" > "$1"; }
 
+# A probe is known by its pid, its start time (/proc/<pid>/stat field 22) and the boot it ran in, so a pid reused by
+# another process (after a reboot, say) is never taken for a stuck probe (second review of #484).
+proc_start() { awk '{print $22}' "/proc/$1/stat" 2>/dev/null; }
+boot_id() { cat /proc/sys/kernel/random/boot_id 2>/dev/null; }
+probe_still_hangs() {
+    local pid start boot
+    [[ -f "$probe_pid_file" && ! -L "$probe_pid_file" ]] || return 1
+    read -r pid start boot < "$probe_pid_file" || return 1
+    [[ "$pid" =~ ^[0-9]+$ ]] || return 1
+    [[ "$boot" == "$(boot_id)" ]] || return 1
+    [[ -n "$start" && "$(proc_start "$pid")" == "$start" ]] || return 1
+    kill -0 "$pid" 2>/dev/null
+}
 # 0: the probe hangs (or the last one still hangs: no new one is started, so stuck probes do not pile up); 1: it answered.
 mount_hangs() {
-    local old i pid
-    old=$(read_num "$probe_pid_file")
-    if (( old > 0 )) && kill -0 "$old" 2>/dev/null; then return 0; fi
+    local i pid
+    if probe_still_hangs; then return 0; fi
     eval "$mount_probe" >/dev/null 2>&1 &
     pid=$!
     for (( i = 0; i < probe_secs * 10; i++ )); do
@@ -110,16 +143,24 @@ mount_hangs() {
     done
     kill -0 "$pid" 2>/dev/null || { rm -f "$probe_pid_file"; return 1; }
     disown "$pid" 2>/dev/null
-    write_state "$probe_pid_file" "$pid"
+    write_state "$probe_pid_file" "$pid $(proc_start "$pid") $(boot_id)"
     return 0
 }
+
+# The application's answers, read before the mount check so that a busy application is not restarted for a slow mount.
+page_content=$(curl -s --max-time 10 "$base_url/util.do?action=isRestart")
+busy=$(curl -s --max-time 10 "$base_url/util.do?action=isBusy" | head -c 200 | tr -d '\r\n')
 
 if [[ $dry_run == 1 ]]; then
     echo "Mount /mnt/antweb: $(read_num "$mount_count_file") hung probes in a row recorded (a dry run runs no probe)"
 elif systemctl cat "$rclone_unit" >/dev/null 2>&1 && mount_hangs; then
     m=$(( $(read_num "$mount_count_file") + 1 ))
     last=$(read_num "$mount_restart_file")
-    if (( m >= MOUNT_LIMIT )) && (( $(date +%s) - last < MOUNT_RESTART_GAP_SECS )); then
+    if (( m >= MOUNT_LIMIT )) && [[ -n "$page_content" && "$busy" == busy:* ]]; then
+        write_state "$mount_count_file" "$m"
+        str="Warning: mount /mnt/antweb slow or hanging ($m checks in a row), but AntWeb answers and is $busy; not restarting during that work. $(date)"
+        echo "$str"; log_line "$str"
+    elif (( m >= MOUNT_LIMIT )) && (( $(date +%s) - last < MOUNT_RESTART_GAP_SECS )); then
         write_state "$mount_count_file" "$m"
         str="Warning: mount /mnt/antweb still hangs ($m checks in a row); restarted less than an hour ago, not restarting again. $(date)"
         echo "$str"; log_line "$str"
@@ -128,10 +169,12 @@ elif systemctl cat "$rclone_unit" >/dev/null 2>&1 && mount_hangs; then
         echo "$str"; log_line "$str"
         systemctl restart "$rclone_unit"
         systemctl cat rclone-dbarchive >/dev/null 2>&1 && systemctl restart rclone-dbarchive
-        if container_running; then docker restart antweb_antweb_1; fi
         rm -f "$mount_count_file" "$count_file" "$probe_pid_file"
         write_state "$mount_restart_file" "$(date +%s)"
-        write_notice "$(date '+%Y-%m-%dT%H:%M:%S%z') restarted: the storage mount /mnt/antweb gave no answer for $(( m * 5 )) minutes; rclone and AntWeb were restarted by bin/reboot_checker.sh"
+        if container_running; then
+            docker restart antweb_antweb_1
+            write_notice "$(date '+%Y-%m-%dT%H:%M:%S%z') restarted: the storage mount /mnt/antweb gave no answer for $(( m * 5 )) minutes; rclone and AntWeb were restarted by bin/reboot_checker.sh"
+        fi
         exit 1
     else
         write_state "$mount_count_file" "$m"
@@ -142,7 +185,6 @@ elif [[ -f "$mount_count_file" ]]; then
     rm -f "$mount_count_file"
 fi
 
-page_content=$(curl -s --max-time 10 "$base_url/util.do?action=isRestart")
 now=$(date)
 
 # isRestart already answers false during an upload (including an image upload between two files)
@@ -150,7 +192,6 @@ now=$(date)
 # restart (2026-10-26, a restart cut a curator image upload short). Uploads and background jobs
 # make it wait for the next run in 5 minutes; a data job or the nightly run do not, because a set 1
 # stuck for 210 minutes is exactly what this script restarts.
-busy=$(curl -s --max-time 10 "$base_url/util.do?action=isBusy" | head -c 200 | tr -d '\r\n')
 is_busy=0
 if [[ "$busy" == busy:* ]]; then
     IFS=',' read -ra kinds <<< "${busy#busy:}"
@@ -214,12 +255,18 @@ elif [[ -z "$page_content" ]]; then
         str="Empty response: the container is not running (stopped on purpose?); not starting it. $now"
         echo "$str"
         log_line "$str"
+    elif (( n >= EMPTY_LIMIT && age >= STARTING_SECS )) && (( $(recent_restarts) >= MAX_RESTARTS_PER_HOUR )); then
+        set_count "$n"
+        str="Empty response $n times in a row, but the container was already restarted $(recent_restarts) times in the last hour; not restarting again (check by hand). $now"
+        echo "$str"
+        log_line "$str"
     elif (( n >= EMPTY_LIMIT && age >= STARTING_SECS )); then
         str="Empty response $n times in a row (no answer for $(( n * 5 )) minutes). Container restart: $now"
         echo "$str"
         log_line "$str"
         docker restart antweb_antweb_1
         set_count 0
+        note_restart
         write_notice "$(date '+%Y-%m-%dT%H:%M:%S%z') restarted: no answer from the application for $(( n * 5 )) minutes ($n checks in a row by bin/reboot_checker.sh)"
     else
         set_count "$n"
