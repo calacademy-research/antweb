@@ -160,6 +160,12 @@ jobs:
       - name: The mount check writes into a folder that exists on the servers (tests/unit/test_mountcheck_dir.py)
         run: python3 tests/unit/test_mountcheck_dir.py
 
+      - name: A page link that only changes kind is no snapshot difference (tests/unit/test_fingerprint_links.py)
+        run: python3 tests/unit/test_fingerprint_links.py
+
+      - name: reboot_checker restarts AntWeb after three empty answers (tests/unit/test_reboot_checker.py)
+        run: python3 tests/unit/test_reboot_checker.py
+
       - name: The nightly AntCat download runs before set 1 takes its connection (tests/unit/test_set1_prefetch.py)
         run: python3 tests/unit/test_set1_prefetch.py
 
@@ -488,6 +494,11 @@ jobs:
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.MountCheckTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (" /tmp/out.txt
+            # the application emails after reboot_checker restarted it for no answer (RestartNotice, 2026-12-18)
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/util/RestartNoticeTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.RestartNoticeTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (6 tests)" /tmp/out.txt
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.MessageLogTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (11 tests)" /tmp/out.txt
@@ -1053,13 +1064,15 @@ jobs:
               /t/org/calacademy/antweb/util/GeographyNamesTest.java \
               /t/org/calacademy/antweb/upload/AntcatLocalityTest.java \
               /t/org/calacademy/antweb/upload/AntcatStatusTest.java \
-              /t/org/calacademy/antweb/util/AmissLinkTest.java
+              /t/org/calacademy/antweb/util/AmissLinkTest.java \
+              /t/org/calacademy/antweb/util/StaleFileTest.java \
+              /t/org/calacademy/antweb/util/DownloadAgeTest.java
             for t in upload.TaxonWorksTransformFixtureTest:10 upload.TaxonWorksNightlyDecisionsTest:15 \
                      upload.NameResolutionRuleTest:6 upload.SpecimenNameUpdateTest:19 upload.GenusSynonymRuleTest:16 upload.GenusConceptRuleTest:8 upload.GenusConceptProposalsTest:5 \
                      upload.AntcatHistoryTest:19 upload.SharedNamesTest:5 upload.SharedNameReportTest:6 security.PasswordHashCompatTest:2 \
                      util.BackgroundJobsTest:16 upload.UploadNameReasonsTest:6 curate.UploadAsOptionsTest:4 \
                      upload.UploadReportExistsTest:3 upload.SpecimenNameHistoryTest:9 util.SpecimenCodesTest:6 util.RelevantQueriesTest:2 util.QueriesReviewTest:15 \
-                     util.JobSummaryTest:8 util.AmissLinkTest:6 upload.SubfamilyFromGenusTest:9 upload.LocalityCodePlainTest:6 \
+                     util.JobSummaryTest:8 util.AmissLinkTest:6 util.StaleFileTest:3 util.DownloadAgeTest:3 upload.SubfamilyFromGenusTest:9 upload.LocalityCodePlainTest:6 \
                      util.CountrySpellingTest:8 util.Adm1SpellingTest:14 util.Adm1NamesNoteTest:4 util.DuplicateStateTest:5 util.PlaceBioregionTest:10 upload.IslandCountryTest:10 upload.IslandParseLineTest:15 upload.AntcatLocalityTest:9 util.QuoteTrimTest:5 util.GeographyNamesTest:6 util.DataExtractTest:19 upload.AntcatStatusTest:3; do
               cls=${t%%:*}; n=${t##*:}
               # AntwebProps ends the JVM with status 0 when a settings file is missing: require the summary line.
@@ -2109,6 +2122,9 @@ jobs:
 
       - name: deploy.sh no-restart list (tests/unit/test_deploy_paths.py)
         run: python3 tests/unit/test_deploy_paths.py
+
+      - name: AntCat's names file comes from antcat-prod, the same address on production and staging (tests/unit/test_antcat_export_address.py)
+        run: python3 tests/unit/test_antcat_export_address.py
 
       - name: The daily dump writes its status line for the mount check (tests/unit/test_dump_status.py)
         run: python3 tests/unit/test_dump_status.py
