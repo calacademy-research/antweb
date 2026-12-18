@@ -142,7 +142,7 @@
     // every pasted code once, in pasted order (review of 18 Dec): imaged, without images, or no match
     var entries = data.entries || rows.map(function (r) { return { code: r.code, status: 'imaged' }; });
     var report = data.report || null;
-    var hideEmpty = false;
+    var onlyMissing = false;   // only the codes without images, or missing a view (or the label, when labels are shown)
     var VIEWS3 = [['h', 'head'], ['p', 'profile'], ['d', 'dorsal']];
     var SH = VIEWS3;
     var showLabel = /(^|[#&])label=1/.test(location.hash);   // the label beside the images (Brian Fisher 18 Dec)
@@ -187,22 +187,20 @@
       var lg = el('div', 'ci_group');
       lg.appendChild(lb);
       document.getElementById('ci_controls').insertBefore(lg, document.getElementById('ci_controls').firstChild);
-      if (report && (report.unmatched || report.noImages)) {
-        var tg = el('button', null, 'Hide rows without images');
-        tg.type = 'button';
-        tg.id = 'ci_hide_empty';
-        tg.setAttribute('aria-pressed', 'false');
-        tg.addEventListener('click', function () {
-          hideEmpty = !hideEmpty;
-          tg.setAttribute('aria-pressed', hideEmpty ? 'true' : 'false');
-          tg.textContent = hideEmpty ? 'Show rows without images' : 'Hide rows without images';
-          draw();
-        });
-        var ctl = document.getElementById('ci_controls');
-        var g = el('div', 'ci_group');
-        g.appendChild(tg);
-        ctl.insertBefore(g, ctl.firstChild);
-      }
+      // Michele Esposito 18 Dec: after an imaging upload, look only at what is still missing
+      var tg = el('button', null, 'Only rows with something missing');
+      tg.type = 'button';
+      tg.id = 'ci_only_missing';
+      tg.setAttribute('aria-pressed', 'false');
+      tg.addEventListener('click', function () {
+        onlyMissing = !onlyMissing;
+        tg.setAttribute('aria-pressed', onlyMissing ? 'true' : 'false');
+        draw();
+      });
+      var g = el('div', 'ci_group');
+      g.appendChild(tg);
+      var ctl = document.getElementById('ci_controls');
+      ctl.insertBefore(g, ctl.firstChild);
     }
     var help = document.querySelector('#compare_images_page .ci_help');
     if (help) help.textContent = 'One row a specimen, in the order of your list. Click an image to enlarge it; the arrow keys then step to the next specimen (up, down) or view (left, right).';
@@ -231,7 +229,6 @@
       entries.forEach(function (e) {
         var r = byCode[e.code];
         if (!r) {   // a pasted code without images, or with no match: its row stays, so the list can be checked
-          if (hideEmpty) return;
           var empty = el('div', 'ci_srow ci_sempty');
           var nm = el('div', 'ci_sname');
           if (e.status === 'noImages') {
@@ -244,6 +241,7 @@
           grid.appendChild(empty);
           return;
         }
+        if (onlyMissing && SH.every(function (v) { return r.shots[v[0]]; })) return;   // complete: hidden
         var i = rows.indexOf(r);
         var row = el('div', 'ci_srow');
         var name = el('div', 'ci_sname');
