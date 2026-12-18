@@ -309,4 +309,23 @@ public class CompareImagesTest extends TestCase {
         assertEquals("Michele Esposito \u00b7 2026-12-10", credits.get("h_1"));
         assertNull(credits.get("p_1"));
     }
+
+    /** Brian Fisher 18 Dec: View images replaces the old comparison of selected specimens, so it shows at least what that
+        showed: every shot of each specimen, ventral and second shots included. */
+    @SuppressWarnings("unchecked")
+    public void testACodeListKeepsEveryShot() {
+        CompareImages c = new CompareImages(null);
+        c.setSpecimenOrder(Arrays.asList("casent0001069"));
+        c.add("casent0001069", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 1, "t");
+        c.add("casent0001069", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 2, "t");
+        c.add("casent0001069", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "v", 1, "t");
+        Map<String, Object> row = ((List<Map<String, Object>>) new Gson().fromJson(c.toJson(), Map.class).get("rows")).get(0);
+        Map<String, Object> shots = (Map<String, Object>) row.get("shots");
+        assertEquals(2, ((List<Object>) shots.get("h")).size());
+        assertTrue(shots.containsKey("v"));
+        // a species comparison still keeps only head, profile and dorsal
+        CompareImages names = new CompareImages(Arrays.asList("Mystrium rogeri"));
+        names.add("casent0001069", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "v", 1, "t");
+        assertEquals(0, names.imageCount());
+    }
 }
