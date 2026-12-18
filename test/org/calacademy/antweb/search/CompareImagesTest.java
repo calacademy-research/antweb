@@ -293,4 +293,20 @@ public class CompareImagesTest extends TestCase {
         names.add("casent0001154", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "l", 1, "amblyoponinaemystrium rogeri");
         assertEquals(0, names.imageCount());
     }
+
+    /** Michele Esposito 18 Dec: after an imaging upload she checks each pasted specimen's images, file and photographer;
+        a code list carries the photographer and upload date of every shot. */
+    @SuppressWarnings("unchecked")
+    public void testACodeListCarriesPhotographerAndUploadDate() {
+        CompareImages c = new CompareImages(null);
+        c.setSpecimenOrder(Arrays.asList("casent0001154"));
+        c.add("casent0001154", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 1, "amblyoponinaemystrium rogeri");
+        c.credit("casent0001154", "h", 1, "Michele Esposito", "2026-12-10");
+        c.credit("casent0001154", "p", 1, "Ryan Perry", "2026-12-11");   // a shot not read: no credit kept
+        Map<String, Object> data = new Gson().fromJson(c.toJson(), Map.class);
+        Map<String, Object> row = ((List<Map<String, Object>>) data.get("rows")).get(0);
+        Map<String, Object> credits = (Map<String, Object>) row.get("credits");
+        assertEquals("Michele Esposito \u00b7 2026-12-10", credits.get("h_1"));
+        assertNull(credits.get("p_1"));
+    }
 }
