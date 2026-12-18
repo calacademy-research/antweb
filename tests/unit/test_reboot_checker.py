@@ -6,7 +6,9 @@ On 2026-12-18 production hung from 05:15 to 05:42 (the /mnt/antweb mount stalled
 - at the third empty answer in a row (15 minutes) the container is restarted, unless it started less than 10
   minutes ago (still loading its caches), and logs/web/restart-notice.txt tells the application, which emails the
   administrators once it is up again (RestartNotice);
-- --dry-run shows the count and what it would do, and changes nothing.
+- --dry-run shows the count and what it would do, and changes nothing;
+- the storage mount /mnt/antweb is probed first (20 s limit, the probe left running if it hangs); at the second hung
+  probe in a row (10 minutes) rclone is restarted (systemctl restart rclone), then the container, with a notice.
 
 curl and docker are replaced by small scripts on PATH; no server is needed. Run: python3 tests/unit/test_reboot_checker.py
 """
@@ -30,6 +32,10 @@ case "$u" in
 esac
 """
 
+FAKE_SYSTEMCTL = """#!/bin/bash
+echo "$*" >> "$FAKE_DOCKER_LOG"
+"""
+
 FAKE_DOCKER = """#!/bin/bash
 echo "$*" >> "$FAKE_DOCKER_LOG"
 if [[ "$1" == inspect ]]; then echo "$FAKE_STARTED"; fi
@@ -46,7 +52,7 @@ class RebootChecker(unittest.TestCase):
         os.makedirs(os.path.join(self.tmp, "fake"))
         self.state = os.path.join(self.tmp, "state")
         shutil.copy(SCRIPT, os.path.join(self.tmp, "bin", "reboot_checker.sh"))
-        for name, body in (("curl", FAKE_CURL), ("docker", FAKE_DOCKER)):
+        for name, body in (("curl", FAKE_CURL), ("docker", FAKE_DOCKER), ("systemctl", FAKE_SYSTEMCTL)):
             p = os.path.join(self.tmp, "fake", name)
             with open(p, "w") as f:
                 f.write(body)
@@ -59,7 +65,7 @@ class RebootChecker(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.tmp)
 
-    def run_checker(self, answer="", busy="", started=None, *args):
+    def run_checker(self, answer="", busy="", started=None, *args, probe="true"):
         env = dict(os.environ)
         env.update({
             "PATH": os.path.join(self.tmp, "fake") + ":" + env["PATH"],
@@ -67,6 +73,7 @@ class RebootChecker(unittest.TestCase):
             "FAKE_STARTED": started or self.started,
             "FAKE_DOCKER_LOG": self.docker_log,
             "REBOOT_STATE_DIR": self.state,
+            "MOUNT_PROBE": probe, "MOUNT_PROBE_SECS": "1", "RCLONE_UNIT": "rclone",
         })
         return subprocess.run(["bash", os.path.join(self.tmp, "bin", "reboot_checker.sh"), *args],
                               env=env, capture_output=True, text=True)
@@ -76,6 +83,12 @@ class RebootChecker(unittest.TestCase):
             return 0
         with open(self.docker_log) as f:
             return sum(1 for line in f if line.startswith("restart antweb_antweb_1"))
+
+    def rclone_restarts(self):
+        if not os.path.exists(self.docker_log):
+            return 0
+        with open(self.docker_log) as f:
+            return sum(1 for line in f if line.startswith("restart rclone"))
 
     def count(self):
         p = os.path.join(self.state, "empty-count")
@@ -135,6 +148,33 @@ class RebootChecker(unittest.TestCase):
             self.run_checker()
         with open(target) as f:
             self.assertEqual(f.read(), "keep\n")
+
+    def test_one_hung_mount_probe_restarts_nothing(self):
+        r = self.run_checker(answer="<b>false</b>", probe="sleep 5")
+        self.assertEqual(self.rclone_restarts(), 0, r.stdout + r.stderr)
+        self.assertIn("mount", r.stdout)
+
+    def test_second_hung_mount_probe_restarts_rclone_then_antweb(self):
+        self.run_checker(answer="<b>false</b>", probe="sleep 5")
+        r = self.run_checker(answer="<b>false</b>", probe="sleep 5")
+        self.assertEqual(self.rclone_restarts(), 1, r.stdout + r.stderr)
+        self.assertEqual(self.restarts(), 1)
+        with open(self.docker_log) as f:
+            lines = [l.split()[0] + " " + l.split()[1] for l in f if l.startswith("restart")]
+        self.assertEqual(lines, ["restart rclone", "restart antweb_antweb_1"])
+        with open(self.notice) as f:
+            self.assertIn("/mnt/antweb", f.read())
+
+    def test_a_working_probe_clears_the_mount_count(self):
+        self.run_checker(answer="<b>false</b>", probe="sleep 5")
+        self.run_checker(answer="<b>false</b>")
+        self.run_checker(answer="<b>false</b>", probe="sleep 5")
+        self.assertEqual(self.rclone_restarts(), 0)
+
+    def test_dry_run_does_not_restart_rclone(self):
+        self.run_checker(answer="<b>false</b>", probe="sleep 5")
+        self.run_checker("<b>false</b>", "", None, "--dry-run", probe="sleep 5")
+        self.assertEqual(self.rclone_restarts(), 0)
 
     def test_true_answer_still_restarts_at_once(self):
         self.run_checker(answer="<b>true</b>")
