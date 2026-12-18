@@ -47,10 +47,11 @@ state_dir="${REBOOT_STATE_DIR:-/var/lib/antweb-reboot-checker}"
 # One run at a time (review of #484): a docker restart of a container stuck on a dead mount can take longer than the
 # 5 minutes between runs, and a second run would read the same counts and restart again. A dry run changes nothing
 # and takes no lock.
+# A lock file that cannot be made (no state folder: not root) gives a warning, and the check runs without the lock.
 if [[ $dry_run == 0 ]]; then
-    mkdir -p "$state_dir" && chmod 700 "$state_dir"
-    exec 9>"$state_dir/lock"
-    if ! flock -n 9; then
+    if ! { mkdir -p "$state_dir" && chmod 700 "$state_dir" && [[ ! -L "$state_dir/lock" ]] && exec 9>"$state_dir/lock"; } 2>/dev/null; then
+        echo "reboot_checker: cannot make $state_dir/lock; running without the lock" >&2
+    elif ! flock -n 9; then
         str="Another check is still running; this one does nothing. $(date)"
         echo "$str"; log_line "$str"
         exit 0
