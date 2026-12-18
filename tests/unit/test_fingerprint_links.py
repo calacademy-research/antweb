@@ -23,6 +23,13 @@ def main():
     assert any("taxon_links" in d for d in differences(BASE, lost)), differences(BASE, lost)
     gained = dict(BASE, specimen_links=3, taxon_links=7)
     assert any("specimen_links" in d for d in differences(BASE, gained)), differences(BASE, gained)
+    # review of #484: a whole swap (every taxon link now a specimen link) is a real change, not a moved link
+    swapped = dict(BASE, specimen_links=7, taxon_links=0)
+    assert differences(BASE, swapped), "a full swap of link kinds must be reported"
+    # each automatic restart gets its own admin alert (a fixed title kept a second one in a week out)
+    src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src", "org", "calacademy",
+                            "antweb", "util", "RestartNotice.java")).read()
+    assert "addIfFresh" not in src, "RestartNotice must add an alert for every restart"
     print("ok")
 
 
