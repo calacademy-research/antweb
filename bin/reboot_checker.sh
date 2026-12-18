@@ -43,6 +43,19 @@ dry_run=0
 EMPTY_LIMIT=3
 STARTING_SECS=600
 state_dir="${REBOOT_STATE_DIR:-/var/lib/antweb-reboot-checker}"
+
+# One run at a time (review of #484): a docker restart of a container stuck on a dead mount can take longer than the
+# 5 minutes between runs, and a second run would read the same counts and restart again. A dry run changes nothing
+# and takes no lock.
+if [[ $dry_run == 0 ]]; then
+    mkdir -p "$state_dir" && chmod 700 "$state_dir"
+    exec 9>"$state_dir/lock"
+    if ! flock -n 9; then
+        str="Another check is still running; this one does nothing. $(date)"
+        echo "$str"; log_line "$str"
+        exit 0
+    fi
+fi
 count_file="$state_dir/empty-count"
 notice_file="../logs/web/restart-notice.txt"
 
@@ -135,7 +148,8 @@ probe_still_hangs() {
 mount_hangs() {
     local i pid
     if probe_still_hangs; then return 0; fi
-    eval "$mount_probe" >/dev/null 2>&1 &
+    # 9>&-: a probe left hanging must not keep this run's lock, or every later run would stop at the lock.
+    eval "$mount_probe" >/dev/null 2>&1 9>&- &
     pid=$!
     for (( i = 0; i < probe_secs * 10; i++ )); do
         kill -0 "$pid" 2>/dev/null || { rm -f "$probe_pid_file"; return 1; }
@@ -216,7 +230,9 @@ if [[ $dry_run == 1 ]]; then
     elif [[ -z "$page_content" ]]; then
         n=$(empty_count)
         echo "Answer: empty (app down or unreachable); $n empty answers in a row recorded before this check"
-        if (( n + 1 >= EMPTY_LIMIT )); then echo "No action in a dry run; a real run would restart now (container up $(container_age) s; not if under $STARTING_SECS s or not running)"
+        if (( n + 1 >= EMPTY_LIMIT && $(recent_restarts) >= MAX_RESTARTS_PER_HOUR )); then
+            echo "No action; already restarted $(recent_restarts) times in the last hour, so a real run would not restart again (check by hand)"
+        elif (( n + 1 >= EMPTY_LIMIT )); then echo "No action in a dry run; a real run would restart now (container up $(container_age) s; not if under $STARTING_SECS s or not running)"
         else echo "No action; restart after $EMPTY_LIMIT empty answers in a row"; fi
     else echo "Answer: unexpected (no action). First 300 characters:"; echo "${page_content:0:300}"
     fi
