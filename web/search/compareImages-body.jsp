@@ -70,6 +70,15 @@
 #ci_enlarged .ci_keys { color:#bbb; font-size:12px; }
 #compare_images_page .ci_help { color:#555; margin:6px 0; }
 #ci_truncated { margin:8px 0; padding:6px 10px; border-left:4px solid #c8a200; background:#fff8dc; }
+/* A pasted list of specimen codes (Michele Esposito 2026-12-18): one row a specimen, in the pasted order, its name and
+   code on the left, its head, profile and dorsal images side by side. */
+#compare_images .ci_rows { padding:0 6px 6px; }
+#compare_images .ci_srow { display:grid; grid-template-columns:minmax(150px, 220px) repeat(3, var(--ci-w, 240px)); gap:4px 6px; align-items:start; padding:6px 0; border-bottom:1px solid #e4e4e4; }
+#compare_images .ci_srow img { display:block; width:100%; height:auto; background:#eee; cursor:zoom-in; min-height:40px; }
+#compare_images .ci_sname { font-size:13px; line-height:1.35; overflow-wrap:anywhere; }
+#compare_images .ci_sname a { color:#253035; }
+#compare_images .ci_shead { position:sticky; top:0; z-index:2; background:#fff; font-weight:bold; border-bottom:2px solid #556b83; padding:6px 0 4px; }
+@media (max-width: 700px) { #compare_images .ci_srow { grid-template-columns:repeat(3, minmax(0, 1fr)); } #compare_images .ci_sname { grid-column:1 / -1; } }
 @media (hover: none) { .ci_keys { display:none; } }   /* no arrow keys on a touch screen */
 #ci_enlarged button { position:absolute; top:10px; right:14px; font-size:16px; padding:6px 12px; }
 /* Phones: switches and links a finger can hit (40 px, design rule 13). The table is lower than the screen
@@ -118,6 +127,117 @@
 <script>
 (function () {
   var data = JSON.parse(document.getElementById('compare_images_data').textContent);
+  if (data.bySpecimen) { bySpecimenPage(); return; }
+  // A pasted list of specimen codes (Michele Esposito 2026-12-18): one row a specimen, in the pasted order; its first
+  // head, profile and dorsal image side by side. The caste, view and zoom switches are for comparing species and
+  // are not shown; the slider sets the image size; a click enlarges, the arrow keys then step (up, down: specimen;
+  // left, right: view). Tests: CompareImagesTest, tests/e2e/test_compare_images.py.
+  function bySpecimenPage() {
+    var rows = data.rows || [];
+    var SH = [['h', 'head'], ['p', 'profile'], ['d', 'dorsal']];
+    var box = document.getElementById('compare_images');
+    var grid = box.querySelector('.ci_grid');
+    var slider = document.getElementById('ci_size');
+    ['ci_views', 'ci_castes', 'ci_one', 'ci_zoom'].forEach(function (id) {
+      var e = document.getElementById(id); if (e) (e.closest('.ci_group') || e).hidden = true;
+    });
+    var species = {};
+    rows.forEach(function (r) { species[r.name] = 1; });
+    var line = document.querySelector('#compare_images_page .ci_search');
+    if (line) {
+      line.title = line.textContent;
+      var nsp = Object.keys(species).length;
+      line.textContent = rows.length.toLocaleString('en-US') + ' of ' + (data.listed || rows.length).toLocaleString('en-US')
+        + ' listed specimens have a head, profile or dorsal image (' + nsp.toLocaleString('en-US') + (nsp === 1 ? ' species' : ' species') + '), in the order of the list.';
+    }
+    var help = document.querySelector('#compare_images_page .ci_help');
+    if (help) help.textContent = 'One row a specimen, in the order of your list. Click an image to enlarge it; the arrow keys then step to the next specimen (up, down) or view (left, right).';
+    function hashW() { var m = /w=(\d+)/.exec(location.hash); return m && +m[1] >= 140 && +m[1] <= 1200 ? +m[1] : 0; }
+    var w = hashW() || Math.max(140, Math.min(360, Math.floor((box.clientWidth - 240) / 3)));
+    function src(r, v, size) {
+      var n = r.shots[v][0];
+      return data.imgRoot + '/images/' + encodeURIComponent(r.code) + '/' + encodeURIComponent(r.code) + '_' + v + '_' + n + '_' + size + '.jpg';
+    }
+    function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+    grid.className = 'ci_rows';
+    function draw() {
+      box.style.setProperty('--ci-w', w + 'px');
+      slider.value = w;
+      grid.textContent = '';
+      var head = el('div', 'ci_srow ci_shead');
+      head.appendChild(el('div', null, 'Specimen'));
+      SH.forEach(function (v) { head.appendChild(el('div', null, v[1].charAt(0).toUpperCase() + v[1].slice(1))); });
+      grid.appendChild(head);
+      if (!rows.length) { grid.appendChild(el('div', 'ci_none', 'No specimen of the list has a head, profile or dorsal image.')); return; }
+      var size = w > 520 ? 'high' : 'med';
+      rows.forEach(function (r, i) {
+        var row = el('div', 'ci_srow');
+        var name = el('div', 'ci_sname');
+        var a = el('a', null, '');
+        sciNameInto(a, r.name);
+        a.href = data.app + '/' + r.url;
+        name.appendChild(a);
+        name.appendChild(document.createElement('br'));
+        var c = el('a', null, r.code.toUpperCase());
+        c.href = data.app + '/specimen.do?code=' + encodeURIComponent(r.code);
+        name.appendChild(c);
+        if (r.type) { name.appendChild(document.createTextNode(' ')); name.appendChild(el('span', 'ci_type', r.type)); }
+        name.appendChild(document.createElement('br'));
+        name.appendChild(document.createTextNode((r.caste === 'other' ? 'caste not given' : r.caste) + (r.country ? ' \u00b7 ' + r.country : '')));
+        row.appendChild(name);
+        SH.forEach(function (v, k) {
+          if (!r.shots[v[0]]) { row.appendChild(el('div', 'ci_missing', 'no ' + v[1])); return; }
+          var img = document.createElement('img');
+          img.loading = 'lazy';
+          img.alt = r.name + ' ' + r.code + ' ' + v[1];
+          img.src = src(r, v[0], size);
+          img.addEventListener('click', function () { enlarge(i, k); });
+          row.appendChild(img);
+        });
+        grid.appendChild(row);
+      });
+    }
+    var overlay = document.getElementById('ci_enlarged'), at = null;
+    var keys = overlay.querySelector('.ci_keys');
+    if (keys) keys.textContent = 'Arrow keys: up and down change specimen, left and right change view. Esc closes.';
+    function enlarge(i, k) {
+      if (i < 0 || i >= rows.length) return;
+      var r = rows[i];
+      if (!r.shots[SH[k][0]]) { k = SH.findIndex(function (v) { return r.shots[v[0]]; }); if (k < 0) return; }
+      at = { i: i, k: k };
+      var img = overlay.querySelector('img');
+      img.src = src(r, SH[k][0], 'high');
+      img.alt = r.name + ' ' + r.code;
+      var cap = overlay.querySelector('.ci_caption');
+      cap.textContent = '';
+      cap.appendChild(el('i', null, r.name));
+      cap.appendChild(document.createTextNode(' \u00b7 '));
+      var a = el('a', null, r.code.toUpperCase());
+      a.href = data.app + '/specimen.do?code=' + encodeURIComponent(r.code);
+      cap.appendChild(a);
+      cap.appendChild(document.createTextNode(' \u00b7 ' + SH[k][1] + ' \u00b7 ' + (i + 1) + ' of ' + rows.length));
+      overlay.hidden = false;
+    }
+    function close() { overlay.hidden = true; at = null; }
+    overlay.addEventListener('click', function (e) { if (e.target === overlay || e.target.id === 'ci_close') close(); });
+    document.addEventListener('keydown', function (e) {
+      if (!at) return;
+      if (e.key === 'Escape') close();
+      else if (e.key === 'ArrowDown') enlarge(at.i + 1, at.k);
+      else if (e.key === 'ArrowUp') enlarge(at.i - 1, at.k);
+      else if (e.key === 'ArrowRight') { for (var k = at.k + 1; k < 3; k++) if (rows[at.i].shots[SH[k][0]]) { enlarge(at.i, k); break; } }
+      else if (e.key === 'ArrowLeft') { for (var k2 = at.k - 1; k2 >= 0; k2--) if (rows[at.i].shots[SH[k2][0]]) { enlarge(at.i, k2); break; } }
+      else return;
+      e.preventDefault();
+    });
+    slider.addEventListener('input', function () {
+      var before = w > 520;
+      w = +slider.value;
+      if ((w > 520) !== before) draw(); else box.style.setProperty('--ci-w', w + 'px');
+      if (history.replaceState) history.replaceState(null, '', location.pathname + location.search + '#w=' + w);
+    });
+    draw();
+  }
   // The line under the title names the species compared (Brian 2026-12-11): "3 species: Mystrium rogeri, ..." in
   // italics, instead of the search's wording ("Name is one of 3 names (...)"), which stays as its tooltip.
   function speciesLine(cols) {

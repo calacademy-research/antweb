@@ -29,6 +29,22 @@ public final class CompareImages {
     public static final int MAX_SPECIES = 10;
     /** Image rows read; a search of a few species stays far below. */
     public static final int MAX_IMAGES = 6000;
+    /** Specimens of a pasted list of codes shown at a time (Michele Esposito 2026-12-18: a list of about 270). */
+    public static final int MAX_SPECIMENS = 300;
+
+    /** The refusal of a search by names or other criteria with more imaged species than a page compares. */
+    public static String tooManySpecies(int species) {
+        return "Compare images shows up to " + MAX_SPECIES + " species at a time; this search finds " + String.format("%,d", species)
+            + " with images. Add names or other criteria to the search (a list of names in the Taxonomic name box, one per line)."
+            + " To see the images of particular specimens, paste their specimen codes in the Specimen code box instead: a list of codes is shown by specimen, up to "
+            + MAX_SPECIMENS + " at a time.";
+    }
+
+    /** The refusal of a pasted list of specimen codes with more imaged specimens than a page shows. */
+    public static String tooManySpecimens(int specimens) {
+        return "Compare images shows up to " + MAX_SPECIMENS + " specimens of a list at a time; this list finds " + String.format("%,d", specimens)
+            + " with images. Split the list into parts of up to " + MAX_SPECIMENS + " codes.";
+    }
 
     private static final class Specimen {
         String code;
@@ -51,6 +67,16 @@ public final class CompareImages {
     private final Map<String, Column> columns = new LinkedHashMap<>();   // key: "genus species[ subspecies]"
     private int images = 0;
     private boolean truncated = false;
+    private List<String> specimenOrder = null;   // a pasted list of specimen codes: one row a specimen, in this order
+
+    /** A search by a pasted list of specimen codes (2026-12-18): the page shows one row a specimen, in this order. */
+    public void setSpecimenOrder(List<String> codes) {
+        specimenOrder = codes == null ? null : new ArrayList<>(codes);
+    }
+
+    public boolean isBySpecimen() {
+        return specimenOrder != null;
+    }
 
     public CompareImages(List<String> pastedNames) {
         if (pastedNames == null) return;
@@ -214,6 +240,41 @@ public final class CompareImages {
         return species;
     }
 
+    // The specimens of a pasted list of codes, in the pasted order (codes matched without regard to case; a code pasted
+    // twice is shown once), each with its name.
+    private List<Map<String, Object>> specimenRows() {
+        Map<String, Object[]> byCode = new java.util.HashMap<>();
+        for (Column col : columns.values())
+            for (Specimen sp : col.specimens.values()) byCode.put(sp.code.toLowerCase(Locale.ROOT), new Object[] {col, sp});
+        List<String> order = new ArrayList<>();
+        for (String code : specimenOrder) {
+            String c = low(code);
+            if (!c.isEmpty() && !order.contains(c)) order.add(c);
+        }
+        List<String> rest = new ArrayList<>(byCode.keySet());   // a code the search found that the list did not name
+        rest.removeAll(order);
+        java.util.Collections.sort(rest);
+        order.addAll(rest);
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (String code : order) {
+            Object[] found = byCode.get(code);
+            if (found == null) continue;
+            Column col = (Column) found[0];
+            Specimen s = (Specimen) found[1];
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("code", s.code);
+            m.put("name", col.name);
+            m.put("url", col.url);
+            m.put("caste", s.caste);
+            m.put("type", s.type);
+            m.put("picked", s.picked);
+            m.put("country", s.country);
+            m.put("shots", s.shots);
+            rows.add(m);
+        }
+        return rows;
+    }
+
     /** The page's data as JSON, safe inside a script element (Gson writes &lt; as <). */
     public String toJson() {
         return toJson(null, null);
@@ -250,6 +311,11 @@ public final class CompareImages {
         }
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("columns", cols);
+        if (specimenOrder != null) {
+            data.put("bySpecimen", true);
+            data.put("listed", specimenOrder.size());
+            data.put("rows", specimenRows());
+        }
         data.put("truncated", truncated);
         if (imgRoot != null) data.put("imgRoot", imgRoot);
         if (app != null) data.put("app", app);

@@ -523,21 +523,23 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         String where = getPagedWhere();
         String name = getName();
         CompareImages compare = new CompareImages(name != null && !name.trim().startsWith("(") ? searchEntries("sp.taxon_name", name) : null);
+        // A pasted list of specimen codes (Michele Esposito 2026-12-18): shown by specimen, limited by specimens, not species.
+        List<String> codeList = specimenCode != null && !isNegative(specimenCodeSearchType) ? searchEntries("sp.code", specimenCode) : null;
+        if (codeList != null && codeList.size() >= 2) compare.setSpecimenOrder(codeList);
         String from = pagedFrom(where) + " join image on image.image_of_id = sp.code and image.shot_type in ('h', 'p', 'd') ";
         Statement stmt = null;
         ResultSet rset = null;
         // species, not names: a species and its subspecies count once ("up to 10 species")
-        String query = "select count(distinct sp.genus, sp.species)" + from + where;
+        String query = compare.isBySpecimen() ? "select count(distinct sp.code)" + from + where
+            : "select count(distinct sp.genus, sp.species)" + from + where;
         try {
             stmt = connection.createStatement();
             Date startTime = new Date();
             rset = stmt.executeQuery(query);
             DBUtil.profileQuery("AdvancedSearch.compareImages count", startTime, query);
-            int species = rset.next() ? rset.getInt(1) : 0;
-            if (species > CompareImages.MAX_SPECIES) {
-                throw new SearchException("Compare images shows up to " + CompareImages.MAX_SPECIES + " species at a time; this search finds "
-                    + String.format("%,d", species) + " with images. Add names or other criteria to the search (a list of names in the Taxonomic name box, one per line).");
-            }
+            int found = rset.next() ? rset.getInt(1) : 0;
+            if (compare.isBySpecimen() && found > CompareImages.MAX_SPECIMENS) throw new SearchException(CompareImages.tooManySpecimens(found));
+            if (!compare.isBySpecimen() && found > CompareImages.MAX_SPECIES) throw new SearchException(CompareImages.tooManySpecies(found));
             rset.close();
             query = "select sp.code, sp.genus, sp.species, sp.subspecies, sp.caste, sp.subcaste, sp.type_status, sp.country, image.shot_type, image.shot_number"
                 + from + where + " order by sp.code, image.shot_type, image.shot_number limit " + (CompareImages.MAX_IMAGES + 1);
