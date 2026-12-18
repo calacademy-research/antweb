@@ -68,7 +68,17 @@ public final class CompareImages {
     private int images = 0;
     private boolean truncated = false;
     private List<String> specimenOrder = null;
-    private final Map<String, String> taxonNames = new java.util.HashMap<>();   // a pasted list of specimen codes: one row a specimen, in this order
+    private final Map<String, String> taxonNames = new java.util.HashMap<>();
+    private final Map<String, Map<String, String>> credits = new java.util.HashMap<>();   // code -> "h_1" -> "name · date"
+
+    /** The photographer and upload date of one shot (Michele Esposito 18 Dec: checking an imaging upload). Kept only
+        for a shot that was read. */
+    public void credit(String code, String shotType, int shotNumber, String artist, String uploadDate) {
+        if (code == null) return;
+        String who = artist == null || artist.trim().isEmpty() ? "photographer not given" : artist.trim();
+        String when = uploadDate == null || uploadDate.trim().isEmpty() ? "" : " \u00b7 " + uploadDate.trim();
+        credits.computeIfAbsent(code, k -> new java.util.HashMap<>()).put(low(shotType) + "_" + shotNumber, who + when);
+    }   // a pasted list of specimen codes: one row a specimen, in this order
 
     /** A search by a pasted list of specimen codes (2026-12-18): the page shows one row a specimen, in this order. */
     public void setSpecimenOrder(List<String> codes) {
@@ -331,6 +341,11 @@ public final class CompareImages {
             m.put("country", s.country);
             m.put("shots", s.shots);
             m.put("taxonName", taxonNames.get(s.code));
+            Map<String, String> cr = new LinkedHashMap<>();
+            Map<String, String> all = credits.getOrDefault(s.code, java.util.Collections.emptyMap());
+            for (Map.Entry<String, TreeSet<Integer>> shot : s.shots.entrySet())
+                for (Integer n : shot.getValue()) { String v = all.get(shot.getKey() + "_" + n); if (v != null) cr.put(shot.getKey() + "_" + n, v); }
+            m.put("credits", cr);
             rows.add(m);
         }
         return rows;

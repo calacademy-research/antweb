@@ -78,6 +78,7 @@
 #compare_images .ci_sname { font-size:13px; line-height:1.35; overflow-wrap:anywhere; }
 #compare_images .ci_sname a { color:#253035; }
 #compare_images .ci_smaps { font-size:12px; }
+#compare_images .ci_scap { font-size:11px; color:#555; line-height:1.3; padding-top:2px; }
 #compare_images .ci_sstatus { grid-column:2 / -1; aspect-ratio:auto; padding:10px; justify-content:flex-start; }
 #compare_images .ci_shead { position:sticky; top:0; z-index:2; background:#fff; font-weight:bold; border-bottom:2px solid #556b83; padding:6px 0 4px; }
 @media (max-width: 700px) { #compare_images .ci_srow { grid-template-columns:repeat(var(--ci-n, 3), minmax(0, 1fr)); } #compare_images .ci_sname { grid-column:1 / -1; } }
@@ -276,7 +277,15 @@
           img.alt = r.name + ' ' + r.code + ' ' + v[1];
           img.src = src(r, v[0], size);
           img.addEventListener('click', function () { enlarge(i, k); });
-          row.appendChild(img);
+          // the photographer and upload date under each image, and how many shots of this view the specimen has
+          // (Michele Esposito 18 Dec: checking an imaging upload)
+          var cell = el('div', 'ci_scell');
+          cell.appendChild(img);
+          var shots = r.shots[v[0]];
+          var cr = (r.credits || {})[v[0] + '_' + shots[0]];
+          var cap = el('div', 'ci_scap', (cr || '') + (shots.length > 1 ? (cr ? ' \u00b7 ' : '') + shots.length + ' ' + v[1] + ' shots' : ''));
+          if (cap.textContent) cell.appendChild(cap);
+          row.appendChild(cell);
         });
         grid.appendChild(row);
       });

@@ -543,8 +543,8 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
             if (compare.isBySpecimen() && found > CompareImages.MAX_SPECIMENS) throw new SearchException(CompareImages.tooManySpecimens(found));
             if (!compare.isBySpecimen() && found > CompareImages.MAX_SPECIES) throw new SearchException(CompareImages.tooManySpecies(found));
             rset.close();
-            query = "select sp.code, sp.genus, sp.species, sp.subspecies, sp.caste, sp.subcaste, sp.type_status, sp.country, image.shot_type, image.shot_number, sp.taxon_name"
-                + from + where + " order by sp.code, image.shot_type, image.shot_number limit " + (CompareImages.MAX_IMAGES + 1);
+            query = "select sp.code, sp.genus, sp.species, sp.subspecies, sp.caste, sp.subcaste, sp.type_status, sp.country, image.shot_type, image.shot_number, sp.taxon_name, ia.name, image.upload_date"
+                + from + " left join artist ia on ia.id = image.artist " + where + " order by sp.code, image.shot_type, image.shot_number limit " + (CompareImages.MAX_IMAGES + 1);
             startTime = new Date();
             rset = stmt.executeQuery(query);
             DBUtil.profileQuery("AdvancedSearch.compareImages", startTime, query);
@@ -556,6 +556,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 }
                 compare.add(rset.getString(1), rset.getString(2), rset.getString(3), rset.getString(4), rset.getString(5), rset.getString(6),
                     rset.getString(7), rset.getString(8), rset.getString(9), rset.getInt(10), rset.getString(11));
+                if (compare.isBySpecimen()) compare.credit(rset.getString(1), rset.getString(9), rset.getInt(10), rset.getString(12), rset.getString(13));
             }
             if (compare.isBySpecimen()) {   // the matched codes, imaged or not: "no image" is told from "no match"
                 java.util.Set<String> matched = new java.util.HashSet<>();
