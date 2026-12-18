@@ -67,7 +67,8 @@ public final class CompareImages {
     private final Map<String, Column> columns = new LinkedHashMap<>();   // key: "genus species[ subspecies]"
     private int images = 0;
     private boolean truncated = false;
-    private List<String> specimenOrder = null;   // a pasted list of specimen codes: one row a specimen, in this order
+    private List<String> specimenOrder = null;
+    private final Map<String, String> taxonNames = new java.util.HashMap<>();   // a pasted list of specimen codes: one row a specimen, in this order
 
     /** A search by a pasted list of specimen codes (2026-12-18): the page shows one row a specimen, in this order. */
     public void setSpecimenOrder(List<String> codes) {
@@ -151,8 +152,17 @@ public final class CompareImages {
     /** One image row of the search: the specimen and one of its shots. Only head, profile and dorsal shots are kept. */
     public void add(String code, String genus, String species, String subspecies, String caste, String subcaste,
                     String typeStatus, String country, String shotType, int shotNumber) {
+        add(code, genus, species, subspecies, caste, subcaste, typeStatus, country, shotType, shotNumber, null);
+    }
+
+    /** With the specimen's taxon name (for the species map of a code list). Label shots are kept only for a pasted
+        list of codes (Brian Fisher 18 Dec: the label at hand beside the images). */
+    public void add(String code, String genus, String species, String subspecies, String caste, String subcaste,
+                    String typeStatus, String country, String shotType, int shotNumber, String taxonName) {
         String shot = low(shotType);
-        if (!"h".equals(shot) && !"p".equals(shot) && !"d".equals(shot)) return;
+        boolean label = "l".equals(shot) && specimenOrder != null;
+        if (!"h".equals(shot) && !"p".equals(shot) && !"d".equals(shot) && !label) return;
+        if (taxonName != null && code != null) taxonNames.put(code, taxonName);
         if (code == null || low(genus).isEmpty() || low(species).isEmpty()) return;
         Column col = column(genus, species, subspecies);
         Specimen sp = col.specimens.get(code);
@@ -253,20 +263,28 @@ public final class CompareImages {
     private void addReport(Map<String, Object> data, List<Map<String, Object>> rows) {
         java.util.Set<String> imaged = new java.util.HashSet<>();
         java.util.Set<String> species = new java.util.HashSet<>();
-        for (Map<String, Object> r : rows) { imaged.add(low((String) r.get("code"))); species.add((String) r.get("name")); }
+        java.util.Set<String> labelOnly = new java.util.HashSet<>();
+        for (Map<String, Object> r : rows) {
+            Map<?, ?> shots = (Map<?, ?>) r.get("shots");
+            boolean views = shots.containsKey("h") || shots.containsKey("p") || shots.containsKey("d");
+            (views ? imaged : labelOnly).add(low((String) r.get("code")));
+            if (views) species.add((String) r.get("name"));
+        }
         List<Map<String, Object>> entries = new ArrayList<>();
         java.util.Set<String> seen = new java.util.HashSet<>();
-        int pasted = 0, repeated = 0, unmatched = 0, noImages = 0;
+        int pasted = 0, repeated = 0, unmatched = 0, noImages = 0, labels = 0;
         for (String code : specimenOrder) {
             String c = low(code);
             if (c.isEmpty()) continue;
             ++pasted;
             if (!seen.add(c)) { ++repeated; continue; }
-            String status = imaged.contains(c) ? "imaged" : foundCodes != null && foundCodes.contains(c) ? "noImages" : "noMatch";
+            String status = imaged.contains(c) ? "imaged" : labelOnly.contains(c) ? "labelOnly"
+                : foundCodes != null && foundCodes.contains(c) ? "noImages" : "noMatch";
             if ("noImages".equals(status)) ++noImages;
+            if ("labelOnly".equals(status)) ++labels;
             if ("noMatch".equals(status)) ++unmatched;
             Map<String, Object> e = new LinkedHashMap<>();
-            e.put("code", imaged.contains(c) || "noImages".equals(status) ? c : code.trim());
+            e.put("code", "noMatch".equals(status) ? code.trim() : c);
             e.put("status", status);
             entries.add(e);
         }
@@ -275,6 +293,7 @@ public final class CompareImages {
         report.put("repeated", repeated);
         report.put("unmatched", unmatched);
         report.put("noImages", noImages);
+        report.put("labelOnly", labels);
         report.put("imaged", imaged.size());
         report.put("species", species.size());
         data.put("report", report);
@@ -311,6 +330,7 @@ public final class CompareImages {
             m.put("picked", s.picked);
             m.put("country", s.country);
             m.put("shots", s.shots);
+            m.put("taxonName", taxonNames.get(s.code));
             rows.add(m);
         }
         return rows;

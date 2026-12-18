@@ -73,13 +73,14 @@
 /* A pasted list of specimen codes (Michele Esposito 2026-12-18): one row a specimen, in the pasted order, its name and
    code on the left, its head, profile and dorsal images side by side. */
 #compare_images .ci_rows { padding:0 6px 6px; }
-#compare_images .ci_srow { display:grid; grid-template-columns:minmax(150px, 220px) repeat(3, var(--ci-w, 240px)); gap:4px 6px; align-items:start; padding:6px 0; border-bottom:1px solid #e4e4e4; }
+#compare_images .ci_srow { display:grid; grid-template-columns:minmax(150px, 220px) repeat(var(--ci-n, 3), var(--ci-w, 240px)); gap:4px 6px; align-items:start; padding:6px 0; border-bottom:1px solid #e4e4e4; }
 #compare_images .ci_srow img { display:block; width:100%; height:auto; background:#eee; cursor:zoom-in; min-height:40px; }
 #compare_images .ci_sname { font-size:13px; line-height:1.35; overflow-wrap:anywhere; }
 #compare_images .ci_sname a { color:#253035; }
+#compare_images .ci_smaps { font-size:12px; }
 #compare_images .ci_sstatus { grid-column:2 / -1; aspect-ratio:auto; padding:10px; justify-content:flex-start; }
 #compare_images .ci_shead { position:sticky; top:0; z-index:2; background:#fff; font-weight:bold; border-bottom:2px solid #556b83; padding:6px 0 4px; }
-@media (max-width: 700px) { #compare_images .ci_srow { grid-template-columns:repeat(3, minmax(0, 1fr)); } #compare_images .ci_sname { grid-column:1 / -1; } }
+@media (max-width: 700px) { #compare_images .ci_srow { grid-template-columns:repeat(var(--ci-n, 3), minmax(0, 1fr)); } #compare_images .ci_sname { grid-column:1 / -1; } }
 @media (hover: none) { .ci_keys { display:none; } }   /* no arrow keys on a touch screen */
 #ci_enlarged button { position:absolute; top:10px; right:14px; font-size:16px; padding:6px 12px; }
 /* Phones: switches and links a finger can hit (40 px, design rule 13). The table is lower than the screen
@@ -141,7 +142,11 @@
     var entries = data.entries || rows.map(function (r) { return { code: r.code, status: 'imaged' }; });
     var report = data.report || null;
     var hideEmpty = false;
-    var SH = [['h', 'head'], ['p', 'profile'], ['d', 'dorsal']];
+    var VIEWS3 = [['h', 'head'], ['p', 'profile'], ['d', 'dorsal']];
+    var SH = VIEWS3;
+    var showLabel = /(^|[#&])label=1/.test(location.hash);   // the label beside the images (Brian Fisher 18 Dec)
+    function setViews() { SH = showLabel ? VIEWS3.concat([['l', 'label']]) : VIEWS3; }
+    setViews();
     var box = document.getElementById('compare_images');
     var grid = box.querySelector('.ci_grid');
     var slider = document.getElementById('ci_size');
@@ -159,12 +164,28 @@
         var bits = [f(report.pasted) + (report.pasted === 1 ? ' code pasted' : ' codes pasted')];
         if (report.repeated) bits.push(f(report.repeated) + ' repeated');
         if (report.unmatched) bits.push(f(report.unmatched) + ' with no match in this search');
-        if (report.noImages) bits.push(f(report.noImages) + ' found without a head, profile or dorsal image');
+        if (report.labelOnly) bits.push(f(report.labelOnly) + ' with a label image only');
+        if (report.noImages) bits.push(f(report.noImages) + ' found without images');
         line.textContent = f(report.imaged) + (report.imaged === 1 ? ' specimen' : ' specimens') + ' with images \u00b7 '
           + f(report.species) + ' species \u00b7 ' + bits.join(' \u00b7 ') + '. In the order of your list.';
       } else {
         line.textContent = f(rows.length) + ' specimens with images (' + f(nsp) + ' species), in the order of the list.';
       }
+      var lb = el('button', null, showLabel ? 'Hide labels' : 'Show labels');
+      lb.type = 'button';
+      lb.id = 'ci_labels';
+      lb.setAttribute('aria-pressed', showLabel ? 'true' : 'false');
+      lb.addEventListener('click', function () {
+        showLabel = !showLabel;
+        setViews();
+        lb.setAttribute('aria-pressed', showLabel ? 'true' : 'false');
+        lb.textContent = showLabel ? 'Hide labels' : 'Show labels';
+        writeW();
+        draw();
+      });
+      var lg = el('div', 'ci_group');
+      lg.appendChild(lb);
+      document.getElementById('ci_controls').insertBefore(lg, document.getElementById('ci_controls').firstChild);
       if (report && (report.unmatched || report.noImages)) {
         var tg = el('button', null, 'Hide rows without images');
         tg.type = 'button';
@@ -192,7 +213,11 @@
     }
     function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
     grid.className = 'ci_rows';
+    function writeW() {
+      if (history.replaceState) history.replaceState(null, '', location.pathname + location.search + '#w=' + w + (showLabel ? '&label=1' : ''));
+    }
     function draw() {
+      box.style.setProperty('--ci-n', SH.length);
       box.style.setProperty('--ci-w', w + 'px');
       slider.value = w;
       grid.textContent = '';
@@ -232,6 +257,17 @@
         if (r.type) { name.appendChild(document.createTextNode(' ')); name.appendChild(el('span', 'ci_type', r.type)); }
         name.appendChild(document.createElement('br'));
         name.appendChild(document.createTextNode((r.caste === 'other' ? 'caste not given' : r.caste) + (r.country ? ' \u00b7 ' + r.country : '')));
+        var maps = el('div', 'ci_smaps');
+        var ms = el('a', null, 'Map of specimen');
+        ms.href = data.app + '/bigMap.do?specimen=' + encodeURIComponent(r.code);
+        maps.appendChild(ms);
+        if (r.taxonName) {
+          maps.appendChild(document.createTextNode(' \u00b7 '));
+          var mt = el('a', null, 'Map of species');
+          mt.href = data.app + '/bigMap.do?taxonName=' + encodeURIComponent(r.taxonName);
+          maps.appendChild(mt);
+        }
+        name.appendChild(maps);
         row.appendChild(name);
         SH.forEach(function (v, k) {
           if (!r.shots[v[0]]) { row.appendChild(el('div', 'ci_missing', 'no ' + v[1])); return; }
@@ -273,7 +309,7 @@
       if (e.key === 'Escape') close();
       else if (e.key === 'ArrowDown') enlarge(at.i + 1, at.k);
       else if (e.key === 'ArrowUp') enlarge(at.i - 1, at.k);
-      else if (e.key === 'ArrowRight') { for (var k = at.k + 1; k < 3; k++) if (rows[at.i].shots[SH[k][0]]) { enlarge(at.i, k); break; } }
+      else if (e.key === 'ArrowRight') { for (var k = at.k + 1; k < SH.length; k++) if (rows[at.i].shots[SH[k][0]]) { enlarge(at.i, k); break; } }
       else if (e.key === 'ArrowLeft') { for (var k2 = at.k - 1; k2 >= 0; k2--) if (rows[at.i].shots[SH[k2][0]]) { enlarge(at.i, k2); break; } }
       else return;
       e.preventDefault();
@@ -282,7 +318,7 @@
       var before = w > 520;
       w = +slider.value;
       if ((w > 520) !== before) draw(); else box.style.setProperty('--ci-w', w + 'px');
-      if (history.replaceState) history.replaceState(null, '', location.pathname + location.search + '#w=' + w);
+      writeW();
     });
     draw();
   }

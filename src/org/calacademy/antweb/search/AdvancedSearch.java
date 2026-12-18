@@ -526,7 +526,9 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         // A pasted list of specimen codes (Michele Esposito 2026-12-18): shown by specimen, limited by specimens, not species.
         List<String> codeList = specimenCode != null && !isNegative(specimenCodeSearchType) ? searchEntries("sp.code", specimenCode) : null;
         if (codeList != null && codeList.size() >= 2) compare.setSpecimenOrder(codeList);
-        String from = pagedFrom(where) + " join image on image.image_of_id = sp.code and image.shot_type in ('h', 'p', 'd') ";
+        // a pasted list of codes also reads label shots (Brian Fisher 18 Dec), and counts the specimens with any of these
+        String from = pagedFrom(where) + " join image on image.image_of_id = sp.code and image.shot_type in ('h', 'p', 'd'"
+            + (compare.isBySpecimen() ? ", 'l'" : "") + ") ";
         Statement stmt = null;
         ResultSet rset = null;
         // species, not names: a species and its subspecies count once ("up to 10 species")
@@ -541,7 +543,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
             if (compare.isBySpecimen() && found > CompareImages.MAX_SPECIMENS) throw new SearchException(CompareImages.tooManySpecimens(found));
             if (!compare.isBySpecimen() && found > CompareImages.MAX_SPECIES) throw new SearchException(CompareImages.tooManySpecies(found));
             rset.close();
-            query = "select sp.code, sp.genus, sp.species, sp.subspecies, sp.caste, sp.subcaste, sp.type_status, sp.country, image.shot_type, image.shot_number"
+            query = "select sp.code, sp.genus, sp.species, sp.subspecies, sp.caste, sp.subcaste, sp.type_status, sp.country, image.shot_type, image.shot_number, sp.taxon_name"
                 + from + where + " order by sp.code, image.shot_type, image.shot_number limit " + (CompareImages.MAX_IMAGES + 1);
             startTime = new Date();
             rset = stmt.executeQuery(query);
@@ -553,7 +555,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                     break;
                 }
                 compare.add(rset.getString(1), rset.getString(2), rset.getString(3), rset.getString(4), rset.getString(5), rset.getString(6),
-                    rset.getString(7), rset.getString(8), rset.getString(9), rset.getInt(10));
+                    rset.getString(7), rset.getString(8), rset.getString(9), rset.getInt(10), rset.getString(11));
             }
             if (compare.isBySpecimen()) {   // the matched codes, imaged or not: "no image" is told from "no match"
                 java.util.Set<String> matched = new java.util.HashSet<>();
