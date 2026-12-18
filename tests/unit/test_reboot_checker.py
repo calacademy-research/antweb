@@ -238,6 +238,13 @@ class RebootChecker(unittest.TestCase):
             self.run_checker()
         self.assertEqual(self.restarts(), 2)
 
+    # third review of #484: isRestart times out but isBusy says an upload runs
+    def test_no_restart_for_no_answer_during_an_upload(self):
+        for _ in range(4):
+            r = self.run_checker(answer="", busy="busy: specimen upload")
+        self.assertEqual(self.restarts(), 0, r.stdout)
+        self.assertIn("upload", r.stdout)
+
     def test_true_answer_still_restarts_at_once(self):
         self.run_checker(answer="<b>true</b>")
         self.assertEqual(self.restarts(), 1)
