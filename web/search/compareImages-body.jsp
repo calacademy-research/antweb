@@ -77,6 +77,7 @@
 #compare_images .ci_srow img { display:block; width:100%; height:auto; background:#eee; cursor:zoom-in; min-height:40px; }
 #compare_images .ci_sname { font-size:13px; line-height:1.35; overflow-wrap:anywhere; }
 #compare_images .ci_sname a { color:#253035; }
+#compare_images .ci_sstatus { grid-column:2 / -1; aspect-ratio:auto; padding:10px; justify-content:flex-start; }
 #compare_images .ci_shead { position:sticky; top:0; z-index:2; background:#fff; font-weight:bold; border-bottom:2px solid #556b83; padding:6px 0 4px; }
 @media (max-width: 700px) { #compare_images .ci_srow { grid-template-columns:repeat(3, minmax(0, 1fr)); } #compare_images .ci_sname { grid-column:1 / -1; } }
 @media (hover: none) { .ci_keys { display:none; } }   /* no arrow keys on a touch screen */
@@ -134,6 +135,12 @@
   // left, right: view). Tests: CompareImagesTest, tests/e2e/test_compare_images.py.
   function bySpecimenPage() {
     var rows = data.rows || [];
+    var byCode = {};
+    rows.forEach(function (r) { byCode[r.code] = r; });
+    // every pasted code once, in pasted order (review of 18 Dec): imaged, without images, or no match
+    var entries = data.entries || rows.map(function (r) { return { code: r.code, status: 'imaged' }; });
+    var report = data.report || null;
+    var hideEmpty = false;
     var SH = [['h', 'head'], ['p', 'profile'], ['d', 'dorsal']];
     var box = document.getElementById('compare_images');
     var grid = box.querySelector('.ci_grid');
@@ -147,8 +154,33 @@
     if (line) {
       line.title = line.textContent;
       var nsp = Object.keys(species).length;
-      line.textContent = rows.length.toLocaleString('en-US') + ' of ' + (data.listed || rows.length).toLocaleString('en-US')
-        + ' listed specimens have a head, profile or dorsal image (' + nsp.toLocaleString('en-US') + (nsp === 1 ? ' species' : ' species') + '), in the order of the list.';
+      var f = function (n) { return Number(n).toLocaleString('en-US'); };
+      if (report) {
+        var bits = [f(report.pasted) + (report.pasted === 1 ? ' code pasted' : ' codes pasted')];
+        if (report.repeated) bits.push(f(report.repeated) + ' repeated');
+        if (report.unmatched) bits.push(f(report.unmatched) + ' with no match in this search');
+        if (report.noImages) bits.push(f(report.noImages) + ' found without a head, profile or dorsal image');
+        line.textContent = f(report.imaged) + (report.imaged === 1 ? ' specimen' : ' specimens') + ' with images \u00b7 '
+          + f(report.species) + ' species \u00b7 ' + bits.join(' \u00b7 ') + '. In the order of your list.';
+      } else {
+        line.textContent = f(rows.length) + ' specimens with images (' + f(nsp) + ' species), in the order of the list.';
+      }
+      if (report && (report.unmatched || report.noImages)) {
+        var tg = el('button', null, 'Hide rows without images');
+        tg.type = 'button';
+        tg.id = 'ci_hide_empty';
+        tg.setAttribute('aria-pressed', 'false');
+        tg.addEventListener('click', function () {
+          hideEmpty = !hideEmpty;
+          tg.setAttribute('aria-pressed', hideEmpty ? 'true' : 'false');
+          tg.textContent = hideEmpty ? 'Show rows without images' : 'Hide rows without images';
+          draw();
+        });
+        var ctl = document.getElementById('ci_controls');
+        var g = el('div', 'ci_group');
+        g.appendChild(tg);
+        ctl.insertBefore(g, ctl.firstChild);
+      }
     }
     var help = document.querySelector('#compare_images_page .ci_help');
     if (help) help.textContent = 'One row a specimen, in the order of your list. Click an image to enlarge it; the arrow keys then step to the next specimen (up, down) or view (left, right).';
@@ -170,7 +202,23 @@
       grid.appendChild(head);
       if (!rows.length) { grid.appendChild(el('div', 'ci_none', 'No specimen of the list has a head, profile or dorsal image.')); return; }
       var size = w > 520 ? 'high' : 'med';
-      rows.forEach(function (r, i) {
+      entries.forEach(function (e) {
+        var r = byCode[e.code];
+        if (!r) {   // a pasted code without images, or with no match: its row stays, so the list can be checked
+          if (hideEmpty) return;
+          var empty = el('div', 'ci_srow ci_sempty');
+          var nm = el('div', 'ci_sname');
+          if (e.status === 'noImages') {
+            var lk = el('a', null, e.code.toUpperCase());
+            lk.href = data.app + '/specimen.do?code=' + encodeURIComponent(e.code);
+            nm.appendChild(lk);
+          } else nm.appendChild(document.createTextNode(e.code));
+          empty.appendChild(nm);
+          empty.appendChild(el('div', 'ci_missing ci_sstatus', e.status === 'noImages' ? 'No head, profile or dorsal image' : 'No match in this search'));
+          grid.appendChild(empty);
+          return;
+        }
+        var i = rows.indexOf(r);
         var row = el('div', 'ci_srow');
         var name = el('div', 'ci_sname');
         var a = el('a', null, '');

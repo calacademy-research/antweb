@@ -74,6 +74,14 @@ public final class CompareImages {
         specimenOrder = codes == null ? null : new ArrayList<>(codes);
     }
 
+    private java.util.Set<String> foundCodes = null;   // codes of the pasted list that the search matched, imaged or not
+
+    /** The codes the search matched, with or without images: tells "no image" from "no match". */
+    public void setFoundCodes(java.util.Set<String> codes) {
+        foundCodes = new java.util.HashSet<>();
+        if (codes != null) for (String c : codes) foundCodes.add(low(c));
+    }
+
     public boolean isBySpecimen() {
         return specimenOrder != null;
     }
@@ -240,6 +248,39 @@ public final class CompareImages {
         return species;
     }
 
+    // Every pasted code once, in the pasted order, with what became of it (review of 18 Dec: a visitor checking which
+    // specimens still need imaging wants exactly the ones without images); and the counts of the input report.
+    private void addReport(Map<String, Object> data, List<Map<String, Object>> rows) {
+        java.util.Set<String> imaged = new java.util.HashSet<>();
+        java.util.Set<String> species = new java.util.HashSet<>();
+        for (Map<String, Object> r : rows) { imaged.add(low((String) r.get("code"))); species.add((String) r.get("name")); }
+        List<Map<String, Object>> entries = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        int pasted = 0, repeated = 0, unmatched = 0, noImages = 0;
+        for (String code : specimenOrder) {
+            String c = low(code);
+            if (c.isEmpty()) continue;
+            ++pasted;
+            if (!seen.add(c)) { ++repeated; continue; }
+            String status = imaged.contains(c) ? "imaged" : foundCodes != null && foundCodes.contains(c) ? "noImages" : "noMatch";
+            if ("noImages".equals(status)) ++noImages;
+            if ("noMatch".equals(status)) ++unmatched;
+            Map<String, Object> e = new LinkedHashMap<>();
+            e.put("code", imaged.contains(c) || "noImages".equals(status) ? c : code.trim());
+            e.put("status", status);
+            entries.add(e);
+        }
+        Map<String, Object> report = new LinkedHashMap<>();
+        report.put("pasted", pasted);
+        report.put("repeated", repeated);
+        report.put("unmatched", unmatched);
+        report.put("noImages", noImages);
+        report.put("imaged", imaged.size());
+        report.put("species", species.size());
+        data.put("report", report);
+        data.put("entries", entries);
+    }
+
     // The specimens of a pasted list of codes, in the pasted order (codes matched without regard to case; a code pasted
     // twice is shown once), each with its name.
     private List<Map<String, Object>> specimenRows() {
@@ -314,7 +355,9 @@ public final class CompareImages {
         if (specimenOrder != null) {
             data.put("bySpecimen", true);
             data.put("listed", specimenOrder.size());
-            data.put("rows", specimenRows());
+            List<Map<String, Object>> rows = specimenRows();
+            data.put("rows", rows);
+            addReport(data, rows);
         }
         data.put("truncated", truncated);
         if (imgRoot != null) data.put("imgRoot", imgRoot);

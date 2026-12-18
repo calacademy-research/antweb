@@ -555,6 +555,11 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 compare.add(rset.getString(1), rset.getString(2), rset.getString(3), rset.getString(4), rset.getString(5), rset.getString(6),
                     rset.getString(7), rset.getString(8), rset.getString(9), rset.getInt(10));
             }
+            if (compare.isBySpecimen()) {   // the matched codes, imaged or not: "no image" is told from "no match"
+                java.util.Set<String> matched = new java.util.HashSet<>();
+                for (String[] row : distinct("sp.code", 1, where)) matched.add(row[0]);
+                compare.setFoundCodes(matched);
+            }
             compare.setPicked(pickedSpecimens(compare.codes()));
             try {
                 compare.setSuggested(Suggestion.photographerRates(connection, compare.codes()));
