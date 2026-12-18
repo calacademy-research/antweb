@@ -56,6 +56,6 @@ public class RestartNoticeTest extends TestCase {
         String body = RestartNotice.body("2026-12-18T05:30:00-0800 restarted: no answer from the application for 15 minutes", "production");
         assertTrue(body, body.contains("restarted AntWeb production"));
         assertTrue(body, body.contains("docs/runbook.md"));
-        assertEquals("AntWeb production: restarted after no answer for 15 minutes", RestartNotice.subject("production"));
+        assertEquals("AntWeb production: restarted automatically (no answer)", RestartNotice.subject("production"));
     }
 }

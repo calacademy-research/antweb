@@ -46,12 +46,12 @@ public final class RestartNotice {
     }
 
     public static String subject(String env) {
-        return "AntWeb " + env + ": restarted after no answer for 15 minutes";
+        return "AntWeb " + env + ": restarted automatically (no answer)";
     }
 
     public static String body(String notice, String env) {
-        return "bin/reboot_checker.sh restarted AntWeb " + env + " because the application gave no answer to three"
-            + " checks in a row (every 5 minutes). It is up again now.\n\n"
+        return "bin/reboot_checker.sh restarted AntWeb " + env + " because the application (three checks in a row) or"
+            + " the storage mount /mnt/antweb (two checks in a row) gave no answer. It is up again now.\n\n"
             + "The script's note: " + notice + "\n\n"
             + "Why it hung is not known from this email: check the storage mount email (if any), rebootCheck.log and"
             + " compute.log. See docs/runbook.md, \"Restart checker and watchdog\".";
