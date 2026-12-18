@@ -7,6 +7,15 @@
 # reached Cloudflare's challenge page, so the app's answer was never seen.
 # ANTWEB_URL overrides it (e.g. ANTWEB_URL=http://127.0.0.1:8081).
 # --dry-run: print the URL and the answer, restart nothing, write no log.
+#
+# No answer at all (2026-12-18): production hung from 05:15 to 05:42 while the /mnt/antweb mount stalled, and every
+# check logged "Empty response ... No action taken" until it was restarted by hand. An empty answer is now counted
+# (REBOOT_STATE_DIR, default /var/lib/antweb-reboot-checker, root only, outside the container's folders); any
+# other answer clears the count. At the EMPTY_LIMIT-th empty answer in a row (3: 15 minutes) the container is
+# restarted, unless it started less than STARTING_SECS ago (it loads its caches for 2 to 4 minutes after a start),
+# and ../logs/web/restart-notice.txt tells the application, which emails the administrators once it is up again
+# (RestartNotice). Uploads cannot be asked about while the app gives no answer: 15 minutes of silence is taken as
+# a hang. Test: tests/unit/test_reboot_checker.py.
 log_path="../logs/detail/rebootCheck.log"
 cd "$(dirname "$0")"
 
@@ -24,6 +33,40 @@ log_line() {
 
 dry_run=0
 [[ "$1" == "--dry-run" ]] && dry_run=1
+
+EMPTY_LIMIT=3
+STARTING_SECS=600
+state_dir="${REBOOT_STATE_DIR:-/var/lib/antweb-reboot-checker}"
+count_file="$state_dir/empty-count"
+notice_file="../logs/web/restart-notice.txt"
+
+empty_count() {
+    local n=0
+    [[ -f "$count_file" && ! -L "$count_file" ]] && n=$(head -c 10 "$count_file" | tr -cd '0-9')
+    echo "${n:-0}"
+}
+set_count() {
+    [[ $dry_run == 1 ]] && return 0
+    mkdir -p "$state_dir" && chmod 700 "$state_dir"
+    [[ -L "$count_file" ]] && rm -f "$count_file"
+    echo "$1" > "$count_file"
+}
+# Seconds since the container started; a large number when docker cannot say (then it is not "starting").
+container_age() {
+    local started s
+    started=$(docker inspect -f '{{.State.StartedAt}}' antweb_antweb_1 2>/dev/null)
+    s=$(date -d "$started" +%s 2>/dev/null) || { echo 999999; return; }
+    echo $(( $(date +%s) - s ))
+}
+# The note for the application, written like bin/db-daily-dump.sh writes its status line: a new file of a unique
+# name renamed over the old one, so this root script never writes through a link planted in the tomcat-owned folder.
+write_notice() {
+    local dir tmp
+    dir=$(dirname "$notice_file")
+    [[ -d "$dir" && ! -L "$dir" ]] || return 0
+    tmp=$(mktemp "$dir/.restart-notice.XXXXXX") || return 0
+    echo "$1" > "$tmp" && chmod 644 "$tmp" && mv -fT "$tmp" "$notice_file" || rm -f "$tmp"
+}
 
 base_url="${ANTWEB_URL:-http://127.0.0.1:8081}"
 base_url="${base_url%/}"
@@ -49,13 +92,20 @@ if [[ "$busy" == busy:* ]]; then
     done
 fi
 
+# Any answer at all clears the count of empty answers.
+if [[ -n "$page_content" ]] && (( $(empty_count) > 0 )); then set_count 0; fi
+
 if [[ $dry_run == 1 ]]; then
     echo "URL: $base_url/util.do?action=isRestart"
     echo "isBusy: ${busy:-no answer}"
     if [[ "$page_content" == *"<b>false</b>"* ]]; then echo "Answer: false (no restart)"
     elif [[ "$page_content" == *"<b>true</b>"* ]]; then echo "Answer: true (would restart antweb_antweb_1)"
     elif [[ "$page_content" == *"case#"* ]]; then echo "Answer: case# (would restart antweb_antweb_1)"
-    elif [[ -z "$page_content" ]]; then echo "Answer: empty (app down or unreachable; no action)"
+    elif [[ -z "$page_content" ]]; then
+        n=$(empty_count)
+        echo "Answer: empty (app down or unreachable); $n empty answers in a row recorded before this check"
+        if (( n + 1 >= EMPTY_LIMIT )); then echo "No action in a dry run; would restart at the next empty answer (container up $(container_age) s; not if under $STARTING_SECS s)"
+        else echo "No action; restart after $EMPTY_LIMIT empty answers in a row"; fi
     else echo "Answer: unexpected (no action). First 300 characters:"; echo "${page_content:0:300}"
     fi
     exit 0
@@ -86,10 +136,26 @@ elif [[ "$page_content" == *"case#"* ]]; then
     docker restart antweb_antweb_1
 
 elif [[ -z "$page_content" ]]; then
-    str="Warning: Empty response (app may be down). No action taken. $now"
+    n=$(( $(empty_count) + 1 ))
+    age=$(container_age)
+    if (( n >= EMPTY_LIMIT && age >= STARTING_SECS )); then
+        str="Empty response $n times in a row (no answer for $(( n * 5 )) minutes). Container restart: $now"
+        echo "$str"
+        log_line "$str"
+        docker restart antweb_antweb_1
+        set_count 0
+        write_notice "$(date '+%Y-%m-%dT%H:%M:%S%z') restarted: no answer from the application for $(( n * 5 )) minutes ($n checks in a row by bin/reboot_checker.sh)"
+    else
+        set_count "$n"
+        if (( n >= EMPTY_LIMIT )); then
+            str="Warning: Empty response $n times in a row, but the container started $age s ago (loading its caches); not restarting yet. $now"
+        else
+            str="Warning: Empty response (app may be down), $n of $EMPTY_LIMIT in a row. No action yet. $now"
+        fi
+        echo "$str"
+        log_line "$str"
+    fi
     exit_code=1
-    echo "$str"
-    log_line "$str"
 
 else
     str="Warning: Unexpected response. No action taken. $now"
