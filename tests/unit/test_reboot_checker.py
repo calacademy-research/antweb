@@ -218,6 +218,26 @@ class RebootChecker(unittest.TestCase):
         r = self.run_checker("", "", None, "--dry-run")
         self.assertIn("would restart now", r.stdout)
 
+    # second review of #484
+    def test_a_reused_pid_is_not_a_hanging_probe(self):
+        os.makedirs(self.state, exist_ok=True)
+        with open(os.path.join(self.state, "mount-probe-pid"), "w") as f:
+            f.write(f"{os.getpid()} 1 not-this-boot\n")   # this test's own process: alive, but not a probe
+        marker = os.path.join(self.tmp, "probe-ran")
+        self.run_checker(answer="<b>false</b>", probe="touch " + marker)
+        self.assertTrue(os.path.exists(marker), "a new probe must run")
+
+    def test_no_mount_restart_while_the_app_is_busy(self):
+        for _ in range(3):
+            r = self.run_checker(answer="<b>false</b>", busy="busy: nightly run", probe="sleep 5")
+        self.assertEqual(self.rclone_restarts(), 0, r.stdout)
+        self.assertIn("busy", r.stdout)
+
+    def test_empty_answer_restarts_at_most_twice_an_hour(self):
+        for _ in range(12):
+            self.run_checker()
+        self.assertEqual(self.restarts(), 2)
+
     def test_true_answer_still_restarts_at_once(self):
         self.run_checker(answer="<b>true</b>")
         self.assertEqual(self.restarts(), 1)
