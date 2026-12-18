@@ -126,6 +126,17 @@ www.antweb.org {
             }
         }
 
+        # The outside uptime check of the website itself (2026-12-18; tests/e2e/test_site_check.py): Cloudflare's
+        # challenge lets /v3.1/ through, so this one path goes to Tomcat's read-only isBusy answer. The uptime check
+        # on https://www.antweb.org/v3.1/ only reaches the API container and stayed green while Tomcat hung.
+        handle /v3.1/site-check {
+            header Cache-Control "no-store"
+            rewrite * /util.do?action=isBusy
+            reverse_proxy antweb:8080 {
+                header_up X-Forwarded-For {http.request.remote.host}
+            }
+        }
+
         handle_path /v3.1/* {
             reverse_proxy api:5000 {
                 header_up X-Forwarded-For {http.request.remote.host}
