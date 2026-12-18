@@ -60,9 +60,15 @@ set_count() {
 # Seconds since the container started; a large number when docker cannot say (then it is not "starting").
 container_age() {
     local started s
-    started=$(docker inspect -f '{{.State.StartedAt}}' antweb_antweb_1 2>/dev/null)
+    started=$(docker inspect -f '{{.State.StartedAt}}' antweb_antweb_1 2>/dev/null | tr -d '[:space:]')
+    [[ -n "$started" ]] || { echo 999999; return; }
     s=$(date -d "$started" +%s 2>/dev/null) || { echo 999999; return; }
     echo $(( $(date +%s) - s ))
+}
+# Review of #484: a container stopped on purpose (staging refresh, a dump restore, maintenance) also gives no answer;
+# it is never started by this script.
+container_running() {
+    [[ "$(docker inspect -f '{{.State.Running}}' antweb_antweb_1 2>/dev/null | tr -d '[:space:]')" == "true" ]]
 }
 # The note for the application, written like bin/db-daily-dump.sh writes its status line: a new file of a unique
 # name renamed over the old one, so this root script never writes through a link planted in the tomcat-owned folder.
@@ -78,45 +84,61 @@ base_url="${ANTWEB_URL:-http://127.0.0.1:8081}"
 base_url="${base_url%/}"
 
 MOUNT_LIMIT=2
+MOUNT_RESTART_GAP_SECS=3600   # review of #484: at most one mount restart an hour, then only log
 mount_count_file="$state_dir/mount-hang-count"
+mount_restart_file="$state_dir/mount-last-restart"
+probe_pid_file="$state_dir/mount-probe-pid"
 rclone_unit="${RCLONE_UNIT:-rclone}"
 # Write and read back a small file, like the application's MountCheck: a stat can be answered from rclone's
 # directory cache while the mount itself is stuck.
 mount_probe="${MOUNT_PROBE:-/bin/sh -c 'date > /mnt/antweb/web/log/specimen/mountcheck-host.txt && cat /mnt/antweb/web/log/specimen/mountcheck-host.txt'}"
 probe_secs="${MOUNT_PROBE_SECS:-20}"
 
+read_num() { local n=""; [[ -f "$1" && ! -L "$1" ]] && n=$(head -c 20 "$1" | tr -cd '0-9'); echo "${n:-0}"; }
+write_state() { mkdir -p "$state_dir" && chmod 700 "$state_dir"; rm -f "$1"; echo "$2" > "$1"; }
+
+# 0: the probe hangs (or the last one still hangs: no new one is started, so stuck probes do not pile up); 1: it answered.
 mount_hangs() {
+    local old i pid
+    old=$(read_num "$probe_pid_file")
+    if (( old > 0 )) && kill -0 "$old" 2>/dev/null; then return 0; fi
     eval "$mount_probe" >/dev/null 2>&1 &
-    local pid=$! i
+    pid=$!
     for (( i = 0; i < probe_secs * 10; i++ )); do
-        kill -0 "$pid" 2>/dev/null || return 1
+        kill -0 "$pid" 2>/dev/null || { rm -f "$probe_pid_file"; return 1; }
         sleep 0.1
     done
-    kill -0 "$pid" 2>/dev/null || return 1
+    kill -0 "$pid" 2>/dev/null || { rm -f "$probe_pid_file"; return 1; }
     disown "$pid" 2>/dev/null
+    write_state "$probe_pid_file" "$pid"
     return 0
 }
 
-if systemctl cat "$rclone_unit" >/dev/null 2>&1 && mount_hangs; then
-    m=0
-    [[ -f "$mount_count_file" && ! -L "$mount_count_file" ]] && m=$(head -c 10 "$mount_count_file" | tr -cd '0-9')
-    m=$(( ${m:-0} + 1 ))
-    if [[ $dry_run == 1 ]]; then
-        echo "Mount /mnt/antweb: no answer in $probe_secs s ($m hung in a row with this one; restart of $rclone_unit and AntWeb at $MOUNT_LIMIT)"
+if [[ $dry_run == 1 ]]; then
+    echo "Mount /mnt/antweb: $(read_num "$mount_count_file") hung probes in a row recorded (a dry run runs no probe)"
+elif systemctl cat "$rclone_unit" >/dev/null 2>&1 && mount_hangs; then
+    m=$(( $(read_num "$mount_count_file") + 1 ))
+    last=$(read_num "$mount_restart_file")
+    if (( m >= MOUNT_LIMIT )) && (( $(date +%s) - last < MOUNT_RESTART_GAP_SECS )); then
+        write_state "$mount_count_file" "$m"
+        str="Warning: mount /mnt/antweb still hangs ($m checks in a row); restarted less than an hour ago, not restarting again. $(date)"
+        echo "$str"; log_line "$str"
     elif (( m >= MOUNT_LIMIT )); then
         str="Mount /mnt/antweb hung $m checks in a row. Restarting $rclone_unit, then the container: $(date)"
         echo "$str"; log_line "$str"
         systemctl restart "$rclone_unit"
-        docker restart antweb_antweb_1
-        mkdir -p "$state_dir" && chmod 700 "$state_dir"; rm -f "$mount_count_file" "$count_file"
+        systemctl cat rclone-dbarchive >/dev/null 2>&1 && systemctl restart rclone-dbarchive
+        if container_running; then docker restart antweb_antweb_1; fi
+        rm -f "$mount_count_file" "$count_file" "$probe_pid_file"
+        write_state "$mount_restart_file" "$(date +%s)"
         write_notice "$(date '+%Y-%m-%dT%H:%M:%S%z') restarted: the storage mount /mnt/antweb gave no answer for $(( m * 5 )) minutes; rclone and AntWeb were restarted by bin/reboot_checker.sh"
         exit 1
     else
-        mkdir -p "$state_dir" && chmod 700 "$state_dir"; rm -f "$mount_count_file"; echo "$m" > "$mount_count_file"
+        write_state "$mount_count_file" "$m"
         str="Warning: mount /mnt/antweb gave no answer in $probe_secs s ($m of $MOUNT_LIMIT in a row). $(date)"
         echo "$str"; log_line "$str"
     fi
-elif [[ $dry_run != 1 && -f "$mount_count_file" ]]; then
+elif [[ -f "$mount_count_file" ]]; then
     rm -f "$mount_count_file"
 fi
 
@@ -153,7 +175,7 @@ if [[ $dry_run == 1 ]]; then
     elif [[ -z "$page_content" ]]; then
         n=$(empty_count)
         echo "Answer: empty (app down or unreachable); $n empty answers in a row recorded before this check"
-        if (( n + 1 >= EMPTY_LIMIT )); then echo "No action in a dry run; would restart at the next empty answer (container up $(container_age) s; not if under $STARTING_SECS s)"
+        if (( n + 1 >= EMPTY_LIMIT )); then echo "No action in a dry run; a real run would restart now (container up $(container_age) s; not if under $STARTING_SECS s or not running)"
         else echo "No action; restart after $EMPTY_LIMIT empty answers in a row"; fi
     else echo "Answer: unexpected (no action). First 300 characters:"; echo "${page_content:0:300}"
     fi
@@ -187,7 +209,12 @@ elif [[ "$page_content" == *"case#"* ]]; then
 elif [[ -z "$page_content" ]]; then
     n=$(( $(empty_count) + 1 ))
     age=$(container_age)
-    if (( n >= EMPTY_LIMIT && age >= STARTING_SECS )); then
+    if ! container_running; then
+        set_count 0
+        str="Empty response: the container is not running (stopped on purpose?); not starting it. $now"
+        echo "$str"
+        log_line "$str"
+    elif (( n >= EMPTY_LIMIT && age >= STARTING_SECS )); then
         str="Empty response $n times in a row (no answer for $(( n * 5 )) minutes). Container restart: $now"
         echo "$str"
         log_line "$str"

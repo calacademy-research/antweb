@@ -57,19 +57,38 @@ public final class RestartNotice {
             + " compute.log. See docs/runbook.md, \"Restart checker and watchdog\".";
     }
 
-    /** Reads the notice and, if there is one, emails and records it. Never throws. */
+    /** Reads the notice and, if there is one, records it and emails it. Never throws. */
     public static void check() {
         try {
             String notice = take(new File(LogMgr.getWebLogRoot(), FILE));
             if (notice == null) return;
             String env = AntwebProps.isStageMode() ? "staging" : "production";
-            Emailer.sendMail(AntwebUtil.getDevEmail(), subject(env), body(notice, env));
-            LogMgr.appendLog("compute.log", "  " + TITLE + ": " + notice, true);
-            try (Connection connection = DBUtilSimple.getDataSource().getConnection()) {
-                AdminAlertMgr.addIfFresh(TITLE + ": " + notice, TITLE, AdminAlertMgr.WEEK, connection);
-            }
+            report(notice, env,
+                () -> LogMgr.appendLog("compute.log", "  " + TITLE + ": " + notice, true),
+                () -> {
+                    try (Connection connection = DBUtilSimple.getDataSource().getConnection()) {
+                        AdminAlertMgr.addIfFresh(TITLE + ": " + notice, TITLE, AdminAlertMgr.WEEK, connection);
+                    } catch (java.sql.SQLException e) {
+                        throw new RuntimeException(e);
+                    }
+                },
+                () -> Emailer.sendMail(AntwebUtil.getDevEmail(), subject(env), body(notice, env)));
         } catch (Exception e) {
             s_log.warn("check() e:" + e);
+        }
+    }
+
+    /**
+     * The three records of a restart, each on its own (review of #484): the compute.log line and the admin alert come
+     * first, so a mail outage, likely after a network or storage incident, does not lose the record.
+     */
+    public static void report(String notice, String env, Runnable log, Runnable alert, Runnable email) {
+        for (Runnable step : new Runnable[] {log, alert, email}) {
+            try {
+                step.run();
+            } catch (RuntimeException e) {
+                s_log.warn("report() " + env + " step failed e:" + e + " notice:" + notice);
+            }
         }
     }
 

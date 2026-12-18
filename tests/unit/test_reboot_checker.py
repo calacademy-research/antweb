@@ -92,7 +92,7 @@ class RebootChecker(unittest.TestCase):
         if not os.path.exists(self.docker_log):
             return 0
         with open(self.docker_log) as f:
-            return sum(1 for line in f if line.startswith("restart rclone"))
+            return sum(1 for line in f if line.strip() == "restart rclone")
 
     def count(self):
         p = os.path.join(self.state, "empty-count")
@@ -165,14 +165,16 @@ class RebootChecker(unittest.TestCase):
         self.assertEqual(self.restarts(), 1)
         with open(self.docker_log) as f:
             lines = [l.split()[0] + " " + l.split()[1] for l in f if l.startswith("restart")]
-        self.assertEqual(lines, ["restart rclone", "restart antweb_antweb_1"])
+        self.assertEqual(lines, ["restart rclone", "restart rclone-dbarchive", "restart antweb_antweb_1"])
         with open(self.notice) as f:
             self.assertIn("/mnt/antweb", f.read())
 
     def test_a_working_probe_clears_the_mount_count(self):
-        self.run_checker(answer="<b>false</b>", probe="sleep 5")
+        import time
+        self.run_checker(answer="<b>false</b>", probe="sleep 2")
+        time.sleep(4)   # the stuck probe has ended: the mount answers again
         self.run_checker(answer="<b>false</b>")
-        self.run_checker(answer="<b>false</b>", probe="sleep 5")
+        self.run_checker(answer="<b>false</b>", probe="sleep 2")
         self.assertEqual(self.rclone_restarts(), 0)
 
     def test_dry_run_does_not_restart_rclone(self):
