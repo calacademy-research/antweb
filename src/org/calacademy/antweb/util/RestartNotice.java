@@ -67,7 +67,8 @@ public final class RestartNotice {
                 () -> LogMgr.appendLog("compute.log", "  " + TITLE + ": " + notice, true),
                 () -> {
                     try (Connection connection = DBUtilSimple.getDataSource().getConnection()) {
-                        AdminAlertMgr.addIfFresh(TITLE + ": " + notice, TITLE, AdminAlertMgr.WEEK, connection);
+                        // One alert for every restart (at most two an hour), not one a week.
+                        AdminAlertMgr.add(TITLE + ": " + notice, connection);
                     } catch (java.sql.SQLException e) {
                         throw new RuntimeException(e);
                     }

@@ -119,8 +119,10 @@ def differences(recorded: dict, current: dict) -> list[str]:
     # A link that only changed kind (a recent image linked to its specimen while its name is unknown, to its taxon
     # otherwise; home page 2026-12-18) is not a lost link: the two kinds are compared as one when their total holds.
     links = ("specimen_links", "taxon_links")
+    # Only a small shift counts as moved (review of #484): every taxon link turning into a specimen link is a change.
     moved = all(k in recorded and k in current for k in links) and \
-        sum(recorded[k] for k in links) == sum(current[k] for k in links)
+        sum(recorded[k] for k in links) == sum(current[k] for k in links) and \
+        abs(current["specimen_links"] - recorded["specimen_links"]) <= max(2, TOLERANCE * sum(recorded[k] for k in links))
     for k in COUNT_KEYS:
         if moved and k in links:
             continue
