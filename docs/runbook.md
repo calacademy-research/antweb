@@ -1472,6 +1472,8 @@ On 2026-10-22 both production mounts stopped working for 26 hours: the Spaces ac
 (it was believed to be staging's only). Upload reports showed "no longer available", the CAS file copy failed and the
 01:00 dump was not written. Since 2026-10-23 the hourly `MountCheck` emails within the hour.
 
+**The mount command is in git** (since 2026-12-18): `tools/server/rclone-antweb.conf`, installed as the drop-in `/etc/systemd/system/rclone.service.d/antweb.conf` by `bash tools/server/install-rclone-unit.sh` (keeps the unit as it was in `/root/rclone.service.before-<date>`, adds log rotation, reloads systemd; restarts nothing). It takes effect at `systemctl restart rclone && docker restart antweb_antweb_1` (AntWeb down 2 to 4 minutes). Cache 20 GB and 7 days (it was 60 GB and 1000 hours on a 155 GB disk), 30 s idle and 15 s connect timeouts to Spaces (5 minutes before), log `/var/log/rclone-antweb.log` at INFO (before: syslog at NOTICE, which logged nothing on 2026-12-18, when the mount stalled at 05:15 and AntWeb hung until 05:42). Rollback: `rm /etc/systemd/system/rclone.service.d/antweb.conf; systemctl daemon-reload`, then the same restart. Change it only in git.
+
 **Rule: before deleting or rotating a Spaces key, check every server that may use it**
 (`grep access_key_id /root/.config/rclone/rclone.conf` on each droplet shows the key id, never the secret; compare it
 with the Access Key column in the DigitalOcean list). A bucket with a bucket policy (`antweb`) accepts only Full Access keys.

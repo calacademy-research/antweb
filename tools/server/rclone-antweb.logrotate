@@ -1,0 +1,9 @@
+# /etc/logrotate.d/rclone-antweb (tools/server/install-rclone-unit.sh): the /mnt/antweb mount's log, 14 days.
+/var/log/rclone-antweb.log {
+    daily
+    rotate 14
+    compress
+    missingok
+    notifempty
+    copytruncate
+}

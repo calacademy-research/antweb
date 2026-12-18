@@ -1,4 +1,7 @@
-"""tools/server/rclone.service: the /mnt/antweb mount on antweb-prod, kept in git since 2026-12-18.
+"""tools/server/rclone-antweb.conf: the mount command of /mnt/antweb on antweb-prod, kept in git since 2026-12-18.
+
+It is a systemd drop-in (/etc/systemd/system/rclone.service.d/antweb.conf) that replaces only ExecStart of the
+rclone.service on the server, so the rest of that unit is kept and removing the drop-in is the rollback.
 
 On 2026-12-18 the mount stalled at 05:15 and AntWeb hung until 05:42. The unit then on the server allowed a 60 GB
 cache on a 155 GB disk that was at 85% (the cache held 50 GB), waited 5 minutes on an idle connection to Spaces before
@@ -7,7 +10,7 @@ retrying, and logged only to syslog at NOTICE (nothing was logged). This unit mu
 - give up on an idle connection to Spaces after 30 s (and on connecting after 15 s);
 - log at INFO to /var/log/rclone-antweb.log (rotated by tools/server/rclone-antweb.logrotate);
 - keep the mount options the application relies on (uid 2001, gid 2000, allow-other, public-read uploads);
-and the install script must back up the unit in use before replacing it.
+and the install script must put it in the drop-in folder, reload systemd, and keep the command it replaces.
 Run: python3 tests/unit/test_rclone_unit.py
 """
 import os
@@ -16,14 +19,16 @@ import sys
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-UNIT = os.path.join(REPO, "tools", "server", "rclone.service")
+UNIT = os.path.join(REPO, "tools", "server", "rclone-antweb.conf")
 INSTALL = os.path.join(REPO, "tools", "server", "install-rclone-unit.sh")
 ROTATE = os.path.join(REPO, "tools", "server", "rclone-antweb.logrotate")
 
 
 def exec_start():
     text = open(UNIT).read()
-    m = re.search(r"^ExecStart=(.*?)(?<!\\)\n", text, re.S | re.M)
+    self_reset = re.search(r"^ExecStart=\s*$", text, re.M)
+    assert self_reset, "the drop-in must clear the unit's ExecStart first (an empty ExecStart= line)"
+    m = re.search(r"^ExecStart=(\S.*?)(?<!\\)\n", text, re.S | re.M)
     return m.group(1).replace("\\\n", " ")
 
 
@@ -55,9 +60,10 @@ class RcloneUnit(unittest.TestCase):
                     "--s3-acl public-read", "--vfs-cache-mode full", "--use-server-modtime"):
             self.assertIn(opt, cmd)
 
-    def test_install_backs_up_first(self):
+    def test_install_keeps_the_old_command_and_reloads(self):
         s = open(INSTALL).read()
-        self.assertLess(s.index("cp -a /etc/systemd/system/rclone.service"), s.index("install -m 644"))
+        self.assertIn("/etc/systemd/system/rclone.service.d/antweb.conf", s)
+        self.assertLess(s.index("systemctl cat rclone >"), s.index("install -m 644"))
         self.assertIn("daemon-reload", s)
 
 
