@@ -4,7 +4,7 @@ services:
       args:
         ENV: STAGE
     extra_hosts:
-      - "antcat-export:10.124.0.4"
+      - "antcat-export:10.124.0.5"
 
   mysql:
     volumes:

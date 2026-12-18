@@ -259,7 +259,7 @@ After any restart AntWeb needs 2 to 4 minutes to load its caches. A restart duri
 
 - Set 5 skipped in the nightly run; caches reloaded instead (`AntwebMgr.populate`). An admin can still run `utilData.do?action=set5`.
 - The AntCat size guard always passes on staging (`validateWorldantsFile()`), so staging loads whatever file it gets.
-- Staging fetches the same `antcat-export` file (10.124.0.4) as production.
+- Staging fetches the same `antcat-export` file as production (from antcat-prod, 10.124.0.5; tests/unit/test_antcat_export_address.py).
 - TaxonWorks: runs only if `/root/antweb-next/etc/taxonworks.properties` exists on staging.
 - Upload emails are off by default on staging.
 
