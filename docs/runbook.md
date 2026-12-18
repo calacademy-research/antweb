@@ -1485,6 +1485,7 @@ systemctl status rclone rclone-dbarchive --no-pager | grep -E "Active|error" ; f
   make a new Full Access key in https://cloud.digitalocean.com/spaces/access_keys, then Brian types it in at a prompt
   (never in chat or a file in git):
   `read -rp 'Key id: ' K; read -rsp 'Secret: ' S; echo; rclone config update digitalocean access_key_id="$K" secret_access_key="$S" >/dev/null; unset K S`
+- Since 2026-12-18 `bin/reboot_checker.sh` (every 5 minutes) also writes and reads back `/mnt/antweb/web/log/specimen/mountcheck-host.txt` with a 20-second limit. At the second check in a row with no answer (10 minutes) it restarts `rclone`, then AntWeb, and the application emails once it is up ("restarted after no answer"; the email names the mount). It does not restart for a key error (the probe fails fast, it does not hang): that still needs a new key, below.
 - Then `systemctl restart rclone rclone-dbarchive`, check `findmnt` again, and restart AntWeb
   (`docker restart antweb_antweb_1`, 2 to 4 minutes): the container keeps the dead mount until it restarts.
 - A dump that was missed: run `/root/antweb/bin/db-daily-dump.sh` by hand (about 2 minutes, about 120 MB).

@@ -16,6 +16,12 @@
 # and ../logs/web/restart-notice.txt tells the application, which emails the administrators once it is up again
 # (RestartNotice). Uploads cannot be asked about while the app gives no answer: 15 minutes of silence is taken as
 # a hang. Test: tests/unit/test_reboot_checker.py.
+#
+# The storage mount (2026-12-18): /mnt/antweb (rclone, service RCLONE_UNIT) is probed first with MOUNT_PROBE, at
+# most MOUNT_PROBE_SECS (20); a probe that has not returned is left running (a process stuck on a dead FUSE mount
+# cannot be killed) and counted as hung. At the second hung probe in a row (10 minutes) rclone is restarted, then
+# the container (it keeps the dead mount until it restarts), with a notice for the application. Not on a server
+# without the rclone service, and not in a dry run.
 log_path="../logs/detail/rebootCheck.log"
 cd "$(dirname "$0")"
 
@@ -70,6 +76,49 @@ write_notice() {
 
 base_url="${ANTWEB_URL:-http://127.0.0.1:8081}"
 base_url="${base_url%/}"
+
+MOUNT_LIMIT=2
+mount_count_file="$state_dir/mount-hang-count"
+rclone_unit="${RCLONE_UNIT:-rclone}"
+# Write and read back a small file, like the application's MountCheck: a stat can be answered from rclone's
+# directory cache while the mount itself is stuck.
+mount_probe="${MOUNT_PROBE:-/bin/sh -c 'date > /mnt/antweb/web/log/specimen/mountcheck-host.txt && cat /mnt/antweb/web/log/specimen/mountcheck-host.txt'}"
+probe_secs="${MOUNT_PROBE_SECS:-20}"
+
+mount_hangs() {
+    eval "$mount_probe" >/dev/null 2>&1 &
+    local pid=$! i
+    for (( i = 0; i < probe_secs * 10; i++ )); do
+        kill -0 "$pid" 2>/dev/null || return 1
+        sleep 0.1
+    done
+    kill -0 "$pid" 2>/dev/null || return 1
+    disown "$pid" 2>/dev/null
+    return 0
+}
+
+if systemctl cat "$rclone_unit" >/dev/null 2>&1 && mount_hangs; then
+    m=0
+    [[ -f "$mount_count_file" && ! -L "$mount_count_file" ]] && m=$(head -c 10 "$mount_count_file" | tr -cd '0-9')
+    m=$(( ${m:-0} + 1 ))
+    if [[ $dry_run == 1 ]]; then
+        echo "Mount /mnt/antweb: no answer in $probe_secs s ($m hung in a row with this one; restart of $rclone_unit and AntWeb at $MOUNT_LIMIT)"
+    elif (( m >= MOUNT_LIMIT )); then
+        str="Mount /mnt/antweb hung $m checks in a row. Restarting $rclone_unit, then the container: $(date)"
+        echo "$str"; log_line "$str"
+        systemctl restart "$rclone_unit"
+        docker restart antweb_antweb_1
+        mkdir -p "$state_dir" && chmod 700 "$state_dir"; rm -f "$mount_count_file" "$count_file"
+        write_notice "$(date '+%Y-%m-%dT%H:%M:%S%z') restarted: the storage mount /mnt/antweb gave no answer for $(( m * 5 )) minutes; rclone and AntWeb were restarted by bin/reboot_checker.sh"
+        exit 1
+    else
+        mkdir -p "$state_dir" && chmod 700 "$state_dir"; rm -f "$mount_count_file"; echo "$m" > "$mount_count_file"
+        str="Warning: mount /mnt/antweb gave no answer in $probe_secs s ($m of $MOUNT_LIMIT in a row). $(date)"
+        echo "$str"; log_line "$str"
+    fi
+elif [[ $dry_run != 1 && -f "$mount_count_file" ]]; then
+    rm -f "$mount_count_file"
+fi
 
 page_content=$(curl -s --max-time 10 "$base_url/util.do?action=isRestart")
 now=$(date)
