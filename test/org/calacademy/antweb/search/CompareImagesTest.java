@@ -265,4 +265,32 @@ public class CompareImagesTest extends TestCase {
         assertEquals("noMatch", entries.get(2).get("status"));
         assertEquals("noImages", entries.get(3).get("status"));
     }
+
+    /** Brian Fisher 18 Dec: a pasted list of codes shows every image of each specimen, with the label at hand and a
+        map of the specimen or its species: label shots are kept for a code list (not for species), and each row
+        carries its taxon name for the species map. A specimen with only a label image is "labelOnly". */
+    @SuppressWarnings("unchecked")
+    public void testACodeListKeepsLabelsAndTaxonNames() {
+        CompareImages c = new CompareImages(null);
+        c.setSpecimenOrder(Arrays.asList("casent0001154", "casent0002000"));
+        c.setFoundCodes(new java.util.HashSet<>(Arrays.asList("casent0001154", "casent0002000")));
+        c.add("casent0001154", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 1, "amblyoponinaemystrium rogeri");
+        c.add("casent0001154", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "l", 1, "amblyoponinaemystrium rogeri");
+        c.add("casent0002000", "mystrium", "mysticum", null, "worker", "", "", "Madagascar", "l", 1, "amblyoponinaemystrium mysticum");
+        Map<String, Object> data = new Gson().fromJson(c.toJson(), Map.class);
+        List<Map<String, Object>> rows = (List<Map<String, Object>>) data.get("rows");
+        assertEquals(2, rows.size());
+        assertTrue(((Map<String, Object>) rows.get(0).get("shots")).containsKey("l"));
+        assertEquals("amblyoponinaemystrium rogeri", rows.get(0).get("taxonName"));
+        List<Map<String, Object>> entries = (List<Map<String, Object>>) data.get("entries");
+        assertEquals("imaged", entries.get(0).get("status"));
+        assertEquals("labelOnly", entries.get(1).get("status"));
+        Map<String, Object> report = (Map<String, Object>) data.get("report");
+        assertEquals(1.0, report.get("imaged"));
+        assertEquals(1.0, report.get("labelOnly"));
+        // a search by names keeps only head, profile and dorsal
+        CompareImages names = new CompareImages(Arrays.asList("Mystrium rogeri"));
+        names.add("casent0001154", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "l", 1, "amblyoponinaemystrium rogeri");
+        assertEquals(0, names.imageCount());
+    }
 }
