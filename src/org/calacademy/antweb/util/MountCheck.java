@@ -105,6 +105,31 @@ public final class MountCheck {
         return null;
     }
 
+    /** Written every night by bin/db-daily-dump.sh beside DUMP_STATUS (2026-12-18). */
+    public static final String MONTHLY_STATUS = "db-monthly-status.txt";
+
+    /**
+     * The monthly dump's status line must say ok and be under DUMP_MAX_AGE_MS old; null when ok. The monthly dump ran
+     * from cron in the container until 2026-12-18 and failed unseen from November 2026 on (the last one was of
+     * 2026-10-01); bin/db-daily-dump.sh now makes it and writes this line every night.
+     */
+    public static String monthlyStatusProblem(File status, long now) {
+        if (!status.isFile()) {
+            if (now - startedAt() < DUMP_MAX_AGE_MS) return null;   // until the first night after the deploy
+            return "no " + status.getName() + ": the monthly dump has not been checked since bin/db-daily-dump.sh writes it";
+        }
+        String line;
+        try {
+            line = new String(Files.readAllBytes(status.toPath()), StandardCharsets.UTF_8).trim();
+        } catch (Exception e) {
+            return "cannot read " + status.getPath() + ": " + e;
+        }
+        long age = now - status.lastModified();
+        if (age > DUMP_MAX_AGE_MS) return "the monthly dump status was last written " + (age / 3600000) + " hours ago (" + line + "): the 01:00 dump did not run";
+        if (!line.startsWith("ok ")) return "the monthly dump failed: " + line;
+        return null;
+    }
+
     /** Runs probe in a thread, at most timeoutMs; its answer, or a line saying it did not return. */
     static String withTimeout(String what, java.util.concurrent.Callable<String> probe, long timeoutMs) {
         if (s_hung != null && s_hung.isAlive()) return what + ": an earlier check is still waiting for the mount (hung)";
@@ -137,6 +162,9 @@ public final class MountCheck {
         if (checkDump) {
             String b = dumpStatusProblem(dumpStatus, now, DUMP_MAX_AGE_MS, DUMP_MIN_BYTES);
             if (b != null) out.add("database dump: " + b);
+            File monthlyStatus = new File(dumpStatus.getParentFile(), MONTHLY_STATUS);
+            String c = monthlyStatusProblem(monthlyStatus, now);
+            if (c != null) out.add("monthly database dump: " + c);
         }
         return out;
     }

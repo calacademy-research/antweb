@@ -160,6 +160,9 @@ jobs:
       - name: The mount check writes into a folder that exists on the servers (tests/unit/test_mountcheck_dir.py)
         run: python3 tests/unit/test_mountcheck_dir.py
 
+      - name: The monthly database dump is made by the host's daily dump (tests/unit/test_monthly_dump.py)
+        run: python3 tests/unit/test_monthly_dump.py
+
       - name: The nightly AntCat download runs before set 1 takes its connection (tests/unit/test_set1_prefetch.py)
         run: python3 tests/unit/test_set1_prefetch.py
 

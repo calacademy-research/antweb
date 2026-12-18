@@ -188,7 +188,7 @@ specimen names, when specimens of them were collected there, marked "removed fro
 | What | When | Where | Kept |
 |---|---|---|---|
 | Database dump (`ant`, with routines), `bin/db-daily-dump.sh` from host cron | 01:00 daily | `/mnt/backup/db/daily/YYYY-MM-DD.sql.gz` (about 120 MB); the newest also as `/mnt/backup/db/ant-currentDump.sql.gz` | files older than 7 days are deleted (in practice 8 to 9 daily files are present; 9 on 2026-10-18) |
-| Monthly dump, `bin/db-monthly-dump.sh` from container cron | 23:00 on the 1st | `/mnt/backup/db/monthly/YYYY-MM-DD.sql.gz` | 365 days |
+| Monthly dump, made by `bin/db-daily-dump.sh` (host cron) when the newest monthly dump is over 27 days old; status line `logs/web/db-monthly-status.txt`, checked hourly by MountCheck (since 2026-12-18: the container's `bin/db-monthly-dump.sh` failed from November 2026, unseen, because over the network the MySQL user may not read the function initCap; the last one it made is of 2026-10-01) | 01:00 | `/mnt/backup/db/monthly/YYYY-MM-DD.sql.gz` | 365 days |
 | Taxon sets (geolocale, project, museum, bioregion) | Thursdays 03:50 | `/mnt/antweb/web/bak/taxonSets/` | not pruned |
 | DigitalOcean droplet backups | daily (antweb-prod, antcat-prod); weekly (staging, antcat-export) | DigitalOcean | 7 days (daily); 28 days (weekly) |
 

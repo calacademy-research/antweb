@@ -48,9 +48,10 @@ public class MountCheckTest extends TestCase {
         File noStatus = new File(tmp(), MountCheck.DUMP_STATUS);
         MountCheck.s_startedAt = 0;   // running for a long time: a missing status line is a problem
         List<String> p = MountCheck.problems(antweb, noStatus, true, "production", System.currentTimeMillis(), 10_000);
-        assertEquals(p.toString(), 2, p.size());
+        assertEquals(p.toString(), 3, p.size());
         assertTrue(p.get(0), p.get(0).contains("is missing"));
         assertTrue(p.get(1), p.get(1).startsWith("database dump: no db-dump-status.txt"));
+        assertTrue(p.get(2), p.get(2).startsWith("monthly database dump: no db-monthly-status.txt"));
         String alert = MountCheck.alert(p);
         assertTrue(alert, alert.startsWith("Mount check: ") && alert.contains("docs/runbook.md"));
     }
