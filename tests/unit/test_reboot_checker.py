@@ -245,6 +245,41 @@ class RebootChecker(unittest.TestCase):
         self.assertEqual(self.restarts(), 0, r.stdout)
         self.assertIn("upload", r.stdout)
 
+    # review of #484 after merge: overlapping runs, and an honest dry run
+    def test_a_run_while_another_holds_the_lock_does_nothing(self):
+        os.makedirs(self.state)
+        lock = os.path.join(self.state, "lock")
+        holder = subprocess.Popen(["flock", lock, "sleep", "5"])
+        try:
+            import time
+            time.sleep(0.5)
+            for _ in range(3):
+                r = self.run_checker(answer="<b>true</b>")
+        finally:
+            holder.kill()
+            holder.wait()
+        self.assertEqual(self.restarts(), 0, r.stdout + r.stderr)
+        self.assertIn("still running", r.stdout)
+
+    def test_dry_run_does_not_promise_a_restart_during_an_upload(self):
+        self.run_checker(busy="busy: specimen upload")
+        self.run_checker(busy="busy: specimen upload")
+        r = self.run_checker("", "busy: specimen upload", None, "--dry-run")
+        self.assertNotIn("would restart now", r.stdout)
+        self.assertIn("busy", r.stdout)
+
+    def test_dry_run_does_not_promise_a_restart_over_the_hourly_limit(self):
+        import time
+        os.makedirs(self.state, exist_ok=True)
+        now = int(time.time())
+        with open(os.path.join(self.state, "empty-restarts"), "w") as f:
+            f.write("%d\n%d\n" % (now - 600, now - 300))
+        self.run_checker()
+        self.run_checker()
+        r = self.run_checker("", "", None, "--dry-run")
+        self.assertNotIn("would restart now", r.stdout)
+        self.assertIn("last hour", r.stdout)
+
     def test_true_answer_still_restarts_at_once(self):
         self.run_checker(answer="<b>true</b>")
         self.assertEqual(self.restarts(), 1)
