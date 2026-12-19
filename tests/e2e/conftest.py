@@ -104,6 +104,11 @@ def pytest_terminal_summary(terminalreporter, exitstatus, config):
         # Readable through the API (check-runs annotations) when the log cannot be downloaded.
         note = head + ". Slowest files: " + ", ".join(f"{f} {s:.0f}s" for f, s in slow[:12])
         terminalreporter.write_line("::notice title=e2e timing::" + note.replace("%", "%25"))
+        import staging_load   # staging's load and memory during the run, when recorded (2026-12-19)
+        load = staging_load.from_file()
+        if load:
+            terminalreporter.write_line("Staging: " + load)
+            terminalreporter.write_line("::notice title=staging load::" + load.replace("%", "%25"))
         # GitHub keeps only 10 error annotations of a step: first one notice with the number of failures
         # and every failed test's name (2026-10-22: 10 annotations hid how many tests had failed), then one
         # annotation per failure, the first 9, each with all its "E" lines (a test's examples follow its
