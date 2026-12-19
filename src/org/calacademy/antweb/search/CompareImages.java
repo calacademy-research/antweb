@@ -69,6 +69,12 @@ public final class CompareImages {
     }
 
     private int page = 1, pageCount = 1, total = 0;
+    private List<String> rawPasted = null;   // the pasted entries as pasted, repeats included (for the input report)
+
+    /** The pasted codes as pasted, repeats included: the input report counts them (the page shows each code once). */
+    public void setRawPasted(List<String> codes) {
+        rawPasted = codes == null ? null : new ArrayList<>(codes);
+    }
     private boolean fromList = true;
 
     /** View images in pages: this page, the number of pages, all specimens (or codes) and whether they were pasted. */
@@ -338,6 +344,12 @@ public final class CompareImages {
             e.put("code", "noMatch".equals(status) ? code.trim() : c);
             e.put("status", status);
             entries.add(e);
+        }
+        if (rawPasted != null) {   // the whole list as pasted, across pages
+            int raw = 0;
+            for (String c : rawPasted) if (!low(c).isEmpty()) ++raw;
+            repeated = raw - distinctCodes(rawPasted).size();
+            pasted = raw;
         }
         Map<String, Object> report = new LinkedHashMap<>();
         report.put("pasted", pasted);

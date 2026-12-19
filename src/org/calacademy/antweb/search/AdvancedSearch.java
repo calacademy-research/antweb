@@ -564,6 +564,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 List<String> slice = CompareImages.page(codes, p);
                 compare.setSpecimenOrder(slice);
                 compare.setPaging(p, CompareImages.pages(codes.size()), codes.size(), true);
+                compare.setRawPasted(codeList);
                 pageWhere = where + " and sp.code in (" + quoted(slice) + ")";
             } else if (view) {   // pages over the search's specimens with an image, by taxon name and code
                 query = "select count(distinct sp.code)" + from + where;

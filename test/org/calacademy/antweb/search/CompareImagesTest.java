@@ -243,7 +243,9 @@ public class CompareImagesTest extends TestCase {
     @SuppressWarnings("unchecked")
     public void testEveryPastedCodeIsAccountedFor() {
         CompareImages c = new CompareImages(null);
-        c.setSpecimenOrder(Arrays.asList("CASENT0001154", "CASENT0001069", "casent0001154", "NO-MATCH-EXAMPLE", "CASENT0000777"));
+        // the page gets each code once (AdvancedSearch pages over the distinct codes) and the list as pasted for the report
+        c.setSpecimenOrder(CompareImages.distinctCodes(Arrays.asList("CASENT0001154", "CASENT0001069", "casent0001154", "NO-MATCH-EXAMPLE", "CASENT0000777")));
+        c.setRawPasted(Arrays.asList("CASENT0001154", "CASENT0001069", "casent0001154", "NO-MATCH-EXAMPLE", "CASENT0000777"));
         c.setFoundCodes(new java.util.HashSet<>(Arrays.asList("casent0001154", "casent0001069", "casent0000777")));
         add(c, "casent0001069", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 1);
         add(c, "casent0001069", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 2);
