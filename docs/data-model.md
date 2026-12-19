@@ -1329,6 +1329,24 @@ follows). Created by the application (`OutlierAnswerDb.ensureSchema`); record an
 
 **Status.** In use (2026-12-17; no page writes it yet).
 
+### `feedback`
+
+**Purpose.** Answers given with the Feedback button on the search and tool pages (Brian Fisher, 2026-12-19: ask users
+right away what works). One row an answer.
+
+**Key.** `id` (auto).
+
+**Key columns.** `created`, `verdict` (`yes` or `no`: was the page useful), `comment` (up to 2000 characters, may be
+empty), `email` (for a reply, may be empty), `page` (the path of the page, no query), `login_id` (0 when not signed in).
+
+**Written by.** `FeedbackAction` (POST `/feedback.do`, after the human check, at most 10 an hour per network) through
+`Feedback.save`. Created by the application (`Feedback.ensureSchema`); record and undo in
+`db/upgrade/9.6.0/2026-12-19-feedback.sql`.
+
+**Read by.** `Feedback.recent` for the admin page `/feedback.do`.
+
+**Status.** In use (2026-12-19).
+
 ### `background_job`
 
 **Purpose.** Uploads and admin data jobs run in the background with a status page (`jobStatus.do`): one row per job
