@@ -47,6 +47,9 @@ class CompareImagesButtonTest(unittest.TestCase):
         self.assertIn("output=viewImages", bar.group(1))
         self.assertIn("output=mapSpecimen", bar.group(1))
         self.assertIn("output=compareImages", bar.group(1))
+        # Field guide needs no ticked rows: with none ticked, the page's rows are chosen for it
+        self.assertIn("tbFieldGuide()", bar.group(1))
+        self.assertIn("boxes[j].checked = true", src)
 
 
 if __name__ == "__main__":

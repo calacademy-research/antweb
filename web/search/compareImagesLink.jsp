@@ -34,9 +34,23 @@
   <span class="tb_sep" aria-hidden="true"></span>
   <span class="tb_group">
     <a id="tb_compare_images" class="tb_button" href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=compareImages" title="The images of up to 10 species side by side; with more, choose which">Compare images</a>
-    <a id="tb_field_guide" class="tb_button" href="#fieldguide_tools" onclick="if (typeof showTools === 'function') { showTools('fieldguide_tools'); return false; }" title="A field guide of these species">Field guide</a>
+    <a id="tb_field_guide" class="tb_button" href="#fieldguide_tools" onclick="return tbFieldGuide();" title="A field guide of the species on this page (no rows to tick)">Field guide</a>
     <a id="tb_download" class="tb_button" href="#download" onclick="if (typeof loadSearchResultsData === 'function') { loadSearchResultsData('<%= ciApp %>'); return false; }" title="Download these specimen records">Download</a>
   </span>
 </nav>
+<script>
+// Field guide without ticking rows (results tools plan): when no row is ticked, every row of this page is, then the
+// page's own Create Field Guide runs (fieldGuideResults.do; it needs a login, as before).
+function tbFieldGuide() {
+  var form = document.getElementById('theform'), go = document.getElementById('fieldguide_form') || document.getElementById('taxon_fieldguide_form');
+  if (!form || !go) { if (typeof showTools === 'function') showTools('fieldguide_tools'); return false; }
+  var boxes = form.querySelectorAll('input[name="chosen"]');
+  var any = false;
+  for (var i = 0; i < boxes.length; i++) if (boxes[i].checked) any = true;
+  if (!any) for (var j = 0; j < boxes.length; j++) boxes[j].checked = true;
+  go.click();
+  return false;
+}
+</script>
 <%  }
   } %>
