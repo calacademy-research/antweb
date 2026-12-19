@@ -112,6 +112,7 @@
 <div id="compare_images_page">
 <h1><%= request.getAttribute("viewImages") != null ? "View images" : "Compare images" %></h1>
 <p class="ci_search"><%= Html.esc(compareImagesTitle == null ? "" : compareImagesTitle) %></p>
+<div style="margin:4px 0"><%@ include file="/common/feedbackButton.jsp" %></div>
 <%@ include file="/search/listNotFound.jsp" %>
 <p id="ci_truncated" class="search_list_not_found" hidden>This search has more images than one page shows (<%= org.calacademy.antweb.search.CompareImages.MAX_IMAGES %>); some specimens are left out. Add criteria to the search to see them all.</p>
 

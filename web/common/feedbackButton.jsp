@@ -1,0 +1,76 @@
+<%-- The Feedback button of the tool pages (Brian Fisher, 2026-12-19): statically included by
+     search/compareImagesLink.jsp (search results) and search/compareImages-body.jsp (View images, Compare images).
+     A small link opens a form: useful (yes, no), an optional comment and email, the human check (Turnstile, loaded
+     only when the form opens); it posts to feedback.do (FeedbackAction) and says thank you. Signed-in users send
+     the CSRF token (SessionRequestFilter); visitors get no session from this page. Uses Html, Turnstile, Csrf,
+     LoginMgr (org.calacademy.antweb.util.*). Tests: tests/e2e/test_feedback.py. --%>
+<style>
+#fb_open { font: inherit; font-size: 13px; background: none; border: 1px solid #556b83; color: #253035; border-radius: 14px; padding: 3px 12px; cursor: pointer; }
+#fb_dialog { max-width: 440px; width: calc(100% - 32px); border: 1px solid #9aa6b2; border-radius: 8px; padding: 18px 20px; }
+#fb_dialog::backdrop { background: rgba(0,0,0,.35); }
+#fb_dialog h2 { margin: 0 0 10px; font-size: 18px; }
+#fb_dialog fieldset { border: 0; padding: 0; margin: 0 0 10px; display: flex; gap: 16px; }
+#fb_dialog label.fb_block { display: block; margin: 8px 0 2px; font-size: 14px; }
+#fb_dialog textarea, #fb_dialog input[type=email] { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; padding: 6px; }
+#fb_dialog .fb_actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 12px; }
+#fb_dialog .fb_actions button { font: inherit; padding: 7px 14px; border-radius: 5px; border: 1px solid #556b83; background: #fff; cursor: pointer; }
+#fb_dialog .fb_actions button[type=submit] { background: #556b83; color: #fff; }
+#fb_msg { font-size: 14px; color: #b00020; min-height: 1em; }
+</style>
+<button type="button" id="fb_open">Feedback</button>
+<dialog id="fb_dialog" aria-labelledby="fb_title">
+  <form id="fb_form" method="post" action="<%= org.calacademy.antweb.AntwebProps.getDomainApp() %>/feedback.do">
+    <h2 id="fb_title">Was this page useful?</h2>
+    <fieldset>
+      <legend style="position:absolute;left:-9999px">Useful</legend>
+      <label><input type="radio" name="verdict" value="yes" required> Yes</label>
+      <label><input type="radio" name="verdict" value="no"> No</label>
+    </fieldset>
+    <label class="fb_block" for="fb_comment">What worked, what was missing? (optional)</label>
+    <textarea id="fb_comment" name="comment" rows="4" maxlength="<%= Feedback.COMMENT_MAX %>"></textarea>
+    <label class="fb_block" for="fb_email">Your email, if you would like a reply (optional)</label>
+    <input type="email" id="fb_email" name="email" maxlength="<%= Feedback.EMAIL_MAX %>">
+    <input type="hidden" name="page" id="fb_page">
+<% if (LoginMgr.getLogin(request) != null) { %>    <%= Csrf.field(request) %>
+<% } %>
+<% if (Turnstile.isEnabled()) { %>    <div id="fb_turnstile" data-sitekey="<%= Html.escAttr(Turnstile.getSiteKey()) %>" style="margin-top:10px"></div>
+<% } %>
+    <p id="fb_msg" role="status"></p>
+    <div class="fb_actions">
+      <button type="button" id="fb_cancel">Cancel</button>
+      <button type="submit">Send</button>
+    </div>
+  </form>
+</dialog>
+<script>
+(function () {
+  var dlg = document.getElementById('fb_dialog'), form = document.getElementById('fb_form'), msg = document.getElementById('fb_msg');
+  var ts = document.getElementById('fb_turnstile'), tsLoaded = false;
+  document.getElementById('fb_open').addEventListener('click', function () {
+    document.getElementById('fb_page').value = location.pathname;
+    if (ts && !tsLoaded) {   // the human check only when someone opens the form
+      tsLoaded = true;
+      var s = document.createElement('script');
+      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=fbTurnstile';
+      window.fbTurnstile = function () { window.turnstile.render(ts, { sitekey: ts.getAttribute('data-sitekey') }); };
+      document.head.appendChild(s);
+    }
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  });
+  document.getElementById('fb_cancel').addEventListener('click', function () { dlg.close ? dlg.close() : dlg.removeAttribute('open'); });
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    msg.style.color = '#555';
+    msg.textContent = 'Sending\u2026';
+    fetch(form.action, { method: 'POST', body: new URLSearchParams(new FormData(form)), credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.ok) {
+          form.innerHTML = '<h2>Thank you</h2><p>Your answer helps us decide what to improve.</p>';
+          setTimeout(function () { dlg.close ? dlg.close() : dlg.removeAttribute('open'); }, 1800);
+        } else { msg.style.color = '#b00020'; msg.textContent = d.error || 'Not sent.'; if (window.turnstile && ts) window.turnstile.reset(); }
+      })
+      .catch(function () { msg.style.color = '#b00020'; msg.textContent = 'Not sent: no answer from the site. Please try again.'; });
+  });
+})();
+</script>

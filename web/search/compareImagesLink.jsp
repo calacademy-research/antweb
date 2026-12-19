@@ -38,6 +38,7 @@
     <a id="tb_download" class="tb_button" href="#download" onclick="if (typeof loadSearchResultsData === 'function') { loadSearchResultsData('<%= ciApp %>'); return false; }" title="Download these specimen records">Download</a>
   </span>
 </nav>
+<div style="margin:6px 0"><%@ include file="/common/feedbackButton.jsp" %></div>
 <script>
 // Field guide without ticking rows (results tools plan): when no row is ticked, every row of this page is, then the
 // page's own Create Field Guide runs (fieldGuideResults.do; it needs a login, as before).
