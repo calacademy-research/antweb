@@ -81,6 +81,18 @@
         <div id="totals_and_tools">
             <div class="clear"></div>
             <div id="tools">
+<%  // View images of the place's specimens, and Compare species when the place has few (Brian Fisher, 2026-12-18:
+    // every kind of entry gets list, view images, map, download; Compare only when there are few species). A
+    // museum gives no link (CompareImages.placeSearch). Status choice of the page is not carried: search has none.
+    String ohWhere = org.calacademy.antweb.search.CompareImages.placeSearch(overview.getSearchCriteria());
+    if (ohWhere != null && !ohWhere.isEmpty()) {
+      String ohSearch = AntwebProps.getDomainApp() + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen" + ohWhere;
+%>
+                <div class="tool_label"><a id="place_view_images" rel="nofollow" href="<%= Html.escAttr(ohSearch + "&output=viewImages") %>">View images</a></div>
+<%    if (overview.getSpeciesCount() > 0 && overview.getSpeciesCount() <= 10) { %>
+                <div class="tool_label"><a id="place_compare_species" rel="nofollow" href="<%= Html.escAttr(ohSearch + "&output=compareImages") %>">Compare species</a></div>
+<%    }
+    } %>
                 <div class="tool_label" id="project_fg">
                     Field Guides
                     <div id="pfg_choices">
