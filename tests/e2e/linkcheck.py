@@ -43,8 +43,9 @@ LOGIN_MESSAGE = re.compile(r"Please log in|Log In</a> to|must be logged in|log i
 
 ANCHOR = re.compile(r"""<a\s[^>]*?href\s*=\s*(["'])(.*?)\1""", re.I | re.S)
 SCRIPT = re.compile(r"<script\b[^>]*>(.*?)</script>", re.I | re.S)
-# A quoted same-site page address inside JavaScript: '/locality.do?code=...' or "https://host/x.do?..."
-JS_URL = re.compile(r"""(["'`])((?:https?://[^/"'`\s]+)?/[A-Za-z][\w./-]*\.do(?:\?[^"'`\s<>]*)?)\1""")
+# A quoted same-site page address inside JavaScript: '/locality.do?code=...' or "https://host/x.do?..."; a string the
+# script continues with + ('/specimen.do?code=' + code) is the start of an address, not one (2026-12-19).
+JS_URL = re.compile(r"""(["'`])((?:https?://[^/"'`\s]+)?/[A-Za-z][\w./-]*\.do(?:\?[^"'`\s<>]*)?)\1(?!\s*\+)""")
 
 
 def catalog_page_types():

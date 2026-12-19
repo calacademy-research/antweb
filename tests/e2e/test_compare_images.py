@@ -232,3 +232,23 @@ def test_the_search_form_offers_view_images():
     html = _get("/advSearch.do").text
     assert re.search(r'<input type="radio" name="output" value="viewImages"[^>]*>\s*<span>View images</span>', html), \
         "no View images choice on the search form"
+
+
+def _taxon_tool(page, tool_id):
+    import html as _html
+    m = re.search(r'<a id="' + tool_id + r'"[^>]*href="([^"]+)"', _get(page).text)
+    assert m, "no " + tool_id + " on " + page
+    href = _html.unescape(m.group(1))
+    return href[href.index("/advancedSearch.do"):]
+
+
+def test_taxon_page_view_images_and_compare_species():
+    # Brian Fisher 18 Dec: taxon pages offer View images and Compare species beside the old Compare Images
+    page = "/description.do?genus=mystrium&rank=genus&countryName=Madagascar"
+    vi = _taxon_tool(page, "taxon_view_images")
+    assert "country=Madagascar" in vi and "genus=Mystrium" in vi.replace("genus=mystrium", "genus=Mystrium"), vi
+    data = _data(_get(vi).text)
+    assert data["rows"] and all(row["name"].lower().startswith("mystrium") for row in data["rows"]), data["rows"][:3]
+    r = _get(_taxon_tool(page, "taxon_compare_species"))
+    assert r.status_code == 200 and "Compare" in r.text
+    assert "getComparison.do?" in _get(page).text, "the old Compare Images is gone"

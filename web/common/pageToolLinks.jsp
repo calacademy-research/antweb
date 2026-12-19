@@ -19,6 +19,32 @@
 %>
         <div class="clear"></div>
         <div id="tools">
+<% // View images and Compare species (results tools plan, 18 Dec): the taxon as an Advanced Search within the page's
+   // place or project. Each criterion value is URL-encoded; the whole href is attribute-escaped.
+  // Advanced Search knows country, adm1, bioregion and project; a region, subregion or museum page shows no link
+  // rather than a world-wide search under its name.
+  String tqCrit = overview == null ? null : overview.getSearchCriteria();
+  StringBuilder tqWhere = new StringBuilder();
+  if (tqCrit != null) {
+    for (String tqPart : tqCrit.split("&")) {
+      int tqEq = tqPart.indexOf('=');
+      if (tqEq <= 0) continue;
+      String tqKey = tqPart.substring(0, tqEq);
+      if (!java.util.Set.of("country", "adm1", "bioregion", "project").contains(tqKey)) continue;
+      tqWhere.append("&").append(tqKey).append("=").append(org.calacademy.antweb.util.Html.url(tqPart.substring(tqEq + 1)));
+    }
+  }
+  if (Utility.notBlank(taxon.getSubfamily()) && (tqCrit == null || tqWhere.length() > 0)) {
+    StringBuilder tq = new StringBuilder("advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen");
+    tq.append("&subfamilySearchType=equals&subfamily=").append(org.calacademy.antweb.util.Html.url(taxon.getSubfamily()));
+    if (Utility.notBlank(taxon.getGenus())) tq.append("&genusSearchType=equals&genus=").append(org.calacademy.antweb.util.Html.url(taxon.getGenus()));
+    if (Utility.notBlank(taxon.getSpecies())) tq.append("&speciesSearchType=equals&species=").append(org.calacademy.antweb.util.Html.url(taxon.getSpecies()));
+    tq.append(tqWhere);
+    String tqBase = AntwebProps.getDomainApp() + "/" + tq;
+%>
+            <div class="tool_label"><a id="taxon_view_images" rel="nofollow" href="<%= org.calacademy.antweb.util.Html.escAttr(tqBase + "&output=viewImages") %>">View images</a></div>
+            <div class="tool_label"><a id="taxon_compare_species" rel="nofollow" href="<%= org.calacademy.antweb.util.Html.escAttr(tqBase + "&output=compareImages") %>">Compare species</a></div>
+<% } %>
             <div class="tool_label"><a href="getComparison.do?<bean:write name="taxon" property="browserParams" /><%= coming_from %>">Compare Images</a></div>
 <% if (!Rank.SPECIES.equals(taxon.getRank()) 
         // &&(map.getGoogleMapFunction() != null) && (map.getGoogleMapFunction().length() > 0)
