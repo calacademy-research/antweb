@@ -231,7 +231,12 @@ if [[ $dry_run == 1 ]]; then
     elif [[ -z "$page_content" ]]; then
         n=$(empty_count)
         echo "Answer: empty (app down or unreachable); $n empty answers in a row recorded before this check"
-        if (( n + 1 >= EMPTY_LIMIT && $(recent_restarts) >= MAX_RESTARTS_PER_HOUR )); then
+        # the same order as a real run (review of #485): busy, not running, hourly limit, then the count
+        if [[ $is_busy == 1 ]]; then
+            echo "No action; AntWeb answers isBusy ($busy), so a real run would not restart and would clear the count"
+        elif ! container_running; then
+            echo "No action; the container is not running, and a real run never starts it"
+        elif (( n + 1 >= EMPTY_LIMIT && $(recent_restarts) >= MAX_RESTARTS_PER_HOUR )); then
             echo "No action; already restarted $(recent_restarts) times in the last hour, so a real run would not restart again (check by hand)"
         elif (( n + 1 >= EMPTY_LIMIT )); then echo "No action in a dry run; a real run would restart now (container up $(container_age) s; not if under $STARTING_SECS s or not running)"
         else echo "No action; restart after $EMPTY_LIMIT empty answers in a row"; fi
