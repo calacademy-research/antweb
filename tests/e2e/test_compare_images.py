@@ -76,12 +76,19 @@ def test_a_name_without_specimens_is_named_above_the_table():
     assert "Zzgenus zzspecies" in [c["name"] for c in _data(r.text)["columns"]]
 
 
-def test_too_many_species_are_refused_in_plain_words():
+def test_too_many_species_open_a_chooser():
+    # Both reviews of 18 Dec and Brian Fisher: a limit leads on. Over 10 species, Compare images lists the species
+    # with their specimen counts to choose up to 10, and offers View images of them all; no refusal.
     r = _get(SEARCH + "&output=compareImages&genusSearchType=equals&genus=Camponotus&country=Madagascar")
     assert r.status_code == 200
-    assert "compare_images_data" not in r.text
-    assert re.search(r"Compare images shows up to 10 species at a time; this search finds [\d,]+", r.text), \
-        "no plain message for a search of many species"
+    assert "species at a time; this search finds" not in r.text, "still refused"
+    data = _data(r.text)
+    chooser = data.get("chooser")
+    assert chooser and len(chooser) > 10, "no species to choose from"
+    assert all(c["name"].startswith("Camponotus ") and c["specimens"] >= 1 for c in chooser), chooser[:3]
+    counts = [c["specimens"] for c in chooser]
+    assert counts == sorted(counts, reverse=True), "species not ordered by specimens with images"
+    assert data["chooserMax"] == 10
 
 
 def test_the_results_of_a_search_link_to_compare_images():
@@ -187,11 +194,6 @@ def test_a_list_of_specimen_codes_is_shown_by_specimen():
 
 class CompareImagesLimit:
     SPECIES = 10
-
-
-def test_the_species_limit_names_the_specimen_list():
-    r = _get(SEARCH + "&output=compareImages&genusSearchType=equals&genus=Camponotus&country=Madagascar")
-    assert "specimen codes" in re.sub(r"\s+", " ", r.text), "the refusal does not mention a list of specimen codes"
 
 
 def test_every_pasted_code_is_accounted_for():

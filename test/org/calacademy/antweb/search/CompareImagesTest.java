@@ -363,4 +363,20 @@ public class CompareImagesTest extends TestCase {
         assertEquals("notShown", entries.get(2).get("status"));
         assertTrue(((List<Object>) data.get("columns")).isEmpty());
     }
+
+    /** Over MAX_SPECIES the page is a chooser: the species with their imaged specimens, most first (reviews of 18 Dec). */
+    @SuppressWarnings("unchecked")
+    public void testAChooserListsTheSpeciesToChooseFrom() {
+        CompareImages c = new CompareImages(null);
+        c.setChooser(Arrays.asList(new String[] {"camponotus", "hova", "", "40"}, new String[] {"camponotus", "quadrimaculatus", "", "55"},
+                                   new String[] {"camponotus", "robustus", "minor", "3"}));
+        Map<String, Object> data = new Gson().fromJson(c.toJson(), Map.class);
+        List<Map<String, Object>> ch = (List<Map<String, Object>>) data.get("chooser");
+        assertEquals(3, ch.size());
+        assertEquals("Camponotus quadrimaculatus", ch.get(0).get("name"));
+        assertEquals(55.0, ch.get(0).get("specimens"));
+        assertEquals("Camponotus robustus minor", ch.get(2).get("name"));
+        assertEquals(10.0, data.get("chooserMax"));
+        assertTrue(c.isChooser());
+    }
 }
