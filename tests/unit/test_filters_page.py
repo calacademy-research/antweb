@@ -49,6 +49,9 @@ def test_the_page_has_the_groups_views_and_classic_link():
     assert "/advSearch.do" in jsp, "no link to the classic form"
     assert '<%@ include file="/search/smartBox.jsp" %>' not in jsp or "smartBoxClass" in jsp
     assert 'path="/filters"' in read("WEB-INF/struts-config.xml")
+    # eye check 19 Dec: the text fields had no border (invisible), and the header box made two search boxes
+    assert ".af_row input[type=text]{border:1px solid" in jsp.replace(" {", "{")
+    assert 'request.setAttribute("awPageSearchBox", Boolean.TRUE)' in read("web/search/filters.jsp")
 
 
 if __name__ == "__main__":

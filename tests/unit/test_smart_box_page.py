@@ -14,9 +14,9 @@ def read(rel):
 
 
 def test_one_search_box_on_the_home_page():
-    assert 'request.setAttribute("awHomePage", Boolean.TRUE)' in read("web/index.jsp")
+    assert 'request.setAttribute("awPageSearchBox", Boolean.TRUE)' in read("web/index.jsp")
     bar = read("web/common/searchBar.jsp")
-    i = bar.index('request.getAttribute("awHomePage") == null')
+    i = bar.index('request.getAttribute("awPageSearchBox") == null')
     assert i < bar.index('<%@ include file="/search/smartBox.jsp" %>'), "the header box is not left out on the home page"
 
 

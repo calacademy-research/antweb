@@ -22,7 +22,7 @@
 %>
 
 <%@include file="/common/antweb-defs.jsp" %>
-<% request.setAttribute("awHomePage", Boolean.TRUE); // the header leaves out its search box: the page has a larger one (search/smartBox.jsp) %>
+<% request.setAttribute("awPageSearchBox", Boolean.TRUE); // the header leaves out its search box: the page has a larger one (search/smartBox.jsp) %>
 <tiles:insert beanName="antweb.default" beanScope="request" flush="true">
 	<tiles:put name="title" value="AntWeb" />
 	<tiles:put name="meta" value="<meta name='keywords' content='ants,ant,formicidae'/> <meta name='description' content='AntWeb illustrates the incredible diversity of ants (Family Formicidae) by providing both information and over 112,000 high quality color ant images, of over 26,000 specimens, representing over 11,877 species.'/>"/>

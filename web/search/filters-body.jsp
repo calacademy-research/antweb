@@ -22,6 +22,9 @@
 .af_row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 10px;align-items:center;margin:5px 0}
 .af_row label{font-size:13px;color:#333}
 .af_row input[type=text],.af_row select{width:100%;max-width:320px;box-sizing:border-box;height:26px;font-size:13px}
+.af_row input[type=text]{border:1px solid #8a9499;border-radius:3px;padding:0 6px;background:#fff;color:#222}
+.af_row input[type=text]:focus{outline:2px solid #2a6db0;outline-offset:0;border-color:#2a6db0}
+.af_row input::placeholder{color:#8a9499}
 .af_pair{display:flex;gap:6px;min-width:0}
 .af_pair select{flex:0 0 auto;width:auto;max-width:150px}
 .af_pair input{flex:1 1 auto;min-width:0}

@@ -4,7 +4,7 @@
      nothing is suggested, the form goes to description.do?taxonName= as the old Taxa box did. "All filters" (home page
      box only: the header has "Advanced search" beside it) opens the All filters page (filters.do); "Browse taxa" keeps the
      old Taxa label's link (browse.do of all ants). On the home page the header box is left out (common/searchBar.jsp,
-     request attribute awHomePage from index.jsp): one search box per page (Brian Fisher 2026-12-19, "lots of boxes"). Script: search/smartBox.js. Design: claude/search-and-tools-design-brief.md (option A, 2026-12-19).
+     request attribute awPageSearchBox from index.jsp and search/filters.jsp): one search box per page (Brian Fisher 2026-12-19, "lots of boxes"). Script: search/smartBox.js. Design: claude/search-and-tools-design-brief.md (option A, 2026-12-19).
      Tests: tests/e2e/test_smart_box.py, test/org/calacademy/antweb/search/SmartSuggestTest.java. --%><%
     String smartBoxClassValue = (String) pageContext.getAttribute("smartBoxClass");
     if (smartBoxClassValue == null) smartBoxClassValue = "smart_box_header";

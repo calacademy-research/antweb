@@ -25,6 +25,7 @@
 <bean:define id="showNav" value="search" toScope="page"/>	
 
 <%@include file="/common/antweb-defs.jsp" %>
+<% request.setAttribute("awPageSearchBox", Boolean.TRUE); // the header leaves out its search box: the page has its own (search/smartBox.jsp) %>
 
 <tiles:insert beanName="antweb.default" beanScope="request" flush="true">
 	<tiles:put name="title" value="Search - AntWeb" />
