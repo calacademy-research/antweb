@@ -140,6 +140,7 @@ public class SessionRequestFilter implements Filter {
             }
 
             HttpUtil.setUtf8(request, response);
+            ToolUse.record(request);   // usage count per results tool (2026-12-18, toolUse.do); after setUtf8: it may read a parameter
 
             // CSRF: a POST (or any method other than GET, HEAD, OPTIONS) from a logged-in user must carry
             // this session's token and must not come from another site (see Csrf). Checked after setUtf8 so
@@ -392,6 +393,8 @@ public class SessionRequestFilter implements Filter {
       }
       // Hourly: the storage mounts /mnt/antweb and /mnt/backup work (MountCheck, 2026-10-23).
       MountCheck.start();
+      // Once, a minute after start: email if bin/reboot_checker.sh restarted AntWeb for no answer (2026-12-18).
+      RestartNotice.start();
     }
 
     /** The next LAUNCHTIME:00:00 strictly after now, in the JVM's time zone. */

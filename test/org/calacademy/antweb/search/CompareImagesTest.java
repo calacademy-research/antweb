@@ -197,4 +197,215 @@ public class CompareImagesTest extends TestCase {
         assertEquals(new java.util.HashSet<>(Arrays.asList("casent0000032", "casent0000041")), ala);
         assertEquals(new java.util.HashSet<>(Arrays.asList("casent0000051")), b);
     }
+
+    /** A pasted list of specimen codes (Michele Esposito 2026-12-18: about 270 CASENT codes of 217 species): one row a
+        specimen, in the pasted order, whatever the species; codes matched without regard to case. */
+    @SuppressWarnings("unchecked")
+    public void testASpecimenListIsShownBySpecimenInThePastedOrder() {
+        CompareImages c = new CompareImages(null);
+        c.setSpecimenOrder(Arrays.asList("CASENT0000003", "casent0000001", "CASENT0000002", "CASENT0000009"));
+        add(c, "casent0000001", "camponotus", "hova", null, "worker", "", "", "Madagascar", "h", 1);
+        add(c, "casent0000002", "pheidole", "ala", null, "queen", "", "Holotype of Pheidole ala", "Comoros", "p", 1);
+        add(c, "casent0000003", "mystrium", "rogeri", null, "male", "", "", "Madagascar", "d", 2);
+        Map<String, Object> data = new Gson().fromJson(c.toJson(), Map.class);
+        assertEquals(Boolean.TRUE, data.get("bySpecimen"));
+        assertEquals(4.0, data.get("listed"));
+        List<Map<String, Object>> rows = (List<Map<String, Object>>) data.get("rows");
+        assertEquals(3, rows.size());
+        assertEquals("casent0000003", rows.get(0).get("code"));
+        assertEquals("casent0000001", rows.get(1).get("code"));
+        assertEquals("casent0000002", rows.get(2).get("code"));
+        assertEquals("Mystrium rogeri", rows.get(0).get("name"));
+        assertEquals("holotype", rows.get(2).get("type"));
+        assertEquals("queen", rows.get(2).get("caste"));
+        assertTrue(((Map<String, Object>) rows.get(0).get("shots")).containsKey("d"));
+        assertTrue(c.isBySpecimen());
+        // a search by names keeps its columns and has no rows
+        Map<String, Object> names = new Gson().fromJson(new CompareImages(Arrays.asList("Mystrium rogeri")).toJson(), Map.class);
+        assertNull(names.get("bySpecimen"));
+        assertNull(names.get("rows"));
+    }
+
+    /** The limits say what to do for the kind of search: a list of codes is split, a search by names is narrowed. */
+    public void testTheLimitsSayWhatToDo() {
+        String list = CompareImages.tooManySpecimens(412);
+        assertTrue(list, list.contains(CompareImages.MAX_SPECIMENS + " specimens"));
+        assertTrue(list, list.contains("412"));
+        assertTrue(list, list.contains("Split the list"));
+        String species = CompareImages.tooManySpecies(217);
+        assertTrue(species, species.contains("10 species"));
+        assertTrue(species, species.contains("217"));
+        assertTrue(species, species.contains("specimen codes"));
+    }
+
+    /** Every pasted entry is accounted for (review of 18 Dec): in the pasted order, each code once, as imaged, found
+        without a head, profile or dorsal image, or not matched by the search; with the counts of the input report. */
+    @SuppressWarnings("unchecked")
+    public void testEveryPastedCodeIsAccountedFor() {
+        CompareImages c = new CompareImages(null);
+        // the page gets each code once (AdvancedSearch pages over the distinct codes) and the list as pasted for the report
+        c.setSpecimenOrder(CompareImages.distinctCodes(Arrays.asList("CASENT0001154", "CASENT0001069", "casent0001154", "NO-MATCH-EXAMPLE", "CASENT0000777")));
+        c.setRawPasted(Arrays.asList("CASENT0001154", "CASENT0001069", "casent0001154", "NO-MATCH-EXAMPLE", "CASENT0000777"));
+        c.setFoundCodes(new java.util.HashSet<>(Arrays.asList("casent0001154", "casent0001069", "casent0000777")));
+        add(c, "casent0001069", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 1);
+        add(c, "casent0001069", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 2);
+        add(c, "casent0001154", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "p", 1);
+        Map<String, Object> data = new Gson().fromJson(c.toJson(), Map.class);
+        Map<String, Object> report = (Map<String, Object>) data.get("report");
+        assertEquals(5.0, report.get("pasted"));
+        assertEquals(1.0, report.get("repeated"));
+        assertEquals(1.0, report.get("unmatched"));
+        assertEquals(1.0, report.get("noImages"));
+        assertEquals(2.0, report.get("imaged"));
+        assertEquals(1.0, report.get("species"));
+        List<Map<String, Object>> entries = (List<Map<String, Object>>) data.get("entries");
+        assertEquals(4, entries.size());
+        assertEquals("casent0001154", entries.get(0).get("code"));
+        assertEquals("imaged", entries.get(0).get("status"));
+        assertEquals("casent0001069", entries.get(1).get("code"));
+        assertEquals("NO-MATCH-EXAMPLE", entries.get(2).get("code"));
+        assertEquals("noMatch", entries.get(2).get("status"));
+        assertEquals("noImages", entries.get(3).get("status"));
+    }
+
+    /** Brian Fisher 18 Dec: a pasted list of codes shows every image of each specimen, with the label at hand and a
+        map of the specimen or its species: label shots are kept for a code list (not for species), and each row
+        carries its taxon name for the species map. A specimen with only a label image is "labelOnly". */
+    @SuppressWarnings("unchecked")
+    public void testACodeListKeepsLabelsAndTaxonNames() {
+        CompareImages c = new CompareImages(null);
+        c.setSpecimenOrder(Arrays.asList("casent0001154", "casent0002000"));
+        c.setFoundCodes(new java.util.HashSet<>(Arrays.asList("casent0001154", "casent0002000")));
+        c.add("casent0001154", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 1, "amblyoponinaemystrium rogeri");
+        c.add("casent0001154", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "l", 1, "amblyoponinaemystrium rogeri");
+        c.add("casent0002000", "mystrium", "mysticum", null, "worker", "", "", "Madagascar", "l", 1, "amblyoponinaemystrium mysticum");
+        Map<String, Object> data = new Gson().fromJson(c.toJson(), Map.class);
+        List<Map<String, Object>> rows = (List<Map<String, Object>>) data.get("rows");
+        assertEquals(2, rows.size());
+        assertTrue(((Map<String, Object>) rows.get(0).get("shots")).containsKey("l"));
+        assertEquals("amblyoponinaemystrium rogeri", rows.get(0).get("taxonName"));
+        List<Map<String, Object>> entries = (List<Map<String, Object>>) data.get("entries");
+        assertEquals("imaged", entries.get(0).get("status"));
+        assertEquals("labelOnly", entries.get(1).get("status"));
+        Map<String, Object> report = (Map<String, Object>) data.get("report");
+        assertEquals(1.0, report.get("imaged"));
+        assertEquals(1.0, report.get("labelOnly"));
+        // a search by names keeps only head, profile and dorsal
+        CompareImages names = new CompareImages(Arrays.asList("Mystrium rogeri"));
+        names.add("casent0001154", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "l", 1, "amblyoponinaemystrium rogeri");
+        assertEquals(0, names.imageCount());
+    }
+
+    /** Michele Esposito 18 Dec: after an imaging upload she checks each pasted specimen's images, file and photographer;
+        a code list carries the photographer and upload date of every shot. */
+    @SuppressWarnings("unchecked")
+    public void testACodeListCarriesPhotographerAndUploadDate() {
+        CompareImages c = new CompareImages(null);
+        c.setSpecimenOrder(Arrays.asList("casent0001154"));
+        c.add("casent0001154", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 1, "amblyoponinaemystrium rogeri");
+        c.credit("casent0001154", "h", 1, "Michele Esposito", "2026-12-10 16:26:32");   // the date only is shown
+        c.credit("casent0001154", "p", 1, "Ryan Perry", "2026-12-11");   // a shot not read: no credit kept
+        Map<String, Object> data = new Gson().fromJson(c.toJson(), Map.class);
+        Map<String, Object> row = ((List<Map<String, Object>>) data.get("rows")).get(0);
+        Map<String, Object> credits = (Map<String, Object>) row.get("credits");
+        assertEquals("Michele Esposito \u00b7 2026-12-10", credits.get("h_1"));
+        assertNull(credits.get("p_1"));
+    }
+
+    /** Brian Fisher 18 Dec: View images replaces the old comparison of selected specimens, so it shows at least what that
+        showed: every shot of each specimen, ventral and second shots included. */
+    @SuppressWarnings("unchecked")
+    public void testACodeListKeepsEveryShot() {
+        CompareImages c = new CompareImages(null);
+        c.setSpecimenOrder(Arrays.asList("casent0001069"));
+        c.add("casent0001069", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 1, "t");
+        c.add("casent0001069", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 2, "t");
+        c.add("casent0001069", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "v", 1, "t");
+        Map<String, Object> row = ((List<Map<String, Object>>) new Gson().fromJson(c.toJson(), Map.class).get("rows")).get(0);
+        Map<String, Object> shots = (Map<String, Object>) row.get("shots");
+        assertEquals(2, ((List<Object>) shots.get("h")).size());
+        assertTrue(shots.containsKey("v"));
+        // a species comparison still keeps only head, profile and dorsal
+        CompareImages names = new CompareImages(Arrays.asList("Mystrium rogeri"));
+        names.add("casent0001069", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "v", 1, "t");
+        assertEquals(0, names.imageCount());
+    }
+
+    /** View images in pages of MAX_SPECIMENS (Brian Fisher 18 Dec: a limit gives a way forward, never a refusal):
+        the codes of one page, distinct, in order; page numbers kept in range. */
+    public void testViewImagesPages() {
+        List<String> codes = new java.util.ArrayList<>();
+        for (int i = 0; i < 650; i++) codes.add("CASENT" + i);
+        codes.add("casent0");   // a repeat (any case) counts once
+        assertEquals(650, CompareImages.distinctCodes(codes).size());
+        assertEquals(3, CompareImages.pages(650));
+        assertEquals(1, CompareImages.pages(0));
+        assertEquals("CASENT300", CompareImages.page(CompareImages.distinctCodes(codes), 2).get(0));
+        assertEquals(50, CompareImages.page(CompareImages.distinctCodes(codes), 3).size());
+        assertEquals(CompareImages.MAX_SPECIMENS, CompareImages.page(CompareImages.distinctCodes(codes), 99).size() == 50 ? CompareImages.MAX_SPECIMENS : -1);
+        assertEquals(3, CompareImages.clampPage(99, 650));
+        assertEquals(1, CompareImages.clampPage(-4, 650));
+    }
+
+    /** Review of #489: codes past the image-row limit are "notShown", not "without images"; a code list sends its rows
+        only (no species columns twice). */
+    @SuppressWarnings("unchecked")
+    public void testCodesPastTheImageLimitAreNotShownAndColumnsAreNotSentTwice() {
+        CompareImages c = new CompareImages(null);
+        c.setSpecimenOrder(Arrays.asList("casent0000001", "casent0000002", "casent0000003"));
+        c.setFoundCodes(new java.util.HashSet<>(Arrays.asList("casent0000001", "casent0000002", "casent0000003")));
+        c.add("casent0000001", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 1, "t");
+        c.setReadUpTo("casent0000002");   // the rows were cut at this code: it and the codes not read are "not shown"
+        Map<String, Object> data = new Gson().fromJson(c.toJson(), Map.class);
+        List<Map<String, Object>> entries = (List<Map<String, Object>>) data.get("entries");
+        assertEquals("imaged", entries.get(0).get("status"));
+        assertEquals("notShown", entries.get(1).get("status"));
+        assertEquals("notShown", entries.get(2).get("status"));
+        assertTrue(((List<Object>) data.get("columns")).isEmpty());
+    }
+
+    /** Over MAX_SPECIES the page is a chooser: the species with their imaged specimens, most first (reviews of 18 Dec). */
+    @SuppressWarnings("unchecked")
+    public void testAChooserListsTheSpeciesToChooseFrom() {
+        CompareImages c = new CompareImages(null);
+        c.setChooser(Arrays.asList(new String[] {"camponotus", "hova", "", "40"}, new String[] {"camponotus", "quadrimaculatus", "", "55"},
+                                   new String[] {"camponotus", "robustus", "minor", "3"}));
+        Map<String, Object> data = new Gson().fromJson(c.toJson(), Map.class);
+        List<Map<String, Object>> ch = (List<Map<String, Object>>) data.get("chooser");
+        assertEquals(3, ch.size());
+        assertEquals("Camponotus quadrimaculatus", ch.get(0).get("name"));
+        assertEquals(55.0, ch.get(0).get("specimens"));
+        assertEquals("Camponotus robustus minor", ch.get(2).get("name"));
+        assertEquals(10.0, data.get("chooserMax"));
+        assertTrue(c.isChooser());
+    }
+
+    /** Review of #489: a specimen with images but no species name is a row under its genus, not "No images". */
+    @SuppressWarnings("unchecked")
+    public void testASpecimenWithoutASpeciesNameKeepsItsRow() {
+        CompareImages c = new CompareImages(null);
+        c.setSpecimenOrder(Arrays.asList("casent0000005"));
+        c.setFoundCodes(new java.util.HashSet<>(Arrays.asList("casent0000005")));
+        c.add("casent0000005", "pheidole", null, null, "worker", "", "", "Madagascar", "h", 1, "t");
+        Map<String, Object> data = new Gson().fromJson(c.toJson(), Map.class);
+        List<Map<String, Object>> rows = (List<Map<String, Object>>) data.get("rows");
+        assertEquals(1, rows.size());
+        assertEquals("Pheidole (indet)", rows.get(0).get("name"));
+        assertEquals("imaged", ((List<Map<String, Object>>) data.get("entries")).get(0).get("status"));
+    }
+
+    /** Review of #489: "not shown" follows the codes actually read, not a string order (MySQL's collation differs). */
+    @SuppressWarnings("unchecked")
+    public void testNotShownFollowsTheCodesRead() {
+        CompareImages c = new CompareImages(null);
+        c.setSpecimenOrder(Arrays.asList("casent-b", "casent_a", "casent.c"));
+        c.setFoundCodes(new java.util.HashSet<>(Arrays.asList("casent-b", "casent_a", "casent.c")));
+        c.add("casent_a", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 1, "t");
+        c.add("casent-b", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 1, "t");
+        c.setReadUpTo("casent.c");   // read in MySQL's order: _a, -b, then cut at .c
+        List<Map<String, Object>> e = (List<Map<String, Object>>) new Gson().fromJson(c.toJson(), Map.class).get("entries");
+        assertEquals("imaged", e.get(0).get("status"));   // casent-b was read in full
+        assertEquals("imaged", e.get(1).get("status"));
+        assertEquals("notShown", e.get(2).get("status"));
+    }
 }
