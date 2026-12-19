@@ -105,7 +105,7 @@
 
 <div id="page_contents">
 <div id="compare_images_page">
-<h1>Compare images</h1>
+<h1><%= request.getAttribute("viewImages") != null ? "View images" : "Compare images" %></h1>
 <p class="ci_search"><%= Html.esc(compareImagesTitle == null ? "" : compareImagesTitle) %></p>
 <%@ include file="/search/listNotFound.jsp" %>
 <p id="ci_truncated" class="search_list_not_found" hidden>This search has more images than one page shows (<%= org.calacademy.antweb.search.CompareImages.MAX_IMAGES %>); some specimens are left out. Add criteria to the search to see them all.</p>
@@ -172,7 +172,10 @@
       line.title = line.textContent;
       var nsp = Object.keys(species).length;
       var f = function (n) { return Number(n).toLocaleString('en-US'); };
-      if (report) {
+      if (data.fromList === false) {
+        line.textContent = f(data.total) + (data.total === 1 ? ' specimen' : ' specimens') + ' with images'
+          + (data.pages > 1 ? ', ' + f(rows.length) + ' on this page' : '') + ' \u00b7 ' + f(nsp) + ' species on this page. By name, then code.';
+      } else if (report) {
         var bits = [f(report.pasted) + (report.pasted === 1 ? ' code pasted' : ' codes pasted')];
         if (report.repeated) bits.push(f(report.repeated) + ' repeated');
         if (report.unmatched) bits.push(f(report.unmatched) + ' with no match in this search');
@@ -180,6 +183,7 @@
         if (report.noImages) bits.push(f(report.noImages) + ' found without images');
         line.textContent = f(report.imaged) + (report.imaged === 1 ? ' specimen' : ' specimens') + ' with images \u00b7 '
           + f(report.species) + ' species \u00b7 ' + bits.join(' \u00b7 ') + '. In the order of your list.';
+        if (data.pages > 1) line.textContent += ' Codes ' + f((data.page - 1) * 300 + 1) + ' to ' + f(Math.min(data.page * 300, data.total)) + ' of ' + f(data.total) + '.';
       } else {
         line.textContent = f(rows.length) + ' specimens with images (' + f(nsp) + ' species), in the order of the list.';
       }
@@ -212,6 +216,20 @@
       g.appendChild(tg);
       var ctl = document.getElementById('ci_controls');
       ctl.insertBefore(g, ctl.firstChild);
+    }
+    // pages (300 specimens each): a limit leads on, never stops (Brian Fisher 18 Dec)
+    if (data.pages > 1 && line) {
+      var pager = el('p', 'ci_pager');
+      function pageLink(n, label) {
+        var q = location.search.replace(/([?&])page=\d+&?/, '$1').replace(/[?&]$/, '');
+        var a = el('a', null, label);
+        a.href = location.pathname + q + (q ? '&' : '?') + 'page=' + n + location.hash;
+        return a;
+      }
+      if (data.page > 1) { pager.appendChild(pageLink(data.page - 1, '\u2039 Previous')); pager.appendChild(document.createTextNode('  ')); }
+      pager.appendChild(document.createTextNode('Page ' + data.page + ' of ' + data.pages));
+      if (data.page < data.pages) { pager.appendChild(document.createTextNode('  ')); pager.appendChild(pageLink(data.page + 1, 'Next \u203a')); }
+      line.parentNode.insertBefore(pager, line.nextSibling);
     }
     var help = document.querySelector('#compare_images_page .ci_help');
     if (help) help.textContent = 'One row a specimen, in the order of your list. Click an image to enlarge it; the arrow keys then step to the next specimen (up, down) or view (left, right).';

@@ -40,6 +40,45 @@ public final class CompareImages {
             + MAX_SPECIMENS + " at a time.";
     }
 
+    /** The codes of a list once each (any case; the first spelling kept), in order. */
+    public static List<String> distinctCodes(List<String> codes) {
+        List<String> out = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        if (codes != null) for (String c : codes) {
+            String t = c == null ? "" : c.trim();
+            if (!t.isEmpty() && seen.add(t.toLowerCase(Locale.ROOT))) out.add(t);
+        }
+        return out;
+    }
+
+    /** Pages of MAX_SPECIMENS for n specimens (at least one). */
+    public static int pages(int n) {
+        return Math.max(1, (n + MAX_SPECIMENS - 1) / MAX_SPECIMENS);
+    }
+
+    /** A page number within 1 and the last page for n specimens. */
+    public static int clampPage(int page, int n) {
+        return Math.min(Math.max(1, page), pages(n));
+    }
+
+    /** The codes of one page (the page number kept in range). */
+    public static List<String> page(List<String> codes, int page) {
+        int p = clampPage(page, codes.size());
+        int from = (p - 1) * MAX_SPECIMENS;
+        return new ArrayList<>(codes.subList(Math.min(from, codes.size()), Math.min(from + MAX_SPECIMENS, codes.size())));
+    }
+
+    private int page = 1, pageCount = 1, total = 0;
+    private boolean fromList = true;
+
+    /** View images in pages: this page, the number of pages, all specimens (or codes) and whether they were pasted. */
+    public void setPaging(int page, int pageCount, int total, boolean fromList) {
+        this.page = page;
+        this.pageCount = pageCount;
+        this.total = total;
+        this.fromList = fromList;
+    }
+
     /** The refusal of a pasted list of specimen codes with more imaged specimens than a page shows. */
     public static String tooManySpecimens(int specimens) {
         return "Compare images shows up to " + MAX_SPECIMENS + " specimens of a list at a time; this list finds " + String.format("%,d", specimens)
@@ -391,6 +430,10 @@ public final class CompareImages {
         data.put("columns", cols);
         if (specimenOrder != null) {
             data.put("bySpecimen", true);
+            data.put("fromList", fromList);
+            data.put("page", page);
+            data.put("pages", pageCount);
+            data.put("total", total);
             data.put("listed", specimenOrder.size());
             List<Map<String, Object>> rows = specimenRows();
             data.put("rows", rows);
