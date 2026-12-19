@@ -25,6 +25,7 @@
 .af_row input[type=text]{border:1px solid #8a9499;border-radius:3px;padding:0 6px;background:#fff;color:#222}
 .af_row input[type=text]:focus{outline:2px solid #2a6db0;outline-offset:0;border-color:#2a6db0}
 .af_row input::placeholder{color:#8a9499}
+#af_page .af_row select{color:#222 !important;background-color:#fff;border:1px solid #8a9499;border-radius:3px}
 .af_pair{display:flex;gap:6px;min-width:0}
 .af_pair select{flex:0 0 auto;width:auto;max-width:150px}
 .af_pair input{flex:1 1 auto;min-width:0}
@@ -128,6 +129,15 @@
 </div>
 
 <script>
+// The place lists come ready-made from the action (bioregionGenInc and the others) without an id: name each list by its
+// row's label so a screen reader says what it is for (reviewer 2026-12-19).
+(function () {
+    var rows = document.querySelectorAll("#af_form .af_row");
+    for (var i = 0; i < rows.length; i++) {
+        var label = rows[i].querySelector("label"), sel = rows[i].querySelector("select");
+        if (label && sel && !label.htmlFor && !sel.getAttribute("aria-label")) sel.setAttribute("aria-label", label.textContent.trim());
+    }
+})();
 // Send only the filters that were filled in, so the result address stays short and shareable: a field's match
 // select or hidden match type goes only with its value.
 (function () {
