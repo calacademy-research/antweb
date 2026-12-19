@@ -200,6 +200,7 @@
     line.parentNode.insertBefore(box, line.nextSibling);
     update();
   }
+  if (data.bySpecimen && data.truncated) document.getElementById('ci_truncated').hidden = false;   // review of #489
   if (data.bySpecimen) { document.title = document.title.replace('Compare images', 'View images'); bySpecimenPage(); return; }
   // A pasted list of specimen codes (Michele Esposito 2026-12-18): one row a specimen, in the pasted order; its first
   // head, profile and dorsal image side by side. The caste, view and zoom switches are for comparing species and
@@ -252,7 +253,8 @@
         if (report.noImages) bits.push(f(report.noImages) + ' found without images');
         line.textContent = f(report.imaged) + (report.imaged === 1 ? ' specimen' : ' specimens') + ' with images \u00b7 '
           + f(report.species) + ' species \u00b7 ' + bits.join(' \u00b7 ') + '. In the order of your list.';
-        if (data.pages > 1) line.textContent += ' Codes ' + f((data.page - 1) * 300 + 1) + ' to ' + f(Math.min(data.page * 300, data.total)) + ' of ' + f(data.total) + '.';
+        var ps = data.pageSize || 300;
+        if (data.pages > 1) line.textContent += ' Codes ' + f((data.page - 1) * ps + 1) + ' to ' + f(Math.min(data.page * ps, data.total)) + ' of ' + f(data.total) + '.';
       } else {
         line.textContent = f(rows.length) + ' specimens with images (' + f(nsp) + ' species), in the order of the list.';
       }

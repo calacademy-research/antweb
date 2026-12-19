@@ -249,7 +249,14 @@ public final class CompareImages {
         boolean anyShot = specimenOrder != null && !shot.isEmpty();
         if (!"h".equals(shot) && !"p".equals(shot) && !"d".equals(shot) && !anyShot) return;
         if (taxonName != null && code != null) taxonNames.put(code, taxonName);
-        if (code == null || low(genus).isEmpty() || low(species).isEmpty()) return;
+        if (code == null) return;
+        if (specimenOrder != null && (low(genus).isEmpty() || low(species).isEmpty())) {   // review of #489: a specimen with
+            // images but no species name (a genus-level identification) is shown under its genus, not as "No images"
+            genus = low(genus).isEmpty() ? "(no name)" : genus;
+            species = "(indet)";
+            subspecies = null;
+        }
+        if (low(genus).isEmpty() || low(species).isEmpty()) return;
         Column col = column(genus, species, subspecies);
         Specimen sp = col.specimens.get(code);
         if (sp == null) {
@@ -481,6 +488,7 @@ public final class CompareImages {
             data.put("page", page);
             data.put("pages", pageCount);
             data.put("total", total);
+            data.put("pageSize", MAX_SPECIMENS);
             data.put("listed", specimenOrder.size());
             List<Map<String, Object>> rows = specimenRows();
             data.put("rows", rows);
