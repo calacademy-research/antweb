@@ -58,7 +58,7 @@ public class DailyUpdateTest extends TestCase {
         List<String> keys = new ArrayList<>();
         for (DailyUpdate.Step s : DailyUpdate.STEPS) keys.add(s.key);
         assertEquals(Arrays.asList("antcatImport", "taxonWorks", "nameUpdate", "set1Finish", "set2", "set3", "set4",
-            "imagingProgress", "placeListTotals", "set5", "logSizeCheck", "boxCheck", "statsPage", "feedbackDigest", "apiCounts", "cacheReload", "countCheck", "end"), keys);
+            "imagingProgress", "placeListTotals", "set5", "logSizeCheck", "boxCheck", "statsPage", "apiCounts", "feedbackDigest", "cacheReload", "countCheck", "end"), keys);
         Set<String> labels = new HashSet<>();
         for (int i = 0; i < DailyUpdate.STEPS.size(); i++) {
             DailyUpdate.Step s = DailyUpdate.STEPS.get(i);
