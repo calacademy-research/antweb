@@ -19,10 +19,12 @@
     font-size: 12px;
     white-space: nowrap;
 }
-.smart_box_home {
+.smart_box_home,
+.smart_box_filters_page {
     margin: 12px 0 16px;
 }
-.smart_box_home .smart_box_input {
+.smart_box_home .smart_box_input,
+.smart_box_filters_page .smart_box_input {
     height: 36px;
     padding: 0 10px;
     font-size: 16px;
@@ -32,7 +34,8 @@
     width: 100%;
     max-width: 640px;
 }
-.smart_box_home .smart_box_filters {
+.smart_box_home .smart_box_filters,
+.smart_box_filters_page .smart_box_filters {
     font-size: 13px;
     white-space: nowrap;
 }
@@ -61,16 +64,19 @@
     letter-spacing: .04em;
     color: #6a7378;
 }
-.smart_box_item {
+/* !important: the home page makes every link white and underlined (#page_data.home a, antweb.css); the list is white */
+.smart_box_list .smart_box_item,
+.smart_box_list .smart_box_item:visited {
     display: block;
     padding: 4px 10px 4px 18px;
-    color: #222;
-    text-decoration: none;
+    color: #222 !important;
+    text-decoration: none !important;
 }
-.smart_box_item:hover,
-.smart_box_item[aria-selected="true"] {
+.smart_box_list .smart_box_item:hover,
+.smart_box_list .smart_box_item:focus,
+.smart_box_list .smart_box_item[aria-selected="true"] {
     background: #e8eef1;
-    color: #000;
+    color: #000 !important;
 }
 .smart_box_name {
     font-style: italic;

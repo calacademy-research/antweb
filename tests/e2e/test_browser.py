@@ -194,8 +194,10 @@ def visited(desktop):
 
 # The header's smart box (search/smartBox.jsp, 2026-12-19) replaced the Taxa and Places boxes: one box, grouped
 # suggestions from suggest.do; choosing one opens it at once (Brian 2026-12-08: no second step of pressing Go).
-HEADER_BOX = ".smart_box_header .smart_box_input"
-SMART_ITEM = ".smart_box_header .smart_box_item"
+# The home page has its larger box and no header box (one search box per page, Brian Fisher 2026-12-19), so the
+# tests take the page's smart box, whichever it is.
+HEADER_BOX = ".smart_box .smart_box_input"
+SMART_ITEM = ".smart_box .smart_box_item"
 
 
 @pytest.mark.parametrize("typed,expected", [

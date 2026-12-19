@@ -39,7 +39,7 @@
   <p class="af_intro">Type a name, place or specimen code, or fill in any filters below. Fields left empty are ignored.
      <span class="af_quiet"><a href="<%= domainApp %>/advSearch.do" id="af_classic">Use the classic form</a></span></p>
 
-  <% pageContext.setAttribute("smartBoxClass", "smart_box_home"); %>
+  <% pageContext.setAttribute("smartBoxClass", "smart_box_filters_page"); %>
   <%@ include file="/search/smartBox.jsp" %>
 
   <form id="af_form" method="GET" action="<%= domainApp %>/advancedSearch.do">
