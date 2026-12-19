@@ -162,6 +162,28 @@ public final class CompareImages {
     private List<String> specimenOrder = null;
     private final Map<String, String> taxonNames = new java.util.HashMap<>();
     private final Map<String, Map<String, String>> credits = new java.util.HashMap<>();   // code -> "h_1" -> "name · date"
+    private final Map<String, double[]> points = new java.util.HashMap<>();   // code -> {lat, lon}
+    private final Map<String, java.util.LinkedHashSet<List<Double>>> speciesPoints = new java.util.LinkedHashMap<>();
+    /** Species points kept for the page, at most (a species map shows where the species is known, not every record). */
+    public static final int MAX_SPECIES_POINTS = 20000;
+    private int speciesPointCount = 0;
+
+    /** The specimen's place (View images, the fourth column: a map of the specimen; Brian Fisher 19 Dec). */
+    public void setPoint(String code, double lat, double lon) {
+        if (code != null) points.put(low(code), new double[] {lat, lon});
+    }
+
+    /** One place a species is known from, rounded to 0.01 degree, each place once (a map of the species). */
+    public void addSpeciesPoint(String taxonName, double lat, double lon) {
+        if (taxonName == null || speciesPointCount >= MAX_SPECIES_POINTS) return;
+        List<Double> p = java.util.Arrays.asList(Math.round(lat * 100) / 100.0, Math.round(lon * 100) / 100.0);
+        if (speciesPoints.computeIfAbsent(taxonName, k -> new java.util.LinkedHashSet<>()).add(p)) ++speciesPointCount;
+    }
+
+    /** The taxon names of the specimens on the page (for their species maps). */
+    public java.util.Set<String> taxonNamesShown() {
+        return new java.util.TreeSet<>(taxonNames.values());
+    }
 
     /** The photographer and upload date of one shot (Michele Esposito 18 Dec: checking an imaging upload). Kept only
         for a shot that was read. */
@@ -454,6 +476,8 @@ public final class CompareImages {
             m.put("country", s.country);
             m.put("shots", s.shots);
             m.put("taxonName", taxonNames.get(s.code));
+            double[] pt = points.get(low(s.code));
+            if (pt != null) m.put("point", java.util.Arrays.asList(pt[0], pt[1]));
             Map<String, String> cr = new LinkedHashMap<>();
             Map<String, String> all = credits.getOrDefault(s.code, java.util.Collections.emptyMap());
             for (Map.Entry<String, TreeSet<Integer>> shot : s.shots.entrySet())
@@ -514,6 +538,7 @@ public final class CompareImages {
             data.put("listed", specimenOrder.size());
             List<Map<String, Object>> rows = specimenRows();
             data.put("rows", rows);
+            data.put("speciesPoints", speciesPoints);
             addReport(data, rows);
         }
         data.put("truncated", truncated);

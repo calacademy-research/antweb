@@ -621,6 +621,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 java.util.Set<String> matched = new java.util.HashSet<>();
                 for (String[] row : distinct("sp.code", 1, pageWhere)) matched.add(row[0]);
                 compare.setFoundCodes(matched);
+                points(stmt, compare, pagedFrom(pageWhere), pageWhere);
             }
             compare.setPicked(pickedSpecimens(compare.codes()));
             try {
@@ -1263,4 +1264,29 @@ add status to specimen
     }
 
     
+
+    // View images, the fourth column (Brian Fisher 19 Dec): each specimen's place, and the places its species is known
+    // from (every georeferenced specimen of the species, rounded to 0.01 degree, each place once; capped at
+    // CompareImages.MAX_SPECIES_POINTS for the page). A failure leaves the maps empty, never the images.
+    private void points(java.sql.Statement stmt, CompareImages compare, String from, String pageWhere) {
+        String query = null;
+        try {
+            query = "select distinct sp.code, sp.decimal_latitude, sp.decimal_longitude" + from + pageWhere
+                + " and sp.decimal_latitude is not null and sp.decimal_longitude is not null";
+            try (java.sql.ResultSet r = stmt.executeQuery(query)) {
+                while (r.next()) compare.setPoint(r.getString(1), r.getDouble(2), r.getDouble(3));
+            }
+            java.util.Set<String> names = compare.taxonNamesShown();
+            if (names.isEmpty()) return;
+            StringBuilder in = new StringBuilder();
+            for (String n : names) in.append(in.length() == 0 ? "" : ",").append("'").append(AntFormatter.escapeQuotes(n)).append("'");
+            query = "select taxon_name, round(decimal_latitude, 2), round(decimal_longitude, 2) from specimen where taxon_name in (" + in
+                + ") and decimal_latitude is not null and decimal_longitude is not null group by 1, 2, 3 limit " + (CompareImages.MAX_SPECIES_POINTS + 1);
+            try (java.sql.ResultSet r = stmt.executeQuery(query)) {
+                while (r.next()) compare.addSpeciesPoint(r.getString(1), r.getDouble(2), r.getDouble(3));
+            }
+        } catch (SQLException e) {
+            s_log.warn("compareImages() points e:" + e + " query:" + query);
+        }
+    }
 }
