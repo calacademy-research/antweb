@@ -303,7 +303,7 @@ public class CompareImagesTest extends TestCase {
         CompareImages c = new CompareImages(null);
         c.setSpecimenOrder(Arrays.asList("casent0001154"));
         c.add("casent0001154", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 1, "amblyoponinaemystrium rogeri");
-        c.credit("casent0001154", "h", 1, "Michele Esposito", "2026-12-10");
+        c.credit("casent0001154", "h", 1, "Michele Esposito", "2026-12-10 16:26:32");   // the date only is shown
         c.credit("casent0001154", "p", 1, "Ryan Perry", "2026-12-11");   // a shot not read: no credit kept
         Map<String, Object> data = new Gson().fromJson(c.toJson(), Map.class);
         Map<String, Object> row = ((List<Map<String, Object>>) data.get("rows")).get(0);

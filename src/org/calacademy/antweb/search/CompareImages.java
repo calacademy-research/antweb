@@ -121,7 +121,9 @@ public final class CompareImages {
     public void credit(String code, String shotType, int shotNumber, String artist, String uploadDate) {
         if (code == null) return;
         String who = artist == null || artist.trim().isEmpty() ? "photographer not given" : artist.trim();
-        String when = uploadDate == null || uploadDate.trim().isEmpty() ? "" : " \u00b7 " + uploadDate.trim();
+        String day = uploadDate == null ? "" : uploadDate.trim();
+        if (day.length() > 10 && day.charAt(10) == ' ') day = day.substring(0, 10);   // the date, not the time (eye check 18 Dec)
+        String when = day.isEmpty() ? "" : " \u00b7 " + day;
         credits.computeIfAbsent(code, k -> new java.util.HashMap<>()).put(low(shotType) + "_" + shotNumber, who + when);
     }   // a pasted list of specimen codes: one row a specimen, in this order
 

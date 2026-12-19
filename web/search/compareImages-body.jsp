@@ -132,7 +132,7 @@
 <script>
 (function () {
   var data = JSON.parse(document.getElementById('compare_images_data').textContent);
-  if (data.bySpecimen) { bySpecimenPage(); return; }
+  if (data.bySpecimen) { document.title = document.title.replace('Compare images', 'View images'); bySpecimenPage(); return; }
   // A pasted list of specimen codes (Michele Esposito 2026-12-18): one row a specimen, in the pasted order; its first
   // head, profile and dorsal image side by side. The caste, view and zoom switches are for comparing species and
   // are not shown; the slider sets the image size; a click enlarges, the arrow keys then step (up, down: specimen;
@@ -163,7 +163,8 @@
     var grid = box.querySelector('.ci_grid');
     var slider = document.getElementById('ci_size');
     ['ci_views', 'ci_castes', 'ci_one', 'ci_zoom'].forEach(function (id) {
-      var e = document.getElementById(id); if (e) (e.closest('.ci_group') || e).hidden = true;
+      // the style hides it: #ci_controls .ci_group sets display, which outranks the hidden attribute (eye check 18 Dec)
+      var e = document.getElementById(id); if (e) (e.closest('.ci_group') || e).style.display = 'none';
     });
     var species = {};
     rows.forEach(function (r) { species[r.name] = 1; });
