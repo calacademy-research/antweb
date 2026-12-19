@@ -54,4 +54,13 @@ public class ToolUseTest extends TestCase {
         assertEquals(1, weeks.get("2026-12-21").get("Field guide")[0]);
         assertEquals("2026-12-21", weeks.keySet().iterator().next());   // newest week first
     }
+
+    /** Review of #489: one use is the first look, not each page, re-sort or map opened from a View images row. */
+    public void testOnlyTheFirstLookCounts() {
+        assertTrue(ToolUse.firstLook(null, null, null));
+        assertTrue(ToolUse.firstLook("1", null, null));
+        assertFalse(ToolUse.firstLook("2", null, null));
+        assertFalse(ToolUse.firstLook(null, "1", null));
+        assertFalse(ToolUse.firstLook(null, null, "viewImages"));
+    }
 }

@@ -355,13 +355,29 @@ public class CompareImagesTest extends TestCase {
         c.setSpecimenOrder(Arrays.asList("casent0000001", "casent0000002", "casent0000003"));
         c.setFoundCodes(new java.util.HashSet<>(Arrays.asList("casent0000001", "casent0000002", "casent0000003")));
         c.add("casent0000001", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 1, "t");
-        c.setReadUpTo("casent0000002");
+        c.setReadUpTo("casent0000002");   // the rows were cut at this code: it and the codes not read are "not shown"
         Map<String, Object> data = new Gson().fromJson(c.toJson(), Map.class);
         List<Map<String, Object>> entries = (List<Map<String, Object>>) data.get("entries");
         assertEquals("imaged", entries.get(0).get("status"));
         assertEquals("notShown", entries.get(1).get("status"));
         assertEquals("notShown", entries.get(2).get("status"));
         assertTrue(((List<Object>) data.get("columns")).isEmpty());
+    }
+
+    /** Over MAX_SPECIES the page is a chooser: the species with their imaged specimens, most first (reviews of 18 Dec). */
+    @SuppressWarnings("unchecked")
+    public void testAChooserListsTheSpeciesToChooseFrom() {
+        CompareImages c = new CompareImages(null);
+        c.setChooser(Arrays.asList(new String[] {"camponotus", "hova", "", "40"}, new String[] {"camponotus", "quadrimaculatus", "", "55"},
+                                   new String[] {"camponotus", "robustus", "minor", "3"}));
+        Map<String, Object> data = new Gson().fromJson(c.toJson(), Map.class);
+        List<Map<String, Object>> ch = (List<Map<String, Object>>) data.get("chooser");
+        assertEquals(3, ch.size());
+        assertEquals("Camponotus quadrimaculatus", ch.get(0).get("name"));
+        assertEquals(55.0, ch.get(0).get("specimens"));
+        assertEquals("Camponotus robustus minor", ch.get(2).get("name"));
+        assertEquals(10.0, data.get("chooserMax"));
+        assertTrue(c.isChooser());
     }
 
     /** Review of #489: a specimen with images but no species name is a row under its genus, not "No images". */
@@ -376,5 +392,20 @@ public class CompareImagesTest extends TestCase {
         assertEquals(1, rows.size());
         assertEquals("Pheidole (indet)", rows.get(0).get("name"));
         assertEquals("imaged", ((List<Map<String, Object>>) data.get("entries")).get(0).get("status"));
+    }
+
+    /** Review of #489: "not shown" follows the codes actually read, not a string order (MySQL's collation differs). */
+    @SuppressWarnings("unchecked")
+    public void testNotShownFollowsTheCodesRead() {
+        CompareImages c = new CompareImages(null);
+        c.setSpecimenOrder(Arrays.asList("casent-b", "casent_a", "casent.c"));
+        c.setFoundCodes(new java.util.HashSet<>(Arrays.asList("casent-b", "casent_a", "casent.c")));
+        c.add("casent_a", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 1, "t");
+        c.add("casent-b", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 1, "t");
+        c.setReadUpTo("casent.c");   // read in MySQL's order: _a, -b, then cut at .c
+        List<Map<String, Object>> e = (List<Map<String, Object>>) new Gson().fromJson(c.toJson(), Map.class).get("entries");
+        assertEquals("imaged", e.get(0).get("status"));   // casent-b was read in full
+        assertEquals("imaged", e.get(1).get("status"));
+        assertEquals("notShown", e.get(2).get("status"));
     }
 }

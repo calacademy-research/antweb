@@ -84,6 +84,11 @@
 #compare_images .ci_sstatus { grid-column:2 / -1; aspect-ratio:auto; padding:10px; justify-content:flex-start; }
 #compare_images .ci_shead { position:sticky; top:0; z-index:2; background:#fff; font-weight:bold; border-bottom:2px solid #556b83; padding:6px 0 4px; }
 @media (max-width: 700px) { #compare_images .ci_srow { grid-template-columns:repeat(var(--ci-n, 3), minmax(0, 1fr)); } #compare_images .ci_sname { grid-column:1 / -1; } }
+#ci_chooser .ci_chooser_list { list-style:none; padding:0; columns:2 280px; margin:10px 0; }
+#ci_chooser .ci_chooser_list li { break-inside:avoid; padding:3px 0; }
+#ci_chooser #ci_compare_chosen { font:inherit; padding:6px 14px; margin-left:8px; border:1px solid #556b83; background:#556b83; color:#fff; border-radius:4px; cursor:pointer; }
+#ci_chooser #ci_compare_chosen[disabled] { background:#ccc; border-color:#ccc; cursor:default; }
+#ci_chooser #ci_chosen_count { display:inline-block; margin:8px 0 0; }
 @media (hover: none) { .ci_keys { display:none; } }   /* no arrow keys on a touch screen */
 #ci_enlarged button { position:absolute; top:10px; right:14px; font-size:16px; padding:6px 12px; }
 /* Phones: switches and links a finger can hit (40 px, design rule 13). The table is lower than the screen
@@ -132,6 +137,69 @@
 <script>
 (function () {
   var data = JSON.parse(document.getElementById('compare_images_data').textContent);
+  if (data.chooser) { chooserPage(); return; }
+  // Over 10 species (reviews of 18 Dec: a limit leads on): choose up to data.chooserMax species to compare, most
+  // imaged specimens first, or see every image of the search in View images. The choice becomes a pasted list of
+  // names (searchType=equals), the search's other criteria kept.
+  function chooserPage() {
+    var max = data.chooserMax || 10, list = data.chooser;
+    ['ci_controls', 'compare_images'].forEach(function (id) { var e = document.getElementById(id); if (e) e.style.display = 'none'; });
+    var help = document.querySelector('#compare_images_page .ci_help'); if (help) help.style.display = 'none';
+    var line = document.querySelector('#compare_images_page .ci_search');
+    var box = document.createElement('div');
+    box.id = 'ci_chooser';
+    var p = document.createElement('p');
+    p.textContent = 'This search has ' + list.length + ' species with images. Choose up to ' + max + ' to compare side by side, or view every image of the search.';
+    box.appendChild(p);
+    var all = document.createElement('a');
+    var q = location.search.replace(/([?&])output=[^&]*/, '$1output=viewImages');
+    all.href = location.pathname + q;
+    all.className = 'compare_images_button';
+    all.id = 'ci_view_all';
+    all.textContent = 'View all images (' + list.reduce(function (n, c) { return n + c.specimens; }, 0).toLocaleString('en-US') + ' specimens)';
+    box.appendChild(all);
+    var counter = document.createElement('p');
+    counter.id = 'ci_chosen_count';
+    var go = document.createElement('button');
+    go.type = 'button';
+    go.id = 'ci_compare_chosen';
+    go.textContent = 'Compare the chosen species';
+    var ul = document.createElement('ul');
+    ul.className = 'ci_chooser_list';
+    list.forEach(function (c, i) {
+      var li = document.createElement('li');
+      var lab = document.createElement('label');
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.value = c.name;
+      cb.addEventListener('change', update);
+      lab.appendChild(cb);
+      lab.appendChild(document.createTextNode(' '));
+      var nm = document.createElement('span');
+      sciNameInto(nm, c.name);
+      lab.appendChild(nm);
+      lab.appendChild(document.createTextNode(' \u00b7 ' + c.specimens.toLocaleString('en-US') + (c.specimens === 1 ? ' specimen' : ' specimens')));
+      li.appendChild(lab);
+      ul.appendChild(li);
+    });
+    function chosen() { return Array.prototype.slice.call(ul.querySelectorAll('input:checked')).map(function (i) { return i.value; }); }
+    function update() {
+      var n = chosen().length;
+      counter.textContent = n + ' of ' + max + ' chosen';
+      Array.prototype.forEach.call(ul.querySelectorAll('input'), function (i) { i.disabled = !i.checked && n >= max; });
+      go.disabled = n === 0;
+    }
+    go.addEventListener('click', function () {
+      var q = location.search.replace(/([?&])(name|searchType)=[^&]*/g, '$1').replace(/&&+/g, '&').replace(/[?&]$/, '');
+      q += (q ? '&' : '?') + 'searchType=equals&name=' + encodeURIComponent(chosen().join('\n'));
+      location.href = location.pathname + q;
+    });
+    box.appendChild(counter);
+    box.appendChild(go);
+    box.appendChild(ul);
+    line.parentNode.insertBefore(box, line.nextSibling);
+    update();
+  }
   if (data.bySpecimen && data.truncated) document.getElementById('ci_truncated').hidden = false;   // review of #489
   if (data.bySpecimen) { document.title = document.title.replace('Compare images', 'View images'); bySpecimenPage(); return; }
   // A pasted list of specimen codes (Michele Esposito 2026-12-18): one row a specimen, in the pasted order; its first
@@ -183,8 +251,11 @@
         if (report.unmatched) bits.push(f(report.unmatched) + ' with no match in this search');
         if (report.labelOnly) bits.push(f(report.labelOnly) + ' with a label image only');
         if (report.noImages) bits.push(f(report.noImages) + ' found without images');
-        line.textContent = f(report.imaged) + (report.imaged === 1 ? ' specimen' : ' specimens') + ' with images \u00b7 '
-          + f(report.species) + ' species \u00b7 ' + bits.join(' \u00b7 ') + '. In the order of your list.';
+        // pasted and repeated count the whole list; the others this page's codes (review of #489: say so)
+        var head = [f(report.pasted) + (report.pasted === 1 ? ' code pasted' : ' codes pasted')].concat(bits.slice(1, report.repeated ? 2 : 1));
+        var pageBits = [f(report.imaged) + (report.imaged === 1 ? ' specimen' : ' specimens') + ' with images', f(report.species) + ' species']
+          .concat(bits.slice(report.repeated ? 2 : 1));
+        line.textContent = head.join(' \u00b7 ') + '. ' + (data.pages > 1 ? 'On this page: ' : '') + pageBits.join(' \u00b7 ') + '. In the order of your list.';
         var ps = data.pageSize || 300;
         if (data.pages > 1) line.textContent += ' Codes ' + f((data.page - 1) * ps + 1) + ' to ' + f(Math.min(data.page * ps, data.total)) + ' of ' + f(data.total) + '.';
       } else {
@@ -292,12 +363,12 @@
         name.appendChild(document.createTextNode((r.caste === 'other' ? 'caste not given' : r.caste) + (r.country ? ' \u00b7 ' + r.country : '')));
         var maps = el('div', 'ci_smaps');
         var ms = el('a', null, 'Map of specimen');
-        ms.href = data.app + '/bigMap.do?specimen=' + encodeURIComponent(r.code);
+        ms.href = data.app + '/bigMap.do?specimen=' + encodeURIComponent(r.code) + '&from=viewImages';   // not counted as a Map use
         maps.appendChild(ms);
         if (r.taxonName) {
           maps.appendChild(document.createTextNode(' \u00b7 '));
           var mt = el('a', null, 'Map of species');
-          mt.href = data.app + '/bigMap.do?taxonName=' + encodeURIComponent(r.taxonName);
+          mt.href = data.app + '/bigMap.do?taxonName=' + encodeURIComponent(r.taxonName) + '&from=viewImages';
           maps.appendChild(mt);
         }
         name.appendChild(maps);
