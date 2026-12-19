@@ -2,7 +2,7 @@
      (index-body.jsp, with smartBoxClass "smart_box_home"). Typing asks /suggest.do (search.SuggestAction) and shows names,
      places, specimen codes and "name in place" searches in groups; Enter or a choice opens it. Without script, or when
      nothing is suggested, the form goes to description.do?taxonName= as the old Taxa box did. "All filters" opens
-     the All filters page (filters.do); "Browse taxa" keeps the old Taxa label\'s link (browse.do of all ants). Script: search/smartBox.js. Design: claude/search-and-tools-design-brief.md (option A, 2026-12-19).
+     the All filters page (filters.do); "Browse taxa" keeps the old Taxa label's link (browse.do of all ants). Script: search/smartBox.js. Design: claude/search-and-tools-design-brief.md (option A, 2026-12-19).
      Tests: tests/e2e/test_smart_box.py, test/org/calacademy/antweb/search/SmartSuggestTest.java. --%><%
     String smartBoxClassValue = (String) pageContext.getAttribute("smartBoxClass");
     if (smartBoxClassValue == null) smartBoxClassValue = "smart_box_header";
