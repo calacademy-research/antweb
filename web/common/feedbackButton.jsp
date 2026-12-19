@@ -19,7 +19,7 @@
 </style>
 <button type="button" id="fb_open">Feedback</button>
 <dialog id="fb_dialog" aria-labelledby="fb_title">
-  <form id="fb_form" method="post" action="<%= org.calacademy.antweb.AntwebProps.getDomainApp() %>/feedback.do">
+  <form id="fb_form" method="post" action="<%= org.calacademy.antweb.util.AntwebProps.getDomainApp() %>/feedback.do">
     <h2 id="fb_title">Was this page useful?</h2>
     <fieldset>
       <legend style="position:absolute;left:-9999px">Useful</legend>
@@ -27,13 +27,13 @@
       <label><input type="radio" name="verdict" value="no"> No</label>
     </fieldset>
     <label class="fb_block" for="fb_comment">What worked, what was missing? (optional)</label>
-    <textarea id="fb_comment" name="comment" rows="4" maxlength="<%= Feedback.COMMENT_MAX %>"></textarea>
+    <textarea id="fb_comment" name="comment" rows="4" maxlength="<%= org.calacademy.antweb.util.Feedback.COMMENT_MAX %>"></textarea>
     <label class="fb_block" for="fb_email">Your email, if you would like a reply (optional)</label>
-    <input type="email" id="fb_email" name="email" maxlength="<%= Feedback.EMAIL_MAX %>">
+    <input type="email" id="fb_email" name="email" maxlength="<%= org.calacademy.antweb.util.Feedback.EMAIL_MAX %>">
     <input type="hidden" name="page" id="fb_page">
-<% if (LoginMgr.getLogin(request) != null) { %>    <%= Csrf.field(request) %>
+<% if (org.calacademy.antweb.util.LoginMgr.getLogin(request) != null) { %>    <%= org.calacademy.antweb.util.Csrf.field(request) %>
 <% } %>
-<% if (Turnstile.isEnabled()) { %>    <div id="fb_turnstile" data-sitekey="<%= Html.escAttr(Turnstile.getSiteKey()) %>" style="margin-top:10px"></div>
+<% if (org.calacademy.antweb.util.Turnstile.isEnabled()) { %>    <div id="fb_turnstile" data-sitekey="<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Turnstile.getSiteKey()) %>" style="margin-top:10px"></div>
 <% } %>
     <p id="fb_msg" role="status"></p>
     <div class="fb_actions">
