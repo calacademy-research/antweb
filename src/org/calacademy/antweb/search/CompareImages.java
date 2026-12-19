@@ -70,6 +70,28 @@ public final class CompareImages {
 
     private int page = 1, pageCount = 1, total = 0;
     private List<String> rawPasted = null;
+    private List<Map<String, Object>> chooser = null;   // over MAX_SPECIES: the species to choose from
+
+    /** Over MAX_SPECIES (reviews of 18 Dec: a limit leads on): the search's species with their imaged specimens, as
+        {genus, species, subspecies, count}; the page lets the visitor choose up to MAX_SPECIES, most specimens first. */
+    public void setChooser(List<String[]> species) {
+        chooser = new ArrayList<>();
+        for (String[] r : species) {
+            String g = low(r[0]), sp = low(r[1]), ss = r.length > 2 ? low(r[2]) : "";
+            if (g.isEmpty() || sp.isEmpty()) continue;
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("name", g.substring(0, 1).toUpperCase(Locale.ROOT) + g.substring(1) + " " + sp + (ss.isEmpty() ? "" : " " + ss));
+            int n = 0;
+            try { n = Integer.parseInt(r[3].trim()); } catch (Exception e) { }
+            m.put("specimens", n);
+            chooser.add(m);
+        }
+        chooser.sort((a, b) -> Integer.compare((Integer) b.get("specimens"), (Integer) a.get("specimens")));
+    }
+
+    public boolean isChooser() {
+        return chooser != null;
+    }
     private String readUpTo = null;   // the image rows were cut at this code (MAX_IMAGES): it and later codes not all read
 
     /** The code at which the image rows were cut (review of #489: those codes are "not shown", not "without images"). */
@@ -448,6 +470,10 @@ public final class CompareImages {
             cols.add(c);
         }
         Map<String, Object> data = new LinkedHashMap<>();
+        if (chooser != null) {
+            data.put("chooser", chooser);
+            data.put("chooserMax", MAX_SPECIES);
+        }
         data.put("columns", specimenOrder != null ? new ArrayList<>() : cols);   // by specimen: rows carry it all
         if (specimenOrder != null) {
             data.put("bySpecimen", true);

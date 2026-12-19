@@ -590,8 +590,16 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 rset = stmt.executeQuery(query);
                 DBUtil.profileQuery("AdvancedSearch.compareImages count", startTime, query);
                 int found = rset.next() ? rset.getInt(1) : 0;
-                if (found > CompareImages.MAX_SPECIES) throw new SearchException(CompareImages.tooManySpecies(found));
                 rset.close();
+                if (found > CompareImages.MAX_SPECIES) {   // a chooser, not a refusal (reviews of 18 Dec)
+                    query = "select sp.genus, sp.species, sp.subspecies, count(distinct sp.code)" + from + where
+                        + " group by sp.genus, sp.species, sp.subspecies";
+                    rset = stmt.executeQuery(query);
+                    List<String[]> species = new ArrayList<>();
+                    while (rset.next()) species.add(new String[] {rset.getString(1), rset.getString(2), rset.getString(3), rset.getString(4)});
+                    compare.setChooser(species);
+                    return compare;
+                }
             }
             query = "select sp.code, sp.genus, sp.species, sp.subspecies, sp.caste, sp.subcaste, sp.type_status, sp.country, image.shot_type, image.shot_number, sp.taxon_name, ia.name, image.upload_date"
                 + from + " left join artist ia on ia.id = image.artist " + pageWhere + " order by sp.code, image.shot_type, image.shot_number limit " + (CompareImages.MAX_IMAGES + 1);
