@@ -39,7 +39,7 @@ def test_results_have_one_compare_images_button():
     stays in the tool bar until View images has replaced it (Brian Fisher 2026-12-18: a tool with a different function
     stays until its replacement is live; tests/unit/test_search_old_compare.py)."""
     html = _get(SEARCH + "&output=list&searchType=equals&name=" + quote_plus("Pheidole ala")).text
-    assert html.count('id="compare_images_link"') == 1, "not exactly one Compare images button"
+    assert html.count('id="tb_compare_images"') == 1, "not exactly one Compare images button"
     assert "showTools('compare_tools')" in html, "the old Compare Images is gone before its replacement is live"
 
 

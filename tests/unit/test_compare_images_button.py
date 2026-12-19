@@ -18,12 +18,12 @@ def read(rel):
 
 class CompareImagesButtonTest(unittest.TestCase):
 
-    def test_link_is_styled_as_a_button_with_its_explanation(self):
+    def test_compare_images_is_a_button_with_its_explanation(self):
         src = read("web/search/compareImagesLink.jsp")
-        a = re.search(r'<a id="compare_images_link"[^>]*>', src)
+        a = re.search(r'<a id="tb_compare_images"[^>]*>', src)
         self.assertIsNotNone(a)
-        self.assertIn('class="compare_images_button"', a.group(0))
-        css = re.search(r"\.compare_images_button\s*\{([^}]*)\}", src)
+        self.assertIn('class="tb_button"', a.group(0))
+        css = re.search(r"\.tb_button\s*\{([^}]*)\}", src)
         self.assertIsNotNone(css, "the button's style rule")
         for prop in ("background", "color", "padding", "border-radius", "font-weight"):
             self.assertIn(prop, css.group(1), prop)
@@ -33,6 +33,23 @@ class CompareImagesButtonTest(unittest.TestCase):
         for body in ("web/search/advancedSearchResults-body.jsp", "web/search/advancedSearchResultsByTaxon-body.jsp"):
             src = read(body)
             self.assertLess(src.index('/search/compareImagesLink.jsp'), src.index('id="totals_and_tools_container"'), body)
+
+
+    def test_one_tool_bar_in_the_planned_order(self):
+        """Results tools plan (Brian Fisher, 18 Dec): one bar, ways to look first, then things made from the results:
+        List, View images, Map | Compare images, Field guide, Download; the page shown is marked."""
+        src = read("web/search/compareImagesLink.jsp")
+        bar = re.search(r'<nav id="results_tool_bar"[^>]*>(.*?)</nav>', src, re.S)
+        self.assertIsNotNone(bar, "no results tool bar")
+        ids = re.findall(r'id="(tb_[a-z_]+)"', bar.group(1))
+        self.assertEqual(ids, ["tb_list", "tb_view_images", "tb_map", "tb_compare_images", "tb_field_guide", "tb_download"])
+        self.assertIn('aria-current="page"', bar.group(1))
+        self.assertIn("output=viewImages", bar.group(1))
+        self.assertIn("output=mapSpecimen", bar.group(1))
+        self.assertIn("output=compareImages", bar.group(1))
+        # Field guide needs no ticked rows: with none ticked, the page's rows are chosen for it
+        self.assertIn("tbFieldGuide()", bar.group(1))
+        self.assertIn("boxes[j].checked = true", src)
 
 
 if __name__ == "__main__":
