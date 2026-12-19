@@ -156,3 +156,77 @@ def test_a_species_page_without_a_pick_shows_the_suggested_specimen():
         assert set(shown[0]["shots"]) == {"h", "p", "d"}, "%s lacks a view, %s has all three" % (code, full[0]["code"])
     if any(not s["type"] for s in full):
         assert not shown[0]["type"], "a type is shown although a non-type has all three views"
+
+
+# Michele Esposito, 2026-12-18: 259 CASENT codes pasted in the specimen code box, refused as "217 species".
+# A list of specimen codes is shown by specimen (one row a specimen, in the pasted order), whatever the species.
+MICHELE = """CASENT4105904 CASENT4108208 CASENT0143529 CASENT0166834 CASENT0169194 CASENT0192286 CASENT0261559
+CASENT0261609 CASENT0265017 CASENT0272342 CASENT0369586 CASENT0801399 CASENT0803139 CASENT4024265 CASENT4024607
+CASENT4024831 CASENT4024975 CASENT4025023 CASENT4025062 CASENT4025247 CASENT4025641 CASENT4025650 CASENT4025748
+CASENT4025764 CASENT4025770 CASENT4025778 CASENT4025780 CASENT4025782 CASENT4025791 CASENT4025994""".split()
+
+
+def test_a_list_of_specimen_codes_is_shown_by_specimen():
+    r = _get(SEARCH + "&output=compareImages&specimenCodeSearchType=equals&specimenCode=" + quote_plus("\n".join(MICHELE)))
+    assert r.status_code == 200, r.status_code
+    assert "species at a time" not in r.text, "a list of specimen codes was refused for its number of species"
+    data = _data(r.text)
+    assert data.get("bySpecimen") is True, sorted(data)
+    assert data["listed"] == len(MICHELE)
+    codes = [row["code"] for row in data["rows"]]
+    assert len(data["entries"]) == len(MICHELE), "every pasted code must be accounted for"
+    if not codes:
+        import pytest
+        pytest.skip("none of these codes has images on this server")
+    order = [c.lower() for c in MICHELE]
+    assert codes == sorted(codes, key=order.index), "rows are not in the pasted order: %s" % codes
+    for row in data["rows"]:
+        assert row["shots"] and all(len(k) == 1 for k in row["shots"]), row   # a code list keeps every shot (label, ventral)
+        assert row["caste"] in ("worker", "major", "queen", "male", "other"), row
+
+
+class CompareImagesLimit:
+    SPECIES = 10
+
+
+def test_the_species_limit_names_the_specimen_list():
+    r = _get(SEARCH + "&output=compareImages&genusSearchType=equals&genus=Camponotus&country=Madagascar")
+    assert "specimen codes" in re.sub(r"\s+", " ", r.text), "the refusal does not mention a list of specimen codes"
+
+
+def test_every_pasted_code_is_accounted_for():
+    # review of 18 Dec: two Mystrium rogeri workers of one collecting event, a repeat and a code that matches nothing
+    codes = ["CASENT0001154", "CASENT0001069", "CASENT0001154", "NO-MATCH-EXAMPLE"]
+    r = _get(SEARCH + "&output=compareImages&specimenCodeSearchType=equals&specimenCode=" + quote_plus("\n".join(codes)))
+    assert r.status_code == 200, r.status_code
+    data = _data(r.text)
+    report = data["report"]
+    assert (report["pasted"], report["repeated"], report["unmatched"]) == (4, 1, 1), report
+    assert [e["code"].lower() for e in data["entries"]] == ["casent0001154", "casent0001069", "no-match-example"], data["entries"]
+    assert data["entries"][2]["status"] == "noMatch"
+    assert [row["code"] for row in data["rows"]][:2] == ["casent0001154", "casent0001069"], "pasted order not kept"
+
+
+def test_view_images_shows_the_specimens_of_any_search():
+    # Brian Fisher 18 Dec: View images for any search, by specimen, in pages; no species limit
+    r = _get(SEARCH + "&output=viewImages&searchType=equals&name=" + quote_plus("Mystrium rogeri"))
+    assert r.status_code == 200, r.status_code
+    data = _data(r.text)
+    assert data.get("bySpecimen") is True and data.get("fromList") is False, sorted(data)
+    assert data["rows"] and all(row["name"] == "Mystrium rogeri" for row in data["rows"]), data["rows"][:3]
+    assert data["page"] == 1 and data["pages"] >= 1 and data["total"] >= len(data["rows"])
+
+
+def test_view_images_of_a_large_search_is_paged_not_refused():
+    r = _get(SEARCH + "&output=viewImages&genusSearchType=equals&genus=Camponotus&country=Madagascar&page=2")
+    assert r.status_code == 200, r.status_code
+    assert "species at a time" not in r.text
+    data = _data(r.text)
+    assert data["page"] == 2 and data["pages"] >= 2, (data["page"], data["pages"])
+    assert len(data["rows"]) <= 300
+
+
+def test_the_search_form_offers_view_images():
+    html = _get("/advSearch.do").text
+    assert re.search(r'<input type="radio" name="output" value="viewImages"[^>]*>\s*<span>View images</span>', html), \
+        "no View images choice on the search form"

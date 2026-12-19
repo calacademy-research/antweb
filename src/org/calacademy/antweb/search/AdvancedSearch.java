@@ -520,27 +520,81 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
      * Call it before reading rows (getResults overwrites the name).
      */
     public CompareImages compareImages() throws SearchException, SQLException {
+        return images(false, 1);
+    }
+
+    /** Compare images on a page of a pasted code list (review of #489: Next must reach codes 301 and on). */
+    public CompareImages compareImages(int page) throws SearchException, SQLException {
+        return images(false, page);
+    }
+
+    /**
+     * View images (2026-12-18, Brian Fisher; replaces the old comparison of selected specimens): every image of the
+     * search's specimens, one row a specimen, MAX_SPECIMENS a page. A pasted list of codes keeps its order (pages over
+     * its distinct codes); any other search is ordered by taxon name and code. No species limit.
+     */
+    public CompareImages viewImages(int page) throws SearchException, SQLException {
+        return images(true, page);
+    }
+
+    private static String quoted(List<String> codes) {
+        StringBuilder b = new StringBuilder();
+        for (String c : codes) b.append(b.length() == 0 ? "" : ", ").append("'").append(c.replace("\\", "\\\\").replace("'", "''")).append("'");
+        return b.length() == 0 ? "''" : b.toString();
+    }
+
+    private CompareImages images(boolean view, int page) throws SearchException, SQLException {
         String where = getPagedWhere();
         String name = getName();
         CompareImages compare = new CompareImages(name != null && !name.trim().startsWith("(") ? searchEntries("sp.taxon_name", name) : null);
-        String from = pagedFrom(where) + " join image on image.image_of_id = sp.code and image.shot_type in ('h', 'p', 'd') ";
+        // A pasted list of specimen codes (Michele Esposito 2026-12-18): shown by specimen, limited by specimens, not species.
+        List<String> codeList = specimenCode != null && !isNegative(specimenCodeSearchType) ? searchEntries("sp.code", specimenCode) : null;
+        boolean listMode = codeList != null && codeList.size() >= 2;
+        if (listMode) compare.setSpecimenOrder(codeList);
+        else if (view) compare.setSpecimenOrder(new ArrayList<>());   // by specimen; the page's codes are set below
+        // a pasted list of codes reads every shot (Brian Fisher 18 Dec: what the old comparison showed, and more)
+        String from = pagedFrom(where) + " join image on image.image_of_id = sp.code"
+            + (compare.isBySpecimen() ? " " : " and image.shot_type in ('h', 'p', 'd') ");
         Statement stmt = null;
         ResultSet rset = null;
         // species, not names: a species and its subspecies count once ("up to 10 species")
         String query = "select count(distinct sp.genus, sp.species)" + from + where;
+        String pageWhere = where;
         try {
             stmt = connection.createStatement();
             Date startTime = new Date();
-            rset = stmt.executeQuery(query);
-            DBUtil.profileQuery("AdvancedSearch.compareImages count", startTime, query);
-            int species = rset.next() ? rset.getInt(1) : 0;
-            if (species > CompareImages.MAX_SPECIES) {
-                throw new SearchException("Compare images shows up to " + CompareImages.MAX_SPECIES + " species at a time; this search finds "
-                    + String.format("%,d", species) + " with images. Add names or other criteria to the search (a list of names in the Taxonomic name box, one per line).");
+            if (listMode) {   // pages over the pasted codes, in their order
+                List<String> codes = CompareImages.distinctCodes(codeList);
+                int p = CompareImages.clampPage(page, codes.size());
+                List<String> slice = CompareImages.page(codes, p);
+                compare.setSpecimenOrder(slice);
+                compare.setPaging(p, CompareImages.pages(codes.size()), codes.size(), true);
+                compare.setRawPasted(codeList);
+                pageWhere = where + " and sp.code in (" + quoted(slice) + ")";
+            } else if (view) {   // pages over the search's specimens with an image, by taxon name and code
+                query = "select count(distinct sp.code)" + from + where;
+                rset = stmt.executeQuery(query);
+                int total = rset.next() ? rset.getInt(1) : 0;
+                rset.close();
+                int p = CompareImages.clampPage(page, total);
+                query = "select sp.code" + from + where + " group by sp.code order by min(sp.taxon_name), sp.code limit "
+                    + CompareImages.MAX_SPECIMENS + " offset " + ((p - 1) * CompareImages.MAX_SPECIMENS);
+                rset = stmt.executeQuery(query);
+                List<String> slice = new ArrayList<>();
+                while (rset.next()) slice.add(rset.getString(1));
+                rset.close();
+                compare.setSpecimenOrder(slice);
+                compare.setPaging(p, CompareImages.pages(total), total, false);
+                pageWhere = where + " and sp.code in (" + quoted(slice) + ")";
+            } else {   // Compare images: a few species
+                rset = stmt.executeQuery(query);
+                DBUtil.profileQuery("AdvancedSearch.compareImages count", startTime, query);
+                int found = rset.next() ? rset.getInt(1) : 0;
+                if (found > CompareImages.MAX_SPECIES) throw new SearchException(CompareImages.tooManySpecies(found));
+                rset.close();
             }
-            rset.close();
-            query = "select sp.code, sp.genus, sp.species, sp.subspecies, sp.caste, sp.subcaste, sp.type_status, sp.country, image.shot_type, image.shot_number"
-                + from + where + " order by sp.code, image.shot_type, image.shot_number limit " + (CompareImages.MAX_IMAGES + 1);
+            query = "select sp.code, sp.genus, sp.species, sp.subspecies, sp.caste, sp.subcaste, sp.type_status, sp.country, image.shot_type, image.shot_number, sp.taxon_name, ia.name, image.upload_date"
+                + from + " left join artist ia on ia.id = image.artist " + pageWhere + " order by sp.code, image.shot_type, image.shot_number limit " + (CompareImages.MAX_IMAGES + 1);
             startTime = new Date();
             rset = stmt.executeQuery(query);
             DBUtil.profileQuery("AdvancedSearch.compareImages", startTime, query);
@@ -548,10 +602,17 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
             while (rset.next()) {
                 if (++rows > CompareImages.MAX_IMAGES) {
                     compare.setTruncated(true);
+                    compare.setReadUpTo(rset.getString(1));   // rows come by code: codes from this one on were not all read
                     break;
                 }
                 compare.add(rset.getString(1), rset.getString(2), rset.getString(3), rset.getString(4), rset.getString(5), rset.getString(6),
-                    rset.getString(7), rset.getString(8), rset.getString(9), rset.getInt(10));
+                    rset.getString(7), rset.getString(8), rset.getString(9), rset.getInt(10), rset.getString(11));
+                if (compare.isBySpecimen()) compare.credit(rset.getString(1), rset.getString(9), rset.getInt(10), rset.getString(12), rset.getString(13));
+            }
+            if (compare.isBySpecimen()) {   // the matched codes, imaged or not: "no image" is told from "no match"
+                java.util.Set<String> matched = new java.util.HashSet<>();
+                for (String[] row : distinct("sp.code", 1, pageWhere)) matched.add(row[0]);
+                compare.setFoundCodes(matched);
             }
             compare.setPicked(pickedSpecimens(compare.codes()));
             try {

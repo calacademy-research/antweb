@@ -29,6 +29,73 @@ public final class CompareImages {
     public static final int MAX_SPECIES = 10;
     /** Image rows read; a search of a few species stays far below. */
     public static final int MAX_IMAGES = 6000;
+    /** Specimens of a pasted list of codes shown at a time (Michele Esposito 2026-12-18: a list of about 270). */
+    public static final int MAX_SPECIMENS = 300;
+
+    /** The refusal of a search by names or other criteria with more imaged species than a page compares. */
+    public static String tooManySpecies(int species) {
+        return "Compare images shows up to " + MAX_SPECIES + " species at a time; this search finds " + String.format("%,d", species)
+            + " with images. Add names or other criteria to the search (a list of names in the Taxonomic name box, one per line)."
+            + " To see the images of particular specimens, paste their specimen codes in the Specimen code box instead: a list of codes is shown by specimen, up to "
+            + MAX_SPECIMENS + " at a time.";
+    }
+
+    /** The codes of a list once each (any case; the first spelling kept), in order. */
+    public static List<String> distinctCodes(List<String> codes) {
+        List<String> out = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        if (codes != null) for (String c : codes) {
+            String t = c == null ? "" : c.trim();
+            if (!t.isEmpty() && seen.add(t.toLowerCase(Locale.ROOT))) out.add(t);
+        }
+        return out;
+    }
+
+    /** Pages of MAX_SPECIMENS for n specimens (at least one). */
+    public static int pages(int n) {
+        return Math.max(1, (n + MAX_SPECIMENS - 1) / MAX_SPECIMENS);
+    }
+
+    /** A page number within 1 and the last page for n specimens. */
+    public static int clampPage(int page, int n) {
+        return Math.min(Math.max(1, page), pages(n));
+    }
+
+    /** The codes of one page (the page number kept in range). */
+    public static List<String> page(List<String> codes, int page) {
+        int p = clampPage(page, codes.size());
+        int from = (p - 1) * MAX_SPECIMENS;
+        return new ArrayList<>(codes.subList(Math.min(from, codes.size()), Math.min(from + MAX_SPECIMENS, codes.size())));
+    }
+
+    private int page = 1, pageCount = 1, total = 0;
+    private List<String> rawPasted = null;
+    private String readUpTo = null;   // the image rows were cut at this code (MAX_IMAGES): it and later codes not all read
+
+    /** The code at which the image rows were cut (review of #489: those codes are "not shown", not "without images"). */
+    public void setReadUpTo(String code) {
+        readUpTo = code == null ? null : low(code);
+    }   // the pasted entries as pasted, repeats included (for the input report)
+
+    /** The pasted codes as pasted, repeats included: the input report counts them (the page shows each code once). */
+    public void setRawPasted(List<String> codes) {
+        rawPasted = codes == null ? null : new ArrayList<>(codes);
+    }
+    private boolean fromList = true;
+
+    /** View images in pages: this page, the number of pages, all specimens (or codes) and whether they were pasted. */
+    public void setPaging(int page, int pageCount, int total, boolean fromList) {
+        this.page = page;
+        this.pageCount = pageCount;
+        this.total = total;
+        this.fromList = fromList;
+    }
+
+    /** The refusal of a pasted list of specimen codes with more imaged specimens than a page shows. */
+    public static String tooManySpecimens(int specimens) {
+        return "Compare images shows up to " + MAX_SPECIMENS + " specimens of a list at a time; this list finds " + String.format("%,d", specimens)
+            + " with images. Split the list into parts of up to " + MAX_SPECIMENS + " codes.";
+    }
 
     private static final class Specimen {
         String code;
@@ -51,6 +118,37 @@ public final class CompareImages {
     private final Map<String, Column> columns = new LinkedHashMap<>();   // key: "genus species[ subspecies]"
     private int images = 0;
     private boolean truncated = false;
+    private List<String> specimenOrder = null;
+    private final Map<String, String> taxonNames = new java.util.HashMap<>();
+    private final Map<String, Map<String, String>> credits = new java.util.HashMap<>();   // code -> "h_1" -> "name · date"
+
+    /** The photographer and upload date of one shot (Michele Esposito 18 Dec: checking an imaging upload). Kept only
+        for a shot that was read. */
+    public void credit(String code, String shotType, int shotNumber, String artist, String uploadDate) {
+        if (code == null) return;
+        String who = artist == null || artist.trim().isEmpty() ? "photographer not given" : artist.trim();
+        String day = uploadDate == null ? "" : uploadDate.trim();
+        if (day.length() > 10 && day.charAt(10) == ' ') day = day.substring(0, 10);   // the date, not the time (eye check 18 Dec)
+        String when = day.isEmpty() ? "" : " \u00b7 " + day;
+        credits.computeIfAbsent(code, k -> new java.util.HashMap<>()).put(low(shotType) + "_" + shotNumber, who + when);
+    }   // a pasted list of specimen codes: one row a specimen, in this order
+
+    /** A search by a pasted list of specimen codes (2026-12-18): the page shows one row a specimen, in this order. */
+    public void setSpecimenOrder(List<String> codes) {
+        specimenOrder = codes == null ? null : new ArrayList<>(codes);
+    }
+
+    private java.util.Set<String> foundCodes = null;   // codes of the pasted list that the search matched, imaged or not
+
+    /** The codes the search matched, with or without images: tells "no image" from "no match". */
+    public void setFoundCodes(java.util.Set<String> codes) {
+        foundCodes = new java.util.HashSet<>();
+        if (codes != null) for (String c : codes) foundCodes.add(low(c));
+    }
+
+    public boolean isBySpecimen() {
+        return specimenOrder != null;
+    }
 
     public CompareImages(List<String> pastedNames) {
         if (pastedNames == null) return;
@@ -117,9 +215,26 @@ public final class CompareImages {
     /** One image row of the search: the specimen and one of its shots. Only head, profile and dorsal shots are kept. */
     public void add(String code, String genus, String species, String subspecies, String caste, String subcaste,
                     String typeStatus, String country, String shotType, int shotNumber) {
+        add(code, genus, species, subspecies, caste, subcaste, typeStatus, country, shotType, shotNumber, null);
+    }
+
+    /** With the specimen's taxon name (for the species map of a code list). Label shots are kept only for a pasted
+        list of codes (Brian Fisher 18 Dec: the label at hand beside the images). */
+    public void add(String code, String genus, String species, String subspecies, String caste, String subcaste,
+                    String typeStatus, String country, String shotType, int shotNumber, String taxonName) {
         String shot = low(shotType);
-        if (!"h".equals(shot) && !"p".equals(shot) && !"d".equals(shot)) return;
-        if (code == null || low(genus).isEmpty() || low(species).isEmpty()) return;
+        // a pasted code list keeps every shot (label, ventral, second shots), like the old comparison it replaces
+        boolean anyShot = specimenOrder != null && !shot.isEmpty();
+        if (!"h".equals(shot) && !"p".equals(shot) && !"d".equals(shot) && !anyShot) return;
+        if (taxonName != null && code != null) taxonNames.put(code, taxonName);
+        if (code == null) return;
+        if (specimenOrder != null && (low(genus).isEmpty() || low(species).isEmpty())) {   // review of #489: a specimen with
+            // images but no species name (a genus-level identification) is shown under its genus, not as "No images"
+            genus = low(genus).isEmpty() ? "(no name)" : genus;
+            species = "(indet)";
+            subspecies = null;
+        }
+        if (low(genus).isEmpty() || low(species).isEmpty()) return;
         Column col = column(genus, species, subspecies);
         Specimen sp = col.specimens.get(code);
         if (sp == null) {
@@ -214,6 +329,97 @@ public final class CompareImages {
         return species;
     }
 
+    // Every pasted code once, in the pasted order, with what became of it (review of 18 Dec: a visitor checking which
+    // specimens still need imaging wants exactly the ones without images); and the counts of the input report.
+    private void addReport(Map<String, Object> data, List<Map<String, Object>> rows) {
+        java.util.Set<String> imaged = new java.util.HashSet<>();
+        java.util.Set<String> species = new java.util.HashSet<>();
+        java.util.Set<String> labelOnly = new java.util.HashSet<>();
+        for (Map<String, Object> r : rows) {
+            Map<?, ?> shots = (Map<?, ?>) r.get("shots");
+            boolean views = false;   // any view of the ant itself; a label alone is "labelOnly"
+            for (Object k : shots.keySet()) if (!"l".equals(k)) views = true;
+            (views ? imaged : labelOnly).add(low((String) r.get("code")));
+            if (views) species.add((String) r.get("name"));
+        }
+        List<Map<String, Object>> entries = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        int pasted = 0, repeated = 0, unmatched = 0, noImages = 0, labels = 0;
+        for (String code : specimenOrder) {
+            String c = low(code);
+            if (c.isEmpty()) continue;
+            ++pasted;
+            if (!seen.add(c)) { ++repeated; continue; }
+            String status = imaged.contains(c) ? "imaged" : labelOnly.contains(c) ? "labelOnly"
+                : foundCodes != null && foundCodes.contains(c) ? "noImages" : "noMatch";
+            if (readUpTo != null && c.compareTo(readUpTo) >= 0 && !"noMatch".equals(status)) status = "notShown";
+            if ("noImages".equals(status)) ++noImages;
+            if ("labelOnly".equals(status)) ++labels;
+            if ("noMatch".equals(status)) ++unmatched;
+            Map<String, Object> e = new LinkedHashMap<>();
+            e.put("code", "noMatch".equals(status) ? code.trim() : c);
+            e.put("status", status);
+            entries.add(e);
+        }
+        if (rawPasted != null) {   // the whole list as pasted, across pages
+            int raw = 0;
+            for (String c : rawPasted) if (!low(c).isEmpty()) ++raw;
+            repeated = raw - distinctCodes(rawPasted).size();
+            pasted = raw;
+        }
+        Map<String, Object> report = new LinkedHashMap<>();
+        report.put("pasted", pasted);
+        report.put("repeated", repeated);
+        report.put("unmatched", unmatched);
+        report.put("noImages", noImages);
+        report.put("labelOnly", labels);
+        report.put("imaged", imaged.size());
+        report.put("species", species.size());
+        data.put("report", report);
+        data.put("entries", entries);
+    }
+
+    // The specimens of a pasted list of codes, in the pasted order (codes matched without regard to case; a code pasted
+    // twice is shown once), each with its name.
+    private List<Map<String, Object>> specimenRows() {
+        Map<String, Object[]> byCode = new java.util.HashMap<>();
+        for (Column col : columns.values())
+            for (Specimen sp : col.specimens.values()) byCode.put(sp.code.toLowerCase(Locale.ROOT), new Object[] {col, sp});
+        List<String> order = new ArrayList<>();
+        for (String code : specimenOrder) {
+            String c = low(code);
+            if (!c.isEmpty() && !order.contains(c)) order.add(c);
+        }
+        List<String> rest = new ArrayList<>(byCode.keySet());   // a code the search found that the list did not name
+        rest.removeAll(order);
+        java.util.Collections.sort(rest);
+        order.addAll(rest);
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (String code : order) {
+            Object[] found = byCode.get(code);
+            if (found == null) continue;
+            Column col = (Column) found[0];
+            Specimen s = (Specimen) found[1];
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("code", s.code);
+            m.put("name", col.name);
+            m.put("url", col.url);
+            m.put("caste", s.caste);
+            m.put("type", s.type);
+            m.put("picked", s.picked);
+            m.put("country", s.country);
+            m.put("shots", s.shots);
+            m.put("taxonName", taxonNames.get(s.code));
+            Map<String, String> cr = new LinkedHashMap<>();
+            Map<String, String> all = credits.getOrDefault(s.code, java.util.Collections.emptyMap());
+            for (Map.Entry<String, TreeSet<Integer>> shot : s.shots.entrySet())
+                for (Integer n : shot.getValue()) { String v = all.get(shot.getKey() + "_" + n); if (v != null) cr.put(shot.getKey() + "_" + n, v); }
+            m.put("credits", cr);
+            rows.add(m);
+        }
+        return rows;
+    }
+
     /** The page's data as JSON, safe inside a script element (Gson writes &lt; as <). */
     public String toJson() {
         return toJson(null, null);
@@ -249,7 +455,19 @@ public final class CompareImages {
             cols.add(c);
         }
         Map<String, Object> data = new LinkedHashMap<>();
-        data.put("columns", cols);
+        data.put("columns", specimenOrder != null ? new ArrayList<>() : cols);   // by specimen: rows carry it all
+        if (specimenOrder != null) {
+            data.put("bySpecimen", true);
+            data.put("fromList", fromList);
+            data.put("page", page);
+            data.put("pages", pageCount);
+            data.put("total", total);
+            data.put("pageSize", MAX_SPECIMENS);
+            data.put("listed", specimenOrder.size());
+            List<Map<String, Object>> rows = specimenRows();
+            data.put("rows", rows);
+            addReport(data, rows);
+        }
         data.put("truncated", truncated);
         if (imgRoot != null) data.put("imgRoot", imgRoot);
         if (app != null) data.put("app", app);

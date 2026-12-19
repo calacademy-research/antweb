@@ -35,9 +35,12 @@ def test_an_empty_map_search_says_nothing_matches():
 
 
 def test_results_have_one_compare_images_button():
-    """The small "Compare Images" tool was the old comparison, which ends at a login page."""
+    """One button for the new Compare images above the list. The old Compare Images (select rows, Compare Selected)
+    stays in the tool bar until View images has replaced it (Brian Fisher 2026-12-18: a tool with a different function
+    stays until its replacement is live; tests/unit/test_search_old_compare.py)."""
     html = _get(SEARCH + "&output=list&searchType=equals&name=" + quote_plus("Pheidole ala")).text
-    assert "showTools('compare_tools')" not in html, "the old Compare Images tool is still offered"
+    assert html.count('id="compare_images_link"') == 1, "not exactly one Compare images button"
+    assert "showTools('compare_tools')" in html, "the old Compare Images is gone before its replacement is live"
 
 
 def test_compare_images_page_has_one_per_species_and_shot_labels():
