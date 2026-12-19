@@ -92,7 +92,8 @@ public final class CompareImages {
     public boolean isChooser() {
         return chooser != null;
     }
-    private String readUpTo = null;   // the image rows were cut at this code (MAX_IMAGES): it and later codes not all read
+    private String readUpTo = null;
+    private final java.util.Set<String> readCodes = new java.util.HashSet<>();   // codes whose rows were read (lower case)   // the image rows were cut at this code (MAX_IMAGES): it and later codes not all read
 
     /** The code at which the image rows were cut (review of #489: those codes are "not shown", not "without images"). */
     public void setReadUpTo(String code) {
@@ -250,6 +251,7 @@ public final class CompareImages {
         if (!"h".equals(shot) && !"p".equals(shot) && !"d".equals(shot) && !anyShot) return;
         if (taxonName != null && code != null) taxonNames.put(code, taxonName);
         if (code == null) return;
+        readCodes.add(low(code));
         if (specimenOrder != null && (low(genus).isEmpty() || low(species).isEmpty())) {   // review of #489: a specimen with
             // images but no species name (a genus-level identification) is shown under its genus, not as "No images"
             genus = low(genus).isEmpty() ? "(no name)" : genus;
@@ -374,7 +376,9 @@ public final class CompareImages {
             if (!seen.add(c)) { ++repeated; continue; }
             String status = imaged.contains(c) ? "imaged" : labelOnly.contains(c) ? "labelOnly"
                 : foundCodes != null && foundCodes.contains(c) ? "noImages" : "noMatch";
-            if (readUpTo != null && c.compareTo(readUpTo) >= 0 && !"noMatch".equals(status)) status = "notShown";
+            // cut at readUpTo (review of #489): that code, and every found code whose rows were never read, is "not shown";
+            // the codes read are known, so no string order is assumed (MySQL's collation sorts - _ . differently)
+            if (readUpTo != null && !"noMatch".equals(status) && (c.equals(readUpTo) || !readCodes.contains(c))) status = "notShown";
             if ("noImages".equals(status)) ++noImages;
             if ("labelOnly".equals(status)) ++labels;
             if ("noMatch".equals(status)) ++unmatched;

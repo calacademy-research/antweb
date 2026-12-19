@@ -251,8 +251,11 @@
         if (report.unmatched) bits.push(f(report.unmatched) + ' with no match in this search');
         if (report.labelOnly) bits.push(f(report.labelOnly) + ' with a label image only');
         if (report.noImages) bits.push(f(report.noImages) + ' found without images');
-        line.textContent = f(report.imaged) + (report.imaged === 1 ? ' specimen' : ' specimens') + ' with images \u00b7 '
-          + f(report.species) + ' species \u00b7 ' + bits.join(' \u00b7 ') + '. In the order of your list.';
+        // pasted and repeated count the whole list; the others this page's codes (review of #489: say so)
+        var head = [f(report.pasted) + (report.pasted === 1 ? ' code pasted' : ' codes pasted')].concat(bits.slice(1, report.repeated ? 2 : 1));
+        var pageBits = [f(report.imaged) + (report.imaged === 1 ? ' specimen' : ' specimens') + ' with images', f(report.species) + ' species']
+          .concat(bits.slice(report.repeated ? 2 : 1));
+        line.textContent = head.join(' \u00b7 ') + '. ' + (data.pages > 1 ? 'On this page: ' : '') + pageBits.join(' \u00b7 ') + '. In the order of your list.';
         var ps = data.pageSize || 300;
         if (data.pages > 1) line.textContent += ' Codes ' + f((data.page - 1) * ps + 1) + ' to ' + f(Math.min(data.page * ps, data.total)) + ' of ' + f(data.total) + '.';
       } else {
@@ -360,12 +363,12 @@
         name.appendChild(document.createTextNode((r.caste === 'other' ? 'caste not given' : r.caste) + (r.country ? ' \u00b7 ' + r.country : '')));
         var maps = el('div', 'ci_smaps');
         var ms = el('a', null, 'Map of specimen');
-        ms.href = data.app + '/bigMap.do?specimen=' + encodeURIComponent(r.code);
+        ms.href = data.app + '/bigMap.do?specimen=' + encodeURIComponent(r.code) + '&from=viewImages';   // not counted as a Map use
         maps.appendChild(ms);
         if (r.taxonName) {
           maps.appendChild(document.createTextNode(' \u00b7 '));
           var mt = el('a', null, 'Map of species');
-          mt.href = data.app + '/bigMap.do?taxonName=' + encodeURIComponent(r.taxonName);
+          mt.href = data.app + '/bigMap.do?taxonName=' + encodeURIComponent(r.taxonName) + '&from=viewImages';
           maps.appendChild(mt);
         }
         name.appendChild(maps);

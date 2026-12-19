@@ -63,6 +63,13 @@ public final class ToolUse {
         return !ua.contains("mozilla");
     }
 
+    /** One use is the first look (review of #489): not a later page, a re-sort, or a map opened from a View images row. */
+    public static boolean firstLook(String page, String sorted, String from) {
+        if (page != null && !page.trim().isEmpty() && !"1".equals(page.trim())) return false;
+        if (sorted != null && !sorted.trim().isEmpty()) return false;
+        return from == null || from.trim().isEmpty();
+    }
+
     /** Writes the line for this request, if it is a tool used by a person. Never throws. */
     public static void record(HttpServletRequest request) {
         try {
@@ -71,6 +78,7 @@ public final class ToolUse {
             String path = request.getServletPath();
             if (tool(path, null) == null) return;
             String tool = "/advancedSearch.do".equals(path) ? tool(path, request.getParameter("output")) : tool(path, null);
+            if (!firstLook(request.getParameter("page"), request.getParameter("sorted"), request.getParameter("from"))) return;
             if (tool == null || isCrawler(request.getHeader("User-Agent"))) return;
             String who = LoginMgr.getAccessLogin(request) != null ? "signed in" : "visitor";
             LogMgr.appendWebLog(FILE, LocalDate.now() + "\t" + tool + "\t" + who);
