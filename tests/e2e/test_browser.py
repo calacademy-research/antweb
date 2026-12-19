@@ -744,6 +744,9 @@ def test_view_images_fourth_column(desktop):
         heads = page.locator("#compare_images .ci_shead > div").all_inner_texts()
         assert heads[:4] == ["Specimen", "Head", "Profile", "Dorsal"], heads
         assert page.locator("#ci_labels").count() == 0, "the old Show labels button is still there"
+        # no photographer and date under the images (Brian Fisher 19 Dec: the space is for images); on hover instead
+        caps = page.locator("#compare_images .ci_scap").all_inner_texts()
+        assert not any(re.search(r"\d{4}-\d{2}-\d{2}", c) for c in caps), caps[:3]
         page.click("#ci_extra button[data-extra='ms']")
         assert "x=ms" in page.evaluate("location.hash")
         page.wait_for_selector("#compare_images .ci_map .leaflet-container", timeout=30000)

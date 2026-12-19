@@ -400,10 +400,13 @@
           var shots = r.shots[v[0]];
           var cur = shotOf(r, v[0]);
           var cr = (r.credits || {})[v[0] + '_' + cur];
-          var cap = el('div', 'ci_scap', cr || '');
+          // the photographer and date: on hover and in the enlarged image, not under it (Brian Fisher 19 Dec: the
+          // space is for the images; the specimen page has them too)
+          if (cr) img.title = cr;
+          var cap = el('div', 'ci_scap', '');
           if (shots.length > 1) {   // every shot of the view: a button for each, the one on show pressed
             var nav = el('span', 'ci_snav');
-            nav.appendChild(document.createTextNode((cr ? ' \u00b7 ' : '') + v[1] + ' shot '));
+            nav.appendChild(document.createTextNode(v[1] + ' shot '));
             shots.forEach(function (n) {
               var b = el('button', null, String(n));
               b.type = 'button';
@@ -486,7 +489,8 @@
       var a = el('a', null, r.code.toUpperCase());
       a.href = data.app + '/specimen.do?code=' + encodeURIComponent(r.code);
       cap.appendChild(a);
-      cap.appendChild(document.createTextNode(' \u00b7 ' + SH[k][1] + ' \u00b7 ' + (i + 1) + ' of ' + rows.length));
+      var ecr = (r.credits || {})[SH[k][0] + '_' + shotOf(r, SH[k][0])];
+      cap.appendChild(document.createTextNode(' \u00b7 ' + SH[k][1] + (ecr ? ' \u00b7 ' + ecr : '') + ' \u00b7 ' + (i + 1) + ' of ' + rows.length));
       overlay.hidden = false;
     }
     function close() { overlay.hidden = true; at = null; }
