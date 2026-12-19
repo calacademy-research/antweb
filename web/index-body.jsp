@@ -34,6 +34,10 @@
 
 <div id="page_data" class="home">
 
+<%-- One smart search box (search/smartBox.jsp), larger than the header's: names, places, specimen codes. --%>
+<% pageContext.setAttribute("smartBoxClass", "smart_box_home"); %>
+<%@ include file="/search/smartBox.jsp" %>
+
 <div id="home_upper">
     <div id="stats">
         <b class="stats-title">AntWeb in numbers</b>
