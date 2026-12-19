@@ -165,6 +165,8 @@ jobs:
 
       - name: reboot_checker restarts AntWeb after three empty answers (tests/unit/test_reboot_checker.py)
         run: python3 tests/unit/test_reboot_checker.py
+      - name: search results keep the old Compare Images until its replacement is live (tests/unit/test_search_old_compare.py)
+        run: python3 tests/unit/test_search_old_compare.py
 
       - name: The nightly AntCat download runs before set 1 takes its connection (tests/unit/test_set1_prefetch.py)
         run: python3 tests/unit/test_set1_prefetch.py
