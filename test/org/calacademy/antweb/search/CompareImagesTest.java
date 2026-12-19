@@ -363,4 +363,18 @@ public class CompareImagesTest extends TestCase {
         assertEquals("notShown", entries.get(2).get("status"));
         assertTrue(((List<Object>) data.get("columns")).isEmpty());
     }
+
+    /** Review of #489: a specimen with images but no species name is a row under its genus, not "No images". */
+    @SuppressWarnings("unchecked")
+    public void testASpecimenWithoutASpeciesNameKeepsItsRow() {
+        CompareImages c = new CompareImages(null);
+        c.setSpecimenOrder(Arrays.asList("casent0000005"));
+        c.setFoundCodes(new java.util.HashSet<>(Arrays.asList("casent0000005")));
+        c.add("casent0000005", "pheidole", null, null, "worker", "", "", "Madagascar", "h", 1, "t");
+        Map<String, Object> data = new Gson().fromJson(c.toJson(), Map.class);
+        List<Map<String, Object>> rows = (List<Map<String, Object>>) data.get("rows");
+        assertEquals(1, rows.size());
+        assertEquals("Pheidole (indet)", rows.get(0).get("name"));
+        assertEquals("imaged", ((List<Map<String, Object>>) data.get("entries")).get(0).get("status"));
+    }
 }

@@ -129,7 +129,6 @@ public class SessionRequestFilter implements Filter {
             // Never write the nightly secureCode (or other query secrets) to a log.
             String logMessage = HttpUtil.forLog(loginName + " " + AntwebUtil.getRequestInfo(request));
             LogMgr.appendLog("accessLog.txt", logMessage, true);
-            ToolUse.record(request);   // usage count per results tool (2026-12-18, toolUse.do)
             //A.log("doFilter() message:" + logMessage);
 
             // Log insecure links.
@@ -141,6 +140,7 @@ public class SessionRequestFilter implements Filter {
             }
 
             HttpUtil.setUtf8(request, response);
+            ToolUse.record(request);   // usage count per results tool (2026-12-18, toolUse.do); after setUtf8: it may read a parameter
 
             // CSRF: a POST (or any method other than GET, HEAD, OPTIONS) from a logged-in user must carry
             // this session's token and must not come from another site (see Csrf). Checked after setUtf8 so

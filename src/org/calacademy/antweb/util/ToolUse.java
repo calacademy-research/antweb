@@ -66,7 +66,11 @@ public final class ToolUse {
     /** Writes the line for this request, if it is a tool used by a person. Never throws. */
     public static void record(HttpServletRequest request) {
         try {
-            String tool = tool(request.getServletPath(), request.getParameter("output"));
+            // the path first: a parameter is read (which parses a POST body) only on the search page, and only after
+            // SessionRequestFilter's setUtf8 (review of #489)
+            String path = request.getServletPath();
+            if (tool(path, null) == null) return;
+            String tool = "/advancedSearch.do".equals(path) ? tool(path, request.getParameter("output")) : tool(path, null);
             if (tool == null || isCrawler(request.getHeader("User-Agent"))) return;
             String who = LoginMgr.getAccessLogin(request) != null ? "signed in" : "visitor";
             LogMgr.appendWebLog(FILE, LocalDate.now() + "\t" + tool + "\t" + who);
