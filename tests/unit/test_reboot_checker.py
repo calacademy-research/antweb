@@ -269,11 +269,19 @@ class RebootChecker(unittest.TestCase):
         self.assertEqual(self.restarts(), 1, r.stdout + r.stderr)
 
     def test_dry_run_does_not_promise_a_restart_during_an_upload(self):
-        self.run_checker(busy="busy: specimen upload")
-        self.run_checker(busy="busy: specimen upload")
+        # review of #485: two empty answers while idle, then an upload starts: a real run would not restart
+        self.run_checker()
+        self.run_checker()
         r = self.run_checker("", "busy: specimen upload", None, "--dry-run")
         self.assertNotIn("would restart now", r.stdout)
         self.assertIn("busy", r.stdout)
+
+    def test_dry_run_does_not_promise_to_start_a_stopped_container(self):
+        self.run_checker()
+        self.run_checker()
+        r = self.run_checker("", "", None, "--dry-run", running="false")
+        self.assertNotIn("would restart now", r.stdout)
+        self.assertIn("not running", r.stdout)
 
     def test_dry_run_does_not_promise_a_restart_over_the_hourly_limit(self):
         import time
