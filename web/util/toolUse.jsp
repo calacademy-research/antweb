@@ -1,13 +1,13 @@
 <%-- /toolUse.do (ToolUseAction): how often each results tool is used, by week, people only (crawlers left out).
      Admins only. Data: request attribute toolUseWeeks (ToolUse.byWeek). Started 2026-12-18. --%>
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
-<%@ page import="java.util.*" %>
+
 <%@ page import="org.calacademy.antweb.util.*" %>
 <%@include file="/curate/adminCheck.jsp" %>
 <%
   @SuppressWarnings("unchecked")
-  Map<String, Map<String, int[]>> weeks = (Map<String, Map<String, int[]>>) request.getAttribute("toolUseWeeks");
-  if (weeks == null) weeks = new TreeMap<>();
+  java.util.Map<String, java.util.Map<String, int[]>> weeks = (java.util.Map<String, java.util.Map<String, int[]>>) request.getAttribute("toolUseWeeks");
+  if (weeks == null) weeks = new java.util.TreeMap<>();
   String[] tools = {"List (search)", "View images", "Compare images", "Old compare", "Map (search)", "Map", "Field guide", "Download"};
 %>
 <!DOCTYPE html>
@@ -25,7 +25,7 @@ th { background: #f3f3f3; }
 <% if (weeks.isEmpty()) { %><p>No use recorded yet.</p><% } else { %>
 <table>
 <tr><th>Week of</th><% for (String t : tools) { %><th><%= Html.esc(t) %></th><% } %></tr>
-<% for (Map.Entry<String, Map<String, int[]>> w : weeks.entrySet()) { %>
+<% for (java.util.Map.Entry<String, java.util.Map<String, int[]>> w : weeks.entrySet()) { %>
 <tr><td><%= Html.esc(w.getKey()) %></td><% for (String t : tools) { int[] n = w.getValue().get(t); %><td><%= n == null ? "0" : (n[0] + " + " + n[1]) %></td><% } %></tr>
 <% } %>
 </table>
