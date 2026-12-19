@@ -1,0 +1,48 @@
+package test.org.calacademy.antweb.search;
+
+import java.util.Arrays;
+import java.util.List;
+
+import junit.framework.TestCase;
+
+import org.calacademy.antweb.search.SmartSuggest;
+
+/**
+ * The smart search box (Brian Fisher, 2026-12-19, design brief Option A): one box that suggests names, places and
+ * specimen codes as they are typed, grouped, each leading to its page, and "name in place" to the search of that
+ * name there. SmartSuggest orders and groups what the name, place and code lookups found.
+ */
+public class SmartSuggestTest extends TestCase {
+
+    private static final List<String> NAMES = Arrays.asList("Mystrium mysticum", "Mystrium", "Mystrium rogeri", "Camponotus madagascarensis");
+    private static final List<String> PLACES = Arrays.asList("Madagascar", "Mahajanga", "Andohahela");
+
+    public void testNamesThatStartWithTheWordsComeFirstShortestFirst() {
+        List<SmartSuggest.Item> names = SmartSuggest.build("Myst", NAMES, PLACES, List.of()).names;
+        assertEquals("Mystrium", names.get(0).label);
+        assertEquals("description.do?taxonName=Mystrium", names.get(0).url);
+    }
+
+    public void testANameAndAPlaceTogetherSuggestTheNameInThePlace() {
+        SmartSuggest s = SmartSuggest.build("Mystrium Madagascar", NAMES, PLACES, List.of());
+        assertFalse(s.combos.isEmpty());
+        assertEquals("Mystrium in Madagascar", s.combos.get(0).label);
+        assertTrue(s.combos.get(0).url, s.combos.get(0).url.contains("places=Madagascar"));
+        assertEquals("Mystrium in Madagascar", SmartSuggest.build("Mystrium in Madagascar", NAMES, PLACES, List.of()).combos.get(0).label);
+    }
+
+    public void testACodeLeadsToItsSpecimenPage() {
+        SmartSuggest s = SmartSuggest.build("casent0001069", NAMES, PLACES, List.of("casent0001069"));
+        assertTrue(SmartSuggest.looksLikeCode("casent0001069"));
+        assertFalse(SmartSuggest.looksLikeCode("Mystrium"));
+        assertEquals("specimen.do?code=casent0001069", s.codes.get(0).url);
+        assertEquals("CASENT0001069", s.codes.get(0).label);
+    }
+
+    public void testEachGroupIsShortAndPlacesLinkToTheirPage() {
+        SmartSuggest s = SmartSuggest.build("a", NAMES, PLACES, List.of());
+        assertTrue(s.names.size() <= SmartSuggest.PER_GROUP && s.places.size() <= SmartSuggest.PER_GROUP);
+        assertEquals("place.do?placeName=Madagascar", SmartSuggest.build("Mad", NAMES, PLACES, List.of()).places.get(0).url);
+        assertTrue(SmartSuggest.build("   ", NAMES, PLACES, List.of()).isEmpty());
+    }
+}
