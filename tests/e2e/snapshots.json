@@ -6,7 +6,7 @@
   "images": 14,
   "specimen_links": 0,
   "status": 200,
-  "table_rows": 2,
+  "table_rows": 0,
   "taxon_links": 7,
   "text_length": 9593,
   "title": "AntWeb"
@@ -20,7 +20,7 @@
   "images": 16,
   "specimen_links": 0,
   "status": 200,
-  "table_rows": 14,
+  "table_rows": 12,
   "taxon_links": 1,
   "text_length": 9768,
   "title": "Adm1: Antananarivo, Madagascar - AntWeb"
@@ -34,7 +34,7 @@
   "images": 255,
   "specimen_links": 201,
   "status": 200,
-  "table_rows": 2,
+  "table_rows": 0,
   "taxon_links": 202,
   "text_length": 128400,
   "title": "Advanced Specimen Search - AntWeb"
@@ -47,7 +47,7 @@
   "images": 14,
   "specimen_links": 0,
   "status": 200,
-  "table_rows": 296,
+  "table_rows": 294,
   "taxon_links": 1,
   "text_length": 15129,
   "title": "Artists"
@@ -61,7 +61,7 @@
   "images": 16,
   "specimen_links": 1,
   "status": 200,
-  "table_rows": 2,
+  "table_rows": 0,
   "taxon_links": 1,
   "text_length": 7592,
   "title": "Closeup of the head of Specimen CASENT4045392"
@@ -74,7 +74,7 @@
   "images": 16,
   "specimen_links": 0,
   "status": 200,
-  "table_rows": 17,
+  "table_rows": 15,
   "taxon_links": 26,
   "text_length": 11106,
   "title": "Browsing Afrotropical Ants - AntWeb"
@@ -86,7 +86,7 @@
   "images": 14,
   "specimen_links": 0,
   "status": 200,
-  "table_rows": 12,
+  "table_rows": 10,
   "taxon_links": 1,
   "text_length": 7262,
   "title": "BioRegions - AntWeb"
@@ -102,7 +102,7 @@
   "images": 48,
   "specimen_links": 0,
   "status": 200,
-  "table_rows": 2,
+  "table_rows": 0,
   "taxon_links": 49,
   "text_length": 10440,
   "title": "Browsing family Formicidae in All AntWeb - AntWeb"
@@ -118,7 +118,7 @@
   "images": 126,
   "specimen_links": 0,
   "status": 200,
-  "table_rows": 2,
+  "table_rows": 0,
   "taxon_links": 128,
   "text_length": 12242,
   "title": "Browsing subfamily Formicinae in All AntWeb - AntWeb"
@@ -131,7 +131,7 @@
   "images": 14,
   "specimen_links": 1,
   "status": 200,
-  "table_rows": 2,
+  "table_rows": 0,
   "taxon_links": 2,
   "text_length": 7663,
   "title": "Collection Search - AntWeb"
@@ -143,7 +143,7 @@
   "images": 14,
   "specimen_links": 0,
   "status": 200,
-  "table_rows": 331,
+  "table_rows": 329,
   "taxon_links": 1,
   "text_length": 14172,
   "title": "Countries - AntWeb"
@@ -160,7 +160,7 @@
   "images": 21,
   "specimen_links": 0,
   "status": 200,
-  "table_rows": 17,
+  "table_rows": 15,
   "taxon_links": 18,
   "text_length": 13545,
   "title": "Country Comoros - AntWeb"
@@ -173,7 +173,7 @@
   "images": 14,
   "specimen_links": 0,
   "status": 200,
-  "table_rows": 2,
+  "table_rows": 0,
   "taxon_links": 1,
   "text_length": 7463,
   "title": "Curator: Ana Jesovnik - AntWeb"
@@ -185,7 +185,7 @@
   "images": 14,
   "specimen_links": 0,
   "status": 200,
-  "table_rows": 69,
+  "table_rows": 67,
   "taxon_links": 1,
   "text_length": 10867,
   "title": "Curators"
@@ -206,7 +206,7 @@
   "images": 17,
   "specimen_links": 0,
   "status": 200,
-  "table_rows": 2,
+  "table_rows": 0,
   "taxon_links": 10,
   "text_length": 33698,
   "title": "Genus: Camponotus - AntWeb"
@@ -227,7 +227,7 @@
   "images": 15,
   "specimen_links": 1,
   "status": 200,
-  "table_rows": 2,
+  "table_rows": 0,
   "taxon_links": 10,
   "text_length": 12029,
   "title": "Species: Nesomyrmex clavipilis - AntWeb"
@@ -247,7 +247,7 @@
   "images": 15,
   "specimen_links": 0,
   "status": 200,
-  "table_rows": 2,
+  "table_rows": 0,
   "taxon_links": 7,
   "text_length": 26007,
   "title": "Subfamily: Formicinae - AntWeb"
@@ -260,7 +260,7 @@
   "images": 14,
   "specimen_links": 0,
   "status": 200,
-  "table_rows": 2,
+  "table_rows": 0,
   "taxon_links": 4,
   "text_length": 7365,
   "title": "Endemic - AntWeb"
@@ -274,7 +274,7 @@
   "images": 14,
   "specimen_links": 0,
   "status": 200,
-  "table_rows": 2,
+  "table_rows": 0,
   "taxon_links": 1,
   "text_length": 7680,
   "title": "Ant GroupUniversity of Texas Insect Collection (UTIC)"
@@ -287,7 +287,7 @@
   "images": 14,
   "specimen_links": 0,
   "status": 200,
-  "table_rows": 76,
+  "table_rows": 74,
   "taxon_links": 1,
   "text_length": 12127,
   "title": "Groups"
@@ -303,7 +303,7 @@
   "images": 6132,
   "specimen_links": 0,
   "status": 200,
-  "table_rows": 2,
+  "table_rows": 0,
   "taxon_links": 53,
   "text_length": 81272,
   "title": "Genus: Camponotus - AntWeb"
@@ -319,7 +319,7 @@
   "images": 128,
   "specimen_links": 0,
   "status": 200,
-  "table_rows": 2,
+  "table_rows": 0,
   "taxon_links": 3,
   "text_length": 8494,
   "title": "Species: Dorylus nigricans - AntWeb"
@@ -332,7 +332,7 @@
   "images": 14,
   "specimen_links": 0,
   "status": 200,
-  "table_rows": 2,
+  "table_rows": 0,
   "taxon_links": 15,
   "text_length": 7754,
   "title": "Introduced - AntWeb"
@@ -349,7 +349,7 @@
   "images": 20,
   "specimen_links": 0,
   "status": 200,
-  "table_rows": 17,
+  "table_rows": 15,
   "taxon_links": 18,
   "text_length": 14786,
   "title": "Island Hawaii - AntWeb"
@@ -362,7 +362,7 @@
   "images": 14,
   "specimen_links": 0,
   "status": 200,
-  "table_rows": 2,
+  "table_rows": 0,
   "taxon_links": 1,
   "text_length": 7499,
   "title": "Locality - AntWeb"
@@ -378,7 +378,7 @@
   "images": 16,
   "specimen_links": 0,
   "status": 200,
-  "table_rows": 14,
+  "table_rows": 12,
   "taxon_links": 25,
   "text_length": 11631,
   "title": "British Museum of Natural History Ants - AntWeb"
@@ -391,7 +391,7 @@
   "images": 14,
   "specimen_links": 0,
   "status": 200,
-  "table_rows": 36,
+  "table_rows": 34,
   "taxon_links": 1,
   "text_length": 9963,
   "title": "Museums - AntWeb"
@@ -408,7 +408,7 @@
   "images": 19,
   "specimen_links": 1,
   "status": 200,
-  "table_rows": 14,
+  "table_rows": 12,
   "taxon_links": 39,
   "text_length": 12411,
   "title": "Fossil Ants - AntWeb"
@@ -420,7 +420,7 @@
   "images": 14,
   "specimen_links": 0,
   "status": 200,
-  "table_rows": 12,
+  "table_rows": 10,
   "taxon_links": 1,
   "text_length": 7382,
   "title": "Projects - AntWeb"
@@ -433,7 +433,7 @@
   "images": 16,
   "specimen_links": 0,
   "status": 200,
-  "table_rows": 14,
+  "table_rows": 12,
   "taxon_links": 23,
   "text_length": 9963,
   "title": "Region: Africa - AntWeb"
@@ -451,7 +451,7 @@
   "images": 15,
   "specimen_links": 2,
   "status": 200,
-  "table_rows": 2,
+  "table_rows": 0,
   "taxon_links": 5,
   "text_length": 8591,
   "title": "AntWeb Specimen: Polyrhachis amana - CASENT0103190"
@@ -465,7 +465,7 @@
   "images": 18,
   "specimen_links": 1,
   "status": 200,
-  "table_rows": 2,
+  "table_rows": 0,
   "taxon_links": 1,
   "text_length": 7533,
   "title": "Specimen: Dorylus nigricans - CASENT4045392 - AntWeb"
@@ -485,7 +485,7 @@
   "images": 14,
   "specimen_links": 0,
   "status": 200,
-  "table_rows": 100,
+  "table_rows": 98,
   "taxon_links": 1,
   "text_length": 12353,
   "title": "AntWeb Statistics"
@@ -498,7 +498,7 @@
   "images": 16,
   "specimen_links": 0,
   "status": 200,
-  "table_rows": 14,
+  "table_rows": 12,
   "taxon_links": 17,
   "text_length": 10400,
   "title": "Subregion: Polynesia - AntWeb"
@@ -512,7 +512,7 @@
   "images": 1069,
   "specimen_links": 0,
   "status": 200,
-  "table_rows": 2,
+  "table_rows": 0,
   "taxon_links": 1052,
   "text_length": 38603,
   "title": "Bolton World Catalog Ants (Genera) - AntWeb"
@@ -527,7 +527,7 @@
   "images": 1044,
   "specimen_links": 0,
   "status": 200,
-  "table_rows": 2,
+  "table_rows": 0,
   "taxon_links": 699,
   "text_length": 32628,
   "title": "Algeria Ants (Species) - AntWeb"
@@ -541,7 +541,7 @@
   "images": 49,
   "specimen_links": 0,
   "status": 200,
-  "table_rows": 2,
+  "table_rows": 0,
   "taxon_links": 33,
   "text_length": 10046,
   "title": "All AntWeb Ants (Subfamilies) - AntWeb"
