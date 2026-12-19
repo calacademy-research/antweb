@@ -17,6 +17,8 @@ public final class Output {
     public static final String MAP_LOCALITY = "mapLocality";
     /** The images of a few species side by side (CompareImages, 2026-12-10). */
     public static final String COMPARE_IMAGES = "compareImages";
+    /** Every image of the search's specimens, by specimen, in pages (2026-12-18; CompareImages in specimen mode). */
+    public static final String VIEW_IMAGES = "viewImages";
 
     public Output() {
     }

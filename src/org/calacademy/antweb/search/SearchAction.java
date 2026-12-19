@@ -182,7 +182,7 @@ public final class SearchAction extends DispatchAction {
             && (output == null || "".equals(output) || Output.LIST.equals(output))) {
           return doPagedSpecimenSearch(searchParameters, request, mapping);
         }
-        if (Output.COMPARE_IMAGES.equals(output)) {
+        if (Output.COMPARE_IMAGES.equals(output) || Output.VIEW_IMAGES.equals(output)) {
             // Its two queries read every matching specimen with an image: for visitors who are not logged in, a few
             // at a time, like the other searches that are not paged.
             boolean acquired = false;
@@ -192,7 +192,7 @@ public final class SearchAction extends DispatchAction {
                     "Too many searches of this kind are running. Please try again in a minute, or log in.");
             }
             try {
-                return doCompareImages(searchParameters, request, mapping);
+                return doCompareImages(searchParameters, request, mapping, Output.VIEW_IMAGES.equals(output));
             } finally {
                 if (acquired) s_fullSearchLimiter.release();
             }
@@ -379,8 +379,8 @@ public final class SearchAction extends DispatchAction {
      * Advanced search with Output "Compare images" (2026-12-10): the images of a few species side by side
      * (CompareImages; web/search/compareImages.jsp). The page's data goes in the request; nothing is kept in the session.
      */
-    private ActionForward doCompareImages(SearchParameters searchParameters, HttpServletRequest request, ActionMapping mapping)
-        throws SearchException, SQLException {
+    private ActionForward doCompareImages(SearchParameters searchParameters, HttpServletRequest request, ActionMapping mapping,
+                                          boolean view) throws SearchException, SQLException {
         Date startTime = new Date();
         AdvancedSearchAction searchAction = new AdvancedSearchAction();
         searchAction.setServlet(servlet);
@@ -393,13 +393,14 @@ public final class SearchAction extends DispatchAction {
             DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "mediumConPool");
             connection = DBUtil.getConnection(dataSource, dbMethodName);
             AdvancedSearch search = searchAction.buildSearch(connection, searchParameters);
-            compare = search.compareImages();
+            compare = view ? search.viewImages(SearchPaging.pageFromParam(request.getParameter("page"))) : search.compareImages(SearchPaging.pageFromParam(request.getParameter("page")));
             notFound = searchAction.listsNotFound(search);
         } finally {
             DBUtil.close(connection, this, dbMethodName);
         }
         request.setAttribute("compareImagesJson", compare.toJson(AntwebProps.getImgDomainApp(), AntwebProps.getDomainApp()));
         request.setAttribute("compareImagesTitle", title);
+        request.setAttribute("viewImages", view ? "true" : null);
         request.setAttribute("searchListNotFound", notFound);
         request.setAttribute("isSearchPage", "true");
         String execTime = HttpUtil.finish(request, startTime);

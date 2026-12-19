@@ -14,6 +14,7 @@
 .compare_images_button:hover, .compare_images_button:focus { background: #3f5268; }
 .compare_images_bar span { color: #444; font-size: 14px; }
 </style>
+<p class="compare_images_link compare_images_bar"><a id="view_images_link" class="compare_images_button" href="<%= org.calacademy.antweb.util.AntwebProps.getDomainApp() %>/advancedSearch.do?<%= org.calacademy.antweb.util.Html.escAttr(ciQuery) %>&amp;output=viewImages">View images</a><span>every image of these specimens, one row each: head, profile, dorsal, label, photographer</span></p>
 <p class="compare_images_link compare_images_bar"><a id="compare_images_link" class="compare_images_button" href="<%= org.calacademy.antweb.util.AntwebProps.getDomainApp() %>/advancedSearch.do?<%= org.calacademy.antweb.util.Html.escAttr(ciQuery) %>&amp;output=compareImages">Compare images</a><span>the images of these species side by side: head, profile, dorsal; worker, queen, male (up to 10 species)</span></p>
 <%  }
   } %>

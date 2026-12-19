@@ -165,6 +165,10 @@ jobs:
 
       - name: reboot_checker restarts AntWeb after three empty answers (tests/unit/test_reboot_checker.py)
         run: python3 tests/unit/test_reboot_checker.py
+      - name: search results keep the old Compare Images until its replacement is live (tests/unit/test_search_old_compare.py)
+        run: python3 tests/unit/test_search_old_compare.py
+      - name: the usage count reads a parameter only after setUtf8 (tests/unit/test_tool_use_order.py)
+        run: python3 tests/unit/test_tool_use_order.py
 
       - name: The nightly AntCat download runs before set 1 takes its connection (tests/unit/test_set1_prefetch.py)
         run: python3 tests/unit/test_set1_prefetch.py
@@ -616,6 +620,21 @@ jobs:
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.BusyStatusTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (5 tests)" /tmp/out.txt
+          '
+
+      - name: Java unit tests of the usage count per results tool (ToolUse, toolUse.do)
+        # 2026-12-18 (Brian Fisher): which tools people use, without the crawlers the request logs cannot tell apart.
+        run: |
+          docker run --rm --entrypoint sh -v "$PWD/test:/t:ro" antweb/antweb:dev -c '
+            set -e
+            C=/usr/local/antweb/WEB-INF/classes
+            test -f $C/org/calacademy/antweb/util/ToolUse.class
+            CP="$C:/usr/local/antweb/WEB-INF/lib/*:/usr/local/tomcat/lib/*:/t/lib/junit-4.12.jar"
+            mkdir -p /tmp/tc
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/util/ToolUseTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.ToolUseTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (4 tests)" /tmp/out.txt
           '
 
       - name: Java unit tests of small admin and data fixes (count check rotation, LatLon range, https in page text, corrected species list)
@@ -2047,7 +2066,7 @@ jobs:
             grep -q "^OK (17 tests)" /tmp/out.txt
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.CompareImagesTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (7 tests)" /tmp/out.txt
+            grep -q "^OK (18 tests)" /tmp/out.txt
             # PlaceListSearchTest (2026-12-11): the box of place names (country, island country, adm1, adm2)
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/PlaceListSearchTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.PlaceListSearchTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
