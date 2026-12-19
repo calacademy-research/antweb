@@ -9,7 +9,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SEARCH = os.path.join(ROOT, "src", "org", "calacademy", "antweb", "search")
 
 # Parameters read outside the form bean (request.getParameter in SearchAction or the result pages).
-READ_ELSEWHERE = {"output", "places"}
+READ_ELSEWHERE = {"output", "places", "searchMethod", "advanced"}
 
 
 def read(rel):

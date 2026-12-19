@@ -2,7 +2,7 @@
      (index-body.jsp, with smartBoxClass "smart_box_home"). Typing asks /suggest.do (search.SuggestAction) and shows names,
      places, specimen codes and "name in place" searches in groups; Enter or a choice opens it. Without script, or when
      nothing is suggested, the form goes to description.do?taxonName= as the old Taxa box did. "All filters" opens
-     Advanced search. Script: search/smartBox.js. Design: claude/search-and-tools-design-brief.md (option A, 2026-12-19).
+     the All filters page (filters.do). Script: search/smartBox.js. Design: claude/search-and-tools-design-brief.md (option A, 2026-12-19).
      Tests: tests/e2e/test_smart_box.py, test/org/calacademy/antweb/search/SmartSuggestTest.java. --%><%
     String smartBoxClassValue = (String) pageContext.getAttribute("smartBoxClass");
     if (smartBoxClassValue == null) smartBoxClassValue = "smart_box_header";
@@ -15,6 +15,6 @@
                            aria-label="Search names, places or specimen codes"
                            placeholder="Search a name, place or specimen code"/>
                     <div class="smart_box_list" role="listbox" hidden></div>
-                    <a class="smart_box_filters" href="<%= smartBoxApp %>/advSearch.do">All filters</a>
+                    <a class="smart_box_filters" href="<%= smartBoxApp %>/filters.do">All filters</a>
                 </form>
             </div>
