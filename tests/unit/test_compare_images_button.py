@@ -35,5 +35,19 @@ class CompareImagesButtonTest(unittest.TestCase):
             self.assertLess(src.index('/search/compareImagesLink.jsp'), src.index('id="totals_and_tools_container"'), body)
 
 
+    def test_one_tool_bar_in_the_planned_order(self):
+        """Results tools plan (Brian Fisher, 18 Dec): one bar, ways to look first, then things made from the results:
+        List, View images, Map | Compare images, Field guide, Download; the page shown is marked."""
+        src = read("web/search/compareImagesLink.jsp")
+        bar = re.search(r'<nav id="results_tool_bar"[^>]*>(.*?)</nav>', src, re.S)
+        self.assertIsNotNone(bar, "no results tool bar")
+        ids = re.findall(r'id="(tb_[a-z_]+)"', bar.group(1))
+        self.assertEqual(ids, ["tb_list", "tb_view_images", "tb_map", "tb_compare_images", "tb_field_guide", "tb_download"])
+        self.assertIn('aria-current="page"', bar.group(1))
+        self.assertIn("output=viewImages", bar.group(1))
+        self.assertIn("output=mapSpecimen", bar.group(1))
+        self.assertIn("output=compareImages", bar.group(1))
+
+
 if __name__ == "__main__":
     unittest.main()
