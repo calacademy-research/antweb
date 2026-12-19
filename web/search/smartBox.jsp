@@ -17,7 +17,7 @@
                            aria-label="Search names, places or specimen codes"
                            placeholder="Search a name, place or specimen code"/>
                     <div class="smart_box_list" role="listbox" hidden></div>
-                    <% if (!"smart_box_header".equals(smartBoxClassValue)) { %><a class="smart_box_filters" href="<%= smartBoxApp %>/filters.do">All filters</a><% } %>
+                    <% if ("smart_box_home".equals(smartBoxClassValue)) { %><a class="smart_box_filters" href="<%= smartBoxApp %>/filters.do">All filters</a><% } %>
                     <% if (!"smart_box_filters_page".equals(smartBoxClassValue)) { %><a class="smart_box_filters smart_box_browse" href="<%= smartBoxApp %>/browse.do?name=formicidae&amp;rank=family&amp;project=allantwebants" title="Browse all ant taxa">Browse taxa</a><% } %>
                 </form>
             </div>

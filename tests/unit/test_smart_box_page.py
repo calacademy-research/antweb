@@ -22,7 +22,7 @@ def test_one_search_box_on_the_home_page():
 
 def test_header_box_has_no_second_filters_link():
     jsp = read("web/search/smartBox.jsp")
-    m = re.search(r'<% if \(!"smart_box_header"\.equals\(smartBoxClassValue\)\) \{ %><a class="smart_box_filters" href="[^"]*/filters\.do">All filters</a><% \} %>', jsp)
+    m = re.search(r'<% if \("smart_box_home"\.equals\(smartBoxClassValue\)\) \{ %><a class="smart_box_filters" href="[^"]*/filters\.do">All filters</a><% \} %>', jsp)
     assert m, "All filters is shown in the header too (the header has Advanced search)"
 
 
