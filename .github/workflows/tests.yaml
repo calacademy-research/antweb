@@ -48,6 +48,8 @@ jobs:
         run: python3 tests/unit/test_cite_header.py
       - name: Place pages, museum wording and chart labels on phones (tests/unit/test_place_wording.py)
         run: python3 tests/unit/test_place_wording.py
+      - name: Classic search form, Show results as on one line at desktop width (tests/unit/test_adv_output_bar.py)
+        run: python3 tests/unit/test_adv_output_bar.py
       - name: Logo, italics in name lists, Compare images line (tests/unit/test_waiting_items_2026_12_11.py)
         run: python3 -m pip install --quiet pillow && python3 tests/unit/test_waiting_items_2026_12_11.py
       - name: Image auto-pick study, quality measures (tests/unit/test_imagepick_score.py)
