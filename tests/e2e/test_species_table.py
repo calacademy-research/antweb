@@ -1,0 +1,28 @@
+"""The compact species table of the search results by taxon (2026-12-19, Brian Fisher: the species list of Comoros and
+Mayotte was tall rows of names only). One row per species with specimens, imaged and types, a column per country for a
+search of a few countries, a summary line, and the "With selected" bar in place of the old row of buttons.
+Anonymous and read-only.
+"""
+import re
+
+from antweb import BASE_URL, TIMEOUT, new_session
+
+COMOROS = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
+           "&places=Comoros%2C+Mayotte&resultRank=species&output=list")
+
+
+def test_comoros_and_mayotte_species_table():
+    r = new_session().get(BASE_URL + COMOROS, timeout=max(TIMEOUT, 180))
+    assert r.status_code == 200, r.status_code
+    html = r.text
+    assert 'id="taxon_table"' in html, "no species table"
+    head = html[html.index('id="taxon_table"'):html.index("</thead>")]
+    for col in ("Species", "Specimens", "Imaged", "Types", "Comoros", "Mayotte"):
+        assert ">%s</th>" % col in head, col
+    m = re.search(r'id="tt_summary">(\d+) species: (\d+) named, (\d+) morphospecies\.', html)
+    assert m, "no summary line"
+    total, named, morpho = map(int, m.groups())
+    assert total == named + morpho and total > 50, m.group(0)
+    rows = html[html.index("<tbody>"):html.index("</tbody>")].count("<tr>")
+    assert 0 < rows <= total, (rows, total)
+    assert 'id="tt_compare"' in html and 'id="taxon_compare_form"' in html, "the selection tools are missing"
