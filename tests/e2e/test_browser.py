@@ -749,7 +749,7 @@ def test_view_images_fourth_column(desktop):
         assert not any(re.search(r"\d{4}-\d{2}-\d{2}", c) for c in caps), caps[:3]
         page.click("#ci_extra button[data-extra='ms']")
         assert "x=ms" in page.evaluate("location.hash")
-        page.wait_for_selector("#compare_images .ci_map .leaflet-container", timeout=30000)
+        page.wait_for_selector("#compare_images .ci_map.leaflet-container", timeout=30000)   # Leaflet marks the map box itself
         page.click("#ci_extra button[data-extra='mt']")
         assert "x=mt" in page.evaluate("location.hash")
         page.wait_for_selector("#compare_images .ci_map .leaflet-marker-pane > *, #compare_images .ci_map path.leaflet-interactive",
