@@ -138,7 +138,7 @@ jobs:
           chmod 600 ~/.ssh/known_hosts
           sudo ssh -i ~/.ssh/id_rsa -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o StrictHostKeyChecking=yes -o ExitOnForwardFailure=yes \
             -o ServerAliveInterval=30 -o ConnectTimeout=30 -f -N -L 443:127.0.0.1:443 "$SSH_USER@$SSH_HOST"
-          # Staging's load and memory each minute during the run (tests/e2e/staging_load.py; Brian Fisher 2026-12-19:
+          # Staging's load and memory each minute during the run (tools/ci/staging_load.py; Brian Fisher 2026-12-19:
           # slow mornings). Reads /proc and free only. If this login cannot run commands, nothing is recorded.
           ( ssh -i ~/.ssh/id_rsa -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o StrictHostKeyChecking=yes -o BatchMode=yes \
             -o ServerAliveInterval=30 -o ConnectTimeout=30 "$SSH_USER@$SSH_HOST" 'sh -s' \

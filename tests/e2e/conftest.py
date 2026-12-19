@@ -104,6 +104,7 @@ def pytest_terminal_summary(terminalreporter, exitstatus, config):
         # Readable through the API (check-runs annotations) when the log cannot be downloaded.
         note = head + ". Slowest files: " + ", ".join(f"{f} {s:.0f}s" for f, s in slow[:12])
         terminalreporter.write_line("::notice title=e2e timing::" + note.replace("%", "%25"))
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "ci"))
         import staging_load   # staging's load and memory during the run, when recorded (2026-12-19)
         load = staging_load.from_file()
         if load:

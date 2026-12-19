@@ -1,12 +1,12 @@
 """The full e2e run records staging's load and memory each minute (Brian Fisher, 2026-12-19: morning runs were 1.5 to 3
-times slower; was it staging or the image storage?). tests/e2e/staging_load.py sums the samples into one line.
+times slower; was it staging or the image storage?). tools/ci/staging_load.py sums the samples into one line.
 Run: python3 tests/unit/test_staging_load.py
 """
 import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-sys.path.insert(0, os.path.join(ROOT, "tests", "e2e"))
+sys.path.insert(0, os.path.join(ROOT, "tools", "ci"))
 
 import staging_load  # noqa: E402
 
