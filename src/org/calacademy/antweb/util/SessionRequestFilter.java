@@ -129,6 +129,7 @@ public class SessionRequestFilter implements Filter {
             // Never write the nightly secureCode (or other query secrets) to a log.
             String logMessage = HttpUtil.forLog(loginName + " " + AntwebUtil.getRequestInfo(request));
             LogMgr.appendLog("accessLog.txt", logMessage, true);
+            ToolUse.record(request);   // usage count per results tool (2026-12-18, toolUse.do)
             //A.log("doFilter() message:" + logMessage);
 
             // Log insecure links.

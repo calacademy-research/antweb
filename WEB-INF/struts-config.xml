@@ -1483,6 +1483,12 @@ We would like to remove getChildImages.  Not needed now in the new UI
           <forward name ="success" path="/util/dbStatus.jsp"/>
       </action>
 
+      <action path="/toolUse"
+              type = "org.calacademy.antweb.util.ToolUseAction"
+              name="dummyForm" scope="request">
+          <forward name ="success" path="/util/toolUse.jsp"/>
+      </action>
+
       <action path="/adminAlert"
               type = "org.calacademy.antweb.util.AdminAlertAction"
               name="dummyForm" scope="request">
