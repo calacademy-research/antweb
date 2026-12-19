@@ -73,7 +73,18 @@
 /* A pasted list of specimen codes (Michele Esposito 2026-12-18): one row a specimen, in the pasted order, its name and
    code on the left, its head, profile and dorsal images side by side. */
 #compare_images .ci_rows { padding:0 6px 6px; }
-#compare_images .ci_srow { display:grid; grid-template-columns:minmax(150px, 220px) repeat(var(--ci-n, 3), var(--ci-w, 240px)); gap:4px 6px; align-items:start; padding:6px 0; border-bottom:1px solid #e4e4e4; }
+#compare_images .ci_srow { display:grid; grid-template-columns:minmax(120px, 170px) repeat(var(--ci-n, 3), var(--ci-w, 240px)); gap:4px 6px; align-items:start; padding:6px 0; border-bottom:1px solid #e4e4e4; }
+/* The fourth column (Brian Fisher 19 Dec): the label, a map of the specimen or a map of its species, switched in its head */
+#ci_extra { display:inline-flex; gap:0; font-weight:normal; }
+#ci_extra button { font:inherit; font-size:12px; padding:2px 8px; border:1px solid #556b83; background:#fff; color:#253035; cursor:pointer; }
+#ci_extra button + button { border-left:0; }
+#ci_extra button:first-child { border-radius:4px 0 0 4px; }
+#ci_extra button:last-child { border-radius:0 4px 4px 0; }
+#ci_extra button[aria-pressed="true"] { background:#556b83; color:#fff; }
+#compare_images .ci_map { width:100%; aspect-ratio:4/3; background:#eef2f5; }
+#compare_images .ci_map .ci_mapnote { display:flex; height:100%; align-items:center; justify-content:center; color:#767676; font-size:12px; text-align:center; padding:4px; }
+#compare_images_page .ci_quiet { font:inherit; font-size:12px; background:none; border:0; padding:0; color:#3b5f8a; text-decoration:underline; cursor:pointer; }
+#compare_images_page .ci_quiet[aria-pressed="true"] { font-weight:bold; }
 #compare_images .ci_srow img { display:block; width:100%; height:auto; background:#eee; cursor:zoom-in; min-height:40px; }
 #compare_images .ci_sname { font-size:13px; line-height:1.35; overflow-wrap:anywhere; }
 #compare_images .ci_sname a { color:#253035; }
@@ -216,7 +227,12 @@
     var onlyMissing = false;   // only the codes without images, or missing a view (or the label, when labels are shown)
     var VIEWS3 = [['h', 'head'], ['p', 'profile'], ['d', 'dorsal']];
     var SH = VIEWS3;
-    var showLabel = /(^|[#&])label=1/.test(location.hash);   // the label beside the images (Brian Fisher 18 Dec)
+    // the fourth column (Brian Fisher 19 Dec): l the label (the default), ms a map of the specimen, mt a map of its
+    // species; kept in the address (x=); the old label=1 is the label
+    var EXTRAS = [['l', 'Label'], ['ms', 'Map of specimen'], ['mt', 'Map of species']];
+    var xm = /(^|[#&])x=(l|ms|mt)\b/.exec(location.hash);
+    var extra = xm ? xm[2] : 'l';
+    var showLabel = extra === 'l';
     // other views any specimen of the list has (ventral, and any other shot type), after head, profile, dorsal; the
     // label last, on request. Every shot is shown, as in the old comparison this replaces (Brian Fisher 18 Dec).
     var OTHER_NAMES = { v: 'ventral' };
@@ -261,35 +277,18 @@
       } else {
         line.textContent = f(rows.length) + ' specimens with images (' + f(nsp) + ' species), in the order of the list.';
       }
-      var lb = el('button', null, showLabel ? 'Hide labels' : 'Show labels');
-      lb.type = 'button';
-      lb.id = 'ci_labels';
-      lb.setAttribute('aria-pressed', showLabel ? 'true' : 'false');
-      lb.addEventListener('click', function () {
-        showLabel = !showLabel;
-        setViews();
-        lb.setAttribute('aria-pressed', showLabel ? 'true' : 'false');
-        lb.textContent = showLabel ? 'Hide labels' : 'Show labels';
-        writeW();
-        draw();
-      });
-      var lg = el('div', 'ci_group');
-      lg.appendChild(lb);
-      document.getElementById('ci_controls').insertBefore(lg, document.getElementById('ci_controls').firstChild);
-      // Michele Esposito 18 Dec: after an imaging upload, look only at what is still missing
-      var tg = el('button', null, 'Only rows with something missing');
+      // Michele Esposito 18 Dec: after an imaging upload, look only at what is still missing. A quiet link, not a
+      // big button (Brian Fisher 19 Dec: few use it), at the end of the help line.
+      var tg = el('button', 'ci_quiet', 'Checking an upload? Show only rows with something missing');
       tg.type = 'button';
       tg.id = 'ci_only_missing';
       tg.setAttribute('aria-pressed', 'false');
       tg.addEventListener('click', function () {
         onlyMissing = !onlyMissing;
         tg.setAttribute('aria-pressed', onlyMissing ? 'true' : 'false');
+        tg.textContent = onlyMissing ? 'Show every row' : 'Checking an upload? Show only rows with something missing';
         draw();
       });
-      var g = el('div', 'ci_group');
-      g.appendChild(tg);
-      var ctl = document.getElementById('ci_controls');
-      ctl.insertBefore(g, ctl.firstChild);
     }
     // pages (300 specimens each): a limit leads on, never stops (Brian Fisher 18 Dec)
     if (data.pages > 1 && line) {
@@ -306,9 +305,12 @@
       line.parentNode.insertBefore(pager, line.nextSibling);
     }
     var help = document.querySelector('#compare_images_page .ci_help');
-    if (help) help.textContent = 'One row a specimen, in the order of your list. Click an image to enlarge it; the arrow keys then step to the next specimen (up, down) or view (left, right).';
+    if (help) {
+      help.textContent = 'One row a specimen. Click an image to enlarge it; the arrow keys then step to the next specimen (up, down) or view (left, right). The last column shows the label, a map of the specimen or a map of its species. ';
+      if (tg) help.appendChild(tg);
+    }
     function hashW() { var m = /w=(\d+)/.exec(location.hash); return m && +m[1] >= 140 && +m[1] <= 1200 ? +m[1] : 0; }
-    var w = hashW() || Math.max(140, Math.min(360, Math.floor((box.clientWidth - 240) / 3)));
+    var w = hashW() || Math.max(140, Math.min(360, Math.floor((box.clientWidth - 200) / 4)));
     function shotOf(r, v) { return (r.pick && r.pick[v]) || r.shots[v][0]; }   // the shot of a view on show
     function src(r, v, size) {
       var n = shotOf(r, v);
@@ -317,16 +319,38 @@
     function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
     grid.className = 'ci_rows';
     function writeW() {
-      if (history.replaceState) history.replaceState(null, '', location.pathname + location.search + '#w=' + w + (showLabel ? '&label=1' : ''));
+      if (history.replaceState) history.replaceState(null, '', location.pathname + location.search + '#w=' + w + '&x=' + extra);
     }
     function draw() {
-      box.style.setProperty('--ci-n', SH.length);
+      box.style.setProperty('--ci-n', SH.length + (showLabel ? 0 : 1));
       box.style.setProperty('--ci-w', w + 'px');
       slider.value = w;
       grid.textContent = '';
       var head = el('div', 'ci_srow ci_shead');
       head.appendChild(el('div', null, 'Specimen'));
-      SH.forEach(function (v) { head.appendChild(el('div', null, v[1].charAt(0).toUpperCase() + v[1].slice(1))); });
+      (showLabel ? SH.slice(0, -1) : SH).forEach(function (v) { head.appendChild(el('div', null, v[1].charAt(0).toUpperCase() + v[1].slice(1))); });
+      var xh = el('div', null);
+      var sw = el('div', null);
+      sw.id = 'ci_extra';
+      sw.setAttribute('role', 'group');
+      sw.setAttribute('aria-label', 'Last column');
+      EXTRAS.forEach(function (x) {
+        var b = el('button', null, x[1]);
+        b.type = 'button';
+        b.setAttribute('data-extra', x[0]);
+        b.setAttribute('aria-pressed', x[0] === extra ? 'true' : 'false');
+        b.addEventListener('click', function () {
+          if (extra === x[0]) return;
+          extra = x[0];
+          showLabel = extra === 'l';
+          setViews();
+          writeW();
+          draw();
+        });
+        sw.appendChild(b);
+      });
+      xh.appendChild(sw);
+      head.appendChild(xh);
       grid.appendChild(head);
       if (!entries.length) { grid.appendChild(el('div', 'ci_none', 'No specimen found.')); return; }
       var size = w > 520 ? 'high' : 'med';
@@ -361,17 +385,6 @@
         if (r.type) { name.appendChild(document.createTextNode(' ')); name.appendChild(el('span', 'ci_type', r.type)); }
         name.appendChild(document.createElement('br'));
         name.appendChild(document.createTextNode((r.caste === 'other' ? 'caste not given' : r.caste) + (r.country ? ' \u00b7 ' + r.country : '')));
-        var maps = el('div', 'ci_smaps');
-        var ms = el('a', null, 'Map of specimen');
-        ms.href = data.app + '/bigMap.do?specimen=' + encodeURIComponent(r.code) + '&from=viewImages';   // not counted as a Map use
-        maps.appendChild(ms);
-        if (r.taxonName) {
-          maps.appendChild(document.createTextNode(' \u00b7 '));
-          var mt = el('a', null, 'Map of species');
-          mt.href = data.app + '/bigMap.do?taxonName=' + encodeURIComponent(r.taxonName) + '&from=viewImages';
-          maps.appendChild(mt);
-        }
-        name.appendChild(maps);
         row.appendChild(name);
         SH.forEach(function (v, k) {
           if (!r.shots[v[0]]) { row.appendChild(el('div', 'ci_missing', 'no ' + v[1])); return; }
@@ -387,10 +400,13 @@
           var shots = r.shots[v[0]];
           var cur = shotOf(r, v[0]);
           var cr = (r.credits || {})[v[0] + '_' + cur];
-          var cap = el('div', 'ci_scap', cr || '');
+          // the photographer and date: on hover and in the enlarged image, not under it (Brian Fisher 19 Dec: the
+          // space is for the images; the specimen page has them too)
+          if (cr) img.title = cr;
+          var cap = el('div', 'ci_scap', '');
           if (shots.length > 1) {   // every shot of the view: a button for each, the one on show pressed
             var nav = el('span', 'ci_snav');
-            nav.appendChild(document.createTextNode((cr ? ' \u00b7 ' : '') + v[1] + ' shot '));
+            nav.appendChild(document.createTextNode(v[1] + ' shot '));
             shots.forEach(function (n) {
               var b = el('button', null, String(n));
               b.type = 'button';
@@ -404,8 +420,56 @@
           if (cap.textContent) cell.appendChild(cap);
           row.appendChild(cell);
         });
+        if (!showLabel) row.appendChild(mapCell(r));
         grid.appendChild(row);
       });
+    }
+    // The maps of the fourth column: Leaflet (as the site's other maps), loaded on the first map; each map is drawn
+    // when its row scrolls into view, without wheel zoom (the page scrolls). A link under it opens the big map.
+    var leafletWaiting = null;
+    function withLeaflet(cb) {
+      if (window.L && window.L.map) { cb(); return; }
+      if (leafletWaiting) { leafletWaiting.push(cb); return; }
+      leafletWaiting = [cb];
+      var css = document.createElement('link');
+      css.rel = 'stylesheet';
+      css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+      document.head.appendChild(css);
+      var js = document.createElement('script');
+      js.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+      js.onload = function () { var w8 = leafletWaiting; leafletWaiting = null; w8.forEach(function (f) { f(); }); };
+      document.head.appendChild(js);
+    }
+    var mapWatch = 'IntersectionObserver' in window ? new IntersectionObserver(function (seen) {
+      seen.forEach(function (s) { if (s.isIntersecting) { mapWatch.unobserve(s.target); s.target._draw(); } });
+    }, { rootMargin: '300px' }) : null;
+    function mapCell(r) {
+      var cell = el('div', 'ci_scell');
+      var m = el('div', 'ci_map');
+      cell.appendChild(m);
+      var pts = extra === 'mt' ? ((data.speciesPoints || {})[r.taxonName] || []) : [];
+      var note = extra === 'ms' ? (r.point ? null : 'Not georeferenced')
+        : (!r.taxonName ? 'No species name' : pts.length ? null : 'No georeferenced specimens of this species');
+      if (note) m.appendChild(el('div', 'ci_mapnote', note));
+      else {
+        m._draw = function () { withLeaflet(function () {
+          var map = L.map(m, { scrollWheelZoom: false, zoomControl: true, attributionControl: true });
+          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '\u00a9 OpenStreetMap' }).addTo(map);
+          var b = [];
+          pts.forEach(function (p) { L.circleMarker(p, { radius: 3, weight: 1, color: '#33475b', fillColor: '#6b8fb3', fillOpacity: 0.8 }).addTo(map); b.push(p); });
+          if (r.point) { L.circleMarker(r.point, { radius: 5, weight: 2, color: '#fff', fillColor: '#c62828', fillOpacity: 1 }).addTo(map).bindTooltip(r.code.toUpperCase()); b.push(r.point); }
+          if (b.length === 1) map.setView(b[0], extra === 'ms' ? 6 : 5);
+          else map.fitBounds(b, { padding: [12, 12], maxZoom: 8 });
+        }); };
+        if (mapWatch) mapWatch.observe(m); else m._draw();
+      }
+      var link = el('div', 'ci_scap');
+      var big = el('a', null, 'Bigger map');
+      big.href = data.app + (extra === 'ms' ? '/bigMap.do?specimen=' + encodeURIComponent(r.code)
+        : '/bigMap.do?taxonName=' + encodeURIComponent(r.taxonName || '')) + '&from=viewImages';   // not counted as a Map use
+      if (extra === 'ms' || r.taxonName) link.appendChild(big);
+      cell.appendChild(link);
+      return cell;
     }
     var overlay = document.getElementById('ci_enlarged'), at = null;
     var keys = overlay.querySelector('.ci_keys');
@@ -425,7 +489,8 @@
       var a = el('a', null, r.code.toUpperCase());
       a.href = data.app + '/specimen.do?code=' + encodeURIComponent(r.code);
       cap.appendChild(a);
-      cap.appendChild(document.createTextNode(' \u00b7 ' + SH[k][1] + ' \u00b7 ' + (i + 1) + ' of ' + rows.length));
+      var ecr = (r.credits || {})[SH[k][0] + '_' + shotOf(r, SH[k][0])];
+      cap.appendChild(document.createTextNode(' \u00b7 ' + SH[k][1] + (ecr ? ' \u00b7 ' + ecr : '') + ' \u00b7 ' + (i + 1) + ' of ' + rows.length));
       overlay.hidden = false;
     }
     function close() { overlay.hidden = true; at = null; }
