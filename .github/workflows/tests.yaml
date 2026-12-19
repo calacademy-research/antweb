@@ -167,6 +167,8 @@ jobs:
         run: python3 tests/unit/test_reboot_checker.py
       - name: search results keep the old Compare Images until its replacement is live (tests/unit/test_search_old_compare.py)
         run: python3 tests/unit/test_search_old_compare.py
+      - name: taxon pages offer View images and Compare species (tests/unit/test_taxon_page_tools.py)
+        run: python3 tests/unit/test_taxon_page_tools.py
       - name: the usage count reads a parameter only after setUtf8 (tests/unit/test_tool_use_order.py)
         run: python3 tests/unit/test_tool_use_order.py
 
