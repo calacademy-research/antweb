@@ -43,6 +43,7 @@
   "/curator": "ok",
   "/curators": "ok",
   "/dailyUpdate": "login",
+  "/toolUse": "login",
   "/dataExtract": "login",
   "/dataExtractFile": "login",
   "/dbStatus": "login",
