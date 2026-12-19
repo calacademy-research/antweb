@@ -62,4 +62,15 @@ public class SmartSuggestTest extends TestCase {
         assertEquals("place.do?placeName=Madagascar", build("Mad", List.of()).places.get(0).url);
         assertTrue(build("   ", List.of()).isEmpty());
     }
+
+    /** Group order (Brian Fisher 19 Dec, eye check): "madag" is a place before it is the end of a species name, so
+     *  the group whose first entry starts with the text comes first; codes first for a code; combos always first. */
+    public void testGroupOrder() {
+        assertEquals(Arrays.asList("combo", "place", "name", "code"),
+            SmartSuggest.groupOrder("madag", Arrays.asList("Metapone madagascarica"), Arrays.asList("Madagascar")));
+        assertEquals(Arrays.asList("combo", "name", "place", "code"),
+            SmartSuggest.groupOrder("campon", Arrays.asList("Camponotus"), Arrays.asList("Campo Grande")));
+        assertEquals(Arrays.asList("combo", "code", "name", "place"),
+            SmartSuggest.groupOrder("casent0103", Arrays.asList(), Arrays.asList()));
+    }
 }
