@@ -723,6 +723,45 @@ def test_compare_images_switches(desktop):
         page.close()
 
 
+# View images, the fourth column (Brian Fisher 19 Dec): the label, a map of the specimen or a map of its species
+# beside the head, profile and dorsal, switched in the column's head (the label by default); a narrow name column;
+# "Only rows with something missing" (used for checking an imaging upload) is a quiet link, not a big button.
+VIEW_IMAGES = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen"
+               "&output=viewImages&searchType=equals&name=Mystrium+rogeri")
+
+
+def test_view_images_fourth_column(desktop):
+    page = desktop.new_page()
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    try:
+        resp = _goto(page, VIEW_IMAGES)
+        assert resp and resp.status == 200
+        page.wait_for_selector("#compare_images .ci_srow:not(.ci_shead)")
+        switch = page.locator("#ci_extra button")
+        assert switch.all_inner_texts() == ["Label", "Map of specimen", "Map of species"], switch.all_inner_texts()
+        assert page.locator("#ci_extra button[aria-pressed='true']").inner_text() == "Label"
+        heads = page.locator("#compare_images .ci_shead > div").all_inner_texts()
+        assert heads[:4] == ["Specimen", "Head", "Profile", "Dorsal"], heads
+        assert page.locator("#ci_labels").count() == 0, "the old Show labels button is still there"
+        page.click("#ci_extra button[data-extra='ms']")
+        assert "x=ms" in page.evaluate("location.hash")
+        page.wait_for_selector("#compare_images .ci_map .leaflet-container", timeout=30000)
+        page.click("#ci_extra button[data-extra='mt']")
+        assert "x=mt" in page.evaluate("location.hash")
+        page.wait_for_selector("#compare_images .ci_map .leaflet-marker-pane > *, #compare_images .ci_map path.leaflet-interactive",
+                               timeout=30000)
+        name_w = page.evaluate("() => document.querySelector('#compare_images .ci_srow:not(.ci_shead) .ci_sname').getBoundingClientRect().width")
+        assert name_w <= 190, f"the name column is {name_w:.0f} px wide"
+        quiet = page.locator("#ci_only_missing")
+        assert quiet.count() == 1 and "ci_quiet" in (quiet.get_attribute("class") or ""), "Only rows with something missing is not a quiet link"
+        page.goto(BASE_URL + VIEW_IMAGES + "#x=mt", wait_until="domcontentloaded")
+        page.wait_for_selector("#ci_extra button[data-extra='mt'][aria-pressed='true']")
+        assert _unexpected(errors) == [], errors
+    finally:
+        page.close()
+
+
 # Compare images gives the window to the images (Brian Fisher 2026-12-12: "reduce white space as much as possible
 # to maximize the space for images, especially between columns"): at most 10 px between the images of two
 # neighbouring columns, and the images of a row take at least 96% of the table's width.

@@ -422,4 +422,26 @@ public class CompareImagesTest extends TestCase {
         assertNull(CompareImages.placeSearch("subregion=Eastern Africa"));
         assertNull(CompareImages.placeSearch("museum=California Academy of Sciences"));
     }
+
+    // View images, the fourth column (Brian Fisher 19 Dec): the label, a map of the specimen or a map of its species,
+    // switched in the column's head. Each row carries its specimen's point; the page its species' points (rounded to
+    // 0.01 degree, each place once).
+    @SuppressWarnings("unchecked")
+    public void testRowsCarryTheSpecimenAndSpeciesPoints() {
+        CompareImages c = new CompareImages(null);
+        c.setSpecimenOrder(Arrays.asList("casent0000007", "casent0000008"));
+        c.setFoundCodes(new java.util.HashSet<>(Arrays.asList("casent0000007", "casent0000008")));
+        c.add("casent0000007", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 1, "myrmicinaemystrium rogeri");
+        c.add("casent0000008", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 1, "myrmicinaemystrium rogeri");
+        c.setPoint("casent0000007", -18.9, 47.5);
+        c.addSpeciesPoint("myrmicinaemystrium rogeri", -18.9, 47.5);
+        c.addSpeciesPoint("myrmicinaemystrium rogeri", -18.9, 47.5);   // the same place once
+        c.addSpeciesPoint("myrmicinaemystrium rogeri", -12.31, 49.29);
+        Map<String, Object> data = new Gson().fromJson(c.toJson(), Map.class);
+        List<Map<String, Object>> rows = (List<Map<String, Object>>) data.get("rows");
+        assertEquals(Arrays.asList(-18.9, 47.5), rows.get(0).get("point"));
+        assertNull(rows.get(1).get("point"));   // not georeferenced
+        Map<String, Object> sp = (Map<String, Object>) data.get("speciesPoints");
+        assertEquals(2, ((List<Object>) sp.get("myrmicinaemystrium rogeri")).size());
+    }
 }
