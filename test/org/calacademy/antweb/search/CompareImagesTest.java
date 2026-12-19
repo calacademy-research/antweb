@@ -328,4 +328,20 @@ public class CompareImagesTest extends TestCase {
         names.add("casent0001069", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "v", 1, "t");
         assertEquals(0, names.imageCount());
     }
+
+    /** View images in pages of MAX_SPECIMENS (Brian Fisher 18 Dec: a limit gives a way forward, never a refusal):
+        the codes of one page, distinct, in order; page numbers kept in range. */
+    public void testViewImagesPages() {
+        List<String> codes = new java.util.ArrayList<>();
+        for (int i = 0; i < 650; i++) codes.add("CASENT" + i);
+        codes.add("casent0");   // a repeat (any case) counts once
+        assertEquals(650, CompareImages.distinctCodes(codes).size());
+        assertEquals(3, CompareImages.pages(650));
+        assertEquals(1, CompareImages.pages(0));
+        assertEquals("CASENT300", CompareImages.page(CompareImages.distinctCodes(codes), 2).get(0));
+        assertEquals(50, CompareImages.page(CompareImages.distinctCodes(codes), 3).size());
+        assertEquals(CompareImages.MAX_SPECIMENS, CompareImages.page(CompareImages.distinctCodes(codes), 99).size() == 50 ? CompareImages.MAX_SPECIMENS : -1);
+        assertEquals(3, CompareImages.clampPage(99, 650));
+        assertEquals(1, CompareImages.clampPage(-4, 650));
+    }
 }

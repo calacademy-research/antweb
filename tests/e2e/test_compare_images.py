@@ -205,3 +205,28 @@ def test_every_pasted_code_is_accounted_for():
     assert [e["code"].lower() for e in data["entries"]] == ["casent0001154", "casent0001069", "no-match-example"], data["entries"]
     assert data["entries"][2]["status"] == "noMatch"
     assert [row["code"] for row in data["rows"]][:2] == ["casent0001154", "casent0001069"], "pasted order not kept"
+
+
+def test_view_images_shows_the_specimens_of_any_search():
+    # Brian Fisher 18 Dec: View images for any search, by specimen, in pages; no species limit
+    r = _get(SEARCH + "&output=viewImages&searchType=equals&name=" + quote_plus("Mystrium rogeri"))
+    assert r.status_code == 200, r.status_code
+    data = _data(r.text)
+    assert data.get("bySpecimen") is True and data.get("fromList") is False, sorted(data)
+    assert data["rows"] and all(row["name"] == "Mystrium rogeri" for row in data["rows"]), data["rows"][:3]
+    assert data["page"] == 1 and data["pages"] >= 1 and data["total"] >= len(data["rows"])
+
+
+def test_view_images_of_a_large_search_is_paged_not_refused():
+    r = _get(SEARCH + "&output=viewImages&genusSearchType=equals&genus=Camponotus&country=Madagascar&page=2")
+    assert r.status_code == 200, r.status_code
+    assert "species at a time" not in r.text
+    data = _data(r.text)
+    assert data["page"] == 2 and data["pages"] >= 2, (data["page"], data["pages"])
+    assert len(data["rows"]) <= 300
+
+
+def test_the_search_form_offers_view_images():
+    html = _get("/advSearch.do").text
+    assert re.search(r'<input type="radio" name="output" value="viewImages"[^>]*>\s*<span>View images</span>', html), \
+        "no View images choice on the search form"
