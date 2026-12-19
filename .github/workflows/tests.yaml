@@ -170,8 +170,14 @@ jobs:
         run: python3 tests/unit/test_reboot_checker.py
       - name: search results keep the old Compare Images until its replacement is live (tests/unit/test_search_old_compare.py)
         run: python3 tests/unit/test_search_old_compare.py
+      - name: the site link check does not request the start of an address built in JavaScript (tests/unit/test_linkcheck_templates.py)
+        run: python3 tests/unit/test_linkcheck_templates.py
+      - name: taxon pages offer View images and Compare species (tests/unit/test_taxon_page_tools.py)
+        run: python3 tests/unit/test_taxon_page_tools.py
       - name: the usage count reads a parameter only after setUtf8 (tests/unit/test_tool_use_order.py)
         run: python3 tests/unit/test_tool_use_order.py
+      - name: place pages offer View images and Compare species (tests/unit/test_place_page_tools.py)
+        run: python3 tests/unit/test_place_page_tools.py
 
       - name: The nightly AntCat download runs before set 1 takes its connection (tests/unit/test_set1_prefetch.py)
         run: python3 tests/unit/test_set1_prefetch.py
@@ -2069,7 +2075,7 @@ jobs:
             grep -q "^OK (17 tests)" /tmp/out.txt
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.CompareImagesTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (18 tests)" /tmp/out.txt
+            grep -q "^OK (19 tests)" /tmp/out.txt
             # PlaceListSearchTest (2026-12-11): the box of place names (country, island country, adm1, adm2)
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/PlaceListSearchTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.PlaceListSearchTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }

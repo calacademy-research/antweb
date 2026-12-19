@@ -51,6 +51,24 @@ public final class CompareImages {
         return out;
     }
 
+    /** The fields of a page's place that Advanced Search has (Brian Fisher, 2026-12-18: place and taxon pages link
+     *  View images and Compare species within their place). From Overviewable.getSearchCriteria(): null (no place)
+     *  gives "", each kept field as "&key=value" URL-encoded; a place with none of these fields (a region,
+     *  subregion or museum) gives null, so the page shows no link rather than a world-wide search under its name. */
+    public static String placeSearch(String searchCriteria) {
+        if (searchCriteria == null) return "";
+        StringBuilder sb = new StringBuilder();
+        for (String part : searchCriteria.split("&")) {
+            int eq = part.indexOf('=');
+            if (eq <= 0) continue;
+            String key = part.substring(0, eq);
+            if (!java.util.Set.of("country", "adm1", "bioregion", "project").contains(key)) continue;
+            sb.append('&').append(key).append('=')
+              .append(java.net.URLEncoder.encode(part.substring(eq + 1), java.nio.charset.StandardCharsets.UTF_8));
+        }
+        return sb.length() == 0 ? null : sb.toString();
+    }
+
     /** Pages of MAX_SPECIMENS for n specimens (at least one). */
     public static int pages(int n) {
         return Math.max(1, (n + MAX_SPECIMENS - 1) / MAX_SPECIMENS);
