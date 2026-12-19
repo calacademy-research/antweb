@@ -1,0 +1,129 @@
+// Smart search box (search/smartBox.jsp): grouped suggestions from /suggest.do, keyboard and mouse choice.
+// Every box on the page (header and home page) is set up; no library needed.
+(function () {
+    "use strict";
+    var HEADINGS = {combo: "Search", name: "Names", place: "Places", code: "Specimens"};
+    var uid = 0;
+
+    function setUp(form) {
+        if (form.getAttribute("data-smart-ready")) return;
+        form.setAttribute("data-smart-ready", "1");
+        var app = form.getAttribute("data-app") || "";
+        var input = form.querySelector(".smart_box_input");
+        var list = form.querySelector(".smart_box_list");
+        var listId = "smart_box_list_" + (++uid);
+        list.id = listId;
+        input.setAttribute("aria-controls", listId);
+        var items = [], active = -1, timer = null, lastQ = null, seq = 0;
+
+        function url(u) { return /^https?:/.test(u) ? u : app + "/" + u; }
+
+        function close() {
+            list.hidden = true;
+            input.setAttribute("aria-expanded", "false");
+            input.removeAttribute("aria-activedescendant");
+            active = -1;
+        }
+
+        function mark(i) {
+            var opts = list.querySelectorAll("[role=option]");
+            for (var k = 0; k < opts.length; k++) opts[k].setAttribute("aria-selected", k === i ? "true" : "false");
+            active = i;
+            if (i >= 0 && opts[i]) {
+                input.setAttribute("aria-activedescendant", opts[i].id);
+                opts[i].scrollIntoView({block: "nearest"});
+            } else {
+                input.removeAttribute("aria-activedescendant");
+            }
+        }
+
+        function render(data) {
+            list.innerHTML = "";
+            items = [];
+            (data.groups || []).forEach(function (g) {
+                if (!g.items || !g.items.length) return;
+                var h = document.createElement("div");
+                h.className = "smart_box_group";
+                h.textContent = HEADINGS[g.kind] || g.kind;
+                list.appendChild(h);
+                g.items.forEach(function (it) {
+                    var o = document.createElement("a");
+                    o.setAttribute("role", "option");
+                    o.id = listId + "_" + items.length;
+                    o.className = "smart_box_item smart_box_" + g.kind;
+                    o.href = url(it.url);
+                    o.textContent = it.label;
+                    o.addEventListener("mousedown", function (e) { e.preventDefault(); });
+                    list.appendChild(o);
+                    items.push({label: it.label, url: o.href});
+                });
+            });
+            if (items.length) {
+                list.hidden = false;
+                input.setAttribute("aria-expanded", "true");
+                mark(-1);
+            } else {
+                close();
+            }
+        }
+
+        function fetchSuggest(q) {
+            var mine = ++seq;
+            return fetch(app + "/suggest.do?q=" + encodeURIComponent(q), {headers: {Accept: "application/json"}})
+                .then(function (r) { return r.ok ? r.json() : {groups: []}; })
+                .then(function (d) { if (mine === seq) { lastQ = q; render(d); } return d; });
+        }
+
+        input.addEventListener("input", function () {
+            var q = input.value.trim();
+            clearTimeout(timer);
+            if (q.length < 2) { seq++; lastQ = null; items = []; close(); return; }
+            timer = setTimeout(function () { fetchSuggest(q).catch(function () {}); }, 150);
+        });
+
+        input.addEventListener("keydown", function (e) {
+            if (e.key === "ArrowDown" && items.length) {
+                e.preventDefault();
+                if (list.hidden) { list.hidden = false; input.setAttribute("aria-expanded", "true"); }
+                mark((active + 1) % items.length);
+            } else if (e.key === "ArrowUp" && items.length) {
+                e.preventDefault();
+                mark(active <= 0 ? items.length - 1 : active - 1);
+            } else if (e.key === "Escape") {
+                close();
+            }
+        });
+
+        input.addEventListener("blur", function () { setTimeout(close, 150); });
+
+        // Enter: the highlighted choice; else an exact match, else the first suggestion; else the old Taxa search.
+        function pick() {
+            var q = input.value.trim().toLowerCase();
+            if (active >= 0 && items[active]) return items[active];
+            for (var i = 0; i < items.length; i++) if (items[i].label.toLowerCase() === q) return items[i];
+            return items[0];
+        }
+
+        form.addEventListener("submit", function (e) {
+            var q = input.value.trim();
+            if (!q) { e.preventDefault(); return; }
+            if (lastQ === q || active >= 0) {
+                var it = pick();
+                if (it) { e.preventDefault(); window.location.href = it.url; }
+                return;
+            }
+            e.preventDefault();
+            clearTimeout(timer);
+            fetchSuggest(q).then(function () {
+                var it = pick();
+                if (it) window.location.href = it.url; else form.submit();
+            }).catch(function () { form.submit(); });
+        });
+    }
+
+    function all() {
+        var forms = document.querySelectorAll(".smart_box form");
+        for (var i = 0; i < forms.length; i++) setUp(forms[i]);
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", all); else all();
+})();
