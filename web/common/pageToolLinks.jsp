@@ -21,20 +21,10 @@
         <div id="tools">
 <% // View images and Compare species (results tools plan, 18 Dec): the taxon as an Advanced Search within the page's
    // place or project. Each criterion value is URL-encoded; the whole href is attribute-escaped.
-  // Advanced Search knows country, adm1, bioregion and project; a region, subregion or museum page shows no link
-  // rather than a world-wide search under its name.
-  String tqCrit = overview == null ? null : overview.getSearchCriteria();
-  StringBuilder tqWhere = new StringBuilder();
-  if (tqCrit != null) {
-    for (String tqPart : tqCrit.split("&")) {
-      int tqEq = tqPart.indexOf('=');
-      if (tqEq <= 0) continue;
-      String tqKey = tqPart.substring(0, tqEq);
-      if (!java.util.Set.of("country", "adm1", "bioregion", "project").contains(tqKey)) continue;
-      tqWhere.append("&").append(tqKey).append("=").append(org.calacademy.antweb.util.Html.url(tqPart.substring(tqEq + 1)));
-    }
-  }
-  if (Utility.notBlank(taxon.getSubfamily()) && (tqCrit == null || tqWhere.length() > 0)) {
+  // Only the place fields Advanced Search has (CompareImages.placeSearch): a region, subregion or museum page shows no
+  // link rather than a world-wide search under its name.
+  String tqWhere = org.calacademy.antweb.search.CompareImages.placeSearch(overview == null ? null : overview.getSearchCriteria());
+  if (Utility.notBlank(taxon.getSubfamily()) && tqWhere != null) {
     StringBuilder tq = new StringBuilder("advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen");
     tq.append("&subfamilySearchType=equals&subfamily=").append(org.calacademy.antweb.util.Html.url(taxon.getSubfamily()));
     if (Utility.notBlank(taxon.getGenus())) tq.append("&genusSearchType=equals&genus=").append(org.calacademy.antweb.util.Html.url(taxon.getGenus()));
