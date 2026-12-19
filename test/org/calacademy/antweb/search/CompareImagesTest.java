@@ -346,4 +346,21 @@ public class CompareImagesTest extends TestCase {
         assertEquals(3, CompareImages.clampPage(99, 650));
         assertEquals(1, CompareImages.clampPage(-4, 650));
     }
+
+    /** Review of #489: codes past the image-row limit are "notShown", not "without images"; a code list sends its rows
+        only (no species columns twice). */
+    @SuppressWarnings("unchecked")
+    public void testCodesPastTheImageLimitAreNotShownAndColumnsAreNotSentTwice() {
+        CompareImages c = new CompareImages(null);
+        c.setSpecimenOrder(Arrays.asList("casent0000001", "casent0000002", "casent0000003"));
+        c.setFoundCodes(new java.util.HashSet<>(Arrays.asList("casent0000001", "casent0000002", "casent0000003")));
+        c.add("casent0000001", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 1, "t");
+        c.setReadUpTo("casent0000002");
+        Map<String, Object> data = new Gson().fromJson(c.toJson(), Map.class);
+        List<Map<String, Object>> entries = (List<Map<String, Object>>) data.get("entries");
+        assertEquals("imaged", entries.get(0).get("status"));
+        assertEquals("notShown", entries.get(1).get("status"));
+        assertEquals("notShown", entries.get(2).get("status"));
+        assertTrue(((List<Object>) data.get("columns")).isEmpty());
+    }
 }

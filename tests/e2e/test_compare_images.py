@@ -181,7 +181,7 @@ def test_a_list_of_specimen_codes_is_shown_by_specimen():
     order = [c.lower() for c in MICHELE]
     assert codes == sorted(codes, key=order.index), "rows are not in the pasted order: %s" % codes
     for row in data["rows"]:
-        assert row["shots"] and set(row["shots"]) <= {"h", "p", "d"}, row
+        assert row["shots"] and all(len(k) == 1 for k in row["shots"]), row   # a code list keeps every shot (label, ventral)
         assert row["caste"] in ("worker", "major", "queen", "male", "other"), row
 
 

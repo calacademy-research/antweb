@@ -69,7 +69,13 @@ public final class CompareImages {
     }
 
     private int page = 1, pageCount = 1, total = 0;
-    private List<String> rawPasted = null;   // the pasted entries as pasted, repeats included (for the input report)
+    private List<String> rawPasted = null;
+    private String readUpTo = null;   // the image rows were cut at this code (MAX_IMAGES): it and later codes not all read
+
+    /** The code at which the image rows were cut (review of #489: those codes are "not shown", not "without images"). */
+    public void setReadUpTo(String code) {
+        readUpTo = code == null ? null : low(code);
+    }   // the pasted entries as pasted, repeats included (for the input report)
 
     /** The pasted codes as pasted, repeats included: the input report counts them (the page shows each code once). */
     public void setRawPasted(List<String> codes) {
@@ -339,6 +345,7 @@ public final class CompareImages {
             if (!seen.add(c)) { ++repeated; continue; }
             String status = imaged.contains(c) ? "imaged" : labelOnly.contains(c) ? "labelOnly"
                 : foundCodes != null && foundCodes.contains(c) ? "noImages" : "noMatch";
+            if (readUpTo != null && c.compareTo(readUpTo) >= 0 && !"noMatch".equals(status)) status = "notShown";
             if ("noImages".equals(status)) ++noImages;
             if ("labelOnly".equals(status)) ++labels;
             if ("noMatch".equals(status)) ++unmatched;
@@ -441,7 +448,7 @@ public final class CompareImages {
             cols.add(c);
         }
         Map<String, Object> data = new LinkedHashMap<>();
-        data.put("columns", cols);
+        data.put("columns", specimenOrder != null ? new ArrayList<>() : cols);   // by specimen: rows carry it all
         if (specimenOrder != null) {
             data.put("bySpecimen", true);
             data.put("fromList", fromList);

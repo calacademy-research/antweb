@@ -523,6 +523,11 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         return images(false, 1);
     }
 
+    /** Compare images on a page of a pasted code list (review of #489: Next must reach codes 301 and on). */
+    public CompareImages compareImages(int page) throws SearchException, SQLException {
+        return images(false, page);
+    }
+
     /**
      * View images (2026-12-18, Brian Fisher; replaces the old comparison of selected specimens): every image of the
      * search's specimens, one row a specimen, MAX_SPECIMENS a page. A pasted list of codes keeps its order (pages over
@@ -597,6 +602,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
             while (rset.next()) {
                 if (++rows > CompareImages.MAX_IMAGES) {
                     compare.setTruncated(true);
+                    compare.setReadUpTo(rset.getString(1));   // rows come by code: codes from this one on were not all read
                     break;
                 }
                 compare.add(rset.getString(1), rset.getString(2), rset.getString(3), rset.getString(4), rset.getString(5), rset.getString(6),

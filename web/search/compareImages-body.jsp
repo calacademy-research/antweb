@@ -140,7 +140,7 @@
   function bySpecimenPage() {
     var rows = data.rows || [];
     var byCode = {};
-    rows.forEach(function (r) { byCode[r.code] = r; });
+    rows.forEach(function (r) { byCode[r.code.toLowerCase()] = r; });   // codes joined without regard to case
     // every pasted code once, in pasted order (review of 18 Dec): imaged, without images, or no match
     var entries = data.entries || rows.map(function (r) { return { code: r.code, status: 'imaged' }; });
     var report = data.report || null;
@@ -255,10 +255,10 @@
       head.appendChild(el('div', null, 'Specimen'));
       SH.forEach(function (v) { head.appendChild(el('div', null, v[1].charAt(0).toUpperCase() + v[1].slice(1))); });
       grid.appendChild(head);
-      if (!rows.length) { grid.appendChild(el('div', 'ci_none', 'No specimen of the list has a head, profile or dorsal image.')); return; }
+      if (!entries.length) { grid.appendChild(el('div', 'ci_none', 'No specimen found.')); return; }
       var size = w > 520 ? 'high' : 'med';
       entries.forEach(function (e) {
-        var r = byCode[e.code];
+        var r = byCode[String(e.code).toLowerCase()];
         if (!r) {   // a pasted code without images, or with no match: its row stays, so the list can be checked
           var empty = el('div', 'ci_srow ci_sempty');
           var nm = el('div', 'ci_sname');
@@ -268,7 +268,8 @@
             nm.appendChild(lk);
           } else nm.appendChild(document.createTextNode(e.code));
           empty.appendChild(nm);
-          empty.appendChild(el('div', 'ci_missing ci_sstatus', e.status === 'noImages' ? 'No head, profile or dorsal image' : 'No match in this search'));
+          empty.appendChild(el('div', 'ci_missing ci_sstatus', e.status === 'noImages' ? 'No images'
+            : e.status === 'notShown' ? 'Not shown: this page reached its limit of images; open the specimen' : 'No match in this search'));
           grid.appendChild(empty);
           return;
         }
