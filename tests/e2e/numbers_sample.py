@@ -244,7 +244,9 @@ def header(html):
 
 
 # A red-flagged specimen's row carries data-red-flag="1" (2026-11-17): it keeps its photos but is not counted imaged.
-ROW_START = re.compile(r'<div class="specimen_layout( no_photos)?"( data-red-flag="1")?>')
+# Rows: the list divs, and since 2026-12-19 the rows of the compact table of the results by taxon
+# (search/advancedSearchResultsByTaxon-body.jsp, <tr class="tt_row">; it has no photo or red-flag marks).
+ROW_START = re.compile(r'<div class="specimen_layout( no_photos)?"( data-red-flag="1")?>|<tr class="tt_row"()()>')
 
 
 def list_rows(html):
