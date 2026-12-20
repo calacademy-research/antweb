@@ -937,7 +937,9 @@ def test_small_taxon_map_has_no_legend_enlarged_map_has(desktop):
     the dots only; Enlarge Map keeps the legend."""
     page = _open_settled(desktop, "/description.do?genus=adetomyrma&rank=genus")
     try:
-        page.wait_for_selector(".leaflet-container .leaflet-interactive", timeout=20000)
+        # the dots are drawn on a canvas (no .leaflet-interactive elements); wait for the map, then for drawMap
+        page.wait_for_selector(".leaflet-container canvas, .leaflet-container .leaflet-interactive", timeout=20000)
+        page.wait_for_timeout(1500)
         assert page.locator(".antweb_map_legend").count() == 0, "the small map has a legend"
         big = page.locator("a", has_text="Enlarge Map").first.get_attribute("href")
         page.goto(big if big.startswith("http") else BASE_URL + big, wait_until="domcontentloaded")
