@@ -82,6 +82,15 @@ def test_examples_show_how_to_enter_a_search():
     js = read("web/search/smartBox.js")
     assert "EXAMPLES" in js and "Try" in js
 
+def test_one_click_on_search_submits():
+    """Eye check 2026-12-20: after the Comoros and Mayotte example, the first click on Search did nothing. The submit
+    handler stops the submit to check the places, and when no line has a space the check ends inside the same click;
+    Chrome ignores requestSubmit while the form is still in its submit event. The resubmit must wait a tick."""
+    jsp = read("web/search/filters-body.jsp")
+    m = re.search(r"splitPlaces\(\)\.then\(function \(\) \{(.*?)\}\);", jsp, re.S)
+    assert m, "splitPlaces().then(...) not found"
+    assert "setTimeout" in m.group(1), "the resubmit after the place check runs inside the first submit event"
+
 
 
 def test_guidance_adm1_by_country_and_exact_match():
@@ -101,4 +110,5 @@ if __name__ == "__main__":
     test_search_pages_show_no_current_view()
     test_examples_show_how_to_enter_a_search()
     test_guidance_adm1_by_country_and_exact_match()
+    test_one_click_on_search_submits()
     print("All filters page: fields, groups, views and classic link OK.")

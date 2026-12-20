@@ -221,6 +221,10 @@
 
   function addLegend(bucket, legend) {
     if (!bucket || !legend.length || !L.control) return;
+    // No legend on the small maps beside a page (232 and 262 px): it covered the dots (Brian Fisher, 2026-12-20).
+    // Enlarge Map and the search maps keep it.
+    const box0 = bucket.map.getContainer ? bucket.map.getContainer() : null;
+    if (box0 && box0.offsetWidth && box0.offsetWidth < 400) return;
     const box = L.control({ position: "bottomright" });
     box.onAdd = function () {
       const div = document.createElement("div");
