@@ -16,6 +16,7 @@
 #af_page h1{font-size:22px;margin:4px 0 4px}
 #af_page .af_intro{margin:0 0 12px;color:#555}
 #af_form{margin:0}
+#af_howto{margin:6px 0 0;padding:6px 10px;font-size:13px;color:#333;background:#f6f8fa;border-left:3px solid #9fb3c4}
 #af_examples{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:4px 0 6px;font-size:13px}
 #af_examples .af_example{padding:4px 10px;border:1px solid #9fb3c4;border-radius:14px;background:#f4f7fa;color:#1d4f80;font:inherit;font-size:13px;cursor:pointer}
 #af_examples .af_example:hover{background:#e3ecf4}
@@ -67,6 +68,11 @@
     <input type="hidden" name="familySearchType" value="equals">
     <input type="hidden" name="resultRank" value="specimen">
 
+    <%-- How to enter (Brian 2026-12-20 04:49: "without guidance the user does not know what to do"): the rules of
+         GenericSearch, as search/instruct.jsp says them for the classic form. --%>
+    <p id="af_howto">Every text box takes several entries separated by commas, and finds specimens that match any of
+      them (e.g. Method: <i>Malaise, sifted litter</i>). "contains" finds the entry anywhere in the field; "is exactly"
+      only the whole field. Places also take one per line.</p>
     <div id="af_groups">
       <fieldset>
         <legend>Taxon</legend>
@@ -86,8 +92,8 @@
         <div class="af_row"><label>Bioregion</label><span><%= bioregionSelect == null ? "" : bioregionSelect %></span></div>
         <div class="af_row"><label>Country or island</label><span><%= countrySelect == null ? "" : countrySelect %></span></div>
         <div class="af_row"><label>Adm1 (state, province)</label><span><%= adm1Select == null ? "" : adm1Select %></span></div>
-        <div class="af_row"><label for="af_places">Places (one per line)</label>
-          <textarea id="af_places" name="places" rows="3" placeholder="one per line, e.g.&#10;Comoros&#10;Mayotte"></textarea></div>
+        <div class="af_row"><label for="af_places">Places</label>
+          <textarea id="af_places" name="places" rows="3" placeholder="one per line or separated by commas, e.g.&#10;Comoros&#10;Mayotte"></textarea></div>
         <div class="af_row"><label for="af_loc">Locality code</label>
           <span class="af_pair"><select name="localityCodeSearchType" aria-label="Locality code match"><option value="equals">is</option><option value="contains">contains</option></select><input type="text" id="af_loc" name="localityCode"></span></div>
       </fieldset>
@@ -95,15 +101,15 @@
       <fieldset>
         <legend>Collecting</legend>
         <div class="af_row"><label for="af_coll">Collector</label>
-          <span class="af_pair"><input type="hidden" name="collectedBySearchType" value="contains"><input type="text" id="af_coll" name="collectedBy" placeholder="contains, e.g. Fisher"></span></div>
+          <span class="af_pair"><select name="collectedBySearchType" aria-label="Collector match"><option value="contains">contains</option><option value="equals">is exactly</option></select><input type="text" id="af_coll" name="collectedBy" placeholder="e.g. Fisher, or Fisher, Rakotonirina"></span></div>
         <div class="af_row"><label for="af_date">Date collected</label>
           <span class="af_pair"><select name="dateCollectedSearchType" aria-label="Date match"><option value="equals">on</option><option value="greaterThanOrEqual">on or after</option><option value="lessThanOrEqual">on or before</option></select><input type="text" id="af_date" name="dateCollected" placeholder="yyyy-mm-dd" inputmode="numeric"></span></div>
         <div class="af_row"><label for="af_elev">Elevation (m)</label>
           <span class="af_pair"><select name="elevationSearchType" aria-label="Elevation match"><option value="equals">is</option><option value="greaterThanOrEqual">at least</option><option value="lessThanOrEqual">at most</option></select><input type="text" id="af_elev" name="elevation" inputmode="numeric"></span></div>
         <div class="af_row"><label for="af_hab">Habitat</label>
-          <span class="af_pair"><input type="hidden" name="habitatSearchType" value="contains"><input type="text" id="af_hab" name="habitat" placeholder="contains, e.g. rainforest"></span></div>
+          <span class="af_pair"><select name="habitatSearchType" aria-label="Habitat match"><option value="contains">contains</option><option value="equals">is exactly</option></select><input type="text" id="af_hab" name="habitat" placeholder="e.g. rainforest, or rainforest, montane"></span></div>
         <div class="af_row"><label for="af_meth">Method</label>
-          <span class="af_pair"><input type="hidden" name="methodSearchType" value="contains"><input type="text" id="af_meth" name="method" placeholder="contains, e.g. sifted litter"></span></div>
+          <span class="af_pair"><select name="methodSearchType" aria-label="Method match"><option value="contains">contains</option><option value="equals">is exactly</option></select><input type="text" id="af_meth" name="method" placeholder="e.g. sifted litter, or Malaise, sifted litter"></span></div>
       </fieldset>
 
       <fieldset>
@@ -119,7 +125,7 @@
             <option value="<%= org.calacademy.antweb.util.Html.escAttr(museum.getCode()) %>"><%= org.calacademy.antweb.util.Html.esc(museum.getCode()) %></option><% } %>
           </select></div>
         <div class="af_row"><label for="af_owner">Owned by</label>
-          <span class="af_pair"><input type="hidden" name="ownedBySearchType" value="contains"><input type="text" id="af_owner" name="ownedBy"></span></div>
+          <span class="af_pair"><select name="ownedBySearchType" aria-label="Owned by match"><option value="contains">contains</option><option value="equals">is exactly</option></select><input type="text" id="af_owner" name="ownedBy" placeholder="e.g. CAS"></span></div>
         <div class="af_row"><label for="af_group">Upload group</label>
           <select id="af_group" name="groupName"><option value="">Any</option><%
             java.util.List<org.calacademy.antweb.Group> groupList = org.calacademy.antweb.util.GroupMgr.getUploadGroups();
@@ -177,6 +183,36 @@
         go.scrollIntoView({block: "center", behavior: "smooth"});
         go.focus();
     });
+})();
+// Adm1 lists only the chosen country's (Brian 2026-12-20): the valid adm1s of each country, from GeolocaleMgr.
+<%
+    java.util.Map<String, java.util.TreeSet<String>> adm1ByCountryMap = new java.util.TreeMap<>();
+    for (org.calacademy.antweb.geolocale.Geolocale a1 : org.calacademy.antweb.util.GeolocaleMgr.getValidAdm1s()) {
+        if (a1.getParent() == null || a1.getName() == null) continue;
+        adm1ByCountryMap.computeIfAbsent(a1.getParent(), k -> new java.util.TreeSet<>()).add(a1.getName());
+    }
+    String adm1Json = new com.google.gson.Gson().toJson(adm1ByCountryMap);   // Gson escapes < and > (safe in a script)
+%>
+(function () {
+    var adm1ByCountry = <%= adm1Json %>;
+    var country = document.querySelector("#af_form select[name='country']");
+    var adm1 = document.querySelector("#af_form select[name='adm1']");
+    if (!country || !adm1) return;
+    var all = [].map.call(adm1.options, function (o) { return [o.value, o.text]; });
+    function refill() {
+        var list = adm1ByCountry[country.value], keep = adm1.value;
+        adm1.options.length = 0;
+        if (country.value && list) {
+            adm1.add(new Option("Any in " + country.value, ""));
+            list.forEach(function (n) { adm1.add(new Option(n, n)); });
+        } else {
+            all.forEach(function (p) { adm1.add(new Option(p[1], p[0])); });
+        }
+        adm1.value = keep;
+        if (adm1.value !== keep) adm1.value = "";
+    }
+    country.addEventListener("change", refill);
+    refill();
 })();
 // Send only the filters that were filled in, so the result address stays short and shareable: a field's match
 // select or hidden match type goes only with its value.
