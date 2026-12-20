@@ -72,9 +72,21 @@ def test_search_pages_show_no_current_view():
         assert 'uri.contains("%s")' % page in nav, page
 
 
+
+def test_examples_show_how_to_enter_a_search():
+    """Brian 2026-12-20: examples show quickly how data is to be entered. The page offers example searches that fill
+    in the form (the user sees the fields used, then presses Search); the search box shows examples when empty."""
+    jsp = read("web/search/filters-body.jsp")
+    assert 'id="af_examples"' in jsp and jsp.count('class="af_example"') >= 4
+    assert "Comoros" in jsp and "speciesList" in jsp
+    js = read("web/search/smartBox.js")
+    assert "EXAMPLES" in js and "Try" in js
+
+
 if __name__ == "__main__":
     test_every_field_is_read_by_the_search()
     test_the_page_has_the_groups_views_and_classic_link()
     test_species_list_and_places_one_per_line()
     test_search_pages_show_no_current_view()
+    test_examples_show_how_to_enter_a_search()
     print("All filters page: fields, groups, views and classic link OK.")
