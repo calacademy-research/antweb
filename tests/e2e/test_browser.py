@@ -197,7 +197,7 @@ def visited(desktop):
 # The home page has its larger box and no header box (one search box per page, Brian Fisher 2026-12-19), so the
 # tests take the page's smart box, whichever it is.
 HEADER_BOX = ".smart_box .smart_box_input"
-SMART_ITEM = ".smart_box .smart_box_item"
+SMART_ITEM = ".smart_box .smart_box_item:not(.smart_box_example)"   # not the examples shown on an empty box
 
 
 @pytest.mark.parametrize("typed,expected", [

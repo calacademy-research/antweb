@@ -2,7 +2,13 @@
 // Every box on the page (header and home page) is set up; no library needed.
 (function () {
     "use strict";
-    var HEADINGS = {combo: "Search", name: "Names", place: "Places", code: "Specimens"};
+    var HEADINGS = {combo: "Search", name: "Names", place: "Places", code: "Specimens", example: "Try"};
+    // Shown when the box is empty and gets the focus (Brian 2026-12-20: examples show how to enter a search).
+    var EXAMPLES = {groups: [{kind: "example", items: [
+        {label: "Camponotus", fill: "Camponotus"},
+        {label: "Madagascar", fill: "Madagascar"},
+        {label: "Mystrium Madagascar (a name in a place)", fill: "Mystrium Madagascar"},
+        {label: "CASENT0103190 (a specimen code)", fill: "CASENT0103190"}]}]};
     var uid = 0;
 
     function setUp(form) {
@@ -51,11 +57,22 @@
                     o.setAttribute("role", "option");
                     o.id = listId + "_" + items.length;
                     o.className = "smart_box_item smart_box_" + g.kind;
-                    o.href = url(it.url);
+                    if (it.fill) {
+                        o.href = "#";
+                        o.setAttribute("data-fill", it.fill);
+                        o.addEventListener("click", function (e) {
+                            e.preventDefault();
+                            input.value = this.getAttribute("data-fill");
+                            input.dispatchEvent(new Event("input"));
+                            input.focus();
+                        });
+                    } else {
+                        o.href = url(it.url);
+                    }
                     o.textContent = it.label;
                     o.addEventListener("mousedown", function (e) { e.preventDefault(); });
                     list.appendChild(o);
-                    items.push({label: it.label, url: o.href});
+                    items.push({label: it.label, url: o.href, fill: it.fill});
                 });
             });
             if (items.length) {
@@ -95,6 +112,7 @@
         });
 
         input.addEventListener("blur", function () { setTimeout(close, 150); });
+        input.addEventListener("focus", function () { if (!input.value.trim()) { lastQ = null; render(EXAMPLES); } });
 
         // Enter: the highlighted choice; else an exact match, else the first suggestion; else the old Taxa search.
         function pick() {
@@ -105,6 +123,12 @@
         }
 
         form.addEventListener("submit", function (e) {
+            if (active >= 0 && items[active] && items[active].fill) {
+                e.preventDefault();
+                input.value = items[active].fill;
+                input.dispatchEvent(new Event("input"));
+                return;
+            }
             var q = input.value.trim();
             if (!q) { e.preventDefault(); return; }
             if (lastQ === q || active >= 0) {

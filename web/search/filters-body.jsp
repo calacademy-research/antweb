@@ -16,6 +16,10 @@
 #af_page h1{font-size:22px;margin:4px 0 4px}
 #af_page .af_intro{margin:0 0 12px;color:#555}
 #af_form{margin:0}
+#af_examples{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:4px 0 6px;font-size:13px}
+#af_examples .af_example{padding:4px 10px;border:1px solid #9fb3c4;border-radius:14px;background:#f4f7fa;color:#1d4f80;font:inherit;font-size:13px;cursor:pointer}
+#af_examples .af_example:hover{background:#e3ecf4}
+.af_filled{box-shadow:0 0 0 3px #ffd75e !important;transition:box-shadow .3s}
 #af_groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0}
 #af_groups fieldset{border:1px solid #cfd6d9;border-radius:6px;padding:10px 14px 12px;margin:0;min-width:0}
 #af_groups legend{font-weight:bold;padding:0 6px;font-size:14px}
@@ -46,6 +50,15 @@
 
   <% pageContext.setAttribute("smartBoxClass", "smart_box_filters_page"); %>
   <%@ include file="/search/smartBox.jsp" %>
+
+  <%-- Example searches (Brian 2026-12-20: "examples quickly show how the data is to be entered"): a click fills in the
+       form below and highlights the fields it used; the user then presses Search. --%>
+  <div id="af_examples"><strong>Try an example:</strong>
+    <button type="button" class="af_example" data-fill='{"places":"Comoros\nMayotte","output":"speciesList"}'>Species of Comoros and Mayotte</button>
+    <button type="button" class="af_example" data-fill='{"genus":"Mystrium","country":"Madagascar","output":"viewImages"}'>Images of Mystrium in Madagascar</button>
+    <button type="button" class="af_example" data-fill='{"genus":"Strumigenys","types":true,"output":"list"}'>Type specimens of Strumigenys</button>
+    <button type="button" class="af_example" data-fill='{"collectedBy":"Fisher","dateCollectedSearchType":"greaterThanOrEqual","dateCollected":"2020-01-01","places":"Madagascar","output":"mapSpecimen"}'>Collected by Fisher in Madagascar since 2020, on a map</button>
+  </div>
 
   <form id="af_form" method="GET" action="<%= domainApp %>/advancedSearch.do">
     <input type="hidden" name="searchMethod" value="advancedSearch">
@@ -139,6 +152,31 @@
         var label = rows[i].querySelector("label"), sel = rows[i].querySelector("select");
         if (label && sel && !label.htmlFor && !sel.getAttribute("aria-label")) sel.setAttribute("aria-label", label.textContent.trim());
     }
+})();
+// Example searches: clear the form, fill in the example's fields, mark them, and move to the Search button.
+(function () {
+    var form = document.getElementById("af_form");
+    var buttons = document.querySelectorAll("#af_examples .af_example");
+    for (var b = 0; b < buttons.length; b++) buttons[b].addEventListener("click", function () {
+        var fill = JSON.parse(this.getAttribute("data-fill"));
+        form.reset();
+        var marked = form.querySelectorAll(".af_filled");
+        for (var m = 0; m < marked.length; m++) marked[m].classList.remove("af_filled");
+        Object.keys(fill).forEach(function (name) {
+            if (name === "output") {
+                var r = form.querySelector("input[name='output'][value='" + fill.output + "']");
+                if (r) r.checked = true;
+                return;
+            }
+            var el = form.querySelector("[name='" + name + "']");
+            if (!el) return;
+            if (el.type === "checkbox") el.checked = !!fill[name]; else el.value = fill[name];
+            (el.type === "checkbox" ? el.parentNode : el).classList.add("af_filled");
+        });
+        var go = document.getElementById("af_submit");
+        go.scrollIntoView({block: "center", behavior: "smooth"});
+        go.focus();
+    });
 })();
 // Send only the filters that were filled in, so the result address stays short and shareable: a field's match
 // select or hidden match type goes only with its value.
