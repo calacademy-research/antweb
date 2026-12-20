@@ -83,10 +83,22 @@ def test_examples_show_how_to_enter_a_search():
     assert "EXAMPLES" in js and "Try" in js
 
 
+
+def test_guidance_adm1_by_country_and_exact_match():
+    """Brian 2026-12-20 04:49: adm1 should list only the chosen country's; "contains" fields need an exact choice too;
+    say that places take commas or lines and that every text box takes several entries."""
+    jsp = read("web/search/filters-body.jsp")
+    assert "adm1ByCountry" in jsp and "GeolocaleMgr.getValidAdm1s()" in jsp
+    for f in ("collectedBySearchType", "habitatSearchType", "methodSearchType", "ownedBySearchType"):
+        assert '<select name="%s"' % f in jsp, f
+    assert 'id="af_howto"' in jsp and "separated by commas" in jsp
+
+
 if __name__ == "__main__":
     test_every_field_is_read_by_the_search()
     test_the_page_has_the_groups_views_and_classic_link()
     test_species_list_and_places_one_per_line()
     test_search_pages_show_no_current_view()
     test_examples_show_how_to_enter_a_search()
+    test_guidance_adm1_by_country_and_exact_match()
     print("All filters page: fields, groups, views and classic link OK.")
