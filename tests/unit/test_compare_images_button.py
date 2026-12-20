@@ -63,6 +63,9 @@ class CompareImagesButtonTest(unittest.TestCase):
         self.assertIn("function tbTicked(", bar)
         self.assertIn("searchType=equals", bar)
         self.assertIn("output=compareImages", bar)
+        # Brian 2026-12-20: View images is a tool people should use (it is to replace the field guide): it too
+        for tid in ("tb_view_images", "tb_map", "tb_compare_images"):
+            self.assertRegex(bar, r'<a id="%s"[^>]*onclick="return tbWithTicked\(this\);"' % tid, tid)
         taxon = read("web/search/advancedSearchResultsByTaxon-body.jsp")
         for gone in ('id="tt_compare"', 'id="tt_map"', 'id="tt_fieldguide"', "With selected:"):
             self.assertNotIn(gone, taxon, gone)
