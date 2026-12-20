@@ -932,6 +932,21 @@ def test_example_then_one_click_on_search_opens_the_species_list(desktop):
         page.close()
 
 
+def test_small_taxon_map_has_no_legend_enlarged_map_has(desktop):
+    """Brian Fisher 2026-12-20: on a genus page the small map was covered by the species legend. The small map shows
+    the dots only; Enlarge Map keeps the legend."""
+    page = _open_settled(desktop, "/description.do?genus=adetomyrma&rank=genus")
+    try:
+        page.wait_for_selector(".leaflet-container .leaflet-interactive", timeout=20000)
+        assert page.locator(".antweb_map_legend").count() == 0, "the small map has a legend"
+        big = page.locator("a", has_text="Enlarge Map").first.get_attribute("href")
+        page.goto(big if big.startswith("http") else BASE_URL + big, wait_until="domcontentloaded")
+        page.wait_for_selector(".antweb_map_legend", timeout=20000)
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
 def test_search_results_open_at_their_heading(desktop):
     """Lucas Ralambo 2026-12-14: the results list opened scrolled past its heading and the Compare images button
     (every search carries sortBy, and the page scrolled to the list whenever sortBy was there)."""
