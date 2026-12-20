@@ -48,7 +48,7 @@ def test_search_by_genus_rank_lists_genera():
     """resultRank=genus: "Advanced Search Genus Results", "N genera (from M specimens)", each genus linked."""
     r = fetch(SEARCH + "&resultRank=genus")
     assert_ok(r)
-    assert title(r) == "Advanced Specimen Search - AntWeb", title(r)
+    assert title(r) == "Search Results by Taxon - AntWeb", title(r)   # was "Advanced Specimen Search" (reviewer 2026-12-19: not a specimen page)
     assert "Advanced Search Genus Results" in h1(r.text), h1(r.text)
     m = BY_TAXON.search(r.text)
     assert m, "no 'N genera (from M specimens)' line"

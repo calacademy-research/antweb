@@ -1,0 +1,123 @@
+package org.calacademy.antweb.search;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * The compact table of the search results by species, genus or subfamily (search/advancedSearchResultsByTaxon-body.jsp,
+ * 2026-12-19). Brian Fisher: the species list of Comoros and Mayotte was tall rows holding a name only. Each row now
+ * has its specimens, imaged specimens and type specimens, and, for a search of 2 to 8 countries, the specimens of each
+ * country, so a regional list shows which species occur where. Counts come from the search's own specimens; the rows
+ * keep the order (and the index the Compare, Map and field guide tools use) of the session's taxonList.
+ */
+public final class TaxonTable {
+
+    public static final int MAX_COUNTRY_COLUMNS = 8;
+
+    private TaxonTable() { }
+
+    /** One row of the table. */
+    public static final class Row {
+        public int specimens;
+        public int imaged;
+        public int types;
+        final Map<String, Integer> byCountry = new HashMap<>();
+
+        /** Specimens of this row collected in the country (0 when none). */
+        public int in(String country) {
+            Integer n = byCountry.get(country);
+            return n == null ? 0 : n;
+        }
+    }
+
+    /** The key a specimen and a row share: the full name for species, else the genus or subfamily, in lower case. */
+    static String key(ResultItem item, String rank) {
+        String k;
+        if ("genus".equals(rank)) k = item.getGenus();
+        else if ("subfamily".equals(rank)) k = item.getSubfamily();
+        else k = item.getFullName();
+        return k == null ? "" : k.trim().toLowerCase(Locale.ROOT);
+    }
+
+    /** Rows in the order of taxa (the session's taxonList), counted from specimens (the search's results). */
+    public static List<Row> rows(List<ResultItem> specimens, List<ResultItem> taxa, String rank) {
+        Map<String, Row> byKey = new HashMap<>();
+        List<Row> rows = new ArrayList<>();
+        if (taxa != null) {
+            for (ResultItem t : taxa) {
+                Row row = new Row();
+                rows.add(row);
+                if (t != null) byKey.putIfAbsent(key(t, rank), row);
+            }
+        }
+        if (specimens != null) {
+            for (ResultItem s : specimens) {
+                if (s == null) continue;
+                Row row = byKey.get(key(s, rank));
+                if (row == null) continue;
+                row.specimens++;
+                if (s.getImageCount() > 0 || s.getHasImages()) row.imaged++;
+                if (s.getType() != null && !s.getType().trim().isEmpty()) row.types++;
+                String c = s.getCountry();
+                if (c != null && !c.trim().isEmpty()) row.byCountry.merge(c.trim(), 1, Integer::sum);
+            }
+        }
+        return rows;
+    }
+
+    /** The countries of the search, most specimens first, when there are 2 to MAX_COUNTRY_COLUMNS; else none. */
+    public static List<String> countries(List<ResultItem> specimens) {
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        if (specimens != null) {
+            for (ResultItem s : specimens) {
+                if (s == null || s.getCountry() == null || s.getCountry().trim().isEmpty()) continue;
+                counts.merge(s.getCountry().trim(), 1, Integer::sum);
+            }
+        }
+        List<String> list = new ArrayList<>(counts.keySet());
+        if (list.size() < 2 || list.size() > MAX_COUNTRY_COLUMNS) return new ArrayList<>();
+        list.sort((a, b) -> counts.get(b).equals(counts.get(a)) ? a.compareToIgnoreCase(b) : counts.get(b) - counts.get(a));
+        return list;
+    }
+
+    /** A morphospecies name: the species part has a digit or an underscore (sc01, hova_cf02), as AntWeb codes them. */
+    static boolean isMorpho(ResultItem t) {
+        String sp = t == null ? null : t.getSpecies();
+        if (sp == null) return false;
+        return sp.matches(".*[0-9_].*");
+    }
+
+    /** A genus not identified to species: species "(indet)" or "indet" (eye check 19 Dec: was counted as named). */
+    static boolean isIndet(ResultItem t) {
+        String sp = t == null ? null : t.getSpecies();
+        if (sp == null) return false;
+        String v = sp.trim().toLowerCase(Locale.ROOT);
+        return v.equals("(indet)") || v.equals("indet");
+    }
+
+    /** "N species: X named, Y morphospecies[, Z not identified to species]. I with images, T with type specimens."
+     *  (genus, subfamily: no split). */
+    public static String summary(List<ResultItem> taxa, List<Row> rows, String rank) {
+        int n = taxa == null ? 0 : taxa.size();
+        int morpho = 0, indet = 0, imaged = 0, typed = 0;
+        for (int i = 0; i < n; i++) {
+            if ("species".equals(rank) && isIndet(taxa.get(i))) indet++;
+            else if ("species".equals(rank) && isMorpho(taxa.get(i))) morpho++;
+            if (i < rows.size() && rows.get(i).imaged > 0) imaged++;
+            if (i < rows.size() && rows.get(i).types > 0) typed++;
+        }
+        String noun = "genus".equals(rank) ? (n == 1 ? "genus" : "genera")
+                    : "subfamily".equals(rank) ? (n == 1 ? "subfamily" : "subfamilies") : "species";
+        StringBuilder b = new StringBuilder().append(n).append(' ').append(noun);
+        if ("species".equals(rank)) {
+            b.append(": ").append(n - morpho - indet).append(" named, ").append(morpho).append(" morphospecies");
+            if (indet > 0) b.append(", ").append(indet).append(" not identified to species");
+        }
+        b.append(". ").append(imaged).append(" with images, ").append(typed).append(" with type specimens.");
+        return b.toString();
+    }
+}

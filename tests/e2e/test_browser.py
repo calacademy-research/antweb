@@ -192,50 +192,58 @@ def visited(desktop):
 
 # a. header autocomplete -------------------------------------------------------------
 
-@pytest.mark.parametrize("box,typed,expected", [
-    ("#taxonName", "campon", "Camponotus"),
-    ("#placeName", "madag", "Madagascar"),
+# The header's smart box (search/smartBox.jsp, 2026-12-19) replaced the Taxa and Places boxes: one box, grouped
+# suggestions from suggest.do; choosing one opens it at once (Brian 2026-12-08: no second step of pressing Go).
+# The home page has its larger box and no header box (one search box per page, Brian Fisher 2026-12-19), so the
+# tests take the page's smart box, whichever it is.
+HEADER_BOX = ".smart_box .smart_box_input"
+SMART_ITEM = ".smart_box .smart_box_item"
+
+
+@pytest.mark.parametrize("typed,expected", [
+    ("campon", "Camponotus"),
+    ("madag", "Madagascar"),
 ])
-def test_header_autocomplete(desktop, box, typed, expected):
+def test_header_autocomplete(desktop, typed, expected):
     page = desktop.new_page()
     errors = []
     page.on("pageerror", lambda err: errors.append(str(err)))
     try:
         page.goto(BASE_URL + "/", wait_until="load")
-        field_ = page.locator(box).first
+        field_ = page.locator(HEADER_BOX).first
         field_.click()
-        field_.press_sequentially(typed, delay=80)   # real key events: the plugin listens to keydown
-        suggestion = page.locator(".ac_results li", has_text=expected).first
+        field_.press_sequentially(typed, delay=80)
+        suggestion = page.locator(SMART_ITEM, has_text=expected).first
         try:
             suggestion.wait_for(state="visible", timeout=SUGGEST_TIMEOUT_MS)
         except sync_api.TimeoutError:
-            shown = page.locator(".ac_results li").all_inner_texts()
-            pytest.fail(f"{box}: no '{expected}' suggestion {SUGGEST_TIMEOUT_MS // 1000}s after typing "
+            shown = page.locator(SMART_ITEM).all_inner_texts()
+            pytest.fail(f"header box: no '{expected}' suggestion {SUGGEST_TIMEOUT_MS // 1000}s after typing "
                         f"'{typed}'; list shows {shown[:10]}; JS errors: {errors}")
         assert not _unexpected(errors), f"uncaught JS errors on /: {errors}"
     finally:
         page.close()
 
 
-@pytest.mark.parametrize("box,typed,expected,lands", [
-    ("#taxonName", "campon", "Camponotus", "description.do"),
-    ("#placeName", "madag", "Madagascar", "country.do"),
+@pytest.mark.parametrize("typed,expected,lands", [
+    ("campon", "Camponotus", "description.do"),
+    ("madag", "Madagascar", "place.do"),
 ])
-def test_choosing_a_suggestion_goes_there(desktop, box, typed, expected, lands):
-    """Choosing a suggestion in the header's Taxa or Places box opens that page at once, as on AntCat: no second
-    step of pressing Go (Brian 2026-12-08). Before, the click only filled the field."""
+def test_choosing_a_suggestion_goes_there(desktop, typed, expected, lands):
+    """Choosing a suggestion in the header's box opens that page at once, as on AntCat (Brian 2026-12-08)."""
     page = desktop.new_page()
     try:
         page.goto(BASE_URL + "/", wait_until="load")
-        field_ = page.locator(box).first
+        field_ = page.locator(HEADER_BOX).first
         field_.click()
         field_.press_sequentially(typed, delay=80)
-        suggestion = page.locator(".ac_results li", has_text=expected).first
+        suggestion = page.locator(SMART_ITEM, has_text=expected).first
         suggestion.wait_for(state="visible", timeout=SUGGEST_TIMEOUT_MS)
         with page.expect_navigation(timeout=30000):
             suggestion.click()
         page.wait_for_load_state("load")
-        assert lands in page.url or expected.lower() in page.url.lower(), f"{box}: landed on {page.url}"
+        assert lands in page.url or expected.lower() in page.url.lower() or "country.do" in page.url, \
+            f"{typed}: landed on {page.url}"
         assert "/index" not in page.url and page.url.rstrip("/") != BASE_URL.rstrip("/"), page.url
     finally:
         page.close()
@@ -327,14 +335,14 @@ def test_phone_header_search_and_menu(phone, name):
     path = PHONE_PAGES[name]
     page = _open_settled(phone, path)
     try:
-        box = page.locator("#taxonName").first
-        assert box.is_visible(), f"{path}: header Taxa box not visible at 390 px"
+        box = page.locator(HEADER_BOX).first
+        assert box.is_visible(), f"{path}: header search box not visible at 390 px"
         bb = box.bounding_box()
         assert bb and bb["x"] >= 0 and bb["x"] + bb["width"] <= 391 and bb["width"] >= 150, \
-            f"{path}: Taxa box not usable at 390 px: {bb}"
+            f"{path}: header search box not usable at 390 px: {bb}"
         box.click()
         box.press_sequentially("campon", delay=80)
-        suggestion = page.locator(".ac_results li", has_text="Camponotus").first
+        suggestion = page.locator(SMART_ITEM, has_text="Camponotus").first
         try:
             suggestion.wait_for(state="visible", timeout=SUGGEST_TIMEOUT_MS)
         except sync_api.TimeoutError:

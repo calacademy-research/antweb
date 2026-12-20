@@ -83,7 +83,7 @@ def test_search_species_list_leaves_out_names_not_identified_to_genus():
     note = note[:note.index("</div>")]
     assert "not identified to genus (not counted as species), listed in the" in note, note
     assert "/advancedSearch.do?<%= org.calacademy.antweb.util.Html.escAttr(specimenViewQuery) %>" in note, note
-    assert jsp.index("/aw-list, /aw-list-scroll") < jsp.index('id="not_identified_to_genus"'), "the note is not under the list"
+    assert jsp.index('id="taxon_table"') < jsp.index('id="not_identified_to_genus"'), "the note is not under the list"
     assert "preparedModifier == null" in jsp[jsp.index('getAttribute("specimensNotIdentifiedToGenus")'):jsp.index('id="not_identified_to_genus"')], \
         "the note shows on the Compare or Map preparation too"
     print("B54: the search's species list leaves out names not identified to genus and says how many specimens they have.")

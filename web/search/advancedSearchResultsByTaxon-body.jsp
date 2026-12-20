@@ -199,55 +199,73 @@ Sorry, nothing matches your request.
     <input id="thumb_choice" type="hidden" name="shot" value="<%= Html.escAttr(choice_is) %>" checked> 
 <% } %>
 
-<%-- aw-list-scroll / aw-list: see responsive.css (narrow screens only). --%>
-<div class="aw-list-scroll"><div class="aw-list">
+<%-- Compact table (2026-12-19, Brian Fisher: the Comoros and Mayotte list was tall rows of names only): one row per
+     species (genus, subfamily) with its specimens, imaged specimens and type specimens in this search, and for a
+     search of 2 to 8 countries a column per country (search.TaxonTable). The checkbox keeps the row's index in the
+     session's taxonList, which Compare, Map and the field guide read (common/specimen_list.js). The old row of
+     Compare Images, Map Results, Create Field Guide and Download Data is folded into the "With selected" bar; its
+     buttons stay in the page, hidden, and the bar presses them. --%>
+<%
+    java.util.List<ResultItem> ttTaxa = (java.util.List<ResultItem>) taxonList;
+    java.util.List<ResultItem> ttSpecimens = advancedSearchResults.getResults();
+    java.util.List<TaxonTable.Row> ttRows = TaxonTable.rows(ttSpecimens, ttTaxa, resultRank);
+    java.util.List<String> ttCountries = TaxonTable.countries(ttSpecimens);
+    String ttNameHead = "genus".equals(resultRank) ? "Genus" : "subfamily".equals(resultRank) ? "Subfamily" : "Species";
+%>
+<style>
+#totals_and_tools #tools, #totals_and_tools #ie_msg { display: none; }
+#tt_summary { margin: 2px 0 8px; color: #444; font-size: 13px; }
+#tt_select { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 0 0 6px; font-size: 13px; }
+#tt_select button { padding: 3px 10px; font-size: 13px; border: 1px solid #8a9aa8; border-radius: 4px; background: #fff; cursor: pointer; }
+#tt_select button:hover { background: #eef2f6; }
+.tt_wrap { overflow-x: auto; }
+table.tt { border-collapse: collapse; font-size: 13px; min-width: 420px; }
+table.tt th { text-align: left; font-weight: bold; color: #333; border-bottom: 2px solid #b8c0c4; padding: 4px 10px 4px 4px; white-space: nowrap; position: sticky; top: 0; background: #fff; }
+table.tt th.tt_n, table.tt td.tt_n { text-align: right; }
+table.tt td { padding: 2px 10px 2px 4px; border-bottom: 1px solid #e6eaec; vertical-align: middle; white-space: nowrap; }
+table.tt tbody tr:nth-child(even) td { background: #f7f9fa; }
+table.tt tbody tr:hover td { background: #eef2f6; }
+table.tt td.tt_name img { vertical-align: -3px; margin-right: 4px; width: 14px; height: 14px; }
+table.tt td.tt_cb { width: 18px; }
+table.tt .sdcb { display: inline !important; }
+table.tt td.tt_zero { color: #bbb; }
+table.tt th.tt_place { color: #556b83; }
+</style>
+<p id="tt_summary"><%= Html.esc(TaxonTable.summary(ttTaxa, ttRows, resultRank)) %></p>
+<div id="tt_select">
+  <label><input type="checkbox" name="selectall" id="tt_selectall"> Select all</label>
+  <span>With selected:</span>
+  <button type="button" id="tt_compare" onclick="var b=document.getElementById('taxon_compare_form'); if (b) b.click();">Compare images</button>
+  <button type="button" id="tt_map" onclick="var b=document.getElementById('map_form'); if (b) b.click();">Map</button>
+  <button type="button" id="tt_fieldguide" onclick="var b=document.getElementById('fieldguide_form'); if (b) b.click();">Field guide</button>
+</div>
+<div class="tt_wrap"><table class="tt" id="taxon_table">
+  <thead><tr><th class="tt_cb"></th><th><%= ttNameHead %></th><th class="tt_n">Specimens</th><th class="tt_n">Imaged</th><th class="tt_n">Types</th><%
+    for (String c : ttCountries) { %><th class="tt_n tt_place"><%= Html.esc(c) %></th><% } %></tr></thead>
+  <tbody>
     <logic:iterate id="row" collection="<%=taxonList%>" indexId="index">
-
 		<logic:notEmpty name="row" property="pageParams">
-			<div class="specimen_layout">
-				<div class="sd_checkbox">
-					<span class="sdcb"><input type="checkbox" name="chosen" value="<bean:write name="index"/>"/></span>
-				</div>
-            </div>
-			<logic:equal name="mode" value="map">
-				<div class="adv_search_checkbox">
-				<input type="checkbox" name="chosen" value="<bean:write name="index"/>"/>
-				</div>
-			</logic:equal>
-			<logic:equal name="mode" value="compare">
-				<div class="adv_search_checkbox">
-				<input type="checkbox" name="chosen" value="<bean:write name="index"/>"/>
-				</div>
-			</logic:equal>
-
-			<div class="sd_data">
-				<div class="sd_name">
-				<% 
-				  //A.log("advancedSearchResultsByTaxno-body.jsp row:" + ((ResultItem)row).getStatus());
-				%>  
-				  <%@include file="/common/statusDisplayRow.jsp" %>
-				<%
-				  if (resultRank.equals("species")) { %>
-				<bean:define id="prettyname" name="row" property="fullName"/>
-				<a href="<%= AntwebProps.getDomainApp() %>/description.do?<bean:write name="row" property="pageParams"/>"><%= org.calacademy.antweb.util.SciName.html("species", org.calacademy.antweb.util.Html.esc(new Formatter().capitalizeFirstLetter((String) prettyname))) %></a>
-				<% } else if (resultRank.equals("genus")) { %>
-				<bean:define id="genus" name="row" property="genus"/>
-				<a href="<%= AntwebProps.getDomainApp() %>/description.do?name=<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.url(genus)) %>&rank=genus"><%= org.calacademy.antweb.util.SciName.html("genus", org.calacademy.antweb.util.Html.esc(new Formatter().capitalizeFirstLetter((String) genus))) %></a>
-				<% } else if (resultRank.equals("subfamily")) { %>
-				<bean:define id="subfamily" name="row" property="subfamily"/>
-				<a href="<%= AntwebProps.getDomainApp() %>/description.do?name=<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.url(subfamily)) %>&rank=subfamily"><%= org.calacademy.antweb.util.Html.esc(new Formatter().capitalizeFirstLetter((String) subfamily)) %></a>
-				<% } else {
-				  A.log("advancedSearchResultsByTaxon-body.jsp rank not found:" + resultRank);
-				} %>
-				</div>
-			</div>
-			<div class=clear></div>
-			<!-- /div -->
+<%      TaxonTable.Row ttRow = ((Integer) index) < ttRows.size() ? ttRows.get((Integer) index) : new TaxonTable.Row(); %>
+			<tr class="tt_row">
+				<td class="tt_cb"><span class="sdcb"><input type="checkbox" name="chosen" value="<bean:write name="index"/>" aria-label="Select"/></span></td>
+				<td class="tt_name"><%@include file="/common/statusDisplayRow.jsp" %><%
+				  if (resultRank.equals("species")) { %><bean:define id="prettyname" name="row" property="fullName"/><a href="<%= AntwebProps.getDomainApp() %>/description.do?<bean:write name="row" property="pageParams"/>"><%= org.calacademy.antweb.util.SciName.html("species", org.calacademy.antweb.util.Html.esc(new Formatter().capitalizeFirstLetter((String) prettyname))) %></a><%
+				  } else if (resultRank.equals("genus")) { %><bean:define id="genus" name="row" property="genus"/><a href="<%= AntwebProps.getDomainApp() %>/description.do?name=<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.url(genus)) %>&rank=genus"><%= org.calacademy.antweb.util.SciName.html("genus", org.calacademy.antweb.util.Html.esc(new Formatter().capitalizeFirstLetter((String) genus))) %></a><%
+				  } else if (resultRank.equals("subfamily")) { %><bean:define id="subfamily" name="row" property="subfamily"/><a href="<%= AntwebProps.getDomainApp() %>/description.do?name=<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.url(subfamily)) %>&rank=subfamily"><%= org.calacademy.antweb.util.Html.esc(new Formatter().capitalizeFirstLetter((String) subfamily)) %></a><%
+				  } else {
+				    A.log("advancedSearchResultsByTaxon-body.jsp rank not found:" + resultRank);
+				  } %></td>
+				<td class="tt_n"><%= ttRow.specimens %></td>
+				<td class="tt_n<%= ttRow.imaged == 0 ? " tt_zero" : "" %>"><%= ttRow.imaged %></td>
+				<td class="tt_n<%= ttRow.types == 0 ? " tt_zero" : "" %>"><%= ttRow.types %></td><%
+				for (String c : ttCountries) { int ttIn = ttRow.in(c); %><td class="tt_n<%= ttIn == 0 ? " tt_zero" : "" %>"><%= ttIn == 0 ? "&ndash;" : String.valueOf(ttIn) %></td><% } %>
+			</tr>
 		</logic:notEmpty>
-
-
 	</logic:iterate>
-</div></div><%-- /aw-list, /aw-list-scroll --%>
+  </tbody>
+</table></div>
+<p id="tt_key" style="font-size:12px;color:#555;margin:6px 0 0">Key: <img src="<%= AntwebProps.getDomainApp() %>/image/valid_name.png" width="11" height="12" alt=""> valid name &nbsp; <img src="<%= AntwebProps.getDomainApp() %>/image/morphoTaxon.gif" width="11" height="12" alt=""> morphospecies &nbsp; <img src="<%= AntwebProps.getDomainApp() %>/image/indetermined.png" width="11" height="12" alt=""> not identified to species. Point at an icon for the name's status.</p>
+<%-- Select all: specimen_list.js ticks the .sdcb boxes for any input named selectall. --%>
 </form>
 <%
     // B54, 2026-10-27: names not identified to genus are not species (PlaceTotals.isIdentifiedToGenus) and are not in

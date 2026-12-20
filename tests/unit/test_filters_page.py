@@ -1,0 +1,60 @@
+"""The All filters page (search/filters-body.jsp, filters.do, 2026-12-19): every field it sends must be a field the
+search reads (a setter of AdvancedSearchForm or one of its parents, or a parameter SearchAction reads), so no filter
+is silently ignored; it opens the result in the chosen view; the classic form stays one link away.
+"""
+import os
+import re
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+SEARCH = os.path.join(ROOT, "src", "org", "calacademy", "antweb", "search")
+
+# Parameters read outside the form bean (request.getParameter in SearchAction or the result pages).
+READ_ELSEWHERE = {"output", "places", "searchMethod", "advanced"}
+
+
+def read(rel):
+    with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
+        return f.read()
+
+
+def form_properties():
+    props = set()
+    for name in ("AdvancedSearchForm.java", "TaxaFromSearchForm.java", "SearchForm.java"):
+        path = os.path.join(SEARCH, name)
+        if os.path.exists(path):
+            for m in re.finditer(r"public void set([A-Z]\w*)\(", open(path, encoding="utf-8").read()):
+                props.add(m.group(1)[0].lower() + m.group(1)[1:])
+    return props
+
+
+def field_names(jsp):
+    names = set(re.findall(r'\bname="([A-Za-z]\w*)"', jsp))
+    names |= set(re.findall(r'\bproperty="([A-Za-z]\w*)"', jsp))
+    return names
+
+
+def test_every_field_is_read_by_the_search():
+    jsp = read("web/search/filters-body.jsp")
+    unknown = sorted(n for n in field_names(jsp) if n not in form_properties() | READ_ELSEWHERE)
+    assert not unknown, "fields the search does not read: %s" % unknown
+
+
+def test_the_page_has_the_groups_views_and_classic_link():
+    jsp = read("web/search/filters-body.jsp")
+    for group in ("Taxon", "Place", "Collecting", "Specimen"):
+        assert '<legend>%s</legend>' % group in jsp, group
+    for value in ("list", "viewImages", "mapSpecimen", "compareImages"):
+        assert 'name="output" value="%s"' % value in jsp, value
+    assert 'action="<%= domainApp %>/advancedSearch.do"' in jsp and 'method="GET"' in jsp
+    assert "/advSearch.do" in jsp, "no link to the classic form"
+    assert '<%@ include file="/search/smartBox.jsp" %>' not in jsp or "smartBoxClass" in jsp
+    assert 'path="/filters"' in read("WEB-INF/struts-config.xml")
+    # eye check 19 Dec: the text fields had no border (invisible), and the header box made two search boxes
+    assert ".af_row input[type=text]{border:1px solid" in jsp.replace(" {", "{")
+    assert 'request.setAttribute("awPageSearchBox", Boolean.TRUE)' in read("web/search/filters.jsp")
+
+
+if __name__ == "__main__":
+    test_every_field_is_read_by_the_search()
+    test_the_page_has_the_groups_views_and_classic_link()
+    print("All filters page: fields, groups, views and classic link OK.")

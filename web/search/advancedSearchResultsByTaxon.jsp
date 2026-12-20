@@ -14,6 +14,6 @@
 <%@include file="/common/antweb-defs.jsp" %>
 
 <tiles:insert beanName="antweb.default" beanScope="request" flush="true">
-	<tiles:put name="title" value="Advanced Specimen Search - AntWeb" />
+	<tiles:put name="title" value="Search Results by Taxon - AntWeb" />
 	<tiles:put name="body-content" value="/search/advancedSearchResultsByTaxon-body.jsp" />	
 </tiles:insert>
