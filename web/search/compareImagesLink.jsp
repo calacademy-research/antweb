@@ -9,6 +9,9 @@
         ciQuery = ciQuery.replaceAll("(^|&)(output|resultRank|sortBy|sortOrder|page)=[^&]*", "").replaceFirst("^&", "");
         String ciApp = org.calacademy.antweb.util.AntwebProps.getDomainApp();
         String ciEsc = org.calacademy.antweb.util.Html.escAttr(ciQuery);
+        // the list shown: specimens, or species (genera, subfamilies) when resultRank is not specimen (Brian 2026-12-20)
+        String ciRank = request.getParameter("resultRank");
+        boolean ciByTaxon = ciRank != null && !ciRank.isEmpty() && !"specimen".equals(ciRank);
 %>
 <style>
 .compare_images_bar { clear: both; margin: 10px 0 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
@@ -27,7 +30,8 @@
      Field guide and Download open the existing panels of this page (pageToolsSearch.jsp). --%>
 <nav id="results_tool_bar" class="compare_images_bar" aria-label="Tools for these results">
   <span class="tb_group">
-    <a id="tb_list" class="tb_button tb_current" aria-current="page" href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=list">List</a>
+    <a id="tb_list" class="tb_button<%= ciByTaxon ? "" : " tb_current" %>"<%= ciByTaxon ? "" : " aria-current=\"page\"" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;resultRank=specimen&amp;output=list" title="One row per specimen">Specimens</a>
+    <a id="tb_species" class="tb_button<%= ciByTaxon ? " tb_current" : "" %>"<%= ciByTaxon ? " aria-current=\"page\"" : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;resultRank=species&amp;output=list" title="One row per species, with its specimens, images, types and places">Species list</a>
     <a id="tb_view_images" class="tb_button" href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=viewImages" title="Every image of these specimens, one row each: head, profile, dorsal, label, photographer">View images</a>
     <a id="tb_map" class="tb_button" href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=mapSpecimen" title="The specimens on a map">Map</a>
   </span>
