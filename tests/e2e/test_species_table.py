@@ -25,4 +25,5 @@ def test_comoros_and_mayotte_species_table():
     assert total == named + morpho and total > 50, m.group(0)
     rows = html[html.index("<tbody>"):html.index("</tbody>")].count("<tr>")
     assert 0 < rows <= total, (rows, total)
+    assert 'id="tt_key"' in html, "no key to the status icons"
     assert 'id="tt_compare"' in html and 'id="taxon_compare_form"' in html, "the selection tools are missing"

@@ -264,6 +264,7 @@ table.tt th.tt_place { color: #556b83; }
 	</logic:iterate>
   </tbody>
 </table></div>
+<p id="tt_key" style="font-size:12px;color:#555;margin:6px 0 0">Key: <img src="<%= AntwebProps.getDomainApp() %>/image/valid_name.png" width="11" height="12" alt=""> valid name &nbsp; <img src="<%= AntwebProps.getDomainApp() %>/image/morphoTaxon.gif" width="11" height="12" alt=""> morphospecies &nbsp; <img src="<%= AntwebProps.getDomainApp() %>/image/indetermined.png" width="11" height="12" alt=""> not identified to species. Point at an icon for the name's status.</p>
 <%-- Select all: specimen_list.js ticks the .sdcb boxes for any input named selectall. --%>
 </form>
 <%
