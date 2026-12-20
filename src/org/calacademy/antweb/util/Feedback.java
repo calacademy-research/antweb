@@ -138,4 +138,64 @@ public final class Feedback {
         }
         return out;
     }
+
+    // The weekly digest (Brian Fisher, 2026-12-19): on Mondays the daily update (Scheduler, step feedbackDigest)
+    // emails the past seven days' answers to the administrator; a week without answers sends nothing.
+
+    /** True on the day the digest goes out (Monday). */
+    public static boolean isDigestDay(java.time.LocalDate day) {
+        return day.getDayOfWeek() == java.time.DayOfWeek.MONDAY;
+    }
+
+    /** The digest's text for these answers (newest first), or null when there are none. */
+    public static String digest(List<Map<String, String>> rows) {
+        if (rows == null || rows.isEmpty()) return null;
+        int yes = 0;
+        for (Map<String, String> r : rows) if ("yes".equals(r.get("verdict"))) ++yes;
+        StringBuilder sb = new StringBuilder();
+        sb.append(rows.size()).append(rows.size() == 1 ? " answer" : " answers").append(" in the past week: ")
+          .append(yes).append(" useful, ").append(rows.size() - yes).append(" not useful.\n\n");
+        for (Map<String, String> r : rows) {
+            sb.append(r.get("created")).append("  ").append("yes".equals(r.get("verdict")) ? "useful" : "not useful")
+              .append("  ").append(r.get("page"));
+            String email = r.get("email");
+            if (email != null && !email.isEmpty()) sb.append("  (reply to ").append(email).append(")");
+            sb.append("\n");
+            String comment = r.get("comment");
+            if (comment != null && !comment.isEmpty()) sb.append("    ").append(comment.replace("\n", "\n    ")).append("\n");
+        }
+        sb.append("\nAll answers: https://www.antweb.org/feedback.do\n");
+        return sb.toString();
+    }
+
+    /** The answers of the past seven days, newest first. */
+    public static List<Map<String, String>> lastWeek(Connection c) throws SQLException {
+        ensureSchema(c);
+        List<Map<String, String>> out = new ArrayList<>();
+        try (PreparedStatement p = c.prepareStatement("select created, verdict, comment, email, page, login_id from " + TABLE
+                + " where created >= now() - interval 7 day order by id desc limit 2000")) {
+            try (ResultSet r = p.executeQuery()) {
+                while (r.next()) {
+                    Map<String, String> m = new HashMap<>();
+                    m.put("created", r.getString(1));
+                    m.put("verdict", r.getString(2));
+                    m.put("comment", r.getString(3));
+                    m.put("email", r.getString(4));
+                    m.put("page", r.getString(5));
+                    m.put("login_id", r.getString(6));
+                    out.add(m);
+                }
+            }
+        }
+        return out;
+    }
+
+    /** The daily update's step: on a Monday, email the week's answers; returns a line for compute.log. */
+    public static String runDigest(Connection c, java.time.LocalDate today) throws SQLException {
+        if (!isDigestDay(today)) return "feedback digest: not Monday";
+        String text = digest(lastWeek(c));
+        if (text == null) return "feedback digest: no answers this week, nothing sent";
+        Emailer.sendMail(AntwebUtil.getAdminEmail(), "AntWeb feedback: the past week", text);
+        return "feedback digest: sent to " + AntwebUtil.getAdminEmail();
+    }
 }
