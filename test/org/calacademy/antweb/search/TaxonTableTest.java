@@ -77,4 +77,13 @@ public class TaxonTableTest extends TestCase {
         assertEquals("3 species: 2 named, 1 morphospecies. 1 with images, 1 with type specimens.",
                      TaxonTable.summary(taxa, rows, "species"));
     }
+
+    /** Eye check 19 Dec: "Camponotus (indet)" counted as a named species. A genus not identified to species is its own count. */
+    public void testSummaryCountsIndetApart() {
+        List<ResultItem> taxa = Arrays.asList(taxon("camponotus", "grandidieri"), taxon("camponotus", "(indet)"),
+                                              taxon("hypoponera", "amd_indet"));
+        List<TaxonTable.Row> rows = TaxonTable.rows(specimens, taxa, "species");
+        assertEquals("3 species: 1 named, 1 morphospecies, 1 not identified to species. 0 with images, 0 with type specimens.",
+                     TaxonTable.summary(taxa, rows, "species"));
+    }
 }
