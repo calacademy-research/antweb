@@ -48,6 +48,10 @@ jobs:
         run: python3 tests/unit/test_cite_header.py
       - name: Place pages, museum wording and chart labels on phones (tests/unit/test_place_wording.py)
         run: python3 tests/unit/test_place_wording.py
+      - name: All filters page sends only fields the search reads, and links the classic form (tests/unit/test_filters_page.py)
+        run: python3 tests/unit/test_filters_page.py
+      - name: One search box per page, readable suggestions on the home page (tests/unit/test_smart_box_page.py)
+        run: python3 tests/unit/test_smart_box_page.py
       - name: Logo, italics in name lists, Compare images line (tests/unit/test_waiting_items_2026_12_11.py)
         run: python3 -m pip install --quiet pillow && python3 tests/unit/test_waiting_items_2026_12_11.py
       - name: Image auto-pick study, quality measures (tests/unit/test_imagepick_score.py)
@@ -2086,13 +2090,16 @@ jobs:
             C=/usr/local/antweb/WEB-INF/classes
             CP="$C:/usr/local/antweb/WEB-INF/lib/*:/usr/local/tomcat/lib/*:/t/lib/junit-4.12.jar"
             mkdir -p /tmp/tc
-            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/SearchRulesTest.java /t/org/calacademy/antweb/search/CompareImagesTest.java
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/SearchRulesTest.java /t/org/calacademy/antweb/search/CompareImagesTest.java /t/org/calacademy/antweb/search/SmartSuggestTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.SearchRulesTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (17 tests)" /tmp/out.txt
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.CompareImagesTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (20 tests)" /tmp/out.txt
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.SmartSuggestTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (5 tests)" /tmp/out.txt
             # PlaceListSearchTest (2026-12-11): the box of place names (country, island country, adm1, adm2)
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/PlaceListSearchTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.PlaceListSearchTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }

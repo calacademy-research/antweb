@@ -721,6 +721,16 @@ We would like to remove getChildImages.  Not needed now in the new UI
 	  name="dummyForm">
     </action>
     
+    <!-- All filters page (2026-12-19): the same action and form as advSearch.do, a new page; the classic form stays. -->
+    <action path="/filters"
+            type="org.calacademy.antweb.search.SearchPageAction"
+            name="advancedSearchForm"
+            scope="session"
+            input="/search/filters.jsp"
+            parameter="searchMethod">
+      <forward name="success" path="/search/filters.jsp"/>
+    </action>
+
     <action path="/advSearch"
             type="org.calacademy.antweb.search.SearchPageAction"
             name="advancedSearchForm"   
@@ -1481,6 +1491,11 @@ We would like to remove getChildImages.  Not needed now in the new UI
               type = "org.calacademy.antweb.util.DbStatusAction"
               name="dummyForm" scope="request">
           <forward name ="success" path="/util/dbStatus.jsp"/>
+      </action>
+
+      <action path="/suggest"
+              type = "org.calacademy.antweb.search.SuggestAction"
+              name="dummyForm" scope="request">
       </action>
 
       <action path="/feedback"

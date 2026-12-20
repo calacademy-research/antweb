@@ -58,6 +58,8 @@ tests = [
   "test_search_name_lists.py",
   "test_compare_images.py",
   "test_feedback.py",
+  "test_smart_box.py",
+  "test_filters_page.py",
   "test_species_table.py",
   "test_place_tools.py",
   "test_lucas_feedback.py",
@@ -514,6 +516,8 @@ tests = [
   "test_search_place_lists.py",       # the box of place names (2026-12-11)
   "test_compare_images.py",           # Compare images: a few species side by side (2026-12-10)
   "test_feedback.py",                 # the Feedback button and feedback.do (2026-12-19)
+  "test_smart_box.py",                # the smart search box and suggest.do (2026-12-19)
+  "test_filters_page.py",             # the All filters search page (2026-12-19)
   "test_species_table.py",            # the compact species table of the results by taxon (2026-12-19)
   "test_place_tools.py",              # place pages: View images, Compare species when few (2026-12-19)
   "test_lucas_feedback.py",           # Lucas Ralambo's test of search and Compare images (2026-12-14)

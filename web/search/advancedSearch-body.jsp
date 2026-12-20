@@ -121,6 +121,7 @@ function setSectionOpens() {
 	<html:hidden property="typeGroupOpen"/>
 
 	<h1>Advanced Search</h1>
+	<p id="adv_try_new" style="margin:4px 0 8px;padding:6px 10px;font-size:13px;background:#eef2f6;border:1px solid #c8d3dc;border-radius:4px">This is the classic search form. <a href="<%= AntwebProps.getDomainApp() %>/filters.do"><b>Try the new search page</b></a>: all filters on one screen.</p>
     <div class="clear"></div>
     <div class="page_divider"></div>
 </div>

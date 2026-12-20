@@ -88,7 +88,7 @@
             <div id="login">    
                 <%@ include file="/common/loginPanel.jsp" %>    
             </div> <!-- login -->
-            <div class="advanced_search_link"><a href="<%= domainApp %>/advSearch.do">Advanced search</a></div>
+            <div class="advanced_search_link"><a href="<%= domainApp %>/filters.do">Advanced search</a></div>
         </div>
 
     </div> <!-- header -->

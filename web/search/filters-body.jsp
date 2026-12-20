@@ -1,0 +1,163 @@
+<%-- Body of the All filters page (filters.do, SearchPageAction; wrapper search/filters.jsp), 2026-12-19: option B of
+     the search design (claude/search-and-tools-design-brief.md). The smart box on top (search/smartBox.jsp) for one
+     name, place or code; below it every filter at once, grouped by what it describes (Taxon, Place, Collecting,
+     Specimen), and the view the result opens in. One GET to advancedSearch.do with the classic form's field names, so
+     results, links and tool bar are the same. Empty fields are not sent. The classic form stays at advSearch.do.
+     Tests: tests/unit/test_filters_page.py (every field is read by the search), tests/e2e/test_filters_page.py. --%><%@ page language="java" %>
+<%@ page errorPage = "/error.jsp" %>
+<%
+    String domainApp = org.calacademy.antweb.util.AntwebProps.getDomainApp();
+    Object bioregionSelect = request.getAttribute("bioregionGenInc");
+    Object countrySelect = request.getAttribute("countryGenInc");
+    Object adm1Select = request.getAttribute("adm1GenInc");
+%>
+<style>
+#af_page{max-width:980px;padding:0 0 24px}
+#af_page h1{font-size:22px;margin:4px 0 4px}
+#af_page .af_intro{margin:0 0 12px;color:#555}
+#af_form{margin:0}
+#af_groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0}
+#af_groups fieldset{border:1px solid #cfd6d9;border-radius:6px;padding:10px 14px 12px;margin:0;min-width:0}
+#af_groups legend{font-weight:bold;padding:0 6px;font-size:14px}
+.af_row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 10px;align-items:center;margin:5px 0}
+.af_row label{font-size:13px;color:#333}
+.af_row input[type=text],.af_row select{width:100%;max-width:320px;box-sizing:border-box;height:26px;font-size:13px}
+.af_row input[type=text]{border:1px solid #8a9499;border-radius:3px;padding:0 6px;background:#fff;color:#222}
+.af_row input[type=text]:focus{outline:2px solid #2a6db0;outline-offset:0;border-color:#2a6db0}
+.af_row input::placeholder{color:#8a9499}
+#af_page .af_row select{color:#222 !important;background-color:#fff;border:1px solid #8a9499;border-radius:3px}
+.af_pair{display:flex;gap:6px;min-width:0}
+.af_pair select{flex:0 0 auto;width:auto;max-width:150px}
+.af_pair input{flex:1 1 auto;min-width:0}
+.af_check{display:flex;gap:6px;align-items:center;font-size:13px;margin:6px 0 0}
+#af_views{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:8px 0 12px}
+#af_views label{display:flex;gap:4px;align-items:center;font-size:13px}
+#af_submit{height:32px;padding:0 18px;font-size:14px;font-weight:bold}
+.af_quiet{font-size:12px;color:#666}
+.af_quiet a{color:#3b5f8a}
+@media (max-width:700px){#af_groups{grid-template-columns:minmax(0,1fr)}.af_row{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<div id="af_page">
+  <h1>Search AntWeb</h1>
+  <p class="af_intro">Type a name, place or specimen code, or fill in any filters below. Fields left empty are ignored.
+     <span class="af_quiet"><a href="<%= domainApp %>/advSearch.do" id="af_classic">Use the classic form</a></span></p>
+
+  <% pageContext.setAttribute("smartBoxClass", "smart_box_filters_page"); %>
+  <%@ include file="/search/smartBox.jsp" %>
+
+  <form id="af_form" method="GET" action="<%= domainApp %>/advancedSearch.do">
+    <input type="hidden" name="searchMethod" value="advancedSearch">
+    <input type="hidden" name="advanced" value="true">
+    <input type="hidden" name="family" value="formicidae">
+    <input type="hidden" name="familySearchType" value="equals">
+    <input type="hidden" name="resultRank" value="specimen">
+
+    <div id="af_groups">
+      <fieldset>
+        <legend>Taxon</legend>
+        <div class="af_row"><label for="af_subfamily">Subfamily</label>
+          <span class="af_pair"><input type="hidden" name="subfamilySearchType" value="equals"><input type="text" id="af_subfamily" name="subfamily" placeholder="e.g. Myrmicinae"></span></div>
+        <div class="af_row"><label for="af_genus">Genus</label>
+          <span class="af_pair"><select name="genusSearchType" aria-label="Genus match"><option value="equals">is</option><option value="contains">contains</option></select><input type="text" id="af_genus" name="genus" placeholder="e.g. Strumigenys"></span></div>
+        <div class="af_row"><label for="af_species">Species</label>
+          <span class="af_pair"><select name="speciesSearchType" aria-label="Species match"><option value="equals">is</option><option value="contains">contains</option></select><input type="text" id="af_species" name="species" placeholder="e.g. rogeri, or a morphospecies code"></span></div>
+        <div class="af_row"><label for="af_type">Type status</label>
+          <input type="text" id="af_type" name="type" placeholder="e.g. holotype"></div>
+        <label class="af_check"><input type="checkbox" name="types" value="on"> Type specimens only</label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Place</legend>
+        <div class="af_row"><label>Bioregion</label><span><%= bioregionSelect == null ? "" : bioregionSelect %></span></div>
+        <div class="af_row"><label>Country or island</label><span><%= countrySelect == null ? "" : countrySelect %></span></div>
+        <div class="af_row"><label>Adm1 (state, province)</label><span><%= adm1Select == null ? "" : adm1Select %></span></div>
+        <div class="af_row"><label for="af_places">Several places</label>
+          <input type="text" id="af_places" name="places" placeholder="names separated by commas"></div>
+        <div class="af_row"><label for="af_loc">Locality code</label>
+          <span class="af_pair"><select name="localityCodeSearchType" aria-label="Locality code match"><option value="equals">is</option><option value="contains">contains</option></select><input type="text" id="af_loc" name="localityCode"></span></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Collecting</legend>
+        <div class="af_row"><label for="af_coll">Collector</label>
+          <span class="af_pair"><input type="hidden" name="collectedBySearchType" value="contains"><input type="text" id="af_coll" name="collectedBy" placeholder="contains, e.g. Fisher"></span></div>
+        <div class="af_row"><label for="af_date">Date collected</label>
+          <span class="af_pair"><select name="dateCollectedSearchType" aria-label="Date match"><option value="equals">on</option><option value="greaterThanOrEqual">on or after</option><option value="lessThanOrEqual">on or before</option></select><input type="text" id="af_date" name="dateCollected" placeholder="yyyy-mm-dd" inputmode="numeric"></span></div>
+        <div class="af_row"><label for="af_elev">Elevation (m)</label>
+          <span class="af_pair"><select name="elevationSearchType" aria-label="Elevation match"><option value="equals">is</option><option value="greaterThanOrEqual">at least</option><option value="lessThanOrEqual">at most</option></select><input type="text" id="af_elev" name="elevation" inputmode="numeric"></span></div>
+        <div class="af_row"><label for="af_hab">Habitat</label>
+          <span class="af_pair"><input type="hidden" name="habitatSearchType" value="contains"><input type="text" id="af_hab" name="habitat" placeholder="contains, e.g. rainforest"></span></div>
+        <div class="af_row"><label for="af_meth">Method</label>
+          <span class="af_pair"><input type="hidden" name="methodSearchType" value="contains"><input type="text" id="af_meth" name="method" placeholder="contains, e.g. sifted litter"></span></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Specimen</legend>
+        <div class="af_row"><label for="af_caste">Caste</label>
+          <span class="af_pair"><input type="hidden" name="casteSearchType" value="contains"><select id="af_caste" name="caste">
+            <option value="">Any</option><option value="worker">worker</option><option value="queen">queen</option>
+            <option value="male">male</option><option value="other">other</option></select></span></div>
+        <div class="af_row"><label for="af_museum">Museum</label>
+          <select id="af_museum" name="museumCode"><option value="">Any</option><%
+            java.util.List<org.calacademy.antweb.Museum> museumList = org.calacademy.antweb.util.MuseumMgr.getMuseums();
+            if (museumList != null) for (org.calacademy.antweb.Museum museum : museumList) { %>
+            <option value="<%= org.calacademy.antweb.util.Html.escAttr(museum.getCode()) %>"><%= org.calacademy.antweb.util.Html.esc(museum.getCode()) %></option><% } %>
+          </select></div>
+        <div class="af_row"><label for="af_owner">Owned by</label>
+          <span class="af_pair"><input type="hidden" name="ownedBySearchType" value="contains"><input type="text" id="af_owner" name="ownedBy"></span></div>
+        <div class="af_row"><label for="af_group">Upload group</label>
+          <select id="af_group" name="groupName"><option value="">Any</option><%
+            java.util.List<org.calacademy.antweb.Group> groupList = org.calacademy.antweb.util.GroupMgr.getUploadGroups();
+            if (groupList != null) for (org.calacademy.antweb.Group group : groupList) { %>
+            <option value="<%= org.calacademy.antweb.util.Html.escAttr(group.getName()) %>"><%= org.calacademy.antweb.util.Html.esc(group.getName()) %></option><% } %>
+          </select></div>
+        <label class="af_check"><input type="checkbox" name="imagesOnly" value="on"> With images only</label>
+      </fieldset>
+    </div>
+
+    <div id="af_views" role="radiogroup" aria-label="Open the result as">
+      <strong>Open the result as</strong>
+      <label><input type="radio" name="output" value="list" checked> List</label>
+      <label><input type="radio" name="output" value="viewImages"> View images</label>
+      <label><input type="radio" name="output" value="mapSpecimen"> Map</label>
+      <label><input type="radio" name="output" value="compareImages"> Compare species</label>
+      <span class="af_quiet">(you can switch after the search)</span>
+    </div>
+    <button type="submit" id="af_submit">Search</button>
+  </form>
+</div>
+
+<script>
+// The place lists come ready-made from the action (bioregionGenInc and the others) without an id: name each list by its
+// row's label so a screen reader says what it is for (reviewer 2026-12-19).
+(function () {
+    var rows = document.querySelectorAll("#af_form .af_row");
+    for (var i = 0; i < rows.length; i++) {
+        var label = rows[i].querySelector("label"), sel = rows[i].querySelector("select");
+        if (label && sel && !label.htmlFor && !sel.getAttribute("aria-label")) sel.setAttribute("aria-label", label.textContent.trim());
+    }
+})();
+// Send only the filters that were filled in, so the result address stays short and shareable: a field's match
+// select or hidden match type goes only with its value.
+(function () {
+    var form = document.getElementById("af_form");
+    var paired = {subfamily: 1, genus: 1, species: 1, localityCode: 1, collectedBy: 1, dateCollected: 1,
+                  elevation: 1, habitat: 1, method: 1, caste: 1, ownedBy: 1};
+    form.addEventListener("submit", function () {
+        var els = form.querySelectorAll("input, select");
+        for (var i = 0; i < els.length; i++) {
+            var el = els[i], n = el.name;
+            if (!n) continue;
+            var base = n.replace(/SearchType$/, "");
+            if (n !== base && paired[base]) {
+                var v = form.querySelector("[name='" + base + "']");
+                if (!v || !v.value.trim()) el.disabled = true;
+            } else if (el.type !== "hidden" && el.type !== "radio" && el.type !== "checkbox" && !el.value.trim()) {
+                el.disabled = true;
+            }
+        }
+        setTimeout(function () { for (var i = 0; i < els.length; i++) els[i].disabled = false; }, 0);
+    });
+})();
+</script>
