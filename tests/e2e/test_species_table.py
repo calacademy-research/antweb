@@ -25,7 +25,7 @@ def test_comoros_and_mayotte_species_table():
     indet = int(m.group(4) or 0)
     assert total == named + morpho + indet and total > 50, m.group(0)
     assert indet > 0, "the (indet) names of Comoros are counted as named species"  # eye check 19 Dec
-    rows = html[html.index("<tbody>"):html.index("</tbody>")].count("<tr>")
+    rows = html[html.index("<tbody>"):html.index("</tbody>")].count('<tr class="tt_row">')
     assert 0 < rows <= total, (rows, total)
     assert 'id="tt_key"' in html, "no key to the status icons"
     assert 'id="tt_compare"' in html and 'id="taxon_compare_form"' in html, "the selection tools are missing"

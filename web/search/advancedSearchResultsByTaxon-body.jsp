@@ -246,7 +246,7 @@ table.tt th.tt_place { color: #556b83; }
     <logic:iterate id="row" collection="<%=taxonList%>" indexId="index">
 		<logic:notEmpty name="row" property="pageParams">
 <%      TaxonTable.Row ttRow = ((Integer) index) < ttRows.size() ? ttRows.get((Integer) index) : new TaxonTable.Row(); %>
-			<tr>
+			<tr class="tt_row">
 				<td class="tt_cb"><span class="sdcb"><input type="checkbox" name="chosen" value="<bean:write name="index"/>" aria-label="Select"/></span></td>
 				<td class="tt_name"><%@include file="/common/statusDisplayRow.jsp" %><%
 				  if (resultRank.equals("species")) { %><bean:define id="prettyname" name="row" property="fullName"/><a href="<%= AntwebProps.getDomainApp() %>/description.do?<bean:write name="row" property="pageParams"/>"><%= org.calacademy.antweb.util.SciName.html("species", org.calacademy.antweb.util.Html.esc(new Formatter().capitalizeFirstLetter((String) prettyname))) %></a><%
