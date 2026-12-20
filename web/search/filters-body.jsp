@@ -222,7 +222,10 @@
     form.addEventListener("submit", function (e) {
         if (!placesChecked && placesBox.value.trim()) {
             e.preventDefault();
-            splitPlaces().then(function () { placesChecked = true; form.requestSubmit ? form.requestSubmit() : form.submit(); });
+            // Wait a tick: when no place needs a lookup the check ends inside this submit event, and Chrome ignores
+            // requestSubmit until the event is over (the first click did nothing, eye check 2026-12-20).
+            splitPlaces().then(function () { placesChecked = true;
+                setTimeout(function () { form.requestSubmit ? form.requestSubmit(document.getElementById("af_submit")) : form.submit(); }, 0); });
             return;
         }
         placesChecked = false;
