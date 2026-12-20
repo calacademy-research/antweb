@@ -39,4 +39,21 @@ public class FeedbackTest extends TestCase {
         assertTrue(Feedback.allow("198.51.100.7", now + 100));
         assertTrue(Feedback.allow("203.0.113.5", now + 3_600_001L));
     }
+
+    // The weekly digest (Brian Fisher, 2026-12-19): on Mondays the daily update emails the past week's answers.
+    public void testTheDigestIsSentOnMondaysOnly() {
+        assertTrue(Feedback.isDigestDay(java.time.LocalDate.of(2026, 12, 21)));    // a Monday
+        assertFalse(Feedback.isDigestDay(java.time.LocalDate.of(2026, 12, 19)));   // a Saturday
+    }
+
+    public void testTheDigestSumsTheWeekAndListsEachAnswer() {
+        java.util.List<java.util.Map<String, String>> rows = new java.util.ArrayList<>();
+        rows.add(java.util.Map.of("created", "2026-12-20 09:12:00", "verdict", "yes", "comment", "", "email", "", "page", "/advancedSearch.do", "login_id", "0"));
+        rows.add(java.util.Map.of("created", "2026-12-18 17:40:00", "verdict", "no", "comment", "The label is too small", "email", "a@b.org", "page", "/advancedSearch.do", "login_id", "12"));
+        String text = Feedback.digest(rows);
+        assertTrue(text, text.startsWith("2 answers in the past week: 1 useful, 1 not useful."));
+        assertTrue(text, text.contains("The label is too small"));
+        assertTrue(text, text.contains("a@b.org"));
+        assertNull(Feedback.digest(new java.util.ArrayList<>()));
+    }
 }

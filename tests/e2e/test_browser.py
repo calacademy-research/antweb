@@ -197,7 +197,7 @@ def visited(desktop):
 # The home page has its larger box and no header box (one search box per page, Brian Fisher 2026-12-19), so the
 # tests take the page's smart box, whichever it is.
 HEADER_BOX = ".smart_box .smart_box_input"
-SMART_ITEM = ".smart_box .smart_box_item"
+SMART_ITEM = ".smart_box .smart_box_item:not(.smart_box_example)"   # not the examples shown on an empty box
 
 
 @pytest.mark.parametrize("typed,expected", [
@@ -910,6 +910,43 @@ def test_search_form_choice_and_search_button_stay_in_view(desktop):
     finally:
         page.close()
 
+
+
+def test_example_then_one_click_on_search_opens_the_species_list(desktop):
+    """Eye check 2026-12-20: on the All filters page, the example "Species of Comoros and Mayotte" filled the form,
+    but the first click on Search did nothing (only a second click searched)."""
+    page = desktop.new_page()
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    try:
+        _goto(page, "/filters.do")
+        page.wait_for_selector("#af_examples .af_example")
+        page.locator("#af_examples .af_example", has_text="Comoros").click()
+        assert page.locator("#af_places").input_value().split() == ["Comoros", "Mayotte"]
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=30000):
+            page.click("#af_submit")
+        assert "advancedSearch.do" in page.url and "resultRank=species" in page.url, page.url
+        page.wait_for_selector("#taxon_table tr.tt_row")
+        assert _unexpected(errors) == [], errors
+    finally:
+        page.close()
+
+
+def test_small_taxon_map_has_no_legend_enlarged_map_has(desktop):
+    """Brian Fisher 2026-12-20: on a genus page the small map was covered by the species legend. The small map shows
+    the dots only; Enlarge Map keeps the legend."""
+    page = _open_settled(desktop, "/description.do?genus=adetomyrma&rank=genus")
+    try:
+        # the dots are drawn on a canvas (no .leaflet-interactive elements); wait for the map, then for drawMap
+        page.wait_for_selector(".leaflet-container canvas, .leaflet-container .leaflet-interactive", timeout=20000)
+        page.wait_for_timeout(1500)
+        assert page.locator(".antweb_map_legend").count() == 0, "the small map has a legend"
+        big = page.locator("a", has_text="Enlarge Map").first.get_attribute("href")
+        page.goto(big if big.startswith("http") else BASE_URL + big, wait_until="domcontentloaded")
+        page.wait_for_selector(".antweb_map_legend", timeout=20000)
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
 
 
 def test_search_results_open_at_their_heading(desktop):

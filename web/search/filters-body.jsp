@@ -16,6 +16,10 @@
 #af_page h1{font-size:22px;margin:4px 0 4px}
 #af_page .af_intro{margin:0 0 12px;color:#555}
 #af_form{margin:0}
+#af_examples{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:4px 0 6px;font-size:13px}
+#af_examples .af_example{padding:4px 10px;border:1px solid #9fb3c4;border-radius:14px;background:#f4f7fa;color:#1d4f80;font:inherit;font-size:13px;cursor:pointer}
+#af_examples .af_example:hover{background:#e3ecf4}
+.af_filled{box-shadow:0 0 0 3px #ffd75e !important;transition:box-shadow .3s}
 #af_groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0}
 #af_groups fieldset{border:1px solid #cfd6d9;border-radius:6px;padding:10px 14px 12px;margin:0;min-width:0}
 #af_groups legend{font-weight:bold;padding:0 6px;font-size:14px}
@@ -24,7 +28,8 @@
 .af_row input[type=text],.af_row select{width:100%;max-width:320px;box-sizing:border-box;height:26px;font-size:13px}
 .af_row input[type=text]{border:1px solid #8a9499;border-radius:3px;padding:0 6px;background:#fff;color:#222}
 .af_row input[type=text]:focus{outline:2px solid #2a6db0;outline-offset:0;border-color:#2a6db0}
-.af_row input::placeholder{color:#8a9499}
+.af_row input::placeholder,.af_row textarea::placeholder{color:#8a9499}
+.af_row textarea{width:100%;max-width:320px;box-sizing:border-box;font:inherit;font-size:13px;border:1px solid #8a9499;border-radius:3px;padding:4px 6px;resize:vertical}
 #af_page .af_row select{color:#222 !important;background-color:#fff;border:1px solid #8a9499;border-radius:3px}
 .af_pair{display:flex;gap:6px;min-width:0}
 .af_pair select{flex:0 0 auto;width:auto;max-width:150px}
@@ -45,6 +50,15 @@
 
   <% pageContext.setAttribute("smartBoxClass", "smart_box_filters_page"); %>
   <%@ include file="/search/smartBox.jsp" %>
+
+  <%-- Example searches (Brian 2026-12-20: "examples quickly show how the data is to be entered"): a click fills in the
+       form below and highlights the fields it used; the user then presses Search. --%>
+  <div id="af_examples"><strong>Try an example:</strong>
+    <button type="button" class="af_example" data-fill='{"places":"Comoros\nMayotte","output":"speciesList"}'>Species of Comoros and Mayotte</button>
+    <button type="button" class="af_example" data-fill='{"genus":"Mystrium","country":"Madagascar","output":"viewImages"}'>Images of Mystrium in Madagascar</button>
+    <button type="button" class="af_example" data-fill='{"genus":"Strumigenys","types":true,"output":"list"}'>Type specimens of Strumigenys</button>
+    <button type="button" class="af_example" data-fill='{"collectedBy":"Fisher","dateCollectedSearchType":"greaterThanOrEqual","dateCollected":"2020-01-01","places":"Madagascar","output":"mapSpecimen"}'>Collected by Fisher in Madagascar since 2020, on a map</button>
+  </div>
 
   <form id="af_form" method="GET" action="<%= domainApp %>/advancedSearch.do">
     <input type="hidden" name="searchMethod" value="advancedSearch">
@@ -72,8 +86,8 @@
         <div class="af_row"><label>Bioregion</label><span><%= bioregionSelect == null ? "" : bioregionSelect %></span></div>
         <div class="af_row"><label>Country or island</label><span><%= countrySelect == null ? "" : countrySelect %></span></div>
         <div class="af_row"><label>Adm1 (state, province)</label><span><%= adm1Select == null ? "" : adm1Select %></span></div>
-        <div class="af_row"><label for="af_places">Several places</label>
-          <input type="text" id="af_places" name="places" placeholder="names separated by commas"></div>
+        <div class="af_row"><label for="af_places">Places (one per line)</label>
+          <textarea id="af_places" name="places" rows="3" placeholder="one per line, e.g.&#10;Comoros&#10;Mayotte"></textarea></div>
         <div class="af_row"><label for="af_loc">Locality code</label>
           <span class="af_pair"><select name="localityCodeSearchType" aria-label="Locality code match"><option value="equals">is</option><option value="contains">contains</option></select><input type="text" id="af_loc" name="localityCode"></span></div>
       </fieldset>
@@ -118,7 +132,8 @@
 
     <div id="af_views" role="radiogroup" aria-label="Open the result as">
       <strong>Open the result as</strong>
-      <label><input type="radio" name="output" value="list" checked> List</label>
+      <label><input type="radio" name="output" value="list" checked> List of specimens</label>
+      <label><input type="radio" name="output" value="speciesList"> Species list</label>
       <label><input type="radio" name="output" value="viewImages"> View images</label>
       <label><input type="radio" name="output" value="mapSpecimen"> Map</label>
       <label><input type="radio" name="output" value="compareImages"> Compare species</label>
@@ -138,14 +153,84 @@
         if (label && sel && !label.htmlFor && !sel.getAttribute("aria-label")) sel.setAttribute("aria-label", label.textContent.trim());
     }
 })();
+// Example searches: clear the form, fill in the example's fields, mark them, and move to the Search button.
+(function () {
+    var form = document.getElementById("af_form");
+    var buttons = document.querySelectorAll("#af_examples .af_example");
+    for (var b = 0; b < buttons.length; b++) buttons[b].addEventListener("click", function () {
+        var fill = JSON.parse(this.getAttribute("data-fill"));
+        form.reset();
+        var marked = form.querySelectorAll(".af_filled");
+        for (var m = 0; m < marked.length; m++) marked[m].classList.remove("af_filled");
+        Object.keys(fill).forEach(function (name) {
+            if (name === "output") {
+                var r = form.querySelector("input[name='output'][value='" + fill.output + "']");
+                if (r) r.checked = true;
+                return;
+            }
+            var el = form.querySelector("[name='" + name + "']");
+            if (!el) return;
+            if (el.type === "checkbox") el.checked = !!fill[name]; else el.value = fill[name];
+            (el.type === "checkbox" ? el.parentNode : el).classList.add("af_filled");
+        });
+        var go = document.getElementById("af_submit");
+        go.scrollIntoView({block: "center", behavior: "smooth"});
+        go.focus();
+    });
+})();
 // Send only the filters that were filled in, so the result address stays short and shareable: a field's match
 // select or hidden match type goes only with its value.
 (function () {
     var form = document.getElementById("af_form");
     var paired = {subfamily: 1, genus: 1, species: 1, localityCode: 1, collectedBy: 1, dateCollected: 1,
                   elevation: 1, habitat: 1, method: 1, caste: 1, ownedBy: 1};
-    form.addEventListener("submit", function () {
-        var els = form.querySelectorAll("input, select");
+    // "Species list": the same search, grouped by species (resultRank=species, output=list).
+    function speciesChoice() {
+        var picked = form.querySelector("input[name='output']:checked");
+        var rank = form.querySelector("input[name='resultRank']");
+        if (picked && picked.value === "speciesList") { picked.value = "list"; rank.value = "species";
+            setTimeout(function () { picked.value = "speciesList"; rank.value = "specimen"; }, 0); }
+    }
+    // Several places typed on one line with spaces ("Comoros Mayotte", Brian 2026-12-20): when the whole line is not a
+    // place and every word is one (suggest.do lists it exactly), the words become separate places.
+    var placesBox = document.getElementById("af_places"), placesChecked = false;
+    function exactPlace(word) {
+        return fetch("<%= domainApp %>/suggest.do?q=" + encodeURIComponent(word)).then(function (r) { return r.json(); })
+            .then(function (d) {
+                var w = word.toLowerCase();
+                return (d.groups || []).some(function (g) {
+                    return g.kind === "place" && g.items.some(function (i) { return i.label.split(",")[0].trim().toLowerCase() === w; });
+                });
+            }).catch(function () { return false; });
+    }
+    function splitPlaces() {
+        var lines = placesBox.value.split(/[\r\n,;]+/).map(function (l) { return l.trim(); }).filter(Boolean);
+        var work = lines.map(function (line) {
+            if (line.indexOf(" ") < 0) return Promise.resolve([line]);
+            return exactPlace(line).then(function (whole) {
+                if (whole) return [line];
+                var words = line.split(/\s+/);
+                return Promise.all(words.map(exactPlace)).then(function (ok) {
+                    return ok.every(Boolean) ? words : [line];
+                });
+            });
+        });
+        return Promise.all(work).then(function (parts) {
+            placesBox.value = [].concat.apply([], parts).join("\n");
+        });
+    }
+    form.addEventListener("submit", function (e) {
+        if (!placesChecked && placesBox.value.trim()) {
+            e.preventDefault();
+            // Wait a tick: when no place needs a lookup the check ends inside this submit event, and Chrome ignores
+            // requestSubmit until the event is over (the first click did nothing, eye check 2026-12-20).
+            splitPlaces().then(function () { placesChecked = true;
+                setTimeout(function () { form.requestSubmit ? form.requestSubmit(document.getElementById("af_submit")) : form.submit(); }, 0); });
+            return;
+        }
+        placesChecked = false;
+        speciesChoice();
+        var els = form.querySelectorAll("input, select, textarea");
         for (var i = 0; i < els.length; i++) {
             var el = els[i], n = el.name;
             if (!n) continue;

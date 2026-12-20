@@ -106,7 +106,18 @@ def test_names_that_are_not_names_are_upright():
         assert "<i><%= prettyTaxonName %></i>" not in read(page) and "SciName.name(" in read(page), page
 
 
+def test_small_maps_have_no_legend():
+    """Brian Fisher 2026-12-20: the small map beside a taxon page (232 px) was covered by its legend. Maps narrower
+    than 400 px (the small and thirds maps) get no legend; Enlarge Map and the search maps keep it."""
+    with open(os.path.join(ROOT, "web/maps/sdk/drawMap.js"), encoding="utf-8") as f:
+        js = f.read()
+    start = js.index("function addLegend(")
+    body = js[start:js.index("box.addTo(", start)]
+    assert "getContainer()" in body and "400" in body, "addLegend does not skip small maps"
+
+
 if __name__ == "__main__":
     test_species_colours()
     test_names_that_are_not_names_are_upright()
+    test_small_maps_have_no_legend()
     print("map species colours: OK")

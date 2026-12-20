@@ -108,6 +108,8 @@
 			 || (uri.contains("collection.jsp"))
 			 || (uri.contains("locality.jsp"))
 			 || (uri.contains("advancedSearch.jsp")) 
+			 || (uri.contains("filters.jsp"))   // the All filters page: the search does not use the view (Brian 2026-12-20)
+			 || (uri.contains("compareImages.jsp"))   // View images of a search, same reason
 			 || (uri.contains("advancedSearchResults.jsp")) 
 			 || (uri.contains("advancedSearchResultsByTaxon.jsp")) 
              || (uri.contains("statsPage.jsp"))

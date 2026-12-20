@@ -336,6 +336,13 @@ public class Scheduler extends AntwebAction {
 					  s_log.error("doAction() API counts e:" + e);
 					  LogMgr.appendLog("compute.log", "  API taxon counts not copied e:" + e, true);
 					}
+					// The weekly feedback digest (Feedback.runDigest, 2026-12-19): Mondays only; a few milliseconds otherwise.
+					try {
+					  DailyUpdate.start("feedbackDigest");
+					  LogMgr.appendLog("compute.log", "  " + Feedback.runDigest(connection, java.time.LocalDate.now()), true);
+					} catch (Exception e) {
+					  s_log.warn("doAction() feedback digest e:" + e);
+					}
 				  } catch (Exception e) {
 					s_log.warn("doAction() after-run steps e:" + e);
 				  }

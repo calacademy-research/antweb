@@ -54,7 +54,49 @@ def test_the_page_has_the_groups_views_and_classic_link():
     assert 'request.setAttribute("awPageSearchBox", Boolean.TRUE)' in read("web/search/filters.jsp")
 
 
+
+def test_species_list_and_places_one_per_line():
+    """Brian 2026-12-20: "Comoros Mayotte" in Several places found nothing, and there was no way to ask for the species
+    list. The box takes one place per line (or commas), names typed with spaces are split when each word is a place,
+    and "Species list" opens the result by species."""
+    jsp = read("web/search/filters-body.jsp")
+    assert '<textarea id="af_places" name="places"' in jsp
+    assert 'name="output" value="speciesList"' in jsp and 'resultRank' in jsp
+    assert "splitPlaces" in jsp
+
+
+def test_search_pages_show_no_current_view():
+    """Brian 2026-12-20: "why is the All AntWeb view at the top of search?" The search does not use the view."""
+    nav = read("web/common/siteNav.jsp")
+    for page in ("filters.jsp", "compareImages.jsp"):
+        assert 'uri.contains("%s")' % page in nav, page
+
+
+
+def test_examples_show_how_to_enter_a_search():
+    """Brian 2026-12-20: examples show quickly how data is to be entered. The page offers example searches that fill
+    in the form (the user sees the fields used, then presses Search); the search box shows examples when empty."""
+    jsp = read("web/search/filters-body.jsp")
+    assert 'id="af_examples"' in jsp and jsp.count('class="af_example"') >= 4
+    assert "Comoros" in jsp and "speciesList" in jsp
+    js = read("web/search/smartBox.js")
+    assert "EXAMPLES" in js and "Try" in js
+
+def test_one_click_on_search_submits():
+    """Eye check 2026-12-20: after the Comoros and Mayotte example, the first click on Search did nothing. The submit
+    handler stops the submit to check the places, and when no line has a space the check ends inside the same click;
+    Chrome ignores requestSubmit while the form is still in its submit event. The resubmit must wait a tick."""
+    jsp = read("web/search/filters-body.jsp")
+    m = re.search(r"splitPlaces\(\)\.then\(function \(\) \{(.*?)\}\);", jsp, re.S)
+    assert m, "splitPlaces().then(...) not found"
+    assert "setTimeout" in m.group(1), "the resubmit after the place check runs inside the first submit event"
+
+
 if __name__ == "__main__":
     test_every_field_is_read_by_the_search()
     test_the_page_has_the_groups_views_and_classic_link()
+    test_species_list_and_places_one_per_line()
+    test_search_pages_show_no_current_view()
+    test_examples_show_how_to_enter_a_search()
+    test_one_click_on_search_submits()
     print("All filters page: fields, groups, views and classic link OK.")
