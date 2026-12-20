@@ -39,7 +39,7 @@ def _step_keys():
 def test_source_steps_marked_in_order():
     """Each step is marked (start or skip) where the run reaches it, in the order of DailyUpdate.STEPS."""
     keys = _step_keys()
-    assert len(keys) == 17 and keys[0] == "antcatImport" and keys[-1] == "end", keys
+    assert len(keys) == 18 and keys[0] == "antcatImport" and keys[-1] == "end", keys
     sched = _code(SRC / "Scheduler.java")
     util = _code(SRC / "UtilDataAction.java")
     set1 = util[util.index('if ("set1".equals(action))'):util.index('if ("set2".equals(action))')]
