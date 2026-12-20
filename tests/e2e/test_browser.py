@@ -912,6 +912,32 @@ def test_search_form_choice_and_search_button_stay_in_view(desktop):
 
 
 
+def test_ticked_species_open_in_compare_images_and_survive_back(desktop):
+    """Brian Fisher 2026-12-20: on the Comoros and Mayotte species list, ticking the three Anochetus and pressing
+    Compare images must compare those three in the new tool; Back keeps the ticks."""
+    page = _open_settled(desktop, "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
+                         "&places=Comoros%0D%0AMayotte&resultRank=species&output=list")
+    try:
+        rows = page.locator("#taxon_table tr.tt_row", has_text="Anochetus")
+        n = rows.count()
+        assert n >= 2, "fewer than two Anochetus rows"
+        for i in range(n):
+            rows.nth(i).locator("input[name='chosen']").check()
+        assert str(n) in page.locator("#tb_compare_images").inner_text(), "Compare images does not show the count"
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.click("#tb_compare_images")
+        assert "output=compareImages" in page.url and "Anochetus" in page.url, page.url
+        page.wait_for_selector("#compare_images .ci_column", timeout=30000)
+        assert page.locator("#compare_images .ci_column").count() == n
+        page.go_back(wait_until="domcontentloaded")
+        page.wait_for_selector("#taxon_table tr.tt_row")
+        page.wait_for_timeout(1000)
+        assert page.locator("#taxon_table input[name='chosen']:checked").count() == n, "Back lost the ticks"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
 def test_search_results_open_at_their_heading(desktop):
     """Lucas Ralambo 2026-12-14: the results list opened scrolled past its heading and the Compare images button
     (every search carries sortBy, and the page scrolled to the list whenever sortBy was there)."""

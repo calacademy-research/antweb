@@ -54,6 +54,20 @@ class CompareImagesButtonTest(unittest.TestCase):
         self.assertIn("tbFieldGuide()", bar.group(1))
         self.assertIn("boxes[j].checked = true", src)
 
+    def test_ticked_species_go_to_the_new_tools(self):
+        """Brian Fisher 2026-12-20 (Comoros and Mayotte species list, three Anochetus ticked): the lower "Compare images"
+        opened the old one-specimen page and the top one opened the new tool without the ticked species. One row of
+        tools: Compare images and Map use the ticked species when any are ticked (else the whole search); the
+        "With selected" buttons are gone; the ticks survive Back."""
+        bar = read("web/search/compareImagesLink.jsp")
+        self.assertIn("function tbTicked(", bar)
+        self.assertIn("searchType=equals", bar)
+        self.assertIn("output=compareImages", bar)
+        taxon = read("web/search/advancedSearchResultsByTaxon-body.jsp")
+        for gone in ('id="tt_compare"', 'id="tt_map"', 'id="tt_fieldguide"', "With selected:"):
+            self.assertNotIn(gone, taxon, gone)
+        self.assertIn("sessionStorage", taxon)
+
 
 if __name__ == "__main__":
     unittest.main()

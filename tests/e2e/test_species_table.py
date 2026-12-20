@@ -1,6 +1,6 @@
 """The compact species table of the search results by taxon (2026-12-19, Brian Fisher: the species list of Comoros and
 Mayotte was tall rows of names only). One row per species with specimens, imaged and types, a column per country for a
-search of a few countries, a summary line, and the "With selected" bar in place of the old row of buttons.
+search of a few countries, a summary line, and ticks that the tool bar above uses.
 Anonymous and read-only.
 """
 import re
@@ -28,4 +28,6 @@ def test_comoros_and_mayotte_species_table():
     rows = html[html.index("<tbody>"):html.index("</tbody>")].count('<tr class="tt_row">')
     assert 0 < rows <= total, (rows, total)
     assert 'id="tt_key"' in html, "no key to the status icons"
-    assert 'id="tt_compare"' in html and 'id="taxon_compare_form"' in html, "the selection tools are missing"
+    assert 'name="chosen"' in html and 'id="tt_selectall"' in html, "the rows cannot be ticked"
+    # Brian 2026-12-20: two "Compare images" that did different things; the tool bar alone acts on the ticked rows
+    assert 'id="tt_compare"' not in html and "With selected:" not in html, "the second Compare images is back"
