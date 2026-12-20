@@ -50,8 +50,8 @@ def test_short_or_empty_text_gives_no_suggestions():
 
 def test_the_header_and_home_page_have_the_smart_box():
     html = new_session().get(BASE_URL + "/", timeout=max(TIMEOUT, 60)).text
-    assert html.count('class="smart_box ') == 2, "expected the header box and the home page box"
-    assert "smart_box_home" in html and "smartBox.js" in html
+    # one search box per page (Brian Fisher 2026-12-19): the home page's larger box, no header box
+    assert html.count('class="smart_box ') == 1 and "smart_box_home" in html and "smartBox.js" in html
     other = new_session().get(BASE_URL + "/about.do", timeout=max(TIMEOUT, 60)).text
     assert other.count('class="smart_box ') == 1 and "smart_box_header" in other
     assert 'id="placeName"' not in other, "the old Places box is still in the header"

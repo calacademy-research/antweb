@@ -65,10 +65,15 @@ public final class SuggestAction extends AntwebAction {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("q", q == null ? "" : q);
         List<Map<String, Object>> groups = new ArrayList<>();
-        group(groups, "combo", s.combos);
-        group(groups, SmartSuggest.looksLikeCode(q) ? "code" : "name", SmartSuggest.looksLikeCode(q) ? s.codes : s.names);
-        group(groups, SmartSuggest.looksLikeCode(q) ? "name" : "place", SmartSuggest.looksLikeCode(q) ? s.names : s.places);
-        group(groups, SmartSuggest.looksLikeCode(q) ? "place" : "code", SmartSuggest.looksLikeCode(q) ? s.places : s.codes);
+        List<String> nameLabels = new ArrayList<>(), placeLabels = new ArrayList<>();
+        for (SmartSuggest.Item i : s.names) nameLabels.add(i.label);
+        for (SmartSuggest.Item i : s.places) placeLabels.add(i.label);
+        for (String kind : SmartSuggest.groupOrder(q, nameLabels, placeLabels)) {
+            if ("combo".equals(kind)) group(groups, kind, s.combos);
+            else if ("name".equals(kind)) group(groups, kind, s.names);
+            else if ("place".equals(kind)) group(groups, kind, s.places);
+            else group(groups, kind, s.codes);
+        }
         out.put("groups", groups);
         response.setContentType("application/json;charset=UTF-8");
         response.setHeader("Cache-Control", "public, max-age=300");

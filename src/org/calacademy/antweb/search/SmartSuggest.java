@@ -4,6 +4,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -125,5 +126,19 @@ public final class SmartSuggest {
 
     private static String enc(String s) {
         return URLEncoder.encode(s, StandardCharsets.UTF_8);
+    }
+
+    /**
+     * The order of the groups (eye check 2026-12-19): combos first; for a code, codes first; otherwise names and places
+     * in the order of whose first entry starts with the text ("madag": Madagascar before Metapone madagascarica), names
+     * first when both or neither do.
+     */
+    public static List<String> groupOrder(String q, List<String> nameLabels, List<String> placeLabels) {
+        String t = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
+        if (looksLikeCode(q)) return Arrays.asList("combo", "code", "name", "place");
+        boolean nameFits = !nameLabels.isEmpty() && nameLabels.get(0).toLowerCase(Locale.ROOT).startsWith(t);
+        boolean placeFits = !placeLabels.isEmpty() && placeLabels.get(0).toLowerCase(Locale.ROOT).startsWith(t);
+        if (placeFits && !nameFits) return Arrays.asList("combo", "place", "name", "code");
+        return Arrays.asList("combo", "name", "place", "code");
     }
 }

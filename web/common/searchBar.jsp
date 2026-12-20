@@ -10,7 +10,9 @@
         <script defer src="<%= AntwebProps.getDomainApp() %><%= org.calacademy.antweb.util.Asset.url(application, "/search/smartBox.js") %>"></script>
 
         <div class="searchBoxes2">
+            <% if (request.getAttribute("awPageSearchBox") == null) { %>
             <%@ include file="/search/smartBox.jsp" %>
+            <% } %>
 
         </div>
 
