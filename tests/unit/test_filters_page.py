@@ -54,7 +54,27 @@ def test_the_page_has_the_groups_views_and_classic_link():
     assert 'request.setAttribute("awPageSearchBox", Boolean.TRUE)' in read("web/search/filters.jsp")
 
 
+
+def test_species_list_and_places_one_per_line():
+    """Brian 2026-12-20: "Comoros Mayotte" in Several places found nothing, and there was no way to ask for the species
+    list. The box takes one place per line (or commas), names typed with spaces are split when each word is a place,
+    and "Species list" opens the result by species."""
+    jsp = read("web/search/filters-body.jsp")
+    assert '<textarea id="af_places" name="places"' in jsp
+    assert 'name="output" value="speciesList"' in jsp and 'resultRank' in jsp
+    assert "splitPlaces" in jsp
+
+
+def test_search_pages_show_no_current_view():
+    """Brian 2026-12-20: "why is the All AntWeb view at the top of search?" The search does not use the view."""
+    nav = read("web/common/siteNav.jsp")
+    for page in ("filters.jsp", "compareImages.jsp"):
+        assert 'uri.contains("%s")' % page in nav, page
+
+
 if __name__ == "__main__":
     test_every_field_is_read_by_the_search()
     test_the_page_has_the_groups_views_and_classic_link()
+    test_species_list_and_places_one_per_line()
+    test_search_pages_show_no_current_view()
     print("All filters page: fields, groups, views and classic link OK.")
