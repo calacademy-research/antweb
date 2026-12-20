@@ -32,18 +32,43 @@
   <span class="tb_group">
     <a id="tb_list" class="tb_button<%= ciByTaxon ? "" : " tb_current" %>"<%= ciByTaxon ? "" : " aria-current=\"page\"" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;resultRank=specimen&amp;output=list" title="One row per specimen">Specimens</a>
     <a id="tb_species" class="tb_button<%= ciByTaxon ? " tb_current" : "" %>"<%= ciByTaxon ? " aria-current=\"page\"" : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;resultRank=species&amp;output=list" title="One row per species, with its specimens, images, types and places">Species list</a>
-    <a id="tb_view_images" class="tb_button" href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=viewImages" title="Every image of these specimens, one row each: head, profile, dorsal, label, photographer">View images</a>
-    <a id="tb_map" class="tb_button" href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=mapSpecimen" title="The specimens on a map">Map</a>
+    <a id="tb_view_images" class="tb_button" onclick="return tbWithTicked(this);" href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=viewImages" title="Every image of these specimens, one row each: head, profile, dorsal, label, photographer">View images</a>
+    <a id="tb_map" class="tb_button" onclick="return tbWithTicked(this);" href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=mapSpecimen" title="The specimens on a map">Map</a>
   </span>
   <span class="tb_sep" aria-hidden="true"></span>
   <span class="tb_group">
-    <a id="tb_compare_images" class="tb_button" href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=compareImages" title="The images of up to 10 species side by side; with more, choose which">Compare images</a>
+    <a id="tb_compare_images" class="tb_button" onclick="return tbWithTicked(this);" href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=compareImages" title="The images of up to 10 species side by side; with more, choose which">Compare images</a>
     <a id="tb_field_guide" class="tb_button" href="#fieldguide_tools" onclick="return tbFieldGuide();" title="A field guide of the species on this page (no rows to tick)">Field guide</a>
     <a id="tb_download" class="tb_button" href="#download" onclick="if (typeof loadSearchResultsData === 'function') { loadSearchResultsData('<%= ciApp %>'); return false; }" title="Download these specimen records">Download</a>
   </span>
 </nav>
 <div style="margin:6px 0"><%@ include file="/common/feedbackButton.jsp" %></div>
 <script>
+// Ticked species (the species list, advancedSearchResultsByTaxon-body.jsp): View images, Map and Compare images use them when any
+// are ticked, else the whole search, and say how many (Brian 2026-12-20: the top Compare images ignored the ticks).
+function tbTicked() {
+  var names = [];
+  var boxes = document.querySelectorAll('#taxon_table input[name="chosen"]');
+  for (var i = 0; i < boxes.length; i++) if (boxes[i].checked) {
+    var a = boxes[i].closest('tr').querySelector('td.tt_name a');
+    if (a) names.push(a.textContent.trim());
+  }
+  return names;
+}
+function tbWithTicked(link) {
+  var names = tbTicked();
+  if (!names.length) return true;
+  var href = link.getAttribute('href').replace(/([?&])(name|searchType)=[^&]*/g, '$1').replace(/&&+/g, '&');
+  location.href = href + '&searchType=equals&name=' + encodeURIComponent(names.join('\n'));
+  return false;
+}
+function tbTickedChanged() {
+  var n = tbTicked().length;
+  [['tb_view_images', 'View images'], ['tb_map', 'Map'], ['tb_compare_images', 'Compare images']].forEach(function (b) {
+    var el = document.getElementById(b[0]);
+    if (el) el.textContent = n ? b[1] + ' (' + n + ')' : b[1];
+  });
+}
 // Field guide without ticking rows (results tools plan): when no row is ticked, every row of this page is, then the
 // page's own Create Field Guide runs (fieldGuideResults.do; it needs a login, as before).
 function tbFieldGuide() {

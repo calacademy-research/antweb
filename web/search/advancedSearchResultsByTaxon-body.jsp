@@ -203,8 +203,10 @@ Sorry, nothing matches your request.
      species (genus, subfamily) with its specimens, imaged specimens and type specimens in this search, and for a
      search of 2 to 8 countries a column per country (search.TaxonTable). The checkbox keeps the row's index in the
      session's taxonList, which Compare, Map and the field guide read (common/specimen_list.js). The old row of
-     Compare Images, Map Results, Create Field Guide and Download Data is folded into the "With selected" bar; its
-     buttons stay in the page, hidden, and the bar presses them. --%>
+     Compare Images, Map Results, Create Field Guide and Download Data stays in the page, hidden; the tool bar above
+     (compareImagesLink.jsp) uses the ticked rows (Brian 2026-12-20: the "With selected" bar had a second Compare
+     images that opened the old one-specimen page). The ticks are kept for this search in sessionStorage, so Back
+     keeps them. --%>
 <%
     java.util.List<ResultItem> ttTaxa = (java.util.List<ResultItem>) taxonList;
     java.util.List<ResultItem> ttSpecimens = advancedSearchResults.getResults();
@@ -234,10 +236,7 @@ table.tt th.tt_place { color: #556b83; }
 <p id="tt_summary"><%= Html.esc(TaxonTable.summary(ttTaxa, ttRows, resultRank)) %></p>
 <div id="tt_select">
   <label><input type="checkbox" name="selectall" id="tt_selectall"> Select all</label>
-  <span>With selected:</span>
-  <button type="button" id="tt_compare" onclick="var b=document.getElementById('taxon_compare_form'); if (b) b.click();">Compare images</button>
-  <button type="button" id="tt_map" onclick="var b=document.getElementById('map_form'); if (b) b.click();">Map</button>
-  <button type="button" id="tt_fieldguide" onclick="var b=document.getElementById('fieldguide_form'); if (b) b.click();">Field guide</button>
+  <span id="tt_hint">Tick species to compare, map or make a field guide of those only, with the buttons above.</span>
 </div>
 <div class="tt_wrap"><table class="tt" id="taxon_table">
   <thead><tr><th class="tt_cb"></th><th><%= ttNameHead %></th><th class="tt_n">Specimens</th><th class="tt_n">Imaged</th><th class="tt_n">Types</th><%
@@ -265,6 +264,32 @@ table.tt th.tt_place { color: #556b83; }
   </tbody>
 </table></div>
 <p id="tt_key" style="font-size:12px;color:#555;margin:6px 0 0">Key: <img src="<%= AntwebProps.getDomainApp() %>/image/valid_name.png" width="11" height="12" alt=""> valid name &nbsp; <img src="<%= AntwebProps.getDomainApp() %>/image/morphoTaxon.gif" width="11" height="12" alt=""> morphospecies &nbsp; <img src="<%= AntwebProps.getDomainApp() %>/image/indetermined.png" width="11" height="12" alt=""> not identified to species. Point at an icon for the name's status.</p>
+<script>
+// Keep the ticked species of this search across Back and reloads (Brian 2026-12-20: Back lost the three Anochetus).
+(function () {
+  var key = "tt_ticks:" + location.pathname + location.search;
+  function boxes() { return document.querySelectorAll('#taxon_table input[name="chosen"]'); }
+  function nameOf(cb) { var a = cb.closest("tr").querySelector("td.tt_name a"); return a ? a.textContent.trim() : ""; }
+  function save() {
+    var names = [];
+    Array.prototype.forEach.call(boxes(), function (cb) { if (cb.checked) names.push(nameOf(cb)); });
+    try { sessionStorage.setItem(key, JSON.stringify(names)); } catch (e) {}
+    if (typeof tbTickedChanged === "function") tbTickedChanged();
+  }
+  function restore() {
+    var names = [];
+    try { names = JSON.parse(sessionStorage.getItem(key) || "[]"); } catch (e) {}
+    Array.prototype.forEach.call(boxes(), function (cb) { cb.checked = names.indexOf(nameOf(cb)) >= 0; });
+    if (typeof tbTickedChanged === "function") tbTickedChanged();
+  }
+  document.addEventListener("change", function (e) {
+    if (e.target && (e.target.name === "chosen" || e.target.name === "selectall")) setTimeout(save, 0);
+  });
+  document.addEventListener("click", function (e) { if (e.target && e.target.name === "selectall") setTimeout(save, 0); });
+  window.addEventListener("pageshow", restore);
+  restore();
+})();
+</script>
 <%-- Select all: specimen_list.js ticks the .sdcb boxes for any input named selectall. --%>
 </form>
 <%
