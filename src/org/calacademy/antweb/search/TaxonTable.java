@@ -91,20 +91,32 @@ public final class TaxonTable {
         return sp.matches(".*[0-9_].*");
     }
 
-    /** "N species: X named, Y morphospecies. I with images, T with type specimens." (genus, subfamily: no split). */
+    /** A genus not identified to species: species "(indet)" or "indet" (eye check 19 Dec: was counted as named). */
+    static boolean isIndet(ResultItem t) {
+        String sp = t == null ? null : t.getSpecies();
+        if (sp == null) return false;
+        String v = sp.trim().toLowerCase(Locale.ROOT);
+        return v.equals("(indet)") || v.equals("indet");
+    }
+
+    /** "N species: X named, Y morphospecies[, Z not identified to species]. I with images, T with type specimens."
+     *  (genus, subfamily: no split). */
     public static String summary(List<ResultItem> taxa, List<Row> rows, String rank) {
         int n = taxa == null ? 0 : taxa.size();
-        int morpho = 0, imaged = 0, typed = 0;
+        int morpho = 0, indet = 0, imaged = 0, typed = 0;
         for (int i = 0; i < n; i++) {
-            if ("species".equals(rank) && isMorpho(taxa.get(i))) morpho++;
+            if ("species".equals(rank) && isIndet(taxa.get(i))) indet++;
+            else if ("species".equals(rank) && isMorpho(taxa.get(i))) morpho++;
             if (i < rows.size() && rows.get(i).imaged > 0) imaged++;
             if (i < rows.size() && rows.get(i).types > 0) typed++;
         }
         String noun = "genus".equals(rank) ? (n == 1 ? "genus" : "genera")
                     : "subfamily".equals(rank) ? (n == 1 ? "subfamily" : "subfamilies") : "species";
         StringBuilder b = new StringBuilder().append(n).append(' ').append(noun);
-        if ("species".equals(rank)) b.append(": ").append(n - morpho).append(" named, ").append(morpho)
-                                       .append(" morphospecies");
+        if ("species".equals(rank)) {
+            b.append(": ").append(n - morpho - indet).append(" named, ").append(morpho).append(" morphospecies");
+            if (indet > 0) b.append(", ").append(indet).append(" not identified to species");
+        }
         b.append(". ").append(imaged).append(" with images, ").append(typed).append(" with type specimens.");
         return b.toString();
     }

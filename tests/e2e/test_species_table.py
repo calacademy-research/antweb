@@ -19,10 +19,12 @@ def test_comoros_and_mayotte_species_table():
     head = html[html.index('id="taxon_table"'):html.index("</thead>")]
     for col in ("Species", "Specimens", "Imaged", "Types", "Comoros", "Mayotte"):
         assert ">%s</th>" % col in head, col
-    m = re.search(r'id="tt_summary">(\d+) species: (\d+) named, (\d+) morphospecies\.', html)
+    m = re.search(r'id="tt_summary">(\d+) species: (\d+) named, (\d+) morphospecies(?:, (\d+) not identified to species)?\.', html)
     assert m, "no summary line"
-    total, named, morpho = map(int, m.groups())
-    assert total == named + morpho and total > 50, m.group(0)
+    total, named, morpho = map(int, m.groups()[:3])
+    indet = int(m.group(4) or 0)
+    assert total == named + morpho + indet and total > 50, m.group(0)
+    assert indet > 0, "the (indet) names of Comoros are counted as named species"  # eye check 19 Dec
     rows = html[html.index("<tbody>"):html.index("</tbody>")].count("<tr>")
     assert 0 < rows <= total, (rows, total)
     assert 'id="tt_key"' in html, "no key to the status icons"
