@@ -141,7 +141,8 @@ public final class SearchAction extends DispatchAction {
 
         String resultRank = advancedSearchForm.getResultRank();
         if (!Rank.isLegit(resultRank)) resultRank = "specimen";
-        String output = advancedSearchForm.getOutput();
+        // an output the search does not know is the list (2026-12-21: output=speciesList gave a blank page)
+        String output = Output.known(advancedSearchForm.getOutput());
         s_log.debug("advancedSearch() resultRank:" + resultRank + " output:" + output); // statusSet:" + searchParameters.getStatusSet());
 
         /* Just use specimen as default. See above 3 lines.
