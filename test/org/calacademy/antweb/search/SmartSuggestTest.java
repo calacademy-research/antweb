@@ -245,7 +245,7 @@ public class SmartSuggestTest extends TestCase {
         assertEquals(Arrays.asList("combo", "place", "name", "code"),
             SmartSuggest.groupOrder("malag", labels(s.names), labels(s.places)));
         // with the places, in their order: shorter first
-        assertEquals(Arrays.asList("Mahajanga", "Malagasy (bioregion)", "Madagascar"), labels(withBioregions("ma a", PLACES).places));
+        assertEquals(Arrays.asList("Malagasy (bioregion)", "Mahajanga", "Madagascar"), labels(withBioregions("ma a", PLACES).places));
         // without a bioregion lookup nothing changes
         assertTrue(SmartSuggest.build("malag", lookup(NAMES), lookup(PLACES), List.of()).places.isEmpty());
     }

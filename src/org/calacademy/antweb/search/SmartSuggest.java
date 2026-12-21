@@ -39,7 +39,8 @@ public final class SmartSuggest {
         public final String kind;
         public final String label;
         public final String url;
-        /** For an old name ("Ochetellus itoi: now Ochetellus glaber"): the name itself, which is what may be typed; else null. */
+        /** For a label that says more than the name ("Ochetellus itoi: now Ochetellus glaber", "Malagasy (bioregion)"):
+         *  the name itself, which is what may be typed; else null. */
         public final String match;
 
         Item(String kind, String label, String url) {
@@ -133,15 +134,27 @@ public final class SmartSuggest {
         return build(q, nameLookup, null, placeLookup, codes, perGroup, nameLimit);
     }
 
+    /** As build with old names; no bioregions. */
+    public static SmartSuggest build(String q, java.util.function.Function<String, List<String>> nameLookup,
+                                     java.util.function.Function<String, List<String[]>> oldLookup,
+                                     java.util.function.Function<String, List<String>> placeLookup, List<String> codes, int perGroup, int nameLimit) {
+        return build(q, nameLookup, oldLookup, placeLookup, null, codes, perGroup, nameLimit);
+    }
+
     /**
      * As build, with old names (a user, 2026-12-21): oldLookup gives the old names that contain every word of a text,
      * each {name, current valid name, status, taxon_name} (TaxonMgr.getOldNames; null: none). An old name is listed as "<name>: now
      * <current valid name>" and leads to its own page, which says what it is (common/nameNote.jsp). Order: the names
      * that start with the text, current before old, then the rest, current before old.
+     * Bioregions (Brian Fisher, 2026-12-21: "Malagasy" did nothing in the box): bioregionLookup gives the bioregion
+     * names that contain every word of a text (null: none). A bioregion is one of the places, in their order,
+     * labelled "Malagasy (bioregion)", and leads to bioregion.do?name=; where a place has the same name both are
+     * shown, the place first as "Oceania (place)". A name and a bioregion suggest the search of the name there.
      */
     public static SmartSuggest build(String q, java.util.function.Function<String, List<String>> nameLookup,
                                      java.util.function.Function<String, List<String[]>> oldLookup,
-                                     java.util.function.Function<String, List<String>> placeLookup, List<String> codes, int perGroup, int nameLimit) {
+                                     java.util.function.Function<String, List<String>> placeLookup,
+                                     java.util.function.Function<String, List<String>> bioregionLookup, List<String> codes, int perGroup, int nameLimit) {
         SmartSuggest s = new SmartSuggest();
         String text = q == null ? "" : q.trim().replaceAll("\\s+", " ");
         if (text.isEmpty()) return s;
@@ -170,12 +183,23 @@ public final class SmartSuggest {
         if (s.namesTotal > s.names.size() && nameLimit < ALL_NAMES)
             s.moreNames = new Item("more", String.format(Locale.US, "%,d", s.namesTotal - s.names.size()) + " more names: show all",
                 "description.do?taxonName=" + enc(text) + "&matches=names");
-        for (String p : best(text, places, perGroup, false)) s.places.add(new Item("place", p, "place.do?placeName=" + org.calacademy.antweb.util.Html.url(p)));
+        List<String> bioregions = bioregionLookup == null ? null : bioregionLookup.apply(text);
+        if (bioregions == null) bioregions = List.of();
+        if (places == null) places = List.of();
+        List<String> both = new ArrayList<>(places);
+        both.addAll(bioregions);
+        for (String p : best(text, both, perGroup, false)) {
+            boolean place = places.contains(p), bioregion = bioregions.contains(p);
+            if (place && s.places.size() < perGroup)
+                s.places.add(new Item("place", bioregion ? p + " (place)" : p, "place.do?placeName=" + org.calacademy.antweb.util.Html.url(p), bioregion ? p : null));
+            if (bioregion && s.places.size() < perGroup)
+                s.places.add(new Item("place", p + " (bioregion)", "bioregion.do?name=" + enc(p), p));
+        }
         if (codes != null)
             for (String c : codes) if (s.codes.size() < perGroup) s.codes.add(new Item("code", c.toUpperCase(Locale.ROOT), "specimen.do?code=" + enc(c)));
         // a name and a place: the words split in two, with or without "in" between
         String[] w = text.split(" ");
-        for (int k = 1; k < w.length && s.combos.size() < 3; k++) {
+        for (int k = 1; k < w.length && s.combos.size() < 4; k++) {
             String left = String.join(" ", java.util.Arrays.copyOfRange(w, 0, k));
             String right = String.join(" ", java.util.Arrays.copyOfRange(w, "in".equalsIgnoreCase(w[k]) && k + 1 < w.length ? k + 1 : k, w.length));
             if ("in".equalsIgnoreCase(w[k]) && k + 1 >= w.length) continue;
@@ -187,6 +211,13 @@ public final class SmartSuggest {
                 for (Item i : s.combos) seen |= i.label.equals(label);
                 if (!seen) s.combos.add(new Item("combo", label, comboUrl(name, place)));
             }
+            String bioregion = name == null || bioregionLookup == null ? null : first(right, bioregionLookup.apply(right));
+            if (bioregion != null) {
+                String label = name + " in " + bioregion + " (bioregion)";
+                boolean seen = false;
+                for (Item i : s.combos) seen |= i.label.equals(label);
+                if (!seen) s.combos.add(new Item("combo", label, comboUrl(name, null) + "&bioregion=" + enc(bioregion), name + " in " + bioregion));
+            }
         }
         return s;
     }
@@ -195,7 +226,7 @@ public final class SmartSuggest {
         String base = "advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen";
         String[] parts = name.trim().split(" ");
         String taxon = parts.length == 1 ? "&genusSearchType=equals&genus=" + enc(name) : "&searchType=equals&name=" + enc(name);
-        return base + taxon + "&places=" + enc(place);
+        return base + taxon + (place == null ? "" : "&places=" + enc(place));
     }
 
     /**

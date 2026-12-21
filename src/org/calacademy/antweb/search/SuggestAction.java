@@ -33,7 +33,8 @@ import org.calacademy.antweb.util.TaxonMgr;
  * out. When more names match than are shown, the last item of the names is {"label":"1,234 more names: show all",
  * "url", "more":true} (SmartSuggest.moreNames). An old name AntWeb has with a current valid name (a synonym, an
  * obsolete combination ...; TaxonMgr.getOldNames) is a name item {"label":"Ochetellus itoi abbotti: now Ochetellus
- * glaber", "name":"Ochetellus itoi abbotti", "url"}: its url is the old name's own page. Names and places from memory (TaxonMgr, GeolocaleMgr), specimen codes from the database (prefix, indexed) when
+ * glaber", "name":"Ochetellus itoi abbotti", "url"}: its url is the old name's own page. A bioregion is a place item
+ * {"label":"Malagasy (bioregion)", "name":"Malagasy", "url":"bioregion.do?name=Malagasy"} (BioregionMgr). Names and places from memory (TaxonMgr, GeolocaleMgr), specimen codes from the database (prefix, indexed) when
  * the text, its spaces left out, looks like a code. Public, read-only. Tests: SmartSuggestTest, tests/e2e/test_smart_box.py.
  */
 public final class SuggestAction extends AntwebAction {
@@ -138,12 +139,27 @@ public final class SuggestAction extends AntwebAction {
         return suggest(q, codes, perGroup, perGroup);
     }
 
+    /** The bioregion names that hold every word of the text, any case (Brian Fisher, 2026-12-21); none before they are loaded. */
+    static List<String> bioregions(String text) {
+        List<String> found = new ArrayList<>();
+        if (text == null || text.isBlank() || org.calacademy.antweb.util.BioregionMgr.getBioregions() == null) return found;
+        String[] words = text.toLowerCase().trim().split("\\s+");
+        for (String name : org.calacademy.antweb.util.BioregionMgr.getBioregionNames()) {
+            if (name == null) continue;
+            boolean every = true;
+            for (String word : words) every &= name.toLowerCase().contains(word);
+            if (every) found.add(name);
+        }
+        return found;
+    }
+
     /** As suggest, with at most nameLimit names (SmartSuggest.ALL_NAMES: the list of all names of a text). */
     public static SmartSuggest suggest(String q, List<String> codes, int perGroup, int nameLimit) {
         return SmartSuggest.build(q,
             t -> { List<String> n = TaxonMgr.getPrettyTaxaNames(t); return n == null ? List.of() : n; },
             TaxonMgr::getOldNames,
             t -> { List<String> p = GeolocaleMgr.getPlaceNames(t); return p == null ? List.of() : p; },
+            SuggestAction::bioregions,
             codes, perGroup, nameLimit);
     }
 

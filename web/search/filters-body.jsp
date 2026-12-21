@@ -406,7 +406,8 @@ function afPrefill(form, search, noteBox) {
             .then(function (d) {
                 var w = word.toLowerCase();
                 return (d.groups || []).some(function (g) {
-                    return g.kind === "place" && g.items.some(function (i) { return i.label.split(",")[0].trim().toLowerCase() === w; });
+                    // a bioregion is listed with the places (bioregion.do, 2026-12-21) and is no entry of the Places box
+                    return g.kind === "place" && g.items.some(function (i) { return String(i.url || "").indexOf("bioregion.do") !== 0 && (i.name || i.label.split(",")[0]).trim().toLowerCase() === w; });
                 });
             }).catch(function () { return false; });
     }
