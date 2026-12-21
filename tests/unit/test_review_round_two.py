@@ -55,6 +55,19 @@ def test_b3_the_not_found_page_of_the_header_box_offers_close_names():
     assert "PlaceCheck.nearest(" in mean and "PlaceCheck.distance(" in mean, "the place check of filters.do is not reused"
 
 
+def test_c1_the_comparison_tool_has_one_name():
+    """C1: the link "Compare side by side" (taxon pages) opened a page headed "Compare images side by side" whose
+    tool bar button and tab said "Compare images". One name in all three: Compare images."""
+    tools = read("web/common/pageToolLinks.jsp")
+    assert 'id="taxon_compare_species"' in tools and ">Compare images</a>" in tools and ">Compare side by side<" not in tools
+    assert '"Compare images - AntWeb"' in read("web/search/compareImages.jsp")
+    body = read("web/search/compareImages-body.jsp")
+    assert '"View images" : "Compare images" %></h1>' in body
+    for page in ("web/common/pageToolLinks.jsp", "web/search/compareImages.jsp"):
+        assert "Compare images side by side" not in read(page), page
+    assert "<h1>" not in [l for l in body.split("\n") if "side by side" in l and "<h1>" in l], "the heading still says side by side"
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 if __name__ == "__main__":
