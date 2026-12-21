@@ -129,7 +129,7 @@ Select All
 <div class="adv_search_checkbox">&nbsp;</div>
 </logic:equal>
 
-<div class="page_divider project"></div>
+<%-- No divider line here (2026-12-21): it put the tool bar 7 px lower than on the other result views. --%>
 <%@ include file="/search/listNotFound.jsp" %>
 <%@ include file="/search/compareImagesLink.jsp" %>
 <div id="totals_and_tools_container">    
