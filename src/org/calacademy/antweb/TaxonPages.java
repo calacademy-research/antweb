@@ -234,7 +234,7 @@ public final class TaxonPages {
     }
 
     /**
-     * The new comparison (Compare images side by side) offers every species of the taxon to choose from: from genus
+     * The new comparison (Compare images) offers every species of the taxon to choose from: from genus
      * rank down. A subfamily's page listed thousands (9,635 checkboxes on Myrmicinae); there the genus pages offer it.
      */
     public static boolean offersCompareSideBySide(String rank) {

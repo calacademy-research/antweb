@@ -21,7 +21,7 @@
     // line the page is not a result view of an advanced search and keeps its title.
     String resultsTitle = org.calacademy.antweb.search.SearchLinks.viewTitle(
         org.calacademy.antweb.search.SearchLinks.viewName(request.getAttribute("viewImages") != null ? "viewImages" : "compareImages", null),
-        (String) request.getAttribute("searchSummaryLine"), "Compare images side by side - AntWeb");
+        (String) request.getAttribute("searchSummaryLine"), "Compare images - AntWeb");
 %>
 <tiles:insert beanName="antweb.default" beanScope="request" flush="true">
 	<tiles:put name="title" value="<%= resultsTitle %>" />

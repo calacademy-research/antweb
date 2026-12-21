@@ -1728,7 +1728,7 @@ def test_taxon_tool_names(desktop):
     page = _open_settled(desktop, "/description.do?genus=adetomyrma&rank=genus&project=allantwebants")
     try:
         names = page.locator("#tools .tool_label").evaluate_all("els => els.map(e => e.textContent.trim())")
-        for name in ("View images", "Compare side by side", "Overview of all species", "Maps by species", "Field guide", "Download"):
+        for name in ("View images", "Compare images", "Overview of all species", "Maps by species", "Field guide", "Download"):
             assert name in names, (name, names)
         for old in ("Compare species", "Compare Images", "Map Species", "Create Field Guide", "Download Data"):
             assert old not in names, (old, names)
@@ -1738,7 +1738,7 @@ def test_taxon_tool_names(desktop):
     try:
         names = page.locator("#tools .tool_label").evaluate_all("els => els.map(e => e.textContent.trim())")
         assert "Overview of all genera" in names and "Maps by genus" in names, names
-        assert "Compare side by side" not in names, "a subfamily offers every species of it to compare"
+        assert "Compare images" not in names, "a subfamily offers every species of it to compare"
     finally:
         page.close()
 

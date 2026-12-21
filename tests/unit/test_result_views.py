@@ -272,7 +272,7 @@ def test_the_tab_title_of_a_result_view_names_the_view_and_the_search():
     view of a search keeps its own title."""
     for page, old in (("web/search/advancedSearchResults.jsp", "Advanced Specimen Search - AntWeb"),
                       ("web/search/advancedSearchResultsByTaxon.jsp", "Search Results by Taxon - AntWeb"),
-                      ("web/search/compareImages.jsp", "Compare images side by side - AntWeb"),
+                      ("web/search/compareImages.jsp", "Compare images - AntWeb"),
                       ("web/search/fieldGuide.jsp", "Field Guide - AntWeb")):
         src = read(page)
         assert '<tiles:put name="title" value="%s" />' % old not in src, page + " still has one title for every search"

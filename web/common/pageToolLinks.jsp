@@ -41,10 +41,10 @@
     String tqBase = AntwebProps.getDomainApp() + "/" + tq;
 %>
             <div class="tool_label"><a id="taxon_view_images" rel="nofollow" href="<%= org.calacademy.antweb.util.Html.escAttr(tqBase + "&output=viewImages") %>">View images</a></div>
-<%   // Compare side by side lists every species of the taxon to choose from: from genus rank down (2026-12-21: a
+<%   // Compare images (the link said "Compare side by side" until 2026-12-21: one name everywhere) lists every species of the taxon to choose from: from genus rank down (2026-12-21: a
      // subfamily listed thousands, 9,635 checkboxes on Myrmicinae). TaxonPages.offersCompareSideBySide.
      if (org.calacademy.antweb.TaxonPages.offersCompareSideBySide(taxon.getRank())) { %>
-            <div class="tool_label"><a id="taxon_compare_species" rel="nofollow" href="<%= org.calacademy.antweb.util.Html.escAttr(tqBase + "&output=compareImages") %>">Compare side by side</a></div>
+            <div class="tool_label"><a id="taxon_compare_species" rel="nofollow" href="<%= org.calacademy.antweb.util.Html.escAttr(tqBase + "&output=compareImages") %>">Compare images</a></div>
 <%   }
    } %>
 <%-- The old tools stay until their replacements do what they did (Brian Fisher 2026-12-18), under names that say what

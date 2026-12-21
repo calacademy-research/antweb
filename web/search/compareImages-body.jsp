@@ -131,7 +131,7 @@
 
 <div id="page_contents">
 <div id="compare_images_page">
-<h1><%= request.getAttribute("viewImages") != null ? "View images" : "Compare images side by side" %></h1>
+<h1><%= request.getAttribute("viewImages") != null ? "View images" : "Compare images" %></h1>
 <%@ include file="/search/compareImagesLink.jsp" %>
 <%-- what this view shows (the species compared, or the counts of View images), written by the script; what was
      searched is said above the tool bar (search/searchSummary.jsp) --%>
