@@ -45,6 +45,16 @@ def test_b1_a_failed_field_guide_keeps_the_tool_bar():
     assert "FIELD_GUIDE_FAILED" in action and "could not be made" in action
 
 
+def test_b3_the_not_found_page_of_the_header_box_offers_close_names():
+    """B3: "Madagscar" and Enter said only "Nothing in AntWeb matches Madagscar." The not-found answer of the box
+    (SmartSearch) adds "Did you mean ...?" (DidYouMean, which uses the place check of the search page)."""
+    smart = read("src/org/calacademy/antweb/search/SmartSearch.java")
+    empty = smart[smart.index("if (s.isEmpty())"):]
+    assert "DidYouMean.html(" in empty[:empty.index("request.setAttribute(")], "no close names on the not-found page"
+    mean = read("src/org/calacademy/antweb/search/DidYouMean.java")
+    assert "PlaceCheck.nearest(" in mean and "PlaceCheck.distance(" in mean, "the place check of filters.do is not reused"
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 if __name__ == "__main__":

@@ -2215,7 +2215,7 @@ jobs:
             cat /tmp/out.txt
             grep -q "^OK (11 tests)" /tmp/out.txt
             # 2026-12-21, the All filters page: the Places check, the stored values suggested under text fields, the Adm1 list
-            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/PlaceCheckTest.java /t/org/calacademy/antweb/search/FieldValuesTest.java /t/org/calacademy/antweb/search/Adm1OptionsTest.java
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/PlaceCheckTest.java /t/org/calacademy/antweb/search/FieldValuesTest.java /t/org/calacademy/antweb/search/Adm1OptionsTest.java /t/org/calacademy/antweb/search/DidYouMeanTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.PlaceCheckTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (6 tests)" /tmp/out.txt
@@ -2225,6 +2225,10 @@ jobs:
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.Adm1OptionsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (3 tests)" /tmp/out.txt
+            # DidYouMeanTest (2026-12-21): close names on the not-found page of the header search box
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.DidYouMeanTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (5 tests)" /tmp/out.txt
             # TaxonTableTest (2026-12-19): the compact species table of the results by taxon (counts, country columns, summary)
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/TaxonTableTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.TaxonTableTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
