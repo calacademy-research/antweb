@@ -24,11 +24,18 @@ public final class PlaceCheck {
         public final String name;
         public final String kind;
         public final String parent;
+        /** False for a name AntWeb no longer uses: it is known (specimens may carry it) but not offered. */
+        public final boolean current;
 
         public Place(String name, String kind, String parent) {
+            this(name, kind, parent, true);
+        }
+
+        public Place(String name, String kind, String parent, boolean current) {
             this.name = name;
             this.kind = kind;
             this.parent = parent;
+            this.current = current;
         }
     }
 
@@ -101,7 +108,7 @@ public final class PlaceCheck {
         int bestDistance = allowed + 1;
         boolean bestIsCountry = false;
         for (Place p : places) {
-            if (p.name == null) continue;
+            if (p.name == null || !p.current) continue;
             String name = plain(p.name);
             if (Math.abs(name.length() - plain.length()) > allowed) continue;
             int d = distance(plain, name, allowed);

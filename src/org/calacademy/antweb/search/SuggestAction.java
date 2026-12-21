@@ -92,6 +92,7 @@ public final class SuggestAction extends AntwebAction {
         out.put("type", type);
         out.put("loaded", FieldValues.isLoaded(type));
         out.put("values", FieldValues.find(type, q));
+        if (!FieldValues.isLoaded(type)) response.setHeader("Cache-Control", "no-store");   // an answer before the lists are read is not kept
         return json(out, response);
     }
 
@@ -99,13 +100,15 @@ public final class SuggestAction extends AntwebAction {
     private static ActionForward placeCheck(String q, HttpServletResponse response) throws IOException {
         if (q != null && q.length() > 4000) q = q.substring(0, 4000);
         List<PlaceCheck.Place> places = new ArrayList<>();
-        List<org.calacademy.antweb.geolocale.Geolocale> live = GeolocaleMgr.getLiveGeolocales();
+        // every country and adm1 AntWeb has a row for, old names too: specimens may carry them
+        List<org.calacademy.antweb.geolocale.Geolocale> live = GeolocaleMgr.getGeolocales();
         if (live != null)
             for (org.calacademy.antweb.geolocale.Geolocale g : live)
                 if ("country".equals(g.getGeorank()) || "adm1".equals(g.getGeorank()))
-                    places.add(new PlaceCheck.Place(g.getName(), g.getGeorank(), g.getParent()));
+                    places.add(new PlaceCheck.Place(g.getName(), g.getGeorank(), g.getParent(), g.getIsLive()));
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("loaded", live != null);
+        if (live == null) response.setHeader("Cache-Control", "no-store");
         // while the places are loading nothing is known: every entry passes
         out.put("results", live == null ? new ArrayList<>() : PlaceCheck.checkAll(q, places));
         return json(out, response);
@@ -113,7 +116,7 @@ public final class SuggestAction extends AntwebAction {
 
     private static ActionForward json(Map<String, Object> out, HttpServletResponse response) throws IOException {
         response.setContentType("application/json;charset=UTF-8");
-        response.setHeader("Cache-Control", "public, max-age=300");
+        if (!response.containsHeader("Cache-Control")) response.setHeader("Cache-Control", "public, max-age=300");
         response.getWriter().write(new Gson().toJson(out));
         return null;
     }
