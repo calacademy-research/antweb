@@ -1288,3 +1288,97 @@ def test_locality_collections_table(desktop):
         assert not _unexpected(page.errors), f"uncaught JS errors: {page.errors}"
     finally:
         page.close()
+
+
+# ---- Favorite images, Statistics, Imaging progress (review of 2026-12-20) ----
+
+def test_favorite_images_are_paged_with_captions_under_the_images(desktop):
+    """favs.do was one endless page, the name in white over each image. Now 60 tiles a page with Previous and Next at
+    the top and the bottom, and under each image its taxon (italic, without the subfamily) and specimen code."""
+    page = _open_settled(desktop, "/favs.do")
+    try:
+        tiles = page.locator(".fav_tile").count()
+        if tiles == 0:
+            assert page.locator("#favs_none").count() == 1, "no tiles and no 'no favorite images' line"
+            pytest.skip("no favorite images on this server")
+        assert tiles <= 60, f"{tiles} tiles on one page"
+        assert page.locator("#favs_pager_top").count() == 1 and page.locator("#favs_pager_bottom").count() == 1
+        got = page.evaluate("""() => { const t = document.querySelector('.fav_tile'); const img = t.querySelector('.slide');
+            const cap = t.querySelector('.fav_caption');
+            return {below: cap.getBoundingClientRect().top >= img.getBoundingClientRect().bottom - 1,
+                    color: getComputedStyle(cap).color, text: cap.textContent.replace(/\\s+/g, ' ').trim(),
+                    italic: !!cap.querySelector('i'), code: !!cap.querySelector('a[href*="specimen.do"]')}; }""")
+        assert got["below"], "the caption is not under the image"
+        assert got["color"] not in ("rgb(255, 255, 255)",), f"caption colour {got['color']}"
+        assert got["code"], f"no specimen code in the caption {got['text']!r}"
+        assert not re.match(r"^[A-Z][a-z]+inae\b", got["text"]), f"the caption starts with the subfamily: {got['text']!r}"
+        nxt = page.locator("#favs_pager_top a.pager_next")
+        if nxt.count() == 0:
+            assert tiles < 60 or "Page 1 of 1" in page.locator("#favs_pager_top").inner_text()
+            return
+        first = page.locator(".fav_tile a").first.get_attribute("href")
+        nxt.click()
+        page.wait_for_load_state("domcontentloaded")
+        assert "page=2" in page.url, page.url
+        assert "Page 2 of" in page.locator("#favs_pager_top").inner_text()
+        assert page.locator(".fav_tile a").first.get_attribute("href") != first, "page 2 shows the tiles of page 1"
+        assert page.locator("#favs_pager_bottom a.pager_previous").count() == 1, "no Previous at the bottom of page 2"
+        assert not _unexpected(page.errors), f"uncaught JS errors: {page.errors}"
+    finally:
+        page.close()
+
+
+def test_statistics_page_explains_its_headline_numbers(desktop):
+    """statsPage.do: a line under the image and imaged-species headlines says how they differ from the tables; Sum is a
+    footer row (no typed dashes); row labels are left-aligned."""
+    page = _open_settled(desktop, "/statsPage.do")
+    try:
+        if page.locator("#stats_page").count() == 0:
+            pytest.skip("statsPage.do without the changes of 2026-12-21 (not deployed yet)")
+        for ident in ("stats-images-note", "stats-imaged-note", "stats-images-table-note", "stats-imaged-table-note"):
+            assert page.locator(f"#{ident}").count() == 1 and page.locator(f"#{ident}").inner_text().strip(), f"no #{ident}"
+        body = page.locator("#stats_page").inner_text()
+        assert "-----" not in body, "typed dashes on the page"
+        assert "nightly" not in body, "the page says nightly"
+        got = page.evaluate("""() => { const rows = [...document.querySelectorAll('#stats_page table tr')].filter(r => r.cells.length > 1 && r.cells[0].tagName === 'TD');
+            return {rows: rows.length, right: rows.filter(r => getComputedStyle(r.cells[0]).textAlign === 'right').length,
+                    numbersLeft: rows.filter(r => getComputedStyle(r.cells[1]).textAlign === 'left' && /^[\\d,]+$/.test(r.cells[1].textContent.trim())).length,
+                    foot: [...document.querySelectorAll('#stats_page tfoot td')].map(c => c.textContent.trim())}; }""")
+        assert got["rows"] > 5 and got["right"] == 0, f"{got['right']} of {got['rows']} row labels are right-aligned"
+        assert got["numbersLeft"] == 0, "numbers are left-aligned"
+        assert got["foot"] and got["foot"][0] == "Sum", got["foot"]
+    finally:
+        page.close()
+
+
+def test_imaging_progress_headline_axis_tables_and_definition(desktop):
+    page = _open_settled(desktop, "/imagingProgress.do")
+    try:
+        if page.locator("#ip-not-counted").count():
+            pytest.skip("imaging progress not counted on this server")
+        if page.locator("#ip-with-fossils").count() == 0:
+            assert page.locator("#ip-headline").count() == 0, "a headline without the number with fossils"
+            pytest.skip("imagingProgress.do without a headline on this server")
+        note = page.locator("#ip-with-fossils").inner_text()
+        assert re.search(r"living species; with fossils: [\d,]+ of [\d,]+", note), note
+        assert "failed a check" in page.locator("#ip-red-flag-definition").inner_text()
+        got = page.evaluate("""() => { const w = document.documentElement.clientWidth;
+            const wide = [...document.querySelectorAll('#imaging-progress table')].filter(t => {
+                const box = t.closest('.ip-scroll'); const r = (box || t).getBoundingClientRect(); return r.right > w + 1; }).map(t => t.id);
+            const svg = document.getElementById('ip-trend');
+            const dates = svg ? [...svg.querySelectorAll('text.ip-date')].map(t => t.textContent.trim()) : null;
+            const axis = svg ? [...svg.querySelectorAll('text.ip-axis')].map(t => parseInt(t.textContent.replace(/,/g, ''), 10)) : null;
+            return {wide, dates, axis, scrollX: document.documentElement.scrollWidth > w + 1}; }""")
+        assert got["wide"] == [] and not got["scrollX"], f"tables wider than the page: {got['wide']}"
+        if got["dates"] is not None:
+            assert len(got["dates"]) == 3 and all(re.match(r"\\d{4}-\\d\\d-\\d\\d$", d) for d in got["dates"]), got["dates"]
+            assert got["dates"] == sorted(got["dates"]), got["dates"]
+            top, bottom = max(got["axis"]), min(got["axis"])
+            assert bottom % 5 == 0 or bottom < 20, f"the axis starts at {bottom}, not a round number"
+            days = page.evaluate("""() => [...document.querySelectorAll('#ip-trend-table tbody tr')].map(r => parseInt(r.cells[1].textContent.replace(/,/g, ''), 10))""")
+            if days:
+                assert bottom <= min(days) and bottom >= min(days) * 0.95 - 1, f"axis from {bottom}, smallest day {min(days)}"
+                assert top >= max(days), f"axis to {top}, largest day {max(days)}"
+        assert not _unexpected(page.errors), f"uncaught JS errors: {page.errors}"
+    finally:
+        page.close()
