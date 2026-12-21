@@ -1149,3 +1149,34 @@ def test_view_images_scrolls_with_the_page_and_fits_the_window(browser):
         assert _unexpected(errors) == [], errors
     finally:
         ctx.close()
+
+
+def test_compare_images_chooser_narrows_and_change_species_returns(desktop):
+    """Compare images of a search with more than 10 imaged species: the chooser is by name, a box narrows it, the
+    button is above and under the list; from the comparison, Change species reopens the chooser with the same ticks."""
+    page = _open_settled(desktop, "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
+                         "&genus=Tetramorium&genusSearchType=equals&country=Madagascar&output=compareImages")
+    try:
+        page.wait_for_selector("#ci_chooser .ci_chooser_list li")
+        names = page.locator("#ci_chooser .ci_chooser_list li label span").all_inner_texts()
+        assert len(names) > 10 and names == sorted(names, key=str.lower), "the chooser is not by name: " + ", ".join(names[:5])
+        assert page.locator("#ci_compare_chosen").count() == 1 and page.locator("#ci_compare_chosen_bottom").count() == 1
+        first, second = names[0], names[1]
+        page.fill("#ci_filter", first.split()[1][:5])
+        shown = page.locator("#ci_chooser .ci_chooser_list li:visible label span").all_inner_texts()
+        assert shown and len(shown) < len(names) and first in shown, shown[:5]
+        page.fill("#ci_filter", "")
+        for name in (first, second):
+            page.locator("#ci_chooser .ci_chooser_list li", has_text=name).first.locator("input").check()
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+            page.click("#ci_compare_chosen_bottom")
+        page.wait_for_selector("#compare_images .ci_column")
+        assert page.locator("#compare_images .ci_column").count() == 2, page.url
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+            page.click("#ci_change_species")
+        page.wait_for_selector("#ci_chooser .ci_chooser_list li")
+        ticked = page.locator("#ci_chooser .ci_chooser_list input:checked").count()
+        assert ticked == 2, f"Change species came back with {ticked} species ticked"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()

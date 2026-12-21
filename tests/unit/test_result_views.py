@@ -216,6 +216,22 @@ def test_view_images_pager_counts_and_missing_rows():
     assert "have something missing" in page, "the counts do not follow the missing-rows choice"
 
 
+def test_compare_images_chooser_and_change_species():
+    """Item 9: the chooser by name with a box to narrow it and the button also under the list; from the comparison a
+    Change species link back to the chooser with the same species ticked; a column says when the caste filter leaves
+    out some of its specimens ("7 worker specimens of 13")."""
+    src = read(VIEW)
+    chooser = src[src.index("function chooserPage()"):src.index("if (data.bySpecimen && data.truncated)")]
+    assert "localeCompare" in chooser, "the chooser is not sorted by name"
+    assert "ci_filter" in chooser and "addEventListener('input'" in chooser, "no box to narrow the chooser"
+    assert "ci_compare_chosen_bottom" in chooser, "the Compare button is only above a long list"
+    assert "ciBack=" in chooser and "pick=" in chooser, "the chooser cannot be reopened with the same species ticked"
+    compare = src[src.index("  speciesLine(data.columns || []);"):]
+    assert "ci_change_species" in src and "'#pick='" in src, "the comparison has no Change species link"
+    assert "' specimens') + ' of ' +" in compare or "+ ' of ' + " in compare, "a column does not say how many specimens the caste filter leaves out"
+    assert '"ciBack"' in read("src/org/calacademy/antweb/search/SearchLinks.java"), "the tool bar would carry the chooser's mark to other views"
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 if __name__ == "__main__":
