@@ -986,6 +986,28 @@ def test_ticked_species_open_in_compare_images_and_survive_back(desktop):
         page.close()
 
 
+def test_species_list_tick_made_while_loading_is_kept(desktop):
+    """A tick made as soon as the rows are there, before the page has finished loading, is still there when it has
+    (the ticks were restored again at "pageshow", which cleared it)."""
+    page = desktop.new_page()
+    page.errors = []
+    page.on("pageerror", lambda err: page.errors.append(str(err)))
+    try:
+        page.goto(BASE_URL + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
+                  "&places=Comoros%0D%0AMayotte&resultRank=species&output=list", wait_until="domcontentloaded", timeout=90000)
+        first = page.locator("#taxon_table tr.tt_row input[name='chosen']").first
+        first.check()
+        try:
+            page.wait_for_load_state("load", timeout=60000)
+        except sync_api.TimeoutError:
+            pass   # as _goto: the check does not need the last image
+        page.wait_for_timeout(500)
+        assert first.is_checked(), "the tick made while the page was loading was cleared"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
 def test_example_then_one_click_on_search_opens_the_species_list(desktop):
     """Eye check 2026-12-20: on the All filters page, the example "Species of Comoros and Mayotte" filled the form,
     but the first click on Search did nothing (only a second click searched)."""

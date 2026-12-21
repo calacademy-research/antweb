@@ -75,6 +75,18 @@ class CompareImagesButtonTest(unittest.TestCase):
         for src in (bar, taxon):
             self.assertNotIn("td.tt_name a", src, "the name is read from the status icon link")
 
+    def test_a_tick_made_while_the_page_loads_is_kept(self):
+        """2026-12-21: a tick made while the page was still loading was cleared: the ticks were restored again on
+        every "pageshow" (it also fires at the end of a normal load), which unticks every box not in storage. They are
+        restored once when the script runs, and on pageshow only for a page that came back from the back/forward
+        cache (event.persisted)."""
+        taxon = read("web/search/advancedSearchResultsByTaxon-body.jsp")
+        script = taxon[taxon.index('var key = "tt_ticks:"'):]
+        script = script[:script.index("</script>")]
+        self.assertNotIn('window.addEventListener("pageshow", restore);', script)
+        self.assertRegex(script, r'window\.addEventListener\("pageshow", function \((\w+)\) \{ if \(\1 && \1\.persisted\) restore\(\); \}\);')
+        self.assertRegex(script, r"\n  restore\(\);\s*\n\}\)\(\);", "the ticks are no longer restored when the script runs")
+
 
 if __name__ == "__main__":
     unittest.main()
