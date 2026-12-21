@@ -188,6 +188,17 @@ def test_c9_the_large_image_page_keeps_the_map_tab_and_goes_back_to_the_images_t
     assert images.count("bigPicture.do?name=") == images.count("&amp;from=images") == 3
 
 
+def test_c10_the_specimen_list_pager_has_first_and_last():
+    """C10: the pages of a search result had only Previous and Next. First, Last and "Page 3 of 16" stand beside them."""
+    pager = read("web/search/searchPager.jsp")
+    for mark in ('class="search_pager_first"', 'class="search_pager_last"', 'class="search_pager_page"', "pagerFirstUrl", "pagerLastUrl"):
+        assert mark in pager, mark
+    assert 'class="search_pager_prev"' in pager and 'class="search_pager_next"' in pager
+    body = read("web/search/advancedSearchResults-body.jsp")
+    assert "String pagerFirstUrl = null;" in body and "String pagerLastUrl = null;" in body
+    assert "searchPaging.getLastPage()" in body and "SearchPaging.pageUrl(" in body
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 if __name__ == "__main__":
