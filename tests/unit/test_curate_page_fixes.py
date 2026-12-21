@@ -60,8 +60,10 @@ def test_escaped_outputs():
     for f in ("descEditImageConfirm-body.jsp", "overviewImageConfirmForm-body.jsp", "taxonImageConfirmForm-body.jsp"):
         absent("web/common/descEdit/" + f, r"<%=\s*imageUrl\s*%>|\+ imageUrl \+", "uploaded file address raw")
     absent("web/common/statusesDisplay.jsp", r"<%=\s*statusSet\s*%>", "status set from the request raw")
-    present("web/common/imageViewsDisplay.jsp", r"changeThumbTarget = org\.calacademy\.antweb\.util\.Html\.escAttr\("
-            r"org\.calacademy\.antweb\.util\.Html\.js\(changeThumbTarget\)\)", "address not escaped for the JavaScript string")
+    # 2026-12-21: the View choices are links to the page's own address with imgView= (no JavaScript string any more)
+    present("web/common/imageViewsDisplay.jsp", r'href="<%= Html\.escAttr\(imgViewTarget \+ "&imgView=h"\) %>"',
+            "address not escaped for the attribute")
+    absent("web/common/imageViewsDisplay.jsp", r"<%=\s*imgViewTarget", "address raw")
     val = "web/curate/speciesList/validateSpeciesList-body.jsp"
     for getter in ("getNormalizedName", "getMessage", "getSuggestion", "getCategory"):
         absent(val, r"<%=\s*item\." + getter + r"\(\)", getter + " raw")

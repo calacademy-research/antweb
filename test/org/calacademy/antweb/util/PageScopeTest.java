@@ -58,6 +58,15 @@ public class PageScopeTest extends TestCase {
         assertNull(PageScope.placeKind(params()::get, true));
     }
 
+    public void testPlaceQueryKeepsThePlaceThroughARedirect() {
+        assertEquals("", PageScope.placeQuery(params("taxonName", "myrmicinaepheidole megacephala")::get));
+        assertEquals("&countryName=Madagascar", PageScope.placeQuery(params("taxonName", "x", "countryName", "Madagascar")::get));
+        assertEquals("&countryName=Madagascar&adm1Name=Diana", PageScope.placeQuery(params("adm1Name", "Diana", "countryName", "Madagascar")::get));
+        assertEquals("&subregionName=Eastern+Africa", PageScope.placeQuery(params("subregionName", "Eastern Africa")::get));
+        assertEquals("&countryName=C%C3%B4te+d%27Ivoire", PageScope.placeQuery(params("countryName", "C\u00f4te d'Ivoire")::get));
+        assertEquals("&project=allantwebants", PageScope.placeQuery(params("project", "allantwebants", "countryName", "")::get));
+    }
+
     public void testShotViewDefaultsToHead() {
         assertEquals("h", PageScope.shot(null));
         assertEquals("h", PageScope.shot(""));

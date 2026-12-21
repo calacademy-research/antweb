@@ -57,7 +57,7 @@
     if (taxon.hasMap()) {
         String link_params = "specimen=" + specimen.getName().toLowerCase() + linkOverviewParams;
 %>
-                <li><a href="bigMap.do?specimen=<%= Html.escAttr(Html.url(specimen.getName())) %>&amp;<%= Html.escAttr(overview.getParams()) %>">Map</a></li>
+                <li><a href="bigMap.do?specimen=<%= Html.escAttr(Html.url(specimen.getName())) %>">Map</a></li>
 <%          
     }
 %>

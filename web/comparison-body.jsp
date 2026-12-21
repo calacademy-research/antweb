@@ -137,6 +137,8 @@ function chooseTarget(theForm) {
 		<input type="hidden" name="rank" value="<%= showTaxon.getRank() %>">
 
 		<input type="hidden" name="overview" value="<%= overview.getName() %>">
+		<%-- The place of this page goes with the form (2026-12-21): Compare Selected took the place of the session. --%>
+		<%= org.calacademy.antweb.util.PageScope.hiddenFields(overview.getParams(), null) %>
 
 		<div class="tools" id="compare_tools">
 			<div class="tool_select_toggle" title="Click to select all">

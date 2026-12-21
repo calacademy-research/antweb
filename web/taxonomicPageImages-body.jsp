@@ -27,24 +27,9 @@
 <%
    //AntwebUtil.log("error", "taxonomicPageImages-body.jsp title:" + title + " project:" + project);  
 
-    String thumb_choice= new String();
+    // The shot view of the address (imgView=), Head when it names none; not a cookie (2026-12-21).
     String head = "h";
-    String cookieName = "thumbs";
-    Cookie cookies [] = request.getCookies ();
-    Cookie myCookie = null;
-    if (cookies != null) {
-        for (Cookie cookie : cookies) {
-            if (cookie.getName().equals(cookieName)) {
-                myCookie = cookie;
-                break;
-            }
-        }
-    }
-    if (myCookie == null) {
-      thumb_choice = head;
-    } else {
-      thumb_choice = myCookie.getValue();
-    }
+    String thumb_choice = PageScope.shot(request.getParameter(PageScope.IMG_VIEW));
 
     // An overview is a Museum, Bioregion, Geolocale, (Project?).
     Overview overview = OverviewMgr.getOverview(request);

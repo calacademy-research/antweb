@@ -392,7 +392,7 @@ def test_large_genera_have_an_image_on_a_place_genus_images_page():
     (Taxon.setStrChunks, TaxonImageNamesTest)."""
     html = ns.get("/taxonomicPage.do?rank=genus&bioregionName=Afrotropical&images=true")
     assert "pheidole" in html.lower(), "Pheidole is not on the Afrotropical genus images page"
-    m = re.search(r"with no image in AntWeb \(\d+\):</b>(.*?)(?:<br|</div>|$)", html, re.S)
+    m = re.search(r"with no image in AntWeb \([\d,]+\):</b>(.*?)(?:<br|</div>|$)", html, re.S)
     unimaged = re.sub(r"<[^>]+>", " ", m.group(1)) if m else ""
     for genus in ("Pheidole", "Crematogaster"):
         assert genus not in unimaged, f"{genus} is listed with no image: {unimaged.strip()[:300]}"

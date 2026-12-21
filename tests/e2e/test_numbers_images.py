@@ -90,10 +90,11 @@ def places():
 
 
 def fetch_all_view(path):
-    """The page with the All view chosen ("Browse Images By: All", cookie thumbs=a), or None."""
+    """The page with the All view chosen ("View: All": imgView=a in the address since 2026-12-21; the cookie
+    thumbs=a before, still sent for a server that reads it), or None."""
     s = new_session()
     s.cookies.set("thumbs", "a")
-    return ns.fetch(path, s)
+    return ns.fetch(path + ("&" if "?" in path else "?") + "imgView=a", s)
 
 
 # ------------------------------------------------------------------------------------------- parsing

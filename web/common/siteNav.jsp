@@ -1,5 +1,5 @@
 <%-- The navigation under the header (tiles attribute siteNav of common/antweb-defs.jsp and antwebSecure-defs.jsp).
-     Reads the session taxon and the request's overview (OverviewMgr.getOverview), includes common/menuBar.jsp, then:
+     Reads the request's taxon (the session's only where the page has none) and the request's overview (OverviewMgr.getOverview), includes common/menuBar.jsp, then:
      nothing more on the home page (request URI with index.jsp or without .jsp); an empty page_context on the pages
      in its list (about, login, the World Ant Collections pages, the list pages, search pages ...); elsewhere the
      place navigation (projectNav, bioregionNav, museumNav, regionNav, subregionNav, countryNav or adm1Nav.jsp), then
@@ -17,7 +17,19 @@
 <%@ page import="java.util.*" %>
 
 <%
-	Taxon taxon = (Taxon) session.getAttribute("taxon");
+	// The taxon of this request when its action set one (BrowseAction, BigMapAction). The taxon left in the session
+	// by another page is used only where the page itself has none, and never on a place's list (taxonomicPage.do)
+	// or a specimen page (specimen.do, specimenImages.do), nor on a map made for this request (request attribute
+	// map): their Change View menu opened the genus another tab was browsing (2026-12-21).
+	Taxon taxon = null;
+	if (request.getAttribute("taxon") instanceof Taxon) {
+	  taxon = (Taxon) request.getAttribute("taxon");
+	} else if (request.getAttribute("mapTaxon") instanceof Taxon) {
+	  taxon = (Taxon) request.getAttribute("mapTaxon");
+	} else if (request.getAttribute("map") == null && (request.getRequestURI() == null
+	    || (!request.getRequestURI().contains("taxonomicPage") && !request.getRequestURI().contains("/specimen")))) {
+	  taxon = (Taxon) session.getAttribute("taxon");
+	}
 
 	Overview overview = OverviewMgr.getOverview(request);
 

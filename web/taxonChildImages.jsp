@@ -132,23 +132,8 @@
     }
 
 
-   String use_thumb = new String();
-   String the_cookie = "thumbs";
-   Cookie the_cookies [] = request.getCookies ();
-   Cookie reallyCookie = null;
-	   if (the_cookies != null) {
-           for (Cookie theCookie : the_cookies) {
-               if (theCookie.getName().equals(the_cookie)) {
-                   reallyCookie = theCookie;
-                   break;
-               }
-           }
-   }
-   if (reallyCookie == null) {
-	   use_thumb = "h";
-   } else {
-	   use_thumb = reallyCookie.getValue();
-   }
+   // The shot view of the address (imgView=), Head when it names none; not a cookie (2026-12-21).
+   String use_thumb = PageScope.shot(request.getParameter(PageScope.IMG_VIEW));
 	String choice_is = use_thumb;
 	String profile = "p";
 	String dorsal = "d";
@@ -175,8 +160,6 @@
       useShot = true;
       use_thumb = "d";
       choice_is="Dorsal";
-      String cookieStr = "";
-      if (reallyCookie != null) cookieStr = reallyCookie.getValue();
       //A.log("taxonChildImages.jsp useShot:" + useShot + " use_thumb:" + use_thumb + " choice_is:" + choice_is + " reallyCookie:" + cookieStr + " totalImaged:" + totalImaged);
     }
 
@@ -187,6 +170,8 @@
 <input form="getComparison" type="hidden" name="genus" value="<%= org.calacademy.antweb.util.Html.escAttr(taxon.getGenus()) %>">
 <% } %>
 <input form="getComparison" type="hidden" name="overview" value="<%= org.calacademy.antweb.util.Html.escAttr(overview.getName()) %>">
+<%-- The place of this page goes with the form (2026-12-21): the comparison took the place of the session. --%>
+<%= PageScope.hiddenFields(overview.getParams(), "getComparison") %>
 
  <%
     if (useShot) { %>

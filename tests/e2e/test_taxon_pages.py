@@ -164,16 +164,24 @@ def test_old_bioregion_project_link_keeps_its_filter():
     assert "Afrotropical" in title(r), (r.url, title(r))
 
 
-def test_last_place_filter_stays_for_the_session():
-    """Pinned (OverviewMgr.findOverview): a taxon page without a place parameter uses the place of the
-    session's previous page. project=allantwebants resets it."""
+def test_last_place_does_not_stay_for_the_session():
+    """A taxon page without a place parameter is about all of AntWeb, whatever the visit saw before (2026-12-21;
+    until then it took the place of the session's previous page, finding F10, and a second tab changed it)."""
     s = new_session()
     assert_ok(fetch("/country.do?name=Madagascar", session=s), "country.do?name=Madagascar")
     r = fetch("/browse.do?genus=mystrium&rank=genus", session=s)
     assert_ok(r)
-    assert "Madagascar" in title(r), f"the place of the previous page was not kept: {title(r)!r}"
+    assert "Madagascar" not in title(r), f"the place of the previous page was kept: {title(r)!r}"
     r = fetch("/browse.do?genus=mystrium&rank=genus&project=allantwebants", session=s)
     assert "Madagascar" not in title(r), title(r)
+
+
+def test_taxon_name_link_keeps_the_place_of_its_address():
+    """description.do?taxonName=...&countryName=... redirects to the name's page in that country (the redirect
+    dropped the place and the next page found it in the session until 2026-12-21)."""
+    r = fetch("/description.do?taxonName=amblyoponinaemystrium&countryName=Madagascar")
+    assert_ok(r)
+    assert "countryName=Madagascar" in r.url, r.url
 
 
 @pytest.mark.parametrize("query, expected", [
