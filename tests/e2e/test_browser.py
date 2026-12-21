@@ -1077,3 +1077,50 @@ def test_field_guide_of_a_place_says_where_its_maps_come_from(desktop):
         assert page.locator(".fg_taxon").count() >= 1
     finally:
         page.close()
+
+
+def test_subregion_images_page_counts_imaged_rows(desktop):
+    """A region's or subregion's images page chooses pictures like a country's: it said "0 Genera imaged (out of 143)"
+    and "no image" for a subfamily with 148 images."""
+    path = "/taxonomicPage.do?rank=subfamily&subregionName=Eastern%20Africa&images=true"
+    page = _open_settled(desktop, path)
+    try:
+        head = page.locator("h2.display_count")
+        imaged, total = int(head.get_attribute("data-imaged")), int(head.get_attribute("data-total"))
+        assert total > 0 and imaged > 0, f"{path}: {imaged} imaged of {total}"
+        assert not _unexpected(page.errors), page.errors
+    finally:
+        page.close()
+
+
+def test_subfamily_chart_adds_up_to_the_species_of_the_list(desktop):
+    """The species column of "Species and specimens per subfamily" sums to the page's Species / subspecies /
+    morphospecies (the list in its default view), once the daily update has stored the list's names."""
+    path = "/country.do?name=Comoros"
+    page = _open_settled(desktop, path)
+    try:
+        m = page.evaluate("""() => { const row = document.querySelector('#place-stats tr[data-stat="species"]');
+            const cells = [...document.querySelectorAll('#place_charts .pc_row2:not(.pc_head2) .pc_cell:nth-of-type(1) .pc_num')];
+            const note = document.querySelector('#place_charts .pc_wide .pc_note');
+            return {species: row ? Number(row.dataset.n) : -1, fromList: !!note && note.textContent.includes('in its default view'),
+                    sum: cells.reduce((a, e) => a + Number(e.textContent.replace(/,/g, '')), 0),
+                    labels: [...document.querySelectorAll('#place_charts .pc_row2 .pc_label')].map(e => e.textContent.trim())}; }""")
+        assert not any(l.lower() in ("other", "(formicidae)", "") for l in m["labels"]), m["labels"]
+        if not m["fromList"]:
+            pytest.skip("the list's names are not stored yet (the daily update stores them)")
+        assert m["sum"] == m["species"], m
+    finally:
+        page.close()
+
+
+def test_place_that_is_not_live_and_empty_has_a_short_page(desktop):
+    path = "/adm1.do?name=Abkhazia&country=Georgia"
+    page = _open_settled(desktop, path)
+    try:
+        assert "tonight" not in page.inner_text("body")
+        if page.locator("#place-empty").count() == 0:
+            pytest.skip("Abkhazia is live or has records on this server")
+        assert "No specimens in AntWeb are recorded from Abkhazia." in page.inner_text("#place-empty")
+        assert page.locator("#place-stats").count() == 0 and page.locator("#place_charts").count() == 0
+    finally:
+        page.close()
