@@ -87,9 +87,10 @@
     if (map.getCached() != null) justCached = (AntwebUtil.secsSince(map.getCached()) < 60);
 
     //A.log("justCached:" + justCached + " date:" + map.getCached());
-    if (!justCached) {
-      String linkStr = ".";
-      if (map.getCached() != null) linkStr = " <font color=green>" + map.getCached() + "</font>.";
+    // Only for a map that was kept from an earlier request (none is since MapMgr was switched off; until 2026-12-21
+    // every map that was never kept said "This map was cached.").
+    if (map.getCached() != null && !justCached) {
+      String linkStr = " <font color=green>" + map.getCached() + "</font>.";
       cacheNote = "<b>*</b>This map was cached" + linkStr;
       if (LoginMgr.isCurator(request)) {
         cacheNote += " <a href='" + Html.escAttr(HttpUtil.getTarget(request) + "&refresh=true") + "'>Refresh map</a>.";
@@ -275,25 +276,12 @@
         <%
           taxon.generateBrowserParams(overview);
           //if (AntwebProps.isDevMode()) AntwebUtil.log("dynamicMap.jsp taxon:" + taxon + " browserParams:" + taxon.getBrowserParams());
-          String overviewDo = "description.do";
-          if (taxon instanceof Specimen) overviewDo = "specimen.do";
-          //if (overview instanceof Country) overviewDo = "country.do";
           if (taxon.toString() != null || "null".equals(taxon)) {
             //A.log("dynamicMap-body.jsp taxon:" + taxon + " overview:" + overview);      
         %>
-        <div class="links">
-            <ul>
-                <li><a href="<%= overviewDo %>?<%= taxon.getBrowserParams() %>">Overview</a></li>
-
-             <% if (taxon instanceof Specimen) { %>                
-                <li><a href="specimenImages.do?name=<%= specimen.getCode() %>">Images</a></li>
-             <% } else { %>
-                <li><a href="browse.do?<%= taxon.getBrowserParams() %>"><%= Rank.getNextPluralRank(rank) %></a></li>
-                <li><a href="images.do?<%= taxon.getBrowserParams() %>">Images</a></li>
-             <% } %>             
-                <li>Map</li>
-            </ul>
-        </div>
+        <%  String taxonTab = "map";
+            String taxonTabParams = taxon.getBrowserParams(); %>
+        <%@ include file="/common/taxonTabs.jsp" %>
         <%@ include file="/common/viewInAntCat.jsp" %>
         <div class="clear"></div>
 
@@ -329,10 +317,30 @@
 </div>
 
 <div id="page_data">
+<%  // The family is not drawn on one map (2026-12-21: the page was a cache note and a map of no height): say so and
+    // offer each living subfamily's map in the same place.
+    if (isTaxon && Boolean.TRUE.equals(request.getAttribute(org.calacademy.antweb.TaxonPages.MAP_TOO_LARGE))) {
+      String tooLargeParams = overview == null ? "" : "&" + overview.getParams();
+%>
+    <div id="map_too_large" style="margin:12px 0; padding:10px 14px; border-left:4px solid #c8a200; background:#fff8dc;">
+        <p><b><%= Html.esc(taxon.getPrettyName()) %> has too many records to draw on one map.</b> Choose a subfamily to see its map:</p>
+        <p>
+<%    int tooLargeCount = 0;
+      for (Taxon mapSubfamily : TaxonMgr.getSubfamilies()) {
+        if (mapSubfamily == null || !mapSubfamily.isValid() || mapSubfamily.getIsFossil()) continue;
+        ++tooLargeCount;
+%><%= tooLargeCount > 1 ? ", " : "" %><a href="<%= Html.escAttr(AntwebProps.getDomainApp() + "/bigMap.do?taxonName=" + Html.url(mapSubfamily.getTaxonName()) + tooLargeParams) %>"><%= Html.esc(mapSubfamily.getPrettyName()) %></a><%
+      } %>
+        </p>
+    </div>
+<%  } else if (isTaxon && !map.hasPoints()) { %>
+    <p id="map_none">No specimen of <%= Html.esc(taxon.getPrettyName()) %><%= overview == null || Project.ALLANTWEBANTS.equals(overview.getName()) ? "" : " in " + Html.esc(overview.getTitle()) %> has coordinates, so there is no map.</p>
+<%  } else { %>
     <div id="map">
         <%@include file="/maps/googleMapInclude.jsp" %>
         <div class="clear"></div>
     </div>
+<%  } %>
 
     <div class="clear"></div>
 

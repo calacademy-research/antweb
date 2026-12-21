@@ -2,7 +2,7 @@
      taxonomicPageImages-body.jsp (uses their overview): the place's name linked to its list page, the Overview, Taxa
      and Images menus (taxonomicPage.do by rank, the statusSet of the address kept, never the session), and, for
      every kind of place (museums, regions, subregions, countries, adm1s, bioregions; projects other than All AntWeb
-     and the AntCat list), View images, Field Guides and Download Data (speciesListDownload.do). Species links are left out above 700 species (2000 for admins). Stops when there is no
+     and the AntCat list), View images, Field guide (a menu by rank) and Download (speciesListDownload.do), named as the tools of a taxon page are (2026-12-21). Species links are left out above 700 species (2000 for admins). Stops when there is no
      overview. Docs: docs/flows/places.md, docs/numbers.md rows 36 and 37. --%><%
     if (overview == null) {
       AntwebUtil.log("Overview not found in overviewHeading.jsp");
@@ -107,7 +107,7 @@
 <%    }
     } %>
                 <div class="tool_label" id="project_fg">
-                    Field Guides
+                    <span id="place_field_guide">Field guide</span>
                     <div id="pfg_choices">
                         <ul>
                         <% 
@@ -122,7 +122,7 @@
                         </ul>
                     </div>
                 </div>
-                <div class="tool_label"><span id="download_data">Download Data</span></div>
+                <div class="tool_label"><span id="download_data">Download</span></div>
                 <div class="clear"></div>
             </div>
             <div class="clear"></div>

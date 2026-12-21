@@ -131,7 +131,7 @@
 
 <div id="page_contents">
 <div id="compare_images_page">
-<h1><%= request.getAttribute("viewImages") != null ? "View images" : "Compare images" %></h1>
+<h1><%= request.getAttribute("viewImages") != null ? "View images" : "Compare images side by side" %></h1>
 <%@ include file="/search/compareImagesLink.jsp" %>
 <%-- what this view shows (the species compared, or the counts of View images), written by the script; what was
      searched is said above the tool bar (search/searchSummary.jsp) --%>
@@ -268,7 +268,7 @@
     update();
   }
   if (data.bySpecimen && data.truncated) document.getElementById('ci_truncated').hidden = false;   // review of #489
-  if (data.bySpecimen) { document.title = document.title.replace('Compare images', 'View images'); bySpecimenPage(); return; }
+  if (data.bySpecimen) { document.title = document.title.replace('Compare images side by side', 'View images'); bySpecimenPage(); return; }
   // A pasted list of specimen codes (Michele Esposito 2026-12-18): one row a specimen, in the pasted order; its first
   // head, profile and dorsal image side by side. The caste, view and zoom switches are for comparing species and
   // are not shown; the slider sets the image size; a click enlarges, the arrow keys then step (up, down: specimen;

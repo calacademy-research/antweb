@@ -90,10 +90,18 @@ def test_field_guide_says_where_its_maps_and_summaries_come_from_and_prints_well
 
 
 def test_one_name_for_the_field_guide_button():
-    """Place pages say "Field Guides"; the taxon page's button said "Create Field Guide"."""
+    """The taxon page's button said "Create Field Guide" and the place pages "Field Guides": both say "Field guide",
+    and the place pages' other tools use the words of the taxon pages too ("View images", "Download"; combined
+    branch of 2026-12-21). The place pages keep their menu by rank."""
     src = read("web/common/pageToolLinks.jsp")
     assert "Create Field Guide" not in src
     assert re.search(r'<a id="taxon_field_guide" href="[^"]*">Field guide</a>', src)
+    assert ">Download</span>" in src and ">View images</a>" in src
+    place = read("web/common/overviewHeading.jsp")
+    tools = place[place.index('<div id="tools">'):place.index('<div id="download_data_overlay"')]
+    assert '<span id="place_field_guide">Field guide</span>' in tools and 'id="pfg_choices"' in tools
+    assert '<span id="download_data">Download</span>' in tools and ">View images</a>" in tools
+    assert "Field Guides" not in tools and "Download Data" not in tools
 
 
 def test_no_leaked_sentence_about_tonights_update():
@@ -145,7 +153,7 @@ def test_list_headings_reverse_and_show_the_sort():
 
 def test_every_kind_of_place_has_the_same_tool_row():
     """Region, subregion and bioregion pages had no tools and museums no View images. Every kind of place gets View
-    images, Field Guides and Download Data, each from the page's own place and only with a filter the target has."""
+    images, Field guide and Download, each from the page's own place and only with a filter the target has."""
     src = read("web/common/overviewHeading.jsp")
     assert "boolean ohTools = overview instanceof Museum || overview instanceof Geolocale || overview instanceof Bioregion" in src
     assert "overview instanceof org.calacademy.antweb.geolocale.Adm1 || overview instanceof org.calacademy.antweb.geolocale.Country || overview instanceof Project" not in src

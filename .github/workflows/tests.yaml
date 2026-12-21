@@ -477,6 +477,10 @@ jobs:
         run: python3 tests/unit/test_map_popups.py
       - name: Search maps colour each species, with a legend (tests/unit/test_map_species_colours.py, runs drawMap.js in node)
         run: python3 tests/unit/test_map_species_colours.py
+      - name: Taxon pages review of 2026-12-21, maps, notes, tools, tabs (tests/unit/test_taxon_pages_review.py, runs drawMap.js in node)
+        run: python3 tests/unit/test_taxon_pages_review.py
+      - name: The nine review branches of 2026-12-21 combined, pages two branches changed (tests/unit/test_review_batch_combined.py)
+        run: python3 tests/unit/test_review_batch_combined.py
 
       - name: Sorting a search keeps every search parameter (tests/unit/test_sort_extras.py, runs specimen_list.js in node)
         run: python3 tests/unit/test_sort_extras.py
@@ -780,6 +784,20 @@ jobs:
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.ImagesAnywhereTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (19 tests)" /tmp/out.txt
+          '
+
+      - name: Java unit tests of the taxon pages review (even map sample and its sentence, name notes, tool names, paging; 2026-12-21)
+        run: |
+          docker run --rm --entrypoint sh -v "$PWD/test:/t:ro" antweb/antweb:dev -c '
+            set -e
+            C=/usr/local/antweb/WEB-INF/classes
+            test -f $C/org/calacademy/antweb/TaxonPages.class
+            CP="$C:/usr/local/antweb/WEB-INF/lib/*:/usr/local/tomcat/lib/*:/t/lib/junit-4.12.jar"
+            mkdir -p /tmp/tc
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/TaxonPagesTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.TaxonPagesTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (12 tests)" /tmp/out.txt
           '
 
       - name: Java unit tests of the image beside a specimen page's details (profile, head, dorsal, other view, label; 2026-12-10)

@@ -1436,13 +1436,15 @@ def test_place_list_heading_reverses_on_a_second_click(desktop):
 ])
 def test_place_page_tool_row(desktop, path, field):
     """Every kind of place page has the same tools, each for the page's own place: View images (an Advanced Search
-    that names the place), Field Guides and Download Data."""
+    that names the place), Field guide (a menu by rank) and Download, named as on a taxon page."""
     page = _open_settled(desktop, path)
     try:
         href = page.locator("#place_view_images").get_attribute("href")
         assert href and field in href and "output=viewImages" in href, href
         assert page.locator("#project_fg a[href*='fieldGuide.do']").count() >= 2, f"{path}: no field guide links"
         assert page.locator("#download_data").count() == 1
+        labels = page.locator("#tools .tool_label").evaluate_all("els => els.map(e => e.textContent.trim().split('\\n')[0].trim())")
+        assert "View images" in labels and "Field guide" in labels and "Download" in labels, labels
         assert page.locator("#download_data_overlay a[href*='speciesListDownload.do']").count() == 1
         assert not _unexpected(page.errors), page.errors
     finally:
@@ -1528,3 +1530,238 @@ def test_place_that_is_not_live_and_empty_has_a_short_page(desktop):
         assert page.locator("#place-stats").count() == 0 and page.locator("#place_charts").count() == 0
     finally:
         page.close()
+
+
+# Taxon pages review, 2026-12-21 --------------------------------------------------------
+
+def _tab_row(page):
+    """The labels of the taxon tab row (common/taxonTabs.jsp), in order."""
+    return page.locator("#taxon_tabs li").evaluate_all("els => els.map(e => e.textContent.trim())")
+
+
+def test_family_map_says_why_and_offers_subfamily_maps(desktop):
+    """The family's Map tab showed "*This map was cached. Refresh map." and a map of no height. The family is not drawn
+    on one map: the page says so and links each subfamily's map."""
+    page = _open_settled(desktop, "/bigMap.do?taxonName=formicidae&project=allantwebants")
+    try:
+        note = page.locator("#map_too_large")
+        assert note.count() == 1 and "too many records" in note.inner_text()
+        assert note.locator("a[href*='bigMap.do?taxonName=']").count() >= 10, "the subfamily maps are not offered"
+        assert "This map was cached" not in page.inner_text("body")
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+@pytest.mark.parametrize("params", ["family=formicidae&rank=family", "genus=adetomyrma&rank=genus",
+                                    "genus=nesomyrmex&species=clavipilis&rank=species"])
+def test_taxon_tabs_are_the_same_on_every_tab(desktop, params):
+    """The Map tab came and went from tab to tab (the family had it on its Subfamilies tab only). The row is the same
+    on Overview, the list, Images and the map, and Map is there for a taxon with georeferenced specimens."""
+    rows = {}
+    page = desktop.new_page()
+    try:
+        for tab in ("description", "browse", "images"):
+            _goto(page, "/%s.do?%s&project=allantwebants" % (tab, params))
+            rows[tab] = _tab_row(page)
+        map_href = page.locator("#taxon_tab_map a").first.get_attribute("href")
+        page.goto(map_href if map_href.startswith("http") else BASE_URL + "/" + map_href.lstrip("/"), wait_until="domcontentloaded")
+        rows["map"] = _tab_row(page)
+    finally:
+        page.close()
+    first = rows["description"]
+    assert first[0] == "Overview" and first[2] == "Images" and first[3] == "Map", rows
+    assert all(row == first for row in rows.values()), rows
+
+
+def test_enlarged_map_says_how_much_it_shows(desktop):
+    """"466130 Specimens, 5167 Localities, 5000 Mappable (maximum)" is now a sentence with separators; the legend of a
+    subfamily's map lists genera (one word each), and the world is drawn once."""
+    page = _open_settled(desktop, "/bigMap.do?taxonName=formicinae&project=allantwebants")
+    try:
+        page.wait_for_selector(".antweb_map_legend", timeout=30000)
+        summary = page.inner_text("#map_summary")
+        assert re.match(r"^[\d,]+ specimens at [\d,]+ localities", summary), summary
+        assert "Mappable" not in summary and "(maximum)" not in summary
+        if "The map shows" in summary:   # the cap is 5,000 in production (more on staging)
+            assert re.search(r"The map shows [\d,]+ of them \(the most it can draw\), so empty areas may still have records\.", summary), summary
+        names = page.locator(".antweb_map_legend div").evaluate_all(
+            "els => els.map(e => e.textContent.replace(/\\(\\d[\\d,]* sites?\\)/, '').trim())")
+        assert names and all(" " not in n or n.startswith("other genera") for n in names), names
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_old_name_page_says_so_and_links_the_current_name(desktop):
+    """A synonym reached from search was a near-empty page with a small red "Note: Not a Valid Taxon Name". It now
+    says "<name> is an old name. The current name is <link>." at the top, without redirecting, and offers no image or
+    comparison tools when the old name has no specimens of its own."""
+    page = _open_settled(desktop, "/description.do?genus=iridomyrmex&species=humilis&rank=species&project=allantwebants")
+    try:
+        assert "description.do" in page.url and "iridomyrmex" in page.url.lower(), "the page redirected: " + page.url
+        note = page.locator("#name_note")
+        assert note.count() == 1, "no note at the top of the page"
+        text = note.inner_text()
+        assert "is an old name" in text and "The current name is" in text, text
+        assert "Linepithema humile" in note.locator("a").first.inner_text()
+        assert "Not a Valid Taxon Name" not in page.inner_text("body")
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_long_taxonomic_history_opens_on_request(desktop):
+    """The AntCat history came first and ran for screens (about 15 on Formicidae). Its first lines stay; the rest
+    opens with "Show full taxonomic history"."""
+    page = _open_settled(desktop, "/description.do?family=formicidae&rank=family&project=allantwebants")
+    try:
+        more = page.locator("#taxonomic_history_more")
+        assert more.count() == 1
+        assert not more.locator("div").first.is_visible(), "the full history is open at page load"
+        more.locator("summary").click()
+        assert more.locator("div").first.is_visible()
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_images_tab_menus_open_and_fit(desktop):
+    """Camponotus Images tab: "Shot:" and "Names:" (both were "View:"); the word Caste opens the caste menu, whose
+    entries fit inside it; the Subgenera menu shows full names inside the window; a species' Images tab has none."""
+    page = _open_settled(desktop, "/images.do?genus=tetraponera&rank=genus&project=allantwebants")
+    try:
+        labels = page.inner_text("#totals_and_tools")
+        assert "Shot:" in labels and "Names" in labels and "View:" not in labels, labels[:300]
+        page.click("#caste_label")
+        page.wait_for_selector("#caste_choices", state="visible")
+        fit = page.evaluate("""() => { const box = document.getElementById('caste_choices').getBoundingClientRect();
+            const wide = [...document.querySelectorAll('#caste_choices a')].filter(a => a.getBoundingClientRect().right > box.right + 1);
+            return { wide: wide.map(a => a.textContent), right: box.right, window: document.documentElement.clientWidth }; }""")
+        assert fit["wide"] == [], "entries wider than the caste menu: %s" % fit["wide"]
+        assert fit["right"] <= fit["window"] + 1, fit
+        assert page.locator("#caste_help").get_attribute("href").endswith("casteDisplayPage.jsp")
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+    page = _open_settled(desktop, "/images.do?genus=camponotus&species=maculatus&rank=species&project=allantwebants")
+    try:
+        assert page.locator("#subgenera_toggle").count() == 0, "the Subgenera menu is on a species' Images tab"
+    finally:
+        page.close()
+
+
+def test_taxon_tool_names(desktop):
+    """The tools of a genus page under their new names, the old tools kept."""
+    page = _open_settled(desktop, "/description.do?genus=adetomyrma&rank=genus&project=allantwebants")
+    try:
+        names = page.locator("#tools .tool_label").evaluate_all("els => els.map(e => e.textContent.trim())")
+        for name in ("View images", "Compare side by side", "Overview of all species", "Maps by species", "Field guide", "Download"):
+            assert name in names, (name, names)
+        for old in ("Compare species", "Compare Images", "Map Species", "Create Field Guide", "Download Data"):
+            assert old not in names, (old, names)
+    finally:
+        page.close()
+    page = _open_settled(desktop, "/description.do?subfamily=amblyoponinae&rank=subfamily&project=allantwebants")
+    try:
+        names = page.locator("#tools .tool_label").evaluate_all("els => els.map(e => e.textContent.trim())")
+        assert "Overview of all genera" in names and "Maps by genus" in names, names
+        assert "Compare side by side" not in names, "a subfamily offers every species of it to compare"
+    finally:
+        page.close()
+
+
+def test_list_heading_second_click_reverses_the_sort(desktop):
+    """browse.do of a genus: sorted by Taxon Name the heading shows an up arrow (A to Z); a click on it reverses the
+    list, arrow down (ListSort, orderDir=rev: the same parameter and arrow as the place lists)."""
+    page = _open_settled(desktop, "/browse.do?genus=tetraponera&rank=genus&project=allantwebants&orderBy=taxonName")
+    try:
+        names_js = "els => els.map(e => e.textContent.trim()).filter(t => t)"
+        assert page.locator("#sort-taxonName + .sort-arrow").get_attribute("data-dir") == "asc"
+        first = page.locator("#page_data .sd_name a[href*='description.do']").evaluate_all(names_js)
+        page.click("#sort-taxonName")
+        page.wait_for_load_state("domcontentloaded")
+        assert "orderBy=taxonName" in page.url and "orderDir=rev" in page.url and "orderRev" not in page.url, page.url
+        assert page.locator("#sort-taxonName + .sort-arrow").get_attribute("data-dir") == "desc"
+        second = page.locator("#page_data .sd_name a[href*='description.do']").evaluate_all(names_js)
+        assert len(first) > 3 and second == first[::-1], (first[:3], second[:3])
+    finally:
+        page.close()
+
+
+def test_species_overview_shows_head_profile_and_dorsal(desktop):
+    """The species Overview showed one cropped head image: now head, profile and dorsal side by side, whole, each
+    linked to its big image; the column keeps its width."""
+    page = _open_settled(desktop, "/description.do?genus=nesomyrmex&species=clavipilis&rank=species&project=allantwebants")
+    try:
+        shots = page.locator("#overview_shots a")
+        assert shots.count() >= 2, "fewer than two shots beside the text"
+        info = page.evaluate("""() => [...document.querySelectorAll('#overview_shots a')].map(a => { const i = a.querySelector('img');
+            return { href: a.getAttribute('href'), fit: getComputedStyle(i).objectFit, top: Math.round(a.getBoundingClientRect().top) }; })""")
+        assert all("bigPicture.do?name=" in s["href"] and "shot=" in s["href"] for s in info), info
+        assert all(s["fit"] == "contain" for s in info), info
+        assert len({s["top"] for s in info}) == 1, "the shots are not side by side: %s" % info
+        width = page.evaluate("() => document.querySelector('#page_data > .left').getBoundingClientRect().width")
+        assert width <= 300, width
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_large_genus_images_tab_is_paged(desktop):
+    """Camponotus' Images tab was one page of thousands of images. It shows 100 species a page, with Previous and
+    Next at the top and bottom and a letter index; the names without an image open on a click."""
+    page = desktop.new_page()
+    try:
+        _goto(page, "/images.do?genus=camponotus&rank=genus&project=allantwebants")
+        assert page.locator("#images_pager_top").count() == 1 and page.locator("#images_pager_bottom").count() == 1
+        first = page.locator("#images_pager_top").inner_text()
+        assert re.search(r"Page 1 of \d+", first), first
+        assert page.locator("#images_pager_top .pager_prev[href]").count() == 0, "Previous is a link on the first page"
+        cells = page.locator("#page_data .slide.medium > .name").count()
+        assert 0 < cells <= 100, cells
+        assert page.locator("#images_pager_top .pager_letters a").count() >= 5, "no letter index"
+        unimaged = page.locator("#unimaged_names")
+        if unimaged.count():
+            assert "..." not in unimaged.inner_text()
+            assert not unimaged.locator("a").first.is_visible()
+            unimaged.locator("summary").click()
+            assert unimaged.locator("a").first.is_visible()
+        page.locator("#images_pager_bottom .pager_next").click()
+        page.wait_for_load_state("domcontentloaded")
+        assert "imgPage=2" in page.url and "Page 2 of" in page.locator("#images_pager_top").inner_text()
+    finally:
+        page.close()
+
+
+def test_long_species_list_narrows_as_you_type(desktop):
+    """The species list of a large genus: a box narrows the rows as you type, and a letter index jumps down the list."""
+    page = _open_settled(desktop, "/browse.do?genus=camponotus&rank=genus&project=allantwebants")
+    try:
+        rows = page.locator(".aw-list .specimen_layout")
+        total = rows.count()
+        assert total > 200, total
+        assert page.locator("#list_letters a").count() >= 10, "no letter index on a list of %d rows" % total
+        page.fill("#list_filter_box", "macul")
+        page.wait_for_timeout(400)
+        shown = page.evaluate("() => [...document.querySelectorAll('.aw-list .specimen_layout')].filter(r => r.offsetParent !== null).map(r => r.querySelector('.sd_name').textContent.trim())")
+        assert 0 < len(shown) < total and all("macul" in s.lower() for s in shown), shown[:5]
+        assert "of" in page.inner_text("#list_filter_count")
+        page.fill("#list_filter_box", "")
+        page.wait_for_timeout(400)
+        assert page.evaluate("() => [...document.querySelectorAll('.aw-list .specimen_layout')].filter(r => r.offsetParent !== null).length") == total
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_family_counts_in_fossil_view_say_what_they_count(desktop):
+    """Family, Fossil view: the Genera, Species and Specimens under the header do not follow the view; they say so."""
+    page = _open_settled(desktop, "/browse.do?family=formicidae&rank=family&project=allantwebants&statusSet=fossil")
+    try:
+        note = page.locator("#sub_taxon_note")
+        assert note.count() == 1 and "all names" in note.inner_text() and "morphospecies" in note.inner_text()
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+

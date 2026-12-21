@@ -338,8 +338,9 @@ def genus_pages(p):
     q = params + "&statusSet=all"
     pages = {"row": row, "count": count, "params": params, "where": f"{p} {row['name'] or params}",
              "browse": ns.fetch("/browse.do?" + q),
-             "images": ns.fetch("/images.do?" + q),
-             "images_all": fetch_all_view("/images.do?" + q)}
+             # imgPage=all: every child on one page (the Images tab shows 100 a page since 2026-12-21)
+             "images": ns.fetch("/images.do?" + q + "&imgPage=all"),
+             "images_all": fetch_all_view("/images.do?" + q + "&imgPage=all")}
     if not pages["browse"] or not pages["images"]:
         return None
     _GENUS[key] = pages
@@ -517,7 +518,7 @@ def test_images_page_child_counts_equal_the_list_rows():
 
 def test_no_image_list_names_the_children_without_pictures():
     """Row 62: images.do "X with no image from this place (U)": U + the children shown with pictures (All view) = M
-    total; the names listed (at most 50) are none of the children shown."""
+    total; the names listed (all of them since 2026-12-21, in a block that opens on a click) are none of the children shown."""
     wrong, checked = [], []
     for p, g in each_genus():
         if not g["images_all"]:
@@ -528,7 +529,7 @@ def test_no_image_list_names_the_children_without_pictures():
         u = u or 0
         if total is not None and u + len(shown) != total:
             wrong.append(f"{g['where']}: {u} with no image + {len(shown)} with pictures, {total} total")
-        if len(names) != min(u, 50):
+        if len(names) != u:
             wrong.append(f"{g['where']}: with no image ({u}), {len(names)} names listed")
         checked.append(g["where"])
     if not checked:

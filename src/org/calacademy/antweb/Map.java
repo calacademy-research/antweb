@@ -77,6 +77,9 @@ public class Map {
     protected String collectionCode = "";
 
     boolean mapLocalities = false;
+    // a taxon map (2026-12-21): one line per point for its popup (locality, country, date), and what the legend lists
+    private ArrayList<String> pointDetails;
+    private String legendBy;
     public static final int SPECIMEN_LIST_MAX_POINTS = 8000;   // maps of a list of specimens (search results)
     public static int MAXMAPPOINTS = 5000;  // was safely 1000, but we miss some results from madagasy.  Then was 5000
 
@@ -124,6 +127,7 @@ public class Map {
         // taxon or specimen
 
         setPoints(taxon, overview, connection, maxMapPoints, geolocaleFocus);
+        legendBy = TaxonPages.mapLegendBy(taxon.getRank());
 
         //long thisTime = new GregorianCalendar().getTimeInMillis();
         long thisRand = new Random().nextLong();
@@ -457,13 +461,100 @@ public class Map {
 
         //A.log("setPoints() taxon:" + taxon + " localityOverview:" + overview + " maxMapPoints:" + maxMapPoints + " geolocaleFocus:" + geolocaleFocus);
      
+        String fromWhere = taxonSpecimensFromWhere(taxon, overview, geolocaleFocus);
+        if (fromWhere == null) return;
+        String name = overview.getName();
+
+        // The locality name, country and collection date travel with each point for its popup (2026-12-21); same
+        // query, three more columns. No ORDER BY: the sample below is taken evenly whatever the order of the rows
+        // (until 2026-12-21 "order by SECOND(sp.created)" and the first MAXMAPPOINTS localities, which left whole
+        // continents empty on the map of a large subfamily).
+        String query = "select sp.decimal_longitude, sp.decimal_latitude, sp.code, sp.taxon_name, sp.genus, sp.species, sp.subspecies, localitycode"
+          + ", sp.localityname, sp.country, sp.datecollectedstart" + fromWhere;
+
+        // a value of 1 asks only whether a map should exist: stop at the first point
+        boolean existenceOnly = maxMapPoints <= 1;
+        int cap = Math.min(Math.max(1, maxMapPoints), MAXMAPPOINTS);
+
+        Statement stmt = null;
+        ResultSet rset = null;
+        try {
+            stmt = DBUtil.getStatement(connection, "Map.setPoints(taxon)");
+            rset = stmt.executeQuery(query);
+            MapSample<String[]> sample = new MapSample<>(cap);
+            java.util.HashSet<String> unmappableLocalities = new java.util.HashSet<>();
+            int counter = 0;
+            while (rset.next()) {
+                ++counter;
+                float lon = rset.getFloat("decimal_longitude");
+                float lat = rset.getFloat("decimal_latitude");
+                if (lon != 0.0 && lat != 0.0) {
+                    if (sample.contains(lon, lat)) continue;
+                    // one point per pair of coordinates; the row kept is the first one read there
+                    String[] row = new String[] { String.valueOf(lon), String.valueOf(lat), rset.getString("code"), rset.getString("genus")
+                        , rset.getString("species"), rset.getString("subspecies")
+                        , TaxonPages.pointDetail(rset.getString("localityname"), rset.getString("country"), rset.getString("datecollectedstart")) };
+                    sample.offer(lon, lat, row);
+                    if (existenceOnly) break;
+                } else {
+                    unmappableLocalities.add(rset.getString("localitycode"));
+                }
+            }
+
+            pointDetails = new ArrayList<>();
+            for (String[] row : sample.items()) {
+                points.add(new Coordinate(Float.parseFloat(row[0]), Float.parseFloat(row[1])));
+                Specimen spec = new Specimen();
+                spec.setCode(row[2]);
+                spec.setGenus(row[3]);
+                spec.setSpecies(row[4]);
+                spec.setSubspecies(row[5]);
+                mapSpecimens.add(spec);
+                pointDetails.add(row[6]);
+            }
+
+            // Taxon maps do not have a title
+            int localityCount = sample.distinct() + unmappableLocalities.size();
+            setSubtitle(TaxonPages.mapSummary(counter, localityCount, points.size(), sample.isCapped()));
+
+            setInfo("Specimen:" + counter + " localities:" + localityCount + " distinctMappableCount:" + sample.distinct() + " distinctUnmappableCount:" + unmappableLocalities.size() + " " + reportStats());
+        } catch (SQLException e) {
+            s_log.error("setPoints(5) e:" + e + " taxon:" + taxon + " name:" + name + " query:" + query);
+        } finally {
+            DBUtil.close(stmt, rset, this, "Map.setPoints(taxon)");
+        }
+    }
+
+    /**
+     * True when the taxon has a specimen with coordinates in the place: one row read (limit 1), for the Map tab of
+     * taxon pages that do not draw the map themselves (2026-12-21). False when the map cannot be made (the family).
+     */
+    public static boolean hasGeoreferenced(Taxon taxon, LocalityOverview overview, Connection connection) throws SQLException {
+        String fromWhere = taxonSpecimensFromWhere(taxon, overview, false);
+        if (fromWhere == null) return false;
+        Statement stmt = null;
+        ResultSet rset = null;
+        try {
+            stmt = DBUtil.getStatement(connection, "Map.hasGeoreferenced()");
+            rset = stmt.executeQuery("select 1" + fromWhere + " and sp.decimal_latitude != 0 and sp.decimal_longitude != 0 limit 1");
+            return rset.next();
+        } finally {
+            DBUtil.close(stmt, rset, "Map", "Map.hasGeoreferenced()");
+        }
+    }
+
+    /**
+     * " from specimen as sp ... where ..." for the specimens of a taxon in a place (the map's points), or null when
+     * the taxon cannot be mapped (no overview, or nothing narrower than the family).
+     */
+    static String taxonSpecimensFromWhere(Taxon taxon, LocalityOverview overview, boolean geolocaleFocus) {
         if (overview == null) {
           s_log.info("setPoints() overview:null");
-          return;
+          return null;
         }
         if (taxon == null) {
           s_log.info("setPoints(taxon, project, connection, maxMapPoints) taxon is null.  WSS");
-          return;
+          return null;
         }
 
         String name = overview.getName();
@@ -487,11 +578,10 @@ public class Map {
 
         if (!useProject && !useGeolocale && !useBioregion && Utility.isBlank(taxon.getGenus())) {
             A.log("setPoints(5) Insufficient Criteria");
-            return;
+            return null;
         }
 
-        query = "select sp.decimal_longitude, sp.decimal_latitude, sp.code, sp.taxon_name, sp.genus, sp.species, sp.subspecies, localitycode "
-          + " from specimen as sp";
+        query = " from specimen as sp";
 
         if (useProject) {
             query += ", proj_taxon";
@@ -518,7 +608,7 @@ public class Map {
         }
 
         if (terms.size() == 0) {
-          return;
+          return null;
         }
         //terms.add("sp.decimal_longitude is not null");
         //terms.add("sp.decimal_latitude is not null");
@@ -558,112 +648,7 @@ public class Map {
 */
 
         query += " and " + Utility.andify(terms);
-
-        if (maxMapPoints > 1) {
-            query += " order by SECOND(sp.created)";
-                // This is to make the set as geographically random as possible in case of data truncation
-            //query += " limit " + maxMapPoints;
-        }
-
-        //A.log("setPoints(taxon, overview, connection, maxPoints, geolocaleFocus) query:" + query);
-
-        //if (AntwebProps.isDevMode()) AntwebUtil.logStackTrace();
-        //A.log("setPoints(taxon, overview, connection, maxPoints) overview:" + name + " locality:" + overview.getLocality());
-  
-  /*
-        String logThisOne = ")  and sp.subfamily= 'ponerinae' order";
-        // for instance: https://www.antweb.org/images.do?subfamily=ponerinae&rank=subfamily&adm1Name=Chihuahua&countryName=Mexico
-        if (query.contains(logThisOne)) {
-          s_log.warn("setPoints() investigate Too much, too slow. taxon:" + taxon + " overview:" + overview + " query:" + query);
-          //AntwebUtil.logShortStackTrace(5);
-        }
-  */
-        Statement stmt = null;
-        ResultSet rset = null;
-        try {
-            stmt = DBUtil.getStatement(connection, "Map.setPoints(taxon)");
-            rset = stmt.executeQuery(query);
-            //Extent theExtent = null;
-            float lat, lon;
-            String taxonName, code, genus, species, subspecies, localityCode;
-            Specimen spec;
-            String key;
-            HashMap<String, Integer> distinctLocalities = new HashMap<>();
-            HashMap<String, Integer> distinctUnmappableLocalities = new HashMap<>();
-            int keyCount = 0;
-            int pointCount = 0;
-            int counter = 0;
-            int distinctMappableCount = 0;
-            int distinctUnmappableCount = 0;
-            while (rset.next()) {
-                ++counter;
-                if (pointCount >= maxMapPoints) continue;  // to avoid java.lang.OutOfMemoryError: Java heap space  
-						  
-				lon = rset.getFloat("decimal_longitude");
-				lat = rset.getFloat("decimal_latitude");
-				//taxonName = rset.getString("taxon_name"); 
-				code = rset.getString("code");
-				genus = rset.getString("genus");
-				species = rset.getString("species");
-				subspecies = rset.getString("subspecies");
-				localityCode = rset.getString("localitycode");
-				if (lon != 0.0 && lat != 0.0) {
-					key = lon + ":" + lat; //taxonName + ":" + 
-					if (distinctLocalities.containsKey(key)) {
-						keyCount = distinctLocalities.get(key);
-						++keyCount;
-						distinctLocalities.put(key, keyCount);
-					} else {
-						distinctLocalities.put(key, 1);
-						++distinctMappableCount;
-						if (distinctMappableCount <= MAXMAPPOINTS) {  // We only map so many... // was: counter
-						  points.add(new Coordinate(lon, lat));
-						  spec = new Specimen();
-						  spec.setCode(code);
-						  spec.setGenus(genus);
-						  spec.setSpecies(species);
-						  spec.setSubspecies(subspecies);
-						  mapSpecimens.add(spec);
-						  ++pointCount;
-						} else {
-						  // We should be handling > 7500...  Currently our largest subfamilies are close to 2000.
-						}
-					}
-				} else {
-					if (distinctUnmappableLocalities.containsKey(localityCode)) {
-						//keyCount = ((Integer) distinctLocalities.get(localityCode)).intValue();
-						//++keyCount;
-						//distinctLocalities.put(localityCode, Integer.valueOf(keyCount));
-					} else {
-						++distinctUnmappableCount;
-						distinctUnmappableLocalities.put(localityCode, 1);
-                    }
-				}
-            }// end while
-
-            // If the decimal longitude and latitude are null, no google map function will be set
-
-            //if (false && (counter == 0) && AntwebProps.isDevMode()) 
-              if (false) A.log("setPoints(taxon, project, connection, maxMapPoints) taxon:" + taxon + " name:" + name
-              + " counter:" + counter + " pointCounter:" + pointCount + " keyCount:" + keyCount + " query:" + query);
-              
-            // Taxon maps do not have a title  
-              
-            int localityCount = distinctMappableCount + distinctUnmappableCount;
-            String subtitle = counter + " Specimens, " + localityCount + " Localities, " + pointCount + " Mappable";
-            if (distinctMappableCount == MAXMAPPOINTS) subtitle += " (maximum)";
-            setSubtitle(subtitle);
-             
-            setInfo("Specimen:" + counter + " localities:" + localityCount + " distinctMappableCount:" + distinctMappableCount + " distinctUnmappableCount:" + distinctUnmappableCount + " " + reportStats());
-              //setPointCounter(innerCounter);
-
-            //A.log("setPoints(5) taxon:" + taxon + " name:" + name + " query:" + query + " useBioregion:" + useBioregion + " useGeolocale:" + useGeolocale + " useProject:" + useProject);
-
-        } catch (SQLException e) {
-            s_log.error("setPoints(5) e:" + e + " taxon:" + taxon + " name:" + name + " query:" + query);
-        } finally {
-            DBUtil.close(stmt, rset, this, "Map.setPoints(taxon)");
-        }
+        return query;
     }
  
     public String getGoogleMapFunction() {
@@ -745,6 +730,10 @@ public class Map {
               theString.append(", '" + AntwebProps.getDomainApp() + "/'");
               // a map of localities of a search: the counts of each locality's popup (2026-12-21)
               if (isMapLocalities() && !isLocality && !isCollection && localityCounts != null) theString.append(localityCountArrays());
+              // a taxon map: a line of detail for each popup, and what its legend lists (genera on a subfamily's map)
+              if (pointDetails != null && legendBy != null && !isLocality && !isCollection && !isMapLocalities()) {
+                  theString.append(", ").append(jsStringArray(pointDetails)).append(", ").append(jsString(legendBy));
+              }
 
               theString.append(");");
 
@@ -913,6 +902,16 @@ public class Map {
             species.append(n == null ? 0 : n[1]);
         }
         return ",[" + specimens + "],[" + species + "]";   // literals: new Array(3) would be three empty places
+    }
+
+    /** new Array('...','...') of plain strings, each a safe JavaScript string. */
+    public static String jsStringArray(java.util.List<String> values) {
+        StringBuilder sb = new StringBuilder("new Array(");
+        for (int i = 0; i < values.size(); i++) {
+            if (i > 0) sb.append(',');
+            sb.append(jsString(values.get(i)));
+        }
+        return sb.append(')').toString();
     }
 
     /** Form-encoded (spaces as +), the way locality names and codes travel in the map data; null is "". */

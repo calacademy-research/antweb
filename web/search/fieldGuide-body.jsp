@@ -95,14 +95,8 @@
    } else {
 %>
     <div id="page_contents">
-    <% if (taxon.getRank() != null) { %>
-      <h1>
-      <%= new Formatter().capitalizeFirstLetter(taxon.getRank()) %>: <%= dagger %><%= Html.esc(taxon.getPrettyName()) %>
-      <% if (taxon.getIsValid()) { %>
-        <img src="<%= AntwebProps.getDomainApp() %>/image/valid_name.png" border="0" title="Valid Name">
-      <% } %>
-      </h1>
-    <% } %>
+    <%-- The title and tabs of the taxon's other pages (2026-12-21: this page had a header of its own, without Map). --%>
+    <%@ include file="/common/taxonTitle.jsp" %>
 
     <%  if (AntwebProps.isDevMode()) AntwebUtil.log("fieldGuide-body.jsp rank:" + taxon.getRank() + " from_search:" + from_search + " region_fg:" + region_fg);
 
@@ -122,14 +116,9 @@
         }
     %>
 
-        <div class="links">
-            <ul>
-                <li><a class="clean_url overview" href="<%= AntwebProps.getDomainApp() %>/description.do?<%= Html.escAttr(link_params) %>">Overview</a></li>
-                <% String fgListName = Rank.getNextPluralRank(taxonRank);  // the taxon shown: fieldGuide.do often has no rank= (it printed "null") %>
-                <% if (fgListName != null) { %><li><a class="clean_url list" href="<%= AntwebProps.getDomainApp() %>/browse.do?<%= Html.escAttr(link_params) %>"><%= fgListName %></a></li><% } %>
-                <li><a class="clean_url images" href="<%= AntwebProps.getDomainApp() %>/images.do?<%= Html.escAttr(link_params) %>">Images</a></li>
-            </ul>
-        </div>
+    <%  String taxonTab = "";
+        String taxonTabParams = link_params; %>
+    <%@ include file="/common/taxonTabs.jsp" %>
 
         <%@ include file="/common/viewInAntCat.jsp" %>
 

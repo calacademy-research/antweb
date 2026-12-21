@@ -456,6 +456,14 @@ public class BrowseAction extends DescriptionAction {
 
   		  taxon.setImages(connection, overview, caste);
 
+		  // A species' Overview always shows the name's picture (2026-12-21): when the page's place has no imaged
+		  // specimen of the name, the default one of all of AntWeb (the picked specimen, else the one AntWeb suggests).
+		  if ("description".equals(cacheType) && taxon.isSpeciesOrSubspecies() && !(taxon instanceof Homonym)
+		      && TaxonPages.overviewShots(taxon.getImages()).isEmpty() && !Project.ALLANTWEBANTS.equals(overview.getName())) {
+		    Overview allAntweb = ProjectMgr.getProject(Project.ALLANTWEBANTS);
+		    if (allAntweb != null) taxon.setImages(connection, allAntweb, Caste.DEFAULT);
+		  }
+
 		  // 2026-10-27 (Brian Fisher): the species page says which castes are imaged (specimens from anywhere,
 		  // label images do not count), each linked to the images page of that caste. docs/numbers.md row 120.
 		  if ("description".equals(cacheType) && taxon.isSpeciesOrSubspecies() && !(taxon instanceof Homonym)) {
@@ -603,6 +611,24 @@ We are showin the full map of ponerinae for every adm1.
           //A.log("execute() map:" + map + " cacheType:" + cacheType);
 		  
 		  if (map != null) taxon.setMap(map);
+
+		  // The Map tab of the taxon's tab row (common/taxonTabs.jsp, 2026-12-21): the same answer on every page of the
+		  // taxon. The pages that draw the map know it; the others read one row. The family's tab leads to the maps of
+		  // its subfamilies.
+		  boolean taxonHasMap = TaxonPages.isMapTooLarge(taxon.getRank());
+		  if (!taxonHasMap && !(taxon instanceof Homonym)) {
+		    Map knownMap = map != null ? map : taxon.getMap();   // mapComparison.do read one point above
+		    if (knownMap != null) {
+		      taxonHasMap = knownMap.hasPoints();
+		    } else if (overview instanceof LocalityOverview) {
+		      try {
+		        taxonHasMap = Map.hasGeoreferenced(taxon, (LocalityOverview) overview, connection);
+		      } catch (SQLException e) {
+		        s_log.warn("execute() hasGeoreferenced taxon:" + taxon.getTaxonName() + " overview:" + overview + " e:" + e);
+		      }
+		    }
+		  }
+		  request.setAttribute(TaxonPages.HAS_MAP, taxonHasMap);
 
 		  if (logTimes) A.log("execute() after setMap time:" +  AntwebUtil.millisSince(startTime));
 

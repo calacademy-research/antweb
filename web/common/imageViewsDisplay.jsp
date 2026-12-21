@@ -5,7 +5,8 @@
      include of taxonChildImages.jsp (images.do) and taxonomicPageImages-body.jsp (taxonomicPage.do?images=true).
      Tests: tests/e2e/test_scope_from_address.py, tests/e2e/test_browser.py. --%>            <%
             // The address without imgView; it always has a query string on these pages.
-            String imgViewTarget = HttpUtil.getTargetMinusParam(request, "imgView");
+            // A new shot starts at the first page of the Images tab (no imgPage), as a new caste or status choice does.
+            String imgViewTarget = HttpUtil.getTargetMinusParam(HttpUtil.getTargetMinusParam(request, "imgView"), "imgPage");
             String imgViewNow = org.calacademy.antweb.util.PageScope.shot(request.getParameter("imgView")); %>
             <%-- The cookie thumbs is still written, as a default for the pages that have no View menu of their own
                  (a species' specimen list, a specimen's images, search results by taxon); these two pages do not read it. --%>
@@ -13,7 +14,7 @@
 
              <div id="status_toggle">
  
-                <div class="left">View:</div>
+                <div class="left">Shot:</div>
                 <div id="change_thumbs" class="has_options">
                     <span id="which_view"><%= org.calacademy.antweb.util.PageScope.shotName(imgViewNow) %></span>
                     <div id="thumb_choices" class="options">

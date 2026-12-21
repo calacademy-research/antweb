@@ -79,28 +79,16 @@
 
 <%@ include file="/common/taxonTitle.jsp" %>
 
-	<div class="links">
-		<ul>
-			<li><a href="<%= AntwebProps.getDomainApp() %>/description.do?<%=taxon.getBrowserParams()%>">Overview</a></li>
-			<li><%= Rank.getNextPluralRank(taxon.getRank()) %></li>
-			<li><a href="<%= AntwebProps.getDomainApp() %>/images.do?<%=taxon.getBrowserParams()%>">Images</a></li>
-	<% 
-       //A.log("show-browse.jsp hasMap:" + taxon.hasMap() + " map:" + taxon.getMap());	
-       boolean hasMap = false;
-       hasMap = taxon.hasMap() || taxon.getMap() != null;
-       if (taxon.getChildren() != null && taxon.getChildren().size() > 0) hasMap = true;
-       if (hasMap) {
-           %>		
-			<li><a href="<%= AntwebProps.getDomainApp() %>/bigMap.do?<%= object %>=<%= objectName %>&<%= overview.getParams() %>">Map</a></li>
-    <% } // else AntwebUtil.log("info", "showBrowse-body.jsp no map for taxon:" + taxon);  %>
-		</ul>	
-	</div>
+<%  String taxonTab = "list";
+    String taxonTabParams = taxon.getBrowserParams(); %>
+<%@ include file="/common/taxonTabs.jsp" %>
 
 	<%@ include file="/common/viewInAntCat.jsp" %>
 	
 	<div class="clear"></div>
 </div>
 
+<%@ include file="/common/nameNote.jsp" %>
 <%@include file="/common/notRecorded.jsp" %>
 <%@include file="/common/taxonomicHierarchy.jsp" %>  
 <%@include file="/common/taxonSetHeaderNotes.jsp" %>  
@@ -191,6 +179,11 @@ if (childrenList != null) {
                 <li><%= taxonSet.getNextSubtaxon(2) %></li>
                 <li><%= taxonSet.getNextSubtaxon(3) %></li>
                 <li><%= taxonSet.getNextSubtaxon(4) %></li>
+                <% // 2026-12-21: these counts do not follow the view (TaxonPages.subCountsNote)
+                   String subCountsNote = taxonSet.getSubtaxonCount(2) > 0 ? TaxonPages.subCountsNote(taxon.getRank()) : "";
+                   if (!subCountsNote.isEmpty()) { %>
+                <li id="sub_taxon_note" style="color:#555; font-weight:normal;"><%= subCountsNote %></li>
+                <% } %>
                 <% } %>
                 <% if (displayCount.contains("No ") && taxonSet.getSubtaxonCount(1) > 0) { 
                      String showAllLink = HttpUtil.getTargetReplaceParam(request, "statusSet", "statusSet=all");                

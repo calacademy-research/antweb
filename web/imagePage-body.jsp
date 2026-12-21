@@ -90,18 +90,9 @@
     <div id="page_contents">
     <%@ include file="/common/taxonTitle.jsp" %>
 
-        <div class="links">
-            <ul>
-                <li><a class="clean_url overview" href="<%= AntwebProps.getDomainApp() %>/description.do?<%=taxon.getBrowserParams()%>">Overview</a></li>
-                <li><a class="clean_url list" href="<%= AntwebProps.getDomainApp() %>/browse.do?<%=taxon.getBrowserParams()%>"><%= Rank.getNextPluralRank(taxon.getRank()) %></a></li>
-                <li>Images</li>
-   <% 
-   //A.log("imagePage-body.jsp hasMap:" + taxon.hasMap() + " map:" + taxon.getMap());   
-            if (taxon.hasMap()) { %>
-                <li><a class="clean_url map" href="<%= AntwebProps.getDomainApp() %>/bigMap.do?<%= object %>=<%= objectName %>&<%= overview.getParams() %>">Map</a></li>
-         <% } %>
-            </ul>
-        </div>
+<%  String taxonTab = "images";
+    String taxonTabParams = taxon.getBrowserParams(); %>
+<%@ include file="/common/taxonTabs.jsp" %>
         <%@ include file="/common/viewInAntCat.jsp" %>
 
         <div class="clear"></div>
@@ -124,6 +115,7 @@
         name:<%= taxon.getName() %>
         execTime:<%= taxon.getExecTime() %>
     -->
+<%@ include file="/common/nameNote.jsp" %>
 <%@ include file="/common/notRecorded.jsp" %>
 <%@ include file="/common/taxonomicHierarchy.jsp" %>
 

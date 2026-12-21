@@ -37,7 +37,7 @@
             }
 
             if ("large".equals(mapSize) && map.getSubtitle() != null)
-                out.println("<h3>" + map.getSubtitle() + "</h3>");
+                out.println("<h3 id=\"map_summary\">" + map.getSubtitle() + "</h3>");
 
             String heightAndWidth;
             if ("dynamic".equals(object)) {
@@ -77,6 +77,20 @@
 </div>
 <% } %>
 
+<% if ("thirds".equals(object)) { %>
+<!-- One of many small maps on a page (map comparison, field guide): drawn when it scrolls into view (2026-12-21:
+     the Myrmicinae comparison started 146 live maps at page load). -->
+<script type="text/javascript">
+    (function () {
+        var draw = function () { <%= googleMapFunction %>; };
+        if (window.antwebLazyMap) {
+            window.antwebLazyMap("<%= divName %>", draw);
+        } else {
+            document.addEventListener("DOMContentLoaded", function () { setTimeout(function () { try { draw(); } catch (err) { console.error("Map init failed:", err); } }, 400); });
+        }
+    })();
+</script>
+<% } else { %>
 <!-- Run Leaflet-compatible map after short delay -->
 <script type="text/javascript">
     document.addEventListener("DOMContentLoaded", function() {
@@ -89,6 +103,7 @@
         }, 400);
     });
 </script>
+<% } %>
 
 <%
         } else {

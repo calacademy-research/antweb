@@ -35,6 +35,11 @@
                 <li><%= taxonSet.getNextSubtaxon(2) %></li>            
                 <li><%= taxonSet.getNextSubtaxon(3) %></li>
                 <li><%= taxonSet.getNextSubtaxon(4) %></li>
+                <% // 2026-12-21: these counts do not follow the view (TaxonPages.subCountsNote)
+                   String subCountsNote = taxonSet.getSubtaxonCount(2) > 0 ? TaxonPages.subCountsNote(taxon.getRank()) : "";
+                   if (!subCountsNote.isEmpty()) { %>
+                <li id="sub_taxon_note" style="color:#555; font-weight:normal;"><%= subCountsNote %></li>
+                <% } %>
                 <%
                   // 2026-10-27 (Brian Fisher): a species' images come from anywhere in AntWeb; the place's specimens
                   // first. The old links to the global set (global=true) and back are replaced by
@@ -43,9 +48,9 @@
                   String imagesFrom = (String) request.getAttribute("imagesFromPhrase");
                   if (imagesPlaceOnlyAttr != null && imagesFrom != null) {
                      if (imagesPlaceOnlyAttr) { %>
-                       <li><a class="images_anywhere" href="<%= org.calacademy.antweb.util.Html.escAttr(HttpUtil.getTargetMinusParam(request, ImagesAnywhere.PLACE_ONLY)) %>">All images of this <%= Html.esc(taxon.getRank()) %> in AntWeb</a></li>
+                       <li><a class="images_anywhere" href="<%= org.calacademy.antweb.util.Html.escAttr(HttpUtil.getTargetMinusParam(HttpUtil.getTargetMinusParam(request, ImagesAnywhere.PLACE_ONLY), "imgPage")) %>">All images of this <%= Html.esc(taxon.getRank()) %> in AntWeb</a></li>
                   <% } else { %>
-                       <li><a class="images_place_only" href="<%= org.calacademy.antweb.util.Html.escAttr(HttpUtil.getTargetMinusParam(request, ImagesAnywhere.PLACE_ONLY) + "&" + ImagesAnywhere.PLACE_ONLY + "=true") %>">Only specimens <%= Html.esc(imagesFrom) %></a></li>
+                       <li><a class="images_place_only" href="<%= org.calacademy.antweb.util.Html.escAttr(HttpUtil.getTargetMinusParam(HttpUtil.getTargetMinusParam(request, ImagesAnywhere.PLACE_ONLY), "imgPage") + "&" + ImagesAnywhere.PLACE_ONLY + "=true") %>">Only specimens <%= Html.esc(imagesFrom) %></a></li>
                 <%   }
                   } %>
 
@@ -101,6 +106,11 @@
 
 <div id="page_data">
     <div id="domain" style="display:none;"><%= AntwebProps.getDomainApp() %></div>
+<%  // The Fossil view above species rank (2026-12-21): the names are those with fossil species, but each picture is the
+    // name's usual one (the family's Images tab in the Fossil view showed living ants without a word).
+    if (!taxon.isSpeciesOrSubspecies() && !Rank.GENUS.equals(taxon.getRank()) && StatusSet.LIST_FOSSIL.equals(taxon.getStatusSetStr())) { %>
+    <p id="fossil_view_note" style="margin:6px 0; color:#555;">Fossil view: the names listed are those with fossil species. Each picture is the name's usual picture in AntWeb and may show a living ant.</p>
+<%  } %>
 <%
     // 2026-10-27 (images from anywhere): say where the images come from.
     java.util.Set<String> imagesPlaceCodes = (java.util.Set<String>) request.getAttribute("imagesPlaceCodes");
@@ -215,6 +225,37 @@
 
           //A.log("taxonChildImages.jsp size:" + theChildren.size());
 
+			// Paging (2026-12-21): the Images tab of a genus or subfamily shows 100 children with images a page (Camponotus
+			// with all shots was one page of 5,198 images), Previous and Next at the top and bottom, and a letter index
+			// when there are more than 200. A species' specimens are not paged. imgPage=all shows every child at once.
+			String imagesPagerTop = "";
+			String imagesPagerBottom = "";
+			if (!taxon.isSpeciesOrSubspecies()) {
+			  ArrayList<Taxon> drawnChildren = new ArrayList<Taxon>();
+			  ArrayList<String> drawnNames = new ArrayList<String>();
+			  for (Taxon pagedChild : theChildren) {
+			    if (pagedChild.getImages() != null && !pagedChild.getImages().isEmpty()) {
+			      drawnChildren.add(pagedChild);
+			      drawnNames.add(pagedChild.getName());
+			    }
+			  }
+			  int imagesPages = TaxonPages.pageCount(drawnChildren.size(), TaxonPages.IMAGES_PAGE_SIZE);
+			  int imagesPage = TaxonPages.pageNumber(request.getParameter("imgPage"), imagesPages);
+			  if (imagesPage > 0 && imagesPages > 1) {
+			    java.util.Map<String, Integer> imagesLetters = null;
+			    if (drawnChildren.size() > TaxonPages.LETTER_INDEX_MIN && Utility.isBlank(request.getParameter("orderBy"))) {
+			      imagesLetters = TaxonPages.letterPages(drawnNames, TaxonPages.IMAGES_PAGE_SIZE);
+			    }
+			    String imagesPagerBase = HttpUtil.getTargetMinusParam(request, "imgPage");
+			    imagesPagerTop = TaxonPages.pagerHtml(imagesPagerBase, imagesPage, imagesPages, imagesLetters, "top");
+			    imagesPagerBottom = TaxonPages.pagerHtml(imagesPagerBase, imagesPage, imagesPages, imagesLetters, "bottom");
+			    theChildren = new ArrayList<Taxon>(drawnChildren.subList(TaxonPages.pageFrom(imagesPage, TaxonPages.IMAGES_PAGE_SIZE),
+			        TaxonPages.pageTo(imagesPage, TaxonPages.IMAGES_PAGE_SIZE, drawnChildren.size())));
+			  }
+			}
+%>
+<%= imagesPagerTop %>
+<%
 			int childCount = 0;
 			int rows = theChildren.size() / 4 + 1;
 			int index = 0;
@@ -256,6 +297,10 @@
 				} // end while innerLoop 
 				loop++; 
 			} //  end outer while loop < rows 
+%>
+<div class="clear"></div>
+<%= imagesPagerBottom %>
+<%
 		}
     } // totalImaged > 0   
 %>

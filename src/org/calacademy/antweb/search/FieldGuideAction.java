@@ -193,6 +193,9 @@ public final class FieldGuideAction extends AntwebAction {
                 }
 
                 fieldGuide.setShowTaxon(taxon);
+                // the Map tab of the taxon's tab row (common/taxonTabs.jsp, 2026-12-21): one row read
+                request.setAttribute(TaxonPages.HAS_MAP, TaxonPages.isMapTooLarge(taxon.getRank())
+                    || (localityOverview != null && org.calacademy.antweb.Map.hasGeoreferenced(taxon, localityOverview, connection)));
 
 				if (taxon.getRank().equals(Rank.SPECIES) || taxon.getRank().equals(Rank.SUBSPECIES)) {
 					taxon.setChildrenLocalized(connection, overview);

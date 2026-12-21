@@ -1,0 +1,258 @@
+package test.org.calacademy.antweb;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import junit.framework.TestCase;
+
+import org.calacademy.antweb.MapSample;
+import org.calacademy.antweb.TaxonPages;
+
+/**
+ * Pure logic of the taxon pages review of 2026-12-21 (no database, no server settings): the even sample of a large
+ * taxon map and its sentence, the notes for names that are not current, the tool names, the paging of the Images tab.
+ */
+public class TaxonPagesTest extends TestCase {
+
+    /** 10 regions of 1,000 localities each, read region by region as the table gives them. */
+    private static MapSample<String> tenRegions(int max) {
+        MapSample<String> sample = new MapSample<>(max);
+        for (int region = 0; region < 10; region++) {
+            for (int i = 0; i < 1000; i++) {
+                float lon = region * 30 - 150 + (i % 40) * 0.1f;
+                float lat = (i / 40) * 0.1f;
+                assertTrue(sample.offer(lon, lat, "r" + region));
+            }
+        }
+        return sample;
+    }
+
+    public void testSampleIsSpreadOverAllLocalitiesNotTheFirstOnes() {
+        MapSample<String> sample = tenRegions(500);
+        assertEquals(10000, sample.distinct());
+        List<String> items = sample.items();
+        assertEquals(500, items.size());
+        int[] perRegion = new int[10];
+        for (String item : items) perRegion[Integer.parseInt(item.substring(1))]++;
+        for (int region = 0; region < 10; region++) {
+            // 50 expected in each; the first 500 in table order gave 500 in region 0 and none elsewhere
+            assertTrue("region " + region + " has " + perRegion[region], perRegion[region] >= 25 && perRegion[region] <= 80);
+        }
+        // the same data gives the same sample (no random numbers: a reload shows the same map)
+        assertEquals(items, tenRegions(500).items());
+    }
+
+    public void testSampleKeepsEverythingUnderTheCapAndCountsALocalityOnce() {
+        MapSample<String> sample = new MapSample<>(5);
+        assertTrue(sample.offer(1.5f, 2.5f, "a"));
+        assertTrue(sample.contains(1.5f, 2.5f));
+        assertFalse(sample.contains(2.5f, 1.5f));
+        assertFalse("the same coordinates again", sample.offer(1.5f, 2.5f, "b"));
+        assertTrue(sample.offer(2.5f, 1.5f, "c"));
+        assertEquals(2, sample.distinct());
+        assertEquals(java.util.Arrays.asList("a", "c"), sample.items());
+        Set<String> seen = new HashSet<>(new ArrayList<>(sample.items()));
+        assertEquals(2, seen.size());
+    }
+
+    public void testMapSentence() {
+        assertEquals("466,130 specimens at 5,167 localities. The map shows 5,000 of them (the most it can draw), so empty areas may still have records.",
+            TaxonPages.mapSummary(466130, 5167, 5000, true));
+        assertEquals("1,204 specimens at 310 localities, all on the map.", TaxonPages.mapSummary(1204, 310, 310, false));
+        assertEquals("1,204 specimens at 310 localities. 298 of them have coordinates and are on the map.", TaxonPages.mapSummary(1204, 310, 298, false));
+        assertEquals("1 specimen at 1 locality, on the map.", TaxonPages.mapSummary(1, 1, 1, false));
+        assertEquals("3 specimens at 2 localities. None has coordinates, so there is no map.", TaxonPages.mapSummary(3, 2, 0, false));
+    }
+
+    public void testMapPointDetailAndLegend() {
+        assertEquals("Ranomafana, Madagascar. Collected 2019-03-04", TaxonPages.pointDetail("Ranomafana", "Madagascar", "2019-03-04 00:00:00"));
+        assertEquals("Madagascar", TaxonPages.pointDetail(" ", "Madagascar", null));
+        assertEquals("Ranomafana. Collected 2019-03-04", TaxonPages.pointDetail("Ranomafana", null, "2019-03-04"));
+        assertEquals("", TaxonPages.pointDetail(null, null, "null"));
+        // a subfamily's map lists genera in its legend, a genus's or a species' map species
+        assertEquals("genus", TaxonPages.mapLegendBy("subfamily"));
+        assertEquals("species", TaxonPages.mapLegendBy("genus"));
+        assertEquals("species", TaxonPages.mapLegendBy("species"));
+        assertEquals("species", TaxonPages.mapLegendBy(null));
+    }
+
+    public void testThreeKindsOfNameNote() {
+        // a current name, and the statuses that never had a note: nothing
+        assertEquals(TaxonPages.NAME_CURRENT, TaxonPages.nameKind("valid", "myrmicinaepheidole megacephala", false));
+        assertEquals(TaxonPages.NAME_CURRENT, TaxonPages.nameKind("homonym", "formicinaecamponotus x", false));
+        assertNull(TaxonPages.nameNoteHtml(TaxonPages.NAME_CURRENT, "species", "Pheidole megacephala", "valid", null));
+        // a synonym or other name that is not current
+        assertEquals(TaxonPages.NAME_OLD, TaxonPages.nameKind("synonym", "dolichoderinaeiridomyrmex humilis", true));
+        assertEquals(TaxonPages.NAME_OLD, TaxonPages.nameKind("obsolete combination", "dolichoderinaeiridomyrmex humilis", false));
+        String old = TaxonPages.nameNoteHtml(TaxonPages.NAME_OLD, "species", "Iridomyrmex humilis", "synonym",
+            "<a href=\"x\"><i>Linepithema humile</i></a>");
+        assertTrue(old, old.contains("<b><i>Iridomyrmex humilis</i> is an old name.</b> The current name is <a href=\"x\"><i>Linepithema humile</i></a>."));
+        assertTrue(old, old.contains("id=\"name_note\"") && !old.contains("color=red") && !old.contains("Not a Valid"));
+        String oldNoCurrent = TaxonPages.nameNoteHtml(TaxonPages.NAME_OLD, "species", "Formica <x>", "unavailable", null);
+        assertTrue(oldNoCurrent, oldNoCurrent.contains("<b><i>Formica</i> &lt;x&gt; is an old name</b> (unavailable)."));
+        // a morphospecies is not an error
+        assertEquals(TaxonPages.NAME_MORPHO, TaxonPages.nameKind("morphotaxon", "myrmicinaepheidole mg01", false));
+        String morpho = TaxonPages.nameNoteHtml(TaxonPages.NAME_MORPHO, "species", "Pheidole mg01", "morphotaxon", null);
+        assertTrue(morpho, morpho.contains(">Morphospecies: an undescribed species under a working code name.<") && !morpho.contains("red"));
+        // identified to genus only
+        assertEquals(TaxonPages.NAME_INDET, TaxonPages.nameKind("indetermined", "myrmicinaepheidole (indet)", false));
+        assertEquals(TaxonPages.NAME_INDET, TaxonPages.nameKind("morphotaxon", "myrmicinaepheidole (indet)", false));
+        assertTrue(TaxonPages.nameNoteHtml(TaxonPages.NAME_INDET, "species", "Pheidole (indet)", "indetermined", null)
+            .contains(">Specimens identified to genus only.<"));
+        // a name AntWeb does not know from AntCat
+        assertEquals(TaxonPages.NAME_NOT_VALID, TaxonPages.nameKind("unrecognized", "myrmicinaepheidole nova", false));
+        assertEquals(TaxonPages.NAME_MORPHO, TaxonPages.nameKind("unrecognized", "myrmicinaepheidole jtl-012", false));
+        assertTrue(TaxonPages.nameNoteHtml(TaxonPages.NAME_NOT_VALID, "species", "Pheidole nova", "unrecognized", null)
+            .contains("<b><i>Pheidole nova</i> is not a current valid name</b> (unrecognized)."));
+
+        // an old name with no specimens of its own offers no image or comparison tools; with specimens it does
+        assertTrue(TaxonPages.hidesImageTools(TaxonPages.NAME_OLD, 0));
+        assertFalse(TaxonPages.hidesImageTools(TaxonPages.NAME_OLD, 3));
+        assertFalse(TaxonPages.hidesImageTools(TaxonPages.NAME_MORPHO, 0));
+        assertFalse(TaxonPages.hidesImageTools(TaxonPages.NAME_CURRENT, 0));
+        // AntCat and Plazi do not know code names and indet names
+        assertFalse(TaxonPages.inCatalogues(TaxonPages.NAME_MORPHO));
+        assertFalse(TaxonPages.inCatalogues(TaxonPages.NAME_INDET));
+        assertTrue(TaxonPages.inCatalogues(TaxonPages.NAME_OLD));
+        assertTrue(TaxonPages.inCatalogues(TaxonPages.NAME_CURRENT));
+    }
+
+    public void testOverviewWords() {
+        assertEquals("Antarctica", TaxonPages.regionLabel("Antarctica_region"));
+        assertEquals("Africa", TaxonPages.regionLabel("Africa"));
+        assertEquals("", TaxonPages.regionLabel(null));
+        // empty page text gets no heading for visitors
+        assertFalse(TaxonPages.hasText(null));
+        assertFalse(TaxonPages.hasText("  <p>&nbsp;</p>\n<br> "));
+        assertTrue(TaxonPages.hasText("<p>Nests in rotten wood.</p>"));
+        assertTrue(TaxonPages.hasText("<p><img src=\"x.jpg\"></p>"));
+    }
+
+    private static final String HISTORY = "<div class=\"antcat_taxon\"><p>Extant: 12 valid species</p><p>Fossil: 1 valid species</p>"
+        + "<div><b><i>Adetomyrma</i></b> <a href=\"r\">Ward, 1994</a>: 160. Type-species: <a href=\"t\"><i>Adetomyrma venatrix</i></a>, by original designation."
+        + " Primary type information: Holotype, MADAGASCAR. Secondary type information: 2 paratypes. Type notes: none. <a href=\"c\">AntCat</a></div>"
+        + "<p><b>Taxonomic history</b></p><div><div>Combination in <i>Amblyopone</i>: X.</div></div>"
+        + "<div><div><div>References</div><div>Y</div></div></div></div>";
+
+    public void testTaxonomicHistoryIsCutAfterItsFirstLines() {
+        String[] parts = TaxonPages.splitHistory(HISTORY);
+        assertTrue(parts[0], parts[0].startsWith("<div class=\"antcat_taxon\"><p>Extant: 12 valid species</p><p>Fossil: 1 valid species</p><div><b><i>Adetomyrma</i></b>"));
+        assertTrue(parts[0], parts[0].endsWith("<a href=\"c\">AntCat</a></div></div>"));
+        assertEquals("<div class=\"antcat_taxon\"><p><b>Taxonomic history</b></p><div><div>Combination in <i>Amblyopone</i>: X.</div></div>"
+            + "<div><div><div>References</div><div>Y</div></div></div></div>", parts[1]);
+        // nothing after the first lines: one part, no control
+        String shortHistory = "<div class=\"antcat_taxon\"><p>Extant: 1 valid species</p><div><b>A</b></div></div>";
+        assertEquals(shortHistory, TaxonPages.splitHistory(shortHistory)[0]);
+        assertEquals("", TaxonPages.splitHistory(shortHistory)[1]);
+        // not AntCat's layout: left whole
+        assertEquals("<p>Old text</p>", TaxonPages.splitHistory("<p>Old text</p>")[0]);
+        assertEquals("", TaxonPages.splitHistory("<p>Old text</p>")[1]);
+        assertEquals("", TaxonPages.splitHistory(null)[0]);
+        // the type fields AntCat's export labels, each on a line of its own
+        String lines = TaxonPages.typeFieldLines(parts[0]);
+        assertTrue(lines, lines.contains("by original designation.<br><b>Primary type information:</b> Holotype, MADAGASCAR."
+            + "<br><b>Secondary type information:</b> 2 paratypes.<br><b>Type notes:</b> none. <a"));
+        assertEquals("no labels, no change", "<div>x</div>", TaxonPages.typeFieldLines("<div>x</div>"));
+    }
+
+    public void testToolNamesReadAsOneSet() {
+        // the old Compare Images, named for what it shows: every child of the taxon on one page
+        assertEquals("Overview of all species", TaxonPages.overviewOfAllLabel("Species"));
+        assertEquals("Overview of all genera", TaxonPages.overviewOfAllLabel("Genera"));
+        assertEquals("Overview of all specimens", TaxonPages.overviewOfAllLabel("Specimens"));
+        // the old Map Species / Map Genera
+        assertEquals("Maps by species", TaxonPages.mapsByLabel("Species"));
+        assertEquals("Maps by genus", TaxonPages.mapsByLabel("Genera"));
+        assertEquals("Maps by subfamily", TaxonPages.mapsByLabel("Subfamilies"));
+        // the new comparison lists every species of the taxon to choose from: offered from genus rank down
+        // (Myrmicinae had 9,635 checkboxes)
+        assertTrue(TaxonPages.offersCompareSideBySide("genus"));
+        assertTrue(TaxonPages.offersCompareSideBySide("species"));
+        assertTrue(TaxonPages.offersCompareSideBySide("subspecies"));
+        assertFalse(TaxonPages.offersCompareSideBySide("subfamily"));
+        assertFalse(TaxonPages.offersCompareSideBySide("family"));
+    }
+
+    public void testListSortLinksReverseOnASecondClick() {
+        // One implementation for the lists of browse.do and of the place pages (ListSort, orderDir=rev; the combined
+        // branch of 2026-12-21 dropped this class's own orderRev=true).
+        // a column that is not the current sort: its usual order
+        assertEquals("&orderBy=specimens", org.calacademy.antweb.ListSort.params("specimens", null, null));
+        assertEquals("&orderBy=taxonName", org.calacademy.antweb.ListSort.params("taxonName", "specimens", "rev"));
+        // the current column: the link reverses it; reversed: back to the usual order
+        assertEquals("&orderBy=taxonName&orderDir=rev", org.calacademy.antweb.ListSort.params("taxonName", "taxonName", null));
+        assertEquals("&orderBy=taxonName", org.calacademy.antweb.ListSort.params("taxonName", "taxonName", "rev"));
+        // the arrow: names and dates start A to Z (up), counts start with the most (down)
+        assertTrue(org.calacademy.antweb.ListSort.arrow("taxonName", "taxonName", null).contains("data-dir=\"asc\""));
+        assertTrue(org.calacademy.antweb.ListSort.arrow("taxonName", "taxonName", "rev").contains("data-dir=\"desc\""));
+        assertTrue(org.calacademy.antweb.ListSort.arrow("specimens", "specimens", null).contains("data-dir=\"desc\""));
+        assertTrue(org.calacademy.antweb.ListSort.arrow("specimens", "specimens", "rev").contains("data-dir=\"asc\""));
+        assertTrue(org.calacademy.antweb.ListSort.arrow("images", "images", null).contains("data-dir=\"desc\""));
+        assertEquals("", org.calacademy.antweb.ListSort.arrow("images", "taxonName", null));
+    }
+
+    public void testSpeciesOverviewShowsHeadProfileAndDorsal() {
+        java.util.Hashtable<String, Object> images = new java.util.Hashtable<>();
+        assertTrue(TaxonPages.overviewShots(null).isEmpty());
+        assertTrue(TaxonPages.overviewShots(images).isEmpty());
+        images.put("l", "label");
+        assertTrue("a label is not a picture of the ant", TaxonPages.overviewShots(images).isEmpty());
+        images.put("d", "dorsal");
+        images.put("h", "head");
+        images.put("p", "profile");
+        assertEquals(java.util.Arrays.asList("h", "p", "d"), TaxonPages.overviewShots(images));
+        assertEquals("Head", TaxonPages.shotName("h"));
+        assertEquals("Profile", TaxonPages.shotName("p"));
+        assertEquals("Dorsal", TaxonPages.shotName("d"));
+    }
+
+    public void testImagesTabIsPaged() {
+        assertEquals(100, TaxonPages.IMAGES_PAGE_SIZE);
+        assertEquals(1, TaxonPages.pageCount(0, 100));
+        assertEquals(1, TaxonPages.pageCount(100, 100));
+        assertEquals(2, TaxonPages.pageCount(101, 100));
+        assertEquals(14, TaxonPages.pageCount(1303, 100));
+        // the page asked for, kept within the pages there are; "all" is every page at once (0)
+        assertEquals(1, TaxonPages.pageNumber(null, 14));
+        assertEquals(3, TaxonPages.pageNumber("3", 14));
+        assertEquals(14, TaxonPages.pageNumber("99", 14));
+        assertEquals(1, TaxonPages.pageNumber("-2", 14));
+        assertEquals(1, TaxonPages.pageNumber("x", 14));
+        assertEquals(0, TaxonPages.pageNumber("all", 14));
+        assertEquals(java.util.Arrays.asList(0, 100), java.util.Arrays.asList(TaxonPages.pageFrom(1, 100), TaxonPages.pageTo(1, 100, 1303)));
+        assertEquals(java.util.Arrays.asList(1300, 1303), java.util.Arrays.asList(TaxonPages.pageFrom(14, 100), TaxonPages.pageTo(14, 100, 1303)));
+        assertEquals(java.util.Arrays.asList(0, 1303), java.util.Arrays.asList(TaxonPages.pageFrom(0, 100), TaxonPages.pageTo(0, 100, 1303)));
+
+        // the letter index: the page on which the names of each letter begin
+        java.util.List<String> names = new ArrayList<>();
+        for (int i = 0; i < 150; i++) names.add("aba" + i);
+        for (int i = 0; i < 60; i++) names.add("Bella" + i);
+        names.add("zeta");
+        java.util.Map<String, Integer> letters = TaxonPages.letterPages(names, 100);
+        assertEquals("{A=1, B=2, Z=3}", letters.toString());
+
+        String pager = TaxonPages.pagerHtml("images.do?genus=camponotus&rank=genus", 2, 14, letters, "top");
+        assertTrue(pager, pager.contains("id=\"images_pager_top\""));
+        assertTrue(pager, pager.contains("<a class=\"pager_prev\" rel=\"prev\" href=\"images.do?genus=camponotus&amp;rank=genus&amp;imgPage=1\">Previous</a>"));
+        assertTrue(pager, pager.contains("Page 2 of 14"));
+        assertTrue(pager, pager.contains("<a class=\"pager_next\" rel=\"next\" href=\"images.do?genus=camponotus&amp;rank=genus&amp;imgPage=3\">Next</a>"));
+        assertTrue(pager, pager.contains("imgPage=3\">Z</a>") && pager.contains("<b>B</b>"));
+        // first and last page: no dead link
+        assertFalse(TaxonPages.pagerHtml("x?a=1", 1, 14, null, "top").contains("rel=\"prev\""));
+        assertFalse(TaxonPages.pagerHtml("x?a=1", 14, 14, null, "top").contains("rel=\"next\""));
+        assertEquals("one page: no pager", "", TaxonPages.pagerHtml("x?a=1", 1, 1, null, "top"));
+    }
+
+    public void testHeaderCountsSayWhatTheyCount() {
+        // the Genera, Species and Specimens under a family's or subfamily's list header are stored for all names:
+        // they do not change with the view, and "Species" is more than AntCat's valid species
+        String family = TaxonPages.subCountsNote("family");
+        assertEquals("(all names, whatever the view; Species counts species, subspecies and morphospecies)", family);
+        assertEquals(family, TaxonPages.subCountsNote("subfamily"));
+        assertEquals("(all names, whatever the view)", TaxonPages.subCountsNote("genus"));
+        assertEquals("a species lists its specimens: no note", "", TaxonPages.subCountsNote("species"));
+        assertEquals("", TaxonPages.subCountsNote("subspecies"));
+    }
+}

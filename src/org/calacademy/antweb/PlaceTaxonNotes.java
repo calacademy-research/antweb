@@ -155,7 +155,7 @@ public final class PlaceTaxonNotes {
 
     /** "45 specimens (4 imaged)", "1 specimen (0 imaged)". */
     public static String specimensText(int n, int m) {
-        return n + (n == 1 ? " specimen" : " specimens") + " (" + m + " imaged)";
+        return TaxonPages.number(n) + (n == 1 ? " specimen" : " specimens") + " (" + TaxonPages.number(m) + " imaged)";
     }
 
     /** The line, or null when N is 0: "Not identified to species: <a>Lividopone (indet)</a>, 45 specimens (4 imaged)". */

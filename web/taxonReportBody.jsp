@@ -135,6 +135,18 @@
 <% } %>
   &nbsp; (a heading sorts the list; click it again to reverse)
 </div>
+<%  // A long list of a taxon's children (browse.do; 2026-12-21: the species list of a large genus is 1,600 rows): a box
+    // that narrows the rows as you type and, over 200 rows, a letter index (common/listFilter.js). Not on place lists.
+    if (thisTarget.contains("browse.do") && children.size() > 30) { %>
+    <div class="clear"></div>
+    <div id="list_filter" style="margin:8px 0 0 0;">
+        <label for="list_filter_box">Filter this list:</label>
+        <input type="search" id="list_filter_box" size="24" autocomplete="off" placeholder="part of a name">
+        <span id="list_filter_count" aria-live="polite" style="margin-left:8px; color:#555;"></span>
+        <span id="list_letters" data-min-rows="200" style="margin-left:14px;"></span>
+    </div>
+    <script type="text/javascript" src="<%= AntwebProps.getDomainApp() %><%= org.calacademy.antweb.util.Asset.url(application, "/common/listFilter.js") %>"></script>
+<%  } %>
 <!--  Column Headings -->
     <div class="clear"></div>
 <br>
@@ -219,7 +231,9 @@
      <% } %>
      <% if ("images".equals(orderBy)) u = underline; else u = "";  %>        
      <% if (!listOnly && !genusImagedCells) { %>
-        <div class="list_extras images"><font size=2><b><a <%= u %> title='<%= org.calacademy.antweb.util.Html.escAttr(imagesColumnTitle) %>' id="sort-images" href='<%= sortLink + org.calacademy.antweb.ListSort.params("images", orderBy, orderDir) %>'>Images</a><%= org.calacademy.antweb.ListSort.arrow("images", orderBy, orderDir) %></b></font></div>
+        <%-- In the Fossil view the rows of a subfamily or genus list are the names with fossil species, but Images counts
+             every image of the name (2026-12-21: the Genera column followed the view, Images did not, without a word). --%>
+        <div class="list_extras images"><font size=2><b><a <%= u %> title='<%= org.calacademy.antweb.util.Html.escAttr(imagesColumnTitle) %>' id="sort-images" href='<%= sortLink + org.calacademy.antweb.ListSort.params("images", orderBy, orderDir) %>'><%= StatusSet.LIST_FOSSIL.equals(StatusSet.listChoice(request.getParameter("statusSet"))) && (Rank.SUBFAMILY.equals(pageRank) || Rank.GENUS.equals(pageRank)) ? "Images (all names)" : "Images" %></a><%= org.calacademy.antweb.ListSort.arrow("images", orderBy, orderDir) %></b></font></div>
      <% } %>
 
      <%-- Map is no sort link (2026-12-21): it sorted by the specimens of the row, as the Specimens heading does --%>
