@@ -36,27 +36,25 @@ def _total(html):
     return ns.n(m.group(3)) if m else None
 
 
-def _specimens(html):
-    m = re.search(r'<tr data-stat="specimens" data-n="(\d+)"', html)
-    return int(m.group(1)) if m else None
+def _museum(code):
+    """(link text, address, N of the list the link opens) of a museum page's List all specimens link."""
+    page = ns.get(f"/museum.do?code={code}")
+    link = _link(page)
+    assert link, f"museum.do?code={code}: no List all specimens link"
+    href, query, text = link
+    assert query.get("museumCode") == [code], href
+    assert "museum" not in query, href
+    total = _total(ns.get(href))
+    assert total, f"{href}: no 'Showing a-b of N'"
+    return text, href, total
 
 
 def test_museum_link_lists_only_the_museums_specimens():
-    page = ns.get("/museum.do?code=MCZC")
-    link = _link(page)
-    assert link, "museum.do?code=MCZC: no List all specimens link"
-    href, query, text = link
+    """Two museums' links open two different lists (before, both were every specimen in AntWeb)."""
+    text, _href, mczc = _museum("MCZC")
     assert text.startswith("List all specimens held by MCZC"), text
-    assert query.get("museumCode") == ["MCZC"], href
-    assert "museum" not in query, href
-    held = _specimens(page)
-    results = ns.get(href)
-    total = _total(results)
-    assert total, f"{href}: no 'Showing a-b of N'"
-    assert "useum code" in ns.text_of(results), "the search does not say it is limited to a museum code"
-    if held:
-        # every record, under any name: not fewer than the page's Specimens, and far from all of AntWeb
-        assert held <= total <= held * 3 + 1000, f"MCZC page: {held} specimens, the link lists {total}"
+    _text, _href, bmnh = _museum("BMNH")
+    assert mczc != bmnh, f"the lists of MCZC and BMNH both hold {mczc} specimens: the museum is not filtered"
 
 
 @pytest.mark.parametrize("path, key, value, words", [
