@@ -14,7 +14,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
 def read(rel):
     with open(os.path.join(ROOT, rel), encoding="utf-8", newline="") as f:
-        return f.read()
+        return f.read().replace("\r\n", "\n")   # some sources have Windows line ends
 
 
 BAR = "web/search/compareImagesLink.jsp"
@@ -70,6 +70,38 @@ def test_the_search_form_fills_itself_from_the_address():
         assert needed in fill, needed
     assert 'id="af_kept_note"' in src, "no place to name the criteria the page has no field for"
     assert 'name="places"' in src and "<textarea" in src   # the places box is found by its name like any field
+
+
+def test_field_guide_of_a_search_comes_from_the_address():
+    """Item 3: the tool bar's Field guide covered only the species on the page of 200 shown and read the session's last
+    result (fieldGuideResults.do: "Request Error" from any other view). It is a link now: the species of the whole
+    search, run by species from the request's parameters; the ticked species only when some are ticked."""
+    bar = read(BAR)
+    link = re.search(r'<a id="tb_field_guide"[^\n]*', bar).group(0)
+    assert "output=fieldGuide" in link and "advancedSearch.do?" in link, "Field guide is not a link to the search's field guide"
+    assert "tbFieldGuide" not in bar and "#fieldguide_tools" not in bar, "Field guide still works through the page's hidden form"
+    assert "ciOnList ||" not in bar, "Field guide is offered on the list pages only"
+    assert re.search(r"tb_field_guide'.*ticked=1", bar, re.S), "a field guide of ticked species does not say so in its address"
+    action = read("src/org/calacademy/antweb/search/SearchAction.java")
+    guide = action[action.index("private ActionForward doFieldGuide("):]
+    guide = guide[:guide.index("\n    }\n") + 7]
+    assert "Check.loginForFeature(request)" in guide, "the field guide lost its login rule"
+    assert "speciesOfSearch(" in guide and "FIELD_GUIDE_MAX_SPECIES" in guide
+    assert "getSession" not in guide and "session." not in guide, "the field guide of a search reads the session"
+    assert "FIELD_GUIDE_MAX_SPECIES = 200" in action
+    assert '<forward name="fieldGuide" path="/search/fieldGuide.jsp"/>' in read("WEB-INF/struts-config.xml")
+    body = read("web/search/fieldGuide-body.jsp")
+    assert 'request.getAttribute("fieldGuideOfSearch")' in body
+    assert '"Field guide"' in body and "Field guide of the ticked species" in body
+    assert 'request.getAttribute("fieldGuideNote")' in body, "a capped field guide does not say so"
+
+
+def test_field_guide_species_query_covers_the_whole_search():
+    src = read("src/org/calacademy/antweb/search/AdvancedSearch.java")
+    q = src[src.index("public List<String[]> speciesOfSearch("):]
+    q = q[:q.index("\n    }\n")]
+    assert "getPagedWhere()" in q and "group by sp.subfamily, sp.genus, sp.species" in q and "limit" in q
+    assert "offset" not in q, "the species come from one page of the search"
 
 
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]

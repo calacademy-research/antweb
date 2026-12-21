@@ -1052,8 +1052,6 @@ def test_tool_bar_leads_through_every_view_of_a_search(desktop):
         page.close()
 
 
-
-
 def test_result_views_say_what_was_searched_and_edit_search_fills_the_form(desktop):
     """A result view says what was searched in one line, and Edit search opens the form filled in from the same
     address (text boxes, match lists, the places box, tick boxes and the view to open)."""

@@ -3,6 +3,7 @@ package test.org.calacademy.antweb.search;
 import junit.framework.TestCase;
 
 import org.calacademy.antweb.search.AdvancedSearchAction;
+import org.calacademy.antweb.search.SearchAction;
 import org.calacademy.antweb.search.SearchLinks;
 import org.calacademy.antweb.search.SearchParameters;
 
@@ -70,5 +71,15 @@ public class ResultViewsTest extends TestCase {
     public void testFormQueryKeepsTheView() {
         assertEquals(Q + "&resultRank=species&output=list&sortBy=country",
             SearchLinks.formQuery(Q + "&resultRank=species&output=list&sortBy=country&page=2&sorted=1&ticked=1&x=3&y=4"));
+    }
+
+    /** The field guide of a large search is cut at a stated number of species, and says so. */
+    public void testFieldGuideCapNote() {
+        assertEquals(200, SearchAction.FIELD_GUIDE_MAX_SPECIES);
+        assertNull(SearchAction.fieldGuideNote(200));
+        assertNull(SearchAction.fieldGuideNote(3));
+        assertEquals("This search has 1,412 species; the field guide shows the first 200 by name. Add criteria to the search, or tick species on the Species list, to choose which.",
+            SearchAction.fieldGuideNote(1412));
+        assertEquals("fieldGuide", SearchLinks.current("fieldGuide", null));
     }
 }
