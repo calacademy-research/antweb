@@ -347,7 +347,7 @@ public class AdvancedSearchForm extends TaxaFromSearchForm {
     public String getLifeStage() {
         return lifeStage;
     }
-    public void setlifeStage(String lifeStage) {
+    public void setLifeStage(String lifeStage) {
         this.lifeStage = lifeStage;
     }
     public String getLifeStageSearchType() {

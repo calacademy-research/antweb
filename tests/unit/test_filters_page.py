@@ -87,7 +87,8 @@ def test_one_click_on_search_submits():
     handler stops the submit to check the places, and when no line has a space the check ends inside the same click;
     Chrome ignores requestSubmit while the form is still in its submit event. The resubmit must wait a tick."""
     jsp = read("web/search/filters-body.jsp")
-    m = re.search(r"splitPlaces\(\)\.then\(function \(\) \{(.*?)\}\);", jsp, re.S)
+    # 2026-12-21: the place check (checkPlaces) runs between the split and the resubmit
+    m = re.search(r"splitPlaces\(\)\.then\(checkPlaces\)\.then\(function \(problems\) \{(.*?)\}\);", jsp, re.S)
     assert m, "splitPlaces().then(...) not found"
     assert "setTimeout" in m.group(1), "the resubmit after the place check runs inside the first submit event"
 

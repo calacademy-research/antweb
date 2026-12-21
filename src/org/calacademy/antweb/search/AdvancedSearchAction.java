@@ -66,7 +66,8 @@ public class AdvancedSearchAction extends AntwebAction {
 		addToSearch(sb, "locality name", searchParameters.getLocalityName(), searchParameters.getLocalityNameSearchType());
 		addToSearch(sb, "adm2", searchParameters.getAdm2(), searchParameters.getAdm2SearchType());
 		// the box of place names (2026-12-11): "Place is one of 3 places (Marin, Sonoma, Napa)"
-		java.util.List<String> placeList = AdvancedSearch.placeNames(searchParameters.getPlaces());
+		java.util.List<String> placeList = new java.util.ArrayList<>();
+		for (String place : AdvancedSearch.placeNames(searchParameters.getPlaces())) placeList.add(AdvancedSearch.placeLabel(place));   // "country:Georgia" reads "Georgia (country)"
 		if (!placeList.isEmpty()) {
 			if (sb.length() > 0) sb.append(separator);
 			sb.append(placeList.size() == 1 ? "Place is " + placeList.get(0)

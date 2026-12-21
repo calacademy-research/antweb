@@ -3,7 +3,10 @@
      name, place or code; below it every filter at once, grouped by what it describes (Taxon, Place, Collecting,
      Specimen), and the view the result opens in. One GET to advancedSearch.do with the classic form's field names, so
      results, links and tool bar are the same. Empty fields are not sent. The classic form stays at advSearch.do.
-     Tests: tests/unit/test_filters_page.py (every field is read by the search), tests/e2e/test_filters_page.py. --%><%@ page language="java" %>
+     Tests: tests/unit/test_filters_page.py (every field is read by the search), tests/e2e/test_filters_page.py.
+     2026-12-21 (reviewers): "Paste a list" (specimen codes, taxon names, as the classic form's boxes), "More filters",
+     stored values suggested under Collector, Method, Habitat and Owned by, a year alone as a date, the place check.
+     Helpers: search/searchForm.js (loaded by common/searchBar.jsp). Tests: tests/unit/test_search_form_lists.py. --%><%@ page language="java" %>
 <%@ page errorPage = "/error.jsp" %>
 <%
     String domainApp = org.calacademy.antweb.util.AntwebProps.getDomainApp();
@@ -41,13 +44,32 @@
 #af_submit{height:32px;padding:0 18px;font-size:14px;font-weight:bold}
 .af_quiet{font-size:12px;color:#666}
 .af_quiet a{color:#3b5f8a}
-@media (max-width:700px){#af_groups{grid-template-columns:minmax(0,1fr)}.af_row{grid-template-columns:minmax(0,1fr)}}
+#af_groups .af_wide{grid-column:1/-1}
+#af_paste_grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 28px}
+#af_paste_grid label{display:block;font-size:13px;font-weight:bold;margin:0 0 3px}
+#af_paste_grid textarea{display:block;width:100%;box-sizing:border-box;font:13px/1.35 Menlo,Consolas,"Courier New",monospace;color:#222;border:1px solid #8a9499;border-radius:3px;padding:4px 6px;resize:vertical}
+.af_list_count{font-size:12px;color:#1d4f80;font-weight:bold;min-height:1em}
+.af_hint{font-size:12px;color:#555}
+.af_row .af_hint{grid-column:2}
+.af_msg{grid-column:1/-1;font-size:13px;color:#8a1f11;margin:2px 0 0}
+.af_msg button{font:inherit;font-size:13px;margin:2px 2px;padding:1px 8px;border:1px solid #9fb3c4;border-radius:12px;background:#f4f7fa;color:#1d4f80;cursor:pointer}
+#af_more{border:1px solid #cfd6d9;border-radius:6px;padding:8px 14px}
+#af_more summary{font-weight:bold;font-size:14px;cursor:pointer}
+#af_more_grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;margin-top:6px}
+#af_caste{flex:1 1 auto;width:100%;max-width:320px}
+.af_pair{position:relative}
+.af_suggest{position:absolute;z-index:20;left:0;right:0;top:100%;background:#fff;border:1px solid #8a9499;border-radius:3px;box-shadow:0 4px 10px rgba(0,0,0,.2);max-height:300px;overflow:auto}
+.af_suggest_item{display:flex;justify-content:space-between;gap:12px;padding:4px 8px;font-size:13px;cursor:pointer;color:#222}
+.af_suggest_item:hover,.af_suggest_item[aria-selected=true]{background:#e3ecf4}
+.af_suggest_count{color:#666;white-space:nowrap}
+@media (max-width:700px){#af_groups,#af_paste_grid,#af_more_grid{grid-template-columns:minmax(0,1fr)}.af_row{grid-template-columns:minmax(0,1fr)}.af_row .af_hint{grid-column:1}}
 </style>
 
 <div id="af_page">
   <h1>Search AntWeb</h1>
   <p class="af_intro">Type a name, place or specimen code, or fill in any filters below. Fields left empty are ignored.
-     <span class="af_quiet"><a href="<%= domainApp %>/advSearch.do" id="af_classic">Use the classic form</a></span></p>
+     <span id="af_classic_note"><a href="<%= domainApp %>/advSearch.do" id="af_classic">Use the classic form</a>
+     (pasted lists of collection codes, statuses and more fields).</span></p>
 
   <% pageContext.setAttribute("smartBoxClass", "smart_box_filters_page"); %>
   <%@ include file="/search/smartBox.jsp" %>
@@ -59,6 +81,8 @@
     <button type="button" class="af_example" data-fill='{"genus":"Mystrium","country":"Madagascar","output":"viewImages"}'>Images of Mystrium in Madagascar</button>
     <button type="button" class="af_example" data-fill='{"genus":"Strumigenys","types":true,"output":"list"}'>Type specimens of Strumigenys</button>
     <button type="button" class="af_example" data-fill='{"collectedBy":"Fisher","dateCollectedSearchType":"greaterThanOrEqual","dateCollected":"2020-01-01","places":"Madagascar","output":"mapSpecimen"}'>Collected by Fisher in Madagascar since 2020, on a map</button>
+    <button type="button" class="af_example" id="af_example_codes" data-fill='{"specimenCode":"CASENT0005966\nCASENT0101240\nCASENT0101670\nCASENT0104561\nCASENT0103190","output":"viewImages"}'>Images of five specimens by code</button>
+    <button type="button" class="af_example" id="af_example_names" data-fill='{"name":"Mystrium rogeri\nMystrium mysticum\nMystrium camillae\nMystrium voeltzkowi","output":"compareImages"}'>Compare four Mystrium species</button>
   </div>
 
   <form id="af_form" method="GET" action="<%= domainApp %>/advancedSearch.do">
@@ -81,7 +105,7 @@
         <div class="af_row"><label for="af_genus">Genus</label>
           <span class="af_pair"><select name="genusSearchType" aria-label="Genus match"><option value="equals">is</option><option value="contains">contains</option></select><input type="text" id="af_genus" name="genus" placeholder="e.g. Strumigenys"></span></div>
         <div class="af_row"><label for="af_species">Species</label>
-          <span class="af_pair"><select name="speciesSearchType" aria-label="Species match"><option value="equals">is</option><option value="contains">contains</option></select><input type="text" id="af_species" name="species" placeholder="e.g. rogeri, or a morphospecies code"></span></div>
+          <span class="af_pair"><select name="speciesSearchType" aria-label="Species match"><option value="equals">is</option><option value="contains">contains</option></select><input type="text" id="af_species" name="species" placeholder="e.g. rogeri"></span></div>
         <div class="af_row"><label for="af_type">Type status</label>
           <input type="text" id="af_type" name="type" placeholder="e.g. holotype"></div>
         <label class="af_check"><input type="checkbox" name="types" value="on"> Type specimens only</label>
@@ -93,7 +117,8 @@
         <div class="af_row"><label>Country or island</label><span><%= countrySelect == null ? "" : countrySelect %></span></div>
         <div class="af_row"><label>Adm1 (state, province)</label><span><%= adm1Select == null ? "" : adm1Select %></span></div>
         <div class="af_row"><label for="af_places">Places</label>
-          <textarea id="af_places" name="places" rows="3" placeholder="one per line or separated by commas, e.g.&#10;Comoros&#10;Mayotte"></textarea></div>
+          <textarea id="af_places" name="places" rows="3" placeholder="one per line or separated by commas, e.g.&#10;Comoros&#10;Mayotte"></textarea>
+          <div id="af_places_msg" class="af_msg" role="alert" hidden></div></div>
         <div class="af_row"><label for="af_loc">Locality code</label>
           <span class="af_pair"><select name="localityCodeSearchType" aria-label="Locality code match"><option value="equals">is</option><option value="contains">contains</option></select><input type="text" id="af_loc" name="localityCode"></span></div>
       </fieldset>
@@ -103,7 +128,9 @@
         <div class="af_row"><label for="af_coll">Collector</label>
           <span class="af_pair"><select name="collectedBySearchType" aria-label="Collector match"><option value="contains">contains</option><option value="equals">is exactly</option></select><input type="text" id="af_coll" name="collectedBy" placeholder="e.g. Fisher, or Fisher, Rakotonirina"></span></div>
         <div class="af_row"><label for="af_date">Date collected</label>
-          <span class="af_pair"><select name="dateCollectedSearchType" aria-label="Date match"><option value="equals">on</option><option value="greaterThanOrEqual">on or after</option><option value="lessThanOrEqual">on or before</option></select><input type="text" id="af_date" name="dateCollected" placeholder="yyyy-mm-dd" inputmode="numeric"></span></div>
+          <span class="af_pair"><select name="dateCollectedSearchType" aria-label="Date match"><option value="equals">on</option><option value="greaterThanOrEqual">on or after</option><option value="lessThanOrEqual">on or before</option></select><input type="text" id="af_date" name="dateCollected" placeholder="yyyy-mm-dd" inputmode="numeric"></span>
+          <span class="af_hint" id="af_date_hint">(yyyy-mm-dd, or a year)</span>
+          <div id="af_date_msg" class="af_msg" role="alert" hidden></div></div>
         <div class="af_row"><label for="af_elev">Elevation (m)</label>
           <span class="af_pair"><select name="elevationSearchType" aria-label="Elevation match"><option value="equals">is</option><option value="greaterThanOrEqual">at least</option><option value="lessThanOrEqual">at most</option></select><input type="text" id="af_elev" name="elevation" inputmode="numeric"></span></div>
         <div class="af_row"><label for="af_hab">Habitat</label>
@@ -134,6 +161,62 @@
           </select></div>
         <label class="af_check"><input type="checkbox" name="imagesOnly" value="on"> With images only</label>
       </fieldset>
+
+      <%-- Pasted lists (reviewers 2026-12-21): the classic form's Specimen code and Taxonomic name boxes, with the same
+           parameters (specimenCode, name; GenericSearch.searchEntries reads the lists), so results keep the pasted
+           order and View images reports the codes. A list is matched exactly, as on the classic form. --%>
+      <fieldset class="af_wide" id="af_paste">
+        <legend>Paste a list</legend>
+        <div id="af_paste_grid">
+          <div>
+            <label for="af_codes">Specimen codes</label>
+            <input type="hidden" name="specimenCodeSearchType" value="equals">
+            <textarea id="af_codes" name="specimenCode" rows="5" placeholder="CASENT0101670&#10;CASENT0104561"></textarea>
+            <div class="af_hint">One per line, or separated by commas, spaces or tabs (as pasted from a spreadsheet).</div>
+            <div class="af_list_count" id="af_codes_count" data-for="af_codes" data-unit="codes" aria-live="polite"></div>
+          </div>
+          <div>
+            <label for="af_names">Taxon names</label>
+            <input type="hidden" name="searchType" value="equals">
+            <textarea id="af_names" name="name" rows="5" placeholder="Mystrium rogeri&#10;Mystrium mysticum"></textarea>
+            <div class="af_hint">One per line or separated by commas: genus and species (a tab between them is fine; an author and year are ignored).</div>
+            <div class="af_list_count" id="af_names_count" data-for="af_names" data-unit="names" aria-live="polite"></div>
+          </div>
+        </div>
+      </fieldset>
+
+      <%-- More filters (reviewers 2026-12-21): fields of the classic form the page lacked, with its parameter names
+           and comparisons. Closed at first; opens by itself when one of its fields is filled. Statuses and Red Flag
+           stay on the classic form. --%>
+      <details class="af_wide" id="af_more">
+        <summary>More filters</summary>
+        <div id="af_more_grid">
+          <div>
+            <div class="af_row"><label for="af_locname">Locality name</label>
+              <span class="af_pair"><select name="localityNameSearchType" aria-label="Locality name match"><option value="contains">contains</option><option value="equals">is exactly</option></select><input type="text" id="af_locname" name="localityName"></span></div>
+            <div class="af_row"><label for="af_adm2">Adm2 (county, district)</label>
+              <span class="af_pair"><select name="adm2SearchType" aria-label="Adm2 match"><option value="equals">is exactly</option><option value="contains">contains</option></select><input type="text" id="af_adm2" name="adm2" placeholder="e.g. Marin"></span></div>
+            <div class="af_row"><label for="af_micro">Microhabitat</label>
+              <span class="af_pair"><select name="microhabitatSearchType" aria-label="Microhabitat match"><option value="contains">contains</option><option value="equals">is exactly</option></select><input type="text" id="af_micro" name="microhabitat"></span></div>
+            <div class="af_row"><label for="af_stage">Life stage</label>
+              <span class="af_pair"><input type="hidden" name="lifeStageSearchType" value="contains"><input type="text" id="af_stage" name="lifeStage" placeholder="contains, e.g. larva"></span></div>
+            <div class="af_row"><label for="af_medium">Medium</label>
+              <span class="af_pair"><select name="mediumSearchType" aria-label="Medium match"><option value="contains">contains</option><option value="equals">is exactly</option></select><input type="text" id="af_medium" name="medium" placeholder="e.g. pin"></span></div>
+          </div>
+          <div>
+            <div class="af_row"><label for="af_located">Located at</label>
+              <span class="af_pair"><select name="locatedAtSearchType" aria-label="Located at match"><option value="contains">contains</option><option value="equals">is exactly</option></select><input type="text" id="af_located" name="locatedAt" placeholder="e.g. CASC"></span></div>
+            <div class="af_row"><label for="af_notes">Specimen notes</label>
+              <span class="af_pair"><input type="hidden" name="specimenNotesSearchType" value="contains"><input type="text" id="af_notes" name="specimenNotes" placeholder="contains"></span></div>
+            <div class="af_row"><label for="af_dna">DNA notes</label>
+              <span class="af_pair"><input type="hidden" name="dnaExtractionNotesSearchType" value="contains"><input type="text" id="af_dna" name="dnaExtractionNotes" placeholder="contains"></span></div>
+            <div class="af_row"><label for="af_created">Date uploaded</label>
+              <span class="af_pair"><select name="createdSearchType" aria-label="Date uploaded match"><option value="equals">on</option><option value="greaterThanOrEqual">on or after</option><option value="lessThanOrEqual">on or before</option></select><input type="text" id="af_created" name="created" placeholder="yyyy-mm-dd" inputmode="numeric"></span>
+              <span class="af_hint">(yyyy-mm-dd, or a year)</span>
+              <div id="af_created_msg" class="af_msg" role="alert" hidden></div></div>
+          </div>
+        </div>
+      </details>
     </div>
 
     <p id="af_kept_note" class="af_quiet" hidden></p>
@@ -141,6 +224,7 @@
       <strong>Open the result as</strong>
       <label><input type="radio" name="output" value="list" checked> List of specimens</label>
       <label><input type="radio" name="output" value="speciesList"> Species list</label>
+      <label><input type="radio" name="output" value="genusList"> Genus list</label>
       <label><input type="radio" name="output" value="viewImages"> View images</label>
       <label><input type="radio" name="output" value="mapSpecimen"> Map</label>
       <label><input type="radio" name="output" value="compareImages"> Compare species</label>
@@ -187,8 +271,10 @@
 })();
 // Edit search (2026-12-21, Brian Fisher): a result view links here with its own parameters (search/searchSummary.jsp);
 // the form opens filled in from the address: text boxes, the match lists, the places box, the tick boxes and the view
-// to open. A criterion this page has no field for (a list of names or codes from the classic form) is kept and named
-// in a note, with a button to drop it. Runs before the adm1 list is narrowed to the country (below).
+// to open, and also the pasted lists (specimen codes, taxon names with their match type) and the More filters fields,
+// which are found by their name like every other field (More filters opens by itself when one is filled, see the end
+// of this script). A criterion this page has no field for (statuses, a collection code from the classic form) is kept
+// and named in a note, with a button to drop it. Runs before the adm1 list is narrowed to the country (below).
 function afPrefill(form, search, noteBox) {
     var skip = {searchMethod: 1, advanced: 1, output: 1, resultRank: 1, sortBy: 1, sortOrder: 1, page: 1, sorted: 1, t: 1, x: 1, y: 1,
                 isIgnoreInsufficientCriteria: 1, collGroupOpen: 1, specGroupOpen: 1, geoGroupOpen: 1, typeGroupOpen: 1};
@@ -242,46 +328,70 @@ function afPrefill(form, search, noteBox) {
 })();
 // Adm1 lists only the chosen country's (Brian 2026-12-20): the valid adm1s of each country, from GeolocaleMgr.
 <%
-    java.util.Map<String, java.util.TreeSet<String>> adm1ByCountryMap = new java.util.TreeMap<>();
+    // 2026-12-21 (reviewers): the list held names with spaces around them, names whose letters were lost and adm1s
+    // without specimens among the others. Adm1Options leaves the broken names out, sorts without regard to accents
+    // and puts the adm1s without specimens after the others ({"Country":{"have":[...],"none":[...]}}).
+    org.calacademy.antweb.search.Adm1Options adm1Options = new org.calacademy.antweb.search.Adm1Options();
     for (org.calacademy.antweb.geolocale.Geolocale a1 : org.calacademy.antweb.util.GeolocaleMgr.getValidAdm1s()) {
         if (a1.getParent() == null || a1.getName() == null) continue;
-        adm1ByCountryMap.computeIfAbsent(a1.getParent(), k -> new java.util.TreeSet<>()).add(a1.getName());
+        adm1Options.add(a1.getParent(), a1.getName(), a1.getSpecimenCount());
     }
-    String adm1Json = new com.google.gson.Gson().toJson(adm1ByCountryMap);   // Gson escapes < and > (safe in a script)
+    String adm1Json = adm1Options.toJson();   // Gson escapes < and > (safe in a script)
 %>
 (function () {
     var adm1ByCountry = <%= adm1Json %>;
     var country = document.querySelector("#af_form select[name='country']");
     var adm1 = document.querySelector("#af_form select[name='adm1']");
     if (!country || !adm1) return;
-    var all = [].map.call(adm1.options, function (o) { return [o.value, o.text]; });
-    function refill() {
-        var list = adm1ByCountry[country.value], keep = adm1.value;
-        adm1.options.length = 0;
-        if (country.value && list) {
-            adm1.add(new Option("Any in " + country.value, ""));
-            list.forEach(function (n) { adm1.add(new Option(n, n)); });
-        } else {
-            all.forEach(function (p) { adm1.add(new Option(p[1], p[0])); });
+    // With no country chosen: every country's adm1s as one list, built from the same cleaned names.
+    var all = (function () {
+        var have = {}, none = {};
+        Object.keys(adm1ByCountry).forEach(function (c) {
+            adm1ByCountry[c].have.forEach(function (n) { have[n] = 1; });
+            adm1ByCountry[c].none.forEach(function (n) { none[n] = 1; });
+        });
+        function sorted(o) { return Object.keys(o).sort(function (a, b) { return a.localeCompare(b, "en", {sensitivity: "base"}); }); }
+        return {have: sorted(have), none: sorted(none).filter(function (n) { return !have[n]; })};
+    })();
+    function fill(first, lists) {
+        adm1.innerHTML = "";
+        adm1.add(new Option(first, ""));
+        (lists.have.length ? lists.have : lists.none).forEach(function (n) { adm1.add(new Option(n, n)); });
+        if (lists.have.length && lists.none.length) {
+            var group = document.createElement("optgroup");
+            group.label = "No specimens yet";
+            lists.none.forEach(function (n) { group.appendChild(new Option(n, n)); });
+            adm1.appendChild(group);
         }
+    }
+    function refill(first) {
+        var list = adm1ByCountry[country.value], keep = adm1.value;
+        if (country.value && list) fill("Any in " + country.value, list); else fill("Any", all);
         adm1.value = keep;
-        if (adm1.value !== keep) adm1.value = "";
+        if (adm1.value !== keep) {
+            // an adm1 the page was opened with stays chosen even when the cleaned list lacks it
+            if (first === true && keep) { adm1.add(new Option(keep, keep)); adm1.value = keep; } else adm1.value = "";
+        }
     }
     country.addEventListener("change", refill);
-    refill();
+    refill(true);
 })();
 // Send only the filters that were filled in, so the result address stays short and shareable: a field's match
 // select or hidden match type goes only with its value.
 (function () {
     var form = document.getElementById("af_form");
     var paired = {subfamily: 1, genus: 1, species: 1, localityCode: 1, collectedBy: 1, dateCollected: 1,
-                  elevation: 1, habitat: 1, method: 1, caste: 1, ownedBy: 1};
+                  elevation: 1, habitat: 1, method: 1, caste: 1, ownedBy: 1,
+                  specimenCode: 1, localityName: 1, adm2: 1, microhabitat: 1, lifeStage: 1, medium: 1, locatedAt: 1,
+                  specimenNotes: 1, dnaExtractionNotes: 1, created: 1};
     // "Species list": the same search, grouped by species (resultRank=species, output=list).
     function speciesChoice() {
         var picked = form.querySelector("input[name='output']:checked");
         var rank = form.querySelector("input[name='resultRank']");
-        if (picked && picked.value === "speciesList") { picked.value = "list"; rank.value = "species";
-            setTimeout(function () { picked.value = "speciesList"; rank.value = "specimen"; }, 0); }
+        // "Genus list" (2026-12-21): the same, grouped by genus (resultRank=genus), as the classic form's "Group by".
+        var ranks = {speciesList: "species", genusList: "genus"};
+        if (picked && ranks[picked.value]) { var choice = picked.value; picked.value = "list"; rank.value = ranks[choice];
+            setTimeout(function () { picked.value = choice; rank.value = "specimen"; }, 0); }
     }
     // Several places typed on one line with spaces ("Comoros Mayotte", Brian 2026-12-20): when the whole line is not a
     // place and every word is one (suggest.do lists it exactly), the words become separate places.
@@ -311,12 +421,102 @@ function afPrefill(form, search, noteBox) {
             placesBox.value = [].concat.apply([], parts).join("\n");
         });
     }
+    // The place check (reviewers 2026-12-21): "Comoros, Madagasgar" searched Comoros only and said nothing, and
+    // "Georgia" searched the country and the state of the United States together. suggest.do?type=place (PlaceCheck)
+    // says for each entry whether AntWeb knows it; an unknown entry or a name of two kinds of place stops the search
+    // with a line under the box, where the user corrects it, chooses, or searches anyway (counties are not checked).
+    var placesMsg = document.getElementById("af_places_msg"), placesAccepted = {};
+    function replacePlace(entry, by) {
+        placesBox.value = placesBox.value.split(/[\r\n,;]+/).map(function (l) { return l.trim(); }).filter(Boolean)
+            .map(function (l) { return l === entry ? by : l; }).join("\n");
+        placesBox.dispatchEvent(new Event("input"));
+    }
+    function placeButton(text, id, act) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.textContent = text;
+        if (id) b.id = id;
+        b.addEventListener("click", function () { act(); placesMsg.hidden = true; placesMsg.innerHTML = ""; });
+        return b;
+    }
+    function showPlaceProblems(problems) {
+        placesMsg.innerHTML = "";
+        problems.forEach(function (r, k) {
+            var line = document.createElement("div");
+            line.className = "af_place_problem";
+            if (r.status === "none") {
+                line.appendChild(document.createTextNode("No place called " + r.entry + "." + (r.nearest ? " Did you mean " : " ")));
+                if (r.nearest) {
+                    line.appendChild(placeButton(r.nearest, "af_place_fix_" + k, function () { replacePlace(r.entry, r.nearest); }));
+                    line.appendChild(document.createTextNode("? "));
+                }
+            } else {
+                line.appendChild(document.createTextNode(r.entry + ": "));
+                r.choices.forEach(function (c, i) {
+                    if (i) line.appendChild(document.createTextNode(i === r.choices.length - 1 ? ", or " : ", "));
+                    line.appendChild(placeButton(c.label, "af_place_choice_" + k + "_" + i, function () { replacePlace(r.entry, c.entry); }));
+                });
+                line.appendChild(document.createTextNode("? "));
+            }
+            placesMsg.appendChild(line);
+        });
+        var anyway = document.createElement("div");
+        anyway.appendChild(placeButton("Search anyway", "af_places_anyway", function () {
+            problems.forEach(function (r) { placesAccepted[r.entry.toLowerCase()] = 1; });
+            setTimeout(function () { form.requestSubmit ? form.requestSubmit(document.getElementById("af_submit")) : form.submit(); }, 0);
+        }));
+        anyway.appendChild(document.createTextNode(" (counties and other adm2 names are not checked; a name that is both a country and a state finds both)"));
+        placesMsg.appendChild(anyway);
+        placesMsg.hidden = false;
+        placesMsg.scrollIntoView({block: "center", behavior: "smooth"});
+    }
+    function checkPlaces() {
+        var entries = placesBox.value.split(/[\r\n,;]+/).map(function (l) { return l.trim(); }).filter(Boolean).slice(0, 200);
+        var chunks = [];
+        for (var i = 0; i < entries.length; i += 40) chunks.push(entries.slice(i, i + 40));
+        return Promise.all(chunks.map(function (chunk) {
+            return fetch("<%= domainApp %>/suggest.do?type=place&q=" + encodeURIComponent(chunk.join("\n")))
+                .then(function (r) { return r.ok ? r.json() : {results: []}; })
+                .then(function (d) { return d.results || []; })
+                .catch(function () { return []; });   // the check is advice: when it cannot be made, the search goes on
+        })).then(function (lists) {
+            return [].concat.apply([], lists).filter(function (r) {
+                return r.status !== "ok" && !placesAccepted[String(r.entry).toLowerCase()];
+            });
+        });
+    }
+    placesBox.addEventListener("input", function () { placesMsg.hidden = true; });
+    // A year alone in a date field (reviewers 2026-12-21: "2007" was accepted and matched nothing): expanded for
+    // "on or after" and "on or before". Date collected "on 2007" is sent as typed: the search reads it as the whole
+    // year (SearchHints.yearCondition, GenericSearch.getDateSearchString). Date uploaded is compared as one date, so
+    // there "on" with a year alone stops the search and the field says what to give.
+    function checkDates() {
+        var ok = true;
+        [["dateCollected", "af_date_msg", true], ["created", "af_created_msg", false]].forEach(function (d) {
+            var field = form.querySelector("[name='" + d[0] + "']"), type = form.querySelector("[name='" + d[0] + "SearchType']");
+            var msg = document.getElementById(d[1]);
+            var r = window.AntwebSearchForm ? window.AntwebSearchForm.expandYear(type.value, field.value, d[2]) : {value: field.value};
+            msg.hidden = !r.error;
+            msg.textContent = r.error || "";
+            if (r.error) { if (ok) { var more = document.getElementById("af_more"); if (more.contains(field)) more.open = true; field.focus(); } ok = false; }
+            else if (field.value.trim()) field.value = r.value;
+        });
+        return ok;
+    }
+    // Enter in a pick list (Country, Adm1, Museum, Caste ...) does not send the form (reviewers 2026-12-21); Enter in
+    // a text box still does.
+    form.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" && e.target && e.target.tagName === "SELECT") e.preventDefault();
+    });
     form.addEventListener("submit", function (e) {
+        if (!checkDates()) { e.preventDefault(); return; }
         if (!placesChecked && placesBox.value.trim()) {
             e.preventDefault();
             // Wait a tick: when no place needs a lookup the check ends inside this submit event, and Chrome ignores
             // requestSubmit until the event is over (the first click did nothing, eye check 2026-12-20).
-            splitPlaces().then(function () { placesChecked = true;
+            splitPlaces().then(checkPlaces).then(function (problems) {
+                if (problems.length) { showPlaceProblems(problems); return; }
+                placesChecked = true;
                 setTimeout(function () { form.requestSubmit ? form.requestSubmit(document.getElementById("af_submit")) : form.submit(); }, 0); });
             return;
         }
@@ -327,7 +527,9 @@ function afPrefill(form, search, noteBox) {
             var el = els[i], n = el.name;
             if (!n) continue;
             var base = n.replace(/SearchType$/, "");
-            if (n !== base && paired[base]) {
+            if (n === "searchType") {   // the match type of the Taxon names box (name)
+                if (!form.querySelector("[name='name']").value.trim()) el.disabled = true;
+            } else if (n !== base && paired[base]) {
                 var v = form.querySelector("[name='" + base + "']");
                 if (!v || !v.value.trim()) el.disabled = true;
             } else if (el.type !== "hidden" && el.type !== "radio" && el.type !== "checkbox" && !el.value.trim()) {
@@ -337,4 +539,35 @@ function afPrefill(form, search, noteBox) {
         setTimeout(function () { for (var i = 0; i < els.length; i++) els[i].disabled = false; }, 0);
     });
 })();
+// 2026-12-21 (reviewers): the count under each list box ("5 codes", as the classic form shows), More filters open
+// when one of its fields is filled, and the stored values under Collector, Method, Habitat and Owned by.
+// search/searchForm.js is loaded with defer (common/searchBar.jsp), so this waits for the page.
+document.addEventListener("DOMContentLoaded", function () {
+    var form = document.getElementById("af_form"), F = window.AntwebSearchForm;
+    if (!form || !F) return;
+    var counts = form.querySelectorAll(".af_list_count");
+    function showCounts() {
+        for (var i = 0; i < counts.length; i++) {
+            var unit = counts[i].getAttribute("data-unit");
+            var k = F.listCount(document.getElementById(counts[i].getAttribute("data-for")).value, unit);
+            counts[i].textContent = k > 1 ? k.toLocaleString("en-US") + " " + unit : "";
+        }
+    }
+    var more = document.getElementById("af_more");
+    function openMore() {
+        var fields = more.querySelectorAll("input[type=text]");
+        for (var i = 0; i < fields.length; i++) if (fields[i].value.trim()) { more.open = true; return; }
+    }
+    function refresh() { showCounts(); openMore(); }
+    form.addEventListener("input", showCounts);
+    form.addEventListener("reset", function () { setTimeout(refresh, 0); });
+    document.getElementById("af_examples").addEventListener("click", function () { setTimeout(refresh, 0); });
+    window.addEventListener("pageshow", refresh);
+    refresh();
+    var app = "<%= domainApp %>";
+    F.attachValueSuggest(document.getElementById("af_coll"), "collectedBy", app);
+    F.attachValueSuggest(document.getElementById("af_meth"), "method", app);
+    F.attachValueSuggest(document.getElementById("af_hab"), "habitat", app);
+    F.attachValueSuggest(document.getElementById("af_owner"), "ownedBy", app);
+});
 </script>

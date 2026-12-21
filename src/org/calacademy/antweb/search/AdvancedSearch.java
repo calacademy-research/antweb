@@ -1062,16 +1062,58 @@ add status to specimen
     /** The condition of the box of place names: each name as country, island country, adm1 or adm2; null when empty. */
     public static String placesCondition(String text) {
         // a former place (a province of Madagascar) is searched as itself and as its current places (2026-12-14)
-        java.util.List<String> names = FormerPlaces.expand(placeNames(text));
-        if (names.isEmpty()) return null;
+        // an entry written with its kind ("country:Georgia", 2026-12-21) is searched as that kind only
+        java.util.List<String> plain = new java.util.ArrayList<>();
+        java.util.List<String> exact = new java.util.ArrayList<>();
+        for (String entry : placeNames(text)) {
+            String[] q = qualifiedPlace(entry);
+            if (q == null) { plain.add(entry); continue; }
+            String name = "'" + placeQuoted(q[1]) + "'";
+            if ("country".equals(q[0])) exact.add("sp.country = " + name + " or sp.island_country = " + name);
+            else if (q[2] == null) exact.add("sp." + q[0] + " = " + name);
+            else exact.add("(sp." + q[0] + " = " + name + " and (sp.country = '" + placeQuoted(q[2]) + "' or sp.island_country = '" + placeQuoted(q[2]) + "'))");
+        }
+        java.util.List<String> names = FormerPlaces.expand(plain);
+        if (names.isEmpty() && exact.isEmpty()) return null;
         StringBuilder in = new StringBuilder();
         for (String n : names) {
             if (in.length() > 0) in.append(',');
-            in.append('\'').append(n.replace("\\", "\\\\").replace("'", "''")).append('\'');
+            in.append('\'').append(placeQuoted(n)).append('\'');
         }
         String list = "(" + in + ")";
-        return "(sp.country in " + list + " or sp.island_country in " + list + " or sp.adm1 in " + list
-            + " or sp.adm2 in " + list + ")";
+        String all = names.isEmpty() ? "" : "sp.country in " + list + " or sp.island_country in " + list + " or sp.adm1 in " + list
+            + " or sp.adm2 in " + list;
+        for (String e : exact) all += (all.isEmpty() ? "" : " or ") + e;
+        return "(" + all + ")";
+    }
+
+    private static String placeQuoted(String name) {
+        return name.replace("\\", "\\\\").replace("'", "''");
+    }
+
+    private static final java.util.regex.Pattern QUALIFIED_PLACE =
+        java.util.regex.Pattern.compile("(?i)^(country|adm1|adm2)\\s*:\\s*(.+?)(?:\\s+\\(([^()]+)\\))?$");
+
+    /**
+     * An entry of the box of place names written with its kind, for a name that two kinds of place share (2026-12-21:
+     * "Georgia" is a country and a state of the United States): "country:Georgia", "adm1:Georgia",
+     * "adm1:Georgia (United States)" (the adm1 of that country only), "adm2:Marin". Returns {kind, name, country or
+     * null}, or null for a plain name. A country's own name keeps its brackets ("country:Korea (South)" has no parent).
+     */
+    public static String[] qualifiedPlace(String entry) {
+        if (entry == null) return null;
+        java.util.regex.Matcher m = QUALIFIED_PLACE.matcher(entry.trim());
+        if (!m.matches()) return null;
+        String kind = m.group(1).toLowerCase(java.util.Locale.ROOT);
+        if ("country".equals(kind)) return new String[] {kind, entry.trim().substring(entry.trim().indexOf(':') + 1).trim(), null};
+        return new String[] {kind, m.group(2).trim(), m.group(3) == null ? null : m.group(3).trim()};
+    }
+
+    /** An entry as the results page names it: "Georgia (country)", "Georgia (adm1, United States)"; a plain name as it is. */
+    public static String placeLabel(String entry) {
+        String[] q = qualifiedPlace(entry);
+        if (q == null) return entry;
+        return q[1] + " (" + q[0] + (q[2] == null ? "" : ", " + q[2]) + ")";
     }
 
     public void setLocalityCode(String localityCode) {

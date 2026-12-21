@@ -40,6 +40,9 @@ public final class SuggestAction extends AntwebAction {
     public ActionForward execute(ActionMapping mapping, ActionForm form, HttpServletRequest request, HttpServletResponse response)
         throws IOException, ServletException {
         String q = request.getParameter("q");
+        String type = request.getParameter("type");
+        if (FieldValues.isField(type)) return fieldValues(type, q, response);
+        if ("place".equals(type)) return placeCheck(q, response);
         if (q != null && q.length() > 100) q = q.substring(0, 100);
         List<String> codes = new ArrayList<>();
         if (SmartSuggest.looksLikeCode(q)) {
@@ -77,6 +80,43 @@ public final class SuggestAction extends AntwebAction {
         out.put("groups", groups);
         response.setContentType("application/json;charset=UTF-8");
         response.setHeader("Cache-Control", "public, max-age=300");
+        response.getWriter().write(new Gson().toJson(out));
+        return null;
+    }
+
+    /** type=collectedBy, method, habitat or ownedBy: {"q", "type", "loaded", "values":[{"value","count"}]}, from memory. */
+    private static ActionForward fieldValues(String type, String q, HttpServletResponse response) throws IOException {
+        if (q != null && q.length() > 100) q = q.substring(0, 100);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("q", q == null ? "" : q);
+        out.put("type", type);
+        out.put("loaded", FieldValues.isLoaded(type));
+        out.put("values", FieldValues.find(type, q));
+        if (!FieldValues.isLoaded(type)) response.setHeader("Cache-Control", "no-store");   // an answer before the lists are read is not kept
+        return json(out, response);
+    }
+
+    /** type=place: q holds the entries of the Places box (one per line); {"results":[{"entry","status","nearest","choices"}]}. */
+    private static ActionForward placeCheck(String q, HttpServletResponse response) throws IOException {
+        if (q != null && q.length() > 4000) q = q.substring(0, 4000);
+        List<PlaceCheck.Place> places = new ArrayList<>();
+        // every country and adm1 AntWeb has a row for, old names too: specimens may carry them
+        List<org.calacademy.antweb.geolocale.Geolocale> live = GeolocaleMgr.getGeolocales();
+        if (live != null)
+            for (org.calacademy.antweb.geolocale.Geolocale g : live)
+                if ("country".equals(g.getGeorank()) || "adm1".equals(g.getGeorank()))
+                    places.add(new PlaceCheck.Place(g.getName(), g.getGeorank(), g.getParent(), g.getIsLive()));
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("loaded", live != null);
+        if (live == null) response.setHeader("Cache-Control", "no-store");
+        // while the places are loading nothing is known: every entry passes
+        out.put("results", live == null ? new ArrayList<>() : PlaceCheck.checkAll(q, places));
+        return json(out, response);
+    }
+
+    private static ActionForward json(Map<String, Object> out, HttpServletResponse response) throws IOException {
+        response.setContentType("application/json;charset=UTF-8");
+        if (!response.containsHeader("Cache-Control")) response.setHeader("Cache-Control", "public, max-age=300");
         response.getWriter().write(new Gson().toJson(out));
         return null;
     }
