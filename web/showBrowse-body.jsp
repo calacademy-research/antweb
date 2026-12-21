@@ -79,22 +79,9 @@
 
 <%@ include file="/common/taxonTitle.jsp" %>
 
-	<div class="links">
-		<ul>
-			<li><a href="<%= AntwebProps.getDomainApp() %>/description.do?<%=taxon.getBrowserParams()%>">Overview</a></li>
-			<li><%= Rank.getNextPluralRank(taxon.getRank()) %></li>
-			<li><a href="<%= AntwebProps.getDomainApp() %>/images.do?<%=taxon.getBrowserParams()%>">Images</a></li>
-	<% 
-       //A.log("show-browse.jsp hasMap:" + taxon.hasMap() + " map:" + taxon.getMap());	
-       boolean hasMap = false;
-       hasMap = taxon.hasMap() || taxon.getMap() != null;
-       if (taxon.getChildren() != null && taxon.getChildren().size() > 0) hasMap = true;
-       if (hasMap) {
-           %>		
-			<li><a href="<%= AntwebProps.getDomainApp() %>/bigMap.do?<%= object %>=<%= objectName %>&<%= overview.getParams() %>">Map</a></li>
-    <% } // else AntwebUtil.log("info", "showBrowse-body.jsp no map for taxon:" + taxon);  %>
-		</ul>	
-	</div>
+<%  String taxonTab = "list";
+    String taxonTabParams = taxon.getBrowserParams(); %>
+<%@ include file="/common/taxonTabs.jsp" %>
 
 	<%@ include file="/common/viewInAntCat.jsp" %>
 	

@@ -481,7 +481,9 @@ def test_audit_triage_20261029(sources):
     hom = sources["src/org/calacademy/antweb/home/HomonymDb.java"]
     assert "\" taxon_name = '\" + taxonName" not in hom and "DBUtil.sqlLiteral(taxonName)" in hom
     fg = read("web/search/fieldGuide-body.jsp")
-    assert "Html.escAttr(link_params)" in fg and 'requestUri == ""' not in fg
+    # since 2026-12-21 the header links are the tab row of every taxon page, which escapes the parameters it is given
+    tabs = open(os.path.join(ROOT, "web/common/taxonTabs.jsp"), encoding="utf-8").read()
+    assert "taxonTabParams = link_params" in fg and "Html.escAttr(taxonTabParams" in tabs and 'requestUri == ""' not in fg
     si = read("web/specimenImages-body.jsp")
     assert "details:<%= specimen.getDetails() %>" not in si
     # imagePickImages.jsp was removed 2026-10-29: nothing included it.

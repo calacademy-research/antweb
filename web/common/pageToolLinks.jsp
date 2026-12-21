@@ -36,9 +36,9 @@
             <div class="tool_label"><a id="taxon_compare_species" rel="nofollow" href="<%= org.calacademy.antweb.util.Html.escAttr(tqBase + "&output=compareImages") %>">Compare species</a></div>
 <% } %>
             <div class="tool_label"><a href="getComparison.do?<bean:write name="taxon" property="browserParams" /><%= coming_from %>">Compare Images</a></div>
-<% if (!Rank.SPECIES.equals(taxon.getRank()) 
-        // &&(map.getGoogleMapFunction() != null) && (map.getGoogleMapFunction().length() > 0)
-      ) { %>
+<% // Not at family rank (2026-12-21): the family's subfamilies are not mapped on one page (it showed a heading and
+   // nothing else); the family's Map tab offers each subfamily's map.
+   if (!Rank.SPECIES.equals(taxon.getRank()) && !Rank.SUBSPECIES.equals(taxon.getRank()) && !Rank.FAMILY.equals(taxon.getRank())) { %>
             <div class="tool_label"><a href="mapComparison.do?<bean:write name="taxon" property="browserParams" /><%= coming_from %>">Map <bean:write name="taxon" property="nextRank"/></a></div>
 <% }
 

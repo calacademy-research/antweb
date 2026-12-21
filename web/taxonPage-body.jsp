@@ -83,26 +83,9 @@
     <%@ include file="/common/descEdit/descEditNotice.jsp" %>
     <%@ include file="/common/taxonTitle.jsp" %>
     <!-- taxonPage-body.jsp -->
-        <div class="links">
-            <ul>
-
-<%
- //if (taxon.getBrowserParams().contains("?"))
- //A.log("taxonPage-body.jsp BrowserParams with ?:" + taxon.getBrowserParams());
- %>
-
-                <li>Overview</li>
-                <li><a href="browse.do?<%= taxon.getBrowserParams() %>"><%= Rank.getNextPluralRank(taxon.getRank()) %></a></li>
-                <li><a href="images.do?<%= taxon.getBrowserParams() %>">Images</a></li>
-				<% 
-
-                  //A.log("taxonPage-body.jsp map:" + taxon.getMap() + " hasMap:" + taxon.hasMap() + " map:" + map);
-	
-				  if (taxon.hasMap() && map != null) { %>
-                  <li><a href="<%= AntwebProps.getDomainApp() %>/bigMap.do?taxonName=<%= Html.escAttr(taxon.getTaxonName()) %>&<%= overview.getParams() %>">Map</a></li>
-				<% } %>
-            </ul>
-        </div>
+<%  String taxonTab = "overview";
+    String taxonTabParams = taxon.getBrowserParams(); %>
+<%@ include file="/common/taxonTabs.jsp" %>
  
         <%@ include file="/common/viewInAntCat.jsp" %>
         <div class="clear"></div>

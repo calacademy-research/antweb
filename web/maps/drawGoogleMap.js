@@ -22,6 +22,25 @@
         return true;
     }
 
+    // A small map among many on one page (map comparison, field guide; maps/googleMapInclude.jsp): draw() runs when
+    // the map's box comes within 300 px of the window, once. Without IntersectionObserver, at page load as before.
+    global.antwebLazyMap = function (divId, draw) {
+        var done = false;
+        var run = function () { if (done) return; done = true; try { draw(); } catch (e) { console.error("Map init failed:", e); } };
+        var start = function () {
+            var el = document.getElementById(divId);
+            if (!el || typeof global.IntersectionObserver !== "function") { setTimeout(run, 400); return; }
+            var observer = new global.IntersectionObserver(function (entries) {
+                for (var i = 0; i < entries.length; i++) {
+                    if (entries[i].isIntersecting) { observer.disconnect(); run(); return; }
+                }
+            }, { rootMargin: "300px" });
+            observer.observe(el);
+        };
+        if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+        else start();
+    };
+
     // Simple coordinate arrays
     global.drawGoogleMap = function (mapType, divName, latArray, lonArray) {
         var lats = toNumArray(latArray), lons = toNumArray(lonArray);

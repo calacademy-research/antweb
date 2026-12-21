@@ -11,6 +11,16 @@ public final class TaxonPages {
 
     private TaxonPages() {}
 
+    /** Request attribute (Boolean): the taxon has a specimen with coordinates in the place, so its pages show the Map tab. */
+    public static final String HAS_MAP = "taxonHasMap";
+    /** Request attribute (Boolean.TRUE): the taxon is not drawn on one map (the family); the page offers the subfamily maps. */
+    public static final String MAP_TOO_LARGE = "mapTooLarge";
+
+    /** The family is not drawn on one map: its Map tab leads to the maps of its subfamilies. */
+    public static boolean isMapTooLarge(String rank) {
+        return Rank.FAMILY.equals(rank);
+    }
+
     /** 466130 -> "466,130". */
     public static String number(long n) {
         return String.format(Locale.US, "%,d", n);

@@ -83,18 +83,9 @@ function changeView(newView, linkParams, showRank) {
     String linkParams = taxon.getTaxonomicBrowserParams(overview);        
     //if (AntwebProps.isDevMode()) AntwebUtil.log("oneView-body.jsp linkParams:" + linkParams);
 %>
-	<div class="links">
-		<ul>
-			<li><a class="clean_url overview" href="description.do?<%=linkParams%>">Overview</a></li>
-			<li><a class="clean_url list" href="browse.do?<%=linkParams%>"><%= Rank.getNextPluralRank(rank) %></a></li>
-			<li><a class="clean_url images" href="images.do?<%=linkParams%>">Images</a></li>
-
-<% if (taxon.hasMap()) { %>
-			<li><a class="clean_url map" href="bigMap.do?<%= object %>=<%= objectName %>&<%= overview.getParams() %>">Map</a></li>
-<% } %>
-		</ul>
-
-   </div>
+<%  String taxonTab = "";
+    String taxonTabParams = linkParams; %>
+<%@ include file="/common/taxonTabs.jsp" %>
 
 	<%@ include file="/common/viewInAntCat.jsp" %>
 	

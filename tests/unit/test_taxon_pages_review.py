@@ -123,9 +123,8 @@ def test_family_map_says_why_and_offers_the_subfamily_maps():
     assert 'id="map_too_large"' in body and "too many records to draw on one map" in body
     assert "bigMap.do?taxonName=" in body.split('id="map_too_large"')[1].split("</div>")[0], "no links to the subfamily maps"
     # the cache note only for a map that was cached (no map is cached since MapMgr was switched off)
-    note = body[body.index("String cacheNote"):body.index("boolean isLocality")]
-    assert "map.getCached() != null" in note.split("This map was cached")[0].split("\n")[-2] + note.split("This map was cached")[0].split("\n")[-3], \
-        "the cache note is written for maps that were never cached"
+    before_note = body[:body.index('cacheNote = "<b>*</b>This map was cached')]
+    assert "if (map.getCached() != null && !justCached) {" in before_note[-400:], "the cache note is written for maps that were never cached"
     tools = read("web/common/pageToolLinks.jsp")
     link = tools[:tools.index("mapComparison.do?")].rstrip().split("<%")[-1]
     assert "Rank.FAMILY" in link, "the family page still offers the maps of its subfamilies (an empty page)"
@@ -155,10 +154,29 @@ def test_every_taxon_page_has_the_same_tabs():
 def test_old_map_comparison_draws_a_map_when_it_scrolls_into_view():
     """Finding 10: mapComparison.do of Myrmicinae started 146 live maps at once."""
     inc = read("web/maps/googleMapInclude.jsp")
-    assert "IntersectionObserver" in inc and '"thirds".equals(object)' in inc.split("IntersectionObserver")[0].split("<script")[-1] \
-        or "antwebLazyMap" in inc, "every small map of the comparison is drawn at page load"
-    js = read("web/maps/drawGoogleMap.js")
-    assert "IntersectionObserver" in js and "antwebLazyMap" in js
+    lazy = inc[inc.index('if ("thirds".equals(object)) { %>\n<!-- One of many'):inc.index("<% } else { %>\n<!-- Run Leaflet")]
+    assert "window.antwebLazyMap(" in lazy and "<%= googleMapFunction %>" in lazy, "the small maps of a comparison are drawn at page load"
+    # the real script, with a stand-in for the browser: nothing is drawn until the map's box is seen, then once
+    js = r"""
+const fs = require("fs"), vm = require("vm"), path = require("path");
+let seen = null; const drawn = [];
+const sandbox = { console, setTimeout: (f) => { drawn.push("timer"); f(); },
+  document: { readyState: "complete", addEventListener() {}, getElementById: (id) => ({ id }) },
+  IntersectionObserver: function (cb) { this.observe = () => { seen = (hit) => cb([{ isIntersecting: hit }]); }; this.disconnect = () => { drawn.push("disconnect"); }; } };
+sandbox.window = sandbox;
+vm.createContext(sandbox);
+vm.runInContext(fs.readFileSync(path.join(process.argv[1], "web/maps/drawGoogleMap.js"), "utf8"), sandbox);
+sandbox.antwebLazyMap("m1", () => drawn.push("draw"));
+const atLoad = drawn.slice();
+seen(false); const offScreen = drawn.slice();
+seen(true); seen(true);
+process.stdout.write(JSON.stringify({ atLoad, offScreen, after: drawn }));
+"""
+    out = subprocess.run([shutil.which("node"), "-e", js, ROOT], capture_output=True, text=True, timeout=60)
+    assert out.returncode == 0, out.stderr
+    r = json.loads(out.stdout)
+    assert r["atLoad"] == [] and r["offScreen"] == [], r
+    assert r["after"].count("draw") == 1 and r["after"][:2] == ["disconnect", "draw"], r
 
 
 TESTS = [

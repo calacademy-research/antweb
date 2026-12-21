@@ -133,6 +133,15 @@ public final class BigMapAction extends AntwebAction {
           Map map = getMap(project, taxonName, specimenCode, localityKey, collectionCode, geolocaleId, museumCode, geolocaleFocus, connection, session);
           A.log("Map fetched:" + map);
 
+          // A taxon's map page (2026-12-21): the family is not drawn on one map (the page offers the subfamily maps), and
+          // the tab row shows Map as on the taxon's other pages.
+          Taxon mapTaxon = Utility.notBlank(taxonName) ? (Taxon) session.getAttribute("taxon") : null;
+          if (mapTaxon != null) {
+            boolean tooLarge = TaxonPages.isMapTooLarge(mapTaxon.getRank());
+            if (tooLarge) request.setAttribute(TaxonPages.MAP_TOO_LARGE, Boolean.TRUE);
+            request.setAttribute(TaxonPages.HAS_MAP, tooLarge || (map != null && map.hasPoints()));
+          }
+
           if (map != null) {
             String title = map.getTitle();
             s_log.debug("BigMapAction.execute() title:" + title);

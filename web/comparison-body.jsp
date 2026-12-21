@@ -80,28 +80,11 @@ function chooseTarget(theForm) {
 <bean:define id="prettyrank" name="showTaxon" property="rank"/>
 
 <div id="page_contents">
-<h1>
-<%= new Formatter().capitalizeFirstLetter((String) prettyrank) %>: <%= dagger %><bean:write name="showTaxon" property="prettyName"/>
-<% if (taxon.getIsValid()) { %>
-<img src="image/valid_name.png" border="0" title="Valid Name">
-  <% } %>
-</h1>
-	<div class="links">
-		<ul>
-			<li><a class="clean_url overview" href="description.do?<%=taxon.getBrowserParams()%>">Overview</a></li>
-			<li><a class="clean_url list" href="browse.do?<%=taxon.getBrowserParams()%>"><%= Rank.getNextPluralRank(rank) %></a></li>
-			<li><a class="clean_url images" href="images.do?<%=taxon.getBrowserParams()%>">Images</a></li>
-<%
-//String showMapLink = map.getGoogleMapFunction();
-//if ((showMapLink != null) && (showMapLink.length() > 0)) {
-  if (taxon.hasMap()) {
-%>
-			<li><a class="clean_url map" href="bigMap.do?<%= object %>=<%= objectName %>&<%= overview.getParams() %>">Map</a></li>
-<%
-  }
-%>
-		</ul>
-	</div>
+<%-- The title and tabs of the taxon's other pages (2026-12-21: this page had a header of its own). --%>
+<%@ include file="/common/taxonTitle.jsp" %>
+<%  String taxonTab = "";
+    String taxonTabParams = taxon.getTaxonomicBrowserParams(overview); %>
+<%@ include file="/common/taxonTabs.jsp" %>
 
 	<%@ include file="/common/viewInAntCat.jsp" %>
 	

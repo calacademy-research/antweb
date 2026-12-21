@@ -604,6 +604,23 @@ We are showin the full map of ponerinae for every adm1.
 		  
 		  if (map != null) taxon.setMap(map);
 
+		  // The Map tab of the taxon's tab row (common/taxonTabs.jsp, 2026-12-21): the same answer on every page of the
+		  // taxon. The pages that draw the map know it; the others read one row. The family's tab leads to the maps of
+		  // its subfamilies.
+		  boolean taxonHasMap = TaxonPages.isMapTooLarge(taxon.getRank());
+		  if (!taxonHasMap && !(taxon instanceof Homonym)) {
+		    if (map != null) {
+		      taxonHasMap = map.hasPoints();
+		    } else if (overview instanceof LocalityOverview) {
+		      try {
+		        taxonHasMap = Map.hasGeoreferenced(taxon, (LocalityOverview) overview, connection);
+		      } catch (SQLException e) {
+		        s_log.warn("execute() hasGeoreferenced taxon:" + taxon.getTaxonName() + " overview:" + overview + " e:" + e);
+		      }
+		    }
+		  }
+		  request.setAttribute(TaxonPages.HAS_MAP, taxonHasMap);
+
 		  if (logTimes) A.log("execute() after setMap time:" +  AntwebUtil.millisSince(startTime));
 
 /*
