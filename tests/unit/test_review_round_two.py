@@ -68,6 +68,28 @@ def test_c1_the_comparison_tool_has_one_name():
     assert "<h1>" not in [l for l in body.split("\n") if "side by side" in l and "<h1>" in l], "the heading still says side by side"
 
 
+def test_c2_the_old_compare_selected_tool_is_gone_from_the_overview_of_all():
+    """C2 (Brian Fisher, 21 Dec 2026: "it is time to remove the old compare selected tool: so yes remove"): "Overview
+    of all species" opened "Comparison within genus ..." with tick boxes and a Compare Selected button, titled
+    "Comparison Tool". The page stays as the overview its link names (head, profile, dorsal and label of every
+    species at a glance), without the tick boxes, the button and their form; heading and title say what the link says."""
+    body = read("web/comparison-body.jsp")
+    for old in ("Compare Selected", 'name="chosen"', 'name="selectall"', 'id="getComparison"', "chooseTarget", "submitAndFocus",
+                'name="shot"', "Comparison within"):
+        assert old not in body, old + " is still on the page"
+    assert "TaxonPages.overviewOfAllHeading(" in body and 'id="overview_of_all_heading"' in body
+    page = read("web/comparison.jsp")
+    assert "Comparison Tool - AntWeb" not in page and "TaxonPages.overviewOfAllHeading(" in page
+    pages = read("src/org/calacademy/antweb/TaxonPages.java")
+    assert 'public static String overviewOfAllHeading(String nextRank, String prettyName)' in pages
+    # the old addresses still answer: the mappings stay
+    config = read("WEB-INF/struts-config.xml")
+    for path in ('path="/getComparison"', 'path="/mapComparison"', '<forward name="oneView" path="/oneView.jsp"/>'):
+        assert path in config, path
+    # the link of the taxon pages is unchanged
+    assert "getComparison.do?" in read("web/common/pageToolLinks.jsp")
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 if __name__ == "__main__":
