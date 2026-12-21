@@ -52,17 +52,23 @@ class CollectionLocalityPagesTest(unittest.TestCase):
         table = page[page.index('<table id="specimen_table"'):page.index("</table>")]
         heads = re.findall(r"<th[^>]*>([^<]+)</th>", table)
         self.assertEqual(["Code", "Taxon", "Caste", "Type status", "Images", "Owned by"], heads)
-        self.assertIn('class="aw-sortable"', table)
+        self.assertIn('class="aw-list aw-sortable"', table)
         self.assertRegex(table, r'<th[^>]*data-sort="natural"[^>]*>Code</th>')
         self.assertRegex(table, r'<th[^>]*data-sort="number"[^>]*>Images</th>')
         self.assertIn("specimenImages.do?name=", table, "the number of images opens the specimen's Images tab")
-        self.assertIn('<i><%= Html.esc(SpecimenShow.rowTaxon(', table, "the taxon in italics")
+        # the taxon in italics by the site's rule (SciName: codes such as "mg048" and "(indet)" stay upright)
+        self.assertIn('SciName.specimenHtml(resultItem.getGenus(), Html.esc(SpecimenShow.rowTaxon(', table)
         self.assertIn('data-filter-for="specimen_table"', page)
         self.assertIn("SpecimenShow.collectionSearchHref(", page)
         self.assertIn("Open these specimens in search", page)
         self.assertIn('Asset.url(application, "/common/sortTable.js")', page, "the script by its versioned address")
         # the number of images of each specimen: from the query the page already runs
-        self.assertIn('result.setImageCount(rset.getInt(rset.findColumn("images")))', read("src/org/calacademy/antweb/Collection.java"))
+        make = read("src/org/calacademy/antweb/Collection.java")
+        self.assertIn('result.setLabelCount(labelImages)', make)
+        self.assertIn('result.setImageCount(Math.max(0, rset.getInt(rset.findColumn("images")) - labelImages))', make,
+                      "images of the ant; label images apart, as everywhere (ImageCounts)")
+        query = read("src/org/calacademy/antweb/home/CollectionDb.java")
+        self.assertIn("as labelcount", query[query.index("count(image.image_of_id) as images"):query.index(" from specimen as sp ")])
         # the page shows the collection of this request
         self.assertIn('request.setAttribute("collection", collection)', read("src/org/calacademy/antweb/CollectionAction.java"))
         self.assertIn('request.getAttribute("collection")', page)
@@ -73,7 +79,7 @@ class CollectionLocalityPagesTest(unittest.TestCase):
         table = page[page.index('<table id="collection_table"'):page.index("</table>")]
         heads = re.findall(r"<th[^>]*>([^<]+)</th>", table)
         self.assertEqual(["Collection", "Date collected", "Collected by", "Sampling method", "Habitat", "Specimens"], heads)
-        self.assertIn('class="aw-sortable"', table)
+        self.assertIn('class="aw-list aw-sortable"', table)
         self.assertIn("SpecimenShow.dateRange(", table)
         self.assertIn('Asset.url(application, "/common/sortTable.js")', page)
         # one grouped query gives the number of specimens of every collection: no query per row

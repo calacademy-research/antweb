@@ -42,6 +42,8 @@ public class CollectionDb extends AntwebDb {
             + ", ant_group.name as groupname, ownedby"
                 
             + ", count(image.image_of_id) as images " 
+            // the label images among them (ImageCounts: images of the ant and labels are shown apart)
+            + ", sum(if(lower(trim(coalesce(image.shot_type, ''))) = 'l', 1, 0)) as labelcount "
             + " from specimen as sp "
             + " left join image on sp.code = image.image_of_id "
                 + " left outer join ant_group on sp.access_group = ant_group.id "

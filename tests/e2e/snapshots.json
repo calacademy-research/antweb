@@ -131,10 +131,10 @@
   "images": 14,
   "specimen_links": 1,
   "status": 200,
-  "table_rows": 0,
+  "table_rows": 2,
   "taxon_links": 2,
   "text_length": 7663,
-  "title": "Collection Search - AntWeb"
+  "title": "Collection ANTC2113 - AntWeb"
  },
  "/countries.do": {
   "headings": [
@@ -362,10 +362,10 @@
   "images": 14,
   "specimen_links": 0,
   "status": 200,
-  "table_rows": 0,
+  "table_rows": 2,
   "taxon_links": 1,
   "text_length": 7499,
-  "title": "Locality - AntWeb"
+  "title": "Locality Ngerimel - AntWeb"
  },
  "/museum.do?museumCode=BMNH": {
   "headings": [

@@ -105,14 +105,14 @@ def test_specimen_images_page_and_image_page():
 
 
 def test_locality_page_lists_the_specimens_collection():
-    """locality.do: "Locality: <name>", "N collection(s)" (numbers.md #66) and a link to each collection,
-    the specimen's own among them."""
+    """locality.do: title "Locality <name> - AntWeb", "Locality: <name>", "N collection(s)" (numbers.md #66) and a
+    link to each collection, the specimen's own among them."""
     code, page = _specimen()
     loc = links(page, "locality")[0]
     coll = params(links(page, "collection")[0])["name"].lower()
     r = fetch(loc)
     assert_ok(r, loc)
-    assert title(r) == "Locality - AntWeb", title(r)
+    assert title(r).startswith("Locality ") and title(r).endswith(" - AntWeb") and title(r) != "Locality - AntWeb", title(r)
     assert any(h.startswith("Locality: ") for h in h1(r.text)), h1(r.text)
     m = COLLECTIONS.search(r.text)
     assert m, f"{loc}: no 'N collections' heading"
@@ -127,8 +127,8 @@ def test_collection_page_lists_the_specimen():
     path = links(page, "collection")[0]
     r = fetch(path)
     assert_ok(r, path)
-    assert title(r) == "Collection Search - AntWeb", title(r)
     coll = params(path)["name"]
+    assert title(r).upper() == f"COLLECTION {coll.upper()} - ANTWEB", title(r)
     assert any(h.upper().startswith("COLLECTION: " + coll.upper()) for h in h1(r.text)), h1(r.text)
     codes = {(params(p).get("name") or params(p).get("code") or "").lower() for p in links(r.text, "specimen")}
     assert code in codes, f"{path}: {code} not listed ({len(codes)} specimens)"

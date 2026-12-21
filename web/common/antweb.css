@@ -2467,3 +2467,16 @@ padding:0;
 #specimen_shots img { display:block; width:226px; max-width:100%; height:170px; object-fit:contain; background:#fff; border:1px solid #b9b9b9; }
 #specimen_shots span { display:block; font-size:12px; padding-top:2px; }
 #specimen_no_images { margin:0 0 12px; }
+
+/* Lists of the collection and locality pages (2026-12-21): real tables, so a cell that wraps stays in its own
+   column; headings sort the table (common/sortTable.js). */
+table.aw-list { border-collapse:collapse; width:100%; margin:6px 0 10px; table-layout:auto; }
+table.aw-list th { text-align:left; padding:4px 10px 4px 0; border-bottom:2px solid #253035; white-space:nowrap; }
+table.aw-list td { text-align:left; padding:4px 10px 4px 0; border-bottom:1px solid #d6d6d6; vertical-align:top; overflow-wrap:anywhere; }
+table.aw-list th.num, table.aw-list td.num { text-align:right; }
+table.aw-sortable th[tabindex] { cursor:pointer; }
+table.aw-sortable th[aria-sort="ascending"]::after { content:" \25B2"; font-size:10px; }
+table.aw-sortable th[aria-sort="descending"]::after { content:" \25BC"; font-size:10px; }
+.aw-list-tools { margin:6px 0; }
+.aw-list-tools input[type=search] { width:220px; max-width:60%; margin-right:10px; }
+.aw-list-tools a { margin-left:10px; font-weight:bold; }

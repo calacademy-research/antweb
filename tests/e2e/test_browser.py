@@ -1142,8 +1142,8 @@ TABLE_JS = """(id) => { const t = document.getElementById(id);
     const lefts = shown.slice(0, 60).map(r => [...r.cells].map(c => Math.round(c.getBoundingClientRect().left)));
     const aligned = lefts.every(l => l.join() === lefts[0].join());
     return {heads: [...t.tHead.rows[0].cells].map(c => c.textContent.trim()), rows: rows.length, shown: shown.length, aligned,
-            first: shown.slice(0, 40).map(r => r.cells[r.cells.length === t.tHead.rows[0].cells.length ? 0 : 1].textContent.trim()),
-            col: (n) => null, wide: t.getBoundingClientRect().right > document.documentElement.clientWidth + 1}; }"""
+            first: shown.slice(0, 40).map(r => r.cells[0].textContent.trim()),
+            wide: t.getBoundingClientRect().right > document.documentElement.clientWidth + 1}; }"""
 NATURAL_JS = """(codes) => { const key = s => s.toLowerCase().split(/(\\d+)/).filter(x => x !== '').map(x => /^\\d+$/.test(x) ? parseInt(x, 10) : x);
     const cmp = (a, b) => { const x = key(a), y = key(b);
         for (let i = 0; i < Math.min(x.length, y.length); i++) { if (x[i] === y[i]) continue;

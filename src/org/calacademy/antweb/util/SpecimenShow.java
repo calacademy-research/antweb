@@ -219,6 +219,27 @@ public final class SpecimenShow {
         return !a.isEmpty() && a.equals(adm2.replaceAll("[\\s-]", "").toLowerCase(Locale.ROOT));
     }
 
+    /** The browser title of a collection or locality page: "Collection BLF01862 - AntWeb". */
+    public static String placeTitle(String kind, String name) {
+        String n = name == null ? "" : name.trim();
+        return (kind + " " + n).trim() + " - AntWeb";
+    }
+
+    /** The advanced search for the specimens of a collection code (exact match): map, images and download are there. */
+    public static String collectionSearchHref(String domainApp, String collectionCode) {
+        String quoted = "\"" + (collectionCode == null ? "" : collectionCode.replace("\"", "")) + "\"";
+        return domainApp + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&resultRank=specimen"
+            + "&collectionCodeSearchType=equals&collectionCode=" + URLEncoder.encode(quoted, StandardCharsets.UTF_8);
+    }
+
+    /** The dates of a collection as stored (ISO): the start, "start to end" when the end is another day, "" for none. */
+    public static String dateRange(String start, String end) {
+        String s = start == null ? "" : start.trim();
+        String e = end == null ? "" : end.trim();
+        if (s.isEmpty()) return e;
+        return e.isEmpty() || e.equals(s) ? s : s + " to " + e;
+    }
+
     /** The taxon of a row of the specimen table: genus and species, the genus capitalised ("Mystrium mysticum"). */
     public static String rowTaxon(String genus, String species) {
         String g = genus == null ? "" : genus.trim();
