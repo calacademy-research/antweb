@@ -105,8 +105,10 @@
 @media (max-width: 700px) { #compare_images .ci_srow { grid-template-columns:repeat(var(--ci-n, 3), minmax(0, 1fr)); } #compare_images .ci_sname { grid-column:1 / -1; } }
 #ci_chooser .ci_chooser_list { list-style:none; padding:0; columns:2 280px; margin:10px 0; }
 #ci_chooser .ci_chooser_list li { break-inside:avoid; padding:3px 0; }
-#ci_chooser #ci_compare_chosen { font:inherit; padding:6px 14px; margin-left:8px; border:1px solid #556b83; background:#556b83; color:#fff; border-radius:4px; cursor:pointer; }
-#ci_chooser #ci_compare_chosen[disabled] { background:#ccc; border-color:#ccc; cursor:default; }
+#ci_chooser #ci_compare_chosen, #ci_chooser #ci_compare_chosen_bottom { font:inherit; padding:6px 14px; margin-left:8px; border:1px solid #556b83; background:#556b83; color:#fff; border-radius:4px; cursor:pointer; }
+#ci_chooser #ci_compare_chosen[disabled], #ci_chooser #ci_compare_chosen_bottom[disabled] { background:#ccc; border-color:#ccc; cursor:default; }
+#ci_chooser #ci_filter { font:inherit; margin:10px 0 0; padding:5px 8px; width:min(100%, 360px); box-sizing:border-box; border:1px solid #8a9499; border-radius:4px; }
+#ci_change_species { margin-left:10px; white-space:nowrap; }
 #ci_chooser #ci_chosen_count { display:inline-block; margin:8px 0 0; }
 @media (hover: none) { .ci_keys { display:none; } }   /* no arrow keys on a touch screen */
 #ci_enlarged button { position:absolute; top:10px; right:14px; font-size:16px; padding:6px 12px; }
@@ -131,7 +133,9 @@
 <div id="compare_images_page">
 <h1><%= request.getAttribute("viewImages") != null ? "View images" : "Compare images" %></h1>
 <%@ include file="/search/compareImagesLink.jsp" %>
-<p class="ci_search"><%= Html.esc(compareImagesTitle == null ? "" : compareImagesTitle) %></p>
+<%-- what this view shows (the species compared, or the counts of View images), written by the script; what was
+     searched is said above the tool bar (search/searchSummary.jsp) --%>
+<p class="ci_search"></p>
 <%@ include file="/search/listNotFound.jsp" %>
 <p id="ci_truncated" class="search_list_not_found" hidden>This search has more images than one page shows (<%= org.calacademy.antweb.search.CompareImages.MAX_IMAGES %>); some specimens are left out. Add criteria to the search to see them all.</p>
 
@@ -162,10 +166,16 @@
   // imaged specimens first, or see every image of the search in View images. The choice becomes a pasted list of
   // names (searchType=equals), the search's other criteria kept.
   function chooserPage() {
-    var max = data.chooserMax || 10, list = data.chooser;
+    // by name (2026-12-21: it came most specimens first, and a name was hard to find among 60), the count beside each
+    var max = data.chooserMax || 10;
+    var list = data.chooser.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
+    // Change species (from a comparison made here) comes back with its species in the address: they are ticked again
+    var pm = /(^|[#&])pick=([^&]*)/.exec(location.hash), picked = [];
+    try { if (pm) picked = decodeURIComponent(pm[2]).split('|'); } catch (e) { }
     ['ci_controls', 'compare_images'].forEach(function (id) { var e = document.getElementById(id); if (e) e.style.display = 'none'; });
     var help = document.querySelector('#compare_images_page .ci_help'); if (help) help.style.display = 'none';
     var line = document.querySelector('#compare_images_page .ci_search');
+    line.textContent = '';
     var box = document.createElement('div');
     box.id = 'ci_chooser';
     var p = document.createElement('p');
@@ -192,6 +202,7 @@
       var cb = document.createElement('input');
       cb.type = 'checkbox';
       cb.value = c.name;
+      cb.checked = picked.indexOf(c.name) >= 0;
       cb.addEventListener('change', update);
       lab.appendChild(cb);
       lab.appendChild(document.createTextNode(' '));
@@ -203,20 +214,50 @@
       ul.appendChild(li);
     });
     function chosen() { return Array.prototype.slice.call(ul.querySelectorAll('input:checked')).map(function (i) { return i.value; }); }
+    // the same button under the list: with 60 species the one above is out of sight
+    var goBottom = go.cloneNode(true);
+    goBottom.id = 'ci_compare_chosen_bottom';
+    var counterBottom = document.createElement('span');
+    counterBottom.id = 'ci_chosen_count_bottom';
     function update() {
       var n = chosen().length;
       counter.textContent = n + ' of ' + max + ' chosen';
-      Array.prototype.forEach.call(ul.querySelectorAll('input'), function (i) { i.disabled = !i.checked && n >= max; });
-      go.disabled = n === 0;
+      counterBottom.textContent = counter.textContent + ' ';
+      Array.prototype.forEach.call(ul.querySelectorAll('input[type=checkbox]'), function (i) { i.disabled = !i.checked && n >= max; });
+      go.disabled = goBottom.disabled = n === 0;
     }
-    go.addEventListener('click', function () {
-      var q = location.search.replace(/([?&])(name|searchType)=[^&]*/g, '$1').replace(/&&+/g, '&').replace(/[?&]$/, '');
-      q += (q ? '&' : '?') + 'searchType=equals&name=' + encodeURIComponent(chosen().join('\n'));
+    function compare() {
+      // the chosen names replace the search's own name box; ciBack keeps what that box held, so that Change
+      // species on the comparison can reopen this chooser
+      var own = (location.search.match(/[?&](name|searchType)=[^&]*/g) || []).map(function (p) { return p.slice(1); }).join('&');
+      var q = location.search.replace(/([?&])(name|searchType|ciBack)=[^&]*/g, '$1').replace(/&&+/g, '&').replace(/[?&]$/, '');
+      q += (q ? '&' : '?') + 'searchType=equals&name=' + encodeURIComponent(chosen().join('\n')) + '&ciBack=' + encodeURIComponent(own || '-');
       location.href = location.pathname + q;
+    }
+    go.addEventListener('click', compare);
+    goBottom.addEventListener('click', compare);
+    // a box to narrow the list by typing; a ticked species stays in view
+    var filter = document.createElement('input');
+    filter.type = 'search';
+    filter.id = 'ci_filter';
+    filter.placeholder = 'Type to narrow the list, e.g. a genus or part of a name';
+    filter.setAttribute('aria-label', 'Narrow the list of species');
+    filter.addEventListener('input', function () {
+      var t = filter.value.trim().toLowerCase();
+      Array.prototype.forEach.call(ul.children, function (li) {
+        var cb = li.querySelector('input');
+        li.style.display = !t || cb.checked || cb.value.toLowerCase().indexOf(t) >= 0 ? '' : 'none';
+      });
     });
     box.appendChild(counter);
     box.appendChild(go);
+    box.appendChild(document.createElement('br'));
+    box.appendChild(filter);
     box.appendChild(ul);
+    var foot = document.createElement('p');
+    foot.appendChild(counterBottom);
+    foot.appendChild(goBottom);
+    box.appendChild(foot);
     line.parentNode.insertBefore(box, line.nextSibling);
     update();
   }
@@ -581,6 +622,19 @@
       if (i) p.appendChild(document.createTextNode(', '));
       sciNameInto(p, c.name);
     });
+    // A comparison made in the chooser (its address has ciBack: what the search's name box held): back to the
+    // chooser of that search, these species ticked.
+    var back = null;
+    try { back = new URLSearchParams(location.search).get('ciBack'); } catch (e) { }
+    if (back) {
+      var q = location.search.replace(/([?&])(name|searchType|ciBack|page)=[^&]*/g, '$1').replace(/&&+/g, '&').replace(/[?&]$/, '');
+      if (back !== '-') q += (q ? '&' : '?') + back;
+      var a = document.createElement('a');
+      a.id = 'ci_change_species';
+      a.textContent = 'Change species';
+      a.href = location.pathname + q + '#pick=' + encodeURIComponent(cols.map(function (c) { return c.name; }).join('|'));
+      p.appendChild(a);
+    }
   }
   // A name: italics for the words that are names, upright for "(indet)" and morphospecies codes (Brian Fisher
   // 2026-12-16). The same rule as SciName.isNameWord (Java) and sciNameHtml (web/maps/sdk/drawMap.js).
@@ -784,7 +838,13 @@
       var specimens = {};
       tiles.forEach(function (t) { if (!t.missing) specimens[t.sp.code] = 1; });
       var ns = Object.keys(specimens).length;
-      head.appendChild(text('span', 'ci_count', ns === 0 ? 'no image' : ns.toLocaleString('en-US') + (ns === 1 ? ' specimen' : ' specimens')));
+      // the chooser counted every specimen with images: say when the caste or view chosen shows fewer of them
+      // ("7 worker specimens of 13", 2026-12-21)
+      var all13 = c.specimens.length, n13 = ns.toLocaleString('en-US');
+      head.appendChild(text('span', 'ci_count', ns === 0 ? 'no image'
+        : ns < all13 && state.caste !== 'all' ? n13 + ' ' + casteName(state.caste) + (ns === 1 ? ' specimen' : ' specimens') + ' of ' + all13.toLocaleString('en-US')
+        : ns < all13 ? n13 + ' of ' + all13.toLocaleString('en-US') + ' specimens'
+        : n13 + (ns === 1 ? ' specimen' : ' specimens')));
       col.appendChild(head);
       if (!tiles.length) {
         col.appendChild(text('div', 'ci_none', 'No ' + (all ? '' : viewName(state.view) + ' ') + 'image' + (state.caste === 'all' ? '' : ' of a ' + casteName(state.caste)) + '.'));
