@@ -6,6 +6,7 @@ import org.calacademy.antweb.search.AdvancedSearchAction;
 import org.calacademy.antweb.search.MapResultsAction;
 import org.calacademy.antweb.search.ResultItem;
 import org.calacademy.antweb.search.SearchAction;
+import org.calacademy.antweb.search.SearchHints;
 import org.calacademy.antweb.search.SearchLinks;
 import org.calacademy.antweb.search.SearchPaging;
 import org.calacademy.antweb.search.SearchParameters;
@@ -168,5 +169,55 @@ public class ResultViewsTest extends TestCase {
         assertEquals(2, some.get("c1")[0]);
         assertEquals(1, some.get("c1")[1]);
         assertNull(some.get("c5"));
+    }
+
+    /** A date that is only a year: the whole year for "on", its first day for "on or after", its last for "on or before". */
+    public void testYearOnlyDate() {
+        assertEquals("(sp.d >= convert('2007-01-01', DATE) and sp.d <= convert('2007-12-31', DATE))", SearchHints.yearCondition("sp.d", "equals", "2007"));
+        assertEquals("sp.d >= convert('2007-01-01', DATE)", SearchHints.yearCondition("sp.d", "greaterThanOrEqual", " 2007 "));
+        assertEquals("sp.d <= convert('2007-12-31', DATE)", SearchHints.yearCondition("sp.d", "lessThanOrEqual", "2007"));
+        assertEquals("not (sp.d >= convert('2007-01-01', DATE) and sp.d <= convert('2007-12-31', DATE))", SearchHints.yearCondition("sp.d", "notEquals", "2007"));
+        assertNull(SearchHints.yearCondition("sp.d", "equals", "2007-05-21"));
+        assertNull(SearchHints.yearCondition("sp.d", "equals", "20077"));
+        assertNull(SearchHints.yearCondition("sp.d", "contains", "2007"));
+        // the line of a result view says how the year was read
+        SearchParameters p = new SearchParameters();
+        p.setDateCollected("2007");
+        p.setDateCollectedSearchType("greaterThanOrEqual");
+        assertEquals("Date collected is on or after 1 January 2007", AdvancedSearchAction.getSearchLine(p));
+        p.setDateCollectedSearchType("equals");
+        assertEquals("Date collected is in 2007", AdvancedSearchAction.getSearchLine(p));
+        p.setDateCollectedSearchType("lessThanOrEqual");
+        assertEquals("Date collected is on or before 31 December 2007", AdvancedSearchAction.getSearchLine(p));
+    }
+
+    /** The hints of a search without results. */
+    public void testHints() {
+        SearchParameters p = new SearchParameters();
+        p.setGenus("tapinoma");
+        assertTrue(SearchHints.of(p).isEmpty());
+        p.setDateCollected("2007");
+        p.setDateCollectedSearchType("greaterThanOrEqual");
+        assertEquals(Arrays.asList("A date that is only a year is read as its first day with \"on or after\": 2007 means from 1 January 2007."),
+            SearchHints.of(p));
+        p.setDateCollectedSearchType("equals");
+        assertEquals(Arrays.asList("A date that is only a year is read as the whole year with \"on\": 2007 means 1 January to 31 December 2007."),
+            SearchHints.of(p));
+        p.setDateCollected("May 2007");
+        assertEquals(Arrays.asList("Dates are written year-month-day, for example 2007-05-21; a year alone (2007) also works. \"May 2007\" is not read as a date."),
+            SearchHints.of(p));
+        p.setDateCollected(null);
+        p.setCollectedBy("B.L.Fisher");
+        p.setCollectedBySearchType("equals");
+        assertEquals(Arrays.asList("Collectors are stored by full name, not by initials. Search the surname with \"contains\": Fisher."),
+            SearchHints.of(p));
+        p.setCollectedBy("Fisher, B. L.");
+        assertEquals(1, SearchHints.of(p).size());
+        assertTrue(SearchHints.of(p).get(0).endsWith(": Fisher."));
+        p.setCollectedBy("Fisher");
+        assertTrue(SearchHints.of(p).isEmpty());
+        p.setCollectedBy("Fisher");
+        p.setCollectedBySearchType("contains");
+        assertTrue(SearchHints.of(p).isEmpty());
     }
 }

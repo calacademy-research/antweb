@@ -243,6 +243,23 @@ def test_the_map_of_a_search_says_its_counts_in_plain_words():
     assert "localityCountsHtml(" in read("web/maps/sdk/drawMap.js")
 
 
+def test_a_search_with_no_results_says_what_was_searched_and_gives_hints():
+    """Item 11: "Sorry, nothing matches your request." and nothing else. The page says what was searched, offers Edit
+    search, and gives hints when they apply (a date that is only a year, a collector written with initials)."""
+    empty = read("web/search/searchNoResults.jsp")
+    for needed in ("Sorry, nothing matches your request.", 'request.getAttribute("searchHints")', 'id="search_hints"',
+                   '<%@ include file="/search/searchSummary.jsp" %>'):
+        assert needed in empty, needed
+    for body in ("web/search/advancedSearchResults-body.jsp", "web/search/advancedSearchResultsByTaxon-body.jsp",
+                 "web/search/compareImages-body.jsp", "web/search/fieldGuide-body.jsp"):
+        assert '/search/searchNoResults.jsp' in read(body), body + ": an empty result gives no hints"
+    action = read("src/org/calacademy/antweb/search/SearchAction.java")
+    assert 'request.setAttribute("searchHints", SearchHints.of(searchParameters))' in action
+    generic = read("src/org/calacademy/antweb/search/GenericSearch.java")
+    date = generic[generic.index("protected String getDateSearchString("):]
+    assert "SearchHints.yearCondition(" in date[:date.index("\n    }\n")], "a year alone is still compared as a date"
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 if __name__ == "__main__":
