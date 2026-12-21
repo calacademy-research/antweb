@@ -274,7 +274,7 @@ public class TaxonPagesTest extends TestCase {
         assertEquals("[A, C, F]", new ArrayList<>(TaxonPages.letterPages(java.util.Arrays.asList("alpha", "fusca", "cata"), 100).keySet()).toString());
         // the names of the children in the order of the alphabet, whatever their case
         ArrayList<org.calacademy.antweb.Taxon> children = new ArrayList<>();
-        for (String n : new String[] {"fusca", "Alpha", "cata"}) { org.calacademy.antweb.Taxon t = new org.calacademy.antweb.Taxon(); t.setName(n); children.add(t); }
+        for (String n : new String[] {"fusca", "Alpha", "cata"}) { org.calacademy.antweb.Taxon t = new org.calacademy.antweb.Taxon(); t.setRank("species"); t.setSpecies(n); children.add(t); }
         TaxonPages.sortByName(children);
         assertEquals("Alpha", children.get(0).getName());
         assertEquals("fusca", children.get(2).getName());

@@ -234,21 +234,25 @@
 			  ArrayList<Taxon> drawnChildren = new ArrayList<Taxon>();
 			  ArrayList<String> drawnNames = new ArrayList<String>();
 			  for (Taxon pagedChild : theChildren) {
-			    if (pagedChild.getImages() != null && !pagedChild.getImages().isEmpty()) {
-			      drawnChildren.add(pagedChild);
-			      drawnNames.add(pagedChild.getName());
-			    }
+			    if (pagedChild.getImages() != null && !pagedChild.getImages().isEmpty()) drawnChildren.add(pagedChild);
 			  }
+			  // With a letter index the names are in the order of the alphabet (2026-12-21: the list is by subgenus,
+			  // then name, so the letters came A F K C E M N and a letter's names were spread over the pages).
+			  boolean imagesLetterIndex = drawnChildren.size() > TaxonPages.LETTER_INDEX_MIN && Utility.isBlank(request.getParameter("orderBy"));
+			  if (imagesLetterIndex) TaxonPages.sortByName(drawnChildren);
+			  for (Taxon pagedChild : drawnChildren) drawnNames.add(pagedChild.getName());
 			  int imagesPages = TaxonPages.pageCount(drawnChildren.size(), TaxonPages.IMAGES_PAGE_SIZE);
 			  int imagesPage = TaxonPages.pageNumber(request.getParameter("imgPage"), imagesPages);
 			  if (imagesPage > 0 && imagesPages > 1) {
 			    java.util.Map<String, Integer> imagesLetters = null;
-			    if (drawnChildren.size() > TaxonPages.LETTER_INDEX_MIN && Utility.isBlank(request.getParameter("orderBy"))) {
+			    java.util.Set<String> imagesLettersHere = null;   // the letters of the names on this page: bold in the index
+			    if (imagesLetterIndex) {
 			      imagesLetters = TaxonPages.letterPages(drawnNames, TaxonPages.IMAGES_PAGE_SIZE);
+			      imagesLettersHere = TaxonPages.lettersOnPage(drawnNames, TaxonPages.IMAGES_PAGE_SIZE, imagesPage);
 			    }
 			    String imagesPagerBase = HttpUtil.getTargetMinusParam(request, "imgPage");
-			    imagesPagerTop = TaxonPages.pagerHtml(imagesPagerBase, imagesPage, imagesPages, imagesLetters, "top");
-			    imagesPagerBottom = TaxonPages.pagerHtml(imagesPagerBase, imagesPage, imagesPages, imagesLetters, "bottom");
+			    imagesPagerTop = TaxonPages.pagerHtml(imagesPagerBase, imagesPage, imagesPages, imagesLetters, imagesLettersHere, "top");
+			    imagesPagerBottom = TaxonPages.pagerHtml(imagesPagerBase, imagesPage, imagesPages, imagesLetters, imagesLettersHere, "bottom");
 			    theChildren = new ArrayList<Taxon>(drawnChildren.subList(TaxonPages.pageFrom(imagesPage, TaxonPages.IMAGES_PAGE_SIZE),
 			        TaxonPages.pageTo(imagesPage, TaxonPages.IMAGES_PAGE_SIZE, drawnChildren.size())));
 			  }

@@ -19,10 +19,11 @@ def read(path):
 
 def test_image_filters_keep_each_other_and_start_at_page_one():
     """Images tab: the shot (imgView=) and the caste (caste=) are in the address, the names are paged (imgPage=).
-    Every filter link is the page's own address without its own parameter, so it keeps the others; a new filter
-    starts at the first page; the pager keeps every filter."""
+    Every filter link is the page's own address without its own parameter, so it keeps the others; a new caste or
+    choice of names starts at the first page; a new shot keeps the page (the names are the same for every shot,
+    second review of 2026-12-21); the pager keeps every filter."""
     shot = read("web/common/imageViewsDisplay.jsp")
-    assert 'HttpUtil.getTargetMinusParam(HttpUtil.getTargetMinusParam(request, "imgView"), "imgPage")' in shot
+    assert 'String imgViewTarget = HttpUtil.getTargetMinusParam(request, "imgView");' in shot
     assert '<div class="left">Shot:</div>' in shot and 'id="which_view"' in shot and "View:</div>" not in shot
     assert shot.count("imgViewTarget + \"&imgView=") == 4
     caste = read("web/common/casteViewsDisplay.jsp")

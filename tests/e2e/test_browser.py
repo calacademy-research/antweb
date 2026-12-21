@@ -1802,6 +1802,17 @@ def test_large_genus_images_tab_is_paged(desktop):
         page.locator("#images_pager_bottom .pager_next").click()
         page.wait_for_load_state("domcontentloaded")
         assert "imgPage=2" in page.url and "Page 2 of" in page.locator("#images_pager_top").inner_text()
+        # second review of 2026-12-21: the letters are A to Z, the bold ones are the first letters of the names shown,
+        # and another shot keeps the page
+        letters = page.locator("#images_pager_top .pager_letters a, #images_pager_top .pager_letters b").evaluate_all("els => els.map(e => e.textContent.trim())")
+        assert letters == sorted(letters), letters
+        bold = set(page.locator("#images_pager_top .pager_letters b").evaluate_all("els => els.map(e => e.textContent.trim())"))
+        shown = set(page.locator("#page_data .slide.medium > .name").evaluate_all(
+            "els => els.map(e => e.textContent.trim().split(/\\s+/).pop().charAt(0).toUpperCase())"))
+        assert bold and bold <= shown, (bold, shown)
+        page.locator("#img_view_p").evaluate("a => a.click()")
+        page.wait_for_load_state("domcontentloaded")
+        assert "imgPage=2" in page.url and "imgView=p" in page.url, page.url
     finally:
         page.close()
 

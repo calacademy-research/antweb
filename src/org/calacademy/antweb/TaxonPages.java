@@ -313,7 +313,8 @@ public final class TaxonPages {
 
     /** For a letter index: each first letter (A to Z, upper case) and the page on which its names begin, in list order. */
     public static java.util.Map<String, Integer> letterPages(java.util.List<String> names, int size) {
-        java.util.Map<String, Integer> pages = new java.util.LinkedHashMap<>();
+        // A to Z whatever the order of the list (2026-12-21: a list by subgenus gave A F K C E M N)
+        java.util.Map<String, Integer> pages = new java.util.TreeMap<>();
         if (names == null) return pages;
         for (int i = 0; i < names.size(); i++) {
             String name = names.get(i);
@@ -325,11 +326,39 @@ public final class TaxonPages {
         return pages;
     }
 
+    /** The first letters (A to Z) of the names shown on a page: the index marks them. */
+    public static java.util.Set<String> lettersOnPage(java.util.List<String> names, int size, int page) {
+        java.util.Set<String> letters = new java.util.TreeSet<>();
+        if (names == null) return letters;
+        for (int i = pageFrom(page, size); i < pageTo(page, size, names.size()); i++) {
+            String name = names.get(i);
+            if (name == null || name.isEmpty()) continue;
+            char c = Character.toUpperCase(name.charAt(0));
+            if (c >= 'A' && c <= 'Z') letters.add(String.valueOf(c));
+        }
+        return letters;
+    }
+
+    /** The children in the order of the alphabet by name, whatever its case (the Images tab with a letter index). */
+    public static void sortByName(java.util.List<Taxon> children) {
+        if (children == null) return;
+        children.sort(java.util.Comparator.comparing((Taxon t) -> t.getName() == null ? "" : t.getName().toLowerCase(Locale.ROOT)));
+    }
+
+    /** As below; the letters marked are those whose names begin on the page. */
+    public static String pagerHtml(String baseUrl, int page, int pages, java.util.Map<String, Integer> letters, String where) {
+        java.util.Set<String> current = new java.util.HashSet<>();
+        if (letters != null) for (java.util.Map.Entry<String, Integer> letter : letters.entrySet()) if (letter.getValue() == page) current.add(letter.getKey());
+        return pagerHtml(baseUrl, page, pages, letters, current, where);
+    }
+
     /**
-     * Previous, "Page 2 of 14", Next and, when given, the letter index. baseUrl is the page's address without
+     * Previous, "Page 2 of 14", Next and, when given, the letter index: each letter links the page on which its names
+     * begin; the letters of the names shown on this page (lettersOnPage) are bold. baseUrl is the page's address without
      * imgPage (not escaped). "" when there is one page.
      */
-    public static String pagerHtml(String baseUrl, int page, int pages, java.util.Map<String, Integer> letters, String where) {
+    public static String pagerHtml(String baseUrl, int page, int pages, java.util.Map<String, Integer> letters,
+                                   java.util.Set<String> lettersOnPage, String where) {
         if (pages <= 1) return "";
         String join = baseUrl.contains("?") ? "&" : "?";
         StringBuilder sb = new StringBuilder("<div class=\"images_pager\" id=\"images_pager_").append(where)
@@ -351,7 +380,7 @@ public final class TaxonPages {
             sb.append(" &nbsp;&nbsp; <span class=\"pager_letters\">Names starting with:");
             for (java.util.Map.Entry<String, Integer> letter : letters.entrySet()) {
                 sb.append(' ');
-                if (letter.getValue() == page) {
+                if (lettersOnPage != null && lettersOnPage.contains(letter.getKey())) {
                     sb.append("<b>").append(letter.getKey()).append("</b>");
                 } else {
                     sb.append("<a href=\"").append(org.calacademy.antweb.util.Html.escAttr(baseUrl + join + "imgPage=" + letter.getValue()))
