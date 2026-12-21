@@ -199,6 +199,19 @@ def test_c10_the_specimen_list_pager_has_first_and_last():
     assert "searchPaging.getLastPage()" in body and "SearchPaging.pageUrl(" in body
 
 
+def test_c11_the_search_page_has_a_clear_form_control_and_an_example_shows_its_fields():
+    """C11: the search page had no visible way to empty the form, and an example button scrolled to the Search
+    button, away from the fields it had filled. "Clear form" stands beside Search; an example scrolls to its first
+    filled field. The view to open is named as everywhere: Compare images (C1)."""
+    jsp = read("web/search/filters-body.jsp")
+    assert '<button type="button" id="af_clear"' in jsp and ">Clear form</button>" in jsp
+    assert "function afClear(form)" in jsp and 'input.af_kept' in jsp[jsp.index("function afClear(form)"):]
+    example = jsp[jsp.index("// Example searches"):jsp.index("// Edit search")]
+    assert "go.scrollIntoView" not in example, "an example still scrolls to the Search button"
+    assert "firstFilled.scrollIntoView(" in example and "preventScroll: true" in example
+    assert "> Compare images</label>" in jsp and "> Compare species</label>" not in jsp
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 if __name__ == "__main__":
