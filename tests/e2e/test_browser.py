@@ -2231,3 +2231,97 @@ def test_imaging_progress_headline_axis_tables_and_definition(desktop):
         assert not _unexpected(page.errors), f"uncaught JS errors: {page.errors}"
     finally:
         page.close()
+
+
+# The type search (Brian Fisher, 2026-12-21; src/.../search/TypeOf.java): "Type of (protonym)" on both search forms, no
+# name-status filter in a type search, and a line with Protonym, Type status and Current valid name in every row.
+
+TYPE_SEARCH = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&genus=Strumigenys"
+               "&genusSearchType=equals&types=on&resultRank=specimen&output=list")
+
+
+def _specimen_count(page):
+    """The total of a specimen list ("Showing 1-200 of 1,234 Specimens", "12 Specimens"): its last number; 0 without a list."""
+    if page.locator("h2.display_count").count() == 0:
+        return 0
+    numbers = re.findall(r"\d[\d,]*", page.locator("h2.display_count").first.inner_text().split("Specimens")[0])
+    return int(numbers[-1].replace(",", "")) if numbers else 0
+
+
+def test_type_of_field_searches_and_is_refilled_by_edit_search(desktop):
+    page = _filters_page(desktop)
+    try:
+        assert page.locator("label[for='af_typeof']").inner_text().strip() == "Type of (protonym)"
+        hint = page.locator("#af_typeof_hint").inner_text()
+        assert "The name as first described" in hint and "whatever name they carry today" in hint, hint
+        page.fill("#af_typeof", "Cataulacus regularis")
+        page.check("#af_form input[name='output'][value='list']")
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.click("#af_submit")
+        q = parse_qs(urlsplit(page.url).query)
+        assert q.get("typeOf") == ["Cataulacus regularis"], page.url
+        assert "Type of Cataulacus regularis" in page.locator("#search_summary_text").inner_text()
+        assert "Type of Cataulacus regularis" in page.title(), page.title()
+        body = page.locator("body").inner_text()
+        assert "Filed under" not in body
+        rows = page.locator("div.specimen_layout")
+        for i in range(min(rows.count(), 20)):
+            line = rows.nth(i).locator(".sd_type_line")
+            assert line.count() == 1, "a row of a type search without its type line"
+            assert line.locator(".sd_protonym").inner_text().strip().startswith("Protonym: Cataulacus regularis")
+            status = line.locator(".sd_type_status").inner_text().replace("Type status:", "").strip()
+            assert status, "a row of a type search without a type status"
+            stated = "of Cataulacus regularis" in status
+            marked = "(not stated in type status)" in line.locator(".sd_protonym").inner_text()
+            assert stated != marked, f"type status {status!r}: stated {stated}, marked {marked}"
+            assert line.locator(".sd_current_valid").inner_text().strip().startswith("Current valid name:")
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.click("#edit_search")
+        page.wait_for_selector("#af_submit")
+        assert page.input_value("#af_typeof") == "Cataulacus regularis"
+        assert page.locator("#af_form input.af_kept").count() == 0, "typeOf was kept as a hidden extra, not put in its field"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_type_search_ignores_the_name_status_filter(desktop):
+    """The classic form sends statusSet=all (five statuses) with every search; types under other statuses were left out."""
+    counts = []
+    for extra in ("", "&statusSet=all", "&statusSet=valid"):
+        page = _open_settled(desktop, TYPE_SEARCH + extra)
+        try:
+            counts.append(_specimen_count(page))
+            if extra:
+                assert "tatus is" not in page.locator("#search_summary_text").inner_text(), "the line names a status filter that is not applied"
+            rows = page.locator("div.specimen_layout")
+            if rows.count():
+                line = rows.first.locator(".sd_type_line")
+                assert line.count() == 1
+                text = line.inner_text()
+                assert "Protonym:" in text and "Type status:" in text and "Current valid name:" in text, text
+                assert line.locator(".sd_type_status").inner_text().replace("Type status:", "").strip()
+        finally:
+            page.close()
+    if counts[0] == 0:
+        pytest.skip("no type specimens of Strumigenys on this server")
+    assert counts[1] == counts[0] and counts[2] == counts[0], f"type specimens found: no status {counts[0]}, all {counts[1]}, valid {counts[2]}"
+
+
+def test_an_ordinary_search_has_no_type_line(desktop):
+    page = _open_settled(desktop, TYPE_SEARCH.replace("&types=on", ""))
+    try:
+        assert page.locator("div.specimen_layout").count() > 0
+        assert page.locator(".sd_type_line").count() == 0
+        assert "Type Status:" in page.locator("div.specimen_layout").first.inner_text()
+    finally:
+        page.close()
+
+
+def test_classic_form_has_the_type_of_field(desktop):
+    page = _open_settled(desktop, "/advSearch.do")
+    try:
+        assert page.locator("input#typeOf[name='typeOf']").count() == 1
+        assert "The name as first described" in page.locator("#typeOf_hint").inner_text()
+    finally:
+        page.close()
