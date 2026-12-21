@@ -1,8 +1,16 @@
 #!/usr/bin/env python3
 """Scheduled Claude audit of one area of the code (run by .github/workflows/claude-audit.yml).
 
-Brian Fisher, 2026-10-23: use the Anthropic API credit (expires 2026-11-08) for whole-code audits,
-area by area, as input to the code documentation phase (road map steps 2 and 3).
+Brian Fisher, 2026-10-23: use the Anthropic API credit for whole-code audits, area by area, as input to
+the code documentation phase (road map steps 2 and 3). The first credit expired on 2026-11-08; since
+2026-12-21 the audits run on new credit (amounts and dates in .github/audit-budget.ini) until LAST_DAY.
+
+Rotation: the areas (AREAS, cut into chunks of at most CHUNK_CAP characters) are audited in order, one per
+scheduled run. Nothing is stored: the area of a run follows from the day and the run's slot of the day
+(pick: (days since FIRST_DAY x SLOTS + slot) modulo the number of chunks), so consecutive runs audit
+consecutive areas. Boost (2026-12-21; boost_until and boost_areas in the budget file): until boost_until each
+scheduled run audits boost_areas areas, the next ones in rotation order, as separate requests of ONE batch,
+each with its own report and ledger line, and the rotation advances by as many (pick_many).
 
 The repository is public, so the report is never written in clear anywhere GitHub shows it: it is
 encrypted (openssl cms, AES-256) for the certificate in .github/audit-recipient.pem and uploaded as a
@@ -55,7 +63,10 @@ import claude_batch as cb  # noqa: E402  (the Message Batches API client)
 ROOT = Path(os.environ.get("REPO_ROOT", "."))
 CHUNK_CAP = 450_000  # characters of code per request (about 115,000 tokens)
 FIRST_DAY = datetime.date(2026, 10, 23)
-LAST_DAY = datetime.date(2026, 11, 7)  # the credit expires 2026-11-08; scheduled runs stop after this day
+# Scheduled runs stop after this day: the day before `expires` in .github/audit-budget.ini (the credit of
+# 2026-12-21 expires 2027-06-20; tests/unit/test_claude_audit.py keeps the two dates together).
+LAST_DAY = datetime.date(2027, 6, 19)
+BOOST_MAX = 4  # the most areas one scheduled run audits during a boost (boost_areas in the budget file)
 SLOTS = 12  # scheduled runs per day (twelve cron lines in the workflow; four until 2026-10-24)
 WAIT_S = 5 * 3600  # how long one run waits for its batch (the audit step allows 320 minutes)
 POLL_S = 60
@@ -176,14 +187,36 @@ def pick(all_chunks, area, schedule):
     today = datetime.date.today()
     if today > LAST_DAY:
         return None, None
-    # The cron lines differ in their hour (SLOT_HOURS, from the workflow): the first is slot 0, the next slot 1, and so on.
+    return all_chunks[run_number(today, schedule) % len(all_chunks)]
+
+
+def run_number(today, schedule):
+    """The number of the scheduled run in the rotation: SLOTS runs a day since FIRST_DAY. The cron lines differ in
+    their hour (SLOT_HOURS, from the workflow): the first is slot 0, the next slot 1, and so on."""
     slot = 0
     if schedule:
         hours = [h for h in os.environ.get("SLOT_HOURS", "").split(",") if h]
         hour = schedule.split()[1]
         slot = hours.index(hour) if hour in hours else 0
-    index = ((today - FIRST_DAY).days * SLOTS + slot) % len(all_chunks)
-    return all_chunks[index]
+    return (today - FIRST_DAY).days * SLOTS + slot
+
+
+def pick_many(all_chunks, area, schedule, boost_until=None, boost_areas=1):
+    """[(chunk name, [files])] for this run; empty when no scheduled audit runs any more. One area, the one pick()
+    gives, except for a scheduled run on or before boost_until with boost_areas above 1: run number r then audits
+    the boost_areas areas from r x boost_areas on, so consecutive runs audit consecutive areas and none is
+    skipped. Never the same area twice in a run (at most as many as the rotation has). On the first day after the
+    boost the rotation goes on from where it would be without it; with twelve runs a day every area comes round
+    within about three days either way."""
+    first = pick(all_chunks, area, schedule)
+    if first[0] is None:
+        return []
+    today = datetime.date.today()
+    count = min(boost_areas, len(all_chunks))
+    if area or not schedule or boost_until is None or today > boost_until or count <= 1:
+        return [first]
+    start = run_number(today, schedule) * count
+    return [all_chunks[(start + i) % len(all_chunks)] for i in range(count)]
 
 
 BUDGET = Path(__file__).resolve().parent.parent / "audit-budget.ini"
@@ -199,9 +232,13 @@ def load_budget(path=BUDGET):
     if not cp.read(path, encoding="utf-8"):
         raise FileNotFoundError(path)
     b = cp["budget"]
+    # Optional: the boost (empty or absent: none). A value that cannot be read raises, and the audit pauses.
+    until, areas = (b.get("boost_until") or "").strip(), (b.get("boost_areas") or "").strip()
     return {"start": parse_utc(b["start"]), "start_balance": float(b["start_balance"]),
             "reserve": float(b["reserve"]), "expires": datetime.date.fromisoformat(b["expires"].strip()),
-            "review_estimate": float(b["review_estimate"])}
+            "review_estimate": float(b["review_estimate"]),
+            "boost_until": datetime.date.fromisoformat(until) if until else None,
+            "boost_areas": max(1, min(BOOST_MAX, int(areas))) if areas else 1}
 
 
 def ledger_spent(text, start):
@@ -258,8 +295,9 @@ def budget_decision(budget, audit_spent, review_runs, now):
     return True, left, f"Estimated credit left before this run: ${left:.2f} (audits pause at ${budget['reserve']:.2f})"
 
 
-def budget_check(now):
-    """(run?, summary lines) from the config, the ledger and the review runs."""
+def budget_check(now, pending=0.0):
+    """(run?, summary lines) from the config, the ledger and the review runs. pending: what the areas already
+    taken for this same run may cost (dollars; the boost sends several areas in one batch)."""
     try:
         budget = load_budget()
     except (OSError, KeyError, ValueError) as e:
@@ -272,34 +310,39 @@ def budget_check(now):
                                 budget["start"])
     review_note = (f"{reviews} Claude review runs at ${budget['review_estimate']:.2f} each" if reviews is not None
                    else "Claude review runs could not be counted (left out)")
-    go, left, message = budget_decision(budget, spent, reviews or 0, now)
+    go, left, message = budget_decision(budget, spent + pending, reviews or 0, now)
     lines = [f"- {message}",
              f"- Since {budget['start']:%Y-%m-%d %H:%M} UTC (balance ${budget['start_balance']:.2f}): "
              f"audits ${spent:.2f} ({entries} ledger lines); {review_note}"]
     return go, lines
 
 
-def run_batch(api_key, name, user):
-    """(Messages API answer or None, error or None, batch id or None, ledger kind for an error or None).
-    One batch of one request; never sent twice."""
-    custom_id = ("audit-" + re.sub(r"[^A-Za-z0-9_-]", "-", name))[:64]
+def run_batch(api_key, jobs):
+    """([(Messages API answer or None, error or None, ledger kind for an error or None)] in the order of jobs,
+    batch id or None). jobs: [(area name, user message)]. One batch with one request per area; never sent twice.
+    When the batch itself fails (not created, not ended in time, results not readable) every area gets that error."""
+    ids = [("audit-" + re.sub(r"[^A-Za-z0-9_-]", "-", name))[:64] for name, _ in jobs]
+    all_failed = lambda error, kind: [(None, error, kind)] * len(jobs)  # noqa: E731
     try:
-        batch_id = cb.submit(api_key, [(custom_id, cr.request_params(user))])["id"]
+        batch_id = cb.submit(api_key, [(cid, cr.request_params(user)) for cid, (_, user) in zip(ids, jobs)])["id"]
     except cb.BatchError as e:
         # A refusal with an HTTP status created nothing; a create request with no answer may have.
-        return None, str(e), None, ("audit-timeout" if str(e).startswith("Network error") else None)
-    print(f"Batch {batch_id} sent; waiting up to {WAIT_S // 60} minutes")
+        return all_failed(str(e), "audit-timeout" if str(e).startswith("Network error") else None), None
+    print(f"Batch {batch_id} sent ({len(jobs)} request(s)); waiting up to {WAIT_S // 60} minutes")
     try:
         batch, ended = cb.poll(api_key, batch_id, WAIT_S, POLL_S)
         if not ended:
             canceled = cb.cancel(api_key, batch_id)
-            return None, (f"the batch had not ended after {WAIT_S // 60} minutes; "
-                          + ("cancel requested" if canceled else "cancel request failed")), batch_id, "audit-timeout"
+            return all_failed(f"the batch had not ended after {WAIT_S // 60} minutes; "
+                              + ("cancel requested" if canceled else "cancel request failed"), "audit-timeout"), batch_id
         found = cb.results(api_key, batch)
     except (cb.BatchError, OSError, http.client.HTTPException, ValueError) as e:
-        return None, f"could not collect the batch ({e})", batch_id, "audit-timeout"
-    message, error = cb.outcome(found.get(custom_id))
-    return message, error, batch_id, ("audit-failed" if error else None)
+        return all_failed(f"could not collect the batch ({e})", "audit-timeout"), batch_id
+    out = []
+    for cid in ids:
+        message, error = cb.outcome(found.get(cid))
+        out.append((message, error, "audit-failed" if error else None))
+    return out, batch_id
 
 
 def main():
@@ -307,81 +350,105 @@ def main():
     out = Path(os.environ.get("OUT", "audit-out"))
     out.mkdir(parents=True, exist_ok=True)
     all_chunks = chunks()
-    name, files = pick(all_chunks, os.environ.get("AREA", "").strip(), os.environ.get("SCHEDULE", "").strip())
-    if not name:
-        cr.summary(["### Claude audit", "", f"- No scheduled audit after {LAST_DAY} (the API credit expires 2026-11-08)."])
+    try:
+        budget = load_budget()
+    except (OSError, KeyError, ValueError):
+        budget = {}   # no boost; budget_check below says why and pauses the audit
+    picked = pick_many(all_chunks, os.environ.get("AREA", "").strip(), os.environ.get("SCHEDULE", "").strip(),
+                       budget.get("boost_until"), budget.get("boost_areas", 1))
+    if not picked:
+        cr.summary(["### Claude audit", "", f"- No scheduled audit after {LAST_DAY} (the API credit expires the day after)."])
         return 0
 
+    # The spend guard before every area: the second area of a boosted run is checked with what the first may cost.
     now = datetime.datetime.now(datetime.timezone.utc)
-    go, budget_lines = budget_check(now)
-    if not go:
-        cr.summary(["### Claude audit", "", f"- Area not audited: `{name}`"] + budget_lines)
-        print("::notice::" + budget_lines[0][2:])
-        return 0
-
     sfx = cr.secrets.token_hex(6)
-    body = "".join(f"=== {f} ===\n{(ROOT / f).read_text(encoding='utf-8', errors='replace')}\n" for f in files)
-    user = (f"Tag suffix for this message: {sfx}\n\nArea: {name} ({len(files)} files)\n\n"
-            f"<files_{sfx}>\n{body}\n</files_{sfx}>")
+    jobs, pending, budget_lines, not_audited = [], 0.0, [], []
+    for name, files in picked:
+        go, check_lines = budget_check(now, pending) if jobs else budget_check(now)
+        if not go:
+            if not jobs:
+                cr.summary(["### Claude audit", "", f"- Area not audited: `{name}`"] + check_lines)
+                print("::notice::" + check_lines[0][2:])
+                return 0
+            not_audited = [f"- Area not audited: `{name}` ({check_lines[0][2:]})"]
+            print("::notice::" + not_audited[0][2:])
+            break
+        budget_lines = budget_lines or check_lines
+        body = "".join(f"=== {f} ===\n{(ROOT / f).read_text(encoding='utf-8', errors='replace')}\n" for f in files)
+        user = (f"Tag suffix for this message: {sfx}\n\nArea: {name} ({len(files)} files)\n\n"
+                f"<files_{sfx}>\n{body}\n</files_{sfx}>")
+        jobs.append((name, files, body, user))
+        pending += cr.upper_estimate(len(user), 32000)
 
     cr.SYSTEM = SYSTEM
     cr.MAX_TOKENS = 32000
-    lines = ["### Claude audit", "", f"- Area: `{name}` ({len(files)} files, {len(body):,} characters sent)",
-             f"- Model: `{cr.MODEL}` (Message Batches API, {cr.BATCH_FACTOR:.0%} of the standard price)",
-             f"- Rotation: {len(all_chunks)} areas in all: " + ", ".join(n for n, _ in all_chunks)]
+    lines = ["### Claude audit", ""]
+    if len(picked) > 1:
+        lines.append(f"- Boost: {len(picked)} areas in this run, as {len(jobs)} request(s) of one batch "
+                     f"(until {budget.get('boost_until')}; .github/audit-budget.ini)")
+    lines += [f"- Area: `{name}` ({len(files)} files, {len(body):,} characters sent)" for name, files, body, _ in jobs]
+    lines += not_audited
+    lines += [f"- Model: `{cr.MODEL}` (Message Batches API, {cr.BATCH_FACTOR:.0%} of the standard price)",
+              f"- Rotation: {len(all_chunks)} areas in all: " + ", ".join(n for n, _ in all_chunks)]
     lines += budget_lines
     run_id = os.environ.get("GITHUB_RUN_ID", "local")
-    result, error, batch_id, kind = run_batch(api_key, name, user)
+    results, batch_id = run_batch(api_key, [(name, user) for name, _, _, user in jobs])
     if batch_id:
         lines.append(f"- Batch: `{batch_id}`")
-    if error:
-        lines.append(f"- API error: {error}")
-        note = f"{name}" + (f" batch {batch_id}" if batch_id else "")
-        if kind == "audit-timeout":
-            guess = cr.upper_estimate(len(user), cr.MAX_TOKENS)
-            (out / "ledger-line.tsv").write_text(ledger_line(now, run_id, kind, guess, f"{note} upper estimate"),
-                                                 encoding="utf-8")
-            lines.append(f"- Ledger: ${guess:.2f} (upper estimate at the batch price; the request may have been billed)")
-        elif kind == "audit-failed":
-            (out / "ledger-line.tsv").write_text(ledger_line(now, run_id, kind, 0.0, f"{note}: {error[:200]}"),
-                                                 encoding="utf-8")
-            lines.append("- Ledger: $0.00 (errored, expired or canceled requests are not billed)")
-        lines.append("- Not sent again automatically; the next scheduled run audits the next area.")
-        cr.summary(lines)
-        print(f"::error::Anthropic API error: {error}")
-        return 1
-    usage = result.get("usage") or {}
-    tin, tout = usage.get("input_tokens", 0), usage.get("output_tokens", 0)
-    cost = cr.cost(usage, batch=True)
-    (out / "ledger-line.tsv").write_text(ledger_line(now, run_id, "audit", cost, f"{name} batch {batch_id}"),
-                                         encoding="utf-8")
-    cache = usage.get("cache_read_input_tokens", 0) or 0, usage.get("cache_creation_input_tokens", 0) or 0
-    lines += [f"- Tokens: {tin:,} in, {tout:,} out" + (f", {cache[0]:,} cache read, {cache[1]:,} cache write" if any(cache) else "")
-              + f"; cost ${cost:.2f} at the batch price (written to the spend ledger)",
-              f"- Stop reason: {result.get('stop_reason')}",
-              "- The report is encrypted (artifact); it is not shown here because the repository is public."]
 
-    text = cr.extract_text(result) or "(no text in the answer)"
+    def book(kind, dollars, note):
+        """One ledger line per area; the workflow appends the whole file to ledger.tsv on the audit-reports branch."""
+        with open(out / "ledger-line.tsv", "a", encoding="utf-8") as fh:
+            fh.write(ledger_line(now, run_id, kind, dollars, note))
+
+    code = 0
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M")
-    report = (f"# Claude audit: {name}\n\n{stamp} UTC, model {cr.MODEL}, {tin:,} tokens in, {tout:,} out, "
-              f"about ${cost:.2f}.\n\nFiles:\n" + "".join(f"- {f}\n" for f in files) + "\n" + text + "\n")
-    plain = out / "report.md"
-    plain.write_text(report, encoding="utf-8")
-    enc = out / f"audit-{name}-{stamp}.md.cms"
-    try:
-        subprocess.run(["openssl", "cms", "-encrypt", "-binary", "-aes256", "-in", str(plain), "-out", str(enc),
-                        "-outform", "DER", str(Path(__file__).resolve().parent.parent / "audit-recipient.pem")],
-                       check=True)
-    except (OSError, subprocess.CalledProcessError) as e:
-        lines.append(f"- Encryption failed ({e!r}); the report was not kept")
-        cr.summary(lines)
-        print(f"::error::Encryption failed: {e!r}")
-        return 1
-    finally:
-        plain.unlink(missing_ok=True)
+    for (name, files, body, user), (result, error, kind) in zip(jobs, results):
+        tag = f" `{name}`" if len(jobs) > 1 else ""
+        if error:
+            lines.append(f"- API error{tag}: {error}")
+            note = f"{name}" + (f" batch {batch_id}" if batch_id else "")
+            if kind == "audit-timeout":
+                guess = cr.upper_estimate(len(user), cr.MAX_TOKENS)
+                book(kind, guess, f"{note} upper estimate")
+                lines.append(f"- Ledger{tag}: ${guess:.2f} (upper estimate at the batch price; the request may have been billed)")
+            elif kind == "audit-failed":
+                book(kind, 0.0, f"{note}: {error[:200]}")
+                lines.append(f"- Ledger{tag}: $0.00 (errored, expired or canceled requests are not billed)")
+            lines.append("- Not sent again automatically; the next scheduled run audits the next area.")
+            print(f"::error::Anthropic API error: {error}")
+            code = 1
+            continue
+        usage = result.get("usage") or {}
+        tin, tout = usage.get("input_tokens", 0), usage.get("output_tokens", 0)
+        cost = cr.cost(usage, batch=True)
+        book("audit", cost, f"{name} batch {batch_id}")
+        cache = usage.get("cache_read_input_tokens", 0) or 0, usage.get("cache_creation_input_tokens", 0) or 0
+        lines += [f"- Tokens{tag}: {tin:,} in, {tout:,} out" + (f", {cache[0]:,} cache read, {cache[1]:,} cache write" if any(cache) else "")
+                  + f"; cost ${cost:.2f} at the batch price (written to the spend ledger)",
+                  f"- Stop reason{tag}: {result.get('stop_reason')}",
+                  "- The report is encrypted (artifact); it is not shown here because the repository is public."]
+
+        text = cr.extract_text(result) or "(no text in the answer)"
+        report = (f"# Claude audit: {name}\n\n{stamp} UTC, model {cr.MODEL}, {tin:,} tokens in, {tout:,} out, "
+                  f"about ${cost:.2f}.\n\nFiles:\n" + "".join(f"- {f}\n" for f in files) + "\n" + text + "\n")
+        plain = out / "report.md"
+        plain.write_text(report, encoding="utf-8")
+        enc = out / f"audit-{name}-{stamp}.md.cms"
+        try:
+            subprocess.run(["openssl", "cms", "-encrypt", "-binary", "-aes256", "-in", str(plain), "-out", str(enc),
+                            "-outform", "DER", str(Path(__file__).resolve().parent.parent / "audit-recipient.pem")],
+                           check=True)
+            print(f"Encrypted report: {enc.name}")
+        except (OSError, subprocess.CalledProcessError) as e:
+            lines.append(f"- Encryption failed{tag} ({e!r}); the report was not kept")
+            print(f"::error::Encryption failed: {e!r}")
+            code = 1
+        finally:
+            plain.unlink(missing_ok=True)
     cr.summary(lines)
-    print(f"Encrypted report: {enc.name}")
-    return 0
+    return code
 
 
 if __name__ == "__main__":
