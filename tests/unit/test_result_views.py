@@ -148,6 +148,20 @@ def test_the_old_second_row_of_tools_is_gone():
         assert old not in bar, "the tool bar still uses " + old
 
 
+def test_the_specimen_list_shows_its_count_once():
+    """Item 7: "Showing 1–200 of N Specimens (k imaged on this page)" and again "Showing 1–200 of N" in the pager.
+    The count is shown once, with Previous and Next beside it; Previous and Next are repeated under the list."""
+    body = read("web/search/advancedSearchResults-body.jsp").split("--%>", 1)[1]
+    shown = body[body.index('<div id="page_contents">'):]
+    assert shown.count("<%= showingHtml %>") == 1, "the count is printed %d times" % shown.count("<%= showingHtml %>")
+    pager = read("web/search/searchPager.jsp").split("--%>", 1)[1]
+    assert "showingHtml" not in pager and "search_pager_showing" not in pager, "the pager repeats the count"
+    assert 'class="search_pager_prev"' in pager and 'class="search_pager_next"' in pager
+    assert shown.count('<%@ include file="/search/searchPager.jsp" %>') == 2, "Previous and Next are not at the top and the bottom"
+    row = shown[shown.index('id="search_count_row"'):shown.index('/specimenReport.jsp')]
+    assert 'class="display_count"' in row and "/search/searchPager.jsp" in row, "Previous and Next are not beside the count"
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 if __name__ == "__main__":
