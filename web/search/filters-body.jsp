@@ -300,7 +300,9 @@ function afPrefill(form, search, noteBox) {
         form.appendChild(hidden);
         if (!isType) kept.push([name, v]);
     });
-    var view = values.output === "list" || !values.output ? (values.resultRank === "species" ? "speciesList" : "list")
+    // a list by species or by genus reopens as that list (a list by subfamily has no choice here: List of specimens)
+    var rankViews = {species: "speciesList", genus: "genusList"};
+    var view = values.output === "list" || !values.output ? (rankViews[values.resultRank] || "list")
              : values.output === "mapLocality" ? "mapSpecimen" : values.output;
     var radio = form.querySelector("input[name='output'][value='" + String(view).replace(/'/g, "") + "']");
     if (radio && (values.output || values.resultRank)) radio.checked = true;

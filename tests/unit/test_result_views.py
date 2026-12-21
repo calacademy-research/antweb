@@ -65,7 +65,7 @@ def test_the_search_form_fills_itself_from_the_address():
     src = read("web/search/filters-body.jsp")
     assert "function afPrefill(" in src and "afPrefill(document.getElementById(\"af_form\"), location.search" in src
     fill = src[src.index("function afPrefill("):src.index("// Adm1 lists only the chosen country's")]
-    for needed in ("URLSearchParams", 'el.type === "checkbox"', 'el.tagName === "SELECT"', "values.resultRank === \"species\"",
+    for needed in ("URLSearchParams", 'el.type === "checkbox"', 'el.tagName === "SELECT"', "rankViews[values.resultRank]",
                    "input[name='output']", "af_kept"):
         assert needed in fill, needed
     assert 'id="af_kept_note"' in src, "no place to name the criteria the page has no field for"

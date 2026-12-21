@@ -701,7 +701,10 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
     /** How many species speciesOfSearch would list without a limit. */
     public int countSpeciesOfSearch() throws SearchException, SQLException {
         String where = getPagedWhere();
-        String query = "select count(distinct sp.subfamily, sp.genus, sp.species)" + pagedFrom(where) + where + NAMED_TO_SPECIES;
+        // counted as speciesOfSearch lists them (the same groups): a count of distinct values leaves out a species whose
+        // specimens have no subfamily, which the list shows
+        String query = "select count(*) from (select sp.subfamily, sp.genus, sp.species" + pagedFrom(where) + where + NAMED_TO_SPECIES
+            + " group by sp.subfamily, sp.genus, sp.species) species_of_search";
         Statement stmt = null;
         ResultSet rset = null;
         try {

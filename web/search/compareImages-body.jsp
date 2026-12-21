@@ -410,7 +410,7 @@
     function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
     grid.className = 'ci_rows';
     function writeW() {
-      if (history.replaceState) history.replaceState(null, '', location.pathname + location.search + '#w=' + w + '&x=' + extra + (onlyMissing ? '&m=1' : ''));
+      if (history.replaceState) history.replaceState(null, '', location.pathname + location.search + '#' + (chosenW ? 'w=' + w + '&' : '') + 'x=' + extra + (onlyMissing ? '&m=1' : ''));
     }
     function draw() {
       box.style.setProperty('--ci-n', SH.length + (showLabel ? 0 : 1));
