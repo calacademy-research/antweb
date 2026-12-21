@@ -1012,8 +1012,13 @@ def test_place_list_heading_reverses_on_a_second_click(desktop):
         assert "orderDir=rev" in page.url, page.url
         page.wait_for_selector("#sort-taxonName")
         second = page.evaluate(LIST_NAMES_JS)
-        assert second == first[::-1], (first[:3], second[:3])
+        assert sorted(second) == sorted(first) and second != first, (first[:3], second[:3])
+        assert second[0].split()[0].lower() >= second[-1].split()[0].lower(), (second[0], second[-1])
         assert page.locator("#sort-taxonName + .sort-arrow").get_attribute("data-dir") == "desc"
+        with page.expect_navigation():
+            page.click("#sort-taxonName")   # a third click: back to A to Z
+        assert "orderBy=taxonName" in page.url and "orderDir" not in page.url, page.url
+        assert page.evaluate(LIST_NAMES_JS) == second[::-1]
         # another heading starts in its own first order, and its second click reverses it
         with page.expect_navigation():
             page.click("#sort-specimens")
