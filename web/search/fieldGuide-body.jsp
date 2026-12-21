@@ -149,7 +149,13 @@
    String fgPlace = overview == null || PlaceTaxonNotes.isAllOfAntWeb(overview) ? null : PlaceTaxonNotes.placeName(overview);
    if (fgPlace != null && !from_search) {
 %>
+<%   if (overview instanceof org.calacademy.antweb.geolocale.Bioregion) {   // its maps show the bioregion's specimens (Map.setPoints) %>
+   <p id="fg_scope_note" class="fg_scope_note">Habitat summaries use all AntWeb specimens of each species, not only those from <%= Html.esc(fgPlace) %>.</p>
+<%   } else if (overview instanceof Project || overview instanceof Museum) {   // a list or a collection, not a place of collection %>
+   <p id="fg_scope_note" class="fg_scope_note">Maps and habitat summaries use all AntWeb specimens of each species.</p>
+<%   } else { %>
    <p id="fg_scope_note" class="fg_scope_note">Maps and habitat summaries use all AntWeb specimens of each species, not only those from <%= Html.esc(fgPlace) %>.</p>
+<%   } %>
 <% } %>
 <style>
 .fg_scope_note { margin: 6px 0 10px; color: #555; }
