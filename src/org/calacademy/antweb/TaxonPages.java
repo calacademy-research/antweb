@@ -246,4 +246,27 @@ public final class TaxonPages {
         if (taxon == null) return "";
         return (taxon.getIsFossil() ? "&dagger;" : "") + org.calacademy.antweb.util.Html.esc(taxon.getPrettyName());
     }
+
+    // ------------------------------------------------------------------------------------------ list sorting
+
+    /**
+     * The parameters of a list heading's sort link (taxonReportBody.jsp): the column in its usual order, or, on the
+     * column the list is sorted by now, the reverse (orderRev=true); reversed already: back to the usual order.
+     */
+    public static String sortParams(String column, String orderBy, boolean reversed) {
+        String params = "&orderBy=" + column;
+        if (column != null && column.equals(orderBy) && !reversed) params += "&orderRev=true";
+        return params;
+    }
+
+    /**
+     * The classes of the heading the list is sorted by, for its arrow (antweb.css): names and dates start A to Z
+     * (sorted_up), the other columns with the most first (sorted_down); reversed turns the arrow. "" without a sort.
+     */
+    public static String sortClass(String orderBy, boolean reversed) {
+        if (orderBy == null || orderBy.isEmpty()) return "";
+        boolean up = "taxonName".equals(orderBy) || "authorDate".equals(orderBy) || "subgenera".equals(orderBy);
+        if (reversed) up = !up;
+        return up ? "sorted sorted_up" : "sorted sorted_down";
+    }
 }

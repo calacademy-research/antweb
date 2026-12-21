@@ -823,6 +823,14 @@ Currently on live we show:
     white-space:nowrap;
 }
 
+/* The heading a list is sorted by shows the direction; a second click reverses it (taxonReportBody.jsp, 2026-12-21). */
+a.sorted_up::after {
+    content:" \25B2"; font-size:0.75em;
+}
+a.sorted_down::after {
+    content:" \25BC"; font-size:0.75em;
+}
+
 #change_subgenus {
     float:right;
     margin-left:3px;;

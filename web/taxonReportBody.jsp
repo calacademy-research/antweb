@@ -69,6 +69,10 @@
         children.sort((a, b) -> Integer.compare(nc.applyAsInt(b), nc.applyAsInt(a)));
       }
     }
+    // A second click on the heading the list is sorted by reverses it (orderRev=true; 2026-12-21), and the heading shows
+    // an arrow (TaxonPages.sortParams, sortClass). Each column keeps its usual first order: names A to Z, counts most first.
+    boolean orderRev = orderBy != null && "true".equals(request.getParameter("orderRev"));
+    if (orderRev) java.util.Collections.reverse(children);
     // The * note (Brian Fisher, 2026-10-28, list notes). The column marked * is Specimens on a species list, Species on
     // a genus list and Genera on a subfamily list.
     String asterixCounts = "specimens".equals(nextPluralRank) ? "Specimen"
@@ -130,8 +134,8 @@
 
 	  <%
 		// Escaped: the link is the request's own address, written into single-quoted attributes below.
-		String sortLink = org.calacademy.antweb.util.Html.escAttr(HttpUtil.removeParam(thisTarget, "orderBy"));
-		String underline = "style='border-bottom:1px solid black;text-decoration:none;color:#000001;'";
+		String sortLink = org.calacademy.antweb.util.Html.escAttr(HttpUtil.removeParam(HttpUtil.removeParam(thisTarget, "orderBy"), "orderRev"));
+		String underline = "style='border-bottom:1px solid black;text-decoration:none;color:#000001;' class='" + org.calacademy.antweb.TaxonPages.sortClass(orderBy, orderRev) + "'";
 		String u = "";
 
         //A.log("taxonReportBody.jsp pageRank:" + pageRank);
@@ -139,13 +143,13 @@
         <div class="sd_name pad">
 
         <% if ("status".equals(orderBy)) u = underline; else u = ""; %>
-           <a <%= u %> title="Status" href='<%= sortLink + "&orderBy=status" %>'><img src="<%= AntwebProps.getDomainApp() %>/image/valid_nameBW.png"></a>
+           <a <%= u %> title="Status" href='<%= sortLink + org.calacademy.antweb.TaxonPages.sortParams("status", orderBy, orderRev) %>'><img src="<%= AntwebProps.getDomainApp() %>/image/valid_nameBW.png"></a>
 
 
           <% if (Rank.getRankLevel(pageRank) <= Rank.getRankLevel("species")) {
 
                if ("type".equals(orderBy)) u = underline; else u = ""; %>
-               <a <%= u %> title="Type" href='<%= sortLink + "&orderBy=type" %>'><img src="<%= AntwebProps.getDomainApp() %>/image/has_type_status_iconBW.png" width="11"></a>
+               <a <%= u %> title="Type" href='<%= sortLink + org.calacademy.antweb.TaxonPages.sortParams("type", orderBy, orderRev) %>'><img src="<%= AntwebProps.getDomainApp() %>/image/has_type_status_iconBW.png" width="11"></a>
           <%
            
                if ("ie".equals(orderBy)) u = underline; else u = "";  
@@ -153,65 +157,65 @@
                if (overview instanceof Bioregion) { 
                         ieTitle = "Native (default)/Introduced";
                } %>
-               <a <%= u %> title="<%= ieTitle %>" href='<%= sortLink + "&orderBy=ie" %>'><img src="<%= AntwebProps.getDomainApp() %>/image/greenELowBW.png" width="11" height="12" border="0"></a>
+               <a <%= u %> title="<%= ieTitle %>" href='<%= sortLink + org.calacademy.antweb.TaxonPages.sortParams("ie", orderBy, orderRev) %>'><img src="<%= AntwebProps.getDomainApp() %>/image/greenELowBW.png" width="11" height="12" border="0"></a>
           <% } %>
 
 <%               
 		   if (isWithSpecimen) {
 			 if ("fromSpecimen".equals(orderBy)) u = underline; else u = "";  %>
-			 <a <%= u %> title="From Specimen Data" href='<%= sortLink + "&orderBy=fromSpecimen" %>'><img src="<%= AntwebProps.getDomainApp() %>/image/yellow_antBW.png" width="11" height="12" border="0"></a>
+			 <a <%= u %> title="From Specimen Data" href='<%= sortLink + org.calacademy.antweb.TaxonPages.sortParams("fromSpecimen", orderBy, orderRev) %>'><img src="<%= AntwebProps.getDomainApp() %>/image/yellow_antBW.png" width="11" height="12" border="0"></a>
 		<% } else { %>      
 			 &nbsp;&nbsp;&nbsp;&nbsp;    
 		<% }   
            if ("taxonName".equals(orderBy)) u = underline; else u = "";  %>
-           <font size=2><a <%= u %> href='<%= sortLink + "&orderBy=taxonName" %>'>Taxon Name</a></b></font>
+           <font size=2><a <%= u %> href='<%= sortLink + org.calacademy.antweb.TaxonPages.sortParams("taxonName", orderBy, orderRev) %>'>Taxon Name</a></b></font>
         </div>        
      <% if ("authorDate".equals(orderBy)) u = underline; else u = "";  %>        
-        <div class="list_extras author_date"><font size=2><b><a <%= u %> href='<%= sortLink + "&orderBy=authorDate" %>'>Author date</a></b></font></div>
+        <div class="list_extras author_date"><font size=2><b><a <%= u %> href='<%= sortLink + org.calacademy.antweb.TaxonPages.sortParams("authorDate", orderBy, orderRev) %>'>Author date</a></b></font></div>
 
 
      <% if (listOnly) { %>
      <% } else if (displayGlobal) { %>
          <% if ("specimensGlobal".equals(orderBy)) u = underline; else u = "";  %>
-            <div class="list_extras specimens"><font size=2><b><a <%= u %> href='<%= sortLink + "&orderBy=specimensGlobal" %>'>Global</a><a title='Counts include specimens of all statuses'>*</a></b></font></div>
+            <div class="list_extras specimens"><font size=2><b><a <%= u %> href='<%= sortLink + org.calacademy.antweb.TaxonPages.sortParams("specimensGlobal", orderBy, orderRev) %>'>Global</a><a title='Counts include specimens of all statuses'>*</a></b></font></div>
 
          <% if ("specimens".equals(orderBy)) u = underline; else u = "";  
               String heading = overview.toString();
               if (isMuseum) heading = ((Museum)overview).getCode();
          %>
-            <div class="list_extras specimens"><font size=2><b><a <%= u %> href='<%= sortLink + "&orderBy=specimens" %>'><%= heading %><a title='<%= Html.escAttr(asterixTitle) %>'>*</a></a></b></font></div>
+            <div class="list_extras specimens"><font size=2><b><a <%= u %> href='<%= sortLink + org.calacademy.antweb.TaxonPages.sortParams("specimens", orderBy, orderRev) %>'><%= heading %><a title='<%= Html.escAttr(asterixTitle) %>'>*</a></a></b></font></div>
      <% } else { %>
          <% 
             if (Rank.SUBFAMILY.equals(pageRank)) { %>
              <% if ("genera".equals(orderBy)) u = underline; else u = "";  %>
-                <div class="list_extras specimens"><font size=2><b><a <%= u %> href='<%= sortLink + "&orderBy=genera" %>'>Genera</a><a title='<%= Html.escAttr(asterixTitle) %>'>*</a></a></b></font></div>
+                <div class="list_extras specimens"><font size=2><b><a <%= u %> href='<%= sortLink + org.calacademy.antweb.TaxonPages.sortParams("genera", orderBy, orderRev) %>'>Genera</a><a title='<%= Html.escAttr(asterixTitle) %>'>*</a></a></b></font></div>
          <% } else if (Rank.GENUS.equals(pageRank)) { %>
              <% if ("species".equals(orderBy)) u = underline; else u = "";  %>
-                <div class="list_extras specimens<%= genusImagedCells ? " genus-col" : "" %>"><font size=2><b><a <%= u %> href='<%= sortLink + "&orderBy=species" %>'>Species</a><a title='<%= Html.escAttr(asterixTitle) %>'>*</a></b></font></div>
+                <div class="list_extras specimens<%= genusImagedCells ? " genus-col" : "" %>"><font size=2><b><a <%= u %> href='<%= sortLink + org.calacademy.antweb.TaxonPages.sortParams("species", orderBy, orderRev) %>'>Species</a><a title='<%= Html.escAttr(asterixTitle) %>'>*</a></b></font></div>
              <% if (genusImagedCells && !listOnly) { u = "images".equals(orderBy) ? underline : ""; %>
-                <div class="list_extras images genus-col"><font size=2><b><a <%= u %> title='<%= org.calacademy.antweb.util.Html.escAttr(imagesColumnTitle) %>' href='<%= sortLink + "&orderBy=images" %>'>Sp. imaged</a></b></font></div>
+                <div class="list_extras images genus-col"><font size=2><b><a <%= u %> title='<%= org.calacademy.antweb.util.Html.escAttr(imagesColumnTitle) %>' href='<%= sortLink + org.calacademy.antweb.TaxonPages.sortParams("images", orderBy, orderRev) %>'>Sp. imaged</a></b></font></div>
              <% } %>
              <% if (showNotCuratedColumn) { u = "notCurated".equals(orderBy) ? underline : ""; %>
-                <div class="list_extras other genus-col"><font size=2><b><a <%= u %> title="Specimens of the genus collected here whose name is not curated: uncurated morphospecies and specimens identified only to genus (counted once a day)" href='<%= sortLink + "&orderBy=notCurated" %>'>Not curated</a></b></font></div>
+                <div class="list_extras other genus-col"><font size=2><b><a <%= u %> title="Specimens of the genus collected here whose name is not curated: uncurated morphospecies and specimens identified only to genus (counted once a day)" href='<%= sortLink + org.calacademy.antweb.TaxonPages.sortParams("notCurated", orderBy, orderRev) %>'>Not curated</a></b></font></div>
              <% } %>
          <% } else { %>
 
              <% if ("specimens".equals(orderBy)) u = underline; else u = "";  %>
-                <div class="list_extras specimens"><font size=2><b><a <%= u %> href='<%= sortLink + "&orderBy=specimens" %>'>Specimens</a></b></font></div>
+                <div class="list_extras specimens"><font size=2><b><a <%= u %> href='<%= sortLink + org.calacademy.antweb.TaxonPages.sortParams("specimens", orderBy, orderRev) %>'>Specimens</a></b></font></div>
          <% } %>
 
 
      <% } %>
      <% if ("images".equals(orderBy)) u = underline; else u = "";  %>        
      <% if (!listOnly && !genusImagedCells) { %>
-        <div class="list_extras images"><font size=2><b><a <%= u %> title='<%= org.calacademy.antweb.util.Html.escAttr(imagesColumnTitle) %>' href='<%= sortLink + "&orderBy=images" %>'>Images</a></b></font></div>
+        <div class="list_extras images"><font size=2><b><a <%= u %> title='<%= org.calacademy.antweb.util.Html.escAttr(imagesColumnTitle) %>' href='<%= sortLink + org.calacademy.antweb.TaxonPages.sortParams("images", orderBy, orderRev) %>'>Images</a></b></font></div>
      <% } %>
 
      <% if ("map".equals(orderBy)) u = underline; else u = ""; %>
-     <div class="list_extras map"><font size=2><b><a <%= u %> href='<%= sortLink + "&orderBy=map" %>'>Map</a></u></b></font></div>
+     <div class="list_extras map"><font size=2><b><a <%= u %> href='<%= sortLink + org.calacademy.antweb.TaxonPages.sortParams("map", orderBy, orderRev) %>'>Map</a></u></b></font></div>
 	 <% if (!isMuseum) { %>        
 		  <% if ("source".equals(orderBy)) u = underline; else u = "";  %>
-		  <div class="list_extras source"><font size=2><b><a <%= u %> title="Specimen, curated or literature; see About this list" href='<%= sortLink + "&orderBy=source" %>'>Source</a></b></font></div>
+		  <div class="list_extras source"><font size=2><b><a <%= u %> title="Specimen, curated or literature; see About this list" href='<%= sortLink + org.calacademy.antweb.TaxonPages.sortParams("source", orderBy, orderRev) %>'>Source</a></b></font></div>
 	 <% } %>
 
     </div>
