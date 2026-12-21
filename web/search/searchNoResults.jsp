@@ -9,7 +9,7 @@
 <% if (request.getAttribute("searchSummaryShown") == null) { %>
 <%@ include file="/search/searchSummary.jsp" %>
 <% } %>
-<div id="page_data">
+<div id="search_nothing">
     Sorry, nothing matches your request.<% if (request.getAttribute("searchEmptyNote") != null) { %> <%= org.calacademy.antweb.util.Html.esc((String) request.getAttribute("searchEmptyNote")) %><% } %>
 </div>
 <%
