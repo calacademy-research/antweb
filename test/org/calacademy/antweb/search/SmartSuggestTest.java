@@ -225,4 +225,51 @@ public class SmartSuggestTest extends TestCase {
             new String[] {"Itoi", "Linepithema", "synonym"}), lookup(PLACES), List.of(), 6, 6).names);
         assertEquals(Arrays.asList("Itoi: now Linepithema", "Aphaenogaster kitoi"), mixed);
     }
+
+    private static final List<String> BIOREGIONS = Arrays.asList("Malagasy", "Afrotropical", "Neotropical", "Oceania");
+
+    private static SmartSuggest withBioregions(String q, List<String> places) {
+        return SmartSuggest.build(q, lookup(NAMES), null, lookup(places), lookup(BIOREGIONS), List.of(), SmartSuggest.PER_GROUP, SmartSuggest.PER_GROUP);
+    }
+
+    /** Brian Fisher, 2026-12-21: any georegion name works in the box, a bioregion name such as "Malagasy" did not
+     *  (the place lookup held regions, subregions, countries and adm1 only). A bioregion is suggested with the
+     *  places, labelled, opens bioregion.do?name= and is opened at once when typed exactly. */
+    public void testABioregionIsSuggestedWithThePlacesAndLabelled() {
+        SmartSuggest s = withBioregions("malag", PLACES);
+        assertEquals(Arrays.asList("Malagasy (bioregion)"), labels(s.places));
+        assertEquals("bioregion.do?name=Malagasy", s.places.get(0).url);
+        assertEquals("Malagasy", s.places.get(0).match);
+        assertEquals("bioregion.do?name=Malagasy", withBioregions("  MALAGASY ", PLACES).direct().url);
+        assertNull(withBioregions("malag", PLACES).direct());
+        assertEquals(Arrays.asList("combo", "place", "name", "code"),
+            SmartSuggest.groupOrder("malag", labels(s.names), labels(s.places)));
+        // with the places, in their order: shorter first
+        assertEquals(Arrays.asList("Mahajanga", "Malagasy (bioregion)", "Madagascar"), labels(withBioregions("ma a", PLACES).places));
+        // without a bioregion lookup nothing changes
+        assertTrue(SmartSuggest.build("malag", lookup(NAMES), lookup(PLACES), List.of()).places.isEmpty());
+    }
+
+    /** A bioregion and a place of one name (Oceania is a region and a bioregion): both, each labelled, the place first. */
+    public void testABioregionAndAPlaceOfOneNameAreBothShownEachLabelled() {
+        SmartSuggest s = withBioregions("oceania", Arrays.asList("Oceania", "Madagascar"));
+        assertEquals(Arrays.asList("Oceania (place)", "Oceania (bioregion)"), labels(s.places));
+        assertEquals("place.do?placeName=Oceania", s.places.get(0).url);
+        assertEquals("bioregion.do?name=Oceania", s.places.get(1).url);
+        assertEquals("place.do?placeName=Oceania", s.direct().url);
+    }
+
+    /** "Mystrium Malagasy": the search of that name in that bioregion, as for a country (the search reads bioregion=). */
+    public void testANameAndABioregionSuggestTheNameInTheBioregion() {
+        for (String typed : new String[] {"Mystrium Malagasy", "mystrium in malagasy"}) {
+            SmartSuggest s = withBioregions(typed, PLACES);
+            assertEquals(typed, Arrays.asList("Mystrium in Malagasy (bioregion)"), labels(s.combos));
+            assertTrue(s.combos.get(0).url, s.combos.get(0).url.contains("&genus=Mystrium") && s.combos.get(0).url.endsWith("&bioregion=Malagasy"));
+            assertFalse(s.combos.get(0).url, s.combos.get(0).url.contains("places="));
+        }
+        assertEquals("Mystrium in Malagasy (bioregion)", withBioregions("mystrium in malagasy", PLACES).direct().label);
+        // a place and a bioregion of one name: both searches
+        assertEquals(Arrays.asList("Mystrium in Oceania", "Mystrium in Oceania (bioregion)"),
+            labels(withBioregions("Mystrium Oceania", Arrays.asList("Oceania")).combos));
+    }
 }

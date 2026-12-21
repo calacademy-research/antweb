@@ -170,6 +170,19 @@ def test_a_name_antweb_does_not_have_is_answered_with_a_link_to_antcat():
     assert "SearchHints.oldNames(" in action, "a search for an old name that finds nothing gives no hint"
 
 
+def test_a_bioregion_typed_exactly_opens_its_page():
+    """Brian Fisher, 2026-12-21: a bioregion name ("Malagasy") did nothing in the box. It is a place suggestion
+    labelled "Malagasy (bioregion)" (item.name: Malagasy); typed exactly, Enter opens bioregion.do?name=Malagasy."""
+    places = {"kind": "place", "items": [
+        {"label": "Malagasy (bioregion)", "name": "Malagasy", "url": "bioregion.do?name=Malagasy"}]}
+    r, = play({"typed": "malagasy", "groups": [places]})
+    assert r["went"] == "https://www.antweb.org/bioregion.do?name=Malagasy" and not r["submitted"], r
+    r, = play({"typed": "malag", "groups": [places]})
+    assert r["went"] is None and r["submitted"], r
+    suggest = read("src/org/calacademy/antweb/search/SuggestAction.java")
+    assert "BioregionMgr.getBioregionNames()" in suggest, "suggest.do does not look up bioregions"
+
+
 if __name__ == "__main__":
     test_enter_on_part_of_a_name_does_not_open_the_first_suggestion()
     test_enter_on_part_of_a_code_does_not_open_the_first_specimen()
@@ -183,4 +196,5 @@ if __name__ == "__main__":
     test_the_line_of_more_names_is_the_last_of_its_group_and_opens_the_list()
     test_an_old_name_typed_exactly_opens_its_page()
     test_a_name_antweb_does_not_have_is_answered_with_a_link_to_antcat()
+    test_a_bioregion_typed_exactly_opens_its_page()
     print("Search box Enter: a highlighted or exact choice opens; otherwise the matches are listed.")

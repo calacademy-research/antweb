@@ -197,3 +197,28 @@ def test_a_search_for_an_old_name_that_finds_nothing_says_which_name_to_search()
     if 'id="search_nothing"' in r.text:     # specimens kept under the old name would be listed instead
         assert "Specimens are filed under the current valid name: search Linepithema humile." in r.text, "no hint for the old name"
 
+
+# ---------- bioregions (Brian Fisher, 2026-12-21): "Malagasy" did nothing in the box ----------
+
+def test_a_bioregion_is_suggested_with_the_places_and_opens_its_page():
+    places = _suggest("Malagasy").get("place") or []
+    bio = [i for i in places if i["label"] == "Malagasy (bioregion)"]
+    assert bio, "the bioregion is not suggested: %s" % places
+    assert bio[0]["url"] == "bioregion.do?name=Malagasy" and bio[0].get("name") == "Malagasy", bio[0]
+    r = _typed("malagasy", allow_redirects=False)
+    assert r.status_code in (301, 302, 303) and "bioregion.do?name=Malagasy" in r.headers.get("Location", ""), \
+        (r.status_code, r.headers.get("Location"))
+    page = new_session().get(BASE_URL + "/bioregion.do", params={"name": "Malagasy"}, timeout=max(TIMEOUT, 120))
+    assert page.status_code == 200 and "Malagasy" in _title(page), (page.status_code, _title(page))
+    listed = _typed("malag")
+    assert re.search(r'href="[^"]*bioregion\.do\?name=Malagasy"[^>]*>Malagasy \(bioregion\)<', listed.text), "not on the page of matches"
+
+
+def test_a_name_in_a_bioregion_becomes_a_search():
+    combos = _suggest("Mystrium Malagasy").get("combo") or []
+    bio = [c for c in combos if c["label"] == "Mystrium in Malagasy (bioregion)"]
+    assert bio, combos
+    url = unquote_plus(bio[0]["url"])
+    assert "advancedSearch.do" in url and url.endswith("&bioregion=Malagasy"), url
+    r = new_session().get(BASE_URL + "/" + bio[0]["url"], timeout=max(TIMEOUT, 120))
+    assert r.status_code == 200 and "Mystrium" in r.text and 'id="search_nothing"' not in r.text, r.status_code
