@@ -53,24 +53,6 @@
         return {value: v, error: YEAR_MESSAGE};
     }
 
-    // A place name fit for a pick list, trimmed; null for an empty name, one whose letters were lost in an old import
-    // (the replacement character, or its mis-read form), or one that ends in a dagger. As Adm1Options.clean (Java).
-    function cleanPlaceName(name) {
-        var n = String(name == null ? "" : name).trim();
-        if (!n || n.indexOf("\uFFFD") >= 0 || n.indexOf("\u00EF\u00BF\u00BD") >= 0 || /\u2020$/.test(n)) return null;
-        return n;
-    }
-
-    // The names of a pick list: cleaned, each once, sorted without regard to accents or capitals.
-    function cleanSortedNames(names) {
-        var seen = {}, out = [];
-        (names || []).forEach(function (raw) {
-            var n = cleanPlaceName(raw);
-            if (n && !seen[n]) { seen[n] = 1; out.push(n); }
-        });
-        return out.sort(function (a, b) { return a.localeCompare(b, "en", {sensitivity: "base"}) || (a < b ? -1 : a > b ? 1 : 0); });
-    }
-
     // A text box takes several entries separated by commas: the one being typed is the last.
     function lastEntry(text) {
         var t = String(text == null ? "" : text), i = t.lastIndexOf(",");
@@ -152,7 +134,7 @@
     }
 
     var api = {codeList: codeList, codeListUrl: codeListUrl, listCount: listCount, expandYear: expandYear,
-               YEAR_MESSAGE: YEAR_MESSAGE, cleanPlaceName: cleanPlaceName, cleanSortedNames: cleanSortedNames,
+               YEAR_MESSAGE: YEAR_MESSAGE,
                lastEntry: lastEntry, withChosen: withChosen, attachValueSuggest: attachValueSuggest};
     if (typeof module !== "undefined" && module.exports) module.exports = api; else root.AntwebSearchForm = api;
 })(typeof window !== "undefined" ? window : this);
