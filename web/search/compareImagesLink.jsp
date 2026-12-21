@@ -54,7 +54,7 @@
   <span class="tb_sep" aria-hidden="true"></span>
   <span class="tb_group">
     <a id="tb_compare_images" onclick="return tbWithTicked(this);" class="tb_button"<%= "compareImages".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=compareImages" title="The images of up to 10 species side by side; with more, choose which">Compare images</a>
-    <a id="tb_field_guide" onclick="return tbWithTicked(this);" class="tb_button"<%= "fieldGuide".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=fieldGuide" title="A field guide of the species of this search (up to <%= org.calacademy.antweb.search.SearchAction.FIELD_GUIDE_MAX_SPECIES %>): images, a map and the habitats of each. You need to be logged in.">Field guide</a>
+    <a id="tb_field_guide" onclick="return tbWithTicked(this);" class="tb_button"<%= "fieldGuide".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=fieldGuide" title="A field guide of the species of this search (up to <%= org.calacademy.antweb.search.SearchAction.FIELD_GUIDE_MAX_SPECIES %>): images, a map and the habitats of each.">Field guide</a>
 <%      // Download (2026-12-21): a direct link, the tab-delimited file of THIS search from its parameters; a list by
         // species (genus, subfamily) downloads its table, with a second link for the specimen records.
         String ciRank = request.getParameter("resultRank");

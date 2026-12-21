@@ -521,12 +521,12 @@ public final class SearchAction extends DispatchAction {
      * the page shown (the species of 200 specimens) to fieldGuideResults.do, which reads the last result list of the
      * visit and answered "Request Error" from any other view. At most FIELD_GUIDE_MAX_SPECIES species, by name; the
      * page says when the search has more. Ticked species of the Species list arrive as a list of names (ticked=1: the
-     * page's title says so). Logged-in users only, as fieldGuideResults.do. The images are of the caste searched for,
+     * page's title says so). Open to every visitor since 21 Dec 2026 (it was for logged-in users). The images are of the caste searched for,
      * else workers. Nothing is read from or kept for the next request.
      */
     private ActionForward doFieldGuide(SearchParameters searchParameters, HttpServletRequest request, ActionMapping mapping)
         throws SearchException, SQLException {
-        ActionForward loginNeeded = Check.loginForFeature(request); if (loginNeeded != null) return loginNeeded;
+        // No login (Brian Fisher, 21 Dec 2026): as Compare images and Map of a search; at most FIELD_GUIDE_MAX_SPECIES species.
         Date startTime = new Date();
         AdvancedSearchAction searchAction = new AdvancedSearchAction();
         searchAction.setServlet(servlet);

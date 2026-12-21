@@ -85,7 +85,7 @@ def test_field_guide_of_a_search_comes_from_the_address():
     action = read("src/org/calacademy/antweb/search/SearchAction.java")
     guide = action[action.index("private ActionForward doFieldGuide("):]
     guide = guide[:guide.index("\n    }\n") + 7]
-    assert "Check.loginForFeature(request)" in guide, "the field guide lost its login rule"
+    assert "Check.loginForFeature(request)" not in guide, "the field guide of a search is open to every visitor (Brian Fisher, 21 Dec 2026)"
     assert "speciesOfSearch(" in guide and "FIELD_GUIDE_MAX_SPECIES" in guide
     assert "getSession" not in guide and "session." not in guide, "the field guide of a search reads the session"
     assert "FIELD_GUIDE_MAX_SPECIES = 200" in action
