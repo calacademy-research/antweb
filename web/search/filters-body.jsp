@@ -132,7 +132,8 @@
           <span class="af_hint" id="af_date_hint">(yyyy-mm-dd, or a year)</span>
           <div id="af_date_msg" class="af_msg" role="alert" hidden></div></div>
         <div class="af_row"><label for="af_elev">Elevation (m)</label>
-          <span class="af_pair"><select name="elevationSearchType" aria-label="Elevation match"><option value="equals">is</option><option value="greaterThanOrEqual">at least</option><option value="lessThanOrEqual">at most</option></select><input type="text" id="af_elev" name="elevation" inputmode="numeric"></span></div>
+          <span class="af_pair"><select name="elevationSearchType" aria-label="Elevation match"><option value="equals">is</option><option value="greaterThanOrEqual">at least</option><option value="lessThanOrEqual">at most</option></select><input type="text" id="af_elev" name="elevation" inputmode="numeric"></span>
+          <div id="af_elev_msg" class="af_msg" role="alert" hidden></div></div>
         <div class="af_row"><label for="af_hab">Habitat</label>
           <span class="af_pair"><select name="habitatSearchType" aria-label="Habitat match"><option value="contains">contains</option><option value="equals">is exactly</option></select><input type="text" id="af_hab" name="habitat" placeholder="e.g. rainforest, or rainforest, montane"></span></div>
         <div class="af_row"><label for="af_meth">Method</label>
@@ -508,11 +509,20 @@ function afPrefill(form, search, noteBox) {
             var field = form.querySelector("[name='" + d[0] + "']"), type = form.querySelector("[name='" + d[0] + "SearchType']");
             var msg = document.getElementById(d[1]);
             var r = window.AntwebSearchForm ? window.AntwebSearchForm.expandYear(type.value, field.value, d[2]) : {value: field.value};
+            // a date that cannot be (2020-02-31) or is not written year-month-day says why (2026-12-21)
+            var bad = window.AntwebSearchForm ? window.AntwebSearchForm.dateError(field.value) : null;
+            if (bad) r = {value: field.value, error: bad};
             msg.hidden = !r.error;
             msg.textContent = r.error || "";
             if (r.error) { if (ok) { var more = document.getElementById("af_more"); if (more.contains(field)) more.open = true; field.focus(); } ok = false; }
             else if (field.value.trim()) field.value = r.value;
         });
+        // the elevation is a number of metres (2026-12-21: "high" was sent and found nothing without a reason)
+        var elev = document.getElementById("af_elev"), elevMsg = document.getElementById("af_elev_msg");
+        var elevBad = window.AntwebSearchForm ? window.AntwebSearchForm.elevationError(elev.value) : null;
+        elevMsg.hidden = !elevBad;
+        elevMsg.textContent = elevBad || "";
+        if (elevBad) { if (ok) elev.focus(); ok = false; }
         return ok;
     }
     // Enter in a pick list (Country, Adm1, Museum, Caste ...) does not send the form (reviewers 2026-12-21); Enter in
