@@ -97,4 +97,19 @@ public class SmartSuggestTest extends TestCase {
         assertEquals(30, list.names.size());
         assertEquals(30, list.codes.size());
     }
+
+    /** Reviewers 2026-12-21: a code typed with a space as printed on labels, "CASENT 0005966", found nothing
+     *  ("Specimen:casent 0005966 is not in the AntWeb database"). The text without its spaces is tried as a code. */
+    public void testACodeTypedWithASpaceIsThatCode() {
+        assertEquals("casent0005966", SmartSuggest.codeText("CASENT 0005966"));
+        assertEquals("casent0005966", SmartSuggest.codeText("  casent0005966 "));
+        assertNull(SmartSuggest.codeText("Mystrium rogeri"));
+        assertNull(SmartSuggest.codeText(null));
+        SmartSuggest s = build("CASENT 0005966", List.of("casent0005966", "casent00059660"));
+        assertEquals("CASENT0005966", s.codes.get(0).label);
+        assertEquals("specimen.do?code=casent0005966", s.direct().url);
+        assertNull(build("CASENT 000596", List.of("casent0005960", "casent0005966")).direct());
+        assertEquals(Arrays.asList("combo", "code", "name", "place"),
+            SmartSuggest.groupOrder("CASENT 0005966", Arrays.asList(), Arrays.asList()));
+    }
 }

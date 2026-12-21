@@ -98,3 +98,17 @@ def test_exact_text_opens_its_page():
         assert r.status_code in (301, 302, 303), (text, r.status_code)
         assert lands in r.headers.get("Location", ""), (text, r.headers.get("Location"))
         assert "taxonName=" + text not in r.headers.get("Location", ""), (text, r.headers.get("Location"))
+
+
+def test_a_code_typed_with_a_space_finds_its_specimen():
+    """Reviewers 2026-12-21: "CASENT 0005966", as printed on labels, answered "Specimen:casent 0005966 is not in the
+    AntWeb database". The text without its spaces is the code: suggested, opened by Enter and by specimen.do."""
+    codes = _suggest("CASENT 01031").get("code") or []
+    assert codes and all(i["label"].startswith("CASENT01031") for i in codes), codes
+    r = _typed("CASENT 0103190", allow_redirects=False)
+    assert r.status_code in (301, 302, 303) and "specimen.do?code=casent0103190" in r.headers.get("Location", ""), \
+        (r.status_code, r.headers.get("Location"))
+    for path in ("/specimen.do?code=CASENT%200103190", "/specimenImages.do?code=casent%200103190"):
+        page = new_session().get(BASE_URL + path, timeout=max(TIMEOUT, 120))
+        assert page.status_code == 200 and "code=casent0103190" in page.url, (path, page.status_code, page.url)
+        assert _title(page).upper().endswith("CASENT0103190") or "CASENT0103190" in _title(page).upper(), _title(page)

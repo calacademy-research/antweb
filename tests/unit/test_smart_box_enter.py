@@ -83,6 +83,27 @@ def test_enter_before_the_suggestions_came_goes_to_the_server():
     assert r["went"] is None and r["submitted"], r
 
 
+def test_a_code_typed_with_a_space_opens_its_specimen():
+    """"CASENT 0005966", as printed on labels: the suggestion CASENT0005966 is what was typed, spaces left out."""
+    one = {"kind": "code", "items": [{"label": "CASENT0005966", "url": "specimen.do?code=casent0005966"},
+                                     {"label": "CASENT00059660", "url": "specimen.do?code=casent00059660"}]}
+    r, = play({"typed": "CASENT 0005966", "groups": [one]})
+    assert r["went"] == "https://www.antweb.org/specimen.do?code=casent0005966" and not r["submitted"], r
+    r, = play({"typed": "CASENT 000596", "groups": [one]})
+    assert r["went"] is None and r["submitted"], r
+    # only a code is compared without its spaces: "Campo notus" is not Camponotus
+    r, = play({"typed": "Campo notus", "groups": [NAMES]})
+    assert r["went"] is None, r
+
+
+def test_the_server_reads_a_code_with_spaces():
+    suggest = read("src/org/calacademy/antweb/search/SuggestAction.java")
+    assert "SmartSuggest.codeText(" in suggest, "suggest.do does not look up the text without its spaces"
+    with open(os.path.join(ROOT, "src/org/calacademy/antweb/SpecimenAction.java"), encoding="utf-8", newline="") as f:
+        specimen = f.read()
+    assert "SmartSuggest.squeeze(" in specimen, "specimen.do does not try the code without its spaces"
+
+
 def test_the_server_lists_the_matches_with_the_typed_text():
     java = read("src/org/calacademy/antweb/BrowseAction.java")
     assert "SmartSearch.answer(" in java, "a name that is no taxon is not answered with the matches"
@@ -102,5 +123,7 @@ if __name__ == "__main__":
     test_enter_on_a_choice_highlighted_with_the_arrow_keys_opens_it()
     test_enter_on_a_choice_highlighted_with_the_mouse_opens_it()
     test_enter_before_the_suggestions_came_goes_to_the_server()
+    test_a_code_typed_with_a_space_opens_its_specimen()
+    test_the_server_reads_a_code_with_spaces()
     test_the_server_lists_the_matches_with_the_typed_text()
     print("Search box Enter: a highlighted or exact choice opens; otherwise the matches are listed.")
