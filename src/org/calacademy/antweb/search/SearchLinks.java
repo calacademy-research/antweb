@@ -51,7 +51,7 @@ public final class SearchLinks {
         if (Output.VIEW_IMAGES.equals(output)) return "viewImages";
         if (Output.COMPARE_IMAGES.equals(output)) return "compareImages";
         if (Output.MAP_SPECIMEN.equals(output) || Output.MAP_LOCALITY.equals(output)) return "map";
-        if ("fieldGuide".equals(output)) return "fieldGuide";
+        if (Output.FIELD_GUIDE.equals(output)) return "fieldGuide";
         boolean byTaxon = resultRank != null && !resultRank.isEmpty() && !ResultRank.SPECIMEN.equals(resultRank);
         return byTaxon ? "species" : "list";
     }

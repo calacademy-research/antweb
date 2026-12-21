@@ -184,6 +184,7 @@ public final class SearchAction extends DispatchAction {
             && (output == null || "".equals(output) || Output.LIST.equals(output))) {
           return doPagedSpecimenSearch(searchParameters, request, mapping);
         }
+        if (Output.FIELD_GUIDE.equals(output)) return doFieldGuide(searchParameters, request, mapping);
         if (Output.COMPARE_IMAGES.equals(output) || Output.VIEW_IMAGES.equals(output)) {
             // Its two queries read every matching specimen with an image: for visitors who are not logged in, a few
             // at a time, like the other searches that are not paged.
@@ -408,6 +409,81 @@ public final class SearchAction extends DispatchAction {
         String execTime = HttpUtil.finish(request, startTime);
         searchLog("doCompareImages() time:" + execTime + " species:" + compare.speciesWithImages() + " images:" + compare.imageCount() + " title:" + title);
         return mapping.findForward("compareImages");
+    }
+
+    /** Species in the field guide of a search; a search with more says so (fieldGuideNote). */
+    public static final int FIELD_GUIDE_MAX_SPECIES = 200;
+
+    /** The line of a field guide that does not hold every species of its search; null when it does. */
+    public static String fieldGuideNote(int speciesOfSearch) {
+        if (speciesOfSearch <= FIELD_GUIDE_MAX_SPECIES) return null;
+        return String.format("This search has %,d species; the field guide shows the first %,d by name. Add criteria to the search, or tick species on the Species list, to choose which.",
+            speciesOfSearch, FIELD_GUIDE_MAX_SPECIES);
+    }
+
+    /**
+     * Advanced search with Output "fieldGuide" (2026-12-21, Brian Fisher): the field guide of the species of the whole
+     * search, run by species from the request's own parameters. Before, the tool bar's Field guide posted the rows of
+     * the page shown (the species of 200 specimens) to fieldGuideResults.do, which reads the last result list of the
+     * visit and answered "Request Error" from any other view. At most FIELD_GUIDE_MAX_SPECIES species, by name; the
+     * page says when the search has more. Ticked species of the Species list arrive as a list of names (ticked=1: the
+     * page's title says so). Logged-in users only, as fieldGuideResults.do. The images are of the caste searched for,
+     * else workers. Nothing is read from or kept for the next request.
+     */
+    private ActionForward doFieldGuide(SearchParameters searchParameters, HttpServletRequest request, ActionMapping mapping)
+        throws SearchException, SQLException {
+        ActionForward loginNeeded = Check.loginForFeature(request); if (loginNeeded != null) return loginNeeded;
+        Date startTime = new Date();
+        AdvancedSearchAction searchAction = new AdvancedSearchAction();
+        searchAction.setServlet(servlet);
+        String title = searchAction.getSearchTitle(searchParameters);
+        String caste = FieldGuideResultsAction.fieldGuideCaste(null, searchParameters.getCaste());
+        java.util.List<String[]> species = null;
+        int speciesOfSearch = 0;
+        Connection connection = null;
+        String dbMethodName = DBUtil.getDbMethodName("SearchAction.doFieldGuide()");
+        try {
+            DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "mediumConPool");
+            connection = DBUtil.getConnection(dataSource, dbMethodName);
+            AdvancedSearch search = searchAction.buildSearch(connection, searchParameters);
+            species = search.speciesOfSearch(FIELD_GUIDE_MAX_SPECIES);
+            speciesOfSearch = species.size() < FIELD_GUIDE_MAX_SPECIES ? species.size() : search.countSpeciesOfSearch();
+            request.setAttribute("searchListNotFound", searchAction.listsNotFound(search));
+        } finally {
+            DBUtil.close(connection, this, dbMethodName);
+        }
+
+        org.calacademy.antweb.geolocale.LocalityOverview overview = (org.calacademy.antweb.geolocale.LocalityOverview) OverviewMgr.getOverview(request);
+        FieldGuide fieldGuide = new FieldGuide();
+        fieldGuide.setOverview(overview);
+        fieldGuide.setRank("genus");
+        fieldGuide.setExtent(overview.getExtent());
+        fieldGuide.setTitle(title);
+        ArrayList<Taxon> taxa = new ArrayList<>();
+        connection = null;
+        dbMethodName = DBUtil.getDbMethodName("SearchAction.doFieldGuide() taxa");
+        try {
+            DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "conPool");
+            connection = DBUtil.getConnection(dataSource, dbMethodName);
+            taxa = FieldGuideResultsAction.speciesTaxa(species, caste, overview, connection);
+        } catch (AntwebException e) {
+            s_log.error("doFieldGuide() e:" + e + " " + HttpUtil.getRequestInfo(request));
+            return HttpUtil.sendMessage(request, mapping, "The field guide could not be made. Please try again.");
+        } finally {
+            DBUtil.close(connection, this, dbMethodName);
+        }
+        fieldGuide.setTaxa(taxa);
+
+        request.setAttribute("fieldGuide", fieldGuide);
+        request.setAttribute("title", "Species Field Guide");
+        request.setAttribute("chosenTaxa", taxa);
+        request.setAttribute("fieldGuideOfSearch", Boolean.TRUE);
+        if ("1".equals(request.getParameter("ticked"))) request.setAttribute("fieldGuideTicked", Boolean.TRUE);
+        request.setAttribute("fieldGuideNote", fieldGuideNote(speciesOfSearch));
+        request.setAttribute("isSearchPage", "true");
+        String execTime = HttpUtil.finish(request, startTime);
+        searchLog("doFieldGuide() time:" + execTime + " species:" + taxa.size() + " of:" + speciesOfSearch + " title:" + title);
+        return mapping.findForward("fieldGuide");
     }
 
     /**

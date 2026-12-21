@@ -51,9 +51,9 @@ class CompareImagesButtonTest(unittest.TestCase):
         self.assertIn("output=viewImages", bar.group(1))
         self.assertIn("output=mapSpecimen", bar.group(1))
         self.assertIn("output=compareImages", bar.group(1))
-        # Field guide needs no ticked rows: with none ticked, the page's rows are chosen for it
-        self.assertIn("tbFieldGuide()", bar.group(1))
-        self.assertIn("boxes[j].checked = true", src)
+        # Field guide needs no ticked rows and no form of the page: a link to the field guide of the whole search
+        # (2026-12-21; tests/unit/test_result_views.py)
+        self.assertIn("output=fieldGuide", bar.group(1))
 
     def test_ticked_species_go_to_the_new_tools(self):
         """Brian Fisher 2026-12-20 (Comoros and Mayotte species list, three Anochetus ticked): the lower "Compare images"

@@ -44,12 +44,18 @@
    boolean from_search = false;
    String search_title = "";
    if (requestUri == null) requestUri = "";
-   if ("".equals(requestUri)) {
+   // The field guide of a search from its address (SearchAction.doFieldGuide, 2026-12-21): "Field guide"; of ticked
+   // species, it says so. The field guide of rows posted from a result list (fieldGuideResults.do) keeps its title.
+   boolean fgOfSearch = request.getAttribute("fieldGuideOfSearch") != null;
+   if (fgOfSearch) {
+       from_search = true;
+       search_title = request.getAttribute("fieldGuideTicked") != null ? "Field guide of the ticked species" : "Field guide";
+   } else if ("".equals(requestUri)) {
        from_search = true;
        search_title = "Field Guide of Selected Results";
    }
    boolean region_fg = false;
-   if (!requestUri.contains("pr=") && requestUri.contains("rank")) {
+   if (!from_search && !requestUri.contains("pr=") && requestUri.contains("rank")) {
        region_fg = true;
    }
    String dagger = "";
@@ -64,6 +70,10 @@
 <div id="page_contents">
   <h1><%= search_title %></h1>
 <%@ include file="/search/compareImagesLink.jsp" %>
+<%@ include file="/search/listNotFound.jsp" %>
+<% if (request.getAttribute("fieldGuideNote") != null) { %>
+  <p id="field_guide_note" class="search_list_not_found" style="clear:both; margin:8px 0; padding:6px 10px; border-left:4px solid #c8a200; background:#fff8dc;"><%= Html.esc((String) request.getAttribute("fieldGuideNote")) %></p>
+<% } %>
   <div class="clear"></div>
   <div class="page_divider"></div>
 </div>

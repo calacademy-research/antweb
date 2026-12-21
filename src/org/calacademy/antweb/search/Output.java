@@ -20,6 +20,9 @@ public final class Output {
     /** Every image of the search's specimens, by specimen, in pages (2026-12-18; CompareImages in specimen mode). */
     public static final String VIEW_IMAGES = "viewImages";
 
+    /** The field guide of the species of the search, from the search's own address (2026-12-21). */
+    public static final String FIELD_GUIDE = "fieldGuide";
+
     public Output() {
     }
     

@@ -36,7 +36,7 @@
 </style>
 <%-- One tool bar (results tools plan, Brian Fisher 18 Dec): ways to look at the results (List, View images, Map),
      then things made from them (Compare images, Field guide, Download). The search's criteria are kept in every link.
-     Field guide and Download open the existing panels of this page (pageToolsSearch.jsp). --%>
+     Field guide is a link too (2026-12-21): the species of the whole search, from the address (SearchAction.doFieldGuide). --%>
 <nav id="results_tool_bar" class="compare_images_bar" aria-label="Tools for these results">
   <span class="tb_group">
     <a id="tb_list" class="tb_button"<%= "list".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;resultRank=specimen&amp;output=list" title="One row per specimen">Specimens</a>
@@ -47,17 +47,15 @@
   <span class="tb_sep" aria-hidden="true"></span>
   <span class="tb_group">
     <a id="tb_compare_images" onclick="return tbWithTicked(this);" class="tb_button"<%= "compareImages".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=compareImages" title="The images of up to 10 species side by side; with more, choose which">Compare images</a>
-<%      if (ciOnList || "fieldGuide".equals(ciCurrent)) {   // the two list pages hold the panels these two open %>
-    <a id="tb_field_guide" class="tb_button"<%= "fieldGuide".equals(ciCurrent) ? ciMark : "" %> href="#fieldguide_tools" onclick="return tbFieldGuide();" title="A field guide of the species on this page (no rows to tick)">Field guide</a>
-<%      }
-        if (ciOnList) { %>
+    <a id="tb_field_guide" onclick="return tbWithTicked(this);" class="tb_button"<%= "fieldGuide".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=fieldGuide" title="A field guide of the species of this search (up to <%= org.calacademy.antweb.search.SearchAction.FIELD_GUIDE_MAX_SPECIES %>): images, a map and the habitats of each. You need to be logged in.">Field guide</a>
+<%      if (ciOnList) { %>
     <a id="tb_download" class="tb_button" href="#download" onclick="if (typeof loadSearchResultsData === 'function') { loadSearchResultsData('<%= ciApp %>'); return false; }" title="Download these specimen records">Download</a>
 <%      } %>
   </span>
 </nav>
 <div style="margin:6px 0"><%@ include file="/common/feedbackButton.jsp" %></div>
 <script>
-// Ticked species (the species list, advancedSearchResultsByTaxon-body.jsp): View images, Map and Compare images use them when any
+// Ticked species (the species list, advancedSearchResultsByTaxon-body.jsp): View images, Map, Compare images and Field guide use them when any
 // are ticked, else the whole search, and say how many (Brian 2026-12-20: the top Compare images ignored the ticks).
 function tbTicked() {
   var names = [];
@@ -73,27 +71,16 @@ function tbWithTicked(link) {
   var names = tbTicked();
   if (!names.length) return true;
   var href = link.getAttribute('href').replace(/([?&])(name|searchType)=[^&]*/g, '$1').replace(/&&+/g, '&');
-  location.href = href + '&searchType=equals&name=' + encodeURIComponent(names.join('\n'));
+  // a field guide of ticked species says so in its title (ticked=1)
+  location.href = href + '&searchType=equals&name=' + encodeURIComponent(names.join('\n')) + (link.id === 'tb_field_guide' ? '&ticked=1' : '');
   return false;
 }
 function tbTickedChanged() {
   var n = tbTicked().length;
-  [['tb_view_images', 'View images'], ['tb_map', 'Map'], ['tb_compare_images', 'Compare images']].forEach(function (b) {
+  [['tb_view_images', 'View images'], ['tb_map', 'Map'], ['tb_compare_images', 'Compare images'], ['tb_field_guide', 'Field guide']].forEach(function (b) {
     var el = document.getElementById(b[0]);
     if (el) el.textContent = n ? b[1] + ' (' + n + ')' : b[1];
   });
-}
-// Field guide without ticking rows (results tools plan): when no row is ticked, every row of this page is, then the
-// page's own Create Field Guide runs (fieldGuideResults.do; it needs a login, as before).
-function tbFieldGuide() {
-  var form = document.getElementById('theform'), go = document.getElementById('fieldguide_form') || document.getElementById('taxon_fieldguide_form');
-  if (!form || !go) { if (typeof showTools === 'function') showTools('fieldguide_tools'); return false; }
-  var boxes = form.querySelectorAll('input[name="chosen"]');
-  var any = false;
-  for (var i = 0; i < boxes.length; i++) if (boxes[i].checked) any = true;
-  if (!any) for (var j = 0; j < boxes.length; j++) boxes[j].checked = true;
-  go.click();
-  return false;
 }
 </script>
 <%  }
