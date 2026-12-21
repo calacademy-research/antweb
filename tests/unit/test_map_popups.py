@@ -170,7 +170,38 @@ def test_link_builders_encode_once():
     print("Every locality/collection/place link builder encodes once.")
 
 
+def test_search_map_popup_counts_and_links_the_localitys_specimens():
+    """2026-12-21 (Brian Fisher): the popup of a locality on the map of a search shows the locality's name, how many
+    specimens and species of this search are there, and a link to those specimens (the same search, that locality)."""
+    search = ("/advancedSearch.do?searchMethod=advancedSearch&genus=Pheidole&country=Madagascar&output=mapSpecimen"
+              "&resultRank=species&page=2&localityCode=old&localityCodeSearchType=contains")
+    call = ("drawGoogleMapLocalities('small', 'map9',new Array(-18.9,-12.3),new Array(47.5,49.1),"
+            "new Array('For%C3%AAt+d%27Ambre','R.S.+Manongarivo'),new Array('BLF1234+a',''), " + DOMAIN
+            + ",new Array(1033,1),new Array(12,1));")
+    old_call = call.replace(",new Array(1033,1),new Array(12,1)", "")
+    with_search, without_page, stored = run(["//location " + search, call, "//location", call, old_call])
+    first = with_search[0]
+    assert title(first) == "For\u00eat d'Ambre", first
+    assert "1,033 specimens of 12 species in this search" in html.unescape(first), first
+    assert "1 specimen of 1 species in this search" in html.unescape(with_search[1]), with_search[1]
+    hrefs = links(first)
+    assert hrefs[0] == "/locality.do?code=BLF1234%20a", hrefs
+    assert len(hrefs) == 2, hrefs
+    target = hrefs[1]
+    assert target.startswith("/advancedSearch.do?searchMethod=advancedSearch&genus=Pheidole&country=Madagascar"), target
+    assert target.endswith("&localityCodeSearchType=equals&localityCode=BLF1234%20a&resultRank=specimen&output=list"), target
+    for gone in ("output=mapSpecimen", "page=2", "localityCode=old", "resultRank=species", "SearchType=contains"):
+        assert gone not in target, gone
+    assert len(links(with_search[1])) == 0, "a locality without a code got a link"
+    # not a search's page (a stored map of a group or a place): the counts, no link to a search
+    assert "1,033 specimens of 12 species" in html.unescape(without_page[0]) and len(links(without_page[0])) == 1, without_page[0]
+    # a map stored before 2026-12-21 has no counts: the popup as it was
+    assert "specimens of" not in stored[0] and links(stored[0]) == ["/locality.do?code=BLF1234%20a"], stored[0]
+    print("Search map popups: locality name, specimens and species of the search there, link to those specimens.")
+
+
 def main():
+    test_search_map_popup_counts_and_links_the_localitys_specimens()
     test_group_map_popup()
     test_locality_and_collection_popups()
     test_plain_codes_with_special_characters()

@@ -3,6 +3,7 @@ package test.org.calacademy.antweb.search;
 import junit.framework.TestCase;
 
 import org.calacademy.antweb.search.AdvancedSearchAction;
+import org.calacademy.antweb.search.MapResultsAction;
 import org.calacademy.antweb.search.ResultItem;
 import org.calacademy.antweb.search.SearchAction;
 import org.calacademy.antweb.search.SearchLinks;
@@ -130,5 +131,42 @@ public class ResultViewsTest extends TestCase {
         String down = SearchPaging.orderBy("taxonname", "down");
         assertTrue(down, down.contains("sp.genus desc, (sp.species like '(%'), ") && down.contains("sp.species desc"));
         assertEquals("sp.code", SearchPaging.orderBy(null, null));   // elsewhere a list without a sort is by code, as before
+    }
+
+    /** The line over the map of a search, in plain words with thousands separators. */
+    public void testMapStatsLine() {
+        assertEquals("1,033 specimens at 239 localities; 228 localities have coordinates",
+            org.calacademy.antweb.Map.statsLine(1033, 239, 228, 228, 8000));
+        assertEquals("2 specimens at 1 locality; 1 locality has coordinates", org.calacademy.antweb.Map.statsLine(2, 1, 1, 1, 8000));
+        assertEquals("60,000 specimens at 9,120 localities; the map shows 8,000 of the 9,010 localities with coordinates",
+            org.calacademy.antweb.Map.statsLine(60000, 9120, 8000, 9010, 8000));
+        // a map of specimens: a species is drawn once at each place
+        assertEquals("412 specimens; 97 points on the map (a species is drawn once at each place)",
+            org.calacademy.antweb.Map.statsLine(412, 0, 97, 97, 8000));
+        assertEquals("12,000 specimens; the map shows 8,000 of 9,500 points (a species is drawn once at each place)",
+            org.calacademy.antweb.Map.statsLine(12000, 0, 8000, 9500, 8000));
+    }
+
+    private static ResultItem at(String code, String locality, String genus, String species) {
+        ResultItem r = item(genus, species, "Madagascar", 0, null);
+        r.setCode(code);
+        r.setLocalityCode(locality);
+        return r;
+    }
+
+    /** A locality's popup on the map of a search: the specimens and species of the search there. */
+    public void testLocalityCounts() {
+        List<ResultItem> results = Arrays.asList(at("c1", "L1", "pheidole", "a"), at("c2", "L1", "pheidole", "a"),
+            at("c3", "L1", "pheidole", "b"), at("c4", "L2", "pheidole", "a"), at("c5", "L3", "mystrium", "x"));
+        java.util.Map<String, int[]> all = MapResultsAction.localityCounts(null, Arrays.asList("c1", "c4", "c5"), results);
+        assertEquals(3, all.get("c1")[0]);
+        assertEquals(2, all.get("c1")[1]);
+        assertEquals(1, all.get("c4")[0]);
+        assertEquals(1, all.get("c5")[1]);
+        // only the chosen specimens count
+        java.util.Map<String, int[]> some = MapResultsAction.localityCounts(Arrays.asList("c1", "c2", "c4"), Arrays.asList("c1", "c4"), results);
+        assertEquals(2, some.get("c1")[0]);
+        assertEquals(1, some.get("c1")[1]);
+        assertNull(some.get("c5"));
     }
 }
