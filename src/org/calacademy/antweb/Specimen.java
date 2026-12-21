@@ -899,6 +899,33 @@ update specimen set other = '
         this.description = description;
     }
     
+    /** The persistent address the specimen page shows: <site>/specimen/CASENT0106322 (the code in upper case). */
+    public String getPersistentUrl() {
+        String code = getCode() == null ? "" : getCode().toUpperCase();
+        return AntwebProps.getDomainApp() + "/specimen/" + code;
+    }
+
+    /** The name the specimen is filed under, for its citation: "Camponotus hagensii", "Camponotus (indet)"; "" when none. */
+    public String getCitationTaxonName() {
+        StringBuilder name = new StringBuilder();
+        if (getGenus() != null && !getGenus().isEmpty()) name.append(new Formatter().capitalizeFirstLetter(getGenus()));
+        if (getSpecies() != null && !getSpecies().isEmpty()) name.append(name.length() > 0 ? " " : "").append(getSpecies());
+        if (getSubspecies() != null && !getSubspecies().isEmpty()) name.append(name.length() > 0 ? " " : "").append(getSubspecies());
+        return name.toString();
+    }
+
+    /**
+     * "Cite this page" of the specimen page (2026-12-21): the specimen code, its taxon and the persistent address,
+     * "AntWeb. Specimen CASENT0106322, Camponotus hagensii. Available from: (site)/specimen/CASENT0106322". Not escaped.
+     */
+    public String getCitation() {
+        String code = getCode() == null ? "" : getCode().toUpperCase();
+        String taxonName = getCitationTaxonName();
+        // no < or >: the page's script writes the citation into the box as HTML (antweb.jquery.js, #cite_print)
+        return ("AntWeb. Specimen " + code + (taxonName.isEmpty() ? "" : ", " + taxonName) + ". Available from: " + getPersistentUrl())
+            .replaceAll("[<>]", "");
+    }
+
     public String getTitleString() {
 		String titleString = "AntWeb Specimen: ";
 		if (getGenus() != null)

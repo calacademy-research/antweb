@@ -54,8 +54,9 @@
 <%@ include file="/common/descEdit/editorScripts.jsp" %>
 <% } %>
 
-<input id="for_print" type="text" value="AntWeb. Available from: <%= Html.escAttr(HttpUtil.getFullJspTarget(request))%>">
-<input id="for_web" type="text" value="URL: <%= Html.escAttr(HttpUtil.getFullJspTarget(request))%>">
+<%-- The citation names the specimen and gives its persistent address, not the address visited (2026-12-21). --%>
+<input id="for_print" type="text" value="<%= Html.escAttr(specimen.getCitation()) %>">
+<input id="for_web" type="text" value="URL: <%= Html.escAttr(specimen.getPersistentUrl()) %>">
 <div id="page_contents">
 <%@ include file="/common/descEdit/descEditNotice.jsp" %>
 <%@ include file="/common/taxonTitle.jsp" %>
@@ -109,7 +110,7 @@
 <div id="page_data">
     <div id="overview_data" class="plain">
 <% 
-  String persistentIdentifier = AntwebProps.getDomainApp() + "/specimen/" + specimen.getCode().toUpperCase();
+  String persistentIdentifier = specimen.getPersistentUrl();
 %>
 
 <%@ include file="/common/flagInclude.jsp" %>
