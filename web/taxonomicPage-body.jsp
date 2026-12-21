@@ -117,7 +117,8 @@
 	// replaces "Names from: Specimens collected here"; specimen=true still opens it (TaxaPageAction).
 	boolean canShowSpeciesListTool = false;
 	String editSpeciesListUrl = null;
-	String allSpecimensCriteria = null;
+	String allSpecimensUrl = null;     // null: no link (a bot, or a list Advanced Search cannot filter)
+	String allSpecimensLabel = null;
 	if (overview instanceof Geolocale || overview instanceof Project) {
       canShowSpeciesListTool = overview.isCanShowSpeciesListTool(accessLogin) || LoginMgr.isAdmin(accessLogin);
       thisTarget = HttpUtil.removeParam(thisTarget, "specimen");
@@ -132,9 +133,10 @@
         editSpeciesListUrl = AntwebProps.getDomainApp() + "/speciesListTool.do?mapSpeciesList1Name=" + Html.url(mapSpeciesList1Name) + searchCriteria + "&isFreshen=true";
       }
       // Public, as on the overview page (Brian 2026-10-20): the specimen records of this place, any name.
-      if (overview instanceof LocalityOverview && !HttpUtil.isBot(request)) {
-        String listCriteria = ((LocalityOverview) overview).getSearchCriteria();
-        if (listCriteria != null && !"".equals(listCriteria)) allSpecimensCriteria = listCriteria;
+      // Only fields the search filters on; a project by its title, not its key (PlaceTaxonNotes, 2026-12-21).
+      if (!HttpUtil.isBot(request)) {
+        allSpecimensUrl = org.calacademy.antweb.PlaceTaxonNotes.allSpecimensUrl(overview);
+        allSpecimensLabel = org.calacademy.antweb.PlaceTaxonNotes.allSpecimensLabel(overview);
       }
     }
 %>
@@ -154,10 +156,10 @@
       </div>
       <div class="clear"></div>
         <%= unImagedNote %>
-<%    if (allSpecimensCriteria != null || editSpeciesListUrl != null) { %>
+<%    if (allSpecimensUrl != null || editSpeciesListUrl != null) { %>
       <div id="list-links" class="list-links">
-<%      if (allSpecimensCriteria != null) { %><a rel='nofollow' href='<%= AntwebProps.getDomainApp() %>/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&<%= Html.escAttr(allSpecimensCriteria) %>&resultRank=specimen' title='Every specimen record collected here, under any name'>List all specimens collected in <%= Html.esc(overview.getName()) %></a><% } %>
-<%      if (allSpecimensCriteria != null && editSpeciesListUrl != null) { %> &nbsp;|&nbsp; <% } %>
+<%      if (allSpecimensUrl != null) { %><a rel='nofollow' href='<%= Html.escAttr(allSpecimensUrl) %>' title='Every specimen record, under any name'><%= Html.esc(allSpecimensLabel) %></a><% } %>
+<%      if (allSpecimensUrl != null && editSpeciesListUrl != null) { %> &nbsp;|&nbsp; <% } %>
 <%      if (editSpeciesListUrl != null) { %><a href='<%= Html.escAttr(editSpeciesListUrl) %>'>Edit Species List</a><% } %>
       </div>
 <%    } %>
