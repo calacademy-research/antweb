@@ -46,6 +46,32 @@ def test_the_tool_bar_marks_the_view_shown_and_keeps_the_sort():
     assert '"sortBy"' not in java.split("VIEW_PARAMS")[1].split(";")[0], "sortBy is treated as belonging to one view"
 
 
+def test_every_view_says_what_was_searched_and_offers_edit_search():
+    """Item 5: one line under the heading ("Genus is Tapinoma · Country is Madagascar") and an Edit search link that
+    opens the form filled in from the same parameters. The tool bar includes the line, so every view has it."""
+    bar = read(BAR)
+    assert '<%@ include file="/search/searchSummary.jsp" %>' in bar, "the tool bar does not include the search line"
+    assert bar.index("/search/searchSummary.jsp") < bar.index('<nav id="results_tool_bar"'), "the line is not above the bar"
+    line = read("web/search/searchSummary.jsp")
+    for needed in ('request.getAttribute("searchSummaryLine")', 'id="search_summary"', 'id="edit_search"', "/filters.do?",
+                   "SearchLinks.formQuery("):
+        assert needed in line, needed
+    assert "session." not in line.split("--%>", 1)[1], "the line reads the session"
+    action = read("src/org/calacademy/antweb/search/SearchAction.java")
+    assert 'request.setAttribute("searchSummaryLine", AdvancedSearchAction.getSearchLine(searchParameters))' in action
+
+
+def test_the_search_form_fills_itself_from_the_address():
+    src = read("web/search/filters-body.jsp")
+    assert "function afPrefill(" in src and "afPrefill(document.getElementById(\"af_form\"), location.search" in src
+    fill = src[src.index("function afPrefill("):src.index("// Adm1 lists only the chosen country's")]
+    for needed in ("URLSearchParams", 'el.type === "checkbox"', 'el.tagName === "SELECT"', "values.resultRank === \"species\"",
+                   "input[name='output']", "af_kept"):
+        assert needed in fill, needed
+    assert 'id="af_kept_note"' in src, "no place to name the criteria the page has no field for"
+    assert 'name="places"' in src and "<textarea" in src   # the places box is found by its name like any field
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 if __name__ == "__main__":

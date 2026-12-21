@@ -2,7 +2,9 @@ package test.org.calacademy.antweb.search;
 
 import junit.framework.TestCase;
 
+import org.calacademy.antweb.search.AdvancedSearchAction;
 import org.calacademy.antweb.search.SearchLinks;
+import org.calacademy.antweb.search.SearchParameters;
 
 /**
  * The result views of an advanced search (2026-12-21, Brian Fisher and the reviewers): one tool bar on every view,
@@ -35,5 +37,38 @@ public class ResultViewsTest extends TestCase {
         assertEquals("map", SearchLinks.current("mapLocality", null));
         assertEquals("compareImages", SearchLinks.current("compareImages", null));
         assertEquals("fieldGuide", SearchLinks.current("fieldGuide", "species"));
+    }
+
+    /** What was searched, in one line: the title's wording with a middle dot, without what every search has. */
+    public void testSearchLine() {
+        SearchParameters p = new SearchParameters();
+        p.setFamily("formicidae");
+        p.setFamilySearchType("equals");
+        p.setStatusSet("all");
+        p.setGenus("tapinoma");
+        p.setGenusSearchType("equals");
+        p.setCountry("Madagascar");
+        assertEquals("Genus is Tapinoma \u00b7 Country is Madagascar", AdvancedSearchAction.getSearchLine(p));
+        // the title keeps its commas and its words (the field guide and the search log use it)
+        assertEquals("Genus is Tapinoma, Family is Formicidae, Country is Madagascar, StatusSet is All", new AdvancedSearchAction().getSearchTitle(p));
+        p.setCollectedBy("fisher");
+        p.setCollectedBySearchType("contains");
+        p.setImagesOnly("on");
+        p.setTypes("off");
+        p.setDateCollected("2020-01-01");
+        p.setDateCollectedSearchType("greaterThanOrEqual");
+        assertEquals("Genus is Tapinoma \u00b7 Collected by contains Fisher \u00b7 Only specimens with images \u00b7 Country is Madagascar"
+            + " \u00b7 Date collected is at least 2020-01-01", AdvancedSearchAction.getSearchLine(p));
+        // a pasted list reads as in the title
+        SearchParameters names = new SearchParameters();
+        names.setName("Mystrium rogeri\nMystrium mysticum");
+        names.setSearchType("equals");
+        assertEquals("Name is one of 2 names (Mystrium rogeri, Mystrium mysticum)", AdvancedSearchAction.getSearchLine(names));
+    }
+
+    /** Edit search opens the form with the search and the view chosen, without the page and the marks of a click. */
+    public void testFormQueryKeepsTheView() {
+        assertEquals(Q + "&resultRank=species&output=list&sortBy=country",
+            SearchLinks.formQuery(Q + "&resultRank=species&output=list&sortBy=country&page=2&sorted=1&ticked=1&x=3&y=4"));
     }
 }

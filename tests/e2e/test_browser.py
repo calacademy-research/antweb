@@ -1051,3 +1051,28 @@ def test_tool_bar_leads_through_every_view_of_a_search(desktop):
     finally:
         page.close()
 
+
+
+
+def test_result_views_say_what_was_searched_and_edit_search_fills_the_form(desktop):
+    """A result view says what was searched in one line, and Edit search opens the form filled in from the same
+    address (text boxes, match lists, the places box, tick boxes and the view to open)."""
+    page = _open_settled(desktop, "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
+                         "&genus=Mystrium&genusSearchType=equals&places=Diana%0AAnalamanga&collectedBy=Fisher"
+                         "&collectedBySearchType=contains&imagesOnly=on&resultRank=species&output=list")
+    try:
+        line = page.locator("#search_summary_text").inner_text()
+        assert "Genus is Mystrium" in line and "Collected by contains Fisher" in line and "Formicidae" not in line, line
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.click("#edit_search")
+        assert "/filters.do?" in page.url, page.url
+        page.wait_for_selector("#af_form")
+        assert page.input_value("#af_genus") == "Mystrium"
+        assert page.input_value("#af_form select[name='genusSearchType']") == "equals"
+        assert page.input_value("#af_places").split() == ["Diana", "Analamanga"]
+        assert page.input_value("#af_coll") == "Fisher"
+        assert page.is_checked("#af_form input[name='imagesOnly']")
+        assert page.is_checked("#af_form input[name='output'][value='speciesList']"), "the view chosen is not kept"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
