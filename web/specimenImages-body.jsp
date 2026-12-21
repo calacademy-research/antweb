@@ -106,7 +106,7 @@
         <span id="sub_taxon">Click image for higher resolution.</span>
 
 <%    if (LoginMgr.isAdmin(request)) { %>
-        <span id="sub_taxon">&nbsp;&nbsp;&nbsp;&nbsp;Go to:<a target=new href='<%= AntwebProps.getImgDomainApp() %>/images/<%= code %>/'>Image Dir</a></span>
+        <span id="sub_taxon">&nbsp;&nbsp;&nbsp;&nbsp;Go to: <a target=new href='<%= AntwebProps.getImgDomainApp() %>/images/<%= code %>/'>Image Dir</a></span>
    <% } %>
 
         
@@ -160,16 +160,23 @@
 			  ++position; 
 			  if (position == 5) { position = 1; }
 
+			  // the shot name under each thumbnail (ImageShots.label: Head, Profile, Dorsal, Label; 2026-12-21)
 			  if (choice_is.equals(all)) { %>
+				<div class="shot_cell">
 				<div class="slide medium <% if (position == first) { %> first<% } %><% if (position == fourth) { %> last<% } %> ratio">
 				  <div class="adjust"><img class="medres" src="<%= AntwebProps.getImgDomainApp() %><%= theImage.getThumbview() %>" onclick="window.location='bigPicture.do?name=<%= Html.escAttr(Html.js(Html.url(specimen.getName().toLowerCase()))) %>&amp;shot=<%= Html.escAttr(Html.js(Html.url(shotType))) %>&amp;number=<%= Html.escAttr(Html.js(Html.url(shotNumber))) %>'"></div>
 				</div>
+				<div class="shot_label"><%= Html.esc(ImageShots.label(thisKey)) %></div>
+				</div>
 		   <% } else { %>
+				<div class="shot_cell">
 				<div class="slide medium<% if (position == first) { %> first<% } %><% if (position == fourth) { %> last<% } %>" style="background-image:url('<%= AntwebProps.getImgDomainApp() %><%= theImage.getThumbview() %>');">
 				  <div class="hover medium" onclick="window.location='bigPicture.do?name=<%= Html.escAttr(Html.js(Html.url(specimen.getName().toLowerCase()))) %>&amp;shot=<%= Html.escAttr(Html.js(Html.url(shotType))) %>&amp;number=<%= Html.escAttr(Html.js(Html.url(shotNumber))) %>'"></div>
 				  <div class="top_gradient medium"></div>
 				  <div class="ratio_icon" onclick="window.location='bigPicture.do?name=<%= Html.escAttr(Html.js(Html.url(specimen.getName().toLowerCase()))) %>&amp;shot=<%= Html.escAttr(Html.js(Html.url(shotType))) %>&amp;number=<%= Html.escAttr(Html.js(Html.url(shotNumber))) %>'"><img src="image/magnify.png" title="Click to see large version"></div>
 				  <div class="clear"></div>
+				</div>
+				<div class="shot_label"><%= Html.esc(ImageShots.label(thisKey)) %></div>
 				</div>
 		   <% } 
 			} // shot equals code

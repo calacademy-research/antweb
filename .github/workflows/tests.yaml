@@ -48,6 +48,10 @@ jobs:
         run: python3 tests/unit/test_cite_header.py
       - name: Place pages, museum wording and chart labels on phones (tests/unit/test_place_wording.py)
         run: python3 tests/unit/test_place_wording.py
+      - name: List all specimens links of museum, place and project pages pass fields the search reads (tests/unit/test_specimen_list_links.py)
+        run: python3 tests/unit/test_specimen_list_links.py
+      - name: Large image page and specimen Images tab (no null date, Previous and Next, shot names, licence line, alt text) (tests/unit/test_image_page.py)
+        run: python3 tests/unit/test_image_page.py
       - name: All filters page sends only fields the search reads, and links the classic form (tests/unit/test_filters_page.py)
         run: python3 tests/unit/test_filters_page.py
       - name: One search box per page, readable suggestions on the home page (tests/unit/test_smart_box_page.py)
@@ -812,6 +816,34 @@ jobs:
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.SpecimenPageImageTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (6 tests)" /tmp/out.txt
+          '
+
+      - name: Java unit tests of the citation of a specimen page (specimen code, taxon, persistent address; SpecimenCitationTest, 2026-12-21)
+        run: |
+          docker run --rm --entrypoint sh -v "$PWD/test:/t:ro" antweb/antweb:dev -c '
+            set -e
+            C=/usr/local/antweb/WEB-INF/classes
+            test -f $C/org/calacademy/antweb/Specimen.class
+            CP="$C:/usr/local/antweb/WEB-INF/lib/*:/usr/local/tomcat/lib/*:/t/lib/junit-4.12.jar"
+            mkdir -p /tmp/tc
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/SpecimenCitationTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.SpecimenCitationTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (3 tests)" /tmp/out.txt
+          '
+
+      - name: Java unit tests of the shots of the image page (names, order of Previous and Next, upload day, alt text; ImageShotsTest, 2026-12-21)
+        run: |
+          docker run --rm --entrypoint sh -v "$PWD/test:/t:ro" antweb/antweb:dev -c '
+            set -e
+            C=/usr/local/antweb/WEB-INF/classes
+            test -f $C/org/calacademy/antweb/ImageShots.class
+            CP="$C:/usr/local/antweb/WEB-INF/lib/*:/usr/local/tomcat/lib/*:/t/lib/junit-4.12.jar"
+            mkdir -p /tmp/tc
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/ImageShotsTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.ImageShotsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (7 tests)" /tmp/out.txt
           '
 
       - name: Java unit tests of the batched specimen choice of images.do (one read per genus, same choice; 2026-12-10)
@@ -2220,7 +2252,7 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/PlaceTaxonNotesTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.PlaceTaxonNotesTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (12 tests)" /tmp/out.txt
+            grep -q "^OK (15 tests)" /tmp/out.txt
           '
 
       - name: Page decisions of 2026-10-27 (upload lists, curator emails, museum Recalculate, legacy images, Native, search order, help text, field guide caste, bot blocking, menu label, no Universal Analytics) (tests/unit/test_decided_pages.py)

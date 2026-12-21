@@ -29,7 +29,8 @@ def main():
     for page in ("web/overview-body.jsp", "web/taxonomicPage-body.jsp", "web/group-body.jsp", "web/locality-body.jsp"):
         text = read(page)
         lines = [l for l in text.splitlines() if "<a " in l]
-        searching = [l.strip() for l in lines if "/advancedSearch.do?" in l or "SearchUrl + " in l]
+        # allSpecimensUrl: PlaceTaxonNotes.allSpecimensUrl, the List all specimens link (2026-12-21)
+        searching = [l.strip() for l in lines if "/advancedSearch.do?" in l or "SearchUrl + " in l or "allSpecimensUrl" in l]
         assert searching, page + ": no search links found"
         bad = [a for a in searching if "nofollow" not in a]
         assert not bad, page + ": search links without rel=nofollow: " + repr(bad)

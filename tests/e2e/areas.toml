@@ -244,6 +244,7 @@ tests = [
   "test_region_counts.py::test_specimens_definition",
   "test_region_counts.py::test_images_not_fewer_than_imaged_specimens",
   "test_region_counts.py::test_country_specimens_row_points_to_specimen_taxa",
+  "test_specimen_list_links.py",       # List all specimens links of museum and place pages (2026-12-21)
   "test_reports_plain_language.py::test_curate_antcat_removed_and_checks_moved",
   "test_reports_plain_language.py::test_integrity_sections_say_none_and_catch_errors",
   "test_reports_plain_language.py::test_parts_query_is_one_bound_query",
@@ -483,6 +484,7 @@ tests = [
   "test_geolocale_edit.py",
   "test_geolocale_edit_page.py",
   "test_region_counts.py",
+  "test_specimen_list_links.py",       # List all specimens links pass fields the search reads (2026-12-21)
   "test_place_image_counts.py",
   "test_overview_editor.py",
   "test_genus_indet_places.py",        # genus rows of specimens identified only to genus on country lists (2026-10-29)

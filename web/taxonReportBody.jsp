@@ -111,13 +111,8 @@
     // The specimens identified to genus only (species lists), linked to the place's specimen search (as "List all
     // specimens collected in").
     String genusOnlySearch = null;
-    if (overview instanceof org.calacademy.antweb.geolocale.LocalityOverview && !HttpUtil.isBot(request)) {
-      String genusOnlyCriteria = ((org.calacademy.antweb.geolocale.LocalityOverview) overview).getSearchCriteria();
-      if (genusOnlyCriteria != null && !"".equals(genusOnlyCriteria)) {
-        genusOnlySearch = AntwebProps.getDomainApp() + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&"
-            + genusOnlyCriteria + "&resultRank=specimen";
-      }
-    }
+    // Each kind of place with a filter Advanced Search reads (PlaceTaxonNotes.specimenSearchCriteria); null without a place.
+    if (!HttpUtil.isBot(request)) genusOnlySearch = org.calacademy.antweb.PlaceTaxonNotes.allSpecimensUrl(overview);
     // 2026-11-02: the Not curated column of genus rows (ListView.GenusRows.showsNotCurated): Valid and Curated, on
     // countries, adm1s, museums and bioregions (stored nightly; replaces Other specimens).
     boolean showNotCuratedColumn = Rank.GENUS.equals(pageRank) && genusRows != null && genusRows.showsNotCurated();

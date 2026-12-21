@@ -312,10 +312,12 @@ body.aw-editing #aw_edit_strip { display: block; }
   String fromWhere = isMuseum ? "held by this museum" : (isProjectOverview ? "of this project's species" : "from this " + pw);
 
   String specimenListLink = null;
-  if (!HttpUtil.isBot(request) && overview instanceof LocalityOverview) {
-    String listCriteria = ((LocalityOverview) overview).getSearchCriteria();
-    if (listCriteria != null && !"".equals(listCriteria)) {
-      specimenListLink = "<a rel=\"nofollow\" href=\"" + AntwebProps.getDomainApp() + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&" + listCriteria + "&resultRank=specimen\">List all specimens " + (isMuseum ? "held by " : "collected in ") + Html.esc(overview.getName()) + "</a> (every record, under any name, including those not counted above)";
+  // The link passes only fields Advanced Search filters on (a museum: its code; a region, subregion or curated
+  // project: region=, subregion=, project=, which the search reads since 2026-12-21; PlaceTaxonNotes.specimenSearchCriteria).
+  if (!HttpUtil.isBot(request)) {
+    String allSpecimensUrl = org.calacademy.antweb.PlaceTaxonNotes.allSpecimensUrl(overview);
+    if (allSpecimensUrl != null) {
+      specimenListLink = "<a rel=\"nofollow\" href=\"" + Html.escAttr(allSpecimensUrl) + "\">" + Html.esc(org.calacademy.antweb.PlaceTaxonNotes.allSpecimensLabel(overview)) + "</a> (every record, under any name, including those not counted above)";
     }
   }
   // Countries, islands and states: every name their specimens are filed under (the view All specimen names of the

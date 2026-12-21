@@ -2432,6 +2432,45 @@ padding:0;
     padding-right:18px;
 }
 
+/* A specimen's images under their shot names (bigPicture.do thumbnails, specimenImages.do), the Previous and Next
+   links over them and the licence line under the large image (2026-12-21) */
+.shot_cell {
+    float:left;
+    text-align:center;
+}
+.shot_cell .shot_label {
+    clear:both;
+    display:block;
+    font-size:11px;
+    line-height:1.4;
+    padding-bottom:4px;
+}
+.shot_cell div.shot_label, .shot_cell span.shot_label {
+    color:#333;
+}
+.shot_cell .shot_label.current {
+    font-weight:bold;
+}
+.shot_cell.current .slide {
+    border-color:#333;
+}
+.image_nav {
+    text-align:center;
+    margin-top:10px;
+    font-size:13px;
+}
+.image_nav a, .image_nav span {
+    margin:0 10px;
+}
+.image_nav .image_nav_off {
+    color:#999;
+}
+.image_licence {
+    text-align:center;
+    margin:6px 0;
+    font-size:12px;
+}
+
 /* style for map layout */
 
 #map {

@@ -89,7 +89,7 @@
     //A.log("pageToolLinks.jsp target:" + HttpUtil.getTarget(request));
     if (Rank.GENUS.equals(taxon.getRank()) && HttpUtil.getTarget(request).contains("images.do")) { 
       String overviewCriteria = "&" + overview.getSearchCriteria();
-      if (!overviewCriteria.contains("museum=") || (!overviewCriteria.contains("project=") || overviewCriteria.contains("project=allantwebants"))) {
+      if (!overviewCriteria.contains("museumCode=") || (!overviewCriteria.contains("project=") || overviewCriteria.contains("project=allantwebants"))) {
         String imageSearchUrl = AntwebProps.getDomainApp() + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true"
           + "&subfamilySearchType=equals&subfamily=" + taxon.getSubfamily() 
           + "&genusSearchType=equals&genus=" + taxon.getGenus()
