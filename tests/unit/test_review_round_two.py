@@ -223,6 +223,34 @@ def test_c13_a_view_of_ticked_names_says_so_and_links_back_to_the_whole_search()
     assert "'&ticked=1'" in ticked and "link.id === 'tb_field_guide' ? '&ticked=1'" not in ticked, "only the field guide says it is of ticked names"
 
 
+def test_b4_a_search_is_built_from_its_own_request_not_from_the_session():
+    """B4: three searches loaded at once in one visit dropped the Country filter from one of them (4,792 results
+    instead of 4,565). The action /advancedSearch had no scope, and Struts then keeps the form bean (every criterion
+    of the search) in the HTTP session: one bean for all requests of a visitor, reset and filled again by each request
+    while another still reads it. The search form is a bean of its request on every mapping that uses it, and the
+    result pages read the rows, the rank and the counts their own request made (SearchState), the session's only for
+    the old follow-up pages that have none."""
+    config = read("WEB-INF/struts-config.xml")
+    wrong = []
+    for tag in re.findall(r"<action\s[^>]*?>", config, re.S):
+        if re.search(r'name\s*=\s*"advancedSearchForm"', tag) and not re.search(r'scope\s*=\s*"request"', tag):
+            wrong.append(re.search(r'path\s*=\s*"([^"]+)"', tag).group(1))
+    assert not wrong, "the search form is kept in the session (add scope=\"request\"): " + ", ".join(wrong)
+    assert '<jsp:useBean id="advancedSearchForm" scope="request"' in read("web/search/advancedSearch-body.jsp")
+    action = read("src/org/calacademy/antweb/search/SearchAction.java")
+    for name in ("advancedSearchResults", "taxonList", "resultSetModifier", "resultRank"):
+        assert 'session.setAttribute("%s"' % name not in action, name + " goes to the session only"
+        assert 'SearchState.keep(request, "%s"' % name in action, name
+    for page in ("web/search/advancedSearchResults-body.jsp", "web/search/advancedSearchResultsByTaxon-body.jsp"):
+        src = read(page)
+        for name in ("advancedSearchResults", "taxonList", "resultSetModifier", "resultRank"):
+            assert 'session.getAttribute("%s")' % name not in src, page + " reads " + name + " from the session"
+        assert 'scope="session"' not in src.replace('<!-- jsp:useBean id="map" scope="session"', ""), page
+        assert "SearchState.get(request, " in src, page
+    state = read("src/org/calacademy/antweb/search/SearchState.java")
+    assert "request.getAttribute(name)" in state and state.index("request.getAttribute(name)") < state.index("getSession")
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 if __name__ == "__main__":
