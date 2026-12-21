@@ -2253,7 +2253,7 @@ def test_type_of_field_searches_and_is_refilled_by_edit_search(desktop):
     try:
         assert page.locator("label[for='af_typeof']").inner_text().strip() == "Type of (protonym)"
         hint = page.locator("#af_typeof_hint").inner_text()
-        assert "The name as first described" in hint and "whatever name they carry today" in hint, hint
+        assert hint.strip() == "The cleaned protonym: the name as first described, without subgenus, var. or subsp.", hint
         page.fill("#af_typeof", "Cataulacus regularis")
         page.check("#af_form input[name='output'][value='list']")
         with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
@@ -2322,6 +2322,6 @@ def test_classic_form_has_the_type_of_field(desktop):
     page = _open_settled(desktop, "/advSearch.do")
     try:
         assert page.locator("input#typeOf[name='typeOf']").count() == 1
-        assert "The name as first described" in page.locator("#typeOf_hint").inner_text()
+        assert "The cleaned protonym: the name as first described" in page.locator("#typeOf_hint").inner_text()
     finally:
         page.close()

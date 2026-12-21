@@ -11,7 +11,7 @@ import re
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-HINT = "The name as first described, valid or not, e.g. Cataulacus regularis. Finds its type specimens whatever name they carry today."
+HINT = "The cleaned protonym: the name as first described, without subgenus, var. or subsp."
 
 
 def read(rel):

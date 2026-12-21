@@ -8,7 +8,6 @@ import junit.framework.TestCase;
 
 import org.calacademy.antweb.search.AdvancedSearch;
 import org.calacademy.antweb.search.TypeOf;
-import org.calacademy.antweb.util.SpecimenShow;
 
 /**
  * The type search (Brian Fisher, 2026-12-21: "every protonym has a type; a type search must let the user give the
@@ -78,14 +77,31 @@ public class TypeOfSearchTest extends TestCase {
         } catch (org.calacademy.antweb.search.SearchException expected) { }
     }
 
-    public void testTheNamesOfTheField() {
+    /** The field's entries are cleaned as AntCat cleans a protonym (CleanName): no subgenus, no var. or subsp., no author. */
+    public void testTheNamesOfTheFieldAreCleaned() {
         assertEquals(Arrays.asList("Cataulacus regularis"), TypeOf.names(" cataulacus  REGULARIS "));
         assertEquals(Arrays.asList("Cataulacus regularis"), TypeOf.names("Cataulacus regularis Forel, 1892"));
         assertEquals(Arrays.asList("Camponotus hova"), TypeOf.names("Camponotus (Myrmosericus) hova"));
-        assertEquals(Arrays.asList("Camponotus maculatus hova", "Mystrium rogeri"), TypeOf.names("Camponotus maculatus hova\nMystrium rogeri"));
+        assertEquals(Arrays.asList("Camponotus maculatus foo"), TypeOf.names("Camponotus (Myrmoturba) maculatus var. foo Forel, 1892"));
+        assertEquals(Arrays.asList("Formica fusca flavus alba"), TypeOf.names("Formica fusca Var. flavus st. alba de Andrade"));
+        assertEquals(Arrays.asList("Camponotus maculatus hova", "Mystrium rogeri"), TypeOf.names("Camponotus maculatus hova\nMystrium rogeri\ncamponotus maculatus subsp. hova"));
         assertEquals(Arrays.asList("cataulacus"), TypeOf.names(" cataulacus "));
         assertTrue(TypeOf.names(null).isEmpty());
         assertTrue(TypeOf.names(" , ").isEmpty());
+    }
+
+    /** The cleaned protonym a type status names: the author and year are not part of it. */
+    public void testTheCleanedProtonymOfATypeStatus() {
+        assertEquals("Cataulacus regularis", TypeOf.stated("Syntype of Cataulacus regularis Forel, 1892"));
+        assertEquals("Camponotus maculatus foo", TypeOf.stated("Syntype of Camponotus (Myrmoturba) maculatus var. foo Forel, 1892"));
+        assertEquals("Camponotus maculatus foo", TypeOf.stated("HOLOTYPE OF Camponotus maculatus subsp. foo: worker"));
+        assertEquals("Formica fusca flavus alba", TypeOf.stated("paratype of Formica fusca Var. flavus st. alba (Forel, 1900)"));
+        assertEquals("Camponotus hova", TypeOf.stated("Lectotype of Camponotus hova de Andrade, 2003"));
+        assertEquals("Cataulacus regularis", TypeOf.stated("Holotype of Cataulacus regularis var. Forel"));
+        assertNull(TypeOf.stated("holotype"));
+        assertNull(TypeOf.stated("Holotype of Cataulacus"));
+        assertNull(TypeOf.stated("SYNTYPE OF CATAULACUS REGULARIS"));
+        assertNull(TypeOf.stated(null));
     }
 
     public void testTheConditionOfOneName() {
@@ -93,7 +109,7 @@ public class TypeOfSearchTest extends TestCase {
         // only specimens with a type status
         assertTrue(c, c.startsWith("(sp.type_status is not null and sp.type_status != '' and ("));
         // (1) the type status names the protonym
-        assertTrue(c, c.contains("regexp_like(sp.type_status, '(?i:type of )[Cc]ataulacus regularis(?![a-z])(?! [a-z])', 'c')"));
+        assertTrue(c, c.contains("(regexp_like(sp.type_status, '" + TypeOf.statedPattern(new String[] {"cataulacus", "regularis"}) + "', 'c')"));
         // (2) only when the type status names no protonym at all: carried, uploaded under, or its current valid name
         assertTrue(c, c.contains("not regexp_like(sp.type_status, '" + TypeOf.NAMES_A_PROTONYM + "', 'c') and ("));
         assertTrue(c, c.contains("(sp.genus = 'cataulacus' and sp.species = 'regularis' and (sp.subspecies is null or sp.subspecies = ''))"));
@@ -101,16 +117,20 @@ public class TypeOfSearchTest extends TestCase {
         assertTrue(c, c.contains("sp.original_taxon_name like '%)cataulacus regularis'"));
         assertTrue(c, c.contains("sp.taxon_name in (select t.current_valid_name from taxon t where t.genus = 'cataulacus' and t.species = 'regularis'"
             + " and (t.subspecies is null or t.subspecies = '') and t.current_valid_name is not null and t.current_valid_name != '')"));
+        // nothing in the condition needs escaping in a MySQL string: no quote, no backslash
+        String patterns = TypeOf.statedPattern(new String[] {"cataulacus", "regularis"}) + TypeOf.NAMES_A_PROTONYM;
+        assertFalse(patterns.contains("'") || patterns.contains("\\"));
         assertNull(TypeOf.condition(null));
         assertNull(TypeOf.condition("  "));
     }
 
     public void testASubspeciesAndAList() {
-        String c = TypeOf.condition("Camponotus maculatus hova\nMystrium rogeri");
-        assertTrue(c, c.contains("'(?i:type of )[Cc]amponotus maculatus hova(?![a-z])'"));
+        String c = TypeOf.condition("Camponotus maculatus var. hova\nMystrium rogeri");
+        assertTrue(c, c.contains(TypeOf.statedPattern(new String[] {"camponotus", "maculatus", "hova"})));
         assertTrue(c, c.contains("sp.genus = 'camponotus' and sp.species = 'maculatus' and sp.subspecies = 'hova'"));
+        assertTrue(c, c.contains("sp.original_taxon_name like '%inaecamponotus maculatus hova'"));
         assertTrue(c, c.contains("t.subspecies = 'hova'"));
-        assertTrue(c, c.contains("'(?i:type of )[Mm]ystrium rogeri(?![a-z])(?! [a-z])'"));
+        assertTrue(c, c.contains(TypeOf.statedPattern(new String[] {"mystrium", "rogeri"})));
     }
 
     /** One word (a genus) or anything that is not a name: the type status is searched for " of <text>", nothing else. */
@@ -122,25 +142,47 @@ public class TypeOfSearchTest extends TestCase {
         assertFalse(c, c.contains("regexp_like"));
     }
 
-    /** Matching and display agree: the condition's pattern accepts a type status exactly when SpecimenShow.typeName
-     *  reads the searched name from it. */
-    public void testTheConditionAgreesWithTheNameShown() {
+    /** Cleaned is compared with cleaned: the condition's pattern accepts a type status exactly when the cleaned
+     *  protonym it names (TypeOf.stated, what the row shows) is the cleaned name searched. */
+    public void testTheConditionComparesCleanedToCleaned() {
         String[] statuses = {
             "Syntype of Cataulacus regularis Forel, 1892", "syntype of Cataulacus regularis", "Holotype of Cataulacus regularis: worker",
             "Paratype of Cataulacus regularis var. minor Forel", "Syntype of Cataulacus regularisi Forel", "Syntype of Cataulacus regularis minor Forel",
             "Holotype of Hypocataulacus regularis Forel", "holotype", "Type of cataulacus regularis Forel", "HOLOTYPE OF Cataulacus regularis Forel",
-            "Type Of Cataulacus regularis minor", "SYNTYPE OF CATAULACUS REGULARIS", "HOLOTYPE", "Lectotype of Cataulacus (Otomyrmex) regularis"};
-        for (String name : new String[] {"Cataulacus regularis", "Cataulacus regularis minor"}) {
-            String c = TypeOf.condition(name);
-            Matcher m = Pattern.compile("regexp_like\\(sp.type_status, '([^']+)', 'c'\\)").matcher(c);
-            assertTrue(m.find());
-            Pattern stated = Pattern.compile(m.group(1));
-            for (String status : statuses) {
-                String shown = SpecimenShow.typeName(status);
-                assertEquals(name + " / " + status, name.equalsIgnoreCase(shown), stated.matcher(status).find());
-                assertEquals(status, shown != null, Pattern.compile(TypeOf.NAMES_A_PROTONYM).matcher(status).find());
+            "Type Of Cataulacus regularis minor", "SYNTYPE OF CATAULACUS REGULARIS", "HOLOTYPE", "Lectotype of Cataulacus (Otomyrmex) regularis",
+            "Syntype of Cataulacus (Otomyrmex) regularis Var. minor Forel, 1892", "Syntype of Cataulacus regularis subsp. minor st. alba Forel",
+            "Holotype of Cataulacus regularis de Andrade", "Holotype of Cataulacus regularis var. Forel", "Holotype of Cataulacus regularis-minor Forel",
+            "Syntype of Cataulacus regularis minor, Forel", "Holotype of Cataulacus  regularis", "Holotype of Cataulacus regularis var.minor",
+            "Paratype of Cataulacus regularis (Forel, 1892)", "Holotype of Cataulacus regularis r. minor v. alba m. b Forel"};
+        String[] expected = {
+            "Cataulacus regularis", "Cataulacus regularis", "Cataulacus regularis",
+            "Cataulacus regularis minor", "Cataulacus regularisi", "Cataulacus regularis minor",
+            "Hypocataulacus regularis", null, "Cataulacus regularis", "Cataulacus regularis",
+            "Cataulacus regularis minor", null, null, "Cataulacus regularis",
+            "Cataulacus regularis minor", "Cataulacus regularis minor alba",
+            "Cataulacus regularis", "Cataulacus regularis", "Cataulacus regularis-minor",
+            "Cataulacus regularis minor", null, "Cataulacus regularis var",
+            "Cataulacus regularis", "Cataulacus regularis minor alba b"};
+        Pattern some = Pattern.compile(TypeOf.NAMES_A_PROTONYM);
+        for (int i = 0; i < statuses.length; i++) {
+            assertEquals(statuses[i], expected[i], TypeOf.stated(statuses[i]));
+            assertEquals(statuses[i], expected[i] != null, some.matcher(statuses[i]).find());
+        }
+        for (String name : new String[] {"Cataulacus regularis", "Cataulacus regularis minor", "Cataulacus regularis minor alba", "Cataulacus regularis-minor"}) {
+            Pattern stated = Pattern.compile(TypeOf.statedPattern(name.toLowerCase().split(" ")));
+            for (int i = 0; i < statuses.length; i++) {
+                assertEquals(name + " / " + statuses[i], name.equals(expected[i]), stated.matcher(statuses[i]).find());
             }
         }
+        // typed with var. finds the plain one, and the reverse
+        String typedWithVar = TypeOf.condition("Camponotus (Myrmoturba) maculatus var. foo");
+        assertEquals(typedWithVar, TypeOf.condition("camponotus maculatus foo"));
+        Matcher m = Pattern.compile("regexp_like\\(sp.type_status, '([^']+)', 'c'\\)").matcher(typedWithVar);
+        assertTrue(m.find());
+        Pattern foo = Pattern.compile(m.group(1));
+        assertTrue(foo.matcher("Syntype of Camponotus maculatus foo Forel").find());
+        assertTrue(foo.matcher("Syntype of Camponotus (Myrmoturba) maculatus var. foo Forel, 1892").find());
+        assertFalse(foo.matcher("Syntype of Camponotus maculatus Forel").find());
     }
 
     public void testTheProtonymShown() {
@@ -149,6 +191,7 @@ public class TypeOfSearchTest extends TestCase {
         // the type status names none and the search asked for one name: the row came by the fallback, and says so
         assertEquals("Ponera coarctata (not stated in type status)", TypeOf.protonym("holotype", "ponera coarctata"));
         assertEquals("(not stated in type status)", TypeOf.protonym("holotype", "Ponera coarctata\nPonera testacea"));
+        assertEquals("Camponotus maculatus foo", TypeOf.protonym("Syntype of Camponotus (Myrmoturba) maculatus var. foo Forel, 1892", null));
         assertEquals("", TypeOf.protonym("holotype", null));
         assertEquals("", TypeOf.protonym("", "Ponera coarctata"));
         assertEquals("", TypeOf.protonym(null, null));
