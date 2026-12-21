@@ -12,7 +12,8 @@ before; three parts make three requests in one batch and one combined comment (t
 prompt says "part i of n" and names the files of the other parts without their diffs; blocking in any part blocks; a
 part that failed makes the review incomplete (never "No blocking issues"); over MAX_PARTS parts the comment lists the
 files that were not reviewed; a combined comment over COMMENT_LIMIT keeps every blocking finding and says what was
-trimmed; a later run collects the batch named in the comment; nothing is sent when there is no text. The release
+trimmed; a later run collects the batch named in the comment, also when it was split differently; nothing is sent when there
+is no text. The release
 gate's own parser (tools/release/gate.py review_state) reads every combined comment.
 Run: python3 tests/unit/test_claude_review_parts.py
 """
@@ -233,7 +234,7 @@ def test_three_parts_are_three_requests_in_one_batch_and_one_comment():
 
         def answer(cid, prompt):
             prompts[cid] = prompt
-            return "No blocking issues\n\n**Should fix**\n- finding of " + cid[-6:]
+            return "No blocking issues\n\n**Should fix**\n- finding of " + cid[-5:]
 
         w = World(three_part_files(), api=FakeAPI(answer))
         assert w.run() == 0
@@ -266,7 +267,7 @@ def test_three_parts_are_three_requests_in_one_batch_and_one_comment():
     assert gate_reads(body) == (True, f"no blocking issues ({SHA[:7]})")
     # the job summary: the parts, and tokens and cost summed
     assert "- Parts: 3" in w.summary and "$1.200" in w.summary and "300,000 input, 60,000 output" in w.summary
-    assert w.summary.count("- Part ") == 3
+    assert w.summary.count("100,000 input, 20,000 output tokens, $0.400") == 3 and w.summary.count(" holds ") == 3
 
 
 def test_blocking_in_any_part_blocks():
@@ -332,8 +333,8 @@ def test_over_twelve_parts_the_comment_lists_the_files_not_reviewed():
 
 
 def test_a_combined_comment_over_the_limit_keeps_blocking_findings_and_says_what_was_trimmed():
-    blocking = "**Blocking**\n- `a.java:1` " + "b" * 3000 + " END-OF-BLOCKING\n\n**Should fix**\n" + "- should\n" * 2000
-    quiet = "No blocking issues\n\n**Minor**\n" + "- minor finding\n" * 2000
+    blocking = "**Blocking**\n- `a.java:1` " + "b" * 3000 + " END-OF-BLOCKING\n\n**Should fix**\n" + "- should\n" * 6000
+    quiet = "No blocking issues\n\n**Minor**\n" + "- minor finding\n" * 6000
     infos = [{"index": 1, "total": 3, "files": ["a.java"], "text": blocking, "error": None},
              {"index": 2, "total": 3, "files": ["b.java"], "text": quiet, "error": None},
              {"index": 3, "total": 3, "files": ["c.java"], "text": "No blocking issues", "error": None}]
@@ -341,7 +342,7 @@ def test_a_combined_comment_over_the_limit_keeps_blocking_findings_and_says_what
     assert len(text) <= cr.COMMENT_LIMIT, len(text)
     assert "END-OF-BLOCKING" in text and "too long for one GitHub comment" in text
     assert "shortened in parts 1 and 2" in text, text[:600]
-    assert text.count("- should\n") < 2000 and text.count("- minor finding\n") < 2000
+    assert text.count("- should\n") < 6000 and text.count("- minor finding\n") < 6000
     assert text.count("- should\n") > 100 and text.count("- minor finding\n") > 100, "the room left is used"
     body = f"{cr.MARKER}\n### Claude review\n\n{text}\n\n<sub>Automatic review of {SHA[:7]} by `m`.</sub>"
     assert gate_reads(body)[0] is False and "Blocking issues in part 1 of 3" in gate_reads(body)[1]
@@ -365,6 +366,23 @@ def test_a_later_run_collects_the_batch_of_all_parts_without_a_new_request():
         real_caps()
     assert api.posts() == 0 and len(later.posted) == 1
     assert later.posted[0] == first.posted[0]
+
+
+def test_a_batch_split_differently_by_an_earlier_run_is_still_read():
+    """The earlier run could read a file this run cannot (or the other way round), so the parts differ: the batch's
+    own part numbers are used, the comment says the files are not known, and nothing new is sent."""
+    found = {f"{RID}-p1of2": {"type": "succeeded", "message": message("No blocking issues")},
+             f"{RID}-p2of2": {"type": "succeeded", "message": message("**Blocking**: x")}}
+    units = units_of(three_part_files())
+    got = cr.arrange(found, "5", SHA, [units])            # this run would send one request
+    assert [(i, n, names) for i, n, names, _ in got] == [(1, 2, None), (2, 2, None)]
+    assert cr.arrange(found, "5", SHA, [units[:1], units[1:2], units[2:]])[1][2] is None   # or three
+    assert cr.arrange({RID: {}}, "5", SHA, [units]) is None, "one request's answer is read as before"
+    assert cr.arrange({"review-old-id": {}}, "5", SHA, [units]) is None, "an older copy's custom_id too"
+    infos = [{"index": i, "total": n, "files": names, "text": cr.extract_text(r["message"]), "error": None}
+             for i, n, names, r in got]
+    text = cr.combine_parts(infos, [], 1, 2, "$0.001")
+    assert text.startswith("Blocking issues in part 2 of 2.") and text.count("Files: not known here") == 2
 
 
 def test_nothing_is_sent_when_there_is_no_text():
