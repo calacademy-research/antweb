@@ -547,6 +547,8 @@ public final class OverviewAction extends DescriptionAction {
             if (!speciesNames.isEmpty()) {
                 int imaged = org.calacademy.antweb.home.StatisticsDb.antImagedNamesKept(connection, speciesNames).size();
                 request.setAttribute("placeImagedSpecies", new int[] {imaged, speciesNames.size()});
+                // the chart of species per subfamily counts the same names (2026-12-21)
+                request.setAttribute("placeSpeciesBySubfamily", viewTotals.speciesBySubfamily(overview));
             }
             try {
                 setPlaceRichness(request, connection, overview);

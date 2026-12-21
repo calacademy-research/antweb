@@ -1384,3 +1384,147 @@ def test_images_view_choice_is_in_the_address_and_keeps_the_caste(desktop):
         assert not _unexpected(errors), errors
     finally:
         page.close()
+
+
+# Place pages, reviews of 21 Dec 2026 --------------------------------------------------------------------------------
+PLACE_LIST = "/taxonomicPage.do?rank=species&countryName=Comoros"
+LIST_NAMES_JS = """() => [...document.querySelectorAll('.specimen_layout .sd_name a[href*="description.do"]')]
+    .map(a => a.textContent.trim()).filter(t => t)"""
+
+
+def test_place_list_heading_reverses_on_a_second_click(desktop):
+    """A second click on a column heading reverses the sort; the heading of the current sort shows an arrow with its
+    direction; Map is no sort link; a key of the row icons is visible above the table."""
+    page = _open_settled(desktop, PLACE_LIST)
+    try:
+        first = page.evaluate(LIST_NAMES_JS)
+        assert len(first) > 5, f"{PLACE_LIST}: {len(first)} names listed"
+        assert page.locator("#sort-taxonName + .sort-arrow").get_attribute("data-dir") == "asc"
+        assert page.locator("#list-icon-key").is_visible()
+        assert page.locator(".list_extras.map a[href*='orderBy=map']").count() == 0, "Map is still a sort link"
+        with page.expect_navigation():
+            page.click("#sort-taxonName")
+        assert "orderDir=rev" in page.url, page.url
+        page.wait_for_selector("#sort-taxonName")
+        second = page.evaluate(LIST_NAMES_JS)
+        assert sorted(second) == sorted(first) and second != first, (first[:3], second[:3])
+        assert second[0].split()[0].lower() >= second[-1].split()[0].lower(), (second[0], second[-1])
+        assert page.locator("#sort-taxonName + .sort-arrow").get_attribute("data-dir") == "desc"
+        with page.expect_navigation():
+            page.click("#sort-taxonName")   # a third click: back to A to Z
+        assert "orderBy=taxonName" in page.url and "orderDir" not in page.url, page.url
+        assert page.evaluate(LIST_NAMES_JS) == second[::-1]
+        # another heading starts in its own first order, and its second click reverses it
+        with page.expect_navigation():
+            page.click("#sort-specimens")
+        assert "orderBy=specimens" in page.url and "orderDir" not in page.url, page.url
+        most_first = page.evaluate(LIST_NAMES_JS)
+        with page.expect_navigation():
+            page.click("#sort-specimens")
+        assert "orderBy=specimens" in page.url and "orderDir=rev" in page.url, page.url
+        assert page.evaluate(LIST_NAMES_JS) == most_first[::-1]
+        assert not _unexpected(page.errors), page.errors
+    finally:
+        page.close()
+
+
+@pytest.mark.parametrize("path,field", [
+    ("/region.do?name=Africa", "region=Africa"),
+    ("/subregion.do?name=Eastern%20Africa", "subregion=Eastern"),
+    ("/bioregion.do?name=Malagasy", "bioregion=Malagasy"),
+    ("/country.do?name=Comoros", "country=Comoros"),
+])
+def test_place_page_tool_row(desktop, path, field):
+    """Every kind of place page has the same tools, each for the page's own place: View images (an Advanced Search
+    that names the place), Field Guides and Download Data."""
+    page = _open_settled(desktop, path)
+    try:
+        href = page.locator("#place_view_images").get_attribute("href")
+        assert href and field in href and "output=viewImages" in href, href
+        assert page.locator("#project_fg a[href*='fieldGuide.do']").count() >= 2, f"{path}: no field guide links"
+        assert page.locator("#download_data").count() == 1
+        assert page.locator("#download_data_overlay a[href*='speciesListDownload.do']").count() == 1
+        assert not _unexpected(page.errors), page.errors
+    finally:
+        page.close()
+
+
+def test_region_specimen_search_is_not_all_of_antweb(desktop):
+    """List all specimens collected in a region or subregion, and of a project, find the place's specimens (they
+    listed all of AntWeb: the search ignored region=, subregion= and project=). A subregion has fewer specimens than
+    its region, and a small project fewer than the region."""
+    base = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen"
+    totals = {}
+    for name, crit in (("region", "&region=Africa"), ("subregion", "&subregion=Eastern%20Africa"), ("project", "&project=floridakeysants")):
+        page = _open_settled(desktop, base + crit)
+        try:
+            body = page.inner_text("body")
+            assert "Not enough search criteria" not in body, name
+            shown = _showing(page)
+            assert shown, f"{name}: no Showing line"
+            totals[name] = int(shown.replace(",", ""))
+            assert not _unexpected(page.errors), page.errors
+        finally:
+            page.close()
+    assert 0 < totals["subregion"] < totals["region"], totals
+    assert 0 < totals["project"] < totals["region"], totals
+
+
+def test_field_guide_of_a_place_says_where_its_maps_come_from(desktop):
+    path = "/fieldGuide.do?countryName=Comoros&rank=genus"
+    page = _open_settled(desktop, path)
+    try:
+        if page.locator("#fg_scope_note").count() == 0:
+            pytest.skip("field guide not shown to this session (it needs a login)")
+        assert "use all AntWeb specimens of each species, not only those from Comoros." in page.inner_text("#fg_scope_note")
+        assert page.locator(".fg_taxon").count() >= 1
+    finally:
+        page.close()
+
+
+def test_subregion_images_page_counts_imaged_rows(desktop):
+    """A region's or subregion's images page chooses pictures like a country's: it said "0 Genera imaged (out of 143)"
+    and "no image" for a subfamily with 148 images."""
+    path = "/taxonomicPage.do?rank=subfamily&subregionName=Eastern%20Africa&images=true"
+    page = _open_settled(desktop, path)
+    try:
+        head = page.locator("h2.display_count")
+        imaged, total = int(head.get_attribute("data-imaged")), int(head.get_attribute("data-total"))
+        assert total > 0 and imaged > 0, f"{path}: {imaged} imaged of {total}"
+        assert not _unexpected(page.errors), page.errors
+    finally:
+        page.close()
+
+
+def test_subfamily_chart_adds_up_to_the_species_of_the_list(desktop):
+    """The species column of "Species and specimens per subfamily" sums to the page's Species / subspecies /
+    morphospecies (the list in its default view), once the daily update has stored the list's names."""
+    path = "/country.do?name=Comoros"
+    page = _open_settled(desktop, path)
+    try:
+        m = page.evaluate("""() => { const row = document.querySelector('#place-stats tr[data-stat="species"]');
+            const cells = [...document.querySelectorAll('#place_charts .pc_row2:not(.pc_head2)')]
+                .map(r => r.querySelector('.pc_cell')).map(c => c && c.querySelector('.pc_num')).filter(e => e);
+            const note = document.querySelector('#place_charts .pc_wide .pc_note');
+            return {species: row ? Number(row.dataset.n) : -1, fromList: !!note && note.textContent.includes('in its default view'),
+                    sum: cells.reduce((a, e) => a + Number(e.textContent.replace(/,/g, '')), 0),
+                    labels: [...document.querySelectorAll('#place_charts .pc_row2 .pc_label')].map(e => e.textContent.trim())}; }""")
+        assert not any(l.lower() in ("other", "(formicidae)", "") for l in m["labels"]), m["labels"]
+        if not m["fromList"]:
+            pytest.skip("the list's names are not stored yet (the daily update stores them)")
+        assert m["sum"] == m["species"], m
+    finally:
+        page.close()
+
+
+def test_place_that_is_not_live_and_empty_has_a_short_page(desktop):
+    path = "/adm1.do?name=Abkhazia&country=Georgia"
+    page = _open_settled(desktop, path)
+    try:
+        assert "tonight" not in page.inner_text("body")
+        if page.locator("#place-empty").count() == 0:
+            pytest.skip("Abkhazia is live or has records on this server")
+        assert "No specimens in AntWeb are recorded from Abkhazia." in page.inner_text("#place-empty")
+        assert page.locator("#place-stats").count() == 0 and page.locator("#place_charts").count() == 0
+    finally:
+        page.close()

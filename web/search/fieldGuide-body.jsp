@@ -155,6 +155,34 @@
    }
 %>
 <div id="page_data">
+<%-- 2026-12-21 (reviews): the map and the habitat summary of each taxon are of all its AntWeb specimens, wherever
+     collected; the page says so once. Printing: no site header, menus, footer or map controls, and a taxon's block
+     is not cut by a page break. --%>
+<%
+   String fgPlace = overview == null || PlaceTaxonNotes.isAllOfAntWeb(overview) ? null : PlaceTaxonNotes.placeName(overview);
+   if (fgPlace != null && !from_search) {
+%>
+<%   if (overview instanceof org.calacademy.antweb.geolocale.Bioregion) {   // its maps show the bioregion's specimens (Map.setPoints) %>
+   <p id="fg_scope_note" class="fg_scope_note">Habitat summaries use all AntWeb specimens of each species, not only those from <%= Html.esc(fgPlace) %>.</p>
+<%   } else if (overview instanceof Project || overview instanceof Museum) {   // a list or a collection, not a place of collection %>
+   <p id="fg_scope_note" class="fg_scope_note">Maps and habitat summaries use all AntWeb specimens of each species.</p>
+<%   } else { %>
+   <p id="fg_scope_note" class="fg_scope_note">Maps and habitat summaries use all AntWeb specimens of each species, not only those from <%= Html.esc(fgPlace) %>.</p>
+<%   } %>
+<% } %>
+<style>
+.fg_scope_note { margin: 6px 0 10px; color: #555; }
+.fg_taxon { clear: both; }
+@media print {
+  #masthead, #navigation, #subnavigation, #site_footer, #ftue_container, #aw_menu_toggle, #fb_open,
+  #page_contents .links, #page_contents .right, #thumb_toggle, #for_print, #for_web,
+  .leaflet-control-container, .leaflet-control { display: none !important; }
+  #contents, #page_data { width: auto; margin: 0; padding: 0; }
+  .fg_taxon { break-inside: avoid; page-break-inside: avoid; }
+  .fg_taxon h3 { break-after: avoid; page-break-after: avoid; }
+  .fg_taxon .slide, .fg_taxon .small_map { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
 
    <%@include file="/maps/googleMapPreInclude.jsp" %>  
 
@@ -194,6 +222,7 @@
 
      %>
         <div class="clear"></div>
+        <div class="fg_taxon">
         <div class="page_spacer"></div>
         <h3><%= (new Formatter()).capitalizeFirstLetter(fgTaxon.getRank()) %>: <a href="<%= AntwebProps.getDomainApp() %>/description.do?taxonName=<%= Html.escAttr(Html.url(fgTaxon.getTaxonName())) %>"><%= Html.esc(fgTaxon.getPrettyName()) %></a></h3>
     <%
@@ -245,6 +274,8 @@
             <p><%= fgTaxon.getSpecimenDataSummary(10) %>
             </div>
      <% } %>
+        <div class="clear"></div>
+        </div><%-- fg_taxon --%>
 
 <%  } // for each taxon %>
 

@@ -190,6 +190,8 @@ jobs:
         run: python3 tests/unit/test_tool_use_order.py
       - name: place pages offer View images and Compare species (tests/unit/test_place_page_tools.py)
         run: python3 tests/unit/test_place_page_tools.py
+      - name: Place pages, their links, images pages and counts agree (reviews of 21 Dec; tests/unit/test_place_links_images_counts.py)
+        run: python3 tests/unit/test_place_links_images_counts.py
 
       - name: The nightly AntCat download runs before set 1 takes its connection (tests/unit/test_set1_prefetch.py)
         run: python3 tests/unit/test_set1_prefetch.py
@@ -777,7 +779,7 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/ImagesAnywhereTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.ImagesAnywhereTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (17 tests)" /tmp/out.txt
+            grep -q "^OK (19 tests)" /tmp/out.txt
           '
 
       - name: Java unit tests of the image beside a specimen page's details (profile, head, dorsal, other view, label; 2026-12-10)
@@ -833,7 +835,7 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/util/PlaceChartsTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.PlaceChartsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (8 tests)" /tmp/out.txt
+            grep -q "^OK (10 tests)" /tmp/out.txt
           '
 
       - name: Java unit tests of the rank checks of browse.do and images.do (exact rank, not instanceof; 2026-11-17)
@@ -2114,7 +2116,7 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/PlaceListSearchTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.PlaceListSearchTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (7 tests)" /tmp/out.txt
+            grep -q "^OK (11 tests)" /tmp/out.txt
             # 2026-12-21, the All filters page: the Places check, the stored values suggested under text fields, the Adm1 list
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/PlaceCheckTest.java /t/org/calacademy/antweb/search/FieldValuesTest.java /t/org/calacademy/antweb/search/Adm1OptionsTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.PlaceCheckTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
@@ -2136,6 +2138,11 @@ jobs:
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.ResultViewsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (11 tests)" /tmp/out.txt
+            # ListSortTest (2026-12-21): the headings of a place list reverse on a second click and show an arrow
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/ListSortTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.ListSortTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (3 tests)" /tmp/out.txt
           '
 
       - name: Java unit tests of the genus images of a place (large genera checked in groups of names; TaxonImageNamesTest)

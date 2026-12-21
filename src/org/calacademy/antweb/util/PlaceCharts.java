@@ -50,6 +50,39 @@ public final class PlaceCharts {
         return out;
     }
 
+    /** The row of the names (or specimens) that have no subfamily, in plain words (reviews of 21 Dec 2026). */
+    public static final String NOT_PLACED = "Not placed in a subfamily";
+
+    /** A label that is no subfamily: blank, "Other", the family, or a placeholder in brackets ("(formicidae)"). */
+    static boolean placeholder(String label) {
+        String l = label == null ? "" : label.trim().toLowerCase(Locale.ROOT);
+        return l.isEmpty() || l.equals("other") || l.equals("formicidae") || l.startsWith("(");
+    }
+
+    /**
+     * The species column counted from the names of the place's default list (subfamily -> names, as
+     * PlaceViewTotalDb.speciesBySubfamily reads them; reviews of 21 Dec 2026): one slice a subfamily, largest first,
+     * so the column sums to the list. Names without a subfamily make one slice, NOT_PLACED, last; none when the list
+     * has no such name.
+     */
+    public static List<Slice> listSlices(Map<String, Integer> bySubfamily) {
+        List<Slice> out = new ArrayList<>();
+        if (bySubfamily == null) return out;
+        Map<String, Integer> named = new HashMap<>();
+        int unplaced = 0;
+        for (Map.Entry<String, Integer> e : bySubfamily.entrySet()) {
+            int v = e.getValue() == null ? 0 : e.getValue();
+            if (v <= 0) continue;
+            if (placeholder(e.getKey())) { unplaced += v; continue; }
+            String k = e.getKey().trim().toLowerCase(Locale.ROOT);
+            named.merge(k.substring(0, 1).toUpperCase(Locale.ROOT) + k.substring(1), v, Integer::sum);
+        }
+        for (Map.Entry<String, Integer> e : named.entrySet()) out.add(new Slice(e.getKey(), e.getValue()));
+        out.sort(Comparator.comparingInt((Slice x) -> -x.value).thenComparing(x -> x.label));
+        if (unplaced > 0) out.add(new Slice(NOT_PLACED, unplaced));
+        return out;
+    }
+
     static String pct1(double part, double whole) { return String.format(Locale.ROOT, "%.1f", 100.0 * part / whole); }
 
     static String pct0(int part, int whole) {
@@ -68,10 +101,17 @@ public final class PlaceCharts {
     /** Horizontal bars, largest first; each label and number opens linkBase + the subfamily (lower case). */
     public static String bars(String title, String note, List<Slice> slices, String linkBase) {
         if (slices == null || slices.isEmpty()) return "";
-        int max = slices.get(0).value;
+        int max = 1;
+        for (Slice s : slices) max = Math.max(max, s.value);
         StringBuilder b = new StringBuilder("<div class=\"pc_bars\">");
         for (Slice s : slices) {
             String href = Html.escAttr(linkBase + Html.url(s.label.toLowerCase(Locale.ROOT)));
+            if (NOT_PLACED.equals(s.label)) {   // names without a subfamily (listSlices): no subfamily page to open
+                b.append("<div class=\"pc_row\"><span class=\"pc_label\">").append(Html.esc(s.label)).append("</span>")
+                 .append("<span class=\"pc_track\"><span class=\"pc_fill\" style=\"width:").append(pct1(s.value, max)).append("%\"></span></span>")
+                 .append("<span class=\"pc_num\">").append(n(s.value)).append("</span></div>");
+                continue;
+            }
             b.append("<div class=\"pc_row\"><a class=\"pc_label\" href=\"").append(href).append("\">").append(Html.esc(s.label)).append("</a>")
              .append("<span class=\"pc_track\"><span class=\"pc_fill\" style=\"width:").append(pct1(s.value, max)).append("%\"></span></span>")
              .append("<a class=\"pc_num\" href=\"").append(href).append("\">").append(n(s.value)).append("</a></div>");
@@ -87,28 +127,51 @@ public final class PlaceCharts {
      * species bars alone; empty when there is neither.
      */
     public static String subfamilies(List<Slice> species, List<Slice> specimens, String linkBase) {
+        return subfamilies(species, specimens, linkBase, false);
+    }
+
+    /**
+     * fromList (reviews of 21 Dec 2026): the species are listSlices (the names of the place's default list). Then the
+     * chart has no row for a placeholder ("(Formicidae)", "Other", blank) unless the list has names without a
+     * subfamily: those make the row NOT_PLACED, which is no link and carries the specimens of the placeholder slices.
+     */
+    public static String subfamilies(List<Slice> species, List<Slice> specimens, String linkBase, boolean fromList) {
         if (species == null) species = new ArrayList<>();
+        String listWords = fromList ? "Species and morphospecies on this place's list in its default view"
+            : "Species and morphospecies on this place's list";
         if (specimens == null || specimens.isEmpty()) {
-            return bars("Species per subfamily", "Species and morphospecies on this place's list, largest first; a name"
+            return bars("Species per subfamily", listWords + ", largest first; a name"
                 + " opens that subfamily here.", species, linkBase);
         }
         if (species.isEmpty() && specimens.isEmpty()) return "";
         Map<String, Integer> sp = new LinkedHashMap<>();
         for (Slice s : species) sp.put(s.label, s.value);
         Map<String, Integer> spec = new HashMap<>();
-        for (Slice s : specimens) spec.put(s.label, s.value);
         List<String> rows = new ArrayList<>(sp.keySet());
-        for (Slice s : specimens) if (!sp.containsKey(s.label)) rows.add(s.label);   // specimens sorted largest first
-        int maxSp = species.isEmpty() ? 1 : species.get(0).value;
-        int maxSpec = specimens.get(0).value;
+        for (Slice s : specimens) {   // specimens sorted largest first
+            if (fromList && placeholder(s.label)) {
+                if (sp.containsKey(NOT_PLACED)) spec.merge(NOT_PLACED, s.value, Integer::sum);
+                continue;
+            }
+            spec.put(s.label, s.value);
+            if (!sp.containsKey(s.label)) rows.add(s.label);
+        }
+        int maxSp = 1;
+        for (Slice s : species) maxSp = Math.max(maxSp, s.value);
+        int maxSpec = 1;
+        for (int v : spec.values()) maxSpec = Math.max(maxSpec, v);
         StringBuilder b = new StringBuilder("<div class=\"pc_bars\"><div class=\"pc_row2 pc_head2\"><span></span>"
             + "<span class=\"pc_colhead\">Species</span><span class=\"pc_colhead\">Specimens</span></div>");
         for (String label : rows) {
             String href = Html.escAttr(linkBase + Html.url(label.toLowerCase(Locale.ROOT)));
-            b.append("<div class=\"pc_row2\"><a class=\"pc_label\" href=\"").append(href).append("\">").append(Html.esc(label)).append("</a>");
+            boolean plain = fromList && NOT_PLACED.equals(label);   // no subfamily page to open
+            if (plain) b.append("<div class=\"pc_row2\"><span class=\"pc_label\">").append(Html.esc(label)).append("</span>");
+            else b.append("<div class=\"pc_row2\"><a class=\"pc_label\" href=\"").append(href).append("\">").append(Html.esc(label)).append("</a>");
             Integer a = sp.get(label);
             b.append("<span class=\"pc_cell\">");
-            if (a != null) b.append("<span class=\"pc_track\"><span class=\"pc_fill\" style=\"width:").append(pct1(a, maxSp)).append("%\"></span></span>")
+            if (a != null && plain) b.append("<span class=\"pc_track\"><span class=\"pc_fill\" style=\"width:").append(pct1(a, maxSp)).append("%\"></span></span>")
+                            .append("<span class=\"pc_num\">").append(n(a)).append("</span>");
+            else if (a != null) b.append("<span class=\"pc_track\"><span class=\"pc_fill\" style=\"width:").append(pct1(a, maxSp)).append("%\"></span></span>")
                             .append("<a class=\"pc_num\" href=\"").append(href).append("\">").append(n(a)).append("</a>");
             b.append("</span><span class=\"pc_cell\">");
             Integer c = spec.get(label);
@@ -117,7 +180,7 @@ public final class PlaceCharts {
             b.append("</span></div>");
         }
         b.append("</div>");
-        return section("Species and specimens per subfamily", "Species and morphospecies on this place's list, and the"
+        return section("Species and specimens per subfamily", listWords + ", and the"
             + " specimens in AntWeb from this place, by subfamily, most species first; a name opens that subfamily here.", b.toString())
             .replaceFirst("class=\"pc_section\"", "class=\"pc_section pc_wide\"");   // the whole width of the charts
     }

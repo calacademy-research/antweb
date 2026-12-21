@@ -53,8 +53,9 @@ public final class CompareImages {
 
     /** The fields of a page's place that Advanced Search has (Brian Fisher, 2026-12-18: place and taxon pages link
      *  View images and Compare species within their place). From Overviewable.getSearchCriteria(): null (no place)
-     *  gives "", each kept field as "&key=value" URL-encoded; a place with none of these fields (a region,
-     *  subregion or museum) gives null, so the page shows no link rather than a world-wide search under its name. */
+     *  gives "", each kept field as "&key=value" URL-encoded; a place with none of these fields (a museum's
+     *  name) gives null, so the page shows no link rather than a world-wide search under its name. A region and a
+     *  subregion are search fields since 2026-12-21 (their countries); beside a country they are left out. */
     public static String placeSearch(String searchCriteria) {
         if (searchCriteria == null) return "";
         StringBuilder sb = new StringBuilder();
@@ -62,7 +63,8 @@ public final class CompareImages {
             int eq = part.indexOf('=');
             if (eq <= 0) continue;
             String key = part.substring(0, eq);
-            if (!java.util.Set.of("country", "adm1", "bioregion", "project").contains(key)) continue;
+            if (!java.util.Set.of("country", "adm1", "bioregion", "project", "region", "subregion").contains(key)) continue;
+            if (("region".equals(key) || "subregion".equals(key)) && ("&" + searchCriteria).contains("&country=")) continue;
             sb.append('&').append(key).append('=')
               .append(java.net.URLEncoder.encode(part.substring(eq + 1), java.nio.charset.StandardCharsets.UTF_8));
         }

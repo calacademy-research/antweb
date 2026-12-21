@@ -134,4 +134,58 @@ public class PlaceChartsTest extends TestCase {
         String only = PlaceCharts.subfamilies(species, new java.util.ArrayList<>(), "b");
         assertTrue(only, only.contains("Species per subfamily") && !only.contains("Specimens"));
     }
+
+    /**
+     * Reviews of 21 Dec 2026: the chart's species column did not add up to the list it names (Malagasy 3,050, its list
+     * 1,470; Afrotropical about 6,900, list 2,893): it used the stored pie of every row of the list. The column is now
+     * counted from the names of the place's default list (PlaceViewTotalDb.speciesBySubfamily), so it sums to the
+     * page's "Species / subspecies / morphospecies".
+     */
+    public void testListSlicesCountTheNamesOfTheDefaultList() {
+        Map<String, Integer> by = new LinkedHashMap<>();
+        by.put("ponerinae", 200);
+        by.put("myrmicinae", 900);
+        by.put("", 2);
+        by.put("(formicidae)", 1);
+        by.put("  Dorylinae ", 30);
+        List<PlaceCharts.Slice> s = PlaceCharts.listSlices(by);
+        assertEquals(4, s.size());
+        assertEquals("Myrmicinae", s.get(0).label);
+        assertEquals(900, s.get(0).value);
+        assertEquals("Dorylinae", s.get(2).label);
+        // names with no subfamily: one row, named in plain words, last
+        assertEquals(PlaceCharts.NOT_PLACED, s.get(3).label);
+        assertEquals("Not placed in a subfamily", PlaceCharts.NOT_PLACED);
+        assertEquals(3, s.get(3).value);
+        int sum = 0;
+        for (PlaceCharts.Slice x : s) sum += x.value;
+        assertEquals(1133, sum);
+        assertTrue(PlaceCharts.listSlices(null).isEmpty());
+        assertTrue(PlaceCharts.listSlices(new HashMap<>()).isEmpty());
+    }
+
+    /** No "(Formicidae)" or "Other" row unless the list has names without a subfamily; that row is not a link. */
+    public void testNoPlaceholderRowUnlessTheListHasSuchNames() {
+        Map<String, Integer> by = new LinkedHashMap<>();
+        by.put("myrmicinae", 900);
+        List<PlaceCharts.Slice> specimens = PlaceCharts.slices("{\"label\":\"Myrmicinae\",\"value\":3000},{\"label\":\"(formicidae)\",\"value\":40},"
+            + "{\"label\":\"Other\",\"value\":7},{\"label\":\"Leptanillinae\",\"value\":4}");
+        String html = PlaceCharts.subfamilies(PlaceCharts.listSlices(by), specimens, "https://x/d.do?rank=subfamily&subfamily=", true);
+        assertFalse(html, html.toLowerCase().contains("(formicidae)"));
+        assertFalse(html, html.contains(">Other<"));
+        assertFalse(html, html.contains(PlaceCharts.NOT_PLACED));
+        assertEquals(2, html.split("class=\"pc_row2\"", -1).length - 1);
+        assertTrue(html, html.contains("in its default view"));
+        // the list has such names: one row, its specimens those of the placeholder rows, no link to a subfamily page
+        by.put("", 5);
+        html = PlaceCharts.subfamilies(PlaceCharts.listSlices(by), specimens, "https://x/d.do?rank=subfamily&subfamily=", true);
+        assertTrue(html, html.contains("<span class=\"pc_label\">Not placed in a subfamily</span>"));
+        assertFalse(html, html.contains("subfamily=not"));
+        assertTrue(html, html.contains(">47<"));
+        assertFalse(html, html.toLowerCase().contains("(formicidae)"));
+        assertEquals(3, html.split("class=\"pc_row2\"", -1).length - 1);
+        // the stored pie (a place whose list names are not stored yet) is drawn as before
+        String old = PlaceCharts.subfamilies(PlaceCharts.slices("{\"label\":\"Myrmicinae\",\"value\":900}"), specimens, "b");
+        assertTrue(old, old.contains(">Other<"));
+    }
 }
