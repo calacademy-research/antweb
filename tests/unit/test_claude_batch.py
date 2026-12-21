@@ -6,7 +6,9 @@ layer, the clock and sleep are replaced by fakes.
 Checks: submit, then poll (in_progress, then ended), then the results (succeeded, errored, expired); a quick refusal
 is tried once more, a network error on create is not; a failed poll is tried again; the time limit; the cost at the
 batch price (0.5 x standard); the audit's budget guard runs before anything is sent; the audit's ledger line for a
-success, an errored request and a timeout (batch canceled, upper estimate); the review collects a batch named in its
+success, an errored request and a timeout (batch canceled, upper estimate); the boost (two areas per scheduled run
+until boost_until: one batch of two requests, two reports, two ledger lines; one area after it and without the
+settings; the spend guard before every area); the review collects a batch named in its
 comment for the same head commit instead of sending a new one, and writes "still being processed" when the time
 limit is reached.
 Run: python3 tests/unit/test_claude_batch.py
@@ -266,6 +268,123 @@ assert a.WAIT_S == 5 * 3600
 api = FakeAPI([ENDED], create=[(400, {"error": {"type": "invalid_request_error", "message": "too long"}})])
 code, line, written, text = run_audit(api)
 assert code == 1 and line is None and "too long" in text
+
+# --- The boost: two areas per scheduled run until boost_until (Brian Fisher, 2026-12-21) ----------------------
+# Both areas go out as two requests of ONE batch; each has its own encrypted report and its own ledger line.
+import datetime  # noqa: E402
+
+real_date = datetime.date
+all_chunks = a.chunks()
+
+
+class FakeDate(datetime.date):
+    today_value = real_date(2026, 12, 22)
+
+    @classmethod
+    def today(cls):
+        return cls.today_value
+
+
+def run_scheduled(api, day, budget_check=None, budget=None):
+    """main() for the scheduled run of 01:10 UTC on day; returns (exit code, ledger lines, files written, summary)."""
+    install(api)
+    a.cb.poll = fast_poll(Clock())
+    a.budget_check = budget_check or (lambda now, pending=0.0: (True, ["- Estimated credit left before this run: $40.00", "- since"]))
+    real_load = a.load_budget
+    if budget is not None:
+        a.load_budget = lambda path=None: budget
+    out = Path(tempfile.mkdtemp())
+    summary = out / "summary.md"
+    os.environ.update({"ANTHROPIC_API_KEY": "test-key", "AREA": "", "SCHEDULE": "10 1 * * *", "OUT": str(out / "o"),
+                       "SLOT_HOURS": "0,1,2,4,5,6,8,9,10,17,18,22", "GITHUB_RUN_ID": "78", "GITHUB_STEP_SUMMARY": str(summary)})
+    FakeDate.today_value = day
+    a.datetime.date = FakeDate
+    try:
+        code = a.main()
+        ledger = out / "o" / "ledger-line.tsv"
+        return (code, ledger.read_text().splitlines() if ledger.exists() else [],
+                sorted(p.name for p in (out / "o").iterdir()), summary.read_text() if summary.exists() else "")
+    finally:
+        a.datetime.date = real_date
+        a.cb.poll = real_poll
+        a.budget_check = real_budget_check
+        a.load_budget = real_load
+        os.environ["SCHEDULE"] = ""
+        shutil.rmtree(out)
+
+
+def expected(day, count):
+    """The areas of the 01:10 run (slot 1) on day: count areas from count x the run's number in the rotation."""
+    r = (day - a.FIRST_DAY).days * a.SLOTS + 1
+    return [all_chunks[(count * r + i) % len(all_chunks)][0] for i in range(count)]
+
+
+# Within the window (the repository's budget file: two areas until 2027-01-04): two distinct areas, one batch of two
+# requests, two reports, two ledger lines.
+IN, AFTER = real_date(2026, 12, 22), real_date(2027, 1, 5)
+one, two = expected(IN, 2)
+assert one != two
+api = FakeAPI([RUNNING, ENDED], [ok_line("audit-" + two), ok_line("audit-" + one)])
+code, ledger, written, text = run_scheduled(api, IN)
+assert code == 0, text
+assert api.count("POST", URL) == 1, "one batch"
+assert [r["custom_id"] for r in api.calls[0][2]["requests"]] == ["audit-" + one, "audit-" + two]
+assert all(r["params"]["system"] == a.SYSTEM and r["params"]["max_tokens"] == 32000 for r in api.calls[0][2]["requests"])
+assert f"Area: {one} (" in api.calls[0][2]["requests"][0]["params"]["messages"][0]["content"]
+assert f"Area: {two} (" in api.calls[0][2]["requests"][1]["params"]["messages"][0]["content"]
+assert len(ledger) == 2, ledger
+assert [x.split("\t")[1:5] for x in ledger] == [["78", "audit", "0.4000", f"{one} batch {BID}"],
+                                                ["78", "audit", "0.4000", f"{two} batch {BID}"]], ledger
+reports = [w for w in written if w.endswith(".md.cms")]
+assert len(reports) == 2 and reports[0].startswith(f"audit-{min(one, two)}-") and "report.md" not in written, written
+assert f"`{one}`" in text and f"`{two}`" in text and "2 areas" in text
+
+# One of the two errored: its ledger line is $0, the other's report and cost are kept, the run fails.
+api = FakeAPI([ENDED], [ok_line("audit-" + one), {"custom_id": "audit-" + two, "result": {"type": "expired"}}])
+code, ledger, written, text = run_scheduled(api, IN)
+assert code == 1 and [x.split("\t")[2:4] for x in ledger] == [["audit", "0.4000"], ["audit-failed", "0.0000"]], ledger
+assert len([w for w in written if w.endswith(".md.cms")]) == 1
+
+# Not ended in time: the batch is canceled once and both areas are booked at their upper estimate.
+api = FakeAPI([RUNNING])
+code, ledger, written, text = run_scheduled(api, IN)
+assert code == 1 and [x.split("\t")[2] for x in ledger] == ["audit-timeout"] * 2 and api.count("POST", f"{URL}/{BID}/cancel") == 1
+assert all(float(x.split("\t")[3]) > 0 for x in ledger)
+
+# The spend guard is asked for every area before it is sent, with what the areas already taken may cost: when the
+# second would reach the reserve, only the first is sent.
+asked = []
+
+
+def guard(now, pending=0.0):
+    asked.append(pending)
+    return (pending == 0, ["- Estimated credit left before this run: $100.50 (audits pause at $100.00)", "- since"]
+            if pending == 0 else ["- Audit paused: estimated credit left $99.95, reserve $100.00"])
+
+
+api = FakeAPI([ENDED], [ok_line("audit-" + one)])
+code, ledger, written, text = run_scheduled(api, IN, budget_check=guard)
+assert code == 0 and len(api.calls[0][2]["requests"]) == 1 and len(ledger) == 1 and one in ledger[0], (code, ledger)
+assert asked[0] == 0 and len(asked) == 2 and 0 < asked[1] < 1, asked
+assert f"Area not audited: `{two}`" in text and "Audit paused" in text
+# paused at the first area: nothing is sent
+api = FakeAPI([ENDED])
+code, ledger, written, text = run_scheduled(api, IN, budget_check=lambda now, pending=0.0: (False, ["- Audit paused: x"]))
+assert code == 0 and not api.calls and ledger == [] and f"Area not audited: `{one}`" in text
+
+# After the window: one area, the one the rotation gave before the boost existed; one request, one ledger line.
+(only,) = expected(AFTER, 1)
+api = FakeAPI([ENDED], [ok_line("audit-" + only)])
+code, ledger, written, text = run_scheduled(api, AFTER)
+assert code == 0 and len(api.calls[0][2]["requests"]) == 1 and len(ledger) == 1 and f"\t{only} batch {BID}" in ledger[0]
+assert len([w for w in written if w.endswith(".md.cms")]) == 1 and "2 areas" not in text
+
+# Settings absent from the budget file: one area, also inside what would be the window.
+(only,) = expected(IN, 1)
+plain = {k: v for k, v in a.load_budget().items() if not k.startswith("boost_")}
+api = FakeAPI([ENDED], [ok_line("audit-" + only)])
+code, ledger, written, text = run_scheduled(api, IN, budget=plain)
+assert code == 0 and [r["custom_id"] for r in api.calls[0][2]["requests"]] == ["audit-" + only] and len(ledger) == 1
 
 # --- The review --------------------------------------------------------------------------------------------
 SHA = "0123456789abcdef0123456789abcdef01234567"
