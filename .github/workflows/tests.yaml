@@ -184,6 +184,8 @@ jobs:
         run: python3 tests/unit/test_tool_use_order.py
       - name: place pages offer View images and Compare species (tests/unit/test_place_page_tools.py)
         run: python3 tests/unit/test_place_page_tools.py
+      - name: Place pages, their links, images pages and counts agree (reviews of 21 Dec; tests/unit/test_place_links_images_counts.py)
+        run: python3 tests/unit/test_place_links_images_counts.py
 
       - name: The nightly AntCat download runs before set 1 takes its connection (tests/unit/test_set1_prefetch.py)
         run: python3 tests/unit/test_set1_prefetch.py
