@@ -455,9 +455,8 @@ public class Map {
           // We could choose to not display these. Would do so in the BrowseAction class.
         }
 
-        // a value of 1 indicates that we want a single record to verify that a map should exist.  Do not sort to be faster.
-        // a value of 0 indicates that just run it without sorting.  Assumed to be small.
-        // a value of 5000 will set a limit and have those results ordered to increase randomness.
+        // maxMapPoints of 1 (or less; no caller passes less) asks only whether a map should exist: one record.
+        // A larger value is the most points drawn (never more than MAXMAPPOINTS), sampled evenly (MapSample).
 
         //A.log("setPoints() taxon:" + taxon + " localityOverview:" + overview + " maxMapPoints:" + maxMapPoints + " geolocaleFocus:" + geolocaleFocus);
      
@@ -869,16 +868,16 @@ public class Map {
      * of specimens. When the map holds fewer points than there are (its cap), it says how many of how many.
      */
     public static String statsLine(int specimenCount, int localityCount, int pointCount, int totalPointCount, int maxPoints) {
-        String specimens = String.format("%,d %s", specimenCount, specimenCount == 1 ? "specimen" : "specimens");
+        String specimens = String.format(java.util.Locale.US, "%,d %s", specimenCount, specimenCount == 1 ? "specimen" : "specimens");
         boolean cut = totalPointCount > pointCount;
         if (localityCount > 0) {
-            String at = specimens + String.format(" at %,d %s; ", localityCount, localityCount == 1 ? "locality" : "localities");
-            if (cut) return at + String.format("the map shows %,d of the %,d localities with coordinates", pointCount, totalPointCount);
-            return at + String.format("%,d %s", pointCount, pointCount == 1 ? "locality has coordinates" : "localities have coordinates");
+            String at = specimens + String.format(java.util.Locale.US, " at %,d %s; ", localityCount, localityCount == 1 ? "locality" : "localities");
+            if (cut) return at + String.format(java.util.Locale.US, "the map shows %,d of the %,d localities with coordinates", pointCount, totalPointCount);
+            return at + String.format(java.util.Locale.US, "%,d %s", pointCount, pointCount == 1 ? "locality has coordinates" : "localities have coordinates");
         }
         String once = " (a species is drawn once at each place)";
-        if (cut) return specimens + String.format("; the map shows %,d of %,d points", pointCount, totalPointCount) + once;
-        return specimens + String.format("; %,d %s on the map", pointCount, pointCount == 1 ? "point" : "points") + once;
+        if (cut) return specimens + String.format(java.util.Locale.US, "; the map shows %,d of %,d points", pointCount, totalPointCount) + once;
+        return specimens + String.format(java.util.Locale.US, "; %,d %s on the map", pointCount, pointCount == 1 ? "point" : "points") + once;
     }
 
     // A map of localities made from a search: per locality, the specimens and species of the search there, keyed by

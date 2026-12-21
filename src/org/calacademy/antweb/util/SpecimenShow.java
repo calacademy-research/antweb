@@ -89,7 +89,7 @@ public final class SpecimenShow {
             // so the page never says "No images" of a specimen that has some
             List<String> others = new ArrayList<>(images.keySet());
             others.sort(java.util.Comparator.comparing((String k) -> k.replaceAll("\\d+$", ""))
-                .thenComparingInt(k -> { String n = k.replaceAll("^\\D+", ""); return n.isEmpty() ? 0 : Integer.parseInt(n); }));
+                .thenComparingLong(k -> { String n = k.replaceAll("^\\D+", "").replaceAll("\\D.*$", ""); return n.isEmpty() ? 0L : n.length() > 15 ? Long.MAX_VALUE : Long.parseLong(n); }));
             for (String key : others) {
                 if (images.get(key) != null && keys.size() < OVERVIEW_SHOTS.length) keys.add(key);
             }

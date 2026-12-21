@@ -72,7 +72,8 @@ public class SpecimenShowTest extends TestCase {
     }
 
     public void testOtherViewsWithOddNumbersAreStillShown() {
-        // a key whose number is followed by a letter, or is too long for an int: sorted, not an error
+        // a key whose number is followed by a letter, or is too long for an int: sorted (by its letters, then its
+        // number), not an error
         Hashtable<String, SpecimenImage> h = new Hashtable<>();
         for (String key : new String[] {"v99999999999", "v2b", "v1"}) {
             SpecimenImage image = new SpecimenImage();
@@ -80,7 +81,7 @@ public class SpecimenShowTest extends TestCase {
             image.setShot("v");
             h.put(key, image);
         }
-        assertEquals(Arrays.asList("v1", "v2b", "v99999999999"), SpecimenShow.overviewShots(h));
+        assertEquals(Arrays.asList("v1", "v99999999999", "v2b"), SpecimenShow.overviewShots(h));
     }
 
     public void testBaseCodeOfAPart() {
