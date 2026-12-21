@@ -19,6 +19,13 @@
     String ohKeep = (ohStatus == null || ohStatus.trim().isEmpty()) ? "" : "&statusSet=" + Html.url(ohStatus.trim());
     String overviewUrl = overview.getThisPageTarget() + ohKeep;
 
+    // The species of the place's list in its default view (PlaceViewTotalDb, set by OverviewAction and TaxaPageAction),
+    // the number the page and the list's header show; not counted yet: the stored count of every list row (2026-12-21:
+    // the Images menu said "6,951 Species" beside a list of 2,893).
+    int ohSpecies = overview.getSpeciesCount();
+    Object ohTotals = request.getAttribute("placeViewTotals");
+    if (ohTotals instanceof int[] && ((int[]) ohTotals).length > 1 && ((int[]) ohTotals)[1] >= 0) ohSpecies = ((int[]) ohTotals)[1];
+
     int maxSpeciesCount = 700;
 
 //    if (LoginMgr.isCurator(request)) maxSpeciesCount = 2000;    
@@ -53,10 +60,10 @@
 						<li><a href="<%= AntwebProps.getDomainApp() %>/taxonomicPage.do?rank=subfamily&<%= overview.getParams() %>&images=true<%= Html.escAttr(ohKeep) %>">Subfamilies</a></li>  
 						<li><a href="<%= AntwebProps.getDomainApp() %>/taxonomicPage.do?rank=genus&<%= overview.getParams() %>&images=true<%= Html.escAttr(ohKeep) %>">Genera</a></li> 
 
-					  <% if (overview.getSpeciesCount() < maxSpeciesCount) { %>                            
+					  <% if (ohSpecies < maxSpeciesCount) { %>                            
 						<li><a href="<%= AntwebProps.getDomainApp() %>/taxonomicPage.do?rank=species&<%= overview.getParams() %>&images=true<%= Html.escAttr(ohKeep) %>">Species</a></li> 
 					  <% } else {  %>
-						<li><%= Formatter.commaFormat(overview.getSpeciesCount()) %> Species</li>   <!--span class="numbers"></span -->
+						<li><%= Formatter.commaFormat(ohSpecies) %> Species</li>   <!--span class="numbers"></span -->
 					  <% } %>                          
 					</ul>
 				</div>

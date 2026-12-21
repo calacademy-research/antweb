@@ -7,9 +7,15 @@
   {
     String pcSubfamilyBase = AntwebProps.getDomainApp() + "/description.do?" + overview.getParams() + "&rank=subfamily&subfamily=";
     // species and specimens per subfamily in one chart, two columns (Brian Fisher 2026-12-12; PlaceCharts.subfamilies)
+    // 2026-12-21: the species column counts the names of the place's default list (OverviewAction: the stored names of
+    // PlaceViewTotalDb by subfamily), so it sums to "Species / subspecies / morphospecies" above; a place whose names
+    // are not stored yet shows the stored pie of its list rows, as before.
+    java.util.Map<String, Integer> pcBySubfamily = (java.util.Map<String, Integer>) request.getAttribute("placeSpeciesBySubfamily");
+    boolean pcFromList = pcBySubfamily != null && !pcBySubfamily.isEmpty();
     String pcSpecies = org.calacademy.antweb.util.PlaceCharts.subfamilies(
-        org.calacademy.antweb.util.PlaceCharts.slices(overview.getTaxonSubfamilyDistJson()),
-        isSpeciesListOnly ? null : org.calacademy.antweb.util.PlaceCharts.slices(overview.getSpecimenSubfamilyDistJson()), pcSubfamilyBase);
+        pcFromList ? org.calacademy.antweb.util.PlaceCharts.listSlices(pcBySubfamily)
+                   : org.calacademy.antweb.util.PlaceCharts.slices(overview.getTaxonSubfamilyDistJson()),
+        isSpeciesListOnly ? null : org.calacademy.antweb.util.PlaceCharts.slices(overview.getSpecimenSubfamilyDistJson()), pcSubfamilyBase, pcFromList);
     String pcSpecimens = "";
     String pcEndemism = showEndemism ? org.calacademy.antweb.util.PlaceCharts.endemism(validShown,
         overview.getEndemicSpeciesCount(), overview.getIntroducedSpeciesCount()) : "";
