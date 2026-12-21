@@ -117,7 +117,7 @@
 	// replaces "Names from: Specimens collected here"; specimen=true still opens it (TaxaPageAction).
 	boolean canShowSpeciesListTool = false;
 	String editSpeciesListUrl = null;
-	String allSpecimensUrl = null;     // null: no link (a bot)
+	String allSpecimensUrl = null;     // null: no link (a bot, or the Bolton World Catalog page)
 	String allSpecimensLabel = null;
 	if (overview instanceof Geolocale || overview instanceof Project) {
       canShowSpeciesListTool = overview.isCanShowSpeciesListTool(accessLogin) || LoginMgr.isAdmin(accessLogin);

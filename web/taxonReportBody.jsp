@@ -112,7 +112,7 @@
     // specimens collected in").
     String genusOnlySearch = null;
     // Each kind of place with a filter Advanced Search reads (PlaceTaxonNotes.specimenSearchCriteria); null without a place.
-    if (!HttpUtil.isBot(request)) genusOnlySearch = org.calacademy.antweb.PlaceTaxonNotes.allSpecimensUrl(overview);
+    if (!HttpUtil.isBot(request)) genusOnlySearch = org.calacademy.antweb.PlaceTaxonNotes.specimensUrl(overview);
     // 2026-11-02: the Not curated column of genus rows (ListView.GenusRows.showsNotCurated): Valid and Curated, on
     // countries, adm1s, museums and bioregions (stored nightly; replaces Other specimens).
     boolean showNotCuratedColumn = Rank.GENUS.equals(pageRank) && genusRows != null && genusRows.showsNotCurated();

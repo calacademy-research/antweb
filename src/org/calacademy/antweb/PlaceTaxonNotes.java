@@ -360,8 +360,18 @@ public final class PlaceTaxonNotes {
         return null;
     }
 
-    /** The specimen search of every specimen of a museum, place, project or all of AntWeb; null without a place. */
+    /**
+     * The address of the "List all specimens ..." link of a museum, place or project page; null where the page shows
+     * no such link: without a place, and on the Bolton World Catalog page (project=worldants; Brian Fisher,
+     * 2026-12-21: the catalog is a list of names, so the page offers no specimen list at all).
+     */
     public static String allSpecimensUrl(Overview overview) {
+        if (overview != null && Project.WORLDANTS.equals(overview.getName())) return null;
+        return specimensUrl(overview);
+    }
+
+    /** The specimen search of every specimen of a museum, place, project or all of AntWeb; null without a place. */
+    public static String specimensUrl(Overview overview) {
         String c = specimenSearchCriteria(overview);
         if (c == null) return null;
         return AntwebProps.getDomainApp() + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
@@ -385,7 +395,7 @@ public final class PlaceTaxonNotes {
     /** The place's specimen search ("List all specimens collected in <place>"), or null (no place search). */
     public static String placeSearchUrl(Overview overview) {
         if (isAllOfAntWeb(overview)) return null;
-        return allSpecimensUrl(overview);
+        return specimensUrl(overview);
     }
 
     /** "Acropyga mz01", "Acropyga (indet)", "Pheidole a x" */
