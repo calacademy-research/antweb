@@ -33,6 +33,16 @@ public final class SmartSearch {
 
     public static ActionForward answer(String typed, Connection connection, ActionMapping mapping,
                                        HttpServletRequest request, HttpServletResponse response) throws IOException {
+        return answer(typed, connection, mapping, request, response, false);
+    }
+
+    /**
+     * allNames (description.do?taxonName=<text>&matches=names, the box's line "1,234 more names: show all"; a user,
+     * 2026-12-21): the page that lists every name of the text (up to SmartSuggest.ALL_NAMES), subspecies included,
+     * also when the text is exactly a name (Camponotus).
+     */
+    public static ActionForward answer(String typed, Connection connection, ActionMapping mapping,
+                                       HttpServletRequest request, HttpServletResponse response, boolean allNames) throws IOException {
         String q = typed == null ? "" : typed.trim();
         if (q.length() > 100) q = q.substring(0, 100);
         List<String> codes = new ArrayList<>();
@@ -41,8 +51,8 @@ public final class SmartSearch {
         } catch (Exception e) {
             s_log.warn("answer() codes e:" + e);
         }
-        SmartSuggest s = SuggestAction.suggest(q, codes, SmartSuggest.PER_GROUP_LIST);
-        SmartSuggest.Item direct = s.direct();
+        SmartSuggest s = SuggestAction.suggest(q, codes, SmartSuggest.PER_GROUP_LIST, allNames ? SmartSuggest.ALL_NAMES : SmartSuggest.PER_GROUP_LIST);
+        SmartSuggest.Item direct = allNames ? null : s.direct();
         if (direct != null) {
             HttpUtil.sendRedirect(AntwebProps.getDomainApp() + "/" + direct.url, request, response);
             return null;

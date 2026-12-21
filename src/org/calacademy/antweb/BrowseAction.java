@@ -794,6 +794,12 @@ We are showin the full map of ponerinae for every adm1.
 		DataSource dataSource = getDataSource(request, "conPool");
 		connection = DBUtil.getConnection(dataSource, dbMethodName);
 
+		// &matches=names (the search box's line "1,234 more names: show all"; a user, 2026-12-21): the page that lists
+		// every name of the text, also when the text is exactly a name.
+		String typedForList = browseForm.getTaxonName();
+		if ("names".equals(request.getParameter("matches")) && typedForList != null && !typedForList.trim().isEmpty())
+		  return org.calacademy.antweb.search.SmartSearch.answer(typedForList, connection, mapping, request, response, true);
+
 		Taxon fetchTaxon = null;
 		
 		String authorDate = browseForm.getAuthorDate();

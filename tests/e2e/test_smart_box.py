@@ -112,3 +112,43 @@ def test_a_code_typed_with_a_space_finds_its_specimen():
         page = new_session().get(BASE_URL + path, timeout=max(TIMEOUT, 120))
         assert page.status_code == 200 and "code=casent0103190" in page.url, (path, page.status_code, page.url)
         assert _title(page).upper().endswith("CASENT0103190") or "CASENT0103190" in _title(page).upper(), _title(page)
+
+
+# ---------- subspecies with their species, and the line of more names (a user, 2026-12-21) ----------
+
+def _plain(names):
+    """The names of a suggestion group that are current names: not the line of more names, not an old name ("X: now Y")."""
+    return [i["label"] for i in names if not i.get("more") and ": now " not in i["label"]]
+
+
+def test_a_genus_lists_species_and_subspecies_together_and_says_how_many_more():
+    """"I don't like that sub-species names don't show when you type in the genus": the six names were the shortest.
+    After the genus its species and subspecies come by the alphabet, and the last line says how many more there are."""
+    names = _suggest("Camponotus").get("name") or []
+    labels = _plain(names)
+    assert labels and labels[0] == "Camponotus", labels
+    rest = [n.lower().split() for n in labels[1:]]
+    assert rest == sorted(rest), "not in the order of the alphabet: %s" % labels
+    more = [i for i in names if i.get("more")]
+    assert len(more) == 1 and names[-1] is more[0], names
+    assert re.fullmatch(r"[\d,]+ more names: show all", more[0]["label"]), more[0]
+    assert more[0]["url"] == "description.do?taxonName=Camponotus&matches=names", more[0]
+
+
+def test_the_list_of_all_names_of_a_genus_has_its_subspecies_after_their_species():
+    r = new_session().get(BASE_URL + "/description.do", params={"taxonName": "Camponotus", "matches": "names"},
+                          timeout=max(TIMEOUT, 120), allow_redirects=False)
+    assert r.status_code == 200, "matches=names did not list the names: %s" % r.status_code
+    m = re.search(r'<ul class="aw-smart-list aw-smart-name">(.*?)</ul>', r.text, re.S)
+    assert m, "no list of names"
+    labels = [re.sub(r"<[^>]+>", "", a).strip() for a in re.findall(r"<li>\s*<a [^>]*>(.*?)</a>", m.group(1), re.S)]
+    current = [n for n in labels if n.startswith("Camponotus")]
+    assert len(current) > 500, "only %d names of Camponotus" % len(current)
+    three = [k for k, n in enumerate(current) if len(n.split()) == 3]
+    assert three, "no subspecies in the list of all names of Camponotus"
+    for k in three[:200]:
+        assert current[k - 1].split()[:2] == current[k].split()[:2], \
+            "%s does not follow its species (%s)" % (current[k], current[k - 1])
+    # the page of a typed part of a name (50 names) links to all of them
+    part = _typed("Camponotus a")
+    assert 'id="smart_all_names"' in part.text and "matches=names" in part.text, "no link to all names"

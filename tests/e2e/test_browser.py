@@ -297,6 +297,31 @@ def test_enter_on_a_highlighted_suggestion_opens_it(desktop):
         page.close()
 
 
+def test_the_line_of_more_names_opens_the_list_of_all_names(desktop):
+    """A user, 2026-12-21: subspecies did not show under a typed genus. The box's last line of names says how many
+    more there are; choosing it opens the page that lists every name, subspecies included."""
+    page = desktop.new_page()
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    try:
+        page.goto(BASE_URL + "/", wait_until="load")
+        field_ = page.locator(HEADER_BOX).first
+        field_.click()
+        field_.press_sequentially("Camponotus", delay=80)
+        more = page.locator(".smart_box .smart_box_more").first
+        more.wait_for(state="visible", timeout=SUGGEST_TIMEOUT_MS)
+        assert "more names: show all" in more.inner_text(), more.inner_text()
+        with page.expect_navigation(timeout=PAGE_TIMEOUT_MS):
+            more.click()
+        page.wait_for_load_state("load")
+        assert "matches=names" in page.url, page.url
+        names = page.locator(".aw-smart-results .aw-smart-name li")
+        assert names.count() > 500, f"only {names.count()} names listed on {page.url}"
+        assert not _unexpected(errors), errors
+    finally:
+        page.close()
+
+
 # b. no uncaught JavaScript errors -------------------------------------------------------
 
 @pytest.mark.parametrize("name", list(KEY_PAGES))

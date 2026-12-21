@@ -30,7 +30,8 @@ import org.calacademy.antweb.util.TaxonMgr;
 /**
  * /suggest.do?q=... (Brian Fisher, 2026-12-19; the smart search box): the suggestions for what was typed, as JSON
  * {"q":..., "groups":[{"kind":"combo"|"name"|"place"|"code","items":[{"label","url"}]}]}, groups without items left
- * out. Names and places from memory (TaxonMgr, GeolocaleMgr), specimen codes from the database (prefix, indexed) when
+ * out. When more names match than are shown, the last item of the names is {"label":"1,234 more names: show all",
+ * "url", "more":true} (SmartSuggest.moreNames). Names and places from memory (TaxonMgr, GeolocaleMgr), specimen codes from the database (prefix, indexed) when
  * the text, its spaces left out, looks like a code. Public, read-only. Tests: SmartSuggestTest, tests/e2e/test_smart_box.py.
  */
 public final class SuggestAction extends AntwebAction {
@@ -67,7 +68,7 @@ public final class SuggestAction extends AntwebAction {
         for (SmartSuggest.Item i : s.places) placeLabels.add(i.label);
         for (String kind : SmartSuggest.groupOrder(q, nameLabels, placeLabels)) {
             if ("combo".equals(kind)) group(groups, kind, s.combos);
-            else if ("name".equals(kind)) group(groups, kind, s.names);
+            else if ("name".equals(kind)) group(groups, kind, s.names, s.moreNames);
             else if ("place".equals(kind)) group(groups, kind, s.places);
             else group(groups, kind, s.codes);
         }
@@ -132,19 +133,36 @@ public final class SuggestAction extends AntwebAction {
 
     /** The suggestions for the text from the names and places in memory and these codes, at most perGroup in each group. */
     public static SmartSuggest suggest(String q, List<String> codes, int perGroup) {
+        return suggest(q, codes, perGroup, perGroup);
+    }
+
+    /** As suggest, with at most nameLimit names (SmartSuggest.ALL_NAMES: the list of all names of a text). */
+    public static SmartSuggest suggest(String q, List<String> codes, int perGroup, int nameLimit) {
         return SmartSuggest.build(q,
             t -> { List<String> n = TaxonMgr.getPrettyTaxaNames(t); return n == null ? List.of() : n; },
             t -> { List<String> p = GeolocaleMgr.getPlaceNames(t); return p == null ? List.of() : p; },
-            codes, perGroup);
+            codes, perGroup, nameLimit);
     }
 
     private static void group(List<Map<String, Object>> groups, String kind, List<SmartSuggest.Item> items) {
+        group(groups, kind, items, null);
+    }
+
+    /** more: the last line of the group ("1,234 more names: show all", marked "more": true), or null. */
+    private static void group(List<Map<String, Object>> groups, String kind, List<SmartSuggest.Item> items, SmartSuggest.Item more) {
         if (items.isEmpty()) return;
-        List<Map<String, String>> list = new ArrayList<>();
+        List<Map<String, Object>> list = new ArrayList<>();
         for (SmartSuggest.Item i : items) {
-            Map<String, String> m = new LinkedHashMap<>();
+            Map<String, Object> m = new LinkedHashMap<>();
             m.put("label", i.label);
             m.put("url", i.url);
+            list.add(m);
+        }
+        if (more != null) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("label", more.label);
+            m.put("url", more.url);
+            m.put("more", Boolean.TRUE);
             list.add(m);
         }
         Map<String, Object> g = new LinkedHashMap<>();

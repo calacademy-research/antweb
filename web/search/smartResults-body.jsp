@@ -1,7 +1,8 @@
 <%-- Body of search/smartResults.jsp: the names, places and specimen codes that match the text typed in the search box
      (request attributes awSearchText and smartSuggest, a search.SmartSuggest built by search.SmartSearch with up to
      SmartSuggest.PER_GROUP_LIST entries a group), each with its link, in the order of the box's groups; the typed
-     text is shown escaped. Links to the search page (filters.do) and Browse taxa. --%><%@ page language="java" %>
+     text is shown escaped. Names: genera, then species and subspecies by the alphabet; when more match than are shown,
+     a link (smart_all_names) opens the same page with all of them (&matches=names, up to SmartSuggest.ALL_NAMES). Links to the search page (filters.do) and Browse taxa. --%><%@ page language="java" %>
 <%@ page errorPage = "/error.jsp" %>
 <%@ page import="java.util.ArrayList" %>
 <%@ page import="java.util.List" %>
@@ -35,8 +36,10 @@
   <li><a href="<%= Html.escAttr(domainApp + "/" + item.url) %>"><%= Html.esc(item.label) %></a></li>
 <%      } %>
 </ul>
-<%      if (items.size() >= SmartSuggest.PER_GROUP_LIST) { %>
-<p class="aw-smart-more">The first <%= SmartSuggest.PER_GROUP_LIST %> are shown. Type more to narrow the list.</p>
+<%      if ("name".equals(kind) && found.moreNames != null) { %>
+<p class="aw-smart-more">The first <%= String.format(java.util.Locale.US, "%,d", items.size()) %> of <%= String.format(java.util.Locale.US, "%,d", found.namesTotal) %> names are shown. <a id="smart_all_names" href="<%= Html.escAttr(domainApp + "/" + found.moreNames.url) %>">Show all <%= String.format(java.util.Locale.US, "%,d", found.namesTotal) %> names</a>, or type more to narrow the list.</p>
+<%      } else if ("name".equals(kind) ? found.namesTotal > items.size() : items.size() >= SmartSuggest.PER_GROUP_LIST) { %>
+<p class="aw-smart-more">The first <%= String.format(java.util.Locale.US, "%,d", items.size()) %> are shown. Type more to narrow the list.</p>
 <%      }
       }
     } %>

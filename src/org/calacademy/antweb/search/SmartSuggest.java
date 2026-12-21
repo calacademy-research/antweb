@@ -16,6 +16,8 @@ import java.util.regex.Pattern;
  * suggest the search of that name in that place. This class only orders and groups what the lookups found
  * (SuggestAction does the lookups). direct() is the one entry that is exactly what was typed: only that is opened
  * at once on Enter (reviewers 2026-12-21); anything else gets the page that lists the matches (SmartSearch).
+ * Names: the genus first, then its species and subspecies together by the alphabet; when more match than are shown,
+ * moreNames is the line that says how many more and leads to the list of all of them (a user, 2026-12-21).
  * Test: test/.../search/SmartSuggestTest.java.
  */
 public final class SmartSuggest {
@@ -25,6 +27,9 @@ public final class SmartSuggest {
 
     /** Entries shown in each group of the page that lists the matches (search/smartResults.jsp). */
     public static final int PER_GROUP_LIST = 50;
+
+    /** Names shown by the page that lists all names of a text (description.do?taxonName=<text>&matches=names). */
+    public static final int ALL_NAMES = 5000;
 
     private static final Pattern CODE = Pattern.compile("^[A-Za-z][A-Za-z_\\-.]*\\d[A-Za-z0-9_\\-.]*$");
 
@@ -45,6 +50,15 @@ public final class SmartSuggest {
     public final List<Item> names = new ArrayList<>();
     public final List<Item> places = new ArrayList<>();
     public final List<Item> codes = new ArrayList<>();
+
+    /** How many names match the text (names holds the first of them). */
+    public int namesTotal;
+
+    /**
+     * The last line of the names when more match than are shown (a user, 2026-12-21): "1,234 more names: show all",
+     * leading to the page that lists them all; else null. Not one of names: it is never what was typed (direct).
+     */
+    public Item moreNames;
 
     private String text = "";
 
@@ -102,12 +116,26 @@ public final class SmartSuggest {
     /** As build, with at most perGroup entries in each group (the page that lists the matches shows more than the box). */
     public static SmartSuggest build(String q, java.util.function.Function<String, List<String>> nameLookup,
                                      java.util.function.Function<String, List<String>> placeLookup, List<String> codes, int perGroup) {
+        return build(q, nameLookup, placeLookup, codes, perGroup, perGroup);
+    }
+
+    /** As build, with at most perGroup places and codes and at most nameLimit names (ALL_NAMES: the list of all names). */
+    public static SmartSuggest build(String q, java.util.function.Function<String, List<String>> nameLookup,
+                                     java.util.function.Function<String, List<String>> placeLookup, List<String> codes, int perGroup, int nameLimit) {
         SmartSuggest s = new SmartSuggest();
         String text = q == null ? "" : q.trim().replaceAll("\\s+", " ");
         if (text.isEmpty()) return s;
         s.text = text;
         List<String> names = nameLookup.apply(text), places = placeLookup.apply(text);
-        for (String n : best(text, names, perGroup, true)) s.names.add(new Item("name", n, "description.do?taxonName=" + enc(n)));
+        List<String> ordered = best(text, names, Integer.MAX_VALUE, true);
+        s.namesTotal = ordered.size();
+        for (String n : ordered) {
+            if (s.names.size() >= nameLimit) break;
+            s.names.add(new Item("name", n, "description.do?taxonName=" + enc(n)));
+        }
+        if (s.namesTotal > s.names.size() && nameLimit < ALL_NAMES)
+            s.moreNames = new Item("more", String.format(Locale.US, "%,d", s.namesTotal - s.names.size()) + " more names: show all",
+                "description.do?taxonName=" + enc(text) + "&matches=names");
         for (String p : best(text, places, perGroup, false)) s.places.add(new Item("place", p, "place.do?placeName=" + org.calacademy.antweb.util.Html.url(p)));
         if (codes != null)
             for (String c : codes) if (s.codes.size() < perGroup) s.codes.add(new Item("code", c.toUpperCase(Locale.ROOT), "specimen.do?code=" + enc(c)));
@@ -138,23 +166,40 @@ public final class SmartSuggest {
 
     /**
      * The matches that start with the text first, then the rest; within each, for names, genera and higher taxa (one
-     * word) before species (reviewers 2026-12-21: by length alone "Lasius ab" came before Lasiophanes); then shorter
-     * first, then by the alphabet; at most perGroup. Species are not ordered by their number of specimens: the names
-     * in memory (TaxonMgr) carry no counts.
+     * word) before species (reviewers 2026-12-21: by length alone "Lasius ab" came before Lasiophanes), the shorter
+     * first; then species and subspecies together by the alphabet, word by word, so a subspecies comes directly after
+     * its species (a user, 2026-12-21: ordered by length, a subspecies was never among the first six of its genus).
+     * Places: shorter first, then by the alphabet. No entry twice; at most perGroup. Species are not ordered by their
+     * number of specimens: the names in memory (TaxonMgr) carry no counts.
      */
-    private static List<String> best(String text, List<String> found, int perGroup, boolean generaFirst) {
+    private static List<String> best(String text, List<String> found, int perGroup, boolean names) {
         List<String> out = new ArrayList<>();
         if (found == null) return out;
         String t = text.toLowerCase(Locale.ROOT);
-        List<String> sorted = new ArrayList<>(found);
-        sorted.sort(Comparator.comparing((String n) -> n.toLowerCase(Locale.ROOT).startsWith(t) ? 0 : 1)
-            .thenComparing((String n) -> generaFirst && n.trim().indexOf(' ') >= 0 ? 1 : 0)
-            .thenComparing(String::length).thenComparing(String::toString));
+        List<String> sorted = new ArrayList<>(new java.util.LinkedHashSet<>(found));
+        Comparator<String> order = Comparator.comparing((String n) -> n.toLowerCase(Locale.ROOT).startsWith(t) ? 0 : 1);
+        if (names) {
+            order = order.thenComparing((String n) -> n.trim().indexOf(' ') >= 0 ? 1 : 0)
+                .thenComparing((String a, String b) -> a.trim().indexOf(' ') >= 0 ? byWords(a, b) : Integer.compare(a.length(), b.length()));
+        } else {
+            order = order.thenComparing(String::length);
+        }
+        sorted.sort(order.thenComparing(String::toString));
         for (String n : sorted) {
             if (out.size() >= perGroup) break;
-            if (!out.contains(n)) out.add(n);
+            out.add(n);
         }
         return out;
+    }
+
+    /** Two names by the alphabet, word by word, any case: "Formica rufa obscura" before "Formica rufibarbis". */
+    static int byWords(String a, String b) {
+        String[] x = a.trim().toLowerCase(Locale.ROOT).split("\\s+"), y = b.trim().toLowerCase(Locale.ROOT).split("\\s+");
+        for (int i = 0; i < x.length && i < y.length; i++) {
+            int c = x[i].compareTo(y[i]);
+            if (c != 0) return c;
+        }
+        return Integer.compare(x.length, y.length);
     }
 
     /** The entry that equals the text (any case), or null. */
