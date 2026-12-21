@@ -223,6 +223,57 @@ def test_overview_wording_and_order():
     assert "TaxonPages.number(n)" in read("src/org/calacademy/antweb/PlaceTaxonNotes.java"), '"8584 specimens" has no separator'
 
 
+def test_tool_names_are_one_set():
+    """Finding 9: "View images", "Compare species" (opening a page titled "Compare images"), "Compare Images" (the old
+    one), "Map Species", "Create Field Guide", "Download Data". No old tool is removed until its replacement does what
+    it did: all stay, under names that differ and read as one set."""
+    tools = read("web/common/pageToolLinks.jsp")
+    for old in (">Compare species<", ">Compare Images<", ">Create Field Guide<", ">Download Data<", '>Map <bean:write name="taxon" property="nextRank"/>'):
+        assert old not in tools, old
+    for new in (">View images<", ">Compare side by side<", "TaxonPages.overviewOfAllLabel(", "TaxonPages.mapsByLabel(", ">Field guide<", ">Download<"):
+        assert new in tools, new
+    for kept in ("getComparison.do?", "mapComparison.do?", "fieldGuide.do", "getSpecimenList.do?", 'id="taxon_view_images"', 'id="taxon_compare_species"'):
+        assert kept in tools, kept + " is gone"
+    assert "TaxonPages.offersCompareSideBySide(" in tools, "a subfamily still lists every species to compare"
+    # the page the button opens says the same
+    assert 'value="Compare images side by side - AntWeb"' in read("web/search/compareImages.jsp")
+    assert '"Compare images side by side"' in read("web/search/compareImages-body.jsp")
+    # "Image Search" opens a specimen list, not images: for administrators only
+    assert tools.index("LoginMgr.isAdmin(request)") < tools.index(">Image Search<")
+
+
+def test_old_compare_keeps_the_dagger_and_ventral():
+    """Finding 10: the old comparison's result dropped the dagger of fossil names and did not offer Ventral, which the
+    page before it did."""
+    result = read("web/oneView-body.jsp")
+    assert "changeView('Ventral'" in result, "the result page does not offer Ventral"
+    assert result.count("TaxonPages.daggerName(thisChild)") == 2, "the result page drops the dagger of fossil names"
+    assert "TaxonPages.daggerName(child)" in read("web/comparison-body.jsp")
+
+
+def test_images_tab_controls():
+    """Findings 5 and 6: two controls both labelled "View:", the Caste label a link, menus narrower than their entries,
+    the Subgenera menu cut and shown at species rank."""
+    shot = read("web/common/imageViewsDisplay.jsp")
+    assert '<div class="left">Shot:</div>' in shot and ">View:<" not in shot
+    names = read("web/common/statusesDisplay.jsp")
+    assert ">Names<" in names and ">View</a>:" not in names
+    caste = read("web/common/casteViewsDisplay.jsp")
+    assert 'id="caste_label"' in caste and 'id="caste_help"' in caste
+    assert "casteDisplayPage.jsp' target=\"new\">Caste:</a>" not in caste, "the word Caste is still the help link"
+    js = read("web/common/antweb.jquery.js")
+    assert "$('#caste_label').click(" in js, "clicking the word Caste does not open the menu"
+    sub = read("web/common/subgeneraDisplay.jsp")
+    assert "Rank.GENUS.equals(taxon.getRank())" in sub, "the Subgenera menu is shown at species rank"
+    assert '"by " + sDOrderBy' not in sub, 'the label still reads "Subgenera: By"'
+    css = read("web/common/antweb.css")
+    for menu in ("#change_thumbs #thumb_choices", "#change_caste #caste_choices", "#change_subgenera #subgenera_choices"):
+        rule = css[css.index(menu + " {"):]
+        rule = rule[:rule.index("}")]
+        assert "white-space:nowrap" in rule and "px !important" not in rule, menu + " is narrower than its entries"
+        assert "right:0" in rule, menu + " can run off the window"
+
+
 TESTS = [
     test_map_legend_lists_genera_on_a_subfamily_map_and_indet_last,
     test_map_popup_shows_locality_country_and_date,
@@ -232,6 +283,9 @@ TESTS = [
     test_old_map_comparison_draws_a_map_when_it_scrolls_into_view,
     test_name_notes_replace_the_red_not_valid_note,
     test_overview_wording_and_order,
+    test_tool_names_are_one_set,
+    test_old_compare_keeps_the_dagger_and_ventral,
+    test_images_tab_controls,
 ]
 
 if __name__ == "__main__":

@@ -1086,3 +1086,48 @@ def test_long_taxonomic_history_opens_on_request(desktop):
     finally:
         page.close()
 
+
+def test_images_tab_menus_open_and_fit(desktop):
+    """Camponotus Images tab: "Shot:" and "Names:" (both were "View:"); the word Caste opens the caste menu, whose
+    entries fit inside it; the Subgenera menu shows full names inside the window; a species' Images tab has none."""
+    page = _open_settled(desktop, "/images.do?genus=tetraponera&rank=genus&project=allantwebants")
+    try:
+        labels = page.inner_text("#totals_and_tools")
+        assert "Shot:" in labels and "Names" in labels and "View:" not in labels, labels[:300]
+        page.click("#caste_label")
+        page.wait_for_selector("#caste_choices", state="visible")
+        fit = page.evaluate("""() => { const box = document.getElementById('caste_choices').getBoundingClientRect();
+            const wide = [...document.querySelectorAll('#caste_choices a')].filter(a => a.getBoundingClientRect().right > box.right + 1);
+            return { wide: wide.map(a => a.textContent), right: box.right, window: document.documentElement.clientWidth }; }""")
+        assert fit["wide"] == [], "entries wider than the caste menu: %s" % fit["wide"]
+        assert fit["right"] <= fit["window"] + 1, fit
+        assert page.locator("#caste_help").get_attribute("href").endswith("casteDisplayPage.jsp")
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+    page = _open_settled(desktop, "/images.do?genus=camponotus&species=maculatus&rank=species&project=allantwebants")
+    try:
+        assert page.locator("#subgenera_toggle").count() == 0, "the Subgenera menu is on a species' Images tab"
+    finally:
+        page.close()
+
+
+def test_taxon_tool_names(desktop):
+    """The tools of a genus page under their new names, the old tools kept."""
+    page = _open_settled(desktop, "/description.do?genus=adetomyrma&rank=genus&project=allantwebants")
+    try:
+        names = page.locator("#tools .tool_label").evaluate_all("els => els.map(e => e.textContent.trim())")
+        for name in ("View images", "Compare side by side", "Overview of all species", "Maps by species", "Field guide", "Download"):
+            assert name in names, (name, names)
+        for old in ("Compare species", "Compare Images", "Map Species", "Create Field Guide", "Download Data"):
+            assert old not in names, (old, names)
+    finally:
+        page.close()
+    page = _open_settled(desktop, "/description.do?subfamily=amblyoponinae&rank=subfamily&project=allantwebants")
+    try:
+        names = page.locator("#tools .tool_label").evaluate_all("els => els.map(e => e.textContent.trim())")
+        assert "Overview of all genera" in names and "Maps by genus" in names, names
+        assert "Compare side by side" not in names, "a subfamily offers every species of it to compare"
+    finally:
+        page.close()
+

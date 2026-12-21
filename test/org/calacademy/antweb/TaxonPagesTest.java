@@ -156,4 +156,22 @@ public class TaxonPagesTest extends TestCase {
             + "<br><b>Secondary type information:</b> 2 paratypes.<br><b>Type notes:</b> none. <a"));
         assertEquals("no labels, no change", "<div>x</div>", TaxonPages.typeFieldLines("<div>x</div>"));
     }
+
+    public void testToolNamesReadAsOneSet() {
+        // the old Compare Images, named for what it shows: every child of the taxon on one page
+        assertEquals("Overview of all species", TaxonPages.overviewOfAllLabel("Species"));
+        assertEquals("Overview of all genera", TaxonPages.overviewOfAllLabel("Genera"));
+        assertEquals("Overview of all specimens", TaxonPages.overviewOfAllLabel("Specimens"));
+        // the old Map Species / Map Genera
+        assertEquals("Maps by species", TaxonPages.mapsByLabel("Species"));
+        assertEquals("Maps by genus", TaxonPages.mapsByLabel("Genera"));
+        assertEquals("Maps by subfamily", TaxonPages.mapsByLabel("Subfamilies"));
+        // the new comparison lists every species of the taxon to choose from: offered from genus rank down
+        // (Myrmicinae had 9,635 checkboxes)
+        assertTrue(TaxonPages.offersCompareSideBySide("genus"));
+        assertTrue(TaxonPages.offersCompareSideBySide("species"));
+        assertTrue(TaxonPages.offersCompareSideBySide("subspecies"));
+        assertFalse(TaxonPages.offersCompareSideBySide("subfamily"));
+        assertFalse(TaxonPages.offersCompareSideBySide("family"));
+    }
 }
