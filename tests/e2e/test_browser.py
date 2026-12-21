@@ -1015,3 +1015,39 @@ def test_compare_images_zoom_to_an_area(desktop):
         assert not errors, errors
     finally:
         page.close()
+
+
+# The result views of one search (2026-12-21, Brian Fisher and the reviewers): the same tool bar on every view, each
+# button the same search in another view, so nobody needs the browser's Back. tests/unit/test_result_views.py reads
+# the sources; these click.
+RESULT_VIEWS = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
+                "&genus=Mystrium&genusSearchType=equals&country=Madagascar")
+TOOL_BAR_IDS_JS = "() => [...document.querySelectorAll('#results_tool_bar a.tb_button')].map(a => a.id)"
+
+
+def _marked(page):
+    return page.locator("#results_tool_bar a[aria-current='page']").get_attribute("id")
+
+
+def test_tool_bar_leads_through_every_view_of_a_search(desktop):
+    """View images, the map and Compare images had no tool bar (the map only a Back link): from each view every other
+    view of the same search is one click away, and the view shown is marked."""
+    page = _open_settled(desktop, RESULT_VIEWS + "&output=viewImages")
+    try:
+        page.wait_for_selector("#results_tool_bar")
+        ids = page.evaluate(TOOL_BAR_IDS_JS)
+        assert ids[:5] == ["tb_list", "tb_species", "tb_view_images", "tb_map", "tb_compare_images"], ids
+        assert _marked(page) == "tb_view_images"
+        for button, expect, marked in (("#tb_map", "output=mapSpecimen", "tb_map"),
+                                       ("#tb_compare_images", "output=compareImages", "tb_compare_images"),
+                                       ("#tb_species", "resultRank=species", "tb_species"),
+                                       ("#tb_list", "resultRank=specimen", "tb_list")):
+            with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+                page.click(button)
+            assert expect in page.url and "genus=Mystrium" in page.url and "country=Madagascar" in page.url, page.url
+            page.wait_for_selector("#results_tool_bar")
+            assert _marked(page) == marked, f"{button}: the bar marks {_marked(page)}"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
