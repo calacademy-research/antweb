@@ -505,6 +505,9 @@ public final class SearchAction extends DispatchAction {
     /** Species in the field guide of a search; a search with more says so (fieldGuideNote). */
     public static final int FIELD_GUIDE_MAX_SPECIES = 200;
 
+    /** What the field guide page says when the species could not be read (the page keeps its tool bar). */
+    public static final String FIELD_GUIDE_FAILED = "The field guide could not be made. Please try again, or try another view of this search.";
+
     /** The line of a field guide that does not hold every species of its search; null when it does. */
     public static String fieldGuideNote(int speciesOfSearch) {
         if (speciesOfSearch <= FIELD_GUIDE_MAX_SPECIES) return null;
@@ -559,12 +562,14 @@ public final class SearchAction extends DispatchAction {
             taxa = FieldGuideResultsAction.speciesTaxa(species, caste, overview, connection);
         } catch (AntwebException e) {
             s_log.error("doFieldGuide() e:" + e + " " + HttpUtil.getRequestInfo(request));
-            return HttpUtil.sendMessage(request, mapping, "The field guide could not be made. Please try again.");
+            // the field guide page with the reason: it keeps the tool bar, the Searched line and Edit search
+            request.setAttribute("fieldGuideFailed", FIELD_GUIDE_FAILED);
+            taxa = new ArrayList<>();
         } finally {
             DBUtil.close(connection, this, dbMethodName);
         }
         fieldGuide.setTaxa(taxa);
-        if (taxa.isEmpty()) request.setAttribute("searchEmptyNote", "No species of this search has a page to show in a field guide.");
+        if (taxa.isEmpty() && request.getAttribute("fieldGuideFailed") == null) request.setAttribute("searchEmptyNote", "No species of this search has a page to show in a field guide.");
 
         request.setAttribute("fieldGuide", fieldGuide);
         request.setAttribute("title", "Species Field Guide");
