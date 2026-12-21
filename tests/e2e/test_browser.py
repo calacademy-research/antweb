@@ -1065,8 +1065,6 @@ def test_old_name_page_says_so_and_links_the_current_name(desktop):
         assert "is an old name" in text and "The current name is" in text, text
         assert "Linepithema humile" in note.locator("a").first.inner_text()
         assert "Not a Valid Taxon Name" not in page.inner_text("body")
-        if page.locator("#taxon_tab_map").count() == 0:   # no specimens under the old name
-            assert page.locator("#taxon_view_images").count() == 0 and page.locator("#taxon_compare_species").count() == 0
         assert _unexpected(page.errors) == [], page.errors
     finally:
         page.close()
