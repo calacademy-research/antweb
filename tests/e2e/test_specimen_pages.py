@@ -164,8 +164,8 @@ def test_image_page_navigation_labels_and_licence():
         shot, number = key
         what = f"{code} {shot}{number}"
         nav = re.search(r'<div id="image_nav"[^>]*>(.*?)</div>', page, re.S)
-        assert nav, f"{what}: no Previous / Next"
-        nav = nav.group(1)
+        assert bool(nav) == (len(shots) > 1), f"{what}: Previous / Next shown for {len(shots)} image(s)"
+        nav = nav.group(1) if nav else f"{index + 1} of {len(shots)}"   # a specimen with one image has no links
         assert f"{index + 1} of {len(shots)}" in text(nav), text(nav)
         prev = re.search(r'<a id="image_prev" rel="prev" href="([^"]+)"', nav)
         nxt = re.search(r'<a id="image_next" rel="next" href="([^"]+)"', nav)
