@@ -152,6 +152,8 @@ public final class SearchAction extends DispatchAction {
             return HttpUtil.sendMessage(request, mapping, message);
         }
 */
+        // What was searched, said under the heading of every result view (web/search/searchSummary.jsp, 2026-12-21).
+        request.setAttribute("searchSummaryLine", AdvancedSearchAction.getSearchLine(searchParameters));
         return doAdvancedSearch(searchParameters, resultRank, output, request, mapping);
     }
 

@@ -21,6 +21,7 @@
         boolean ciOnList = ciByTaxon || "list".equals(ciCurrent);
         String ciMark = " aria-current=\"page\"";   // the style marks it too (.tb_button[aria-current])
 %>
+<%@ include file="/search/searchSummary.jsp" %>
 <style>
 .compare_images_bar { clear: both; margin: 10px 0 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .compare_images_button { display: inline-block; background: #556b83; color: #fff !important; padding: 10px 18px; border-radius: 6px; font-weight: bold; font-size: 15px; text-decoration: none !important; }
