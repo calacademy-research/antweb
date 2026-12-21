@@ -78,7 +78,7 @@ class StatisticsPageTest(unittest.TestCase):
 
     def test_sum_is_a_table_footer(self):
         page = read("web/util/statsPage-body.jsp")
-        self.assertNotIn("---------------", page, "a row of typed dashes")
+        self.assertNotIn("<td>---", page, "a row of typed dashes")
         foot = re.search(r"<tfoot>(.*?)</tfoot>", page, re.S)
         self.assertTrue(foot, "a table footer")
         self.assertIn("<td>Sum</td>", foot.group(1))

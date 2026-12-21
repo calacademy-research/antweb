@@ -2489,3 +2489,7 @@ table.aw-sortable th[aria-sort="descending"]::after { content:" \25BC"; font-siz
 .fav_caption { padding-top:4px; font-size:13px; line-height:1.35; color:#253035; overflow-wrap:anywhere; }
 .aw-pager { clear:both; margin:8px 0; }
 .aw-pager a { font-weight:bold; margin:0 8px; }
+
+/* Statistics page (statsPage.do, 2026-12-21): row labels left, numbers right; the Sum row is the table's footer. */
+#stats_page table td:first-child { text-align:left; }
+#stats_page table tfoot td { font-weight:bold; border-top:2px solid #253035; }
