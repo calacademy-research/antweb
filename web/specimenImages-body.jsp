@@ -166,16 +166,16 @@
 			  if (choice_is.equals(all)) { %>
 				<div class="shot_cell">
 				<div class="slide medium <% if (position == first) { %> first<% } %><% if (position == fourth) { %> last<% } %> ratio">
-				  <div class="adjust"><img class="medres" src="<%= AntwebProps.getImgDomainApp() %><%= theImage.getThumbview() %>" onclick="window.location='bigPicture.do?name=<%= Html.escAttr(Html.js(Html.url(specimen.getName().toLowerCase()))) %>&amp;shot=<%= Html.escAttr(Html.js(Html.url(shotType))) %>&amp;number=<%= Html.escAttr(Html.js(Html.url(shotNumber))) %>'"></div>
+				  <div class="adjust"><img class="medres" src="<%= AntwebProps.getImgDomainApp() %><%= theImage.getThumbview() %>" onclick="window.location='bigPicture.do?name=<%= Html.escAttr(Html.js(Html.url(specimen.getName().toLowerCase()))) %>&amp;shot=<%= Html.escAttr(Html.js(Html.url(shotType))) %>&amp;number=<%= Html.escAttr(Html.js(Html.url(shotNumber))) %>&amp;from=images'"></div>
 				</div>
 				<div class="shot_label"><%= Html.esc(ImageShots.label(thisKey)) %></div>
 				</div>
 		   <% } else { %>
 				<div class="shot_cell">
 				<div class="slide medium<% if (position == first) { %> first<% } %><% if (position == fourth) { %> last<% } %>" style="background-image:url('<%= AntwebProps.getImgDomainApp() %><%= theImage.getThumbview() %>');">
-				  <div class="hover medium" onclick="window.location='bigPicture.do?name=<%= Html.escAttr(Html.js(Html.url(specimen.getName().toLowerCase()))) %>&amp;shot=<%= Html.escAttr(Html.js(Html.url(shotType))) %>&amp;number=<%= Html.escAttr(Html.js(Html.url(shotNumber))) %>'"></div>
+				  <div class="hover medium" onclick="window.location='bigPicture.do?name=<%= Html.escAttr(Html.js(Html.url(specimen.getName().toLowerCase()))) %>&amp;shot=<%= Html.escAttr(Html.js(Html.url(shotType))) %>&amp;number=<%= Html.escAttr(Html.js(Html.url(shotNumber))) %>&amp;from=images'"></div>
 				  <div class="top_gradient medium"></div>
-				  <div class="ratio_icon" onclick="window.location='bigPicture.do?name=<%= Html.escAttr(Html.js(Html.url(specimen.getName().toLowerCase()))) %>&amp;shot=<%= Html.escAttr(Html.js(Html.url(shotType))) %>&amp;number=<%= Html.escAttr(Html.js(Html.url(shotNumber))) %>'"><img src="image/magnify.png" title="Click to see large version"></div>
+				  <div class="ratio_icon" onclick="window.location='bigPicture.do?name=<%= Html.escAttr(Html.js(Html.url(specimen.getName().toLowerCase()))) %>&amp;shot=<%= Html.escAttr(Html.js(Html.url(shotType))) %>&amp;number=<%= Html.escAttr(Html.js(Html.url(shotNumber))) %>&amp;from=images'"><img src="image/magnify.png" title="Click to see large version"></div>
 				  <div class="clear"></div>
 				</div>
 				<div class="shot_label"><%= Html.esc(ImageShots.label(thisKey)) %></div>

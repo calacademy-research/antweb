@@ -93,21 +93,9 @@ is called which displays a short stacktrace.  Remove session variables.  Mark, F
   <% } %>
 <% } %>
 </h1>
-        <div class="links">
-            <ul>
-                <li><a href="specimen.do?name=<%= theImage.getCode() %>">Overview</a></li>
-                <li><a href="specimenImages.do?name=<%= theImage.getCode() %>">Images</a></li>
-<%
-    if (theImageTaxon.hasMap()) {
-    // A specimen's map is the specimen's own: no place parameters (2026-12-21; they were added after a second "?").
-    String bigPictureParams = "";
-%>
-                <li><a href="bigMap.do?specimen=<%= specimen.getName() %><%= bigPictureParams %>">Map</a></li>
-<%
-    }
-%>
-            </ul>
-        </div>
+<%-- The tabs of the specimen's other views (SpecimenShow.tabs). Map whenever the specimen has coordinates
+     (2026-12-21: this page loads the specimen without its map, so the Map tab was missing here). --%>
+        <%= org.calacademy.antweb.util.SpecimenShow.tabs(AntwebProps.getDomainApp(), theImage.getCode(), "", theImageTaxon.hasMap() || org.calacademy.antweb.util.SpecimenShow.hasPoint(theImageTaxon.getDecimalLatitude(), theImageTaxon.getDecimalLongitude())) %>
         <div id="antcat_view"></div>
         <div class="clear"></div>
 
@@ -128,11 +116,13 @@ is called which displays a short stacktrace.  Remove session variables.  Mark, F
   }
   String currentKey = ImageShots.key(theImage.getShot(), theImage.getNumber());
   String specimenCode = theImage.getCode() == null ? "" : theImage.getCode();
+  // opened from the specimen's Images tab (from=images): the links of this page keep it, and Back returns there
+  String bigPictureFrom = org.calacademy.antweb.util.SpecimenShow.fromParam(request.getParameter("from"));
   for (String thisKey : shotsToShow) {
     SpecimenImage specimenImage = (SpecimenImage) shotImages.get(thisKey);
     if (specimenImage == null) continue;
     boolean isCurrentShot = thisKey.equals(currentKey);
-    String shotUrl = ImageShots.url(specimenCode, thisKey);
+    String shotUrl = ImageShots.url(specimenCode, thisKey) + bigPictureFrom;
 %>
     <div class="shot_cell<% if (isCurrentShot) { %> current<% } %>">
       <div class="slide vsmall" style="background-image:url('<%= AntwebProps.getImgDomainApp() %><%= specimenImage.getThumbview() %>');">
@@ -237,7 +227,7 @@ if (theImage.getNumber() > 1) {
 <%  } %>
 </ul>
 </span>
-<span class="right"><b><a id="back_to_specimen" href="<%= AntwebProps.getDomainApp() %>/specimen.do?name=<%= Html.escAttr(Html.url(specimenCode)) %>">Back to specimen</a></b></span>
+<span class="right"><b><a id="back_to_specimen" href="<%= Html.escAttr(org.calacademy.antweb.util.SpecimenShow.backUrl(AntwebProps.getDomainApp(), specimenCode, request.getParameter("from"))) %>">Back to specimen</a></b></span>
 <div class="clear"></div>
 
 </div>
@@ -251,9 +241,9 @@ if (theImage.getNumber() > 1) {
    String nextKey = ImageShots.next(shotsToShow, currentKey);
    if (shotsToShow.size() > 1 && shotPosition > 0) { %>
 <div id="image_nav" class="image_nav">
-<% if (prevKey != null) { %><a id="image_prev" rel="prev" href="<%= Html.escAttr(ImageShots.url(specimenCode, prevKey)) %>" title="Previous image: <%= Html.escAttr(ImageShots.label(prevKey)) %> (left arrow key)">&larr; Previous</a><% } else { %><span class="image_nav_off">&larr; Previous</span><% } %>
+<% if (prevKey != null) { %><a id="image_prev" rel="prev" href="<%= Html.escAttr(ImageShots.url(specimenCode, prevKey) + bigPictureFrom) %>" title="Previous image: <%= Html.escAttr(ImageShots.label(prevKey)) %> (left arrow key)">&larr; Previous</a><% } else { %><span class="image_nav_off">&larr; Previous</span><% } %>
 <span id="image_position"><%= shotPosition %> of <%= shotsToShow.size() %></span>
-<% if (nextKey != null) { %><a id="image_next" rel="next" href="<%= Html.escAttr(ImageShots.url(specimenCode, nextKey)) %>" title="Next image: <%= Html.escAttr(ImageShots.label(nextKey)) %> (right arrow key)">Next &rarr;</a><% } else { %><span class="image_nav_off">Next &rarr;</span><% } %>
+<% if (nextKey != null) { %><a id="image_next" rel="next" href="<%= Html.escAttr(ImageShots.url(specimenCode, nextKey) + bigPictureFrom) %>" title="Next image: <%= Html.escAttr(ImageShots.label(nextKey)) %> (right arrow key)">Next &rarr;</a><% } else { %><span class="image_nav_off">Next &rarr;</span><% } %>
 </div>
 <script id="image_keys">
 (function () {
