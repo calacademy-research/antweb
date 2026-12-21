@@ -11,7 +11,11 @@
     if ((ciQuery == null || ciQuery.isEmpty()) && ciPaging instanceof org.calacademy.antweb.search.SearchPaging)
         ciQuery = ((org.calacademy.antweb.search.SearchPaging) ciPaging).getQueryString();
     if (ciQuery != null && ciQuery.contains("searchMethod=")) {
-        ciQuery = org.calacademy.antweb.search.SearchLinks.baseQuery(ciQuery);
+        // A view of ticked names (ticked=1, 2026-12-21): its other views stay marked so, and a line says so with a
+        // link back to the species list of the whole search (the name criteria it had before the ticks: allName).
+        boolean ciTicked = "1".equals(request.getParameter("ticked"));
+        String ciAllQuery = ciTicked ? org.calacademy.antweb.search.SearchLinks.allQuery(ciQuery) : null;
+        ciQuery = org.calacademy.antweb.search.SearchLinks.baseQuery(ciQuery) + (ciTicked ? "&ticked=1" : "");
         String ciApp = org.calacademy.antweb.util.AntwebProps.getDomainApp();
         String ciEsc = org.calacademy.antweb.util.Html.escAttr(ciQuery);
         // the view shown: specimens, species (genera, subfamilies) when resultRank is not specimen (Brian 2026-12-20),
@@ -21,6 +25,10 @@
         String ciMark = " aria-current=\"page\"";   // the style marks it too (.tb_button[aria-current])
 %>
 <%@ include file="/search/searchSummary.jsp" %>
+<%      if (ciTicked) {
+            int ciTickedNames = org.calacademy.antweb.search.GenericSearch.searchEntries("sp.taxon_name", request.getParameter("name")).size(); %>
+<p id="ticked_note" style="clear:both; margin:6px 0 8px; padding:6px 10px; border-left:4px solid #556b83; background:#eef2f6; font-size:14px;">Showing only the <%= String.format("%,d", ciTickedNames) %> ticked name<%= ciTickedNames == 1 ? "" : "s" %>. <a id="back_to_all" href="<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.AntwebProps.getDomainApp() + "/advancedSearch.do?" + ciAllQuery + "&resultRank=species&output=list") %>">Back to all species of the search</a></p>
+<%      } %>
 <style>
 .compare_images_bar { clear: both; margin: 10px 0 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .compare_images_button { display: inline-block; background: #556b83; color: #fff !important; padding: 10px 18px; border-radius: 6px; font-weight: bold; font-size: 15px; text-decoration: none !important; }
@@ -86,9 +94,15 @@ function tbTicked() {
 function tbWithTicked(link) {
   var names = tbTicked();
   if (!names.length) return true;
-  var href = link.getAttribute('href').replace(/([?&])(name|searchType)=[^&]*/g, '$1').replace(/&&+/g, '&');
-  // a field guide of ticked species says so in its title (ticked=1)
-  location.href = href + '&searchType=equals&name=' + encodeURIComponent(names.join('\n')) + (link.id === 'tb_field_guide' ? '&ticked=1' : '');
+  // The view of the ticked names says so (ticked=1: a line with the way back to the whole search, and the field
+  // guide's title) and keeps the name criterion the search had before the ticks (allName=, allSearchType=), once.
+  var raw = link.getAttribute('href'), before = '';
+  if (!/[?&]allName=/.test(raw)) {
+    var n = raw.match(/[?&]name=([^&]*)/), t = raw.match(/[?&]searchType=([^&]*)/);
+    if (n && n[1]) before = '&allName=' + n[1] + (t && t[1] ? '&allSearchType=' + t[1] : '');
+  }
+  var href = raw.replace(/([?&])(name|searchType|ticked)=[^&]*/g, '$1').replace(/&&+/g, '&').replace(/\?&/, '?');
+  location.href = href + '&searchType=equals&name=' + encodeURIComponent(names.join('\n')) + '&ticked=1' + before;
   return false;
 }
 function tbTickedChanged() {

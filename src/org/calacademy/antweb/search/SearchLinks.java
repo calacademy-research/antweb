@@ -19,7 +19,28 @@ public final class SearchLinks {
     static final Set<String> VIEW_PARAMS = Set.of("output", "resultRank", "page", "sorted", "t", "x", "y", "ticked", "ciBack", "mode", "chosen");
 
     /** What the search form does not need back: the page, the marks of a click and of a ticked choice. */
-    static final Set<String> NOT_FOR_THE_FORM = Set.of("page", "sorted", "t", "x", "y", "ticked", "ciBack", "mode", "chosen");
+    static final Set<String> NOT_FOR_THE_FORM = Set.of("page", "sorted", "t", "x", "y", "ticked", "ciBack", "mode", "chosen", "allName", "allSearchType");
+
+    /** The name criteria of a view of ticked names, and those of the search it came from (allName, allSearchType). */
+    private static final Set<String> TICKED_PARAMS = Set.of("name", "searchType", "allName", "allSearchType");
+
+    /**
+     * The search a view of ticked names came from (2026-12-21: after Map of 3 ticked species nothing led back to the
+     * 158): the query without the view's own parameters and the ticked names, with the name criterion the search
+     * had before the ticks (allName, allSearchType, as the tool bar's script put them in the address), if any.
+     */
+    public static String allQuery(String query) {
+        String rest = without(without(query, VIEW_PARAMS), TICKED_PARAMS);
+        String name = null, type = null;
+        if (query != null) {
+            for (String part : query.split("&")) {
+                if (part.startsWith("allName=")) name = part.substring("allName=".length());
+                else if (part.startsWith("allSearchType=")) type = part.substring("allSearchType=".length());
+            }
+        }
+        if (name == null || name.isEmpty()) return rest;
+        return rest + (rest.isEmpty() ? "" : "&") + "name=" + name + (type == null || type.isEmpty() ? "" : "&searchType=" + type);
+    }
 
     private static String without(String query, Set<String> names) {
         StringBuilder q = new StringBuilder();

@@ -81,7 +81,7 @@ def test_field_guide_of_a_search_comes_from_the_address():
     assert "output=fieldGuide" in link and "advancedSearch.do?" in link, "Field guide is not a link to the search's field guide"
     assert "tbFieldGuide" not in bar and "#fieldguide_tools" not in bar, "Field guide still works through the page's hidden form"
     assert "ciOnList ||" not in bar, "Field guide is offered on the list pages only"
-    assert re.search(r"tb_field_guide'.*ticked=1", bar, re.S), "a field guide of ticked species does not say so in its address"
+    assert "'&ticked=1'" in bar[bar.index("function tbWithTicked(link)"):], "a view of ticked species does not say so in its address"
     action = read("src/org/calacademy/antweb/search/SearchAction.java")
     guide = action[action.index("private ActionForward doFieldGuide("):]
     guide = guide[:guide.index("\n    }\n") + 7]
