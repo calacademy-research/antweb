@@ -93,7 +93,7 @@ public class TypeOfSearchTest extends TestCase {
         // only specimens with a type status
         assertTrue(c, c.startsWith("(sp.type_status is not null and sp.type_status != '' and ("));
         // (1) the type status names the protonym
-        assertTrue(c, c.contains("regexp_like(sp.type_status, 'type of [Cc]ataulacus regularis(?![a-z])(?! [a-z])', 'c')"));
+        assertTrue(c, c.contains("regexp_like(sp.type_status, '(?i:type of )[Cc]ataulacus regularis(?![a-z])(?! [a-z])', 'c')"));
         // (2) only when the type status names no protonym at all: carried, uploaded under, or its current valid name
         assertTrue(c, c.contains("not regexp_like(sp.type_status, '" + TypeOf.NAMES_A_PROTONYM + "', 'c') and ("));
         assertTrue(c, c.contains("(sp.genus = 'cataulacus' and sp.species = 'regularis' and (sp.subspecies is null or sp.subspecies = ''))"));
@@ -107,10 +107,10 @@ public class TypeOfSearchTest extends TestCase {
 
     public void testASubspeciesAndAList() {
         String c = TypeOf.condition("Camponotus maculatus hova\nMystrium rogeri");
-        assertTrue(c, c.contains("'type of [Cc]amponotus maculatus hova(?![a-z])'"));
+        assertTrue(c, c.contains("'(?i:type of )[Cc]amponotus maculatus hova(?![a-z])'"));
         assertTrue(c, c.contains("sp.genus = 'camponotus' and sp.species = 'maculatus' and sp.subspecies = 'hova'"));
         assertTrue(c, c.contains("t.subspecies = 'hova'"));
-        assertTrue(c, c.contains("'type of [Mm]ystrium rogeri(?![a-z])(?! [a-z])'"));
+        assertTrue(c, c.contains("'(?i:type of )[Mm]ystrium rogeri(?![a-z])(?! [a-z])'"));
     }
 
     /** One word (a genus) or anything that is not a name: the type status is searched for " of <text>", nothing else. */
@@ -128,7 +128,8 @@ public class TypeOfSearchTest extends TestCase {
         String[] statuses = {
             "Syntype of Cataulacus regularis Forel, 1892", "syntype of Cataulacus regularis", "Holotype of Cataulacus regularis: worker",
             "Paratype of Cataulacus regularis var. minor Forel", "Syntype of Cataulacus regularisi Forel", "Syntype of Cataulacus regularis minor Forel",
-            "Holotype of Hypocataulacus regularis Forel", "holotype", "Type of cataulacus regularis Forel", "Lectotype of Cataulacus (Otomyrmex) regularis"};
+            "Holotype of Hypocataulacus regularis Forel", "holotype", "Type of cataulacus regularis Forel", "HOLOTYPE OF Cataulacus regularis Forel",
+            "Type Of Cataulacus regularis minor", "SYNTYPE OF CATAULACUS REGULARIS", "HOLOTYPE", "Lectotype of Cataulacus (Otomyrmex) regularis"};
         for (String name : new String[] {"Cataulacus regularis", "Cataulacus regularis minor"}) {
             String c = TypeOf.condition(name);
             Matcher m = Pattern.compile("regexp_like\\(sp.type_status, '([^']+)', 'c'\\)").matcher(c);
@@ -151,6 +152,18 @@ public class TypeOfSearchTest extends TestCase {
         assertEquals("", TypeOf.protonym("holotype", null));
         assertEquals("", TypeOf.protonym("", "Ponera coarctata"));
         assertEquals("", TypeOf.protonym(null, null));
+    }
+
+    /** Several names were asked: a row found by the name it carries says which one; a row found by the name it was
+     *  uploaded under or by a current valid name (not in the row) has the mark alone. */
+    public void testAFallbackRowOfSeveralNamesSaysWhichNameItCarries() {
+        String asked = "Ponera coarctata\nPonera testacea\nCamponotus maculatus hova";
+        assertEquals("Ponera testacea (not stated in type status)", TypeOf.protonym("holotype", asked, "ponerinaeponera testacea"));
+        assertEquals("Camponotus maculatus hova (not stated in type status)", TypeOf.protonym("PARATYPE", asked, "formicinaecamponotus maculatus hova"));
+        assertEquals("(not stated in type status)", TypeOf.protonym("holotype", asked, "ponerinaehypoponera punctatissima"));
+        assertEquals("(not stated in type status)", TypeOf.protonym("holotype", asked, null));
+        assertEquals("Ponera coarctata (not stated in type status)", TypeOf.protonym("holotype", "Ponera coarctata", "ponerinaehypoponera x"));
+        assertEquals("Formica coarctata", TypeOf.protonym("SYNTYPE OF Formica coarctata Latreille", asked, "ponerinaeponera coarctata"));
     }
 
     public void testTheCurrentValidNameShown() {

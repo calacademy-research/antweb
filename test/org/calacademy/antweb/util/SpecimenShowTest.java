@@ -79,6 +79,16 @@ public class SpecimenShowTest extends TestCase {
         assertNull(SpecimenShow.baseCode(null));
     }
 
+    /** 2026-12-21: the words before the name are read in any case; the name keeps its capitals rule (an author is not a subspecies). */
+    public void testTheWordsBeforeATypeNameAreReadInAnyCase() {
+        assertEquals("Cataulacus regularis", SpecimenShow.typeName("Type of Cataulacus regularis Forel, 1892"));
+        assertEquals("Cataulacus regularis", SpecimenShow.typeName("HOLOTYPE OF Cataulacus regularis Forel"));
+        assertEquals("Cataulacus regularis", SpecimenShow.typeName("syntype of Cataulacus regularis"));
+        assertEquals("Cataulacus regularis", SpecimenShow.typeName("Paralectotype Of Cataulacus regularis FOREL"));
+        assertEquals("Camponotus maculatus hova", SpecimenShow.typeName("LECTOTYPE OF Camponotus maculatus hova Forel"));
+        assertNull(SpecimenShow.typeName("HOLOTYPE"));
+    }
+
     public void testTypeBadgeIsLabelledAndLinksTheAntCatRecordWhenKnown() {
         String badge = SpecimenShow.typeBadge(APP, "Syntype of Cataulacus regularis Forel, 1892", 429011);
         assertTrue(badge, badge.contains("id=\"type_badge\""));
