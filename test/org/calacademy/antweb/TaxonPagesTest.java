@@ -91,7 +91,7 @@ public class TaxonPagesTest extends TestCase {
         assertTrue(old, old.contains("<b><i>Iridomyrmex humilis</i> is an old name.</b> The current name is <a href=\"x\"><i>Linepithema humile</i></a>."));
         assertTrue(old, old.contains("id=\"name_note\"") && !old.contains("color=red") && !old.contains("Not a Valid"));
         String oldNoCurrent = TaxonPages.nameNoteHtml(TaxonPages.NAME_OLD, "species", "Formica <x>", "unavailable", null);
-        assertTrue(oldNoCurrent, oldNoCurrent.contains("Formica &lt;x&gt;</i> is an old name</b> (unavailable)."));
+        assertTrue(oldNoCurrent, oldNoCurrent.contains("<b><i>Formica</i> &lt;x&gt; is an old name</b> (unavailable)."));
         // a morphospecies is not an error
         assertEquals(TaxonPages.NAME_MORPHO, TaxonPages.nameKind("morphotaxon", "myrmicinaepheidole mg01", false));
         String morpho = TaxonPages.nameNoteHtml(TaxonPages.NAME_MORPHO, "species", "Pheidole mg01", "morphotaxon", null);

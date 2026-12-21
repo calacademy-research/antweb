@@ -609,8 +609,9 @@ We are showin the full map of ponerinae for every adm1.
 		  // its subfamilies.
 		  boolean taxonHasMap = TaxonPages.isMapTooLarge(taxon.getRank());
 		  if (!taxonHasMap && !(taxon instanceof Homonym)) {
-		    if (map != null) {
-		      taxonHasMap = map.hasPoints();
+		    Map knownMap = map != null ? map : taxon.getMap();   // mapComparison.do read one point above
+		    if (knownMap != null) {
+		      taxonHasMap = knownMap.hasPoints();
 		    } else if (overview instanceof LocalityOverview) {
 		      try {
 		        taxonHasMap = Map.hasGeoreferenced(taxon, (LocalityOverview) overview, connection);

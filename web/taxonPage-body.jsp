@@ -99,6 +99,7 @@
         name:<%= Html.esc(taxon.getName()) %>
         execTime:<%= taxon.getExecTime() %>
     -->
+<%@ include file="/common/nameNote.jsp" %>
 <%@ include file="/common/notRecorded.jsp" %>
 <%@ include file="/common/taxonomicHierarchy.jsp" %>
 
@@ -158,37 +159,17 @@ To do:
     if (taxon.getCurrentValidName() != null && !taxon.getCurrentValidName().strip().isEmpty()
         && Taxon.displayTaxonName(taxon.getCurrentValidName()) != null && !Taxon.displayTaxonName(taxon.getCurrentValidName()).strip().isEmpty()
         && !taxon.getCurrentValidName().equals(taxon.getTaxonName())) { // nothing to show: no link (2026-10-30, Nesomyrmex: the stored name shows as empty)
+      // shown in the note at the top of the page (common/nameNote.jsp, 2026-12-21) and under Admin Information below
       currentValidNameLink = "<a href='" + AntwebProps.getDomainApp() + "/description.do?taxonName=" + Html.escAttr(taxon.getCurrentValidTaxonName()) + "'>" + Html.esc(Taxon.displayTaxonName(taxon.getCurrentValidName())) + "</a>";
-      %> 
-      <br><h2>Current Valid Name:</h2>  <%= currentValidNameLink %><br> 
- <% }      
+    }
+%>
+<%
 
     String alsoDatabased = taxon.getAlsoDatabased();
     if (alsoDatabased != null) { %>
         <h2>Also Databased as Synonym: <%= alsoDatabased %>&nbsp;<img src="<%= AntwebProps.getDomainApp() %>/image/valid_name.png" border="0" title="Valid Name"> </h2> <p>
  <% } %>
 
- <% Vector<String> homonymAuthorDates = taxon.getHomonymAuthorDates();
-    if (homonymAuthorDates != null && !homonymAuthorDates.isEmpty()) { %>
-        <h3>Homonyms:</h3>
-   <% int i = 0;
-      for (String authorDate : homonymAuthorDates) { 
-        ++i;
-        if (i > 1) out.println(", ");
-          if (false && authorDate.contains("'")) {
-            // Do not do this. It leads to taxon for some reason. status is ignored. This does not seem to help us with this one
-            // homonym which will not resolve due to special character: https://www.antweb.org/description.do?genus=temnothorax&species=spinosus&rank=species&authorDate=(Arnol%27di,%201968)
-          %>
-          <a href="<%= AntwebProps.getDomainApp() %>/description.do?taxonName=<%= taxon.getTaxonName() %>&status=homonym"><%= Html.esc(authorDate) %></a>
-      <%
-          } else {
-      %>
-
-          <a href="<%= taxon.getUrl() %>&authorDate=<%= Html.escAttr(Html.url(authorDate)) %>"><%= Html.esc(authorDate) %></a>
-   <%     }
-       } %>
-       <br>
- <% } %>
    
  <% String seeAlso = taxon.getSeeAlso();
     if (seeAlso != null) { %>
@@ -203,8 +184,32 @@ To do:
     
     if (desc.containsKey("taxonomichistory")) { %>
       <br><h2>Taxonomic history (from AntCat)</h2>
-                  <% String words = new Formatter().removeTag(new Formatter().replaceAttribute("style", (String) desc.get("taxonomichistory"),""), "br"); words = words == null ? null : words.replaceAll("(?i)\\s*<a[^>]*hol\\.osu\\.edu[^>]*>[^<]*</a>", ""); /* HOL is offline; AntCat stopped sending the link (#1573), older imports still have it. */ %>
-                    <%= HtmlSanitizer.sanitize(new Formatter().removeTag((String) words, "o:p")) %>
+                  <% String words = new Formatter().removeTag(new Formatter().replaceAttribute("style", (String) desc.get("taxonomichistory"),""), "br"); words = words == null ? null : words.replaceAll("(?i)\\s*<a[^>]*hol\\.osu\\.edu[^>]*>[^<]*</a>", ""); /* HOL is offline; AntCat stopped sending the link (#1573), older imports still have it. */
+                     // 2026-12-21: the history is long (about 15 screens on Formicidae) and came before the image, map and
+                     // page text. Its first lines stay (the counts and the line of the name, author and type); the rest
+                     // opens on request. At species rank the type fields AntCat labels get a line each.
+                     String[] historyParts = TaxonPages.splitHistory(HtmlSanitizer.sanitize(new Formatter().removeTag((String) words, "o:p")));
+                     if (taxon.isSpeciesOrSubspecies()) historyParts[0] = TaxonPages.typeFieldLines(historyParts[0]); %>
+                    <div id="taxonomic_history"><%= historyParts[0] %></div>
+<%                   if (!historyParts[1].isEmpty()) { %>
+                    <details id="taxonomic_history_more" style="margin:6px 0 12px 0;">
+                        <summary style="cursor:pointer; color:#0b5394; font-weight:bold;">Show full taxonomic history</summary>
+                        <%= historyParts[1] %>
+                    </details>
+<%                   } %>
+ <% }
+
+    // Homonyms: after the taxonomic history (2026-12-21; "Homonyms: Ashmead, 1905" was the first content of a genus page)
+    Vector<String> homonymAuthorDates = taxon.getHomonymAuthorDates();
+    if (homonymAuthorDates != null && !homonymAuthorDates.isEmpty()) { %>
+        <h3>Homonyms:</h3>
+   <% int i = 0;
+      for (String authorDate : homonymAuthorDates) { 
+        ++i;
+        if (i > 1) out.println(", "); %>
+          <a href="<%= taxon.getUrl() %>&authorDate=<%= Html.escAttr(Html.url(authorDate)) %>"><%= Html.esc(authorDate) %></a>
+   <% } %>
+       <br>
  <% }
  
     thisDesc = "images";       
@@ -315,7 +320,9 @@ To do:
 
     // The Plazi table copied around 2012 linked to plazi.cs.umb.edu, which is offline. Link to a live
     // TreatmentBank search instead (Brian, 10-17); the old plaziData stays in the database, unused.
-    if (Rank.SPECIES.equals(taxon.getRank()) || Rank.SUBSPECIES.equals(taxon.getRank()) || Rank.GENUS.equals(taxon.getRank())) {
+    // Not for a morphospecies or a name identified to genus only: Plazi has no treatment of a code name (2026-12-21).
+    if ((Rank.SPECIES.equals(taxon.getRank()) || Rank.SUBSPECIES.equals(taxon.getRank()) || Rank.GENUS.equals(taxon.getRank()))
+        && TaxonPages.inCatalogues(TaxonPages.nameKind(taxon))) {
       String plaziName = taxon.getPrettyName();
       if (plaziName != null && !plaziName.isEmpty()) { %>
         <p><h3>Taxonomic Treatments</h3>

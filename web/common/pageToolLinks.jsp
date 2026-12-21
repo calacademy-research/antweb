@@ -19,7 +19,12 @@
 %>
         <div class="clear"></div>
         <div id="tools">
-<% // View images and Compare species (results tools plan, 18 Dec): the taxon as an Advanced Search within the page's
+<% // An old name with no specimens of its own (a synonym reached from search) has nothing to view, compare, map or
+   // download: no tools (2026-12-21). TaxonPages.hidesImageTools.
+   boolean ptNoTools = org.calacademy.antweb.TaxonPages.hidesImageTools(org.calacademy.antweb.TaxonPages.nameKind(taxon),
+       taxon.getTaxonSet() == null ? 0 : taxon.getTaxonSet().getSpecimenCount());
+   if (!ptNoTools) {
+   // View images and Compare species (results tools plan, 18 Dec): the taxon as an Advanced Search within the page's
    // place or project. Each criterion value is URL-encoded; the whole href is attribute-escaped.
   // Only the place fields Advanced Search has (CompareImages.placeSearch): a region, subregion or museum page shows no
   // link rather than a world-wide search under its name.
@@ -87,6 +92,7 @@
     }
   }
 
+   } // !ptNoTools
  %>
             <div class="clear"></div>
         </div>

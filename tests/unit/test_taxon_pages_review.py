@@ -189,8 +189,7 @@ def test_name_notes_replace_the_red_not_valid_note():
         assert '<%@ include file="/common/nameNote.jsp" %>' in body, page
         assert body.index("/common/nameNote.jsp") < body.index("/common/taxonomicHierarchy.jsp"), page + ": the note is not at the top"
     flag = read("web/common/flagInclude.jsp")
-    assert "taxon instanceof Specimen" in flag.split("Not a Valid Taxon Name")[0].split("isAnt()")[1], \
-        "taxon pages still show the red note"
+    assert "taxon instanceof Specimen && taxon.addNotValidWarning()" in flag, "taxon pages still show the red note"
     overview = read("web/taxonPage-body.jsp")
     assert "<h2>Current Valid Name:</h2>" not in overview, "the current name is in the note at the top"
     assert "sendRedirect" not in note

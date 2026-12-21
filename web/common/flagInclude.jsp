@@ -8,7 +8,8 @@
     // Was in web/common/taxonomicHierarchy.jsp
    if (!taxon.isAnt()) { %>
 <h3><font color=red>Note</font>: Not an ant</h3>
-<% } else if (taxon.addNotValidWarning()) { %>
+<% } else if (taxon instanceof Specimen && taxon.addNotValidWarning()) {
+     // specimen pages only: a taxon page says what kind of name it is at its top (common/nameNote.jsp, 2026-12-21) %>
 <h3><font size=small color=red>Note</font>: Not a Valid Taxon Name</h3>
 <% }
    //A.log("specimen-body.jsp flag:" + specimen.getFlag());

@@ -171,7 +171,9 @@
 				  if (antcatObj instanceof Taxon) {
 				    Taxon antcatTaxon = (Taxon) antcatObj;
 				    String antcatToolName = java.util.Objects.toString(antcatTaxon.getPrettyConciseName(), "").trim();
-				    if (!antcatToolName.isEmpty() && org.calacademy.antweb.home.PlaceTotals.isIdentifiedToGenus(antcatTaxon.getGenus())) antcatName = antcatToolName;
+				    // not for a morphospecies or an "(indet)" name: AntCat does not have code names (2026-12-21)
+				    if (!antcatToolName.isEmpty() && org.calacademy.antweb.home.PlaceTotals.isIdentifiedToGenus(antcatTaxon.getGenus())
+				        && org.calacademy.antweb.TaxonPages.inCatalogues(org.calacademy.antweb.TaxonPages.nameKind(antcatTaxon))) antcatName = antcatToolName;
 				  }
 				} catch (Exception antcatEx) {
 				  antcatName = "";
