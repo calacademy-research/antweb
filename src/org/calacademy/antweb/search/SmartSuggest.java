@@ -147,7 +147,9 @@ public final class SmartSuggest {
         if (found == null) return out;
         String t = text.toLowerCase(Locale.ROOT);
         List<String> sorted = new ArrayList<>(found);
-        sorted.sort(Comparator.comparing((String n) -> n.toLowerCase(Locale.ROOT).startsWith(t) ? 0 : 1)
+        // a species whose epithet is the typed word comes first of all (2026-12-21: "rogeri" listed 42 Rogeria names first)
+        sorted.sort(Comparator.comparing((String n) -> generaFirst && n.toLowerCase(Locale.ROOT).trim().endsWith(" " + t) ? 0 : 1)
+            .thenComparing((String n) -> n.toLowerCase(Locale.ROOT).startsWith(t) ? 0 : 1)
             .thenComparing((String n) -> generaFirst && n.trim().indexOf(' ') >= 0 ? 1 : 0)
             .thenComparing(String::length).thenComparing(String::toString));
         for (String n : sorted) {

@@ -128,8 +128,8 @@ public class SmartSuggestTest extends TestCase {
     public void testSpeciesNamedExactlyAsTypedComeFirst() {
         List<String> all = new java.util.ArrayList<>(Arrays.asList("Rogeria", "Rogeria alzatei", "Rogeria belti", "Mystrium rogeri", "Rogeria rogeri x", "Camponotus rogeri"));
         List<SmartSuggest.Item> names = SmartSuggest.build("rogeri", lookup(all), lookup(PLACES), List.of(), 50).names;
-        assertEquals("Camponotus rogeri", names.get(0).label);
-        assertEquals("Mystrium rogeri", names.get(1).label);
+        assertEquals("Mystrium rogeri", names.get(0).label);      // among them the shorter name first, as everywhere
+        assertEquals("Camponotus rogeri", names.get(1).label);
         assertEquals("Rogeria", names.get(2).label);
         // the genus typed in full is still first among its species
         assertEquals("Mystrium", build("Mystrium", List.of()).names.get(0).label);

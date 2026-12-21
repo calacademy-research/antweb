@@ -36,7 +36,9 @@
 <%      } %>
 </ul>
 <%      if (items.size() >= SmartSuggest.PER_GROUP_LIST) { %>
-<p class="aw-smart-more">The first <%= SmartSuggest.PER_GROUP_LIST %> are shown. Type more to narrow the list.</p>
+<p class="aw-smart-more">The first <%= SmartSuggest.PER_GROUP_LIST %> are shown. Type more to narrow the list.<%
+          // how to see the rest (2026-12-21): the species list of every name that holds the typed text
+          if ("name".equals(kind)) { %> Or <a id="smart_all_names" rel="nofollow" href="<%= Html.escAttr(domainApp + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&searchType=contains&name=" + Html.url(typed) + "&resultRank=species&output=list") %>">list every species whose name contains &ldquo;<%= Html.esc(typed) %>&rdquo;</a>.<% } %></p>
 <%      }
       }
     } %>
