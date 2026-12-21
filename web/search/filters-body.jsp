@@ -42,6 +42,7 @@
 #af_views{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:8px 0 12px}
 #af_views label{display:flex;gap:4px;align-items:center;font-size:13px}
 #af_submit{height:32px;padding:0 18px;font-size:14px;font-weight:bold}
+#af_clear{height:32px;padding:0 14px;margin-left:10px;font-size:14px;border:1px solid #9fb3c4;border-radius:4px;background:#fff;color:#1d4f80;cursor:pointer}
 .af_quiet{font-size:12px;color:#666}
 .af_quiet a{color:#3b5f8a}
 #af_groups .af_wide{grid-column:1/-1}
@@ -228,10 +229,12 @@
       <label><input type="radio" name="output" value="genusList"> Genus list</label>
       <label><input type="radio" name="output" value="viewImages"> View images</label>
       <label><input type="radio" name="output" value="mapSpecimen"> Map</label>
-      <label><input type="radio" name="output" value="compareImages"> Compare species</label>
+      <label><input type="radio" name="output" value="compareImages"> Compare images</label>
       <span class="af_quiet">(you can switch after the search)</span>
     </div>
     <button type="submit" id="af_submit">Search</button>
+    <%-- 2026-12-21 (reviewers): a visible way to empty the form, also of what an example or Edit search filled in --%>
+    <button type="button" id="af_clear" title="Empty every field of this form">Clear form</button>
   </form>
 </div>
 
@@ -245,7 +248,30 @@
         if (label && sel && !label.htmlFor && !sel.getAttribute("aria-label")) sel.setAttribute("aria-label", label.textContent.trim());
     }
 })();
-// Example searches: clear the form, fill in the example's fields, mark them, and move to the Search button.
+// Clear form (2026-12-21): every field empty, also those filled from the address (Edit search), by an example or kept
+// without a field of their own; the match lists and the view go back to their first choice.
+function afClear(form) {
+    form.reset();
+    [].forEach.call(form.querySelectorAll("input[type=text], textarea"), function (el) { el.value = ""; });
+    [].forEach.call(form.querySelectorAll("input[type=checkbox]"), function (el) { el.checked = false; });
+    [].forEach.call(form.querySelectorAll("select"), function (el) { el.selectedIndex = 0; el.dispatchEvent(new Event("change")); });
+    [].forEach.call(form.querySelectorAll("input.af_kept"), function (h) { h.parentNode.removeChild(h); });
+    [].forEach.call(form.querySelectorAll(".af_filled"), function (el) { el.classList.remove("af_filled"); });
+    [].forEach.call(form.querySelectorAll(".af_msg, #af_kept_note"), function (el) { el.hidden = true; });
+    var list = form.querySelector("input[name='output'][value='list']");
+    if (list) list.checked = true;
+    form.dispatchEvent(new Event("input"));
+}
+(function () {
+    var form = document.getElementById("af_form"), clear = document.getElementById("af_clear");
+    if (clear) clear.addEventListener("click", function () {
+        afClear(form);
+        var first = form.querySelector("input[type=text]");
+        if (first) first.focus();
+    });
+})();
+// Example searches: clear the form, fill in the example's fields, mark them, and show the first of them (2026-12-21:
+// the page moved to the Search button, away from the fields filled); the Search button has the focus.
 (function () {
     var form = document.getElementById("af_form");
     var buttons = document.querySelectorAll("#af_examples .af_example");
@@ -254,6 +280,7 @@
         form.reset();
         var marked = form.querySelectorAll(".af_filled");
         for (var m = 0; m < marked.length; m++) marked[m].classList.remove("af_filled");
+        var firstFilled = null;
         Object.keys(fill).forEach(function (name) {
             if (name === "output") {
                 var r = form.querySelector("input[name='output'][value='" + fill.output + "']");
@@ -264,10 +291,16 @@
             if (!el) return;
             if (el.type === "checkbox") el.checked = !!fill[name]; else el.value = fill[name];
             (el.type === "checkbox" ? el.parentNode : el).classList.add("af_filled");
+            // the first in the order of the page, not of the example
+            if (!firstFilled || (el.compareDocumentPosition(firstFilled) & Node.DOCUMENT_POSITION_FOLLOWING)) firstFilled = el;
         });
         var go = document.getElementById("af_submit");
-        go.scrollIntoView({block: "center", behavior: "smooth"});
-        go.focus();
+        go.focus({preventScroll: true});
+        if (firstFilled) {
+            var more = document.getElementById("af_more");
+            if (more && more.contains(firstFilled)) more.open = true;
+            firstFilled.scrollIntoView({block: "center", behavior: "smooth"});
+        }
     });
 })();
 // Edit search (2026-12-21, Brian Fisher): a result view links here with its own parameters (search/searchSummary.jsp);
