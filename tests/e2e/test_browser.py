@@ -1100,7 +1100,8 @@ def test_subfamily_chart_adds_up_to_the_species_of_the_list(desktop):
     page = _open_settled(desktop, path)
     try:
         m = page.evaluate("""() => { const row = document.querySelector('#place-stats tr[data-stat="species"]');
-            const cells = [...document.querySelectorAll('#place_charts .pc_row2:not(.pc_head2) .pc_cell:nth-of-type(1) .pc_num')];
+            const cells = [...document.querySelectorAll('#place_charts .pc_row2:not(.pc_head2)')]
+                .map(r => r.querySelector('.pc_cell')).map(c => c && c.querySelector('.pc_num')).filter(e => e);
             const note = document.querySelector('#place_charts .pc_wide .pc_note');
             return {species: row ? Number(row.dataset.n) : -1, fromList: !!note && note.textContent.includes('in its default view'),
                     sum: cells.reduce((a, e) => a + Number(e.textContent.replace(/,/g, '')), 0),
