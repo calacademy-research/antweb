@@ -293,6 +293,13 @@ def test_c17_every_taxon_not_found_path_shows_the_not_found_page():
         assert "NotFound.taxon(" in code and "NotFound.forward(" in code, src
 
 
+def test_c18_an_unknown_output_is_answered_with_the_list():
+    """C18: output=speciesList typed by hand returned a blank white page (no forward). The search reads an unknown
+    output as the list (Output.known, ResultViewsTest)."""
+    action = read("src/org/calacademy/antweb/search/SearchAction.java")
+    assert "String output = Output.known(advancedSearchForm.getOutput());" in action
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 if __name__ == "__main__":

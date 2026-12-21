@@ -295,4 +295,15 @@ public class ResultViewsTest extends TestCase {
         assertTrue(SearchLinks.baseQuery("a=1&allName=Mystrium&allSearchType=contains&ticked=1").contains("allName=Mystrium"));
         assertEquals("a=1", SearchLinks.formQuery("a=1&allName=Mystrium&allSearchType=contains&ticked=1"));
     }
+
+    /** 2026-12-21 (visitor view, C18): a hand-typed output the search does not know (output=speciesList) gave a
+     *  blank white page. An unknown output is the list. */
+    public void testAnUnknownOutputIsTheList() {
+        assertEquals("list", org.calacademy.antweb.search.Output.known("speciesList"));
+        assertEquals("list", org.calacademy.antweb.search.Output.known("<x>"));
+        for (String known : new String[] {"list", "mapSpecimen", "mapLocality", "compareImages", "viewImages", "fieldGuide", "download"})
+            assertEquals(known, org.calacademy.antweb.search.Output.known(known));
+        assertNull(org.calacademy.antweb.search.Output.known(null));
+        assertEquals("", org.calacademy.antweb.search.Output.known(""));
+    }
 }
