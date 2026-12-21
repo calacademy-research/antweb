@@ -1015,3 +1015,124 @@ def test_compare_images_zoom_to_an_area(desktop):
         assert not errors, errors
     finally:
         page.close()
+
+
+# The All filters page after the reviewers' round of 2026-12-21 (search/filters-body.jsp, search/searchForm.js).
+
+def _filters_page(desktop):
+    page = desktop.new_page()
+    page.errors = []
+    page.on("pageerror", lambda err: page.errors.append(str(err)))
+    _goto(page, "/filters.do")
+    page.wait_for_selector("#af_submit")
+    page.wait_for_function("() => !!window.AntwebSearchForm")
+    return page
+
+
+def test_filters_page_pasted_codes_example_opens_view_images(desktop):
+    """The page could not take a pasted list of specimen codes; the example fills five and shows the count."""
+    page = _filters_page(desktop)
+    try:
+        page.click("#af_example_codes")
+        page.wait_for_function("() => document.getElementById('af_codes_count').textContent === '5 codes'")
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.click("#af_submit")
+        q = parse_qs(urlsplit(page.url).query)
+        assert q.get("output") == ["viewImages"] and q.get("specimenCodeSearchType") == ["equals"], page.url
+        assert len(q["specimenCode"][0].split()) == 5 and "searchType" not in q and "name" not in q, page.url
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_search_box_takes_several_pasted_codes(desktop):
+    """Several codes pasted into the search box said "Specimen:casent0005966, casent0101240 is not in the AntWeb
+    database"; now they are a code-list search opened as View images."""
+    page = _filters_page(desktop)
+    try:
+        box = page.locator(HEADER_BOX).first
+        box.fill("casent0005966, casent0101240")
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            box.press("Enter")
+        q = parse_qs(urlsplit(page.url).query)
+        assert "advancedSearch.do" in page.url and q.get("output") == ["viewImages"], page.url
+        assert q["specimenCode"][0].split() == ["casent0005966", "casent0101240"], page.url
+    finally:
+        page.close()
+
+
+def test_filters_page_year_alone_and_enter_in_a_pick_list(desktop):
+    """A year alone in Date collected matched nothing; Enter in a pick list sent the whole form."""
+    page = _filters_page(desktop)
+    try:
+        page.fill("#af_genus", "Mystrium")
+        page.locator("#af_form select[name='country']").focus()
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(1500)
+        assert "filters.do" in page.url, "Enter in the Country list sent the form: " + page.url
+        page.keyboard.press("Escape")
+        page.fill("#af_date", "2007")
+        page.click("#af_submit")
+        page.wait_for_selector("#af_date_msg:not([hidden])")
+        assert "Give a full date" in page.locator("#af_date_msg").inner_text()
+        assert "filters.do" in page.url, page.url
+        page.select_option("#af_form select[name='dateCollectedSearchType']", "greaterThanOrEqual")
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.click("#af_submit")
+        q = parse_qs(urlsplit(page.url).query)
+        assert q.get("dateCollected") == ["2007-01-01"] and q.get("genus") == ["Mystrium"], page.url
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_filters_page_place_check_and_more_filters(desktop):
+    """"Comoros, Madagasgar" searched Comoros only and said nothing; "Georgia" merged the country and the state."""
+    page = _filters_page(desktop)
+    try:
+        assert page.evaluate("() => document.getElementById('af_more').open") is False
+        page.fill("#af_places", "Comoros, Madagasgar")
+        page.click("#af_submit")
+        page.wait_for_selector("#af_places_msg:not([hidden])")
+        text = page.locator("#af_places_msg").inner_text()
+        assert "No place called Madagasgar." in text and "Did you mean" in text and "Madagascar" in text, text
+        assert "filters.do" in page.url, page.url
+        page.click("#af_place_fix_0")
+        assert page.locator("#af_places").input_value().split("\n") == ["Comoros", "Madagascar"]
+        page.fill("#af_places", "Georgia")
+        page.click("#af_submit")
+        page.wait_for_selector("#af_place_choice_0_0")
+        assert "United States" in page.locator("#af_places_msg").inner_text()
+        page.click("#af_place_choice_0_0")
+        assert page.locator("#af_places").input_value() == "country:Georgia"
+        # More filters opens for a field of its own, and the field is sent with its match type
+        page.click("#af_more summary")
+        page.fill("#af_adm2", "Marin")
+        page.fill("#af_places", "")
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.click("#af_submit")
+        q = parse_qs(urlsplit(page.url).query)
+        assert q.get("adm2") == ["Marin"] and q.get("adm2SearchType") == ["equals"] and "localityNameSearchType" not in q, page.url
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_filters_page_suggests_stored_collectors(desktop):
+    """Collector "B.L.Fisher" found nothing because the stored name is "Brian L. Fisher": the stored values that
+    contain what is typed are listed with their specimen counts."""
+    page = _filters_page(desktop)
+    try:
+        box = page.locator("#af_coll")
+        box.click()
+        box.press_sequentially("fisher", delay=80)
+        item = page.locator("#af_coll_suggest .af_suggest_item").first
+        item.wait_for(state="visible", timeout=SUGGEST_TIMEOUT_MS)
+        assert page.locator("#af_coll_suggest .af_suggest_item").count() <= 12
+        assert "specimen" in item.inner_text()
+        chosen = item.locator("span").first.inner_text()
+        item.click()
+        assert chosen.replace('"', "") in page.locator("#af_coll").input_value().replace('"', "")
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
