@@ -73,7 +73,21 @@ if (advancedSearchResults == null) {
   String showingText = null;
   String pagerPrevUrl = null;
   String pagerNextUrl = null;
+  // First and Last beside Previous and Next, and "Page 3 of 16" (2026-12-21)
+  String pagerFirstUrl = null;
+  String pagerLastUrl = null;
+  int pagerPage = 1;
+  int pagerPages = 1;
   if (searchPaging != null) {
+    pagerPage = searchPaging.getPage();
+    pagerPages = searchPaging.getLastPage();
+    String pagedQuery = HttpUtil.getQueryStringNoQuestionMark(request);
+    if (pagedQuery == null || pagedQuery.isEmpty()) pagedQuery = searchPaging.getQueryString();
+    String pagedPath = AntwebProps.getDomainApp() + "/advancedSearch.do";
+    if (pagedQuery != null && !pagedQuery.isEmpty()) {
+      if (pagerPage > 1) pagerFirstUrl = SearchPaging.pageUrl(pagedPath, pagedQuery, 1);
+      if (pagerPage < pagerPages) pagerLastUrl = SearchPaging.pageUrl(pagedPath, pagedQuery, pagerPages);
+    }
     numberOffset = searchPaging.getOffset();
     showingText = searchPaging.getShowingText();
     pagerPrevUrl = (String) request.getAttribute("searchPagingPrevUrl");
@@ -88,6 +102,10 @@ if (advancedSearchResults == null) {
     String listQuery = HttpUtil.getQueryStringNoQuestionMark(request);
     if (listPage > 1) pagerPrevUrl = SearchPaging.pageUrl(listPath, listQuery, listPage - 1);
     if (listPage < SearchPaging.lastPage(listSize)) pagerNextUrl = SearchPaging.pageUrl(listPath, listQuery, listPage + 1);
+    pagerPage = listPage;
+    pagerPages = SearchPaging.lastPage(listSize);
+    if (listPage > 1) pagerFirstUrl = SearchPaging.pageUrl(listPath, listQuery, 1);
+    if (listPage < pagerPages) pagerLastUrl = SearchPaging.pageUrl(listPath, listQuery, pagerPages);
   }
   request.setAttribute("specimenReportFirst", listFirst);
   request.setAttribute("specimenReportNumberOffset", numberOffset);
