@@ -131,6 +131,9 @@
             }
             var q = input.value.trim();
             if (!q) { e.preventDefault(); return; }
+            // Several specimen codes pasted (2026-12-21): a code-list search, as View images (search/searchForm.js).
+            var codeList = window.AntwebSearchForm && window.AntwebSearchForm.codeListUrl(q, app);
+            if (codeList && active < 0) { e.preventDefault(); window.location.href = codeList; return; }
             if (lastQ === q || active >= 0) {
                 var it = pick();
                 if (it) { e.preventDefault(); window.location.href = it.url; }

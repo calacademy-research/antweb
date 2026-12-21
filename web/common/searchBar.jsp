@@ -7,6 +7,7 @@
         <% // jQuery 3.7.1 and jQuery Migrate are loaded once by the layout %>
         <script src="<%= AntwebProps.getDomainApp() %><%= org.calacademy.antweb.util.Asset.url(application, "/search/autocomplete.js") %>"></script>
         <link rel="stylesheet" type="text/css" href="<%= AntwebProps.getDomainApp() %><%= org.calacademy.antweb.util.Asset.url(application, "/search/smartBox.css") %>"/>
+        <script defer src="<%= AntwebProps.getDomainApp() %><%= org.calacademy.antweb.util.Asset.url(application, "/search/searchForm.js") %>"></script><%-- pasted code lists in the box; the All filters page's helpers (2026-12-21) --%>
         <script defer src="<%= AntwebProps.getDomainApp() %><%= org.calacademy.antweb.util.Asset.url(application, "/search/smartBox.js") %>"></script>
 
         <div class="searchBoxes2">
