@@ -287,6 +287,20 @@ def test_list_headings_reverse_and_show_the_direction():
     assert "a.sorted_up::after" in css and "a.sorted_down::after" in css, "no arrow for the sorted column"
 
 
+def test_species_overview_shows_three_shots():
+    """Finding 13: the species Overview showed one head image, cropped. Head, profile and dorsal of the picked or
+    suggested specimen stand side by side, uncropped, each linked to its big image; a place without an imaged specimen
+    of the name still shows the name's default one."""
+    page = read("web/taxonPage-body.jsp")
+    strip = page[page.index('id="overview_shots"'):]
+    strip = strip[:strip.index("</div>")]
+    assert "TaxonPages.overviewShots(" in page and "object-fit:contain" in strip and "bigPicture.do?name=" in strip
+    action = read("src/org/calacademy/antweb/BrowseAction.java")
+    fallback = action[action.index("taxon.setImages(connection, overview, caste);"):action.index("ImagedCastes.toHtml(")]
+    assert "TaxonPages.overviewShots(taxon.getImages()).isEmpty()" in fallback and "Project.ALLANTWEBANTS" in fallback, \
+        "a place filter still hides the species' default image"
+
+
 TESTS = [
     test_map_legend_lists_genera_on_a_subfamily_map_and_indet_last,
     test_map_popup_shows_locality_country_and_date,
@@ -300,6 +314,7 @@ TESTS = [
     test_old_compare_keeps_the_dagger_and_ventral,
     test_images_tab_controls,
     test_list_headings_reverse_and_show_the_direction,
+    test_species_overview_shows_three_shots,
 ]
 
 if __name__ == "__main__":

@@ -1153,3 +1153,22 @@ def test_list_heading_second_click_reverses_the_sort(desktop):
     finally:
         page.close()
 
+
+def test_species_overview_shows_head_profile_and_dorsal(desktop):
+    """The species Overview showed one cropped head image: now head, profile and dorsal side by side, whole, each
+    linked to its big image; the column keeps its width."""
+    page = _open_settled(desktop, "/description.do?genus=nesomyrmex&species=clavipilis&rank=species&project=allantwebants")
+    try:
+        shots = page.locator("#overview_shots a")
+        assert shots.count() >= 2, "fewer than two shots beside the text"
+        info = page.evaluate("""() => [...document.querySelectorAll('#overview_shots a')].map(a => { const i = a.querySelector('img');
+            return { href: a.getAttribute('href'), fit: getComputedStyle(i).objectFit, top: Math.round(a.getBoundingClientRect().top) }; })""")
+        assert all("bigPicture.do?name=" in s["href"] and "shot=" in s["href"] for s in info), info
+        assert all(s["fit"] == "contain" for s in info), info
+        assert len({s["top"] for s in info}) == 1, "the shots are not side by side: %s" % info
+        width = page.evaluate("() => document.querySelector('#page_data > .left').getBoundingClientRect().width")
+        assert width <= 300, width
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+

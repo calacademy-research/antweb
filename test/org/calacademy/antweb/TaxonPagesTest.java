@@ -190,4 +190,19 @@ public class TaxonPagesTest extends TestCase {
         assertEquals("sorted sorted_down", TaxonPages.sortClass("images", false));
         assertEquals("", TaxonPages.sortClass(null, false));
     }
+
+    public void testSpeciesOverviewShowsHeadProfileAndDorsal() {
+        java.util.Hashtable<String, Object> images = new java.util.Hashtable<>();
+        assertTrue(TaxonPages.overviewShots(null).isEmpty());
+        assertTrue(TaxonPages.overviewShots(images).isEmpty());
+        images.put("l", "label");
+        assertTrue("a label is not a picture of the ant", TaxonPages.overviewShots(images).isEmpty());
+        images.put("d", "dorsal");
+        images.put("h", "head");
+        images.put("p", "profile");
+        assertEquals(java.util.Arrays.asList("h", "p", "d"), TaxonPages.overviewShots(images));
+        assertEquals("Head", TaxonPages.shotName("h"));
+        assertEquals("Profile", TaxonPages.shotName("p"));
+        assertEquals("Dorsal", TaxonPages.shotName("d"));
+    }
 }
