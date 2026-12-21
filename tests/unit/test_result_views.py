@@ -177,6 +177,45 @@ def test_the_specimen_list_is_in_the_order_its_sort_box_says():
     assert "#results_tool_bar" in scroll, "a sorted search result still scrolls past its heading and tool bar"
 
 
+VIEW = "web/search/compareImages-body.jsp"
+
+
+def test_view_images_is_ordered_as_its_line_says():
+    """Item 8f: the line says "By name, then code", but the page's specimens were ordered by the stored taxon name,
+    which starts with the subfamily. They are ordered by genus, species, subspecies, then code."""
+    src = read("src/org/calacademy/antweb/search/AdvancedSearch.java")
+    q = src[src.index("} else if (view) {"):src.index("} else {   // Compare images: a few species")]
+    assert "min(sp.taxon_name)" not in q, "View images is ordered by subfamily first"
+    assert "order by min(sp.genus), min(sp.species like '(%'), min(sp.species), min(sp.subspecies), sp.code" in q
+
+
+def test_view_images_scrolls_with_the_page_inside_the_window():
+    """Item 8a, 8b, 8g: no inner scroll box (two scrollbars); the table within the window (centred when wider than the
+    content column), every column in view; the maps' zoom control small, bottom right, hidden at the smallest size."""
+    src = read(VIEW)
+    css = re.search(r"#compare_images\.ci_view \{([^}]*)\}", src)
+    assert css, "View images has no style of its own"
+    for rule in ("overflow:visible", "max-height:none", "width:auto", "margin-left:0"):
+        assert rule in css.group(1), rule
+    page = src[src.index("function bySpecimenPage()"):src.index("// The line under the title names the species compared")]
+    assert "box.classList.add('ci_view')" in page
+    assert "function fitW()" in page and "function place()" in page, "the columns are not fitted to the window"
+    assert "document.documentElement.clientWidth" in page
+    assert "zoomControl: false" in page and "L.control.zoom({ position: 'bottomright' })" in page
+    assert "ci_nozoom" in page and ".ci_nozoom .leaflet-control-zoom" in src
+
+
+def test_view_images_pager_counts_and_missing_rows():
+    """Item 8c, 8d, 8e: the pager also under the rows; "N species on this page" only with more than one page; "Show
+    only rows with something missing" changes the counts shown and is kept in the address."""
+    src = read(VIEW)
+    page = src[src.index("function bySpecimenPage()"):src.index("// The line under the title names the species compared")]
+    assert "ci_pager_bottom" in page, "no pager under the rows"
+    assert "(data.pages > 1 ? ' species on this page' : ' species')" in page
+    assert "(onlyMissing ? '&m=1' : '')" in page and "/(^|[#&])m=1\\b/.test(location.hash)" in page, "the missing-rows choice is not in the address"
+    assert "have something missing" in page, "the counts do not follow the missing-rows choice"
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 if __name__ == "__main__":

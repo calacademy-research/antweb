@@ -1108,3 +1108,44 @@ def test_specimen_list_of_a_search_is_by_name_and_keeps_its_sort(desktop):
         assert _unexpected(page.errors) == [], page.errors
     finally:
         page.close()
+
+
+VIEW_FIT_JS = """() => { const box = document.getElementById('compare_images'), d = document.documentElement;
+    const heads = [...box.querySelectorAll('.ci_shead > div')].map(e => e.getBoundingClientRect());
+    const zoom = box.querySelector('.ci_map .leaflet-control-zoom');
+    return {inner: box.scrollHeight - box.clientHeight, overflowY: getComputedStyle(box).overflowY,
+            pageScroll: Math.max(d.scrollWidth, document.body.scrollWidth) - d.clientWidth,
+            left: Math.min(...heads.map(r => r.left)), right: Math.max(...heads.map(r => r.right)), width: d.clientWidth,
+            zoomCorner: zoom ? zoom.parentElement.className : ''}; }"""
+
+
+def test_view_images_scrolls_with_the_page_and_fits_the_window(browser):
+    """View images at 1200 px: the rows scroll with the page (no inner scroll box, so one scrollbar), every column
+    (the last one too) is inside the window, the page does not scroll sideways, the pager is above and under the rows,
+    and the missing-rows choice is kept in the address."""
+    ctx = _context(browser, viewport={"width": 1200, "height": 800})
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    try:
+        _goto(page, RESULT_VIEWS + "&output=viewImages")
+        page.wait_for_selector("#compare_images .ci_srow:not(.ci_shead)")
+        fit = page.evaluate(VIEW_FIT_JS)
+        assert fit["overflowY"] == "visible" and fit["inner"] <= 1, f"the rows scroll inside their own box: {fit}"
+        assert fit["left"] >= 0 and fit["right"] <= fit["width"] + 1, f"a column is outside the window: {fit}"
+        assert fit["pageScroll"] <= 1, f"the page scrolls sideways at 1200 px: {fit}"
+        pagers = page.locator("#compare_images_page .ci_pager").count()
+        assert pagers in (0, 2), f"{pagers} pagers: Page 1 of N must be above and under the rows"
+        line = page.locator("#compare_images_page .ci_search").inner_text()
+        assert ("on this page" in line) == (pagers == 2), line
+        page.click("#ci_only_missing")
+        assert "m=1" in page.evaluate("location.hash")
+        assert "something missing" in page.locator("#compare_images_page .ci_search").inner_text()
+        page.click("#ci_extra button[data-extra='ms']")
+        page.wait_for_selector("#compare_images .ci_map.leaflet-container", timeout=30000)
+        page.wait_for_timeout(1500)
+        assert "leaflet-bottom leaflet-right" in page.evaluate(VIEW_FIT_JS)["zoomCorner"], "the zoom control is not bottom right"
+        assert "m=1" in page.evaluate("location.hash"), "switching the last column lost the missing-rows choice"
+        assert _unexpected(errors) == [], errors
+    finally:
+        ctx.close()
