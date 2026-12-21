@@ -430,7 +430,7 @@ if (sortedBy == null) {
                     </div>
                  <% if (srTypeSearch) { %>
                     <div class="sd_type_line" style="clear:both; display:flex; flex-wrap:wrap; gap:2px 24px; padding:3px 0 0;">
-                        <span class="sd_protonym" style="flex:1 1 220px;">Protonym: <%= Html.esc(org.calacademy.antweb.search.TypeOf.protonym(thisChild.getTypeStatus(), srTypeOf)) %></span>
+                        <span class="sd_protonym" style="flex:1 1 220px;">Protonym: <%= Html.esc(org.calacademy.antweb.search.TypeOf.protonym(thisChild.getTypeStatus(), srTypeOf, thisChild.getTaxonName())) %></span>
                         <span class="sd_type_status <%= ("type".equals(sortedBy) ? "sorted_by" : "") %>" style="flex:2 1 320px;">Type status: <% if (thisChild.getTypeStatus() != null && !"".equals(thisChild.getTypeStatus())) { %><img style="top:1px;position:relative;" src="<%= AntwebProps.getDomainApp() %>/image/has_type_status_icon.png" alt=""><% } %> <%= Html.esc(Utility.notBlankValue(thisChild.getTypeStatus())) %></span>
                         <span class="sd_current_valid" style="flex:1 1 220px;">Current valid name: <%= org.calacademy.antweb.search.TypeOf.currentValidLink(thisChild.getTaxonName(), thisChild.getStatus()) %></span>
                     </div>

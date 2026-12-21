@@ -36,8 +36,10 @@ public final class TypeOf {
     /** The names searched at most; more are left out. */
     public static final int MAX_NAMES = 200;
 
-    /** MySQL pattern (case sensitive, 'c') of a type status that names a name: SpecimenShow.TYPE_NAME without its group. */
-    public static final String NAMES_A_PROTONYM = "type of ([A-Za-z]+ ){1,2}[a-z]+";
+    /** MySQL pattern of a type status that names a name: SpecimenShow.TYPE_NAME without its group. The words before the
+     *  name are read in any case ("Type of", "HOLOTYPE OF"); the name is matched with 'c' (case sensitive, whatever the
+     *  column's collation, utf8mb3_general_ci on the servers), because its capitals tell an author from a subspecies. */
+    public static final String NAMES_A_PROTONYM = "(?i:type of )([A-Za-z]+ ){1,2}[a-z]+";
 
     /** The mark of a row found by rule 2. */
     public static final String NOT_STATED = "(not stated in type status)";
@@ -95,7 +97,7 @@ public final class TypeOf {
             String genus = n[0], rest = n[1] + (n.length == 3 ? " " + n[2] : "");
             String first = "[" + Character.toUpperCase(genus.charAt(0)) + genus.charAt(0) + "]" + genus.substring(1);
             // as SpecimenShow.typeName reads it: a small letter may not follow, nor (after two words) a third small word
-            String stated = "regexp_like(sp.type_status, 'type of " + first + " " + rest + "(?![a-z])" + (n.length == 2 ? "(?! [a-z])" : "") + "', 'c')";
+            String stated = "regexp_like(sp.type_status, '(?i:type of )" + first + " " + rest + "(?![a-z])" + (n.length == 2 ? "(?! [a-z])" : "") + "', 'c')";
             String key = genus + " " + rest;
             String spSub = n.length == 3 ? "sp.subspecies = '" + n[2] + "'" : "(sp.subspecies is null or sp.subspecies = '')";
             String tSub = n.length == 3 ? "t.subspecies = '" + n[2] + "'" : "(t.subspecies is null or t.subspecies = '')";
@@ -116,16 +118,25 @@ public final class TypeOf {
 
     /**
      * The Protonym of a row of a type search: the name its type status names; when it names none and the search asked
-     * for one protonym, that name with the mark NOT_STATED (several were asked: the mark alone); "" for a specimen
-     * that is not a type, or a type status without a name in a search that asked for none.
+     * for one protonym, that name with the mark NOT_STATED; "" for a specimen that is not a type, or a type status
+     * without a name in a search that asked for none. Several names were asked: the one the specimen carries
+     * (carriedName, its taxon_name) with the mark; when it carries none of them (it was found by the name it was
+     * uploaded under or by a current valid name, which the row does not hold), the mark alone.
      */
-    public static String protonym(String typeStatus, String typeOf) {
+    public static String protonym(String typeStatus, String typeOf, String carriedName) {
         if (blank(typeStatus)) return "";
         String stated = SpecimenShow.typeName(typeStatus);
         if (stated != null) return stated;
         List<String> asked = names(typeOf);
         if (asked.isEmpty()) return "";
-        return asked.size() == 1 ? asked.get(0) + " " + NOT_STATED : NOT_STATED;
+        if (asked.size() == 1) return asked.get(0) + " " + NOT_STATED;
+        String carried = blank(carriedName) ? "" : Taxon.getPrettyTaxonName(carriedName);
+        for (String name : asked) if (name.equalsIgnoreCase(carried)) return name + " " + NOT_STATED;
+        return NOT_STATED;
+    }
+
+    public static String protonym(String typeStatus, String typeOf) {
+        return protonym(typeStatus, typeOf, null);
     }
 
     /** A taxon row by its taxon_name: {status, current valid name}, or null when AntWeb has no such name. */
@@ -165,7 +176,7 @@ public final class TypeOf {
     /** Their values for one specimen; the line they follow already ends with a tab (Specimen.getData). */
     public static String downloadColumns(String typeStatus, String typeOf, String taxonName, String status) {
         String valid = currentValidName(taxonName, status, ANTWEB);
-        return protonym(typeStatus, typeOf) + "\t" + (valid == null ? "" : Taxon.getPrettyTaxonName(valid));
+        return protonym(typeStatus, typeOf, taxonName) + "\t" + (valid == null ? "" : Taxon.getPrettyTaxonName(valid));
     }
 
     /** What the search line says: "Type of Cataulacus regularis", "Type of one of 4 names (A, B, C, ...)"; null when empty. */

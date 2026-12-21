@@ -127,7 +127,7 @@ public final class SpecimenShow {
         return (base == null ? code.trim() : base).toLowerCase(Locale.ROOT);
     }
 
-    private static final Pattern TYPE_NAME = Pattern.compile("\\w*type of (?<name>(?:[A-Za-z]+ ){1,2}[a-z]+)");
+    private static final Pattern TYPE_NAME = Pattern.compile("(?i:\\w*type of )(?<name>(?:[A-Za-z]+ ){1,2}[a-z]+)");   // the words before the name in any case (2026-12-21)
 
     /** The name a type status names ("Syntype of Cataulacus regularis Forel, 1892": "Cataulacus regularis"); null when none is found. */
     public static String typeName(String typeStatus) {
