@@ -989,3 +989,65 @@ def test_compare_images_zoom_to_an_area(desktop):
         assert not errors, errors
     finally:
         page.close()
+
+
+# Taxon pages review, 2026-12-21 --------------------------------------------------------
+
+def _tab_row(page):
+    """The labels of the taxon tab row (common/taxonTabs.jsp), in order."""
+    return page.locator("#taxon_tabs li").evaluate_all("els => els.map(e => e.textContent.trim())")
+
+
+def test_family_map_says_why_and_offers_subfamily_maps(desktop):
+    """The family's Map tab showed "*This map was cached. Refresh map." and a map of no height. The family is not drawn
+    on one map: the page says so and links each subfamily's map."""
+    page = _open_settled(desktop, "/bigMap.do?taxonName=formicidae&project=allantwebants")
+    try:
+        note = page.locator("#map_too_large")
+        assert note.count() == 1 and "too many records" in note.inner_text()
+        assert note.locator("a[href*='bigMap.do?taxonName=']").count() >= 10, "the subfamily maps are not offered"
+        assert "This map was cached" not in page.inner_text("body")
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+@pytest.mark.parametrize("params", ["family=formicidae&rank=family", "genus=adetomyrma&rank=genus",
+                                    "genus=nesomyrmex&species=clavipilis&rank=species"])
+def test_taxon_tabs_are_the_same_on_every_tab(desktop, params):
+    """The Map tab came and went from tab to tab (the family had it on its Subfamilies tab only). The row is the same
+    on Overview, the list, Images and the map, and Map is there for a taxon with georeferenced specimens."""
+    rows = {}
+    page = desktop.new_page()
+    try:
+        for tab in ("description", "browse", "images"):
+            _goto(page, "/%s.do?%s&project=allantwebants" % (tab, params))
+            rows[tab] = _tab_row(page)
+        map_href = page.locator("#taxon_tab_map a").first.get_attribute("href")
+        page.goto(map_href if map_href.startswith("http") else BASE_URL + "/" + map_href.lstrip("/"), wait_until="domcontentloaded")
+        rows["map"] = _tab_row(page)
+    finally:
+        page.close()
+    first = rows["description"]
+    assert first[0] == "Overview" and first[2] == "Images" and first[3] == "Map", rows
+    assert all(row == first for row in rows.values()), rows
+
+
+def test_enlarged_map_says_how_much_it_shows(desktop):
+    """"466130 Specimens, 5167 Localities, 5000 Mappable (maximum)" is now a sentence with separators; the legend of a
+    subfamily's map lists genera (one word each), and the world is drawn once."""
+    page = _open_settled(desktop, "/bigMap.do?taxonName=formicinae&project=allantwebants")
+    try:
+        page.wait_for_selector(".antweb_map_legend", timeout=30000)
+        summary = page.inner_text("#map_summary")
+        assert re.match(r"^[\d,]+ specimens at [\d,]+ localities", summary), summary
+        assert "Mappable" not in summary and "(maximum)" not in summary
+        if "The map shows" in summary:
+            assert "5,000 of them (the most it can draw), so empty areas may still have records." in summary, summary
+        names = page.locator(".antweb_map_legend div").evaluate_all(
+            "els => els.map(e => e.textContent.replace(/\\(\\d[\\d,]* sites?\\)/, '').trim())")
+        assert names and all(" " not in n or n.startswith("other genera") for n in names), names
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+

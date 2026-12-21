@@ -109,10 +109,65 @@ def test_map_does_not_repeat_the_world():
     assert r["mapOptions"] and r["mapOptions"][0].get("maxBounds"), r["mapOptions"]
 
 
+TAB_PAGES = ["web/taxonPage-body.jsp", "web/showBrowse-body.jsp", "web/imagePage-body.jsp", "web/dynamicMap-body.jsp",
+             "web/comparison-body.jsp", "web/oneView-body.jsp", "web/mapComparison-body.jsp", "web/search/fieldGuide-body.jsp"]
+
+
+def test_family_map_says_why_and_offers_the_subfamily_maps():
+    """Finding 1: bigMap.do?taxonName=formicidae showed "*This map was cached. Refresh map." and a map of no height;
+    "Map Subfamilies" a heading and nothing else. The family is not drawn on one map (Map.taxonSpecimensFromWhere
+    needs a subfamily or a genus): the pages say so and link the subfamily maps; no button leads to an empty page."""
+    action = read("src/org/calacademy/antweb/BigMapAction.java")
+    assert "TaxonPages.MAP_TOO_LARGE" in action, "BigMapAction does not tell the page the family is not mapped"
+    body = read("web/dynamicMap-body.jsp")
+    assert 'id="map_too_large"' in body and "too many records to draw on one map" in body
+    assert "bigMap.do?taxonName=" in body.split('id="map_too_large"')[1].split("</div>")[0], "no links to the subfamily maps"
+    # the cache note only for a map that was cached (no map is cached since MapMgr was switched off)
+    note = body[body.index("String cacheNote"):body.index("boolean isLocality")]
+    assert "map.getCached() != null" in note.split("This map was cached")[0].split("\n")[-2] + note.split("This map was cached")[0].split("\n")[-3], \
+        "the cache note is written for maps that were never cached"
+    tools = read("web/common/pageToolLinks.jsp")
+    link = tools[:tools.index("mapComparison.do?")].rstrip().split("<%")[-1]
+    assert "Rank.FAMILY" in link, "the family page still offers the maps of its subfamilies (an empty page)"
+    compare = read("web/mapComparison-body.jsp")
+    assert 'id="map_too_large"' in compare, "mapComparison.do of the family shows a heading and nothing else"
+
+
+def test_every_taxon_page_has_the_same_tabs():
+    """Finding 8: the Map tab came and went from tab to tab (each page built its own row, each with its own rule), and
+    the tool pages had a third header. One include draws the row; the actions say whether the taxon has a map."""
+    tabs = read("web/common/taxonTabs.jsp")
+    for tab in ("taxon_tab_overview", "taxon_tab_list", "taxon_tab_images", "taxon_tab_map"):
+        assert 'id="%s"' % tab in tabs, tab
+    assert "TaxonPages.HAS_MAP" in tabs
+    for page in TAB_PAGES:
+        body = read(page)
+        assert '<%@ include file="/common/taxonTabs.jsp" %>' in body, page + " builds its own tab row"
+        assert not re.search(r'<li><a[^>]*href="[^"]*(description|browse|images)\.do\?[^"]*">\s*(Overview|Images)</a></li>', body), \
+            page + " still has a tab row of its own"
+    for action in ("BrowseAction.java", "BigMapAction.java", "search/FieldGuideAction.java"):
+        assert "TaxonPages.HAS_MAP" in read("src/org/calacademy/antweb/" + action), action + " does not say whether the taxon has a map"
+    # the tool pages use the taxon title of the other tabs (status icon, author), not a header of their own
+    for page in ("web/comparison-body.jsp", "web/search/fieldGuide-body.jsp"):
+        assert '<%@ include file="/common/taxonTitle.jsp" %>' in read(page), page
+
+
+def test_old_map_comparison_draws_a_map_when_it_scrolls_into_view():
+    """Finding 10: mapComparison.do of Myrmicinae started 146 live maps at once."""
+    inc = read("web/maps/googleMapInclude.jsp")
+    assert "IntersectionObserver" in inc and '"thirds".equals(object)' in inc.split("IntersectionObserver")[0].split("<script")[-1] \
+        or "antwebLazyMap" in inc, "every small map of the comparison is drawn at page load"
+    js = read("web/maps/drawGoogleMap.js")
+    assert "IntersectionObserver" in js and "antwebLazyMap" in js
+
+
 TESTS = [
     test_map_legend_lists_genera_on_a_subfamily_map_and_indet_last,
     test_map_popup_shows_locality_country_and_date,
     test_map_does_not_repeat_the_world,
+    test_family_map_says_why_and_offers_the_subfamily_maps,
+    test_every_taxon_page_has_the_same_tabs,
+    test_old_map_comparison_draws_a_map_when_it_scrolls_into_view,
 ]
 
 if __name__ == "__main__":
