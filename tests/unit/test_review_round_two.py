@@ -90,6 +90,20 @@ def test_c2_the_old_compare_selected_tool_is_gone_from_the_overview_of_all():
     assert "getComparison.do?" in read("web/common/pageToolLinks.jsp")
 
 
+def test_c3_result_views_are_headed_with_their_view_names():
+    """C3: the list of specimens was headed "Advanced Search Results", the species list "Advanced Search Species
+    Results" and the map "Mapping Search Results", while the tool bar and the tabs say Specimens, Species list and
+    Map. The headings are the view names (SearchLinks.viewHeading); the search line follows (the tool bar)."""
+    links = read("src/org/calacademy/antweb/search/SearchLinks.java")
+    assert "public static String viewHeading(String view, String resultRank)" in links
+    spec = read("web/search/advancedSearchResults-body.jsp")
+    assert "Advanced Search Results" not in spec and 'SearchLinks.viewHeading("list", null)' in spec
+    taxa = read("web/search/advancedSearchResultsByTaxon-body.jsp")
+    assert "Advanced Search <%=" not in taxa and 'SearchLinks.viewHeading("species", resultRank)' in taxa
+    for src in ("src/org/calacademy/antweb/search/SearchAction.java", "src/org/calacademy/antweb/search/MapResultsAction.java"):
+        assert "Mapping Search Results" not in read(src), src
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 if __name__ == "__main__":
