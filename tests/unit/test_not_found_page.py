@@ -47,7 +47,9 @@ def test_message_page_shows_the_not_found_page_and_other_messages_as_before():
     assert 'request.getAttribute("awNotFound")' in body and 'class="wide_left aw-not-found"' in body
     assert "<b><%= message %></b>" in body, "the other message pages changed"
     page = read("web/common/message.jsp")
-    assert 'header = "message..."' in page, "the other message pages lost their title"
+    # the other message pages: titled "AntWeb" with the mark aw-message-page in the body (was "message...")
+    assert 'header = "AntWeb"' in page and 'request.setAttribute("awMessagePage", Boolean.TRUE)' in page, "the other message pages lost their title"
+    assert 'id="aw-message-page"' in body
 
 
 def test_search_box_keeps_what_was_typed():
@@ -59,6 +61,7 @@ def test_search_box_keeps_what_was_typed():
 def test_the_tests_know_the_new_page():
     antweb = read("tests/e2e/antweb.py")
     assert 'title.startswith("Not found")' in antweb, "classify() does not know the not-found page"
+    assert "MESSAGE_PAGE_MARK in body" in antweb, "classify() does not know the mark of the other message pages"
     assert "No specimen with the code" in read("tests/e2e/linkcheck.py")
 
 

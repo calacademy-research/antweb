@@ -131,9 +131,9 @@
                 <div id="download_overlay">
                     <div class="left"><h3>Download Species</h3></div><div class="right" id="close_download_data">X</div>
                     <div class="clear"></div>
-                    <p>To download the species list, Right-click and save to your desktop.</p>
+                    <p>To download the species list, click the link, or right-click it and save the file.</p>
                     <ul>
-                        <li>&middot; <a href="<%= AntwebProps.getDomainApp() %>/speciesListDownload.do?<%= overview.getParams() %>" target="new">Tab-delimited</a></li>
+                        <li><a href="<%= AntwebProps.getDomainApp() %>/speciesListDownload.do?<%= overview.getParams() %>" target="new">Download the tab-delimited file</a></li>
                     </ul>
                 </div>
             </div>

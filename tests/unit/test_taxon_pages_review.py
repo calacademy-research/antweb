@@ -124,7 +124,7 @@ def test_family_map_says_why_and_offers_the_subfamily_maps():
     assert "bigMap.do?taxonName=" in body.split('id="map_too_large"')[1].split("</div>")[0], "no links to the subfamily maps"
     # the cache note only for a map that was cached (no map is cached since MapMgr was switched off)
     before_note = body[:body.index('cacheNote = "<b>*</b>This map was cached')]
-    assert "if (map.getCached() != null && !justCached) {" in before_note[-400:], "the cache note is written for maps that were never cached"
+    assert "if (map.getCached() != null && !justCached && LoginMgr.isAdmin(request)) {" in before_note[-400:], "the cache note is written for maps that were never cached"
     tools = read("web/common/pageToolLinks.jsp")
     link = tools[:tools.index("mapComparison.do?")].rstrip().split("<%")[-1]
     assert "Rank.FAMILY" in link, "the family page still offers the maps of its subfamilies (an empty page)"

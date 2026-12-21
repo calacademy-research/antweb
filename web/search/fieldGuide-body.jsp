@@ -52,7 +52,8 @@
        search_title = request.getAttribute("fieldGuideTicked") != null ? "Field guide of the ticked species" : "Field guide";
    } else if ("".equals(requestUri)) {
        from_search = true;
-       search_title = "Field Guide of Selected Results";
+       // "selected results" only where rows were ticked (FieldGuideResultsAction, 2026-12-21)
+       search_title = Boolean.TRUE.equals(request.getAttribute("fieldGuideOfSelection")) ? "Field guide of selected results" : "Field guide";
    }
    boolean region_fg = false;
    if (!from_search && !requestUri.contains("pr=") && requestUri.contains("rank")) {

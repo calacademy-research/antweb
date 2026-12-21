@@ -237,7 +237,10 @@ def test_the_map_of_a_search_says_its_counts_in_plain_words():
     localities have coordinates" (Map.statsLine, ResultViewsTest); a locality's popup gets the counts of the search
     there (tests/unit/test_map_popups.py runs the scripts)."""
     java = read("src/org/calacademy/antweb/Map.java")
-    assert "Unique Mappable" not in java.replace('it read "Specimens:1033 Localities:239 Unique Mappable:228"', "")
+    # the old shorthand is only read (Map.subtitleHtml: maps kept in the database before the change), never written
+    written = [l for l in java.splitlines() if "Unique Mappable" in l and "LIST_SUBTITLE" not in l
+               and "(Unique Mappable|Mapped)" not in l and not l.strip().startswith(("//", "*"))]
+    assert not written, written
     assert "setSubtitle(statsLine(specimenCount, localityCount, pointCount, totalPointCount, maxPoints));" in java
     assert "map.setLocalityCounts(localityCounts(" in read("src/org/calacademy/antweb/search/MapResultsAction.java")
     # written as list literals: "new Array(3)" for a map of one locality would be three empty places, not the number 3

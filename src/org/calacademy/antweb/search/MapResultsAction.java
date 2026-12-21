@@ -97,6 +97,10 @@ public final class MapResultsAction extends ResultsAction {
         String sizeStr = map.getChosenList() == null ? "null" : "" + map.getChosenList().size();
         s_log.debug("MapResultsAction.execute() resultRank:" + resultRank + " title:" + map.getTitle() + " chosenList.size:" + sizeStr + " map:" + map);
 
+        // The page title says "selected results" only where rows were ticked (dynamicMap.jsp, 2026-12-21).
+        int listedRows = ResultRank.SPECIMEN.equals(resultRank) || taxonList == null ? searchResults.size() : taxonList.size();
+        request.setAttribute("mapOfSelection", isSelection(request, chosen, listedRows));
+
         session.setAttribute("title", map.getTitle());  // now redundant. Could change the client code as well.
         session.setAttribute("map", map);
         session.setAttribute("chosenList", map.getChosenList());
@@ -104,6 +108,14 @@ public final class MapResultsAction extends ResultsAction {
         return mapping.findForward("success");
     }
     
+    /**
+     * Whether the rows sent are a selection: some rows ticked, not all of the rows listed and not through the
+     * Select all box (its name is sent with the form where the box is inside it).
+     */
+    static boolean isSelection(HttpServletRequest request, String[] chosen, int listedRows) {
+        return chosen != null && chosen.length > 0 && chosen.length < listedRows && request.getParameter("selectall") == null;
+    }
+
     public Map getMap(ArrayList<ResultItem> searchResults, ArrayList<ResultItem> taxonList, ArrayList<String> chosenList, String resultRank
       , String output, String title, Connection connection) {
         Map map = null;

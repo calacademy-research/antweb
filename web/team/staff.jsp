@@ -41,7 +41,7 @@ String domainApp = AntwebProps.getDomainApp();
 <p>&nbsp;</p>
 	<img alt="Mark Johnson" src="<%= domainApp %>/team/mark.jpg" style="width: 225px;" /><br />
 	<b><a href=" mailto:mark@inforaction.com">Mark Johnson</a>, Software Engineer</b><br />
-	Mark is the principal software engineer developing and maintaining Antweb.<span>&nbsp;</span></p>
+	Mark is the principal software engineer developing and maintaining AntWeb.<span>&nbsp;</span></p>
 
 </div>
 </tiles:put>

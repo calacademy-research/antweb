@@ -37,7 +37,7 @@
             }
 
             if ("large".equals(mapSize) && map.getSubtitle() != null)
-                out.println("<h3 id=\"map_summary\">" + map.getSubtitle() + "</h3>");
+                out.println("<h3 id=\"map_summary\">" + Map.subtitleHtml(map.getSubtitle()) + "</h3>");
 
             String heightAndWidth;
             if ("dynamic".equals(object)) {

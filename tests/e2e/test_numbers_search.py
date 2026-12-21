@@ -55,7 +55,7 @@ COUNTED = {"valid", "unrecognized", "morphotaxon", "indetermined", "unidentifiab
 UNIDENTIFIED_GENERA = {"indet", "undet"}                                                 # PlaceTotals
 SEARCH = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true"
 SHOWING = re.compile(r"Showing\s+([\d,]+)(?:&ndash;|–)([\d,]+)\s+of\s+([\d,]+)")
-BY_TAXON = re.compile(r"([\d,]+) Species \(from ([\d,]+) specimens\)")
+BY_TAXON = re.compile(r"([\d,]+) Species \(from ([\d,]+) specimens?\)")
 IMAGED_ON_PAGE = re.compile(r'\(<span class="numbers">(\d+)</span> imaged on this page\)')
 PENDING = "image counts and coordinates of the API are the specimen table's; after an upload they can be pending"
 

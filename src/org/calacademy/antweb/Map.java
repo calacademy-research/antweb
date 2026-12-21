@@ -1016,6 +1016,56 @@ public class Map {
       return this.title;
     }
 
+    // The numbers lines kept with a map (also in the stored object maps): of a specimen list, and of a taxon.
+    private static final java.util.regex.Pattern LIST_SUBTITLE = java.util.regex.Pattern.compile(
+        "Specimens:(\\d+)(?: Localities:(\\d+))? (Unique Mappable|Mapped):(\\d+)(?: \\(of (\\d+)\\))?( \\(maximum\\))?");
+    private static final java.util.regex.Pattern TAXON_SUBTITLE = java.util.regex.Pattern.compile(
+        "(\\d+) Specimens, (\\d+) Localities, (\\d+) Mappable( \\(maximum\\))?");
+
+    /**
+     * The numbers line of a large map as shown (2026-12-21): "5,007 specimens, 147 localities, 116 of them mappable"
+     * for the kept "Specimens:5007 Localities:147 Unique Mappable:116", with a tooltip saying what mappable means.
+     * The kept text is not changed (maps made earlier are read from the database); another text is shown as it is.
+     */
+    public static String subtitleHtml(String subtitle) {
+        if (subtitle == null) return "";
+        String specimens, localities, points, of = null;
+        boolean mapped = false, maximum;
+        java.util.regex.Matcher m = LIST_SUBTITLE.matcher(subtitle.trim());
+        if (m.matches()) {
+            specimens = m.group(1); localities = m.group(2); mapped = "Mapped".equals(m.group(3));
+            points = m.group(4); of = m.group(5); maximum = m.group(6) != null;
+        } else {
+            m = TAXON_SUBTITLE.matcher(subtitle.trim());
+            if (!m.matches()) return subtitle;
+            specimens = m.group(1); localities = m.group(2); points = m.group(3); maximum = m.group(4) != null;
+        }
+        try {
+            long specimenCount = Long.parseLong(specimens), pointCount = Long.parseLong(points);
+            StringBuilder b = new StringBuilder();
+            b.append(Formatter.commaFormat(specimenCount)).append(specimenCount == 1 ? " specimen" : " specimens");
+            boolean ofThem = false;
+            if (localities != null) {
+                long localityCount = Long.parseLong(localities);
+                b.append(", ").append(Formatter.commaFormat(localityCount)).append(localityCount == 1 ? " locality" : " localities");
+                ofThem = !mapped && pointCount <= localityCount;
+            }
+            b.append(", <span class='map_mappable' title='Mappable: localities with coordinates, shown as points on the map'>")
+             .append(Formatter.commaFormat(pointCount));
+            if (mapped) {
+                b.append(" mapped");
+                if (of != null) b.append(" (of ").append(Formatter.commaFormat(Long.parseLong(of))).append(" mappable)");
+            } else {
+                b.append(ofThem ? " of them mappable" : " mappable");
+            }
+            b.append("</span>");
+            if (maximum) b.append(" (maximum)");
+            return b.toString();
+        } catch (NumberFormatException e) {
+            return subtitle;
+        }
+    }
+
     public void setSubtitle(String subtitle) {
       this.subtitle = subtitle;
     }

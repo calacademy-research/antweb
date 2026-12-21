@@ -270,7 +270,7 @@ if (localityLink != null) { %>
 <% } %>
 
 <% if (Utility.displayEmptyOrNotBlank(specimen.getElevation())) { %>    
-    <ul><li><b>Elevation</b></li><li><bean:write name="specimen" property="elevation"/> <%= (specimen.getElevation() != null) ? "m" : "" %></li></ul>    
+    <ul><li><b>Elevation</b></li><li><bean:write name="specimen" property="elevation"/> <%= Utility.notBlank(specimen.getElevation()) ? "m" : "" %></li></ul>    
 <% } %>
 
 <% if (Utility.displayEmptyOrNotBlank(specimen.getElevationMaxError())) { %> 

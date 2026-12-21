@@ -45,7 +45,7 @@
 
 <div class="in_admin">
 <br>
-<h1>Artists (Photographers):</h1>
+<h1>Artists (Photographers)</h1>
 </div>
 <% if (LoginMgr.isCurator(request)) { %>
 <div class="mgr_help" style="max-width:60em;margin:6px 16px 12px 16px">

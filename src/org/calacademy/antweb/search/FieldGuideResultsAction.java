@@ -129,6 +129,11 @@ public final class FieldGuideResultsAction extends ResultsAction {
             }
             s_log.debug("chosenTaxa count:" + chosenTaxa.size() + " chosenTaxa field guide taxa count:" + fieldGuide.getTaxa().size());
 
+            // The heading says "selected results" only where rows were ticked (fieldGuide-body.jsp, 2026-12-21).
+            ArrayList<ResultItem> listedTaxa = (ArrayList) session.getAttribute("taxonList");
+            int listedRows = ResultRank.SPECIMEN.equals(resultRank) || listedTaxa == null ? searchResults.getResults().size() : listedTaxa.size();
+            request.setAttribute("fieldGuideOfSelection", MapResultsAction.isSelection(request, chosen, listedRows));
+
             request.setAttribute("fieldGuide", fieldGuide);
             request.setAttribute("title", title);                
             request.setAttribute("chosenTaxa", chosenTaxa);

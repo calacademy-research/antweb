@@ -109,7 +109,7 @@
 #ci_chooser #ci_compare_chosen[disabled], #ci_chooser #ci_compare_chosen_bottom[disabled] { background:#ccc; border-color:#ccc; cursor:default; }
 #ci_chooser #ci_filter { font:inherit; margin:10px 0 0; padding:5px 8px; width:min(100%, 360px); box-sizing:border-box; border:1px solid #8a9499; border-radius:4px; }
 #ci_change_species { margin-left:10px; white-space:nowrap; }
-#ci_chooser #ci_chosen_count { display:inline-block; margin:8px 0 0; }
+#ci_chooser #ci_chosen_count { display:inline-block; margin:8px 0 0 12px; }
 @media (hover: none) { .ci_keys { display:none; } }   /* no arrow keys on a touch screen */
 #ci_enlarged button { position:absolute; top:10px; right:14px; font-size:16px; padding:6px 12px; }
 /* Phones: switches and links a finger can hit (40 px, design rule 13). The table is lower than the screen

@@ -41,7 +41,7 @@
  "/artists.do?sortBy=name": {
   "headings": [
    "h3:Citing AntWeb",
-   "h1:Artists (Photographers):"
+   "h1:Artists (Photographers)"
   ],
   "images": 14,
   "specimen_links": 0,
@@ -80,7 +80,7 @@
  },
  "/bioregions.do": {
   "headings": [
-   "h1:Bioregions:"
+   "h1:Bioregions"
   ],
   "images": 14,
   "specimen_links": 0,
@@ -137,7 +137,7 @@
  },
  "/countries.do": {
   "headings": [
-   "h1:Countries:"
+   "h1:Countries"
   ],
   "images": 14,
   "specimen_links": 0,
@@ -179,7 +179,7 @@
  },
  "/curators.do": {
   "headings": [
-   "h1:Curators:"
+   "h1:Curators"
   ],
   "images": 14,
   "specimen_links": 0,
@@ -268,7 +268,7 @@
   "headings": [
    "h3:Citing AntWeb",
    "h1:Groups: University of Texas Insect Collection (UTIC)",
-   "h3:Specimens:4535 Localities:830 Unique Mappable:784"
+   "h3:4,535 specimens, 830 localities, 784 of them mappable"
   ],
   "images": 14,
   "specimen_links": 0,
@@ -281,7 +281,7 @@
  "/groups.do?orderBy=name": {
   "headings": [
    "h3:Citing AntWeb",
-   "h1:Specimen Contributors:"
+   "h1:Specimen Contributors"
   ],
   "images": 14,
   "specimen_links": 0,
@@ -384,7 +384,7 @@
  },
  "/museums.do": {
   "headings": [
-   "h1:Museums:",
+   "h1:Museums",
    "h3:Kinds of Collections AntWeb"
   ],
   "images": 14,
@@ -414,7 +414,7 @@
  },
  "/projects.do": {
   "headings": [
-   "h1:Projects:"
+   "h1:Projects"
   ],
   "images": 14,
   "specimen_links": 0,

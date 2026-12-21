@@ -332,7 +332,7 @@
             int viewGenera = subfamilyRows.genera(child.getSubfamily());
             subtaxonTotal += viewGenera - nextSubtaxonCount;
             childCountStr = viewGenera <= 0 ? "No " + Rank.getNextPluralRank(pageRank, 1)
-                : "<a href='" + AntwebProps.getDomainApp() + "/browse.do?" + child.getBrowserParams() + "&statusSet=" + Html.url(subfamilyRows.choice) + "'><span class='numbers'>" + viewGenera + "</span> " + Rank.getNextPluralRank(pageRank, 1) + "</a>";
+                : "<a href='" + AntwebProps.getDomainApp() + "/browse.do?" + child.getBrowserParams() + "&statusSet=" + Html.url(subfamilyRows.choice) + "'><span class='numbers'>" + viewGenera + "</span> " + Rank.getNextRankLabel(pageRank, 1, viewGenera) + "</a>";
           } else if (nextSubtaxon != null && nextSubtaxon.contains("No ")) {
             childCountStr = nextSubtaxon; //"No Specimens";
           } else {
