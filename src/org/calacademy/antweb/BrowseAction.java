@@ -838,8 +838,9 @@ We are showin the full map of ponerinae for every adm1.
 		  HttpUtil.sendRedirect(url, request, response);  
           return null;
         } else {
-		  request.setAttribute("message", Html.esc(taxonName) + " does not exist in the database");
-		  return mapping.findForward("message");
+		  // In plain words, on the not-found page (reviewers 2026-12-21; util.NotFound).
+		  String typed = browseForm.getTaxonName() != null ? browseForm.getTaxonName() : taxonName;
+		  return NotFound.forward(request, mapping, NotFound.nothing(typed), typed);
 		}
 	  } catch (IOException | SQLException e) {
 		s_log.warn("execute() fetchTaxon e:" + e);

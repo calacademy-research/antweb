@@ -42,7 +42,7 @@ Nothing is cached: each request reads the database.
 
 ## Answers to unknown codes (pinned by the tests)
 
-Message page, HTTP 200: "Specimen:<code> is not in the AntWeb database." (specimen and images pages); "Image not found for code:<code> shot:<shot> number:<n>"; "Must specify code and shot, or imageId."; "Locality not found for name:... or code:..."; "Collection not found - name:<code>."; a collection code with spaces, `%`, `#` or `'`: "Unsatisfactory collection code name. Perhaps looking for <cleaned code>?".
+Message page, HTTP 200: the not-found page (title "Not found - AntWeb") "No specimen with the code <code>." with links to the search page and Browse taxa (specimen and images pages; util.NotFound; the specimen is looked up by its code alone, whatever place the session is in); "Image not found for code:<code> shot:<shot> number:<n>"; "Must specify code and shot, or imageId."; "Locality not found for name:... or code:..."; "Collection not found - name:<code>."; a collection code with spaces, `%`, `#` or `'`: "Unsatisfactory collection code name. Perhaps looking for <cleaned code>?".
 
 ## Known issues
 

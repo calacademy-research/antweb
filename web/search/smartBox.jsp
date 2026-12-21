@@ -9,13 +9,16 @@
     String smartBoxClassValue = (String) pageContext.getAttribute("smartBoxClass");
     if (smartBoxClassValue == null) smartBoxClassValue = "smart_box_header";
     String smartBoxApp = org.calacademy.antweb.util.AntwebProps.getDomainApp();
+    // What the visitor typed, kept in the box on the page that answers it (the not-found page, util.NotFound).
+    Object smartBoxTyped = request.getAttribute("awSearchText");
 %>
             <div class="smart_box <%= smartBoxClassValue %>">
                 <form method="GET" action="<%= smartBoxApp %>/description.do" role="search" data-app="<%= smartBoxApp %>">
                     <input type="text" class="input_200 smart_box_input" name="taxonName" autocomplete="off" enterkeyhint="go"
                            role="combobox" aria-autocomplete="list" aria-expanded="false"
                            aria-label="Search names, places or specimen codes"
-                           placeholder="Search a name, place or specimen code"/>
+                           placeholder="Search a name, place or specimen code"
+                           value="<%= org.calacademy.antweb.util.Html.escAttr(smartBoxTyped == null ? "" : smartBoxTyped.toString()) %>"/>
                     <div class="smart_box_list" role="listbox" hidden></div>
                     <% if (!"smart_box_filters_page".equals(smartBoxClassValue)) { %><a class="smart_box_filters smart_box_browse" href="<%= smartBoxApp %>/browse.do?name=formicidae&amp;rank=family&amp;project=allantwebants" title="Browse all ant taxa">Browse taxa</a><% } %>
                 </form>
