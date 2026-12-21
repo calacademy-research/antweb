@@ -70,6 +70,9 @@ class CompareImagesButtonTest(unittest.TestCase):
         for gone in ('id="tt_compare"', 'id="tt_map"', 'id="tt_fieldguide"', "With selected:"):
             self.assertNotIn(gone, taxon, gone)
         self.assertIn("sessionStorage", taxon)
+        # Staging 2026-12-21: the first link of the name cell is the status icon (no text): names came back empty
+        for src in (bar, taxon):
+            self.assertNotIn("td.tt_name a", src, "the name is read from the status icon link")
 
 
 if __name__ == "__main__":
