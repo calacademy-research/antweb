@@ -7,8 +7,8 @@
 <%@ taglib uri="/WEB-INF/struts-html.tld" prefix="html" %>
 <%@ taglib uri="/WEB-INF/struts-logic.tld" prefix="logic" %>
 
-<jsp:useBean id="showTaxon" scope="session" class="org.calacademy.antweb.Taxon" /> 
-<jsp:useBean id="taxon" scope="session" class="org.calacademy.antweb.Taxon" /> 
+<jsp:useBean id="showTaxon" scope="request" class="org.calacademy.antweb.Taxon" /> 
+<jsp:useBean id="taxon" scope="request" class="org.calacademy.antweb.Taxon" /> 
 
 <jsp:useBean id="specimen" scope="session" class="org.calacademy.antweb.Specimen" />
 <%-- No jsp:setProperty property="*" here (2026-10-27): the action fills the bean; request values must not overwrite what the page shows. --%>

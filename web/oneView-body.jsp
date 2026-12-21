@@ -11,7 +11,7 @@
 <%
   if (org.calacademy.antweb.util.HttpUtil.isStaticCallCheck(request, out)) return;
 %>    
-<jsp:useBean id="taxon" scope="session" class="org.calacademy.antweb.Taxon" />
+<jsp:useBean id="taxon" scope="request" class="org.calacademy.antweb.Taxon" />
 
 <jsp:useBean id="specimen" scope="session" class="org.calacademy.antweb.Specimen" />
 <%-- No jsp:setProperty property="*" on the taxon and specimen beans: the action fills them, and request
@@ -68,7 +68,7 @@ function changeView(newView, linkParams, showRank) {
 
 <!-- oneView-body.jsp -->
 
-<jsp:useBean id="showTaxon" scope="session" class="org.calacademy.antweb.Taxon" />
+<jsp:useBean id="showTaxon" scope="request" class="org.calacademy.antweb.Taxon" />
 
 <!-- jsp:useBean id="mykids" scope="session" class="java.util.ArrayList"/ -->
 
