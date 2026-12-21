@@ -7,7 +7,17 @@ then posts the review as a single PR comment ("Claude review") that is edited on
 push instead of adding a new comment. Writes model, token use, estimated cost and any API
 error to the job summary. Standard library only.
 
-Batch flow: the request is sent as a batch of one; the comment gets an "in progress" notice with
+The whole pull request is reviewed, however large (2026-12-21, Brian Fisher: new API credit, use the
+reviews fully). One request holds at most DIFF_CAP characters of diff and TOTAL_CAP characters of diff
+plus full files. A pull request over that is split into parts (split_parts: whole files, a directory
+kept together, a test file with the source it names); every part is its own request in ONE batch
+(custom_id ...-p<i>of<n>), is told which part it is and which other files changed, and the answers are
+combined into the one comment (combine_parts). At most MAX_PARTS parts are sent (about $7 at the batch
+price); above that the parts with the most changed lines are reviewed and the comment names the files
+that were not. The first line of the comment is the verdict the release gate reads (tools/release/gate.py
+check 5): it starts "No blocking issues" only when every part sent was reviewed and none is blocking.
+
+Batch flow: the requests are sent as one batch; the comment gets an "in progress" notice with
 the batch id at once; the script polls every 30 s for up to REVIEW_WAIT_S (60 minutes; most batches
 end within minutes, the API's own limit is 24 hours). If the batch has not ended by then, the notice
 says so and the script stops with no second request. A later run for the same head commit (the
@@ -80,12 +90,16 @@ REVIEW_WAIT_S = 3600  # how long one run waits for its batch (the review step al
 POLL_S = 30
 COMMENT_LIMIT = 60_000  # GitHub rejects comments over 65,536 characters; room left for the footer
 MAX_TOKENS = 32000  # answer budget; includes any thinking the model does before writing
-DIFF_CAP = 150_000  # characters of diff sent to the model
+DIFF_CAP = 150_000  # characters of diff in one request
 # Deep review (2026-10-23, Brian Fisher: use the API credit for deeper reviews): the full new version of
 # the changed files is sent too, so the reviewer sees callers, other paths and the code around each change.
-TOTAL_CAP = 480_000  # characters of diff plus full files sent (about 120,000 tokens, well inside the context window)
+TOTAL_CAP = 480_000  # characters of diff plus full files in one request (about 120,000 tokens, well inside the context window)
 FILE_CAP = 150_000  # characters per file; a larger file is sent as its diff only
 SKIP_FULL = re.compile(r"(^docs/catalog/|^doc/schema/|\.(csv|tsv|lock|json|png|jpe?g|gif|svg|ico|jar|gz|zip|pdf|xlsx?)$)", re.I)
+# A pull request over the caps of one request is reviewed in parts, one request each, in one batch. One part costs
+# at most about $0.59 at the batch price (upper_estimate(TOTAL_CAP, MAX_TOKENS)), twelve about $7.
+MAX_PARTS = 12
+PART_ID = re.compile(r"^review-pr(\d+)-([0-9a-f]{1,12})-p(\d+)of(\d+)$")
 MARKER = "<!-- claude-review -->"
 PLACEHOLDER = "### Claude review\n\nNo review yet."
 STALE_START, STALE_END = "<!-- claude-review-stale -->", "<!-- /claude-review-stale -->"
@@ -179,26 +193,6 @@ def gh_paged(path, token):
     return items
 
 
-def fetch_full_files(repo, files, token, ref, cap):
-    """The new version of each changed text file at ref, largest changes first, within cap characters."""
-    parts, total, skipped = [], 0, []
-    for f in sorted(files, key=lambda f: -(f.get("changes") or 0)):
-        name = f["filename"]
-        if f.get("status") == "removed" or SKIP_FULL.search(name) or not f.get("patch"):
-            continue
-        try:
-            text, _ = gh_raw(f"/repos/{repo}/contents/{urllib.parse.quote(name)}?ref={ref}", token)
-        except (OSError, http.client.HTTPException, ValueError):
-            skipped.append(name)
-            continue
-        if len(text) > FILE_CAP or total + len(text) > cap:
-            skipped.append(name)
-            continue
-        parts.append(f"=== {name} ===\n{text}\n")
-        total += len(text)
-    return "".join(parts), skipped
-
-
 def gh_raw(path, token):
     req = urllib.request.Request(GH_API + path, headers={
         "Authorization": f"Bearer {token}", "Accept": "application/vnd.github.raw",
@@ -207,42 +201,171 @@ def gh_raw(path, token):
         return resp.read().decode("utf-8", "replace"), None
 
 
-def build_diff(files):
-    """Return (diff text, notes, number of included files that have a textual diff).
-    Largest changes first when the diff is over the cap."""
-    def block(f):
-        head = f"diff --git a/{f['filename']} b/{f['filename']}\n"
-        if f.get("previous_filename"):
-            head += f"(renamed from {f['previous_filename']})\n"
-        patch = f.get("patch")
-        if patch is None:
-            return head + "(no textual diff: binary file or diff too large for the GitHub API)\n"
-        return head + patch + "\n"
+def diff_block(f):
+    head = f"diff --git a/{f['filename']} b/{f['filename']}\n"
+    if f.get("previous_filename"):
+        head += f"(renamed from {f['previous_filename']})\n"
+    patch = f.get("patch")
+    if patch is None:
+        return head + "(no textual diff: binary file or diff too large for the GitHub API)\n"
+    return head + patch + "\n"
 
-    blocks = [(f, block(f)) for f in files]
-    total = sum(len(b) for _, b in blocks)
-    notes = []
-    if total <= DIFF_CAP:
-        chosen = blocks
-    else:
-        chosen, size = [], 0
-        for f, b in sorted(blocks, key=lambda x: x[0].get("changes", 0), reverse=True):
-            if size + len(b) <= DIFF_CAP:
-                chosen.append((f, b))
-                size += len(b)
-        left_out = [f["filename"] for f, _ in blocks if all(f is not c for c, _ in chosen)]
-        notes.append(
-            f"The diff is {total:,} characters, over the {DIFF_CAP:,} limit. Only the files with "
-            f"the most changed lines were reviewed; {len(left_out)} file(s) were left out: "
-            + ", ".join(left_out[:40]) + (" ..." if len(left_out) > 40 else "")
-        )
-        order = {id(f): i for i, f in enumerate(files)}
-        chosen.sort(key=lambda x: order[id(x[0])])
-    for f in files:
-        if f.get("patch") and "\r" in f["patch"]:
-            notes.append(f"{f['filename']}: the diff contains CR characters (CRLF line endings).")
-    with_text = sum(1 for f, _ in chosen if f.get("patch"))
-    return "".join(b for _, b in chosen), notes, with_text
+
+def collect_units(repo, files, token, ref):
+    """One unit per changed file, in the pull request's order: its diff block and, when it is a text file that
+    still exists and is at most FILE_CAP characters, its full new version at ref ("full"; "" when not sent,
+    "not_full" when that is because of its size or because it could not be read). A diff block over DIFF_CAP
+    (one file's diff larger than a whole request may hold) is cut there and marked "cut"."""
+    units = []
+    for i, f in enumerate(files):
+        block = diff_block(f)
+        cut = len(block) > DIFF_CAP
+        if cut:
+            block = (block[:max(0, DIFF_CAP - 200)].rsplit("\n", 1)[0]
+                     + f"\n(the rest of this file's diff is not shown: it is over {DIFF_CAP:,} characters)\n")
+        units.append({"f": f, "name": f["filename"], "order": i, "block": block, "full": "", "not_full": False,
+                      "cut": cut})
+    for u in by_changes(units):
+        f, name = u["f"], u["name"]
+        if f.get("status") == "removed" or SKIP_FULL.search(name) or not f.get("patch"):
+            continue
+        try:
+            text, _ = gh_raw(f"/repos/{repo}/contents/{urllib.parse.quote(name)}?ref={ref}", token)
+        except (OSError, http.client.HTTPException, ValueError):
+            u["not_full"] = True
+            continue
+        if len(text) > FILE_CAP:
+            u["not_full"] = True
+            continue
+        u["full"] = text
+    return units
+
+
+def by_changes(units):
+    """Largest changes first (the order of the full files in a request)."""
+    return sorted(units, key=lambda u: -(u["f"].get("changes") or 0))
+
+
+def tested_names(name):
+    """The file-name stems a test file may be named after (test_foo.py, foo_test.go, FooTest.java: foo, Foo);
+    empty for a file that does not look like a test."""
+    stem = name.rsplit("/", 1)[-1].split(".", 1)[0]
+    out = [stem[5:]] if stem.startswith("test_") else []
+    out += [stem[:-len(end)] for end in ("_test", "Tests", "Test") if stem.endswith(end)]
+    return [x for x in out if x]
+
+
+def split_parts(units):
+    """(parts, names of the files not reviewed). A part is a list of units that fits one request: at most DIFF_CAP
+    characters of diff and TOTAL_CAP of diff plus full files. Files are never divided. Related files go together
+    where they fit: the files of one directory, and a test file with the changed source file it is named after
+    (it joins that file's directory). A directory too large for one request is divided, a source file staying
+    with its tests. A pull request under the caps is one part, its files in the pull request's order.
+    Parts without any text diff are not sent. Over MAX_PARTS parts: the ones with the most changed lines are
+    kept, and the files of the others are returned as not reviewed."""
+    sources = {}
+    for u in units:
+        if not tested_names(u["name"]):
+            sources.setdefault(u["name"].rsplit("/", 1)[-1].split(".", 1)[0], u["name"])
+    clusters = {}
+    for u in units:
+        home = next((sources[t] for t in tested_names(u["name"]) if t in sources), u["name"])
+        folder = home.rsplit("/", 1)[0] if "/" in home else ""
+        clusters.setdefault(folder, {}).setdefault(home, []).append(u)
+
+    parts = []   # [units, characters of diff, characters of full files]
+
+    def place(group):
+        d, t = sum(len(u["block"]) for u in group), sum(len(u["full"]) for u in group)
+        if d > DIFF_CAP or d + t > TOTAL_CAP:
+            return False
+        for part in parts:
+            if part[1] + d <= DIFF_CAP and part[1] + part[2] + d + t <= TOTAL_CAP:
+                break
+        else:
+            part = [[], 0, 0]
+            parts.append(part)
+        part[0].extend(group)
+        part[1] += d
+        part[2] += t
+        return True
+
+    for folder in sorted(clusters):
+        groups = [sorted(g, key=lambda u: (u["name"] != home, u["name"])) for home, g in sorted(clusters[folder].items())]
+        if not place([u for g in groups for u in g]):
+            for g in groups:
+                if not place(g):
+                    for u in g:
+                        place([u])   # one file always fits: its diff is at most DIFF_CAP, its text FILE_CAP
+
+    # a part of binary files only has nothing to review (their names are still listed in every other part)
+    parts = [sorted(p[0], key=lambda u: u["order"]) for p in parts if any(u["f"].get("patch") for u in p[0])]
+    unreviewed = []
+    if len(parts) > MAX_PARTS:
+        changed = lambda p: sum(u["f"].get("changes") or 0 for u in p)  # noqa: E731
+        keep = sorted(sorted(range(len(parts)), key=lambda i: -changed(parts[i]))[:MAX_PARTS])
+        unreviewed = [u for i, p in enumerate(parts) if i not in keep for u in p]
+        unreviewed = [u["name"] for u in sorted(unreviewed, key=lambda u: u["order"])]
+        parts = [parts[i] for i in keep]
+    return parts, unreviewed
+
+
+def file_line(f):
+    return f"{f['status']:9} +{f['additions']:<5} -{f['deletions']:<5} {f['filename']}"
+
+
+def part_notes(part):
+    """Notes from the workflow for the files of one request."""
+    notes = [f"{u['name']}: the diff contains CR characters (CRLF line endings)."
+             for u in part if u["f"].get("patch") and "\r" in u["f"]["patch"]]
+    not_full = [u["name"] for u in by_changes(part) if u["not_full"]]
+    if not_full:
+        notes.append("Not sent in full (size limit or not readable), diff only: " + ", ".join(not_full[:20])
+                     + (f" and {len(not_full) - 20} more" if len(not_full) > 20 else ""))
+    notes += [f"{u['name']}: the diff is over {DIFF_CAP:,} characters; only its start is shown." for u in part if u["cut"]]
+    return notes
+
+
+def part_diff(part):
+    return "".join(u["block"] for u in part)
+
+
+def part_full(part):
+    return "".join(f"=== {u['name']} ===\n{u['full']}\n" for u in by_changes(part) if u["full"])
+
+
+def part_prompt(sfx, context, pull, part, units, index, total):
+    """The user message of one request. total == 1: the whole pull request, the same message as before the
+    review was split. Otherwise part index of total: its own files' diffs and full text, and the names of all
+    the other changed files (in a tagged section: file names are untrusted text too)."""
+    intro = others = ""
+    if total > 1:
+        mine = {u["name"] for u in part}
+        listed = [file_line(u["f"]) for u in units if u["name"] not in mine]
+        text = "\n".join(listed)
+        if len(text) > 40_000:
+            shown = text[:40_000].rsplit("\n", 1)[0]
+            text = shown + f"\n... and {len(listed) - shown.count(chr(10)) - 1} more"
+        intro = (f"This pull request is too large for one request, so it is reviewed in {total} parts. This is part "
+                 f"{index} of {total}. The diff below holds only the files of this part (section changed_files). The "
+                 "other files changed by the pull request are named in section other_files; they are reviewed in "
+                 "the other parts and you cannot see their changes. Review this part only. When a finding depends "
+                 "on a file of another part, say so in one line instead of guessing.\n\n")
+        others = f"<other_files_{sfx}>\n{text}\n</other_files_{sfx}>\n\n"
+    file_list = "\n".join(file_line(u["f"]) for u in part)
+    notes, full = part_notes(part), part_full(part)
+    return (
+        f"Tag suffix for this message: {sfx}\n\n"
+        f"About this repository: {context}\n\n"
+        + intro
+        + f"<pr_title_{sfx}>{pull.get('title') or ''}</pr_title_{sfx}>\n\n"
+        f"<pr_description_{sfx}>\n{pull.get('body') or ''}\n</pr_description_{sfx}>\n\n"
+        f"<changed_files_{sfx}>\n{file_list}\n</changed_files_{sfx}>\n\n"
+        + others
+        + ("Notes from the workflow:\n- " + "\n- ".join(notes) + "\n\n" if notes else "")
+        + f"<diff_{sfx}>\n{part_diff(part)}\n</diff_{sfx}>"
+        + (f"\n\n<full_files_{sfx}>\n{full}\n</full_files_{sfx}>" if full else "")
+    )
 
 
 def request_params(user_content):
@@ -341,53 +464,56 @@ def review(api_key, token, repo, pr, sha):
         return 1
     full_sha = pull["head"]["sha"]
     sha = full_sha[:7]  # the commit actually read, used in every notice from here on
-    diff, notes, with_text = build_diff(files)
-    file_list = "\n".join(
-        f"{f['status']:9} +{f['additions']:<5} -{f['deletions']:<5} {f['filename']}" for f in files
-    )
 
     # No paid request when there is no text to review (binary-only PR, or every file too large).
+    units, parts, unreviewed = [], [], []
     if not any(f.get("patch") for f in files):
         msg = ("This push has no text changes to review (only renames, mode changes, empty or binary "
                "files, or diffs GitHub does not show), so it was not reviewed.")
-    elif with_text == 0:
-        msg = "No changed file fits the review size limit, so this push was not reviewed."
     else:
-        msg = ""
+        units = collect_units(repo, files, token, full_sha)
+        parts, unreviewed = split_parts(units)
+        msg = "" if parts else "No changed file fits the review size limit, so this push was not reviewed."
     if msg:
         print(f"::warning::{msg}")
         summary(["### Claude review", "", f"- {msg}"])
         mark_not_reviewed(repo, pr, token, sha, msg, error=False)
         return 0
 
-    full, not_full = fetch_full_files(repo, files, token, pull["head"]["sha"], max(0, TOTAL_CAP - len(diff)))
-    if not_full:
-        notes.append("Not sent in full (size limit or not readable), diff only: " + ", ".join(not_full[:20])
-                     + (f" and {len(not_full) - 20} more" if len(not_full) > 20 else ""))
-
     # Random tag suffix: PR text cannot guess it, so it cannot close an untrusted section early.
     sfx = secrets.token_hex(6)
-    user_content = (
-        f"Tag suffix for this message: {sfx}\n\n"
-        f"About this repository: {context}\n\n"
-        f"<pr_title_{sfx}>{pull.get('title') or ''}</pr_title_{sfx}>\n\n"
-        f"<pr_description_{sfx}>\n{pull.get('body') or ''}\n</pr_description_{sfx}>\n\n"
-        f"<changed_files_{sfx}>\n{file_list}\n</changed_files_{sfx}>\n\n"
-        + ("Notes from the workflow:\n- " + "\n- ".join(notes) + "\n\n" if notes else "")
-        + f"<diff_{sfx}>\n{diff}\n</diff_{sfx}>"
-        + (f"\n\n<full_files_{sfx}>\n{full}\n</full_files_{sfx}>" if full else "")
-    )
+    total = len(parts)
+    single_id = f"review-pr{pr}-{full_sha[:12]}"
+    requests = [(single_id if total == 1 else f"{single_id}-p{i}of{total}",
+                 request_params(part_prompt(sfx, context, pull, part, units, i, total)))
+                for i, part in enumerate(parts, 1)]
 
+    diff_chars, full_chars = sum(len(part_diff(p)) for p in parts), sum(len(part_full(p)) for p in parts)
     lines = ["### Claude review", "", f"- Model: `{MODEL}` (Message Batches API, 50% price)",
-             f"- Files changed: {len(files)}; diff sent: {len(diff):,} characters; full files sent: {len(full):,} characters"]
-    if notes and notes[0].startswith("The diff is"):
-        lines.append("- Diff truncated to the most-changed files")
-    result, error, batch_id = run_batch(api_key, repo, pr, token, full_sha, user_content, lines)
+             f"- Files changed: {len(files)}; diff sent: {diff_chars:,} characters; full files sent: {full_chars:,} characters"]
+    if total > 1:
+        lines.append(f"- Parts: {total} (the pull request is over the size limits of one request; one batch of "
+                     f"{total} requests)")
+        lines += [f"- Part {i} holds {len(p)} file(s): {len(part_diff(p)):,} characters of diff, "
+                  f"{len(part_full(p)):,} of full files" for i, p in enumerate(parts, 1)]
+    if unreviewed:
+        lines.append(f"- Not reviewed (the pull request needs more than {MAX_PARTS} parts; the {MAX_PARTS} with the "
+                     f"most changed lines were sent): {len(unreviewed):,} file(s): " + names_text(unreviewed, 4000))
+    footnotes = [f"The diff of {u['name']} is over {DIFF_CAP:,} characters; only its start was reviewed"
+                 for p in parts for u in p if u["cut"]]
+    found, error, batch_id = run_parts(api_key, repo, pr, token, full_sha, requests, lines)
     if batch_id:
         lines.append(f"- Batch: `{batch_id}`")
     if error == "pending":
         summary(lines)
         return 0
+    arranged = None if error else arrange(found, pr, full_sha, parts)
+    if arranged:
+        return finish_parts(repo, pr, token, sha, arranged, unreviewed, footnotes, batch_id, lines)
+    result = None
+    if not error:
+        result = found.get(single_id) or (next(iter(found.values())) if len(found) == 1 else None)
+        result, error = cb.outcome(result)
     if error:
         lines.append(f"- API error: {error}")
         summary(lines)
@@ -414,27 +540,40 @@ def review(api_key, token, repo, pr, sha):
     text = extract_text(result)
     cut_short = result.get("stop_reason") == "max_tokens"
     if not text:
-        reason = (f"Claude used the whole answer budget ({tout:,} tokens) before writing any review text "
-                  f"(content blocks: {blocks})." if cut_short
-                  else f"Claude returned no review text (stop reason {result.get('stop_reason')}, "
-                       f"content blocks: {blocks}).")
+        reason = no_text_reason(result, blocks)
         print(f"::error::{reason}")
         mark_not_reviewed(repo, pr, token, sha, reason)
         return 1
-    footer = [f"Automatic review of {pull['head']['sha'][:7]} by `{MODEL}`"]
-    if notes and notes[0].startswith("The diff is"):
-        footer.append(notes[0])
+    footer = [f"Automatic review of {sha} by `{MODEL}`"] + footnotes
     cut_note = (f"it reached the answer limit of {MAX_TOKENS:,} tokens" if cut_short else "")
     if len(text) > COMMENT_LIMIT:
         text = text[:COMMENT_LIMIT].rsplit("\n", 1)[0]
         cut_note = "it was too long for a GitHub comment"
+    text = close_cut(text, cut_note)
+    return post_review(repo, pr, token, sha, text, footer)
+
+
+def no_text_reason(result, blocks):
+    if result.get("stop_reason") == "max_tokens":
+        return (f"Claude used the whole answer budget ({(result.get('usage') or {}).get('output_tokens', 0):,} tokens) "
+                f"before writing any review text (content blocks: {blocks}).")
+    return f"Claude returned no review text (stop reason {result.get('stop_reason')}, content blocks: {blocks})."
+
+
+def close_cut(text, cut_note, what="This review"):
+    """text with a note that it was cut short (cut_note says why; empty: text as it is)."""
+    if not cut_note:
+        return text
     # A cut-short answer can stop inside a code block: close it so the note shows as text.
-    if cut_note and len(re.findall(r"^\s*(```|~~~)", text, re.M)) % 2:
+    if len(re.findall(r"^\s*(```|~~~)", text, re.M)) % 2:
         text += "\n```"
-    if cut_note:
-        text += f"\n\n> **This review was cut short**: {cut_note}, so findings after this point are missing."
+    return text + f"\n\n> **{what} was cut short**: {cut_note}, so findings after this point are missing."
+
+
+def post_review(repo, pr, token, sha, text, footer):
+    """Write the review as the "Claude review" comment; 0, or 1 when it could not be posted."""
     if os.environ.get("RUN_URL"):
-        footer.append(f"[run]({os.environ['RUN_URL']})")
+        footer = footer + [f"[run]({os.environ['RUN_URL']})"]
     body = f"{MARKER}\n### Claude review\n\n{text}\n\n<sub>{'. '.join(footer)}. Updated on every push.</sub>"
     try:
         existing = find_comment(repo, pr, token)
@@ -451,6 +590,185 @@ def review(api_key, token, repo, pr, sha):
     return 0
 
 
+# --- A review in parts ---------------------------------------------------------------------------------------
+
+def arrange(found, pr, full_sha, parts):
+    """How the results of a batch are read: None for the answer to one request (a pull request under the caps),
+    or [(part number, number of parts, its file names or None, result or None)] for a review in parts. A batch
+    collected from an earlier run for the same commit may have been split differently (a file could not be read
+    then, or the other way round): its own part numbers are used and the file names are not known."""
+    single_id = f"review-pr{pr}-{full_sha[:12]}"
+    total = len(parts)
+    ids = [f"{single_id}-p{i}of{total}" for i in range(1, total + 1)]
+    if total > 1 and any(i in found for i in ids):
+        return [(i, total, [u["name"] for u in part], found.get(cid))
+                for i, (cid, part) in enumerate(zip(ids, parts), 1)]
+    if total == 1 and (single_id in found or len(found) == 1):
+        return None
+    theirs, n = {}, 0
+    for cid in found:
+        m = PART_ID.match(cid or "")
+        if m and m.group(1) == str(pr) and m.group(2) == full_sha[:12]:
+            theirs[int(m.group(3))], n = cid, max(n, int(m.group(4)))
+    if theirs:
+        return [(i, n, None, found.get(theirs.get(i))) for i in range(1, n + 1)]
+    return None
+
+
+def is_blocking(text):
+    """The rule of the release gate (tools/release/gate.py review_state): a review that does not start with
+    "No blocking issues" (with or without bold) lists blocking issues."""
+    return not text.strip().lstrip("*_ ").startswith("No blocking issues")
+
+
+def list_text(items):
+    items = [str(x) for x in items]
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def names_text(names, room):
+    """File names as `a`, `b`, ... within about room characters, then "and N more"."""
+    out, used = [], 0
+    for name in names:
+        item = "`" + name.replace("`", "'") + "`"
+        if out and used + len(item) > room:
+            break
+        out.append(item)
+        used += len(item) + 2
+    return ", ".join(out) + (f" and {len(names) - len(out):,} more" if len(out) < len(names) else "")
+
+
+SECTION_BELOW_BLOCKING = re.compile(r"^\W*(should[ -]fix|minor)\W*$", re.I | re.M)
+TRIM_NOTE = ("\n\n> The rest of this part's non-blocking findings were left out: the combined review is too long "
+             "for one GitHub comment.")
+
+
+def combine_parts(infos, unreviewed, tin, tout, cost_text, limit=None):
+    """The text of the one comment for a review in parts (infos: index, total, files or None, text, error).
+    First line: the verdict the release gate reads. It starts "No blocking issues" only when every part was
+    reviewed and none is blocking. Then the parts, tokens and cost; the files not reviewed, if any; then each
+    part's review under a heading that names its files. Over limit (COMMENT_LIMIT): every part's blocking
+    findings are kept and the non-blocking text is shortened, which the comment says."""
+    limit = COMMENT_LIMIT if limit is None else limit
+    total = infos[0]["total"]
+    failed = [i for i in infos if i["error"]]
+    blocking = [i for i in infos if not i["error"] and is_blocking(i["text"])]
+    numbers = lambda xs: ("part " if len(xs) == 1 else "parts ") + list_text(i["index"] for i in xs)  # noqa: E731
+    missing = f"{len(unreviewed):,} file{'s were' if len(unreviewed) != 1 else ' was'} NOT reviewed (listed below)"
+    if failed:
+        verdict = f"Review incomplete: {numbers(failed)} of {total} could not be reviewed."
+        verdict += f" Blocking issues in {numbers(blocking)}." if blocking else ""
+        verdict += f" {missing}." if unreviewed else ""
+    elif blocking:
+        verdict = f"Blocking issues in {numbers(blocking)} of {total}." + (f" {missing}." if unreviewed else "")
+    elif unreviewed:
+        verdict = f"No blocking issues in the {total} parts reviewed, but {missing}."
+    else:
+        verdict = f"No blocking issues in any of the {total} parts."
+    head = [verdict, "",
+            f"This pull request is too large for one request, so it was reviewed in {total} parts (one batch). "
+            f"Tokens over all parts: {tin:,} input, {tout:,} output; estimated cost {cost_text}."]
+    if unreviewed:
+        head += ["", f"**Not reviewed** (the pull request needs more than {MAX_PARTS} parts; the {total} parts with "
+                     f"the most changed lines were reviewed): " + names_text(unreviewed, 6000)]
+
+    def heading(i):
+        state = "not reviewed" if i["error"] else "blocking issues" if is_blocking(i["text"]) else "no blocking issues"
+        files = (f"Files ({len(i['files']):,}): " + names_text(i["files"], 1500) if i["files"] is not None
+                 else "Files: not known here (this batch was sent by an earlier run that split the files differently).")
+        return f"#### Part {i['index']} of {total}: {state}\n\n{files}\n\n"
+
+    def build(bodies, extra=""):
+        return "\n".join(head) + extra + "".join("\n\n" + heading(i) + b for i, b in zip(infos, bodies))
+
+    bodies = [f"> Not reviewed: {i['error']}" if i["error"] else i["text"].strip() for i in infos]
+    text = build(bodies)
+    if len(text) <= limit:
+        return text
+
+    # Too long: what must stay (a failed part's reason, a blocking part down to its first "Should fix" or "Minor"
+    # heading, the first line of a part without blocking issues) and what may be shortened (the rest).
+    keep, rest = [], []
+    for i, body in zip(infos, bodies):
+        if i["error"]:
+            at = len(body)
+        elif is_blocking(i["text"]):
+            m = SECTION_BELOW_BLOCKING.search(body)
+            at = m.start() if m else len(body)
+        else:
+            at = len(body.split("\n", 1)[0])
+        keep.append(body[:at].rstrip())
+        rest.append(body[at:].strip("\n"))
+    trimmed = [i["index"] for i, r in zip(infos, rest) if r]
+    extra = ("\n\nThe combined review was too long for one GitHub comment: every blocking finding is kept; the "
+             "non-blocking findings were shortened in " + ("part " if len(trimmed) == 1 else "parts ")
+             + list_text(trimmed) + ".") if trimmed else ""
+    room = limit - len(build(keep, extra)) - sum(len(TRIM_NOTE) + 10 for r in rest if r)
+    share = {}
+    waiting = sorted((n for n, r in enumerate(rest) if r), key=lambda n: len(rest[n]))
+    for pos, n in enumerate(waiting):   # the shortest first: what it does not need goes to the longer ones
+        share[n] = max(0, min(len(rest[n]), room // (len(waiting) - pos)))
+        room -= share[n]
+    out = []
+    for n, (k, r) in enumerate(zip(keep, rest)):
+        if r and share[n] < len(r):
+            r = r[:share[n]].rsplit("\n", 1)[0] if "\n" in r[:share[n]] else ""
+            if len(re.findall(r"^\s*(```|~~~)", r, re.M)) % 2:
+                r += "\n```"
+            r += TRIM_NOTE
+        out.append((k + "\n\n" + r).strip("\n") if r else k)
+    text = build(out, extra)
+    if len(text) > limit:   # the blocking findings alone are over the limit
+        text = close_cut(text[:limit].rsplit("\n", 1)[0], "it was too long for a GitHub comment")
+    return text
+
+
+def finish_parts(repo, pr, token, sha, arranged, unreviewed, footnotes, batch_id, lines):
+    """Read every part's answer, write the summary (each part, then tokens and cost summed) and post the combined
+    comment. 1 when a part could not be reviewed: the comment then says the review is incomplete."""
+    infos, tin, tout, dollars = [], 0, 0, 0.0
+    for index, total, names, result in arranged:
+        message, error = cb.outcome(result)
+        info = {"index": index, "total": total, "files": names, "text": "", "error": error}
+        if message is not None:
+            usage = message.get("usage") or {}
+            a, b, c = usage.get("input_tokens", 0), usage.get("output_tokens", 0), cost(usage, batch=True)
+            tin, tout, dollars = tin + a, tout + b, dollars + c
+            blocks = describe_blocks(message.get("content", []))
+            lines.append(f"- Part {index}: {a:,} input, {b:,} output tokens, ${c:.3f}; stop reason "
+                         f"{message.get('stop_reason')}; content blocks: {blocks}")
+            text = extract_text(message)
+            if not text:
+                info["error"] = no_text_reason(message, blocks)
+            else:
+                cut_note = (f"it reached the answer limit of {MAX_TOKENS:,} tokens"
+                            if message.get("stop_reason") == "max_tokens" else "")
+                info["text"] = close_cut(text, cut_note, what="This part's review")
+        else:
+            lines.append(f"- Part {index}: not reviewed: {error}")
+        infos.append(info)
+    total = infos[0]["total"]
+    cost_text = f"${dollars:.3f}"
+    lines.append(f"- Tokens (all {total} parts): {tin:,} input, {tout:,} output")
+    lines.append(f"- Estimated cost (all {total} parts): {cost_text} (Batch API: {BATCH_FACTOR:.0%} of "
+                 f"${PRICE_IN}/${PRICE_OUT} per million input/output tokens)")
+    summary(lines)
+    print(f"::notice::Claude review in {total} parts: {tin} input + {tout} output tokens, estimated {cost_text}")
+
+    failed = [i for i in infos if i["error"]]
+    if len(failed) == len(infos):
+        reason = f"None of the {total} parts could be reviewed (part {failed[0]['index']}: {failed[0]['error']})"
+        print(f"::error::{reason}")
+        mark_not_reviewed(repo, pr, token, sha, reason + (f" (batch `{batch_id}`)" if batch_id else ""))
+        return 1
+    text = combine_parts(infos, unreviewed, tin, tout, cost_text)
+    code = post_review(repo, pr, token, sha, text, [f"Automatic review of {sha} by `{MODEL}` in {total} parts"] + footnotes)
+    if failed:
+        print(f"::error::{len(failed)} of {total} parts could not be reviewed; the comment says which.")
+        return 1
+    return code
+
+
 def pending_batch(comment, full_sha):
     """The batch id written in the comment by an earlier run for this same head commit, or None."""
     m = re.search(r"<!-- claude-review-batch (msgbatch_[A-Za-z0-9_-]{1,120}) ([0-9a-f]{40}) -->",
@@ -458,7 +776,7 @@ def pending_batch(comment, full_sha):
     return m.group(1) if m and m.group(2) == full_sha else None
 
 
-def pending_banner(full_sha, batch_id, waited=False):
+def pending_banner(full_sha, batch_id, waited=False, parts=1):
     """The notice shown while the batch runs; it carries the batch id so a later run can collect it.
     "(sha).**" is the form the workflow's last step looks for ("this commit already has a notice")."""
     run = f" ([run]({os.environ['RUN_URL']}))" if os.environ.get("RUN_URL") else ""
@@ -470,13 +788,28 @@ def pending_banner(full_sha, batch_id, waited=False):
     else:
         stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%H:%M")
         text = (f"> **Review in progress ({full_sha[:7]}).** Sent at {stamp} UTC to the Anthropic Batch API as batch "
-                f"`{batch_id}`{run}; usually ready within an hour. This comment is replaced by the review.")
+                f"`{batch_id}`{run}" + (f" ({parts} parts, one request each: the pull request is over the size "
+                                         "limits of one request)" if parts > 1 else "")
+                + "; usually ready within an hour. This comment is replaced by the review.")
     return f"{STALE_START}\n<!-- claude-review-batch {batch_id} {full_sha} -->\n{text}\n{STALE_END}\n"
 
 
 def run_batch(api_key, repo, pr, token, full_sha, user_content, lines):
-    """(Messages API answer or None, error text or "pending" or None, batch id or None). Collects the batch
-    of an earlier run for the same head commit when the comment names one, else sends a new batch of one."""
+    """(Messages API answer or None, error text or "pending" or None, batch id or None) for one request."""
+    custom_id = f"review-pr{pr}-{full_sha[:12]}"
+    found, error, batch_id = run_parts(api_key, repo, pr, token, full_sha, [(custom_id, request_params(user_content))], lines)
+    if found is None:
+        return None, error, batch_id
+    # One request per batch; a batch from an older copy of this script may use another custom_id.
+    result = found.get(custom_id) or (next(iter(found.values())) if len(found) == 1 else None)
+    message, error = cb.outcome(result)
+    return message, error, batch_id
+
+
+def run_parts(api_key, repo, pr, token, full_sha, requests, lines):
+    """({custom_id: result} or None, error text or "pending" or None, batch id or None). Collects the batch of an
+    earlier run for the same head commit when the comment names one, else sends requests ([(custom_id, params)],
+    one per part) as ONE new batch."""
     try:
         batch_id = pending_batch(find_comment(repo, pr, token), full_sha)
     except Exception as e:  # noqa: BLE001  (no comment readable: send a new request)
@@ -486,11 +819,11 @@ def run_batch(api_key, repo, pr, token, full_sha, user_content, lines):
         lines.append("- Collecting the batch sent by an earlier run for this commit (no new request)")
     else:
         try:
-            batch_id = cb.submit(api_key, [(f"review-pr{pr}-{full_sha[:12]}", request_params(user_content))])["id"]
+            batch_id = cb.submit(api_key, requests)["id"]
         except cb.BatchError as e:
             return None, str(e), None
-        print(f"Batch {batch_id} sent")
-        set_banner(repo, pr, token, pending_banner(full_sha, batch_id))
+        print(f"Batch {batch_id} sent ({len(requests)} request(s))")
+        set_banner(repo, pr, token, pending_banner(full_sha, batch_id, parts=len(requests)))
     try:
         batch, ended = cb.poll(api_key, batch_id, REVIEW_WAIT_S, POLL_S)
         if not ended:
@@ -502,10 +835,7 @@ def run_batch(api_key, repo, pr, token, full_sha, user_content, lines):
         found = cb.results(api_key, batch)
     except (cb.BatchError, OSError, http.client.HTTPException, ValueError) as e:
         return None, f"could not collect the batch ({e})", batch_id
-    # One request per batch; a batch from an older copy of this script may use another custom_id.
-    result = found.get(f"review-pr{pr}-{full_sha[:12]}") or (next(iter(found.values())) if len(found) == 1 else None)
-    message, error = cb.outcome(result)
-    return message, error, batch_id
+    return found, None, batch_id
 
 
 def find_comment(repo, pr, token):
