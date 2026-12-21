@@ -236,7 +236,8 @@ def test_tool_names_are_one_set():
         assert kept in tools, kept + " is gone"
     assert "TaxonPages.offersCompareSideBySide(" in tools, "a subfamily still lists every species to compare"
     # the page the button opens says the same
-    assert 'value="Compare images side by side - AntWeb"' in read("web/search/compareImages.jsp")
+    # the tab title names the view and the search since the same day (SearchLinks.viewTitle); this one is the fallback
+    assert '"Compare images side by side - AntWeb"' in read("web/search/compareImages.jsp")
     assert '"Compare images side by side"' in read("web/search/compareImages-body.jsp")
     # "Image Search" opens a specimen list, not images: for administrators only
     assert tools.index("LoginMgr.isAdmin(request)") < tools.index(">Image Search<")

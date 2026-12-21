@@ -55,4 +55,49 @@ public final class SearchLinks {
         boolean byTaxon = resultRank != null && !resultRank.isEmpty() && !ResultRank.SPECIMEN.equals(resultRank);
         return byTaxon ? "species" : "list";
     }
+    // ---------------------------------------------------------------------------------- the browser tab's title
+
+    /** About how many characters of the search line a title holds; a longer line is cut and ends in "...". */
+    public static final int TITLE_LINE_MAX = 80;
+
+    /** The name of a view (current()) in a title: "Specimen list", "Species list" (or Genus, Subfamily), "View images",
+     *  "Map", "Compare images", "Field guide". */
+    public static String viewName(String view, String resultRank) {
+        if ("viewImages".equals(view)) return "View images";
+        if ("compareImages".equals(view)) return "Compare images";
+        if ("map".equals(view)) return "Map";
+        if ("fieldGuide".equals(view)) return "Field guide";
+        if ("species".equals(view)) {
+            if ("genus".equals(resultRank)) return "Genus list";
+            if ("subfamily".equals(resultRank)) return "Subfamily list";
+            return "Species list";
+        }
+        return "Specimen list";
+    }
+
+    /** The search line as it stands in a title: one line of plain text (the layout escapes it), cut at a word at
+     *  about TITLE_LINE_MAX characters, then "...". */
+    public static String titleLine(String searchLine) {
+        String line = searchLine == null ? "" : searchLine.replaceAll("\\s+", " ").trim();
+        if (line.length() <= TITLE_LINE_MAX) return line;
+        String cut = line.substring(0, TITLE_LINE_MAX);
+        int space = cut.lastIndexOf(' ');
+        if (space >= TITLE_LINE_MAX / 2) cut = cut.substring(0, space);
+        // not ending in the dot between two criteria or other punctuation
+        cut = cut.replaceAll("[\\s\u00b7,;:(]+$", "");
+        return cut + "...";
+    }
+
+    /**
+     * The title of a result view (2026-12-21, Brian Fisher: two tabs with two searches read the same): "<View name>:
+     * <search line> - AntWeb", "Species list: Place is one of 2 places (Comoros, Mayotte) - AntWeb". searchLine: the
+     * line the page shows (request attribute searchSummaryLine, AdvancedSearchAction.getSearchLine); null when the
+     * page is not a result view of a search: then notASearch, the page's own title. A search with no criterion in
+     * its line: "<View name> - AntWeb".
+     */
+    public static String viewTitle(String viewName, String searchLine, String notASearch) {
+        if (searchLine == null) return notASearch;
+        String line = titleLine(searchLine);
+        return viewName + (line.isEmpty() ? "" : ": " + line) + " - AntWeb";
+    }
 }

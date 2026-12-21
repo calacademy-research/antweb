@@ -268,7 +268,7 @@
     update();
   }
   if (data.bySpecimen && data.truncated) document.getElementById('ci_truncated').hidden = false;   // review of #489
-  if (data.bySpecimen) { document.title = document.title.replace('Compare images side by side', 'View images'); bySpecimenPage(); return; }
+  if (data.bySpecimen) { bySpecimenPage(); return; }   // the title names the view already (compareImages.jsp)
   // A pasted list of specimen codes (Michele Esposito 2026-12-18): one row a specimen, in the pasted order; its first
   // head, profile and dorsal image side by side. The caste, view and zoom switches are for comparing species and
   // are not shown; the slider sets the image size; a click enlarges, the arrow keys then step (up, down: specimen;

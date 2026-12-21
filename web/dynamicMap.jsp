@@ -59,6 +59,11 @@
         titleString = SpecimenShow.title(mapSpecimen.getTaxonName(), mapSpecimen.getCode(), "map");
     }
 
+    // The map of a search names the search, as its other views do: "Map: Genus is Mystrium - AntWeb" (SearchLinks.viewTitle).
+    if (request.getParameter("searchMethod") != null) {
+        titleString = org.calacademy.antweb.search.SearchLinks.viewTitle("Map", (String) request.getAttribute("searchSummaryLine"), titleString);
+    }
+
     String metaString = "<meta name='keywords' content='" + Html.escAttr(prettyName) + ", AntWeb, ants,ant,formicidae '/>";
     metaString += "<meta name='description' content='" + Html.escAttr(Utility.isBlank(mapOf) ? "Map" : "Map of " + mapOf) + " on AntWeb.'/>";
 %>
