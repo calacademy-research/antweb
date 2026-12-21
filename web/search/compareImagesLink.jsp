@@ -50,8 +50,9 @@ function tbTicked() {
   var names = [];
   var boxes = document.querySelectorAll('#taxon_table input[name="chosen"]');
   for (var i = 0; i < boxes.length; i++) if (boxes[i].checked) {
-    var a = boxes[i].closest('tr').querySelector('td.tt_name a');
-    if (a) names.push(a.textContent.trim());
+    var td = boxes[i].closest('tr').querySelector('td.tt_name');
+    var nm = td ? td.textContent.replace(/\s+/g, ' ').trim() : '';
+    if (nm) names.push(nm);
   }
   return names;
 }

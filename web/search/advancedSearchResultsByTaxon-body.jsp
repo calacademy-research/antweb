@@ -269,7 +269,7 @@ table.tt th.tt_place { color: #556b83; }
 (function () {
   var key = "tt_ticks:" + location.pathname + location.search;
   function boxes() { return document.querySelectorAll('#taxon_table input[name="chosen"]'); }
-  function nameOf(cb) { var a = cb.closest("tr").querySelector("td.tt_name a"); return a ? a.textContent.trim() : ""; }
+  function nameOf(cb) { var td = cb.closest("tr").querySelector("td.tt_name"); return td ? td.textContent.replace(/\s+/g, " ").trim() : ""; }
   function save() {
     var names = [];
     Array.prototype.forEach.call(boxes(), function (cb) { if (cb.checked) names.push(nameOf(cb)); });
@@ -279,11 +279,14 @@ table.tt th.tt_place { color: #556b83; }
   function restore() {
     var names = [];
     try { names = JSON.parse(sessionStorage.getItem(key) || "[]"); } catch (e) {}
-    Array.prototype.forEach.call(boxes(), function (cb) { cb.checked = names.indexOf(nameOf(cb)) >= 0; });
+    Array.prototype.forEach.call(boxes(), function (cb) { var n = nameOf(cb); cb.checked = n !== "" && names.indexOf(n) >= 0; });
     if (typeof tbTickedChanged === "function") tbTickedChanged();
   }
   document.addEventListener("change", function (e) {
-    if (e.target && (e.target.name === "chosen" || e.target.name === "selectall")) setTimeout(save, 0);
+    if (e.target && (e.target.name === "chosen" || e.target.name === "selectall")) {
+      if (typeof tbTickedChanged === "function") tbTickedChanged();
+      setTimeout(save, 0);
+    }
   });
   document.addEventListener("click", function (e) { if (e.target && e.target.name === "selectall") setTimeout(save, 0); });
   window.addEventListener("pageshow", restore);
