@@ -481,6 +481,12 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
             }
         }
         for (String note : FormerPlaces.notes(placeNames(places))) notes.add(org.calacademy.antweb.util.Html.esc(note));   // 2026-12-14
+        // the entered places that matched nothing (2026-12-21: after "Search anyway" the search used the rest and said nothing)
+        List<String> placeEntries = placeNames(places);
+        if (placeEntries.size() > 1) {
+            addNote(notes, SearchListCheck.message("places", placeEntries.size(),
+                SearchListCheck.placesNotFound(placeEntries, distinct("sp.country, sp.island_country, sp.adm1, sp.adm2", 4, where))));
+        }
         addCodeNote(notes, "specimen codes", "sp.code", specimenCode, specimenCodeSearchType, where);
         addCodeNote(notes, "collection codes", "sp.collectioncode", collectionCode, collectionCodeSearchType, where);
         addCodeNote(notes, "locality codes", "sp.localitycode", localityCode, localityCodeSearchType, where);

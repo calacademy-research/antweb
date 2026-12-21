@@ -446,7 +446,17 @@ function afPrefill(form, search, noteBox) {
         problems.forEach(function (r, k) {
             var line = document.createElement("div");
             line.className = "af_place_problem";
-            if (r.status === "none") {
+            if (r.status === "region") {
+                // a region, subregion or bioregion (2026-12-21: "africa" said "No place called africa"): the search has
+                // a criterion of its own for it; the button moves the entry there (kept with the search, see af_kept_note)
+                line.appendChild(document.createTextNode(r.entry + " is a " + r.kind + ", not a country or adm1. "));
+                line.appendChild(placeButton("Search the " + r.kind + " " + r.name, "af_place_region_" + k, function () {
+                    placesBox.value = placesBox.value.split(/[\r\n,;]+/).map(function (l) { return l.trim(); }).filter(Boolean)
+                        .filter(function (l) { return l !== r.entry; }).join("\n");
+                    placesBox.dispatchEvent(new Event("input"));
+                    afPrefill(form, "?" + r.kind + "=" + encodeURIComponent(r.name), document.getElementById("af_kept_note"));
+                }));
+            } else if (r.status === "none") {
                 line.appendChild(document.createTextNode("No place called " + r.entry + "." + (r.nearest ? " Did you mean " : " ")));
                 if (r.nearest) {
                     line.appendChild(placeButton(r.nearest, "af_place_fix_" + k, function () { replacePlace(r.entry, r.nearest); }));

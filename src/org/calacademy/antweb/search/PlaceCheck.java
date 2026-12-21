@@ -54,6 +54,9 @@ public final class PlaceCheck {
         public final String entry;
         public final String status;
         public final String nearest;
+        /** For status "region": "region", "subregion" or "bioregion", and the name as AntWeb writes it. */
+        public String kind;
+        public String name;
         public final List<Choice> choices = new ArrayList<>();
 
         Result(String entry, String status, String nearest) {
@@ -79,10 +82,23 @@ public final class PlaceCheck {
         String plain = plain(e);
         List<Place> found = new ArrayList<>();
         Set<String> kinds = new LinkedHashSet<>();
+        Place wider = null;   // a region, subregion or bioregion of this name (2026-12-21)
         for (Place p : places) {
             if (p.name == null || !plain(p.name).equals(plain)) continue;
+            if (isWider(p.kind)) {
+                if (wider == null) wider = p;
+                continue;
+            }
             found.add(p);
             kinds.add(p.kind);
+        }
+        if (found.isEmpty() && wider != null) {
+            // not a place of the box (countries, adm1s, adm2s), but the search has a criterion for it: the page offers it
+            // (status "region", with its kind and its name as AntWeb writes it)
+            Result r = new Result(e, "region", null);
+            r.kind = wider.kind;
+            r.name = wider.name;
+            return r;
         }
         if (found.isEmpty()) return new Result(e, "none", nearest(plain, places));
         if (kinds.size() < 2) return new Result(e, "ok", null);
@@ -101,6 +117,11 @@ public final class PlaceCheck {
         return r;
     }
 
+    /** A kind of place the Places box does not search: the search has region=, subregion= and bioregion= for them. */
+    static boolean isWider(String kind) {
+        return "region".equals(kind) || "subregion".equals(kind) || "bioregion".equals(kind);
+    }
+
     /** The closest name to a misspelt one (a few letters apart), a country before an adm1; null when none is close. */
     static String nearest(String plain, Collection<Place> places) {
         int allowed = plain.length() <= 4 ? 1 : plain.length() <= 8 ? 2 : 3;
@@ -108,7 +129,7 @@ public final class PlaceCheck {
         int bestDistance = allowed + 1;
         boolean bestIsCountry = false;
         for (Place p : places) {
-            if (p.name == null || !p.current) continue;
+            if (p.name == null || !p.current || isWider(p.kind)) continue;
             String name = plain(p.name);
             if (Math.abs(name.length() - plain.length()) > allowed) continue;
             int d = distance(plain, name, allowed);
