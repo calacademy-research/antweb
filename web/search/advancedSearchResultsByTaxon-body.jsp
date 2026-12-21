@@ -282,7 +282,9 @@ table.tt th.tt_place { color: #556b83; }
     }
   });
   document.addEventListener("click", function (e) { if (e.target && e.target.name === "selectall") setTimeout(save, 0); });
-  window.addEventListener("pageshow", restore);
+  // Only for a page that came back from the back/forward cache: pageshow also fires at the end of a normal load, and
+  // restoring then cleared a tick made while the page was still loading (2026-12-21).
+  window.addEventListener("pageshow", function (e) { if (e && e.persisted) restore(); });
   restore();
 })();
 </script>
