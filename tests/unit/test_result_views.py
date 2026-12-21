@@ -232,6 +232,17 @@ def test_compare_images_chooser_and_change_species():
     assert '"ciBack"' in read("src/org/calacademy/antweb/search/SearchLinks.java"), "the tool bar would carry the chooser's mark to other views"
 
 
+def test_the_map_of_a_search_says_its_counts_in_plain_words():
+    """Item 10: "Specimens:1033 Localities:239 Unique Mappable:228" reads "1,033 specimens at 239 localities; 228
+    localities have coordinates" (Map.statsLine, ResultViewsTest); a locality's popup gets the counts of the search
+    there (tests/unit/test_map_popups.py runs the scripts)."""
+    java = read("src/org/calacademy/antweb/Map.java")
+    assert "Unique Mappable" not in java.replace('it read "Specimens:1033 Localities:239 Unique Mappable:228"', "")
+    assert "setSubtitle(statsLine(specimenCount, localityCount, pointCount, totalPointCount, maxPoints));" in java
+    assert "map.setLocalityCounts(localityCounts(" in read("src/org/calacademy/antweb/search/MapResultsAction.java")
+    assert "localityCountsHtml(" in read("web/maps/sdk/drawMap.js")
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 if __name__ == "__main__":

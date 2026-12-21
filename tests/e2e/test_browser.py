@@ -1180,3 +1180,20 @@ def test_compare_images_chooser_narrows_and_change_species_returns(desktop):
         assert _unexpected(page.errors) == [], page.errors
     finally:
         page.close()
+
+
+def test_map_of_a_search_has_the_tool_bar_and_plain_counts(desktop):
+    """The map of a search: the tool bar and what was searched instead of a Back link, and its counts in plain words
+    ("1,033 specimens at 239 localities; 228 localities have coordinates")."""
+    page = _open_settled(desktop, RESULT_VIEWS + "&output=mapSpecimen")
+    try:
+        page.wait_for_selector("#results_tool_bar")
+        assert _marked(page) == "tb_map"
+        assert "Genus is Mystrium" in page.locator("#search_summary_text").inner_text()
+        body = page.inner_text("body")
+        assert "Unique Mappable" not in body and "Specimens:" not in body, "the map's counts are still in the old shorthand"
+        assert re.search(r"[\d,]+ specimens(?: at [\d,]+ localit(?:y|ies))?; ", body), "no counts line over the map"
+        page.wait_for_selector(".leaflet-container canvas, .leaflet-container .leaflet-interactive", timeout=30000)
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
