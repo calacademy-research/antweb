@@ -300,6 +300,18 @@ def test_c18_an_unknown_output_is_answered_with_the_list():
     assert "String output = Output.known(advancedSearchForm.getOutput());" in action
 
 
+def test_c20_the_result_views_share_one_header_block():
+    """C20: the tool bar stood 7 px lower on the two lists than on the other views (a divider line, 1 px and 6 px
+    of margin, between the heading and the bar) and only the map of a search showed the "Current View" and "Cite
+    this page" lines. The bar follows the heading on every view, and the map of a search has no Current View bar."""
+    for page in ("web/search/advancedSearchResults-body.jsp", "web/search/advancedSearchResultsByTaxon-body.jsp"):
+        src = read(page)
+        bar = src.index('<%@ include file="/search/compareImagesLink.jsp" %>')
+        assert '<div class="page_divider project"></div>' not in src[bar - 200:bar], page + ": a divider between the heading and the tool bar"
+    nav = read("web/common/siteNav.jsp")
+    assert 'uri.contains("dynamicMap.jsp") && request.getParameter("searchMethod") != null' in nav
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 if __name__ == "__main__":
