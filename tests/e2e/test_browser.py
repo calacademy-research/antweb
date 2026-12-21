@@ -1765,3 +1765,397 @@ def test_family_counts_in_fossil_view_say_what_they_count(desktop):
     finally:
         page.close()
 
+
+
+# ---- Specimen page: tabs, titles, images of the Overview, type badge (review of 2026-12-20) ----
+
+SPECIMEN_CODE = "casent0103190"
+SPECIMEN_VIEWS = {"overview": f"/specimen.do?name={SPECIMEN_CODE}", "images": f"/specimenImages.do?name={SPECIMEN_CODE}",
+                  "map": f"/bigMap.do?specimen={SPECIMEN_CODE}"}
+SPECIMEN_TABS_JS = """() => { const box = document.getElementById('specimen_tabs');
+    if (!box) return null;
+    const h1 = document.querySelector('#page_contents h1');
+    return {tabs: [...box.querySelectorAll('li')].map(l => l.textContent.trim()),
+            current: [...box.querySelectorAll('li[aria-current=page]')].map(l => l.textContent.trim()),
+            links: [...box.querySelectorAll('li a')].map(a => a.textContent.trim()),
+            title: document.title, tabsTop: box.getBoundingClientRect().top, tabsLeft: box.getBoundingClientRect().left,
+            h1Bottom: h1 ? h1.getBoundingClientRect().bottom : null, h1Right: h1 ? h1.getBoundingClientRect().right : null}; }"""
+
+
+@pytest.mark.parametrize("view", list(SPECIMEN_VIEWS))
+def test_specimen_tabs_and_title_on_every_view(desktop, view):
+    """Overview, Images and Map of a specimen: the same three tabs, the current one marked and not a link, and titles
+    of one pattern ("<Taxon> <CODE> - AntWeb", ": Images", ": Map"). The Map page used to drop its own tab."""
+    page = _open_settled(desktop, SPECIMEN_VIEWS[view])
+    try:
+        got = page.evaluate(SPECIMEN_TABS_JS)
+        if got is None and "is not in the AntWeb database" in page.content():
+            pytest.skip(f"{SPECIMEN_CODE}: no such specimen on this server")
+        assert got, f"{view}: no #specimen_tabs"
+        assert got["tabs"] == ["Overview", "Images", "Map"], f"{view}: tabs {got['tabs']}"
+        assert got["current"] == [view.capitalize()], f"{view}: current tab {got['current']}"
+        assert view.capitalize() not in got["links"] and len(got["links"]) == 2, f"{view}: links {got['links']}"
+        suffix = {"overview": "", "images": ": Images", "map": ": Map"}[view]
+        assert got["title"].endswith(f"{SPECIMEN_CODE.upper()}{suffix} - AntWeb"), f"{view}: title {got['title']!r}"
+        assert not got["title"].startswith(("AntWeb Specimen", "Specimen:", "Map of")), got["title"]
+        # beside the title when there is room for both, as on taxon pages (never over it)
+        if got["h1Bottom"] is not None:
+            assert got["tabsTop"] < got["h1Bottom"] + 40, f"{view}: tabs {got['tabsTop']} far below the title {got['h1Bottom']}"
+        assert not _unexpected(page.errors), f"{view}: uncaught JS errors: {page.errors}"
+    finally:
+        page.close()
+
+
+def test_specimen_tab_click_opens_the_other_view(desktop):
+    page = _open_settled(desktop, SPECIMEN_VIEWS["overview"])
+    try:
+        if page.locator("#specimen_tabs").count() == 0:
+            pytest.skip(f"{SPECIMEN_CODE}: no such specimen on this server")
+        page.click("#specimen_tabs a:has-text('Images')")
+        page.wait_for_load_state("domcontentloaded")
+        assert "specimenImages.do" in page.url, page.url
+        assert page.evaluate(SPECIMEN_TABS_JS)["current"] == ["Images"]
+        page.click("#specimen_tabs a:has-text('Map')")
+        page.wait_for_load_state("domcontentloaded")
+        assert "bigMap.do" in page.url and SPECIMEN_CODE in page.url.lower(), page.url
+        assert page.evaluate(SPECIMEN_TABS_JS)["current"] == ["Map"]
+        page.click("#specimen_tabs a:has-text('Overview')")
+        page.wait_for_load_state("domcontentloaded")
+        assert "specimen.do" in page.url, page.url
+    finally:
+        page.close()
+
+
+def test_specimen_overview_shows_uncropped_images_linked_to_the_big_image(desktop):
+    """The Overview showed one image cut to a square (heads and scale bars cut off). Now head, profile, dorsal and
+    label, whole (object-fit: contain), each a link to the big image."""
+    page = _open_settled(desktop, SPECIMEN_VIEWS["overview"])
+    try:
+        if page.locator("#overview_data").count() == 0:
+            pytest.skip(f"{SPECIMEN_CODE}: no such specimen on this server")
+        shots = page.evaluate("""() => [...document.querySelectorAll('#specimen_shots a')].map(a => {
+            const img = a.querySelector('img');
+            return {shot: a.getAttribute('data-shot'), href: a.getAttribute('href'),
+                    fit: img ? getComputedStyle(img).objectFit : null, top: Math.round(a.getBoundingClientRect().top)}; })""")
+        if not shots:
+            assert page.locator("#specimen_no_images").count() == 1, "no images and no 'No images of this specimen'"
+            pytest.skip(f"{SPECIMEN_CODE}: no images on this server")
+        kinds = [s["shot"][0] for s in shots]
+        assert kinds == [k for k in "hpdl" if k in kinds] and len(set(kinds)) == len(kinds), f"order {kinds}"
+        for s in shots:
+            assert s["fit"] == "contain", f"{s['shot']}: object-fit {s['fit']}"
+            assert "bigPicture.do" in s["href"] and f"shot={s['shot'][0]}" in s["href"], s["href"]
+        assert len({s["top"] for s in shots}) == 1, f"not in one row at 1280 px: {[s['top'] for s in shots]}"
+        page.click("#specimen_shots a >> nth=0")
+        page.wait_for_load_state("domcontentloaded")
+        assert "bigPicture.do" in page.url, page.url
+    finally:
+        page.close()
+
+
+def test_type_specimen_has_a_labelled_badge_on_every_view(desktop):
+    """CASENT0101371 (a paralectotype): "Type status: ..." by the title on Overview, Images and Map; no "Type: yes"
+    row, no unexplained red T in the title."""
+    code = "casent0101371"
+    for path in (f"/specimen.do?name={code}", f"/specimenImages.do?name={code}", f"/bigMap.do?specimen={code}"):
+        page = _open_settled(desktop, path)
+        try:
+            if page.locator("#specimen_tabs").count() == 0:
+                pytest.skip(f"{code}: no such specimen on this server")
+            if page.locator("#type_badge").count() == 0:
+                assert "specimen.do" not in path or "Type status" not in page.content(), f"{path}: type status without the badge"
+                pytest.skip(f"{code} has no type status on this server")
+            text = page.locator("#type_badge").inner_text()
+            assert text.strip().startswith("Type status:") and "type" in text.lower(), f"{path}: badge {text!r}"
+            assert page.locator("#page_contents h1 img[src*='has_type_status_icon']").count() == 0, f"{path}: a red T in the title"
+            assert not re.search(r"<b>\s*Type:\s*</b>", page.content()), f"{path}: a Type: yes row"
+        finally:
+            page.close()
+
+
+def test_collector_link_opens_a_search(desktop):
+    page = _open_settled(desktop, SPECIMEN_VIEWS["overview"])
+    try:
+        link = page.locator("#specimen_collectors a").first
+        if link.count() == 0:
+            pytest.skip(f"{SPECIMEN_CODE}: no collector on this server")
+        name = link.inner_text().strip()
+        assert name and "|" not in page.locator("#specimen_collectors").inner_text()
+        href = link.get_attribute("href")
+        assert "advancedSearch.do" in href and "collectedBy=" in href, href
+        link.click()
+        page.wait_for_load_state("domcontentloaded")
+        assert "advancedSearch.do" in page.url, page.url
+        assert "Invalid" not in page.locator("body").inner_text()[:2000]
+    finally:
+        page.close()
+
+
+def test_show_empty_fields_sits_under_the_specimen_information(desktop):
+    page = _open_settled(desktop, SPECIMEN_VIEWS["overview"])
+    try:
+        if page.locator("#empty_rows_toggle").count() == 0:
+            pytest.skip(f"{SPECIMEN_CODE}: no empty row on this server")
+        got = page.evaluate("""() => { const t = document.getElementById('empty_rows_toggle');
+            const amiss = document.getElementById('amiss-email');
+            return {size: parseFloat(getComputedStyle(t.querySelector('a')).fontSize),
+                    body: parseFloat(getComputedStyle(document.getElementById('overview_data')).fontSize),
+                    top: t.getBoundingClientRect().top, amiss: amiss ? amiss.getBoundingClientRect().top : null}; }""")
+        assert got["size"] >= got["body"], f"the link is {got['size']} px, the text around it {got['body']} px"
+        assert got["amiss"] is None or got["top"] < got["amiss"], "the link is still at the very end of the page"
+    finally:
+        page.close()
+
+
+# ---- Collection and locality pages: real tables, sortable, filterable (review of 2026-12-20) ----
+
+COLLECTION_PAGE = "/collection.do?name=BLF01862"      # 464 specimens on 2026-12-20
+TABLE_JS = """(id) => { const t = document.getElementById(id);
+    if (!t) return null;
+    const rows = [...t.tBodies[0].rows];
+    const shown = rows.filter(r => r.offsetParent !== null);
+    // a cell that wraps stays inside its own column: every cell of a column starts at the same x
+    const lefts = shown.slice(0, 60).map(r => [...r.cells].map(c => Math.round(c.getBoundingClientRect().left)));
+    const aligned = lefts.every(l => l.join() === lefts[0].join());
+    return {heads: [...t.tHead.rows[0].cells].map(c => c.textContent.trim()), rows: rows.length, shown: shown.length, aligned,
+            first: shown.slice(0, 40).map(r => r.cells[0].textContent.trim()),
+            wide: t.getBoundingClientRect().right > document.documentElement.clientWidth + 1}; }"""
+NATURAL_JS = """(codes) => { const key = s => s.toLowerCase().split(/(\\d+)/).filter(x => x !== '').map(x => /^\\d+$/.test(x) ? parseInt(x, 10) : x);
+    const cmp = (a, b) => { const x = key(a), y = key(b);
+        for (let i = 0; i < Math.min(x.length, y.length); i++) { if (x[i] === y[i]) continue;
+            if (typeof x[i] === 'number' && typeof y[i] === 'number') return x[i] - y[i];
+            return String(x[i]) < String(y[i]) ? -1 : 1; }
+        return x.length - y.length; };
+    for (let i = 1; i < codes.length; i++) if (cmp(codes[i - 1], codes[i]) > 0) return codes[i - 1] + ' before ' + codes[i];
+    return null; }"""
+
+
+def _collection_page(desktop, path=COLLECTION_PAGE):
+    page = _open_settled(desktop, path)
+    if page.locator("#specimen_table").count() == 0:
+        gone = "Collection not found" in page.content()
+        page.close()
+        if gone:
+            pytest.skip(f"{path}: no such collection on this server")
+        raise AssertionError(f"{path}: no #specimen_table")
+    return page
+
+
+def test_collection_table_columns_and_title(desktop):
+    page = _collection_page(desktop)
+    try:
+        got = page.evaluate(TABLE_JS, "specimen_table")
+        assert got["heads"] == ["Code", "Taxon", "Caste", "Type status", "Images", "Owned by"], got["heads"]
+        assert got["rows"] >= 1 and got["shown"] == got["rows"]
+        assert got["aligned"], "cells of one column start at different x positions: a wrapped cell left its column"
+        assert not got["wide"], "the table is wider than the page"
+        assert page.title() == "Collection BLF01862 - AntWeb", page.title()
+        heading = page.locator("h3:has-text('specimens')").first.inner_text()
+        assert str(got["rows"]) in heading.replace(",", ""), f"{heading!r} for {got['rows']} rows"
+        assert page.locator("#specimen_table tbody td:nth-child(2) i").count() >= 1, "taxon names not in italics"
+        assert not _unexpected(page.errors), f"uncaught JS errors: {page.errors}"
+    finally:
+        page.close()
+
+
+def test_collection_table_sorts_by_a_click_on_a_heading(desktop):
+    page = _collection_page(desktop)
+    try:
+        page.click("#specimen_table thead th >> nth=0")
+        codes = page.evaluate(TABLE_JS, "specimen_table")["first"]
+        assert page.locator("#specimen_table thead th >> nth=0").get_attribute("aria-sort") == "ascending"
+        wrong = page.evaluate(NATURAL_JS, codes)
+        assert wrong is None, f"codes not in natural order after a click on Code: {wrong}"
+        page.click("#specimen_table thead th >> nth=0")
+        assert page.locator("#specimen_table thead th >> nth=0").get_attribute("aria-sort") == "descending"
+        back = page.evaluate(TABLE_JS, "specimen_table")["first"]
+        assert page.evaluate(NATURAL_JS, list(reversed(back))) is None, "second click does not reverse the order"
+        # Images: by number, most first on the second click
+        page.click("#specimen_table thead th:has-text('Images')")
+        page.click("#specimen_table thead th:has-text('Images')")
+        counts = page.evaluate("""() => [...document.querySelectorAll('#specimen_table tbody tr')].slice(0, 40)
+            .map(r => parseInt(r.cells[r.cells.length - 2].getAttribute('data-v') || '0', 10))""")
+        assert counts == sorted(counts, reverse=True), f"Images not sorted by number: {counts[:10]}"
+        assert not _unexpected(page.errors), f"uncaught JS errors: {page.errors}"
+    finally:
+        page.close()
+
+
+def test_collection_table_filter_and_search_link(desktop):
+    page = _collection_page(desktop)
+    try:
+        before = page.evaluate(TABLE_JS, "specimen_table")
+        word = page.locator("#specimen_table tbody tr >> nth=0").locator("td >> nth=1").inner_text().strip().split(" ")[0]
+        page.fill("#specimen_filter", word)
+        page.wait_for_timeout(400)
+        after = page.evaluate(TABLE_JS, "specimen_table")
+        assert 1 <= after["shown"] <= before["rows"], after
+        texts = page.evaluate("""() => [...document.querySelectorAll('#specimen_table tbody tr')]
+            .filter(r => r.offsetParent !== null).map(r => r.textContent.toLowerCase())""")
+        assert all(word.lower() in t for t in texts), f"a row without {word!r} is shown"
+        assert str(after["shown"]) in page.locator("#specimen_filter_count").inner_text().replace(",", "")
+        page.fill("#specimen_filter", "zz no such specimen zz")
+        page.wait_for_timeout(400)
+        assert page.evaluate(TABLE_JS, "specimen_table")["shown"] == 0
+        page.fill("#specimen_filter", "")
+        page.wait_for_timeout(400)
+        assert page.evaluate(TABLE_JS, "specimen_table")["shown"] == before["rows"]
+        # the number of images opens the specimen's Images tab
+        link = page.locator("#specimen_table tbody a[href*='specimenImages.do']").first
+        if link.count():
+            assert re.search(r"specimenImages\.do\?name=", link.get_attribute("href"))
+        href = page.locator("#collection_in_search").get_attribute("href")
+        assert "advancedSearch.do" in href and "collectionCode=%22BLF01862%22" in href and "collectionCodeSearchType=equals" in href, href
+        page.click("#collection_in_search")
+        page.wait_for_load_state("domcontentloaded")
+        assert "advancedSearch.do" in page.url, page.url
+        body = page.locator("body").inner_text()
+        assert re.search(r"of\s+%s\s+Specimens" % f"{before['rows']:,}", body) or f"{before['rows']:,}" in body, \
+            f"the search does not show the collection's {before['rows']} specimens"
+    finally:
+        page.close()
+
+
+def test_collection_and_locality_pages_have_cite_this_page(desktop):
+    for path, title in (("/collection.do?name=ANTC2113", "Collection ANTC2113 - AntWeb"), ("/locality.do?code=Ngerimel", "Locality ")):
+        page = _open_settled(desktop, path)
+        try:
+            if page.locator("#overview_data").count() == 0:
+                continue
+            assert page.title().startswith(title) and page.title().endswith(" - AntWeb"), f"{path}: title {page.title()!r}"
+            assert page.locator("#cite").count() == 1, f"{path}: no Cite this page"
+            page.click("#cite")
+            page.wait_for_timeout(500)
+            assert page.locator("#citation_overlay").is_visible(), f"{path}: the citation does not open"
+            text = page.locator("#citation_overlay").inner_text()
+            assert "AntWeb" in text and ("collection.do" in text or "locality.do" in text), f"{path}: citation {text[:200]!r}"
+            assert not _unexpected(page.errors), f"{path}: uncaught JS errors: {page.errors}"
+        finally:
+            page.close()
+
+
+def test_locality_collections_table(desktop):
+    """The locality of BLF01862: its collections in a table with the date collected and the number of specimens."""
+    page = _collection_page(desktop)
+    try:
+        link = page.locator("#overview_data a[href*='locality.do']").first
+        if link.count() == 0:
+            pytest.skip("the collection has no locality link")
+        link.click()
+        page.wait_for_load_state("domcontentloaded")
+        page.wait_for_timeout(SETTLE_MS)
+        if page.locator("#collection_table").count() == 0:
+            assert "No collection codes are recorded" in page.content(), "no #collection_table"
+            pytest.skip("the locality lists no collection")
+        got = page.evaluate(TABLE_JS, "collection_table")
+        assert got["heads"] == ["Collection", "Date collected", "Collected by", "Sampling method", "Habitat", "Specimens"], got["heads"]
+        assert got["aligned"] and not got["wide"], got
+        heading = page.locator("h3:has-text('collection')").first.inner_text()
+        assert str(got["rows"]) in heading.replace(",", ""), f"{heading!r} for {got['rows']} rows"
+        counts = page.evaluate("""() => [...document.querySelectorAll('#collection_table tbody tr')]
+            .map(r => parseInt(r.cells[5].textContent.replace(/,/g, ''), 10))""")
+        assert all(c >= 1 for c in counts), f"a collection with no specimens: {counts[:10]}"
+        page.click("#collection_table thead th:has-text('Specimens')")
+        page.click("#collection_table thead th:has-text('Specimens')")
+        after = page.evaluate("""() => [...document.querySelectorAll('#collection_table tbody tr')]
+            .map(r => parseInt(r.cells[5].textContent.replace(/,/g, ''), 10))""")
+        assert after == sorted(counts, reverse=True), "Specimens does not sort by number"
+        assert page.title().startswith("Locality ") and page.title().endswith(" - AntWeb"), page.title()
+        assert not _unexpected(page.errors), f"uncaught JS errors: {page.errors}"
+    finally:
+        page.close()
+
+
+# ---- Favorite images, Statistics, Imaging progress (review of 2026-12-20) ----
+
+def test_favorite_images_are_paged_with_captions_under_the_images(desktop):
+    """favs.do was one endless page, the name in white over each image. Now 60 tiles a page with Previous and Next at
+    the top and the bottom, and under each image its taxon (italic, without the subfamily) and specimen code."""
+    page = _open_settled(desktop, "/favs.do")
+    try:
+        tiles = page.locator(".fav_tile").count()
+        if tiles == 0:
+            assert page.locator("#favs_none").count() == 1, "no tiles and no 'no favorite images' line"
+            pytest.skip("no favorite images on this server")
+        assert tiles <= 60, f"{tiles} tiles on one page"
+        assert page.locator("#favs_pager_top").count() == 1 and page.locator("#favs_pager_bottom").count() == 1
+        got = page.evaluate("""() => { const t = document.querySelector('.fav_tile'); const img = t.querySelector('.slide');
+            const cap = t.querySelector('.fav_caption');
+            return {below: cap.getBoundingClientRect().top >= img.getBoundingClientRect().bottom - 1,
+                    color: getComputedStyle(cap).color, text: cap.textContent.replace(/\\s+/g, ' ').trim(),
+                    italic: !!cap.querySelector('i'), code: !!cap.querySelector('a[href*="specimen.do"]')}; }""")
+        assert got["below"], "the caption is not under the image"
+        assert got["color"] not in ("rgb(255, 255, 255)",), f"caption colour {got['color']}"
+        assert got["code"], f"no specimen code in the caption {got['text']!r}"
+        assert not re.match(r"^[A-Z][a-z]+inae\b", got["text"]), f"the caption starts with the subfamily: {got['text']!r}"
+        nxt = page.locator("#favs_pager_top a.pager_next")
+        if nxt.count() == 0:
+            assert tiles < 60 or "Page 1 of 1" in page.locator("#favs_pager_top").inner_text()
+            return
+        first = page.locator(".fav_tile a").first.get_attribute("href")
+        nxt.click()
+        page.wait_for_load_state("domcontentloaded")
+        assert "page=2" in page.url, page.url
+        assert "Page 2 of" in page.locator("#favs_pager_top").inner_text()
+        assert page.locator(".fav_tile a").first.get_attribute("href") != first, "page 2 shows the tiles of page 1"
+        assert page.locator("#favs_pager_bottom a.pager_previous").count() == 1, "no Previous at the bottom of page 2"
+        assert not _unexpected(page.errors), f"uncaught JS errors: {page.errors}"
+    finally:
+        page.close()
+
+
+def test_statistics_page_explains_its_headline_numbers(desktop):
+    """statsPage.do: a line under the image and imaged-species headlines says how they differ from the tables; Sum is a
+    footer row (no typed dashes); row labels are left-aligned."""
+    page = _open_settled(desktop, "/statsPage.do")
+    try:
+        if page.locator("#stats_page").count() == 0:
+            pytest.skip("statsPage.do without the changes of 2026-12-21 (not deployed yet)")
+        for ident in ("stats-images-note", "stats-imaged-note", "stats-images-table-note", "stats-imaged-table-note"):
+            assert page.locator(f"#{ident}").count() == 1 and page.locator(f"#{ident}").inner_text().strip(), f"no #{ident}"
+        body = page.locator("#stats_page").inner_text()
+        assert "-----" not in body, "typed dashes on the page"
+        assert "nightly" not in body, "the page says nightly"
+        got = page.evaluate("""() => { const rows = [...document.querySelectorAll('#stats_page table tr')].filter(r => r.cells.length > 1 && r.cells[0].tagName === 'TD');
+            return {rows: rows.length, right: rows.filter(r => getComputedStyle(r.cells[0]).textAlign === 'right').length,
+                    numbersLeft: rows.filter(r => getComputedStyle(r.cells[1]).textAlign === 'left' && /^[\\d,]+$/.test(r.cells[1].textContent.trim())).length,
+                    foot: [...document.querySelectorAll('#stats_page tfoot td')].map(c => c.textContent.trim())}; }""")
+        assert got["rows"] > 5 and got["right"] == 0, f"{got['right']} of {got['rows']} row labels are right-aligned"
+        assert got["numbersLeft"] == 0, "numbers are left-aligned"
+        assert got["foot"] and got["foot"][0] == "Sum", got["foot"]
+    finally:
+        page.close()
+
+
+def test_imaging_progress_headline_axis_tables_and_definition(desktop):
+    page = _open_settled(desktop, "/imagingProgress.do")
+    try:
+        if page.locator("#ip-not-counted").count():
+            pytest.skip("imaging progress not counted on this server")
+        if page.locator("#ip-with-fossils").count() == 0:
+            assert page.locator("#ip-headline").count() == 0, "a headline without the number with fossils"
+            pytest.skip("imagingProgress.do without a headline on this server")
+        note = page.locator("#ip-with-fossils").inner_text()
+        assert re.search(r"living species; with fossils: [\d,]+ of [\d,]+", note), note
+        assert "failed a check" in page.locator("#ip-red-flag-definition").inner_text()
+        got = page.evaluate("""() => { const w = document.documentElement.clientWidth;
+            const wide = [...document.querySelectorAll('#imaging-progress table')].filter(t => {
+                const box = t.closest('.ip-scroll'); const r = (box || t).getBoundingClientRect(); return r.right > w + 1; }).map(t => t.id);
+            const svg = document.getElementById('ip-trend');
+            const dates = svg ? [...svg.querySelectorAll('text.ip-date')].map(t => t.textContent.trim()) : null;
+            const axis = svg ? [...svg.querySelectorAll('text.ip-axis')].map(t => parseInt(t.textContent.replace(/,/g, ''), 10)) : null;
+            return {wide, dates, axis, scrollX: document.documentElement.scrollWidth > w + 1}; }""")
+        assert got["wide"] == [] and not got["scrollX"], f"tables wider than the page: {got['wide']}"
+        if got["dates"] is not None:
+            # first, middle and last day (fewer while the trend has fewer than three days)
+            assert 1 <= len(got["dates"]) <= 3 and all(re.match(r"\d{4}-\d\d-\d\d$", d) for d in got["dates"]), got["dates"]
+            assert got["dates"] == sorted(got["dates"]), got["dates"]
+            top, bottom = max(got["axis"]), min(got["axis"])
+            assert bottom % 5 == 0 or bottom < 20, f"the axis starts at {bottom}, not a round number"
+            days = page.evaluate("""() => [...document.querySelectorAll('#ip-trend-table tbody tr')].map(r => parseInt(r.cells[1].textContent.replace(/,/g, ''), 10))""")
+            if days:
+                assert bottom <= min(days) and bottom >= min(days) * 0.95 - 1, f"axis from {bottom}, smallest day {min(days)}"
+                assert top >= max(days), f"axis to {top}, largest day {max(days)}"
+        assert not _unexpected(page.errors), f"uncaught JS errors: {page.errors}"
+    finally:
+        page.close()

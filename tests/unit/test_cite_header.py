@@ -115,7 +115,10 @@ class CiteHeaderTest(unittest.TestCase):
         # Review of #447: the AntCat page tool is built after page_context opens; a wrong object under "taxon" or an
         # exception must not leave the div unclosed or drop Cite this page. The body's link hides only for the same name.
         nav = read("web/common/siteNav.jsp")
-        tools = nav[nav.index('<div id="page_tools">'):nav.index('id="cite"')]
+        # 2026-12-21: the Cite control is common/citeTool.jsp (also printed alone on collection and locality pages,
+        # the first page_tools of the file); the page tools with the AntCat link are the last
+        tools = nav[nav.rindex('<div id="page_tools">'):nav.rindex('<%@ include file="citeTool.jsp" %>')]
+        self.assertIn('id="cite"', read("web/common/citeTool.jsp"))
         self.assertIn("instanceof Taxon", tools)
         self.assertNotIn('(Taxon) request.getAttribute("taxon")', tools)
         self.assertIn("catch (Exception antcatEx)", tools)

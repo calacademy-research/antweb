@@ -23,6 +23,7 @@ GETTERS = re.compile(r"\.(getImageCount|getImageCountStr|getTotalImagesCount|get
 # (file, getter) -> what it prints. Every one is images of the ant, or labelled "Image files" (or not an image count).
 ALLOWED = {
     ("artists-body.jsp", "getImageCount"): "Image files column (every file credited to the photographer)",
+    ("collection-body.jsp", "getImageCount"): "Images column of the specimen table: images of the ant (+ label apart, ImageCounts.labels)",
     ("curator-body.jsp", "getImageUploadCount"): "Image Uploads: upload batches, not images",
     ("curator-body.jsp", "getImagesUploadedCount"): "Image files uploaded",
     ("homonymPage-body.jsp", "getImageCount"): "admin data: Image files (taxon.image_count, labels included)",
@@ -48,6 +49,7 @@ HELPER_FILES = {"common/imagesDefinition.jsp"}
 # Lists and tables with an Images number carry the definition (web/common/imagesDefinition.jsp, or the list's own line).
 DEFINED = {
     "specimenReport.jsp": "/common/imagesDefinition.jsp",
+    "collection-body.jsp": "/common/imagesDefinition.jsp",
     "specimenImages-body.jsp": "/common/imagesDefinition.jsp",
     "taxonChildImages.jsp": "/common/imagesDefinition.jsp",
     "taxonomicPageImages-body.jsp": "/common/imagesDefinition.jsp",

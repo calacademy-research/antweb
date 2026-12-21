@@ -109,6 +109,15 @@ public final class SpecimenAction extends DescriptionAction {
                     TaxonPropDb taxonPropDb = new TaxonPropDb(connection);
                     specimen.setDefaultFor(taxonPropDb.getDefaultFor(specimen.getCode()));
 
+                    // A part of a specimen (code-Dnn) without images of its own: the Overview links the images of
+                    // the whole specimen when it has any (one read of the image table, only for such a part).
+                    String baseCode = SpecimenShow.baseCode(specimen.getCode());
+                    if (baseCode != null && (specimen.getImages() == null || specimen.getImages().isEmpty())) {
+                        java.util.List<Specimen.ImageRow> baseImages = Specimen.loadImageRows(connection,
+                            java.util.Collections.singletonList(baseCode)).get(Specimen.codeKey(baseCode));
+                        if (baseImages != null && !baseImages.isEmpty()) request.setAttribute("baseCodeWithImages", baseCode);
+                    }
+
                     // Name History section (SpecimenNameHistory): one indexed query; "" when there is none.
                     request.setAttribute("nameHistory", org.calacademy.antweb.upload.SpecimenNameHistory.html(connection, specimen));
                     

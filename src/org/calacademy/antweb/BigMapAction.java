@@ -125,7 +125,8 @@ public final class BigMapAction extends AntwebAction {
                 // Not taxonName = specimen.getTaxonName(): that mapped the whole species on the first request of a
                 // session and the specimen alone on the next (2026-10-26, finding F9). The map is the specimen's.
               }          
-              // The page reads the specimen of this request, not the session's (another tab may have changed it).
+              // The specimen of this request, not the session's (another tab may have changed it): for the page's
+              // title, tabs and type status (dynamicMap.jsp).
               request.setAttribute("mapSpecimen", specimen);
           }
               

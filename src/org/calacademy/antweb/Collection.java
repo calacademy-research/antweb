@@ -51,6 +51,9 @@ public class Collection extends AdvancedSearchResults {
             collection.setCollectedBy(rset.getString(rset.findColumn("collectedby")));
             collection.setCode(rset.getString(rset.findColumn("collectioncode")));
             collection.setDateCollectedStart(rset.getString("datecollectedstart"));
+            // the locality page's table (2026-12-21): the last day and the number of specimens, from the same grouped query
+            collection.setDateCollectedEnd(rset.getString("datecollectedend"));
+            collection.setSpecimenCount(rset.getInt("specimens"));
         }
         return collection;
     }
@@ -73,6 +76,12 @@ public class Collection extends AdvancedSearchResults {
         if (rset.getInt(rset.findColumn("images")) > 0) {
             result.setHasImages(true);
         }
+        // the collection page's Images column (2026-12-21): images of the ant and label images apart (ImageCounts), from
+        // the numbers the query already counts; the museum code for the Owned by link
+        int labelImages = rset.getInt(rset.findColumn("labelcount"));
+        result.setLabelCount(labelImages);
+        result.setImageCount(Math.max(0, rset.getInt(rset.findColumn("images")) - labelImages));
+        result.setMuseumCode(rset.getString(rset.findColumn("museum")));
         //Mark added Feb 2013
         result.setHabitat(rset.getString(rset.findColumn("habitat")));
         result.setMicrohabitat(rset.getString(rset.findColumn("microhabitat")));
@@ -96,6 +105,15 @@ public class Collection extends AdvancedSearchResults {
     public ArrayList<ResultItem> getResults() {
         if (getSpecimenResults().getResults() == null) return new ArrayList<>();
         return getSpecimenResults().getResults();
+    }
+
+    /** The specimens of this collection code at the locality whose page lists it (LocalityDb); 0 when not counted. */
+    private int specimenCount = 0;
+    public int getSpecimenCount() {
+        return specimenCount;
+    }
+    public void setSpecimenCount(int specimenCount) {
+        this.specimenCount = specimenCount;
     }
 
     public String getCode() {

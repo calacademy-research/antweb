@@ -1,5 +1,6 @@
 <%-- Rows without a value (a label and nothing after it) are hidden; a link at the end of the data block shows
-     them again (Brian 2026-12-09: 15 of 40 rows were empty on CASENT0102117). Included at the end of the specimen,
+     them again (Brian 2026-12-09: 15 of 40 rows were empty on CASENT0102117); on the specimen page the link sits
+     under Specimen Information (the element with id empty_rows_here). Included at the end of the specimen,
      collection and locality pages. Without JavaScript every row shows, as before. A section heading with only
      hidden rows under it is hidden too; the link carries role and aria-expanded for screen readers. --%>
 <script>
@@ -53,6 +54,10 @@
     return false;
   };
   p.appendChild(a);
-  block.appendChild(p);
+  // the specimen page marks the place: directly under Specimen Information (2026-12-21; it was the last line of
+  // the page, below the curator and admin blocks). Elsewhere: the end of the data block.
+  var here = document.getElementById("empty_rows_here");
+  if (here && here.parentNode === block) block.insertBefore(p, here);
+  else block.appendChild(p);
 })();
 </script>

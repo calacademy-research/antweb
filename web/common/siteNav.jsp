@@ -130,6 +130,14 @@
 
 		<div id="page_context">
 		  <div id="view"></div>
+		<%  // Collection and locality pages: no place menu, but the Cite this page control every other page has (2026-12-21).
+		    boolean citeOnly = uri.contains("collection.jsp") || uri.contains("locality.jsp");
+		    if (citeOnly) { %>
+			  <div id="page_tools">
+				<%@ include file="citeTool.jsp" %>
+			  </div>
+			  <%@ include file="citeOverlay.jsp" %>
+		<%  } %>
 
 		<%
 			} else { // not in page list
@@ -195,19 +203,9 @@
 				  request.setAttribute("awAntcatInPageTools", antcatName); %>
 				<a class="page_tool" id="antcat_tool" href="https://www.antcat.org/catalog/search?utf8=%E2%9C%93&st=m&qq=<%= java.net.URLEncoder.encode(antcatName, java.nio.charset.StandardCharsets.UTF_8) %>&commit=Go" target="new"><img class="aw-ico" src="<%= AntwebProps.getDomainApp() %>/image/antcat_favicon.png" width="14" height="14" alt="">View in AntCat</a><%
 				} %>
-				<span class="page_tool" id="cite"><svg class="aw-ico" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Cite this page</span>
+				<%@ include file="citeTool.jsp" %>
 			  </div>
-			  <div id="citation_overlay">
-				  <div id="citation_info_overlay">
-					  <div class="left"><h3>Citing AntWeb</h3></div><div class="right" id="close_citation_overlay">X</div>
-					  <div class="clear"></div>
-					  <p>To cite this page, please use the following:</p>
-					  <p><b>&middot; For print:</b> &nbsp;&nbsp;&nbsp;&nbsp;<jsp:include page="/common/citeInclude.jsp" flush="true"/>					  
-					  <p><b>&middot; For web:</b> <span id="cite_web"></span></p>
-					  <p><span id="cite_copyright"></span></p>
-				  </div>
-			  </div>
-			  <div class="clear"></div>
+			  <%@ include file="citeOverlay.jsp" %>
 		<%
 			} // end not in page list
 		%>

@@ -55,7 +55,9 @@ function selectAll(thisForm) {
 </logic:notPresent>
 
 <%
-  Collection collection = (Collection) session.getAttribute("collection");
+  // the collection of this request (CollectionAction); the session's for Compare and Map of a collection
+  Collection collection = (Collection) request.getAttribute("collection");
+  if (collection == null) collection = (Collection) session.getAttribute("collection");
   //A.log("collection-body.jsp collection:" + collection);
   Taxon taxon = (Taxon) session.getAttribute("taxon");
   
@@ -77,49 +79,49 @@ function selectAll(thisForm) {
 <div id="page_data">
 <div id="overview_data" class="plain">
 <ul>
-<li>Collection code:</li>
-<li><b><bean:write name="collection" property="collectionCode"/></b></li>
+<li><b>Collection code: </b></li>
+<li><bean:write name="collection" property="collectionCode"/></li>
 </ul>
 
 <% if (Utility.displayEmptyOrNotBlank(collection.getCollectedBy())) { %>
 <ul>
-<li>Collected by:</li>
-<li><b><bean:write name="collection" property="collectedBy"/></b></li>
+<li><b>Collected by: </b></li>
+<li id="collection_collectors"><%= SpecimenShow.collectorLinks(AntwebProps.getDomainApp(), collection.getCollectedBy()) %></li>
 </ul>
 <% } %>
 
 
 <% if (Utility.displayEmptyOrNotBlank(collection.getDateCollectedStart())) { %>
 <ul>
-<li>Collection Start Date:</li>
-<li><b><bean:write name="collection" property="dateCollectedStart"/></b></li>
+<li><b>Date collected start: </b></li>
+<li><bean:write name="collection" property="dateCollectedStart"/></li>
 </ul>
 <% } %>
 
 <% if (Utility.displayEmptyOrNotBlank(collection.getDateCollectedEnd())) { %>   
 <ul>
-<li>Date collected end:</li>
-<li><b><%= Html.esc(collection.getDateCollectedEnd()) %></b></li>
+<li><b>Date collected end: </b></li>
+<li><%= Html.esc(collection.getDateCollectedEnd()) %></li>
 </ul>
 <% } %>
 
 <% if (Utility.displayEmptyOrNotBlank(collection.getMethod())) { %>
 <ul>
-<li>Method:</li>
-<li><b><bean:write name="collection" property="method"/></b></li>
+<li><b>Sampling method: </b></li>
+<li><bean:write name="collection" property="method"/></li>
 </ul>
 
 <% } %>
 <% if (Utility.displayEmptyOrNotBlank(collection.getHabitat())) { %>
 <ul>
-<li>Habitat:</li>
-<li><b><bean:write name="collection" property="habitat"/></b></li>
+<li><b>Habitat: </b></li>
+<li><bean:write name="collection" property="habitat"/></li>
 </ul>
 <% } %>
 <% if (Utility.displayEmptyOrNotBlank(collection.getMicrohabitat())) { %>
 <ul>
-<li>Microhabitat:</li>
-<li><b><bean:write name="collection" property="microhabitat"/></b></li>
+<li><b>Microhabitat: </b></li>
+<li><bean:write name="collection" property="microhabitat"/></li>
 </ul>
 <% }
 
@@ -133,24 +135,24 @@ function selectAll(thisForm) {
    if (Utility.displayEmptyOrNotBlank(locality.getLocalityCode())) { %>
 
 <ul>
-<li>Bioregion:</li>
-  <li><b><%= Html.esc(locality.getBioregion()) %></b></li>
+<li><b>Bioregion: </b></li>
+  <li><%= Html.esc(locality.getBioregion()) %></li>
 </ul>
 
 <ul>
-<li>Locality Code:</li>
-<li><b><a href='locality.do?code=<%= Html.escAttr(Html.url(locality.getLocalityCode())) %>'><%= Html.esc(locality.getLocalityCode()) %></a></b></li>
+<li><b>Locality code: </b></li>
+<li><a href='locality.do?code=<%= Html.escAttr(Html.url(locality.getLocalityCode())) %>'><%= Html.esc(locality.getLocalityCode()) %></a></li>
 </ul>
 
 <% } %>
 <% if (Utility.displayEmptyOrNotBlank(locality.getLocalityName())) { %>
 
 <ul>
-<li>Locality Name:</li>
+<li><b>Locality name: </b></li>
 <% if (locality.getLocalityCode() != null) { %>
-<li><b><%= Html.esc(locality.getLocalityName()) %></a></b></li>
+<li><%= Html.esc(locality.getLocalityName()) %></li>
 <% } else { %>
-<li><b><a href='locality.do?name=<%= Html.escAttr(Html.url(locality.getLocalityName())) %>'><%= Html.esc(locality.getLocalityName()) %></a></b></li>
+<li><a href='locality.do?name=<%= Html.escAttr(Html.url(locality.getLocalityName())) %>'><%= Html.esc(locality.getLocalityName()) %></a></li>
 <% } %>
 </ul>
 
@@ -160,19 +162,19 @@ function selectAll(thisForm) {
      island Hawaii; the Island line below is enough. --%>
 <% if (Utility.displayEmptyOrNotBlank(locality.getCountry()) && !(locality.getCountry() != null && locality.getCountry().equals(locality.getIslandCountry()))) { %>
 <ul>
-<li>Country:</li>
+<li><b>Country: </b></li>
 <%
    String countryLink = "";
    if (locality.getCountry() != null) {
      countryLink = "<a href='" + AntwebProps.getDomainApp() + "/country.do?name=" + Html.escAttr(Html.url(locality.getCountry())) + "'>" + Html.esc(locality.getCountry()) + "</a>";
    } %>
-<li><b><%= countryLink %></b></li>
+<li><%= countryLink %></li>
 </ul>
 <% }
 
 
      if (locality.getIslandCountry() != null) { %>
-		<ul><li>Island:</li>
+		<ul><li><b>Island: </b></li>
 		<%
 		   String islandCountryLink = "";
 		     Geolocale island = GeolocaleMgr.getIsland(locality.getIslandCountry());
@@ -181,24 +183,25 @@ function selectAll(thisForm) {
   	 	       //A.log("locality-body.jsp parent:" + adm1.getParent() + " adm1:" + adm1.getName());
   			   islandCountryLink = "<a href='" + AntwebProps.getDomainApp() + "/island.do?name=" + Html.escAttr(Html.url(island.getName())) + "'>" + Html.esc(island.getName()) + "</a>";
   		     } %>
-		<li><b><%= islandCountryLink %></b> </li></ul>
+		<li><%= islandCountryLink %></li></ul>
   <% } else {
         if (Utility.displayEmptyOrNotBlank(locality.getAdm1())) { %>
         <ul>
-        <li>Adm1:</li>
+        <li><b>Adm1: </b></li>
         <%
            String adm1Link = "";
            if (locality.getAdm1() != null) {
              adm1Link = "<a href='" + AntwebProps.getDomainApp() + "/adm1.do?name=" + Html.escAttr(Html.url(locality.getAdm1())) + "&amp;country=" + Html.escAttr(Html.url(locality.getCountry())) + "'>" + Html.esc(locality.getAdm1()) + "</a>";
            } %>
-        <li><b><%= adm1Link %></b></li>
+        <li><%= adm1Link %></li>
         </ul>
         <%
         } %>
-        <% if (Utility.displayEmptyOrNotBlank(locality.getAdm2())) { %>
+        <%-- an Adm2 that only repeats Adm1 is left out, as on the specimen page --%>
+        <% if (Utility.displayEmptyOrNotBlank(locality.getAdm2()) && !SpecimenShow.adm2Repeats(locality.getAdm1(), locality.getAdm2())) { %>
         <ul>
-        <li>Adm2:</li>
-        <li><b><bean:write name="collection" property="locality.adm2"/></b></li>
+        <li><b>Adm2: </b></li>
+        <li><bean:write name="collection" property="locality.adm2"/></li>
         </ul>
         <% }
       } %>
@@ -211,8 +214,8 @@ function selectAll(thisForm) {
 		String lat = noCoordinates ? "" : new Float(locality.getDecimalLatitude()).toString();
 		if (Utility.displayEmptyOrNotBlank(lat)) { %>
 		<ul>
-		<li>Latitude:</li>
-		<li><b><%= Html.esc(Utility.notBlankValue(lat)) %></b></li>
+		<li><b>Latitude: </b></li>
+		<li><%= Html.esc(Utility.notBlankValue(lat)) %></li>
 		</ul>
 		<% } %>
 
@@ -220,35 +223,35 @@ function selectAll(thisForm) {
 		String lon = noCoordinates ? "" : new Float(locality.getDecimalLongitude()).toString();		
 		if (Utility.displayEmptyOrNotBlank(lon)) { %>
 		<ul>
-		<li>Longitude:</li>
-		<li><b><%= Html.esc(Utility.notBlankValue(lon)) %></b></li>
+		<li><b>Longitude: </b></li>
+		<li><%= Html.esc(Utility.notBlankValue(lon)) %></li>
 		</ul>
 		<% } %>
 
 		<% if (Utility.displayEmptyOrNotBlank(locality.getLatLonMaxError())) { %>
 		<ul>
-		<li>Lat. Lon. max error:</li>
-		<li><b><%= Html.esc(Utility.notBlankValue(locality.getLatLonMaxError())) %></b></li>
+		<li><b>Lat/Long max error: </b></li>
+		<li><%= Html.esc(Utility.notBlankValue(locality.getLatLonMaxError())) %></li>
 		</ul>
 		<% } %>
 
 		<% if (Utility.displayEmptyOrNotBlank(locality.getElevation())) { %>
 		<ul>
-		<li>Elevation:</li>
-		<li><b><%= Html.esc(Utility.notBlankValue(locality.getElevation())) %> <%= (locality.getElevation() != null) ? "m" : "" %></b></li>   
+		<li><b>Elevation: </b></li>
+		<li><%= Html.esc(Utility.notBlankValue(locality.getElevation())) %> <%= (locality.getElevation() != null) ? "m" : "" %></li>   
 		</ul>
 		<% } %>
 
 		<% if (Utility.displayEmptyOrNotBlank(locality.getElevationMaxError())) { %>
 		<ul>
-		<li>Elevation max error:</li>
-		<li><b><%= Html.esc(Utility.notBlankValue(locality.getElevationMaxError())) %></b></li>
+		<li><b>Elevation max error: </b></li>
+		<li><%= Html.esc(Utility.notBlankValue(locality.getElevationMaxError())) %></li>
 		</ul>
 		<% } %>
 
 		<% if (Utility.displayEmptyOrNotBlank(locality.getLocalityNotes())) { %>
 		<ul>
-		<li>Locality notes:</li>
+		<li><b>Locality notes: </b></li>
 		<li><%= Html.esc(Utility.notBlankValue(locality.getLocalityNotes())) %></li>
 		</ul>
 		<% } %>
@@ -257,8 +260,8 @@ function selectAll(thisForm) {
 
         <% if (Utility.displayEmptyOrNotBlank(collection.getCollectionNotes())) { %>
         <ul>
-        <li>Collection notes:</li>
-        <li><bean:write name="collection" property="collectionNotes"/></li>
+        <li><b>Collection notes: </b></li>
+        <li><%= Html.esc(SpecimenShow.pipeList(collection.getCollectionNotes())) %></li>
         </ul>
         <% } %>
 
@@ -287,7 +290,7 @@ No specimens in this collection.
 
 <% } else if (collection.getResults().size() > 0) { //getSpecimens(). 
 
-     String recordCountString = collection.getResults().size() + " specimens";  
+     String recordCountString = A.commaFormat(collection.getResults().size()) + " specimens";  
 
      int speciesCount = 0;
      if (collection.getResults().size() > 0) {
@@ -301,7 +304,7 @@ No specimens in this collection.
      }
      if (speciesCount > 0) {
        //A.log("collection-body.jsp speciesCount:" + speciesCount);
-       recordCountString += " of " + speciesCount + " species";
+       recordCountString += " of " + A.commaFormat(speciesCount) + " species";
      }
 
      boolean useSpecimenReport = AntwebProps.isDevMode();
@@ -325,13 +328,19 @@ No specimens in this collection.
 
 <h3><%= recordCountString %></h3>  <!-- getSpecimens(). -->
 
-<div class="browse_col_one"><span class="col_header">Specimen Code</span></div>
-<div class="browse_col_two"><span class="col_header">Name</span></div>
-<div class="browse_col_three"><span class="col_header">Type Status</span></div>
-<div class="browse_col_four"><span class="col_header">Caste</span></div>
-<div class="clear"></div>
-<hr></hr>
+<%-- The specimens in a real table (2026-12-21; floated divs of a fixed width before: a cell that wrapped pushed its
+     words into the next column). A click on a heading sorts, the box filters (common/sortTable.js); the link opens
+     the same specimens in the advanced search, which has the map, the images and the download. --%>
+<p class="aw-list-tools">
+<label for="specimen_filter">Filter these specimens: </label><input type="search" id="specimen_filter" data-filter-for="specimen_table" placeholder="code, taxon, caste, type" autocomplete="off">
+<span id="specimen_filter_count" data-filter-count="specimen_table" aria-live="polite"></span>
+<% if (!HttpUtil.isBot(request)) { %>
+<a id="collection_in_search" rel="nofollow" href="<%= Html.escAttr(SpecimenShow.collectionSearchHref(AntwebProps.getDomainApp(), collection.getCode())) %>">Open these specimens in search</a> (map, images, download)
+<% } %>
+</p>
 
+<% // the request's mode= (the bean "mode" above): Map or Compare of the ticked specimens
+   boolean selectable = "map".equals(request.getParameter("mode")) || "compare".equals(request.getParameter("mode")); %>
 <logic:equal name="mode" value="map">
 <form action="mapResults.do" name="taxaFromSearchForm" method="POST"><%= org.calacademy.antweb.util.Csrf.field(request) %>
 <input type="hidden" name="resultRank" value="specimen"/>
@@ -345,78 +354,42 @@ No specimens in this collection.
 <b>SELECT ALL</b>
 <input type="checkbox" name="selectall" onClick="selectAll(document.taxaFromSearchForm);">
 <input type="submit" class="submit" value="Map &#187;" align="right"/>
-<hr></hr>
 </logic:equal>
 <logic:equal name="mode" value="compare"> 
 <b>SELECT ALL</b>
 <input type="checkbox" name="selectall" onClick="selectAll(document.taxaFromSearchForm);">
 <input type="submit" class="submit" value="Compare &#187;" align="right"/>
-<hr></hr>
 </logic:equal>
 
-<logic:iterate id="row" name="collection" property="results" indexId="index">
-
+<table id="specimen_table" class="aw-list aw-sortable">
+<thead><tr><% if (selectable) { %><th data-sort="none"></th><% } %><th data-sort="natural">Code</th><th>Taxon</th><th>Caste</th><th>Type status</th><th data-sort="number">Images</th><th>Owned by</th></tr></thead>
+<tbody>
 <%
- String prettyCode = "";
- String prettyName = "";
- String prettyType = "";
- String prettyCaste = "";
-
- ResultItem resultItem = (ResultItem) row;
- if (resultItem.getCode() != null) prettyCode = resultItem.getCode();
- if (resultItem.getFullName() != null) prettyName = resultItem.getFullName();
- if (resultItem.getType() != null) prettyType = resultItem.getType();
- if (resultItem.getCaste() != null) prettyCaste = resultItem.getCaste();
+   int rowIndex = -1;
+   for (ResultItem resultItem : collection.getResults()) {
+     ++rowIndex;   // the index in the results: what Map and Compare are sent for a ticked row
+     String rowCode = resultItem.getCode() == null ? "" : resultItem.getCode();
+     int antImages = Math.max(0, resultItem.getImageCount());
+     int labelImages = Math.max(0, resultItem.getLabelCount());
+     String rowOwnedBy = Html.esc(resultItem.getOwnedBy());
+     if (Utility.notBlank(resultItem.getMuseumCode()) && !rowOwnedBy.isEmpty()) {
+       rowOwnedBy = "<a href=\"" + Html.escAttr(SpecimenShow.museumHref(AntwebProps.getDomainApp(), resultItem.getMuseumCode())) + "\">" + rowOwnedBy + "</a>";
+     }
 %>
-
-<logic:notEmpty name="row" property="code">
-
-<logic:equal name="mode" value="map">
-<input type="checkbox" name="chosen" value="<bean:write name="index"/>"/>
-</logic:equal>
-<logic:equal name="mode" value="compare">
-<input type="checkbox" name="chosen" value="<bean:write name="index"/>"/>
-</logic:equal>
-
-<div class="browse_col_one">
-<logic:present name="row" property="images">
-<logic:equal name="row" property="images" value="true">
-<a href="specimen.do?name=<bean:write name="row" property="code"/>"><img src="image/has_photo.gif" border="0"></a>
-</logic:equal>
-<logic:notEqual name="row" property="images" value="true">
-<img src="image/no_photo.gif">
-</logic:notEqual>
-</logic:present>
-
-<a href="specimen.do?name=<bean:write name="row" property="code"/>">
-<b><%= Html.esc(((String) prettyCode).toUpperCase()) %></b>
-</a>
-</logic:notEmpty>
-</div>
-
-<div class="browse_col_two">
-<logic:notEmpty name="row" property="pageParams">
-<a href="description.do?<bean:write name="row" property="pageParams"/>">
-<%= Html.esc(new Formatter().capitalizeFirstLetter((String) prettyName)) %>
-</a>
-</logic:notEmpty>
-</div>
-
-<div class="browse_col_three">
-<logic:notEmpty name="row" property="type">
-<%= Html.esc(new Formatter().capitalizeFirstLetter((String) prettyType)) %>
-</logic:notEmpty>
-</div>
-
-<div class="browse_col_four">
-<logic:notEmpty name="row" property="caste">
-<%= Html.esc(new Formatter().capitalizeFirstLetter((String) prettyCaste)) %>
-</logic:notEmpty>
-</div>
-
-<div class=clear></div>
-<hr></hr>
-</logic:iterate>
+<tr>
+<% if (selectable) { %><td><input type="checkbox" name="chosen" value="<%= rowIndex %>"/></td><% } %>
+<td><% if (!rowCode.isEmpty()) { %><a href="specimen.do?name=<%= Html.escAttr(Html.url(rowCode)) %>"><b><%= Html.esc(rowCode.toUpperCase()) %></b></a><% } %></td>
+<td><% if (Utility.notBlank(resultItem.getPageParams())) { %><a href="description.do?<%= Html.escAttr(resultItem.getPageParams()) %>"><%= SciName.specimenHtml(resultItem.getGenus(), Html.esc(SpecimenShow.rowTaxon(resultItem.getGenus(), resultItem.getSpecies()))) %></a><% } %></td>
+<td><%= Html.esc(resultItem.getCaste()) %></td>
+<td><%= Html.esc(resultItem.getType()) %></td>
+<td class="num" data-v="<%= antImages %>"><% if ((antImages > 0 || labelImages > 0) && !rowCode.isEmpty()) { %><a href="specimenImages.do?name=<%= Html.escAttr(Html.url(rowCode)) %>" title="Images of <%= Html.escAttr(rowCode.toUpperCase()) %>"><%= A.commaFormat(antImages) %></a><%= org.calacademy.antweb.ImageCounts.labels(labelImages) %><% } else { %>0<% } %></td>
+<td><%= rowOwnedBy %></td>
+</tr>
+<% } %>
+</tbody>
+</table>
+<%@ include file="/common/imagesDefinition.jsp" %>
+<script type="text/javascript" src="<%= AntwebProps.getDomainApp() %><%= org.calacademy.antweb.util.Asset.url(application, "/common/sortTable.js") %>"></script>
   <% } %>
 
 <% } %>

@@ -208,46 +208,16 @@
 <div id="page_contents">
 <%@ include file="/common/taxonTitle.jsp" %>
 
-        <div class="links">
-            <ul>
-                <li><a href="<%= AntwebProps.getDomainApp() %>/specimen.do?name=<%= specimen.getName() %>">Overview</a></li>                
-                <li><a href="<%= AntwebProps.getDomainApp() %>/specimenImages.do?name=<%=specimen.getName() %>">Images</a></li>
-<%
-    if (taxon.hasMap()) {
-        String params = "";
-        if (overview != null) params = "&" + overview.getParams();
-        
-        if (Rank.SPECIMEN.equals(taxon.getRank())) {
-          if (specimen.getName() != null) {
-            link_params = "specimen=" + specimen.getName().toLowerCase() + params;
-%>
-              <li>Map</li>
-<%        } else AntwebUtil.log("specimen-body.jsp specimenName:" + specimen.getName() + " overview:" + overview + " taxon:" + taxon);
-        } else { %> 
-              <li><a href="<%= AntwebProps.getDomainApp() %>/bigMap.do?<%= object %>=<%= objectName %><%= params %>">Map</a></li>
-<%      }
-    } %>
-            </ul>
-        </div>
-        
+<%-- The same tabs as the Overview and Images views, Map current (SpecimenShow.tabs). Until 2026-12-21 this page
+     left its own tab out: the specimen loaded here has no map of its own, so hasMap() was false. --%>
+        <%= SpecimenShow.tabs(AntwebProps.getDomainApp(), specimen.getName(), "map", true) %>
         <div class="clear"></div>
-
+        <%= SpecimenShow.typeBadge(AntwebProps.getDomainApp(), specimen.getIsType() ? specimen.getTypeStatus() : null, specimen.getTypeNameAntcatId()) %>
 <%
     String specimenPrettyName = specimen.getPrettyName();
-    if (specimenPrettyName == null) AntwebUtil.log("dynamicMap-body.jsp specimenPrettyName is null for request:" + HttpUtil.getTarget(request));
-
     if (specimenPrettyName == null || "".equals(specimenPrettyName)) AntwebUtil.log("dynamicMap-body.jsp specimenPrettyName:" + specimenPrettyName + " requestInfo:" + HttpUtil.getRequestInfo(request));
-
 %>
-    <!--
-        taxonName:<%= specimen.getTaxonName() %> 
-        details:<%= specimen.getDetails() %>
-        fullName:<%= specimen.getFullName() %>
-        simpleName:<%= specimen.getSimpleName() %>
-        prettyName:<%= specimenPrettyName %>
-        fullName:<%= specimen.getFullName() %>
-        name:<%= specimen.getName() %>
-    -->
+    <%-- Debug comment with the specimen's raw fields removed (2026-12-21): uploaded text must not reach the page unescaped. --%>
 <%@ include file="/common/taxonomicHierarchy.jsp" %>
 	
 	

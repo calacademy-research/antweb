@@ -456,6 +456,7 @@ public class Specimen extends Taxon implements Serializable, Comparable<Taxon>  
         String voucherName = getCode();
         if (voucherName.indexOf("-d") > 0) voucherName = voucherName.substring(0, voucherName.indexOf("-d"));
         String seeAlsoLinks = "";
+        java.util.List<String> otherCodes = new ArrayList<>();
         // Bound parameters: the code is stored data from an upload. LIKE wildcards in it are escaped.
         String likeVoucher = voucherName.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
         boolean isDnaCode = getCode().contains("-d");
@@ -477,6 +478,7 @@ public class Specimen extends Taxon implements Serializable, Comparable<Taxon>  
             //A.log("setSeeAlso() in while");
             String code = rset.getString("specimen.code");
             if (code.equals(getCode())) continue;
+            otherCodes.add(code);
             if (!"".equals(seeAlsoLinks)) {
               seeAlsoLinks += ", ";
             }
@@ -487,8 +489,15 @@ public class Specimen extends Taxon implements Serializable, Comparable<Taxon>  
         }
 
         //A.log("setSeeAlso() seeAlsoLinks:" + seeAlsoLinks);        
+        seeAlsoCodes = otherCodes;
         seeAlso = seeAlsoLinks;
         if ("".equals(seeAlso)) seeAlso = null;        
+    }
+
+    /** The codes of the See Also links (setSeeAlso): the specimen's other parts, "casent0136793-d01". Empty when none. */
+    private java.util.List<String> seeAlsoCodes = new ArrayList<>();
+    public java.util.List<String> getSeeAlsoCodes() {
+        return seeAlsoCodes;
     }
 
 
@@ -1689,27 +1698,40 @@ For a locality name without code (this name has special characters):
 
     // split typeStatus name to get a string of the original name so we can search for it in antcat
     private String getTypeStatusName() {
-        if (typeStatus == null || typeStatus.isEmpty()) {
-            return null;
-        }
-        Pattern typeStatusPattern = Pattern.compile("\\w*type of (?<name>(?:[A-Za-z]+ ){1,2}[a-z]+)");
-        Matcher matcher = typeStatusPattern.matcher(typeStatus);
-
-        boolean success = matcher.find();
-        if (success) {
-            return matcher.group("name");
-        }
-        return null;
+        return org.calacademy.antweb.util.SpecimenShow.typeName(typeStatus);
     }
 
     public String getTypeStatusAntcatSearchURL() {
+        return org.calacademy.antweb.util.SpecimenShow.antcatSearchUrl(getTypeStatusName());
+    }
+
+    /**
+     * The AntCat id of the name the type status names ("Syntype of Cataulacus regularis Forel, 1892"), when AntWeb
+     * has a taxon of that name with an AntCat id; 0 when it does not (the page then links a search of AntCat).
+     * The stored taxon name starts with the subfamily, which the type status does not give: the genus's subfamily
+     * first, then every subfamily (a genus that is a synonym today).
+     */
+    public int getTypeNameAntcatId() {
         String name = getTypeStatusName();
-
-        if (name == null || name.isEmpty()) {
-            return null;
+        if (name == null) return 0;
+        String lower = name.toLowerCase(java.util.Locale.ROOT);
+        try {
+            Genus typeGenus = TaxonMgr.getGenusFromName(lower.split(" ")[0]);
+            if (typeGenus != null && typeGenus.getSubfamily() != null) {
+                Taxon named = TaxonMgr.getTaxon(typeGenus.getSubfamily() + lower);
+                if (named != null && named.getAntcatId() > 0) return named.getAntcatId();
+            }
+            java.util.List<Taxon> subfamilies = TaxonMgr.getSubfamilies();
+            if (subfamilies != null) {
+                for (Taxon subfamily : subfamilies) {
+                    Taxon named = subfamily == null ? null : TaxonMgr.getTaxon(subfamily.getName() + lower);
+                    if (named != null && named.getAntcatId() > 0) return named.getAntcatId();
+                }
+            }
+        } catch (RuntimeException e) {
+            s_log.warn("getTypeNameAntcatId() name:" + name + " e:" + e);
         }
-
-        return "https://www.antcat.org/catalog/search?qq=" + name.replace(" ", "+") + "&searching_from_header=true";
+        return 0;
     }
     
 }

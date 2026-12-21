@@ -27,16 +27,17 @@ def _specimen():
 
 
 def test_specimen_page_sections():
-    """Title "AntWeb Specimen: <Genus species> - <CODE>", the three data sections, and links to the
-    specimen's images, its locality, its collection and its map."""
+    """Title "<Genus species> <CODE> - AntWeb" (2026-12-21: one pattern for the Overview, Images and Map views; was
+    "AntWeb Specimen: <Genus species> - <CODE>"), the three data sections, and links to the specimen's images, its
+    locality, its collection and its map."""
     code, page = _specimen()
     r, _ = specimen_page(code)
     t = title(r)
-    assert t.startswith("AntWeb Specimen: ") and t.endswith(code.upper()), t
+    assert t.endswith(f" {code.upper()} - AntWeb") and not t.startswith("AntWeb Specimen"), t
     for section in ("Locality Information", "Collection Information", "Specimen Information"):
         assert f"<h3>{section}: " in page, f"{code}: no {section} section"
     for label in ("Located at: ", "Owned by: ", "Collection code: "):
-        assert f"<b>{label}</b>" in page, f"{code}: no {label!r}"
+        assert re.search(rf"<b(?: title=\"[^\"]*\")?>{label}</b>", page), f"{code}: no {label!r}"   # Located at, Owned by carry a title
     assert any(params(p).get("name", "").lower() == code for p in links(page, "specimenImages")), f"{code}: no Images link"
     assert links(page, "locality"), f"{code}: no locality link"
     assert links(page, "collection"), f"{code}: no collection link"
@@ -48,7 +49,7 @@ def test_specimen_by_name_parameter():
     code, _ = _specimen()
     r = fetch(f"/specimen.do?name={code.upper()}")
     assert_ok(r)
-    assert title(r).endswith(code.upper()), title(r)
+    assert title(r).endswith(code.upper() + " - AntWeb"), title(r)
 
 
 @pytest.mark.parametrize("path, expected", [
@@ -90,7 +91,7 @@ def test_specimen_images_page_and_image_page():
     code, _ = _specimen()
     r = fetch(f"/specimenImages.do?code={code}")
     assert_ok(r)
-    assert title(r).startswith("Specimen: ") and title(r).endswith(f"{code.upper()} - AntWeb"), title(r)
+    assert title(r).endswith(f" {code.upper()}: Images - AntWeb"), title(r)
     # "N Images", "N Images + label" (images of the ant, labels apart; 2026-10-27)
     assert re.search(r'<h2 class="display_count" data-images="\d+" data-labels="\d+">.*?(?:Images|Label only)', r.text, re.S), "no 'N Images' heading"
     shots = BIG_PICTURE.findall(r.text)
@@ -104,14 +105,14 @@ def test_specimen_images_page_and_image_page():
 
 
 def test_locality_page_lists_the_specimens_collection():
-    """locality.do: "Locality: <name>", "N collection(s)" (numbers.md #66) and a link to each collection,
-    the specimen's own among them."""
+    """locality.do: title "Locality <name> - AntWeb", "Locality: <name>", "N collection(s)" (numbers.md #66) and a
+    link to each collection, the specimen's own among them."""
     code, page = _specimen()
     loc = links(page, "locality")[0]
     coll = params(links(page, "collection")[0])["name"].lower()
     r = fetch(loc)
     assert_ok(r, loc)
-    assert title(r) == "Locality - AntWeb", title(r)
+    assert title(r).startswith("Locality ") and title(r).endswith(" - AntWeb") and title(r) != "Locality - AntWeb", title(r)
     assert any(h.startswith("Locality: ") for h in h1(r.text)), h1(r.text)
     m = COLLECTIONS.search(r.text)
     assert m, f"{loc}: no 'N collections' heading"
@@ -126,21 +127,26 @@ def test_collection_page_lists_the_specimen():
     path = links(page, "collection")[0]
     r = fetch(path)
     assert_ok(r, path)
-    assert title(r) == "Collection Search - AntWeb", title(r)
     coll = params(path)["name"]
+    assert title(r).upper() == f"COLLECTION {coll.upper()} - ANTWEB", title(r)
     assert any(h.upper().startswith("COLLECTION: " + coll.upper()) for h in h1(r.text)), h1(r.text)
     codes = {(params(p).get("name") or params(p).get("code") or "").lower() for p in links(r.text, "specimen")}
     assert code in codes, f"{path}: {code} not listed ({len(codes)} specimens)"
 
 
 def test_specimen_map():
-    """bigMap.do?specimen=<code>: "Map of ..." with a drawn map."""
+    """bigMap.do?specimen=<code>: "<Genus species> <CODE>: Map - AntWeb" with a drawn map and the specimen's three
+    tabs, Map among them (it was left out on this page until 2026-12-21)."""
     code, page = _specimen()
     path = next(p for p in links(page, "bigMap") if params(p).get("specimen"))
     r = fetch(path)
     assert_ok(r, path)
-    assert title(r).startswith("Map of "), title(r)
+    assert title(r).endswith(f" {code.upper()}: Map - AntWeb"), title(r)
     assert MAP_CALL in r.text, f"{path}: no map drawn"
+    tabs = re.search(r'<div class="links" id="specimen_tabs">(.*?)</div>', r.text, re.S)
+    assert tabs, f"{path}: no specimen tabs"
+    assert re.findall(r"<li[^>]*>(?:<a [^>]*>)?([A-Za-z]+)", tabs.group(1)) == ["Overview", "Images", "Map"], tabs.group(1)
+    assert '<li class="current" aria-current="page">Map</li>' in tabs.group(1), tabs.group(1)
 
 
 def test_specimen_map_is_the_same_when_reloaded():

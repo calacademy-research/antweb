@@ -40,39 +40,39 @@
 <div id="page_data">
     <div id="overview_data" class="plain">
 		<ul>
-		<li>Code:</li>
-		<li><b><%= Html.esc(locality.getLocalityCode()) %></b></li>
+		<li><b>Locality code: </b></li>
+		<li><%= Html.esc(locality.getLocalityCode()) %></li>
 		</ul>
 
 		<ul>
-		<li>Name:</li>
-		<li><b><bean:write name="locality" property="localityName"/></b></li>
+		<li><b>Locality name: </b></li>
+		<li><bean:write name="locality" property="localityName"/></li>
 		</ul>
 		
 		<ul>
-		<li>Bioregion:</li>
-		<li><b><bean:write name="locality" property="bioregion"/></b></li>
+		<li><b>Bioregion: </b></li>
+		<li><bean:write name="locality" property="bioregion"/></li>
 		</ul>		
 
 		<ul>
-		<li>Museum:</li>
-		  <li><b><a href="<%= AntwebProps.getDomainApp() %>/museum.do?name=<%= Html.escAttr(Html.url(locality.getMuseumCode())) %>"><%= Html.esc(locality.getMuseumName()) %></a></b></li>
+		<li><b>Museum: </b></li>
+		  <li><a href="<%= Html.escAttr(SpecimenShow.museumHref(AntwebProps.getDomainApp(), locality.getMuseumCode())) %>"><%= Html.esc(locality.getMuseumName()) %></a></li>
 		</ul>
 
 		<%-- 2026-11-11 (Brian Fisher: an oceanic island is its own country): a locality of Hawaii has country Hawaii and
 		     island Hawaii; the Island line below is enough. --%>
 		<% if (Utility.displayEmptyOrNotBlank(locality.getCountry()) && !(locality.getCountry() != null && locality.getCountry().equals(locality.getIslandCountry()))) { %>
-		<ul><li>Country:</li>
+		<ul><li><b>Country: </b></li>
 		<%
 		   String countryLink = "";
 		   if (locality.getCountry() != null) {
 			 countryLink = "<a href='" + AntwebProps.getDomainApp() + "/country.do?name=" + Html.escAttr(Html.url(locality.getCountry())) + "'>" + Html.esc(locality.getCountry()) + "</a>";
 		   } %>
-		<li><b><%= countryLink %></b></li></ul>
+		<li><%= countryLink %></li></ul>
 		<% }
 
      if (locality.getIslandCountry() != null) { %>
-		<ul><li>Island:</li>
+		<ul><li><b>Island: </b></li>
 		<%
 		   String islandCountryLink = "";
 		     Geolocale island = GeolocaleMgr.getIsland(locality.getIslandCountry());
@@ -81,10 +81,10 @@
   	 	       //A.log("locality-body.jsp parent:" + adm1.getParent() + " adm1:" + adm1.getName());
   			   islandCountryLink = "<a href='" + AntwebProps.getDomainApp() + "/island.do?name=" + Html.escAttr(Html.url(island.getName())) + "'>" + Html.esc(island.getName()) + "</a>";
   		     } %>
-		<li><b><%= islandCountryLink %></b> </li></ul>
+		<li><%= islandCountryLink %></li></ul>
   <% } else {
 		 if (Utility.displayEmptyOrNotBlank(locality.getAdm1())) { %>
-		<ul><li>Adm1:</li>
+		<ul><li><b>Adm1: </b></li>
 		<%
 		   String adm1Link = "";
            Geolocale adm1 = GeolocaleMgr.getAdm1(locality.getAdm1(), locality.getCountry());
@@ -95,12 +95,13 @@
              //A.log("locality-body.jsp parent:" + adm1.getParent() + " adm1:" + adm1.getName());
              adm1Link = "<a href='" + AntwebProps.getDomainApp() + "/adm1.do?id=" + adm1.getId() + "'>" + adm1.getName() + "</a>";
            } %>
-		<li><b><%= adm1Link %></b> </li></ul>
+		<li><%= adm1Link %></li></ul>
 		<% } %>
 
-		<% if (Utility.displayEmptyOrNotBlank(locality.getAdm2())) { %>
-		<ul><li>Adm2:</li>
-		<li><b><bean:write name="locality" property="adm2"/></b></li></ul>
+		<%-- an Adm2 that only repeats Adm1 is left out, as on the specimen page --%>
+		<% if (Utility.displayEmptyOrNotBlank(locality.getAdm2()) && !SpecimenShow.adm2Repeats(locality.getAdm1(), locality.getAdm2())) { %>
+		<ul><li><b>Adm2: </b></li>
+		<li><bean:write name="locality" property="adm2"/></li></ul>
 		<% }
      }
 
@@ -109,8 +110,8 @@
 		String lat = noCoordinates ? "" : new Float(locality.getDecimalLatitude()).toString();
 		if (Utility.displayEmptyOrNotBlank(lat)) { %>
 		<ul>
-		<li>Latitude:</li>
-		<li><b><%= Html.esc(Utility.notBlankValue(lat)) %></b></li>
+		<li><b>Latitude: </b></li>
+		<li><%= Html.esc(Utility.notBlankValue(lat)) %></li>
 		</ul>
 		<% } %>		
 		
@@ -118,35 +119,35 @@
 		String lon = noCoordinates ? "" : new Float(locality.getDecimalLongitude()).toString();		
 		if (Utility.displayEmptyOrNotBlank(lon)) { %>
 		<ul>
-		<li>Longitude:</li>
-		<li><b><%= Html.esc(Utility.notBlankValue(lon)) %></b></li>
+		<li><b>Longitude: </b></li>
+		<li><%= Html.esc(Utility.notBlankValue(lon)) %></li>
 		</ul>
 		<% } %>
 
 		<% if (Utility.displayEmptyOrNotBlank(locality.getLatLonMaxError())) { %>
 		<ul>
-		<li>Lat. Lon. max error:</li>
-		<li><b><bean:write name="locality" property="latLonMaxError"/></b></li>
+		<li><b>Lat/Long max error: </b></li>
+		<li><bean:write name="locality" property="latLonMaxError"/></li>
 		</ul>
 		<% } %>
 
 		<% if (Utility.displayEmptyOrNotBlank(locality.getElevation())) { %>
 		<ul>
-		<li>Elevation:</li>
-		<li><b><bean:write name="locality" property="elevation"/> <%= (locality.getElevation() != null) ? "m" : "" %></b></li>   
+		<li><b>Elevation: </b></li>
+		<li><bean:write name="locality" property="elevation"/> <%= (locality.getElevation() != null) ? "m" : "" %></li>   
 		</ul>
 		<% } %>
 
 		<% if (Utility.displayEmptyOrNotBlank(locality.getElevationMaxError())) { %>
 		<ul>
-		<li>Elevation max error:</li>
-		<li><b><bean:write name="locality" property="elevationMaxError"/></b></li>
+		<li><b>Elevation max error: </b></li>
+		<li><bean:write name="locality" property="elevationMaxError"/></li>
 		</ul>
 		<% } %>
 
 		<% if (Utility.displayEmptyOrNotBlank(locality.getLocalityNotes())) { %>
 		<ul>
-		<li>Locality notes:</li>
+		<li><b>Locality notes: </b></li>
 		<li><bean:write name="locality" property="localityNotes"/></li>
 		</ul>
 		<% } %>
@@ -210,60 +211,35 @@
 	  String pluralStr = (locality.getCollections().size() > 1) ? "s" : "";
 	 %>
 
-	<h3><%= locality.getCollections().size() + "&nbsp;collection" + pluralStr  %> </h3>
+	<h3><%= A.commaFormat(locality.getCollections().size()) + "&nbsp;collection" + pluralStr  %> </h3>
 
 	<div class="clear"></div>
 
-	<div class="browse_col_one"><span class="col_header">Collection</span></div>
-	<div class="browse_col_two"><span class="col_header">Collected by</span></div>
-	<div class="browse_col_three"><span class="col_header">Method</span></div>
-	<div class="browse_col_four"><span class="col_header">Habitat</span></div>
-	<div class="clear"></div>
-	<hr></hr>
-
-	<logic:iterate id="row" name="locality" property="collections">
-
-	<% if (((Collection) row).getCollectionCode() != null) { %>
-
-	<bean:define id="prettycode" name="row" property="collectionCode"/>
-
-	<div class="browse_col_one">
-		<logic:notEmpty name="row" property="collectionCode">
-		<a href="collection.do?name=<%= Html.escAttr(Html.url((String) prettycode)) %>">
-		<b><%= Html.esc(((String) prettycode).toUpperCase()) %></b>
-		</a>
-		</logic:notEmpty>
-	</div>
-
-	<% } else { %>
-	<div class="browse_col_one"></div>
-	<% } %>
-
-	<div class="browse_col_two">
-	<logic:notEmpty name="row" property="collectedBy">
-	<bean:write name="row" property="collectedBy"/>
-	</logic:notEmpty>
-	</div>
-
-	<div class="browse_col_three">
-	<logic:notEmpty name="row" property="method">
-	<bean:write name="row" property="method"/>
-	</logic:notEmpty>
-	</div>
-
-	<div class="browse_col_four">
-	<logic:notEmpty name="row" property="habitat">
-	<bean:write name="row" property="habitat"/>
-	</logic:notEmpty>
-	<logic:notEmpty name="row" property="microhabitat">
-	- <bean:write name="row" property="microhabitat"/>
-	</logic:notEmpty>
-	</div>
-
-	<div class=clear></div>
-
-	<hr></hr>
-	</logic:iterate>
+	<%-- The collections in a real table (2026-12-21; floated divs before), with the dates and the number of specimens
+	     of each from the one grouped query of LocalityDb. A click on a heading sorts (common/sortTable.js). --%>
+	<p class="aw-list-tools">
+	<label for="collection_filter">Filter these collections: </label><input type="search" id="collection_filter" data-filter-for="collection_table" placeholder="code, collector, method" autocomplete="off">
+	<span id="collection_filter_count" data-filter-count="collection_table" aria-live="polite"></span>
+	</p>
+	<table id="collection_table" class="aw-list aw-sortable">
+	<thead><tr><th data-sort="natural">Collection</th><th>Date collected</th><th>Collected by</th><th>Sampling method</th><th>Habitat</th><th data-sort="number">Specimens</th></tr></thead>
+	<tbody>
+<%  for (Collection row : locality.getCollections()) {
+      String rowCode = row.getCollectionCode() == null ? "" : row.getCollectionCode();
+      String rowHabitat = Utility.notBlank(row.getHabitat()) ? row.getHabitat() : "";
+      if (Utility.notBlank(row.getMicrohabitat())) rowHabitat += (rowHabitat.isEmpty() ? "" : " - ") + row.getMicrohabitat(); %>
+	<tr class="collection_row">
+	<td><% if (!rowCode.isEmpty()) { %><a href="collection.do?name=<%= Html.escAttr(Html.url(rowCode)) %>"><b><%= Html.esc(rowCode.toUpperCase()) %></b></a><% } %></td>
+	<td><%= Html.esc(SpecimenShow.dateRange(row.getDateCollectedStart(), row.getDateCollectedEnd())) %></td>
+	<td><%= SpecimenShow.collectorLinks(AntwebProps.getDomainApp(), row.getCollectedBy()) %></td>
+	<td><%= Html.esc(row.getMethod()) %></td>
+	<td><%= Html.esc(rowHabitat) %></td>
+	<td class="num" data-v="<%= row.getSpecimenCount() %>"><%= A.commaFormat(row.getSpecimenCount()) %></td>
+	</tr>
+<%  } %>
+	</tbody>
+	</table>
+	<script type="text/javascript" src="<%= AntwebProps.getDomainApp() %><%= org.calacademy.antweb.util.Asset.url(application, "/common/sortTable.js") %>"></script>
 	<% } %>
 
 	<div class=clear></div>
