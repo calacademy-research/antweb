@@ -26,7 +26,8 @@
    String titleString = "";
    String metaString = "";
    try {
-     titleString = specimen.getTitleString(); // ogTitle;
+     // "<Taxon> <CODE> - AntWeb", as the Images and Map views (": Images", ": Map"); was "AntWeb Specimen: <Taxon> - <CODE>"
+     titleString = SpecimenShow.title(specimen.getTaxonName(), specimen.getName(), "overview");
      metaString = specimen.getMetaString();
    } catch (NullPointerException e) {
 	 // We should be checking for null.  First we will get some diagnostics so we may replicate/test/fix.

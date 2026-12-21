@@ -56,7 +56,7 @@
 
 		<ul>
 		<li>Museum:</li>
-		  <li><b><a href="<%= AntwebProps.getDomainApp() %>/museum.do?name=<%= Html.escAttr(Html.url(locality.getMuseumCode())) %>"><%= Html.esc(locality.getMuseumName()) %></a></b></li>
+		  <li><b><a href="<%= Html.escAttr(SpecimenShow.museumHref(AntwebProps.getDomainApp(), locality.getMuseumCode())) %>"><%= Html.esc(locality.getMuseumName()) %></a></b></li>
 		</ul>
 
 		<%-- 2026-11-11 (Brian Fisher: an oceanic island is its own country): a locality of Hawaii has country Hawaii and

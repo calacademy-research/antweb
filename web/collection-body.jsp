@@ -84,7 +84,7 @@ function selectAll(thisForm) {
 <% if (Utility.displayEmptyOrNotBlank(collection.getCollectedBy())) { %>
 <ul>
 <li>Collected by:</li>
-<li><b><bean:write name="collection" property="collectedBy"/></b></li>
+<li id="collection_collectors"><%= SpecimenShow.collectorLinks(AntwebProps.getDomainApp(), collection.getCollectedBy()) %></li>
 </ul>
 <% } %>
 

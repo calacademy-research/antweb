@@ -37,6 +37,13 @@
         prettyName = "";
     }
     String titleString = "Map of " + taxonRank + " " + prettyName + " from AntWeb";
+    // A specimen's map (bigMap.do?specimen=): "<Taxon> <CODE>: Map - AntWeb", as its Overview and Images views. The
+    // specimen is the one BigMapAction loaded for this request.
+    Object mapSpecimenObj = request.getAttribute("mapSpecimen");
+    if (mapSpecimenObj instanceof Specimen) {
+        Specimen mapSpecimen = (Specimen) mapSpecimenObj;
+        titleString = SpecimenShow.title(mapSpecimen.getTaxonName(), mapSpecimen.getCode(), "map");
+    }
 
     String metaString = "<meta name='keywords' content='" + Html.escAttr(prettyName) + ", AntWeb, ants,ant,formicidae '/>";
     metaString += "<meta name='description' content='Map of " + Html.escAttr(taxonRank) + " " + Html.escAttr(prettyName) + " from AntWeb.'/>";

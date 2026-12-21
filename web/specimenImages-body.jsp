@@ -40,32 +40,15 @@
 
 <%@ include file="/common/taxonTitle.jsp" %>
 
-        <div class="links">
-            <ul>
-                <li><a href="<%= AntwebProps.getDomainApp() %>/specimen.do?name=<%= Html.escAttr(Html.url(specimen.getName())) %>">Overview</a></li>
-                <li>Images</li>
-<%                  
-    //String showMapLink = map.getGoogleMapFunction();
-    //if ((showMapLink != null) && (showMapLink.length() > 0)) {
-
-    String linkOverviewParams = "";
-    if (overview != null) {
-      linkOverviewParams = "&" + overview.getParams();
-    }
+<%-- The same tabs on the specimen's three views, the current one marked (SpecimenShow.tabs). --%>
+        <%= SpecimenShow.tabs(AntwebProps.getDomainApp(), specimen.getName(), "images", taxon.hasMap()) %>
+<%
     String code = specimen.getName().toLowerCase();
-    
-    if (taxon.hasMap()) {
-        String link_params = "specimen=" + specimen.getName().toLowerCase() + linkOverviewParams;
 %>
-                <li><a href="bigMap.do?specimen=<%= Html.escAttr(Html.url(specimen.getName())) %>&amp;<%= Html.escAttr(overview.getParams()) %>">Map</a></li>
-<%          
-    }
-%>
-            </ul>
-        </div>
         <div id="antcat_view">
         </div>
         <div class="clear"></div>
+        <%= SpecimenShow.typeBadge(AntwebProps.getDomainApp(), specimen.getIsType() ? specimen.getTypeStatus() : null, specimen.getTypeNameAntcatId()) %>
 <%@ include file="/common/taxonomicHierarchy.jsp" %>
 
     <%-- Debug comment with the specimen's raw fields removed (2026-10-29): uploaded text must not reach the page unescaped. --%>
@@ -199,8 +182,7 @@
 <div class="clear"></div>
 <%@ include file="/common/imagesDefinition.jsp" %>
 
-<logic:present name="specimen" property="typeStatus"><logic:notEqual name="specimen" property="typeStatus" value=""><br>Type status: <img src="<%= AntwebProps.getDomainApp() %>/image/has_type_status_icon.png"></logic:notEqual></logic:present>
-<b><bean:write name="specimen" property="typeStatus"/></b></li>
+<%-- The type status is the badge under the title (2026-12-21); it was repeated here, below the images. --%>
 
 <br /><br />
 <% 

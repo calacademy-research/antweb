@@ -104,7 +104,7 @@ class SpecimenPageShowTest(unittest.TestCase):
         self.assertIn("SpecimenShow.pipeList(specimen.getCollectionNotes())", page)
         self.assertIn("SpecimenShow.adm2Repeats(", page)
         # "(Input as: ...)": for curators, and only when the input differs in more than zero padding
-        shown = [l for l in page.splitlines() if "(Input as:" in l]
+        shown = [l for l in page.splitlines() if "(Input as: <%=" in l]
         self.assertEqual(3, len(shown), "collected start, collected end, determined")
         self.assertEqual(3, len(re.findall(r"LoginMgr\.isCurator\(request\)\s*&&\s*SpecimenShow\.inputDiffers\(", page)))
         self.assertNotRegex(page, r"LoginMgr\.isLoggedIn\(request\) && specimen\.getDate")
@@ -113,8 +113,8 @@ class SpecimenPageShowTest(unittest.TestCase):
         page = read("web/specimen-body.jsp")
         here = page.index('id="empty_rows_here"')
         self.assertGreater(here, page.index("Record updated in AntWeb"))
-        self.assertLess(here, page.index("Curator Information"))
-        self.assertLess(here, page.index("nameHistory"))
+        self.assertLess(here, page.index("<h3>Curator Information"))
+        self.assertLess(here, page.index("String nameHistory"))
         script = read("web/common/emptyRows.jsp")
         self.assertIn('document.getElementById("empty_rows_here")', script)
         rule = re.search(r"#empty_rows_toggle\s*\{([^}]*)\}", read("web/common/antweb.css")).group(1)
@@ -131,7 +131,7 @@ class SpecimenPageShowTest(unittest.TestCase):
         line = images[:images.index("Image Dir")]
         self.assertRegex(line[-300:], r"if \(LoginMgr\.isAdmin\(request\)\)")
         field = read("web/common/descEdit/taxonEditFieldCK.jsp")
-        self.assertRegex(field[:field.index("&editField=")][-900:], r"if \(canEditDesc\)")
+        self.assertLess(field.index("<% if (canEditDesc) {"), field.index("&editField="), "[Edit] only inside canEditDesc")
 
 
 if __name__ == "__main__":

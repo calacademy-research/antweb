@@ -2455,4 +2455,15 @@ padding:0;
 #overview_data.show_empty_rows ul.empty_row { display:block; }
 /* a section heading with nothing under it but hidden rows goes with them (emptyRows.jsp) */
 #overview_data:not(.show_empty_rows) h3.empty_section { display:none; }
-#empty_rows_toggle { clear:both; padding-top:10px; font-size:12px; }
+#empty_rows_toggle { clear:both; padding-top:10px; }
+
+/* Specimen pages (2026-12-21): the tabs Overview | Images | Map keep clear of the Classification line when a long
+   title pushes them under it; the type status badge under the title; the Overview's images, whole, in a row. */
+#specimen_tabs { margin-bottom:6px; }
+.type_badge { clear:both; margin:2px 0 6px; font-size:14px; }
+.type_badge img { vertical-align:middle; }
+#specimen_shots { display:flex; flex-wrap:wrap; gap:12px; margin:0 0 14px; }
+#specimen_shots a { display:block; text-align:center; text-decoration:none; }
+#specimen_shots img { display:block; width:226px; max-width:100%; height:170px; object-fit:contain; background:#fff; border:1px solid #b9b9b9; }
+#specimen_shots span { display:block; font-size:12px; padding-top:2px; }
+#specimen_no_images { margin:0 0 12px; }
