@@ -196,6 +196,17 @@ public final class Rank implements Serializable {
       }
     }
     
+    /** The rank word after a count: "Genus" after 1, "Genera" after any other number ("1 Genus", "2 Genera"). */
+    public static String getRankLabel(String rank, int count) {
+      if (rank == null) return null;
+      if (count == 1) return Formatter.initCap(rank);
+      return getPluralRank(rank);
+    }
+    /** getRankLabel for the rank depth steps below rank: "1 Species", "1 Specimen", "3 Specimens". */
+    public static String getNextRankLabel(String rank, int depth, int count) {
+      return getRankLabel(getNextRank(rank, depth), count);
+    }
+
     public static String getNextPluralRank(String rank) {
       return getNextPluralRank(rank, 0);
     }      

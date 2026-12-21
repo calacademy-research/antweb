@@ -12,7 +12,7 @@ from public_pages import assert_message, assert_ok, fetch, h1, links, params, ti
 
 SEARCH = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&country=Comoros"
 SHOWING = re.compile(r"Showing\s+([\d,]+)(?:&ndash;|–)([\d,]+)\s+of\s+([\d,]+)")
-BY_TAXON = re.compile(r'<h2 class="display_count">\s*([\d,]+) (\w+) \(from ([\d,]+) specimens\)', re.I)
+BY_TAXON = re.compile(r'<h2 class="display_count">\s*([\d,]+) (\w+) \(from ([\d,]+) specimens?\)', re.I)
 
 
 def _num(s):
@@ -53,7 +53,7 @@ def test_search_by_genus_rank_lists_genera():
     m = BY_TAXON.search(r.text)
     assert m, "no 'N genera (from M specimens)' line"
     n, word, specimens = _num(m.group(1)), m.group(2), _num(m.group(3))
-    assert word.lower() == "genera" and 0 < n <= specimens, m.group(0)
+    assert word.lower() == ("genus" if n == 1 else "genera") and 0 < n <= specimens, m.group(0)   # "1 Genus" since 2026-12-21
     genera = {params(p).get("genus") or params(p).get("name") for p in links(r.text, "description")
               if params(p).get("rank") == "genus"}
     assert genera, "no genus links"

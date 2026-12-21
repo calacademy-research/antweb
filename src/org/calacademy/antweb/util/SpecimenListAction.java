@@ -110,7 +110,7 @@ public final class SpecimenListAction extends AntwebAction {
             writeFile(codes, fullPath, connection);
 
             String url = AntwebProps.getDomainApp() + DIR + fileName;
-            String message = "&middot; <a href=\"" + Html.escAttr(url) + "\" target=\"new\">Tab-delimited data</a>";
+            String message = "<li><a href=\"" + Html.escAttr(url) + "\" target=\"new\">Download the tab-delimited file</a></li>";
             if (DownloadLimits.isCapped(matching, cap)) {
                 message += "<p>" + Html.esc(DownloadLimits.capMessage(matching)) + "</p>";
             }

@@ -91,7 +91,7 @@ def test_specimen_list_refuses_a_family_for_a_curator():
     s, _token, _id = login("uploader")
     r = s.get(BASE_URL + "/getSpecimenList.do?countryName=Madagascar&taxonName=formicidae", timeout=max(TIMEOUT, 120))
     assert REFUSED in unescape(r.text), r.text[:500]
-    assert "Tab-delimited data" not in r.text
+    assert "Download the tab-delimited file" not in r.text and "Tab-delimited data" not in r.text
     r = s.get(BASE_URL + "/getSpecimenList.do?taxonName=myrmicinae", timeout=max(TIMEOUT, 120))
     assert REFUSED in unescape(r.text), r.text[:500]
 

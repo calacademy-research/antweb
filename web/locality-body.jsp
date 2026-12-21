@@ -133,7 +133,7 @@
 		<% if (Utility.displayEmptyOrNotBlank(locality.getElevation())) { %>
 		<ul>
 		<li>Elevation:</li>
-		<li><b><bean:write name="locality" property="elevation"/> <%= (locality.getElevation() != null) ? "m" : "" %></b></li>   
+		<li><b><bean:write name="locality" property="elevation"/> <%= Utility.notBlank(locality.getElevation()) ? "m" : "" %></b></li>   
 		</ul>
 		<% } %>
 

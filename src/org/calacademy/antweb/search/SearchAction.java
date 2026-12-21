@@ -274,7 +274,7 @@ public final class SearchAction extends DispatchAction {
             if (queryRowCount >= SearchAction.getSpecimenSearchLimit()) 
                 greaterThanModifier = " (Search Results truncated due to result set size).";  
 
-            String resultSetModifier = resultSetSize + " specimens" + greaterThanModifier;
+            String resultSetModifier = org.calacademy.antweb.Formatter.commaFormat(resultSetSize) + (resultSetSize == 1 ? " specimen" : " specimens") + greaterThanModifier;
             session.setAttribute("resultSetModifier", resultSetModifier);          
           } else {                    
             ArrayList<ResultItem> taxonList = null;
@@ -292,8 +292,9 @@ public final class SearchAction extends DispatchAction {
             if (taxonList == null || resultRank == null) AntwebUtil.log("SearchAction.doAdvancedSearch() taxonList:" + taxonList + " resultRank:" + resultRank);
 
             String resultSetModifier = "";
-            if (taxonList != null) resultSetModifier += taxonList.size() + " " + Rank.getPluralRank(resultRank);
-            resultSetModifier += " (from " + resultSetSize + " specimens)." + greaterThanModifier;
+            // "158 Species (from 5,007 specimens)": separators, "1 Genus (from 1 specimen)", no full stop (2026-12-21)
+            if (taxonList != null) resultSetModifier += org.calacademy.antweb.Formatter.commaFormat(taxonList.size()) + " " + Rank.getRankLabel(resultRank, taxonList.size());
+            resultSetModifier += " (from " + org.calacademy.antweb.Formatter.commaFormat(resultSetSize) + (resultSetSize == 1 ? " specimen)" : " specimens)") + greaterThanModifier;
             session.setAttribute("resultSetModifier", resultSetModifier);
 
             // B54, 2026-10-27: names not identified to genus are not in the species list; their specimens are

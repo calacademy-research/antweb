@@ -140,7 +140,7 @@ public final class SearchListAction extends AntwebAction {
         String fileName = DateUtil.getFormatDateTimeStr(new Date()) + "-" + accessLogin.getId() + "-" + randomPart() + "search.txt";
         AntwebUtil.writeDataFile(dir, fileName, data.toString());
         String url = AntwebProps.getDomainApp() + dir + fileName;
-        String message = "<li>&middot; <a href=\"" + url + "\" target=\"new\">Tab-delimited data</a></li>";
+        String message = "<li><a href=\"" + url + "\" target=\"new\">Download the tab-delimited file</a></li>";
         if (DownloadLimits.isCapped(matching, cap)) {
           message += "<p>" + Html.esc(DownloadLimits.capMessage(matching)) + "</p>";
         }

@@ -125,7 +125,7 @@ public final class ListAction extends AntwebAction {
                     //OpenGraphMgr.setOGTitle("Favorite images as selected by the curators of Antweb.org.");
                     //OpenGraphMgr.setOGDesc("Witness the great diversity of the over 15,000 species of ants on Earth.");
                     request.setAttribute("ogImage", SpecimenImage.DRACULA);
-                    request.setAttribute("ogTitle", "Favorite images as selected by the curators of Antweb.org.");
+                    request.setAttribute("ogTitle", "Favorite images as selected by the curators of AntWeb.org.");
                     request.setAttribute("ogDesc", "Witness the great diversity of the over 15,000 species of ants on Earth.");
 
                     return mapping.findForward("likes");

@@ -78,7 +78,7 @@ Without a rank, the rank is inferred from the parameters (`BrowseAction.inferred
 
 ## Answers to unknown names and bad parameters (pinned by the tests)
 
-All are AntWeb's message page (`common/message.jsp`, title "message...", HTTP 200):
+All are AntWeb's message page (`common/message.jsp`, title "AntWeb", the mark `id="aw-message-page"` in the body, HTTP 200):
 
 | Request | Message |
 |---|---|

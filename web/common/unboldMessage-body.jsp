@@ -26,6 +26,7 @@
 %>
 <%-- Inside the admin layout (layouts/admLayout.jsp sets awAdminLayout): the tool-page look (common/tools.css).
      In the public layout (common/unboldMessage.jsp, e.g. the Query Manager) the page is as it was. --%>
+<% if (Boolean.TRUE.equals(request.getAttribute("awMessagePage"))) { %><span id="aw-message-page" hidden></span><% } %>
 <% if (Boolean.TRUE.equals(request.getAttribute("awAdminLayout"))) { %>
 <%@include file="/common/toolsHead.jsp" %>
 <div class="aw-tools" id="admin-message-page">

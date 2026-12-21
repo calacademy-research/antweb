@@ -116,7 +116,7 @@ public final class SpecimenAction extends DescriptionAction {
                     String message = "Specimen:" + Html.esc(code) + " is not in the AntWeb database";
 
                     if (overview != null && !overview.toString().equals("allantwebants") && !overview.toString().equals("")) {
-                      message += " for overview:" + Html.esc(overview) + ".  <br><br>Go to <a href=\"" + AntwebProps.getDomainApp() + "/specimen.do?code=" + Html.escAttr(Html.url(code)) + "&amp;project=allantwebants\">All Antweb</a>.";
+                      message += " for overview:" + Html.esc(overview) + ".  <br><br>Go to <a href=\"" + AntwebProps.getDomainApp() + "/specimen.do?code=" + Html.escAttr(Html.url(code)) + "&amp;project=allantwebants\">All AntWeb</a>.";
                     } else {
                       message += ".";
                     }

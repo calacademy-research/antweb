@@ -235,7 +235,7 @@ function selectAll(thisForm) {
 		<% if (Utility.displayEmptyOrNotBlank(locality.getElevation())) { %>
 		<ul>
 		<li>Elevation:</li>
-		<li><b><%= Html.esc(Utility.notBlankValue(locality.getElevation())) %> <%= (locality.getElevation() != null) ? "m" : "" %></b></li>   
+		<li><b><%= Html.esc(Utility.notBlankValue(locality.getElevation())) %> <%= Utility.notBlank(locality.getElevation()) ? "m" : "" %></b></li>   
 		</ul>
 		<% } %>
 

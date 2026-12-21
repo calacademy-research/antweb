@@ -368,7 +368,7 @@ if (sortedBy == null) {
                     </div>
                     <div class="sd_latlong" title="Latitude/Longitude"><span class="<%= ("latitude".equals(sortedBy) ? "sorted_by" : "") %>"><%= Html.esc(Utility.notBlankValue(thisChild.getDecimalLatitude())) %></span>
                       &deg;,<span class="<%= ("longitude".equals(sortedBy) ? "sorted_by" : "") %>"><%= Html.esc(Utility.notBlankValue(thisChild.getDecimalLongitude())) %>&deg;</span></div>
-                    <div class="sd_elevation"><span class="<%= ("elevation".equals(sortedBy) ? "sorted_by" : "") %>">Elevation: <%= Html.esc(Utility.notBlankValue(thisChild.getElevation())) %>m</span></div>
+                    <div class="sd_elevation"><span class="<%= ("elevation".equals(sortedBy) ? "sorted_by" : "") %>"><% if (Utility.notBlank(thisChild.getElevation())) { %>Elevation: <%= Html.esc(thisChild.getElevation()) %>m<% } %></span></div>
                     <div class="clear"></div>
                 </div>
                 <div class="clear"></div>

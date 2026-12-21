@@ -39,7 +39,7 @@
 
         <p>AntWeb.org is the world's largest online database of images, specimen records, and natural history information on ants. It is community driven and open to contribution from anyone with specimen records, natural history comments, or images.</p> 
         
-        <p>This API allows for programatic access to the AntWeb database, making the antweb data available to the public in an Json format.</p>
+        <p>This API allows for programmatic access to the AntWeb database, making the AntWeb data available to the public in a JSON format.</p>
 
         <h2 id="terms">Access and terms of use</h2>
         <p><b>Publisher:</b> AntWeb, California Academy of Sciences. <b>Contact:</b> antweb@antweb.org. <b>Last updated:</b> November 2026.</p>

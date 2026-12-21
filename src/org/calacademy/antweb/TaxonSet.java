@@ -55,7 +55,7 @@ public abstract class TaxonSet {
     
     public String getNextGlobalSubtaxon(String rank) {
       if (globalChildCount == 0 && !"specimen".equals(rank)) return "No " + Rank.getNextPluralRank(rank, 1); //"ex: No Specimens";
-      return "<span class='numbers'>" + globalChildCount + "</span> " + Rank.getNextPluralRank(rank, 1);    
+      return "<span class='numbers'>" + globalChildCount + "</span> " + Rank.getNextRankLabel(rank, 1, globalChildCount);    
     }
 
     public String getNextSubtaxon() {
@@ -71,7 +71,7 @@ public abstract class TaxonSet {
       //A.log("getNextSubtaxon rank:" + rank + " depth:" + depth + " count:" + subtaxonCount);      
       if (subtaxonCount == 0 && depth > 1) return "";
       if (subtaxonCount == 0 && !"specimen".equals(rank)) return "No " + Rank.getNextPluralRank(rank, depth); //"ex: No Specimens";
-      return "<span class='numbers'>" + subtaxonCount + "</span> " + Rank.getNextPluralRank(rank, depth);
+      return "<span class='numbers'>" + subtaxonCount + "</span> " + Rank.getNextRankLabel(rank, depth, subtaxonCount);
     }
 
     public int getSubtaxonCount(int depth) {

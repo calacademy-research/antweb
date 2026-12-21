@@ -53,7 +53,7 @@ def h1(page):
 
 
 def message(r):
-    """The text of AntWeb's message page (common/message.jsp: title "message...", HTTP 200), or None."""
+    """The text of AntWeb's message page (common/message.jsp: the mark aw-message-page, HTTP 200), or None."""
     if classify(r).category != "message":
         return None
     m = MESSAGE_BODY.search(r.text)

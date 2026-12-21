@@ -69,15 +69,12 @@
     if (map.getCached() != null) justCached = (AntwebUtil.secsSince(map.getCached()) < 60);
 
     //A.log("justCached:" + justCached + " date:" + map.getCached());
-    if (!justCached) {
+    // For administrators only (2026-12-21): visitors were shown the note and told to log in as a curator.
+    if (!justCached && LoginMgr.isAdmin(request)) {
       String linkStr = ".";
       if (map.getCached() != null) linkStr = " <font color=green>" + map.getCached() + "</font>.";
       cacheNote = "<b>*</b>This map was cached" + linkStr;
-      if (LoginMgr.isCurator(request)) {
-        cacheNote += " <a href='" + Html.escAttr(HttpUtil.getTarget(request) + "&refresh=true") + "'>Refresh map</a>.";
-      } else {
-        cacheNote += " Log in as curator to refresh.";
-      }
+      cacheNote += " <a href='" + Html.escAttr(HttpUtil.getTarget(request) + "&refresh=true") + "'>Refresh map</a>.";
     }
 
     boolean isLocality = false;
