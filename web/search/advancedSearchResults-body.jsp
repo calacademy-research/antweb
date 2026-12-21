@@ -179,14 +179,19 @@ if (size < 1) { %>
 <div class="page_divider project"></div>
 <%@ include file="/search/listNotFound.jsp" %>
 <%@ include file="/search/compareImagesLink.jsp" %>
-<div id="totals_and_tools_container">
-    <div id="totals_and_tools">
-        <h2 class="display_count"><%= showingHtml %> Specimens<% if (searchPaging != null) { %> (<span class="numbers"><%= imagedSpecimenCount %></span> imaged on this page)<% } else if (imagedSpecimenCount > 0) { %> (<span class="numbers"><%= imagedSpecimenCount %></span> imaged)<% } %></h2>
 <%
    // Rows listFirst .. listFirst + 199 of the session list (specimenReport.jsp: index <= limit).
    int limit = listFirst + SearchPaging.PAGE_SIZE - 1;
 %>
+<div id="totals_and_tools_container">
+    <div id="totals_and_tools">
+        <%-- The count once, with Previous and Next beside it (2026-12-21: it was printed again in the pager); Previous
+             and Next are repeated under the list. --%>
+        <style>#search_count_row { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 20px; } #search_count_row h2, #search_count_row .search_pager { margin:0 !important; float:none; }</style>
+        <div id="search_count_row">
+        <h2 class="display_count"><%= showingHtml %> Specimens<% if (searchPaging != null) { %> (<span class="numbers"><%= imagedSpecimenCount %></span> imaged on this page)<% } else if (imagedSpecimenCount > 0) { %> (<span class="numbers"><%= imagedSpecimenCount %></span> imaged)<% } %></h2>
 <%@ include file="/search/searchPager.jsp" %>
+        </div>
     <%-- The old second row (Compare Images, Map Results, Create Field Guide, Download Data and their "select rows"
          panels) was removed 2026-12-21 (Brian Fisher): the tool bar above does each from
          the search's address. --%>
