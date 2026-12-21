@@ -83,7 +83,8 @@ All are AntWeb's message page (`common/message.jsp`, title "AntWeb", the mark `i
 | Request | Message |
 |---|---|
 | unknown genus, species ... | "Taxon not found." (or "Taxon not found for ...") |
-| `taxonName=` unknown | the not-found page (title "Not found - AntWeb"): "Nothing in AntWeb matches <name>." with links to the search page and Browse taxa (util.NotFound) |
+| `taxonName=` unknown | the not-found page (title "Not found - AntWeb"): "Nothing in AntWeb matches <name>." with links to the search page and Browse taxa (util.NotFound). A text that reads as a name also gets "search AntCat for <name>" (`NotFound.name`, 2026-12-21): it may be an old name AntCat lists only inside the history of another name, which AntWeb has no row for. The same for `genus=&species=&subspecies=` of a name AntWeb does not have ("Taxon not found." first) |
+| an old name AntWeb has (a taxon row of status synonym, obsolete combination, original combination, unavailable misspelling ... with a current valid name) | its own page, no redirect; the note at the top (`common/nameNote.jsp`, `TaxonPages.nameNoteHtml`) says what the name is in AntCat's words from its status, "Ochetellus itoi abbotti is a synonym of Ochetellus glaber." (the current valid name linked; it may be a homonym: `taxonName=` opens that too), then "See this name in AntCat" when the AntCat id is known (2026-12-21, a user; before: "is an old name. The current name is"). The search box suggests such names as "<old>: now <current>" (`TaxonMgr.getOldNames`, kept in memory with the names, refilled when the names are) |
 | `rank=specimen` | "Invalid request.  Description.do requests are for taxa, not specimens." |
 | unknown rank | "Bad rank:<rank>" (the request details go to the log only, since 2026-10-26, F12) |
 | no taxon parameter | "Taxon not found." |

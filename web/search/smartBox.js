@@ -86,7 +86,7 @@
                     var index = items.length;
                     o.addEventListener("mousemove", function () { if (active !== index) mark(index, true); });
                     list.appendChild(o);
-                    items.push({label: it.label, url: o.href, fill: it.fill, kind: g.kind, more: !!it.more});
+                    items.push({label: it.label, url: o.href, fill: it.fill, kind: g.kind, more: !!it.more, name: it.name});
                 });
             });
             if (items.length) {
@@ -136,7 +136,8 @@
             // A specimen code also without the spaces it was typed with ("CASENT 0005966", as printed on labels).
             var q = input.value.trim().toLowerCase().replace(/\s+/g, " "), code = q.replace(/ /g, "");
             for (var i = 0; i < items.length; i++) {
-                var label = items[i].label.toLowerCase();
+                // an old name is shown as "<name>: now <current valid name>"; what may be typed is its name
+                var label = (items[i].name || items[i].label).toLowerCase();
                 if (!items[i].fill && !items[i].more && (label === q || (items[i].kind === "code" && label === code))) return items[i];
             }
             return null;

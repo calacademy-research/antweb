@@ -53,12 +53,15 @@ public final class SmartSearch {
         }
         SmartSuggest s = SuggestAction.suggest(q, codes, SmartSuggest.PER_GROUP_LIST, allNames ? SmartSuggest.ALL_NAMES : SmartSuggest.PER_GROUP_LIST);
         SmartSuggest.Item direct = allNames ? null : s.direct();
+        // Never back to the address that brought the text here (description.do?taxonName=<typed> found no taxon of
+        // that name, so the same address again would come back forever): the matches are listed instead.
+        if (direct != null && direct.url.equals("description.do?taxonName=" + java.net.URLEncoder.encode(q, java.nio.charset.StandardCharsets.UTF_8))) direct = null;
         if (direct != null) {
             HttpUtil.sendRedirect(AntwebProps.getDomainApp() + "/" + direct.url, request, response);
             return null;
         }
         if (s.isEmpty()) {
-            String sentence = SmartSuggest.looksLikeCode(q) ? NotFound.specimen(q) : NotFound.nothing(q);
+            String sentence = SmartSuggest.looksLikeCode(q) ? NotFound.specimen(q) : NotFound.name(q);
             return NotFound.forward(request, mapping, sentence, q);
         }
         request.setAttribute("awSearchText", q);

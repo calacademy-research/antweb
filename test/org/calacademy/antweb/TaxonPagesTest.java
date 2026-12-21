@@ -291,7 +291,7 @@ public class TaxonPagesTest extends TestCase {
         assertEquals("Ochetellus itoi abbotti is a synonym of Ochetellus glaber.", TaxonPages.oldNameSentence("Ochetellus itoi abbotti", "synonym", "Ochetellus glaber"));
         assertEquals("Aus bus is an unavailable name. The current valid name is Aus cus.", TaxonPages.oldNameSentence("Aus bus", "unavailable uncategorized", "Aus cus"));
         // which taxon rows are old names with a current valid name: {name, current valid name, status}
-        assertEquals(Arrays.asList("Ochetellus itoi abbotti", "Ochetellus glaber", "synonym"),
+        assertEquals(Arrays.asList("Ochetellus itoi abbotti", "Ochetellus glaber", "synonym", "dolichoderinaeochetellus itoi abbotti"),
             Arrays.asList(TaxonPages.oldNameEntry("synonym", "dolichoderinaeochetellus itoi abbotti", "Dolichoderinaeochetellus glaber")));
         assertNull(TaxonPages.oldNameEntry("valid", "dolichoderinaeochetellus glaber", "dolichoderinaeochetellus glaber"));
         assertNull(TaxonPages.oldNameEntry("synonym", "dolichoderinaeochetellus itoi", null));

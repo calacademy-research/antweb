@@ -153,7 +153,7 @@ def test_an_old_name_typed_exactly_opens_its_page():
     r, = play({"typed": "ochetellus itoi abb", "groups": [old]})
     assert r["went"] is None and r["submitted"], r
     suggest = read("src/org/calacademy/antweb/search/SuggestAction.java")
-    assert "TaxonMgr.getOldNames(" in suggest, "suggest.do does not look up old names"
+    assert "TaxonMgr::getOldNames" in suggest, "suggest.do does not look up old names"
     assert '"name"' in suggest, "suggest.do does not send the old name of a marked line"
     mgr = read("src/org/calacademy/antweb/util/TaxonMgr.java")
     assert "TaxonPages.oldNameEntry(" in mgr, "the old names in memory are not chosen by TaxonPages.oldNameEntry"

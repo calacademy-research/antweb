@@ -355,6 +355,13 @@ public class BrowseAction extends DescriptionAction {
 
 		  if (taxon == null) {
 			  message = "Taxon not found.";
+			  // A name AntWeb has no row for (a user, 2026-12-21, an old name that answered only "not in the
+			  // database"): the not-found page names what was asked and links AntCat's search for it (util.NotFound).
+			  if (genus != null && !genus.isBlank()) {
+			    String asked = Formatter.initCap(genus.trim()) + (species == null || species.isBlank() ? "" : " " + species.trim()
+			      + (subspecies == null || subspecies.isBlank() ? "" : " " + subspecies.trim()));
+			    return NotFound.forward(request, mapping, message + " " + NotFound.name(asked), asked);
+			  }
 			  request.setAttribute("message", message);
 			  return mapping.findForward("message");
 		  }

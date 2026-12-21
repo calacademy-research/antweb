@@ -161,7 +161,8 @@ def test_an_old_name_is_suggested_with_its_current_valid_name():
     old = [i for i in names if i["label"].startswith("Iridomyrmex humilis: now ")]
     assert old, "the old name is not suggested: %s" % names
     assert old[0]["label"] == "Iridomyrmex humilis: now Linepithema humile", old[0]
-    assert old[0].get("name") == "Iridomyrmex humilis" and old[0]["url"] == "description.do?taxonName=Iridomyrmex+humilis", old[0]
+    assert old[0].get("name") == "Iridomyrmex humilis", old[0]
+    assert re.fullmatch(r"description\.do\?taxonName=[a-z]+iridomyrmex\+humilis", old[0]["url"]), old[0]
 
 
 def test_an_old_name_typed_in_any_case_opens_its_page_which_says_what_it_is():

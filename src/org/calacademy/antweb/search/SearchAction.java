@@ -155,7 +155,10 @@ public final class SearchAction extends DispatchAction {
         // What was searched, said under the heading of every result view (web/search/searchSummary.jsp, 2026-12-21).
         request.setAttribute("searchSummaryLine", AdvancedSearchAction.getSearchLine(searchParameters));
         // Hints for a search that finds nothing (web/search/searchNoResults.jsp): a year as a date, a collector's initials.
-        request.setAttribute("searchHints", SearchHints.of(searchParameters));
+        java.util.List<String> searchHints = SearchHints.of(searchParameters);
+        // an old name in the taxon name box: its specimens are filed under the current valid name (a user, 2026-12-21)
+        searchHints.addAll(SearchHints.oldNames(searchParameters.getName(), org.calacademy.antweb.util.TaxonMgr::getOldName));
+        request.setAttribute("searchHints", searchHints);
         return doAdvancedSearch(searchParameters, resultRank, output, request, response, mapping);
     }
 

@@ -259,7 +259,8 @@ def test_a_search_with_no_results_says_what_was_searched_and_gives_hints():
                  "web/search/compareImages-body.jsp", "web/search/fieldGuide-body.jsp"):
         assert '/search/searchNoResults.jsp' in read(body), body + ": an empty result gives no hints"
     action = read("src/org/calacademy/antweb/search/SearchAction.java")
-    assert 'request.setAttribute("searchHints", SearchHints.of(searchParameters))' in action
+    assert 'SearchHints.of(searchParameters)' in action and 'request.setAttribute("searchHints", searchHints)' in action
+    assert "SearchHints.oldNames(searchParameters.getName()" in action, "an old name in the taxon name box gets no hint"
     generic = read("src/org/calacademy/antweb/search/GenericSearch.java")
     date = generic[generic.index("protected String getDateSearchString("):]
     assert "SearchHints.yearCondition(" in date[:date.index("\n    }\n")], "a year alone is still compared as a date"

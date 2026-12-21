@@ -37,6 +37,11 @@ public class TaxonMgr extends Manager {
     //private static List<String> taxaNamesList = null;
     private static List<String> prettyTaxaNamesList;
 
+    // Old names with a current valid name (synonyms, obsolete combinations ...; TaxonPages.oldNameEntry), for the
+    // search box and the hints of a search: {name, current valid name, status, taxon_name}, by the name in lower case.
+    private static List<String[]> oldNamesList;
+    private static java.util.Map<String, String[]> oldNamesByName;
+
     private static Date s_populateTime = null;
 
     public static boolean isPopulated() {
@@ -69,6 +74,15 @@ public class TaxonMgr extends Manager {
             taxaMap.put(taxon.getTaxonName(), taxon);
         }
         s_taxa = taxaMap;
+
+        List<String[]> oldNames = new ArrayList<>();
+        java.util.Map<String, String[]> oldByName = new HashMap<>();
+        for (Taxon taxon : taxa) {
+            String[] entry = TaxonPages.oldNameEntry(taxon.getStatus(), taxon.getTaxonName(), taxon.getCurrentValidName());
+            if (entry != null && oldByName.putIfAbsent(entry[0].toLowerCase(), entry) == null) oldNames.add(entry);
+        }
+        oldNamesList = oldNames;
+        oldNamesByName = oldByName;
 
         s_subgenusHashMap = taxonDb.getSubgenusHashMap();
 
@@ -331,6 +345,37 @@ public class TaxonMgr extends Manager {
         return prettyTaxaNamesSubset;
     }
 
+
+    /**
+     * The old names (synonyms, obsolete combinations, misspellings ... with a current valid name) that hold every word
+     * of the text, any case, each {name, current valid name, status} as shown ("Ochetellus itoi abbotti", "Ochetellus
+     * glaber", "synonym"); at most 5,000; empty before the names are loaded. For the search box (a user, 2026-12-21).
+     */
+    public static List<String[]> getOldNames(String text) {
+        List<String[]> found = new ArrayList<>();
+        List<String[]> all = oldNamesList;
+        if (all == null || text == null || text.isBlank()) return found;
+        String[] words = text.toLowerCase().trim().split("\\s+");
+        for (String[] entry : all) {
+            String name = entry[0].toLowerCase();
+            boolean containsAll = true;
+            for (String word : words) {
+                if (!name.contains(word)) { containsAll = false; break; }
+            }
+            if (containsAll) {
+                found.add(entry);
+                if (found.size() >= 5000) break;
+            }
+        }
+        return found;
+    }
+
+    /** The old name that is exactly this text (any case, spaces around and between ignored) as {name, current valid name, status}, or null. */
+    public static String[] getOldName(String name) {
+        java.util.Map<String, String[]> all = oldNamesByName;
+        if (all == null || name == null) return null;
+        return all.get(name.trim().replaceAll("\\s+", " ").toLowerCase());
+    }
 
     // This is a rough but effective solution. Set true during worldants upload (in UploadAction) and false at the end.
     private static boolean s_isInWorldants = false;

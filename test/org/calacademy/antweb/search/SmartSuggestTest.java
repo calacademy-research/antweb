@@ -198,6 +198,12 @@ public class SmartSuggestTest extends TestCase {
         assertEquals("description.do?taxonName=Ochetellus+itoi", s.direct().url);
         assertEquals("description.do?taxonName=Ochetellus+itoi+abbotti", withOld("  OCHETELLUS itoi  abbotti ", SmartSuggest.PER_GROUP).direct().url);
         assertNull("the marked line is not what was typed", withOld("Ochetellus itoi: now Ochetellus glaber", SmartSuggest.PER_GROUP).direct());
+        // with its taxon_name (TaxonMgr) the link opens the page without a lookup of the genus
+        SmartSuggest.Item keyed = SmartSuggest.build("iridomyrmex humilis", lookup(NAMES), t -> java.util.Collections.singletonList(
+            new String[] {"Iridomyrmex humilis", "Linepithema humile", "obsolete combination", "dolichoderinaeiridomyrmex humilis"}),
+            lookup(PLACES), List.of(), 6, 6).direct();
+        assertEquals("Iridomyrmex humilis: now Linepithema humile", keyed.label);
+        assertEquals("description.do?taxonName=dolichoderinaeiridomyrmex+humilis", keyed.url);
         // without old names (the older entry points) nothing changes
         assertTrue(SmartSuggest.build("ochetellus itoi", lookup(OCHETELLUS), lookup(PLACES), List.of()).isEmpty());
     }
@@ -215,7 +221,7 @@ public class SmartSuggestTest extends TestCase {
         assertEquals(Arrays.asList("Ochetellus itoi: now Ochetellus glaber", "Ochetellus itoi abbotti: now Ochetellus glaber",
             "Ochetellus rostrinotus: now Ochetellus flavipes"), all.subList(11, 14));
         // an old name that starts with the text comes before a current name that only holds it
-        List<String> mixed = labels(SmartSuggest.build("itoi", lookup(Arrays.asList("Aphaenogaster kitoi")), t -> Arrays.asList(
+        List<String> mixed = labels(SmartSuggest.build("itoi", lookup(Arrays.asList("Aphaenogaster kitoi")), t -> java.util.Collections.singletonList(
             new String[] {"Itoi", "Linepithema", "synonym"}), lookup(PLACES), List.of(), 6, 6).names);
         assertEquals(Arrays.asList("Itoi: now Linepithema", "Aphaenogaster kitoi"), mixed);
     }

@@ -17,7 +17,8 @@ import java.util.regex.Pattern;
  * (SuggestAction does the lookups). direct() is the one entry that is exactly what was typed: only that is opened
  * at once on Enter (reviewers 2026-12-21); anything else gets the page that lists the matches (SmartSearch).
  * Names: the genus first, then its species and subspecies together by the alphabet; when more match than are shown,
- * moreNames is the line that says how many more and leads to the list of all of them (a user, 2026-12-21).
+ * moreNames is the line that says how many more and leads to the list of all of them (a user, 2026-12-21). Old
+ * names with a current valid name are names too, marked "<old>: now <current>".
  * Test: test/.../search/SmartSuggestTest.java.
  */
 public final class SmartSuggest {
@@ -38,11 +39,18 @@ public final class SmartSuggest {
         public final String kind;
         public final String label;
         public final String url;
+        /** For an old name ("Ochetellus itoi: now Ochetellus glaber"): the name itself, which is what may be typed; else null. */
+        public final String match;
 
         Item(String kind, String label, String url) {
+            this(kind, label, url, null);
+        }
+
+        Item(String kind, String label, String url, String match) {
             this.kind = kind;
             this.label = label;
             this.url = url;
+            this.match = match;
         }
     }
 
@@ -78,7 +86,7 @@ public final class SmartSuggest {
             List<Item> group = "combo".equals(kind) ? combos : "name".equals(kind) ? names : "place".equals(kind) ? places : codes;
             // a code is compared without the spaces it was typed with ("CASENT 0005966")
             String typed = "code".equals(kind) ? squeeze(text) : text;
-            for (Item i : group) if (i.label.equalsIgnoreCase(typed)) return i;
+            for (Item i : group) if ((i.match != null ? i.match : i.label).equalsIgnoreCase(typed)) return i;
         }
         return null;
     }
@@ -119,8 +127,20 @@ public final class SmartSuggest {
         return build(q, nameLookup, placeLookup, codes, perGroup, perGroup);
     }
 
-    /** As build, with at most perGroup places and codes and at most nameLimit names (ALL_NAMES: the list of all names). */
+    /** As build, with at most perGroup places and codes and at most nameLimit names (ALL_NAMES: the list of all names); no old names. */
     public static SmartSuggest build(String q, java.util.function.Function<String, List<String>> nameLookup,
+                                     java.util.function.Function<String, List<String>> placeLookup, List<String> codes, int perGroup, int nameLimit) {
+        return build(q, nameLookup, null, placeLookup, codes, perGroup, nameLimit);
+    }
+
+    /**
+     * As build, with old names (a user, 2026-12-21): oldLookup gives the old names that contain every word of a text,
+     * each {name, current valid name, status, taxon_name} (TaxonMgr.getOldNames; null: none). An old name is listed as "<name>: now
+     * <current valid name>" and leads to its own page, which says what it is (common/nameNote.jsp). Order: the names
+     * that start with the text, current before old, then the rest, current before old.
+     */
+    public static SmartSuggest build(String q, java.util.function.Function<String, List<String>> nameLookup,
+                                     java.util.function.Function<String, List<String[]>> oldLookup,
                                      java.util.function.Function<String, List<String>> placeLookup, List<String> codes, int perGroup, int nameLimit) {
         SmartSuggest s = new SmartSuggest();
         String text = q == null ? "" : q.trim().replaceAll("\\s+", " ");
@@ -128,10 +148,24 @@ public final class SmartSuggest {
         s.text = text;
         List<String> names = nameLookup.apply(text), places = placeLookup.apply(text);
         List<String> ordered = best(text, names, Integer.MAX_VALUE, true);
-        s.namesTotal = ordered.size();
-        for (String n : ordered) {
-            if (s.names.size() >= nameLimit) break;
-            s.names.add(new Item("name", n, "description.do?taxonName=" + enc(n)));
+        java.util.Set<String> current = new java.util.HashSet<>(ordered);
+        java.util.Map<String, String> oldToCurrent = new java.util.LinkedHashMap<>(), oldToKey = new java.util.HashMap<>();
+        List<String[]> oldFound = oldLookup == null ? null : oldLookup.apply(text);
+        if (oldFound != null)
+            for (String[] e : oldFound)
+                if (e != null && e.length >= 2 && e[0] != null && e[1] != null && !current.contains(e[0]) && oldToCurrent.putIfAbsent(e[0], e[1]) == null)
+                    oldToKey.put(e[0], e.length >= 4 && e[3] != null ? e[3] : e[0]);    // the taxon_name opens the page without a lookup of the genus
+        List<String> oldOrdered = best(text, new ArrayList<>(oldToCurrent.keySet()), Integer.MAX_VALUE, true);
+        s.namesTotal = ordered.size() + oldOrdered.size();
+        String lower = text.toLowerCase(Locale.ROOT);
+        for (int pass = 0; pass < 4 && s.names.size() < nameLimit; pass++) {     // starts with the text: current, old; the rest: current, old
+            boolean old = pass % 2 == 1, starts = pass < 2;
+            for (String n : old ? oldOrdered : ordered) {
+                if (s.names.size() >= nameLimit) break;
+                if (n.toLowerCase(Locale.ROOT).startsWith(lower) != starts) continue;
+                s.names.add(old ? new Item("name", n + ": now " + oldToCurrent.get(n), "description.do?taxonName=" + enc(oldToKey.get(n)), n)
+                                : new Item("name", n, "description.do?taxonName=" + enc(n)));
+            }
         }
         if (s.namesTotal > s.names.size() && nameLimit < ALL_NAMES)
             s.moreNames = new Item("more", String.format(Locale.US, "%,d", s.namesTotal - s.names.size()) + " more names: show all",

@@ -31,7 +31,9 @@ import org.calacademy.antweb.util.TaxonMgr;
  * /suggest.do?q=... (Brian Fisher, 2026-12-19; the smart search box): the suggestions for what was typed, as JSON
  * {"q":..., "groups":[{"kind":"combo"|"name"|"place"|"code","items":[{"label","url"}]}]}, groups without items left
  * out. When more names match than are shown, the last item of the names is {"label":"1,234 more names: show all",
- * "url", "more":true} (SmartSuggest.moreNames). Names and places from memory (TaxonMgr, GeolocaleMgr), specimen codes from the database (prefix, indexed) when
+ * "url", "more":true} (SmartSuggest.moreNames). An old name AntWeb has with a current valid name (a synonym, an
+ * obsolete combination ...; TaxonMgr.getOldNames) is a name item {"label":"Ochetellus itoi abbotti: now Ochetellus
+ * glaber", "name":"Ochetellus itoi abbotti", "url"}: its url is the old name's own page. Names and places from memory (TaxonMgr, GeolocaleMgr), specimen codes from the database (prefix, indexed) when
  * the text, its spaces left out, looks like a code. Public, read-only. Tests: SmartSuggestTest, tests/e2e/test_smart_box.py.
  */
 public final class SuggestAction extends AntwebAction {
@@ -140,6 +142,7 @@ public final class SuggestAction extends AntwebAction {
     public static SmartSuggest suggest(String q, List<String> codes, int perGroup, int nameLimit) {
         return SmartSuggest.build(q,
             t -> { List<String> n = TaxonMgr.getPrettyTaxaNames(t); return n == null ? List.of() : n; },
+            TaxonMgr::getOldNames,
             t -> { List<String> p = GeolocaleMgr.getPlaceNames(t); return p == null ? List.of() : p; },
             codes, perGroup, nameLimit);
     }
@@ -155,6 +158,7 @@ public final class SuggestAction extends AntwebAction {
         for (SmartSuggest.Item i : items) {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("label", i.label);
+            if (i.match != null) m.put("name", i.match);     // an old name: the label is "<name>: now <current valid name>"
             m.put("url", i.url);
             list.add(m);
         }

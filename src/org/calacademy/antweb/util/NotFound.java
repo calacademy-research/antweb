@@ -11,6 +11,7 @@ import org.apache.struts.action.ActionMapping;
  * the search page and Browse taxa; the search box keeps what was typed (request attribute awSearchText, read by
  * search/smartBox.jsp). Before: title "message...", "Specimen:<code> is not in the AntWeb database for
  * overview:<place>" and "<name> does not exist in the database". Used by SpecimenAction and BrowseAction.
+ * A name AntWeb does not have gets a link to AntCat's search (name(), 2026-12-21).
  * Tests: test/.../util/NotFoundTest.java, tests/unit/test_not_found_page.py, tests/e2e/test_specimen_pages.py.
  */
 public final class NotFound {
@@ -27,6 +28,24 @@ public final class NotFound {
     /** The sentence for a typed name that matches nothing (HTML, the text escaped). */
     public static String nothing(String typed) {
         return "Nothing in AntWeb matches " + Html.esc(typed == null ? "" : typed.trim()) + ".";
+    }
+
+    /** AntCat's search for a name, as its own search box asks it. */
+    static String antcatSearchUrl(String name) {
+        return "https://www.antcat.org/catalog/search?qq=" + java.net.URLEncoder.encode(name, java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    /**
+     * The sentence for a typed name that AntWeb does not have (HTML, the text escaped): as nothing(); when the text
+     * reads as a scientific name (one to four words of letters, no digits) it adds a link to AntCat's search for it,
+     * because it may be an old name that AntCat lists only in the history of another name and AntWeb therefore has
+     * no row for (a user, 2026-12-21). Old names AntWeb does have open their own page (common/nameNote.jsp).
+     */
+    public static String name(String typed) {
+        String t = typed == null ? "" : typed.trim().replaceAll("\\s+", " ");
+        if (!t.matches("\\p{L}[\\p{L}.()\\-]*( [\\p{L}(][\\p{L}.()\\-]*){0,3}")) return nothing(t);
+        return nothing(t) + " If it is a name no longer in use, AntCat may list it: <a id=\"not_found_antcat\" href=\""
+            + Html.escAttr(antcatSearchUrl(t)) + "\">search AntCat for " + Html.esc(t) + "</a>.";
     }
 
     /** The page text (HTML): the sentence, then where to go on. */
