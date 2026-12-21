@@ -1219,3 +1219,14 @@ def test_long_species_list_narrows_as_you_type(desktop):
     finally:
         page.close()
 
+
+def test_family_counts_in_fossil_view_say_what_they_count(desktop):
+    """Family, Fossil view: the Genera, Species and Specimens under the header do not follow the view; they say so."""
+    page = _open_settled(desktop, "/browse.do?family=formicidae&rank=family&project=allantwebants&statusSet=fossil")
+    try:
+        note = page.locator("#sub_taxon_note")
+        assert note.count() == 1 and "all names" in note.inner_text() and "morphospecies" in note.inner_text()
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+

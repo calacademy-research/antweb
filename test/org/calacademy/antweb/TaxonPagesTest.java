@@ -242,4 +242,15 @@ public class TaxonPagesTest extends TestCase {
         assertFalse(TaxonPages.pagerHtml("x?a=1", 14, 14, null, "top").contains("rel=\"next\""));
         assertEquals("one page: no pager", "", TaxonPages.pagerHtml("x?a=1", 1, 1, null, "top"));
     }
+
+    public void testHeaderCountsSayWhatTheyCount() {
+        // the Genera, Species and Specimens under a family's or subfamily's list header are stored for all names:
+        // they do not change with the view, and "Species" is more than AntCat's valid species
+        String family = TaxonPages.subCountsNote("family");
+        assertEquals("(all names, whatever the view; Species counts species, subspecies and morphospecies)", family);
+        assertEquals(family, TaxonPages.subCountsNote("subfamily"));
+        assertEquals("(all names, whatever the view)", TaxonPages.subCountsNote("genus"));
+        assertEquals("a species lists its specimens: no note", "", TaxonPages.subCountsNote("species"));
+        assertEquals("", TaxonPages.subCountsNote("subspecies"));
+    }
 }

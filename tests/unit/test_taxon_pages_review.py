@@ -335,6 +335,21 @@ process.stdout.write(JSON.stringify({
     assert r["count"] == "12 of 1,600 shown" and r["whole"] == "", r
 
 
+def test_family_header_counts_say_what_they_count():
+    """Finding 7: in the Fossil view the family header read "19 subfamilies with fossil species (18 imaged) 532 Genera
+    30,139 Species 901,193 Specimens": only the first number follows the view. The stored counts are labelled as of all
+    names, with what Species counts; the Images column and the Images tab say in the Fossil view that the pictures
+    are not narrowed to fossils."""
+    for page in ("web/showBrowse-body.jsp", "web/taxonChildImages.jsp"):
+        body = read(page)
+        assert 'id="sub_taxon_note"' in body and "TaxonPages.subCountsNote(taxon.getRank())" in body, page
+    rows = read("web/taxonReportBody.jsp")
+    assert "Images (all names)" in rows and "StatusSet.LIST_FOSSIL" in rows.split("Images (all names)")[0][-900:], \
+        "the Images column of subfamily rows does not say it is not narrowed to fossils"
+    images = read("web/taxonChildImages.jsp")
+    assert 'id="fossil_view_note"' in images and "StatusSet.LIST_FOSSIL" in images
+
+
 TESTS = [
     test_map_legend_lists_genera_on_a_subfamily_map_and_indet_last,
     test_map_popup_shows_locality_country_and_date,
@@ -350,6 +365,7 @@ TESTS = [
     test_list_headings_reverse_and_show_the_direction,
     test_species_overview_shows_three_shots,
     test_images_tab_is_paged_and_long_lists_can_be_narrowed,
+    test_family_header_counts_say_what_they_count,
 ]
 
 if __name__ == "__main__":
