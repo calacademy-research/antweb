@@ -826,6 +826,8 @@ We are showin the full map of ponerinae for every adm1.
 			else if (target.contains("images.do")) targetDo = "images.do";
 		  
 		  String url = fetchTaxon.getUrl(targetDo);
+		  // The place of the address goes with the redirect (2026-12-21): until then the next page took it from the session.
+		  url += PageScope.placeQuery(request::getParameter);
           if (browseForm.getResetProject()) url += "&resetProject=true";
 		  s_log.debug("taxonNameRedirect() resetProject:" + browseForm.getResetProject() + " taxon:" + fetchTaxon + " url:" + url);
 		  HttpUtil.sendRedirect(url, request, response);  

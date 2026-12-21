@@ -11,8 +11,8 @@ import org.calacademy.antweb.util.*;
 
 /**
  * Castes: the constants default, worker, queen, male, other; the caste filter of the taxon and list pages
- * (getCaste(request): the caste= parameter, else the session's, else default; kept in the session; used by
- * BrowseAction and TaxaPageAction), display names, the SQL clauses of a caste (getSpecimenClause, getPropsClause),
+ * (getCaste(request): the caste= parameter of the address, else default, all castes; never kept in the session,
+ * 2026-12-21: a caste chosen on one page came back on the next; used by BrowseAction and TaxaPageAction), display names, the SQL clauses of a caste (getSpecimenClause, getPropsClause),
  * and the caste and subcaste of a specimen read from its Life Stage field (getCasteValues: the first ant named, up
  * to a comma, " and ", "&amp;" or "/"; tried as worker, then queen, then male, then other), used by the specimen upload
  * (SpecimenUploadParse) and SpecimenDb. sortSpecimenByCasteSubcaste orders specimens for the images pages
@@ -38,18 +38,8 @@ public final class Caste {
         return Caste.getCaste(casteStr, request);
     }
     public static String getCaste(String requestCaste, HttpServletRequest request) {
-        String casteStr = requestCaste;
-
-		HttpSession session = request.getSession();
-
-		if (casteStr == null) {
-		  casteStr = (String) session.getAttribute("caste");
-		}
-		if (casteStr == null) casteStr = DEFAULT;
-        //A.log("getCaste() set caste:" + casteStr);
-        session.setAttribute("caste", casteStr);
-
-        return casteStr;    
+        // The caste of the address only (2026-12-21): all castes when it names none (PageScope.caste).
+        return PageScope.caste(requestCaste);
     }
 
     public static String getDisplayCaste(HttpServletRequest request) {

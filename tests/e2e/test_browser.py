@@ -1353,3 +1353,34 @@ def test_filters_page_suggests_stored_collectors(desktop):
         assert _unexpected(page.errors) == [], page.errors
     finally:
         page.close()
+
+
+# The View menu of the images pages is in the address (2026-12-21): until then a choice was kept in a cookie shared
+# by every tab and the page reloaded an address rebuilt without its caste; the caste came back from the session.
+def test_images_view_choice_is_in_the_address_and_keeps_the_caste(desktop):
+    path = "/images.do?subfamily=formicinae&genus=camponotus&rank=genus&project=allantwebants&caste=queen"
+    page = desktop.new_page()
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    try:
+        resp = _goto(page, path)
+        assert resp and resp.status == 200
+        assert page.locator("#which_view").inner_text().strip() == "Head"
+        page.click("#change_thumbs")
+        page.wait_for_selector("#img_view_p", state="visible")
+        with page.expect_navigation(wait_until="domcontentloaded"):
+            page.click("#img_view_p")
+        assert "imgView=p" in page.url and "caste=queen" in page.url and "genus=camponotus" in page.url, page.url
+        assert page.locator("#which_view").inner_text().strip() == "Profile"
+        assert page.locator("#which_caste").inner_text().strip().lower() == "queen"
+        # a second tab of the same visit, opened without a view: Head, all castes
+        other = desktop.new_page()
+        try:
+            _goto(other, "/images.do?subfamily=formicinae&genus=camponotus&rank=genus&project=allantwebants")
+            assert other.locator("#which_view").inner_text().strip() == "Head"
+            assert other.locator("#which_caste").inner_text().strip().lower() == "all"
+        finally:
+            other.close()
+        assert not _unexpected(errors), errors
+    finally:
+        page.close()

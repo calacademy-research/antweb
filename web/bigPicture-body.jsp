@@ -99,10 +99,8 @@ is called which displays a short stacktrace.  Remove session variables.  Mark, F
                 <li><a href="specimenImages.do?name=<%= theImage.getCode() %>">Images</a></li>
 <%
     if (theImageTaxon.hasMap()) {
+    // A specimen's map is the specimen's own: no place parameters (2026-12-21; they were added after a second "?").
     String bigPictureParams = "";
-    if (overview != null) {
-      bigPictureParams = "?" + overview.getParams();
-    }
 %>
                 <li><a href="bigMap.do?specimen=<%= specimen.getName() %><%= bigPictureParams %>">Map</a></li>
 <%

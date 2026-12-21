@@ -16,14 +16,23 @@
 <%
     String taxonRank = null;
     String prettyName = null;
-    //Taxon taxon = (Taxon) session.getAttribute("taxon");
-    if (taxon != null) {
-        taxonRank = taxon.getRank();
+    // bigMap.do (BigMapAction) gives the map, its title and its taxon with the request (2026-12-21): the title of
+    // the page names this request's map, not the taxon another page left in the session. So does the search's
+    // map output (SearchAction); the map of chosen results (mapResults.do) still comes with the session.
+    boolean mapOfThisRequest = request.getAttribute("map") != null;
+    Taxon titleTaxon = taxon;
+    if (mapOfThisRequest) {
+        titleTaxon = null;
+        if (request.getAttribute("mapTaxon") instanceof Taxon) titleTaxon = (Taxon) request.getAttribute("mapTaxon");
+        else if (request.getAttribute("mapSpecimen") instanceof Taxon) titleTaxon = (Taxon) request.getAttribute("mapSpecimen");
+    }
+    if (titleTaxon != null) {
+        taxonRank = titleTaxon.getRank();
         if (taxonRank == null) {
-            A.log("dynamicMap.jsp taxon.getRank() is null. Taxon name: " + taxon.getTaxonName() +
+            A.log("dynamicMap.jsp taxon.getRank() is null. Taxon name: " + titleTaxon.getTaxonName() +
                     " requestInfo:" + HttpUtil.getRequestInfo(request));
         }
-        prettyName = (String) session.getAttribute("title");  //taxon.getPrettyName();
+        prettyName = mapOfThisRequest ? (String) request.getAttribute("mapTitle") : (String) session.getAttribute("title");  //taxon.getPrettyName();
 
         if (prettyName == null) {
             // This does show up occasionally. No bad effects it seems. For instance:

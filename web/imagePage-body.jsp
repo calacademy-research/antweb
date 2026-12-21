@@ -1,7 +1,7 @@
 <%-- Body of imagePage.jsp, a taxon's Images tab (images.do, BrowseAction): title, the Overview, child list, Images
      and Map links, View in AntCat, the not-recorded notice, the classification, a message left in the session after
      choosing a default specimen, the images of the children (taxonChildImages.jsp) and the genus indet line. Reads
-     the request attribute taxon, the place (OverviewMgr) and the cookie thumbs (the view chosen). Docs:
+     the request attribute taxon, the place (OverviewMgr) and the address's imgView (the view chosen). Docs:
      docs/flows/taxon-pages.md. Tests: tests/e2e/test_taxon_pages.py, test_images_anywhere.py,
      test_numbers_images.py. --%><%@ page import="org.calacademy.antweb.Formatter" %>
 
@@ -42,24 +42,9 @@
   if (org.calacademy.antweb.util.HttpUtil.isStaticCallCheck(request, out)) return;
 
     String the_page = HttpUtil.getTarget(request);
-    String thumb_choice= new String();
+    // The shot view of the address (imgView=), Head when it names none; not a cookie (2026-12-21).
     String head = "h";
-    String cookieName = "thumbs";
-    Cookie cookies [] = request.getCookies ();
-    Cookie myCookie = null;
-    if (cookies != null) {
-        for (Cookie cookie : cookies) {
-            if (cookie.getName().equals(cookieName)) {
-                myCookie = cookie;
-                break;
-            }
-        }
-    }
-    if (myCookie == null) {
-        thumb_choice = head;
-    } else {
-        thumb_choice = myCookie.getValue();
-    }
+    String thumb_choice = PageScope.shot(request.getParameter(PageScope.IMG_VIEW));
       
     Overview overview = OverviewMgr.getOverview(request);  
           

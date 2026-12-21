@@ -1,32 +1,27 @@
-<%-- The "View: Head, Profile, Dorsal, All" menu of the images views: a choice calls changeThumbView (common
-     JavaScript), which keeps it in the cookie thumbs and reloads the page address (browserParams and imagesTrueStr
-     of the including page). Static include of taxonChildImages.jsp (images.do) and taxonomicPageImages-body.jsp
-     (taxonomicPage.do?images=true). --%>            <% 
-            // Must have defined browerParams and imagesTrueStr
-            // taxonomicPageImages-body.jsp is same as taxonChildImages.jsp except uses theTaxaPage instead of taxon and has images=true %>
+<%-- The "View: Head, Profile, Dorsal, All" menu of the images views: each choice is a link to the page's own
+     address with imgView=h, p, d or a (PageScope.shot; Head when the address names none), so the caste, status and
+     place of the address are kept and the choice belongs to this page alone. Until 2026-12-21 a choice was kept in
+     the cookie thumbs, shared by every tab, and the page reloaded an address rebuilt without its caste. Static
+     include of taxonChildImages.jsp (images.do) and taxonomicPageImages-body.jsp (taxonomicPage.do?images=true).
+     Tests: tests/e2e/test_scope_from_address.py, tests/e2e/test_browser.py. --%>            <%
+            // The address without imgView; it always has a query string on these pages.
+            String imgViewTarget = HttpUtil.getTargetMinusParam(request, "imgView");
+            String imgViewNow = org.calacademy.antweb.util.PageScope.shot(request.getParameter("imgView")); %>
+            <%-- The cookie thumbs is still written, as a default for the pages that have no View menu of their own
+                 (a species' specimen list, a specimen's images, search results by taxon); these two pages do not read it. --%>
+            <script>function rememberThumbs(t) { try { $.cookie('thumbs', t, { path: '/', expires: 5*365 }); } catch (e) {} }</script>
 
              <div id="status_toggle">
  
                 <div class="left">View:</div>
                 <div id="change_thumbs" class="has_options">
-                    <span id="which_thumbs">Head</span>
+                    <span id="which_view"><%= org.calacademy.antweb.util.PageScope.shotName(imgViewNow) %></span>
                     <div id="thumb_choices" class="options">
                         <ul>
-                          <%
-                            String changeThumbTarget = HttpUtil.getRequestURI(request);
-                            // It seems that browserParams here: https://localhost/images.do?family=formicidae&rank=family&project=allantwebants&orderby=&statusSet=Valid%20(with%20fossils)&caste=alateMale
-                            // contains a ? at the beginning but not here: https://localhost/taxonomicPage.do?rank=subfamily&project=allantwebants&images=true
-                            // A deeper fix is to get consistent, but for now we attain proper functionality.
-                            if (!changeThumbTarget.contains("?") && !browserParams.contains("?")) changeThumbTarget += "?";
-                            changeThumbTarget += browserParams + imagesTrueStr;
-
-                            //A.log("imageViewsDisplay changeThumbTarget:" + changeThumbTarget + " imagesTrueStr:" + imagesTrueStr);
-                            // The address holds the request's parameters: escaped for the JavaScript string and the attribute.
-                            changeThumbTarget = org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.js(changeThumbTarget)); %>
-                            <li><a class="clean_url head" href="#" onclick="changeThumbView('h', '<%= changeThumbTarget %>'); return false;">Head</a></li>
-                            <li><a class="clean_url profile" href="#" onclick="changeThumbView('p', '<%= changeThumbTarget %>'); return false;">Profile</a></li>
-                            <li><a class="clean_url dorsal" href="#" onclick="changeThumbView('d', '<%= changeThumbTarget %>'); return false;">Dorsal</a></li>
-                            <li><a class="clean_url all" href="#" onclick="changeThumbView('a', '<%= changeThumbTarget %>'); return false;">All</a></li>
+                            <li><a id="img_view_h" onclick="rememberThumbs('h');" class="clean_url head" rel="nofollow" href="<%= Html.escAttr(imgViewTarget + "&imgView=h") %>">Head</a></li>
+                            <li><a id="img_view_p" onclick="rememberThumbs('p');" class="clean_url profile" rel="nofollow" href="<%= Html.escAttr(imgViewTarget + "&imgView=p") %>">Profile</a></li>
+                            <li><a id="img_view_d" onclick="rememberThumbs('d');" class="clean_url dorsal" rel="nofollow" href="<%= Html.escAttr(imgViewTarget + "&imgView=d") %>">Dorsal</a></li>
+                            <li><a id="img_view_a" onclick="rememberThumbs('a');" class="clean_url all" rel="nofollow" href="<%= Html.escAttr(imgViewTarget + "&imgView=a") %>">All</a></li>
                         </ul>
                     </div>
                     <div class="clear"></div>

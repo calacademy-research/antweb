@@ -7,8 +7,8 @@
 <%@ taglib uri="/WEB-INF/struts-html.tld" prefix="html" %>
 <%@ taglib uri="/WEB-INF/struts-logic.tld" prefix="logic" %>
 
-<jsp:useBean id="showTaxon" scope="session" class="org.calacademy.antweb.Taxon" /> 
-<jsp:useBean id="taxon" scope="session" class="org.calacademy.antweb.Taxon" /> 
+<jsp:useBean id="showTaxon" scope="request" class="org.calacademy.antweb.Taxon" /> 
+<jsp:useBean id="taxon" scope="request" class="org.calacademy.antweb.Taxon" /> 
 
 <jsp:useBean id="specimen" scope="session" class="org.calacademy.antweb.Specimen" />
 <%-- No jsp:setProperty property="*" here (2026-10-27): the action fills the bean; request values must not overwrite what the page shows. --%>
@@ -137,6 +137,8 @@ function chooseTarget(theForm) {
 		<input type="hidden" name="rank" value="<%= showTaxon.getRank() %>">
 
 		<input type="hidden" name="overview" value="<%= overview.getName() %>">
+		<%-- The place of this page goes with the form (2026-12-21): Compare Selected took the place of the session. --%>
+		<%= org.calacademy.antweb.util.PageScope.hiddenFields(overview.getParams(), null) %>
 
 		<div class="tools" id="compare_tools">
 			<div class="tool_select_toggle" title="Click to select all">

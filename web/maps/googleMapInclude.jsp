@@ -1,8 +1,8 @@
 <%-- Static include that draws a map: the including page's variable map (org.calacademy.antweb.Map), by running its
      JavaScript call map.getGoogleMapFunction() in a Leaflet container 400 ms after the page loads. Size by object:
      dynamic (974 x 650, with the map's subtitle), thirds (262 x 262), else small (232 x 232) with an "Enlarge Map"
-     link to bigMap.do (the taxon, specimen, locality or collection, plus the place's parameters except for
-     localities and collections). Bots get "Log In to see maps." instead. Counts the maps shown
+     link to bigMap.do (the taxon, specimen, locality or collection, plus the place's parameters for a taxon
+     only). Bots get "Log In to see maps." instead. Counts the maps shown
      (Map.addToDisplayMapCount). Included, after maps/googleMapPreInclude.jsp, by overview-body, specimen-body,
      collection-body, locality-body, group-body, search/fieldGuide-body and dynamicMap-body; uses their variables
      map, object, objectName, mapType and overview. Docs: docs/flows/places.md (Maps). Tests:
@@ -63,6 +63,8 @@
     String objectParam = "";
     if ("taxonName".equals(object) || "specimen".equals(object)) {
         objectParam = object + "=" + org.calacademy.antweb.util.Html.url(objectName) + "&";
+        // a specimen's map is the specimen's own: no place parameters (2026-12-21)
+        if ("specimen".equals(object)) { overviewParam = ""; }
     } else if ("locality".equals(object) || "collection".equals(object)) {
         objectParam = object + "=" + org.calacademy.antweb.util.Html.url(objectName) + "&";
         overviewParam = "";

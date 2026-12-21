@@ -375,6 +375,10 @@ public final class SearchAction extends DispatchAction {
 			//session.setAttribute("title", pageTitle);  // now redundant. Could change the client code as well.
 			session.setAttribute("map", map);
 			session.setAttribute("chosenList", map.getChosenList());
+			// dynamicMap.jsp shows this request's map under its own title (2026-12-21): the title left in the
+			// session by an earlier big map headed a search's map ("Map of Diana" over a Mayotte search).
+			request.setAttribute("map", map);
+			request.setAttribute("mapTitle", map.getTitle());
 
 			return mapping.findForward("dynamicMap");
           }

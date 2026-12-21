@@ -3,7 +3,8 @@
      museum, else taxon), the taxon's or specimen's links and hierarchy, the map (maps/googleMapInclude.jsp, large),
      a link to the same map limited to the country or adm1 (geolocaleFocus=true), and, unless the map was made in the
      last minute, the cache note with Refresh map for curators. Reads the session attributes map, taxon, specimen and
-     title; ends without output when the session holds no taxon. Docs: docs/flows/places.md (Maps). Tests:
+     title for mapResults.do, the request attributes map, mapTitle, mapTaxon and mapSpecimen for bigMap.do and the
+     search's map; ends without output when mapResults.do finds no taxon in the session. Docs: docs/flows/places.md (Maps). Tests:
      tests/e2e/test_specimen_pages.py (test_specimen_map, test_taxon_and_place_maps), tests/unit/test_map_popups.py. --%><%@ page language="java" %>
 <%@ page errorPage = "error.jsp" %>
 <%@ taglib uri="/WEB-INF/struts-bean.tld" prefix="bean" %>
@@ -25,16 +26,33 @@
 <%
 // title, map, chosenList
 
-   Map map = (Map) session.getAttribute("map");
+   // bigMap.do (BigMapAction) gives the map, its title, its taxon and its specimen with the request (2026-12-21):
+   // the page shows this request's map, not what another page left in the session (a specimen's map was headed
+   // with another taxon, a collection's with another country). So does the search's map output (SearchAction);
+   // the map of chosen results (mapResults.do) still comes with the session.
+   boolean mapOfThisRequest = request.getAttribute("map") instanceof Map;
+   Map map = mapOfThisRequest ? (Map) request.getAttribute("map") : (Map) session.getAttribute("map");
    //A.log("dynamicMap-body.jsp map:" + map + " isMapLocalities:" + map.isMapLocalities());
 
-   Taxon taxon = (Taxon) session.getAttribute("taxon");
+   Taxon taxon = null;
+   if (request.getAttribute("mapTaxon") instanceof Taxon) {
+     taxon = (Taxon) request.getAttribute("mapTaxon");
+   } else if (mapOfThisRequest) {
+     taxon = new Taxon();   // a map of a specimen, a place, a collection or a locality: no taxon of its own
+   } else {
+     taxon = (Taxon) session.getAttribute("taxon");
+   }
    if (taxon == null) {
      AntwebUtil.log("dyanamicMap-body.jsp taxon not found");
      return;
    }
    //A.log("dynamicMap-body.jsp taxon:" + taxon.getClass());
-   Specimen specimen = (Specimen) session.getAttribute("specimen");
+   Specimen specimen = null;
+   if (request.getAttribute("mapSpecimen") instanceof Specimen) {
+     specimen = (Specimen) request.getAttribute("mapSpecimen");
+   } else {
+     specimen = (Specimen) session.getAttribute("specimen");
+   }
 
    if (org.calacademy.antweb.util.HttpUtil.isStaticCallCheck(request, out)) return;
    
@@ -62,7 +80,7 @@
     
     boolean isSearch = false;
  
-	String title = (String) session.getAttribute("title");
+	String title = mapOfThisRequest ? (String) request.getAttribute("mapTitle") : (String) session.getAttribute("title");
 
     String cacheNote = "";
     boolean justCached = false;
@@ -83,12 +101,17 @@
     boolean isLocality = false;
     boolean isSpecimen = false;
     boolean isTaxon = request.getParameter("taxonName") != null;
+    // A map of a specimen, a collection or a locality is headed with that alone, also when an old link carries a
+    // place (2026-12-21: Enlarge Map of a specimen added the place of the session, and the page was headed
+    // "Country: ...").
+    boolean namesOwnObject = !isTaxon && (request.getParameter("specimen") != null
+        || request.getParameter("collection") != null || request.getParameter("locality") != null);
     String link_params = "";
 
     boolean isGeolocale = false;
     String adm1Name = request.getParameter("adm1Name");
     String countryName = request.getParameter("countryName");
-    if (!isTaxon && (adm1Name != null || countryName != null)) isGeolocale = true;
+    if (!isTaxon && !namesOwnObject && (adm1Name != null || countryName != null)) isGeolocale = true;
     
     boolean isMuseum = false;
     if (request.getParameter("museumCode") != null) isMuseum = true;
@@ -101,7 +124,7 @@
         isSearch = true;
         if (title == null) title = map.getTitle(); //"Map of Selected Results"; 
         mapType += "Search";     
-    } else if (adm1Name != null || countryName != null) {
+    } else if (!namesOwnObject && (adm1Name != null || countryName != null)) {
       if (countryName != null) {
         mapType += "Country";
         title = "Country: " + Html.esc(request.getParameter("countryName")); 
@@ -285,7 +308,7 @@
           <% if (true) { 
                boolean isGeolocaleFocus = "true".equals(request.getParameter("geolocaleFocus"));
                String url = HttpUtil.getTarget(request);
-               if (!isGeolocaleFocus && (adm1Name != null || countryName != null)) {
+               if (isTaxon && !isGeolocaleFocus && (adm1Name != null || countryName != null)) {
                  url += "&geolocaleFocus=true";
 
                  String prettyStr = "";
