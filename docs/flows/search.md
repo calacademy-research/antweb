@@ -41,6 +41,17 @@ Every result view (specimen list, species list, View images, map, Compare images
 
 The specimen list without a sort is by taxon name, then code (`SearchAction.listSort()`); names in brackets such as "(indet)" come after the named species of their genus.
 
+## Type search (2026-12-21)
+
+Decided by Brian Fisher: every protonym has a type; a type search lets the user give the protonym and the type status; not every protonym is a current valid name. An ordinary name search is unchanged (the name a specimen carries: its current valid name or a morphospecies). Code: `search/TypeOf.java`.
+
+- **A type search** is a search with "Type of (protonym)" (`typeOf=`), a Type status (`type=`) or "Type specimens only" (`types=on`). It never filters by the status of the name: `AdvancedSearch.buildWhere()` leaves the `statusSet` condition out (the classic form sends `statusSet=all`, five statuses, with every search, so types under a homonym, an unavailable name or another status were left out), and the "Searched:" line does not name a status. Other searches keep their status filter.
+- **Type of (protonym)**, on the All filters page (`filters-body.jsp`, under Type status) and the classic form (`advancedSearch-body.jsp`, Type Information): the name as first described, valid or not. `TypeOf.condition()` finds specimens with a non-empty `type_status` that are types of it: (1) the type status names it, "Syntype of Cataulacus regularis Forel, 1892" (read by the rules of `SpecimenShow.typeName()`, so what is matched is what is shown); (2) only when the type status names no name at all ("holotype"): the specimen carries the name (`genus`, `species`, `subspecies`), was uploaded under it (`original_taxon_name`), or carries the `current_valid_name` of a taxon row of that name. A specimen whose type status names another name is never found by (2). It combines (AND) with the Type status field. Several names may be given, separated by commas or lines. An entry that is not a name of two or three words (a genus alone) is looked for in the type status after " of " only.
+- **Rows of a type search** (`specimenReport.jsp`, class `sd_type_line`): Protonym (the name the type status names; for a row found by (2), the searched name with "(not stated in type status)": it may be a type of another protonym now under the same valid name), Type status (the full text) and Current valid name (the name itself when valid, else `taxon.current_valid_name` when AntWeb has that name as valid, linked to its page; nothing for a morphospecies, a homonym or a missing valid name). The specimen download of a type search ends with the columns `Protonym` and `CurrentValidName` (`TypeOf.downloadColumns()`).
+- **Searched line and tab title**: "Type of Cataulacus regularis", then the type status if given. Edit search refills the field (by its name, like every field).
+- **Speed**: every typeOf condition is on rows with a type status, as "Type specimens only" is; `type_status` has no index, so a type search reads the specimen table once, as before. No index was added (an index on `original_taxon_name` would not be used: that test is one of several joined by "or" on type rows only).
+- **Protonym from AntCat**: not used. The export gives `original_combination` (a flag editors set on a taxon) and `was_original_combination` (the name of the first taxon flagged so whose current taxon is this one; `Exporters::Antweb::TaxonAttributes` in AntCat), not the protonym of each name, so the Protonym shown is the one written in the type status.
+
 ## Code path
 
 - `search.SearchAction.execute()` (a `DispatchAction` on `searchMethod`): sets the session's place to none, `Check.busy()`, then `advancedSearch()`, `descEditSearch()` or `recentImageSearch()`. No or unknown searchMethod: message "Invalid searchType:... Case#:N. Please report behavior to ...". `recentImageSearch` must be followed by another parameter (`&daysAgo=...`), else a message.
@@ -80,6 +91,7 @@ The specimen list without a sort is by taxon name, then code (`SearchAction.list
 | `test_login_needed.py` | map, compare and field guide of results need a login |
 | `test_browser.py` | the header boxes' suggestions in a real browser |
 | `test_check57_merges.py::test_search_redirects_to_advanced_search` | search.do |
+| junit `TypeOfSearchTest` (CI), `tests/unit/test_type_of_search.py`; `test_browser.py::test_type_of_field_searches_and_is_refilled_by_edit_search`, `test_type_search_ignores_the_name_status_filter`, `test_an_ordinary_search_has_no_type_line`, `test_classic_form_has_the_type_of_field` | the type search: Type of (protonym), no status filter, the row's Protonym, Type status and Current valid name |
 
 ## Search rules decided on 2026-10-27
 

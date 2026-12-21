@@ -108,6 +108,11 @@
           <span class="af_pair"><select name="speciesSearchType" aria-label="Species match"><option value="equals">is</option><option value="contains">contains</option></select><input type="text" id="af_species" name="species" placeholder="e.g. rogeri"></span></div>
         <div class="af_row"><label for="af_type">Type status</label>
           <input type="text" id="af_type" name="type" placeholder="e.g. holotype"></div>
+        <%-- Type of (protonym), 2026-12-21 (Brian Fisher): the type specimens of a name as first described, whatever
+             name they carry today (TypeOf). Several names: separated by commas. --%>
+        <div class="af_row"><label for="af_typeof">Type of (protonym)</label>
+          <input type="text" id="af_typeof" name="typeOf" placeholder="e.g. Cataulacus regularis" aria-describedby="af_typeof_hint">
+          <span class="af_hint" id="af_typeof_hint">The name as first described, valid or not, e.g. Cataulacus regularis. Finds its type specimens whatever name they carry today.</span></div>
         <label class="af_check"><input type="checkbox" name="types" value="on"> Type specimens only</label>
       </fieldset>
 

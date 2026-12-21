@@ -711,6 +711,18 @@ textarea.adv_list { display:block; width:100%; max-width:420px; box-sizing:borde
 
 			<br clear=all>
 
+			<%-- Type of (protonym), 2026-12-21 (Brian Fisher): the type specimens of a name as first described (TypeOf) --%>
+			<div class=adv_left_col>
+			<label for="typeOf">Type of (protonym):</label>
+			</div>
+			<div class=adv_right_col>
+			<html:text styleClass="input_150" styleId="typeOf" property="typeOf"/>
+			</div>
+			<br clear=all>
+			<div id="typeOf_hint" style="font-size:12px; color:#555; margin:2px 0 6px;">The name as first described, valid or not, e.g. Cataulacus regularis. Finds its type specimens whatever name they carry today.</div>
+
+			<br clear=all>
+
 			<div class=adv_left_col>
 				<% 
 				//if (AntwebProps.isDevMode()) AntwebUtil.log("images:" + advancedSearchForm.getImages()); 

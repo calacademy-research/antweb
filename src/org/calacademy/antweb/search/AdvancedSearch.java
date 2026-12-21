@@ -54,6 +54,7 @@ public class AdvancedSearch extends GenericSearch implements Serializable {
     private String adm2SearchType;
 
     private String typeDesignation;
+    private String typeOf;   // "Type of (protonym)" (2026-12-21): the type specimens of a name as first described, TypeOf
 
     private String localityName;
     private String localityNameSearchType;
@@ -287,6 +288,8 @@ theQuery += " from taxon left outer join specimen as sp on taxon.taxon_name = sp
                 //where.add("sp.type='" + typeDesignation + "'");
                 where.add("sp.type_status like '%" + DBUtil.escapeQuotes(typeDesignation) + "%'");
             }
+            String typeOfSql = TypeOf.condition(typeOf);
+            if (typeOfSql != null) where.add(typeOfSql);
             if (method != null && method.length() > 0) {
                 where.add(getSearchString("sp.method", methodSearchType, method));
             }
@@ -403,7 +406,12 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
 */ 
             //A.log("createInitialResults() validNames:" + getValidNames() + " statusSet:" + getStatusSet());
 
-            if (getStatusSet() != null && getStatusSet().length() > 0) {
+            // A type search never filters by the status of the name (Brian Fisher, 2026-12-21): the classic form sends
+            // statusSet=all for every visitor, and "all" is five statuses, so types under a homonym, an unavailable
+            // name or any other status were left out. The criterion it was is not asked for in its place.
+            if (TypeOf.isTypeSearch(getTypes(), typeDesignation, typeOf)) {
+                if (getStatusSet() != null && getStatusSet().length() > 0) --sufficientCriteria;
+            } else if (getStatusSet() != null && getStatusSet().length() > 0) {
                 String statusCriteria = new StatusSet(getStatusSet()).getCriteria("sp");
 
                 if (!"all".equals(getStatusSet()) 
@@ -447,7 +455,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
     // Built once: reading rows (getListFromRset) overwrites the "name" field, a criterion of buildWhere().
     private String pagedWhere = null;
 
-    String getPagedWhere() throws SearchException {
+    public String getPagedWhere() throws SearchException {
         if (pagedWhere != null) return pagedWhere;
         String w = buildWhere();
         if ("on".equals(getImagesOnly())) w += " and exists (select 1 from image where image.image_of_id = sp.code)";
@@ -1298,6 +1306,12 @@ add status to specimen
     }
     public void setTypeDesignation(String typeDesignation) {
         this.typeDesignation = typeDesignation;
+    }
+    public String getTypeOf() {
+        return this.typeOf;
+    }
+    public void setTypeOf(String typeOf) {
+        this.typeOf = typeOf;
     }
 
     public String getOwnedBy() {

@@ -483,10 +483,13 @@ public final class SearchAction extends DispatchAction {
             // the search has run: from here on the answer is the file
             startFile(response, downloadFileName("specimens"));
             java.io.PrintWriter writer = response.getWriter();
-            writer.write(Specimen.getDataHeader() + "\n");
+            // a type search (2026-12-21): two more columns at the end, as its rows show them (TypeOf)
+            boolean typeSearch = TypeOf.isTypeSearch(searchParameters.getTypes(), searchParameters.getTypeDesignation(), searchParameters.getTypeOf());
+            writer.write(Specimen.getDataHeader() + (typeSearch ? TypeOf.DOWNLOAD_HEADER : "") + "\n");
             for (String code : codes) {
                 Specimen specimen = new Specimen(code, null, connection, false);   // without its images
-                writer.write(specimen.getData(connection) + "\n");
+                writer.write(specimen.getData(connection)
+                    + (typeSearch ? TypeOf.downloadColumns(specimen.getTypeStatus(), searchParameters.getTypeOf(), specimen.getTaxonName(), specimen.getStatus()) : "") + "\n");
                 ++written;
             }
         } finally {

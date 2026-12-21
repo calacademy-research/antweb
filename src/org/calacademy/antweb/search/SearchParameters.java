@@ -57,6 +57,7 @@ public final class SearchParameters extends AdvancedSearchForm {
         bioregion = asForm.getBioregion();
         adm1 = asForm.getAdm1();
         typeDesignation = asForm.getTypeDesignation();
+        typeOf = asForm.getTypeOf();
         localityName = asForm.getLocalityName();
         localityCode = asForm.getLocalityCode();
         places = asForm.getPlaces();
@@ -179,6 +180,7 @@ public final class SearchParameters extends AdvancedSearchForm {
         country = null;
         adm1 = null;
         typeDesignation = null;
+        typeOf = null;
         adm2 = null;
         adm2s = null;
         localityName = null;
@@ -288,6 +290,7 @@ public final class SearchParameters extends AdvancedSearchForm {
         + ", country=" + country
         + ", adm1=" + adm1
         + ", typeDesignation=" + typeDesignation
+        + ", typeOf=" + typeOf
         + ", adm2=" + adm2
         + ", localityName=" + localityName
         + ", localityCode=" + localityCode
