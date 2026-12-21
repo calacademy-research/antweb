@@ -100,7 +100,10 @@ def test_sorted_list_keeps_the_place_of_its_address(path, param, place):
     assert title(b).startswith(place + " Ants ("), f"{path}: title {title(b)!r}"
     assert any(place in h for h in h1(b.text)), f"{path}: headings {h1(b.text)}"
     assert "All Antweb" not in " ".join(h1(b.text)) and "All AntWeb" not in " ".join(h1(b.text)), h1(b.text)
-    own = [p for p in links(b.text, "taxonomicPage") if "orderBy=" in p or "statusSet=" in p]
+    # The column sorts (another orderBy than the address's) and the view buttons (statusSet=). The Change View menu
+    # and the region trail in the header link the same address in other places on purpose: they keep orderBy=images.
+    own = [p for p in links(b.text, "taxonomicPage")
+           if params(p).get("orderBy") not in (None, "images") or "statusSet" in params(p)]
     assert own, f"{path}: no sort or view links found"
     for link in own:
         assert place_of(link) == {param: place}, f"{path}: the link {link} does not name {place}"
