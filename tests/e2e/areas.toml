@@ -118,6 +118,7 @@ tests = [
   "test_site_links.py",
   "test_world_ant_collections.py",
   "test_taxon_pages.py",                # public page flows (road map step 2), anonymous, read-only
+  "test_scope_from_address.py",         # place and image filters from the address, not the session (2026-12-21)
   "test_specimen_pages.py",
   "test_search_pages.py",
   "test_place_pages.py",
@@ -473,6 +474,7 @@ paths = [
   "web/reports/bioregionCountryList*",
 ]
 tests = [
+  "test_scope_from_address.py",        # place and image filters from the address, not the session (2026-12-21)
   "test_place_recalc.py",              # Update statistics on a country and an adm1, as admin (2026-11-03)
   "test_island_countries.py",          # Hawaii and Galapagos Islands are their own countries: parent's note, API, specimen page, endemics (2026-11-11)
   "test_fossil_page_counts.py",        # Fossil Ants and AntCat list pages name and open their own views (2026-11-11)
@@ -550,6 +552,7 @@ paths = [
 tests = [
   "test_specimen_pages.py",            # specimen images and image pages (step 2)
   "test_images_anywhere.py",           # images from anywhere (2026-10-27)
+  "test_scope_from_address.py",        # caste and shot view from the address (2026-12-21)
   "test_exif_view.py",
   "test_image_picker.py",
   "test_world_ant_collections.py",
@@ -589,6 +592,7 @@ paths = [
 ]
 tests = [
   "test_taxon_pages.py",               # taxon pages, the place filter, the Taxa box (step 2)
+  "test_scope_from_address.py",        # place and image filters from the address, not the session (2026-12-21)
   "test_specimen_pages.py",            # specimen, images, locality, collection, maps (step 2)
   "test_previous_determinations.py",
   "test_display_cleanup.py",
