@@ -37,7 +37,7 @@ def test_project_parameter_filters_by_species_list():
     listed = fetch(SEARCH + "&project=worldants&resultRank=specimen")
     for r in (plain, listed):
         assert_ok(r)
-        assert "Advanced Search Results" in h1(r.text), h1(r.text)
+        assert "Specimens" in h1(r.text), h1(r.text)   # the view name (2026-12-21; was "Advanced Search Results")
         assert "Project is" not in r.text, "the search description names a project"
     assert "Species list is" in listed.text and "Species list is" not in plain.text, "the search does not name the species list"
     a, b = SHOWING.search(plain.text), SHOWING.search(listed.text)
@@ -48,12 +48,12 @@ def test_project_parameter_filters_by_species_list():
 
 
 def test_search_by_genus_rank_lists_genera():
-    """resultRank=genus: "Advanced Search Genus Results", "N genera (from M specimens)", each genus linked."""
+    """resultRank=genus: headed "Genus list", "N genera (from M specimens)", each genus linked."""
     r = fetch(SEARCH + "&resultRank=genus")
     assert_ok(r)
     # the tab names the view and the search (2026-12-21; was "Search Results by Taxon - AntWeb" for every search)
     assert title(r) == "Genus list: Country is Comoros - AntWeb", title(r)
-    assert "Advanced Search Genus Results" in h1(r.text), h1(r.text)
+    assert "Genus list" in h1(r.text), h1(r.text)
     m = BY_TAXON.search(r.text)
     assert m, "no 'N genera (from M specimens)' line"
     n, word, specimens = _num(m.group(1)), m.group(2), _num(m.group(3))
@@ -75,7 +75,7 @@ def test_genus_filter_narrows_the_specimen_list():
     one = fetch(SEARCH + f"&genusSearchType=equals&genus={genera[0]}&resultRank=specimen")
     for r in (country, one):
         assert_ok(r)
-        assert "Advanced Search Results" in h1(r.text), h1(r.text)
+        assert "Specimens" in h1(r.text), h1(r.text)   # the view name (2026-12-21; was "Advanced Search Results")
     total_country = _num(SHOWING.search(country.text).group(3))
     m = SHOWING.search(one.text)
     assert m, f"no 'Showing' line for genus {genera[0]}"
@@ -96,7 +96,7 @@ def _search_then_reshow():
 def test_results_shown_again_from_the_session():
     """advancedSearchResults.do shows the specimens of the session's last search page again."""
     first, again = _search_then_reshow()
-    assert "Advanced Search Results" in h1(again.text), h1(again.text)
+    assert "Specimens" in h1(again.text), h1(again.text)
     assert SHOWING.search(again.text), "no 'Showing' line"
     codes = lambda page: {(params(p).get("code") or params(p).get("name") or "").lower() for p in links(page, "specimen")}
     assert codes(first.text) and codes(again.text) == codes(first.text)

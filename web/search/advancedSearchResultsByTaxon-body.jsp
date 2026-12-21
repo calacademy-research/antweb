@@ -56,7 +56,7 @@ function selectAll(thisForm) {
 
 <!-- Body of Text Begins -->
 <div id="page_contents">
-    <h1>Advanced Search <%= Html.esc((new Formatter()).capitalizeFirstLetter(resultRank)) %> Results</h1>
+    <h1 id="view_heading"><%= org.calacademy.antweb.search.SearchLinks.viewHeading("species", resultRank) %></h1>
     <div class="links"></div>
     <div id="antcat_view"></div>
     <div class="clear"></div>

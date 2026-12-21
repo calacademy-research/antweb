@@ -75,6 +75,15 @@ public final class SearchLinks {
         return "Specimen list";
     }
 
+    /**
+     * The heading of a result view: the name its tool bar button has ("Specimens", "Species list", "Map"; 2026-12-21:
+     * the pages were headed "Advanced Search Results", "Advanced Search Species Results", "Mapping Search Results").
+     */
+    public static String viewHeading(String view, String resultRank) {
+        if (view == null || "list".equals(view)) return "Specimens";
+        return viewName(view, resultRank);
+    }
+
     /** The search line as it stands in a title: one line of plain text (the layout escapes it), cut at a word at
      *  about TITLE_LINE_MAX characters, then "...". */
     public static String titleLine(String searchLine) {

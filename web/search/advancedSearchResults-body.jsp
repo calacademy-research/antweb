@@ -98,7 +98,7 @@ if (advancedSearchResults == null) {
 %>    
 
 <div id="page_contents">
-<h1>Advanced Search Results</h1>
+<h1 id="view_heading"><%= org.calacademy.antweb.search.SearchLinks.viewHeading("list", null) %></h1>
 <% 
   String note = "";
   if (!HttpUtil.isOnline()) note = "<h2>&nbsp;&nbsp;&nbsp;<font color=red>Warning.</font>  Offline.  Javascript features will not work.</h2>";
