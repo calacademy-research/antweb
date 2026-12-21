@@ -112,4 +112,14 @@ public class SmartSuggestTest extends TestCase {
         assertEquals(Arrays.asList("combo", "code", "name", "place"),
             SmartSuggest.groupOrder("CASENT 0005966", Arrays.asList(), Arrays.asList()));
     }
+
+    /** Reviewers 2026-12-21: the names were ordered by length alone, so a species with a short epithet came before
+     *  a genus with a longer name ("las": Lasius ab before Lasiophanes). Genera (one word) come before species. */
+    public void testGeneraComeBeforeSpecies() {
+        List<String> all = Arrays.asList("Lasius ab", "Lasius niger", "Lasiophanes", "Lasius", "Acropyga lasia");
+        List<SmartSuggest.Item> names = SmartSuggest.build("las", lookup(all), lookup(PLACES), List.of()).names;
+        List<String> labels = new java.util.ArrayList<>();
+        for (SmartSuggest.Item i : names) labels.add(i.label);
+        assertEquals(Arrays.asList("Lasius", "Lasiophanes", "Lasius ab", "Lasius niger", "Acropyga lasia"), labels);
+    }
 }
