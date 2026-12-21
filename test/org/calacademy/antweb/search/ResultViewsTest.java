@@ -96,8 +96,16 @@ public class ResultViewsTest extends TestCase {
         p.setTypes("off");
         p.setDateCollected("2020-01-01");
         p.setDateCollectedSearchType("greaterThanOrEqual");
-        assertEquals("Genus is Tapinoma \u00b7 Collected by contains Fisher \u00b7 Only specimens with images \u00b7 Country is Madagascar"
+        // values are shown as typed (2026-12-21, C15: "Malaise, sifted litter" read "Malaise, Sifted Litter"); a
+        // subfamily or genus keeps its capital, as AntWeb writes the name whatever the case of a link
+        assertEquals("Genus is Tapinoma \u00b7 Collected by contains fisher \u00b7 Only specimens with images \u00b7 Country is Madagascar"
             + " \u00b7 Date collected is at least 2020-01-01", AdvancedSearchAction.getSearchLine(p));
+        SearchParameters typed = new SearchParameters();
+        typed.setMethod("Malaise, sifted litter");
+        typed.setMethodSearchType("contains");
+        typed.setElevation("high");
+        typed.setElevationSearchType("equals");
+        assertEquals("Method contains Malaise, sifted litter \u00b7 Elevation is high", AdvancedSearchAction.getSearchLine(typed));
         // a pasted list reads as in the title
         SearchParameters names = new SearchParameters();
         names.setName("Mystrium rogeri\nMystrium mysticum");
