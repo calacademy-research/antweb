@@ -182,7 +182,7 @@ function chooseTarget(theForm) {
   </logic:equal>
 
   <logic:notEqual name="showTaxon" property="nextRank" value="Specimens"> 
-    <div class="ratio_name"><a href="description.do?<%= child.getBrowserParams() %>"><%= child.getPrettyName() %></a></div>
+    <div class="ratio_name"><a href="description.do?<%= child.getBrowserParams() %>"><%= org.calacademy.antweb.TaxonPages.daggerName(child) %></a></div>
   </logic:notEqual>
 
   <div class="clear"></div>

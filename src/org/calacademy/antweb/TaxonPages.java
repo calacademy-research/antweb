@@ -216,4 +216,34 @@ public final class TaxonPages {
         }
         return s;
     }
+
+    // ------------------------------------------------------------------------------------------- tool names
+
+    /**
+     * The old Compare Images (getComparison.do), named for what it shows: "Overview of all species" on a genus,
+     * "Overview of all genera" on a subfamily. nextRank is the plural rank of the taxon's children ("Species").
+     */
+    public static String overviewOfAllLabel(String nextRank) {
+        return "Overview of all " + (nextRank == null ? "names" : nextRank.toLowerCase(Locale.ROOT));
+    }
+
+    /** The old Map Species / Map Genera (mapComparison.do): "Maps by species", "Maps by genus". */
+    public static String mapsByLabel(String nextRank) {
+        String one = Rank.getSingularRank(nextRank);
+        return "Maps by " + (one == null ? "name" : one.toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * The new comparison (Compare images side by side) offers every species of the taxon to choose from: from genus
+     * rank down. A subfamily's page listed thousands (9,635 checkboxes on Myrmicinae); there the genus pages offer it.
+     */
+    public static boolean offersCompareSideBySide(String rank) {
+        return Rank.GENUS.equals(rank) || Rank.SPECIES.equals(rank) || Rank.SUBSPECIES.equals(rank);
+    }
+
+    /** A child's name as text for a list of images: a fossil name keeps its dagger. Escaped. */
+    public static String daggerName(Taxon taxon) {
+        if (taxon == null) return "";
+        return (taxon.getIsFossil() ? "&dagger;" : "") + org.calacademy.antweb.util.Html.esc(taxon.getPrettyName());
+    }
 }

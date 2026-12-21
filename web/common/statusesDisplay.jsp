@@ -42,8 +42,9 @@
     String sdCurrent = statusSet;
     String sdPlural = sdRowRank == null ? null : Rank.getPluralRank(sdRowRank);
 %>
-       <div id="status_toggle" class="view-switch" role="group" aria-label="View">
-           <span class="view-switch-label"><a href="<%= AntwebProps.getDomainApp() %>/statusDisplayPage.do" target="new" title="What the name statuses (valid, morphospecies, indet ...) mean">View</a>:</span>
+       <%-- "Names" (2026-12-21): on an Images tab this and the shot menu were both labelled "View:". The help is the "?". --%>
+       <div id="status_toggle" class="view-switch" role="group" aria-label="Names shown">
+           <span class="view-switch-label"><span id="names_label">Names</span> <a id="names_help" href="<%= AntwebProps.getDomainApp() %>/statusDisplayPage.do" target="new" title="What the name statuses (valid, morphospecies, indet ...) mean">?</a>:</span>
            <span id="change_status" class="view-buttons" data-status-set="<%= Html.escAttr(sdCurrent) %>">
 <%
     // the Fossil button only when the list has fossil names here (Brian Fisher, 2026-11-02; ListView.HAS_FOSSIL_ATTR)

@@ -1,7 +1,10 @@
 <%-- The Tools bar of taxon pages, statically included by showBrowse-body.jsp, taxonPage-body.jsp and
-     taxonChildImages.jsp (uses taxon, overview, util): Compare Images (getComparison.do), Map (mapComparison.do, not
-     for species), Field Guide (fieldGuide.do, genus and subfamily), Download Data (getSpecimenList.do, when the
-     taxon has a genus) and, for admins on a genus images.do page, Image Search. Docs: docs/flows/taxon-pages.md,
+     taxonChildImages.jsp (uses taxon, overview, util). One set of names (2026-12-21): View images and Compare side by
+     side (the new tools: an Advanced Search of the taxon in the page's place; Compare from genus rank down), Overview
+     of all species / genera (the old Compare Images, getComparison.do), Maps by species / genus (the old
+     mapComparison.do; not for species and not for the family), Field guide (fieldGuide.do, genus and subfamily),
+     Download (getSpecimenList.do, when the taxon has a genus) and, for administrators on a genus images.do page,
+     Image Search. No tools for an old name with no specimens. Docs: docs/flows/taxon-pages.md,
      docs/guides/downloads.md. --%> <!-- pageToolLinks.jsp -->
 <%
   String coming_from = null;
@@ -38,13 +41,19 @@
     String tqBase = AntwebProps.getDomainApp() + "/" + tq;
 %>
             <div class="tool_label"><a id="taxon_view_images" rel="nofollow" href="<%= org.calacademy.antweb.util.Html.escAttr(tqBase + "&output=viewImages") %>">View images</a></div>
-            <div class="tool_label"><a id="taxon_compare_species" rel="nofollow" href="<%= org.calacademy.antweb.util.Html.escAttr(tqBase + "&output=compareImages") %>">Compare species</a></div>
-<% } %>
-            <div class="tool_label"><a href="getComparison.do?<bean:write name="taxon" property="browserParams" /><%= coming_from %>">Compare Images</a></div>
+<%   // Compare side by side lists every species of the taxon to choose from: from genus rank down (2026-12-21: a
+     // subfamily listed thousands, 9,635 checkboxes on Myrmicinae). TaxonPages.offersCompareSideBySide.
+     if (org.calacademy.antweb.TaxonPages.offersCompareSideBySide(taxon.getRank())) { %>
+            <div class="tool_label"><a id="taxon_compare_species" rel="nofollow" href="<%= org.calacademy.antweb.util.Html.escAttr(tqBase + "&output=compareImages") %>">Compare side by side</a></div>
+<%   }
+   } %>
+<%-- The old tools stay until their replacements do what they did (Brian Fisher 2026-12-18), under names that say what
+     each shows (2026-12-21): Overview of all species (was Compare Images), Maps by species (was Map Species). --%>
+            <div class="tool_label"><a id="taxon_overview_of_all" href="getComparison.do?<bean:write name="taxon" property="browserParams" /><%= coming_from %>"><%= org.calacademy.antweb.TaxonPages.overviewOfAllLabel(taxon.getNextRank()) %></a></div>
 <% // Not at family rank (2026-12-21): the family's subfamilies are not mapped on one page (it showed a heading and
    // nothing else); the family's Map tab offers each subfamily's map.
    if (!Rank.SPECIES.equals(taxon.getRank()) && !Rank.SUBSPECIES.equals(taxon.getRank()) && !Rank.FAMILY.equals(taxon.getRank())) { %>
-            <div class="tool_label"><a href="mapComparison.do?<bean:write name="taxon" property="browserParams" /><%= coming_from %>">Map <bean:write name="taxon" property="nextRank"/></a></div>
+            <div class="tool_label"><a id="taxon_maps_by" href="mapComparison.do?<bean:write name="taxon" property="browserParams" /><%= coming_from %>"><%= org.calacademy.antweb.TaxonPages.mapsByLabel(taxon.getNextRank()) %></a></div>
 <% }
 
       //if (AntwebProps.isDevMode()) AntwebUtil.log("pageToolLinks.jsp childrenHaveImages:" + taxon.getChildrenHaveImages()); 
@@ -70,10 +79,10 @@
       }
       String fieldGuideUrl = AntwebProps.getDomainApp() + "/fieldGuide.do";
 %>
-            <div class="tool_label"><a href="<%= fieldGuideUrl %>?<%= fieldGuideParams %><%= overview.getParams() %>&rank=<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.url(ptRank)) %><%= coming_from %>">Create Field Guide</a></div>
+            <div class="tool_label"><a href="<%= fieldGuideUrl %>?<%= fieldGuideParams %><%= overview.getParams() %>&rank=<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.url(ptRank)) %><%= coming_from %>">Field guide</a></div>
 <% } %>
 <% if (Utility.notBlank(taxon.getGenus())) { %>
-            <div class="tool_label"><span id="download_data" onclick="loadTabData('<%= util.getDomainApp() %>', 'getSpecimenList.do?<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.js(overview.getParams())) %>&taxonName=<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.js(taxon.getTaxonName())) %>'); return false;">Download Data</span></div>
+            <div class="tool_label"><span id="download_data" onclick="loadTabData('<%= util.getDomainApp() %>', 'getSpecimenList.do?<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.js(overview.getParams())) %>&taxonName=<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.js(taxon.getTaxonName())) %>'); return false;">Download</span></div>
 <% }
 
   if (LoginMgr.isAdmin(request)) {

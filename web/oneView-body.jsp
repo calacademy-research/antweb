@@ -120,6 +120,7 @@ function changeView(newView, linkParams, showRank) {
 	<b>Show:&nbsp;&nbsp; <input type="radio" name="view" value="head" onClick="changeView('Head', '<%= linkParams + chosen %>', '<%= showRank %>');" <%= shot.equals("Head")?"checked":"" %>> Head
 	&nbsp;&nbsp; <input type="radio" name="view" onClick="changeView('Profile', '<%= linkParams + chosen %>','<%=showRank%>');" value="profile"  <%= shot.equals("Profile")?"checked":"" %>> Profile
 	&nbsp;&nbsp; <input type="radio" name="view" value="dorsal" onClick="changeView('Dorsal', '<%= linkParams + chosen %>','<%=showRank %>');"  <%= shot.equals("Dorsal")?"checked":"" %>> Dorsal 
+	&nbsp;&nbsp; <input type="radio" name="view" value="ventral" onClick="changeView('Ventral', '<%= linkParams + chosen %>','<%=showRank %>');"  <%= shot.equals("Ventral")?"checked":"" %>> Ventral
 	&nbsp;&nbsp; <input type="radio" name="view" value="label" onClick="changeView('Label', '<%= linkParams + chosen  %>','<%=showRank%>');"  <%= shot.equals("Label")?"checked":"" %>> Label </b>
 	</div>
 </div>
@@ -180,7 +181,7 @@ function changeView(newView, linkParams, showRank) {
 <div class="slide half <% if (position == first) { %> first<% } %><% if (position == second) { %> last<% } %> ratio">
     <div class="adjust_compare">
         <img src="<%= AntwebProps.getImgDomainApp() %><%= picture %>" onclick="window.location='bigPicture.do?name=<%= code %>&number=1&shot=<%= preShortHand %>'"><br />
-        <a href="bigPicture.do?name=<%= code %>&number=1&shot=<%= preShortHand %>"><%= thisChild.getPrettyName() %></a>
+        <a href="bigPicture.do?name=<%= code %>&number=1&shot=<%= preShortHand %>"><%= org.calacademy.antweb.TaxonPages.daggerName(thisChild) %></a>
 </div>
 </div>
 <% } else { %>
@@ -188,7 +189,7 @@ function changeView(newView, linkParams, showRank) {
               <div class="hover half" onclick="window.location='bigPicture.do?name=<%= code %>&number=1&shot=<%= preShortHand %>'"></div>
               <div class="top_gradient half"></div>
               <div class="name half"> 
-                  <a href="bigPicture.do?name=<%= code %>&number=1&shot=<%= preShortHand %>"><%= thisChild.getPrettyName() %></a>
+                  <a href="bigPicture.do?name=<%= code %>&number=1&shot=<%= preShortHand %>"><%= org.calacademy.antweb.TaxonPages.daggerName(thisChild) %></a>
               </div>
               <div class="clear"></div>
           </div>

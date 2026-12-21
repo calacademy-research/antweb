@@ -7,7 +7,7 @@
 
              <div id="status_toggle">
  
-                <div class="left">View:</div>
+                <div class="left">Shot:</div>
                 <div id="change_thumbs" class="has_options">
                     <span id="which_thumbs">Head</span>
                     <div id="thumb_choices" class="options">

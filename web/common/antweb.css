@@ -781,8 +781,10 @@ Currently on live we show:
 }
 #change_thumbs .has_options {
 }
+/* The menus are as wide as their entries and open leftwards from the control's right edge, so they stay inside the
+   window (2026-12-21: fixed widths of 37 and 97 px cut or spilled "Major/Soldier", "Alate/Dealate", "(Myrmothrix)"). */
 #change_thumbs #thumb_choices {
-    width:37px !important;
+    width:auto; min-width:100%; white-space:nowrap; left:auto; right:0;
 }
 
 #change_status {
@@ -804,7 +806,7 @@ Currently on live we show:
 #change_caste .has_options {
 }
 #change_caste #caste_choices {
-    width:97px !important;
+    width:auto; min-width:100%; white-space:nowrap; left:auto; right:0;
 }
 
 #change_subgenera {
@@ -815,7 +817,10 @@ Currently on live we show:
 #change_subgenera .has_options {
 }
 #change_subgenera #subgenera_choices {
-    width:97px !important;
+    width:auto; min-width:100%; white-space:nowrap; left:auto; right:0; max-height:70vh; overflow-y:auto;
+}
+#change_subgenera, #which_subgenera {
+    white-space:nowrap;
 }
 
 #change_subgenus {
