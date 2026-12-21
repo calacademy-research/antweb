@@ -73,4 +73,28 @@ public class SmartSuggestTest extends TestCase {
         assertEquals(Arrays.asList("combo", "code", "name", "place"),
             SmartSuggest.groupOrder("casent0103", Arrays.asList(), Arrays.asList()));
     }
+
+    /** Reviewers 2026-12-21: Enter opened the first suggestion ("campon" the genus Camponotus, the partial code
+     *  "CASENT000596" the specimen CASENT0005960). Only what was typed exactly (any case, spaces around) is opened at
+     *  once; anything else gets the page that lists the matches. */
+    public void testOnlyAnExactNameOrPlaceOrCodeIsOpenedAtOnce() {
+        assertNull(build("Myst", List.of()).direct());
+        assertNull(build("casent000106", List.of("casent0001069", "casent0001060")).direct());
+        assertEquals("description.do?taxonName=Mystrium", build("  mystrium ", List.of()).direct().url);
+        assertEquals("description.do?taxonName=Mystrium+rogeri", build("MYSTRIUM  ROGERI", List.of()).direct().url);
+        assertEquals("place.do?placeName=Madagascar", build("madagascar", List.of()).direct().url);
+        assertEquals("specimen.do?code=casent0001069", build("CASENT0001069", List.of("casent0001069", "casent00010691")).direct().url);
+        assertEquals("Mystrium in Madagascar", build("mystrium in madagascar", List.of()).direct().label);
+        assertNull(build("zzzzqq", List.of()).direct());
+    }
+
+    /** The page that lists the matches shows more of each kind than the box does. */
+    public void testTheListPageShowsMoreThanTheBox() {
+        List<String> many = new java.util.ArrayList<>(), codes = new java.util.ArrayList<>();
+        for (int i = 10; i < 40; i++) { many.add("Camponotus sp" + i); codes.add("casent00059" + i); }
+        assertEquals(SmartSuggest.PER_GROUP, SmartSuggest.build("campon", lookup(many), lookup(PLACES), codes).names.size());
+        SmartSuggest list = SmartSuggest.build("campon", lookup(many), lookup(PLACES), codes, 50);
+        assertEquals(30, list.names.size());
+        assertEquals(30, list.codes.size());
+    }
 }
