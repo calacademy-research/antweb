@@ -48,6 +48,27 @@ def test_species_images_view_counts_imaged_by_the_one_rule():
     assert "java.util.Set<String> ruleImaged = null;" in read("web/taxonChildImages.jsp")
 
 
+def test_subfamily_chart_counts_the_names_of_the_default_list():
+    """The chart "Species and specimens per subfamily" used the stored pie of every list row (Malagasy 3,050 where the
+    list has 1,470). Its species column now counts the stored names of the list's default view, by subfamily."""
+    db = read("src/org/calacademy/antweb/home/PlaceViewTotalDb.java")
+    assert "public java.util.Map<String, Integer> speciesBySubfamily(Overview overview)" in db
+    assert "from place_view_name v left join taxon t on t.taxon_name = v.taxon_name" in db
+    action = read("src/org/calacademy/antweb/OverviewAction.java")
+    assert 'request.setAttribute("placeSpeciesBySubfamily", viewTotals.speciesBySubfamily(overview));' in action
+    jsp = read("web/chart/placeCharts.jsp")
+    assert 'request.getAttribute("placeSpeciesBySubfamily")' in jsp
+    assert "PlaceCharts.listSlices(" in jsp
+
+
+def test_images_menu_species_number_is_the_default_list():
+    """The Images menu's "N Species" (shown instead of a link on large lists) was the stored count of every row."""
+    src = read("web/common/overviewHeading.jsp")
+    assert 'request.getAttribute("placeViewTotals")' in src
+    assert "Formatter.commaFormat(ohSpecies) %> Species" in src
+    assert "Formatter.commaFormat(overview.getSpeciesCount()) %> Species" not in src
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 if __name__ == "__main__":
