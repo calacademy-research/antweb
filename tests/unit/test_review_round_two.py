@@ -175,6 +175,19 @@ def test_c8_compare_images_shows_another_caste_when_the_chosen_one_has_no_image(
     assert "' is shown.'" in body
 
 
+def test_c9_the_large_image_page_keeps_the_map_tab_and_goes_back_to_the_images_tab():
+    """C9: the large image page of a specimen had no Map tab, and "Back to specimen" opened the Overview when the
+    image was opened from the Images tab. The tabs are those of the specimen's other views (SpecimenShow.tabs, Map
+    when the specimen has coordinates); the Images tab's links say where they come from (from=images), and Back,
+    Previous, Next and the thumbnails keep it."""
+    big = read("web/bigPicture-body.jsp")
+    assert "SpecimenShow.tabs(" in big and "SpecimenShow.hasPoint(" in big
+    assert 'SpecimenShow.backUrl(AntwebProps.getDomainApp(), specimenCode, request.getParameter("from"))' in big
+    assert big.count("bigPictureFrom") >= 4, "Previous, Next and the thumbnails do not keep where the page was opened from"
+    images = read("web/specimenImages-body.jsp")
+    assert images.count("bigPicture.do?name=") == images.count("&amp;from=images") == 3
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 if __name__ == "__main__":

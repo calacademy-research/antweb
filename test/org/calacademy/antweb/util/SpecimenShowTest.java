@@ -206,4 +206,18 @@ public class SpecimenShowTest extends TestCase {
         assertEquals("2008-09-20", SpecimenShow.dateRange("", "2008-09-20"));
         assertEquals("", SpecimenShow.dateRange(null, null));
     }
+
+    /** 2026-12-21 (review of #508, C9): the large image page lost the Map tab (its specimen is loaded without a
+     *  map) and "Back to specimen" opened the Overview also when the image was opened from the Images tab. */
+    public void testTheLargeImagePageKeepsTheMapTabAndGoesBackWhereItCameFrom() {
+        assertTrue(SpecimenShow.hasPoint(-18.5f, 47.1f));
+        assertTrue(SpecimenShow.hasPoint(0f, 47.1f));
+        assertFalse(SpecimenShow.hasPoint(0f, 0f));
+        assertEquals("https://www.antweb.org/specimen.do?name=casent0005966", SpecimenShow.backUrl("https://www.antweb.org", "CASENT0005966", null));
+        assertEquals("https://www.antweb.org/specimen.do?name=casent0005966", SpecimenShow.backUrl("https://www.antweb.org", "CASENT0005966", "x"));
+        assertEquals("https://www.antweb.org/specimenImages.do?name=casent0005966", SpecimenShow.backUrl("https://www.antweb.org", "casent0005966", "images"));
+        assertEquals("&from=images", SpecimenShow.fromParam("images"));
+        assertEquals("", SpecimenShow.fromParam("<x>"));
+        assertEquals("", SpecimenShow.fromParam(null));
+    }
 }
