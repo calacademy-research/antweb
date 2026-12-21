@@ -61,7 +61,7 @@ def test_museum_link_lists_only_the_museums_specimens():
 
 @pytest.mark.parametrize("path, key, value, words", [
     ("/country.do?name=Comoros", "country", "Comoros", "List all specimens collected in Comoros"),
-    ("/bioregion.do?name=Malagasy", "bioregion", "Malagasy", "List all specimens collected in Malagasy"),
+    ("/bioregion.do?name=Afrotropical", "bioregion", "Afrotropical", "List all specimens collected in Afrotropical"),
 ])
 def test_place_link_passes_a_field_the_search_reads(path, key, value, words):
     link = _link(ns.get(path))
