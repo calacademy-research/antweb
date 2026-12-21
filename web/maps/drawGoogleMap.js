@@ -45,10 +45,13 @@
     };
 
     // Specimens (name + code + optional image)
-    global.drawGoogleMapSpecimens = function (mapType, divName, latArray, lonArray, nameArray, codeArray, imageArray) {
+    // A taxon's map (Map.java, 2026-12-21) also sends, after the site address, one line of detail for each popup
+    // (locality, country, date collected) and what the legend lists: "genus" on a subfamily's map, else "species".
+    global.drawGoogleMapSpecimens = function (mapType, divName, latArray, lonArray, nameArray, codeArray, imageArray, domain, detailArray, legendBy) {
         var lats = toNumArray(latArray), lons = toNumArray(lonArray);
         var names = toArray(nameArray||[]), codes = toArray(codeArray||[]), imgs = toArray(imageArray||[]);
-        if (need("drawMapSpecimens"))       global.drawMapSpecimens(divName, lats, lons, names, codes, imgs);
+        var details = toArray(detailArray||[]);
+        if (need("drawMapSpecimens"))       global.drawMapSpecimens(divName, lats, lons, names, codes, imgs, details, legendBy);
         else if (need("drawMapLocalities")) global.drawMapLocalities(divName, lats, lons, names, codes);
         else if (need("drawMap"))           global.drawMap(divName, lats, lons);
     };
