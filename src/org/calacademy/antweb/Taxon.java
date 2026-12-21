@@ -1838,8 +1838,8 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
         java.util.Set<String> eligible = new HashSet<>();
         java.util.Map<String, java.util.List<String[]>> head = new HashMap<>();
         java.util.Map<String, java.util.List<String[]>> anyShot = new HashMap<>();
-        boolean skip = overview instanceof Region || overview instanceof Subregion;   // as getUnpickedDefault
-        if (!skip) {
+        // regions and subregions too (2026-12-21), as getUnpickedDefault
+        {
             String overviewClause = overview != null ? overview.getFetchChildrenClause() : " where 1 = 1 ";
             for (String setStr : setStrChunks(new ArrayList<>(names))) {
                 // as getSpeciesNameSet for one species or subspecies
@@ -1956,14 +1956,11 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
         if (caste == null) caste = Caste.DEFAULT;
         ArrayList<String> speciesNameSet = new ArrayList<>();
 
-        /*
-        Doubled http requests. It seems that if we let these queries run in getSpeciesNameSet() on a page such as:
-        https://localhost/taxonomicPage.do?rank=species&images=true&statusSet=all&regionName=Oceania
-        ... even if we discard the results, the whole http request is rerun. Makes no sense (and hard to track down).
-        Adjustment made so that it doesn't run on overviews that are regions.
-         */
-        boolean skipGetUnpickedDefault = overview instanceof Region || overview instanceof Subregion;
-        if (!skipGetUnpickedDefault ) speciesNameSet = getSpeciesNameSet(connection, overview); // Could just returned null here?
+        // Every kind of place, regions and subregions too (reviews of 21 Dec 2026: their images pages said "0 Genera
+        // imaged (out of 143)" and showed a picture only for species with a curator's pick). They were skipped here
+        // when one query a name made the page slow enough to be asked for twice; the species of a list are now read
+        // in a few queries (unpickedDefaults) and a genus's names in groups (setStrChunks).
+        speciesNameSet = getSpeciesNameSet(connection, overview);
 
         // Subfamilies are different.
         if (Rank.SUBFAMILY.equals(getRank())) {
