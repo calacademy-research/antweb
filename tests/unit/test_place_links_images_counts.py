@@ -29,6 +29,25 @@ def test_region_and_subregion_images_pages_choose_images_like_countries():
     assert "speciesNameSet = getSpeciesNameSet(connection, overview);" in src[i:i + 1500]
 
 
+def test_species_images_view_counts_imaged_by_the_one_rule():
+    """Comoros: overview 108 of 110 imaged, Images > Species 103 with 7 named as no image. The images view counted the
+    names it found a specimen to show for (valid, morphotaxon or indetermined names with a first head, profile, dorsal
+    or ventral shot); the overview counts names with any image of the ant (StatisticsDb.antImagedNames)."""
+    action = read("src/org/calacademy/antweb/TaxaPageAction.java")
+    assert "if (withImages && Rank.SPECIES.equals(rank) && Caste.DEFAULT.equals(caste)) taxaPage.findAntImaged(connection);" in action
+    page = read("src/org/calacademy/antweb/TaxaPage.java")
+    assert "StatisticsDb.antImagedNamesKept(connection, names)" in page
+    assert "ImagesAnywhere.ANY_IMAGED_SPECIMEN_SQL" in page
+    body = read("web/taxonomicPageImages-body.jsp")
+    assert "java.util.Set<String> ruleImaged = taxaPage.getAntImagedNames();" in body
+    assert "if (ImagesAnywhere.isImaged(imgChild, ruleImaged)) ++imagedChildrenCount;" in body
+    assert "if (imgChild.getHasImages()) ++imagedChildrenCount" not in body
+    un = read("web/unImagedTaxa.jsp")
+    assert "if (!ImagesAnywhere.isImaged(thisChild, ruleImaged))" in un
+    # the genus and subfamily images pages include the same line: they declare no rule names
+    assert "java.util.Set<String> ruleImaged = null;" in read("web/taxonChildImages.jsp")
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 if __name__ == "__main__":
