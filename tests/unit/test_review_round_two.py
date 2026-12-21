@@ -265,6 +265,24 @@ def test_c14_c19_coordinates_in_a_specimen_list():
     assert "padding-right:8px" in rule and "width:236px" in rule, "no gap between the location and the coordinates"
 
 
+def test_c16_the_field_guide_of_a_search_needs_no_login():
+    """C16 (Brian Fisher, 21 Dec 2026, as relayed by the coordinator): the field guide of a search opens without a
+    login, like Compare images and Map of a search (it holds at most 200 species). The other pages behind
+    Check.loginForFeature keep it, and its message names only those."""
+    action = read("src/org/calacademy/antweb/search/SearchAction.java")
+    guide = method(action, "private ActionForward doFieldGuide(")
+    assert "loginForFeature" not in guide.replace("as fieldGuideResults.do", ""), "the field guide of a search still asks for a login"
+    assert "FIELD_GUIDE_MAX_SPECIES" in guide
+    bar = read("web/search/compareImagesLink.jsp")
+    link = re.search(r'<a id="tb_field_guide"[^\n]*', bar).group(0)
+    assert "logged in" not in link, "the Field guide button still says a login is needed"
+    check = read("src/org/calacademy/antweb/util/Check.java")
+    message = check[check.index("FEATURE_LOGIN_MESSAGE ="):check.index(";", check.index("FEATURE_LOGIN_MESSAGE ="))]
+    assert "maps of search results" not in message and "Field guides, image comparisons" not in message
+    # the download of a search keeps its login
+    assert "Check.loginForFeature(request)" in action[action.index("if (Output.DOWNLOAD.equals(output)) {"):][:400]
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 if __name__ == "__main__":
