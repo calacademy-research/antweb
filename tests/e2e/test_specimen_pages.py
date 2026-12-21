@@ -43,6 +43,25 @@ def test_specimen_page_sections():
     assert any(params(p).get("specimen", "").lower() == code for p in links(page, "bigMap")), f"{code}: no Map link"
 
 
+def test_specimen_citation_is_the_persistent_identifier():
+    """Cite this page (2026-12-21): the citation names the specimen code and its taxon, and its address is the
+    "Persistent Identifier" shown on the page (/specimen/CODE, upper case), not the address visited."""
+    from html import unescape
+    code, page = _specimen()
+    pid = re.search(r"Persistent Identifier:\s*</h3>\s*<a href=\"([^\"]+)\"", page)
+    assert pid, f"{code}: no Persistent Identifier"
+    address = unescape(pid.group(1))
+    assert address.endswith("/specimen/" + code.upper()), address
+    printed = re.search(r'<input id="for_print" type="text" value="([^"]*)"', page)
+    web = re.search(r'<input id="for_web" type="text" value="([^"]*)"', page)
+    assert printed and web, f"{code}: no citation fields"
+    printed, web = unescape(printed.group(1)), unescape(web.group(1))
+    assert web == "URL: " + address, web
+    assert printed.startswith(f"AntWeb. Specimen {code.upper()}, Camponotus "), printed
+    assert printed.endswith(". Available from: " + address), printed
+    assert "specimen.do" not in printed + web, "the citation copies the address visited"
+
+
 def test_specimen_by_name_parameter():
     """specimen.do?name= is the same page as ?code= (older links), case does not matter."""
     code, _ = _specimen()
