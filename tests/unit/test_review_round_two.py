@@ -252,6 +252,19 @@ def test_b4_a_search_is_built_from_its_own_request_not_from_the_session():
     assert get.index("request.getAttribute(name)") < get.index("getSession"), "the session comes before the request's own search"
 
 
+def test_c14_c19_coordinates_in_a_specimen_list():
+    """C14: a specimen without coordinates showed a stray "°,°" in the lists of specimens. C19: a long locality ran
+    into the coordinates ("Parc National-24.76389"). Nothing is printed unless both coordinates are there, and the
+    location column keeps a gap before the next."""
+    report = read("web/specimenReport.jsp")
+    cell = report[report.index('<div class="sd_latlong"'):report.index('<div class="sd_elevation"')]
+    assert "srHasPoint" in cell and cell.index("if (srHasPoint)") < cell.index("&deg;"), "the degree signs are printed without coordinates"
+    css = read("web/common/antweb.css")
+    rule = css[css.index("\n.sd_location {"):]
+    rule = rule[:rule.index("}")]
+    assert "padding-right:8px" in rule and "width:236px" in rule, "no gap between the location and the coordinates"
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 if __name__ == "__main__":
