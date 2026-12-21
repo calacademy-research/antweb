@@ -6,6 +6,7 @@ import org.calacademy.antweb.search.AdvancedSearchAction;
 import org.calacademy.antweb.search.ResultItem;
 import org.calacademy.antweb.search.SearchAction;
 import org.calacademy.antweb.search.SearchLinks;
+import org.calacademy.antweb.search.SearchPaging;
 import org.calacademy.antweb.search.SearchParameters;
 import org.calacademy.antweb.search.TaxonTable;
 
@@ -117,5 +118,17 @@ public class ResultViewsTest extends TestCase {
         // a tab or a line break in a name never breaks a row
         List<ResultItem> odd = Arrays.asList(item("a\tb", "c\nd", null, 0, null));
         assertEquals("Species\tSpecimens\tImaged\tTypes\nA b c d\t0\t0\t0\n", TaxonTable.tsv(Arrays.asList(), odd, "species"));
+    }
+
+    /** The specimen list without a sort is by taxon name, then code; names not identified to species ("(indet)")
+     *  come after the named species of their genus. */
+    public void testListOrderByTaxonName() {
+        String byName = SearchPaging.orderBy("taxonname", null);
+        assertEquals("coalesce(sp.genus, '') = '', sp.genus, (sp.species like '(%'), coalesce(sp.species, '') = '', sp.species, "
+            + "coalesce(sp.subspecies, '') = '', sp.subspecies, sp.code", byName);
+        assertEquals(byName, SearchPaging.orderBy("name", null));
+        String down = SearchPaging.orderBy("taxonname", "down");
+        assertTrue(down, down.contains("sp.genus desc, (sp.species like '(%'), ") && down.contains("sp.species desc"));
+        assertEquals("sp.code", SearchPaging.orderBy(null, null));   // elsewhere a list without a sort is by code, as before
     }
 }

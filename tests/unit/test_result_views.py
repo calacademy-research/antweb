@@ -162,6 +162,21 @@ def test_the_specimen_list_shows_its_count_once():
     assert 'class="display_count"' in row and "/search/searchPager.jsp" in row, "Previous and Next are not beside the count"
 
 
+def test_the_specimen_list_is_in_the_order_its_sort_box_says():
+    """Item 6: the Sort by box of a new search says "Taxon Name" while the rows came by specimen code. The list is by
+    taxon name, then code, when no sort is given; a sort or Next no longer scrolls the page past its heading."""
+    action = read("src/org/calacademy/antweb/search/SearchAction.java")
+    paged = action[action.index("private ActionForward doPagedSpecimenSearch("):]
+    assert 'String sortBy = listSort(request.getParameter("sortBy"));' in paged, "the list's order without a sort is not the default sort"
+    assert 'return sortBy == null || sortBy.trim().isEmpty() ? "taxonname" : sortBy;' in action
+    report = read("web/specimenReport.jsp")
+    assert 'if (request.getParameter("sortBy") == null) addIn = "&sortBy=" + (isAdvancedSearchPage ? "taxonname" : "code");' in report, \
+        "the arrow beside the sort box turns a list by name into a list by code"
+    js = read("web/common/specimen_list.js")
+    scroll = js[js.index("var sort_by ="):js.index("var open_tool")]
+    assert "#results_tool_bar" in scroll, "a sorted search result still scrolls past its heading and tool bar"
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 if __name__ == "__main__":

@@ -1074,3 +1074,38 @@ def test_result_views_say_what_was_searched_and_edit_search_fills_the_form(deskt
         assert _unexpected(page.errors) == [], page.errors
     finally:
         page.close()
+
+
+NAMES_JS = """() => [...document.querySelectorAll('.specimen_layout .sd_specimen_name')].map(e => e.textContent.replace(/\\s+/g, ' ').trim().toLowerCase()).filter(Boolean)"""
+
+
+def test_specimen_list_of_a_search_is_by_name_and_keeps_its_sort(desktop):
+    """The Sort by box of a new search says Taxon Name: the rows are in that order (names not identified to species
+    last in their genus). After a sort, Next and the tool bar keep it, and the page opens at its heading."""
+    page = _open_settled(desktop, "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
+                         "&genus=Mystrium&genusSearchType=equals&country=Madagascar&resultRank=specimen&output=list")
+    try:
+        assert page.input_value("#sortBy_select") == "taxonname"
+        names = page.evaluate(NAMES_JS)
+        assert len(names) > 20, "too few rows to judge the order"
+        named = [n for n in names if "(" not in n]
+        assert named == sorted(named), "the rows are not by taxon name: " + ", ".join(named[:6])
+        if any("(" in n for n in names):
+            assert "(" not in names[0] and "(" in names[-1] or len({n.split()[0] for n in names}) > 1, names[:3]
+        assert page.locator(".search_pager_showing").count() == 0, "the count is shown twice"
+        with page.expect_navigation(wait_until="load", timeout=90000):
+            page.select_option("#sortBy_select", "datecollected")
+        page.wait_for_timeout(2500)
+        assert page.evaluate("() => window.scrollY") < 50, "after a sort the page opened scrolled past its heading"
+        for link in ("#tb_species", "#tb_view_images", "#tb_map"):
+            assert "sortBy=datecollected" in page.get_attribute(link, "href"), link + " loses the sort"
+        nxt = page.locator("a.search_pager_next")
+        assert nxt.count() == 2, "Next is not above and under the list"
+        with page.expect_navigation(wait_until="load", timeout=90000):
+            nxt.first.click()
+        assert "sortBy=datecollected" in page.url and "page=2" in page.url, page.url
+        page.wait_for_timeout(2500)
+        assert page.evaluate("() => window.scrollY") < 50, "page 2 opened scrolled past its heading"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
