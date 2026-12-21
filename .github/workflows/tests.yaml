@@ -2261,7 +2261,7 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/PlaceTaxonNotesTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.PlaceTaxonNotesTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (15 tests)" /tmp/out.txt
+            grep -q "^OK (16 tests)" /tmp/out.txt
           '
 
       - name: Page decisions of 2026-10-27 (upload lists, curator emails, museum Recalculate, legacy images, Native, search order, help text, field guide caste, bot blocking, menu label, no Universal Analytics) (tests/unit/test_decided_pages.py)

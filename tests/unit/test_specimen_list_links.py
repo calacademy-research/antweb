@@ -66,7 +66,17 @@ class SpecimenListLinksTest(unittest.TestCase):
             self.assertNotRegex(jsp, r"List all specimens[^\n]*overview\.getName\(\)",
                                 rel + " prints the name itself (a project's is its internal key)")
             self.assertNotIn("getSearchCriteria()", jsp, rel + " builds the search itself")
-        self.assertIn("PlaceTaxonNotes.allSpecimensUrl(overview)", read("web/taxonReportBody.jsp"))
+
+    def test_the_bolton_world_catalog_page_has_no_link(self):
+        """Brian Fisher, 2026-12-21: no "List all specimens ..." link at all on the Bolton World Catalog page
+        (project=worldants); All AntWeb and the other projects keep theirs."""
+        url = method(read("src/org/calacademy/antweb/PlaceTaxonNotes.java"), "allSpecimensUrl")
+        self.assertRegex(url, r"Project\.WORLDANTS\.equals\(overview\.getName\(\)\)\) return null;")
+        for rel in ("web/overview-body.jsp", "web/taxonomicPage-body.jsp"):
+            jsp = read(rel)
+            self.assertIn("if (allSpecimensUrl != null)", jsp, rel + " shows the link without asking whether there is one")
+        # the line of specimens identified to genus only is another link: it keeps its search
+        self.assertIn("PlaceTaxonNotes.specimensUrl(overview)", read("web/taxonReportBody.jsp"))
 
     def test_a_project_is_named_by_its_title(self):
         label = method(read("src/org/calacademy/antweb/PlaceTaxonNotes.java"), "allSpecimensLabel")

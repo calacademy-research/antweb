@@ -115,3 +115,17 @@ def test_all_antweb_page_does_not_print_its_internal_key():
     link = _link(page)
     if link:
         assert "allantwebants" not in link[2], link[2]
+
+
+@pytest.mark.parametrize("path", ["/project.do?name=worldants", "/taxonomicPage.do?rank=genus&project=worldants"])
+def test_bolton_world_catalog_page_has_no_list_all_specimens_link(path):
+    """Brian Fisher, 2026-12-21: the Bolton World Catalog page shows no "List all specimens ..." link at all."""
+    page = ns.get(path)
+    assert _link(page) is None, f"{path}: a List all specimens link"
+    assert "List all specimens" not in ns.text_of(page), f"{path}: the words List all specimens"
+
+
+def test_all_antweb_page_keeps_its_list_all_specimens_link():
+    link = _link(ns.get("/project.do?name=allantwebants"))
+    assert link, "project.do?name=allantwebants: no List all specimens link"
+    assert link[2] == "List all specimens in All AntWeb", link[2]

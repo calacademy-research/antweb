@@ -256,4 +256,18 @@ public class PlaceTaxonNotesTest extends TestCase {
         assertEquals("List all specimens in All AntWeb", label);
         assertFalse("the internal key is not shown", label.contains("allantwebants"));
     }
+
+    // Brian Fisher, 2026-12-21: the Bolton World Catalog page (project=worldants) shows no "List all specimens ..."
+    // link at all (the catalog is a list of names, not a place or a collection). All AntWeb keeps its link, the
+    // other projects keep theirs with the project filter.
+    public void testTheBoltonWorldCatalogHasNoAllSpecimensLink() {
+        Project bolton = new Project(Project.WORLDANTS);
+        bolton.setTitle("Bolton World Catalog");
+        assertNull(PlaceTaxonNotes.allSpecimensUrl(bolton));
+        Project all = new Project(Project.ALLANTWEBANTS);
+        all.setTitle("All AntWeb");
+        assertNotNull(PlaceTaxonNotes.allSpecimensUrl(all));
+        String mad = PlaceTaxonNotes.allSpecimensUrl(new Project("madants"));
+        assertTrue(mad, mad.contains("&project=madants&"));
+    }
 }
