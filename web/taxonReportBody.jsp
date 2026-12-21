@@ -220,7 +220,9 @@
      <% } %>
      <% if ("images".equals(orderBy)) u = underline; else u = "";  %>        
      <% if (!listOnly && !genusImagedCells) { %>
-        <div class="list_extras images"><font size=2><b><a <%= u %> title='<%= org.calacademy.antweb.util.Html.escAttr(imagesColumnTitle) %>' href='<%= sortLink + org.calacademy.antweb.TaxonPages.sortParams("images", orderBy, orderRev) %>'>Images</a></b></font></div>
+        <%-- In the Fossil view the rows of a subfamily or genus list are the names with fossil species, but Images counts
+             every image of the name (2026-12-21: the Genera column followed the view, Images did not, without a word). --%>
+        <div class="list_extras images"><font size=2><b><a <%= u %> title='<%= org.calacademy.antweb.util.Html.escAttr(imagesColumnTitle) %>' href='<%= sortLink + org.calacademy.antweb.TaxonPages.sortParams("images", orderBy, orderRev) %>'><%= StatusSet.LIST_FOSSIL.equals(StatusSet.listChoice(request.getParameter("statusSet"))) && (Rank.SUBFAMILY.equals(pageRank) || Rank.GENUS.equals(pageRank)) ? "Images (all names)" : "Images" %></a></b></font></div>
      <% } %>
 
      <% if ("map".equals(orderBy)) u = underline; else u = ""; %>

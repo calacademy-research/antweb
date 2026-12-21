@@ -179,6 +179,11 @@ if (childrenList != null) {
                 <li><%= taxonSet.getNextSubtaxon(2) %></li>
                 <li><%= taxonSet.getNextSubtaxon(3) %></li>
                 <li><%= taxonSet.getNextSubtaxon(4) %></li>
+                <% // 2026-12-21: these counts do not follow the view (TaxonPages.subCountsNote)
+                   String subCountsNote = taxonSet.getSubtaxonCount(2) > 0 ? TaxonPages.subCountsNote(taxon.getRank()) : "";
+                   if (!subCountsNote.isEmpty()) { %>
+                <li id="sub_taxon_note" style="color:#555; font-weight:normal;"><%= subCountsNote %></li>
+                <% } %>
                 <% } %>
                 <% if (displayCount.contains("No ") && taxonSet.getSubtaxonCount(1) > 0) { 
                      String showAllLink = HttpUtil.getTargetReplaceParam(request, "statusSet", "statusSet=all");                

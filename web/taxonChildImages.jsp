@@ -35,6 +35,11 @@
                 <li><%= taxonSet.getNextSubtaxon(2) %></li>            
                 <li><%= taxonSet.getNextSubtaxon(3) %></li>
                 <li><%= taxonSet.getNextSubtaxon(4) %></li>
+                <% // 2026-12-21: these counts do not follow the view (TaxonPages.subCountsNote)
+                   String subCountsNote = taxonSet.getSubtaxonCount(2) > 0 ? TaxonPages.subCountsNote(taxon.getRank()) : "";
+                   if (!subCountsNote.isEmpty()) { %>
+                <li id="sub_taxon_note" style="color:#555; font-weight:normal;"><%= subCountsNote %></li>
+                <% } %>
                 <%
                   // 2026-10-27 (Brian Fisher): a species' images come from anywhere in AntWeb; the place's specimens
                   // first. The old links to the global set (global=true) and back are replaced by
@@ -100,6 +105,11 @@
 
 <div id="page_data">
     <div id="domain" style="display:none;"><%= AntwebProps.getDomainApp() %></div>
+<%  // The Fossil view above species rank (2026-12-21): the names are those with fossil species, but each picture is the
+    // name's usual one (the family's Images tab in the Fossil view showed living ants without a word).
+    if (!taxon.isSpeciesOrSubspecies() && !Rank.GENUS.equals(taxon.getRank()) && StatusSet.LIST_FOSSIL.equals(taxon.getStatusSetStr())) { %>
+    <p id="fossil_view_note" style="margin:6px 0; color:#555;">Fossil view: the names listed are those with fossil species. Each picture is the name's usual picture in AntWeb and may show a living ant.</p>
+<%  } %>
 <%
     // 2026-10-27 (images from anywhere): say where the images come from.
     java.util.Set<String> imagesPlaceCodes = (java.util.Set<String>) request.getAttribute("imagesPlaceCodes");

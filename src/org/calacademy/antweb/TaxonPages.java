@@ -376,4 +376,19 @@ public final class TaxonPages {
         }
         return sb.append("</div>").toString();
     }
+
+    // ------------------------------------------------------------------------------------ list header counts
+
+    /**
+     * What the counts under a list header count ("532 Genera 30,139 Species 901,193 Specimens"): they are stored for
+     * all names of the taxon in the place and do not follow the view (in the Fossil view only the header's first
+     * number changed), and Species is more than AntCat's valid species. "" at species rank (the specimens are listed).
+     */
+    public static String subCountsNote(String rank) {
+        if (Rank.FAMILY.equals(rank) || Rank.SUBFAMILY.equals(rank)) {
+            return "(all names, whatever the view; Species counts species, subspecies and morphospecies)";
+        }
+        if (Rank.GENUS.equals(rank)) return "(all names, whatever the view)";
+        return "";
+    }
 }
