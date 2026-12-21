@@ -227,6 +227,15 @@ public final class TaxonPages {
         return "Overview of all " + (nextRank == null ? "names" : nextRank.toLowerCase(Locale.ROOT));
     }
 
+    /**
+     * The heading and browser title of that page, as its link reads: "Overview of all species of Mystrium" (2026-12-21;
+     * it was "Comparison within genus Mystrium", titled "Comparison Tool"). Plain text.
+     */
+    public static String overviewOfAllHeading(String nextRank, String prettyName) {
+        String name = prettyName == null ? "" : prettyName.trim();
+        return overviewOfAllLabel(nextRank) + (name.isEmpty() ? "" : " of " + name);
+    }
+
     /** The old Map Species / Map Genera (mapComparison.do): "Maps by species", "Maps by genus". */
     public static String mapsByLabel(String nextRank) {
         String one = Rank.getSingularRank(nextRank);

@@ -13,29 +13,12 @@
 <jsp:useBean id="specimen" scope="session" class="org.calacademy.antweb.Specimen" />
 <%-- No jsp:setProperty property="*" here (2026-10-27): the action fills the bean; request values must not overwrite what the page shows. --%>
 
-<script type="text/javascript">
-<!--
-
-function submitAndFocus(theForm) {
-  // theForm.target="compare";
-  // openAndFocus("","compare");
-  theForm.submit();
-}
-
-function chooseTarget(theForm) {
-
-	var chosenValue = "";
-	var select = theForm.shot;
-	if (select != null) {
-		var chosen = select.selectedIndex;
-		chosenValue = select[chosen].value;
-	}
-	theForm.submit();
-	
-}
-
-// -->
-</script>
+<%-- The overview of a taxon's children (getComparison.do, linked "Overview of all species / genera / specimens"):
+     head, profile, dorsal and label image of each child with images, at a glance. Until 2026-12-21 this was the old
+     comparison (headed as a comparison within the genus, with tick boxes and a button that opened one view of the
+     ticked children): removed (Brian Fisher, 21 Dec 2026), Compare images has replaced it. The one-view address
+     (getComparison.do?...&shot=Head, oneView.jsp) still answers. Tests: tests/unit/test_review_round_two.py,
+     tests/e2e/test_field_guide_compare.py. --%>
 
 <%
     java.util.ArrayList<String> allShots = new java.util.ArrayList<String>();
@@ -95,55 +78,11 @@ function chooseTarget(theForm) {
 
 <div id="totals_and_tools_container">
     <div id="totals_and_tools">
-		<h2 class="display_count">Comparison within 
-		<bean:write name="showTaxon" property="rank" />
-		<bean:write name="showTaxon" property="prettyName" />
-		</h2>
+		<h2 class="display_count" id="overview_of_all_heading"><%= org.calacademy.antweb.util.Html.esc(org.calacademy.antweb.TaxonPages.overviewOfAllHeading(taxon.getNextRank(), showTaxon.getPrettyName())) %></h2>
 		<br>
 		<div id="thumb_toggle"><a href="<%= util.getDomainApp() %><%= facet %>?<%=taxon.getBrowserParams()%>">Back to <%= new Formatter().capitalizeFirstLetter((String) prettyrank) %> <bean:write name="showTaxon" property="prettyName" /></a></div>
 		<div class="clear"></div>
-
-		<!-- comparison-body.jsp -->
-		<!-- html :form action="getComparison" -->
-		<form id="getComparison" action="<%= AntwebProps.getDomainApp() %>/getComparison.do">
-
-		<input type="hidden" name="name" value="<bean:write name="showTaxon" property="name"/>">
-
-		<% if (AntwebProps.isDevMode()) AntwebUtil.log("comparison-body.jsp subfamily:" + showTaxon.getSubfamily() + " genus:" + showTaxon.getGenus()); %>
-
-		<input type="hidden" name="family" value="<%= showTaxon.getFamily() %>">
-		<input type="hidden" name="subfamily" value="<%= showTaxon.getSubfamily() %>">
-		<input type="hidden" name="genus" value="<%= showTaxon.getGenus() %>">
-		<input type="hidden" name="species" value="<%= showTaxon.getSpecies() %>">
-		<input type="hidden" name="subspecies" value="<%= showTaxon.getSubspecies() %>">
-
-		<input type="hidden" name="rank" value="<%= showTaxon.getRank() %>">
-
-		<input type="hidden" name="overview" value="<%= overview.getName() %>">
-		<%-- The place of this page goes with the form (2026-12-21): Compare Selected took the place of the session. --%>
-		<%= org.calacademy.antweb.util.PageScope.hiddenFields(overview.getParams(), null) %>
-
-		<div class="tools" id="compare_tools">
-			<div class="tool_select_toggle" title="Click to select all">
-				<input type="checkbox" name="selectall" id="selectall">
-			</div>
-			<div class="tool_text">
-			<%
-			  String nextRank = taxon.getNextRank();
-			%>
-			
-				Select <%=taxon.getNextRank().toLowerCase()%>, and view, and click "Compare Selected".
-				<p>
-				View:&nbsp;&nbsp; <input id="head_top" type="radio" name="shot" value="Head" checked> Head
-				&nbsp;&nbsp; <input id="profile_top" type="radio" name="shot" value="Profile"> Profile
-				&nbsp;&nbsp; <input id="dorsal_top" type="radio" name="shot" value="Dorsal"> Dorsal
-				&nbsp;&nbsp; <input id="ventral_top" type="radio" name="shot" value="Ventral"> Ventral
-				&nbsp;&nbsp; <input id="label_top" type="radio" name="shot" value="Label"> Label
-                &nbsp;&nbsp;&nbsp;&nbsp;<input id="compare_form" class="submit" type="submit" value="Compare Selected">
-				</p>
-			</div>
-			<div class="clear"></div>
-		</div>
+		<p id="overview_of_all_hint" style="margin:6px 0;">Head, profile, dorsal and label image of each. Click an image to see it larger.<% if (org.calacademy.antweb.TaxonPages.offersCompareSideBySide(taxon.getRank())) { %> To put chosen <%= org.calacademy.antweb.util.Html.esc(taxon.getNextRank() == null ? "names" : taxon.getNextRank().toLowerCase()) %> side by side, use Compare images on the <%= org.calacademy.antweb.util.Html.esc(String.valueOf(prettyrank)) %> page.<% } %></p>
 	</div>
 </div>
 
@@ -174,8 +113,6 @@ function chooseTarget(theForm) {
     if (child.getHasImages()) { 
       String displayName = child.getFullName(); 
 %>
-
-  <div class="data_checkbox" style="float:left; margin-top:2px;"><input type="checkbox" name="chosen" value="<%= child.getFullName() %>"></div>
 
   <logic:equal name="showTaxon" property="nextRank" value="Specimens"> 
     <div class="ratio_name"><a href="specimen.do?code=<%= child.getCode() %>&<%= overview.getParams() %>"><%= child.getPrettyName() %></a>
@@ -218,8 +155,6 @@ function chooseTarget(theForm) {
 <% 
   } // for children 
 %>
-
-</form>
 
 <div class="clear"></div>
 <div class="page_spacer"></div>

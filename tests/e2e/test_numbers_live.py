@@ -157,7 +157,7 @@ def test_image_and_comparison_pages_count_the_same_children():
         if total != n:
             wrong.append(f"images.do total {total}, browse.do {text!r}")
     comparison = _get(f"/getComparison.do?rank=genus&genus={GENUS}&{WHERE}&statusSet=all")
-    boxes = len(re.findall(r'<input type="checkbox" name="chosen"', comparison))
+    boxes = len(re.findall(r'<div class="ratio_name">', comparison))   # one name per child with images (a tick box each until 2026-12-21)
     if boxes:
         if boxes > n:
             wrong.append(f"getComparison.do: {boxes} children with images of {n}")
