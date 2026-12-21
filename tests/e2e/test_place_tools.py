@@ -17,4 +17,10 @@ def test_place_page_view_images():
     data = _data(_get(href[href.index("/advancedSearch.do"):]).text)
     assert data["rows"] and data["total"] >= len(data["rows"]), sorted(data)
     museum = _get("/museum.do?museumCode=BMNH").text
-    assert 'id="place_view_images"' not in museum, "a museum page should not search the whole world"
+    # since 2026-12-21 a museum page has the tool too, with the museum's code as the search's criterion (until then it
+    # had none: the museum's name is no search field, and the link would have searched the whole world)
+    m = re.search(r'<a id="place_view_images"[^>]*href="([^"]+)"', museum)
+    assert m, "no View images on the museum page"
+    href = _html.unescape(m.group(1))
+    assert "museumCode=BMNH" in href and "museumCodeSearchType=equals" in href and "output=viewImages" in href, \
+        "a museum page should not search the whole world: " + href

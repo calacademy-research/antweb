@@ -252,13 +252,14 @@ def test_specimen_upload_round_trip(uploader, names):
         exists, _page = specimen_page(s, code(n))
         assert exists, f"{code(n)} was not loaded"
     # One form for identified only to genus (2026-10-28): species "Indet." is filed under the blank-species name.
-    # The name it is filed under: the specimen page's hidden "taxonName:" line (specimen-body.jsp; a curator's page
-    # links the name by its parts, not by taxonName, so the first run of this check found no link: [[], []]).
+    # The name it is filed under: the Species entry of the page's Classification line (taxonomicHierarchy.jsp), which
+    # links the name by its parts (species=, genus=). Until 2026-12-21 the page also carried the name in a hidden
+    # "taxonName:" comment, which this check read; the specimen page work removed the comment.
     indet_names = []
     for n in (8, 10):
         _exists, page = specimen_page(s, code(n))
-        m = re.search(r"<!--\s*taxonName: ([^\n]*?)\s*\n", page)
-        indet_names.append(unescape(m.group(1)).strip() if m else None)
+        m = re.search(r'<li>Species: <a href="[^"]*[?&]species=([^&"]*)&(?:amp;)?genus=([^&"]*)', page)
+        indet_names.append((unquote_plus(unescape(m.group(2))) + " " + unquote_plus(unescape(m.group(1)))).strip() if m else None)
     assert indet_names[0] and indet_names[0].endswith(" (indet)"), indet_names
     assert indet_names[0] == indet_names[1], indet_names
     exists, _page = specimen_page(s, code(4))

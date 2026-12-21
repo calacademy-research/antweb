@@ -28,18 +28,21 @@ def test_advanced_search_form():
         assert field in r.text, f"advSearch.do: no {field} field"
 
 
-def test_project_parameter_is_ignored():
-    """Brian Fisher, 2026-10-28: advanced search covers all ants. The form sends no project; a project= in an old
-    link is ignored without an error (it never narrowed the search) and is not named in the search description."""
+def test_project_parameter_filters_by_species_list():
+    """The form sends no project (Brian Fisher, 2026-10-28: advanced search covers all ants). Until 2026-12-21 a
+    project= in a link was ignored; since then it is the filter of a project page's "List all specimens" link: the
+    specimens filed under a name on that species list (AdvancedSearch.projectCondition). The search description
+    says "Species list is ...", never "Project is"."""
     plain = fetch(SEARCH + "&resultRank=specimen")
-    old_link = fetch(SEARCH + "&project=madagascarants&resultRank=specimen")
-    for r in (plain, old_link):
+    listed = fetch(SEARCH + "&project=worldants&resultRank=specimen")
+    for r in (plain, listed):
         assert_ok(r)
         assert "Advanced Search Results" in h1(r.text), h1(r.text)
         assert "Project is" not in r.text, "the search description names a project"
-    a, b = SHOWING.search(plain.text), SHOWING.search(old_link.text)
+    assert "Species list is" in listed.text and "Species list is" not in plain.text, "the search does not name the species list"
+    a, b = SHOWING.search(plain.text), SHOWING.search(listed.text)
     assert a and b, "no 'Showing' line"
-    assert a.group(3) == b.group(3), (a.group(0), b.group(0))
+    assert 0 < _num(b.group(3)) <= _num(a.group(3)), (a.group(0), b.group(0))
     form = fetch("/advSearch.do")
     assert 'name="project"' not in form.text, "the advanced search form still sends a project"
 

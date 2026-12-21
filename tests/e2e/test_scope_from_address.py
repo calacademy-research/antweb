@@ -205,7 +205,8 @@ def test_image_filters_are_in_the_address_and_keep_each_other():
     path = IMAGES + "&caste=queen&imgView=p"
     r = fetch(path, session=fresh())
     assert_ok(r, path)
-    assert caste_shown(r.text) == "Queen", caste_shown(r.text)
+    # the page writes the caste of the address as it is ("queen"); its style capitalises it (casteViewsDisplay.jsp)
+    assert (caste_shown(r.text) or "").lower() == "queen", caste_shown(r.text)
     assert view_shown(r.text) == "Profile", view_shown(r.text)
     for shot in ("h", "p", "d", "a"):
         q = params(href_of(r.text, "img_view_" + shot))
