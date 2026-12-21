@@ -63,4 +63,16 @@ public class TaxonPagesTest extends TestCase {
         assertEquals("1 specimen at 1 locality, on the map.", TaxonPages.mapSummary(1, 1, 1, false));
         assertEquals("3 specimens at 2 localities. None has coordinates, so there is no map.", TaxonPages.mapSummary(3, 2, 0, false));
     }
+
+    public void testMapPointDetailAndLegend() {
+        assertEquals("Ranomafana, Madagascar. Collected 2019-03-04", TaxonPages.pointDetail("Ranomafana", "Madagascar", "2019-03-04 00:00:00"));
+        assertEquals("Madagascar", TaxonPages.pointDetail(" ", "Madagascar", null));
+        assertEquals("Ranomafana. Collected 2019-03-04", TaxonPages.pointDetail("Ranomafana", null, "2019-03-04"));
+        assertEquals("", TaxonPages.pointDetail(null, null, "null"));
+        // a subfamily's map lists genera in its legend, a genus's or a species' map species
+        assertEquals("genus", TaxonPages.mapLegendBy("subfamily"));
+        assertEquals("species", TaxonPages.mapLegendBy("genus"));
+        assertEquals("species", TaxonPages.mapLegendBy("species"));
+        assertEquals("species", TaxonPages.mapLegendBy(null));
+    }
 }

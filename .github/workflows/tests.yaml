@@ -469,6 +469,8 @@ jobs:
         run: python3 tests/unit/test_map_popups.py
       - name: Search maps colour each species, with a legend (tests/unit/test_map_species_colours.py, runs drawMap.js in node)
         run: python3 tests/unit/test_map_species_colours.py
+      - name: Taxon pages review of 2026-12-21, maps, notes, tools, tabs (tests/unit/test_taxon_pages_review.py, runs drawMap.js in node)
+        run: python3 tests/unit/test_taxon_pages_review.py
 
       - name: Sorting a search keeps every search parameter (tests/unit/test_sort_extras.py, runs specimen_list.js in node)
         run: python3 tests/unit/test_sort_extras.py
@@ -785,7 +787,7 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/TaxonPagesTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.TaxonPagesTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (3 tests)" /tmp/out.txt
+            grep -q "^OK (4 tests)" /tmp/out.txt
           '
 
       - name: Java unit tests of the image beside a specimen page's details (profile, head, dorsal, other view, label; 2026-12-10)
