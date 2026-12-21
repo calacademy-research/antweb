@@ -48,6 +48,8 @@ jobs:
         run: python3 tests/unit/test_cite_header.py
       - name: Place pages, museum wording and chart labels on phones (tests/unit/test_place_wording.py)
         run: python3 tests/unit/test_place_wording.py
+      - name: List all specimens links of museum, place and project pages pass fields the search reads (tests/unit/test_specimen_list_links.py)
+        run: python3 tests/unit/test_specimen_list_links.py
       - name: All filters page sends only fields the search reads, and links the classic form (tests/unit/test_filters_page.py)
         run: python3 tests/unit/test_filters_page.py
       - name: One search box per page, readable suggestions on the home page (tests/unit/test_smart_box_page.py)
@@ -2136,7 +2138,7 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/PlaceTaxonNotesTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.PlaceTaxonNotesTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (12 tests)" /tmp/out.txt
+            grep -q "^OK (15 tests)" /tmp/out.txt
           '
 
       - name: Page decisions of 2026-10-27 (upload lists, curator emails, museum Recalculate, legacy images, Native, search order, help text, field guide caste, bot blocking, menu label, no Universal Analytics) (tests/unit/test_decided_pages.py)
