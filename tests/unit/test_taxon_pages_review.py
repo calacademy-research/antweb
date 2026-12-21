@@ -300,6 +300,10 @@ def test_species_overview_shows_three_shots():
     strip = page[page.index('id="overview_shots"'):]
     strip = strip[:strip.index("</div>")]
     assert "TaxonPages.overviewShots(" in page and "object-fit:contain" in strip and "bigPicture.do?name=" in strip
+    # the column beside the text has 241 px: the page is 976 px wide, the text takes 735 (antweb.css #overview_data).
+    # A strip of 245 px sent the whole column under the text (end-to-end run of 2026-12-21).
+    import re
+    assert int(re.search(r"width:(\d+)px; max-width:100%", strip).group(1)) <= 241, "the strip is wider than its column"
     action = read("src/org/calacademy/antweb/BrowseAction.java")
     fallback = action[action.index("taxon.setImages(connection, overview, caste);"):action.index("ImagedCastes.toHtml(")]
     assert "TaxonPages.overviewShots(taxon.getImages()).isEmpty()" in fallback and "Project.ALLANTWEBANTS" in fallback, \
