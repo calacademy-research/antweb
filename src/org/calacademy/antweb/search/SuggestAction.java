@@ -48,20 +48,14 @@ public final class SuggestAction extends AntwebAction {
             try {
                 DataSource dataSource = getDataSource(request, "conPool");
                 connection = DBUtil.getConnection(dataSource, name);
-                try (PreparedStatement p = connection.prepareStatement("select code from specimen where code like ? order by code limit " + SmartSuggest.PER_GROUP)) {
-                    p.setString(1, q.trim().toLowerCase().replace("%", "").replace("_", "\\_") + "%");
-                    try (ResultSet r = p.executeQuery()) { while (r.next()) codes.add(r.getString(1)); }
-                }
+                codes = codes(connection, q, SmartSuggest.PER_GROUP);
             } catch (Exception e) {
                 s_log.warn("codes e:" + e);
             } finally {
                 DBUtil.close(connection, this, name);
             }
         }
-        SmartSuggest s = SmartSuggest.build(q,
-            t -> { List<String> n = TaxonMgr.getPrettyTaxaNames(t); return n == null ? List.of() : n; },
-            t -> { List<String> p = GeolocaleMgr.getPlaceNames(t); return p == null ? List.of() : p; },
-            codes);
+        SmartSuggest s = suggest(q, codes, SmartSuggest.PER_GROUP);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("q", q == null ? "" : q);
         List<Map<String, Object>> groups = new ArrayList<>();
@@ -79,6 +73,25 @@ public final class SuggestAction extends AntwebAction {
         response.setHeader("Cache-Control", "public, max-age=300");
         response.getWriter().write(new Gson().toJson(out));
         return null;
+    }
+
+    /** The specimen codes that start with the text (indexed prefix search), in order, at most limit; none when the text is no code. */
+    public static List<String> codes(Connection connection, String q, int limit) throws java.sql.SQLException {
+        List<String> codes = new ArrayList<>();
+        if (!SmartSuggest.looksLikeCode(q)) return codes;
+        try (PreparedStatement p = connection.prepareStatement("select code from specimen where code like ? order by code limit " + limit)) {
+            p.setString(1, q.trim().toLowerCase().replace("%", "").replace("_", "\\_") + "%");
+            try (ResultSet r = p.executeQuery()) { while (r.next()) codes.add(r.getString(1)); }
+        }
+        return codes;
+    }
+
+    /** The suggestions for the text from the names and places in memory and these codes, at most perGroup in each group. */
+    public static SmartSuggest suggest(String q, List<String> codes, int perGroup) {
+        return SmartSuggest.build(q,
+            t -> { List<String> n = TaxonMgr.getPrettyTaxaNames(t); return n == null ? List.of() : n; },
+            t -> { List<String> p = GeolocaleMgr.getPlaceNames(t); return p == null ? List.of() : p; },
+            codes, perGroup);
     }
 
     private static void group(List<Map<String, Object>> groups, String kind, List<SmartSuggest.Item> items) {

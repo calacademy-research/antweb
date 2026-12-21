@@ -818,7 +818,6 @@ We are showin the full map of ponerinae for every adm1.
 		  }
 		}
 		
-		String possibleSpecimen = taxonName == null ? "" : taxonName.toLowerCase();
 		if (fetchTaxon != null) {
 		  String target = HttpUtil.getTarget(request);
 		  String targetDo = "description.do";
@@ -830,17 +829,14 @@ We are showin the full map of ponerinae for every adm1.
 		  s_log.debug("taxonNameRedirect() resetProject:" + browseForm.getResetProject() + " taxon:" + fetchTaxon + " url:" + url);
 		  HttpUtil.sendRedirect(url, request, response);  
 		  return null;
-		} else if (possibleSpecimen.contains("casent") || possibleSpecimen.contains("blf") || possibleSpecimen.contains("jtl") 
-		    || possibleSpecimen.contains("lacm") || possibleSpecimen.contains("sam-") || possibleSpecimen.contains("fmnhi") 
-		    || possibleSpecimen.contains("inb00") || possibleSpecimen.contains("kbve")) {  
-          s_log.debug("execute() taxonName" + taxonName);
-          String url = AntwebProps.getDomainApp() + "/specimen.do?code=" + Html.url(taxonName);
-		  HttpUtil.sendRedirect(url, request, response);  
-          return null;
         } else {
-		  // In plain words, on the not-found page (reviewers 2026-12-21; util.NotFound).
+		  // Not a taxon name (the search box sends its text here): what was typed exactly (a specimen code, a place)
+		  // is opened; otherwise the page that lists the matches, or the not-found page in plain words (reviewers
+		  // 2026-12-21; search.SmartSearch, util.NotFound). Before: codes of a few known prefixes went to the specimen
+		  // page, everything else got "<name> does not exist in the database".
 		  String typed = browseForm.getTaxonName() != null ? browseForm.getTaxonName() : taxonName;
-		  return NotFound.forward(request, mapping, NotFound.nothing(typed), typed);
+		  if (typed == null || typed.trim().isEmpty()) return NotFound.forward(request, mapping, NotFound.nothing(typed), typed);
+		  return org.calacademy.antweb.search.SmartSearch.answer(typed, connection, mapping, request, response);
 		}
 	  } catch (IOException | SQLException e) {
 		s_log.warn("execute() fetchTaxon e:" + e);

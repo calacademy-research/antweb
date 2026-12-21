@@ -1,7 +1,9 @@
 <%-- One smart search box (static include): in the header (common/searchBar.jsp) and, larger, on the home page
      (index-body.jsp, with smartBoxClass "smart_box_home"). Typing asks /suggest.do (search.SuggestAction) and shows names,
-     places, specimen codes and "name in place" searches in groups; Enter or a choice opens it. Without script, or when
-     nothing is suggested, the form goes to description.do?taxonName= as the old Taxa box did. No "All filters" link here:
+     places, specimen codes and "name in place" searches in groups; a choice opens it. Enter opens a suggestion only
+     when it is highlighted or is exactly what was typed (2026-12-21); otherwise, and without script, the form goes to
+     description.do?taxonName=, which opens a taxon, place or specimen of exactly that name or code, or lists what
+     matches (search.SmartSearch, search/smartResults.jsp), or shows the not-found page (util.NotFound). No "All filters" link here:
      the header's "Advanced search" opens the All filters page on every page (reviewer 2026-12-19: two links for one page).
      "Browse taxa" keeps the old Taxa label's link (browse.do of all ants). On the home page the header box is left out (common/searchBar.jsp,
      request attribute awPageSearchBox from index.jsp and search/filters.jsp): one search box per page (Brian Fisher 2026-12-19, "lots of boxes"). Script: search/smartBox.js. Design: claude/search-and-tools-design-brief.md (option A, 2026-12-19).

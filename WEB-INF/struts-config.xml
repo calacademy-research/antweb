@@ -192,6 +192,7 @@
      <forward   name="error"                    path="/error.jsp"/>     
      <forward   name="failure"                  path="/error.jsp"/>     
      <forward   name="message"                  path="/common/message.jsp"/>     
+     <forward name="smartResults" path="/search/smartResults.jsp"/>
      <forward   name="unboldMessage"            path="/common/unboldMessage.jsp"/>     
      <forward   name="bareMessage"              path="/common/bareMessage.jsp"/>
      <forward   name="adminMessage"             path="/curate/adminMessage.jsp"/> 

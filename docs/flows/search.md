@@ -19,6 +19,7 @@ Search results live in the visitor's HTTP session (`advancedSearchResults`, `adv
 | `filters.do` | The All filters page (`search/filters.jsp`, 2026-12-19): the smart box, then every filter in four groups (taxon, place, collecting, specimen) and the view to open; one GET to `advancedSearch.do` with only the filled fields. The header "Advanced search" link and the smart box "All filters" link open it |
 | `advSearch.do` | The classic form (`search/advancedSearch.jsp`), linked from the All filters page ("Use the classic form") |
 | `suggest.do?q=<text>` | Suggestions for the smart box (`search.SuggestAction`, JSON: names, places, codes, a name in a place) |
+| `description.do?taxonName=<text>` | Where the smart box sends its text on Enter when no suggestion is highlighted or exactly what was typed (2026-12-21): a taxon, place or specimen code of exactly that text opens; otherwise the page that lists the matches (`search.SmartSearch`, `search/smartResults.jsp`, title "Search: <text> - AntWeb"); nothing matches: the not-found page (`util.NotFound`) |
 | `advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&country=Comoros&resultRank=specimen` | Specimen list, page 1 |
 | `...&page=2`, `...&sortBy=<field>&sortOrder=up|down` | Paging, sorting (applied before paging) |
 | `...&genusSearchType=equals&genus=<genus>` | A criterion; each field has a `<field>SearchType` (equals or contains; dates and elevation: greaterThanOrEqual, lessThanOrEqual) |

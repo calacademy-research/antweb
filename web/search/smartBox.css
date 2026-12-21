@@ -86,3 +86,28 @@
         width: 100%;
     }
 }
+
+/* The page that lists the matches (search/smartResults-body.jsp) and the not-found page (common/message-body.jsp). */
+.aw-smart-results h1,
+.aw-not-found h1 {
+    font-size: 22px;
+    margin: 4px 0 8px;
+}
+.aw-smart-results p,
+.aw-not-found p {
+    font-size: 14px;
+    color: #333;
+    margin: 8px 0;
+}
+.aw-smart-results h3 {
+    margin: 14px 0 4px;
+}
+.aw-smart-list {
+    margin: 0 0 8px;
+    padding: 0 0 0 18px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+.aw-smart-name a {
+    font-style: italic;
+}
