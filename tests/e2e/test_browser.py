@@ -1055,16 +1055,24 @@ def test_place_page_tool_row(desktop, path, field):
 
 
 def test_region_specimen_search_is_not_all_of_antweb(desktop):
-    """List all specimens collected in a region names the region in the search and finds fewer specimens than a
-    search of everything (it listed all of AntWeb: the search ignored region=)."""
-    path = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&subregion=Eastern%20Africa&resultRank=specimen"
-    page = _open_settled(desktop, path)
-    try:
-        text = page.inner_text("body")
-        assert re.search(r"Subregion is Eastern Africa", text, re.I), text[:400]
-        assert not _unexpected(page.errors), page.errors
-    finally:
-        page.close()
+    """List all specimens collected in a region or subregion, and of a project, find the place's specimens (they
+    listed all of AntWeb: the search ignored region=, subregion= and project=). A subregion has fewer specimens than
+    its region, and a small project fewer than the region."""
+    base = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen"
+    totals = {}
+    for name, crit in (("region", "&region=Africa"), ("subregion", "&subregion=Eastern%20Africa"), ("project", "&project=floridakeysants")):
+        page = _open_settled(desktop, base + crit)
+        try:
+            body = page.inner_text("body")
+            assert "Not enough search criteria" not in body, name
+            shown = _showing(page)
+            assert shown, f"{name}: no Showing line"
+            totals[name] = int(shown.replace(",", ""))
+            assert not _unexpected(page.errors), page.errors
+        finally:
+            page.close()
+    assert 0 < totals["subregion"] < totals["region"], totals
+    assert 0 < totals["project"] < totals["region"], totals
 
 
 def test_field_guide_of_a_place_says_where_its_maps_come_from(desktop):
