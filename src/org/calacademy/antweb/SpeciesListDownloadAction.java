@@ -59,11 +59,18 @@ public class SpeciesListDownloadAction extends AntwebAction {
           
           if (overview instanceof Project) {
             taxonSetDb = new ProjTaxonDb(connection);
-            taxa = taxonSetDb.getTaxa(overview.getName());
+            taxa = taxonSetDb.getTaxa(overview.getName());   // a project's list by its key
           } else
           if (overview instanceof Geolocale) {
+            // the page's own place (2026-12-21): by name another place of the same name could be read (an adm1's
+            // name is not unique)
             taxonSetDb = new GeolocaleTaxonDb(connection);
-            taxa = taxonSetDb.getTaxa(overview.getName());
+            taxa = taxonSetDb.getTaxa(overview);
+          } else
+          if (overview instanceof Bioregion) {
+            // bioregion pages have Download Data since 2026-12-21
+            taxonSetDb = new BioregionTaxonDb(connection);
+            taxa = taxonSetDb.getTaxa(overview);
           } else
           if (overview instanceof Museum) {
             taxonSetDb = new MuseumTaxonDb(connection);

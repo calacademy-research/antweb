@@ -1,8 +1,8 @@
 <%-- The heading of a place page and its lists, statically included by overview-body.jsp, taxonomicPage-body.jsp and
      taxonomicPageImages-body.jsp (uses their overview): the place's name linked to its list page, the Overview, Taxa
      and Images menus (taxonomicPage.do by rank, the statusSet of the address kept, never the session), and, for
-     museums, adm1s, countries and projects other than All AntWeb and the AntCat list, Field Guides and Download Data
-     (speciesListDownload.do). Species links are left out above 700 species (2000 for admins). Stops when there is no
+     every kind of place (museums, regions, subregions, countries, adm1s, bioregions; projects other than All AntWeb
+     and the AntCat list), View images, Field Guides and Download Data (speciesListDownload.do). Species links are left out above 700 species (2000 for admins). Stops when there is no
      overview. Docs: docs/flows/places.md, docs/numbers.md rows 36 and 37. --%><%
     if (overview == null) {
       AntwebUtil.log("Overview not found in overviewHeading.jsp");
@@ -78,9 +78,11 @@
     //AntwebUtil.log("overviewHeading.jsp speciesImaged:" + overview.getNumSpeciesImaged() );
     //A.log("overviewHeading.jsp overview:" + overview);
 
-    if (overview instanceof Museum || overview instanceof org.calacademy.antweb.geolocale.Adm1 || overview instanceof org.calacademy.antweb.geolocale.Country || overview instanceof Project
-      && !( Project.ALLANTWEBANTS.equals(overview.getName()) || Project.WORLDANTS.equals(overview.getName()) )
-       ) {
+    // Every kind of place has the same tool row (reviews of 21 Dec 2026: regions, subregions and bioregions had none):
+    // museums, regions, subregions, countries, adm1s, bioregions and projects other than All AntWeb and the AntCat list.
+    boolean ohTools = overview instanceof Museum || overview instanceof Geolocale || overview instanceof Bioregion
+        || (overview instanceof Project && !(Project.ALLANTWEBANTS.equals(overview.getName()) || Project.WORLDANTS.equals(overview.getName())));
+    if (ohTools) {
 
 %>
 
@@ -89,14 +91,18 @@
             <div class="clear"></div>
             <div id="tools">
 <%  // View images of the place's specimens, and Compare species when the place has few (Brian Fisher, 2026-12-18:
-    // every kind of entry gets list, view images, map, download; Compare only when there are few species). A
-    // museum gives no link (CompareImages.placeSearch). Status choice of the page is not carried: search has none.
+    // every kind of entry gets list, view images, map, download; Compare only when there are few species). Status
+    // choice of the page is not carried: search has none.
     String ohWhere = org.calacademy.antweb.search.CompareImages.placeSearch(overview.getSearchCriteria());
+    // a museum: the search's museum code field, matched exactly (its name is no search field)
+    if (overview instanceof Museum && ((Museum) overview).getCode() != null) {
+      ohWhere = "&museumCodeSearchType=equals&museumCode=" + Html.url(((Museum) overview).getCode());
+    }
     if (ohWhere != null && !ohWhere.isEmpty()) {
       String ohSearch = AntwebProps.getDomainApp() + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen" + ohWhere;
 %>
                 <div class="tool_label"><a id="place_view_images" rel="nofollow" href="<%= Html.escAttr(ohSearch + "&output=viewImages") %>">View images</a></div>
-<%    if (overview.getSpeciesCount() > 0 && overview.getSpeciesCount() <= 10) { %>
+<%    if (ohSpecies > 0 && ohSpecies <= 10) { %>
                 <div class="tool_label"><a id="place_compare_species" rel="nofollow" href="<%= Html.escAttr(ohSearch + "&output=compareImages") %>">Compare species</a></div>
 <%    }
     } %>
@@ -110,7 +116,7 @@
                         %>
                             <li><a href="<%= AntwebProps.getDomainApp() %>/fieldGuide.do?<%= overview.getParams() %>&rank=subfamily">Subfamilies<%= specifics %></a></li>
                             <li><a href="<%= AntwebProps.getDomainApp() %>/fieldGuide.do?<%= overview.getParams() %>&rank=genus">Genera<%= specifics %></a></li>
-                         <% if (overview.getSpeciesCount() < maxSpeciesCount) { %> 
+                         <% if (ohSpecies < maxSpeciesCount) { %> 
                             <li><a href="<%= AntwebProps.getDomainApp() %>/fieldGuide.do?<%= overview.getParams() %>&rank=species">Species<%= specifics %></a></li>
                          <% } %>
                         </ul>
