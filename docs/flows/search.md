@@ -24,10 +24,19 @@ Search results live in the visitor's HTTP session (`advancedSearchResults`, `adv
 | `...&genusSearchType=equals&genus=<genus>` | A criterion; each field has a `<field>SearchType` (equals or contains; dates and elevation: greaterThanOrEqual, lessThanOrEqual) |
 | `...&resultRank=genus` (subfamily, species) | Taxa found, with the number of specimens |
 | `...&output=mapLocality` (mapSpecimen) | Map of the results (`dynamicMap.jsp`) |
+| `...&output=viewImages`, `...&output=compareImages` | View images (one row a specimen, 300 a page, by name then code) and Compare images (up to 10 species; with more, a chooser) (`search/compareImages.jsp`) |
+| `...&output=fieldGuide` | Field guide of the species of the whole search, at most 200 by name (`SearchAction.doFieldGuide()`, 2026-12-21); logged-in users |
+| `...&output=download` | The tab-delimited file of the search, sent as the answer (`SearchAction.doDownloadSpecimens()`, 2026-12-21): specimen records, at most 5,000 (administrators all); with `resultRank=species` (genus, subfamily) the table of the list (`TaxonTable.tsv()`); logged-in users |
 | `advancedSearchResults.do` | The last results of the session again (`search.AdvancedSearchResultsAction`): a paged specimen search is redirected to `advancedSearch.do?<its query>&page=N` (`SearchPaging.reshowUrl()`, the query kept in `advancedSearchPaging` since 2026-10-27, F25); with parameters (Map, Compare) or without a paged search, the session list |
 | `recentSearchResults.do?searchMethod=recentImageSearch&daysAgo=30` (`&sortBy=code`, `shotType`) | Recent images |
 | `search.do` | Redirect to `advSearch.do` (`util.RedirectAction`) |
 | `place.do?placeName=<name>` | Redirect to the place's page |
+
+## The views of one search (2026-12-21)
+
+Every result view (specimen list, species list, View images, map, Compare images, field guide) has the same tool bar (`search/compareImagesLink.jsp`): each button is `advancedSearch.do` with the request's own search parameters (`SearchLinks.baseQuery()`: all but output, resultRank, page and the marks of a click; sortBy and sortOrder are kept) and another output. Above the bar, `search/searchSummary.jsp` says what was searched (`AdvancedSearchAction.getSearchLine()`, request attribute `searchSummaryLine`) and links Edit search: `filters.do` with the same parameters, which `filters-body.jsp` reads to fill its fields. A search that finds nothing shows `search/searchNoResults.jsp`: that line, Edit search and the hints of `SearchHints.of()` (a date that is only a year, a collector written with initials). Nothing of this reads the session. The old second row of tools (Compare Images, Map Results, Create Field Guide, Download Data with select-rows panels) and the Download Data popup (`getSearchList.do` in a frame) are gone from the search pages; `getSearchList.do` itself still answers.
+
+The specimen list without a sort is by taxon name, then code (`SearchAction.listSort()`); names in brackets such as "(indet)" come after the named species of their genus.
 
 ## Code path
 
