@@ -165,4 +165,58 @@ public class SmartSuggestTest extends TestCase {
         assertEquals("1,234 more names: show all", SmartSuggest.build("campon", lookup(many), lookup(PLACES), List.of()).moreNames.label);
         assertNull(SmartSuggest.build("vinsoni", lookup(OCHETELLUS), lookup(PLACES), List.of()).moreNames);
     }
+
+    private static final List<String[]> OLD = Arrays.asList(
+        new String[] {"Ochetellus itoi abbotti", "Ochetellus glaber", "synonym"},
+        new String[] {"Ochetellus itoi", "Ochetellus glaber", "synonym"},
+        new String[] {"Ochetellus rostrinotus", "Ochetellus flavipes", "synonym"});
+
+    private static java.util.function.Function<String, List<String[]>> oldLookup() {
+        return text -> {
+            List<String[]> out = new java.util.ArrayList<>();
+            for (String[] e : OLD) {
+                boolean every = true;
+                for (String w : text.toLowerCase().split(" ")) every &= e[0].toLowerCase().contains(w);
+                if (every) out.add(e);
+            }
+            return out;
+        };
+    }
+
+    private static SmartSuggest withOld(String q, int nameLimit) {
+        return SmartSuggest.build(q, lookup(OCHETELLUS), oldLookup(), lookup(PLACES), List.of(), SmartSuggest.PER_GROUP_LIST, nameLimit);
+    }
+
+    /** A user, 2026-12-21: an old name ("Ochetellus itoi abbotti", a synonym of Ochetellus glaber) answered only that
+     *  nothing matches. A name AntWeb knows with a current valid name is suggested, marked "<old>: now <current>",
+     *  leads to its own page (which says what it is) and is opened at once when typed exactly, in any case. */
+    public void testAnOldNameIsSuggestedWithItsCurrentValidName() {
+        SmartSuggest s = withOld("ochetellus itoi", SmartSuggest.PER_GROUP);
+        assertEquals(Arrays.asList("Ochetellus itoi: now Ochetellus glaber", "Ochetellus itoi abbotti: now Ochetellus glaber"), labels(s.names));
+        assertEquals("description.do?taxonName=Ochetellus+itoi+abbotti", s.names.get(1).url);
+        assertEquals("Ochetellus itoi abbotti", s.names.get(1).match);
+        assertEquals("description.do?taxonName=Ochetellus+itoi", s.direct().url);
+        assertEquals("description.do?taxonName=Ochetellus+itoi+abbotti", withOld("  OCHETELLUS itoi  abbotti ", SmartSuggest.PER_GROUP).direct().url);
+        assertNull("the marked line is not what was typed", withOld("Ochetellus itoi: now Ochetellus glaber", SmartSuggest.PER_GROUP).direct());
+        // without old names (the older entry points) nothing changes
+        assertTrue(SmartSuggest.build("ochetellus itoi", lookup(OCHETELLUS), lookup(PLACES), List.of()).isEmpty());
+    }
+
+    /** Current names that start with the text come before old names; the count of more names holds both. */
+    public void testCurrentNamesComeBeforeOldNames() {
+        SmartSuggest s = withOld("ochetellus", SmartSuggest.PER_GROUP);
+        assertEquals("Ochetellus", s.names.get(0).label);
+        assertEquals("Ochetellus glaber clarithorax", s.names.get(5).label);
+        assertEquals(14, s.namesTotal);
+        assertEquals("8 more names: show all", s.moreNames.label);
+        List<String> all = labels(withOld("ochetellus", SmartSuggest.ALL_NAMES).names);
+        assertEquals(14, all.size());
+        assertEquals("Ochetellus vinsoni", all.get(10));
+        assertEquals(Arrays.asList("Ochetellus itoi: now Ochetellus glaber", "Ochetellus itoi abbotti: now Ochetellus glaber",
+            "Ochetellus rostrinotus: now Ochetellus flavipes"), all.subList(11, 14));
+        // an old name that starts with the text comes before a current name that only holds it
+        List<String> mixed = labels(SmartSuggest.build("itoi", lookup(Arrays.asList("Aphaenogaster kitoi")), t -> Arrays.asList(
+            new String[] {"Itoi", "Linepithema", "synonym"}), lookup(PLACES), List.of(), 6, 6).names);
+        assertEquals(Arrays.asList("Itoi: now Linepithema", "Aphaenogaster kitoi"), mixed);
+    }
 }

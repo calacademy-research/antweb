@@ -322,6 +322,30 @@ def test_the_line_of_more_names_opens_the_list_of_all_names(desktop):
         page.close()
 
 
+def test_an_old_name_is_suggested_and_opens_its_page(desktop):
+    """A user, 2026-12-21: an old name answered only that it is not in the database. The box suggests it marked with
+    its current valid name; choosing it opens the old name's page, whose note says what the name is."""
+    page = desktop.new_page()
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    try:
+        page.goto(BASE_URL + "/", wait_until="load")
+        field_ = page.locator(HEADER_BOX).first
+        field_.click()
+        field_.press_sequentially("Iridomyrmex humilis", delay=80)
+        suggestion = page.locator(SMART_ITEM, has_text="Iridomyrmex humilis: now Linepithema humile").first
+        suggestion.wait_for(state="visible", timeout=SUGGEST_TIMEOUT_MS)
+        with page.expect_navigation(timeout=PAGE_TIMEOUT_MS):
+            suggestion.click()
+        page.wait_for_load_state("load")
+        assert "description.do" in page.url and "iridomyrmex" in page.url.lower(), page.url
+        note = page.locator("#name_note")
+        assert note.count() == 1 and "Linepithema humile" in note.inner_text(), "no note of the old name on " + page.url
+        assert not _unexpected(errors), errors
+    finally:
+        page.close()
+
+
 # b. no uncaught JavaScript errors -------------------------------------------------------
 
 @pytest.mark.parametrize("name", list(KEY_PAGES))
@@ -1692,16 +1716,18 @@ def test_enlarged_map_says_how_much_it_shows(desktop):
 
 def test_old_name_page_says_so_and_links_the_current_name(desktop):
     """A synonym reached from search was a near-empty page with a small red "Note: Not a Valid Taxon Name". It now
-    says "<name> is an old name. The current name is <link>." at the top, without redirecting, and offers no image or
-    comparison tools when the old name has no specimens of its own."""
+    says what the name is in AntCat's words, "<name> is a synonym of <link>." (2026-12-21, a user; before: "is an old
+    name. The current name is"), at the top, without redirecting, with a link to the name in AntCat, and offers no
+    image or comparison tools when the old name has no specimens of its own."""
     page = _open_settled(desktop, "/description.do?genus=iridomyrmex&species=humilis&rank=species&project=allantwebants")
     try:
         assert "description.do" in page.url and "iridomyrmex" in page.url.lower(), "the page redirected: " + page.url
         note = page.locator("#name_note")
         assert note.count() == 1, "no note at the top of the page"
         text = note.inner_text()
-        assert "is an old name" in text and "The current name is" in text, text
+        assert re.search(r"Iridomyrmex humilis is (a|an|the) [a-z ]+ of Linepithema humile\.", text), text
         assert "Linepithema humile" in note.locator("a").first.inner_text()
+        assert "antcat.org/catalog/" in (note.locator("#name_note_antcat").get_attribute("href") or ""), "no link to AntCat"
         assert "Not a Valid Taxon Name" not in page.inner_text("body")
         assert _unexpected(page.errors) == [], page.errors
     finally:

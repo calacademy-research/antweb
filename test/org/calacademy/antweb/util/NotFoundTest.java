@@ -33,4 +33,16 @@ public class NotFoundTest extends TestCase {
         assertTrue(body, body.contains(">Browse taxa</a>"));
         assertFalse(body, body.toLowerCase().contains("overview"));
     }
+
+    /** A user, 2026-12-21: an old name that AntWeb has no row for answered only "no name in database". A text that
+     *  reads as a name gets a link to AntCat's search for it; a code or other text does not. */
+    public void testANameAntWebDoesNotHaveLinksToAntCatsSearch() {
+        String s = NotFound.name("Ochetellus itoi abbotti");
+        assertTrue(s, s.startsWith("Nothing in AntWeb matches Ochetellus itoi abbotti."));
+        assertTrue(s, s.contains("<a id=\"not_found_antcat\" href=\"https://www.antcat.org/catalog/search?qq=Ochetellus+itoi+abbotti\">"));
+        assertTrue(s, s.contains("AntCat"));
+        assertEquals("Nothing in AntWeb matches casent 99x.", NotFound.name("casent 99x"));
+        assertEquals("Nothing in AntWeb matches a&lt;b&gt; c.", NotFound.name("a<b> c"));
+        assertEquals(NotFound.nothing(""), NotFound.name(null));
+    }
 }

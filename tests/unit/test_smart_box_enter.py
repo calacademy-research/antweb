@@ -139,6 +139,37 @@ def test_the_line_of_more_names_is_the_last_of_its_group_and_opens_the_list():
     assert "moreNames" in body, "the list of matches does not link to all names"
 
 
+def test_an_old_name_typed_exactly_opens_its_page():
+    """A user, 2026-12-21: an old name ("Ochetellus itoi abbotti") answered only that nothing matches. It is suggested
+    as "<old>: now <current>" (item.name holds the old name); typed exactly, in any case, Enter opens its page, which
+    says what the name is. The marked line itself is not a name."""
+    old = {"kind": "name", "items": [
+        {"label": "Ochetellus itoi: now Ochetellus glaber", "name": "Ochetellus itoi", "url": "description.do?taxonName=Ochetellus+itoi"},
+        {"label": "Ochetellus itoi abbotti: now Ochetellus glaber", "name": "Ochetellus itoi abbotti",
+         "url": "description.do?taxonName=Ochetellus+itoi+abbotti"}]}
+    r, = play({"typed": "ochetellus itoi abbotti", "groups": [old]})
+    assert r["went"] == "https://www.antweb.org/description.do?taxonName=Ochetellus+itoi+abbotti" and not r["submitted"], r
+    assert r["shown"][1] == "Ochetellus itoi abbotti: now Ochetellus glaber", r
+    r, = play({"typed": "ochetellus itoi abb", "groups": [old]})
+    assert r["went"] is None and r["submitted"], r
+    suggest = read("src/org/calacademy/antweb/search/SuggestAction.java")
+    assert "TaxonMgr.getOldNames(" in suggest, "suggest.do does not look up old names"
+    assert '"name"' in suggest, "suggest.do does not send the old name of a marked line"
+    mgr = read("src/org/calacademy/antweb/util/TaxonMgr.java")
+    assert "TaxonPages.oldNameEntry(" in mgr, "the old names in memory are not chosen by TaxonPages.oldNameEntry"
+
+
+def test_a_name_antweb_does_not_have_is_answered_with_a_link_to_antcat():
+    smart = read("src/org/calacademy/antweb/search/SmartSearch.java")
+    assert "NotFound.name(" in smart, "the not-found page of a typed name has no link to AntCat's search"
+    browse = read("src/org/calacademy/antweb/BrowseAction.java")
+    assert browse.count("NotFound.name(") >= 1, "description.do?genus=&species= of a name AntWeb does not have still says only Taxon not found"
+    note = read("web/common/nameNote.jsp")
+    assert "TaxonPages.antcatUrl(" in note, "the note of an old name has no link to the name in AntCat"
+    action = read("src/org/calacademy/antweb/search/SearchAction.java")
+    assert "SearchHints.oldNames(" in action, "a search for an old name that finds nothing gives no hint"
+
+
 if __name__ == "__main__":
     test_enter_on_part_of_a_name_does_not_open_the_first_suggestion()
     test_enter_on_part_of_a_code_does_not_open_the_first_specimen()
@@ -150,4 +181,6 @@ if __name__ == "__main__":
     test_the_server_reads_a_code_with_spaces()
     test_the_server_lists_the_matches_with_the_typed_text()
     test_the_line_of_more_names_is_the_last_of_its_group_and_opens_the_list()
+    test_an_old_name_typed_exactly_opens_its_page()
+    test_a_name_antweb_does_not_have_is_answered_with_a_link_to_antcat()
     print("Search box Enter: a highlighted or exact choice opens; otherwise the matches are listed.")

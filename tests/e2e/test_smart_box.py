@@ -152,3 +152,47 @@ def test_the_list_of_all_names_of_a_genus_has_its_subspecies_after_their_species
     # the page of a typed part of a name (50 names) links to all of them
     part = _typed("Camponotus a")
     assert 'id="smart_all_names"' in part.text and "matches=names" in part.text, "no link to all names"
+
+
+# ---------- old names (a user, 2026-12-21): Iridomyrmex humilis is an old name of Linepithema humile ----------
+
+def test_an_old_name_is_suggested_with_its_current_valid_name():
+    names = _suggest("Iridomyrmex humilis").get("name") or []
+    old = [i for i in names if i["label"].startswith("Iridomyrmex humilis: now ")]
+    assert old, "the old name is not suggested: %s" % names
+    assert old[0]["label"] == "Iridomyrmex humilis: now Linepithema humile", old[0]
+    assert old[0].get("name") == "Iridomyrmex humilis" and old[0]["url"] == "description.do?taxonName=Iridomyrmex+humilis", old[0]
+
+
+def test_an_old_name_typed_in_any_case_opens_its_page_which_says_what_it_is():
+    for text in ("Iridomyrmex humilis", "iridomyrmex humilis"):
+        r = _typed(text)
+        assert r.status_code == 200 and "description.do" in r.url and "iridomyrmex" in r.url.lower(), (text, r.status_code, r.url)
+        assert "Not found" not in _title(r), (text, _title(r))
+        m = re.search(r'<div id="name_note"[^>]*>(.*?)</div>', r.text, re.S)
+        assert m, "%s: no note at the top of the page" % text
+        note = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", m.group(1)))
+        assert re.search(r"Iridomyrmex humilis is (a|an|the) [a-z ]+ of Linepithema humile\.", note), note
+        assert re.search(r'href="[^"]*description\.do\?taxonName=[^"]*linepithema(%20|\+| )humile"', m.group(1)), m.group(1)
+        assert re.search(r'<a id="name_note_antcat" href="https://www\.antcat\.org/catalog/\d+"', m.group(1)), "no link to the name in AntCat"
+
+
+def test_a_name_antweb_does_not_have_links_to_antcat():
+    r = _typed("Zzzus qqqus")
+    assert r.status_code == 200 and _title(r) == "Not found - AntWeb", (r.status_code, _title(r))
+    assert "Nothing in AntWeb matches Zzzus qqqus." in r.text
+    assert 'id="not_found_antcat" href="https://www.antcat.org/catalog/search?qq=Zzzus+qqqus"' in r.text
+    r = new_session().get(BASE_URL + "/description.do", params={"genus": "zzzus", "species": "qqqus", "rank": "species"},
+                          timeout=max(TIMEOUT, 120))
+    assert r.status_code == 200 and "Nothing in AntWeb matches Zzzus qqqus." in r.text, r.status_code
+    assert 'id="not_found_antcat"' in r.text
+
+
+def test_a_search_for_an_old_name_that_finds_nothing_says_which_name_to_search():
+    r = new_session().get(BASE_URL + "/advancedSearch.do", timeout=max(TIMEOUT, 120), params={
+        "searchMethod": "advancedSearch", "advanced": "true", "searchType": "equals", "name": "Iridomyrmex humilis",
+        "resultRank": "specimen"})
+    assert r.status_code == 200, r.status_code
+    if 'id="search_nothing"' in r.text:     # specimens kept under the old name would be listed instead
+        assert "Specimens are filed under the current valid name: search Linepithema humile." in r.text, "no hint for the old name"
+

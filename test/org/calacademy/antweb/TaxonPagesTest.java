@@ -1,6 +1,7 @@
 package test.org.calacademy.antweb;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -88,7 +89,7 @@ public class TaxonPagesTest extends TestCase {
         assertEquals(TaxonPages.NAME_OLD, TaxonPages.nameKind("obsolete combination", "dolichoderinaeiridomyrmex humilis", false));
         String old = TaxonPages.nameNoteHtml(TaxonPages.NAME_OLD, "species", "Iridomyrmex humilis", "synonym",
             "<a href=\"x\"><i>Linepithema humile</i></a>");
-        assertTrue(old, old.contains("<b><i>Iridomyrmex humilis</i> is an old name.</b> The current name is <a href=\"x\"><i>Linepithema humile</i></a>."));
+        assertTrue(old, old.contains("<b><i>Iridomyrmex humilis</i> is a synonym of <a href=\"x\"><i>Linepithema humile</i></a>.</b>"));
         assertTrue(old, old.contains("id=\"name_note\"") && !old.contains("color=red") && !old.contains("Not a Valid"));
         String oldNoCurrent = TaxonPages.nameNoteHtml(TaxonPages.NAME_OLD, "species", "Formica <x>", "unavailable", null);
         assertTrue(oldNoCurrent, oldNoCurrent.contains("<b><i>Formica</i> &lt;x&gt; is an old name</b> (unavailable)."));
@@ -254,5 +255,50 @@ public class TaxonPagesTest extends TestCase {
         assertEquals("(all names, whatever the view)", TaxonPages.subCountsNote("genus"));
         assertEquals("a species lists its specimens: no note", "", TaxonPages.subCountsNote("species"));
         assertEquals("", TaxonPages.subCountsNote("subspecies"));
+    }
+
+    /** A user, 2026-12-21: an old name should say what it is, as AntCat does, with the current valid name and a link
+     *  to the name in AntCat ("Ochetellus itoi abbotti is a synonym of Ochetellus glaber"). The status word is the
+     *  one stored from AntCat. */
+    public void testAnOldNameSaysWhatItIsInAntCatsWords() {
+        String link = "<a href=\"x\"><i>Ochetellus glaber</i></a>";
+        String antcat = TaxonPages.antcatUrl(430123);
+        assertEquals("https://www.antcat.org/catalog/430123", antcat);
+        assertNull(TaxonPages.antcatUrl(0));
+        String syn = TaxonPages.nameNoteHtml(TaxonPages.NAME_OLD, "subspecies", "Ochetellus itoi abbotti", "synonym", link, antcat);
+        assertTrue(syn, syn.contains("<b><i>Ochetellus itoi abbotti</i> is a synonym of " + link + ".</b>"));
+        assertTrue(syn, syn.contains("<a id=\"name_note_antcat\" href=\"https://www.antcat.org/catalog/430123\">"));
+        assertFalse(syn, syn.contains("old name"));
+        String[][] words = {
+            {"obsolete combination", " is an obsolete combination of " + link + ".</b>"},
+            {"original combination", " is the original combination of " + link + ".</b>"},
+            {"obsolete classification", " is an obsolete classification of " + link + ".</b>"},
+            {"unjustified emendation", " is an unjustified emendation of " + link + ".</b>"},
+            {"unavailable misspelling", " is a misspelling of " + link + ".</b>"},
+            {"unavailable uncategorized", " is an unavailable name.</b> The current valid name is " + link + "."},
+            {"unavailable", " is an unavailable name.</b> The current valid name is " + link + "."},
+            {"some new status <b>", " is not a current valid name</b> (some new status &lt;b&gt;). The current valid name is " + link + "."}};
+        for (String[] w : words) {
+            String note = TaxonPages.nameNoteHtml(TaxonPages.NAME_OLD, "species", "Aus bus", w[0], link, null);
+            assertTrue(w[0] + ": " + note, note.contains("<b><i>Aus bus</i>" + w[1]));
+            assertFalse(note, note.contains("name_note_antcat"));
+        }
+        // no current valid name: the AntCat link all the same
+        String none = TaxonPages.nameNoteHtml(TaxonPages.NAME_OLD, "species", "Aus bus", "synonym", null, antcat);
+        assertTrue(none, none.contains("is an old name</b> (synonym).") && none.contains("name_note_antcat"));
+        assertNull(TaxonPages.nameNoteHtml(TaxonPages.NAME_CURRENT, "species", "Aus bus", "valid", null, antcat));
+        // the same in plain text (the search box and the hints of a search that finds nothing)
+        assertEquals("Ochetellus itoi abbotti is a synonym of Ochetellus glaber.", TaxonPages.oldNameSentence("Ochetellus itoi abbotti", "synonym", "Ochetellus glaber"));
+        assertEquals("Aus bus is an unavailable name. The current valid name is Aus cus.", TaxonPages.oldNameSentence("Aus bus", "unavailable uncategorized", "Aus cus"));
+        // which taxon rows are old names with a current valid name: {name, current valid name, status}
+        assertEquals(Arrays.asList("Ochetellus itoi abbotti", "Ochetellus glaber", "synonym"),
+            Arrays.asList(TaxonPages.oldNameEntry("synonym", "dolichoderinaeochetellus itoi abbotti", "Dolichoderinaeochetellus glaber")));
+        assertNull(TaxonPages.oldNameEntry("valid", "dolichoderinaeochetellus glaber", "dolichoderinaeochetellus glaber"));
+        assertNull(TaxonPages.oldNameEntry("synonym", "dolichoderinaeochetellus itoi", null));
+        assertNull(TaxonPages.oldNameEntry("synonym", "dolichoderinaeochetellus itoi", " "));
+        assertNull(TaxonPages.oldNameEntry("morphotaxon", "myrmicinaepheidole mg01", "myrmicinaepheidole mg02"));
+        assertNull(TaxonPages.oldNameEntry("homonym", "formicinaecamponotus x", "formicinaecamponotus y"));
+        assertNull("the same name in another subfamily is not shown as now itself",
+            TaxonPages.oldNameEntry("obsolete classification", "formicinaeaus bus", "myrmicinaeaus bus"));
     }
 }
