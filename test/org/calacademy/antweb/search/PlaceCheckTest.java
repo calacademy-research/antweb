@@ -63,4 +63,14 @@ public class PlaceCheckTest extends TestCase {
         assertEquals("choice", all.get(2).status);
         assertTrue(PlaceCheck.checkAll(null, PLACES).isEmpty());
     }
+
+    /** A name AntWeb no longer uses (not live) still passes, since specimens may carry it, but is never offered as
+     *  the nearest name. */
+    public void testAnOldNameIsKnownButNotOffered() {
+        List<PlaceCheck.Place> places = new java.util.ArrayList<>(PLACES);
+        places.add(new PlaceCheck.Place("Zaire", "country", "Middle Africa", false));
+        assertEquals("ok", PlaceCheck.check("Zaire", places).status);
+        assertNull(PlaceCheck.check("Zaite", places).nearest);
+        assertEquals("Mali", PlaceCheck.check("Malli", places).nearest);
+    }
 }
