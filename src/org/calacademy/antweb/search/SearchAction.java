@@ -154,6 +154,8 @@ public final class SearchAction extends DispatchAction {
 */
         // What was searched, said under the heading of every result view (web/search/searchSummary.jsp, 2026-12-21).
         request.setAttribute("searchSummaryLine", AdvancedSearchAction.getSearchLine(searchParameters));
+        // Hints for a search that finds nothing (web/search/searchNoResults.jsp): a year as a date, a collector's initials.
+        request.setAttribute("searchHints", SearchHints.of(searchParameters));
         return doAdvancedSearch(searchParameters, resultRank, output, request, response, mapping);
     }
 
@@ -418,6 +420,9 @@ public final class SearchAction extends DispatchAction {
             DBUtil.close(connection, this, dbMethodName);
         }
         request.setAttribute("compareImagesJson", compare.toJson(AntwebProps.getImgDomainApp(), AntwebProps.getDomainApp()));
+        // nothing to show (not the chooser, not a pasted list of codes, whose rows say what became of each code)
+        if (compare.imageCount() == 0 && !compare.isChooser() && !compare.isPastedList())
+            request.setAttribute("searchEmptyNote", "No specimen of this search has an image of the ant (head, profile or dorsal).");
         request.setAttribute("compareImagesTitle", title);
         request.setAttribute("viewImages", view ? "true" : null);
         request.setAttribute("searchListNotFound", notFound);
@@ -554,6 +559,7 @@ public final class SearchAction extends DispatchAction {
             DBUtil.close(connection, this, dbMethodName);
         }
         fieldGuide.setTaxa(taxa);
+        if (taxa.isEmpty()) request.setAttribute("searchEmptyNote", "No species of this search has a page to show in a field guide.");
 
         request.setAttribute("fieldGuide", fieldGuide);
         request.setAttribute("title", "Species Field Guide");

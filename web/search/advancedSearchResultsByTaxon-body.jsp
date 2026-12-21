@@ -115,9 +115,8 @@ Select All
 <h2 class="display_count"><%= preparedModifier.trim() %></h2>
 <% } %>
 <%@ include file="/search/listNotFound.jsp" %>
-<div id="page_data">
-Sorry, nothing matches your request.
-</div>
+<%-- what was searched, Edit search and hints (2026-12-21) --%>
+<%@ include file="/search/searchNoResults.jsp" %>
 <% } else if (advancedSearchResults.getResults().size() > 0) { %>
 
 <logic:equal name="mode" value="compare">

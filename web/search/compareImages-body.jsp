@@ -137,6 +137,9 @@
      searched is said above the tool bar (search/searchSummary.jsp) --%>
 <p class="ci_search"></p>
 <%@ include file="/search/listNotFound.jsp" %>
+<% if (request.getAttribute("searchEmptyNote") != null) { %>
+<%@ include file="/search/searchNoResults.jsp" %>
+<% } %>
 <p id="ci_truncated" class="search_list_not_found" hidden>This search has more images than one page shows (<%= org.calacademy.antweb.search.CompareImages.MAX_IMAGES %>); some specimens are left out. Add criteria to the search to see them all.</p>
 
 <div id="ci_controls">

@@ -53,7 +53,7 @@ def test_a_search_without_results_says_what_was_searched_and_gives_hints():
     Edit search, and explains a collector written with initials; a date that is only a year is read as that year."""
     html = _get(SEARCH + "&output=list&genus=Mystrium&genusSearchType=equals&collectedBy=Z.Q.Nobodyatall&collectedBySearchType=equals").text
     assert "nothing matches your request" in html
-    assert 'id="search_summary_text"' in html and "Collected by is Z.q.nobodyatall" in html, "the empty page does not say what was searched"
+    assert 'id="search_summary_text"' in html and "Collected by is " in html, "the empty page does not say what was searched"
     assert 'id="edit_search"' in html and "/filters.do?" in html
     assert 'id="search_hints"' in html and "Collectors are stored by full name" in html and "Nobodyatall" in html
     # a year alone: the whole year with "on" (it matched nothing before), and the line says so

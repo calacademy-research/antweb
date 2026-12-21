@@ -71,6 +71,9 @@
   <h1><%= search_title %></h1>
 <%@ include file="/search/compareImagesLink.jsp" %>
 <%@ include file="/search/listNotFound.jsp" %>
+<% if (request.getAttribute("searchEmptyNote") != null) { %>
+<%@ include file="/search/searchNoResults.jsp" %>
+<% } %>
 <% if (request.getAttribute("fieldGuideNote") != null) { %>
   <p id="field_guide_note" class="search_list_not_found" style="clear:both; margin:8px 0; padding:6px 10px; border-left:4px solid #c8a200; background:#fff8dc;"><%= Html.esc((String) request.getAttribute("fieldGuideNote")) %></p>
 <% } %>

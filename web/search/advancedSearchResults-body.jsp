@@ -151,9 +151,8 @@ if (size < 1) { %>
     <div class="page_divider"></div>
     <div class="clear"></div>
     <%@ include file="/search/listNotFound.jsp" %>
-    <div id="page_data">
-        Sorry, nothing matches your request.
-    </div>
+    <%-- what was searched, Edit search and hints (2026-12-21) --%>
+<%@ include file="/search/searchNoResults.jsp" %>
 <% } else if (size > 0) { %> 
 
 <%

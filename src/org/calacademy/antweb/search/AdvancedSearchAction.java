@@ -190,6 +190,9 @@ public class AdvancedSearchAction extends AntwebAction {
 				}
 				String label = format.capitalizeFirstLetter(LINE_LABELS.getOrDefault(field, field));
 				if (sb.length() > 0) sb.append(separator);
+				// a date that is only a year: the line says how it was read ("is in 2007", "is on or after 1 January 2007")
+				String yearWords = "dateCollected".equals(field) ? SearchHints.yearWords(searchModifier, value) : null;
+				if (yearWords != null) { sb.append(label + " " + yearWords); return; }
 				sb.append(label + " " + verb(searchModifier) + " " + (searchModifier == null ? format.capitalizeFirstLetter(value) : format.capitalizeEachWord(value)));
 				return;
 			}
