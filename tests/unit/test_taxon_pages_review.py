@@ -309,7 +309,7 @@ def test_images_tab_is_paged_and_long_lists_can_be_narrowed():
     assert images.count("TaxonPages.pagerHtml(") == 2, "Previous and Next at the top and at the bottom"
     unimaged = read("web/unImagedTaxa.jsp")
     assert '", ..."' not in unimaged and "unImagedCount > 50" not in unimaged, "the list still ends in a dead ..."
-    assert "<details" in unimaged and "<summary>" in unimaged
+    assert "<details" in unimaged and "<summary" in unimaged
     rows = read("web/taxonReportBody.jsp")
     assert 'id="list_filter_box"' in rows and "/common/listFilter.js" in rows
     # the real script: a row is kept when its name holds what was typed; the letters are those of the species names

@@ -1183,7 +1183,7 @@ def test_large_genus_images_tab_is_paged(desktop):
         first = page.locator("#images_pager_top").inner_text()
         assert re.search(r"Page 1 of \d+", first), first
         assert page.locator("#images_pager_top .pager_prev[href]").count() == 0, "Previous is a link on the first page"
-        cells = page.locator("#page_data .ratio_name, #page_data .slide .name").count()
+        cells = page.locator("#page_data .slide.medium > .name").count()
         assert 0 < cells <= 100, cells
         assert page.locator("#images_pager_top .pager_letters a").count() >= 5, "no letter index"
         unimaged = page.locator("#unimaged_names")

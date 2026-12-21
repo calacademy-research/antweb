@@ -291,4 +291,89 @@ public final class TaxonPages {
         if ("l".equals(shot)) return "Label";
         return shot == null ? "" : shot;
     }
+
+    // ---------------------------------------------------------------------------------- paging of the Images tab
+
+    /** The children (species of a genus, genera of a subfamily) shown on one page of an Images tab. */
+    public static final int IMAGES_PAGE_SIZE = 100;
+    /** A letter index is shown when the Images tab has more children with images than this. */
+    public static final int LETTER_INDEX_MIN = 200;
+
+    public static int pageCount(int items, int size) {
+        return Math.max(1, (items + size - 1) / size);
+    }
+
+    /** The page asked for (imgPage=), within 1 and pages; 0 for "all" (every child on one page, as before paging). */
+    public static int pageNumber(String param, int pages) {
+        if ("all".equals(param)) return 0;
+        int page = 1;
+        try {
+            if (param != null) page = Integer.parseInt(param.trim());
+        } catch (NumberFormatException e) {
+            page = 1;
+        }
+        return Math.max(1, Math.min(page, Math.max(1, pages)));
+    }
+
+    /** Index of the first item of a page (page 0: all). */
+    public static int pageFrom(int page, int size) {
+        return page <= 0 ? 0 : (page - 1) * size;
+    }
+
+    /** Index after the last item of a page (page 0: all). */
+    public static int pageTo(int page, int size, int items) {
+        return page <= 0 ? items : Math.min(items, page * size);
+    }
+
+    /** For a letter index: each first letter (A to Z, upper case) and the page on which its names begin, in list order. */
+    public static java.util.Map<String, Integer> letterPages(java.util.List<String> names, int size) {
+        java.util.Map<String, Integer> pages = new java.util.LinkedHashMap<>();
+        if (names == null) return pages;
+        for (int i = 0; i < names.size(); i++) {
+            String name = names.get(i);
+            if (name == null || name.isEmpty()) continue;
+            char c = Character.toUpperCase(name.charAt(0));
+            if (c < 'A' || c > 'Z') continue;
+            pages.putIfAbsent(String.valueOf(c), i / size + 1);
+        }
+        return pages;
+    }
+
+    /**
+     * Previous, "Page 2 of 14", Next and, when given, the letter index. baseUrl is the page's address without
+     * imgPage (not escaped). "" when there is one page.
+     */
+    public static String pagerHtml(String baseUrl, int page, int pages, java.util.Map<String, Integer> letters, String where) {
+        if (pages <= 1) return "";
+        String join = baseUrl.contains("?") ? "&" : "?";
+        StringBuilder sb = new StringBuilder("<div class=\"images_pager\" id=\"images_pager_").append(where)
+            .append("\" style=\"clear:both; margin:8px 0; padding:4px 0;\">");
+        if (page > 1) {
+            sb.append("<a class=\"pager_prev\" rel=\"prev\" href=\"").append(org.calacademy.antweb.util.Html.escAttr(baseUrl + join + "imgPage=" + (page - 1)))
+                .append("\">Previous</a>");
+        } else {
+            sb.append("<span class=\"pager_prev\" style=\"color:#999;\">Previous</span>");
+        }
+        sb.append(" &nbsp;|&nbsp; <b>Page ").append(page).append(" of ").append(number(pages)).append("</b> &nbsp;|&nbsp; ");
+        if (page < pages) {
+            sb.append("<a class=\"pager_next\" rel=\"next\" href=\"").append(org.calacademy.antweb.util.Html.escAttr(baseUrl + join + "imgPage=" + (page + 1)))
+                .append("\">Next</a>");
+        } else {
+            sb.append("<span class=\"pager_next\" style=\"color:#999;\">Next</span>");
+        }
+        if (letters != null && !letters.isEmpty()) {
+            sb.append(" &nbsp;&nbsp; <span class=\"pager_letters\">Names starting with:");
+            for (java.util.Map.Entry<String, Integer> letter : letters.entrySet()) {
+                sb.append(' ');
+                if (letter.getValue() == page) {
+                    sb.append("<b>").append(letter.getKey()).append("</b>");
+                } else {
+                    sb.append("<a href=\"").append(org.calacademy.antweb.util.Html.escAttr(baseUrl + join + "imgPage=" + letter.getValue()))
+                        .append("\">").append(letter.getKey()).append("</a>");
+                }
+            }
+            sb.append("</span>");
+        }
+        return sb.append("</div>").toString();
+    }
 }
