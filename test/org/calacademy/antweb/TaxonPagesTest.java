@@ -255,4 +255,28 @@ public class TaxonPagesTest extends TestCase {
         assertEquals("a species lists its specimens: no note", "", TaxonPages.subCountsNote("species"));
         assertEquals("", TaxonPages.subCountsNote("subspecies"));
     }
+
+    /** 2026-12-21 (review of #508, C6): the letters of the Images tab were out of order (A F K C E M N: the order
+     *  in which they first came in a list not sorted by name) and the bold ones were the letters that begin on the
+     *  page, not those of the names shown. The index is A to Z; bold are the letters with a name on the page. */
+    public void testTheLetterIndexIsInOrderAndMarksTheLettersOfThePage() {
+        java.util.List<String> names = new ArrayList<>();
+        for (int i = 0; i < 150; i++) names.add("aba" + i);
+        for (int i = 0; i < 60; i++) names.add("Bella" + i);
+        names.add("zeta");
+        assertEquals("[A, B]", TaxonPages.lettersOnPage(names, 100, 2).toString());
+        assertEquals("[A]", TaxonPages.lettersOnPage(names, 100, 1).toString());
+        assertEquals("[B, Z]", TaxonPages.lettersOnPage(names, 100, 3).toString());
+        java.util.Map<String, Integer> letters = TaxonPages.letterPages(names, 100);
+        String pager = TaxonPages.pagerHtml("x?a=1", 2, 3, letters, TaxonPages.lettersOnPage(names, 100, 2), "top");
+        assertTrue(pager, pager.contains("<b>A</b>") && pager.contains("<b>B</b>") && pager.contains("imgPage=3\">Z</a>"));
+        // a list that is not in the order of the alphabet still gives its letters A to Z
+        assertEquals("[A, C, F]", new ArrayList<>(TaxonPages.letterPages(java.util.Arrays.asList("alpha", "fusca", "cata"), 100).keySet()).toString());
+        // the names of the children in the order of the alphabet, whatever their case
+        ArrayList<org.calacademy.antweb.Taxon> children = new ArrayList<>();
+        for (String n : new String[] {"fusca", "Alpha", "cata"}) { org.calacademy.antweb.Taxon t = new org.calacademy.antweb.Taxon(); t.setName(n); children.add(t); }
+        TaxonPages.sortByName(children);
+        assertEquals("Alpha", children.get(0).getName());
+        assertEquals("fusca", children.get(2).getName());
+    }
 }

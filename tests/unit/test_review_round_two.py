@@ -145,6 +145,18 @@ def test_c5_the_form_says_why_a_date_or_an_elevation_cannot_be_searched():
     assert 'id="af_elev_msg"' in jsp and "F.elevationError(" in jsp.replace("window.AntwebSearchForm.", "F.") and "dateError(" in jsp
 
 
+def test_c6_the_images_tab_letters_are_in_order_and_a_new_shot_keeps_the_page():
+    """C6: the letter index of a genus' Images tab was out of order and its bold letters did not match the names
+    shown; a new shot went back to page 1 though the list of names is the same for every shot. The names are in the
+    order of the alphabet when the index is shown, bold are the letters of the page (TaxonPagesTest), and the shot
+    links keep the page."""
+    images = read("web/taxonChildImages.jsp")
+    assert "TaxonPages.sortByName(drawnChildren)" in images and "TaxonPages.lettersOnPage(" in images
+    views = read("web/common/imageViewsDisplay.jsp")
+    assert 'HttpUtil.getTargetMinusParam(HttpUtil.getTargetMinusParam(request, "imgView"), "imgPage")' not in views, "a new shot still drops the page"
+    assert 'String imgViewTarget = HttpUtil.getTargetMinusParam(request, "imgView");' in views
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 if __name__ == "__main__":
