@@ -1,0 +1,173 @@
+package test.org.calacademy.antweb.util;
+
+import java.util.Arrays;
+import java.util.Hashtable;
+import java.util.List;
+
+import junit.framework.TestCase;
+
+import org.calacademy.antweb.SpecimenImage;
+import org.calacademy.antweb.util.SpecimenShow;
+
+/**
+ * What the specimen, collection and locality pages print (review of 2026-12-20): browser titles of one pattern, the
+ * same three tabs on the three views of a specimen, the four images of the Overview, the type status badge, museum
+ * links by code, collectors linked to a search, and raw values made readable (notes split on pipes, "Input as" only
+ * when the input really differs, parts of one specimen, an Adm2 that repeats Adm1). No database.
+ */
+public class SpecimenShowTest extends TestCase {
+
+    private static final String APP = "https://www.antweb.org";
+
+    public void testTitlesOfOnePattern() {
+        assertEquals("Cataulacus regularis CASENT0101234 - AntWeb", SpecimenShow.title("myrmicinaecataulacus regularis", "casent0101234", "overview"));
+        assertEquals("Cataulacus regularis CASENT0101234: Images - AntWeb", SpecimenShow.title("myrmicinaecataulacus regularis", "casent0101234", "images"));
+        assertEquals("Cataulacus regularis CASENT0101234: Map - AntWeb", SpecimenShow.title("myrmicinaecataulacus regularis", "casent0101234", "map"));
+        // no name: the code alone, never "null"
+        assertEquals("CASENT0101234 - AntWeb", SpecimenShow.title(null, "casent0101234", "overview"));
+        assertEquals("Specimen - AntWeb", SpecimenShow.title(null, null, null));
+    }
+
+    public void testTheSameThreeTabsOnEveryViewWithTheCurrentOneMarked() {
+        for (String view : new String[] {"overview", "images", "map"}) {
+            String tabs = SpecimenShow.tabs(APP, "casent0101234", view, true);
+            assertTrue(tabs, tabs.contains("id=\"specimen_tabs\""));
+            for (String name : new String[] {"Overview", "Images", "Map"}) assertTrue(view + ": no " + name + " in " + tabs, tabs.contains(">" + name + "<"));
+            assertEquals(view + ": one current tab in " + tabs, 2, tabs.split("aria-current=\"page\"", -1).length);
+            assertTrue(view + ": other views linked in " + tabs, tabs.split("<a ", -1).length == 3);
+        }
+        String images = SpecimenShow.tabs(APP, "casent0101234", "images", true);
+        assertTrue(images, images.contains("<li class=\"current\" aria-current=\"page\">Images</li>"));
+        assertTrue(images, images.contains("href=\"" + APP + "/specimen.do?name=casent0101234\""));
+        assertTrue(images, images.contains("href=\"" + APP + "/bigMap.do?specimen=casent0101234\""));
+        // the map page always names its own tab, also when the specimen passed in has no map loaded
+        assertTrue(SpecimenShow.tabs(APP, "casent0101234", "map", false).contains(">Map<"));
+        // a specimen without coordinates: no link to an empty map
+        assertFalse(SpecimenShow.tabs(APP, "casent0101234", "overview", false).contains("bigMap.do"));
+        // a code is data from an upload
+        assertFalse(SpecimenShow.tabs(APP, "x\"><script>", "overview", true).contains("<script>"));
+    }
+
+    private static Hashtable<String, SpecimenImage> images(String... keys) {
+        Hashtable<String, SpecimenImage> h = new Hashtable<>();
+        for (String key : keys) {
+            SpecimenImage image = new SpecimenImage();
+            image.setCode("casent0101234");
+            image.setShot(key.substring(0, 1));
+            image.setNumber(Integer.parseInt(key.substring(1)));
+            h.put(key, image);
+        }
+        return h;
+    }
+
+    public void testOverviewShowsHeadProfileDorsalAndLabel() {
+        assertEquals(Arrays.asList("h1", "p1", "d1", "l1"), SpecimenShow.overviewShots(images("l1", "d1", "p1", "h1", "h2", "v1")));
+        // the lowest number of each view (profile 2 when there is no profile 1; 2 before 10)
+        assertEquals(Arrays.asList("h1", "p2", "d1"), SpecimenShow.overviewShots(images("h1", "p10", "p2", "d1")));
+        assertEquals(Arrays.asList("l1"), SpecimenShow.overviewShots(images("l1")));
+        assertTrue(SpecimenShow.overviewShots(images()).isEmpty());
+        assertTrue(SpecimenShow.overviewShots(null).isEmpty());
+    }
+
+    public void testBaseCodeOfAPart() {
+        assertEquals("casent0136793", SpecimenShow.baseCode("casent0136793-d01"));
+        assertEquals("CASENT0136793", SpecimenShow.baseCode("CASENT0136793-D12"));
+        assertNull(SpecimenShow.baseCode("casent0136793"));
+        assertNull(SpecimenShow.baseCode("blf1862(01)-11"));
+        assertNull(SpecimenShow.baseCode(null));
+    }
+
+    public void testTypeBadgeIsLabelledAndLinksTheAntCatRecordWhenKnown() {
+        String badge = SpecimenShow.typeBadge(APP, "Syntype of Cataulacus regularis Forel, 1892", 429011);
+        assertTrue(badge, badge.contains("id=\"type_badge\""));
+        assertTrue(badge, badge.contains("Type status:"));
+        assertTrue(badge, badge.contains("Syntype of Cataulacus regularis Forel, 1892"));
+        assertTrue(badge, badge.contains("href=\"https://www.antcat.org/catalog/429011\""));
+        assertFalse(badge, badge.contains("catalog/search"));
+        // the AntCat id is not known: the name search, as before
+        String search = SpecimenShow.typeBadge(APP, "Syntype of Cataulacus regularis Forel, 1892", 0);
+        assertTrue(search, search.contains("https://www.antcat.org/catalog/search?qq=Cataulacus+regularis"));
+        assertTrue(search, search.contains("search on AntCat"));
+        // no name can be read from the text: the badge without a link
+        String plain = SpecimenShow.typeBadge(APP, "holotype", 0);
+        assertTrue(plain, plain.contains("holotype") && !plain.contains("antcat.org"));
+        assertEquals("", SpecimenShow.typeBadge(APP, " ", 0));
+        assertEquals("", SpecimenShow.typeBadge(APP, null, 5));
+        assertFalse(SpecimenShow.typeBadge(APP, "holotype of <b>x", 0).contains("<b>x"));
+        assertEquals("Cataulacus regularis", SpecimenShow.typeName("Syntype of Cataulacus regularis Forel, 1892"));
+        assertNull(SpecimenShow.typeName("holotype"));
+    }
+
+    public void testMuseumLinksUseTheCode() {
+        assertEquals(APP + "/museum.do?code=CASC", SpecimenShow.museumHref(APP, "CASC"));
+        assertTrue(SpecimenShow.museumRepeatsOwnedBy("CASC", "CASC"));
+        assertTrue(SpecimenShow.museumRepeatsOwnedBy("casc", " CASC "));
+        assertFalse(SpecimenShow.museumRepeatsOwnedBy("CASC", "MCZC"));
+        assertFalse(SpecimenShow.museumRepeatsOwnedBy(null, "MCZC"));
+    }
+
+    public void testCollectorsAreLinkedToASearch() {
+        String one = SpecimenShow.collectorLinks(APP, "B.L.Fisher et al.");
+        assertTrue(one, one.contains("collectedBySearchType=equals&amp;collectedBy=%22B.L.Fisher+et+al.%22"));
+        assertTrue(one, one.contains(">B.L.Fisher et al.</a>"));
+        assertTrue(one, one.contains("/advancedSearch.do?searchMethod=advancedSearch&amp;advanced=true"));
+        // co-collectors: "A | B" is printed "A, B", each linked; the field holds both names, so each link searches
+        // for records that contain the name
+        String two = SpecimenShow.collectorLinks(APP, "B.L.Fisher | F.A.Esteves|");
+        assertFalse(two, two.contains("|"));
+        assertEquals(two, 3, two.split("<a ", -1).length);
+        assertTrue(two, two.contains(">B.L.Fisher</a>, <a "));
+        assertTrue(two, two.contains("collectedBySearchType=contains&amp;collectedBy=%22F.A.Esteves%22"));
+        assertEquals("", SpecimenShow.collectorLinks(APP, null));
+        assertEquals("", SpecimenShow.collectorLinks(APP, " | "));
+        assertFalse(SpecimenShow.collectorLinks(APP, "<i>x</i>").contains("<i>"));
+    }
+
+    public void testNotesSplitOnPipes() {
+        assertEquals("Malaise; Malaise Trap", SpecimenShow.pipeList("Malaise|Malaise Trap|"));
+        assertEquals("sifted litter", SpecimenShow.pipeList("sifted litter"));
+        assertEquals("a; b", SpecimenShow.pipeList(" a | | b "));
+        assertEquals("", SpecimenShow.pipeList(null));
+    }
+
+    public void testInputAsOnlyWhenItDiffersInMoreThanZeroPadding() {
+        assertFalse(SpecimenShow.inputDiffers("2008-09-16", "2008-9-16"));
+        assertFalse(SpecimenShow.inputDiffers("2008-09-16", "2008-09-16"));
+        assertFalse(SpecimenShow.inputDiffers("2008-09-06", " 2008-9-6 "));
+        assertTrue(SpecimenShow.inputDiffers("2008-09-16", "16 Sep 2008"));
+        assertTrue(SpecimenShow.inputDiffers("2008-09-01", "2008-09"));
+        assertTrue(SpecimenShow.inputDiffers("2008-09-16", "2008-10-16"));
+        assertFalse(SpecimenShow.inputDiffers("2008-09-16", null));
+        assertFalse(SpecimenShow.inputDiffers("2008-09-16", ""));
+        assertTrue(SpecimenShow.inputDiffers(null, "Sept. 2008"));
+    }
+
+    public void testPartsOfOneSpecimen() {
+        assertTrue(SpecimenShow.partsOfOneSpecimen("casent0136793", Arrays.asList("casent0136793-d01")));
+        assertTrue(SpecimenShow.partsOfOneSpecimen("CASENT0136793-D01", Arrays.asList("casent0136793", "casent0136793-d02")));
+        assertFalse(SpecimenShow.partsOfOneSpecimen("casent0136793", Arrays.asList("casent0136793-dna")));
+        assertFalse(SpecimenShow.partsOfOneSpecimen("casent0136793", Arrays.asList("casent0136794-d01")));
+        assertFalse(SpecimenShow.partsOfOneSpecimen("casent0136793", null));
+        assertFalse(SpecimenShow.partsOfOneSpecimen("casent0136793", Arrays.<String>asList()));
+    }
+
+    public void testAdm2ThatRepeatsAdm1() {
+        assertTrue(SpecimenShow.adm2Repeats("Toliara", "toliara"));
+        assertTrue(SpecimenShow.adm2Repeats("Santa Cruz", "Santa-Cruz"));
+        assertTrue(SpecimenShow.adm2Repeats("Nord-Kivu", "Nord Kivu "));
+        assertFalse(SpecimenShow.adm2Repeats("Toliara", "Amboasary"));
+        assertFalse(SpecimenShow.adm2Repeats(null, "Amboasary"));
+        assertFalse(SpecimenShow.adm2Repeats("Toliara", null));
+        assertFalse(SpecimenShow.adm2Repeats("", " "));
+    }
+
+    public void testListCellsOfTheSpecimenTable() {
+        List<String> empty = Arrays.<String>asList();
+        assertTrue(SpecimenShow.partsOfOneSpecimen("a-d01", Arrays.asList("a")));
+        assertFalse(SpecimenShow.partsOfOneSpecimen(null, empty));
+        // taxon of a table row: genus and species, the genus capitalised, nothing for a missing part
+        assertEquals("Mystrium mysticum", SpecimenShow.rowTaxon("mystrium", "mysticum"));
+        assertEquals("Mystrium", SpecimenShow.rowTaxon("mystrium", null));
+        assertEquals("", SpecimenShow.rowTaxon(null, null));
+    }
+}

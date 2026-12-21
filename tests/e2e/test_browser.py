@@ -989,3 +989,143 @@ def test_compare_images_zoom_to_an_area(desktop):
         assert not errors, errors
     finally:
         page.close()
+
+
+# ---- Specimen page: tabs, titles, images of the Overview, type badge (review of 2026-12-20) ----
+
+SPECIMEN_CODE = "casent0103190"
+SPECIMEN_VIEWS = {"overview": f"/specimen.do?name={SPECIMEN_CODE}", "images": f"/specimenImages.do?name={SPECIMEN_CODE}",
+                  "map": f"/bigMap.do?specimen={SPECIMEN_CODE}"}
+SPECIMEN_TABS_JS = """() => { const box = document.getElementById('specimen_tabs');
+    if (!box) return null;
+    const h1 = document.querySelector('#page_contents h1');
+    return {tabs: [...box.querySelectorAll('li')].map(l => l.textContent.trim()),
+            current: [...box.querySelectorAll('li[aria-current=page]')].map(l => l.textContent.trim()),
+            links: [...box.querySelectorAll('li a')].map(a => a.textContent.trim()),
+            title: document.title, tabsTop: box.getBoundingClientRect().top, tabsLeft: box.getBoundingClientRect().left,
+            h1Bottom: h1 ? h1.getBoundingClientRect().bottom : null, h1Right: h1 ? h1.getBoundingClientRect().right : null}; }"""
+
+
+@pytest.mark.parametrize("view", list(SPECIMEN_VIEWS))
+def test_specimen_tabs_and_title_on_every_view(desktop, view):
+    """Overview, Images and Map of a specimen: the same three tabs, the current one marked and not a link, and titles
+    of one pattern ("<Taxon> <CODE> - AntWeb", ": Images", ": Map"). The Map page used to drop its own tab."""
+    page = _open_settled(desktop, SPECIMEN_VIEWS[view])
+    try:
+        got = page.evaluate(SPECIMEN_TABS_JS)
+        if got is None and "is not in the AntWeb database" in page.content():
+            pytest.skip(f"{SPECIMEN_CODE}: no such specimen on this server")
+        assert got, f"{view}: no #specimen_tabs"
+        assert got["tabs"] == ["Overview", "Images", "Map"], f"{view}: tabs {got['tabs']}"
+        assert got["current"] == [view.capitalize()], f"{view}: current tab {got['current']}"
+        assert view.capitalize() not in got["links"] and len(got["links"]) == 2, f"{view}: links {got['links']}"
+        suffix = {"overview": "", "images": ": Images", "map": ": Map"}[view]
+        assert got["title"].endswith(f"{SPECIMEN_CODE.upper()}{suffix} - AntWeb"), f"{view}: title {got['title']!r}"
+        assert not got["title"].startswith(("AntWeb Specimen", "Specimen:", "Map of")), got["title"]
+        # beside the title when there is room for both, as on taxon pages (never over it)
+        if got["h1Bottom"] is not None:
+            assert got["tabsTop"] < got["h1Bottom"] + 40, f"{view}: tabs {got['tabsTop']} far below the title {got['h1Bottom']}"
+        assert not _unexpected(page.errors), f"{view}: uncaught JS errors: {page.errors}"
+    finally:
+        page.close()
+
+
+def test_specimen_tab_click_opens_the_other_view(desktop):
+    page = _open_settled(desktop, SPECIMEN_VIEWS["overview"])
+    try:
+        if page.locator("#specimen_tabs").count() == 0:
+            pytest.skip(f"{SPECIMEN_CODE}: no such specimen on this server")
+        page.click("#specimen_tabs a:has-text('Images')")
+        page.wait_for_load_state("domcontentloaded")
+        assert "specimenImages.do" in page.url, page.url
+        assert page.evaluate(SPECIMEN_TABS_JS)["current"] == ["Images"]
+        page.click("#specimen_tabs a:has-text('Map')")
+        page.wait_for_load_state("domcontentloaded")
+        assert "bigMap.do" in page.url and SPECIMEN_CODE in page.url.lower(), page.url
+        assert page.evaluate(SPECIMEN_TABS_JS)["current"] == ["Map"]
+        page.click("#specimen_tabs a:has-text('Overview')")
+        page.wait_for_load_state("domcontentloaded")
+        assert "specimen.do" in page.url, page.url
+    finally:
+        page.close()
+
+
+def test_specimen_overview_shows_uncropped_images_linked_to_the_big_image(desktop):
+    """The Overview showed one image cut to a square (heads and scale bars cut off). Now head, profile, dorsal and
+    label, whole (object-fit: contain), each a link to the big image."""
+    page = _open_settled(desktop, SPECIMEN_VIEWS["overview"])
+    try:
+        if page.locator("#overview_data").count() == 0:
+            pytest.skip(f"{SPECIMEN_CODE}: no such specimen on this server")
+        shots = page.evaluate("""() => [...document.querySelectorAll('#specimen_shots a')].map(a => {
+            const img = a.querySelector('img');
+            return {shot: a.getAttribute('data-shot'), href: a.getAttribute('href'),
+                    fit: img ? getComputedStyle(img).objectFit : null, top: Math.round(a.getBoundingClientRect().top)}; })""")
+        if not shots:
+            assert page.locator("#specimen_no_images").count() == 1, "no images and no 'No images of this specimen'"
+            pytest.skip(f"{SPECIMEN_CODE}: no images on this server")
+        kinds = [s["shot"][0] for s in shots]
+        assert kinds == [k for k in "hpdl" if k in kinds] and len(set(kinds)) == len(kinds), f"order {kinds}"
+        for s in shots:
+            assert s["fit"] == "contain", f"{s['shot']}: object-fit {s['fit']}"
+            assert "bigPicture.do" in s["href"] and f"shot={s['shot'][0]}" in s["href"], s["href"]
+        assert len({s["top"] for s in shots}) == 1, f"not in one row at 1280 px: {[s['top'] for s in shots]}"
+        page.click("#specimen_shots a >> nth=0")
+        page.wait_for_load_state("domcontentloaded")
+        assert "bigPicture.do" in page.url, page.url
+    finally:
+        page.close()
+
+
+def test_type_specimen_has_a_labelled_badge_on_every_view(desktop):
+    """CASENT0101371 (a paralectotype): "Type status: ..." by the title on Overview, Images and Map; no "Type: yes"
+    row, no unexplained red T in the title."""
+    code = "casent0101371"
+    for path in (f"/specimen.do?name={code}", f"/specimenImages.do?name={code}", f"/bigMap.do?specimen={code}"):
+        page = _open_settled(desktop, path)
+        try:
+            if page.locator("#specimen_tabs").count() == 0:
+                pytest.skip(f"{code}: no such specimen on this server")
+            if page.locator("#type_badge").count() == 0:
+                assert "specimen.do" not in path or "Type status" not in page.content(), f"{path}: type status without the badge"
+                pytest.skip(f"{code} has no type status on this server")
+            text = page.locator("#type_badge").inner_text()
+            assert text.strip().startswith("Type status:") and "type" in text.lower(), f"{path}: badge {text!r}"
+            assert page.locator("#page_contents h1 img[src*='has_type_status_icon']").count() == 0, f"{path}: a red T in the title"
+            assert not re.search(r"<b>\s*Type:\s*</b>", page.content()), f"{path}: a Type: yes row"
+        finally:
+            page.close()
+
+
+def test_collector_link_opens_a_search(desktop):
+    page = _open_settled(desktop, SPECIMEN_VIEWS["overview"])
+    try:
+        link = page.locator("#specimen_collectors a").first
+        if link.count() == 0:
+            pytest.skip(f"{SPECIMEN_CODE}: no collector on this server")
+        name = link.inner_text().strip()
+        assert name and "|" not in page.locator("#specimen_collectors").inner_text()
+        href = link.get_attribute("href")
+        assert "advancedSearch.do" in href and "collectedBy=" in href, href
+        link.click()
+        page.wait_for_load_state("domcontentloaded")
+        assert "advancedSearch.do" in page.url, page.url
+        assert "Invalid" not in page.locator("body").inner_text()[:2000]
+    finally:
+        page.close()
+
+
+def test_show_empty_fields_sits_under_the_specimen_information(desktop):
+    page = _open_settled(desktop, SPECIMEN_VIEWS["overview"])
+    try:
+        if page.locator("#empty_rows_toggle").count() == 0:
+            pytest.skip(f"{SPECIMEN_CODE}: no empty row on this server")
+        got = page.evaluate("""() => { const t = document.getElementById('empty_rows_toggle');
+            const amiss = document.getElementById('amiss-email');
+            return {size: parseFloat(getComputedStyle(t.querySelector('a')).fontSize),
+                    body: parseFloat(getComputedStyle(document.getElementById('overview_data')).fontSize),
+                    top: t.getBoundingClientRect().top, amiss: amiss ? amiss.getBoundingClientRect().top : null}; }""")
+        assert got["size"] >= got["body"], f"the link is {got['size']} px, the text around it {got['body']} px"
+        assert got["amiss"] is None or got["top"] < got["amiss"], "the link is still at the very end of the page"
+    finally:
+        page.close()
