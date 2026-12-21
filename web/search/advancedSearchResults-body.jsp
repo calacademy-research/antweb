@@ -36,7 +36,8 @@ function selectAll(thisForm) {
 </script>
 
 <%
-AdvancedSearchResults advancedSearchResults = (AdvancedSearchResults) session.getAttribute("advancedSearchResults");
+// the rows this request's search made (SearchState, 2026-12-21); the session's only for the follow-up pages
+AdvancedSearchResults advancedSearchResults = (AdvancedSearchResults) org.calacademy.antweb.search.SearchState.get(request, "advancedSearchResults");
 if (advancedSearchResults == null) {
   String message = "No advanced search results in session.";
   //A.log(message);
@@ -112,7 +113,7 @@ if (advancedSearchResults == null) {
   // Formatted here, so not in a class="numbers" span: antweb.jquery.js keeps only the digits of such a span
   // ("Showing 1–200 of 141,728" was shown as "1,200,141,728" until 2026-10-23).
   String showingHtml = Html.esc(showingText).replace("\u2013", "&ndash;");
-  String resultSetModifier = Utility.notBlankValue((String) session.getAttribute("resultSetModifier"));
+  String resultSetModifier = Utility.notBlankValue((String) org.calacademy.antweb.search.SearchState.get(request, "resultSetModifier"));
 %>    
 
 <div id="page_contents">
@@ -138,7 +139,7 @@ if (advancedSearchResults == null) {
 <form action="<%= util.getDomainApp() %>/mapResults.do" name="taxaFromSearchForm" method="POST"><%= org.calacademy.antweb.util.Csrf.field(request) %>
 <!-- 1 -->
 <%
-      String resultRank = (String) session.getAttribute("resultRank");
+      String resultRank = (String) org.calacademy.antweb.search.SearchState.get(request, "resultRank");
       A.log("advancedSearchResults-body.jsp resultRank:" + resultRank);
       if (resultRank != null) { %>
 <input type="hidden" name="resultRank" value="<%= Html.escAttr(resultRank) %>"/>
@@ -179,8 +180,9 @@ if (size < 1) { %>
       advancedSearchResults.sortBy(request.getParameter("sortBy"), request.getParameter("sortOrder"));
     }
 
-    session.setAttribute("taxon", advancedSearchResults.getResultsAsTaxon());
-    Taxon taxon = (Taxon) session.getAttribute("taxon");
+    // this page's own rows; left in the session too for the follow-up pages, never read back from it here
+    Taxon taxon = advancedSearchResults.getResultsAsTaxon();
+    session.setAttribute("taxon", taxon);
     //A.log("advancedSearchResults-body.jsp taxon.class:" + taxon.getClass());
     java.util.ArrayList<Taxon> taxonChildren = taxon.getChildren();
     int imagedSpecimenCount = 0;

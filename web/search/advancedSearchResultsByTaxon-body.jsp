@@ -35,7 +35,10 @@ function selectAll(thisForm) {
 // -->
 </script>
 
-<jsp:useBean id="advancedSearchResults" scope="session" class="org.calacademy.antweb.search.AdvancedSearchResults" />
+<%  // the rows this request's search made (SearchState, 2026-12-21: the session's were another search's when two
+    // loaded at once); the session's only for the follow-up pages; none: an empty list
+    AdvancedSearchResults advancedSearchResults = (AdvancedSearchResults) org.calacademy.antweb.search.SearchState.get(request, "advancedSearchResults");
+    if (advancedSearchResults == null) advancedSearchResults = new AdvancedSearchResults(); %>
 <%-- No jsp:setProperty property="*" here (2026-10-29): the action fills the bean; request values must not overwrite it. --%>
 
 <!-- jsp:useBean id="map" scope="session" class="org.calacademy.antweb.Map" / -->
@@ -50,7 +53,7 @@ function selectAll(thisForm) {
 </logic:notPresent>
 
 <%
-    String resultRank = (java.lang.String) session.getAttribute("resultRank");
+    String resultRank = (java.lang.String) org.calacademy.antweb.search.SearchState.get(request, "resultRank");
     if (resultRank == null) resultRank = "";   // session expired: no NullPointerException below (2026-10-29)
 %>
 
@@ -64,9 +67,9 @@ function selectAll(thisForm) {
 
 
 <%
-	java.util.ArrayList taxonList = (java.util.ArrayList) session.getAttribute("taxonList");  //advancedSearchResults.getSpeciesList();
+	java.util.ArrayList taxonList = (java.util.ArrayList) org.calacademy.antweb.search.SearchState.get(request, "taxonList");  //advancedSearchResults.getSpeciesList();
 
-    String resultSetModifier = Utility.notBlankValue((String) session.getAttribute("resultSetModifier"));
+    String resultSetModifier = Utility.notBlankValue((String) org.calacademy.antweb.search.SearchState.get(request, "resultSetModifier"));
     // After Compare or Map of a search by species the list holds the imaged or georeferenced species only, and the
     // preparation counts them (request attribute); the session still has the search's count (B50, 2026-10-27).
     String preparedModifier = (String) request.getAttribute("resultSetModifier");

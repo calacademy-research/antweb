@@ -248,7 +248,8 @@ def test_b4_a_search_is_built_from_its_own_request_not_from_the_session():
         assert 'scope="session"' not in src.replace('<!-- jsp:useBean id="map" scope="session"', ""), page
         assert "SearchState.get(request, " in src, page
     state = read("src/org/calacademy/antweb/search/SearchState.java")
-    assert "request.getAttribute(name)" in state and state.index("request.getAttribute(name)") < state.index("getSession")
+    get = state[state.index("public static Object get("):]
+    assert get.index("request.getAttribute(name)") < get.index("getSession"), "the session comes before the request's own search"
 
 
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]

@@ -274,10 +274,10 @@ public final class SearchAction extends DispatchAction {
 		//A.log("SearchAction.doAdvancedSearch() 2 list:" + results.getResults().get(0).getDateCollectedStart());			                      
         // setMap(connection, session);
 
-        session.setAttribute("advancedSearchResults", results);
-        session.setAttribute("fullAdvancedSearchResults", results.getResults());
+        SearchState.keep(request, "advancedSearchResults", results);
+        SearchState.keep(request, "fullAdvancedSearchResults", results.getResults());
         session.removeAttribute("searchResults");
-        session.setAttribute("searchTitle", title);
+        SearchState.keep(request, "searchTitle", title);
         request.setAttribute("searchListNotFound", searchAction.listsNotFound(request, searchParameters));   // 2026-12-09
         session.setAttribute(FieldGuideResultsAction.SEARCH_CASTE, searchParameters.getCaste());   // field guide caste (2026-10-27)
         //A.log("SearchAction.doAdvancedSearch() resultRank:" + resultRank);
@@ -296,14 +296,14 @@ public final class SearchAction extends DispatchAction {
                 greaterThanModifier = " (Search Results truncated due to result set size).";  
 
             String resultSetModifier = org.calacademy.antweb.Formatter.commaFormat(resultSetSize) + (resultSetSize == 1 ? " specimen" : " specimens") + greaterThanModifier;
-            session.setAttribute("resultSetModifier", resultSetModifier);          
+            SearchState.keep(request, "resultSetModifier", resultSetModifier);          
           } else {                    
             ArrayList<ResultItem> taxonList = null;
             if (resultRank.equals(ResultRank.SUBFAMILY)) taxonList = results.getSubfamilyList(); 
             if (resultRank.equals(ResultRank.GENUS)) taxonList = results.getGenusList(); 
             if (resultRank.equals(ResultRank.SPECIES)) taxonList = results.getSpeciesList(); 
                       
-            session.setAttribute("taxonList", taxonList);
+            SearchState.keep(request, "taxonList", taxonList);
 
             int resultSetSize = results.getResults().size();
 
@@ -316,7 +316,7 @@ public final class SearchAction extends DispatchAction {
             // "158 Species (from 5,007 specimens)": separators, "1 Genus (from 1 specimen)", no full stop (2026-12-21)
             if (taxonList != null) resultSetModifier += org.calacademy.antweb.Formatter.commaFormat(taxonList.size()) + " " + Rank.getRankLabel(resultRank, taxonList.size());
             resultSetModifier += " (from " + org.calacademy.antweb.Formatter.commaFormat(resultSetSize) + (resultSetSize == 1 ? " specimen)" : " specimens)") + greaterThanModifier;
-            session.setAttribute("resultSetModifier", resultSetModifier);
+            SearchState.keep(request, "resultSetModifier", resultSetModifier);
 
             // B54, 2026-10-27: names not identified to genus are not in the species list; their specimens are
             // still in the search. The page says how many and links to the same search listed by specimen.
@@ -384,7 +384,7 @@ public final class SearchAction extends DispatchAction {
 			return mapping.findForward("dynamicMap");
           }
 
-          session.setAttribute("resultRank", resultRank);        
+          SearchState.keep(request, "resultRank", resultRank);        
           execTime = HttpUtil.finish(request, startTime);
           searchLog("doAdvancedSearch() time:" + execTime + " title:" + title);		    
 
@@ -625,16 +625,16 @@ public final class SearchAction extends DispatchAction {
         results.setRset(rows);
         results.setResultsWithFilters(new ArrayList<>());  // "Images only" and "Types only" are in the query
 
-        session.setAttribute("advancedSearchResults", results);
-        session.setAttribute("fullAdvancedSearchResults", results.getResults());
+        SearchState.keep(request, "advancedSearchResults", results);
+        SearchState.keep(request, "fullAdvancedSearchResults", results.getResults());
         session.setAttribute("advancedSearchPaging", paging);
         session.removeAttribute("searchResults");
         session.removeAttribute("taxonList");
-        session.setAttribute("searchTitle", title);
+        SearchState.keep(request, "searchTitle", title);
         request.setAttribute("searchListNotFound", notFound);   // names or codes of a pasted list that found nothing (2026-12-09)
         session.setAttribute(FieldGuideResultsAction.SEARCH_CASTE, searchParameters.getCaste());   // field guide caste (2026-10-27)
-        session.setAttribute("resultSetModifier", DownloadLimits.count(paging.getTotal()));
-        session.setAttribute("resultRank", ResultRank.SPECIMEN);
+        SearchState.keep(request, "resultSetModifier", DownloadLimits.count(paging.getTotal()));
+        SearchState.keep(request, "resultRank", ResultRank.SPECIMEN);
 
         request.setAttribute("isSearchPage", "true");
         request.setAttribute("searchPaging", paging);
