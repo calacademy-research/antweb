@@ -1957,7 +1957,9 @@ h2.display_count {
     width:145px;
 }
 .sd_location {
-    width:244px;
+    /* a gap before the coordinates (2026-12-21: a long locality ran into them); the column is as wide as before */
+    width:236px;
+    padding-right:8px;
 }
 .sd_location .label {
     float:left;
