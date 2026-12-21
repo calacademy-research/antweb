@@ -262,11 +262,12 @@ public final class FieldGuideAction extends AntwebAction {
             s_log.warn("FieldGuideForm:" + fieldGuideForm);
             AntwebUtil.logStackTrace(e);
         } catch (TaxonNotFoundException e) {
+            // the not-found page (2026-12-21); the lookup's own line goes to the log only
             String message = e.getMessage();
-            request.setAttribute("message", "Taxon not found for " + Html.esc(message));
             String logMessage = message + " " + HttpUtil.getTarget(request) + " referrer:" + HttpUtil.getReferrerUrl(request);
             LogMgr.appendWebLog("taxonNotFound.txt", logMessage, true);
-            return mapping.findForward("message");
+            String typedTaxon = org.calacademy.antweb.util.NotFound.taxonTyped(request.getParameter("subfamily"), request.getParameter("genus"), request.getParameter("species"), request.getParameter("subspecies"), request.getParameter("name"));
+            return org.calacademy.antweb.util.NotFound.forward(request, mapping, org.calacademy.antweb.util.NotFound.taxon(typedTaxon), typedTaxon);
         } catch (Exception e) {
             s_log.error("execute() 3 e:" + e);
             AntwebUtil.logStackTrace(e);

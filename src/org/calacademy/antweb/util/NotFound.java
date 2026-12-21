@@ -29,6 +29,29 @@ public final class NotFound {
         return "Nothing in AntWeb matches " + Html.esc(typed == null ? "" : typed.trim()) + ".";
     }
 
+    /**
+     * The sentence for a taxon that does not exist (HTML, the name escaped; 2026-12-21: the page showed "Taxon not
+     * found for family:null subfamily:null genus:zzqxnonsense ..."). It keeps the words "Taxon not found", which the
+     * link check and old bookmarks' readers know.
+     */
+    public static String taxon(String name) {
+        String n = name == null ? "" : name.trim();
+        if (n.isEmpty()) return "Taxon not found.";
+        return "Taxon not found: AntWeb has no taxon named " + Html.esc(n.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + n.substring(1)) + ".";
+    }
+
+    /** The name a taxon page was asked for, from its parameters: genus, species and subspecies, else the subfamily, else name=. */
+    public static String taxonTyped(String subfamily, String genus, String species, String subspecies, String name) {
+        StringBuilder b = new StringBuilder();
+        for (String part : new String[] {genus, species, subspecies}) {
+            if (part == null || part.trim().isEmpty() || "null".equals(part.trim())) continue;
+            b.append(b.length() == 0 ? "" : " ").append(part.trim());
+        }
+        String typed = b.length() > 0 ? b.toString() : subfamily != null && !subfamily.trim().isEmpty() && !"null".equals(subfamily.trim()) ? subfamily.trim()
+            : name == null ? "" : name.trim();
+        return typed.isEmpty() ? "" : typed.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + typed.substring(1);
+    }
+
     /** The page text (HTML): the sentence, then where to go on. */
     public static String body(String sentenceHtml, String domainApp) {
         return "<p>" + sentenceHtml + "</p>"

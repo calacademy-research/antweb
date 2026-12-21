@@ -44,7 +44,7 @@ public class NotFoundTest extends TestCase {
         assertEquals("Mystrium zzz", NotFound.taxonTyped(null, "mystrium", "zzz", null, "ignored"));
         assertEquals("Myrmicinae", NotFound.taxonTyped("myrmicinae", null, null, null, null));
         assertEquals("Camponotus hova radamae", NotFound.taxonTyped("formicinae", "camponotus", "hova", "radamae", null));
-        assertEquals("some name", NotFound.taxonTyped(null, null, null, null, "some name"));
+        assertEquals("Some name", NotFound.taxonTyped(null, null, null, null, "some name"));
         assertEquals("", NotFound.taxonTyped(null, "null", "", null, null));
     }
 }

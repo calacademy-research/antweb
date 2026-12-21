@@ -175,9 +175,7 @@ public class BrowseAction extends DescriptionAction {
         }
                 
         if (family == null && subfamily == null && genus == null && species == null) {
-            message = "Taxon not found.";
-            request.setAttribute("message", message);
-            return mapping.findForward("message");
+            return NotFound.forward(request, mapping, NotFound.taxon(null), null);   // the not-found page (2026-12-21)
         }
         			
         // Some requests have "&;" in the queryString.  EOL data feed?
@@ -354,9 +352,9 @@ public class BrowseAction extends DescriptionAction {
 		  //if (taxon != null) A.log("execute() authorDate:" + browseForm.getAuthorDate() + " class:" + taxon.getClass());
 
 		  if (taxon == null) {
-			  message = "Taxon not found.";
-			  request.setAttribute("message", message);
-			  return mapping.findForward("message");
+			  // the not-found page: title, plain sentence, links (2026-12-21)
+			  String typedTaxon = NotFound.taxonTyped(request.getParameter("subfamily"), request.getParameter("genus"), request.getParameter("species"), request.getParameter("subspecies"), request.getParameter("name"));
+			  return NotFound.forward(request, mapping, NotFound.taxon(typedTaxon), typedTaxon);
 		  }
 
           if (!Status.VALID.equals(taxon.getStatus()) && Project.WORLDANTS.equals(overview.getName())) {
@@ -644,12 +642,9 @@ We are showin the full map of ponerinae for every adm1.
 
 
             if (taxon == null) {
-                message = "Taxon not found";
-                if (!overview.getName().equals(Project.ALLANTWEBANTS)) {
-                    message += " for overview:" + Html.esc(overview.getName());
-                } else {
-                    message += ".";
-                }
+                // the not-found page (2026-12-21; it said "for overview:<key>" on the bare message page)
+                String typedTaxon = NotFound.taxonTyped(request.getParameter("subfamily"), request.getParameter("genus"), request.getParameter("species"), request.getParameter("subspecies"), request.getParameter("name"));
+                message = NotFound.taxon(typedTaxon);
                 if (UploadAction.isInUploadProcess()) {
                     // An upload is currently in process.  Request that this process be re-attempted shortly.
                     message += "  A curator is currently in the process of an Upload.  Please try again shortly.";
@@ -657,12 +652,11 @@ We are showin the full map of ponerinae for every adm1.
                 } else {
                     s_log.info("execute() " + message + "  No upload in process.");
                 }
-                request.setAttribute("message", message);
                 LogMgr.appendLog("noExists.txt", new Date() + " - " + AntwebUtil.getRequestInfo(request));
 
                 if (logTimes) A.log("execute() return no taxon found time:" +  AntwebUtil.millisSince(startTime));
 
-                return mapping.findForward("message");
+                return NotFound.forward(request, mapping, message, typedTaxon);
             }
 
             if ("oneView".equals(cacheType)) chosen = (String[]) session.getAttribute("chosen");
@@ -739,12 +733,14 @@ We are showin the full map of ponerinae for every adm1.
                 s_log.error("execute() message:" + message + " e:" + e + " requestInfo:" + HttpUtil.getShortRequestInfo(request));
             }
         } catch (TaxonNotFoundException e) {
+            // The not-found page (2026-12-21): the page showed the lookup's own line ("Taxon not found for
+            // family:null subfamily:null genus:zzqxnonsense ..."), which goes to the log only.
             message = e.getMessage();
-            request.setAttribute("message", "Taxon not found for " + Html.esc(message));
             String logMessage = message + " " + HttpUtil.getTarget(request) + " referrer:" + HttpUtil.getReferrerUrl(request);
             A.log("execute() message:" + logMessage);
             LogMgr.appendWebLog("taxonNotFound.txt", logMessage, true);
-            return mapping.findForward("message");
+            String typedTaxon = NotFound.taxonTyped(request.getParameter("subfamily"), request.getParameter("genus"), request.getParameter("species"), request.getParameter("subspecies"), request.getParameter("name"));
+            return NotFound.forward(request, mapping, NotFound.taxon(typedTaxon), typedTaxon);
         } catch (AntwebException e) {
             message = "e:" + Html.esc(e);
         } finally {
