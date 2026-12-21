@@ -165,6 +165,16 @@ def test_c7_the_matches_page_says_how_to_see_the_rest_of_a_cut_list():
     assert "SmartSuggest.PER_GROUP_LIST" in body
 
 
+def test_c8_compare_images_shows_another_caste_when_the_chosen_one_has_no_image():
+    """C8: a species with images showed "No head image of a worker" because the view opens on Worker. A column
+    whose species has no image of the chosen caste and shot shows its image of another caste, with the caste named."""
+    body = read("web/search/compareImages-body.jsp")
+    assert "function otherCaste(c)" in body and "ci_other_caste" in body
+    draw = body[body.index("var list = chosen(c);"):]
+    assert draw.index("otherCaste(c)") < draw.index("list.forEach(function (sp)"), "the other caste is not drawn as a tile"
+    assert "' is shown.'" in body
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 if __name__ == "__main__":
