@@ -834,7 +834,7 @@ select specimen.code, specimen.taxon_name, image.shot_type, image.shot_number, i
 
     private static final java.util.Set<String> RANK_WORDS = new java.util.HashSet<>(java.util.Arrays.asList(
         "var.", "var", "subsp.", "subsp", "ssp.", "ssp", "st.", "r.", "f.", "forma", "natio"));
-    private static final java.util.Set<String> AUTHOR_PARTICLES = new java.util.HashSet<>(java.util.Arrays.asList(
+    static final java.util.Set<String> AUTHOR_PARTICLES = new java.util.HashSet<>(java.util.Arrays.asList(
         "de", "da", "do", "dos", "das", "del", "della", "di", "du", "van", "von", "der", "den", "le", "la", "el", "af", "zu", "ter", "ten", "et", "and", "in"));
 
     /** An entry that is a name with more than the name: its author ("Mystrium rogeri Forel") or a subgenus. */

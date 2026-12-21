@@ -6,7 +6,6 @@ import java.util.List;
 import org.calacademy.antweb.Status;
 import org.calacademy.antweb.Taxon;
 import org.calacademy.antweb.util.TaxonMgr;
-import org.calacademy.antweb.util.SpecimenShow;
 
 /**
  * The type search (Brian Fisher, 2026-12-21): "every protonym has a type; a type search must let the user give the
@@ -17,13 +16,16 @@ import org.calacademy.antweb.util.SpecimenShow;
  * statusSet condition out): a type under a homonym or an unavailable name is a type all the same.
  *
  * typeOf=<name> finds the specimens with a type status that are types of that name as first described:
- *   1. the type status names it: "Syntype of Cataulacus regularis Forel, 1892" (the author and year may follow). The
- *      name is read as SpecimenShow.typeName reads it, so what is matched is what the row shows as Protonym;
+ *   1. the type status names it: "Syntype of Cataulacus regularis Forel, 1892" (the author and year may follow).
+ *      Cleaned is compared with cleaned (CleanName, AntCat's rule: no subgenus, no "var." or "subsp."), so
+ *      "Camponotus maculatus foo" finds "Syntype of Camponotus (Myrmoturba) maculatus var. foo Forel, 1892" and the
+ *      reverse; the comparison is one MySQL pattern on type rows (statedPattern), and it agrees with stated(), the
+ *      cleaned Protonym the row shows;
  *   2. only when the type status names no name at all ("holotype"): the specimen carries the name, was uploaded under
  *      it (specimen.original_taxon_name), or carries the current valid name of a taxon row of that name. Such a row
  *      may be a type of another protonym now under the same valid name, so the row says "(not stated in type status)".
  * A specimen whose type status names another name is never found by 2. Several names (one per line or separated by
- * commas) are each searched. An entry that is not a name of two or three words (a genus alone) is looked for in the
+ * commas) are each searched. An entry that is not a name (a genus alone) is looked for in the
  * type status after " of " and nowhere else.
  *
  * No database here: SQL text and the words shown. Docs: docs/flows/search.md. Tests: TypeOfSearchTest,
@@ -36,10 +38,73 @@ public final class TypeOf {
     /** The names searched at most; more are left out. */
     public static final int MAX_NAMES = 200;
 
-    /** MySQL pattern of a type status that names a name: SpecimenShow.TYPE_NAME without its group. The words before the
-     *  name are read in any case ("Type of", "HOLOTYPE OF"); the name is matched with 'c' (case sensitive, whatever the
-     *  column's collation, utf8mb3_general_ci on the servers), because its capitals tell an author from a subspecies. */
-    public static final String NAMES_A_PROTONYM = "(?i:type of )([A-Za-z]+ ){1,2}[a-z]+";
+    // The patterns below go into MySQL string literals and are also run by the tests in Java: no quote and no
+    // backslash in them ("[.]" for a dot, "[(]" for a bracket). They are matched with 'c' (case sensitive, whatever the
+    // column's collation, utf8mb3_general_ci on the servers): the capitals of a name tell an author from an epithet.
+    // The words before the name ("Type of", "HOLOTYPE OF") and the connecting terms are read in any case.
+    private static final String PREFIX = "(?i:type of )";
+    private static final String SUBGENUS = "(?: [(][A-Za-z][a-z]+[)])?";
+    private static final String TERM;       // a connecting term, AntCat's list (CleanName.CONNECTING_TERMS)
+    private static final String PARTICLE;   // a particle of an author's name ("de Andrade"): not an epithet
+    static {
+        StringBuilder t = new StringBuilder("(?i:");
+        for (String term : CleanName.CONNECTING_TERMS) t.append(t.length() > 4 ? "|" : "").append(term.replace(".", "[.]"));
+        TERM = t.append(")").toString();
+        PARTICLE = "(?:" + String.join("|", new java.util.TreeSet<>(GenericSearch.AUTHOR_PARTICLES)) + ")(?![a-z-])";
+    }
+    /** After a word of a name: one more epithet follows (connecting terms may stand before it). */
+    private static final String NEXT_EPITHET = "(?: " + TERM + ")* (?!" + TERM + " )(?!" + PARTICLE + ")[a-z]";
+
+    /** MySQL pattern of a type status that names a name: a genus, perhaps a subgenus, and at least one epithet. */
+    public static final String NAMES_A_PROTONYM = PREFIX + "[A-Za-z][a-z]+" + SUBGENUS + NEXT_EPITHET;
+
+    /** MySQL pattern of a type status that names this cleaned name (its words in lower case): a subgenus and
+     *  connecting terms may stand between the words, and no further epithet may follow. Agrees with stated(). */
+    public static String statedPattern(String[] name) {
+        StringBuilder p = new StringBuilder(PREFIX);
+        p.append("[").append(Character.toUpperCase(name[0].charAt(0))).append(name[0].charAt(0)).append("]").append(name[0].substring(1)).append(SUBGENUS);
+        for (int i = 1; i < name.length; i++) p.append("(?: ").append(TERM).append(")* ").append(name[i]);
+        return p.append("(?![a-z-])(?!").append(NEXT_EPITHET).append(")").toString();
+    }
+
+    private static final java.util.regex.Pattern EPITHET = java.util.regex.Pattern.compile("^([a-z][a-z-]*)(.*)$");
+    private static final java.util.regex.Pattern TYPE_OF = java.util.regex.Pattern.compile("(?i)type of ");
+
+    /**
+     * The name a text starts with, as written: a genus, perhaps a subgenus in brackets, then epithets, with connecting
+     * terms between them; it ends before the author (a word with a capital, a particle such as "de", a bracket) or
+     * after an epithet with a mark behind it ("regularis:"). null when the text starts with no such name.
+     */
+    static String nameAtStart(String text) {
+        String[] t = text.split(" ", -1);
+        if (t.length < 2 || !t[0].matches("[A-Za-z][a-z]+")) return null;
+        StringBuilder raw = new StringBuilder(t[0]);
+        int i = 1, epithets = 0;
+        if (t[1].matches("\\([A-Za-z][a-z]+\\)")) raw.append(' ').append(t[i++]);
+        StringBuilder terms = new StringBuilder();
+        for (; i < t.length; i++) {
+            if (CleanName.isConnectingTerm(t[i])) { terms.append(' ').append(t[i]); continue; }
+            java.util.regex.Matcher m = EPITHET.matcher(t[i]);
+            if (!m.matches() || GenericSearch.AUTHOR_PARTICLES.contains(m.group(1))) break;
+            raw.append(terms).append(' ').append(m.group(1));
+            terms.setLength(0);
+            ++epithets;
+            if (!m.group(2).isEmpty()) break;
+        }
+        return epithets == 0 ? null : raw.toString();
+    }
+
+    /** The cleaned protonym a type status names ("Syntype of Camponotus (Myrmoturba) maculatus var. foo Forel, 1892":
+     *  "Camponotus maculatus foo"; CleanName, AntCat's rule), without author and year; null when it names none. */
+    public static String stated(String typeStatus) {
+        if (typeStatus == null) return null;
+        java.util.regex.Matcher m = TYPE_OF.matcher(typeStatus);
+        while (m.find()) {
+            String raw = nameAtStart(typeStatus.substring(m.end()));
+            if (raw != null) return CleanName.clean(raw);
+        }
+        return null;
+    }
 
     /** The mark of a row found by rule 2. */
     public static final String NOT_STATED = "(not stated in type status)";
@@ -53,16 +118,14 @@ public final class TypeOf {
         return "on".equals(types) || !blank(typeStatus) || !blank(typeOf);
     }
 
-    /** The words of an entry when it is a name (genus, species and, if given, subspecies: letters only), else null. */
+    /** The words of an entry's cleaned name in lower case (genus, then one or more epithets) when it is a name, else
+     *  null. A name typed without capitals is read too (then every word after the genus is an epithet). */
     private static String[] nameOf(String entry) {
-        String[] w = GenericSearch.nameWords(entry);
-        if (w.length != 2 && w.length != 3) return null;
-        String[] name = new String[w.length];
-        for (int i = 0; i < w.length; i++) {
-            if (!w[i].matches("[A-Za-z][A-Za-z-]*")) return null;
-            name[i] = w[i].toLowerCase(java.util.Locale.ROOT);
-        }
-        return name;
+        String text = entry.trim().replaceAll("\\s+", " ");
+        String raw = nameAtStart(text);
+        if (raw == null) raw = nameAtStart(text.toLowerCase(java.util.Locale.ROOT));
+        if (raw == null) return null;
+        return CleanName.clean(raw).toLowerCase(java.util.Locale.ROOT).split(" ");
     }
 
     private static String shown(String[] name) {
@@ -70,8 +133,9 @@ public final class TypeOf {
         return Character.toUpperCase(s.charAt(0)) + s.substring(1);
     }
 
-    /** The field's entries as they are searched and shown: a name reads "Cataulacus regularis" (a subgenus, an author
-     *  and a year are left out); anything else stays as typed. At most MAX_NAMES. */
+    /** The field's entries as they are searched and shown: a name is cleaned as AntCat cleans a protonym (CleanName:
+     *  "Camponotus maculatus foo" for "Camponotus (Myrmoturba) maculatus var. foo Forel"; no subgenus, connecting term,
+     *  author or year); anything else stays as typed. At most MAX_NAMES. */
     public static List<String> names(String typeOf) {
         List<String> names = new ArrayList<>();
         for (String entry : GenericSearch.searchEntries("sp.taxon_name", typeOf)) {
@@ -94,13 +158,12 @@ public final class TypeOf {
                 continue;
             }
             // letters and hyphens only (nameOf): nothing to escape, in the pattern or in the literals
-            String genus = n[0], rest = n[1] + (n.length == 3 ? " " + n[2] : "");
-            String first = "[" + Character.toUpperCase(genus.charAt(0)) + genus.charAt(0) + "]" + genus.substring(1);
-            // as SpecimenShow.typeName reads it: a small letter may not follow, nor (after two words) a third small word
-            String stated = "regexp_like(sp.type_status, '(?i:type of )" + first + " " + rest + "(?![a-z])" + (n.length == 2 ? "(?! [a-z])" : "") + "', 'c')";
-            String key = genus + " " + rest;
-            String spSub = n.length == 3 ? "sp.subspecies = '" + n[2] + "'" : "(sp.subspecies is null or sp.subspecies = '')";
-            String tSub = n.length == 3 ? "t.subspecies = '" + n[2] + "'" : "(t.subspecies is null or t.subspecies = '')";
+            String genus = n[0];
+            String sub = String.join(" ", java.util.Arrays.copyOfRange(n, 2, n.length));   // what follows the species
+            String stated = "regexp_like(sp.type_status, '" + statedPattern(n) + "', 'c')";
+            String key = String.join(" ", n);
+            String spSub = sub.isEmpty() ? "(sp.subspecies is null or sp.subspecies = '')" : "sp.subspecies = '" + sub + "'";
+            String tSub = sub.isEmpty() ? "(t.subspecies is null or t.subspecies = '')" : "t.subspecies = '" + sub + "'";
             any.append("(").append(stated)
                .append(" or (not regexp_like(sp.type_status, '").append(NAMES_A_PROTONYM).append("', 'c') and (")
                .append("(sp.genus = '").append(genus).append("' and sp.species = '").append(n[1]).append("' and ").append(spSub).append(")")
@@ -125,7 +188,7 @@ public final class TypeOf {
      */
     public static String protonym(String typeStatus, String typeOf, String carriedName) {
         if (blank(typeStatus)) return "";
-        String stated = SpecimenShow.typeName(typeStatus);
+        String stated = stated(typeStatus);
         if (stated != null) return stated;
         List<String> asked = names(typeOf);
         if (asked.isEmpty()) return "";

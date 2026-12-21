@@ -112,7 +112,7 @@
              name they carry today (TypeOf). Several names: separated by commas. --%>
         <div class="af_row"><label for="af_typeof">Type of (protonym)</label>
           <input type="text" id="af_typeof" name="typeOf" placeholder="e.g. Cataulacus regularis" aria-describedby="af_typeof_hint">
-          <span class="af_hint" id="af_typeof_hint">The name as first described, valid or not, e.g. Cataulacus regularis. Finds its type specimens whatever name they carry today.</span></div>
+          <span class="af_hint" id="af_typeof_hint">The cleaned protonym: the name as first described, without subgenus, var. or subsp.</span></div>
         <label class="af_check"><input type="checkbox" name="types" value="on"> Type specimens only</label>
       </fieldset>
 
