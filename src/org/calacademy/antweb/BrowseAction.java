@@ -456,6 +456,14 @@ public class BrowseAction extends DescriptionAction {
 
   		  taxon.setImages(connection, overview, caste);
 
+		  // A species' Overview always shows the name's picture (2026-12-21): when the page's place has no imaged
+		  // specimen of the name, the default one of all of AntWeb (the picked specimen, else the one AntWeb suggests).
+		  if ("description".equals(cacheType) && taxon.isSpeciesOrSubspecies() && !(taxon instanceof Homonym)
+		      && TaxonPages.overviewShots(taxon.getImages()).isEmpty() && !Project.ALLANTWEBANTS.equals(overview.getName())) {
+		    Overview allAntweb = ProjectMgr.getProject(Project.ALLANTWEBANTS);
+		    if (allAntweb != null) taxon.setImages(connection, allAntweb, Caste.DEFAULT);
+		  }
+
 		  // 2026-10-27 (Brian Fisher): the species page says which castes are imaged (specimens from anywhere,
 		  // label images do not count), each linked to the images page of that caste. docs/numbers.md row 120.
 		  if ("description".equals(cacheType) && taxon.isSpeciesOrSubspecies() && !(taxon instanceof Homonym)) {

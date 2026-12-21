@@ -269,4 +269,26 @@ public final class TaxonPages {
         if (reversed) up = !up;
         return up ? "sorted sorted_up" : "sorted sorted_down";
     }
+
+    // ------------------------------------------------------------------------------------- species Overview
+
+    private static final String[] OVERVIEW_SHOTS = { "h", "p", "d" };
+
+    /** The shots of the ant shown beside a species' Overview, in order: head, profile, dorsal, those the specimen has. */
+    public static java.util.List<String> overviewShots(java.util.Map<String, ?> images) {
+        java.util.List<String> shots = new java.util.ArrayList<>();
+        if (images == null) return shots;
+        for (String shot : OVERVIEW_SHOTS) if (images.containsKey(shot)) shots.add(shot);
+        return shots;
+    }
+
+    /** "h" -> "Head". */
+    public static String shotName(String shot) {
+        if ("h".equals(shot)) return "Head";
+        if ("p".equals(shot)) return "Profile";
+        if ("d".equals(shot)) return "Dorsal";
+        if ("v".equals(shot)) return "Ventral";
+        if ("l".equals(shot)) return "Label";
+        return shot == null ? "" : shot;
+    }
 }
