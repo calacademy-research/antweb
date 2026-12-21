@@ -487,9 +487,9 @@ public final class SearchAction extends DispatchAction {
         return null;
     }
 
-    /** The sort of the specimen list: the one asked for, else the list's own. */
+    /** The sort of the specimen list: the one asked for, else by taxon name (then code), which the page's Sort by box shows. */
     static String listSort(String sortBy) {
-        return sortBy == null || sortBy.trim().isEmpty() ? "code" : sortBy;
+        return sortBy == null || sortBy.trim().isEmpty() ? "taxonname" : sortBy;
     }
 
     /** Species in the field guide of a search; a search with more says so (fieldGuideNote). */
@@ -578,7 +578,8 @@ public final class SearchAction extends DispatchAction {
         HttpSession session = request.getSession();
         Date startTime = new Date();
         int page = SearchPaging.pageFromParam(request.getParameter(SearchPaging.PAGE_PARAM));
-        String sortBy = request.getParameter("sortBy");
+        // No sort given: by taxon name, then code, as the page's Sort by box says (2026-12-21: the rows came by code).
+        String sortBy = listSort(request.getParameter("sortBy"));
         String sortOrder = request.getParameter("sortOrder");
 
         AdvancedSearchAction searchAction = new AdvancedSearchAction();
