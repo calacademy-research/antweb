@@ -2240,7 +2240,7 @@ jobs:
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.TypeOfSearchTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (13 tests)" /tmp/out.txt
-            # CleanNameTest (2026-12-21): the cleaned protonym, by the examples of AntCat's own spec
+            # CleanNameTest (2026-12-21): the cleaned protonym, by the examples of the AntCat spec
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/CleanNameTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.CleanNameTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
