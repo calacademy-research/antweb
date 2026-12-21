@@ -49,6 +49,33 @@ public final class SearchListCheck {
         return missing;
     }
 
+    /**
+     * The entries of a list of names that found no specimen (2026-12-21): names of two or three words as above; an
+     * entry of one word is found when it is the genus, the species or the subspecies of a specimen found (with
+     * "Contains": part of one of them). Rows: genus, species, subspecies of the search's specimens.
+     */
+    public static List<String> namesNotFound(List<String> entries, List<String[]> genusSpeciesSubspecies, boolean contains) {
+        Set<String> nameKeys = nameKeys(genusSpeciesSubspecies);
+        Set<String> words = new HashSet<>();
+        for (String[] row : genusSpeciesSubspecies) for (String word : row) if (!key(word).isEmpty()) words.add(key(word));
+        List<String> missing = new ArrayList<>();
+        for (String entry : entries) {
+            String[] w = GenericSearch.nameWords(entry);
+            boolean found;
+            if (w.length == 2 || w.length == 3) {
+                found = nameKeys.contains(key(String.join(" ", w)));
+            } else if (w.length == 1) {
+                String k = key(w[0]);
+                found = words.contains(k);
+                if (!found && contains) for (String word : words) if (word.contains(k)) { found = true; break; }
+            } else {
+                continue;
+            }
+            if (!found && !missing.contains(entry)) missing.add(entry);
+        }
+        return missing;
+    }
+
     /** The codes of the list that no specimen of the search has (case ignored, as the database does). */
     public static List<String> codesNotFound(List<String> entries, Set<String> foundCodes) {
         Set<String> found = new HashSet<>();

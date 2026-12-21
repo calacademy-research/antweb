@@ -474,7 +474,10 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
             if (names > 0 && (entries.size() > 1 || isNameList(name))) {
                 List<String[]> rows = new ArrayList<>();
                 for (String[] row : distinct("sp.genus, sp.species, sp.subspecies", 3, where)) rows.add(row);
-                addNote(notes, SearchListCheck.message("names", names, SearchListCheck.namesNotFound(entries, SearchListCheck.nameKeys(rows))));
+                // every entry is counted, as the summary counts them (2026-12-21: "2 of 4" beside "one of 5"), and
+                // an entry of one word (a genus) that found nothing is listed too
+                addNote(notes, SearchListCheck.message("names", entries.size(),
+                    SearchListCheck.namesNotFound(entries, rows, "contains".equals(getSearchType()))));
             }
         }
         for (String note : FormerPlaces.notes(placeNames(places))) notes.add(org.calacademy.antweb.util.Html.esc(note));   // 2026-12-14

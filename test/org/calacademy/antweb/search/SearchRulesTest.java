@@ -71,7 +71,7 @@ public class SearchRulesTest extends TestCase {
 
     public void testTaxonNameEqualsIsNotASuffix() {
         String c = GenericSearch.getTaxonNameEqualsString("equals", "rufa");
-        assertEquals("(sp.taxon_name = 'rufa' or sp.taxon_name = concat(sp.subfamily, 'rufa') or sp.taxon_name like '% rufa')", c);
+        assertEquals("(sp.taxon_name = 'rufa' or sp.taxon_name = concat(sp.subfamily, 'rufa') or sp.taxon_name like '% rufa' or sp.genus = 'rufa')", c);   // one word may be a genus (2026-12-21)
         assertFalse("not a suffix match", c.contains("'%rufa'"));
         assertEquals("(sp.taxon_name = 'formica rufa' or sp.taxon_name = concat(sp.subfamily, 'formica rufa')"
             + " or sp.taxon_name like '% formica rufa')", GenericSearch.getTaxonNameEqualsString("equals", "formica  rufa"));
