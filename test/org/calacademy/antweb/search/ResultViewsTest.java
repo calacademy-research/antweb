@@ -169,12 +169,13 @@ public class ResultViewsTest extends TestCase {
         assertEquals("1,033 specimens at 239 localities; 228 localities have coordinates",
             org.calacademy.antweb.Map.statsLine(1033, 239, 228, 228, 8000));
         assertEquals("2 specimens at 1 locality; 1 locality has coordinates", org.calacademy.antweb.Map.statsLine(2, 1, 1, 1, 8000));
-        assertEquals("60,000 specimens at 9,120 localities; the map shows 8,000 of the 9,010 localities with coordinates",
+        // a map that cannot draw every point says how its points were chosen (2026-12-21, review of #508, C12)
+        assertEquals("60,000 specimens at 9,120 localities; the map shows 8,000 of the 9,010 localities with coordinates (the first 8,000 by species name; narrow the search to see the others)",
             org.calacademy.antweb.Map.statsLine(60000, 9120, 8000, 9010, 8000));
         // a map of specimens: a species is drawn once at each place
         assertEquals("412 specimens; 97 points on the map (a species is drawn once at each place)",
             org.calacademy.antweb.Map.statsLine(412, 0, 97, 97, 8000));
-        assertEquals("12,000 specimens; the map shows 8,000 of 9,500 points (a species is drawn once at each place)",
+        assertEquals("12,000 specimens; the map shows 8,000 of 9,500 points (the first 8,000 by species name; a species is drawn once at each place)",
             org.calacademy.antweb.Map.statsLine(12000, 0, 8000, 9500, 8000));
     }
 
