@@ -72,5 +72,8 @@ public class PageMathTest extends TestCase {
         assertEquals(14000, PageMath.axisCeil(13818, 13500));
         assertEquals(14000, PageMath.axisCeil(13500, 13500));
         assertEquals(1, PageMath.axisCeil(0, 0));
+        // close above the largest value, not the next power of ten
+        assertEquals(10400, PageMath.axisCeil(10300, PageMath.axisFloor(10200)));
+        assertEquals(10000, PageMath.axisFloor(10200));
     }
 }

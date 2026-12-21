@@ -2480,3 +2480,12 @@ table.aw-sortable th[aria-sort="descending"]::after { content:" \25BC"; font-siz
 .aw-list-tools { margin:6px 0; }
 .aw-list-tools input[type=search] { width:220px; max-width:60%; margin-right:10px; }
 .aw-list-tools a { margin-left:10px; font-weight:bold; }
+
+/* Favorite images (favs.do, 2026-12-21): the caption under the image, in the page's text colour; Previous and Next. */
+.fav_tile { float:left; width:235px; margin:6px 6px 12px; }
+.fav_tile.first { margin-left:0; }
+.fav_tile.last { margin-right:0; }
+.fav_tile .slide { display:block; float:none; margin:0; }
+.fav_caption { padding-top:4px; font-size:13px; line-height:1.35; color:#253035; overflow-wrap:anywhere; }
+.aw-pager { clear:both; margin:8px 0; }
+.aw-pager a { font-weight:bold; margin:0 8px; }

@@ -1371,7 +1371,7 @@ def test_imaging_progress_headline_axis_tables_and_definition(desktop):
             return {wide, dates, axis, scrollX: document.documentElement.scrollWidth > w + 1}; }""")
         assert got["wide"] == [] and not got["scrollX"], f"tables wider than the page: {got['wide']}"
         if got["dates"] is not None:
-            assert len(got["dates"]) == 3 and all(re.match(r"\\d{4}-\\d\\d-\\d\\d$", d) for d in got["dates"]), got["dates"]
+            assert len(got["dates"]) == 3 and all(re.match(r"\d{4}-\d\d-\d\d$", d) for d in got["dates"]), got["dates"]
             assert got["dates"] == sorted(got["dates"]), got["dates"]
             top, bottom = max(got["axis"]), min(got["axis"])
             assert bottom % 5 == 0 or bottom < 20, f"the axis starts at {bottom}, not a round number"
