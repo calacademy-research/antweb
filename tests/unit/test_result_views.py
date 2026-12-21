@@ -132,6 +132,22 @@ def test_species_list_downloads_the_species_table():
     assert "public static String tsv(" in table
 
 
+def test_the_old_second_row_of_tools_is_gone():
+    """Item 2: the specimen list had a second row (Compare Images, Map Results, Create Field Guide, Download Data, each
+    with a "select rows then press" panel). Compare Selected and Map Selected answered "Request Error" and the tick
+    boxes sat on the specimen-code links. The tool bar does all of it from the address, so the row and its panels go,
+    on the specimen list and (hidden there since 2026-12-20) on the lists by taxon."""
+    for body in ("web/search/advancedSearchResults-body.jsp", "web/search/advancedSearchResultsByTaxon-body.jsp"):
+        src = read(body)
+        for gone in ("pageToolsSearch.jsp", "pageToolsTaxonSearch.jsp", 'id="totalcount"', 'id="imagecount"'):
+            assert gone not in src.split("--%>", 1)[1], body + " still has " + gone
+    for rel in ("web/common/pageToolsSearch.jsp", "web/common/pageToolsTaxonSearch.jsp"):
+        assert not os.path.exists(os.path.join(ROOT, rel)), rel + " is still there"
+    bar = read(BAR)
+    for old in ("showTools(", "compare_tools", "map_tools", "fieldguide_tools", "Compare Selected", "Map Selected"):
+        assert old not in bar, "the tool bar still uses " + old
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 if __name__ == "__main__":
