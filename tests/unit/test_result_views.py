@@ -104,6 +104,34 @@ def test_field_guide_species_query_covers_the_whole_search():
     assert "offset" not in q, "the species come from one page of the search"
 
 
+def test_download_is_a_direct_link_of_this_search():
+    """Item 4: Download opened a popup with a frame that read the session's last search (getSearchList.do). It is a
+    direct link now: the tab-delimited file of THIS search from its parameters, with the old login rule and cap."""
+    bar = read(BAR)
+    link = re.search(r'<a id="tb_download"[^\n]*', bar).group(0)
+    assert "output=download" in link and "advancedSearch.do?" in link, "Download is not a link to this search's file"
+    assert "loadSearchResultsData" not in bar and "onclick" not in link, "Download still opens the popup"
+    assert 'id="tb_download_specimens"' in bar and "Download specimen records" in bar, "the species list has no link to the specimen records"
+    for body in ("web/search/advancedSearchResults-body.jsp", "web/search/advancedSearchResultsByTaxon-body.jsp"):
+        assert "/search/download_results.jsp" not in read(body), body + " still holds the download popup"
+    action = read("src/org/calacademy/antweb/search/SearchAction.java")
+    dl = action[action.index("private ActionForward doDownloadSpecimens("):]
+    dl = dl[:dl.index("\n    }\n")]
+    assert "DownloadLimits.capFor(LoginMgr.isAdmin(" in dl, "the specimen download lost its cap (5,000; administrators all)"
+    assert "startFile(response" in dl and 'response.setHeader("Content-Disposition", "attachment;' in action
+    assert "getSession" not in dl and "session." not in dl, "the download reads the session"
+    assert "Specimen.getDataHeader()" in dl, "the file lost the columns of the old download"
+    gate = action[action.index("if (Output.DOWNLOAD.equals(output))"):][:400]
+    assert "Check.loginForFeature(request)" in gate, "the download lost its login rule"
+
+
+def test_species_list_downloads_the_species_table():
+    action = read("src/org/calacademy/antweb/search/SearchAction.java")
+    assert "TaxonTable.tsv(" in action, "the species list does not download its table"
+    table = read("src/org/calacademy/antweb/search/TaxonTable.java")
+    assert "public static String tsv(" in table
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 if __name__ == "__main__":

@@ -3,9 +3,14 @@ package test.org.calacademy.antweb.search;
 import junit.framework.TestCase;
 
 import org.calacademy.antweb.search.AdvancedSearchAction;
+import org.calacademy.antweb.search.ResultItem;
 import org.calacademy.antweb.search.SearchAction;
 import org.calacademy.antweb.search.SearchLinks;
 import org.calacademy.antweb.search.SearchParameters;
+import org.calacademy.antweb.search.TaxonTable;
+
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * The result views of an advanced search (2026-12-21, Brian Fisher and the reviewers): one tool bar on every view,
@@ -81,5 +86,36 @@ public class ResultViewsTest extends TestCase {
         assertEquals("This search has 1,412 species; the field guide shows the first 200 by name. Add criteria to the search, or tick species on the Species list, to choose which.",
             SearchAction.fieldGuideNote(1412));
         assertEquals("fieldGuide", SearchLinks.current("fieldGuide", null));
+    }
+
+    private static ResultItem item(String genus, String species, String country, int images, String type) {
+        ResultItem r = new ResultItem();
+        r.setGenus(genus);
+        r.setSpecies(species);
+        r.setFullName(genus + " " + species);
+        r.setSubfamily("myrmicinae");
+        r.setCountry(country);
+        r.setImageCount(images);
+        r.setType(type);
+        return r;
+    }
+
+    /** The species list downloads its own table: species, specimens, imaged, types and the countries' columns. */
+    public void testSpeciesTableFile() {
+        List<ResultItem> specimens = Arrays.asList(
+            item("tetramorium", "simillimum", "Comoros", 3, null),
+            item("tetramorium", "simillimum", "Mayotte", 0, "holotype"),
+            item("tetramorium", "simillimum", "Mayotte", 0, ""),
+            item("pheidole", "megacephala", "Comoros", 0, null));
+        List<ResultItem> taxa = Arrays.asList(item("pheidole", "megacephala", null, 0, null), item("tetramorium", "simillimum", null, 0, null));
+        // the countries as on the page: most specimens first (here two each: by name)
+        assertEquals("Species\tSpecimens\tImaged\tTypes\tComoros\tMayotte\n"
+            + "Pheidole megacephala\t1\t0\t0\t1\t0\n"
+            + "Tetramorium simillimum\t3\t1\t1\t1\t2\n", TaxonTable.tsv(specimens, taxa, "species"));
+        List<ResultItem> genera = Arrays.asList(item("tetramorium", null, null, 0, null));
+        assertEquals("Genus\tSpecimens\tImaged\tTypes\tComoros\tMayotte\nTetramorium\t3\t1\t1\t1\t2\n", TaxonTable.tsv(specimens, genera, "genus"));
+        // a tab or a line break in a name never breaks a row
+        List<ResultItem> odd = Arrays.asList(item("a\tb", "c\nd", null, 0, null));
+        assertEquals("Species\tSpecimens\tImaged\tTypes\nA b c d\t0\t0\t0\n", TaxonTable.tsv(Arrays.asList(), odd, "species"));
     }
 }
