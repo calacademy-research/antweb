@@ -117,6 +117,32 @@ def test_a_place_that_is_not_live_and_has_no_data_gets_a_short_page():
     assert "<% } // emptyNotLive %>" in src[k:k + 200]
 
 
+def test_list_headings_reverse_and_show_the_sort():
+    """Place list tables: a second click on a heading reverses the sort and the heading shows an arrow; Map is no sort
+    link (it sorted by specimens, as the Specimens heading does); a visible key names the row icons."""
+    src = read("web/taxonReportBody.jsp")
+    assert 'String orderDir = request.getParameter("orderDir");' in src
+    assert "org.calacademy.antweb.ListSort.apply(children, orderDir);" in src
+    i = src.index("org.calacademy.antweb.ListSort.apply(children, orderDir);")
+    assert src.index('if ("notCurated".equals(orderBy))') < i < src.index("<!--  Column Headings -->"), \
+        "the rows are reversed before every sort is done, or after they are written"
+    assert 'HttpUtil.removeParam(HttpUtil.removeParam(thisTarget, "orderBy"), "orderDir")' in src
+    assert '"&orderBy=' not in src, "a heading still links without ListSort.params"
+    for key in ("status", "type", "ie", "fromSpecimen", "taxonName", "authorDate", "specimensGlobal", "specimens",
+                "genera", "species", "images", "notCurated", "source"):
+        assert 'ListSort.params("%s", orderBy, orderDir)' % key in src, key
+        assert 'ListSort.arrow("%s", orderBy, orderDir)' % key in src, key
+    assert 'ListSort.params("map"' not in src
+    assert re.search(r'<div class="list_extras map"><font size=2><b>Map</b></font></div>', src)
+    # the key of the row icons, above the table
+    assert src.index('id="list-icon-key"') < src.index("<!--  Column Headings -->")
+    key = src[src.index('id="list-icon-key"'):src.index("<!--  Column Headings -->")]
+    for word in ("valid name", "type specimen", "endemic", "introduced", "morphospecies"):
+        assert word in key, word
+    for icon in ("valid_name.png", "has_type_status_icon.png", "greenE.png", "redI.png", "morphoTaxon.gif"):
+        assert icon in key, icon
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 if __name__ == "__main__":

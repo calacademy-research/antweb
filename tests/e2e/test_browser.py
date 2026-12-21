@@ -989,3 +989,40 @@ def test_compare_images_zoom_to_an_area(desktop):
         assert not errors, errors
     finally:
         page.close()
+
+
+# Place pages, reviews of 21 Dec 2026 --------------------------------------------------------------------------------
+PLACE_LIST = "/taxonomicPage.do?rank=species&countryName=Comoros"
+LIST_NAMES_JS = """() => [...document.querySelectorAll('.specimen_layout .sd_name a[href*="description.do"]')]
+    .map(a => a.textContent.trim()).filter(t => t)"""
+
+
+def test_place_list_heading_reverses_on_a_second_click(desktop):
+    """A second click on a column heading reverses the sort; the heading of the current sort shows an arrow with its
+    direction; Map is no sort link; a key of the row icons is visible above the table."""
+    page = _open_settled(desktop, PLACE_LIST)
+    try:
+        first = page.evaluate(LIST_NAMES_JS)
+        assert len(first) > 5, f"{PLACE_LIST}: {len(first)} names listed"
+        assert page.locator("#sort-taxonName + .sort-arrow").get_attribute("data-dir") == "asc"
+        assert page.locator("#list-icon-key").is_visible()
+        assert page.locator(".list_extras.map a[href*='orderBy=map']").count() == 0, "Map is still a sort link"
+        with page.expect_navigation():
+            page.click("#sort-taxonName")
+        assert "orderDir=rev" in page.url, page.url
+        page.wait_for_selector("#sort-taxonName")
+        second = page.evaluate(LIST_NAMES_JS)
+        assert second == first[::-1], (first[:3], second[:3])
+        assert page.locator("#sort-taxonName + .sort-arrow").get_attribute("data-dir") == "desc"
+        # another heading starts in its own first order, and its second click reverses it
+        with page.expect_navigation():
+            page.click("#sort-specimens")
+        assert "orderBy=specimens" in page.url and "orderDir" not in page.url, page.url
+        most_first = page.evaluate(LIST_NAMES_JS)
+        with page.expect_navigation():
+            page.click("#sort-specimens")
+        assert "orderBy=specimens" in page.url and "orderDir=rev" in page.url, page.url
+        assert page.evaluate(LIST_NAMES_JS) == most_first[::-1]
+        assert not _unexpected(page.errors), page.errors
+    finally:
+        page.close()
