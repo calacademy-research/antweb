@@ -15,7 +15,7 @@ import pytest
 
 from public_pages import assert_ok, imaged_specimen, specimen_page
 
-SHOT = re.compile(r'<a id="specimen_shot_([a-z])" data-shot="([a-z])(\d+)"[^>]*href="[^"]*bigPicture\.do\?name=[^"]*&amp;shot=([a-z])&amp;number=(\d+)"')
+SHOT = re.compile(r'<a id="specimen_shot_([a-z])\d+" data-shot="([a-z])(\d+)"[^>]*href="[^"]*bigPicture\.do\?name=[^"]*&amp;shot=([a-z])&amp;number=(\d+)"')
 
 
 def _shots(page):

@@ -86,7 +86,7 @@ if (!HttpUtil.isBot(request)) {
 <%  for (String shotKey : overviewShots) {
       SpecimenImage shotImage = specimen.getImages().get(shotKey);
       String shotLabel = org.calacademy.antweb.ImageCounts.isLabel(shotImage.getShot()) ? "Label" : new Formatter().capitalizeFirstLetter(shotImage.getShotText()); %>
-      <a id="specimen_shot_<%= Html.escAttr(shotImage.getShot()) %>" data-shot="<%= Html.escAttr(shotKey) %>" title="<%= Html.escAttr(shotLabel) %>: open the large image" href="<%= AntwebProps.getDomainApp() %>/bigPicture.do?name=<%= Html.escAttr(Html.url(specimen.getName())) %>&amp;shot=<%= Html.escAttr(Html.url(shotImage.getShot())) %>&amp;number=<%= shotImage.getNumber() %>"><img src="<%= AntwebProps.getImgDomainApp() %><%= Html.escAttr(shotImage.getThumbview()) %>" alt="<%= Html.escAttr(shotLabel) %> image of <%= Html.escAttr(specimen.getName().toUpperCase()) %>"><span><%= Html.esc(shotLabel) %></span></a>
+      <a id="specimen_shot_<%= Html.escAttr(shotKey) %>" data-shot="<%= Html.escAttr(shotKey) %>" title="<%= Html.escAttr(shotLabel) %>: open the large image" href="<%= AntwebProps.getDomainApp() %>/bigPicture.do?name=<%= Html.escAttr(Html.url(specimen.getName())) %>&amp;shot=<%= Html.escAttr(Html.url(shotImage.getShot())) %>&amp;number=<%= shotImage.getNumber() %>"><img src="<%= AntwebProps.getImgDomainApp() %><%= Html.escAttr(shotImage.getThumbview()) %>" alt="<%= Html.escAttr(shotLabel) %> image of <%= Html.escAttr(specimen.getName().toUpperCase()) %>"><span><%= Html.esc(shotLabel) %></span></a>
 <%  } %>
     </div>
     <div class="clear"></div>

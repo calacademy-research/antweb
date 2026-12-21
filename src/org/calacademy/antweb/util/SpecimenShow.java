@@ -65,7 +65,8 @@ public final class SpecimenShow {
 
     /**
      * The keys (shot + number) of the images of the Overview: the head, profile, dorsal and label image with the
-     * lowest number of each, in that order; a view the specimen has no image of is left out.
+     * lowest number of each, in that order; a view the specimen has no image of is left out. A specimen with none
+     * of the four but other views (ventral ...) shows up to four of those.
      */
     public static List<String> overviewShots(Map<String, SpecimenImage> images) {
         List<String> keys = new ArrayList<>();
@@ -82,6 +83,16 @@ public final class SpecimenShow {
                 }
             }
             if (best != null) keys.add(best);
+        }
+        if (keys.isEmpty() && !images.isEmpty()) {
+            // none of the four views, but other images (ventral, another view): up to four of them, shot then number,
+            // so the page never says "No images" of a specimen that has some
+            List<String> others = new ArrayList<>(images.keySet());
+            others.sort(java.util.Comparator.comparing((String k) -> k.replaceAll("\\d+$", ""))
+                .thenComparingInt(k -> { String n = k.replaceAll("^\\D+", ""); return n.isEmpty() ? 0 : Integer.parseInt(n); }));
+            for (String key : others) {
+                if (images.get(key) != null && keys.size() < OVERVIEW_SHOTS.length) keys.add(key);
+            }
         }
         return keys;
     }
