@@ -109,6 +109,28 @@ public final class ImagesAnywhere {
         return n[0] == 0 && n[1] > 0;
     }
 
+    /**
+     * "Imaged" on a list's images view (reviews of 21 Dec 2026; the rule of Brian Fisher, 2026-10-27): with the rule's
+     * names (the species images view without a caste choice: the names with an image of the ant from any specimen in
+     * AntWeb, StatisticsDb.antImagedNames) a child is imaged when its name is one of them, as the place page's
+     * "Species imaged" counts; without them (a caste chosen, genus and subfamily rows) when the page shows images for it.
+     */
+    public static boolean isImaged(Taxon child, Set<String> antImagedNames) {
+        if (child == null) return false;
+        if (antImagedNames == null) return child.getHasImages();
+        return antImagedNames.contains(child.getTaxonName());
+    }
+
+    /**
+     * A specimen to show for a name that is imaged by the rule when the page's own choice found none (it takes names of
+     * three statuses and a first head, profile, dorsal or ventral shot): any specimen filed under the name with an
+     * image of the ant, not red-flagged; a head shot first, then the lowest shot number and code. One parameter, the name.
+     */
+    public static final String ANY_IMAGED_SPECIMEN_SQL = "select s.code from specimen s join image i on i.image_of_id = s.code"
+        + " where s.taxon_name = ? and " + org.calacademy.antweb.home.StatisticsDb.ANT_IMAGE
+        + " and " + org.calacademy.antweb.home.SpecimenDb.notRedFlagged("s")
+        + " order by (lower(i.shot_type) = 'h') desc, i.shot_number, s.code limit 1";
+
     /** True when the taxon has an image of the ant (labels left out). */
     public static boolean hasAntImage(Taxon t) {
         return t != null && t.getImages() != null && ImageCounts.of(t.getImages())[0] > 0;

@@ -1,13 +1,13 @@
 <%-- The line "Species with no image in AntWeb (N): ..." of an images view: the children with no image, at most 50
      listed, each linked to its page; nothing for specimens. Static include of taxonChildImages.jsp and
-     taxonomicPageImages-body.jsp (variable childrenList). Wording decided by Brian Fisher, 2026-10-27 (finding
-     B45). --%><!-- unImagedTaxa.jsp -->
+     taxonomicPageImages-body.jsp (variables childrenList and ruleImaged: the names imaged by the one rule, or null
+     to list the children the page shows no image for). Wording decided by Brian Fisher, 2026-10-27 (finding B45). --%><!-- unImagedTaxa.jsp -->
 
 <%
     ArrayList<Taxon> unImagedTaxa = new ArrayList<Taxon>();
 
     for (Taxon thisChild : childrenList) {
-      if (!thisChild.getHasImages()) {
+      if (!ImagesAnywhere.isImaged(thisChild, ruleImaged)) {
         unImagedTaxa.add(thisChild);
       }
     }

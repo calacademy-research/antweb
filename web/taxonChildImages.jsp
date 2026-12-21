@@ -85,6 +85,7 @@
 	
         String orderBy = request.getParameter("orderBy");
         Taxon.sortTaxa(orderBy, childrenList, overview);
+        java.util.Set<String> ruleImaged = null;   // unImagedTaxa.jsp: the children shown without an image (no rule names here)
 	
 	%>	
 	<%@ include file="/unImagedTaxa.jsp" %>       

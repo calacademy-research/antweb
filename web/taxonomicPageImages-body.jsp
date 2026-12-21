@@ -69,7 +69,13 @@
     int childrenCount = childrenList.size();
     // Imaged = children with images (2026-10-21: the header printed childrenCount twice).
     int imagedChildrenCount = 0;
-    for (Taxon imgChild : new ArrayList<Taxon>(childrenList)) if (imgChild.getHasImages()) ++imagedChildrenCount;
+    // 2026-12-21: species without a caste choice are counted by the one rule of the place page (a specimen of the name,
+    // anywhere in AntWeb, has an image of the ant; TaxaPage.findAntImaged), so this header, the "no image" line below
+    // and the overview's "Species imaged" agree. Other views (a caste, genera, subfamilies): what the page shows.
+    java.util.Set<String> ruleImaged = taxaPage.getAntImagedNames();
+    for (Taxon imgChild : new ArrayList<Taxon>(childrenList)) {
+        if (ImagesAnywhere.isImaged(imgChild, ruleImaged)) ++imagedChildrenCount;
+    }
     // Brian Fisher, 2026-10-30: the header names the status choice in the words of the list's header (StatusSet.listHeading):
     // "40 Valid species imaged (out of 98 valid species)", "80 Genera imaged (out of 116 valid genera and morphogenera)".
     String imagedHeading = Html.esc(StatusSet.imagedHeading(taxaPage.getStatusSetStr(), imagedChildrenCount, childrenCount,
