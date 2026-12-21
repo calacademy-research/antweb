@@ -124,3 +124,38 @@ def test_madagascar_specimen_taxa_has_no_non_ants():
     text = unescape(r.text).lower()
     for name in ("conocephalinae", "cyrtacanthacridinae", "tettigoniidae", "acrididae"):
         assert name not in text, name
+
+
+# The Download button of a search's result views (2026-12-21): a direct link, the tab-delimited file of THIS search
+# from its parameters (advancedSearch.do?...&output=download); before, a popup whose frame read the session's last
+# search (getSearchList.do). The login rule and the cap of 5,000 specimens stay.
+DOWNLOAD_SEARCH = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
+                   "&genus=Mystrium&genusSearchType=equals&country=Madagascar")
+
+
+def test_search_download_needs_a_login():
+    _deployed()
+    r = new_session().get(BASE_URL + DOWNLOAD_SEARCH + "&output=download", timeout=TIMEOUT)
+    assert "attachment" not in r.headers.get("Content-Disposition", ""), "a visitor who is not logged in got the file"
+    assert "SpecimenCode\t" not in r.text
+
+
+@needs("uploader")
+def test_search_download_is_the_file_of_this_search():
+    _deployed()
+    s, _token, _id = login("uploader")   # a new session: no search was run in it
+    r = s.get(BASE_URL + DOWNLOAD_SEARCH + "&output=download", timeout=max(TIMEOUT, 120))
+    assert r.status_code == 200 and "attachment" in r.headers.get("Content-Disposition", ""), r.headers
+    lines = r.text.splitlines()
+    assert lines[0].startswith("SpecimenCode\tSubfamily\tGenus\tSpecies"), lines[0][:80]
+    rows = [l.split("\t") for l in lines[1:] if l.strip()]
+    assert 0 < len(rows) <= 5000, len(rows)
+    # (a note with a line break makes a short extra line: only whole rows are judged)
+    assert {row[2].lower() for row in rows if len(row) >= 10} == {"mystrium"}, "the file holds specimens of another search"
+    # the species list downloads its own table
+    r = s.get(BASE_URL + DOWNLOAD_SEARCH + "&resultRank=species&output=download", timeout=max(TIMEOUT, 120))
+    assert "attachment" in r.headers.get("Content-Disposition", ""), r.headers
+    table = r.text.splitlines()
+    assert table[0].split("\t")[:4] == ["Species", "Specimens", "Imaged", "Types"], table[0]
+    assert len(table) > 3 and all(t.startswith("Mystrium ") for t in table[1:]), table[:4]
+    assert sum(int(t.split("\t")[1]) for t in table[1:]) >= len(rows) or len(rows) == 5000

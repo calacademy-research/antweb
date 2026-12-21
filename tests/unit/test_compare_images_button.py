@@ -45,14 +45,15 @@ class CompareImagesButtonTest(unittest.TestCase):
         # Brian 2026-12-20: "how do I get to species list from here?" Specimens and Species list are two ways to list
         self.assertEqual(ids, ["tb_list", "tb_species", "tb_view_images", "tb_map", "tb_compare_images", "tb_field_guide", "tb_download"])
         self.assertIn("resultRank=species", bar.group(1))
-        self.assertIn('aria-current', bar.group(1))
+        self.assertIn('aria-current', src)
+        self.assertIn('ciMark', bar.group(1))
         self.assertIn("ciByTaxon", src)   # the button of the list shown is marked: specimens or species
         self.assertIn("output=viewImages", bar.group(1))
         self.assertIn("output=mapSpecimen", bar.group(1))
         self.assertIn("output=compareImages", bar.group(1))
-        # Field guide needs no ticked rows: with none ticked, the page's rows are chosen for it
-        self.assertIn("tbFieldGuide()", bar.group(1))
-        self.assertIn("boxes[j].checked = true", src)
+        # Field guide needs no ticked rows and no form of the page: a link to the field guide of the whole search
+        # (2026-12-21; tests/unit/test_result_views.py)
+        self.assertIn("output=fieldGuide", bar.group(1))
 
     def test_ticked_species_go_to_the_new_tools(self):
         """Brian Fisher 2026-12-20 (Comoros and Mayotte species list, three Anochetus ticked): the lower "Compare images"

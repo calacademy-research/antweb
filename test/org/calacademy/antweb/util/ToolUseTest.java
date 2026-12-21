@@ -21,6 +21,9 @@ public class ToolUseTest extends TestCase {
         assertEquals("Map (search)", ToolUse.tool("/advancedSearch.do", "mapSpecimen"));
         assertEquals("Map (search)", ToolUse.tool("/advancedSearch.do", "mapLocality"));
         assertEquals("List (search)", ToolUse.tool("/advancedSearch.do", null));
+        // 2026-12-21: the field guide and the download of a search are views of advancedSearch.do
+        assertEquals("Field guide", ToolUse.tool("/advancedSearch.do", "fieldGuide"));
+        assertEquals("Download", ToolUse.tool("/advancedSearch.do", "download"));
         assertEquals("Old compare", ToolUse.tool("/getComparison.do", null));
         assertEquals("Field guide", ToolUse.tool("/fieldGuide.do", null));
         assertEquals("Field guide", ToolUse.tool("/fieldGuideResults.do", null));

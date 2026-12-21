@@ -68,6 +68,8 @@ jobs:
         run: python3 tests/unit/test_field_guide_header_links.py
       - name: Search results offer Compare images as a button (tests/unit/test_compare_images_button.py)
         run: python3 tests/unit/test_compare_images_button.py
+      - name: Result views of a search share one tool bar and take the search from the address (tests/unit/test_result_views.py)
+        run: python3 tests/unit/test_result_views.py
       - name: Every page body closes its divs, so the site footer is full width on every page (tests/unit/test_search_page_closes_its_divs.py)
         run: python3 tests/unit/test_search_page_closes_its_divs.py
       - name: Pie charts and the API page fit a phone screen (tests/unit/test_phone_width_pages.py)
@@ -172,8 +174,6 @@ jobs:
 
       - name: reboot_checker restarts AntWeb after three empty answers (tests/unit/test_reboot_checker.py)
         run: python3 tests/unit/test_reboot_checker.py
-      - name: search results keep the old Compare Images until its replacement is live (tests/unit/test_search_old_compare.py)
-        run: python3 tests/unit/test_search_old_compare.py
       - name: the e2e run sums staging's load and memory into one line (tests/unit/test_staging_load.py)
         run: python3 tests/unit/test_staging_load.py
       - name: the site link check does not request the start of an address built in JavaScript (tests/unit/test_linkcheck_templates.py)
@@ -2110,6 +2110,11 @@ jobs:
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.TaxonTableTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (5 tests)" /tmp/out.txt
+            # ResultViewsTest (2026-12-21): the links between the views of one search, what was searched, hints
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/ResultViewsTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.ResultViewsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (11 tests)" /tmp/out.txt
           '
 
       - name: Java unit tests of the genus images of a place (large genera checked in groups of names; TaxonImageNamesTest)

@@ -1,0 +1,223 @@
+package test.org.calacademy.antweb.search;
+
+import junit.framework.TestCase;
+
+import org.calacademy.antweb.search.AdvancedSearchAction;
+import org.calacademy.antweb.search.MapResultsAction;
+import org.calacademy.antweb.search.ResultItem;
+import org.calacademy.antweb.search.SearchAction;
+import org.calacademy.antweb.search.SearchHints;
+import org.calacademy.antweb.search.SearchLinks;
+import org.calacademy.antweb.search.SearchPaging;
+import org.calacademy.antweb.search.SearchParameters;
+import org.calacademy.antweb.search.TaxonTable;
+
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * The result views of an advanced search (2026-12-21, Brian Fisher and the reviewers): one tool bar on every view,
+ * each button the same search in another view; what was searched in one line; field guide and download from the
+ * address. Pure logic only (no database). Run by .github/workflows/tests.yaml.
+ */
+public class ResultViewsTest extends TestCase {
+
+    private static final String Q = "searchMethod=advancedSearch&genus=Tapinoma&country=Madagascar";
+
+    /** A button of the tool bar carries the whole search and its sort, and drops what belongs to one view. */
+    public void testBaseQueryKeepsTheSearchAndItsSort() {
+        assertEquals(Q + "&sortBy=country&sortOrder=down",
+            SearchLinks.baseQuery("output=list&" + Q + "&resultRank=species&sortBy=country&sortOrder=down&page=3&sorted=1&t=&x=4&y=5&ticked=1"));
+        assertEquals(Q, SearchLinks.baseQuery(Q));
+        assertEquals("", SearchLinks.baseQuery(null));
+        // a pasted list keeps its encoded line breaks
+        assertEquals("searchMethod=advancedSearch&name=Mystrium+rogeri%0AMystrium+mysticum",
+            SearchLinks.baseQuery("searchMethod=advancedSearch&name=Mystrium+rogeri%0AMystrium+mysticum&output=compareImages"));
+    }
+
+    /** The view shown, so its button is marked. */
+    public void testCurrentView() {
+        assertEquals("list", SearchLinks.current(null, null));
+        assertEquals("list", SearchLinks.current("list", "specimen"));
+        assertEquals("species", SearchLinks.current("list", "species"));
+        assertEquals("species", SearchLinks.current("", "genus"));
+        assertEquals("viewImages", SearchLinks.current("viewImages", "species"));
+        assertEquals("map", SearchLinks.current("mapSpecimen", null));
+        assertEquals("map", SearchLinks.current("mapLocality", null));
+        assertEquals("compareImages", SearchLinks.current("compareImages", null));
+        assertEquals("fieldGuide", SearchLinks.current("fieldGuide", "species"));
+    }
+
+    /** What was searched, in one line: the title's wording with a middle dot, without what every search has. */
+    public void testSearchLine() {
+        SearchParameters p = new SearchParameters();
+        p.setFamily("formicidae");
+        p.setFamilySearchType("equals");
+        p.setStatusSet("all");
+        p.setGenus("tapinoma");
+        p.setGenusSearchType("equals");
+        p.setCountry("Madagascar");
+        assertEquals("Genus is Tapinoma \u00b7 Country is Madagascar", AdvancedSearchAction.getSearchLine(p));
+        // the title keeps its commas and its words (the field guide and the search log use it)
+        assertEquals("Genus is Tapinoma, Family is Formicidae, Country is Madagascar, StatusSet is All", new AdvancedSearchAction().getSearchTitle(p));
+        p.setCollectedBy("fisher");
+        p.setCollectedBySearchType("contains");
+        p.setImagesOnly("on");
+        p.setTypes("off");
+        p.setDateCollected("2020-01-01");
+        p.setDateCollectedSearchType("greaterThanOrEqual");
+        assertEquals("Genus is Tapinoma \u00b7 Collected by contains Fisher \u00b7 Only specimens with images \u00b7 Country is Madagascar"
+            + " \u00b7 Date collected is at least 2020-01-01", AdvancedSearchAction.getSearchLine(p));
+        // a pasted list reads as in the title
+        SearchParameters names = new SearchParameters();
+        names.setName("Mystrium rogeri\nMystrium mysticum");
+        names.setSearchType("equals");
+        assertEquals("Name is one of 2 names (Mystrium rogeri, Mystrium mysticum)", AdvancedSearchAction.getSearchLine(names));
+    }
+
+    /** Edit search opens the form with the search and the view chosen, without the page and the marks of a click. */
+    public void testFormQueryKeepsTheView() {
+        assertEquals(Q + "&resultRank=species&output=list&sortBy=country",
+            SearchLinks.formQuery(Q + "&resultRank=species&output=list&sortBy=country&page=2&sorted=1&ticked=1&x=3&y=4"));
+    }
+
+    /** The field guide of a large search is cut at a stated number of species, and says so. */
+    public void testFieldGuideCapNote() {
+        assertEquals(200, SearchAction.FIELD_GUIDE_MAX_SPECIES);
+        assertNull(SearchAction.fieldGuideNote(200));
+        assertNull(SearchAction.fieldGuideNote(3));
+        assertEquals("This search has 1,412 species; the field guide shows the first 200 by name. Add criteria to the search, or tick species on the Species list, to choose which.",
+            SearchAction.fieldGuideNote(1412));
+        assertEquals("fieldGuide", SearchLinks.current("fieldGuide", null));
+    }
+
+    private static ResultItem item(String genus, String species, String country, int images, String type) {
+        ResultItem r = new ResultItem();
+        r.setGenus(genus);
+        r.setSpecies(species);
+        r.setFullName(genus + " " + species);
+        r.setSubfamily("myrmicinae");
+        r.setCountry(country);
+        r.setImageCount(images);
+        r.setType(type);
+        return r;
+    }
+
+    /** The species list downloads its own table: species, specimens, imaged, types and the countries' columns. */
+    public void testSpeciesTableFile() {
+        List<ResultItem> specimens = Arrays.asList(
+            item("tetramorium", "simillimum", "Comoros", 3, null),
+            item("tetramorium", "simillimum", "Mayotte", 0, "holotype"),
+            item("tetramorium", "simillimum", "Mayotte", 0, ""),
+            item("pheidole", "megacephala", "Comoros", 0, null));
+        List<ResultItem> taxa = Arrays.asList(item("pheidole", "megacephala", null, 0, null), item("tetramorium", "simillimum", null, 0, null));
+        // the countries as on the page: most specimens first (here two each: by name)
+        assertEquals("Species\tSpecimens\tImaged\tTypes\tComoros\tMayotte\n"
+            + "Pheidole megacephala\t1\t0\t0\t1\t0\n"
+            + "Tetramorium simillimum\t3\t1\t1\t1\t2\n", TaxonTable.tsv(specimens, taxa, "species"));
+        List<ResultItem> genera = Arrays.asList(item("tetramorium", null, null, 0, null));
+        assertEquals("Genus\tSpecimens\tImaged\tTypes\tComoros\tMayotte\nTetramorium\t3\t1\t1\t1\t2\n", TaxonTable.tsv(specimens, genera, "genus"));
+        // a tab or a line break in a name never breaks a row
+        List<ResultItem> odd = Arrays.asList(item("a\tb", "c\nd", null, 0, null));
+        assertEquals("Species\tSpecimens\tImaged\tTypes\nA b c d\t0\t0\t0\n", TaxonTable.tsv(Arrays.asList(), odd, "species"));
+    }
+
+    /** The specimen list without a sort is by taxon name, then code; names not identified to species ("(indet)")
+     *  come after the named species of their genus. */
+    public void testListOrderByTaxonName() {
+        String byName = SearchPaging.orderBy("taxonname", null);
+        assertEquals("coalesce(sp.genus, '') = '', sp.genus, (sp.species like '(%'), coalesce(sp.species, '') = '', sp.species, "
+            + "coalesce(sp.subspecies, '') = '', sp.subspecies, sp.code", byName);
+        assertEquals(byName, SearchPaging.orderBy("name", null));
+        String down = SearchPaging.orderBy("taxonname", "down");
+        assertTrue(down, down.contains("sp.genus desc, (sp.species like '(%'), ") && down.contains("sp.species desc"));
+        assertEquals("sp.code", SearchPaging.orderBy(null, null));   // elsewhere a list without a sort is by code, as before
+    }
+
+    /** The line over the map of a search, in plain words with thousands separators. */
+    public void testMapStatsLine() {
+        assertEquals("1,033 specimens at 239 localities; 228 localities have coordinates",
+            org.calacademy.antweb.Map.statsLine(1033, 239, 228, 228, 8000));
+        assertEquals("2 specimens at 1 locality; 1 locality has coordinates", org.calacademy.antweb.Map.statsLine(2, 1, 1, 1, 8000));
+        assertEquals("60,000 specimens at 9,120 localities; the map shows 8,000 of the 9,010 localities with coordinates",
+            org.calacademy.antweb.Map.statsLine(60000, 9120, 8000, 9010, 8000));
+        // a map of specimens: a species is drawn once at each place
+        assertEquals("412 specimens; 97 points on the map (a species is drawn once at each place)",
+            org.calacademy.antweb.Map.statsLine(412, 0, 97, 97, 8000));
+        assertEquals("12,000 specimens; the map shows 8,000 of 9,500 points (a species is drawn once at each place)",
+            org.calacademy.antweb.Map.statsLine(12000, 0, 8000, 9500, 8000));
+    }
+
+    private static ResultItem at(String code, String locality, String genus, String species) {
+        ResultItem r = item(genus, species, "Madagascar", 0, null);
+        r.setCode(code);
+        r.setLocalityCode(locality);
+        return r;
+    }
+
+    /** A locality's popup on the map of a search: the specimens and species of the search there. */
+    public void testLocalityCounts() {
+        List<ResultItem> results = Arrays.asList(at("c1", "L1", "pheidole", "a"), at("c2", "L1", "pheidole", "a"),
+            at("c3", "L1", "pheidole", "b"), at("c4", "L2", "pheidole", "a"), at("c5", "L3", "mystrium", "x"));
+        java.util.Map<String, int[]> all = MapResultsAction.localityCounts(null, Arrays.asList("c1", "c4", "c5"), results);
+        assertEquals(3, all.get("c1")[0]);
+        assertEquals(2, all.get("c1")[1]);
+        assertEquals(1, all.get("c4")[0]);
+        assertEquals(1, all.get("c5")[1]);
+        // only the chosen specimens count
+        java.util.Map<String, int[]> some = MapResultsAction.localityCounts(Arrays.asList("c1", "c2", "c4"), Arrays.asList("c1", "c4"), results);
+        assertEquals(2, some.get("c1")[0]);
+        assertEquals(1, some.get("c1")[1]);
+        assertNull(some.get("c5"));
+    }
+
+    /** A date that is only a year: the whole year for "on", its first day for "on or after", its last for "on or before". */
+    public void testYearOnlyDate() {
+        assertEquals("(sp.d >= convert('2007-01-01', DATE) and sp.d <= convert('2007-12-31', DATE))", SearchHints.yearCondition("sp.d", "equals", "2007"));
+        assertEquals("sp.d >= convert('2007-01-01', DATE)", SearchHints.yearCondition("sp.d", "greaterThanOrEqual", " 2007 "));
+        assertEquals("sp.d <= convert('2007-12-31', DATE)", SearchHints.yearCondition("sp.d", "lessThanOrEqual", "2007"));
+        assertEquals("not (sp.d >= convert('2007-01-01', DATE) and sp.d <= convert('2007-12-31', DATE))", SearchHints.yearCondition("sp.d", "notEquals", "2007"));
+        assertNull(SearchHints.yearCondition("sp.d", "equals", "2007-05-21"));
+        assertNull(SearchHints.yearCondition("sp.d", "equals", "20077"));
+        assertNull(SearchHints.yearCondition("sp.d", "contains", "2007"));
+        // the line of a result view says how the year was read
+        SearchParameters p = new SearchParameters();
+        p.setDateCollected("2007");
+        p.setDateCollectedSearchType("greaterThanOrEqual");
+        assertEquals("Date collected is on or after 1 January 2007", AdvancedSearchAction.getSearchLine(p));
+        p.setDateCollectedSearchType("equals");
+        assertEquals("Date collected is in 2007", AdvancedSearchAction.getSearchLine(p));
+        p.setDateCollectedSearchType("lessThanOrEqual");
+        assertEquals("Date collected is on or before 31 December 2007", AdvancedSearchAction.getSearchLine(p));
+    }
+
+    /** The hints of a search without results. */
+    public void testHints() {
+        SearchParameters p = new SearchParameters();
+        p.setGenus("tapinoma");
+        assertTrue(SearchHints.of(p).isEmpty());
+        p.setDateCollected("2007");
+        p.setDateCollectedSearchType("greaterThanOrEqual");
+        assertEquals(Arrays.asList("A date that is only a year is read as its first day with \"on or after\": 2007 means from 1 January 2007."),
+            SearchHints.of(p));
+        p.setDateCollectedSearchType("equals");
+        assertEquals(Arrays.asList("A date that is only a year is read as the whole year with \"on\": 2007 means 1 January to 31 December 2007."),
+            SearchHints.of(p));
+        p.setDateCollected("May 2007");
+        assertEquals(Arrays.asList("Dates are written year-month-day, for example 2007-05-21; a year alone (2007) also works. \"May 2007\" is not read as a date."),
+            SearchHints.of(p));
+        p.setDateCollected(null);
+        p.setCollectedBy("B.L.Fisher");
+        p.setCollectedBySearchType("equals");
+        assertEquals(Arrays.asList("Collectors are stored by full name, not by initials. Search the surname with \"contains\": Fisher."),
+            SearchHints.of(p));
+        p.setCollectedBy("Fisher, B. L.");
+        assertEquals(1, SearchHints.of(p).size());
+        assertTrue(SearchHints.of(p).get(0).endsWith(": Fisher."));
+        p.setCollectedBy("Fisher");
+        assertTrue(SearchHints.of(p).isEmpty());
+        p.setCollectedBy("Fisher");
+        p.setCollectedBySearchType("contains");
+        assertTrue(SearchHints.of(p).isEmpty());
+    }
+}

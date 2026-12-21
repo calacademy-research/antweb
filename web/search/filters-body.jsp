@@ -136,6 +136,7 @@
       </fieldset>
     </div>
 
+    <p id="af_kept_note" class="af_quiet" hidden></p>
     <div id="af_views" role="radiogroup" aria-label="Open the result as">
       <strong>Open the result as</strong>
       <label><input type="radio" name="output" value="list" checked> List of specimens</label>
@@ -183,6 +184,61 @@
         go.scrollIntoView({block: "center", behavior: "smooth"});
         go.focus();
     });
+})();
+// Edit search (2026-12-21, Brian Fisher): a result view links here with its own parameters (search/searchSummary.jsp);
+// the form opens filled in from the address: text boxes, the match lists, the places box, the tick boxes and the view
+// to open. A criterion this page has no field for (a list of names or codes from the classic form) is kept and named
+// in a note, with a button to drop it. Runs before the adm1 list is narrowed to the country (below).
+function afPrefill(form, search, noteBox) {
+    var skip = {searchMethod: 1, advanced: 1, output: 1, resultRank: 1, sortBy: 1, sortOrder: 1, page: 1, sorted: 1, t: 1, x: 1, y: 1,
+                isIgnoreInsufficientCriteria: 1, collGroupOpen: 1, specGroupOpen: 1, geoGroupOpen: 1, typeGroupOpen: 1};
+    var params = new URLSearchParams(search), values = {}, filled = 0, kept = [];
+    params.forEach(function (v, k) { if (v !== "" && !(k in values)) values[k] = v; });
+    function baseOf(name) { return name === "searchType" ? "name" : name.replace(/SearchType$/, ""); }
+    Object.keys(values).forEach(function (name) {
+        var v = values[name];
+        if (skip[name] || v === "off" || v === "none" || (name === "statusSet" && v === "all") || (name === "uploadId" && v === "0")) return;
+        var isType = name === "searchType" || /SearchType$/.test(name);
+        if (isType && !values[baseOf(name)]) return;   // a match type without its value says nothing
+        var el = form.querySelector("[name='" + name.replace(/'/g, "") + "']");
+        if (el && el.type === "checkbox") { el.checked = v === "on"; if (el.checked) filled++; return; }
+        if (el && el.tagName === "SELECT") {
+            el.value = v;
+            if (el.value !== v) { el.add(new Option(v, v)); el.value = v; }   // a choice this list does not offer is kept
+            if (!isType) filled++;
+            return;
+        }
+        if (el) { el.value = v; if (el.type !== "hidden") filled++; return; }
+        var hidden = document.createElement("input");
+        hidden.type = "hidden"; hidden.name = name; hidden.value = v; hidden.className = "af_kept";
+        form.appendChild(hidden);
+        if (!isType) kept.push([name, v]);
+    });
+    var view = values.output === "list" || !values.output ? (values.resultRank === "species" ? "speciesList" : "list")
+             : values.output === "mapLocality" ? "mapSpecimen" : values.output;
+    var radio = form.querySelector("input[name='output'][value='" + String(view).replace(/'/g, "") + "']");
+    if (radio && (values.output || values.resultRank)) radio.checked = true;
+    if (noteBox && kept.length) {
+        noteBox.textContent = "This search also has: ";
+        kept.forEach(function (kv, i) {
+            var short = kv[1].replace(/\s+/g, " ");
+            noteBox.appendChild(document.createTextNode((i ? "; " : "") + kv[0] + " = " + (short.length > 80 ? short.slice(0, 80) + "\u2026" : short)));
+        });
+        var drop = document.createElement("button");
+        drop.type = "button"; drop.id = "af_drop_kept"; drop.textContent = "Remove";
+        drop.addEventListener("click", function () {
+            [].forEach.call(form.querySelectorAll("input.af_kept"), function (h) { h.parentNode.removeChild(h); });
+            noteBox.hidden = true;
+        });
+        noteBox.appendChild(document.createTextNode(". They stay part of the search. "));
+        noteBox.appendChild(drop);
+        noteBox.hidden = false;
+    }
+    return filled + kept.length;
+}
+(function () {
+    if (location.search.length < 2) return;
+    afPrefill(document.getElementById("af_form"), location.search, document.getElementById("af_kept_note"));
 })();
 // Adm1 lists only the chosen country's (Brian 2026-12-20): the valid adm1s of each country, from GeolocaleMgr.
 <%

@@ -95,8 +95,10 @@ public class SearchPaging implements Serializable {
     private static final Map<String, String> SORT_COLUMNS = new LinkedHashMap<>();
     static {
         SORT_COLUMNS.put("code", "sp.code");
-        SORT_COLUMNS.put("taxonname", "sp.genus, sp.species, sp.subspecies");
-        SORT_COLUMNS.put("name", "sp.genus, sp.species, sp.subspecies");
+        // by name: genus, species, subspecies; "(indet)" and other names in brackets after the named species of
+        // their genus (2026-12-21; a "(" sorts before every letter). A bracketed entry is an expression, used as it is.
+        SORT_COLUMNS.put("taxonname", "sp.genus, (sp.species like '(%'), sp.species, sp.subspecies");
+        SORT_COLUMNS.put("name", "sp.genus, (sp.species like '(%'), sp.species, sp.subspecies");
         SORT_COLUMNS.put("bioregion", "sp.bioregion");
         SORT_COLUMNS.put("caste", "sp.caste, sp.subcaste");
         SORT_COLUMNS.put("collectedby", "sp.collectedby");
@@ -142,6 +144,7 @@ public class SearchPaging implements Serializable {
         for (String c : columns.split(",")) {
             c = c.trim();
             if (sb.length() > 0) sb.append(", ");
+            if (c.startsWith("(")) { sb.append(c); continue; }   // an expression: no empty-last test, no direction
             // Specimens without a value come last, in either order.
             if (c.equals("sp.code") || c.equals("imagecount")) {
                 // never empty

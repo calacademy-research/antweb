@@ -296,7 +296,7 @@ def test_copyright_rows_and_compare_by_species(sources):
     assert "setHasImages(connection)" not in prep, "Compare by species calls Taxon.setHasImages(connection) again (B75)"
     assert "antImagedNames(" in prep, "Compare by species no longer uses StatisticsDb.antImagedNames (B75)"
     jsp = read(os.path.join(ROOT, "web/search/advancedSearchResultsByTaxon-body.jsp"))
-    empty = jsp[jsp.index("getResults().size() < 1"):jsp.index("Sorry, nothing matches your request.")]
+    empty = jsp[jsp.index("getResults().size() < 1"):jsp.index("/search/searchNoResults.jsp")]   # the "nothing matches" lines, since 2026-12-21
     assert 'class="display_count"' in empty, "a preparation that leaves no species prints no count (B75)"
     print("Copyright rows kept; Compare by species counts imaged names; an empty preparation prints its count.")
 

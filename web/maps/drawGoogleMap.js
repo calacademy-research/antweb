@@ -32,10 +32,13 @@
 
     // Localities (name + code)
     // (Map.java also passes the site address as a last argument; it is not needed here.)
-    global.drawGoogleMapLocalities = function (mapType, divName, latArray, lonArray, nameArray, codeArray) {
+    // The map of a search's localities also passes, after the site address, the specimens and the species of the
+    // search at each locality (2026-12-21); maps stored before then do not.
+    global.drawGoogleMapLocalities = function (mapType, divName, latArray, lonArray, nameArray, codeArray, app, specimenCounts, speciesCounts) {
         var lats = toNumArray(latArray), lons = toNumArray(lonArray);
         var names = toArray(nameArray||[]), codes = toArray(codeArray||[]);
-        if (need("drawMapLocalities")) global.drawMapLocalities(divName, lats, lons, names, codes, "locality");
+        var counts = specimenCounts == null ? null : { specimens: toArray(specimenCounts), species: toArray(speciesCounts||[]) };
+        if (need("drawMapLocalities")) global.drawMapLocalities(divName, lats, lons, names, codes, "locality", counts);
         else if (need("drawMap"))      global.drawMap(divName, lats, lons);
     };
 

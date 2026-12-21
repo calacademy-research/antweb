@@ -531,7 +531,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
     /**
      * View images (2026-12-18, Brian Fisher; replaces the old comparison of selected specimens): every image of the
      * search's specimens, one row a specimen, MAX_SPECIMENS a page. A pasted list of codes keeps its order (pages over
-     * its distinct codes); any other search is ordered by taxon name and code. No species limit.
+     * its distinct codes); any other search is ordered by genus, species, subspecies and code. No species limit.
      */
     public CompareImages viewImages(int page) throws SearchException, SQLException {
         return images(true, page);
@@ -577,7 +577,9 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 int total = rset.next() ? rset.getInt(1) : 0;
                 rset.close();
                 int p = CompareImages.clampPage(page, total);
-                query = "select sp.code" + from + where + " group by sp.code order by min(sp.taxon_name), sp.code limit "
+                // by name, then code, as the page's line says (2026-12-21: taxon_name starts with the subfamily, so the
+                // pages ran by subfamily); "(indet)" after the named species of its genus, as in the specimen list
+                query = "select sp.code" + from + where + " group by sp.code order by min(sp.genus), min(sp.species like '(%'), min(sp.species), min(sp.subspecies), sp.code limit "
                     + CompareImages.MAX_SPECIMENS + " offset " + ((p - 1) * CompareImages.MAX_SPECIMENS);
                 rset = stmt.executeQuery(query);
                 List<String> slice = new ArrayList<>();
@@ -654,6 +656,55 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
             }
         }
         return picked;
+    }
+
+    // The species of the search with a name to genus and species (the field guide has a page for each).
+    private static final String NAMED_TO_SPECIES = " and sp.genus is not null and sp.genus != '' and sp.species is not null and sp.species != ''";
+
+    /**
+     * The species of the whole search, by name: {subfamily, genus, species}, at most limit (2026-12-21, the field guide
+     * of a search: it covered only the species on the page of 200 specimens shown). One row a species: a species and
+     * its subspecies are one. "(indet)" names come after the named species of their genus.
+     */
+    public List<String[]> speciesOfSearch(int limit) throws SearchException, SQLException {
+        String where = getPagedWhere();
+        String query = "select sp.subfamily, sp.genus, sp.species" + pagedFrom(where) + where + NAMED_TO_SPECIES
+            + " group by sp.subfamily, sp.genus, sp.species order by sp.genus, (sp.species like '(%'), sp.species, sp.subfamily"
+            + " limit " + Math.max(0, limit);
+        List<String[]> rows = new ArrayList<>();
+        Statement stmt = null;
+        ResultSet rset = null;
+        try {
+            stmt = connection.createStatement();
+            Date startTime = new Date();
+            rset = stmt.executeQuery(query);
+            DBUtil.profileQuery("AdvancedSearch.speciesOfSearch", startTime, query);
+            while (rset.next()) rows.add(new String[] {rset.getString(1), rset.getString(2), rset.getString(3)});
+            return rows;
+        } catch (SQLException e) {
+            s_log.error("speciesOfSearch() e:" + e + " query:" + query);
+            throw e;
+        } finally {
+            DBUtil.close(stmt, rset, this, "speciesOfSearch()");
+        }
+    }
+
+    /** How many species speciesOfSearch would list without a limit. */
+    public int countSpeciesOfSearch() throws SearchException, SQLException {
+        String where = getPagedWhere();
+        String query = "select count(distinct sp.subfamily, sp.genus, sp.species)" + pagedFrom(where) + where + NAMED_TO_SPECIES;
+        Statement stmt = null;
+        ResultSet rset = null;
+        try {
+            stmt = connection.createStatement();
+            rset = stmt.executeQuery(query);
+            return rset.next() ? rset.getInt(1) : 0;
+        } catch (SQLException e) {
+            s_log.error("countSpeciesOfSearch() e:" + e + " query:" + query);
+            throw e;
+        } finally {
+            DBUtil.close(stmt, rset, this, "countSpeciesOfSearch()");
+        }
     }
 
     /** Number of specimens the search finds (the paged list's total). */

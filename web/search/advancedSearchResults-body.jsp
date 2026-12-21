@@ -1,6 +1,6 @@
 <%-- Body of the advanced search specimen list: the session's advancedSearchResults, 200 rows a page ("Showing 1-200
      of N"; Previous and Next from SearchPaging or, for an older session list, paged here), the imaged count, the
-     page tools and Download Data box (pageToolsSearch.jsp, download_results.jsp) and the rows (specimenReport.jsp).
+     tool bar (search/compareImagesLink.jsp) and the rows (specimenReport.jsp).
      With mode=map or compare (Prepare actions) the rows get checkboxes in a POST form to mapResults.do or
      compareResults.do. Docs: docs/flows/search.md. Tests: tests/e2e/test_download_guards.py,
      test_numbers_search.py. --%><%@ page language="java" %>
@@ -151,9 +151,8 @@ if (size < 1) { %>
     <div class="page_divider"></div>
     <div class="clear"></div>
     <%@ include file="/search/listNotFound.jsp" %>
-    <div id="page_data">
-        Sorry, nothing matches your request.
-    </div>
+    <%-- what was searched, Edit search and hints (2026-12-21) --%>
+<%@ include file="/search/searchNoResults.jsp" %>
 <% } else if (size > 0) { %> 
 
 <%
@@ -179,19 +178,22 @@ if (size < 1) { %>
 <div class="page_divider project"></div>
 <%@ include file="/search/listNotFound.jsp" %>
 <%@ include file="/search/compareImagesLink.jsp" %>
-<div id="totals_and_tools_container">
-    <div id="totals_and_tools">
-        <h2 class="display_count"><%= showingHtml %> Specimens<% if (searchPaging != null) { %> (<span class="numbers"><%= imagedSpecimenCount %></span> imaged on this page)<% } else if (imagedSpecimenCount > 0) { %> (<span class="numbers"><%= imagedSpecimenCount %></span> imaged)<% } %></h2>
-        <div id="totalcount" style="display:none;"><%= showingHtml %> Specimens</div>
-        <div id="imagecount" style="display:none;"><span class="numbers"><%= imagedSpecimenCount %></span> Imaged Specimens</div>
 <%
    // Rows listFirst .. listFirst + 199 of the session list (specimenReport.jsp: index <= limit).
    int limit = listFirst + SearchPaging.PAGE_SIZE - 1;
 %>
+<div id="totals_and_tools_container">
+    <div id="totals_and_tools">
+        <%-- The count once, with Previous and Next beside it (2026-12-21: it was printed again in the pager); Previous
+             and Next are repeated under the list. --%>
+        <style>#search_count_row { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 20px; } #search_count_row h2, #search_count_row .search_pager { margin:0 !important; float:none; }</style>
+        <div id="search_count_row">
+        <h2 class="display_count"><%= showingHtml %> Specimens<% if (searchPaging != null) { %> (<span class="numbers"><%= imagedSpecimenCount %></span> imaged on this page)<% } else if (imagedSpecimenCount > 0) { %> (<span class="numbers"><%= imagedSpecimenCount %></span> imaged)<% } %></h2>
 <%@ include file="/search/searchPager.jsp" %>
-
-    <%@ include file="/common/pageToolsSearch.jsp" %>
-    <%@ include file="/search/download_results.jsp" %>
+        </div>
+    <%-- The old second row (Compare Images, Map Results, Create Field Guide, Download Data and their "select rows"
+         panels) was removed 2026-12-21 (Brian Fisher): the tool bar above does each from
+         the search's address. --%>
     </div>
 </div>
     <%@include file="/specimenReport.jsp" %> 

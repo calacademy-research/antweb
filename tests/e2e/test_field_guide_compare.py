@@ -85,3 +85,20 @@ def test_map_comparison_of_a_genus(curator, genus_page):
     assert_ok(r, path)
     assert title(r) == "Map Comparison - AntWeb", title(r)
     assert "<h2>Map Comparison for " in r.text, f"{path}: no 'Map Comparison for' heading"
+
+
+# The field guide of a search (2026-12-21): the tool bar's Field guide is a link that runs the search by species from
+# its own address; before, it posted the rows of the page shown and read the session's last result ("Request Error").
+SEARCH_FIELD_GUIDE = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
+                      "&genus=Mystrium&genusSearchType=equals&country=Madagascar&output=fieldGuide")
+
+
+@needs("noupload")
+def test_field_guide_of_a_search_from_its_address():
+    s, _, _ = login("noupload")   # a new session: nothing of an earlier search in it
+    r = fetch(SEARCH_FIELD_GUIDE, session=s)
+    assert_ok(r, SEARCH_FIELD_GUIDE)
+    assert "Request Error" not in r.text
+    assert "<h1>Field guide</h1>" in r.text, "the page is not titled Field guide"
+    assert 'id="results_tool_bar"' in r.text and 'id="search_summary"' in r.text
+    assert r.text.count("<h3>Species:") >= 3, "fewer than three Mystrium species of Madagascar in the field guide"

@@ -51,6 +51,13 @@ for (const f of ["web/maps/sdk/drawMap.js", "web/maps/drawGoogleMap.js"]) {
 const out = [];
 for (const line of fs.readFileSync(callsFile, "utf8").split("\n")) {
   if (!line.trim()) continue;
+  // "//location /advancedSearch.do?searchMethod=..." sets the page's address for the calls that follow (the map of a
+  // search links each locality's specimens of that search); "//location" alone clears it
+  if (line.startsWith("//location")) {
+    const at = line.slice(10).trim();
+    sandbox.location = at ? { pathname: at.split("?")[0], search: at.includes("?") ? "?" + at.split("?").slice(1).join("?") : "" } : undefined;
+    continue;
+  }
   popups.length = 0;
   vm.runInContext(line, sandbox);
   out.push(popups.slice());

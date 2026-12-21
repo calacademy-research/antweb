@@ -333,10 +333,8 @@ function loadTabData(url,data) {
     $('#tab_data').attr('src', url + "/" + data);
 }
 
-function loadSearchResultsData(url) {
-    $("#download_search_results").attr("src", url + "/getSearchList.do");
-    $('#download_data_overlay').show();
-}
+// (loadSearchResultsData, the Download Data popup of the search results, is gone since 2026-12-21: the Download
+// button of a search is a link to its file, advancedSearch.do?...&output=download.)
 
 function changeThumbView(t,params) {
     $.cookie('thumbs', t, { path: '/', expires: 5*365 });

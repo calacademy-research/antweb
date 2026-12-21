@@ -117,7 +117,8 @@ if (sortedBy == null) {
 <%
           //A.log("specimenReport.jsp sortedBy:" + sortedBy);
           String addIn = "";
-          if (request.getParameter("sortBy") == null) addIn = "&sortBy=code";
+          // the arrow keeps the order shown: a search list without a sort is by taxon name (2026-12-21)
+          if (request.getParameter("sortBy") == null) addIn = "&sortBy=" + (isAdvancedSearchPage ? "taxonname" : "code");
           if (sortedBy != null) {
             String sortImgLink = null;
             String sortOrder = (String) request.getParameter("sortOrder");

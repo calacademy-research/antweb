@@ -1015,3 +1015,189 @@ def test_compare_images_zoom_to_an_area(desktop):
         assert not errors, errors
     finally:
         page.close()
+
+
+# The result views of one search (2026-12-21, Brian Fisher and the reviewers): the same tool bar on every view, each
+# button the same search in another view, so nobody needs the browser's Back. tests/unit/test_result_views.py reads
+# the sources; these click.
+RESULT_VIEWS = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
+                "&genus=Mystrium&genusSearchType=equals&country=Madagascar")
+TOOL_BAR_IDS_JS = "() => [...document.querySelectorAll('#results_tool_bar a.tb_button')].map(a => a.id)"
+
+
+def _marked(page):
+    return page.locator("#results_tool_bar a[aria-current='page']").get_attribute("id")
+
+
+def test_tool_bar_leads_through_every_view_of_a_search(desktop):
+    """View images, the map and Compare images had no tool bar (the map only a Back link): from each view every other
+    view of the same search is one click away, and the view shown is marked."""
+    page = _open_settled(desktop, RESULT_VIEWS + "&output=viewImages")
+    try:
+        page.wait_for_selector("#results_tool_bar")
+        ids = page.evaluate(TOOL_BAR_IDS_JS)
+        assert ids[:5] == ["tb_list", "tb_species", "tb_view_images", "tb_map", "tb_compare_images"], ids
+        assert _marked(page) == "tb_view_images"
+        for button, expect, marked in (("#tb_map", "output=mapSpecimen", "tb_map"),
+                                       ("#tb_compare_images", "output=compareImages", "tb_compare_images"),
+                                       ("#tb_species", "resultRank=species", "tb_species"),
+                                       ("#tb_list", "resultRank=specimen", "tb_list")):
+            with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+                page.click(button)
+            assert expect in page.url and "genus=Mystrium" in page.url and "country=Madagascar" in page.url, page.url
+            page.wait_for_selector("#results_tool_bar")
+            assert _marked(page) == marked, f"{button}: the bar marks {_marked(page)}"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_result_views_say_what_was_searched_and_edit_search_fills_the_form(desktop):
+    """A result view says what was searched in one line, and Edit search opens the form filled in from the same
+    address (text boxes, match lists, the places box, tick boxes and the view to open)."""
+    page = _open_settled(desktop, "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
+                         "&genus=Mystrium&genusSearchType=equals&places=Diana%0AAnalamanga&collectedBy=Fisher"
+                         "&collectedBySearchType=contains&imagesOnly=on&resultRank=species&output=list")
+    try:
+        line = page.locator("#search_summary_text").inner_text()
+        assert "Genus is Mystrium" in line and "Collected by contains Fisher" in line and "Formicidae" not in line, line
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.click("#edit_search")
+        assert "/filters.do?" in page.url, page.url
+        page.wait_for_selector("#af_form")
+        assert page.input_value("#af_genus") == "Mystrium"
+        assert page.input_value("#af_form select[name='genusSearchType']") == "equals"
+        assert page.input_value("#af_places").split() == ["Diana", "Analamanga"]
+        assert page.input_value("#af_coll") == "Fisher"
+        assert page.is_checked("#af_form input[name='imagesOnly']")
+        assert page.is_checked("#af_form input[name='output'][value='speciesList']"), "the view chosen is not kept"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+NAMES_JS = """() => [...document.querySelectorAll('.specimen_layout .sd_specimen_name')].map(e => e.textContent.replace(/\\s+/g, ' ').trim().toLowerCase()).filter(Boolean)"""
+
+
+def test_specimen_list_of_a_search_is_by_name_and_keeps_its_sort(desktop):
+    """The Sort by box of a new search says Taxon Name: the rows are in that order (names not identified to species
+    last in their genus). After a sort, Next and the tool bar keep it, and the page opens at its heading."""
+    page = _open_settled(desktop, "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
+                         "&genus=Mystrium&genusSearchType=equals&country=Madagascar&resultRank=specimen&output=list")
+    try:
+        assert page.input_value("#sortBy_select") == "taxonname"
+        names = page.evaluate(NAMES_JS)
+        assert len(names) > 20, "too few rows to judge the order"
+        # by name: the specimens of a name come together (by code they are scattered), names in brackets last
+        runs = [n for i, n in enumerate(names) if i == 0 or names[i - 1] != n]
+        assert len(runs) == len(set(runs)), "the rows are not by taxon name: " + ", ".join(runs[:8])
+        if any("(" in n for n in runs) and not all("(" in n for n in runs) and page.locator("a.search_pager_next").count() == 0:
+            assert "(" in runs[-1], "a name not identified to species is not after the named species: " + ", ".join(runs[-4:])
+        assert page.locator(".search_pager_showing").count() == 0, "the count is shown twice"
+        with page.expect_navigation(wait_until="load", timeout=90000):
+            page.select_option("#sortBy_select", "datecollected")
+        page.wait_for_timeout(2500)
+        assert page.evaluate("() => window.scrollY") < 50, "after a sort the page opened scrolled past its heading"
+        for link in ("#tb_species", "#tb_view_images", "#tb_map"):
+            assert "sortBy=datecollected" in page.get_attribute(link, "href"), link + " loses the sort"
+        nxt = page.locator("a.search_pager_next")
+        if nxt.count():   # more than one page of 200
+            assert nxt.count() == 2, "Next is not above and under the list"
+            with page.expect_navigation(wait_until="load", timeout=90000):
+                nxt.first.click()
+            assert "sortBy=datecollected" in page.url and "page=2" in page.url, page.url
+            page.wait_for_timeout(2500)
+            assert page.evaluate("() => window.scrollY") < 50, "page 2 opened scrolled past its heading"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+VIEW_FIT_JS = """() => { const box = document.getElementById('compare_images'), d = document.documentElement;
+    const heads = [...box.querySelectorAll('.ci_shead > div')].map(e => e.getBoundingClientRect());
+    const zoom = box.querySelector('.ci_map .leaflet-control-zoom');
+    return {inner: box.scrollHeight - box.clientHeight, overflowY: getComputedStyle(box).overflowY,
+            pageScroll: Math.max(d.scrollWidth, document.body.scrollWidth) - d.clientWidth,
+            left: Math.min(...heads.map(r => r.left)), right: Math.max(...heads.map(r => r.right)), width: d.clientWidth,
+            zoomCorner: zoom ? zoom.parentElement.className : ''}; }"""
+
+
+def test_view_images_scrolls_with_the_page_and_fits_the_window(browser):
+    """View images at 1200 px: the rows scroll with the page (no inner scroll box, so one scrollbar), every column
+    (the last one too) is inside the window, the page does not scroll sideways, the pager is above and under the rows,
+    and the missing-rows choice is kept in the address."""
+    ctx = _context(browser, viewport={"width": 1200, "height": 800})
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    try:
+        _goto(page, RESULT_VIEWS + "&output=viewImages")
+        page.wait_for_selector("#compare_images .ci_srow:not(.ci_shead)")
+        fit = page.evaluate(VIEW_FIT_JS)
+        assert fit["overflowY"] == "visible" and fit["inner"] <= 1, f"the rows scroll inside their own box: {fit}"
+        assert fit["left"] >= 0 and fit["right"] <= fit["width"] + 1, f"a column is outside the window: {fit}"
+        assert fit["pageScroll"] <= 1, f"the page scrolls sideways at 1200 px: {fit}"
+        pagers = page.locator("#compare_images_page .ci_pager").count()
+        assert pagers in (0, 2), f"{pagers} pagers: Page 1 of N must be above and under the rows"
+        line = page.locator("#compare_images_page .ci_search").inner_text()
+        assert ("on this page" in line) == (pagers == 2), line
+        page.click("#ci_extra button[data-extra='ms']")
+        page.wait_for_selector("#compare_images .ci_map.leaflet-container", timeout=30000)
+        page.wait_for_timeout(1500)
+        assert "leaflet-bottom leaflet-right" in page.evaluate(VIEW_FIT_JS)["zoomCorner"], "the zoom control is not bottom right"
+        fit = page.evaluate(VIEW_FIT_JS)
+        assert fit["right"] <= fit["width"] + 1 and fit["pageScroll"] <= 1, f"with a map column the table leaves the window: {fit}"
+        page.click("#ci_only_missing")
+        assert "m=1" in page.evaluate("location.hash") and "x=ms" in page.evaluate("location.hash")
+        assert "something missing" in page.locator("#compare_images_page .ci_search").inner_text()
+        assert _unexpected(errors) == [], errors
+    finally:
+        ctx.close()
+
+
+def test_compare_images_chooser_narrows_and_change_species_returns(desktop):
+    """Compare images of a search with more than 10 imaged species: the chooser is by name, a box narrows it, the
+    button is above and under the list; from the comparison, Change species reopens the chooser with the same ticks."""
+    page = _open_settled(desktop, "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
+                         "&genus=Tetramorium&genusSearchType=equals&country=Madagascar&output=compareImages")
+    try:
+        page.wait_for_selector("#ci_chooser .ci_chooser_list li")
+        names = page.locator("#ci_chooser .ci_chooser_list li label span").all_inner_texts()
+        assert len(names) > 10 and names == sorted(names, key=str.lower), "the chooser is not by name: " + ", ".join(names[:5])
+        assert page.locator("#ci_compare_chosen").count() == 1 and page.locator("#ci_compare_chosen_bottom").count() == 1
+        first, second = names[0], names[1]
+        page.fill("#ci_filter", first.split()[1][:5])
+        shown = page.locator("#ci_chooser .ci_chooser_list li:visible label span").all_inner_texts()
+        assert shown and len(shown) < len(names) and first in shown, shown[:5]
+        page.fill("#ci_filter", "")
+        for name in (first, second):
+            page.locator("#ci_chooser .ci_chooser_list li", has_text=name).first.locator("input").check()
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+            page.click("#ci_compare_chosen_bottom")
+        page.wait_for_selector("#compare_images .ci_column")
+        assert page.locator("#compare_images .ci_column").count() == 2, page.url
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+            page.click("#ci_change_species")
+        page.wait_for_selector("#ci_chooser .ci_chooser_list li")
+        ticked = page.locator("#ci_chooser .ci_chooser_list input:checked").count()
+        assert ticked == 2, f"Change species came back with {ticked} species ticked"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_map_of_a_search_has_the_tool_bar_and_plain_counts(desktop):
+    """The map of a search: the tool bar and what was searched instead of a Back link, and its counts in plain words
+    ("1,033 specimens at 239 localities; 228 localities have coordinates")."""
+    page = _open_settled(desktop, RESULT_VIEWS + "&output=mapSpecimen")
+    try:
+        page.wait_for_selector("#results_tool_bar")
+        assert _marked(page) == "tb_map"
+        assert "Genus is Mystrium" in page.locator("#search_summary_text").inner_text()
+        body = page.inner_text("body")
+        assert "Unique Mappable" not in body and "Specimens:" not in body, "the map's counts are still in the old shorthand"
+        assert re.search(r"[\d,]+ specimens(?: at [\d,]+ localit(?:y|ies))?; ", body), "no counts line over the map"
+        page.wait_for_selector(".leaflet-container canvas, .leaflet-container .leaflet-interactive", timeout=30000)
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()

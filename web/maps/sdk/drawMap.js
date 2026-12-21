@@ -157,14 +157,44 @@
     if (present(img)) html += `<br><img src="${esc(img)}" alt="${esc(n)}">`;
     return `<div>${html}</div>`;
   }
-  global.antwebMapPopup = { popupHtml, formDecode };
+  // --- A locality on the map of a search (2026-12-21, Brian Fisher) ---
+  // The popup says how many specimens and species of the search are at the locality and links them: the same
+  // search, narrowed to that locality code, as a specimen list. search is the page's own query (location.search);
+  // a page that is not a search's (a stored map of a museum, group or place) gets the counts without the link.
+  function searchLocalityHref(path, search, code) {
+    const q = String(search || "").replace(/^\?/, "");
+    if (!code || !/(^|&)searchMethod=advancedSearch(&|$)/.test(q)) return "";
+    const drop = { output: 1, resultRank: 1, page: 1, sorted: 1, t: 1, x: 1, y: 1, ticked: 1, ciBack: 1, localityCode: 1, localityCodeSearchType: 1 };
+    const kept = q.split("&").filter(p => p && !drop[p.split("=")[0]]);
+    return (path || "/advancedSearch.do") + "?" + kept.join("&")
+      + "&localityCodeSearchType=equals&localityCode=" + encodeURIComponent(code) + "&resultRank=specimen&output=list";
+  }
+  function localityCountsHtml(code, nSpecimens, nSpecies, path, search) {
+    const n = parseInt(nSpecimens, 10), k = parseInt(nSpecies, 10);
+    if (!(n > 0)) return "";
+    const c = present(formDecode(code));
+    const href = searchLocalityHref(path, search, c);
+    let html = `<br>${n.toLocaleString("en-US")} ${n === 1 ? "specimen" : "specimens"}`
+      + (k > 0 ? ` of ${k.toLocaleString("en-US")} species` : "")
+      + (/(^|[?&])searchMethod=advancedSearch(&|$)/.test(String(search || "")) ? " in this search" : " here");
+    if (href) html += `<br><a href="${esc(href)}">List ${n === 1 ? "this specimen" : "these specimens"}</a>`;
+    return html;
+  }
+  global.antwebMapPopup = { popupHtml, formDecode, searchLocalityHref, localityCountsHtml };
 
   // --- Localities (and collections: kind "collection") ---
-  global.drawMapLocalities = function (divName, latArray, lonArray, nameArray, codeArray, kind) {
+  // counts (optional): { specimens: [...], species: [...] } of the search at each locality (Map.java, 2026-12-21)
+  global.drawMapLocalities = function (divName, latArray, lonArray, nameArray, codeArray, kind, counts) {
     const bucket = initMap(divName, latArray?.[0] || 0, lonArray?.[0] || 0, 5);
     const k = kind === "collection" ? "collection" : "locality";
+    const at = global.location || {};
     for (let i = 0; i < latArray.length; i++) {
-      addDot(bucket, latArray[i], lonArray[i], popupHtml(k, nameArray?.[i], codeArray?.[i]));
+      let html = popupHtml(k, nameArray?.[i], codeArray?.[i]);
+      if (counts && k === "locality") {
+        const more = localityCountsHtml(codeArray?.[i], counts.specimens?.[i], counts.species?.[i], at.pathname, at.search);
+        if (more) html = html.replace(/<\/div>$/, more + "</div>");
+      }
+      addDot(bucket, latArray[i], lonArray[i], html);
     }
     fitToDots(bucket);
   };

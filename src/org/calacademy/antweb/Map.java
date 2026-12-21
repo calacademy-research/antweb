@@ -416,16 +416,9 @@ public class Map {
                   + " specimenCount:" + specimenCount + " chosenSpecimens:" + specimens.size()
                   + " chosenListSize:" + chosenListSize + " pointCount:" + pointCount + " localityCount:" + localityCount + " keyCount:" + keyCount); // + " theQuery:" + theQuery);
 
-                String localityStr = "";
-                if (localityCount > 0) localityStr = " Localities:" + localityCount;
-                if (specimenCount > 1)  // Looks silly to report Specimens:1, Mappable:1
-			      if (totalPointCount == pointCount) {
-			        String subtitle = "Specimens:" + specimenCount + localityStr + " Unique Mappable:" + pointCount;
-			        if (pointCount == maxPoints) subtitle += " (maximum)";
-  					setSubtitle(subtitle);
-				  } else {
-                    setSubtitle("Specimens:" + specimenCount + localityStr  + " Mapped:" + pointCount + " (of " + totalPointCount + ")");                    
-				  }
+                // in plain words (2026-12-21; it read "Specimens:1033 Localities:239 Unique Mappable:228")
+                if (specimenCount > 1)  // Looks silly to report 1 specimen, 1 point
+                    setSubtitle(statsLine(specimenCount, localityCount, pointCount, totalPointCount, maxPoints));
 				addToInfo(" chosenListSize:" + chosenListSize);
                 addToInfo(" mapPoints:" + pointCount);
                 addToInfo(" totalPointCount:" + totalPointCount);
@@ -750,6 +743,8 @@ public class Map {
                   theString.append(getJavaScriptSpecimenArray(getMapSpecimens(), "images"));
               }
               theString.append(", '" + AntwebProps.getDomainApp() + "/'");
+              // a map of localities of a search: the counts of each locality's popup (2026-12-21)
+              if (isMapLocalities() && !isLocality && !isCollection && localityCounts != null) theString.append(localityCountArrays());
 
               theString.append(");");
 
@@ -876,6 +871,48 @@ public class Map {
         } else {
             return null;
         }
+    }
+
+    /**
+     * The line over the map of a list of specimens (a search, a museum, a group), in plain words (2026-12-21, Brian
+     * Fisher): "1,033 specimens at 239 localities; 228 localities have coordinates" for a map of localities
+     * (localityCount above 0), "412 specimens; 97 points on the map (a species is drawn once at each place)" for a map
+     * of specimens. When the map holds fewer points than there are (its cap), it says how many of how many.
+     */
+    public static String statsLine(int specimenCount, int localityCount, int pointCount, int totalPointCount, int maxPoints) {
+        String specimens = String.format("%,d %s", specimenCount, specimenCount == 1 ? "specimen" : "specimens");
+        boolean cut = totalPointCount > pointCount;
+        if (localityCount > 0) {
+            String at = specimens + String.format(" at %,d %s; ", localityCount, localityCount == 1 ? "locality" : "localities");
+            if (cut) return at + String.format("the map shows %,d of the %,d localities with coordinates", pointCount, totalPointCount);
+            return at + String.format("%,d %s", pointCount, pointCount == 1 ? "locality has coordinates" : "localities have coordinates");
+        }
+        String once = " (a species is drawn once at each place)";
+        if (cut) return specimens + String.format("; the map shows %,d of %,d points", pointCount, totalPointCount) + once;
+        return specimens + String.format("; %,d %s on the map", pointCount, pointCount == 1 ? "point" : "points") + once;
+    }
+
+    // A map of localities made from a search: per locality, the specimens and species of the search there, keyed by
+    // the (lower case) code of the specimen that stands for the locality (MapResultsAction.localityCounts).
+    private java.util.Map<String, int[]> localityCounts = null;
+
+    /** Sets the counts shown in each locality's popup and writes the map function again with them. */
+    public void setLocalityCounts(java.util.Map<String, int[]> counts) {
+        this.localityCounts = counts;
+        if (counts != null && isMapLocalities() && getPoints() != null && !getPoints().isEmpty()) setGoogleMapFunction();
+    }
+
+    // ",[3,1,...],[2,1,...]": the specimens and the species of the search at each point's locality.
+    private String localityCountArrays() {
+        StringBuilder specimens = new StringBuilder(), species = new StringBuilder();
+        for (Specimen specimen : getMapSpecimens()) {
+            String code = specimen.getCode() == null ? "" : specimen.getCode().toLowerCase();
+            int[] n = localityCounts.get(code);
+            if (specimens.length() > 0) { specimens.append(','); species.append(','); }
+            specimens.append(n == null ? 0 : n[0]);
+            species.append(n == null ? 0 : n[1]);
+        }
+        return ",[" + specimens + "],[" + species + "]";   // literals: new Array(3) would be three empty places
     }
 
     /** Form-encoded (spaces as +), the way locality names and codes travel in the map data; null is "". */

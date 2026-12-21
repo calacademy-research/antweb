@@ -107,6 +107,11 @@ public final class CompareImages {
         chooser.sort((a, b) -> Integer.compare((Integer) b.get("specimens"), (Integer) a.get("specimens")));
     }
 
+    /** A search by a pasted list of specimen codes: the page lists every code, also those without images. */
+    public boolean isPastedList() {
+        return rawPasted != null;
+    }
+
     public boolean isChooser() {
         return chooser != null;
     }

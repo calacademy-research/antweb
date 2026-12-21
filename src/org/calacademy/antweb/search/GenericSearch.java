@@ -1007,6 +1007,10 @@ select specimen.code, specimen.taxon_name, image.shot_type, image.shot_number, i
         String operator = searchType == null ? null : getOperator(searchType);
         // Only plain date characters may reach the SQL; anything else matches nothing (as an unparseable date did before).
         // An unknown comparison matches nothing too (2026-10-28: "null" in the SQL failed the search).
+        // A year alone ("2007") is not a date to the database and matched nothing (2026-12-21): the whole year for
+        // "on", its first day for "on or after", its last for "on or before" (SearchHints; the page says so).
+        String yearCondition = SearchHints.yearCondition(property, searchType, value);
+        if (yearCondition != null) return yearCondition;
         if (operator == null || value == null || !value.matches("[0-9A-Za-z/.: -]{1,30}")) return " 1 = 0 ";
         searchStr = property + " " + operator + " " + "convert('" + AntFormatter.escapeQuotes(value) + "', DATE)";
         return searchStr;
