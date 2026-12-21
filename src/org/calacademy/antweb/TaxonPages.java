@@ -38,7 +38,7 @@ public final class TaxonPages {
     public static String mapSummary(int specimens, int localities, int mapped, boolean capped) {
         String start = count(specimens, "specimen", "specimens") + " at " + count(localities, "locality", "localities");
         if (capped) {
-            return start + ". The map shows " + number(mapped) + " of them (the most it can draw), so empty areas may still have records.";
+            return start + ". The map shows " + number(mapped) + " of them, an even sample (the most it can draw), so empty areas may still have records.";
         }
         if (mapped == 0) return start + ". None has coordinates, so there is no map.";
         if (mapped >= localities) return start + (localities == 1 ? ", on the map." : ", all on the map.");

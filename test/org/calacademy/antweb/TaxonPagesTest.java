@@ -58,7 +58,7 @@ public class TaxonPagesTest extends TestCase {
     }
 
     public void testMapSentence() {
-        assertEquals("466,130 specimens at 5,167 localities. The map shows 5,000 of them (the most it can draw), so empty areas may still have records.",
+        assertEquals("466,130 specimens at 5,167 localities. The map shows 5,000 of them, an even sample (the most it can draw), so empty areas may still have records.",
             TaxonPages.mapSummary(466130, 5167, 5000, true));
         assertEquals("1,204 specimens at 310 localities, all on the map.", TaxonPages.mapSummary(1204, 310, 310, false));
         assertEquals("1,204 specimens at 310 localities. 298 of them have coordinates and are on the map.", TaxonPages.mapSummary(1204, 310, 298, false));

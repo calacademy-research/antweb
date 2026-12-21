@@ -1656,7 +1656,7 @@ def test_enlarged_map_says_how_much_it_shows(desktop):
         assert re.match(r"^[\d,]+ specimens at [\d,]+ localities", summary), summary
         assert "Mappable" not in summary and "(maximum)" not in summary
         if "The map shows" in summary:   # the cap is 5,000 in production (more on staging)
-            assert re.search(r"The map shows [\d,]+ of them \(the most it can draw\), so empty areas may still have records\.", summary), summary
+            assert re.search(r"The map shows [\d,]+ of them, an even sample \(the most it can draw\), so empty areas may still have records\.", summary), summary
         names = page.locator(".antweb_map_legend div").evaluate_all(
             "els => els.map(e => e.textContent.replace(/\\(\\d[\\d,]* sites?\\)/, '').trim())")
         assert names and all(" " not in n or n.startswith("other genera") for n in names), names

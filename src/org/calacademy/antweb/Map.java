@@ -872,11 +872,14 @@ public class Map {
         boolean cut = totalPointCount > pointCount;
         if (localityCount > 0) {
             String at = specimens + String.format(java.util.Locale.US, " at %,d %s; ", localityCount, localityCount == 1 ? "locality" : "localities");
-            if (cut) return at + String.format(java.util.Locale.US, "the map shows %,d of the %,d localities with coordinates", pointCount, totalPointCount);
+            if (cut) return at + String.format(java.util.Locale.US, "the map shows %,d of the %,d localities with coordinates", pointCount, totalPointCount)
+                + String.format(java.util.Locale.US, " (the first %,d by species name; narrow the search to see the others)", pointCount);
             return at + String.format(java.util.Locale.US, "%,d %s", pointCount, pointCount == 1 ? "locality has coordinates" : "localities have coordinates");
         }
         String once = " (a species is drawn once at each place)";
-        if (cut) return specimens + String.format(java.util.Locale.US, "; the map shows %,d of %,d points", pointCount, totalPointCount) + once;
+        // how the points shown were chosen (2026-12-21): the rows come by species name and the map stops at its cap
+        if (cut) return specimens + String.format(java.util.Locale.US, "; the map shows %,d of %,d points (the first %,d by species name; a species is drawn once at each place)",
+            pointCount, totalPointCount, pointCount);
         return specimens + String.format(java.util.Locale.US, "; %,d %s on the map", pointCount, pointCount == 1 ? "point" : "points") + once;
     }
 
