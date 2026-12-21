@@ -1,6 +1,6 @@
 <%-- Body of the advanced search specimen list: the session's advancedSearchResults, 200 rows a page ("Showing 1-200
      of N"; Previous and Next from SearchPaging or, for an older session list, paged here), the imaged count, the
-     page tools and Download Data box (pageToolsSearch.jsp, download_results.jsp) and the rows (specimenReport.jsp).
+     tool bar (search/compareImagesLink.jsp) and the rows (specimenReport.jsp).
      With mode=map or compare (Prepare actions) the rows get checkboxes in a POST form to mapResults.do or
      compareResults.do. Docs: docs/flows/search.md. Tests: tests/e2e/test_download_guards.py,
      test_numbers_search.py. --%><%@ page language="java" %>
@@ -182,15 +182,14 @@ if (size < 1) { %>
 <div id="totals_and_tools_container">
     <div id="totals_and_tools">
         <h2 class="display_count"><%= showingHtml %> Specimens<% if (searchPaging != null) { %> (<span class="numbers"><%= imagedSpecimenCount %></span> imaged on this page)<% } else if (imagedSpecimenCount > 0) { %> (<span class="numbers"><%= imagedSpecimenCount %></span> imaged)<% } %></h2>
-        <div id="totalcount" style="display:none;"><%= showingHtml %> Specimens</div>
-        <div id="imagecount" style="display:none;"><span class="numbers"><%= imagedSpecimenCount %></span> Imaged Specimens</div>
 <%
    // Rows listFirst .. listFirst + 199 of the session list (specimenReport.jsp: index <= limit).
    int limit = listFirst + SearchPaging.PAGE_SIZE - 1;
 %>
 <%@ include file="/search/searchPager.jsp" %>
-
-    <%@ include file="/common/pageToolsSearch.jsp" %>
+    <%-- The old second row (Compare Images, Map Results, Create Field Guide, Download Data and their "select rows"
+         panels) was removed 2026-12-21 (Brian Fisher): the tool bar above does each from
+         the search's address. --%>
     </div>
 </div>
     <%@include file="/specimenReport.jsp" %> 

@@ -174,8 +174,6 @@ jobs:
 
       - name: reboot_checker restarts AntWeb after three empty answers (tests/unit/test_reboot_checker.py)
         run: python3 tests/unit/test_reboot_checker.py
-      - name: search results keep the old Compare Images until its replacement is live (tests/unit/test_search_old_compare.py)
-        run: python3 tests/unit/test_search_old_compare.py
       - name: the e2e run sums staging's load and memory into one line (tests/unit/test_staging_load.py)
         run: python3 tests/unit/test_staging_load.py
       - name: the site link check does not request the start of an address built in JavaScript (tests/unit/test_linkcheck_templates.py)

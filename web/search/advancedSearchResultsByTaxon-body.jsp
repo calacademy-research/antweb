@@ -133,9 +133,6 @@ Sorry, nothing matches your request.
 <div id="totals_and_tools_container">    
     <div id="totals_and_tools">
         <h2 class="display_count"><%= resultSetModifier %></span></h2>
-        <div id="totalcount" style="display:none;"><%= resultSetModifier %></div>
-        <div id="imagecount" style="display:none;"><%= resultSetModifier %></div>
-    <%@ include file="/common/pageToolsTaxonSearch.jsp" %>
 
     </div>
 </div>
@@ -200,10 +197,9 @@ Sorry, nothing matches your request.
 
 <%-- Compact table (2026-12-19, Brian Fisher: the Comoros and Mayotte list was tall rows of names only): one row per
      species (genus, subfamily) with its specimens, imaged specimens and type specimens in this search, and for a
-     search of 2 to 8 countries a column per country (search.TaxonTable). The checkbox keeps the row's index in the
-     session's taxonList, which Compare, Map and the field guide read (common/specimen_list.js). The old row of
-     Compare Images, Map Results, Create Field Guide and Download Data stays in the page, hidden; the tool bar above
-     (compareImagesLink.jsp) uses the ticked rows (Brian 2026-12-20: the "With selected" bar had a second Compare
+     search of 2 to 8 countries a column per country (search.TaxonTable). The old row of
+     Compare Images, Map Results, Create Field Guide and Download Data is gone
+     (2026-12-21); the tool bar above (compareImagesLink.jsp) uses the names of the ticked rows (Brian 2026-12-20: the "With selected" bar had a second Compare
      images that opened the old one-specimen page). The ticks are kept for this search in sessionStorage, so Back
      keeps them. --%>
 <%
@@ -214,7 +210,6 @@ Sorry, nothing matches your request.
     String ttNameHead = "genus".equals(resultRank) ? "Genus" : "subfamily".equals(resultRank) ? "Subfamily" : "Species";
 %>
 <style>
-#totals_and_tools #tools, #totals_and_tools #ie_msg { display: none; }
 #tt_summary { margin: 2px 0 8px; color: #444; font-size: 13px; }
 #tt_select { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 0 0 6px; font-size: 13px; }
 #tt_select button { padding: 3px 10px; font-size: 13px; border: 1px solid #8a9aa8; border-radius: 4px; background: #fff; cursor: pointer; }
