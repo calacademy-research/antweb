@@ -271,4 +271,35 @@ public class SearchRulesTest extends TestCase {
         assertEquals("Name is one of 2 names (Mystrium rogeri, Stigmatomma)",
             new org.calacademy.antweb.search.AdvancedSearchAction().getSearchTitle(p));
     }
+    /** 2026-12-21 (review of #508, B2): in a pasted list a line of one word is a genus (all its specimens); it was
+     *  dropped silently. The banner and the summary count the names the same way: blank lines and a name given
+     *  twice are not counted, the author and year after a name are ignored, and every name that found nothing is
+     *  listed, a genus too. */
+    public void testAGenusLineInAPastedListAndOneCountOfNames() {
+        String pasted = "Mystrium rogeri Forel, 1899\nmystrium mysticm\nCamponotus\nMystrium stadelmanni\n\nMystrium rogeri";
+        assertEquals(Arrays.asList("Mystrium rogeri Forel", "mystrium mysticm", "Camponotus", "Mystrium stadelmanni"),
+            GenericSearch.searchEntries("sp.taxon_name", pasted));
+        String where = GenericSearch.getTaxonNameEqualsString("equals", pasted);
+        assertTrue(where, where.contains("or sp.genus = 'Camponotus')"));
+        assertEquals(1, where.split("t.species = 'rogeri'", -1).length - 1);
+        org.calacademy.antweb.search.SearchParameters p = new org.calacademy.antweb.search.SearchParameters();
+        p.setName(pasted);
+        p.setSearchType("equals");
+        assertEquals("Name is one of 4 names (Mystrium rogeri Forel, mystrium mysticm, Camponotus, ...)",
+            new org.calacademy.antweb.search.AdvancedSearchAction().getSearchTitle(p));
+        // the specimens found: Mystrium rogeri and two Camponotus
+        java.util.List<String[]> rows = Arrays.asList(new String[] {"mystrium", "rogeri", null},
+            new String[] {"camponotus", "hova", null}, new String[] {"camponotus", "hova", "radamae"});
+        java.util.List<String> entries = GenericSearch.searchEntries("sp.taxon_name", pasted);
+        java.util.List<String> missing = org.calacademy.antweb.search.SearchListCheck.namesNotFound(entries, rows, false);
+        assertEquals(Arrays.asList("mystrium mysticm", "Mystrium stadelmanni"), missing);
+        assertEquals("2 of 4 names found no specimens in this search: mystrium mysticm, Mystrium stadelmanni",
+            org.calacademy.antweb.search.SearchListCheck.message("names", entries.size(), missing));
+        // a genus without specimens in the search is listed too; an epithet alone is found by its species
+        assertEquals(Arrays.asList("Stigmatomma"), org.calacademy.antweb.search.SearchListCheck.namesNotFound(
+            Arrays.asList("Stigmatomma", "hova", "Mystrium rogeri"), rows, false));
+        // with Contains a one-word entry is part of a name
+        assertEquals(Arrays.asList("zzz"), org.calacademy.antweb.search.SearchListCheck.namesNotFound(
+            Arrays.asList("ampono", "zzz", "Mystrium rogeri"), rows, true));
+    }
 }
