@@ -108,7 +108,7 @@ def _check_links(session, report_url, links):
             return None
         if resp.status_code != 200:
             return f"{urlparse(url).path}: HTTP {resp.status_code}"
-        if "is not in the AntWeb database" in body:
+        if "is not in the AntWeb database" in body or "No specimen with the code" in body:
             return f"{urlparse(url).path}: not in the AntWeb database"
         if re.search(r"<title>[^<]*(Not Found|Index of)", body, re.I):
             return f"{urlparse(url).path}: not found page"

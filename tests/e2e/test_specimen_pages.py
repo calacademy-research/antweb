@@ -72,8 +72,8 @@ def test_specimen_by_name_parameter():
 
 
 @pytest.mark.parametrize("path, expected", [
-    ("/specimen.do?code=zznotaspecimen0001", "Specimen:zznotaspecimen0001 is not in the AntWeb database."),
-    ("/specimenImages.do?code=zznotaspecimen0001", "Specimen:zznotaspecimen0001 is not in the AntWeb database."),
+    ("/specimen.do?code=zznotaspecimen0001", "No specimen with the code zznotaspecimen0001."),
+    ("/specimenImages.do?code=zznotaspecimen0001", "No specimen with the code zznotaspecimen0001."),
     ("/bigPicture.do?code=zznotaspecimen0001&shot=h&number=1", "Image not found for code:zznotaspecimen0001 shot:h number:1"),
     ("/bigPicture.do?code=casent0103190", "Must specify code and shot, or imageId."),
     ("/locality.do?code=zzNoSuchLocality0001", "Locality not found for name:"),
@@ -83,6 +83,29 @@ def test_specimen_by_name_parameter():
 ])
 def test_unknown_code_message(path, expected):
     assert_message(fetch(path), expected, path)
+
+
+@pytest.mark.parametrize("path, typed, sentence", [
+    ("/specimen.do?code=casent9995966", "casent9995966", "No specimen with the code casent9995966."),
+    ("/description.do?taxonName=zzzzqq", "zzzzqq", "Nothing in AntWeb matches zzzzqq."),
+])
+def test_not_found_is_a_normal_page_in_plain_words(path, typed, sentence):
+    """Reviewers 2026-12-21: a missing code gave a page titled "message..." that read "Specimen:casent9995966 is not
+    in the AntWeb database for overview:Africa. Go to All Antweb.", a missing name "zzzzqq does not exist in the
+    database". Now a normal page (header, footer, title "Not found - AntWeb") that says what was not found, never names
+    the place the visitor looked at before, keeps the typed text in the search box and links the search page and
+    Browse taxa."""
+    s = new_session()
+    fetch("/country.do?name=Madagascar", session=s)     # the session's place must not show in the answer
+    r = fetch(path, session=s)
+    assert r.status_code == 200, r.status_code
+    assert title(r) == "Not found - AntWeb", title(r)
+    assert sentence in (message(r) or ""), message(r)
+    assert "overview:" not in r.text and "is not in the AntWeb database" not in r.text
+    assert "smart_box_header" in r.text and 'id="version"' in r.text, "not a normal site page (header, footer)"
+    assert re.search(r'<input[^>]*smart_box_input[^>]*value="%s"' % re.escape(typed), r.text), "the search box lost the typed text"
+    m = re.search(r'<div class="wide_left aw-not-found">(.*?)</div>', r.text, re.S)
+    assert m and "/filters.do" in m.group(1) and "browse.do?name=formicidae" in m.group(1), "no links to search and Browse taxa"
 
 
 @pytest.mark.parametrize("path", ["/locality.do?code=zzNoSuchLocality0001", "/collection.do?name=zzNoSuchCollection0001",
@@ -279,7 +302,7 @@ def test_map_needs_parameters():
 
 @pytest.mark.parametrize("path, expected", [
     ("/bigpicture.do?code=zznotaspecimen0001&shot=h&number=1", "Image not found for code:zznotaspecimen0001"),
-    ("/specimenimages.do?code=zznotaspecimen0001", "Specimen:zznotaspecimen0001 is not in the AntWeb database."),
+    ("/specimenimages.do?code=zznotaspecimen0001", "No specimen with the code zznotaspecimen0001."),
 ])
 def test_lower_case_aliases(path, expected):
     """Old lower-case addresses forward to the same actions."""

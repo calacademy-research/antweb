@@ -73,4 +73,53 @@ public class SmartSuggestTest extends TestCase {
         assertEquals(Arrays.asList("combo", "code", "name", "place"),
             SmartSuggest.groupOrder("casent0103", Arrays.asList(), Arrays.asList()));
     }
+
+    /** Reviewers 2026-12-21: Enter opened the first suggestion ("campon" the genus Camponotus, the partial code
+     *  "CASENT000596" the specimen CASENT0005960). Only what was typed exactly (any case, spaces around) is opened at
+     *  once; anything else gets the page that lists the matches. */
+    public void testOnlyAnExactNameOrPlaceOrCodeIsOpenedAtOnce() {
+        assertNull(build("Myst", List.of()).direct());
+        assertNull(build("casent000106", List.of("casent0001069", "casent0001060")).direct());
+        assertEquals("description.do?taxonName=Mystrium", build("  mystrium ", List.of()).direct().url);
+        assertEquals("description.do?taxonName=Mystrium+rogeri", build("MYSTRIUM  ROGERI", List.of()).direct().url);
+        assertEquals("place.do?placeName=Madagascar", build("madagascar", List.of()).direct().url);
+        assertEquals("specimen.do?code=casent0001069", build("CASENT0001069", List.of("casent0001069", "casent00010691")).direct().url);
+        assertEquals("Mystrium in Madagascar", build("mystrium in madagascar", List.of()).direct().label);
+        assertNull(build("zzzzqq", List.of()).direct());
+    }
+
+    /** The page that lists the matches shows more of each kind than the box does. */
+    public void testTheListPageShowsMoreThanTheBox() {
+        List<String> many = new java.util.ArrayList<>(), codes = new java.util.ArrayList<>();
+        for (int i = 10; i < 40; i++) { many.add("Camponotus sp" + i); codes.add("casent00059" + i); }
+        assertEquals(SmartSuggest.PER_GROUP, SmartSuggest.build("campon", lookup(many), lookup(PLACES), codes).names.size());
+        SmartSuggest list = SmartSuggest.build("campon", lookup(many), lookup(PLACES), codes, 50);
+        assertEquals(30, list.names.size());
+        assertEquals(30, list.codes.size());
+    }
+
+    /** Reviewers 2026-12-21: a code typed with a space as printed on labels, "CASENT 0005966", found nothing
+     *  ("Specimen:casent 0005966 is not in the AntWeb database"). The text without its spaces is tried as a code. */
+    public void testACodeTypedWithASpaceIsThatCode() {
+        assertEquals("casent0005966", SmartSuggest.codeText("CASENT 0005966"));
+        assertEquals("casent0005966", SmartSuggest.codeText("  casent0005966 "));
+        assertNull(SmartSuggest.codeText("Mystrium rogeri"));
+        assertNull(SmartSuggest.codeText(null));
+        SmartSuggest s = build("CASENT 0005966", List.of("casent0005966", "casent00059660"));
+        assertEquals("CASENT0005966", s.codes.get(0).label);
+        assertEquals("specimen.do?code=casent0005966", s.direct().url);
+        assertNull(build("CASENT 000596", List.of("casent0005960", "casent0005966")).direct());
+        assertEquals(Arrays.asList("combo", "code", "name", "place"),
+            SmartSuggest.groupOrder("CASENT 0005966", Arrays.asList(), Arrays.asList()));
+    }
+
+    /** Reviewers 2026-12-21: the names were ordered by length alone, so a species with a short epithet came before
+     *  a genus with a longer name ("las": Lasius ab before Lasiophanes). Genera (one word) come before species. */
+    public void testGeneraComeBeforeSpecies() {
+        List<String> all = Arrays.asList("Lasius ab", "Lasius niger", "Lasiophanes", "Lasius", "Acropyga lasia");
+        List<SmartSuggest.Item> names = SmartSuggest.build("las", lookup(all), lookup(PLACES), List.of()).names;
+        List<String> labels = new java.util.ArrayList<>();
+        for (SmartSuggest.Item i : names) labels.add(i.label);
+        assertEquals(Arrays.asList("Lasius", "Lasiophanes", "Lasius ab", "Lasius niger", "Acropyga lasia"), labels);
+    }
 }

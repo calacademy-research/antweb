@@ -83,7 +83,7 @@ All are AntWeb's message page (`common/message.jsp`, title "message...", HTTP 20
 | Request | Message |
 |---|---|
 | unknown genus, species ... | "Taxon not found." (or "Taxon not found for ...") |
-| `taxonName=` unknown | "<name> does not exist in the database" |
+| `taxonName=` unknown | the not-found page (title "Not found - AntWeb"): "Nothing in AntWeb matches <name>." with links to the search page and Browse taxa (util.NotFound) |
 | `rank=specimen` | "Invalid request.  Description.do requests are for taxa, not specimens." |
 | unknown rank | "Bad rank:<rank>" (the request details go to the log only, since 2026-10-26, F12) |
 | no taxon parameter | "Taxon not found." |

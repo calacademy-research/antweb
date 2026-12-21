@@ -70,6 +70,29 @@ def test_map_call_arguments_do_not_collide():
     assert "if (pointDetails != null && legendBy != null && !isLocality && !isCollection && !isMapLocalities()) {" in src
 
 
+def test_search_box_sends_a_pasted_code_list_before_anything_else():
+    """Two or more specimen codes pasted into the search box go to the code-list search (search/searchForm.js) before
+    the box looks at its suggestions or sends the text to description.do (the Enter rules of the same day)."""
+    js = read("web/search/smartBox.js")
+    submit = js[js.index('form.addEventListener("submit"'):]
+    code_list = submit.index("window.AntwebSearchForm.codeListUrl(q, app)")
+    assert code_list < submit.index("var it = (lastQ === q || active >= 0) ? pick() : null;")
+    assert "if (codeList && active < 0) { e.preventDefault(); window.location.href = codeList; return; }" in submit
+    assert "fetchSuggest(q).then(function () {\n                var it = pick();" not in submit, "Enter still opens the first suggestion"
+    bar = read("web/common/searchBar.jsp")
+    assert bar.index("/search/searchForm.js") < bar.index("/search/smartBox.js"), "searchForm.js must load before smartBox.js"
+
+
+def test_places_of_every_kind_link_their_specimens_with_a_filter_the_search_reads():
+    notes = read("src/org/calacademy/antweb/PlaceTaxonNotes.java")
+    body = notes[notes.index("public static String specimenSearchCriteria(Overview overview)"):notes.index("public static String allSpecimensUrl(")]
+    for field in ('"museumCode="', '"country="', '"bioregion="', '"region="', '"subregion="', '"project="'):
+        assert field in body, field
+    search = read("src/org/calacademy/antweb/search/AdvancedSearch.java")
+    assert "public static String regionCondition(String region, String subregion)" in search
+    assert "public static String projectCondition(String project)" in search
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 if __name__ == "__main__":

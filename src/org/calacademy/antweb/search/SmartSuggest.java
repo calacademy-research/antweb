@@ -14,12 +14,17 @@ import java.util.regex.Pattern;
  * box that suggests, as it is typed, names (TaxonMgr), places (GeolocaleMgr) and specimen codes, in groups, each
  * leading to its page; a name and a place typed together ("Mystrium Madagascar", "Mystrium in Madagascar") also
  * suggest the search of that name in that place. This class only orders and groups what the lookups found
- * (SuggestAction does the lookups). Test: test/.../search/SmartSuggestTest.java.
+ * (SuggestAction does the lookups). direct() is the one entry that is exactly what was typed: only that is opened
+ * at once on Enter (reviewers 2026-12-21); anything else gets the page that lists the matches (SmartSearch).
+ * Test: test/.../search/SmartSuggestTest.java.
  */
 public final class SmartSuggest {
 
-    /** Suggestions shown in each group. */
+    /** Suggestions shown in each group of the box. */
     public static final int PER_GROUP = 6;
+
+    /** Entries shown in each group of the page that lists the matches (search/smartResults.jsp). */
+    public static final int PER_GROUP_LIST = 50;
 
     private static final Pattern CODE = Pattern.compile("^[A-Za-z][A-Za-z_\\-.]*\\d[A-Za-z0-9_\\-.]*$");
 
@@ -41,7 +46,28 @@ public final class SmartSuggest {
     public final List<Item> places = new ArrayList<>();
     public final List<Item> codes = new ArrayList<>();
 
+    private String text = "";
+
     private SmartSuggest() {}
+
+    /**
+     * The entry that is exactly what was typed (any case, spaces around ignored): a name in a place, else a name, a
+     * place or a specimen code, in the order of the groups; null when nothing is. "campon" is not Camponotus and
+     * "CASENT000596" is not CASENT0005960.
+     */
+    public Item direct() {
+        if (text.isEmpty()) return null;
+        List<String> nameLabels = new ArrayList<>(), placeLabels = new ArrayList<>();
+        for (Item i : names) nameLabels.add(i.label);
+        for (Item i : places) placeLabels.add(i.label);
+        for (String kind : groupOrder(text, nameLabels, placeLabels)) {
+            List<Item> group = "combo".equals(kind) ? combos : "name".equals(kind) ? names : "place".equals(kind) ? places : codes;
+            // a code is compared without the spaces it was typed with ("CASENT 0005966")
+            String typed = "code".equals(kind) ? squeeze(text) : text;
+            for (Item i : group) if (i.label.equalsIgnoreCase(typed)) return i;
+        }
+        return null;
+    }
 
     public boolean isEmpty() {
         return combos.isEmpty() && names.isEmpty() && places.isEmpty() && codes.isEmpty();
@@ -52,21 +78,39 @@ public final class SmartSuggest {
         return q != null && CODE.matcher(q.trim()).matches();
     }
 
+    /** The text without any of its spaces ("CASENT 0005966" as printed on labels is the code CASENT0005966). */
+    public static String squeeze(String q) {
+        return q == null ? "" : q.replaceAll("\\s+", "");
+    }
+
+    /** The specimen code the text may be: lower case, spaces left out, when that looks like a code; else null. */
+    public static String codeText(String q) {
+        String c = squeeze(q).toLowerCase(Locale.ROOT);
+        return looksLikeCode(c) ? c : null;
+    }
+
     /**
      * The suggestions for what was typed. nameLookup and placeLookup give the names and places that contain every word
      * of a text (TaxonMgr.getPrettyTaxaNames, GeolocaleMgr.getPlaceNames); codes are the specimen codes that start with
-     * the text. A name and a place are also tried on the words split in two.
+     * the text, its spaces left out (codeText). A name and a place are also tried on the words split in two.
      */
     public static SmartSuggest build(String q, java.util.function.Function<String, List<String>> nameLookup,
                                      java.util.function.Function<String, List<String>> placeLookup, List<String> codes) {
+        return build(q, nameLookup, placeLookup, codes, PER_GROUP);
+    }
+
+    /** As build, with at most perGroup entries in each group (the page that lists the matches shows more than the box). */
+    public static SmartSuggest build(String q, java.util.function.Function<String, List<String>> nameLookup,
+                                     java.util.function.Function<String, List<String>> placeLookup, List<String> codes, int perGroup) {
         SmartSuggest s = new SmartSuggest();
         String text = q == null ? "" : q.trim().replaceAll("\\s+", " ");
         if (text.isEmpty()) return s;
+        s.text = text;
         List<String> names = nameLookup.apply(text), places = placeLookup.apply(text);
-        for (String n : best(text, names)) s.names.add(new Item("name", n, "description.do?taxonName=" + enc(n)));
-        for (String p : best(text, places)) s.places.add(new Item("place", p, "place.do?placeName=" + org.calacademy.antweb.util.Html.url(p)));
+        for (String n : best(text, names, perGroup, true)) s.names.add(new Item("name", n, "description.do?taxonName=" + enc(n)));
+        for (String p : best(text, places, perGroup, false)) s.places.add(new Item("place", p, "place.do?placeName=" + org.calacademy.antweb.util.Html.url(p)));
         if (codes != null)
-            for (String c : codes) if (s.codes.size() < PER_GROUP) s.codes.add(new Item("code", c.toUpperCase(Locale.ROOT), "specimen.do?code=" + enc(c)));
+            for (String c : codes) if (s.codes.size() < perGroup) s.codes.add(new Item("code", c.toUpperCase(Locale.ROOT), "specimen.do?code=" + enc(c)));
         // a name and a place: the words split in two, with or without "in" between
         String[] w = text.split(" ");
         for (int k = 1; k < w.length && s.combos.size() < 3; k++) {
@@ -92,16 +136,22 @@ public final class SmartSuggest {
         return base + taxon + "&places=" + enc(place);
     }
 
-    /** The matches that start with the text first, then the rest; shorter first within each; at most PER_GROUP. */
-    private static List<String> best(String text, List<String> found) {
+    /**
+     * The matches that start with the text first, then the rest; within each, for names, genera and higher taxa (one
+     * word) before species (reviewers 2026-12-21: by length alone "Lasius ab" came before Lasiophanes); then shorter
+     * first, then by the alphabet; at most perGroup. Species are not ordered by their number of specimens: the names
+     * in memory (TaxonMgr) carry no counts.
+     */
+    private static List<String> best(String text, List<String> found, int perGroup, boolean generaFirst) {
         List<String> out = new ArrayList<>();
         if (found == null) return out;
         String t = text.toLowerCase(Locale.ROOT);
         List<String> sorted = new ArrayList<>(found);
         sorted.sort(Comparator.comparing((String n) -> n.toLowerCase(Locale.ROOT).startsWith(t) ? 0 : 1)
+            .thenComparing((String n) -> generaFirst && n.trim().indexOf(' ') >= 0 ? 1 : 0)
             .thenComparing(String::length).thenComparing(String::toString));
         for (String n : sorted) {
-            if (out.size() >= PER_GROUP) break;
+            if (out.size() >= perGroup) break;
             if (!out.contains(n)) out.add(n);
         }
         return out;
@@ -135,7 +185,7 @@ public final class SmartSuggest {
      */
     public static List<String> groupOrder(String q, List<String> nameLabels, List<String> placeLabels) {
         String t = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
-        if (looksLikeCode(q)) return Arrays.asList("combo", "code", "name", "place");
+        if (codeText(q) != null) return Arrays.asList("combo", "code", "name", "place");
         boolean nameFits = !nameLabels.isEmpty() && nameLabels.get(0).toLowerCase(Locale.ROOT).startsWith(t);
         boolean placeFits = !placeLabels.isEmpty() && placeLabels.get(0).toLowerCase(Locale.ROOT).startsWith(t);
         if (placeFits && !nameFits) return Arrays.asList("combo", "place", "name", "code");

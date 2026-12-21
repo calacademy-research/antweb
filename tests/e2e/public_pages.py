@@ -21,7 +21,9 @@ BUSY_MESSAGES = ("Simultaneous map limit exceeded", "Simultaneous map comparison
                  "Simultaneous get comparison limit exceeded", "simultaneous field guide creation requests",
                  "Too busy for bots", "Server Initializing", "is initializing the", "One moment please")
 
-MESSAGE_BODY = re.compile(r'<div class="wide_left">\s*<br>\s*<br>\s*<b>(.*?)</b>\s*</div>', re.S)
+# the message page (common/message-body.jsp): in bold, or the not-found page (util.NotFound, 2026-12-21)
+MESSAGE_BODY = re.compile(r'<div class="wide_left">\s*<br>\s*<br>\s*<b>(.*?)</b>\s*</div>'
+                          r'|<div class="wide_left aw-not-found">(.*?)</div>', re.S)
 TAG = re.compile(r"<[^>]+>")
 H1 = re.compile(r"<h1[^>]*>(.*?)</h1>", re.S | re.I)
 HREF = re.compile(r"""href\s*=\s*(["'])(.*?)\1""", re.I | re.S)
@@ -53,11 +55,11 @@ def h1(page):
 
 
 def message(r):
-    """The text of AntWeb's message page (common/message.jsp: title "message...", HTTP 200), or None."""
+    """The text of AntWeb's message page (common/message.jsp: title "message..." or "Not found - AntWeb", HTTP 200), or None."""
     if classify(r).category != "message":
         return None
     m = MESSAGE_BODY.search(r.text)
-    return text(m.group(1)) if m else text(r.text)
+    return text(m.group(1) or m.group(2)) if m else text(r.text)
 
 
 def assert_ok(r, what=""):

@@ -249,6 +249,54 @@ def test_choosing_a_suggestion_goes_there(desktop, typed, expected, lands):
         page.close()
 
 
+@pytest.mark.parametrize("typed,first,listed", [
+    ("campon", "Camponotus", "description.do?taxonName=Camponotus"),
+    ("CASENT010319", "CASENT0103190", "specimen.do?code=casent0103190"),
+])
+def test_enter_on_part_of_a_name_or_code_lists_the_matches(desktop, typed, first, listed):
+    """Reviewers 2026-12-21: Enter after typing opened the first suggestion silently ("campon" the genus Camponotus,
+    a partial code the first specimen that starts with it). Enter with nothing highlighted and no exact match opens
+    the page that lists the matches, with the typed text."""
+    page = desktop.new_page()
+    try:
+        page.goto(BASE_URL + "/", wait_until="load")
+        field_ = page.locator(HEADER_BOX).first
+        field_.click()
+        field_.press_sequentially(typed, delay=80)
+        page.locator(SMART_ITEM, has_text=first).first.wait_for(state="visible", timeout=SUGGEST_TIMEOUT_MS)
+        with page.expect_navigation(timeout=PAGE_TIMEOUT_MS):
+            field_.press("Enter")
+        page.wait_for_load_state("load")
+        assert "taxonName=" + typed in page.url, f"{typed} + Enter landed on {page.url}"
+        results = page.locator(".aw-smart-results")
+        assert results.count() == 1, f"{typed}: no list of matches on {page.url}"
+        assert typed in results.inner_text()
+        assert results.locator(f'a[href*="{listed}"]').count() >= 1, f"{typed}: {first} is not listed"
+        assert page.locator(HEADER_BOX).first.input_value() == typed, "the search box lost the typed text"
+    finally:
+        page.close()
+
+
+def test_enter_on_a_highlighted_suggestion_opens_it(desktop):
+    """Arrow down to a suggestion, then Enter: that page opens."""
+    page = desktop.new_page()
+    try:
+        page.goto(BASE_URL + "/", wait_until="load")
+        field_ = page.locator(HEADER_BOX).first
+        field_.click()
+        field_.press_sequentially("campon", delay=80)
+        page.locator(SMART_ITEM, has_text="Camponotus").first.wait_for(state="visible", timeout=SUGGEST_TIMEOUT_MS)
+        field_.press("ArrowDown")
+        chosen = page.locator('.smart_box .smart_box_item[aria-selected="true"]').first.inner_text().strip()
+        with page.expect_navigation(timeout=PAGE_TIMEOUT_MS):
+            field_.press("Enter")
+        page.wait_for_load_state("load")
+        assert page.locator(".aw-smart-results").count() == 0, f"a highlighted choice ({chosen}) opened the list page"
+        assert "taxonName=campon&" not in page.url + "&", page.url
+    finally:
+        page.close()
+
+
 # b. no uncaught JavaScript errors -------------------------------------------------------
 
 @pytest.mark.parametrize("name", list(KEY_PAGES))

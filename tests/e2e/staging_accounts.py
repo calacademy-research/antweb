@@ -283,7 +283,8 @@ def specimen_page(session, c):
     """(exists, page text) for specimen.do?code=c."""
     r = session.get(BASE_URL + "/specimen.do?code=" + c, timeout=TIMEOUT)
     assert r.status_code < 500, (c, r.status_code)
-    return ("is not in the AntWeb database" not in r.text and "Specimen code not found" not in r.text), r.text
+    return ("No specimen with the code" not in r.text and "is not in the AntWeb database" not in r.text
+            and "Specimen code not found" not in r.text), r.text
 
 
 BASELINE_HEADER = "SpecimenCode\tSubfamily\t[Species]Genus\tSpeciesName\tCountry\tLocLatitude\tLocLongitude\tCollectedBy"
