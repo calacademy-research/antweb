@@ -63,7 +63,7 @@
 %>
 <div id="page_contents">
   <h1><%= search_title %></h1>
-  <span class="right"><b><a href="#" onclick="history.back(); return false;">Back</a></b></span>
+<%@ include file="/search/compareImagesLink.jsp" %>
   <div class="clear"></div>
   <div class="page_divider"></div>
 </div>

@@ -45,7 +45,8 @@ class CompareImagesButtonTest(unittest.TestCase):
         # Brian 2026-12-20: "how do I get to species list from here?" Specimens and Species list are two ways to list
         self.assertEqual(ids, ["tb_list", "tb_species", "tb_view_images", "tb_map", "tb_compare_images", "tb_field_guide", "tb_download"])
         self.assertIn("resultRank=species", bar.group(1))
-        self.assertIn('aria-current', bar.group(1))
+        self.assertIn('aria-current', src)
+        self.assertIn('ciMark', bar.group(1))
         self.assertIn("ciByTaxon", src)   # the button of the list shown is marked: specimens or species
         self.assertIn("output=viewImages", bar.group(1))
         self.assertIn("output=mapSpecimen", bar.group(1))
