@@ -72,7 +72,7 @@ def test_pages():
     sb = read("web/showBrowse-body.jsp")
     assert "Html.escAttr(allUrl)" in sb and "Html.escAttr(showAllLink)" in sb
     assert "Integer.parseInt(limitStr.trim())" in sb and "NumberFormatException" in sb
-    assert "Html.escAttr(HttpUtil.removeParam(thisTarget, \"orderBy\"))" in read("web/taxonReportBody.jsp")
+    assert "Html.escAttr(HttpUtil.removeParam(HttpUtil.removeParam(thisTarget, \"orderBy\"), \"orderDir\"))" in read("web/taxonReportBody.jsp")
     tp = read("web/taxonomicPage-body.jsp")
     assert "<%= thisTarget %>" not in tp and "Html.url(overview.getName())" in tp
     rs = read("web/search/recentSearchResults-body.jsp")
