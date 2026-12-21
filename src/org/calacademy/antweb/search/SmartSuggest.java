@@ -107,8 +107,8 @@ public final class SmartSuggest {
         if (text.isEmpty()) return s;
         s.text = text;
         List<String> names = nameLookup.apply(text), places = placeLookup.apply(text);
-        for (String n : best(text, names, perGroup)) s.names.add(new Item("name", n, "description.do?taxonName=" + enc(n)));
-        for (String p : best(text, places, perGroup)) s.places.add(new Item("place", p, "place.do?placeName=" + org.calacademy.antweb.util.Html.url(p)));
+        for (String n : best(text, names, perGroup, true)) s.names.add(new Item("name", n, "description.do?taxonName=" + enc(n)));
+        for (String p : best(text, places, perGroup, false)) s.places.add(new Item("place", p, "place.do?placeName=" + org.calacademy.antweb.util.Html.url(p)));
         if (codes != null)
             for (String c : codes) if (s.codes.size() < perGroup) s.codes.add(new Item("code", c.toUpperCase(Locale.ROOT), "specimen.do?code=" + enc(c)));
         // a name and a place: the words split in two, with or without "in" between
@@ -136,13 +136,19 @@ public final class SmartSuggest {
         return base + taxon + "&places=" + enc(place);
     }
 
-    /** The matches that start with the text first, then the rest; shorter first within each; at most perGroup. */
-    private static List<String> best(String text, List<String> found, int perGroup) {
+    /**
+     * The matches that start with the text first, then the rest; within each, for names, genera and higher taxa (one
+     * word) before species (reviewers 2026-12-21: by length alone "Lasius ab" came before Lasiophanes); then shorter
+     * first, then by the alphabet; at most perGroup. Species are not ordered by their number of specimens: the names
+     * in memory (TaxonMgr) carry no counts.
+     */
+    private static List<String> best(String text, List<String> found, int perGroup, boolean generaFirst) {
         List<String> out = new ArrayList<>();
         if (found == null) return out;
         String t = text.toLowerCase(Locale.ROOT);
         List<String> sorted = new ArrayList<>(found);
         sorted.sort(Comparator.comparing((String n) -> n.toLowerCase(Locale.ROOT).startsWith(t) ? 0 : 1)
+            .thenComparing((String n) -> generaFirst && n.trim().indexOf(' ') >= 0 ? 1 : 0)
             .thenComparing(String::length).thenComparing(String::toString));
         for (String n : sorted) {
             if (out.size() >= perGroup) break;
