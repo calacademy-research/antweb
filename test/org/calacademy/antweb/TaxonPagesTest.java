@@ -205,4 +205,41 @@ public class TaxonPagesTest extends TestCase {
         assertEquals("Profile", TaxonPages.shotName("p"));
         assertEquals("Dorsal", TaxonPages.shotName("d"));
     }
+
+    public void testImagesTabIsPaged() {
+        assertEquals(100, TaxonPages.IMAGES_PAGE_SIZE);
+        assertEquals(1, TaxonPages.pageCount(0, 100));
+        assertEquals(1, TaxonPages.pageCount(100, 100));
+        assertEquals(2, TaxonPages.pageCount(101, 100));
+        assertEquals(14, TaxonPages.pageCount(1303, 100));
+        // the page asked for, kept within the pages there are; "all" is every page at once (0)
+        assertEquals(1, TaxonPages.pageNumber(null, 14));
+        assertEquals(3, TaxonPages.pageNumber("3", 14));
+        assertEquals(14, TaxonPages.pageNumber("99", 14));
+        assertEquals(1, TaxonPages.pageNumber("-2", 14));
+        assertEquals(1, TaxonPages.pageNumber("x", 14));
+        assertEquals(0, TaxonPages.pageNumber("all", 14));
+        assertEquals(java.util.Arrays.asList(0, 100), java.util.Arrays.asList(TaxonPages.pageFrom(1, 100), TaxonPages.pageTo(1, 100, 1303)));
+        assertEquals(java.util.Arrays.asList(1300, 1303), java.util.Arrays.asList(TaxonPages.pageFrom(14, 100), TaxonPages.pageTo(14, 100, 1303)));
+        assertEquals(java.util.Arrays.asList(0, 1303), java.util.Arrays.asList(TaxonPages.pageFrom(0, 100), TaxonPages.pageTo(0, 100, 1303)));
+
+        // the letter index: the page on which the names of each letter begin
+        java.util.List<String> names = new ArrayList<>();
+        for (int i = 0; i < 150; i++) names.add("aba" + i);
+        for (int i = 0; i < 60; i++) names.add("Bella" + i);
+        names.add("zeta");
+        java.util.Map<String, Integer> letters = TaxonPages.letterPages(names, 100);
+        assertEquals("{A=1, B=2, Z=3}", letters.toString());
+
+        String pager = TaxonPages.pagerHtml("images.do?genus=camponotus&rank=genus", 2, 14, letters, "top");
+        assertTrue(pager, pager.contains("id=\"images_pager_top\""));
+        assertTrue(pager, pager.contains("<a class=\"pager_prev\" rel=\"prev\" href=\"images.do?genus=camponotus&amp;rank=genus&amp;imgPage=1\">Previous</a>"));
+        assertTrue(pager, pager.contains("Page 2 of 14"));
+        assertTrue(pager, pager.contains("<a class=\"pager_next\" rel=\"next\" href=\"images.do?genus=camponotus&amp;rank=genus&amp;imgPage=3\">Next</a>"));
+        assertTrue(pager, pager.contains("imgPage=3\">Z</a>") && pager.contains("<b>B</b>"));
+        // first and last page: no dead link
+        assertFalse(TaxonPages.pagerHtml("x?a=1", 1, 14, null, "top").contains("rel=\"prev\""));
+        assertFalse(TaxonPages.pagerHtml("x?a=1", 14, 14, null, "top").contains("rel=\"next\""));
+        assertEquals("one page: no pager", "", TaxonPages.pagerHtml("x?a=1", 1, 1, null, "top"));
+    }
 }

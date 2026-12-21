@@ -301,6 +301,40 @@ def test_species_overview_shows_three_shots():
         "a place filter still hides the species' default image"
 
 
+def test_images_tab_is_paged_and_long_lists_can_be_narrowed():
+    """Finding 11: Camponotus with all shots was one page of 5,198 images; "Species with no image in AntWeb (297): ..."
+    ended in a dead "..."; the species list of a large genus (1,600 rows) had nothing to find a name with."""
+    images = read("web/taxonChildImages.jsp")
+    assert "TaxonPages.pageNumber(request.getParameter(\"imgPage\")" in images and "TaxonPages.letterPages(" in images
+    assert images.count("TaxonPages.pagerHtml(") == 2, "Previous and Next at the top and at the bottom"
+    unimaged = read("web/unImagedTaxa.jsp")
+    assert '", ..."' not in unimaged and "unImagedCount > 50" not in unimaged, "the list still ends in a dead ..."
+    assert "<details" in unimaged and "<summary>" in unimaged
+    rows = read("web/taxonReportBody.jsp")
+    assert 'id="list_filter_box"' in rows and "/common/listFilter.js" in rows
+    # the real script: a row is kept when its name holds what was typed; the letters are those of the species names
+    js = r"""
+const fs = require("fs"), vm = require("vm"), path = require("path");
+const sandbox = { document: { addEventListener() {}, getElementById: () => null, querySelectorAll: () => [] } };
+sandbox.window = sandbox;
+vm.createContext(sandbox);
+vm.runInContext(fs.readFileSync(path.join(process.argv[1], "web/common/listFilter.js"), "utf8"), sandbox);
+const f = sandbox.antwebListFilter;
+const names = ["Camponotus maculatus", "Camponotus aethiops", "\u2020Camponotus mengei", "Camponotus (indet)", "Camponotus zz01"];
+process.stdout.write(JSON.stringify({
+  kept: names.filter(n => f.matches(n, " MAC ")), all: names.filter(n => f.matches(n, "")).length,
+  letters: f.letters(names), genera: f.letters(["Camponotus", "Polyrhachis", "Colobopsis"]),
+  count: f.countText(12, 1600), whole: f.countText(1600, 1600) }));
+"""
+    out = subprocess.run([shutil.which("node"), "-e", js, ROOT], capture_output=True, text=True, timeout=60)
+    assert out.returncode == 0, out.stderr
+    r = json.loads(out.stdout)
+    assert r["kept"] == ["Camponotus maculatus"] and r["all"] == 5, r
+    assert r["letters"] == ["A", "M", "Z"], r["letters"]       # the species names; "(indet)" has no letter
+    assert r["genera"] == ["C", "P"], r["genera"]
+    assert r["count"] == "12 of 1,600 shown" and r["whole"] == "", r
+
+
 TESTS = [
     test_map_legend_lists_genera_on_a_subfamily_map_and_indet_last,
     test_map_popup_shows_locality_country_and_date,
@@ -315,6 +349,7 @@ TESTS = [
     test_images_tab_controls,
     test_list_headings_reverse_and_show_the_direction,
     test_species_overview_shows_three_shots,
+    test_images_tab_is_paged_and_long_lists_can_be_narrowed,
 ]
 
 if __name__ == "__main__":

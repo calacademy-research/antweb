@@ -1172,3 +1172,50 @@ def test_species_overview_shows_head_profile_and_dorsal(desktop):
     finally:
         page.close()
 
+
+def test_large_genus_images_tab_is_paged(desktop):
+    """Camponotus' Images tab was one page of thousands of images. It shows 100 species a page, with Previous and
+    Next at the top and bottom and a letter index; the names without an image open on a click."""
+    page = desktop.new_page()
+    try:
+        _goto(page, "/images.do?genus=camponotus&rank=genus&project=allantwebants")
+        assert page.locator("#images_pager_top").count() == 1 and page.locator("#images_pager_bottom").count() == 1
+        first = page.locator("#images_pager_top").inner_text()
+        assert re.search(r"Page 1 of \d+", first), first
+        assert page.locator("#images_pager_top .pager_prev[href]").count() == 0, "Previous is a link on the first page"
+        cells = page.locator("#page_data .ratio_name, #page_data .slide .name").count()
+        assert 0 < cells <= 100, cells
+        assert page.locator("#images_pager_top .pager_letters a").count() >= 5, "no letter index"
+        unimaged = page.locator("#unimaged_names")
+        if unimaged.count():
+            assert "..." not in unimaged.inner_text()
+            assert not unimaged.locator("a").first.is_visible()
+            unimaged.locator("summary").click()
+            assert unimaged.locator("a").first.is_visible()
+        page.locator("#images_pager_bottom .pager_next").click()
+        page.wait_for_load_state("domcontentloaded")
+        assert "imgPage=2" in page.url and "Page 2 of" in page.locator("#images_pager_top").inner_text()
+    finally:
+        page.close()
+
+
+def test_long_species_list_narrows_as_you_type(desktop):
+    """The species list of a large genus: a box narrows the rows as you type, and a letter index jumps down the list."""
+    page = _open_settled(desktop, "/browse.do?genus=camponotus&rank=genus&project=allantwebants")
+    try:
+        rows = page.locator(".aw-list .specimen_layout")
+        total = rows.count()
+        assert total > 200, total
+        assert page.locator("#list_letters a").count() >= 10, "no letter index on a list of %d rows" % total
+        page.fill("#list_filter_box", "macul")
+        page.wait_for_timeout(400)
+        shown = page.evaluate("() => [...document.querySelectorAll('.aw-list .specimen_layout')].filter(r => r.offsetParent !== null).map(r => r.querySelector('.sd_name').textContent.trim())")
+        assert 0 < len(shown) < total and all("macul" in s.lower() for s in shown), shown[:5]
+        assert "of" in page.inner_text("#list_filter_count")
+        page.fill("#list_filter_box", "")
+        page.wait_for_timeout(400)
+        assert page.evaluate("() => [...document.querySelectorAll('.aw-list .specimen_layout')].filter(r => r.offsetParent !== null).length") == total
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
