@@ -129,6 +129,27 @@ class SpecimenAndMapPages(unittest.TestCase):
         self.assertNotIn('Taxon taxon = (Taxon) session.getAttribute("taxon");', code)
 
 
+class TaxonOfTheRequest(unittest.TestCase):
+    """The pages of BrowseAction (description, browse, images, the comparisons) show the taxon the action set on
+    this request. They read the copy in the session, which another tab replaces while this page is being drawn:
+    the title could name another taxon than the page."""
+    PAGES = ("showBrowse.jsp", "imagePage.jsp", "taxonPage.jsp", "homonymPage.jsp", "homonymPage-body.jsp",
+             "comparison-body.jsp", "oneView-body.jsp", "mapComparison-body.jsp")
+
+    def test_browse_action_sets_both_on_the_request(self):
+        action = code_lines(read("src", "org", "calacademy", "antweb", "BrowseAction.java"))
+        self.assertIn('request.setAttribute("taxon", taxon);', action)
+        self.assertIn('request.setAttribute("showTaxon", taxon);', action)
+
+    def test_pages_read_the_taxon_of_the_request(self):
+        bad = []
+        for page in self.PAGES:
+            text = read("web", page)
+            if re.search(r'<jsp:useBean id="(taxon|showTaxon)" scope="session"', text):
+                bad.append(page)
+        self.assertEqual(bad, [])
+
+
 class CompareKeepsThePlace(unittest.TestCase):
     def test_compare_form_sends_the_place_of_the_page(self):
         code = code_lines(read("web", "taxonChildImages.jsp"))
