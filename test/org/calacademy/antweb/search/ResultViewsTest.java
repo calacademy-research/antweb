@@ -48,6 +48,36 @@ public class ResultViewsTest extends TestCase {
         assertEquals("fieldGuide", SearchLinks.current("fieldGuide", "species"));
     }
 
+    /** The browser tab of a result view names the view and the search (Brian Fisher, 2026-12-21: two tabs with two
+     *  searches read the same, "Search Results by Taxon - AntWeb"): "<View name>: <search line> - AntWeb", the line of
+     *  the page (getSearchLine) as plain text, cut at about 80 characters. */
+    public void testTabTitleNamesTheViewAndTheSearch() {
+        assertEquals("Specimen list", SearchLinks.viewName("list", "specimen"));
+        assertEquals("Species list", SearchLinks.viewName("species", "species"));
+        assertEquals("Genus list", SearchLinks.viewName("species", "genus"));
+        assertEquals("Subfamily list", SearchLinks.viewName("species", "subfamily"));
+        assertEquals("View images", SearchLinks.viewName("viewImages", null));
+        assertEquals("Map", SearchLinks.viewName("map", null));
+        assertEquals("Compare images", SearchLinks.viewName("compareImages", "species"));
+        assertEquals("Field guide", SearchLinks.viewName("fieldGuide", null));
+        assertEquals("Species list: Place is one of 2 places (Comoros, Mayotte) - AntWeb",
+            SearchLinks.viewTitle("Species list", "Place is one of 2 places (Comoros, Mayotte)", "old"));
+        // a search of everything (no criterion in the line): the view alone
+        assertEquals("Map - AntWeb", SearchLinks.viewTitle("Map", " ", "old"));
+        // not a result view of a search (no line was made): the page's own title stays
+        assertEquals("Field Guide - AntWeb", SearchLinks.viewTitle("Field guide", null, "Field Guide - AntWeb"));
+        // a long line is cut at a word, at about 80 characters, with three full stops
+        String longLine = "Genus is Tetramorium \u00b7 Country is Madagascar \u00b7 Collected by contains Fisher \u00b7 Method contains sifted litter \u00b7 Habitat contains rainforest";
+        String cut = SearchLinks.titleLine(longLine);
+        assertEquals("Genus is Tetramorium \u00b7 Country is Madagascar \u00b7 Collected by contains Fisher...", cut);
+        assertTrue(cut.length() <= SearchLinks.TITLE_LINE_MAX + 3);
+        assertEquals("View images: " + cut + " - AntWeb", SearchLinks.viewTitle("View images", longLine, "old"));
+        // one long word: cut at the limit
+        assertEquals(SearchLinks.TITLE_LINE_MAX + 3, SearchLinks.titleLine("x".repeat(200)).length());
+        // plain text: line breaks and runs of spaces become one space (the layout escapes the title)
+        assertEquals("Genus is <i>Mystrium</i> a b", SearchLinks.titleLine("Genus is <i>Mystrium</i>\n a   b"));
+    }
+
     /** What was searched, in one line: the title's wording with a middle dot, without what every search has. */
     public void testSearchLine() {
         SearchParameters p = new SearchParameters();

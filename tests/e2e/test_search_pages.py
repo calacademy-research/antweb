@@ -48,7 +48,8 @@ def test_search_by_genus_rank_lists_genera():
     """resultRank=genus: "Advanced Search Genus Results", "N genera (from M specimens)", each genus linked."""
     r = fetch(SEARCH + "&resultRank=genus")
     assert_ok(r)
-    assert title(r) == "Search Results by Taxon - AntWeb", title(r)   # was "Advanced Specimen Search" (reviewer 2026-12-19: not a specimen page)
+    # the tab names the view and the search (2026-12-21; was "Search Results by Taxon - AntWeb" for every search)
+    assert title(r) == "Genus list: Country is Comoros - AntWeb", title(r)
     assert "Advanced Search Genus Results" in h1(r.text), h1(r.text)
     m = BY_TAXON.search(r.text)
     assert m, "no 'N genera (from M specimens)' line"
@@ -172,3 +173,23 @@ def test_place_autocomplete():
     r = new_session().get(BASE_URL + "/search/autoCompletePlaceKeys.jsp?q=madag", timeout=60)
     assert r.status_code == 200, r.status_code
     assert "Madagascar" in r.text, r.text[:300]
+
+
+@pytest.mark.parametrize("more, view", [
+    ("&resultRank=specimen&output=list", "Specimen list"),
+    ("&resultRank=species&output=list", "Species list"),
+    ("&output=viewImages", "View images"),
+    ("&output=compareImages", "Compare images"),
+    ("&genus=Zzznogenus&genusSearchType=equals&resultRank=species&output=list", "Species list"),   # nothing found
+])
+def test_result_view_tab_title_names_the_view_and_the_search(more, view):
+    """Brian Fisher, 2026-12-21: two tabs with two searches read the same. Every result view is titled
+    "<View name>: <what was searched> - AntWeb", the search as the line under the heading says it."""
+    r = fetch(SEARCH + more)
+    assert_ok(r)
+    t = title(r)
+    assert t.startswith(view + ": ") and t.endswith(" - AntWeb"), t
+    assert "Country is Comoros" in t, t
+    assert "<" not in t and len(t) <= len(view) + 2 + 83 + len(" - AntWeb"), t
+    other = title(fetch(SEARCH.replace("Comoros", "Mayotte") + more))
+    assert other != t and "Country is Mayotte" in other, other

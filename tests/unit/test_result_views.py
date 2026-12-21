@@ -265,6 +265,33 @@ def test_a_search_with_no_results_says_what_was_searched_and_gives_hints():
     assert "SearchHints.yearCondition(" in date[:date.index("\n    }\n")], "a year alone is still compared as a date"
 
 
+def test_the_tab_title_of_a_result_view_names_the_view_and_the_search():
+    """Brian Fisher, 2026-12-21: two tabs with two searches could not be told apart ("Search Results by Taxon -
+    AntWeb" on both). Every result view is titled "<View name>: <search line> - AntWeb" (SearchLinks.viewTitle,
+    ResultViewsTest), from the line the page shows (request attribute searchSummaryLine); a page that is not a result
+    view of a search keeps its own title."""
+    for page, old in (("web/search/advancedSearchResults.jsp", "Advanced Specimen Search - AntWeb"),
+                      ("web/search/advancedSearchResultsByTaxon.jsp", "Search Results by Taxon - AntWeb"),
+                      ("web/search/compareImages.jsp", "Compare images side by side - AntWeb"),
+                      ("web/search/fieldGuide.jsp", "Field Guide - AntWeb")):
+        src = read(page)
+        assert '<tiles:put name="title" value="%s" />' % old not in src, page + " still has one title for every search"
+        assert "SearchLinks.viewTitle(" in src and 'request.getAttribute("searchSummaryLine")' in src, page
+        assert '"%s"' % old in src, page + ": the title of a page that is not a result view is gone"
+        assert re.search(r'<tiles:put name="title" value="<%= \w+ %>"\s*/>', src), page
+    # the list pages and the no-results page name the view of the request (a map or View images of nothing is
+    # answered by the list page)
+    for page in ("web/search/advancedSearchResults.jsp", "web/search/advancedSearchResultsByTaxon.jsp"):
+        assert 'SearchLinks.current(request.getParameter("output"), request.getParameter("resultRank"))' in read(page), page
+    compare = read("web/search/compareImages.jsp")
+    assert 'request.getAttribute("viewImages") != null ? "viewImages" : "compareImages"' in compare
+    # the map of a search
+    map_page = read("web/dynamicMap.jsp")
+    assert 'SearchLinks.viewTitle("Map", (String) request.getAttribute("searchSummaryLine"), titleString)' in map_page
+    # the script of View images no longer rewrites a title the server has already made
+    assert "document.title.replace('Compare images side by side', 'View images')" not in read("web/search/compareImages-body.jsp")
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 if __name__ == "__main__":

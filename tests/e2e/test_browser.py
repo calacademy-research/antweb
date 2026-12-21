@@ -1264,6 +1264,8 @@ def test_map_of_a_search_has_the_tool_bar_and_plain_counts(desktop):
         page.wait_for_selector("#results_tool_bar")
         assert _marked(page) == "tb_map"
         assert "Genus is Mystrium" in page.locator("#search_summary_text").inner_text()
+        # the tab names the view and the search (2026-12-21), so two tabs with two searches can be told apart
+        assert page.title().startswith("Map: ") and "Genus is Mystrium" in page.title() and page.title().endswith(" - AntWeb"), page.title()
         body = page.inner_text("body")
         assert "Unique Mappable" not in body and "Specimens:" not in body, "the map's counts are still in the old shorthand"
         assert re.search(r"[\d,]+ specimens(?: at [\d,]+ localit(?:y|ies))?; ", body), "no counts line over the map"
