@@ -272,4 +272,19 @@ public class ResultViewsTest extends TestCase {
         assertNull(SearchHints.dateProblem("2007-5-1"));
         assertNull(SearchHints.elevationProblem(" -5 "));
     }
+
+    /** 2026-12-21 (visitor view, C13): after ticking 3 species and opening Map (3), the tool bar's Species list
+     *  showed only those 3 and nothing led back to the 158. A view of ticked names carries the name criteria of the
+     *  search it came from (allName, allSearchType); allQuery gives that search back. */
+    public void testTheSearchBehindAViewOfTickedNames() {
+        // the search had no name criterion: the ticked names leave
+        assertEquals("searchMethod=advancedSearch&country=Comoros",
+            SearchLinks.allQuery("searchMethod=advancedSearch&country=Comoros&searchType=equals&name=A+b%0AC+d&ticked=1&output=mapSpecimen"));
+        // it had one: it comes back
+        assertEquals("searchMethod=advancedSearch&country=Comoros&name=Mystrium&searchType=contains",
+            SearchLinks.allQuery("searchMethod=advancedSearch&country=Comoros&searchType=equals&name=A+b&ticked=1&allName=Mystrium&allSearchType=contains&resultRank=species"));
+        // the views of the ticked names keep where they came from; the search form does not get it
+        assertTrue(SearchLinks.baseQuery("a=1&allName=Mystrium&allSearchType=contains&ticked=1").contains("allName=Mystrium"));
+        assertEquals("a=1", SearchLinks.formQuery("a=1&allName=Mystrium&allSearchType=contains&ticked=1"));
+    }
 }

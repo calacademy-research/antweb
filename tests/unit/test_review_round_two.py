@@ -212,6 +212,17 @@ def test_c11_the_search_page_has_a_clear_form_control_and_an_example_shows_its_f
     assert "> Compare images</label>" in jsp and "> Compare species</label>" not in jsp
 
 
+def test_c13_a_view_of_ticked_names_says_so_and_links_back_to_the_whole_search():
+    """C13: after ticking 3 species and opening Map (3), Species list showed the 3 and the way back to all 158 was
+    the browser's Back. Every view of ticked names says "Showing only the N ticked names" with a link to the species
+    list of the whole search (the tool bar; SearchLinks.allQuery, ResultViewsTest)."""
+    bar = read("web/search/compareImagesLink.jsp")
+    assert 'id="ticked_note"' in bar and 'id="back_to_all"' in bar and "SearchLinks.allQuery(" in bar
+    assert "allName=" in bar and "allSearchType=" in bar, "the ticked links do not carry the search they came from"
+    ticked = bar[bar.index("function tbWithTicked(link)"):bar.index("function tbTickedChanged()")]
+    assert "'&ticked=1'" in ticked and "link.id === 'tb_field_guide' ? '&ticked=1'" not in ticked, "only the field guide says it is of ticked names"
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 if __name__ == "__main__":
