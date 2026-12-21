@@ -118,6 +118,33 @@ def test_c4_a_region_in_the_places_box_is_offered_and_unmatched_places_are_named
     assert "SearchListCheck.placesNotFound(" in notes and '"places"' in notes
 
 
+def _js(expression):
+    """The value of an expression over F = the functions of web/search/searchForm.js (node)."""
+    import json, shutil, subprocess
+    node = shutil.which("node")
+    assert node, "node is needed (it is on the GitHub runners)"
+    script = "const F = require(" + json.dumps(os.path.join(ROOT, "web", "search", "searchForm.js")) + ");\nprocess.stdout.write(JSON.stringify(" + expression + "));\n"
+    out = subprocess.run([node, "-e", script], capture_output=True, text=True, timeout=30)
+    assert out.returncode == 0, out.stderr
+    return json.loads(out.stdout)
+
+
+def test_c5_the_form_says_why_a_date_or_an_elevation_cannot_be_searched():
+    """C5: 2020-02-31 and an elevation "high" were sent and found nothing without a reason. The form checks both
+    like its other date checks and says why; the no-results page names them too (SearchHints, ResultViewsTest)."""
+    assert _js('F.dateError("2020-02-31")') == "2020-02-31 is not a date: February 2020 has 29 days."
+    assert _js('F.dateError("2021-02-29")') == "2021-02-29 is not a date: February 2021 has 28 days."
+    assert "year-month-day" in _js('F.dateError("May 2007")')
+    assert "12 months" in _js('F.dateError("2020-13-01")')
+    for good in ("", "2007", "2020-02-29", "2007-5-1", " 2007-05-21 "):
+        assert _js("F.dateError(%r)" % good) is None, good
+    assert _js('F.elevationError("high")') == "Elevation is a number of metres, for example 1200."
+    for good in ("", "1200", "1,200", " -5 "):
+        assert _js("F.elevationError(%r)" % good) is None, good
+    jsp = read("web/search/filters-body.jsp")
+    assert 'id="af_elev_msg"' in jsp and "F.elevationError(" in jsp.replace("window.AntwebSearchForm.", "F.") and "dateError(" in jsp
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 if __name__ == "__main__":

@@ -2238,7 +2238,7 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/ResultViewsTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.ResultViewsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (12 tests)" /tmp/out.txt
+            grep -q "^OK (13 tests)" /tmp/out.txt
             # ListSortTest (2026-12-21): the headings of a place list reverse on a second click and show an arrow
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/ListSortTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.ListSortTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }

@@ -250,4 +250,25 @@ public class ResultViewsTest extends TestCase {
         p.setCollectedBySearchType("contains");
         assertTrue(SearchHints.of(p).isEmpty());
     }
+
+    /** 2026-12-21 (review of #508, C5): a date that cannot be (2020-02-31) and an elevation that is no number
+     *  ("high") found nothing without a reason. The no-results page names the criterion that could not be understood. */
+    public void testHintsForADateThatCannotBeAndAnElevationThatIsNoNumber() {
+        SearchParameters p = new SearchParameters();
+        p.setDateCollected("2020-02-31");
+        p.setDateCollectedSearchType("equals");
+        assertEquals(Arrays.asList("\"2020-02-31\" is not a date: February 2020 has 29 days."), SearchHints.of(p));
+        p.setDateCollected("2020-13-01");
+        assertEquals(Arrays.asList("\"2020-13-01\" is not a date: a year has 12 months. Dates are written year-month-day, for example 2007-05-21."), SearchHints.of(p));
+        p.setDateCollected("2020-02-29");
+        assertTrue(SearchHints.of(p).isEmpty());
+        p.setDateCollected(null);
+        p.setElevation("high");
+        assertEquals(Arrays.asList("Elevation is a number of metres, for example 1200. \"high\" is not a number, so it could not be searched."), SearchHints.of(p));
+        p.setElevation("1,200");
+        assertTrue(SearchHints.of(p).isEmpty());
+        assertNull(SearchHints.dateProblem("2007"));
+        assertNull(SearchHints.dateProblem("2007-5-1"));
+        assertNull(SearchHints.elevationProblem(" -5 "));
+    }
 }
