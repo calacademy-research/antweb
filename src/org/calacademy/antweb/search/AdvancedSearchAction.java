@@ -204,7 +204,10 @@ public class AdvancedSearchAction extends AntwebAction {
 				// a date that is only a year: the line says how it was read ("is in 2007", "is on or after 1 January 2007")
 				String yearWords = "dateCollected".equals(field) ? SearchHints.yearWords(searchModifier, value) : null;
 				if (yearWords != null) { sb.append(label + " " + yearWords); return; }
-				sb.append(label + " " + verb(searchModifier) + " " + (searchModifier == null ? format.capitalizeFirstLetter(value) : format.capitalizeEachWord(value)));
+				// The value as typed (2026-12-21: "Malaise, sifted litter" read "Malaise, Sifted Litter"); a subfamily
+				// or genus with its capital, as AntWeb writes the name whatever the case of a link.
+				boolean higherName = "family".equals(field) || "subfamily".equals(field) || "genus".equals(field);
+				sb.append(label + " " + verb(searchModifier) + " " + (higherName ? format.capitalizeFirstLetter(value.trim()) : value.trim()));
 				return;
 			}
 
