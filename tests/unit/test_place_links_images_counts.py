@@ -143,6 +143,22 @@ def test_list_headings_reverse_and_show_the_sort():
         assert icon in key, icon
 
 
+def test_every_kind_of_place_has_the_same_tool_row():
+    """Region, subregion and bioregion pages had no tools and museums no View images. Every kind of place gets View
+    images, Field Guides and Download Data, each from the page's own place and only with a filter the target has."""
+    src = read("web/common/overviewHeading.jsp")
+    assert "boolean ohTools = overview instanceof Museum || overview instanceof Geolocale || overview instanceof Bioregion" in src
+    assert "overview instanceof org.calacademy.antweb.geolocale.Adm1 || overview instanceof org.calacademy.antweb.geolocale.Country || overview instanceof Project" not in src
+    # a museum's specimens: the search's museum code field, matched exactly
+    assert '"&museumCodeSearchType=equals&museumCode=" + Html.url(((Museum) overview).getCode())' in src
+    assert "CompareImages.placeSearch(overview.getSearchCriteria())" in src
+    # the species list download of a bioregion, and of the page's own place (an adm1 name is not unique)
+    dl = read("src/org/calacademy/antweb/SpeciesListDownloadAction.java")
+    assert "overview instanceof Bioregion" in dl and "new BioregionTaxonDb(connection)" in dl
+    assert "taxa = taxonSetDb.getTaxa(overview);" in dl
+    assert "taxonSetDb.getTaxa(overview.getName())" not in dl.replace("taxa = taxonSetDb.getTaxa(overview.getName());   // a project's list by its key", "")
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 if __name__ == "__main__":

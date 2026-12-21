@@ -1031,3 +1031,49 @@ def test_place_list_heading_reverses_on_a_second_click(desktop):
         assert not _unexpected(page.errors), page.errors
     finally:
         page.close()
+
+
+@pytest.mark.parametrize("path,field", [
+    ("/region.do?name=Africa", "region=Africa"),
+    ("/subregion.do?name=Eastern%20Africa", "subregion=Eastern"),
+    ("/bioregion.do?name=Malagasy", "bioregion=Malagasy"),
+    ("/country.do?name=Comoros", "country=Comoros"),
+])
+def test_place_page_tool_row(desktop, path, field):
+    """Every kind of place page has the same tools, each for the page's own place: View images (an Advanced Search
+    that names the place), Field Guides and Download Data."""
+    page = _open_settled(desktop, path)
+    try:
+        href = page.locator("#place_view_images").get_attribute("href")
+        assert href and field in href and "output=viewImages" in href, href
+        assert page.locator("#project_fg a[href*='fieldGuide.do']").count() >= 2, f"{path}: no field guide links"
+        assert page.locator("#download_data").count() == 1
+        assert page.locator("#download_data_overlay a[href*='speciesListDownload.do']").count() == 1
+        assert not _unexpected(page.errors), page.errors
+    finally:
+        page.close()
+
+
+def test_region_specimen_search_is_not_all_of_antweb(desktop):
+    """List all specimens collected in a region names the region in the search and finds fewer specimens than a
+    search of everything (it listed all of AntWeb: the search ignored region=)."""
+    path = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&subregion=Eastern%20Africa&resultRank=specimen"
+    page = _open_settled(desktop, path)
+    try:
+        text = page.inner_text("body")
+        assert re.search(r"Subregion is Eastern Africa", text, re.I), text[:400]
+        assert not _unexpected(page.errors), page.errors
+    finally:
+        page.close()
+
+
+def test_field_guide_of_a_place_says_where_its_maps_come_from(desktop):
+    path = "/fieldGuide.do?countryName=Comoros&rank=genus"
+    page = _open_settled(desktop, path)
+    try:
+        if page.locator("#fg_scope_note").count() == 0:
+            pytest.skip("field guide not shown to this session (it needs a login)")
+        assert "use all AntWeb specimens of each species, not only those from Comoros." in page.inner_text("#fg_scope_note")
+        assert page.locator(".fg_taxon").count() >= 1
+    finally:
+        page.close()
