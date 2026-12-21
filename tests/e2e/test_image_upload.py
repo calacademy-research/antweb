@@ -304,7 +304,8 @@ def test_report_specimen_links_open_specimen_pages(curator):
     codes = re.findall(r"specimen\.do\?code=([A-Za-z0-9_.-]+)", set_part)
     assert codes, "no specimen links in the Uploaded Specimen Set"
     r = s.get(BASE_URL + "/specimen.do?code=" + codes[0], timeout=TIMEOUT)
-    assert r.status_code == 200 and "is not in the AntWeb database" not in r.text, (codes[0], r.status_code)
+    assert r.status_code == 200 and "No specimen with the code" not in r.text \
+        and "is not in the AntWeb database" not in r.text, (codes[0], r.status_code)
 
 
 def _title_group(page):

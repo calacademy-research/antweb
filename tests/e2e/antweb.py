@@ -189,7 +189,8 @@ def classify(resp: requests.Response) -> Outcome:
         return Outcome("login", resp.status_code, final, title)
     if "permissionDenied.jsp" in final:
         return Outcome("denied", resp.status_code, final, title)
-    if title.startswith("message..."):
+    # "Not found - AntWeb": the message page of a missing specimen code or name (util.NotFound, 2026-12-21)
+    if title.startswith("message...") or title.startswith("Not found"):
         return Outcome("message", resp.status_code, final, title)
     if 200 <= resp.status_code < 400:
         return Outcome("ok", resp.status_code, final, title)

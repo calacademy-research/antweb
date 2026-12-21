@@ -259,7 +259,7 @@ def test_autocomplete_suggests_names():
     ("/description.do?genus=zzznotagenus&rank=genus", "Taxon not found"),
     ("/browse.do?genus=zzznotagenus&rank=genus", "Taxon not found"),
     ("/images.do?genus=zzznotagenus&rank=genus", "Taxon not found"),
-    ("/description.do?taxonName=zzznotataxon", "zzznotataxon does not exist in the database"),
+    ("/description.do?taxonName=zzznotataxon", "Nothing in AntWeb matches zzznotataxon."),
     ("/description.do?genus=camponotus&rank=specimen", "Description.do requests are for taxa, not specimens."),
     ("/description.do?genus=camponotus&rank=zzbadrank", "Bad rank:zzbadrank"),
     ("/description.do?project=allantwebants", "Taxon not found."),
