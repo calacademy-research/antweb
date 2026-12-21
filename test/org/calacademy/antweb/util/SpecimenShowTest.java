@@ -170,4 +170,25 @@ public class SpecimenShowTest extends TestCase {
         assertEquals("Mystrium", SpecimenShow.rowTaxon("mystrium", null));
         assertEquals("", SpecimenShow.rowTaxon(null, null));
     }
+
+    public void testCollectionAndLocalityTitles() {
+        assertEquals("Collection BLF01862 - AntWeb", SpecimenShow.placeTitle("Collection", "BLF01862"));
+        assertEquals("Locality Mah\u00e9 Mont Copolia 520 - AntWeb", SpecimenShow.placeTitle("Locality", " Mah\u00e9 Mont Copolia 520 "));
+        assertEquals("Locality - AntWeb", SpecimenShow.placeTitle("Locality", null));
+        assertEquals("Collection - AntWeb", SpecimenShow.placeTitle("Collection", " "));
+    }
+
+    public void testACollectionOpensInTheSearch() {
+        String href = SpecimenShow.collectionSearchHref(APP, "BLF1862(01)-11");
+        assertEquals(APP + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&resultRank=specimen"
+            + "&collectionCodeSearchType=equals&collectionCode=%22BLF1862%2801%29-11%22", href);
+    }
+
+    public void testDatesOfACollectionStayIso() {
+        assertEquals("2008-09-16", SpecimenShow.dateRange("2008-09-16", null));
+        assertEquals("2008-09-16", SpecimenShow.dateRange("2008-09-16", "2008-09-16"));
+        assertEquals("2008-09-16 to 2008-09-20", SpecimenShow.dateRange("2008-09-16", " 2008-09-20 "));
+        assertEquals("2008-09-20", SpecimenShow.dateRange("", "2008-09-20"));
+        assertEquals("", SpecimenShow.dateRange(null, null));
+    }
 }
