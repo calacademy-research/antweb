@@ -98,6 +98,8 @@
 	  } else {
 	    use_thumb = reallyCookie.getValue();
 	  }
+	  // the shot the address names (imgView=) comes first; else the one chosen last (cookie thumbs)
+	  if (request.getParameter("imgView") != null) use_thumb = org.calacademy.antweb.util.PageScope.shot(request.getParameter("imgView"));
 	  choice_is = use_thumb;
 	%>
 	  <%-- 2026-10-27 (Brian Fisher): images of the ant + label images, "5 Images + label" (ImageCounts). --%>

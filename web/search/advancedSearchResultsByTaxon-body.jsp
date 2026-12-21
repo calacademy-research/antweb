@@ -156,6 +156,8 @@ Select All
     } else {
        use_thumb = reallyCookie.getValue();   
     }
+    // the shot the address names (imgView=) comes first; else the one chosen last (cookie thumbs)
+    if (request.getParameter("imgView") != null) use_thumb = org.calacademy.antweb.util.PageScope.shot(request.getParameter("imgView"));
     String choice_is = use_thumb;
     String profile = "p";
     String dorsal = "d";    

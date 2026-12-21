@@ -53,14 +53,14 @@
 
 <%
     java.util.ArrayList<Taxon> theChildren = showTaxon.getChildren();
+    // a taxon without a list of children: an empty page, not an error
+    if (theChildren == null) theChildren = new java.util.ArrayList<Taxon>();
 
     String orderBy = (String) request.getParameter("orderBy"); // "subgenera";
     if (orderBy != null) {
       A.log("mapComparison-body.jsp sorting...");
       Taxon.sortTaxa(orderBy, theChildren);
     }
-
-    if (theChildren == null) AntwebUtil.log("mapComparison-body.jsp theChildren is null");
 
     int total = theChildren.size();
 

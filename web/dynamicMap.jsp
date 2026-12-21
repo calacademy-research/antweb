@@ -20,7 +20,7 @@
     // bigMap.do (BigMapAction) gives the map and its taxon with the request: the title names this request's taxon
     // (mapTaxon), not the one another page left in the session; so does the search's map output (SearchAction). The
     // map of chosen results (mapResults.do) still comes with the session.
-    boolean mapOfThisRequest = request.getAttribute("map") != null;
+    boolean mapOfThisRequest = request.getAttribute("map") instanceof org.calacademy.antweb.Map;
     Taxon titleTaxon = taxon;
     if (mapOfThisRequest) {
         titleTaxon = request.getAttribute("mapTaxon") instanceof Taxon ? (Taxon) request.getAttribute("mapTaxon") : null;

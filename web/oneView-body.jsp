@@ -131,6 +131,8 @@ function changeView(newView, linkParams, showRank) {
 
 <%
    java.util.ArrayList theChildren = showTaxon.getChildren();
+   // a taxon without a list of children: an empty page, not an error
+   if (theChildren == null) theChildren = new java.util.ArrayList();
    //java.util.ArrayList theChildren = mykids;
    java.util.Iterator iterator = theChildren.iterator();
    int index = 1;
@@ -155,6 +157,8 @@ function changeView(newView, linkParams, showRank) {
    } else {
        use_thumb = reallyCookie.getValue();
    }
+   // the shot the address names (imgView=) comes first; else the one chosen last (cookie thumbs)
+   if (request.getParameter("imgView") != null) use_thumb = org.calacademy.antweb.util.PageScope.shot(request.getParameter("imgView"));
    String choice_is = use_thumb;
    String all = new String();
    all = "a";
