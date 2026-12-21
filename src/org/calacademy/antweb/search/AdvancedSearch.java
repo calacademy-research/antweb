@@ -531,7 +531,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
     /**
      * View images (2026-12-18, Brian Fisher; replaces the old comparison of selected specimens): every image of the
      * search's specimens, one row a specimen, MAX_SPECIMENS a page. A pasted list of codes keeps its order (pages over
-     * its distinct codes); any other search is ordered by taxon name and code. No species limit.
+     * its distinct codes); any other search is ordered by genus, species, subspecies and code. No species limit.
      */
     public CompareImages viewImages(int page) throws SearchException, SQLException {
         return images(true, page);
@@ -577,7 +577,9 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 int total = rset.next() ? rset.getInt(1) : 0;
                 rset.close();
                 int p = CompareImages.clampPage(page, total);
-                query = "select sp.code" + from + where + " group by sp.code order by min(sp.taxon_name), sp.code limit "
+                // by name, then code, as the page's line says (2026-12-21: taxon_name starts with the subfamily, so the
+                // pages ran by subfamily); "(indet)" after the named species of its genus, as in the specimen list
+                query = "select sp.code" + from + where + " group by sp.code order by min(sp.genus), min(sp.species like '(%'), min(sp.species), min(sp.subspecies), sp.code limit "
                     + CompareImages.MAX_SPECIMENS + " offset " + ((p - 1) * CompareImages.MAX_SPECIMENS);
                 rset = stmt.executeQuery(query);
                 List<String> slice = new ArrayList<>();
