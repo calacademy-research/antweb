@@ -283,6 +283,16 @@ def test_c16_the_field_guide_of_a_search_needs_no_login():
     assert "Check.loginForFeature(request)" in action[action.index("if (Output.DOWNLOAD.equals(output)) {"):][:400]
 
 
+def test_c17_every_taxon_not_found_path_shows_the_not_found_page():
+    """C17: a taxon that does not exist was answered with the raw line "Taxon not found for family:null
+    subfamily:null genus:..." (or a bare "Taxon not found.") on the plain message page. Every such path of the taxon
+    pages and of a taxon's field guide answers with the not-found page (title, plain sentence, links: NotFound)."""
+    for src in ("src/org/calacademy/antweb/BrowseAction.java", "src/org/calacademy/antweb/search/FieldGuideAction.java"):
+        code = read(src)
+        assert '"Taxon not found for "' not in code and '"Taxon not found."' not in code and '"Taxon not found"' not in code, src
+        assert "NotFound.taxon(" in code and "NotFound.forward(" in code, src
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 if __name__ == "__main__":
