@@ -71,6 +71,18 @@ public class SpecimenShowTest extends TestCase {
         assertTrue(SpecimenShow.overviewShots(null).isEmpty());
     }
 
+    public void testOtherViewsWithOddNumbersAreStillShown() {
+        // a key whose number is followed by a letter, or is too long for an int: sorted, not an error
+        Hashtable<String, SpecimenImage> h = new Hashtable<>();
+        for (String key : new String[] {"v99999999999", "v2b", "v1"}) {
+            SpecimenImage image = new SpecimenImage();
+            image.setCode("casent0101234");
+            image.setShot("v");
+            h.put(key, image);
+        }
+        assertEquals(Arrays.asList("v1", "v2b", "v99999999999"), SpecimenShow.overviewShots(h));
+    }
+
     public void testBaseCodeOfAPart() {
         assertEquals("casent0136793", SpecimenShow.baseCode("casent0136793-d01"));
         assertEquals("CASENT0136793", SpecimenShow.baseCode("CASENT0136793-D12"));
