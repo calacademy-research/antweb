@@ -302,4 +302,19 @@ public class SearchRulesTest extends TestCase {
         assertEquals(Arrays.asList("zzz"), org.calacademy.antweb.search.SearchListCheck.namesNotFound(
             Arrays.asList("ampono", "zzz", "Mystrium rogeri"), rows, true));
     }
+
+    /** 2026-12-21 (review of #508, C4): after "Search anyway" the results say which entered places matched nothing
+     *  (the search silently used the rest). Rows: country, island country, adm1, adm2 of the specimens found. */
+    public void testPlacesOfTheBoxThatFoundNothing() {
+        java.util.List<String[]> rows = Arrays.asList(new String[] {"Comoros", null, "Anjouan", null},
+            new String[] {"France", "R\u00E9union", "Saint-Paul", null}, new String[] {"United States", null, "Georgia", "Clarke"});
+        assertEquals(Arrays.asList("Madagasgar", "country:Georgia", "adm1:Georgia (Mexico)"),
+            org.calacademy.antweb.search.SearchListCheck.placesNotFound(
+                Arrays.asList("comoros", "Madagasgar", "Reunion", "clarke", "country:Georgia", "adm1:Georgia (United States)", "adm1:Georgia (Mexico)", "adm2:Clarke"), rows));
+        // a former province is found by one of its regions
+        assertTrue(org.calacademy.antweb.search.SearchListCheck.placesNotFound(Arrays.asList("Antsiranana"),
+            Arrays.asList(new String[][] {{"Madagascar", null, "Diana", null}})).isEmpty());
+        assertEquals("1 of 2 places found no specimens in this search: Madagasgar",
+            org.calacademy.antweb.search.SearchListCheck.message("places", 2, Arrays.asList("Madagasgar")));
+    }
 }

@@ -104,6 +104,20 @@ def test_c3_result_views_are_headed_with_their_view_names():
         assert "Mapping Search Results" not in read(src), src
 
 
+def test_c4_a_region_in_the_places_box_is_offered_and_unmatched_places_are_named():
+    """C4: "africa" in the Places box said "No place called africa". The check names a region, subregion or
+    bioregion as such (PlaceCheck status "region") and the page offers to search it; after "Search anyway" the
+    results name the entered places that matched nothing (AdvancedSearch.listsNotFound, SearchListCheck.placesNotFound)."""
+    jsp = read("web/search/filters-body.jsp")
+    assert 'r.status === "region"' in jsp and '"af_place_region_"' in jsp, "the page does not offer the region"
+    assert " is a " in jsp and "not a country or adm1" in jsp
+    suggest = read("src/org/calacademy/antweb/search/SuggestAction.java")
+    assert '"region"' in suggest and '"subregion"' in suggest and '"bioregion"' in suggest, "regions and bioregions are not given to the check"
+    search = read("src/org/calacademy/antweb/search/AdvancedSearch.java")
+    notes = method(search, "public List<String> listsNotFound()")
+    assert "SearchListCheck.placesNotFound(" in notes and '"places"' in notes
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 if __name__ == "__main__":
