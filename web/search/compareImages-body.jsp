@@ -62,6 +62,7 @@
 #compare_images .ci_suggested { border:1px solid #2e7d32; color:#2e7d32; border-radius:3px; padding:0 5px; margin-right:4px; font-size:12px; }
 #compare_images .ci_type { background:#b00020; color:#fff; border-radius:3px; padding:1px 6px; margin-right:4px; font-size:12px; text-transform:capitalize; }
 #compare_images .ci_none { color:#767676; background:#f3f3f3; padding:24px 8px; text-align:center; }
+#compare_images .ci_other_caste { color:#555; background:#fff8dc; border-left:4px solid #c8a200; padding:4px 8px; margin:0 0 4px; font-size:12px; }
 /* Zoom to an area (2026-12-15, two students of the Madagascar ant team): a box drawn on one image; every image of
    that view shows the same part of its frame, from the high JPEG; each can be dragged to adjust. */
 #compare_images.ci_picking .ci_tile img { cursor:crosshair; }
@@ -709,6 +710,15 @@
     var seen = {};
     return list.filter(function (sp) { if (seen[sp.caste]) return false; seen[sp.caste] = 1; return true; });
   }
+  // A column without an image of the chosen caste and view (2026-12-21: a species with images showed "No head image
+  // of a worker" because the page opens on Worker): its first specimen of another caste that has the view, castes in
+  // their usual order; null when the species has no image of the view at all, or every caste is shown.
+  function otherCaste(c) {
+    if (state.caste === 'all') return null;
+    var list = c.specimens.filter(function (sp) { return has(sp, state.view, 'all'); }).map(function (sp, i) { return [sp, i]; })
+      .sort(function (a, b) { return casteRank(a[0].caste) - casteRank(b[0].caste) || a[1] - b[1]; });
+    return list.length ? list[0][0] : null;
+  }
   // With "One per species" under "All": the castes any column shows, so every column has a row for each.
   function oneRows() {
     var present = {};
@@ -820,6 +830,8 @@
       head.appendChild(a);
       var tiles = [];
       var list = chosen(c);
+      var other = list.length ? null : otherCaste(c);   // shown instead of nothing, with its caste named
+      if (other) list = [other];
       var gaps = {};   // "One per species" under "All": the caste of a row this column has no specimen for
       if (rows) list = rows.map(function (caste) {
         for (var i = 0; i < list.length; i++) if (list[i].caste === caste) return list[i];
@@ -848,10 +860,15 @@
       // ("7 worker specimens of 13", 2026-12-21)
       var all13 = c.specimens.length, n13 = ns.toLocaleString('en-US');
       head.appendChild(text('span', 'ci_count', ns === 0 ? 'no image'
+        : other ? 'no ' + casteName(state.caste) + ' image'
         : ns < all13 && state.caste !== 'all' ? n13 + ' ' + casteName(state.caste) + (ns === 1 ? ' specimen' : ' specimens') + ' of ' + all13.toLocaleString('en-US')
         : ns < all13 ? n13 + ' of ' + all13.toLocaleString('en-US') + ' specimens'
         : n13 + (ns === 1 ? ' specimen' : ' specimens')));
       col.appendChild(head);
+      if (other) {
+        col.appendChild(text('div', 'ci_other_caste', 'No ' + (all ? '' : viewName(state.view) + ' ') + 'image of a ' + casteName(state.caste)
+          + ': a ' + casteName(other.caste).replace(/^caste not given$/, 'specimen without a caste') + ' is shown.'));
+      }
       if (!tiles.length) {
         col.appendChild(text('div', 'ci_none', 'No ' + (all ? '' : viewName(state.view) + ' ') + 'image' + (state.caste === 'all' ? '' : ' of a ' + casteName(state.caste)) + '.'));
       }
