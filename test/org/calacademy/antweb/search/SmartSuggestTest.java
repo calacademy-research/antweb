@@ -122,4 +122,16 @@ public class SmartSuggestTest extends TestCase {
         for (SmartSuggest.Item i : names) labels.add(i.label);
         assertEquals(Arrays.asList("Lasius", "Lasiophanes", "Lasius ab", "Lasius niger", "Acropyga lasia"), labels);
     }
+
+    /** 2026-12-21 (review of #508, C7): "rogeri" listed 42 Rogeria names before the species named rogeri, and the
+     *  list was cut at 50. A species whose epithet is the typed word exactly comes first. */
+    public void testSpeciesNamedExactlyAsTypedComeFirst() {
+        List<String> all = new java.util.ArrayList<>(Arrays.asList("Rogeria", "Rogeria alzatei", "Rogeria belti", "Mystrium rogeri", "Rogeria rogeri x", "Camponotus rogeri"));
+        List<SmartSuggest.Item> names = SmartSuggest.build("rogeri", lookup(all), lookup(PLACES), List.of(), 50).names;
+        assertEquals("Camponotus rogeri", names.get(0).label);
+        assertEquals("Mystrium rogeri", names.get(1).label);
+        assertEquals("Rogeria", names.get(2).label);
+        // the genus typed in full is still first among its species
+        assertEquals("Mystrium", build("Mystrium", List.of()).names.get(0).label);
+    }
 }

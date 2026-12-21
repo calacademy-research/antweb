@@ -157,6 +157,14 @@ def test_c6_the_images_tab_letters_are_in_order_and_a_new_shot_keeps_the_page():
     assert 'String imgViewTarget = HttpUtil.getTargetMinusParam(request, "imgView");' in views
 
 
+def test_c7_the_matches_page_says_how_to_see_the_rest_of_a_cut_list():
+    """C7: the list of matches was cut at 50 with "Type more to narrow the list". It also links the search that
+    lists every name holding the typed text (species named exactly as typed come first: SmartSuggestTest)."""
+    body = read("web/search/smartResults-body.jsp")
+    assert 'id="smart_all_names"' in body and "resultRank=species" in body and "searchType=contains" in body
+    assert "SmartSuggest.PER_GROUP_LIST" in body
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 if __name__ == "__main__":
