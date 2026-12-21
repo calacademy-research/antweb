@@ -77,4 +77,83 @@ public class TaxonPagesTest extends TestCase {
         assertEquals("species", TaxonPages.mapLegendBy("species"));
         assertEquals("species", TaxonPages.mapLegendBy(null));
     }
+
+    public void testThreeKindsOfNameNote() {
+        // a current name, and the statuses that never had a note: nothing
+        assertEquals(TaxonPages.NAME_CURRENT, TaxonPages.nameKind("valid", "myrmicinaepheidole megacephala", false));
+        assertEquals(TaxonPages.NAME_CURRENT, TaxonPages.nameKind("homonym", "formicinaecamponotus x", false));
+        assertNull(TaxonPages.nameNoteHtml(TaxonPages.NAME_CURRENT, "species", "Pheidole megacephala", "valid", null));
+        // a synonym or other name that is not current
+        assertEquals(TaxonPages.NAME_OLD, TaxonPages.nameKind("synonym", "dolichoderinaeiridomyrmex humilis", true));
+        assertEquals(TaxonPages.NAME_OLD, TaxonPages.nameKind("obsolete combination", "dolichoderinaeiridomyrmex humilis", false));
+        String old = TaxonPages.nameNoteHtml(TaxonPages.NAME_OLD, "species", "Iridomyrmex humilis", "synonym",
+            "<a href=\"x\"><i>Linepithema humile</i></a>");
+        assertTrue(old, old.contains("<b><i>Iridomyrmex humilis</i> is an old name.</b> The current name is <a href=\"x\"><i>Linepithema humile</i></a>."));
+        assertTrue(old, old.contains("id=\"name_note\"") && !old.contains("color=red") && !old.contains("Not a Valid"));
+        String oldNoCurrent = TaxonPages.nameNoteHtml(TaxonPages.NAME_OLD, "species", "Formica <x>", "unavailable", null);
+        assertTrue(oldNoCurrent, oldNoCurrent.contains("Formica &lt;x&gt;</i> is an old name</b> (unavailable)."));
+        // a morphospecies is not an error
+        assertEquals(TaxonPages.NAME_MORPHO, TaxonPages.nameKind("morphotaxon", "myrmicinaepheidole mg01", false));
+        String morpho = TaxonPages.nameNoteHtml(TaxonPages.NAME_MORPHO, "species", "Pheidole mg01", "morphotaxon", null);
+        assertTrue(morpho, morpho.contains(">Morphospecies: an undescribed species under a working code name.<") && !morpho.contains("red"));
+        // identified to genus only
+        assertEquals(TaxonPages.NAME_INDET, TaxonPages.nameKind("indetermined", "myrmicinaepheidole (indet)", false));
+        assertEquals(TaxonPages.NAME_INDET, TaxonPages.nameKind("morphotaxon", "myrmicinaepheidole (indet)", false));
+        assertTrue(TaxonPages.nameNoteHtml(TaxonPages.NAME_INDET, "species", "Pheidole (indet)", "indetermined", null)
+            .contains(">Specimens identified to genus only.<"));
+        // a name AntWeb does not know from AntCat
+        assertEquals(TaxonPages.NAME_NOT_VALID, TaxonPages.nameKind("unrecognized", "myrmicinaepheidole nova", false));
+        assertEquals(TaxonPages.NAME_MORPHO, TaxonPages.nameKind("unrecognized", "myrmicinaepheidole jtl-012", false));
+        assertTrue(TaxonPages.nameNoteHtml(TaxonPages.NAME_NOT_VALID, "species", "Pheidole nova", "unrecognized", null)
+            .contains("<b><i>Pheidole nova</i> is not a current valid name</b> (unrecognized)."));
+
+        // an old name with no specimens of its own offers no image or comparison tools; with specimens it does
+        assertTrue(TaxonPages.hidesImageTools(TaxonPages.NAME_OLD, 0));
+        assertFalse(TaxonPages.hidesImageTools(TaxonPages.NAME_OLD, 3));
+        assertFalse(TaxonPages.hidesImageTools(TaxonPages.NAME_MORPHO, 0));
+        assertFalse(TaxonPages.hidesImageTools(TaxonPages.NAME_CURRENT, 0));
+        // AntCat and Plazi do not know code names and indet names
+        assertFalse(TaxonPages.inCatalogues(TaxonPages.NAME_MORPHO));
+        assertFalse(TaxonPages.inCatalogues(TaxonPages.NAME_INDET));
+        assertTrue(TaxonPages.inCatalogues(TaxonPages.NAME_OLD));
+        assertTrue(TaxonPages.inCatalogues(TaxonPages.NAME_CURRENT));
+    }
+
+    public void testOverviewWords() {
+        assertEquals("Antarctica", TaxonPages.regionLabel("Antarctica_region"));
+        assertEquals("Africa", TaxonPages.regionLabel("Africa"));
+        assertEquals("", TaxonPages.regionLabel(null));
+        // empty page text gets no heading for visitors
+        assertFalse(TaxonPages.hasText(null));
+        assertFalse(TaxonPages.hasText("  <p>&nbsp;</p>\n<br> "));
+        assertTrue(TaxonPages.hasText("<p>Nests in rotten wood.</p>"));
+        assertTrue(TaxonPages.hasText("<p><img src=\"x.jpg\"></p>"));
+    }
+
+    private static final String HISTORY = "<div class=\"antcat_taxon\"><p>Extant: 12 valid species</p><p>Fossil: 1 valid species</p>"
+        + "<div><b><i>Adetomyrma</i></b> <a href=\"r\">Ward, 1994</a>: 160. Type-species: <a href=\"t\"><i>Adetomyrma venatrix</i></a>, by original designation."
+        + " Primary type information: Holotype, MADAGASCAR. Secondary type information: 2 paratypes. Type notes: none. <a href=\"c\">AntCat</a></div>"
+        + "<p><b>Taxonomic history</b></p><div><div>Combination in <i>Amblyopone</i>: X.</div></div>"
+        + "<div><div><div>References</div><div>Y</div></div></div></div>";
+
+    public void testTaxonomicHistoryIsCutAfterItsFirstLines() {
+        String[] parts = TaxonPages.splitHistory(HISTORY);
+        assertTrue(parts[0], parts[0].startsWith("<div class=\"antcat_taxon\"><p>Extant: 12 valid species</p><p>Fossil: 1 valid species</p><div><b><i>Adetomyrma</i></b>"));
+        assertTrue(parts[0], parts[0].endsWith("<a href=\"c\">AntCat</a></div></div>"));
+        assertEquals("<div class=\"antcat_taxon\"><p><b>Taxonomic history</b></p><div><div>Combination in <i>Amblyopone</i>: X.</div></div>"
+            + "<div><div><div>References</div><div>Y</div></div></div></div>", parts[1]);
+        // nothing after the first lines: one part, no control
+        String shortHistory = "<div class=\"antcat_taxon\"><p>Extant: 1 valid species</p><div><b>A</b></div></div>";
+        assertEquals(shortHistory, TaxonPages.splitHistory(shortHistory)[0]);
+        assertEquals("", TaxonPages.splitHistory(shortHistory)[1]);
+        // not AntCat's layout: left whole
+        assertEquals("<p>Old text</p>", TaxonPages.splitHistory("<p>Old text</p>")[0]);
+        assertEquals("", TaxonPages.splitHistory("<p>Old text</p>")[1]);
+        assertEquals("", TaxonPages.splitHistory(null)[0]);
+        // the type fields AntCat's export labels, each on a line of its own
+        String lines = TaxonPages.typeFieldLines(parts[0]);
+        assertTrue(lines, lines.contains("by original designation.<br><b>Primary type information:</b> Holotype, MADAGASCAR."
+            + "<br><b>Secondary type information:</b> 2 paratypes.<br><b>Type notes:</b> none. <a"));
+        assertEquals("no labels, no change", "<div>x</div>", TaxonPages.typeFieldLines("<div>x</div>"));
+    }
 }

@@ -1051,3 +1051,38 @@ def test_enlarged_map_says_how_much_it_shows(desktop):
     finally:
         page.close()
 
+
+def test_old_name_page_says_so_and_links_the_current_name(desktop):
+    """A synonym reached from search was a near-empty page with a small red "Note: Not a Valid Taxon Name". It now
+    says "<name> is an old name. The current name is <link>." at the top, without redirecting, and offers no image or
+    comparison tools when the old name has no specimens of its own."""
+    page = _open_settled(desktop, "/description.do?genus=iridomyrmex&species=humilis&rank=species&project=allantwebants")
+    try:
+        assert "description.do" in page.url and "iridomyrmex" in page.url.lower(), "the page redirected: " + page.url
+        note = page.locator("#name_note")
+        assert note.count() == 1, "no note at the top of the page"
+        text = note.inner_text()
+        assert "is an old name" in text and "The current name is" in text, text
+        assert "Linepithema humile" in note.locator("a").first.inner_text()
+        assert "Not a Valid Taxon Name" not in page.inner_text("body")
+        if page.locator("#taxon_tab_map").count() == 0:   # no specimens under the old name
+            assert page.locator("#taxon_view_images").count() == 0 and page.locator("#taxon_compare_species").count() == 0
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_long_taxonomic_history_opens_on_request(desktop):
+    """The AntCat history came first and ran for screens (about 15 on Formicidae). Its first lines stay; the rest
+    opens with "Show full taxonomic history"."""
+    page = _open_settled(desktop, "/description.do?family=formicidae&rank=family&project=allantwebants")
+    try:
+        more = page.locator("#taxonomic_history_more")
+        assert more.count() == 1
+        assert not more.locator("div").first.is_visible(), "the full history is open at page load"
+        more.locator("summary").click()
+        assert more.locator("div").first.is_visible()
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+

@@ -179,6 +179,51 @@ process.stdout.write(JSON.stringify({ atLoad, offScreen, after: drawn }));
     assert r["after"].count("draw") == 1 and r["after"][:2] == ["disconnect", "draw"], r
 
 
+def test_name_notes_replace_the_red_not_valid_note():
+    """Finding 3: a synonym, a morphospecies and an "(indet)" name all showed a small red "Note: Not a Valid Taxon
+    Name". Three plain notes at the top of the page instead (TaxonPages.nameNoteHtml), on the three tabs; no redirect."""
+    note = read("web/common/nameNote.jsp")
+    assert "TaxonPages.nameNoteHtml(" in note and "TaxonPages.nameKind(" in note
+    for page in ("web/taxonPage-body.jsp", "web/showBrowse-body.jsp", "web/imagePage-body.jsp"):
+        body = read(page)
+        assert '<%@ include file="/common/nameNote.jsp" %>' in body, page
+        assert body.index("/common/nameNote.jsp") < body.index("/common/taxonomicHierarchy.jsp"), page + ": the note is not at the top"
+    flag = read("web/common/flagInclude.jsp")
+    assert "taxon instanceof Specimen" in flag.split("Not a Valid Taxon Name")[0].split("isAnt()")[1], \
+        "taxon pages still show the red note"
+    overview = read("web/taxonPage-body.jsp")
+    assert "<h2>Current Valid Name:</h2>" not in overview, "the current name is in the note at the top"
+    assert "sendRedirect" not in note
+    # old names without specimens offer no image or comparison tools; AntCat and Plazi links not on code names
+    tools = read("web/common/pageToolLinks.jsp")
+    assert "TaxonPages.hidesImageTools(" in tools
+    assert "TaxonPages.inCatalogues(" in read("web/common/viewInAntCat.jsp")
+    assert "TaxonPages.inCatalogues(" in read("web/common/siteNav.jsp")
+    plazi = overview[overview.index("TreatmentBank search instead"):overview.index("tb.plazi.org")]
+    assert "TaxonPages.inCatalogues(" in plazi
+
+
+def test_overview_wording_and_order():
+    """Findings 4, 14 and 15 on the Overview tab."""
+    dist = read("web/distribution.jsp")
+    assert "Not found on any curated Geolocale/Taxon lists" not in dist
+    assert "Not on any country or region species list yet." in dist
+    # only when true: no country list and no bioregion list has the name
+    before = dist[:dist.index("Not on any country or region species list yet.")]
+    assert "bioregions == null || bioregions.isEmpty()" in before[-500:], "the note is shown although a bioregion list has the name"
+    assert "TaxonPages.regionLabel(region)" in dist, '"Antarctica_region" is printed as stored'
+    page = read("web/taxonPage-body.jsp")
+    # the long AntCat history is cut after its first lines, the rest behind a control
+    assert "TaxonPages.splitHistory(" in page and 'id="taxonomic_history_more"' in page and "Show full taxonomic history" in page
+    assert "TaxonPages.typeFieldLines(" in page
+    # Homonyms come after the taxonomic history, not as the first content of the page
+    assert page.index("<h3>Homonyms:</h3>") > page.index("TaxonPages.splitHistory("), "Homonyms still come first"
+    # empty page-text fields show no heading to visitors
+    field = read("web/common/descEdit/taxonEditFieldCK.jsp")
+    assert "canEditDesc || org.calacademy.antweb.TaxonPages.hasText(" in field
+    assert "TaxonPages.number(n)" in read("src/org/calacademy/antweb/PlaceTaxonNotes.java"), '"8584 specimens" has no separator'
+
+
 TESTS = [
     test_map_legend_lists_genera_on_a_subfamily_map_and_indet_last,
     test_map_popup_shows_locality_country_and_date,
@@ -186,6 +231,8 @@ TESTS = [
     test_family_map_says_why_and_offers_the_subfamily_maps,
     test_every_taxon_page_has_the_same_tabs,
     test_old_map_comparison_draws_a_map_when_it_scrolls_into_view,
+    test_name_notes_replace_the_red_not_valid_note,
+    test_overview_wording_and_order,
 ]
 
 if __name__ == "__main__":
