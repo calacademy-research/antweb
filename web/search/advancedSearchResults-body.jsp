@@ -191,7 +191,6 @@ if (size < 1) { %>
 <%@ include file="/search/searchPager.jsp" %>
 
     <%@ include file="/common/pageToolsSearch.jsp" %>
-    <%@ include file="/search/download_results.jsp" %>
     </div>
 </div>
     <%@include file="/specimenReport.jsp" %> 

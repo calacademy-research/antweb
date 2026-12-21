@@ -48,11 +48,26 @@
   <span class="tb_group">
     <a id="tb_compare_images" onclick="return tbWithTicked(this);" class="tb_button"<%= "compareImages".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=compareImages" title="The images of up to 10 species side by side; with more, choose which">Compare images</a>
     <a id="tb_field_guide" onclick="return tbWithTicked(this);" class="tb_button"<%= "fieldGuide".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=fieldGuide" title="A field guide of the species of this search (up to <%= org.calacademy.antweb.search.SearchAction.FIELD_GUIDE_MAX_SPECIES %>): images, a map and the habitats of each. You need to be logged in.">Field guide</a>
-<%      if (ciOnList) { %>
-    <a id="tb_download" class="tb_button" href="#download" onclick="if (typeof loadSearchResultsData === 'function') { loadSearchResultsData('<%= ciApp %>'); return false; }" title="Download these specimen records">Download</a>
-<%      } %>
+<%      // Download (2026-12-21): a direct link, the tab-delimited file of THIS search from its parameters; a list by
+        // species (genus, subfamily) downloads its table, with a second link for the specimen records.
+        String ciRank = request.getParameter("resultRank");
+        int ciCap = org.calacademy.antweb.util.DownloadLimits.MAX_RECORDS;
+        String ciFileRank = ciByTaxon ? org.calacademy.antweb.util.Html.url(ciRank) : "specimen";
+        String ciFileTitle = ciByTaxon ? "This table as a tab-delimited file. You need to be logged in."
+            : "The specimen records of this search as a tab-delimited file (up to " + org.calacademy.antweb.util.DownloadLimits.count(ciCap) + "). You need to be logged in."; %>
+    <a id="tb_download" class="tb_button" rel="nofollow" href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;resultRank=<%= org.calacademy.antweb.util.Html.escAttr(ciFileRank) %>&amp;output=download" title="<%= ciFileTitle %>">Download</a>
   </span>
 </nav>
+<%      if (ciByTaxon) { %>
+<p id="tb_download_more" style="margin:0 0 6px; font-size:13px;"><a id="tb_download_specimens" rel="nofollow" href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;resultRank=specimen&amp;output=download" title="One row per specimen, as a tab-delimited file (up to <%= org.calacademy.antweb.util.DownloadLimits.count(ciCap) %>). You need to be logged in.">Download specimen records</a></p>
+<%      }
+        // the specimen list knows how many the search finds: say when the file will not hold them all
+        if (ciPaging instanceof org.calacademy.antweb.search.SearchPaging) {
+            int ciTotal = ((org.calacademy.antweb.search.SearchPaging) ciPaging).getTotal();
+            if (org.calacademy.antweb.util.DownloadLimits.isCapped(ciTotal, org.calacademy.antweb.util.DownloadLimits.capFor(org.calacademy.antweb.util.LoginMgr.isAdmin(request)))) { %>
+<p id="tb_download_cap" style="margin:0 0 6px; font-size:13px; color:#555;">Download gives the first <%= org.calacademy.antweb.util.DownloadLimits.count(ciCap) %> of these <%= org.calacademy.antweb.util.DownloadLimits.count(ciTotal) %> specimens. <%= org.calacademy.antweb.util.DownloadLimits.CONTACT %></p>
+<%          }
+        } %>
 <div style="margin:6px 0"><%@ include file="/common/feedbackButton.jsp" %></div>
 <script>
 // Ticked species (the species list, advancedSearchResultsByTaxon-body.jsp): View images, Map, Compare images and Field guide use them when any

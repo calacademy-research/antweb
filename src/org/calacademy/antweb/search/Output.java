@@ -23,6 +23,9 @@ public final class Output {
     /** The field guide of the species of the search, from the search's own address (2026-12-21). */
     public static final String FIELD_GUIDE = "fieldGuide";
 
+    /** The tab-delimited file of the search: specimen records, or the species table when resultRank is a taxon rank (2026-12-21). */
+    public static final String DOWNLOAD = "download";
+
     public Output() {
     }
     

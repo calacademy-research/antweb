@@ -136,7 +136,6 @@ Sorry, nothing matches your request.
         <div id="totalcount" style="display:none;"><%= resultSetModifier %></div>
         <div id="imagecount" style="display:none;"><%= resultSetModifier %></div>
     <%@ include file="/common/pageToolsTaxonSearch.jsp" %>
-    <%@ include file="/search/download_results.jsp" %>
 
     </div>
 </div>
