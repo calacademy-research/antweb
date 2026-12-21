@@ -1861,7 +1861,7 @@ def test_specimen_tabs_and_title_on_every_view(desktop, view):
     page = _open_settled(desktop, SPECIMEN_VIEWS[view])
     try:
         got = page.evaluate(SPECIMEN_TABS_JS)
-        if got is None and "is not in the AntWeb database" in page.content():
+        if got is None and ("No specimen with the code" in page.content() or page.title().startswith("Not found")):
             pytest.skip(f"{SPECIMEN_CODE}: no such specimen on this server")
         assert got, f"{view}: no #specimen_tabs"
         assert got["tabs"] == ["Overview", "Images", "Map"], f"{view}: tabs {got['tabs']}"
@@ -1929,14 +1929,18 @@ def test_type_specimen_has_a_labelled_badge_on_every_view(desktop):
     """CASENT0101371 (a paralectotype): "Type status: ..." by the title on Overview, Images and Map; no "Type: yes"
     row, no unexplained red T in the title."""
     code = "casent0101371"
+    has_badge = False   # decided on the Overview (the first page); the other views then must have the badge too
     for path in (f"/specimen.do?name={code}", f"/specimenImages.do?name={code}", f"/bigMap.do?specimen={code}"):
         page = _open_settled(desktop, path)
         try:
-            if page.locator("#specimen_tabs").count() == 0:
-                pytest.skip(f"{code}: no such specimen on this server")
-            if page.locator("#type_badge").count() == 0:
-                assert "specimen.do" not in path or "Type status" not in page.content(), f"{path}: type status without the badge"
-                pytest.skip(f"{code} has no type status on this server")
+            if "specimen.do" in path:
+                if page.locator("#specimen_tabs").count() == 0:
+                    pytest.skip(f"{code}: no such specimen on this server")
+                has_badge = page.locator("#type_badge").count() > 0
+                if not has_badge:
+                    assert "Type status" not in page.content(), f"{path}: type status without the badge"
+                    pytest.skip(f"{code} has no type status on this server")
+            assert page.locator("#type_badge").count() == 1, f"{path}: no #type_badge (the Overview has one)"
             text = page.locator("#type_badge").inner_text()
             assert text.strip().startswith("Type status:") and "type" in text.lower(), f"{path}: badge {text!r}"
             assert page.locator("#page_contents h1 img[src*='has_type_status_icon']").count() == 0, f"{path}: a red T in the title"
@@ -2089,11 +2093,13 @@ def test_collection_table_filter_and_search_link(desktop):
 
 
 def test_collection_and_locality_pages_have_cite_this_page(desktop):
+    checked = 0
     for path, title in (("/collection.do?name=ANTC2113", "Collection ANTC2113 - AntWeb"), ("/locality.do?code=Ngerimel", "Locality ")):
         page = _open_settled(desktop, path)
         try:
             if page.locator("#overview_data").count() == 0:
                 continue
+            checked += 1
             assert page.title().startswith(title) and page.title().endswith(" - AntWeb"), f"{path}: title {page.title()!r}"
             assert page.locator("#cite").count() == 1, f"{path}: no Cite this page"
             page.click("#cite")
@@ -2104,6 +2110,8 @@ def test_collection_and_locality_pages_have_cite_this_page(desktop):
             assert not _unexpected(page.errors), f"{path}: uncaught JS errors: {page.errors}"
         finally:
             page.close()
+    if not checked:
+        pytest.skip("neither the collection nor the locality is on this server")
 
 
 def test_locality_collections_table(desktop):

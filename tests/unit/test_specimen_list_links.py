@@ -53,7 +53,7 @@ class SpecimenListLinksTest(unittest.TestCase):
         for column in ("sp.museum", "sp.country", "sp.adm1", "sp.bioregion"):
             self.assertIn(column, search, column)
         # region, subregion and project are filters of the search itself
-        self.assertIn("String place = placeWhere();", search) if "String place = placeWhere();" in search else self.assertIn("placeWhere()", search)
+        self.assertIn("placeWhere()", search)
         self.assertIn("projectWhere()", search)
         self.assertIn("public static String regionCondition(String region, String subregion)", search)
         self.assertIn("public static String projectCondition(String project)", search)
