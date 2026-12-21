@@ -910,6 +910,21 @@ jobs:
       - name: Collection and locality pages (tables, sort and filter script, field names, titles, Cite this page; tests/unit/test_collection_locality_pages.py)
         run: python3 tests/unit/test_collection_locality_pages.py
 
+      - name: Favorite images paging, Statistics headline notes, Imaging progress axis (PageMathTest, tests/unit/test_favs_stats_imaging_pages.py)
+        run: |
+          python3 tests/unit/test_favs_stats_imaging_pages.py
+          docker run --rm --entrypoint sh -v "$PWD/test:/t:ro" antweb/antweb:dev -c '
+            set -e
+            C=/usr/local/antweb/WEB-INF/classes
+            test -f $C/org/calacademy/antweb/util/PageMath.class
+            CP="$C:/usr/local/antweb/WEB-INF/lib/*:/usr/local/tomcat/lib/*:/t/lib/junit-4.12.jar"
+            mkdir -p /tmp/tc
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/util/PageMathTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.PageMathTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (5 tests)" /tmp/out.txt
+          '
+
       - name: The site's name is written AntWeb on every page (tests/unit/test_site_name_spelling.py)
         run: python3 tests/unit/test_site_name_spelling.py
 

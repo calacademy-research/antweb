@@ -140,12 +140,12 @@ class ImagingProgressTest(unittest.TestCase):
         first = body.index("red-flagged")
         definition = body.index('id="ip-red-flag-definition"')
         self.assertLess(definition, first + 600, "the definition comes with the first use")
-        text = re.search(r'id="ip-red-flag-definition">(.*?)</', body, re.S).group(1)
-        self.assertIn("failed a check", text)
-        self.assertIn("coordinates outside its country", text)
-        # the genus list of the same page defines it too (it is a page of its own to a reader)
-        self.assertEqual(2, page.count("RED_FLAG_DEFINITION"), "declared once, printed on the genus list and on the main page: %d" % page.count("RED_FLAG_DEFINITION"))
-
+        texts = re.findall(r'id="ip-red-flag-definition">(.*?)</span>', body, re.S)
+        # the genus list is a page of its own to a reader: defined there and on the main page (one of the two is printed)
+        self.assertEqual(2, len(texts))
+        for text in texts:
+            self.assertIn("failed a check", text)
+            self.assertIn("coordinates outside its country", text)
 
 if __name__ == "__main__":
     unittest.main()
