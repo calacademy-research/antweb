@@ -69,6 +69,54 @@ def test_images_menu_species_number_is_the_default_list():
     assert "Formatter.commaFormat(overview.getSpeciesCount()) %> Species" not in src
 
 
+def test_field_guide_says_where_its_maps_and_summaries_come_from_and_prints_well():
+    """fieldGuide.do?countryName=Comoros&rank=species: each species shows a map and a habitat summary of all AntWeb
+    specimens of the species, with no statement; and the page printed with the site's header, menus and footer."""
+    src = read("web/search/fieldGuide-body.jsp")
+    assert 'id="fg_scope_note"' in src
+    assert "Maps and habitat summaries use all AntWeb specimens of each species, not only those from <%= Html.esc(fgPlace) %>." in src
+    assert "PlaceTaxonNotes.placeName(overview)" in src
+    assert "@media print" in src
+    css = src[src.index("@media print"):]
+    css = css[:css.index("</style>")]
+    for hidden in ("#masthead", "#navigation", "#site_footer", ".leaflet-control-container", ".links"):
+        assert hidden in css, hidden + " is not hidden in print"
+    assert "display: none" in css
+    assert re.search(r"\.fg_taxon\s*\{[^}]*break-inside:\s*avoid", css), "a species block may break across pages"
+    assert src.count('<div class="fg_taxon"') == 1
+    # one block a taxon, closed inside the loop
+    loop = src[src.index("for (Taxon fgTaxon : fieldGuideArrayList)"):src.index("} // for each taxon")]
+    assert loop.count('<div class="fg_taxon"') == 1 and "</div><%-- fg_taxon --%>" in loop
+
+
+def test_one_name_for_the_field_guide_button():
+    """Place pages say "Field Guides"; the taxon page's button said "Create Field Guide"."""
+    src = read("web/common/pageToolLinks.jsp")
+    assert "Create Field Guide" not in src
+    assert re.search(r'<a id="taxon_field_guide" href="[^"]*">Field guide</a>', src)
+
+
+def test_no_leaked_sentence_about_tonights_update():
+    """Printed on places whose image numbers are not counted (yet): "(images of the ant and label images appear apart
+    after tonight's update)"."""
+    for path in ("web/overview-body.jsp",):
+        src = read(path)
+        assert "tonight" not in src, path
+
+
+def test_a_place_that_is_not_live_and_has_no_data_gets_a_short_page():
+    """adm1.do?name=Abkhazia&country=Georgia ("Not Live", nothing recorded) showed a table of zeros and definitions."""
+    src = read("web/overview-body.jsp")
+    assert "boolean emptyNotLive = isGeolocale && !geolocale.getIsLive() && overview.getSpecimenCount() == 0" in src
+    assert '<p id="place-empty">No specimens in AntWeb are recorded from <%= Html.esc(overview.getName()) %>.</p>' in src
+    i = src.index('<p id="place-empty">')
+    j = src.index('<div id="place-stats"')
+    k = src.index('<%@ include file="/chart/placeCharts.jsp" %>')
+    assert i < j < k
+    assert "<% } else { // a place with data, or live %>" in src[i:j]
+    assert "<% } // emptyNotLive %>" in src[k:k + 200]
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 if __name__ == "__main__":
