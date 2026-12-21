@@ -10,6 +10,8 @@ button sent what browsers send, an Origin header, and was refused).
      "Registration opens soon"), with no JavaScript error. Nothing is submitted (the form sends an email).
   c. "Cite this page" on a species page opens the citation (its middle is not covered by the header's search fields),
      and the citation gives the name's own address (PR #439).
+  d. On the large image page the right and left arrow keys open the specimen's next and previous image, as its Next
+     and Previous links do; typing in a search box does not (2026-12-21).
 
 Skipped without Playwright, and (a) without the test login or outside staging.
 """
@@ -113,6 +115,53 @@ def test_cite_this_page_opens_the_citation(browser):  # noqa: F811
         hrefs = pg.eval_on_selector_all("#classification a[href]", "els => els.map(e => e.getAttribute('href'))")
         doubled = [h for h in hrefs if "//" in h.split("://", 1)[-1]]
         assert not doubled, f"classification links with a double slash: {doubled}"
+        assert not pg.errors, pg.errors
+    finally:
+        ctx.close()
+
+
+def test_arrow_keys_step_through_a_specimens_images(browser):  # noqa: F811
+    """d. bigPicture.do: the right arrow key opens the image of the Next link, the left arrow key comes back; an
+    arrow key pressed in the header's search box moves the cursor and leaves the page alone."""
+    import re
+    import requests
+    from antweb import TIMEOUT, new_session
+    from public_pages import imaged_specimen
+    code = imaged_specimen()
+    try:
+        tab = new_session().get(f"{BASE_URL}/specimenImages.do?code={code}", timeout=TIMEOUT).text
+    except requests.RequestException as e:
+        pytest.skip(f"specimenImages.do?code={code}: {e}")
+    shots = []
+    for shot, number in re.findall(r"bigPicture\.do\?name=[^&'\"]+&(?:amp;)?shot=(\w+)&(?:amp;)?number=(\d+)", tab):
+        if (shot, number) not in shots:
+            shots.append((shot, number))
+    if len(shots) < 2:
+        pytest.skip(f"{code} has fewer than two images")
+    first, second = shots[0], shots[1]
+
+    def shown(url):
+        q = dict(p.split("=", 1) for p in urlsplit(url).query.split("&") if "=" in p)
+        return q.get("shot"), q.get("number")
+
+    ctx, pg = _page(browser)
+    try:
+        pg.goto(f"{BASE_URL}/bigPicture.do?name={code}&shot={first[0]}&number={first[1]}")
+        assert pg.locator("#image_next").count() == 1, "the first image has a Next link"
+        assert pg.locator("#image_prev").count() == 0, "the first image has no Previous link"
+        box = pg.locator("input[type=text]:visible").first
+        if box.count():
+            box.click()
+            pg.keyboard.press("ArrowRight")
+            pg.wait_for_timeout(500)
+            assert shown(pg.url) == first, "an arrow key in a text box changed the image"
+            pg.locator("h1").first.click()
+        with pg.expect_navigation():
+            pg.keyboard.press("ArrowRight")
+        assert shown(pg.url) == second, pg.url
+        with pg.expect_navigation():
+            pg.keyboard.press("ArrowLeft")
+        assert shown(pg.url) == first, pg.url
         assert not pg.errors, pg.errors
     finally:
         ctx.close()
