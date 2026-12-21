@@ -65,6 +65,8 @@ public class SpecimenShowTest extends TestCase {
         // the lowest number of each view (profile 2 when there is no profile 1; 2 before 10)
         assertEquals(Arrays.asList("h1", "p2", "d1"), SpecimenShow.overviewShots(images("h1", "p10", "p2", "d1")));
         assertEquals(Arrays.asList("l1"), SpecimenShow.overviewShots(images("l1")));
+        // only other views (ventral, another): shown rather than "No images of this specimen"
+        assertEquals(Arrays.asList("v1", "v2"), SpecimenShow.overviewShots(images("v2", "v1")));
         assertTrue(SpecimenShow.overviewShots(images()).isEmpty());
         assertTrue(SpecimenShow.overviewShots(null).isEmpty());
     }
