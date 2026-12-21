@@ -1131,3 +1131,25 @@ def test_taxon_tool_names(desktop):
     finally:
         page.close()
 
+
+def test_list_heading_second_click_reverses_the_sort(desktop):
+    """browse.do of a genus: Taxon Name sorts A to Z with an up arrow; a second click reverses it, arrow down."""
+    page = _open_settled(desktop, "/browse.do?genus=tetraponera&rank=genus&project=allantwebants")
+    try:
+        names_js = "els => els.map(e => e.textContent.trim()).filter(t => t)"
+        page.locator(".sd_data a", has_text="Taxon Name").first.click()
+        page.wait_for_load_state("domcontentloaded")
+        assert "orderBy=taxonName" in page.url and "orderRev" not in page.url, page.url
+        heading = page.locator(".sd_data a", has_text="Taxon Name").first
+        assert "sorted_up" in (heading.get_attribute("class") or "")
+        first = page.locator("#page_data .sd_name a[href*='description.do']").evaluate_all(names_js)
+        heading.click()
+        page.wait_for_load_state("domcontentloaded")
+        assert "orderRev=true" in page.url, page.url
+        heading = page.locator(".sd_data a", has_text="Taxon Name").first
+        assert "sorted_down" in (heading.get_attribute("class") or "")
+        second = page.locator("#page_data .sd_name a[href*='description.do']").evaluate_all(names_js)
+        assert len(first) > 3 and second == first[::-1], (first[:3], second[:3])
+    finally:
+        page.close()
+

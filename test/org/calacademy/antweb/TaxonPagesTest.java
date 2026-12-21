@@ -174,4 +174,20 @@ public class TaxonPagesTest extends TestCase {
         assertFalse(TaxonPages.offersCompareSideBySide("subfamily"));
         assertFalse(TaxonPages.offersCompareSideBySide("family"));
     }
+
+    public void testListSortLinksReverseOnASecondClick() {
+        // a column that is not the current sort: its usual order
+        assertEquals("&orderBy=taxonName", TaxonPages.sortParams("taxonName", null, false));
+        assertEquals("&orderBy=taxonName", TaxonPages.sortParams("taxonName", "specimens", true));
+        // the current column: the link reverses it; reversed: back to the usual order
+        assertEquals("&orderBy=taxonName&orderRev=true", TaxonPages.sortParams("taxonName", "taxonName", false));
+        assertEquals("&orderBy=taxonName", TaxonPages.sortParams("taxonName", "taxonName", true));
+        // the arrow: names and dates start A to Z (up), counts start with the most (down)
+        assertEquals("sorted sorted_up", TaxonPages.sortClass("taxonName", false));
+        assertEquals("sorted sorted_down", TaxonPages.sortClass("taxonName", true));
+        assertEquals("sorted sorted_down", TaxonPages.sortClass("specimens", false));
+        assertEquals("sorted sorted_up", TaxonPages.sortClass("specimens", true));
+        assertEquals("sorted sorted_down", TaxonPages.sortClass("images", false));
+        assertEquals("", TaxonPages.sortClass(null, false));
+    }
 }

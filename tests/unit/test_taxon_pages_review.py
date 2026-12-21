@@ -274,6 +274,19 @@ def test_images_tab_controls():
         assert "right:0" in rule, menu + " can run off the window"
 
 
+def test_list_headings_reverse_and_show_the_direction():
+    """Finding 12: a second click on a list heading reverses the sort, and an arrow shows the direction. (Map and
+    Source were sort links already: orderBy=map, orderBy=source.)"""
+    rows = read("web/taxonReportBody.jsp")
+    assert not re.search(r'sortLink \+ "&orderBy=\w+"', rows), "a heading link never reverses"
+    assert rows.count("TaxonPages.sortParams(") >= 15
+    for column in ("map", "source", "taxonName", "authorDate", "specimens", "images"):
+        assert 'TaxonPages.sortParams("%s", orderBy, orderRev)' % column in rows, column + " is not a sort link"
+    assert "java.util.Collections.reverse(children)" in rows and "TaxonPages.sortClass(orderBy, orderRev)" in rows
+    css = read("web/common/antweb.css")
+    assert "a.sorted_up::after" in css and "a.sorted_down::after" in css, "no arrow for the sorted column"
+
+
 TESTS = [
     test_map_legend_lists_genera_on_a_subfamily_map_and_indet_last,
     test_map_popup_shows_locality_country_and_date,
@@ -286,6 +299,7 @@ TESTS = [
     test_tool_names_are_one_set,
     test_old_compare_keeps_the_dagger_and_ventral,
     test_images_tab_controls,
+    test_list_headings_reverse_and_show_the_direction,
 ]
 
 if __name__ == "__main__":
