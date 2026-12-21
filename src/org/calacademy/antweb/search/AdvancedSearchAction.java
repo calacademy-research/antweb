@@ -69,6 +69,16 @@ public class AdvancedSearchAction extends AntwebAction {
 		addToSearch(sb, "types", searchParameters.getTypes(), "boolean");
 		addToSearch(sb, "country", searchParameters.getCountry(), null);
 		addToSearch(sb, "biogeographic region", searchParameters.getBioregion(), null);
+		// a region's, subregion's or project's page (2026-12-21)
+		if (Utility.isBlank(searchParameters.getCountry())) {
+			if (!Utility.isBlank(searchParameters.getSubregion())) addToSearch(sb, "subregion", searchParameters.getSubregion(), null);
+			else addToSearch(sb, "region", searchParameters.getRegion(), null);
+		}
+		if (AdvancedSearch.projectCondition(searchParameters.getProject()) != null) {
+			Project listProject = ProjectMgr.getProject(searchParameters.getProject().trim().toLowerCase());
+			String listTitle = listProject == null || Utility.isBlank(listProject.getTitle()) ? searchParameters.getProject() : listProject.getTitle();
+			addToSearch(sb, "species list", listTitle, null);
+		}
 		addToSearch(sb, "adm1", searchParameters.getAdm1(), null);
 		addToSearch(sb, "type", searchParameters.getTypeDesignation(), null);
 		addToSearch(sb, "owned by", searchParameters.getOwnedBy(), null);
@@ -389,7 +399,11 @@ public class AdvancedSearchAction extends AntwebAction {
 		search.setRedFlagOption(searchParameters.getRedFlagOption());
 
 		search.setTypes(searchParameters.getTypes());
-		// Advanced search covers all ants. A project= parameter (old links) is ignored.
+		// A project's page links here with project= (the specimens of its species list, AdvancedSearch.projectCondition;
+		// until 2026-12-21 the parameter was ignored and the link listed all of AntWeb). Only the request's own value.
+		search.setListProject(searchParameters.getProject());
+		search.setRegion(searchParameters.getRegion());
+		search.setSubregion(searchParameters.getSubregion());
 
 		//s_log.warn("getSearchResults() adm2:" + search.getAdm2());
 		search.setCountry(searchParameters.getCountry());

@@ -59,6 +59,9 @@ public class AdvancedSearch extends GenericSearch implements Serializable {
     private String localityNameSearchType;
     private String localityCode;
     private String places;   // the box of place names (2026-12-11): country, island country, adm1 or adm2
+    private String region;       // a region's or subregion's page (2026-12-21): the specimens of its countries
+    private String subregion;
+    private String listProject;  // a project's page (2026-12-21): the specimens of its species list
     private String localityCodeSearchType;
     private String collectionCode;
     private String collectionCodeSearchType;
@@ -255,6 +258,12 @@ theQuery += " from taxon left outer join specimen as sp on taxon.taxon_name = sp
             }
             String placesSql = placesCondition(places);
             if (placesSql != null) where.add(placesSql);
+            // A region's, subregion's or project's page links here with region=, subregion= or project= (reviews of
+            // 21 Dec: the three were ignored, so "List all specimens collected in Africa" listed all of AntWeb).
+            String regionSql = placeWhere();
+            if (regionSql != null) where.add(regionSql);
+            String projectSql = projectWhere();
+            if (projectSql != null) where.add(projectSql);
             if (adm1 != null && adm1.length() > 0) {
               if ("null".equals(adm1)) {
                 where.add("sp.adm1 is null");
@@ -1006,6 +1015,63 @@ add status to specimen
             if (out.size() >= MAX_PLACES) break;
         }
         return out;
+    }
+
+    public String getRegion() { return region; }
+    public void setRegion(String region) { this.region = region; }
+    public String getSubregion() { return subregion; }
+    public void setSubregion(String subregion) { this.subregion = subregion; }
+    public String getListProject() { return listProject; }
+    public void setListProject(String listProject) { this.listProject = listProject; }
+
+    /** This search's region or subregion condition; null when neither is given, or a country is (the narrower place:
+     *  a country page's link names its subregion too, and an old link must not come back empty). */
+    public String placeWhere() {
+        if (country != null && !country.trim().isEmpty()) return null;
+        return regionCondition(region, subregion);
+    }
+
+    /** This search's project condition (projectCondition), or null. */
+    public String projectWhere() {
+        return projectCondition(listProject);
+    }
+
+    /**
+     * The specimens collected in a region or subregion, as its page counts them (Geolocale.regionCountriesSql, Brian
+     * Fisher 2026-10-20): those of its valid countries, an island by specimen.island_country, any other country by
+     * specimen.country. A subregion's countries are those whose parent it is; a region's those of its subregions. The
+     * subregion, when given, is used alone (it is the narrower place). null when both are empty. The search adds no
+     * status or list condition: the link says "every record, under any name".
+     */
+    public static String regionCondition(String region, String subregion) {
+        String parents;
+        if (subregion != null && !subregion.trim().isEmpty()) {
+            parents = "(" + DBUtil.sqlLiteral(subregion.trim()) + ")";
+        } else if (region != null && !region.trim().isEmpty()) {
+            parents = "(select sr.name from geolocale sr where sr.georank = 'subregion' and sr.parent = " + DBUtil.sqlLiteral(region.trim()) + ")";
+        } else {
+            return null;
+        }
+        String countries = "select c.name from geolocale c where c.georank = 'country' and c.is_valid = 1 and coalesce(c.is_island, 0) = ";
+        return "(sp.country in (" + countries + "0 and c.parent in " + parents + ")"
+            + " or sp.island_country in (" + countries + "1 and c.parent in " + parents + "))";
+    }
+
+    /**
+     * The specimens of a project, as its page counts them ("Specimens, collected anywhere, of the species and
+     * subspecies on this project's list"; PlaceTotals.listSpecimensFrom): filed under a name on the list, or under a
+     * name AntCat no longer uses whose current valid name is on the list (not for the AntCat list, which holds every
+     * name itself). null (no condition) for all of AntWeb, an empty value and anything that is not a project name.
+     */
+    public static String projectCondition(String project) {
+        if (project == null) return null;
+        String name = project.trim().toLowerCase(java.util.Locale.ROOT);
+        if (!name.matches("[a-z0-9_]{1,60}") || Project.ALLANTWEBANTS.equals(name) || "default".equals(name)) return null;
+        String key = DBUtil.sqlLiteral(name);
+        String onList = "sp.taxon_name in (select pt.taxon_name from proj_taxon pt where pt.project_name = " + key + ")";
+        if (Project.WORLDANTS.equals(name)) return "(" + onList + ")";
+        return "(" + onList + " or sp.taxon_name in (select st.taxon_name from proj_taxon pt join taxon st on st.current_valid_name = pt.taxon_name"
+            + " where pt.project_name = " + key + " and " + org.calacademy.antweb.home.PlaceTotals.renamedCondition("st") + "))";
     }
 
     /** The condition of the box of place names: each name as country, island country, adm1 or adm2; null when empty. */
