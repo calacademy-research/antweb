@@ -47,6 +47,8 @@ public class TaxonPagesTest extends TestCase {
     public void testSampleKeepsEverythingUnderTheCapAndCountsALocalityOnce() {
         MapSample<String> sample = new MapSample<>(5);
         assertTrue(sample.offer(1.5f, 2.5f, "a"));
+        assertTrue(sample.contains(1.5f, 2.5f));
+        assertFalse(sample.contains(2.5f, 1.5f));
         assertFalse("the same coordinates again", sample.offer(1.5f, 2.5f, "b"));
         assertTrue(sample.offer(2.5f, 1.5f, "c"));
         assertEquals(2, sample.distinct());

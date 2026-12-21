@@ -33,9 +33,18 @@ public final class MapSample<T> {
         this.max = Math.max(1, max);
     }
 
+    private static long key(float lon, float lat) {
+        return ((long) Float.floatToIntBits(lon) << 32) | (Float.floatToIntBits(lat) & 0xffffffffL);
+    }
+
+    /** True when a record at these coordinates was offered before (so the caller need not build its item). */
+    public boolean contains(float lon, float lat) {
+        return seen.contains(key(lon, lat));
+    }
+
     /** One record at these coordinates. True when the locality is new (false: seen before, nothing kept). */
     public boolean offer(float lon, float lat, T item) {
-        long key = ((long) Float.floatToIntBits(lon) << 32) | (Float.floatToIntBits(lat) & 0xffffffffL);
+        long key = key(lon, lat);
         if (!seen.add(key)) return false;
         Entry<T> entry = new Entry<>(mix(key), seen.size(), item);
         if (kept.size() < max) {

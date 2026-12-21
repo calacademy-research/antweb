@@ -496,6 +496,7 @@ public class Map {
                 float lon = rset.getFloat("decimal_longitude");
                 float lat = rset.getFloat("decimal_latitude");
                 if (lon != 0.0 && lat != 0.0) {
+                    if (sample.contains(lon, lat)) continue;
                     // one point per pair of coordinates; the row kept is the first one read there
                     String[] row = new String[] { String.valueOf(lon), String.valueOf(lat), rset.getString("code"), rset.getString("genus")
                         , rset.getString("species"), rset.getString("subspecies")
