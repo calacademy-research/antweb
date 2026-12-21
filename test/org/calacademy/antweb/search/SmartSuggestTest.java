@@ -122,4 +122,47 @@ public class SmartSuggestTest extends TestCase {
         for (SmartSuggest.Item i : names) labels.add(i.label);
         assertEquals(Arrays.asList("Lasius", "Lasiophanes", "Lasius ab", "Lasius niger", "Acropyga lasia"), labels);
     }
+
+    private static final List<String> OCHETELLUS = Arrays.asList("Ochetellus vinsoni", "Ochetellus glaber sommeri", "Ochetellus",
+        "Ochetellus glaber", "Ochetellus sororis", "Ochetellus democles", "Ochetellus glaber clarithorax", "Ochetellus epinotalis",
+        "Ochetellus flavipes", "Ochetellus punctatissimus", "Ochetellus glaber consimilis");
+
+    private static List<String> labels(List<SmartSuggest.Item> items) {
+        List<String> labels = new java.util.ArrayList<>();
+        for (SmartSuggest.Item i : items) labels.add(i.label);
+        return labels;
+    }
+
+    /** A user, 2026-12-21: "I don't like that sub-species names don't show when you type in the genus." The names
+     *  were ordered by length, so a name of three words was never among the first six. After the genus, its species
+     *  and subspecies come together by the alphabet, a subspecies directly after its species. */
+    public void testSpeciesAndSubspeciesOfAGenusComeTogetherByTheAlphabet() {
+        SmartSuggest s = SmartSuggest.build("ochetellus", lookup(OCHETELLUS), lookup(PLACES), List.of());
+        assertEquals(Arrays.asList("Ochetellus", "Ochetellus democles", "Ochetellus epinotalis", "Ochetellus flavipes",
+            "Ochetellus glaber", "Ochetellus glaber clarithorax"), labels(s.names));
+        // a species whose epithet starts with another's stays after that one's subspecies
+        List<String> all = Arrays.asList("Formica rufa", "Formica rufibarbis", "Formica rufa obscura", "Formica");
+        assertEquals(Arrays.asList("Formica", "Formica rufa", "Formica rufa obscura", "Formica rufibarbis"),
+            labels(SmartSuggest.build("formica", lookup(all), lookup(PLACES), List.of()).names));
+    }
+
+    /** When more names match than the box shows, its last line says how many more and opens the page that lists
+     *  them all (description.do?taxonName=<typed>&matches=names), subspecies included. */
+    public void testTheLastLineSaysHowManyMoreNamesAndListsThemAll() {
+        SmartSuggest s = SmartSuggest.build("ochetellus", lookup(OCHETELLUS), lookup(PLACES), List.of());
+        assertEquals(11, s.namesTotal);
+        assertNotNull(s.moreNames);
+        assertEquals("5 more names: show all", s.moreNames.label);
+        assertEquals("description.do?taxonName=ochetellus&matches=names", s.moreNames.url);
+        assertNull("the line of more names is never what was typed", SmartSuggest.build("5 more names: show all", lookup(OCHETELLUS), lookup(PLACES), List.of()).direct());
+        SmartSuggest all = SmartSuggest.build("ochetellus", lookup(OCHETELLUS), lookup(PLACES), List.of(), SmartSuggest.PER_GROUP_LIST, SmartSuggest.ALL_NAMES);
+        assertEquals(11, all.names.size());
+        assertNull(all.moreNames);
+        assertEquals("Ochetellus glaber sommeri", all.names.get(7).label);
+        // thousands separators
+        List<String> many = new java.util.ArrayList<>();
+        for (int i = 0; i < 1240; i++) many.add("Camponotus sp" + i);
+        assertEquals("1,234 more names: show all", SmartSuggest.build("campon", lookup(many), lookup(PLACES), List.of()).moreNames.label);
+        assertNull(SmartSuggest.build("vinsoni", lookup(OCHETELLUS), lookup(PLACES), List.of()).moreNames);
+    }
 }

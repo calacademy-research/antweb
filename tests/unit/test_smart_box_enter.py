@@ -116,6 +116,29 @@ def test_the_server_lists_the_matches_with_the_typed_text():
     assert 'action="<%= smartBoxApp %>/description.do"' in box and 'name="taxonName"' in box
 
 
+def test_the_line_of_more_names_is_the_last_of_its_group_and_opens_the_list():
+    """A user, 2026-12-21: subspecies did not show when a genus was typed (six names, shortest first). The names are
+    now in the order of the alphabet and, when more match, the last line says how many more and opens the page that
+    lists them all. The line is never opened by Enter alone, only when it is highlighted."""
+    more = {"label": "1,234 more names: show all", "url": "description.do?taxonName=campon&matches=names", "more": True}
+    group = {"kind": "name", "items": NAMES["items"] + [more]}
+    r, = play({"typed": "campon", "groups": [group]})
+    assert r["shown"][-1] == "1,234 more names: show all", r
+    assert r["went"] is None and r["submitted"], r
+    r, = play({"typed": "campon", "groups": [group], "keys": ["ArrowUp"]})
+    assert r["went"] == "https://www.antweb.org/description.do?taxonName=campon&matches=names", r
+    r, = play({"typed": "1,234 more names: show all", "groups": [group]})
+    assert r["went"] is None, "the line of more names was taken for what was typed"
+    js = read("web/search/smartBox.js")
+    assert "smart_box_more" in js, "the line of more names has no class of its own"
+    suggest = read("src/org/calacademy/antweb/search/SuggestAction.java")
+    assert "moreNames" in suggest, "suggest.do does not send the line of more names"
+    browse = read("src/org/calacademy/antweb/BrowseAction.java")
+    assert '"matches"' in browse, "description.do does not read matches=names"
+    body = read("web/search/smartResults-body.jsp")
+    assert "moreNames" in body, "the list of matches does not link to all names"
+
+
 if __name__ == "__main__":
     test_enter_on_part_of_a_name_does_not_open_the_first_suggestion()
     test_enter_on_part_of_a_code_does_not_open_the_first_specimen()
@@ -126,4 +149,5 @@ if __name__ == "__main__":
     test_a_code_typed_with_a_space_opens_its_specimen()
     test_the_server_reads_a_code_with_spaces()
     test_the_server_lists_the_matches_with_the_typed_text()
+    test_the_line_of_more_names_is_the_last_of_its_group_and_opens_the_list()
     print("Search box Enter: a highlighted or exact choice opens; otherwise the matches are listed.")
