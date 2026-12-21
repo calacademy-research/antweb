@@ -902,7 +902,7 @@ public class Map {
         if (counts != null && isMapLocalities() && getPoints() != null && !getPoints().isEmpty()) setGoogleMapFunction();
     }
 
-    // ",new Array(3,1,...),new Array(2,1,...)": the specimens and the species of the search at each point's locality.
+    // ",[3,1,...],[2,1,...]": the specimens and the species of the search at each point's locality.
     private String localityCountArrays() {
         StringBuilder specimens = new StringBuilder(), species = new StringBuilder();
         for (Specimen specimen : getMapSpecimens()) {
@@ -912,7 +912,7 @@ public class Map {
             specimens.append(n == null ? 0 : n[0]);
             species.append(n == null ? 0 : n[1]);
         }
-        return ",new Array(" + specimens + "),new Array(" + species + ")";
+        return ",[" + specimens + "],[" + species + "]";   // literals: new Array(3) would be three empty places
     }
 
     /** Form-encoded (spaces as +), the way locality names and codes travel in the map data; null is "". */

@@ -177,9 +177,12 @@ def test_search_map_popup_counts_and_links_the_localitys_specimens():
               "&resultRank=species&page=2&localityCode=old&localityCodeSearchType=contains")
     call = ("drawGoogleMapLocalities('small', 'map9',new Array(-18.9,-12.3),new Array(47.5,49.1),"
             "new Array('For%C3%AAt+d%27Ambre','R.S.+Manongarivo'),new Array('BLF1234+a',''), " + DOMAIN
-            + ",new Array(1033,1),new Array(12,1));")
-    old_call = call.replace(",new Array(1033,1),new Array(12,1)", "")
-    with_search, without_page, stored = run(["//location " + search, call, "//location", call, old_call])
+            + ",[1033,1],[12,1]);")
+    old_call = call.replace(",[1033,1],[12,1]", "")
+    # a map of one locality passes its place as numbers and its counts as one-element lists
+    one = ("drawGoogleMapLocalities('small', 'map10',-18.9,47.5,new Array('Ambohidahy'),new Array('BLF7'), " + DOMAIN + ",[7],[2]);")
+    with_search, single, without_page, stored = run(["//location " + search, call, one, "//location", call, old_call])
+    assert "7 specimens of 2 species in this search" in html.unescape(single[0]) and len(links(single[0])) == 2, single[0]
     first = with_search[0]
     assert title(first) == "For\u00eat d'Ambre", first
     assert "1,033 specimens of 12 species in this search" in html.unescape(first), first

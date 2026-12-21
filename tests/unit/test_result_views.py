@@ -222,7 +222,7 @@ def test_compare_images_chooser_and_change_species():
     out some of its specimens ("7 worker specimens of 13")."""
     src = read(VIEW)
     chooser = src[src.index("function chooserPage()"):src.index("if (data.bySpecimen && data.truncated)")]
-    assert "localeCompare" in chooser, "the chooser is not sorted by name"
+    assert "data.chooser.slice().sort(" in chooser and "a.name.toLowerCase()" in chooser, "the chooser is not sorted by name"
     assert "ci_filter" in chooser and "addEventListener('input'" in chooser, "no box to narrow the chooser"
     assert "ci_compare_chosen_bottom" in chooser, "the Compare button is only above a long list"
     assert "ciBack=" in chooser and "pick=" in chooser, "the chooser cannot be reopened with the same species ticked"
@@ -240,6 +240,8 @@ def test_the_map_of_a_search_says_its_counts_in_plain_words():
     assert "Unique Mappable" not in java.replace('it read "Specimens:1033 Localities:239 Unique Mappable:228"', "")
     assert "setSubtitle(statsLine(specimenCount, localityCount, pointCount, totalPointCount, maxPoints));" in java
     assert "map.setLocalityCounts(localityCounts(" in read("src/org/calacademy/antweb/search/MapResultsAction.java")
+    # written as list literals: "new Array(3)" for a map of one locality would be three empty places, not the number 3
+    assert 'return ",[" + specimens + "],[" + species + "]";' in java
     assert "localityCountsHtml(" in read("web/maps/sdk/drawMap.js")
 
 

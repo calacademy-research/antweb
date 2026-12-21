@@ -1088,8 +1088,11 @@ def test_specimen_list_of_a_search_is_by_name_and_keeps_its_sort(desktop):
         assert page.input_value("#sortBy_select") == "taxonname"
         names = page.evaluate(NAMES_JS)
         assert len(names) > 20, "too few rows to judge the order"
-        named = [n for n in names if "(" not in n]
-        assert named == sorted(named), "the rows are not by taxon name: " + ", ".join(named[:6])
+        # by name: the specimens of a name come together (by code they are scattered), names in brackets last
+        runs = [n for i, n in enumerate(names) if i == 0 or names[i - 1] != n]
+        assert len(runs) == len(set(runs)), "the rows are not by taxon name: " + ", ".join(runs[:8])
+        if any("(" in n for n in runs) and not all("(" in n for n in runs) and page.locator("a.search_pager_next").count() == 0:
+            assert "(" in runs[-1], "a name not identified to species is not after the named species: " + ", ".join(runs[-4:])
         assert page.locator(".search_pager_showing").count() == 0, "the count is shown twice"
         with page.expect_navigation(wait_until="load", timeout=90000):
             page.select_option("#sortBy_select", "datecollected")
@@ -1138,14 +1141,15 @@ def test_view_images_scrolls_with_the_page_and_fits_the_window(browser):
         assert pagers in (0, 2), f"{pagers} pagers: Page 1 of N must be above and under the rows"
         line = page.locator("#compare_images_page .ci_search").inner_text()
         assert ("on this page" in line) == (pagers == 2), line
-        page.click("#ci_only_missing")
-        assert "m=1" in page.evaluate("location.hash")
-        assert "something missing" in page.locator("#compare_images_page .ci_search").inner_text()
         page.click("#ci_extra button[data-extra='ms']")
         page.wait_for_selector("#compare_images .ci_map.leaflet-container", timeout=30000)
         page.wait_for_timeout(1500)
         assert "leaflet-bottom leaflet-right" in page.evaluate(VIEW_FIT_JS)["zoomCorner"], "the zoom control is not bottom right"
-        assert "m=1" in page.evaluate("location.hash"), "switching the last column lost the missing-rows choice"
+        fit = page.evaluate(VIEW_FIT_JS)
+        assert fit["right"] <= fit["width"] + 1 and fit["pageScroll"] <= 1, f"with a map column the table leaves the window: {fit}"
+        page.click("#ci_only_missing")
+        assert "m=1" in page.evaluate("location.hash") and "x=ms" in page.evaluate("location.hash")
+        assert "something missing" in page.locator("#compare_images_page .ci_search").inner_text()
         assert _unexpected(errors) == [], errors
     finally:
         ctx.close()

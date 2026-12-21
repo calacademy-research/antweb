@@ -171,7 +171,10 @@
   function chooserPage() {
     // by name (2026-12-21: it came most specimens first, and a name was hard to find among 60), the count beside each
     var max = data.chooserMax || 10;
-    var list = data.chooser.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
+    var list = data.chooser.slice().sort(function (a, b) {
+      var x = a.name.toLowerCase(), y = b.name.toLowerCase();
+      return x < y ? -1 : x > y ? 1 : 0;
+    });
     // Change species (from a comparison made here) comes back with its species in the address: they are ticked again
     var pm = /(^|[#&])pick=([^&]*)/.exec(location.hash), picked = [];
     try { if (pm) picked = decodeURIComponent(pm[2]).split('|'); } catch (e) { }
@@ -393,7 +396,7 @@
       var holder = box.parentNode, need = NAME_W + SIDE + columns() * (w + COL_GAP);
       box.style.width = '';
       box.style.left = '';
-      box.classList.toggle('ci_nozoom', w < 200);
+      box.classList.toggle('ci_nozoom', w < 180);   // the two smallest sizes (140, 160)
       var win = document.documentElement.clientWidth;
       if (need <= holder.clientWidth || win <= 700) return;   // a phone: the style shares the screen among the columns
       box.style.width = need + 'px';

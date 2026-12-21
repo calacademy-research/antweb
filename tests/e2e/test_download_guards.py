@@ -150,7 +150,8 @@ def test_search_download_is_the_file_of_this_search():
     assert lines[0].startswith("SpecimenCode\tSubfamily\tGenus\tSpecies"), lines[0][:80]
     rows = [l.split("\t") for l in lines[1:] if l.strip()]
     assert 0 < len(rows) <= 5000, len(rows)
-    assert {row[2].lower() for row in rows} == {"mystrium"}, "the file holds specimens of another search"
+    # (a note with a line break makes a short extra line: only whole rows are judged)
+    assert {row[2].lower() for row in rows if len(row) >= 10} == {"mystrium"}, "the file holds specimens of another search"
     # the species list downloads its own table
     r = s.get(BASE_URL + DOWNLOAD_SEARCH + "&resultRank=species&output=download", timeout=max(TIMEOUT, 120))
     assert "attachment" in r.headers.get("Content-Disposition", ""), r.headers
