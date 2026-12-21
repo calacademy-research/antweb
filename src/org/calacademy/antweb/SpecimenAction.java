@@ -89,6 +89,18 @@ public final class SpecimenAction extends DescriptionAction {
                 }
 
                 specimenExists = specimen.isSpecimen(connection); // by the code alone, whatever the session's place
+
+                // A code typed with spaces as printed on labels ("CASENT 0005966"): the specimen of the code without
+                // them, at its own address (reviewers 2026-12-21).
+                String squeezed = org.calacademy.antweb.search.SmartSuggest.squeeze(code);
+                if (!specimenExists && !squeezed.equals(code) && !squeezed.isEmpty()) {
+                    Specimen spaceless = new Specimen();
+                    spaceless.setCode(squeezed);
+                    if (spaceless.isSpecimen(connection)) {
+                        HttpUtil.sendRedirect(AntwebProps.getDomainApp() + mapping.getPath() + ".do?code=" + Html.url(squeezed), request, response);
+                        return null;
+                    }
+                }
                 //A.log("execute() code:" + code + " isSpecimen:" + specimenExists);
 
                 if (specimenExists) {

@@ -130,8 +130,12 @@
         // ignored); else nothing here: the form goes to the server, which lists the matches. Never the first suggestion.
         function pick() {
             if (active >= 0 && items[active]) return items[active];
-            var q = input.value.trim().toLowerCase().replace(/\s+/g, " ");
-            for (var i = 0; i < items.length; i++) if (!items[i].fill && items[i].label.toLowerCase() === q) return items[i];
+            // A specimen code also without the spaces it was typed with ("CASENT 0005966", as printed on labels).
+            var q = input.value.trim().toLowerCase().replace(/\s+/g, " "), code = q.replace(/ /g, "");
+            for (var i = 0; i < items.length; i++) {
+                var label = items[i].label.toLowerCase();
+                if (!items[i].fill && (label === q || (items[i].kind === "code" && label === code))) return items[i];
+            }
             return null;
         }
 

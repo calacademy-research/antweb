@@ -62,7 +62,9 @@ public final class SmartSuggest {
         for (Item i : places) placeLabels.add(i.label);
         for (String kind : groupOrder(text, nameLabels, placeLabels)) {
             List<Item> group = "combo".equals(kind) ? combos : "name".equals(kind) ? names : "place".equals(kind) ? places : codes;
-            for (Item i : group) if (i.label.equalsIgnoreCase(text)) return i;
+            // a code is compared without the spaces it was typed with ("CASENT 0005966")
+            String typed = "code".equals(kind) ? squeeze(text) : text;
+            for (Item i : group) if (i.label.equalsIgnoreCase(typed)) return i;
         }
         return null;
     }
@@ -76,10 +78,21 @@ public final class SmartSuggest {
         return q != null && CODE.matcher(q.trim()).matches();
     }
 
+    /** The text without any of its spaces ("CASENT 0005966" as printed on labels is the code CASENT0005966). */
+    public static String squeeze(String q) {
+        return q == null ? "" : q.replaceAll("\\s+", "");
+    }
+
+    /** The specimen code the text may be: lower case, spaces left out, when that looks like a code; else null. */
+    public static String codeText(String q) {
+        String c = squeeze(q).toLowerCase(Locale.ROOT);
+        return looksLikeCode(c) ? c : null;
+    }
+
     /**
      * The suggestions for what was typed. nameLookup and placeLookup give the names and places that contain every word
      * of a text (TaxonMgr.getPrettyTaxaNames, GeolocaleMgr.getPlaceNames); codes are the specimen codes that start with
-     * the text. A name and a place are also tried on the words split in two.
+     * the text, its spaces left out (codeText). A name and a place are also tried on the words split in two.
      */
     public static SmartSuggest build(String q, java.util.function.Function<String, List<String>> nameLookup,
                                      java.util.function.Function<String, List<String>> placeLookup, List<String> codes) {
@@ -166,7 +179,7 @@ public final class SmartSuggest {
      */
     public static List<String> groupOrder(String q, List<String> nameLabels, List<String> placeLabels) {
         String t = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
-        if (looksLikeCode(q)) return Arrays.asList("combo", "code", "name", "place");
+        if (codeText(q) != null) return Arrays.asList("combo", "code", "name", "place");
         boolean nameFits = !nameLabels.isEmpty() && nameLabels.get(0).toLowerCase(Locale.ROOT).startsWith(t);
         boolean placeFits = !placeLabels.isEmpty() && placeLabels.get(0).toLowerCase(Locale.ROOT).startsWith(t);
         if (placeFits && !nameFits) return Arrays.asList("combo", "place", "name", "code");

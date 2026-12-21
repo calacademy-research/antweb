@@ -31,7 +31,7 @@ import org.calacademy.antweb.util.TaxonMgr;
  * /suggest.do?q=... (Brian Fisher, 2026-12-19; the smart search box): the suggestions for what was typed, as JSON
  * {"q":..., "groups":[{"kind":"combo"|"name"|"place"|"code","items":[{"label","url"}]}]}, groups without items left
  * out. Names and places from memory (TaxonMgr, GeolocaleMgr), specimen codes from the database (prefix, indexed) when
- * the text looks like a code. Public, read-only. Tests: SmartSuggestTest, tests/e2e/test_smart_box.py.
+ * the text, its spaces left out, looks like a code. Public, read-only. Tests: SmartSuggestTest, tests/e2e/test_smart_box.py.
  */
 public final class SuggestAction extends AntwebAction {
 
@@ -42,7 +42,7 @@ public final class SuggestAction extends AntwebAction {
         String q = request.getParameter("q");
         if (q != null && q.length() > 100) q = q.substring(0, 100);
         List<String> codes = new ArrayList<>();
-        if (SmartSuggest.looksLikeCode(q)) {
+        if (SmartSuggest.codeText(q) != null) {
             Connection connection = null;
             String name = DBUtil.getDbMethodName("SuggestAction.codes()");
             try {
@@ -75,12 +75,16 @@ public final class SuggestAction extends AntwebAction {
         return null;
     }
 
-    /** The specimen codes that start with the text (indexed prefix search), in order, at most limit; none when the text is no code. */
+    /**
+     * The specimen codes that start with the text (indexed prefix search), in order, at most limit; none when the text
+     * is no code. Spaces in the text are left out: "CASENT 0005966", as printed on labels, is casent0005966.
+     */
     public static List<String> codes(Connection connection, String q, int limit) throws java.sql.SQLException {
         List<String> codes = new ArrayList<>();
-        if (!SmartSuggest.looksLikeCode(q)) return codes;
+        String code = SmartSuggest.codeText(q);
+        if (code == null) return codes;
         try (PreparedStatement p = connection.prepareStatement("select code from specimen where code like ? order by code limit " + limit)) {
-            p.setString(1, q.trim().toLowerCase().replace("%", "").replace("_", "\\_") + "%");
+            p.setString(1, code.replace("%", "").replace("_", "\\_") + "%");
             try (ResultSet r = p.executeQuery()) { while (r.next()) codes.add(r.getString(1)); }
         }
         return codes;
