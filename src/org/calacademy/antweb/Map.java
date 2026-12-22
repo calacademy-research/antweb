@@ -883,6 +883,15 @@ public class Map {
         return specimens + String.format(java.util.Locale.US, "; %,d %s on the map", pointCount, pointCount == 1 ? "point" : "points") + once;
     }
 
+    /**
+     * The line of a search's map leads with the number of names mapped (2026-12-22, Brian Fisher): "26 names: 4,524
+     * specimens at 401 localities; 373 localities have coordinates". No names counted, or no line: the line as it is.
+     */
+    public static String namesLine(int names, String line) {
+        if (line == null || names <= 0) return line;
+        return String.format(java.util.Locale.US, "%,d %s: ", names, names == 1 ? "name" : "names") + line;
+    }
+
     // A map of localities made from a search: per locality, the specimens and species of the search there, keyed by
     // the (lower case) code of the specimen that stands for the locality (MapResultsAction.localityCounts).
     private java.util.Map<String, int[]> localityCounts = null;

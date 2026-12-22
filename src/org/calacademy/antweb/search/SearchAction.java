@@ -367,7 +367,7 @@ public final class SearchAction extends DispatchAction {
 				DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "conPool");
 				connection = DBUtil.getConnection(dataSource, dbMethodName);
 				title = SearchLinks.viewHeading("map", null);   // "Map" (2026-12-21: the view name)
-				map = new MapResultsAction().getMap(results.getResults(), null, null, resultRank, output, title, connection); // nulls are taxonList, chosenList
+				map = new MapResultsAction().getMap(results.getResults(), null, null, resultRank, output, title, true, connection); // nulls are taxonList, chosenList
 			} catch (IndexOutOfBoundsException e2) {
 			  String message = "Case#:" + AntwebUtil.getCaseNumber() + " e:" + Html.esc(e2) + " target:" + Html.esc(HttpUtil.getTarget(request));
 			  s_log.warn("execute() message:" + message);
