@@ -73,7 +73,7 @@ def test_action_reads_the_maps_once_for_the_page():
     assert action.count("ImageRowMaps.load(") == 1
     assert 'request.setAttribute("rowMapsJson"' in action
     # only when the address asks for the map and the switch is offered
-    assert "ImageRowMaps.MAP.equals(ImageRowMaps.fourth(" in action and "ImageRowMaps.offered(" in action
+    assert "ImageRowMaps.shown(" in action and "ImageRowMaps.offered(" in action
 
 
 def test_row_keeps_head_profile_dorsal_and_gets_a_map_cell():
@@ -117,6 +117,90 @@ def test_page_says_when_a_map_is_missing_and_why():
 def test_flow_doc_describes_it():
     doc = read("docs", "flows", "places.md")
     assert "fourth=map" in doc and "ImageRowMaps" in doc
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# 2026-12-22, Brian Fisher on production: "maps are ugly - too much white space and what about the map of specimen?"
+# The map was 225 x 169 px in the top left of a 233 px tile, "Bigger map" a line under it, the rest white.
+
+def _rule(css, selector):
+    """The declarations of the rules whose selector list holds exactly this selector."""
+    out = []
+    for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", re.sub(r"/\*.*?\*/", "", css, flags=re.S)):
+        if selector in [x.strip() for x in sel.split(",")]:
+            out.append(body)
+    return ";".join(out)
+
+
+def test_map_fills_its_tile():
+    css = read("web", "common", "smallMap.css")
+    box = _rule(css, ".row_map_cell .row_map")
+    assert box, "no rule for the map box in its tile"
+    assert not re.search(r"(?<![-\w])(width|height)\s*:\s*\d+px", box), "the map has a fixed size in pixels: " + box
+    assert re.search(r"(?<![-\w])width\s*:\s*100%", box) and re.search(r"(?<![-\w])height\s*:\s*100%", box), box
+    assert "position:absolute" in box.replace(" ", ""), "the map covers the tile edge to edge"
+    cell = _rule(css, ".slide.row_map_cell")
+    flat = cell.replace(" ", "")
+    # the tile keeps the size of the photograph tiles (.slide.medium, and its phone rule in responsive.css): no size here
+    assert "position:relative" in flat and "padding:0" in flat and "display:block" in flat, cell
+    assert not re.search(r"(?<![-\w])(width|height)\s*:", cell), "the map tile sets its own size: " + cell
+    assert "225px" not in css and "169px" not in css
+    js = read("web", "common", "smallMap.js")
+    assert "invalidateSize" in js, "Leaflet is told the box's size after layout"
+
+
+def test_bigger_map_is_a_pill_over_the_map():
+    css = read("web", "common", "smallMap.css")
+    link = _rule(css, ".row_map_cell .row_map_link").replace(" ", "")
+    assert "position:absolute" in link and "z-index" in link, link
+    pill = _rule(css, ".row_map_cell .row_map_link a").replace(" ", "")
+    assert "background:#fff" in pill and "border-radius" in pill, pill
+    cell = read("web", "taxonChildImageSet.jsp")
+    tile = cell.split('row_map_cell">')[1].split("<%          }")[0]
+    assert tile.count("<div") == tile.count("</div>") + 1 and "Bigger map" in tile, "Bigger map is inside the map tile"
+    # the controls stay clear of the places: a margin for them in the fit, a compact attribution
+    js = read("web", "common", "smallMap.js")
+    assert "paddingTopLeft" in js and "paddingBottomRight" in js
+    assert "setPrefix(false)" in js and "OpenStreetMap" in js
+
+
+def test_zoom_is_capped_so_the_surroundings_show():
+    js = read("web", "common", "smallMap.js")
+    assert re.search(r"maxZoom:\s*o\.zoomMax \|\| 8", js), "several places close together are not fitted closer than zoom 8"
+    place = read("web", "taxonomicPageImages-body.jsp")
+    assert "zoomOne: 8" in place, "one place of a species: zoom 8, as the small maps of taxon pages (drawMap.js ONE_PLACE_ZOOM)"
+    assert "zoomOne: 6" in place, "the specimen's place: zoom 6, as View images' map of the specimen"
+    assert "ONE_PLACE_ZOOM = 8" in read("web", "maps", "sdk", "drawMap.js")
+
+
+def test_three_choices_label_map_of_specimen_map_of_species():
+    page = read("web", "taxonomicPageImages-body.jsp")
+    ids = re.findall(r'<a id="(fourth_\w+)"', page)
+    assert ids == ["fourth_label", "fourth_specimen", "fourth_map"], ids
+    assert "ImageRowMaps.SPECIMEN_LABEL" in page and "ImageRowMaps.mapLabel(" in page
+    java = read("src", "org", "calacademy", "antweb", "ImageRowMaps.java")
+    assert 'SPECIMEN_LABEL = "Map of specimen"' in java
+    view = read("web", "search", "compareImages-body.jsp")
+    assert "'Map of specimen'" in view, "the words of View images"
+    assert 'ImageRowMaps.mapTarget(fourthTarget, ImageRowMaps.SPECIMEN)' in page
+    assert "No coordinates for this specimen" in page
+    cell = read("web", "taxonChildImageSet.jsp")
+    assert "bigMap.do?specimen=" in cell, "Bigger map of a specimen's map is the specimen's map"
+
+
+def test_specimen_points_cost_one_query_a_page():
+    action = read("src", "org", "calacademy", "antweb", "TaxaPageAction.java")
+    assert action.count("ImageRowMaps.loadSpecimens(") == 1
+    java = read("src", "org", "calacademy", "antweb", "ImageRowMaps.java")
+    body = java.split("public static Points loadSpecimens(")[1].split("\n    }\n")[0]
+    assert body.count("executeQuery(") == 1 and "for (" not in body.split("executeQuery(")[0], "one query, not one a row"
+    cell = read("web", "taxonChildImageSet.jsp")
+    assert "executeQuery" not in cell and "getConnection" not in cell
+
+
+def test_flow_doc_describes_the_specimen_map():
+    doc = read("docs", "flows", "places.md")
+    assert "fourth=specimen" in doc and "Map of specimen" in doc
 
 
 if __name__ == "__main__":

@@ -1,5 +1,6 @@
 package test.org.calacademy.antweb;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -138,5 +139,49 @@ public class ImageRowMapsTest extends TestCase {
         assertEquals(Arrays.asList("h", "blank", "d"), ImageRowMaps.antShots(Arrays.asList("h", "blank", "d", "l")));
         assertEquals(Arrays.asList("h"), ImageRowMaps.antShots(Arrays.asList("h")));
         assertTrue(ImageRowMaps.antShots(null).isEmpty());
+    }
+
+    // 2026-12-22 (Brian Fisher: "what about the map of specimen?"): a third choice, as View images has: the place
+    // where the specimen whose photographs the row shows was collected.
+    public void testMapOfSpecimenIsAThirdChoice() {
+        assertEquals("specimen", ImageRowMaps.fourth("specimen"));
+        assertEquals("specimen", ImageRowMaps.fourth(" Specimen "));
+        assertEquals("map", ImageRowMaps.fourth("map"));
+        assertEquals("label", ImageRowMaps.fourth("specimens"));
+        assertEquals("Map of specimen", ImageRowMaps.SPECIMEN_LABEL);
+        assertEquals("specimen", ImageRowMaps.shown("a", "specimen"));
+        assertEquals("map", ImageRowMaps.shown("a", "map"));
+        assertEquals("a map is shown only in Shot All", "label", ImageRowMaps.shown("h", "specimen"));
+        assertEquals("label", ImageRowMaps.shown("a", null));
+        assertFalse("the species map is not the one shown", ImageRowMaps.mapShown("a", "specimen"));
+        assertEquals("/taxonomicPage.do?rank=genus&countryName=Mayotte&images=true&imgView=a&fourth=specimen",
+            ImageRowMaps.mapTarget("/taxonomicPage.do?rank=genus&countryName=Mayotte&imgView=p&images=true&fourth=map", "specimen"));
+        assertEquals("/taxonomicPage.do?rank=species&countryName=Mayotte&images=true&imgView=a&fourth=map",
+            ImageRowMaps.mapTarget("/taxonomicPage.do?rank=species&countryName=Mayotte&images=true&fourth=specimen", "map"));
+        assertEquals("only known values", "/x.do?a=1&imgView=a&fourth=map", ImageRowMaps.mapTarget("/x.do?a=1", "zz\"><script>"));
+        assertEquals("&imgView=a&fourth=specimen", ImageRowMaps.keep("a", "specimen"));
+        assertEquals("&fourth=specimen", ImageRowMaps.keep(null, " Specimen "));
+        assertEquals("&imgView=a", ImageRowMaps.keep("a", "specimen\"><script>"));
+    }
+
+    public void testSpecimenPointsOfAPageAreOneQuery() {
+        String q = ImageRowMaps.specimenQuery(Arrays.asList("casent0101", "CASENT0202", "o'x", "casent0101", null, " "));
+        assertNotNull(q);
+        assertEquals("one statement for all rows: " + q, 1, q.split("select ").length - 1);
+        assertTrue(q, q.contains("code in ('casent0101', 'casent0202', 'o''x')"));
+        assertTrue(q, q.contains("decimal_latitude is not null and decimal_longitude is not null"));
+        assertFalse("the specimen may have been collected outside the place: " + q, q.contains("country"));
+        assertNull("no rows, no query", ImageRowMaps.specimenQuery(new ArrayList<String>()));
+        assertNull(ImageRowMaps.specimenQuery(null));
+    }
+
+    public void testRowCodeIsTheSpecimenOfTheRowsImages() {
+        java.util.Hashtable<String, org.calacademy.antweb.SpecimenImage> images = new java.util.Hashtable<>();
+        assertEquals("", ImageRowMaps.rowCode(null));
+        assertEquals("", ImageRowMaps.rowCode(images));
+        org.calacademy.antweb.SpecimenImage h = new org.calacademy.antweb.SpecimenImage();
+        h.setCode("CASENT0101");
+        images.put("h1", h);
+        assertEquals("casent0101", ImageRowMaps.rowCode(images));
     }
 }
