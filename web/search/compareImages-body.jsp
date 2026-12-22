@@ -342,10 +342,26 @@
     // The head row sticks to the top of the window while the page scrolls: the site's style makes body a scrolling
     // box of its own (overflow-x), which would hold the head row in place; this page lets the window scroll.
     document.body.style.overflowX = 'visible';
-    ['ci_views', 'ci_castes', 'ci_one', 'ci_zoom'].forEach(function (id) {
+    ['ci_views', 'ci_castes', 'ci_zoom'].forEach(function (id) {
       // the style hides it: #ci_controls .ci_group sets display, which outranks the hidden attribute (eye check 18 Dec)
       var e = document.getElementById(id); if (e) (e.closest('.ci_group') || e).style.display = 'none';
     });
+    // One per species (Brian Fisher, 2026-12-22: "what if I just want one of each species?"): the button Compare
+    // images has, with the same words. Here the server chooses the specimens (the curator's pick, else the one
+    // AntWeb suggests; a minor worker where there is one), so the choice is the address parameter one=1 and the page
+    // is read again, from its first page. Not for a pasted list of codes, which is shown as pasted.
+    var oneBtn = document.getElementById('ci_one');
+    if (data.fromList === false) {
+      oneBtn.setAttribute('aria-pressed', data.onePerSpecies ? 'true' : 'false');
+      oneBtn.title = 'Only one specimen of each species: the one picked to stand for it, or the one AntWeb suggests (a minor worker where there is one)';
+      oneBtn.addEventListener('click', function () {
+        var q = location.search.replace(/([?&])(one|page)=[^&]*/g, '$1').replace(/&&+/g, '&').replace(/\?&/, '?').replace(/[?&]$/, '');
+        if (!data.onePerSpecies) q += (q ? '&' : '?') + 'one=1';
+        location.href = location.pathname + q + location.hash;
+      });
+    } else {
+      oneBtn.closest('.ci_group').style.display = 'none';
+    }
     var species = {};
     rows.forEach(function (r) { species[r.name] = 1; });
     var line = document.querySelector('#compare_images_page .ci_search');
@@ -353,7 +369,11 @@
       line.title = line.textContent;
       var nsp = Object.keys(species).length;
       var f = function (n) { return Number(n).toLocaleString('en-US'); };
-      if (data.fromList === false) {
+      if (data.fromList === false && data.onePerSpecies) {
+        // the total counts species: one specimen stands for each
+        line.textContent = 'One specimen per species: ' + f(data.total) + ' species with images'
+          + (data.pages > 1 ? ', ' + f(rows.length) + ' on this page' : '') + '. By name.';
+      } else if (data.fromList === false) {
         line.textContent = f(data.total) + (data.total === 1 ? ' specimen' : ' specimens') + ' with images'
           + (data.pages > 1 ? ', ' + f(rows.length) + ' on this page' : '') + ' \u00b7 ' + f(nsp) + (data.pages > 1 ? ' species on this page' : ' species') + '. By name, then code.';
       } else if (report) {
@@ -411,7 +431,8 @@
     }
     var help = document.querySelector('#compare_images_page .ci_help');
     if (help) {
-      help.textContent = 'One row a specimen. Click an image to enlarge it; the arrow keys then step to the next specimen (up, down) or view (left, right). The last column shows the label, a map of the specimen or a map of its species. ';
+      help.textContent = (data.onePerSpecies ? 'One row a species: the specimen picked to stand for it or, where none was picked, the one AntWeb suggests (a minor worker where there is one). Specimens not identified to species are left out. ' : 'One row a specimen. ')
+        + 'Click an image to enlarge it; the arrow keys then step to the next specimen (up, down) or view (left, right). The last column shows the label, a map of the specimen or a map of its species. ';
       if (tg) help.appendChild(tg);
     }
     function hashW() { var m = /w=(\d+)/.exec(location.hash); return m && +m[1] >= 140 && +m[1] <= 1200 ? +m[1] : 0; }
@@ -513,6 +534,13 @@
         name.appendChild(c);
         if (r.type) { name.appendChild(document.createTextNode(' ')); name.appendChild(el('span', 'ci_type', r.type)); }
         name.appendChild(document.createElement('br'));
+        if (data.onePerSpecies) {   // how the one specimen was chosen, and whether the search itself finds it
+          var marks = 0;
+          if (r.picked) { name.appendChild(el('span', 'ci_picked', 'picked')); ++marks; }
+          else if (r.suggested) { name.appendChild(el('span', 'ci_suggested', 'suggested')); ++marks; }
+          if (data.imagesFrom === 'all' && r.inSearch) { name.appendChild(el('span', 'ci_insearch', 'this search')); ++marks; }
+          if (marks) name.appendChild(document.createElement('br'));
+        }
         name.appendChild(document.createTextNode((r.caste === 'other' ? 'caste not given' : r.caste) + (r.country ? ' \u00b7 ' + r.country : '')));
         row.appendChild(name);
         SH.forEach(function (v, k) {

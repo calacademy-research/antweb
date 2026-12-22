@@ -15,8 +15,9 @@ public final class SearchLinks {
     private SearchLinks() { }
 
     /** Parameters that belong to one view of a search, not to the search: a link to another view leaves them out.
-     *  The sort (sortBy, sortOrder) is kept. */
-    static final Set<String> VIEW_PARAMS = Set.of("output", "resultRank", "page", "sorted", "t", "x", "y", "ticked", "ciBack", "mode", "chosen");
+     *  The sort (sortBy, sortOrder) is kept, and so is imagesFrom (Compare images and View images share it); one (View
+     *  images, One per species, 2026-12-22) is View images' own. */
+    static final Set<String> VIEW_PARAMS = Set.of("output", "resultRank", "page", "sorted", "t", "x", "y", "ticked", "ciBack", "mode", "chosen", "one");
 
     /** What the search form does not need back: the page, the marks of a click and of a ticked choice. */
     static final Set<String> NOT_FOR_THE_FORM = Set.of("page", "sorted", "t", "x", "y", "ticked", "ciBack", "mode", "chosen", "allName", "allSearchType");

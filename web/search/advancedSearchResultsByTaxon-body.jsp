@@ -268,7 +268,7 @@ table.tt th.tt_place { color: #556b83; }
   // The key is the search, not the address (2026-12-21): the list opened from the form and the one "Back to all
   // species of the search" opens are the same search with the parameters in another order. So: the parameters
   // without the view's own (SearchLinks.VIEW_PARAMS) and without empty ones, sorted.
-  var VIEW = ["output", "resultRank", "page", "sorted", "t", "x", "y", "ticked", "ciBack", "mode", "chosen"];
+  var VIEW = ["output", "resultRank", "page", "sorted", "t", "x", "y", "ticked", "ciBack", "mode", "chosen", "one"];
   var parts = [];
   try {
     new URLSearchParams(location.search).forEach(function (v, k) { if (v !== "" && VIEW.indexOf(k) < 0) parts.push(k + "=" + v); });

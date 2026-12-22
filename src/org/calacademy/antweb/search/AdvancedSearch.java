@@ -588,6 +588,19 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         return images(true, page, false, null);
     }
 
+    /**
+     * View images with "One per species" (2026-12-22, Brian Fisher: "what if I just want one of each species?"): one
+     * row a species or subspecies named to species ("(indet)" names are left out), MAX_SPECIMENS names a page, by
+     * name; its specimen is the one CompareImages.onePerSpecies chooses (the curator's pick, else the suggested
+     * specimen; a minor worker where there is one). With a place among the criteria the specimen is the best of all
+     * AntWeb unless imagesFrom is "search". Queries: the search's names that have an image (one query: total and
+     * pages), the imaged specimens of the page's names (one row a specimen, at most MAX_CANDIDATES) and their picks;
+     * then the rows of the chosen specimens as for any page of View images. Not for a pasted list of codes.
+     */
+    public CompareImages viewImages(int page, boolean one, String imagesFrom) throws SearchException, SQLException {
+        return images(true, page, one, imagesFrom);
+    }
+
     private static String quoted(List<String> codes) {
         StringBuilder b = new StringBuilder();
         for (String c : codes) b.append(b.length() == 0 ? "" : ", ").append("'").append(c.replace("\\", "\\\\").replace("'", "''")).append("'");
@@ -605,6 +618,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         else if (view) compare.setSpecimenOrder(new ArrayList<>());   // by specimen; the page's codes are set below
         // Images from all of AntWeb (2026-12-22): Compare images, and View images with One per species; never a pasted
         // list of codes, and never View images of every specimen, which stays the specimens of the search.
+        one = one && view && !listMode;
         boolean offersFrom = hasPlaceCriteria() && !listMode && (!view || one);
         boolean widen = CompareImages.imagesFromAll(imagesFrom, hasPlaceCriteria()) && !listMode && (!view || one);
         if (offersFrom) compare.setImagesFrom(widen ? "all" : "search");
@@ -617,6 +631,8 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         // species, not names: a species and its subspecies count once ("up to 10 species")
         String query = "select count(distinct sp.genus, sp.species)" + from + where;
         String pageWhere = where;
+        String rowsFrom = from;   // the image rows of the page are read from here
+        java.util.Set<String> oneInSearch = null;
         try {
             stmt = connection.createStatement();
             Date startTime = new Date();
@@ -628,6 +644,71 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 compare.setPaging(p, CompareImages.pages(codes.size()), codes.size(), true);
                 compare.setRawPasted(codeList);
                 pageWhere = where + " and sp.code in (" + quoted(slice) + ")";
+            } else if (view && one) {   // One per species: pages over the search's names, one specimen each
+                String antImage = " join image on image.image_of_id = sp.code and image.shot_type in ('h', 'p', 'd') ";
+                String named = NAMED_TO_SPECIES + " and sp.species not like '(%'";
+                String flagOk = SpecimenDb.getFlagCriteria(getRedFlagOption());
+                // the names of the search with an image of the ant: anywhere in AntWeb, or among the search's specimens
+                query = widen
+                    ? "select t.taxon_name from (select sp.taxon_name, min(sp.genus) g, min(sp.species) s, min(sp.subspecies) ss" + pagedFrom(where) + where + named
+                        + " group by sp.taxon_name) t where exists (select 1" + imagedAnywhere() + ") order by t.g, t.s, t.ss, t.taxon_name"
+                    : "select sp.taxon_name" + pagedFrom(where) + antImage + where + named
+                        + " group by sp.taxon_name order by min(sp.genus), min(sp.species), min(sp.subspecies), sp.taxon_name";
+                rset = stmt.executeQuery(query);
+                DBUtil.profileQuery("AdvancedSearch.viewImages one per species names", startTime, query);
+                List<String> names = new ArrayList<>();
+                while (rset.next()) names.add(rset.getString(1));
+                rset.close();
+                int p = CompareImages.clampPage(page, names.size());
+                List<String> pageNames = CompareImages.page(names, p);
+                String inNames = " and sp.taxon_name in (" + CompareImages.quotedNames(pageNames) + ")";
+                // the specimens a curator picked among those of the page's names
+                java.util.Set<String> picked = new java.util.HashSet<>();
+                query = "select distinct tp.value from taxon_prop tp join specimen sp on sp.code = tp.value"
+                    + " where tp.prop in ('workerSpecimen', 'queenSpecimen', 'maleSpecimen')" + inNames;
+                rset = stmt.executeQuery(query);
+                while (rset.next()) picked.add(rset.getString(1).toLowerCase());
+                rset.close();
+                java.util.Map<Integer, Double> rates;
+                try {
+                    rates = Suggestion.artistPickRates(connection);
+                } catch (SQLException e) {   // without rates the choice still prefers full sets and non-types
+                    rates = new HashMap<>();
+                }
+                // one row an imaged specimen of the page's names: its caste, type status, views and head photographer
+                query = "select sp.taxon_name, sp.code, sp.caste, sp.subcaste, sp.type_status, max(image.shot_type = 'h'), max(image.shot_type = 'p'), max(image.shot_type = 'd'),"
+                    + " substring_index(group_concat(image.artist order by (image.shot_type = 'h') desc, image.shot_number), ',', 1)"
+                    + (widen ? " from specimen as sp" + antImage + " where " + flagOk : pagedFrom(where) + antImage + where) + inNames
+                    + " group by sp.code, sp.taxon_name, sp.caste, sp.subcaste, sp.type_status limit " + (CompareImages.MAX_CANDIDATES + 1);
+                startTime = new Date();
+                rset = stmt.executeQuery(query);
+                DBUtil.profileQuery("AdvancedSearch.viewImages one per species candidates", startTime, query);
+                List<CompareImages.Candidate> candidates = new ArrayList<>();
+                while (rset.next()) {
+                    if (candidates.size() >= CompareImages.MAX_CANDIDATES) { compare.setTruncated(true); break; }
+                    String code = rset.getString(2);
+                    double rate = 0.0;
+                    try { rate = rates.getOrDefault(Integer.parseInt(String.valueOf(rset.getString(9)).trim()), 0.0); } catch (NumberFormatException e) { }
+                    candidates.add(new CompareImages.Candidate(rset.getString(1), code, rset.getString(3), rset.getString(4), rset.getString(5),
+                        rset.getInt(6) == 1 && rset.getInt(7) == 1 && rset.getInt(8) == 1, code != null && picked.contains(code.toLowerCase()), rate));
+                }
+                rset.close();
+                java.util.Map<String, String> chosen = CompareImages.onePerSpecies(candidates);
+                List<String> slice = new ArrayList<>();
+                for (String n : pageNames) {
+                    String code = n == null ? null : chosen.get(n.trim().toLowerCase());
+                    if (code != null) slice.add(code);
+                }
+                compare.setSpecimenOrder(slice);
+                compare.setPaging(p, CompareImages.pages(names.size()), names.size(), false);
+                compare.setOnePerSpecies(true);
+                // the page's rows: the chosen specimens, wherever they were collected
+                rowsFrom = " from specimen as sp join image on image.image_of_id = sp.code ";
+                pageWhere = " where " + flagOk + " and sp.code in (" + quoted(slice) + ")";
+                if (widen) {   // which of them the search itself finds
+                    oneInSearch = new java.util.HashSet<>();
+                    for (String[] row : distinct("sp.code", 1, where + " and sp.code in (" + quoted(slice) + ")")) oneInSearch.add(row[0]);
+                }
             } else if (view) {   // pages over the search's specimens with an image, by taxon name and code
                 query = "select count(distinct sp.code)" + from + where;
                 rset = stmt.executeQuery(query);
@@ -676,7 +757,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 }
             }
             query = "select sp.code, sp.genus, sp.species, sp.subspecies, sp.caste, sp.subcaste, sp.type_status, sp.country, image.shot_type, image.shot_number, sp.taxon_name, ia.name, image.upload_date"
-                + from + " left join artist ia on ia.id = image.artist " + pageWhere + " order by sp.code, image.shot_type, image.shot_number limit " + (CompareImages.MAX_IMAGES + 1);
+                + rowsFrom + " left join artist ia on ia.id = image.artist " + pageWhere + " order by sp.code, image.shot_type, image.shot_number limit " + (CompareImages.MAX_IMAGES + 1);
             startTime = new Date();
             rset = stmt.executeQuery(query);
             DBUtil.profileQuery("AdvancedSearch.compareImages", startTime, query);
@@ -718,6 +799,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 java.util.Set<String> matched = new java.util.HashSet<>();
                 for (String[] row : distinct("sp.code", 1, pageWhere)) matched.add(row[0]);
                 compare.setFoundCodes(matched);
+                if (oneInSearch != null) compare.setInSearch(oneInSearch);
                 points(stmt, compare, pagedFrom(pageWhere), pageWhere);
             }
             compare.setPicked(pickedSpecimens(compare.codes()));

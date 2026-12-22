@@ -132,6 +132,80 @@ public final class CompareImages {
         return b.length() == 0 ? "''" : b.toString();
     }
 
+    // ------------------------------------------------------------------ View images, One per species (2026-12-22)
+
+    /** The address parameter of View images' "One per species": 1 is on; anything else, or none, off. */
+    public static final String ONE = "one";
+
+    public static boolean isOne(String param) {
+        return "1".equals(param == null ? "" : param.trim());
+    }
+
+    /** Imaged specimens read for one page of One per species, at most (300 species; AntWeb has about 3 a species). */
+    public static final int MAX_CANDIDATES = 20000;
+
+    /** An imaged specimen that could stand for its species: what the choice looks at. */
+    public static final class Candidate {
+        final String taxonName, code, caste;
+        final boolean type, fullSet, picked;
+        final double rate;
+
+        /** fullSet: it has a head, a profile and a dorsal image; picked: a curator picked it to stand for a taxon;
+         *  rate: the pick rate of its photographer (Suggestion.artistPickRates). */
+        public Candidate(String taxonName, String code, String caste, String subcaste, String typeStatus,
+                         boolean fullSet, boolean picked, double rate) {
+            this.taxonName = low(taxonName);
+            this.code = code;
+            this.caste = casteKey(caste, subcaste);
+            this.type = typeRank(typeStatus) != 9;
+            this.fullSet = fullSet;
+            this.picked = picked;
+            this.rate = rate;
+        }
+    }
+
+    private static int casteOrder(String caste) {
+        switch (caste) {
+            case "worker": return 0;
+            case "major": return 1;
+            case "queen": return 2;
+            case "male": return 3;
+            default: return 4;
+        }
+    }
+
+    /**
+     * One specimen for each taxon name (lower case) of the candidates (Brian Fisher, 2026-12-22: "what if I just want
+     * one of each species?"), the one Compare images' One per species shows on its opening caste: of the first caste
+     * the species has (minor worker, major or soldier, queen, male, then specimens without a caste), the specimen a
+     * curator picked, else the one AntWeb suggests (setSuggested: a full head, profile and dorsal set, a non-type
+     * before a type, the photographer's pick rate, the code). A picked major does not stand in for a minor worker.
+     */
+    public static Map<String, String> onePerSpecies(List<Candidate> candidates) {
+        Comparator<Candidate> better = Comparator.comparingInt((Candidate c) -> casteOrder(c.caste))
+            .thenComparingInt(c -> c.picked ? 0 : 1)
+            .thenComparingInt(c -> c.fullSet ? 0 : 1)
+            .thenComparingInt(c -> c.type ? 1 : 0)
+            .thenComparingDouble(c -> -c.rate)
+            .thenComparing(c -> c.code);
+        Map<String, Candidate> best = new LinkedHashMap<>();
+        if (candidates != null) for (Candidate c : candidates) {
+            if (c.code == null || c.taxonName.isEmpty()) continue;
+            Candidate b = best.get(c.taxonName);
+            if (b == null || better.compare(c, b) < 0) best.put(c.taxonName, c);
+        }
+        Map<String, String> out = new LinkedHashMap<>();
+        for (Map.Entry<String, Candidate> e : best.entrySet()) out.put(e.getKey(), e.getValue().code);
+        return out;
+    }
+
+    private boolean onePerSpecies = false;
+
+    /** View images shows one specimen per species: the page says so, and its total counts species. */
+    public void setOnePerSpecies(boolean one) {
+        onePerSpecies = one;
+    }
+
     private String imagesFrom = null;
     private java.util.Set<String> inSearch = null;
 
@@ -538,6 +612,8 @@ public final class CompareImages {
             m.put("caste", s.caste);
             m.put("type", s.type);
             m.put("picked", s.picked);
+            if (onePerSpecies) m.put("suggested", s.suggested);
+            if (inSearch != null) m.put("inSearch", inSearch.contains(low(s.code)));
             m.put("country", s.country);
             m.put("shots", s.shots);
             m.put("taxonName", taxonNames.get(s.code));
@@ -602,6 +678,7 @@ public final class CompareImages {
             data.put("total", total);
             data.put("pageSize", MAX_SPECIMENS);
             data.put("listed", specimenOrder.size());
+            if (onePerSpecies) data.put("onePerSpecies", true);
             List<Map<String, Object>> rows = specimenRows();
             data.put("rows", rows);
             data.put("speciesPoints", speciesPoints);

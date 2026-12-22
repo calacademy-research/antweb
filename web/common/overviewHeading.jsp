@@ -92,7 +92,8 @@
             <div id="tools">
 <%  // View images of the place's specimens, and Compare species when the place has few (Brian Fisher, 2026-12-18:
     // every kind of entry gets list, view images, map, download; Compare only when there are few species). Status
-    // choice of the page is not carried: search has none.
+    // choice of the page is not carried: search has none. View images opens with One per species (one=1; Brian
+    // Fisher, 2026-12-22: "what if I just want one of each species?"); its button there shows every specimen.
     String ohWhere = org.calacademy.antweb.search.CompareImages.placeSearch(overview.getSearchCriteria());
     // a museum: the search's museum code field, matched exactly (its name is no search field)
     if (overview instanceof Museum && ((Museum) overview).getCode() != null) {
@@ -101,7 +102,7 @@
     if (ohWhere != null && !ohWhere.isEmpty()) {
       String ohSearch = AntwebProps.getDomainApp() + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen" + ohWhere;
 %>
-                <div class="tool_label"><a id="place_view_images" rel="nofollow" href="<%= Html.escAttr(ohSearch + "&output=viewImages") %>">View images</a></div>
+                <div class="tool_label"><a id="place_view_images" rel="nofollow" href="<%= Html.escAttr(ohSearch + "&output=viewImages&one=1") %>" title="One specimen of each species: the one picked to stand for it, or the one AntWeb suggests">View images</a></div>
 <%    if (ohSpecies > 0 && ohSpecies <= 10) { %>
                 <div class="tool_label"><a id="place_compare_species" rel="nofollow" href="<%= Html.escAttr(ohSearch + "&output=compareImages") %>">Compare species</a></div>
 <%    }
