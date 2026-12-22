@@ -167,6 +167,25 @@ public final class SearchAction extends DispatchAction {
         return doAdvancedSearch(searchParameters, resultRank, output, request, response, mapping);
     }
 
+    /** What a visitor is told when too many searches that are not paged run at once. */
+    public static final String BUSY = "Too many searches of this kind are running. Please try again in a minute, or log in.";
+
+    /**
+     * The answer to a visitor's search that has to wait (a visitor, 22 Dec 2026: it was a bare message page): the
+     * page of an empty result with the top part of every result view (web/search/resultTop.jsp): the heading of the
+     * view asked for, the Searched line with Edit search (set by advancedSearch before the search runs), the tools,
+     * the sentence as the count line and a Try again link to the same address (search/searchNoResults.jsp). The
+     * page gets an empty result of its own with the request, so it shows no rows an earlier search left in the
+     * session, and the session is not changed. The HTTP status is as before (200).
+     */
+    private ActionForward busy(HttpServletRequest request, ActionMapping mapping) {
+        request.setAttribute("advancedSearchResults", new AdvancedSearchResults());
+        request.setAttribute("resultEmptyLine", BUSY);
+        request.setAttribute("resultBusy", Boolean.TRUE);
+        request.setAttribute("isSearchPage", "true");
+        return mapping.findForward("advanced");
+    }
+
 /*
 	at org.calacademy.antweb.search.GenericSearch.getListFromRset(GenericSearch.java:621)
 	at org.calacademy.antweb.search.AdvancedSearch.createInitialResults(AdvancedSearch.java:308)
@@ -203,8 +222,7 @@ public final class SearchAction extends DispatchAction {
                 boolean acquired = false;
                 if (LoginMgr.getAccessLogin(request) == null) {
                     acquired = s_fullSearchLimiter.tryAcquire();
-                    if (!acquired) return HttpUtil.sendMessage(request, mapping,
-                        "Too many searches of this kind are running. Please try again in a minute, or log in.");
+                    if (!acquired) return busy(request, mapping);
                 }
                 try {
                     return doDownloadSpecimens(searchParameters, request, response, mapping);
@@ -220,8 +238,7 @@ public final class SearchAction extends DispatchAction {
             boolean acquired = false;
             if (LoginMgr.getAccessLogin(request) == null) {
                 acquired = s_fullSearchLimiter.tryAcquire();
-                if (!acquired) return HttpUtil.sendMessage(request, mapping,
-                    "Too many searches of this kind are running. Please try again in a minute, or log in.");
+                if (!acquired) return busy(request, mapping);
             }
             try {
                 return doCompareImages(searchParameters, request, mapping, Output.VIEW_IMAGES.equals(output));
@@ -233,8 +250,7 @@ public final class SearchAction extends DispatchAction {
 
         if (LoginMgr.getAccessLogin(request) == null) {
           fullSearchSlot = s_fullSearchLimiter.tryAcquire();
-          if (!fullSearchSlot) return HttpUtil.sendMessage(request, mapping,
-              "Too many searches of this kind are running. Please try again in a minute, or log in.");
+          if (!fullSearchSlot) return busy(request, mapping);
         }
 
 		Date startTime = new Date();

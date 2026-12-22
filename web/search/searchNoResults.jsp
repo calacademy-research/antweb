@@ -21,12 +21,15 @@
     String snrQuery = org.calacademy.antweb.util.HttpUtil.getQueryStringNoQuestionMark(request);
 %>
 <div id="search_nothing" class="result_count_row"><p class="result_count" style="margin:0; font-size:15px; font-weight:bold;"><%= snrNone ? org.calacademy.antweb.search.ResultCounts.NO_SPECIMENS : org.calacademy.antweb.util.Html.esc((String) snrLine) %><%
-    if (snrNone && snrQuery != null && snrQuery.contains("searchMethod=")) { %> &nbsp;<a id="edit_search_none" style="font-weight:normal;" href="<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.AntwebProps.getDomainApp() + "/filters.do?" + org.calacademy.antweb.search.SearchLinks.formQuery(snrQuery)) %>">Edit search</a><% } %></p></div>
+    if (snrNone && snrQuery != null && snrQuery.contains("searchMethod=")) { %> &nbsp;<a id="edit_search_none" style="font-weight:normal;" href="<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.AntwebProps.getDomainApp() + "/filters.do?" + org.calacademy.antweb.search.SearchLinks.formQuery(snrQuery)) %>">Edit search</a><% }
+    // a visitor's search that has to wait (SearchAction.busy): the same address again
+    if (request.getAttribute("resultBusy") != null && snrQuery != null) { %> &nbsp;<a id="try_again" rel="nofollow" style="font-weight:normal;" href="<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.AntwebProps.getDomainApp() + "/advancedSearch.do?" + snrQuery) %>">Try again</a><% } %></p></div>
 <%
   } %>
 <%
   {
-    Object snrHints = request.getAttribute("searchHints");
+    // the hints are for a search that finds nothing, not for one that has to wait
+    Object snrHints = request.getAttribute("resultBusy") != null ? null : request.getAttribute("searchHints");
     if (snrHints instanceof java.util.List && !((java.util.List) snrHints).isEmpty()) { %>
 <ul id="search_hints" style="margin:10px 0; padding:8px 12px 8px 28px; border-left:4px solid #c8a200; background:#fff8dc; list-style:disc;">
 <%    for (Object snrHint : (java.util.List) snrHints) { %>

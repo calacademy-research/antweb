@@ -120,8 +120,12 @@ if (advancedSearchResults == null) {
      the notice of ticked names, the tools; a search without results has no tools. The count line follows below. --%>
 <div id="page_contents">
 <%
-  String rtHeading = org.calacademy.antweb.search.SearchLinks.viewHeading("list", null);
-  boolean rtTools = listSize > 0;
+  // A visitor's search that has to wait (SearchAction.busy): this page with the heading of the view asked for and the
+  // tools; the sentence is the count line, with Try again (searchNoResults.jsp).
+  boolean rtBusy = request.getAttribute("resultBusy") != null;
+  String rtHeading = !rtBusy ? SearchLinks.viewHeading("list", null)
+      : SearchLinks.viewHeading(SearchLinks.current(request.getParameter("output"), request.getParameter("resultRank")), request.getParameter("resultRank"));
+  boolean rtTools = listSize > 0 || rtBusy;
 %>
 <%@ include file="/search/resultTop.jsp" %>
 <% 
