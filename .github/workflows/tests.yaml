@@ -60,6 +60,8 @@ jobs:
         run: python3 tests/unit/test_search_form_lists.py
       - name: Not-found page in plain words, no place named, typed text kept (tests/unit/test_not_found_page.py)
         run: python3 tests/unit/test_not_found_page.py
+      - name: Login only where a tool is costly, visitors get the first 200 (tests/unit/test_login_only_where_costly.py)
+        run: python3 tests/unit/test_login_only_where_costly.py
       - name: Enter in the search box opens only a highlighted or exact choice (tests/unit/test_smart_box_enter.py, runs smartBox.js in node)
         run: python3 tests/unit/test_smart_box_enter.py
       - name: Logo, italics in name lists, Compare images line (tests/unit/test_waiting_items_2026_12_11.py)
@@ -2211,6 +2213,11 @@ jobs:
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.NotFoundTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (7 tests)" /tmp/out.txt
+            # VisitorLimitsTest (2026-12-22): tools open to visitors show the first 200 taxa; logged-in users all
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/util/VisitorLimitsTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.VisitorLimitsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (5 tests)" /tmp/out.txt
             # PlaceListSearchTest (2026-12-11): the box of place names (country, island country, adm1, adm2)
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/PlaceListSearchTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.PlaceListSearchTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
