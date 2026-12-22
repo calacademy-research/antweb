@@ -313,4 +313,25 @@ public class OutlierReviewActionTest extends TestCase {
         r.flagged = 1;
         assertTrue(OutlierReviewAction.resultSentence(r, "myrmicinaepheidole a", "wrong").endsWith("1 specimen was red-flagged."));
     }
+
+    /**
+     * The row's Map link opens the species' map of all AntWeb: bigMap.do with taxonName alone, the form of the Map tab
+     * of a taxon page (common/taxonTabs.jsp; the map page was reworked on 2026-12-21 and takes its place from its own
+     * address: an address without a place is about All AntWeb). tests/unit/test_outlier_map_link.py holds the link
+     * against BigMapAction and taxonTabs.jsp.
+     */
+    public void testTheMapLinkIsTheSpeciesMapOfAllAntweb() {
+        assertTrue(OutlierReviewAction.mapHref("", "myrmicinaeaphaenogaster occidentalis"),
+            OutlierReviewAction.mapHref("", "myrmicinaeaphaenogaster occidentalis").equals("/bigMap.do?taxonName=myrmicinaeaphaenogaster+occidentalis"));
+        assertEquals("a subspecies, and the server's address in front",
+            "https://www.antweb.org/bigMap.do?taxonName=formicinaecamponotus+maculatus+radamae",
+            OutlierReviewAction.mapHref("https://www.antweb.org", "formicinaecamponotus maculatus radamae"));
+        String odd = OutlierReviewAction.mapHref("", "x&countryName=Kenya#\"y");
+        assertEquals("the name is one URL-encoded value: it cannot add a parameter", "/bigMap.do?taxonName=x%26countryName%3DKenya%23%22y", odd);
+        Row r = row("myrmicinaeaphaenogaster occidentalis", "25.76000,-80.68000", 3912, "casent8364515");
+        String html = OutlierReviewAction.rowsHtml(List.of(r), 1, true, new Filter(), CSRF, WHO);
+        assertTrue(html, html.contains("href=\"" + OutlierReviewAction.mapHref(org.calacademy.antweb.util.AntwebProps.getDomainApp(), r.taxonName) + "\">Map</a>"));
+        assertEquals("one map link for a row, with no place, project or other parameter", 1, count(html, "/bigMap.do?"));
+        assertFalse(html, html.contains("/bigMap.do?taxonName=myrmicinaeaphaenogaster+occidentalis&"));
+    }
 }
