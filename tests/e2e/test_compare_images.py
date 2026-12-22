@@ -278,6 +278,8 @@ def test_place_images_tab_offers_a_map_as_the_fourth_image():
     assert 'id="fourth_image"' in html and "Fourth image:" in html, "no Fourth image switch on the species images of Mayotte"
     assert re.search(r'<a id="fourth_label"[^>]*aria-current="true"[^>]*>Label</a>', html), "Label is not the default"
     assert re.search(r'<a id="fourth_map"[^>]*href="[^"]*fourth=map[^"]*"[^>]*>Map of species</a>', html)
+    assert re.search(r'<a id="fourth_specimen"[^>]*href="[^"]*fourth=specimen[^"]*"[^>]*>Map of specimen</a>', html)
+    assert html.index('id="fourth_label"') < html.index('id="fourth_specimen"') < html.index('id="fourth_map"'), "Label | Map of specimen | Map of species"
     assert _row_maps(html) is None and 'class="row_map"' not in html, "maps are read without being asked for"
 
 
@@ -328,6 +330,37 @@ def test_place_images_genus_view_has_a_map_and_subfamily_view_none():
     species_map = _get(MAYOTTE_IMAGES + "&fourth=map").text
     genera_href = re.search(r'<a id="images_menu_genus"[^>]*href="([^"]*)"', species_map).group(1)
     assert "rank=genus" in genera_href and "imgView=a" in genera_href and "fourth=map" in genera_href, genera_href
+
+
+def test_place_images_map_of_specimen():
+    """2026-12-22 (Brian Fisher: "what about the map of specimen?"): where the specimen of the row's photographs was
+    collected: one place a row, which may lie outside the place (the best images of a name may be from elsewhere)."""
+    html = _get(MAYOTTE_IMAGES + "&fourth=specimen").text
+    assert re.search(r'<a id="fourth_specimen"[^>]*aria-current="true"', html), "Map of specimen is not marked as chosen"
+    assert not re.search(r'<a id="fourth_map"[^>]*aria-current="true"', html)
+    data = _row_maps(html)
+    assert data is not None, "no map data on the page"
+    keys = re.findall(r'class="row_map" data-key="([^"]*)"', html)
+    assert keys and all(" " not in k and k == k.lower() for k in keys), "a row's key is its specimen's code: " + str(keys[:3])
+    mapped = [k for k in keys if data["points"].get(k)]
+    assert mapped, "no specimen shown on Mayotte's species images has coordinates"
+    for k in mapped:
+        assert len(data["points"][k]) == 1, (k, data["points"][k])
+        lat, lon = data["points"][k][0]
+        assert -90 <= lat <= 90 and -180 <= lon <= 180, (k, lat, lon)
+    for k in keys:   # the code of the map is the specimen of the row's photographs
+        assert ("/images/" + k + "/") in html.lower(), k
+    assert "bigMap.do?specimen=" in html and "No coordinates for this specimen" in html
+    assert "_l_1_" not in html.split('id="page_data"')[1].split('id="row_maps_data"')[0], "a label image is still shown beside the map"
+    shot = re.search(r'<a id="img_view_h"[^>]*href="([^"]*)"', html).group(1)
+    assert "fourth=specimen" in shot, shot
+    genera_href = re.search(r'<a id="images_menu_genus"[^>]*href="([^"]*)"', html).group(1)
+    assert "rank=genus" in genera_href and "imgView=a" in genera_href and "fourth=specimen" in genera_href, genera_href
+    genus = _get(MAYOTTE_IMAGES.replace("rank=species", "rank=genus") + "&fourth=specimen").text
+    assert re.search(r'<a id="fourth_specimen"[^>]*aria-current="true"[^>]*>Map of specimen</a>', genus)
+    assert re.search(r'<a id="fourth_map"[^>]*>Map of genus</a>', genus)
+    gdata = _row_maps(genus)
+    assert gdata and any(gdata["points"].get(k) for k in re.findall(r'class="row_map" data-key="([^"]*)"', genus))
 
 
 def _place_view_images(path):

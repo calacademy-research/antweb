@@ -108,13 +108,18 @@
     // 2026-12-22 (visitor on staging): shown whatever the Shot (behind Shot "All" nobody found it; Head is the
     // default). The map choice opens Shot "All" with the map (imgView=a&fourth=map); Label keeps the Shot.
     if (ImageRowMaps.switchOffered(pageRank, fourthPlace)) {
-      boolean fourthMapShown = ImageRowMaps.mapShown(thumb_choice, request.getParameter(ImageRowMaps.FOURTH));
+      // 2026-12-22 (Brian Fisher: "what about the map of specimen?"): three choices, as View images: Label, Map of
+      // specimen (fourth=specimen: where the specimen of the row's photographs was collected), Map of species or genus.
+      String fourthShown = ImageRowMaps.shown(thumb_choice, request.getParameter(ImageRowMaps.FOURTH));
+      boolean fourthMapShown = ImageRowMaps.MAP.equals(fourthShown);
+      boolean fourthSpecimenShown = ImageRowMaps.SPECIMEN.equals(fourthShown);
       String fourthTarget = HttpUtil.getTargetMinusParam(request, ImageRowMaps.FOURTH);
-      String fourthMapTarget = ImageRowMaps.mapTarget(fourthTarget);
+      String fourthMapTarget = ImageRowMaps.mapTarget(fourthTarget, ImageRowMaps.MAP);
+      String fourthSpecimenTarget = ImageRowMaps.mapTarget(fourthTarget, ImageRowMaps.SPECIMEN);
       String fourthOn = " aria-current=\"true\""; %>
     <link rel="stylesheet" type="text/css" href="<%= AntwebProps.getDomainApp() %><%= org.calacademy.antweb.util.Asset.url(application, "/common/smallMap.css") %>">
     <div id="fourth_image" role="group" aria-label="Fourth image"><span>Fourth image:</span>
-      <span class="fourth_switch"><a id="fourth_label" href="<%= Html.escAttr(fourthTarget) %>" rel="nofollow"<%= fourthMapShown ? "" : fourthOn %> title="The specimen's label">Label</a><a id="fourth_map" href="<%= Html.escAttr(fourthMapTarget) %>" rel="nofollow"<%= fourthMapShown ? fourthOn : "" %> title="A small map of where each <%= Rank.GENUS.equals(pageRank) ? "genus" : "species" %> was collected here (shown with Shot: All)"><%= ImageRowMaps.mapLabel(pageRank) %></a></span>
+      <span class="fourth_switch"><a id="fourth_label" href="<%= Html.escAttr(fourthTarget) %>" rel="nofollow"<%= fourthMapShown || fourthSpecimenShown ? "" : fourthOn %> title="The specimen's label">Label</a><a id="fourth_specimen" href="<%= Html.escAttr(fourthSpecimenTarget) %>" rel="nofollow"<%= fourthSpecimenShown ? fourthOn : "" %> title="A small map of where the specimen in the photographs was collected, which may be elsewhere (shown with Shot: All)"><%= ImageRowMaps.SPECIMEN_LABEL %></a><a id="fourth_map" href="<%= Html.escAttr(fourthMapTarget) %>" rel="nofollow"<%= fourthMapShown ? fourthOn : "" %> title="A small map of where each <%= Rank.GENUS.equals(pageRank) ? "genus" : "species" %> was collected here (shown with Shot: All)"><%= ImageRowMaps.mapLabel(pageRank) %></a></span>
     </div>
 <%  } %>
     <div class="clear"></div>
@@ -183,8 +188,8 @@
 
 <input type="text" id="imaged_taxa_count" value="<%= imgCount %>" />
 <div class="clear"></div>
-<%  // The small maps of the rows (fourth=map): the places of every row from one query (TaxaPageAction,
-    // ImageRowMaps.load), drawn as each row scrolls into view (common/smallMap.js, as View images).
+<%  // The small maps of the rows (fourth=map, fourth=specimen): the places of every row from one query (TaxaPageAction,
+    // ImageRowMaps.load, loadSpecimens), drawn as each row scrolls into view (common/smallMap.js, as View images).
     String rowMapsJson = (String) request.getAttribute("rowMapsJson");
     if (rowMapsJson != null) { %>
 <script id="row_maps_data" type="application/json"><%= rowMapsJson %></script>
@@ -193,11 +198,16 @@
 (function () {
   var data = JSON.parse(document.getElementById('row_maps_data').textContent);
   var boxes = document.querySelectorAll('.row_map');
+  var ofSpecimen = <%= ImageRowMaps.SPECIMEN.equals(request.getAttribute("rowMapsKind")) %>;
   for (var i = 0; i < boxes.length; i++) {
-    var box = boxes[i], pts = (data.points || {})[box.getAttribute('data-key')];
+    var box = boxes[i], key = box.getAttribute('data-key'), pts = (data.points || {})[key];
+    // one place: its surroundings stay in view (a species' place zoom 8, as the small maps of taxon pages; a
+    // specimen's place, which may be anywhere, zoom 6, as View images' map of the specimen)
+    if (pts && pts.length && ofSpecimen) { AntwebSmallMap.draw(box, { points: [], marker: pts[0], markerTip: key.toUpperCase(), zoomOne: 6 }); continue; }
     if (pts && pts.length) { AntwebSmallMap.draw(box, { points: pts, zoomOne: 8 }); continue; }
     var note = document.createElement('div');
     note.className = 'row_map_note';
+    if (ofSpecimen) { note.textContent = 'No coordinates for this specimen'; box.appendChild(note); box.parentNode.className += ' row_map_none'; continue; }
     // cut: the page has more places than its maps hold; the names after the last one read have no map here
     note.textContent = data.cut ? 'Map not loaded: this page has too many places for its small maps. Open Bigger map.' : 'No georeferenced specimens here';
     box.appendChild(note);

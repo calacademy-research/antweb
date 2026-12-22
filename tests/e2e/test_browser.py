@@ -952,7 +952,7 @@ def test_place_images_tab_fourth_image_map(desktop):
         resp = _goto(page, MAYOTTE_IMAGES_TAB)
         assert resp and resp.status == 200
         switch = page.locator("#fourth_image .fourth_switch a")
-        assert switch.all_inner_texts() == ["Label", "Map of species"], switch.all_inner_texts()
+        assert switch.all_inner_texts() == ["Label", "Map of specimen", "Map of species"], switch.all_inner_texts()
         assert page.locator("#fourth_image a[aria-current='true']").inner_text() == "Label"
         assert page.locator(".row_map").count() == 0
         page.click("#fourth_map")
@@ -982,7 +982,7 @@ def test_place_images_tab_map_choice_from_the_default_shot(desktop):
         resp = _goto(page, MAYOTTE_IMAGES_TAB.replace("&imgView=a", ""))
         assert resp and resp.status == 200
         assert page.locator("#which_view").inner_text().strip() == "Head"
-        assert page.locator("#fourth_image .fourth_switch a").all_inner_texts() == ["Label", "Map of species"]
+        assert page.locator("#fourth_image .fourth_switch a").all_inner_texts() == ["Label", "Map of specimen", "Map of species"]
         with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
             page.click("#fourth_map")
         assert "imgView=a" in page.url and "fourth=map" in page.url, page.url
@@ -995,6 +995,91 @@ def test_place_images_tab_map_choice_from_the_default_shot(desktop):
         assert page.locator("#which_view").inner_text().strip() == "All"
         assert page.locator("#fourth_image a[aria-current='true']").inner_text() == "Map of genus"
         assert page.locator(".row_map").count() >= 1
+        assert _unexpected(errors) == [], errors
+    finally:
+        page.close()
+
+
+# 2026-12-22, Brian Fisher on production: "maps are ugly - too much white space and what about the map of specimen?"
+# The map fills its tile (the size of the photograph tile beside it, at every width), "Bigger map" lies over it, and
+# "Map of specimen" shows where the specimen of the row's photographs was collected.
+ROW_MAP_BOXES_JS = """() => {
+    const cell = document.querySelector('.row_map_cell');
+    const map = cell.querySelector('.row_map');
+    let photo = cell.previousElementSibling;
+    while (photo && !(photo.classList.contains('slide') && !photo.classList.contains('row_map_cell'))) photo = photo.previousElementSibling;
+    const box = e => { const r = e.getBoundingClientRect(); return {x: r.x, y: r.y, w: r.width, h: r.height}; };
+    const link = cell.querySelector('.row_map_link a');
+    return {map: box(map), cell: box(cell), photo: photo ? box(photo) : null, link: link ? box(link) : null,
+            drawn: map.classList.contains('leaflet-container')}; }"""
+
+
+def _assert_map_fills_its_tile(page, where):
+    page.wait_for_selector(".row_map.leaflet-container", timeout=30000)
+    page.wait_for_timeout(500)
+    b = page.evaluate(ROW_MAP_BOXES_JS)
+    assert b["photo"], where + ": no photograph tile before the map tile"
+    for side in ("w", "h"):
+        assert abs(b["map"][side] - b["photo"][side]) <= 4, f"{where}: the map is not the size of the photograph tile: {b}"
+        assert abs(b["cell"][side] - b["photo"][side]) <= 4, f"{where}: the map tile is not the size of the photograph tile: {b}"
+    # Leaflet draws the whole box: its own size is the box's
+    size = page.evaluate("""() => { const m = document.querySelector('.row_map.leaflet-container');
+        const far = m.querySelector('.leaflet-bottom.leaflet-right').getBoundingClientRect(), r = m.getBoundingClientRect();
+        return {tiles: m.querySelectorAll('img.leaflet-tile').length, right: r.right - far.right, bottom: r.bottom - far.bottom}; }""")
+    assert size["tiles"] >= 1, where + ": no map tiles"
+    assert abs(size["right"]) <= 2 and abs(size["bottom"]) <= 2, f"{where}: Leaflet's own corner is not the tile's corner: {size}"
+    # "Bigger map" lies over the map, not under it
+    k, m = b["link"], b["map"]
+    assert k and m["x"] <= k["x"] and k["x"] + k["w"] <= m["x"] + m["w"] and m["y"] <= k["y"] and k["y"] + k["h"] <= m["y"] + m["h"], \
+        f"{where}: Bigger map is not inside the map: {b}"
+
+
+def test_place_images_tab_map_fills_its_tile(desktop):
+    page = _open_settled(desktop, MAYOTTE_IMAGES_TAB + "&fourth=map")
+    try:
+        _assert_map_fills_its_tile(page, "at 1280 px")
+        assert not _unexpected(page.errors), page.errors
+    finally:
+        page.close()
+
+
+def test_place_images_tab_map_fills_its_tile_at_400px(browser):
+    ctx = _context(browser, viewport={"width": 400, "height": 800})
+    try:
+        page = _open_settled(ctx, MAYOTTE_IMAGES_TAB + "&fourth=map")
+        _assert_map_fills_its_tile(page, "at 400 px")
+        _assert_fits(page, MAYOTTE_IMAGES_TAB + "&fourth=map", "at 400 px with the maps")
+        assert not _unexpected(page.errors), page.errors
+    finally:
+        ctx.close()
+
+
+def test_place_images_tab_map_of_specimen(desktop):
+    page = desktop.new_page()
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    try:
+        resp = _goto(page, MAYOTTE_IMAGES_TAB.replace("&imgView=a", "&imgView=p"))
+        assert resp and resp.status == 200
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.click("#fourth_specimen")
+        assert "imgView=a" in page.url and "fourth=specimen" in page.url, page.url
+        assert page.locator("#fourth_image a[aria-current='true']").inner_text() == "Map of specimen"
+        assert page.locator(".row_map").count() >= 1
+        page.wait_for_selector(".row_map.leaflet-container path.leaflet-interactive", timeout=30000)
+        markers = page.evaluate("""() => [...document.querySelectorAll('.row_map.leaflet-container')]
+            .map(m => m.querySelectorAll('path.leaflet-interactive').length)""")
+        assert markers and all(n == 1 for n in markers), "a specimen's map shows one marker: " + str(markers)
+        big = page.locator(".row_map_cell .row_map_link a").first.get_attribute("href") or ""
+        assert "bigMap.do?specimen=" in big, big
+        # kept by the Shot menu and by Genera, where the other map is "Map of genus"
+        assert "fourth=specimen" in (page.locator("#img_view_h").get_attribute("href") or "")
+        href = page.locator("#images_menu_genus").get_attribute("href") or ""
+        assert "imgView=a" in href and "fourth=specimen" in href, href
+        resp = _goto(page, href[href.index("/taxonomicPage.do"):])
+        assert resp and resp.status == 200
+        assert page.locator("#fourth_image .fourth_switch a").all_inner_texts() == ["Label", "Map of specimen", "Map of genus"]
+        assert page.locator("#fourth_image a[aria-current='true']").inner_text() == "Map of specimen"
         assert _unexpected(errors) == [], errors
     finally:
         page.close()

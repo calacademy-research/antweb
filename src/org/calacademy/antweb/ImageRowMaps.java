@@ -23,8 +23,9 @@ import org.calacademy.antweb.util.DBUtil;
 
 /**
  * The Images tab of a place (taxonomicPage.do?images=true), Shot "All": the fourth image of each row is the label, or
- * a small map of the row's species or genus within the place (Brian Fisher, 2026-12-22, from the page of Mayotte).
- * The choice is in the address (fourth=map; Label when the address names none). Offered on the species and genus
+ * a small map of the row's species or genus within the place (Brian Fisher, 2026-12-22, from the page of Mayotte), or
+ * a small map of where the specimen of the row's photographs was collected (fourth=specimen; one more query a page,
+ * the rows' specimens by code). The choice is in the address (fourth=map; Label when the address names none). Offered on the species and genus
  * views of a country, adm1, bioregion, region or subregion; not on the subfamily view (a subfamily's map of a place
  * is nearly the place's map), and not for a project or a museum, whose specimens are not those of a place.
  *
@@ -44,13 +45,23 @@ public final class ImageRowMaps {
     public static final String FOURTH = "fourth";
     public static final String LABEL = "label";
     public static final String MAP = "map";
+    /** The map of the specimen whose photographs the row shows (fourth=specimen; Brian Fisher, 2026-12-22, as View
+     *  images' "Map of specimen"): one place, which may lie outside the place of the page. */
+    public static final String SPECIMEN = "specimen";
+    public static final String SPECIMEN_LABEL = "Map of specimen";
 
     /** Places kept for one page. */
     public static final int MAX_POINTS = 20000;
 
-    /** The fourth image the address asks for: map, else label. */
+    /** The fourth image the address asks for: map (of the species or genus), specimen (its map), else label. */
     public static String fourth(String param) {
-        return param != null && MAP.equals(param.trim().toLowerCase(Locale.ROOT)) ? MAP : LABEL;
+        String p = param == null ? "" : param.trim().toLowerCase(Locale.ROOT);
+        return MAP.equals(p) ? MAP : SPECIMEN.equals(p) ? SPECIMEN : LABEL;
+    }
+
+    /** The fourth image the page shows: the one the address asks for in Shot "All", the label in every other Shot. */
+    public static String shown(String shot, String fourthParam) {
+        return "a".equals(shot) ? fourth(fourthParam) : LABEL;
     }
 
     /** The words of the Map choice, as View images names its maps: "Map of species", "Map of genus"; null for a rank
@@ -72,23 +83,29 @@ public final class ImageRowMaps {
         return "a".equals(shot) && switchOffered(rank, placeCondition);
     }
 
-    /** The map is what the page shows: the address asks for it and the Shot is "All". */
+    /** The map of the species or genus is what the page shows: the address asks for it and the Shot is "All". */
     public static boolean mapShown(String shot, String fourthParam) {
-        return "a".equals(shot) && MAP.equals(fourth(fourthParam));
+        return MAP.equals(shown(shot, fourthParam));
     }
 
     /** The address of the Map choice: the page's own address in Shot "All" with the map, whatever its Shot was. */
     public static String mapTarget(String target) {
+        return mapTarget(target, MAP);
+    }
+
+    /** The address of a map choice (map or specimen; anything else is map): Shot "All" with that fourth image. */
+    public static String mapTarget(String target, String choice) {
         String t = target == null ? "" : target;
         t = t.replaceAll("([?&])(imgView|fourth)=[^&]*", "$1").replaceAll("&&+", "&").replace("?&", "?").replaceAll("[?&]$", "");
-        return t + (t.contains("?") ? "&" : "?") + "imgView=a&fourth=map";
+        return t + (t.contains("?") ? "&" : "?") + "imgView=a&fourth=" + (SPECIMEN.equals(choice) ? SPECIMEN : MAP);
     }
 
     /** What the Species and Genera links of the Images menu keep of the address: the Shot (unless Head, the default)
      *  and the map as fourth image; only known values, so nothing of the address is copied into the page. */
     public static String keep(String imgViewParam, String fourthParam) {
         String shot = org.calacademy.antweb.util.PageScope.shot(imgViewParam);
-        return ("h".equals(shot) ? "" : "&imgView=" + shot) + (MAP.equals(fourth(fourthParam)) ? "&fourth=map" : "");
+        String fourth = fourth(fourthParam);
+        return ("h".equals(shot) ? "" : "&imgView=" + shot) + (LABEL.equals(fourth) ? "" : "&fourth=" + fourth);
     }
 
     /**
@@ -212,6 +229,61 @@ public final class ImageRowMaps {
             s_log.warn("load() e:" + e + " query:" + query);
             return null;
         }
+    }
+
+    /** The specimen whose photographs a row shows: the code of its images (taxonChildImageSet.jsp takes the same),
+     *  lower case; "" for a row without images. */
+    public static String rowCode(java.util.Hashtable<?, ?> images) {
+        if (images == null || images.isEmpty()) return "";
+        Object first = images.elements().nextElement();
+        String code = first instanceof SpecimenImage ? ((SpecimenImage) first).getCode() : null;
+        return code == null ? "" : code.trim().toLowerCase(Locale.ROOT);
+    }
+
+    /** The one query of a page's specimen maps: code, latitude, longitude of the rows' specimens, wherever they were
+     *  collected (not only in the place). null when no row has a specimen. */
+    public static String specimenQuery(java.util.Collection<String> codes) {
+        if (codes == null) return null;
+        LinkedHashSet<String> in = new LinkedHashSet<>();
+        for (String code : codes) {
+            if (code != null && !code.trim().isEmpty()) in.add(DBUtil.sqlLiteral(code.trim().toLowerCase(Locale.ROOT)));
+        }
+        if (in.isEmpty()) return null;
+        return "select code, decimal_latitude, decimal_longitude from specimen where code in (" + String.join(", ", in) + ")"
+            + " and decimal_latitude is not null and decimal_longitude is not null";
+    }
+
+    /**
+     * The place of each row's specimen (key: its code): one query for the page, by primary key. A failure gives null:
+     * the page then shows the labels, never an error.
+     */
+    public static Points loadSpecimens(Connection connection, java.util.Collection<String> codes) {
+        String query = specimenQuery(codes);
+        Points points = new Points(Integer.MAX_VALUE);
+        if (query == null) return points;
+        try (Statement stmt = connection.createStatement()) {
+            stmt.setQueryTimeout(30);
+            java.util.Date startTime = new java.util.Date();
+            try (ResultSet rset = stmt.executeQuery(query)) {
+                while (rset.next()) points.add(rset.getString(1), rset.getDouble(2), rset.getDouble(3));
+            }
+            DBUtil.profileQuery("ImageRowMaps.loadSpecimens", startTime, query);
+            return points;
+        } catch (SQLException e) {
+            s_log.warn("loadSpecimens() e:" + e + " query:" + query);
+            return null;
+        }
+    }
+
+    /** The codes of the specimens whose photographs the rows of a page show. */
+    public static List<String> rowCodes(java.util.Collection<? extends Taxon> rows) {
+        List<String> codes = new ArrayList<>();
+        if (rows == null) return codes;
+        for (Taxon row : rows) {
+            String code = row == null ? "" : rowCode(row.getImages());
+            if (!code.isEmpty()) codes.add(code);
+        }
+        return codes;
     }
 
     /** Head, profile and dorsal of a row's images as Taxon.getImagesSorted("h|h1,p|p1,d|d1,l|l1,*", true) lists them:
