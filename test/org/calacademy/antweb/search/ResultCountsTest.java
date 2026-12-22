@@ -188,4 +188,33 @@ public class ResultCountsTest extends TestCase {
         assertEquals("3 names: Aa bb, Cc dd, Ee ff \u00b7 Country is Madagascar", AdvancedSearchAction.getSearchLineOfAll(p, "Aa bb\nCc dd\nEe ff", "equals"));
         assertEquals("3 names: Mystrium barrybressleri, Mystrium eques, Mystrium janovitzi \u00b7 Country is Madagascar", AdvancedSearchAction.getSearchLine(p));
     }
+
+    /** A search cut at its limit says so plainly at the end of its one count line (a visitor, 22 Dec 2026: "2,128
+     *  species (from 50,000 specimens) (Search Results truncated due to result set size)." with the summary split
+     *  around it). */
+    public void testATruncatedSearchSaysSoAtTheEndOfItsCountLine() {
+        String line = ResultCounts.speciesList("species", 2128, 900, 12, 50000, 1500, 400, false);
+        assertEquals(line + DOT + "the search stopped at 50,000 specimens, so these counts are incomplete", ResultCounts.truncated(line, 50000));
+        assertEquals(line, ResultCounts.truncated(line, 0));
+        assertEquals(line, ResultCounts.truncated(line, -1));
+        String cut = ResultCounts.truncated(line, 50000);
+        assertFalse(cut.contains("truncated") || cut.contains(") ("));
+        assertEquals("the search stopped at 1 specimen, so these counts are incomplete", ResultCounts.truncated("", 1));
+    }
+
+    /** The download says what the file will hold, in one wording (a visitor, 22 Dec 2026: "Download the 5,007
+     *  specimen records" promised more than the 5,000 the file gives). */
+    public void testACappedDownloadSaysTheFirstOf() {
+        assertEquals("The specimen records of this search as a tab-delimited file.", ResultCounts.downloadTitle(5007, 0));     // no cap
+        assertEquals("The specimen records of this search as a tab-delimited file.", ResultCounts.downloadTitle(463, 5000));   // under the cap
+        assertEquals("The specimen records of this search as a tab-delimited file.", ResultCounts.downloadTitle(5000, 5000));
+        assertEquals("The first 5,000 of 5,007 specimen records of this search as a tab-delimited file.", ResultCounts.downloadTitle(5007, 5000));
+        // the number of specimens is not known on this view: the cap is still said
+        assertEquals("The specimen records of this search as a tab-delimited file (up to 5,000).", ResultCounts.downloadTitle(-1, 5000));
+        // the same words under the tools
+        assertEquals("the first 5,000 of 5,007 specimen records", ResultCounts.firstOf(5007, 5000));
+        assertNull(ResultCounts.firstOf(463, 5000));
+        assertNull(ResultCounts.firstOf(5007, 0));
+        assertNull(ResultCounts.firstOf(-1, 5000));
+    }
 }

@@ -80,6 +80,34 @@ def test_r3_the_field_guide_pictures_the_caste_asked_for_and_names_the_caste_pic
     assert "imagedSpecimens(connection, " not in taxa[taxa.index("for (Taxon taxon : taxa) {", taxa.index("imagedSpecimens(connection, ")):].split("ImageDb imageDb")[0]
 
 
+def test_r4_one_per_species_says_sorted_by_name():
+    page = code(read(*COMPARE))
+    assert "'. By name.'" not in page and "By name." not in page
+    assert "data.onePerSpecies ? 'Sorted by name' : 'Sorted by name, then specimen code'" in page
+
+
+def test_r5_a_truncated_search_says_so_at_the_end_of_its_count_line():
+    action = read(*SEARCH, "SearchAction.java")
+    assert action.count('request.setAttribute("resultTruncatedAt", SearchAction.getSpecimenSearchLimit())') == 2, "the lists do not say where the search stopped"
+    for view in (BY_TAXON, SPECIMENS):
+        page = code(read(*view))
+        assert 'ResultCounts.truncated(' in page and 'request.getAttribute("resultTruncatedAt")' in page, "/".join(view)
+        assert "Search results truncated" not in page and 'id="search_truncated"' not in page, "/".join(view) + ": a second line says it"
+    java = read(*SEARCH, "ResultCounts.java")
+    assert '"the search stopped at " + count(limit, "specimen", "specimens") + ", so these counts are incomplete"' in java
+
+
+def test_r7_a_capped_download_says_the_first_of():
+    bar = code(read(*BAR))
+    assert "ResultCounts.downloadTitle(ciTotal, ciCap)" in bar, "the tooltip is not written in the one place"
+    assert "ResultCounts.firstOf(ciTotal, ciCap)" in bar and 'id="tb_download_cap"' in bar
+    assert '"The specimen records of this search as a tab-delimited file"' not in bar and "Download gives the first <%=" not in bar
+    assert 'request.getAttribute("resultSpecimenTotal")' in bar
+    action = read(*SEARCH, "SearchAction.java")
+    assert action.count('request.setAttribute("resultSpecimenTotal"') >= 2, "the views do not say how many specimens the search has"
+    assert "Download the " not in code(read(*BY_TAXON))
+
+
 if __name__ == "__main__":
     failed = 0
     for name, fn in sorted(globals().items()):
