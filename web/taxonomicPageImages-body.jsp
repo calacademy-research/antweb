@@ -191,6 +191,7 @@
 <%  // The small maps of the rows (fourth=map, fourth=specimen): the places of every row from one query (TaxaPageAction,
     // ImageRowMaps.load, loadSpecimens), drawn as each row scrolls into view (common/smallMap.js, as View images).
     String rowMapsJson = (String) request.getAttribute("rowMapsJson");
+    String rowMapsView = (String) request.getAttribute("rowMapsView");   // numbers only (ImageRowMaps.placeViewJson)
     if (rowMapsJson != null) { %>
 <script id="row_maps_data" type="application/json"><%= rowMapsJson %></script>
 <script src="<%= AntwebProps.getDomainApp() %><%= org.calacademy.antweb.util.Asset.url(application, "/common/smallMap.js") %>"></script>
@@ -199,12 +200,14 @@
   var data = JSON.parse(document.getElementById('row_maps_data').textContent);
   var boxes = document.querySelectorAll('.row_map');
   var ofSpecimen = <%= ImageRowMaps.SPECIMEN.equals(request.getAttribute("rowMapsKind")) %>;
+  // a small place: its box, the one view of every map of the page (ImageRowMaps.placeView); null for a large place
+  var placeView = <%= rowMapsView == null ? "null" : rowMapsView %>;
   for (var i = 0; i < boxes.length; i++) {
     var box = boxes[i], key = box.getAttribute('data-key'), pts = (data.points || {})[key];
     // one place: its surroundings stay in view (a species' place zoom 8, as the small maps of taxon pages; a
     // specimen's place, which may be anywhere, zoom 6, as View images' map of the specimen)
     if (pts && pts.length && ofSpecimen) { AntwebSmallMap.draw(box, { points: [], marker: pts[0], markerTip: key.toUpperCase(), zoomOne: 6 }); continue; }
-    if (pts && pts.length) { AntwebSmallMap.draw(box, { points: pts, zoomOne: 8 }); continue; }
+    if (pts && pts.length) { AntwebSmallMap.draw(box, { points: pts, zoomOne: 8, view: placeView }); continue; }
     var note = document.createElement('div');
     note.className = 'row_map_note';
     if (ofSpecimen) { note.textContent = 'No coordinates for this specimen'; box.appendChild(note); box.parentNode.className += ' row_map_none'; continue; }

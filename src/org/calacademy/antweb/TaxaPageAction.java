@@ -232,6 +232,9 @@ public final class TaxaPageAction extends AntwebAction {
                 if (rowMaps != null) {
                   request.setAttribute("rowMapsJson", rowMaps.toJson());
                   request.setAttribute("rowMapsKind", rowMapsKind);
+                  // a small place (Mayotte): its stored box is the view of every map of the page; no query
+                  String rowMapsView = ImageRowMaps.placeViewJson(ImageRowMaps.placeBox(overview));
+                  if (ImageRowMaps.MAP.equals(rowMapsKind) && rowMapsView != null) request.setAttribute("rowMapsView", rowMapsView);
                 }
               }
             }
