@@ -173,6 +173,49 @@ public class ResultViewsTest extends TestCase {
         assertEquals("sp.code", SearchPaging.orderBy(null, null));   // elsewhere a list without a sort is by code, as before
     }
 
+    /** The names and places of a search read as a count and a list (2026-12-22, Brian Fisher: "we need to improve
+     *  'Name is one of 3 names': what does that mean"): "3 names: A, B, C", "3 ticked names: ..." on a view of ticked
+     *  names, "2 places: Comoros, Mayotte". One name, one place and the other criteria read as before. */
+    public void testNameAndPlaceListsReadAsACountAndAList() {
+        SearchParameters p = new SearchParameters();
+        p.setGenus("Mystrium");
+        p.setGenusSearchType("equals");
+        p.setName("Mystrium barrybressleri\nMystrium eques\nMystrium janovitzi");
+        p.setSearchType("equals");
+        p.setPlaces("Madagascar");
+        assertEquals("Genus is Mystrium \u00b7 3 names: Mystrium barrybressleri, Mystrium eques, Mystrium janovitzi \u00b7 Place is Madagascar",
+            AdvancedSearchAction.getSearchLine(p));
+        assertEquals("Genus is Mystrium \u00b7 3 ticked names: Mystrium barrybressleri, Mystrium eques, Mystrium janovitzi \u00b7 Place is Madagascar",
+            AdvancedSearchAction.getSearchLine(p, true));
+        // a long list is cut as before, after three names; names stay as typed
+        SearchParameters many = new SearchParameters();
+        many.setName("mystrium rogeri\nMystrium mysticum\nMystrium eques\nMystrium janovitzi");
+        many.setSearchType("equals");
+        assertEquals("4 names: mystrium rogeri, Mystrium mysticum, Mystrium eques, ...", AdvancedSearchAction.getSearchLine(many));
+        // Contains with a genus alone among the names; every entry a part of a name; none of
+        SearchParameters mixed = new SearchParameters();
+        mixed.setName("Mystrium rogeri\nStigmatomma");
+        mixed.setSearchType("contains");
+        assertEquals("2 names (is or contains): Mystrium rogeri, Stigmatomma", AdvancedSearchAction.getSearchLine(mixed));
+        mixed.setSearchType("notEquals");
+        assertEquals("None of 2 names: Mystrium rogeri, Stigmatomma", AdvancedSearchAction.getSearchLine(mixed));
+        // one name stays "Name is X", ticked or not
+        SearchParameters one = new SearchParameters();
+        one.setName("Mystrium rogeri");
+        one.setSearchType("equals");
+        assertEquals("Name is Mystrium rogeri", AdvancedSearchAction.getSearchLine(one, true));
+        // places
+        SearchParameters places = new SearchParameters();
+        places.setPlaces("Comoros\nMayotte");
+        assertEquals("2 places: Comoros, Mayotte", AdvancedSearchAction.getSearchLine(places));
+        assertEquals("Species list: 2 places: Comoros, Mayotte - AntWeb",
+            SearchLinks.viewTitle("Species list", AdvancedSearchAction.getSearchLine(places), "old"));
+        // a type search
+        assertEquals("Type of 2 names: Cataulacus regularis, Mystrium rogeri", org.calacademy.antweb.search.TypeOf.line("Cataulacus regularis\nMystrium rogeri"));
+        assertEquals("Type of 4 names: Aa bb, Cc dd, Ee ff, ...", org.calacademy.antweb.search.TypeOf.line("Aa bb, Cc dd, Ee ff, Gg hh"));
+        assertEquals("Type of Cataulacus regularis", org.calacademy.antweb.search.TypeOf.line("Cataulacus regularis"));
+    }
+
     /** The tool bar keeps the choice of View images' Show switch (one=0 all specimens, one=1) between the views. */
     public void testToolBarKeepsTheShowChoice() {
         assertEquals("&one=0", SearchLinks.keptOne("0"));

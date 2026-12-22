@@ -1600,6 +1600,27 @@ def test_map_of_a_search_has_the_tool_bar_and_plain_counts(desktop):
         page.close()
 
 
+def test_searched_line_reads_names_and_places_as_a_count_and_a_list(desktop):
+    """Brian Fisher 2026-12-22: "Name is one of 3 names (...)" was not understood. The Searched line and the tab title
+    say "2 places: Comoros, Mayotte"; a view of ticked names says "3 ticked names: A, B, C"."""
+    search = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
+              "&places=Comoros%0D%0AMayotte")
+    page = _open_settled(desktop, search + "&resultRank=species&output=list")
+    try:
+        assert "2 places: Comoros, Mayotte" in page.locator("#search_summary_text").inner_text()
+        assert page.title() == "Species list: 2 places: Comoros, Mayotte - AntWeb", page.title()
+        for i in range(3):
+            page.locator('#taxon_table input[name="chosen"]').nth(i).check()
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.click("#tb_map")
+        line = page.locator("#search_summary_text").inner_text()
+        assert re.search(r"3 ticked names: [A-Z][a-z]+ [^,]+, [A-Z][a-z]+ [^,]+, [A-Z][a-z]+ ", line), line
+        assert "is one of" not in line and "2 places: Comoros, Mayotte" in line, line
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
 def test_map_of_a_search_leads_with_its_number_of_names(desktop):
     """Brian Fisher 2026-12-22: the bold line over the map of a search starts with the number of names mapped
     ("26 names: 4,524 specimens at 401 localities; 373 localities have coordinates"): the number of rows of the

@@ -274,6 +274,18 @@ def test_the_map_of_a_search_leads_with_the_number_of_names():
     assert 'id=\\"map_summary\\"' in read("web/maps/googleMapInclude.jsp")
 
 
+def test_name_and_place_lists_read_as_a_count_and_a_list():
+    """2026-12-22 (Brian Fisher: "we need to improve 'Name is one of 3 names': what does that mean"): the Searched
+    line and the tab title say "3 names: A, B, C" ("3 ticked names: ..." on a view of ticked names, ticked=1),
+    "2 places: Comoros, Mayotte", "Type of 2 names: A, B" (ResultViewsTest has the words)."""
+    action = read("src/org/calacademy/antweb/search/AdvancedSearchAction.java")
+    assert "is one of \" + entries.size() + \" names" not in action and '"Place is one of "' not in action
+    assert '" ticked names: "' in action and '" places: "' in action
+    assert "Type of one of" not in read("src/org/calacademy/antweb/search/TypeOf.java").split("public static String line(")[1]
+    # the view of ticked names is known from the address
+    assert 'AdvancedSearchAction.getSearchLine(searchParameters, "1".equals(request.getParameter("ticked")))' in read("src/org/calacademy/antweb/search/SearchAction.java")
+
+
 def test_a_search_with_no_results_says_what_was_searched_and_gives_hints():
     """Item 11: "Sorry, nothing matches your request." and nothing else. The page says what was searched, offers Edit
     search, and gives hints when they apply (a date that is only a year, a collector written with initials)."""
