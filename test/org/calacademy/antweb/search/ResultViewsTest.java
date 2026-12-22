@@ -422,4 +422,15 @@ public class ResultViewsTest extends TestCase {
         assertNull(org.calacademy.antweb.search.Output.known(null));
         assertEquals("", org.calacademy.antweb.search.Output.known(""));
     }
+
+    /** A visitor, 22 Dec 2026: after Show: One per species, Edit search opened the form with "This search also has:
+     *  one = 1" and the next search was forced to one per species. How a view shows things is never a criterion:
+     *  one, imagesFrom, fourth, imgView and the field guide's options do not go back to the form. */
+    public void testHowAViewShowsThingsDoesNotGoBackToTheForm() {
+        assertEquals(Q + "&output=viewImages",
+            SearchLinks.formQuery(Q + "&output=viewImages&one=1&imagesFrom=search&fourth=ms&imgView=p&fgNames=all&fgImaged=1&fgCaste=queen"));
+        assertEquals(Q, SearchLinks.formQuery("one=0&" + Q));
+        // the views themselves keep imagesFrom (Compare images and View images share it)
+        assertTrue(SearchLinks.baseQuery(Q + "&imagesFrom=search").contains("imagesFrom=search"));
+    }
 }
