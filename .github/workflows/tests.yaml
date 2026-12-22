@@ -2351,6 +2351,9 @@ jobs:
       - name: An upload sets again the red flags of outliers answered wrong (tests/unit/test_outlier_flags_after_upload.py)
         run: python3 tests/unit/test_outlier_flags_after_upload.py
 
+      - name: The texts about the red flag of an outlier answered wrong say what the code does (tests/unit/test_outlier_flag_texts.py)
+        run: python3 tests/unit/test_outlier_flag_texts.py
+
       - name: AntCat's names file comes from antcat-prod, the same address on production and staging (tests/unit/test_antcat_export_address.py)
         run: python3 tests/unit/test_antcat_export_address.py
 
