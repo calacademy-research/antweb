@@ -280,7 +280,7 @@ def test_name_and_place_lists_read_as_a_count_and_a_list():
     "2 places: Comoros, Mayotte", "Type of 2 names: A, B" (ResultViewsTest has the words)."""
     action = read("src/org/calacademy/antweb/search/AdvancedSearchAction.java")
     assert '" names ("' not in action and '"Place is one of "' not in action
-    assert '" ticked names: "' in action and '" places: "' in action
+    assert '(ticked ? " ticked names" : " names")' in action and '" places: "' in action
     assert "Type of one of" not in read("src/org/calacademy/antweb/search/TypeOf.java").split("public static String line(")[1]
     # the view of ticked names is known from the address
     assert 'AdvancedSearchAction.getSearchLine(searchParameters, "1".equals(request.getParameter("ticked")))' in read("src/org/calacademy/antweb/search/SearchAction.java")
