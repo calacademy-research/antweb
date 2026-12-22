@@ -315,6 +315,22 @@ def test_16_the_flow_doc_describes_the_top_part():
         assert needed in doc, needed
 
 
+def test_17_the_species_list_of_a_search_gets_the_new_count_line():
+    """Found on staging, 22 Dec 2026: every search stores its heading in the request too (SearchState.keep), so the
+    species list took 'a preparation counted it' for true and kept the old heading '27 species (from 4,565
+    specimens)'. Only a Compare or Map preparation, which says so itself, keeps the old heading."""
+    taxon = read(*BY_TAXON)
+    assert 'request.getAttribute("resultSetPrepared") != null' in taxon
+    assert "if (ttPrepared || !ttOfSearch)" in taxon
+    assert 'preparedModifier.trim().length() > 0 || !ttOfSearch' not in taxon
+    for action in ("PrepareCompareResultsAction.java", "PrepareMapResultsAction.java"):
+        text = read("src", "org", "calacademy", "antweb", "search", action)
+        assert text.count('request.setAttribute("resultSetModifier"') == text.count('request.setAttribute("resultSetPrepared", Boolean.TRUE)') > 0, action
+    search = read("src", "org", "calacademy", "antweb", "search", "SearchAction.java")
+    assert "resultSetPrepared" not in search
+
+
+
 if __name__ == "__main__":
     failed = 0
     for name, fn in sorted(globals().items()):
