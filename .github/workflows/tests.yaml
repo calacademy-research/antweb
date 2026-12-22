@@ -60,6 +60,8 @@ jobs:
         run: python3 tests/unit/test_search_form_lists.py
       - name: Not-found page in plain words, no place named, typed text kept (tests/unit/test_not_found_page.py)
         run: python3 tests/unit/test_not_found_page.py
+      - name: Login only where a tool is costly, visitors get the first 200 (tests/unit/test_login_only_where_costly.py)
+        run: python3 tests/unit/test_login_only_where_costly.py
       - name: Enter in the search box opens only a highlighted or exact choice (tests/unit/test_smart_box_enter.py, runs smartBox.js in node)
         run: python3 tests/unit/test_smart_box_enter.py
       - name: Logo, italics in name lists, Compare images line (tests/unit/test_waiting_items_2026_12_11.py)
@@ -80,6 +82,14 @@ jobs:
         run: python3 tests/unit/test_compare_images_button.py
       - name: Result views of a search share one tool bar and take the search from the address (tests/unit/test_result_views.py)
         run: python3 tests/unit/test_result_views.py
+      - name: A place's Images tab offers a map as the fourth image of a row (tests/unit/test_place_images_fourth_map.py)
+        run: python3 tests/unit/test_place_images_fourth_map.py
+      - name: Compare images and View images take images from all of AntWeb or the search only (tests/unit/test_images_from_all_antweb.py)
+        run: python3 tests/unit/test_images_from_all_antweb.py
+      - name: View images shows one specimen per species on request, and from a place page (tests/unit/test_view_images_one_per_species.py)
+        run: python3 tests/unit/test_view_images_one_per_species.py
+      - name: Type search has Type of (protonym) on both forms and a type line in its rows (tests/unit/test_type_of_search.py)
+        run: python3 tests/unit/test_type_of_search.py
       - name: Every page body closes its divs, so the site footer is full width on every page (tests/unit/test_search_page_closes_its_divs.py)
         run: python3 tests/unit/test_search_page_closes_its_divs.py
       - name: Pie charts and the API page fit a phone screen (tests/unit/test_phone_width_pages.py)
@@ -807,7 +817,7 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/TaxonPagesTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.TaxonPagesTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (13 tests)" /tmp/out.txt
+            grep -q "^OK (15 tests)" /tmp/out.txt
           '
 
       - name: Java unit tests of the image beside a specimen page's details (profile, head, dorsal, other view, label; 2026-12-10)
@@ -968,7 +978,7 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/util/SpecimenShowTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.SpecimenShowTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (17 tests)" /tmp/out.txt
+            grep -q "^OK (19 tests)" /tmp/out.txt
           '
 
       - name: Collection and locality pages (tables, sort and filter script, field names, titles, Cite this page; tests/unit/test_collection_locality_pages.py)
@@ -2202,13 +2212,18 @@ jobs:
             grep -q "^OK (19 tests)" /tmp/out.txt
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.CompareImagesTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (20 tests)" /tmp/out.txt
+            grep -q "^OK (34 tests)" /tmp/out.txt
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.SmartSuggestTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (10 tests)" /tmp/out.txt
+            grep -q "^OK (17 tests)" /tmp/out.txt
             # NotFoundTest (2026-12-21): the not-found page says what was not found in plain words, with links
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/util/NotFoundTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.NotFoundTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (7 tests)" /tmp/out.txt
+            # VisitorLimitsTest (2026-12-22): tools open to visitors show the first 200 taxa; logged-in users all
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/util/VisitorLimitsTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.VisitorLimitsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (5 tests)" /tmp/out.txt
             # PlaceListSearchTest (2026-12-11): the box of place names (country, island country, adm1, adm2)
@@ -2240,7 +2255,22 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/ResultViewsTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.ResultViewsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (15 tests)" /tmp/out.txt
+            grep -q "^OK (16 tests)" /tmp/out.txt
+            # ImageRowMapsTest (2026-12-22): the Images tab of a place, the fourth image of a row: label or a map
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/ImageRowMapsTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.ImageRowMapsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (14 tests)" /tmp/out.txt
+            # TypeOfSearchTest (2026-12-21): the type search: Type of (protonym), no name-status filter, what a row shows
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/TypeOfSearchTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.TypeOfSearchTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (13 tests)" /tmp/out.txt
+            # CleanNameTest (2026-12-21): the cleaned protonym, by the examples of the AntCat spec
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/CleanNameTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.CleanNameTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (7 tests)" /tmp/out.txt
             # ListSortTest (2026-12-21): the headings of a place list reverse on a second click and show an arrow
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/ListSortTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.ListSortTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }

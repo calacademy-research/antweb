@@ -128,16 +128,21 @@ def test_madagascar_specimen_taxa_has_no_non_ants():
 
 # The Download button of a search's result views (2026-12-21): a direct link, the tab-delimited file of THIS search
 # from its parameters (advancedSearch.do?...&output=download); before, a popup whose frame read the session's last
-# search (getSearchList.do). The login rule and the cap of 5,000 specimens stay.
+# search (getSearchList.do). The cap of 5,000 specimens stays; no login since 2026-12-22.
 DOWNLOAD_SEARCH = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
                    "&genus=Mystrium&genusSearchType=equals&country=Madagascar")
 
 
-def test_search_download_needs_a_login():
+def test_search_download_is_open_to_a_visitor():
+    """Open to every visitor since 2026-12-22 (Brian Fisher, 21 Dec 2026: a login only where a tool is costly), at the
+    cap every user has (5,000 specimens); visitors a few at a time."""
     _deployed()
-    r = new_session().get(BASE_URL + DOWNLOAD_SEARCH + "&output=download", timeout=TIMEOUT)
-    assert "attachment" not in r.headers.get("Content-Disposition", ""), "a visitor who is not logged in got the file"
-    assert "SpecimenCode\t" not in r.text
+    r = new_session().get(BASE_URL + DOWNLOAD_SEARCH + "&output=download", timeout=max(TIMEOUT, 120))
+    if "Too many searches of this kind are running" in r.text:
+        pytest.skip("a few downloads at a time for visitors")
+    assert "attachment" in r.headers.get("Content-Disposition", ""), "a visitor who is not logged in got no file"
+    assert r.text.startswith("SpecimenCode\t"), r.text[:80]
+    assert len(r.text.splitlines()) <= 5000 + 200
 
 
 @needs("uploader")

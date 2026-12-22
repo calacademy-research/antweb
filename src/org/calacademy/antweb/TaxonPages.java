@@ -108,6 +108,64 @@ public final class TaxonPages {
      * the finished link to the current name (HTML) or null when AntWeb does not know one.
      */
     public static String nameNoteHtml(String kind, String rank, String prettyName, String status, String currentNameLink) {
+        return nameNoteHtml(kind, rank, prettyName, status, currentNameLink, null);
+    }
+
+    /** AntCat's page of a name (https://www.antcat.org/catalog/ID), or null when AntWeb has no AntCat id for it. */
+    public static String antcatUrl(int antcatId) {
+        return antcatId > 0 ? "https://www.antcat.org/catalog/" + antcatId : null;
+    }
+
+    /**
+     * What an old name is to its current valid name, in AntCat's words, from the status stored from AntCat: "a
+     * synonym of", "an obsolete combination of" ...; null for an unavailable name and for a status without such words
+     * (the note then names the current valid name in a sentence of its own).
+     */
+    static String oldNameWords(String status) {
+        if (status == null) return null;
+        switch (status) {
+            case Status.SYNONYM: return "a synonym of";
+            case Status.OBSOLETE_COMBINATION: return "an obsolete combination of";
+            case Status.ORIGINAL_COMBINATION: return "the original combination of";
+            case Status.OBSOLETE_CLASSIFICATION: return "an obsolete classification of";
+            case Status.UNJUSTIFIED_EMENDATION: return "an unjustified emendation of";
+            case Status.UNAVAILABLE_MISSPELLING: return "a misspelling of";
+            default: return null;
+        }
+    }
+
+    /**
+     * An old name and its current valid name in one plain-text sentence (the caller escapes it): "Ochetellus itoi
+     * abbotti is a synonym of Ochetellus glaber." Used where no link fits: the hints of a search that finds nothing.
+     */
+    public static String oldNameSentence(String prettyName, String status, String currentPrettyName) {
+        String words = oldNameWords(status);
+        if (words != null) return prettyName + " is " + words + " " + currentPrettyName + ".";
+        if (status != null && status.startsWith(Status.UNAVAILABLE))
+            return prettyName + " is an unavailable name. The current valid name is " + currentPrettyName + ".";
+        return prettyName + " is not a current valid name. The current valid name is " + currentPrettyName + ".";
+    }
+
+    /**
+     * A taxon row that is an old name with a current valid name other than itself: {its name, the current valid
+     * name, its status, its taxon_name}, the names as shown ("Ochetellus itoi abbotti", "Ochetellus glaber"); null for any other row
+     * (current names, morphospecies, names without a current valid name). TaxonMgr keeps these for the search box.
+     */
+    public static String[] oldNameEntry(String status, String taxonName, String currentValidName) {
+        if (taxonName == null || currentValidName == null || currentValidName.isBlank()) return null;
+        String current = currentValidName.strip().toLowerCase(Locale.ROOT);
+        if (current.equals(taxonName.toLowerCase(Locale.ROOT)) || !NAME_OLD.equals(nameKind(status, taxonName, true))) return null;
+        String shown = Taxon.getPrettyTaxonName(taxonName), currentShown = Taxon.getPrettyTaxonName(current);
+        if (shown == null || currentShown == null || shown.isBlank() || currentShown.isBlank() || shown.equalsIgnoreCase(currentShown)) return null;
+        return new String[] { shown, currentShown, status, taxonName };
+    }
+
+    /**
+     * As nameNoteHtml above; an old name says what it is in AntCat's words, from its status (a user, 2026-12-21:
+     * "Ochetellus itoi abbotti is a synonym of Ochetellus glaber"; before: "is an old name. The current name is"),
+     * and antcatUrl, when not null, adds a link to the name in AntCat (antcatUrl(id)).
+     */
+    public static String nameNoteHtml(String kind, String rank, String prettyName, String status, String currentNameLink, String antcatUrl) {
         if (kind == null || NAME_CURRENT.equals(kind)) return null;
         if (NAME_MORPHO.equals(kind)) {
             return "<div id=\"name_note\" class=\"name_note name_note_morpho\" style=\"" + NOTE_PLAIN_STYLE
@@ -120,13 +178,20 @@ public final class TaxonPages {
         String name = org.calacademy.antweb.util.SciName.html(rank, org.calacademy.antweb.util.Html.esc(prettyName));
         String statusWords = status == null || status.isBlank() ? "" : " (" + org.calacademy.antweb.util.Html.esc(status) + ")";
         String text;
-        if (NAME_OLD.equals(kind) && currentNameLink != null) {
-            text = "<b>" + name + " is an old name.</b> The current name is " + currentNameLink + ".";
+        String words = oldNameWords(status);
+        if (NAME_OLD.equals(kind) && currentNameLink != null && words != null) {
+            text = "<b>" + name + " is " + words + " " + currentNameLink + ".</b>";
+        } else if (NAME_OLD.equals(kind) && currentNameLink != null && status != null && status.startsWith(Status.UNAVAILABLE)) {
+            text = "<b>" + name + " is an unavailable name.</b> The current valid name is " + currentNameLink + ".";
+        } else if (NAME_OLD.equals(kind) && currentNameLink != null) {
+            text = "<b>" + name + " is not a current valid name</b>" + statusWords + ". The current valid name is " + currentNameLink + ".";
         } else if (NAME_OLD.equals(kind)) {
             text = "<b>" + name + " is an old name</b>" + statusWords + ".";
         } else {
             text = "<b>" + name + " is not a current valid name</b>" + statusWords + ".";
         }
+        if (antcatUrl != null && NAME_OLD.equals(kind))
+            text += " <a id=\"name_note_antcat\" href=\"" + org.calacademy.antweb.util.Html.escAttr(antcatUrl) + "\">See this name in AntCat</a>.";
         return "<div id=\"name_note\" class=\"name_note name_note_old\" style=\"" + NOTE_OLD_STYLE + "\">" + text + "</div>";
     }
 
@@ -405,5 +470,33 @@ public final class TaxonPages {
         }
         if (Rank.GENUS.equals(rank)) return "(all names, whatever the view)";
         return "";
+    }
+
+    /**
+     * Under "No Specimens" on the Specimens tab of a name no longer in use (2026-12-22, a visitor on the page of
+     * Ochetellus itoi abbotti, a synonym of Ochetellus glaber): a link to the specimens of the current valid name
+     * and a link to the type search of this name (typeOf, the cleaned name). The type link is always offered for
+     * such a name: no query looks whether types exist. "" for a valid name, a name with specimens, a rank above
+     * species, or a name without another current name. Returns escaped HTML.
+     */
+    public static String oldNameSpecimenLinks(String domainApp, String rank, int specimens, String status, String taxonName,
+            String prettyName, String currentValidTaxonName, String currentValidDisplay) {
+        if (specimens > 0 || !("species".equals(rank) || "subspecies".equals(rank)) || "valid".equals(status)) return "";
+        if (currentValidTaxonName == null || currentValidTaxonName.trim().isEmpty()
+            || currentValidDisplay == null || currentValidDisplay.trim().isEmpty()
+            || taxonName == null || currentValidTaxonName.trim().equalsIgnoreCase(taxonName.trim())) return "";
+        String app = domainApp == null ? "" : domainApp;
+        String shown = prettyName == null ? "" : prettyName.replace("\u2020", "").replace("&dagger;", "").trim();
+        String cleaned = org.calacademy.antweb.search.CleanName.clean(shown);
+        StringBuilder html = new StringBuilder("<p id=\"old_name_specimens\" style=\"margin:8px 0;\">");
+        html.append("<a id=\"current_name_specimens\" href=\"").append(org.calacademy.antweb.util.Html.escAttr(app + "/browse.do?taxonName="
+            + org.calacademy.antweb.util.Html.url(currentValidTaxonName.trim().toLowerCase(Locale.ROOT)))).append("\">Specimens are filed under the current name: ")
+            .append(org.calacademy.antweb.util.Html.esc(currentValidDisplay.trim())).append("</a>");
+        if (cleaned != null && !cleaned.isEmpty()) {
+            html.append("<br><a id=\"old_name_types\" rel=\"nofollow\" href=\"").append(org.calacademy.antweb.util.Html.escAttr(app
+                + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&typeOf=" + org.calacademy.antweb.util.Html.url(cleaned)
+                + "&resultRank=specimen&output=list")).append("\">Type specimens of ").append(org.calacademy.antweb.util.Html.esc(shown)).append("</a>");
+        }
+        return html.append("</p>").toString();
     }
 }

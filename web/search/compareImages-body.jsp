@@ -60,6 +60,7 @@
 #compare_images .ci_bit + .ci_bit { color:#555; }
 #compare_images .ci_picked { background:#2e7d32; color:#fff; border-radius:3px; padding:1px 6px; margin-right:4px; font-size:12px; }
 #compare_images .ci_suggested { border:1px solid #2e7d32; color:#2e7d32; border-radius:3px; padding:0 5px; margin-right:4px; font-size:12px; }
+#compare_images .ci_insearch { border:1px solid #556b83; color:#556b83; border-radius:3px; padding:0 5px; margin-right:4px; font-size:12px; white-space:nowrap; }
 #compare_images .ci_type { background:#b00020; color:#fff; border-radius:3px; padding:1px 6px; margin-right:4px; font-size:12px; text-transform:capitalize; }
 #compare_images .ci_none { color:#767676; background:#f3f3f3; padding:24px 8px; text-align:center; }
 #compare_images .ci_other_caste { color:#555; background:#fff8dc; border-left:4px solid #c8a200; padding:4px 8px; margin:0 0 4px; font-size:12px; }
@@ -84,12 +85,7 @@
 #compare_images .ci_rows { padding:0 6px 6px; }
 #compare_images .ci_srow { display:grid; grid-template-columns:minmax(120px, 170px) repeat(var(--ci-n, 3), var(--ci-w, 240px)); gap:4px 6px; align-items:start; padding:6px 0; border-bottom:1px solid #e4e4e4; }
 /* The fourth column (Brian Fisher 19 Dec): the label, a map of the specimen or a map of its species, switched in its head */
-#ci_extra { display:inline-flex; gap:0; font-weight:normal; }
-#ci_extra button { font:inherit; font-size:12px; padding:2px 8px; border:1px solid #556b83; background:#fff; color:#253035; cursor:pointer; }
-#ci_extra button + button { border-left:0; }
-#ci_extra button:first-child { border-radius:4px 0 0 4px; }
-#ci_extra button:last-child { border-radius:0 4px 4px 0; }
-#ci_extra button[aria-pressed="true"] { background:#556b83; color:#fff; }
+/* the switch's look (.fourth_switch) is shared with the Images tab of a place: common/smallMap.css */
 #compare_images .ci_map { width:100%; aspect-ratio:4/3; background:#eef2f5; position:relative; z-index:0; }   /* z-index: the map stays under the head row */
 #compare_images .ci_map .ci_mapnote { display:flex; height:100%; align-items:center; justify-content:center; color:#767676; font-size:12px; text-align:center; padding:4px; }
 #compare_images_page .ci_quiet { font:inherit; font-size:12px; background:none; border:0; padding:0; color:#3b5f8a; text-decoration:underline; cursor:pointer; }
@@ -129,6 +125,9 @@
   #ci_enlarged button { min-height:40px; }
 }
 </style>
+<%-- the switch of the fourth column and its small maps, shared with the Images tab of a place (2026-12-22) --%>
+<link rel="stylesheet" type="text/css" href="<%= AntwebProps.getDomainApp() %><%= org.calacademy.antweb.util.Asset.url(application, "/common/smallMap.css") %>">
+<script src="<%= AntwebProps.getDomainApp() %><%= org.calacademy.antweb.util.Asset.url(application, "/common/smallMap.js") %>"></script>
 
 <div id="page_contents">
 <div id="compare_images_page">
@@ -137,6 +136,8 @@
 <%-- what this view shows (the species compared, or the counts of View images), written by the script; what was
      searched is said above the tool bar (search/searchSummary.jsp) --%>
 <p class="ci_search"></p>
+<%-- Images from (2026-12-22): a search with a place names the species; this line says where their images come from --%>
+<p id="ci_from_line" class="ci_search" hidden></p>
 <%@ include file="/search/listNotFound.jsp" %>
 <% if (request.getAttribute("searchEmptyNote") != null) { %>
 <%@ include file="/search/searchNoResults.jsp" %>
@@ -147,6 +148,9 @@
   <div class="ci_group" id="ci_views" role="group" aria-label="View"><span class="ci_label">View</span></div>
   <div class="ci_group" id="ci_castes" role="group" aria-label="Caste"><span class="ci_label">Caste</span></div>
   <div class="ci_group"><button type="button" id="ci_one" aria-pressed="false" title="Only the specimen picked for each species and caste (or the one AntWeb suggests), so the columns line up">One per species</button></div>
+  <%-- Images from (Brian Fisher, 2026-12-22): shown when the search has a place (data.imagesFrom); the choice is the
+       address parameter imagesFrom (search; All AntWeb, the default, is not written), so the page is read again --%>
+  <div class="ci_group" id="ci_from" role="group" aria-label="Images from" style="display:none"><span class="ci_label">Images from</span><button type="button" id="ci_from_all" data-from="all" aria-pressed="false" title="Every imaged specimen in AntWeb of the species this search finds">All AntWeb</button><button type="button" id="ci_from_search" data-from="search" aria-pressed="false" title="Only the specimens this search finds">This search only</button></div>
   <div class="ci_group"><button type="button" id="ci_zoom" aria-pressed="false" title="Draw a box on one image (around the eye, say): every image of that view zooms to the same part">Zoom to an area</button><button type="button" id="ci_unzoom" hidden>Whole images</button></div>
   <div class="ci_group"><label class="ci_label" for="ci_size">Image size</label><input type="range" id="ci_size" min="140" max="1200" step="20"></div>
 </div>
@@ -165,6 +169,30 @@
 <script>
 (function () {
   var data = JSON.parse(document.getElementById('compare_images_data').textContent);
+  if (data.imagesFrom) fromSwitch();
+  // Images from: All AntWeb | This search only (Brian Fisher, 2026-12-22: "if you are trying to ID a species known
+  // from Mayotte you would want to see all images for those species ... that should be the default"). The server
+  // reads the images, so a choice opens the same address with imagesFrom=search, or without it (All AntWeb); what
+  // stands after "#" (view, caste, size) is kept. A line under the heading says which.
+  function fromSwitch() {
+    var all = data.imagesFrom === 'all';
+    var group = document.getElementById('ci_from');
+    group.style.display = '';
+    Array.prototype.forEach.call(group.querySelectorAll('button'), function (b) {
+      var mine = b.getAttribute('data-from');
+      b.setAttribute('aria-pressed', (mine === 'all') === all ? 'true' : 'false');
+      b.addEventListener('click', function () {
+        if ((mine === 'all') === all) return;
+        var q = location.search.replace(/([?&])(imagesFrom|page)=[^&]*/g, '$1').replace(/&&+/g, '&').replace(/\?&/, '?').replace(/[?&]$/, '');
+        if (mine === 'search') q += (q ? '&' : '?') + 'imagesFrom=search';
+        location.href = location.pathname + q + location.hash;
+      });
+    });
+    var said = document.getElementById('ci_from_line');
+    said.textContent = all ? 'Species of this search; images from all of AntWeb.' : 'Species of this search; images from this search only.';
+    if (all && !data.chooser) said.textContent += ' A specimen the search itself finds is marked "this search".';
+    said.hidden = false;
+  }
   if (data.chooser) { chooserPage(); return; }
   // Over 10 species (reviews of 18 Dec: a limit leads on): choose up to data.chooserMax species to compare, most
   // imaged specimens first, or see every image of the search in View images. The choice becomes a pasted list of
@@ -179,21 +207,26 @@
     // Change species (from a comparison made here) comes back with its species in the address: they are ticked again
     var pm = /(^|[#&])pick=([^&]*)/.exec(location.hash), picked = [];
     try { if (pm) picked = decodeURIComponent(pm[2]).split('|'); } catch (e) { }
-    ['ci_controls', 'compare_images'].forEach(function (id) { var e = document.getElementById(id); if (e) e.style.display = 'none'; });
+    document.getElementById('compare_images').style.display = 'none';
+    // the controls of a comparison are not shown; Images from stays (it decides which species have images to choose)
+    Array.prototype.forEach.call(document.querySelectorAll('#ci_controls .ci_group'), function (g) { if (g.id !== 'ci_from') g.style.display = 'none'; });
     var help = document.querySelector('#compare_images_page .ci_help'); if (help) help.style.display = 'none';
     var line = document.querySelector('#compare_images_page .ci_search');
     line.textContent = '';
     var box = document.createElement('div');
     box.id = 'ci_chooser';
     var p = document.createElement('p');
-    p.textContent = 'This search has ' + list.length + ' species with images. Choose up to ' + max + ' to compare side by side, or view every image of the search.';
+    // with images from all of AntWeb the counts are of AntWeb's specimens of each species, not of the search's
+    var fromAll = data.imagesFrom === 'all';
+    p.textContent = 'This search has ' + list.length + ' species with images' + (fromAll ? ' in AntWeb' : '') + '. Choose up to ' + max + ' to compare side by side, or view every image of the search.';
     box.appendChild(p);
     var all = document.createElement('a');
     var q = location.search.replace(/([?&])output=[^&]*/, '$1output=viewImages');
     all.href = location.pathname + q;
     all.className = 'compare_images_button';
     all.id = 'ci_view_all';
-    all.textContent = 'View all images (' + list.reduce(function (n, c) { return n + c.specimens; }, 0).toLocaleString('en-US') + ' specimens)';
+    all.textContent = fromAll ? 'View all images of this search'
+      : 'View all images (' + list.reduce(function (n, c) { return n + c.specimens; }, 0).toLocaleString('en-US') + ' specimens)';
     box.appendChild(all);
     var counter = document.createElement('p');
     counter.id = 'ci_chosen_count';
@@ -309,10 +342,26 @@
     // The head row sticks to the top of the window while the page scrolls: the site's style makes body a scrolling
     // box of its own (overflow-x), which would hold the head row in place; this page lets the window scroll.
     document.body.style.overflowX = 'visible';
-    ['ci_views', 'ci_castes', 'ci_one', 'ci_zoom'].forEach(function (id) {
+    ['ci_views', 'ci_castes', 'ci_zoom'].forEach(function (id) {
       // the style hides it: #ci_controls .ci_group sets display, which outranks the hidden attribute (eye check 18 Dec)
       var e = document.getElementById(id); if (e) (e.closest('.ci_group') || e).style.display = 'none';
     });
+    // One per species (Brian Fisher, 2026-12-22: "what if I just want one of each species?"): the button Compare
+    // images has, with the same words. Here the server chooses the specimens (the curator's pick, else the one
+    // AntWeb suggests; a minor worker where there is one), so the choice is the address parameter one=1 and the page
+    // is read again, from its first page. Not for a pasted list of codes, which is shown as pasted.
+    var oneBtn = document.getElementById('ci_one');
+    if (data.fromList === false) {
+      oneBtn.setAttribute('aria-pressed', data.onePerSpecies ? 'true' : 'false');
+      oneBtn.title = 'Only one specimen of each species: the one picked to stand for it, or the one AntWeb suggests (a minor worker where there is one)';
+      oneBtn.addEventListener('click', function () {
+        var q = location.search.replace(/([?&])(one|page)=[^&]*/g, '$1').replace(/&&+/g, '&').replace(/\?&/, '?').replace(/[?&]$/, '');
+        if (!data.onePerSpecies) q += (q ? '&' : '?') + 'one=1';
+        location.href = location.pathname + q + location.hash;
+      });
+    } else {
+      oneBtn.closest('.ci_group').style.display = 'none';
+    }
     var species = {};
     rows.forEach(function (r) { species[r.name] = 1; });
     var line = document.querySelector('#compare_images_page .ci_search');
@@ -320,7 +369,11 @@
       line.title = line.textContent;
       var nsp = Object.keys(species).length;
       var f = function (n) { return Number(n).toLocaleString('en-US'); };
-      if (data.fromList === false) {
+      if (data.fromList === false && data.onePerSpecies) {
+        // the total counts species: one specimen stands for each
+        line.textContent = 'One specimen per species: ' + f(data.total) + ' species with images'
+          + (data.pages > 1 ? ', ' + f(rows.length) + ' on this page' : '') + '. By name.';
+      } else if (data.fromList === false) {
         line.textContent = f(data.total) + (data.total === 1 ? ' specimen' : ' specimens') + ' with images'
           + (data.pages > 1 ? ', ' + f(rows.length) + ' on this page' : '') + ' \u00b7 ' + f(nsp) + (data.pages > 1 ? ' species on this page' : ' species') + '. By name, then code.';
       } else if (report) {
@@ -378,7 +431,8 @@
     }
     var help = document.querySelector('#compare_images_page .ci_help');
     if (help) {
-      help.textContent = 'One row a specimen. Click an image to enlarge it; the arrow keys then step to the next specimen (up, down) or view (left, right). The last column shows the label, a map of the specimen or a map of its species. ';
+      help.textContent = (data.onePerSpecies ? 'One row a species: the specimen picked to stand for it or, where none was picked, the one AntWeb suggests (a minor worker where there is one). Specimens not identified to species are left out. ' : 'One row a specimen. ')
+        + 'Click an image to enlarge it; the arrow keys then step to the next specimen (up, down) or view (left, right). The last column shows the label, a map of the specimen or a map of its species. ';
       if (tg) help.appendChild(tg);
     }
     function hashW() { var m = /w=(\d+)/.exec(location.hash); return m && +m[1] >= 140 && +m[1] <= 1200 ? +m[1] : 0; }
@@ -424,6 +478,7 @@
       var xh = el('div', null);
       var sw = el('div', null);
       sw.id = 'ci_extra';
+      sw.className = 'fourth_switch';
       sw.setAttribute('role', 'group');
       sw.setAttribute('aria-label', 'Last column');
       EXTRAS.forEach(function (x) {
@@ -479,6 +534,13 @@
         name.appendChild(c);
         if (r.type) { name.appendChild(document.createTextNode(' ')); name.appendChild(el('span', 'ci_type', r.type)); }
         name.appendChild(document.createElement('br'));
+        if (data.onePerSpecies) {   // how the one specimen was chosen, and whether the search itself finds it
+          var marks = 0;
+          if (r.picked) { name.appendChild(el('span', 'ci_picked', 'picked')); ++marks; }
+          else if (r.suggested) { name.appendChild(el('span', 'ci_suggested', 'suggested')); ++marks; }
+          if (data.imagesFrom === 'all' && r.inSearch) { name.appendChild(el('span', 'ci_insearch', 'this search')); ++marks; }
+          if (marks) name.appendChild(document.createElement('br'));
+        }
         name.appendChild(document.createTextNode((r.caste === 'other' ? 'caste not given' : r.caste) + (r.country ? ' \u00b7 ' + r.country : '')));
         row.appendChild(name);
         SH.forEach(function (v, k) {
@@ -523,23 +585,7 @@
     }
     // The maps of the fourth column: Leaflet (as the site's other maps), loaded on the first map; each map is drawn
     // when its row scrolls into view, without wheel zoom (the page scrolls). A link under it opens the big map.
-    var leafletWaiting = null;
-    function withLeaflet(cb) {
-      if (window.L && window.L.map) { cb(); return; }
-      if (leafletWaiting) { leafletWaiting.push(cb); return; }
-      leafletWaiting = [cb];
-      var css = document.createElement('link');
-      css.rel = 'stylesheet';
-      css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-      document.head.appendChild(css);
-      var js = document.createElement('script');
-      js.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-      js.onload = function () { var w8 = leafletWaiting; leafletWaiting = null; w8.forEach(function (f) { f(); }); };
-      document.head.appendChild(js);
-    }
-    var mapWatch = 'IntersectionObserver' in window ? new IntersectionObserver(function (seen) {
-      seen.forEach(function (s) { if (s.isIntersecting) { mapWatch.unobserve(s.target); s.target._draw(); } });
-    }, { rootMargin: '300px' }) : null;
+    // Drawn by common/smallMap.js (AntwebSmallMap), shared with the Images tab of a place (2026-12-22).
     function mapCell(r) {
       var cell = el('div', 'ci_scell');
       var m = el('div', 'ci_map');
@@ -548,20 +594,7 @@
       var note = extra === 'ms' ? (r.point ? null : 'Not georeferenced')
         : (!r.taxonName ? 'No species name' : pts.length ? null : 'No georeferenced specimens of this species');
       if (note) m.appendChild(el('div', 'ci_mapnote', note));
-      else {
-        m._draw = function () { withLeaflet(function () {
-          // the zoom control bottom right and small (the style): top left it covered the specimen's marker
-          var map = L.map(m, { scrollWheelZoom: false, zoomControl: false, attributionControl: true });
-          L.control.zoom({ position: 'bottomright' }).addTo(map);
-          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '\u00a9 OpenStreetMap' }).addTo(map);
-          var b = [];
-          pts.forEach(function (p) { L.circleMarker(p, { radius: 3, weight: 1, color: '#33475b', fillColor: '#6b8fb3', fillOpacity: 0.8 }).addTo(map); b.push(p); });
-          if (r.point) { L.circleMarker(r.point, { radius: 5, weight: 2, color: '#fff', fillColor: '#c62828', fillOpacity: 1 }).addTo(map).bindTooltip(r.code.toUpperCase()); b.push(r.point); }
-          if (b.length === 1) map.setView(b[0], extra === 'ms' ? 6 : 5);
-          else map.fitBounds(b, { padding: [12, 12], maxZoom: 8 });
-        }); };
-        if (mapWatch) mapWatch.observe(m); else m._draw();
-      }
+      else AntwebSmallMap.draw(m, { points: pts, marker: r.point || null, markerTip: r.code.toUpperCase(), zoomOne: extra === 'ms' ? 6 : 5 });
       var link = el('div', 'ci_scap');
       var big = el('a', null, 'Bigger map');
       big.href = data.app + (extra === 'ms' ? '/bigMap.do?specimen=' + encodeURIComponent(r.code)
@@ -890,6 +923,8 @@
         var cap = document.createElement('figcaption');
         if (t.sp.picked) cap.appendChild(text('span', 'ci_picked', 'picked'));
         else if (t.sp.suggested) cap.appendChild(text('span', 'ci_suggested', 'suggested'));
+        // images from all of AntWeb: the specimens the search itself finds are marked
+        if (data.imagesFrom === 'all' && t.sp.inSearch) cap.appendChild(text('span', 'ci_insearch', 'this search'));
         if (t.sp.type) cap.appendChild(text('span', 'ci_type', t.sp.type));
         var link = text('a', null, t.sp.code.toUpperCase());
         link.href = data.app + '/specimen.do?code=' + encodeURIComponent(t.sp.code);

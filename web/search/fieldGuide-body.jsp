@@ -148,6 +148,8 @@
    }
 %>
 <div id="page_data">
+<%-- a visitor without a login gets the first 200, and the page says so (util.VisitorLimits, 2026-12-22) --%>
+<%@ include file="/common/visitorLimitNote.jsp" %>
 <%-- 2026-12-21 (reviews): the map and the habitat summary of each taxon are of all its AntWeb specimens, wherever
      collected; the page says so once. Printing: no site header, menus, footer or map controls, and a taxon's block
      is not cut by a page break. --%>

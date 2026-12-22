@@ -260,6 +260,19 @@ public class ResultViewsTest extends TestCase {
         assertTrue(SearchHints.of(p).isEmpty());
     }
 
+    /** A user, 2026-12-21: a search for an old name finds nothing, because its specimens are filed under the current
+     *  valid name. The page of a search that finds nothing says what the name is and which name to search. */
+    public void testAnOldNameInTheNameBoxGetsAHint() {
+        java.util.function.Function<String, String[]> old = name -> "ochetellus itoi abbotti".equalsIgnoreCase(name)
+            ? new String[] {"Ochetellus itoi abbotti", "Ochetellus glaber", "synonym"} : null;
+        assertEquals(java.util.List.of("Ochetellus itoi abbotti is a synonym of Ochetellus glaber. Specimens are filed under the current valid name: search Ochetellus glaber."),
+            SearchHints.oldNames("ochetellus  itoi abbotti", old));
+        assertEquals(1, SearchHints.oldNames("Mystrium rogeri\nOchetellus itoi abbotti Wheeler, 1906\nOchetellus itoi abbotti", old).size());
+        assertTrue(SearchHints.oldNames("Mystrium rogeri", old).isEmpty());
+        assertTrue(SearchHints.oldNames(null, old).isEmpty());
+        assertTrue(SearchHints.oldNames("Ochetellus itoi abbotti", null).isEmpty());
+    }
+
     /** 2026-12-21 (review of #508, C5): a date that cannot be (2020-02-31) and an elevation that is no number
      *  ("high") found nothing without a reason. The no-results page names the criterion that could not be understood. */
     public void testHintsForADateThatCannotBeAndAnElevationThatIsNoNumber() {

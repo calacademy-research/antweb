@@ -297,6 +297,55 @@ def test_enter_on_a_highlighted_suggestion_opens_it(desktop):
         page.close()
 
 
+def test_the_line_of_more_names_opens_the_list_of_all_names(desktop):
+    """A user, 2026-12-21: subspecies did not show under a typed genus. The box's last line of names says how many
+    more there are; choosing it opens the page that lists every name, subspecies included."""
+    page = desktop.new_page()
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    try:
+        page.goto(BASE_URL + "/", wait_until="load")
+        field_ = page.locator(HEADER_BOX).first
+        field_.click()
+        field_.press_sequentially("Camponotus", delay=80)
+        more = page.locator(".smart_box .smart_box_more").first
+        more.wait_for(state="visible", timeout=SUGGEST_TIMEOUT_MS)
+        assert "more names: show all" in more.inner_text(), more.inner_text()
+        with page.expect_navigation(timeout=PAGE_TIMEOUT_MS):
+            more.click()
+        page.wait_for_load_state("load")
+        assert "matches=names" in page.url, page.url
+        names = page.locator(".aw-smart-results .aw-smart-name li")
+        assert names.count() > 500, f"only {names.count()} names listed on {page.url}"
+        assert not _unexpected(errors), errors
+    finally:
+        page.close()
+
+
+def test_an_old_name_is_suggested_and_opens_its_page(desktop):
+    """A user, 2026-12-21: an old name answered only that it is not in the database. The box suggests it marked with
+    its current valid name; choosing it opens the old name's page, whose note says what the name is."""
+    page = desktop.new_page()
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    try:
+        page.goto(BASE_URL + "/", wait_until="load")
+        field_ = page.locator(HEADER_BOX).first
+        field_.click()
+        field_.press_sequentially("Iridomyrmex humilis", delay=80)
+        suggestion = page.locator(SMART_ITEM, has_text="Iridomyrmex humilis: now Linepithema humile").first
+        suggestion.wait_for(state="visible", timeout=SUGGEST_TIMEOUT_MS)
+        with page.expect_navigation(timeout=PAGE_TIMEOUT_MS):
+            suggestion.click()
+        page.wait_for_load_state("load")
+        assert "description.do" in page.url and "iridomyrmex" in page.url.lower(), page.url
+        note = page.locator("#name_note")
+        assert note.count() == 1 and "Linepithema humile" in note.inner_text(), "no note of the old name on " + page.url
+        assert not _unexpected(errors), errors
+    finally:
+        page.close()
+
+
 # b. no uncaught JavaScript errors -------------------------------------------------------
 
 @pytest.mark.parametrize("name", list(KEY_PAGES))
@@ -821,6 +870,232 @@ def test_view_images_fourth_column(desktop):
         page.close()
 
 
+# 2026-12-22, Brian Fisher, from the place page of Mayotte: "Images from: All AntWeb | This search only" on Compare
+# images of a search with a place (default All AntWeb, kept in the address as imagesFrom=search), "One per species" on
+# View images (one=1; on from a place page), and "Fourth image: Label | Map of species" on a place's Images tab.
+PLACE_SEARCH = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen"
+ANOCHETUS_COMPARE = PLACE_SEARCH + "&output=compareImages&genusSearchType=equals&genus=Anochetus&places=Comoros%0D%0AMayotte"
+MAYOTTE_ONE = PLACE_SEARCH + "&country=Mayotte&output=viewImages&one=1"
+MAYOTTE_IMAGES_TAB = "/taxonomicPage.do?rank=species&countryName=Mayotte&images=true&imgView=a"
+
+
+def test_compare_images_from_all_antweb_switch(desktop):
+    page = desktop.new_page()
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    try:
+        resp = _goto(page, ANOCHETUS_COMPARE)
+        assert resp and resp.status == 200
+        page.wait_for_selector("#compare_images .ci_column")
+        assert page.locator("#ci_from").is_visible(), "no Images from switch on a search with a place"
+        assert page.locator("#ci_from button").all_inner_texts() == ["All AntWeb", "This search only"]
+        assert page.locator("#ci_from button[aria-pressed='true']").inner_text() == "All AntWeb"
+        assert page.locator("#ci_from_line").inner_text().startswith("Species of this search; images from all of AntWeb.")
+        assert page.locator("#compare_images .ci_insearch").count() >= 1, "no specimen is marked as found by the search"
+        every = page.locator("#compare_images .ci_tile").count()
+        page.click("#ci_views button[data-view='p']")   # a choice after "#" is kept when the switch reloads the page
+        page.click("#ci_from_search")
+        page.wait_for_url("**imagesFrom=search**", timeout=60000)
+        page.wait_for_selector("#compare_images .ci_column")
+        assert "view=p" in page.evaluate("location.hash"), page.url
+        assert page.locator("#ci_from button[aria-pressed='true']").inner_text() == "This search only"
+        assert page.locator("#ci_from_line").inner_text() == "Species of this search; images from this search only."
+        assert page.locator("#compare_images .ci_insearch").count() == 0
+        # the tool bar keeps the choice: View images and back
+        assert "imagesFrom=search" in (page.locator("#tb_view_images").get_attribute("href") or "")
+        page.click("#ci_from_all")
+        page.wait_for_url(lambda url: "imagesFrom=" not in url, timeout=60000)
+        page.wait_for_selector("#compare_images .ci_column")
+        assert page.locator("#ci_from button[aria-pressed='true']").inner_text() == "All AntWeb"
+        page.click("#ci_views button[data-view='h']")
+        assert page.locator("#compare_images .ci_tile").count() >= every or every == 0
+        assert _unexpected(errors) == [], errors
+    finally:
+        page.close()
+
+
+def test_view_images_one_per_species_button(desktop):
+    page = desktop.new_page()
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    try:
+        resp = _goto(page, MAYOTTE_ONE)
+        assert resp and resp.status == 200
+        page.wait_for_selector("#compare_images .ci_srow:not(.ci_shead)")
+        one = page.locator("#ci_one")
+        assert one.is_visible() and one.inner_text() == "One per species" and one.get_attribute("aria-pressed") == "true"
+        line = page.locator("#compare_images_page .ci_search").first.inner_text()
+        assert line.startswith("One specimen per species: "), line
+        assert page.locator("#ci_from").is_visible() and page.locator("#ci_from button[aria-pressed='true']").inner_text() == "All AntWeb"
+        names = page.locator("#compare_images .ci_srow:not(.ci_shead) .ci_sname a:first-child").all_inner_texts()
+        assert names and len(set(names)) == len(names), "a species has two rows"
+        assert page.locator("#compare_images .ci_sname .ci_picked, #compare_images .ci_sname .ci_suggested").count() >= 1
+        assert page.title().startswith("View images: "), page.title()
+        assert "Country is Mayotte" in page.locator("#search_summary, .search_summary").first.inner_text()
+        one.click()
+        page.wait_for_url(lambda url: "one=1" not in url, timeout=60000)
+        page.wait_for_selector("#compare_images .ci_srow:not(.ci_shead)")
+        assert page.locator("#ci_one").get_attribute("aria-pressed") == "false"
+        line = page.locator("#compare_images_page .ci_search").first.inner_text()
+        assert re.match(r"^[\d,]+ specimens? with images", line), line
+        assert not page.locator("#ci_from").is_visible(), "every specimen of the search: no Images from switch"
+        assert _unexpected(errors) == [], errors
+    finally:
+        page.close()
+
+
+def test_place_images_tab_fourth_image_map(desktop):
+    page = desktop.new_page()
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    try:
+        resp = _goto(page, MAYOTTE_IMAGES_TAB)
+        assert resp and resp.status == 200
+        switch = page.locator("#fourth_image .fourth_switch a")
+        assert switch.all_inner_texts() == ["Label", "Map of specimen", "Map of species"], switch.all_inner_texts()
+        assert page.locator("#fourth_image a[aria-current='true']").inner_text() == "Label"
+        assert page.locator(".row_map").count() == 0
+        page.click("#fourth_map")
+        page.wait_for_url("**fourth=map**", timeout=60000)
+        assert page.locator("#fourth_image a[aria-current='true']").inner_text() == "Map of species"
+        assert page.locator(".row_map").count() >= 1
+        page.wait_for_selector(".row_map.leaflet-container", timeout=30000)   # Leaflet marks the map box itself
+        page.wait_for_selector(".row_map path.leaflet-interactive", timeout=30000)
+        assert page.locator(".row_map .legend, .row_map .leaflet-control-layers").count() == 0, "a small map has a legend"
+        # the Shot menu keeps the choice; the label is one click away
+        assert "fourth=map" in (page.locator("#img_view_h").get_attribute("href") or "")
+        page.click("#fourth_label")
+        page.wait_for_url(lambda url: "fourth=" not in url, timeout=60000)
+        assert page.locator(".row_map").count() == 0
+        assert _unexpected(errors) == [], errors
+    finally:
+        page.close()
+
+
+def test_place_images_tab_map_choice_from_the_default_shot(desktop):
+    """Staging 2026-12-22 (visitor): the Fourth image switch only appeared in Shot All, and the default Shot is Head.
+    It is shown at once; "Map of species" opens Shot All with the maps; Genera keeps the Shot and the map."""
+    page = desktop.new_page()
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    try:
+        resp = _goto(page, MAYOTTE_IMAGES_TAB.replace("&imgView=a", ""))
+        assert resp and resp.status == 200
+        assert page.locator("#which_view").inner_text().strip() == "Head"
+        assert page.locator("#fourth_image .fourth_switch a").all_inner_texts() == ["Label", "Map of specimen", "Map of species"]
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.click("#fourth_map")
+        assert "imgView=a" in page.url and "fourth=map" in page.url, page.url
+        assert page.locator("#which_view").inner_text().strip() == "All"
+        assert page.locator(".row_map").count() >= 1
+        href = page.locator("#images_menu_genus").get_attribute("href") or ""
+        assert "imgView=a" in href and "fourth=map" in href, href
+        resp = _goto(page, href[href.index("/taxonomicPage.do"):])
+        assert resp and resp.status == 200
+        assert page.locator("#which_view").inner_text().strip() == "All"
+        assert page.locator("#fourth_image a[aria-current='true']").inner_text() == "Map of genus"
+        assert page.locator(".row_map").count() >= 1
+        assert _unexpected(errors) == [], errors
+    finally:
+        page.close()
+
+
+# 2026-12-22, Brian Fisher on production: "maps are ugly - too much white space and what about the map of specimen?"
+# The map fills its tile (the size of the photograph tile beside it, at every width), "Bigger map" lies over it, and
+# "Map of specimen" shows where the specimen of the row's photographs was collected.
+ROW_MAP_BOXES_JS = """() => {
+    const cell = document.querySelector('.row_map_cell');
+    const map = cell.querySelector('.row_map');
+    let photo = cell.previousElementSibling;
+    while (photo && !(photo.classList.contains('slide') && !photo.classList.contains('row_map_cell'))) photo = photo.previousElementSibling;
+    const box = e => { const r = e.getBoundingClientRect(); return {x: r.x, y: r.y, w: r.width, h: r.height}; };
+    const link = cell.querySelector('.row_map_link a');
+    return {map: box(map), cell: box(cell), photo: photo ? box(photo) : null, link: link ? box(link) : null,
+            drawn: map.classList.contains('leaflet-container')}; }"""
+
+
+def _assert_map_fills_its_tile(page, where):
+    page.wait_for_selector(".row_map.leaflet-container", timeout=30000)
+    page.wait_for_timeout(500)
+    b = page.evaluate(ROW_MAP_BOXES_JS)
+    assert b["photo"], where + ": no photograph tile before the map tile"
+    for side in ("w", "h"):
+        assert abs(b["map"][side] - b["photo"][side]) <= 4, f"{where}: the map is not the size of the photograph tile: {b}"
+        assert abs(b["cell"][side] - b["photo"][side]) <= 4, f"{where}: the map tile is not the size of the photograph tile: {b}"
+    # Leaflet draws the whole box: its own size is the box's
+    size = page.evaluate("""() => { const m = document.querySelector('.row_map.leaflet-container');
+        const far = m.querySelector('.leaflet-bottom.leaflet-right').getBoundingClientRect(), r = m.getBoundingClientRect();
+        return {tiles: m.querySelectorAll('img.leaflet-tile').length, right: r.right - far.right, bottom: r.bottom - far.bottom}; }""")
+    assert size["tiles"] >= 1, where + ": no map tiles"
+    assert abs(size["right"]) <= 2 and abs(size["bottom"]) <= 2, f"{where}: Leaflet's own corner is not the tile's corner: {size}"
+    # "Bigger map" lies over the map, not under it
+    k, m = b["link"], b["map"]
+    assert k and m["x"] <= k["x"] and k["x"] + k["w"] <= m["x"] + m["w"] and m["y"] <= k["y"] and k["y"] + k["h"] <= m["y"] + m["h"], \
+        f"{where}: Bigger map is not inside the map: {b}"
+
+
+def test_place_images_tab_map_fills_its_tile(desktop):
+    page = _open_settled(desktop, MAYOTTE_IMAGES_TAB + "&fourth=map")
+    try:
+        _assert_map_fills_its_tile(page, "at 1280 px")
+        assert not _unexpected(page.errors), page.errors
+    finally:
+        page.close()
+
+
+def test_place_images_tab_map_fills_its_tile_at_400px(browser):
+    ctx = _context(browser, viewport={"width": 400, "height": 800})
+    try:
+        page = _open_settled(ctx, MAYOTTE_IMAGES_TAB + "&fourth=map")
+        _assert_map_fills_its_tile(page, "at 400 px")
+        _assert_fits(page, MAYOTTE_IMAGES_TAB + "&fourth=map", "at 400 px with the maps")
+        assert not _unexpected(page.errors), page.errors
+    finally:
+        ctx.close()
+
+
+def test_place_images_tab_map_of_specimen(desktop):
+    page = desktop.new_page()
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    try:
+        resp = _goto(page, MAYOTTE_IMAGES_TAB.replace("&imgView=a", "&imgView=p"))
+        assert resp and resp.status == 200
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.click("#fourth_specimen")
+        assert "imgView=a" in page.url and "fourth=specimen" in page.url, page.url
+        assert page.locator("#fourth_image a[aria-current='true']").inner_text() == "Map of specimen"
+        assert page.locator(".row_map").count() >= 1
+        page.wait_for_selector(".row_map.leaflet-container path.leaflet-interactive", timeout=30000)
+        markers = page.evaluate("""() => [...document.querySelectorAll('.row_map.leaflet-container')]
+            .map(m => m.querySelectorAll('path.leaflet-interactive').length)""")
+        assert markers and all(n == 1 for n in markers), "a specimen's map shows one marker: " + str(markers)
+        big = page.locator(".row_map_cell .row_map_link a").first.get_attribute("href") or ""
+        assert "bigMap.do?specimen=" in big, big
+        # kept by the Shot menu and by Genera, where the other map is "Map of genus"
+        assert "fourth=specimen" in (page.locator("#img_view_h").get_attribute("href") or "")
+        href = page.locator("#images_menu_genus").get_attribute("href") or ""
+        assert "imgView=a" in href and "fourth=specimen" in href, href
+        resp = _goto(page, href[href.index("/taxonomicPage.do"):])
+        assert resp and resp.status == 200
+        assert page.locator("#fourth_image .fourth_switch a").all_inner_texts() == ["Label", "Map of specimen", "Map of genus"]
+        assert page.locator("#fourth_image a[aria-current='true']").inner_text() == "Map of specimen"
+        assert _unexpected(errors) == [], errors
+    finally:
+        page.close()
+
+
+@pytest.mark.parametrize("path", [ANOCHETUS_COMPARE, MAYOTTE_ONE, MAYOTTE_IMAGES_TAB + "&fourth=map"])
+def test_image_switches_fit_a_phone(phone, path):
+    """The new controls wrap at phone width: the page does not scroll sideways."""
+    page = _open_settled(phone, path)
+    try:
+        _assert_fits(page, path, "with the image switches")
+        assert not _unexpected(page.errors), page.errors
+    finally:
+        page.close()
+
+
 # Compare images gives the window to the images (Brian Fisher 2026-12-12: "reduce white space as much as possible
 # to maximize the space for images, especially between columns"): at most 10 px between the images of two
 # neighbouring columns, and the images of a row take at least 96% of the table's width.
@@ -1209,7 +1484,7 @@ def test_view_images_scrolls_with_the_page_and_fits_the_window(browser):
         assert fit["pageScroll"] <= 1, f"the page scrolls sideways at 1200 px: {fit}"
         pagers = page.locator("#compare_images_page .ci_pager").count()
         assert pagers in (0, 2), f"{pagers} pagers: Page 1 of N must be above and under the rows"
-        line = page.locator("#compare_images_page .ci_search").inner_text()
+        line = page.locator("#compare_images_page .ci_search").first.inner_text()
         assert ("on this page" in line) == (pagers == 2), line
         page.click("#ci_extra button[data-extra='ms']")
         page.wait_for_selector("#compare_images .ci_map.leaflet-container", timeout=30000)
@@ -1219,7 +1494,7 @@ def test_view_images_scrolls_with_the_page_and_fits_the_window(browser):
         assert fit["right"] <= fit["width"] + 1 and fit["pageScroll"] <= 1, f"with a map column the table leaves the window: {fit}"
         page.click("#ci_only_missing")
         assert "m=1" in page.evaluate("location.hash") and "x=ms" in page.evaluate("location.hash")
-        assert "something missing" in page.locator("#compare_images_page .ci_search").inner_text()
+        assert "something missing" in page.locator("#compare_images_page .ci_search").first.inner_text()
         assert _unexpected(errors) == [], errors
     finally:
         ctx.close()
@@ -1548,8 +1823,8 @@ def test_field_guide_of_a_place_says_where_its_maps_come_from(desktop):
     path = "/fieldGuide.do?countryName=Comoros&rank=genus"
     page = _open_settled(desktop, path)
     try:
-        if page.locator("#fg_scope_note").count() == 0:
-            pytest.skip("field guide not shown to this session (it needs a login)")
+        # open to every visitor since 2026-12-22 (until then this test was skipped without a login)
+        assert page.locator("#fg_scope_note").count() == 1, "the field guide of a place is not shown to a visitor"
         assert "use all AntWeb specimens of each species, not only those from Comoros." in page.inner_text("#fg_scope_note")
         assert page.locator(".fg_taxon").count() >= 1
     finally:
@@ -1667,16 +1942,18 @@ def test_enlarged_map_says_how_much_it_shows(desktop):
 
 def test_old_name_page_says_so_and_links_the_current_name(desktop):
     """A synonym reached from search was a near-empty page with a small red "Note: Not a Valid Taxon Name". It now
-    says "<name> is an old name. The current name is <link>." at the top, without redirecting, and offers no image or
-    comparison tools when the old name has no specimens of its own."""
+    says what the name is in AntCat's words, "<name> is a synonym of <link>." (2026-12-21, a user; before: "is an old
+    name. The current name is"), at the top, without redirecting, with a link to the name in AntCat, and offers no
+    image or comparison tools when the old name has no specimens of its own."""
     page = _open_settled(desktop, "/description.do?genus=iridomyrmex&species=humilis&rank=species&project=allantwebants")
     try:
         assert "description.do" in page.url and "iridomyrmex" in page.url.lower(), "the page redirected: " + page.url
         note = page.locator("#name_note")
         assert note.count() == 1, "no note at the top of the page"
         text = note.inner_text()
-        assert "is an old name" in text and "The current name is" in text, text
+        assert re.search(r"Iridomyrmex humilis is (a|an|the) [a-z ]+ of Linepithema humile\.", text), text
         assert "Linepithema humile" in note.locator("a").first.inner_text()
+        assert "antcat.org/catalog/" in (note.locator("#name_note_antcat").get_attribute("href") or ""), "no link to AntCat"
         assert "Not a Valid Taxon Name" not in page.inner_text("body")
         assert _unexpected(page.errors) == [], page.errors
     finally:
@@ -2253,6 +2530,100 @@ def test_imaging_progress_headline_axis_tables_and_definition(desktop):
         page.close()
 
 
+# The type search (Brian Fisher, 2026-12-21; src/.../search/TypeOf.java): "Type of (protonym)" on both search forms, no
+# name-status filter in a type search, and a line with Protonym, Type status and Current valid name in every row.
+
+TYPE_SEARCH = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&genus=Strumigenys"
+               "&genusSearchType=equals&types=on&resultRank=specimen&output=list")
+
+
+def _specimen_count(page):
+    """The total of a specimen list ("Showing 1-200 of 1,234 Specimens", "12 Specimens"): its last number; 0 without a list."""
+    if page.locator("h2.display_count").count() == 0:
+        return 0
+    numbers = re.findall(r"\d[\d,]*", page.locator("h2.display_count").first.inner_text().split("Specimens")[0])
+    return int(numbers[-1].replace(",", "")) if numbers else 0
+
+
+def test_type_of_field_searches_and_is_refilled_by_edit_search(desktop):
+    page = _filters_page(desktop)
+    try:
+        assert page.locator("label[for='af_typeof']").inner_text().strip() == "Type of (protonym)"
+        hint = page.locator("#af_typeof_hint").inner_text()
+        assert hint.strip() == "The cleaned protonym: the name as first described, without subgenus, var. or subsp.", hint
+        page.fill("#af_typeof", "Cataulacus regularis")
+        page.check("#af_form input[name='output'][value='list']")
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.click("#af_submit")
+        q = parse_qs(urlsplit(page.url).query)
+        assert q.get("typeOf") == ["Cataulacus regularis"], page.url
+        assert "Type of Cataulacus regularis" in page.locator("#search_summary_text").inner_text()
+        assert "Type of Cataulacus regularis" in page.title(), page.title()
+        body = page.locator("body").inner_text()
+        assert "Filed under" not in body
+        rows = page.locator("div.specimen_layout")
+        for i in range(min(rows.count(), 20)):
+            line = rows.nth(i).locator(".sd_type_line")
+            assert line.count() == 1, "a row of a type search without its type line"
+            assert line.locator(".sd_protonym").inner_text().strip().startswith("Protonym: Cataulacus regularis")
+            status = line.locator(".sd_type_status").inner_text().replace("Type status:", "").strip()
+            assert status, "a row of a type search without a type status"
+            stated = "of Cataulacus regularis" in status
+            marked = "(not stated in type status)" in line.locator(".sd_protonym").inner_text()
+            assert stated != marked, f"type status {status!r}: stated {stated}, marked {marked}"
+            assert line.locator(".sd_current_valid").inner_text().strip().startswith("Current valid name:")
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.click("#edit_search")
+        page.wait_for_selector("#af_submit")
+        assert page.input_value("#af_typeof") == "Cataulacus regularis"
+        assert page.locator("#af_form input.af_kept").count() == 0, "typeOf was kept as a hidden extra, not put in its field"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_type_search_ignores_the_name_status_filter(desktop):
+    """The classic form sends statusSet=all (five statuses) with every search; types under other statuses were left out."""
+    counts = []
+    for extra in ("", "&statusSet=all", "&statusSet=valid"):
+        page = _open_settled(desktop, TYPE_SEARCH + extra)
+        try:
+            counts.append(_specimen_count(page))
+            if extra:
+                assert "tatus is" not in page.locator("#search_summary_text").inner_text(), "the line names a status filter that is not applied"
+            rows = page.locator("div.specimen_layout")
+            if rows.count():
+                line = rows.first.locator(".sd_type_line")
+                assert line.count() == 1
+                text = line.inner_text()
+                assert "Protonym:" in text and "Type status:" in text and "Current valid name:" in text, text
+                assert line.locator(".sd_type_status").inner_text().replace("Type status:", "").strip()
+        finally:
+            page.close()
+    if counts[0] == 0:
+        pytest.skip("no type specimens of Strumigenys on this server")
+    assert counts[1] == counts[0] and counts[2] == counts[0], f"type specimens found: no status {counts[0]}, all {counts[1]}, valid {counts[2]}"
+
+
+def test_an_ordinary_search_has_no_type_line(desktop):
+    page = _open_settled(desktop, TYPE_SEARCH.replace("&types=on", ""))
+    try:
+        assert page.locator("div.specimen_layout").count() > 0
+        assert page.locator(".sd_type_line").count() == 0
+        assert "Type Status:" in page.locator("div.specimen_layout").first.inner_text()
+    finally:
+        page.close()
+
+
+def test_classic_form_has_the_type_of_field(desktop):
+    page = _open_settled(desktop, "/advSearch.do")
+    try:
+        assert page.locator("input#typeOf[name='typeOf']").count() == 1
+        assert "The cleaned protonym: the name as first described" in page.locator("#typeOf_hint").inner_text()
+    finally:
+        page.close()
+
+
 # ---------------------------------------------------------------- second round of the review of 2026-12-21 (PR 508)
 
 _ROUND_TWO_SEARCH = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
@@ -2313,6 +2684,50 @@ def test_specimen_list_pager_has_first_and_last(desktop):
         page.close()
 
 
+def test_map_comparison_back_link_leads_to_the_taxon(desktop):
+    """Staging 2026-12-22 (visitor): on "Map Comparison for Genus Mystrium" the link "Back to Genus Mystrium" could
+    not be clicked, the page's data box lay over it. The click is a real one (no force): it fails when covered."""
+    page = _open_settled(desktop, "/mapComparison.do?subfamily=amblyoponinae&genus=mystrium&rank=genus")
+    try:
+        link = page.locator("#map_comparison_back")
+        assert "Back to Genus Mystrium" in " ".join(link.inner_text().split())
+        box = link.bounding_box()
+        top = page.evaluate("p => { var e = document.elementFromPoint(p[0], p[1]); return e ? (e.id || e.tagName) : ''; }",
+                            [box["x"] + box["width"] / 2, box["y"] + box["height"] / 2])
+        assert top == "map_comparison_back", "the link is covered by " + top
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            link.click(timeout=10000)
+        assert "description.do" in page.url and "genus=mystrium" in page.url.lower(), page.url
+        assert "Mystrium" in page.title(), page.title()
+    finally:
+        page.close()
+
+
+def test_old_name_specimens_tab_leads_on(desktop):
+    """Staging 2026-12-22 (visitor): the Specimens tab of a name no longer in use ("Ochetellus itoi abbotti", a
+    synonym of Ochetellus glaber) said only "No Specimens". It links to the specimens of the current name and to the
+    type search of this name."""
+    page = _open_settled(desktop, "/browse.do?subfamily=dolichoderinae&genus=ochetellus&species=itoi&subspecies=abbotti&rank=subspecies")
+    try:
+        current = page.locator("#current_name_specimens")
+        assert current.count() == 1, "no link to the current name under No Specimens"
+        assert current.inner_text().strip() == "Specimens are filed under the current name: Ochetellus glaber"
+        types = page.locator("#old_name_types")
+        assert types.inner_text().strip() == "Type specimens of Ochetellus itoi abbotti"
+        q = parse_qs(urlsplit(types.get_attribute("href")).query)
+        assert q.get("typeOf") == ["Ochetellus itoi abbotti"] and q.get("output") == ["list"], types.get_attribute("href")
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            types.click()
+        assert "Type of Ochetellus itoi abbotti" in page.locator("#search_summary_text").inner_text()
+        page.go_back(wait_until="domcontentloaded")
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.locator("#current_name_specimens").click()
+        assert "browse.do" in page.url and "glaber" in page.url.lower(), page.url
+        assert "Ochetellus glaber" in page.title(), page.title()
+    finally:
+        page.close()
+
+
 def test_views_of_ticked_species_lead_back_to_the_whole_search(desktop):
     """C13: after ticking species and opening the map, every view says it shows the ticked names only and links
     back to the species list of the whole search."""
@@ -2339,6 +2754,11 @@ def test_views_of_ticked_species_lead_back_to_the_whole_search(desktop):
         # Staging 2026-12-21 (verifier): the link back writes the same search with its parameters in another order,
         # and the ticks, stored under the page's address, were gone on the first return
         assert page.locator('#taxon_table input[name="chosen"]:checked').count() == 2, "the ticks were lost on the way back"
+        # Staging 2026-12-22 (visitor): coming back from Compare images after "This search only" the address carries
+        # imagesFrom=search (the tool bar keeps it between the views); the ticks are those of the same search
+        page.goto(page.url + "&imagesFrom=search", wait_until="domcontentloaded")
+        assert page.locator('#taxon_table input[name="chosen"]').count() == all_rows
+        assert page.locator('#taxon_table input[name="chosen"]:checked').count() == 2, "the ticks were lost with imagesFrom=search"
     finally:
         page.close()
 
@@ -2364,7 +2784,7 @@ def test_unknown_taxon_and_unknown_output_are_answered_with_a_page(desktop):
     try:
         assert page.title() == "Not found - AntWeb", page.title()
         body = page.locator("body").inner_text()
-        assert "Taxon not found: AntWeb has no taxon named Zzqxnonsense." in body and "family:null" not in body, body[:300]
+        assert "AntWeb has no taxon named Zzqxnonsense." in body and "Taxon not found" not in body and "family:null" not in body, body[:300]
         assert page.locator('a[href*="filters.do"]').count() >= 1
         _goto(page, _ROUND_TWO_SEARCH + "&country=Comoros&output=speciesList")
         assert page.locator("#results_tool_bar").count() == 1 and page.locator("#view_heading").count() == 1

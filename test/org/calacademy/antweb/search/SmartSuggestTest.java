@@ -123,6 +123,156 @@ public class SmartSuggestTest extends TestCase {
         assertEquals(Arrays.asList("Lasius", "Lasiophanes", "Lasius ab", "Lasius niger", "Acropyga lasia"), labels);
     }
 
+    private static final List<String> OCHETELLUS = Arrays.asList("Ochetellus vinsoni", "Ochetellus glaber sommeri", "Ochetellus",
+        "Ochetellus glaber", "Ochetellus sororis", "Ochetellus democles", "Ochetellus glaber clarithorax", "Ochetellus epinotalis",
+        "Ochetellus flavipes", "Ochetellus punctatissimus", "Ochetellus glaber consimilis");
+
+    private static List<String> labels(List<SmartSuggest.Item> items) {
+        List<String> labels = new java.util.ArrayList<>();
+        for (SmartSuggest.Item i : items) labels.add(i.label);
+        return labels;
+    }
+
+    /** A user, 2026-12-21: "I don't like that sub-species names don't show when you type in the genus." The names
+     *  were ordered by length, so a name of three words was never among the first six. After the genus, its species
+     *  and subspecies come together by the alphabet, a subspecies directly after its species. */
+    public void testSpeciesAndSubspeciesOfAGenusComeTogetherByTheAlphabet() {
+        SmartSuggest s = SmartSuggest.build("ochetellus", lookup(OCHETELLUS), lookup(PLACES), List.of());
+        assertEquals(Arrays.asList("Ochetellus", "Ochetellus democles", "Ochetellus epinotalis", "Ochetellus flavipes",
+            "Ochetellus glaber", "Ochetellus glaber clarithorax"), labels(s.names));
+        // a species whose epithet starts with another's stays after that one's subspecies
+        List<String> all = Arrays.asList("Formica rufa", "Formica rufibarbis", "Formica rufa obscura", "Formica");
+        assertEquals(Arrays.asList("Formica", "Formica rufa", "Formica rufa obscura", "Formica rufibarbis"),
+            labels(SmartSuggest.build("formica", lookup(all), lookup(PLACES), List.of()).names));
+    }
+
+    /** When more names match than the box shows, its last line says how many more and opens the page that lists
+     *  them all (description.do?taxonName=<typed>&matches=names), subspecies included. */
+    public void testTheLastLineSaysHowManyMoreNamesAndListsThemAll() {
+        SmartSuggest s = SmartSuggest.build("ochetellus", lookup(OCHETELLUS), lookup(PLACES), List.of());
+        assertEquals(11, s.namesTotal);
+        assertNotNull(s.moreNames);
+        assertEquals("5 more names: show all", s.moreNames.label);
+        assertEquals("description.do?taxonName=ochetellus&matches=names", s.moreNames.url);
+        assertNull("the line of more names is never what was typed", SmartSuggest.build("5 more names: show all", lookup(OCHETELLUS), lookup(PLACES), List.of()).direct());
+        SmartSuggest all = SmartSuggest.build("ochetellus", lookup(OCHETELLUS), lookup(PLACES), List.of(), SmartSuggest.PER_GROUP_LIST, SmartSuggest.ALL_NAMES);
+        assertEquals(11, all.names.size());
+        assertNull(all.moreNames);
+        assertEquals("Ochetellus glaber sommeri", all.names.get(7).label);
+        // thousands separators
+        List<String> many = new java.util.ArrayList<>();
+        for (int i = 0; i < 1240; i++) many.add("Camponotus sp" + i);
+        assertEquals("1,234 more names: show all", SmartSuggest.build("campon", lookup(many), lookup(PLACES), List.of()).moreNames.label);
+        assertNull(SmartSuggest.build("vinsoni", lookup(OCHETELLUS), lookup(PLACES), List.of()).moreNames);
+    }
+
+    private static final List<String[]> OLD = Arrays.asList(
+        new String[] {"Ochetellus itoi abbotti", "Ochetellus glaber", "synonym"},
+        new String[] {"Ochetellus itoi", "Ochetellus glaber", "synonym"},
+        new String[] {"Ochetellus rostrinotus", "Ochetellus flavipes", "synonym"});
+
+    private static java.util.function.Function<String, List<String[]>> oldLookup() {
+        return text -> {
+            List<String[]> out = new java.util.ArrayList<>();
+            for (String[] e : OLD) {
+                boolean every = true;
+                for (String w : text.toLowerCase().split(" ")) every &= e[0].toLowerCase().contains(w);
+                if (every) out.add(e);
+            }
+            return out;
+        };
+    }
+
+    private static SmartSuggest withOld(String q, int nameLimit) {
+        return SmartSuggest.build(q, lookup(OCHETELLUS), oldLookup(), lookup(PLACES), List.of(), SmartSuggest.PER_GROUP_LIST, nameLimit);
+    }
+
+    /** A user, 2026-12-21: an old name ("Ochetellus itoi abbotti", a synonym of Ochetellus glaber) answered only that
+     *  nothing matches. A name AntWeb knows with a current valid name is suggested, marked "<old>: now <current>",
+     *  leads to its own page (which says what it is) and is opened at once when typed exactly, in any case. */
+    public void testAnOldNameIsSuggestedWithItsCurrentValidName() {
+        SmartSuggest s = withOld("ochetellus itoi", SmartSuggest.PER_GROUP);
+        assertEquals(Arrays.asList("Ochetellus itoi: now Ochetellus glaber", "Ochetellus itoi abbotti: now Ochetellus glaber"), labels(s.names));
+        assertEquals("description.do?taxonName=Ochetellus+itoi+abbotti", s.names.get(1).url);
+        assertEquals("Ochetellus itoi abbotti", s.names.get(1).match);
+        assertEquals("description.do?taxonName=Ochetellus+itoi", s.direct().url);
+        assertEquals("description.do?taxonName=Ochetellus+itoi+abbotti", withOld("  OCHETELLUS itoi  abbotti ", SmartSuggest.PER_GROUP).direct().url);
+        assertNull("the marked line is not what was typed", withOld("Ochetellus itoi: now Ochetellus glaber", SmartSuggest.PER_GROUP).direct());
+        // with its taxon_name (TaxonMgr) the link opens the page without a lookup of the genus
+        SmartSuggest.Item keyed = SmartSuggest.build("iridomyrmex humilis", lookup(NAMES), t -> java.util.Collections.singletonList(
+            new String[] {"Iridomyrmex humilis", "Linepithema humile", "obsolete combination", "dolichoderinaeiridomyrmex humilis"}),
+            lookup(PLACES), List.of(), 6, 6).direct();
+        assertEquals("Iridomyrmex humilis: now Linepithema humile", keyed.label);
+        assertEquals("description.do?taxonName=dolichoderinaeiridomyrmex+humilis", keyed.url);
+        // without old names (the older entry points) nothing changes
+        assertTrue(SmartSuggest.build("ochetellus itoi", lookup(OCHETELLUS), lookup(PLACES), List.of()).isEmpty());
+    }
+
+    /** Current names that start with the text come before old names; the count of more names holds both. */
+    public void testCurrentNamesComeBeforeOldNames() {
+        SmartSuggest s = withOld("ochetellus", SmartSuggest.PER_GROUP);
+        assertEquals("Ochetellus", s.names.get(0).label);
+        assertEquals("Ochetellus glaber clarithorax", s.names.get(5).label);
+        assertEquals(14, s.namesTotal);
+        assertEquals("8 more names: show all", s.moreNames.label);
+        List<String> all = labels(withOld("ochetellus", SmartSuggest.ALL_NAMES).names);
+        assertEquals(14, all.size());
+        assertEquals("Ochetellus vinsoni", all.get(10));
+        assertEquals(Arrays.asList("Ochetellus itoi: now Ochetellus glaber", "Ochetellus itoi abbotti: now Ochetellus glaber",
+            "Ochetellus rostrinotus: now Ochetellus flavipes"), all.subList(11, 14));
+        // an old name that starts with the text comes before a current name that only holds it
+        List<String> mixed = labels(SmartSuggest.build("itoi", lookup(Arrays.asList("Aphaenogaster kitoi")), t -> java.util.Collections.singletonList(
+            new String[] {"Itoi", "Linepithema", "synonym"}), lookup(PLACES), List.of(), 6, 6).names);
+        assertEquals(Arrays.asList("Itoi: now Linepithema", "Aphaenogaster kitoi"), mixed);
+    }
+
+    private static final List<String> BIOREGIONS = Arrays.asList("Malagasy", "Afrotropical", "Neotropical", "Oceania");
+
+    private static SmartSuggest withBioregions(String q, List<String> places) {
+        return SmartSuggest.build(q, lookup(NAMES), null, lookup(places), lookup(BIOREGIONS), List.of(), SmartSuggest.PER_GROUP, SmartSuggest.PER_GROUP);
+    }
+
+    /** Brian Fisher, 2026-12-21: any georegion name works in the box, a bioregion name such as "Malagasy" did not
+     *  (the place lookup held regions, subregions, countries and adm1 only). A bioregion is suggested with the
+     *  places, labelled, opens bioregion.do?name= and is opened at once when typed exactly. */
+    public void testABioregionIsSuggestedWithThePlacesAndLabelled() {
+        SmartSuggest s = withBioregions("malag", PLACES);
+        assertEquals(Arrays.asList("Malagasy (bioregion)"), labels(s.places));
+        assertEquals("bioregion.do?name=Malagasy", s.places.get(0).url);
+        assertEquals("Malagasy", s.places.get(0).match);
+        assertEquals("bioregion.do?name=Malagasy", withBioregions("  MALAGASY ", PLACES).direct().url);
+        assertNull(withBioregions("malag", PLACES).direct());
+        assertEquals(Arrays.asList("combo", "place", "name", "code"),
+            SmartSuggest.groupOrder("malag", labels(s.names), labels(s.places)));
+        // with the places, in their order: shorter first
+        assertEquals(Arrays.asList("Malagasy (bioregion)", "Mahajanga", "Madagascar"), labels(withBioregions("ma a", PLACES).places));
+        // without a bioregion lookup nothing changes
+        assertTrue(SmartSuggest.build("malag", lookup(NAMES), lookup(PLACES), List.of()).places.isEmpty());
+    }
+
+    /** A bioregion and a place of one name (Oceania is a region and a bioregion): both, each labelled, the place first. */
+    public void testABioregionAndAPlaceOfOneNameAreBothShownEachLabelled() {
+        SmartSuggest s = withBioregions("oceania", Arrays.asList("Oceania", "Madagascar"));
+        assertEquals(Arrays.asList("Oceania (place)", "Oceania (bioregion)"), labels(s.places));
+        assertEquals("place.do?placeName=Oceania", s.places.get(0).url);
+        assertEquals("bioregion.do?name=Oceania", s.places.get(1).url);
+        assertEquals("place.do?placeName=Oceania", s.direct().url);
+    }
+
+    /** "Mystrium Malagasy": the search of that name in that bioregion, as for a country (the search reads bioregion=). */
+    public void testANameAndABioregionSuggestTheNameInTheBioregion() {
+        for (String typed : new String[] {"Mystrium Malagasy", "mystrium in malagasy"}) {
+            SmartSuggest s = withBioregions(typed, PLACES);
+            assertEquals(typed, Arrays.asList("Mystrium in Malagasy (bioregion)"), labels(s.combos));
+            assertTrue(s.combos.get(0).url, s.combos.get(0).url.contains("&genus=Mystrium") && s.combos.get(0).url.endsWith("&bioregion=Malagasy"));
+            assertFalse(s.combos.get(0).url, s.combos.get(0).url.contains("places="));
+        }
+        assertEquals("Mystrium in Malagasy (bioregion)", withBioregions("mystrium in malagasy", PLACES).direct().label);
+        // a place and a bioregion of one name: both searches
+        assertEquals(Arrays.asList("Mystrium in Oceania", "Mystrium in Oceania (bioregion)"),
+            labels(withBioregions("Mystrium Oceania", Arrays.asList("Oceania")).combos));
+    }
+
     /** 2026-12-21 (review of #508, C7): "rogeri" listed 42 Rogeria names before the species named rogeri, and the
      *  list was cut at 50. A species whose epithet is the typed word exactly comes first. */
     public void testSpeciesNamedExactlyAsTypedComeFirst() {

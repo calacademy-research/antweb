@@ -30,7 +30,8 @@ def test_species_images_page_fetches_from_anywhere_unless_place_only():
     assert '"images".equals(cacheType) && taxon.isSpeciesOrSubspecies() && ImagesAnywhere.hasPlaceSpecimens(overview)' in src
     assert "if (imagesFromAnywhere) global = !placeOnly;" in src
     i = src.index("if (imagesFromAnywhere) global = !placeOnly;")
-    assert src.index("taxon.setChildren(connection, overview, statusSet, getChildImages, getChildMaps, caste, global, subgenus)", i) > i
+    # (2026-12-22: a visitor's maps of the comparison pages are read after the cut, VisitorLimits)
+    assert src.index("taxon.setChildren(connection, overview, statusSet, getChildImages, getChildMaps && !mapsAfterCut, caste, global, subgenus)", i) > i
     assert 'request.setAttribute("imagesPlaceCodes", taxon.getPlaceCodes())' in src
 
 

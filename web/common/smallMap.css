@@ -1,0 +1,29 @@
+/* The fourth image of an image row: the switch between the label and a map, and the small map itself. One look on
+   View images (search/compareImages-body.jsp, the head of its last column) and on the Images tab of a place
+   (taxonomicPageImages-body.jsp, "Fourth image:"). The switch is buttons on View images (the page redraws) and links
+   on a place (the choice is a parameter of the address); the one chosen is aria-pressed or aria-current.
+   Test: tests/unit/test_place_images_fourth_map.py. */
+.fourth_switch { display:inline-flex; flex-wrap:wrap; gap:0; font-weight:normal; vertical-align:middle; }
+.fourth_switch a, .fourth_switch button { font:inherit; font-size:12px; line-height:1.5; padding:2px 8px; border:1px solid #556b83; background:#fff; color:#253035 !important; cursor:pointer; text-decoration:none !important; }
+.fourth_switch > * + * { border-left:0; }
+.fourth_switch > *:first-child { border-radius:4px 0 0 4px; }
+.fourth_switch > *:last-child { border-radius:0 4px 4px 0; }
+.fourth_switch [aria-pressed="true"], .fourth_switch [aria-current="true"] { background:#556b83; color:#fff !important; }
+#fourth_image { clear:both; display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; padding:6px 0 2px; }
+@media (max-width: 700px) { #fourth_image .fourth_switch a { padding:8px 12px; } }
+/* The map in the place of the label (Brian Fisher 2026-12-22: "too much white space"): the tile is a photograph tile
+   (.slide.medium: its size, border and phone rule are those of its neighbours; nothing here sets a size) and the map
+   covers it edge to edge inside the border, at every window width. "Bigger map" is a small white pill over the
+   map's top left corner; Leaflet's zoom buttons and attribution are bottom right, small. */
+.slide.row_map_cell { display:block; position:relative; padding:0; overflow:hidden; cursor:default; text-align:left; color:#333; background:#eef2f5; }
+.row_map_cell .row_map { position:absolute; top:0; left:0; width:100%; height:100%; background:#eef2f5; z-index:0; }
+.row_map .row_map_note { display:flex; height:100%; align-items:center; justify-content:center; color:#767676; font-size:12px; text-align:center; padding:4px; box-sizing:border-box; }
+.row_map .leaflet-control-zoom a { width:20px; height:20px; line-height:20px; font-size:14px; }
+.row_map .leaflet-control-zoom { margin:0 4px 4px 0; }
+.row_map .leaflet-control-attribution { font-size:9px; line-height:1.3; padding:0 3px; }
+.row_map_cell .row_map_link { position:absolute; top:4px; left:4px; z-index:1; font-size:11px; line-height:1.4; }
+.row_map_cell .row_map_link a { display:inline-block; padding:1px 7px; border:1px solid #8a9499; border-radius:10px; background:#fff; color:#253035 !important; text-decoration:none !important; }
+.row_map_cell .row_map_link a:hover, .row_map_cell .row_map_link a:focus { background:#556b83; color:#fff !important; }
+/* a row without a map: nothing to enlarge */
+.row_map_none .row_map_link { display:none; }
+@media (max-width: 700px) { .row_map_cell .row_map_link a { padding:5px 9px; } }

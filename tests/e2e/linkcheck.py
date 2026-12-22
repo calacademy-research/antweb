@@ -35,7 +35,7 @@ NOT_FOUND_TEXT = re.compile(
     r"BigPicture not found|Museum not found|Project not found|Country not found|Adm1 not found|"
     r"Region not found|Subregion not found|Bioregion not found|Geolocale not found|Place not found|"
     r"Page not found|No map found|Upload Report not found|Species list not found|Login not found|"
-    r"is not in the AntWeb database|No specimen with the code|Nothing in AntWeb matches|Action not found\.|"
+    r"is not in the AntWeb database|No specimen with the code|Nothing in AntWeb matches|AntWeb has no taxon named|Action not found\.|"
     r"Enter a locality name or code|Log not available|Unable to find the file",
 )
 # Message pages that are a normal answer for a visitor, not a broken link.

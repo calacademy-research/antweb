@@ -81,6 +81,12 @@
 .smart_box_name {
     font-style: italic;
 }
+/* "1,234 more names: show all": the last line of the names */
+.smart_box_list .smart_box_more,
+.smart_box_list .smart_box_more:visited {
+    color: #1a5a8a !important;
+    border-top: 1px solid #e3e7e9;
+}
 @media (max-width: 700px) {
     .smart_box_header .smart_box_input {
         width: 100%;

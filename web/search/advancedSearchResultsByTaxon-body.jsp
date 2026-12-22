@@ -268,10 +268,13 @@ table.tt th.tt_place { color: #556b83; }
   // The key is the search, not the address (2026-12-21): the list opened from the form and the one "Back to all
   // species of the search" opens are the same search with the parameters in another order. So: the parameters
   // without the view's own (SearchLinks.VIEW_PARAMS) and without empty ones, sorted.
-  var VIEW = ["output", "resultRank", "page", "sorted", "t", "x", "y", "ticked", "ciBack", "mode", "chosen"];
+  var VIEW = ["output", "resultRank", "page", "sorted", "t", "x", "y", "ticked", "ciBack", "mode", "chosen", "one"];
+  // Nor the parameters that only say how a view shows things (2026-12-22): the tool bar keeps imagesFrom between the
+  // views, so the address coming back from Compare images after "This search only" carries imagesFrom=search.
+  var SHOWN = ["imagesFrom", "fourth", "imgView"];
   var parts = [];
   try {
-    new URLSearchParams(location.search).forEach(function (v, k) { if (v !== "" && VIEW.indexOf(k) < 0) parts.push(k + "=" + v); });
+    new URLSearchParams(location.search).forEach(function (v, k) { if (v !== "" && VIEW.indexOf(k) < 0 && SHOWN.indexOf(k) < 0) parts.push(k + "=" + v); });
   } catch (e) { parts = [location.search]; }
   parts.sort();
   var key = "tt_ticks:" + parts.join("&");

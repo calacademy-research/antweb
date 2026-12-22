@@ -231,6 +231,9 @@ if (childrenList != null) {
 </div>
 
 <div id="page_data">
+<%-- A name no longer in use has no specimens of its own (2026-12-22): where they are, and its types --%>
+<%= TaxonPages.oldNameSpecimenLinks(AntwebProps.getDomainApp(), taxon.getRank(), taxon.getChildrenCount(), taxon.getStatus(), taxon.getTaxonName(),
+       taxon.getPrettyName(), taxon.getCurrentValidTaxonName(), Taxon.displayTaxonName(taxon.getCurrentValidName())) %>
 
 <% //if (AntwebProps.isDevMode()) AntwebUtil.log("showBrowse-body.jsp rank:" + taxon.getRank()); %>
 

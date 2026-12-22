@@ -359,6 +359,35 @@ def test_family_header_counts_say_what_they_count():
     assert 'id="fossil_view_note"' in images and "StatusSet.LIST_FOSSIL" in images
 
 
+def test_map_comparison_back_link_can_be_clicked():
+    """2026-12-22 (visitor on staging): on "Map Comparison for Genus Mystrium" the link "Back to Genus Mystrium" at
+    the top right could not be clicked. The heading floats left and the link right, and nothing cleared them, so the
+    box that holds them had no height and #page_data (position:relative, painted above floats) lay over the link.
+    The Overview page (comparison-body.jsp) clears the floats inside the box; so does the map comparison."""
+    for page in ("web/mapComparison-body.jsp", "web/comparison-body.jsp"):
+        body = read(page)
+        tools = body[body.index('<div id="totals_and_tools">'):body.index('<div id="page_data">')]
+        after = tools[tools.index('id="thumb_toggle"'):]
+        assert '<div class="clear"></div>' in after, page + ": the floats above #page_data are not cleared"
+    assert 'id="map_comparison_back"' in read("web/mapComparison-body.jsp")
+
+
+def test_old_name_without_specimens_is_no_dead_end():
+    """2026-12-22 (visitor on staging): "Subspecies: Ochetellus itoi abbotti" (a synonym of Ochetellus glaber) has a
+    Specimens tab that said only "No Specimens". Under it: the specimens of the current name, and the type specimens
+    of this name (the type search; always offered, no query to see whether there are any)."""
+    body = read("web/showBrowse-body.jsp")
+    assert "TaxonPages.oldNameSpecimenLinks(" in body
+    call = body[body.index("TaxonPages.oldNameSpecimenLinks("):][:600]
+    assert "taxon.getCurrentValidTaxonName()" in call and "taxon.getChildrenCount()" in call
+    java = read("src/org/calacademy/antweb/TaxonPages.java")
+    fn = java[java.index("public static String oldNameSpecimenLinks("):]
+    fn = fn[:fn.index("\n    }\n")]
+    assert "Specimens are filed under the current name: " in fn and "Type specimens of " in fn
+    assert "typeOf=" in fn and "CleanName.clean(" in fn and "resultRank=specimen" in fn and "output=list" in fn
+    assert "Connection" not in fn and "Db." not in fn, "no query decides whether the links are shown"
+
+
 TESTS = [
     test_map_legend_lists_genera_on_a_subfamily_map_and_indet_last,
     test_map_popup_shows_locality_country_and_date,
@@ -375,6 +404,8 @@ TESTS = [
     test_species_overview_shows_three_shots,
     test_images_tab_is_paged_and_long_lists_can_be_narrowed,
     test_family_header_counts_say_what_they_count,
+    test_map_comparison_back_link_can_be_clicked,
+    test_old_name_without_specimens_is_no_dead_end,
 ]
 
 if __name__ == "__main__":

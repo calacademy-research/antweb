@@ -116,6 +116,75 @@ def test_the_server_lists_the_matches_with_the_typed_text():
     assert 'action="<%= smartBoxApp %>/description.do"' in box and 'name="taxonName"' in box
 
 
+def test_the_line_of_more_names_is_the_last_of_its_group_and_opens_the_list():
+    """A user, 2026-12-21: subspecies did not show when a genus was typed (six names, shortest first). The names are
+    now in the order of the alphabet and, when more match, the last line says how many more and opens the page that
+    lists them all. The line is never opened by Enter alone, only when it is highlighted."""
+    more = {"label": "1,234 more names: show all", "url": "description.do?taxonName=campon&matches=names", "more": True}
+    group = {"kind": "name", "items": NAMES["items"] + [more]}
+    r, = play({"typed": "campon", "groups": [group]})
+    assert r["shown"][-1] == "1,234 more names: show all", r
+    assert r["went"] is None and r["submitted"], r
+    r, = play({"typed": "campon", "groups": [group], "keys": ["ArrowUp"]})
+    assert r["went"] == "https://www.antweb.org/description.do?taxonName=campon&matches=names", r
+    r, = play({"typed": "1,234 more names: show all", "groups": [group]})
+    assert r["went"] is None, "the line of more names was taken for what was typed"
+    js = read("web/search/smartBox.js")
+    assert "smart_box_more" in js, "the line of more names has no class of its own"
+    suggest = read("src/org/calacademy/antweb/search/SuggestAction.java")
+    assert "moreNames" in suggest, "suggest.do does not send the line of more names"
+    browse = read("src/org/calacademy/antweb/BrowseAction.java")
+    assert '"matches"' in browse, "description.do does not read matches=names"
+    body = read("web/search/smartResults-body.jsp")
+    assert "moreNames" in body, "the list of matches does not link to all names"
+
+
+def test_an_old_name_typed_exactly_opens_its_page():
+    """A user, 2026-12-21: an old name ("Ochetellus itoi abbotti") answered only that nothing matches. It is suggested
+    as "<old>: now <current>" (item.name holds the old name); typed exactly, in any case, Enter opens its page, which
+    says what the name is. The marked line itself is not a name."""
+    old = {"kind": "name", "items": [
+        {"label": "Ochetellus itoi: now Ochetellus glaber", "name": "Ochetellus itoi", "url": "description.do?taxonName=Ochetellus+itoi"},
+        {"label": "Ochetellus itoi abbotti: now Ochetellus glaber", "name": "Ochetellus itoi abbotti",
+         "url": "description.do?taxonName=Ochetellus+itoi+abbotti"}]}
+    r, = play({"typed": "ochetellus itoi abbotti", "groups": [old]})
+    assert r["went"] == "https://www.antweb.org/description.do?taxonName=Ochetellus+itoi+abbotti" and not r["submitted"], r
+    assert r["shown"][1] == "Ochetellus itoi abbotti: now Ochetellus glaber", r
+    r, = play({"typed": "ochetellus itoi abb", "groups": [old]})
+    assert r["went"] is None and r["submitted"], r
+    suggest = read("src/org/calacademy/antweb/search/SuggestAction.java")
+    assert "TaxonMgr::getOldNames" in suggest, "suggest.do does not look up old names"
+    assert '"name"' in suggest, "suggest.do does not send the old name of a marked line"
+    mgr = read("src/org/calacademy/antweb/util/TaxonMgr.java")
+    assert "TaxonPages.oldNameEntry(" in mgr, "the old names in memory are not chosen by TaxonPages.oldNameEntry"
+
+
+def test_a_name_antweb_does_not_have_is_answered_with_a_link_to_antcat():
+    smart = read("src/org/calacademy/antweb/search/SmartSearch.java")
+    assert "NotFound.name(" in smart, "the not-found page of a typed name has no link to AntCat's search"
+    browse = read("src/org/calacademy/antweb/BrowseAction.java")
+    # 2026-12-22: one sentence for every path (NotFound.taxon holds AntCat's link; NotFound.name is the search box's way to it)
+    assert browse.count("NotFound.taxon(typedTaxon)") >= 3, "description.do?genus=&species= of a name AntWeb does not have still says only Taxon not found"
+    assert "not_found_antcat" in read("src/org/calacademy/antweb/util/NotFound.java")
+    note = read("web/common/nameNote.jsp")
+    assert "TaxonPages.antcatUrl(" in note, "the note of an old name has no link to the name in AntCat"
+    action = read("src/org/calacademy/antweb/search/SearchAction.java")
+    assert "SearchHints.oldNames(" in action, "a search for an old name that finds nothing gives no hint"
+
+
+def test_a_bioregion_typed_exactly_opens_its_page():
+    """Brian Fisher, 2026-12-21: a bioregion name ("Malagasy") did nothing in the box. It is a place suggestion
+    labelled "Malagasy (bioregion)" (item.name: Malagasy); typed exactly, Enter opens bioregion.do?name=Malagasy."""
+    places = {"kind": "place", "items": [
+        {"label": "Malagasy (bioregion)", "name": "Malagasy", "url": "bioregion.do?name=Malagasy"}]}
+    r, = play({"typed": "malagasy", "groups": [places]})
+    assert r["went"] == "https://www.antweb.org/bioregion.do?name=Malagasy" and not r["submitted"], r
+    r, = play({"typed": "malag", "groups": [places]})
+    assert r["went"] is None and r["submitted"], r
+    suggest = read("src/org/calacademy/antweb/search/SuggestAction.java")
+    assert "BioregionMgr.getBioregionNames()" in suggest, "suggest.do does not look up bioregions"
+
+
 if __name__ == "__main__":
     test_enter_on_part_of_a_name_does_not_open_the_first_suggestion()
     test_enter_on_part_of_a_code_does_not_open_the_first_specimen()
@@ -126,4 +195,8 @@ if __name__ == "__main__":
     test_a_code_typed_with_a_space_opens_its_specimen()
     test_the_server_reads_a_code_with_spaces()
     test_the_server_lists_the_matches_with_the_typed_text()
+    test_the_line_of_more_names_is_the_last_of_its_group_and_opens_the_list()
+    test_an_old_name_typed_exactly_opens_its_page()
+    test_a_name_antweb_does_not_have_is_answered_with_a_link_to_antcat()
+    test_a_bioregion_typed_exactly_opens_its_page()
     print("Search box Enter: a highlighted or exact choice opens; otherwise the matches are listed.")

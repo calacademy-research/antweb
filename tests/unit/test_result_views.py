@@ -117,12 +117,15 @@ def test_download_is_a_direct_link_of_this_search():
     action = read("src/org/calacademy/antweb/search/SearchAction.java")
     dl = action[action.index("private ActionForward doDownloadSpecimens("):]
     dl = dl[:dl.index("\n    }\n")]
-    assert "DownloadLimits.capFor(LoginMgr.isAdmin(" in dl, "the specimen download lost its cap (5,000; administrators all)"
+    assert "VisitorLimits.downloadCap(" in dl, "the specimen download lost its cap (5,000; administrators all)"
+    assert "DownloadLimits.capFor(" in read("src/org/calacademy/antweb/util/VisitorLimits.java")
     assert "startFile(response" in dl and 'response.setHeader("Content-Disposition", "attachment;' in action
     assert "getSession" not in dl and "session." not in dl, "the download reads the session"
     assert "Specimen.getDataHeader()" in dl, "the file lost the columns of the old download"
-    gate = action[action.index("if (Output.DOWNLOAD.equals(output))"):][:400]
-    assert "Check.loginForFeature(request)" in gate, "the download lost its login rule"
+    # open to every visitor since 2026-12-22 (Brian Fisher, 21 Dec 2026: a login only where a tool is costly); visitors
+    # without a login a few at a time (tests/unit/test_login_only_where_costly.py)
+    gate = action[action.index("if (Output.DOWNLOAD.equals(output))"):][:900]
+    assert "Check.loginForFeature(request)" not in gate and "s_fullSearchLimiter.tryAcquire()" in gate
 
 
 def test_species_list_downloads_the_species_table():
@@ -201,7 +204,10 @@ def test_view_images_scrolls_with_the_page_inside_the_window():
     assert "box.classList.add('ci_view')" in page
     assert "function fitW()" in page and "function place()" in page, "the columns are not fitted to the window"
     assert "document.documentElement.clientWidth" in page
-    assert "zoomControl: false" in page and "L.control.zoom({ position: 'bottomright' })" in page
+    # the small maps are drawn by common/smallMap.js since 2026-12-22 (shared with the Images tab of a place)
+    maps = read("web/common/smallMap.js")
+    assert "AntwebSmallMap.draw(" in page
+    assert "zoomControl: false" in maps and "L.control.zoom({ position: 'bottomright' })" in maps
     assert "ci_nozoom" in page and ".ci_nozoom .leaflet-control-zoom" in src
 
 
@@ -259,7 +265,8 @@ def test_a_search_with_no_results_says_what_was_searched_and_gives_hints():
                  "web/search/compareImages-body.jsp", "web/search/fieldGuide-body.jsp"):
         assert '/search/searchNoResults.jsp' in read(body), body + ": an empty result gives no hints"
     action = read("src/org/calacademy/antweb/search/SearchAction.java")
-    assert 'request.setAttribute("searchHints", SearchHints.of(searchParameters))' in action
+    assert 'SearchHints.of(searchParameters)' in action and 'request.setAttribute("searchHints", searchHints)' in action
+    assert "SearchHints.oldNames(searchParameters.getName()" in action, "an old name in the taxon name box gets no hint"
     generic = read("src/org/calacademy/antweb/search/GenericSearch.java")
     date = generic[generic.index("protected String getDateSearchString("):]
     assert "SearchHints.yearCondition(" in date[:date.index("\n    }\n")], "a year alone is still compared as a date"

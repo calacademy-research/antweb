@@ -347,6 +347,11 @@ def genus_pages(p):
     return pages
 
 
+# A visitor without a login gets the first 200 children of these pages and a line that says so (util.VisitorLimits,
+# 2026-12-22): such a page is not compared with the numbers of the whole genus.
+VISITOR_CUT = 'id="visitor_limit_note"'
+
+
 def each_genus():
     got = [(p, g) for p in places() for g in [genus_pages(p)] if g]
     if not got:
@@ -419,7 +424,7 @@ def test_comparison_has_one_box_per_child_with_pictures():
     wrong, checked = [], []
     for p, g in each_genus():
         html = ns.fetch("/getComparison.do?" + g["params"] + "&statusSet=all")
-        if html is None or not g["images_all"]:
+        if html is None or not g["images_all"] or VISITOR_CUT in html:
             continue
         boxes = len(re.findall(r'<div class="ratio_name">', html))
         shown = len(all_view_children(g["images_all"]))
@@ -437,7 +442,7 @@ def test_one_view_shows_the_children_with_that_view():
     wrong, checked = [], []
     for p, g in each_genus():
         html = ns.fetch("/getComparison.do?" + g["params"] + "&statusSet=all&shot=Head")
-        if html is None:
+        if html is None or VISITOR_CUT in html:
             continue
         one = sorted(ns.text_of(t) for t in re.findall(r'<div class="name half">\s*<a [^>]*>(.*?)</a>', html, re.S))
         heads = sorted(c[1] for c in default_view_children(g["images"]))
@@ -452,7 +457,7 @@ def test_one_view_shows_the_children_with_that_view():
 
 def _maps(g):
     html = ns.fetch("/mapComparison.do?" + g["params"] + "&statusSet=all")
-    if html is None:
+    if html is None or VISITOR_CUT in html:
         return None
     m = re.search(r"([\d,]+) [A-Za-z]+ Mapped\)", html)
     return (ns.n(m.group(1)) if m else None), html.count('<div class="small_map first">')

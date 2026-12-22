@@ -218,6 +218,23 @@ public final class TaxaPageAction extends AntwebAction {
             if ("false".equals(isImaged)) taxaPage.findUnimaged(connection);
             // 2026-12-21: the species images view without a caste choice counts "imaged" by the same rule as the place page.
             if (withImages && Rank.SPECIES.equals(rank) && Caste.DEFAULT.equals(caste)) taxaPage.findAntImaged(connection);
+            // 2026-12-22 (Brian Fisher, from the page of Mayotte): Shot "All" with fourth=map shows a small map of each
+            // row's species or genus within the place instead of the label; the maps of the page from one query.
+            // fourth=specimen (the same day): where the specimen of each row's photographs was collected; one query too.
+            String rowMapsShot = PageScope.shot(request.getParameter(PageScope.IMG_VIEW));
+            String rowMapsKind = ImageRowMaps.shown(rowMapsShot, request.getParameter(ImageRowMaps.FOURTH));
+            if (withImages && !ImageRowMaps.LABEL.equals(rowMapsKind)) {
+              String rowMapsPlace = ImageRowMaps.placeCondition(overview.getSearchCriteria());
+              if (ImageRowMaps.offered(rowMapsShot, rank, rowMapsPlace)) {
+                ImageRowMaps.Points rowMaps = ImageRowMaps.SPECIMEN.equals(rowMapsKind)
+                    ? ImageRowMaps.loadSpecimens(connection, ImageRowMaps.rowCodes(taxaPage.getChildren()))
+                    : ImageRowMaps.load(connection, rank, rowMapsPlace);
+                if (rowMaps != null) {
+                  request.setAttribute("rowMapsJson", rowMaps.toJson());
+                  request.setAttribute("rowMapsKind", rowMapsKind);
+                }
+              }
+            }
             // 2026-10-28: the specimens identified to genus only, for the line under the species list (not in All
             // specimen names, which lists those names itself); 2026-11-02: the place's specimens by name (source icons).
             if (Rank.SPECIES.equals(rank)) {

@@ -42,6 +42,30 @@ def test_missing_name_uses_the_plain_sentence():
     assert "NotFound.nothing(" in java
 
 
+def test_a_taxon_not_found_is_one_sentence_on_every_path():
+    """2026-12-22: the page said it twice ("Taxon not found: AntWeb has no taxon named Zzzus qqqus. Nothing in AntWeb
+    matches Zzzus qqqus. If it is a name no longer in use, AntCat may list it: ..."). One sentence (NotFound.taxon:
+    "AntWeb has no taxon named X." and AntCat's search), with the close names after it (NotFound.withSuggestions),
+    from the taxon pages, the field guide and the search box."""
+    nf = code_only(read("src/org/calacademy/antweb/util/NotFound.java"))
+    assert '"Taxon not found: ' not in nf, "the sentence still starts with a second wording"
+    assert nf.count("AntWeb has no taxon named") == 1 and nf.count("no longer in use") == 1
+    assert "static String withSuggestions(" in nf and "DidYouMean.html(" in nf
+    browse = code_only(read("src/org/calacademy/antweb/BrowseAction.java"))
+    assert "NotFound.name(" not in browse, "the taxon page adds a second sentence to the first"
+    assert browse.count("NotFound.withSuggestions(NotFound.taxon(typedTaxon), typedTaxon)") == 3, "a not-found path of the taxon pages has its own text"
+    guide = code_only(read("src/org/calacademy/antweb/search/FieldGuideAction.java"))
+    assert "NotFound.withSuggestions(NotFound.taxon(typedTaxon), typedTaxon)" in guide
+    smart = code_only(read("src/org/calacademy/antweb/search/SmartSearch.java"))
+    assert "NotFound.withSuggestions(" in smart and "NotFound.name(q)" in smart and "DidYouMean.html(" not in smart
+    # the tests of the live site know the one wording
+    for path in ("tests/e2e/test_smart_box.py", "tests/e2e/test_browser.py", "tests/e2e/test_taxon_pages.py", "tests/e2e/test_specimen_pages.py"):
+        text = read(path)
+        assert "Taxon not found: AntWeb" not in text, path
+        assert "Nothing in AntWeb matches Z" not in text and "Nothing in AntWeb matches z" not in text, path
+    assert "AntWeb has no taxon named" in read("tests/e2e/linkcheck.py"), "the link check does not know the not-found sentence"
+
+
 def test_message_page_shows_the_not_found_page_and_other_messages_as_before():
     body = read("web/common/message-body.jsp")
     assert 'request.getAttribute("awNotFound")' in body and 'class="wide_left aw-not-found"' in body
@@ -69,6 +93,7 @@ if __name__ == "__main__":
     test_specimen_page_names_no_place_and_uses_the_plain_sentence()
     test_specimen_is_looked_up_by_its_code_alone()
     test_missing_name_uses_the_plain_sentence()
+    test_a_taxon_not_found_is_one_sentence_on_every_path()
     test_message_page_shows_the_not_found_page_and_other_messages_as_before()
     test_search_box_keeps_what_was_typed()
     test_the_tests_know_the_new_page()

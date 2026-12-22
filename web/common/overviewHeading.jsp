@@ -18,6 +18,9 @@
         : StatusSet.listChoice(ohStatusParam);
     String ohKeep = (ohStatus == null || ohStatus.trim().isEmpty()) ? "" : "&statusSet=" + Html.url(ohStatus.trim());
     String overviewUrl = overview.getThisPageTarget() + ohKeep;
+    // The Genera and Species links of the Images menu keep the Shot and the map as fourth image (2026-12-22: Species to
+    // Genera went back to Shot Head); only known values (ImageRowMaps.keep). The subfamily view has no map.
+    String ohImagesKeep = ImageRowMaps.keep(request.getParameter(PageScope.IMG_VIEW), request.getParameter(ImageRowMaps.FOURTH));
 
     // The species of the place's list in its default view (PlaceViewTotalDb, set by OverviewAction and TaxaPageAction),
     // the number the page and the list's header show; not counted yet: the stored count of every list row (2026-12-21:
@@ -58,10 +61,10 @@
 				<div class="proj_taxon" id="proj_images">
 					<ul>
 						<li><a href="<%= AntwebProps.getDomainApp() %>/taxonomicPage.do?rank=subfamily&<%= overview.getParams() %>&images=true<%= Html.escAttr(ohKeep) %>">Subfamilies</a></li>  
-						<li><a href="<%= AntwebProps.getDomainApp() %>/taxonomicPage.do?rank=genus&<%= overview.getParams() %>&images=true<%= Html.escAttr(ohKeep) %>">Genera</a></li> 
+						<li><a id="images_menu_genus" href="<%= AntwebProps.getDomainApp() %>/taxonomicPage.do?rank=genus&<%= overview.getParams() %>&images=true<%= Html.escAttr(ohKeep) %><%= ohImagesKeep %>">Genera</a></li> 
 
 					  <% if (ohSpecies < maxSpeciesCount) { %>                            
-						<li><a href="<%= AntwebProps.getDomainApp() %>/taxonomicPage.do?rank=species&<%= overview.getParams() %>&images=true<%= Html.escAttr(ohKeep) %>">Species</a></li> 
+						<li><a id="images_menu_species" href="<%= AntwebProps.getDomainApp() %>/taxonomicPage.do?rank=species&<%= overview.getParams() %>&images=true<%= Html.escAttr(ohKeep) %><%= ohImagesKeep %>">Species</a></li> 
 					  <% } else {  %>
 						<li><%= Formatter.commaFormat(ohSpecies) %> Species</li>   <!--span class="numbers"></span -->
 					  <% } %>                          
@@ -92,7 +95,8 @@
             <div id="tools">
 <%  // View images of the place's specimens, and Compare species when the place has few (Brian Fisher, 2026-12-18:
     // every kind of entry gets list, view images, map, download; Compare only when there are few species). Status
-    // choice of the page is not carried: search has none.
+    // choice of the page is not carried: search has none. View images opens with One per species (one=1; Brian
+    // Fisher, 2026-12-22: "what if I just want one of each species?"); its button there shows every specimen.
     String ohWhere = org.calacademy.antweb.search.CompareImages.placeSearch(overview.getSearchCriteria());
     // a museum: the search's museum code field, matched exactly (its name is no search field)
     if (overview instanceof Museum && ((Museum) overview).getCode() != null) {
@@ -101,7 +105,7 @@
     if (ohWhere != null && !ohWhere.isEmpty()) {
       String ohSearch = AntwebProps.getDomainApp() + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen" + ohWhere;
 %>
-                <div class="tool_label"><a id="place_view_images" rel="nofollow" href="<%= Html.escAttr(ohSearch + "&output=viewImages") %>">View images</a></div>
+                <div class="tool_label"><a id="place_view_images" rel="nofollow" href="<%= Html.escAttr(ohSearch + "&output=viewImages&one=1") %>" title="One specimen of each species: the one picked to stand for it, or the one AntWeb suggests">View images</a></div>
 <%    if (ohSpecies > 0 && ohSpecies <= 10) { %>
                 <div class="tool_label"><a id="place_compare_species" rel="nofollow" href="<%= Html.escAttr(ohSearch + "&output=compareImages") %>">Compare species</a></div>
 <%    }

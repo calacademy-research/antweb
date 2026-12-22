@@ -158,7 +158,8 @@ def test_image_and_comparison_pages_count_the_same_children():
             wrong.append(f"images.do total {total}, browse.do {text!r}")
     comparison = _get(f"/getComparison.do?rank=genus&genus={GENUS}&{WHERE}&statusSet=all")
     boxes = len(re.findall(r'<div class="ratio_name">', comparison))   # one name per child with images (a tick box each until 2026-12-21)
-    if boxes:
+    cut = 'id="visitor_limit_note"'   # a visitor gets the first 200 children and a line that says so (2026-12-22)
+    if boxes and cut not in comparison:
         if boxes > n:
             wrong.append(f"getComparison.do: {boxes} children with images of {n}")
         if imaged_children is not None and boxes < imaged_children:
@@ -169,7 +170,7 @@ def test_image_and_comparison_pages_count_the_same_children():
         wrong.append(f"oneView.do: {pictures} head views of {n} children")
     maps = _get(f"/mapComparison.do?rank=genus&genus={GENUS}&{WHERE}&statusSet=all")
     mm = re.search(r"([\d,]+) [A-Za-z]+ Mapped\)", maps)
-    if mm and _n(mm.group(1)) != n:
+    if mm and cut not in maps and _n(mm.group(1)) != n:
         wrong.append(f"mapComparison.do: {mm.group(1)} Mapped, browse.do {n} children (it counts every child, B19)")
     assert not wrong, f"Pheidole of Madagascar ({text!r}):\n" + "\n".join(wrong)
 
