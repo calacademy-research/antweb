@@ -36,17 +36,36 @@ def test_choice_is_a_parameter_of_the_address_default_label():
     page = read("web", "taxonomicPageImages-body.jsp")
     assert 'ImageRowMaps.fourth(request.getParameter(ImageRowMaps.FOURTH))' in page
     assert 'getTargetMinusParam(request, ImageRowMaps.FOURTH)' in page
-    assert '"&fourth=map"' in page
-    # the label link names no parameter: Label is the default
+    # the label link names no parameter: Label is the default; it keeps the Shot of the address
     assert re.search(r'id="fourth_label"[^>]*href="<%= Html\.escAttr\(fourthTarget\) %>"', page), "the Label link is the address without fourth="
     assert "session" not in page.split('id="fourth_image"')[1].split("</div>")[0]
 
 
-def test_offered_on_species_and_genus_only_and_only_in_shot_all():
+def test_switch_is_shown_for_every_shot_and_the_map_choice_turns_shot_to_all():
+    """2026-12-22 (visitor on staging): the switch only appeared after Shot was set to All, and the default Shot is
+    Head, so nobody found it. It is shown on the species and genus views whatever the Shot; choosing the map opens
+    Shot All with the map (imgView=a&fourth=map), choosing Label keeps the Shot."""
     page = read("web", "taxonomicPageImages-body.jsp")
-    assert "ImageRowMaps.offered(thumb_choice, pageRank, fourthPlace)" in page
+    assert "ImageRowMaps.switchOffered(pageRank, fourthPlace)" in page
+    assert "ImageRowMaps.offered(thumb_choice, pageRank, fourthPlace)" not in page.split('id="fourth_image"')[0][-1500:], \
+        "the switch still waits for Shot All"
+    assert re.search(r'id="fourth_map"[^>]*href="<%= Html\.escAttr\(fourthMapTarget\) %>"', page)
+    assert 'ImageRowMaps.mapTarget(' in page
     java = read("src", "org", "calacademy", "antweb", "ImageRowMaps.java")
-    assert 'return "a".equals(shot) && mapLabel(rank) != null && placeCondition != null;' in java
+    assert '"&imgView=a&fourth=map"' in java
+    assert "public static boolean switchOffered(String rank, String placeCondition)" in java
+    # the maps themselves are still read and drawn in Shot All only
+    assert 'return "a".equals(shot) && switchOffered(rank, placeCondition);' in java
+
+
+def test_species_and_genera_links_keep_the_shot_and_the_fourth_image():
+    """2026-12-22: going from Species to Genera reset Shot to Head and lost the map."""
+    head = read("web", "common", "overviewHeading.jsp")
+    assert "ImageRowMaps.keep(request.getParameter(PageScope.IMG_VIEW), request.getParameter(ImageRowMaps.FOURTH))" in head
+    for rank in ("genus", "species"):
+        assert re.search(r'id="images_menu_%s"[^>]*taxonomicPage\.do\?rank=%s&[^"]*&images=true[^"]*ohImagesKeep' % (rank, rank), head), rank
+    sub = re.search(r'<a [^>]*taxonomicPage\.do\?rank=subfamily&[^"]*&images=true[^"]*"', head).group(0)
+    assert "ohImagesKeep" not in sub, "the subfamily view has no map: nothing of it is kept"
 
 
 def test_action_reads_the_maps_once_for_the_page():

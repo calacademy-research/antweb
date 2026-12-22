@@ -972,6 +972,34 @@ def test_place_images_tab_fourth_image_map(desktop):
         page.close()
 
 
+def test_place_images_tab_map_choice_from_the_default_shot(desktop):
+    """Staging 2026-12-22 (visitor): the Fourth image switch only appeared in Shot All, and the default Shot is Head.
+    It is shown at once; "Map of species" opens Shot All with the maps; Genera keeps the Shot and the map."""
+    page = desktop.new_page()
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    try:
+        resp = _goto(page, MAYOTTE_IMAGES_TAB.replace("&imgView=a", ""))
+        assert resp and resp.status == 200
+        assert page.locator("#which_view").inner_text().strip() == "Head"
+        assert page.locator("#fourth_image .fourth_switch a").all_inner_texts() == ["Label", "Map of species"]
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.click("#fourth_map")
+        assert "imgView=a" in page.url and "fourth=map" in page.url, page.url
+        assert page.locator("#which_view").inner_text().strip() == "All"
+        assert page.locator(".row_map").count() >= 1
+        href = page.locator("#images_menu_genus").get_attribute("href") or ""
+        assert "imgView=a" in href and "fourth=map" in href, href
+        resp = _goto(page, href[href.index("/taxonomicPage.do"):])
+        assert resp and resp.status == 200
+        assert page.locator("#which_view").inner_text().strip() == "All"
+        assert page.locator("#fourth_image a[aria-current='true']").inner_text() == "Map of genus"
+        assert page.locator(".row_map").count() >= 1
+        assert _unexpected(errors) == [], errors
+    finally:
+        page.close()
+
+
 @pytest.mark.parametrize("path", [ANOCHETUS_COMPARE, MAYOTTE_ONE, MAYOTTE_IMAGES_TAB + "&fourth=map"])
 def test_image_switches_fit_a_phone(phone, path):
     """The new controls wrap at phone width: the page does not scroll sideways."""

@@ -312,8 +312,22 @@ def test_place_images_genus_view_has_a_map_and_subfamily_view_none():
     assert all(" " not in k for k in keys), "a genus row's key is its genus: " + str(keys[:3])
     subfamily = _get(MAYOTTE_IMAGES.replace("rank=species", "rank=subfamily") + "&fourth=map").text
     assert 'id="fourth_image"' not in subfamily and _row_maps(subfamily) is None, "the subfamily view offers a map"
-    head_only = _get(MAYOTTE_IMAGES.replace("&imgView=a", "") + "&fourth=map").text
-    assert 'id="fourth_image"' not in head_only and _row_maps(head_only) is None, "Shot Head has no fourth image"
+    # Shot Head (the default): the switch is there (2026-12-22: nobody found it behind Shot All), no map is read, and
+    # the map choice opens Shot All with the map; Label keeps the Shot
+    head_only = _get(MAYOTTE_IMAGES.replace("&imgView=a", "")).text
+    assert 'id="fourth_image"' in head_only and _row_maps(head_only) is None, "Shot Head: the switch is shown, no map is read"
+    map_href = re.search(r'<a id="fourth_map"[^>]*href="([^"]*)"', head_only).group(1)
+    assert "imgView=a" in map_href and "fourth=map" in map_href and "imgView=h" not in map_href, map_href
+    assert re.search(r'<a id="fourth_label"[^>]*aria-current="true"', head_only)
+    profile_map = _get(MAYOTTE_IMAGES.replace("&imgView=a", "&imgView=p") + "&fourth=map").text
+    assert _row_maps(profile_map) is None and not re.search(r'<a id="fourth_map"[^>]*aria-current="true"', profile_map), \
+        "Shot Profile shows no map, so the map is not marked as shown"
+    label_href = re.search(r'<a id="fourth_label"[^>]*href="([^"]*)"', profile_map).group(1)
+    assert "imgView=p" in label_href and "fourth=" not in label_href, label_href
+    # Species to Genera keeps the Shot and the map (2026-12-22)
+    species_map = _get(MAYOTTE_IMAGES + "&fourth=map").text
+    genera_href = re.search(r'<a id="images_menu_genus"[^>]*href="([^"]*)"', species_map).group(1)
+    assert "rank=genus" in genera_href and "imgView=a" in genera_href and "fourth=map" in genera_href, genera_href
 
 
 def _place_view_images(path):

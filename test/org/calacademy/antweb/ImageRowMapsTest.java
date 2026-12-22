@@ -37,6 +37,31 @@ public class ImageRowMapsTest extends TestCase {
         assertNull(ImageRowMaps.mapLabel("subfamily"));
     }
 
+    /** 2026-12-22 (visitor on staging): the switch is shown whatever the Shot; the map choice opens Shot All. */
+    public void testTheSwitchIsShownForEveryShotAndTheMapOpensShotAll() {
+        String place = "sp.country = 'Mayotte'";
+        assertTrue(ImageRowMaps.switchOffered("species", place));
+        assertTrue(ImageRowMaps.switchOffered("genus", place));
+        assertFalse(ImageRowMaps.switchOffered("subfamily", place));
+        assertFalse(ImageRowMaps.switchOffered("species", null));
+        assertEquals("/taxonomicPage.do?rank=species&countryName=Mayotte&images=true&imgView=a&fourth=map",
+            ImageRowMaps.mapTarget("/taxonomicPage.do?rank=species&countryName=Mayotte&images=true"));
+        assertTrue("the map is the choice shown only in Shot All", ImageRowMaps.mapShown("a", "map"));
+        assertFalse(ImageRowMaps.mapShown("h", "map"));
+        assertFalse(ImageRowMaps.mapShown("a", null));
+    }
+
+    /** 2026-12-22: Species to Genera kept neither the Shot nor the map. */
+    public void testTheLinksBetweenSpeciesAndGeneraKeepTheShotAndTheMap() {
+        assertEquals("", ImageRowMaps.keep(null, null));
+        assertEquals("", ImageRowMaps.keep("h", "label"));
+        assertEquals("", ImageRowMaps.keep("zz\"><script>", "x"));
+        assertEquals("&imgView=a", ImageRowMaps.keep("a", null));
+        assertEquals("&imgView=p", ImageRowMaps.keep(" P ", ""));
+        assertEquals("&imgView=a&fourth=map", ImageRowMaps.keep("a", "map"));
+        assertEquals("&fourth=map", ImageRowMaps.keep(null, "map"));
+    }
+
     public void testThePlaceConditionReadsTheFieldsAsAdvancedSearchDoes() {
         assertEquals("sp.country = 'Madagascar'", ImageRowMaps.placeCondition("subregion=Eastern Africa&country=Madagascar", n -> false));
         assertEquals("an island country is read from island_country", "sp.island_country = 'Mayotte'",
