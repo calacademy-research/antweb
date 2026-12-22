@@ -3,7 +3,9 @@
    genus within the place). Leaflet, as the site's other maps, loaded with the first map; each map is drawn when its
    row scrolls into view, without wheel zoom (the page scrolls) and without a key: a small map shows places only.
    AntwebSmallMap.draw(box, {points: [[lat, lon], ...], marker: [lat, lon] or null, markerTip: text, zoomOne: zoom
-   level when there is one place}). Test: tests/unit/test_place_images_fourth_map.py. */
+   level when there is one place, zoomMax: the closest fit of several places, 8 when not given}). The map takes the
+   size of its box (set by the page's style) and follows it when the window changes; the fit keeps the places clear of
+   the zoom buttons and the attribution (bottom right) and of a link laid over the top left. Test: tests/unit/test_place_images_fourth_map.py. */
 var AntwebSmallMap = (function () {
   var waiting = null;
   function withLeaflet(cb) {
@@ -28,6 +30,7 @@ var AntwebSmallMap = (function () {
       // the zoom control bottom right and small (the page's style): top left it covered a marker
       var map = L.map(box, { scrollWheelZoom: false, zoomControl: false, attributionControl: true });
       L.control.zoom({ position: 'bottomright' }).addTo(map);
+      map.attributionControl.setPrefix(false);   // compact: the source of the map only
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '\u00a9 OpenStreetMap' }).addTo(map);
       var b = [];
       pts.forEach(function (p) { L.circleMarker(p, { radius: 3, weight: 1, color: '#33475b', fillColor: '#6b8fb3', fillOpacity: 0.8 }).addTo(map); b.push(p); });
@@ -37,8 +40,23 @@ var AntwebSmallMap = (function () {
         b.push(o.marker);
       }
       if (!b.length) return;
-      if (b.length === 1) map.setView(b[0], o.zoomOne || 5);
-      else map.fitBounds(b, { padding: [12, 12], maxZoom: 8 });
+      // one place: not closer than zoomOne, so its island or region is recognised; several: fitted with a margin
+      // that leaves the corners with the controls free, not closer than zoom 8
+      function fit() {
+        if (b.length === 1) map.setView(b[0], o.zoomOne || 5);
+        else map.fitBounds(b, { paddingTopLeft: [14, 26], paddingBottomRight: [34, 20], maxZoom: o.zoomMax || 8 });
+      }
+      fit();
+      // the box is sized by the page (a tile that scales with the window): Leaflet reads it again after layout and
+      // whenever it changes, and draws the whole area
+      var seen = box.clientWidth + 'x' + box.clientHeight;
+      function resized() {
+        var now = box.clientWidth + 'x' + box.clientHeight;
+        map.invalidateSize();
+        if (now !== seen) { seen = now; fit(); }
+      }
+      setTimeout(resized, 0);
+      if ('ResizeObserver' in window) new ResizeObserver(resized).observe(box);
     }); };
     if (watch) watch.observe(box); else box._draw();
   }

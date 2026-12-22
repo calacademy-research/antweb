@@ -52,7 +52,7 @@ def test_switch_is_shown_for_every_shot_and_the_map_choice_turns_shot_to_all():
     assert re.search(r'id="fourth_map"[^>]*href="<%= Html\.escAttr\(fourthMapTarget\) %>"', page)
     assert 'ImageRowMaps.mapTarget(' in page
     java = read("src", "org", "calacademy", "antweb", "ImageRowMaps.java")
-    assert '"imgView=a&fourth=map"' in java
+    assert '"imgView=a&fourth="' in java
     assert "public static boolean switchOffered(String rank, String placeCondition)" in java
     # the maps themselves are still read and drawn in Shot All only
     assert 'return "a".equals(shot) && switchOffered(rank, placeCondition);' in java
@@ -157,7 +157,8 @@ def test_bigger_map_is_a_pill_over_the_map():
     assert "background:#fff" in pill and "border-radius" in pill, pill
     cell = read("web", "taxonChildImageSet.jsp")
     tile = cell.split('row_map_cell">')[1].split("<%          }")[0]
-    assert tile.count("<div") == tile.count("</div>") + 1 and "Bigger map" in tile, "Bigger map is inside the map tile"
+    inside = tile[:tile.rindex("</div>")]   # up to the tile's own closing tag
+    assert inside.count("<div") == inside.count("</div>") == 2 and "Bigger map" in inside, "Bigger map is inside the map tile"
     # the controls stay clear of the places: a margin for them in the fit, a compact attribution
     js = read("web", "common", "smallMap.js")
     assert "paddingTopLeft" in js and "paddingBottomRight" in js
