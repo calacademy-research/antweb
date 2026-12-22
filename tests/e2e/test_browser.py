@@ -1621,6 +1621,42 @@ def test_searched_line_reads_names_and_places_as_a_count_and_a_list(desktop):
         page.close()
 
 
+def test_species_list_of_ticked_names_shows_its_rows_ticked(desktop):
+    """Wording review, 22 Dec 2026 (decision A): the Species list opened from a view of ticked names said "Showing
+    only the 3 ticked names" over three empty tick boxes. Its rows are the ticked names: they are shown ticked, the
+    line says "Tick species to narrow further.", and the ticks of the whole list are still there on the way back."""
+    search = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
+              "&places=Comoros%0D%0AMayotte")
+    page = _open_settled(desktop, search + "&resultRank=species&output=list")
+    try:
+        assert "Tick species, then use the buttons above to see only those." in page.locator("#tt_hint").inner_text()
+        for i in range(3):
+            page.locator('#taxon_table input[name="chosen"]').nth(i).check()
+        assert page.locator("#tb_map").inner_text().strip() == "Map (3 ticked)"
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.click("#tb_map")
+        # the tool bar's Species list button of a view of ticked names: the list in its ticked state
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.click("#tb_species")
+        assert "ticked=1" in page.url, page.url
+        assert "Showing only the 3 ticked names" in page.locator("#ticked_note").inner_text()
+        boxes = page.locator('#taxon_table input[name="chosen"]')
+        assert boxes.count() == 3, boxes.count()
+        assert page.locator('#taxon_table input[name="chosen"]:checked').count() == 3, "the ticked names are not shown ticked"
+        assert "Tick species to narrow further." in page.locator("#tt_hint").inner_text()
+        assert page.locator("#tb_map").inner_text().strip() == "Map (3 ticked)"
+        back = page.locator("#back_to_all")
+        assert back.inner_text().strip().startswith("Show all "), back.inner_text()
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            back.click()
+        # the whole list again, with its own three ticks kept
+        assert page.locator('#taxon_table input[name="chosen"]').count() > 3
+        assert page.locator('#taxon_table input[name="chosen"]:checked').count() == 3
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
 def test_map_of_a_search_leads_with_its_number_of_names(desktop):
     """Brian Fisher 2026-12-22: the bold line over the map of a search starts with the number of names mapped
     ("26 names: 4,524 specimens at 401 localities; 373 localities have coordinates"): the number of rows of the

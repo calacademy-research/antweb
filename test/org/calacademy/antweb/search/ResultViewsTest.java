@@ -228,14 +228,19 @@ public class ResultViewsTest extends TestCase {
 
     /** The map of a search leads with the number of names mapped (2026-12-22, Brian Fisher: "26 names mapped"). */
     public void testMapNamesLine() {
-        assertEquals("26 names: 4,524 specimens at 401 localities; 373 localities have coordinates",
-            org.calacademy.antweb.Map.namesLine(26, org.calacademy.antweb.Map.statsLine(4524, 401, 373, 373, 8000)));
-        assertEquals("1 name: 2 specimens at 1 locality; 1 locality has coordinates",
-            org.calacademy.antweb.Map.namesLine(1, org.calacademy.antweb.Map.statsLine(2, 1, 1, 1, 8000)));
-        assertEquals("1,204 names: 60,000 specimens", org.calacademy.antweb.Map.namesLine(1204, "60,000 specimens"));
-        // no names counted (a stored map of a museum), or no line: as it was
-        assertEquals("2 specimens", org.calacademy.antweb.Map.namesLine(0, "2 specimens"));
-        assertNull(org.calacademy.antweb.Map.namesLine(3, null));
+        // "species" for a count, "names" only for what was typed or ticked (wording review, 22 Dec 2026)
+        assertEquals("26 species: 4,524 specimens at 401 localities; 373 localities have coordinates",
+            org.calacademy.antweb.Map.namesLine(26, false, org.calacademy.antweb.Map.statsLine(4524, 401, 373, 373, 8000)));
+        assertEquals("1 species: 2 specimens at 1 locality; 1 locality has coordinates",
+            org.calacademy.antweb.Map.namesLine(1, false, org.calacademy.antweb.Map.statsLine(2, 1, 1, 1, 8000)));
+        assertEquals("3 names: 463 specimens at 106 localities. One dot per species at each locality.",
+            org.calacademy.antweb.Map.namesLine(3, true, org.calacademy.antweb.Map.statsLine(463, 0, 106, 106, 8000)));
+        assertEquals("1 name: 2 specimens at 1 locality. One dot per species at each locality.",
+            org.calacademy.antweb.Map.namesLine(1, true, org.calacademy.antweb.Map.statsLine(2, 0, 1, 1, 8000)));
+        assertEquals("1,204 species: 60,000 specimens", org.calacademy.antweb.Map.namesLine(1204, false, "60,000 specimens"));
+        // nothing counted (a stored map of a museum), or no line: as it was
+        assertEquals("2 specimens", org.calacademy.antweb.Map.namesLine(0, false, "2 specimens"));
+        assertNull(org.calacademy.antweb.Map.namesLine(3, true, null));
         // the names are those of the species list of the same search: distinct names identified to genus, morphospecies
         // and (indet) names included, among the specimens mapped
         java.util.ArrayList<ResultItem> rows = new java.util.ArrayList<>();
@@ -272,11 +277,17 @@ public class ResultViewsTest extends TestCase {
         // a map that cannot draw every point says how its points were chosen (2026-12-21, review of #508, C12)
         assertEquals("60,000 specimens at 9,120 localities; the map shows 8,000 of the 9,010 localities with coordinates (the first 8,000 by species name; narrow the search to see the others)",
             org.calacademy.antweb.Map.statsLine(60000, 9120, 8000, 9010, 8000));
-        // a map of specimens: a species is drawn once at each place
-        assertEquals("412 specimens; 97 points on the map (a species is drawn once at each place)",
+        // a map of specimens: one dot per species at each locality; one word, "localities" (wording review, 22 Dec 2026)
+        assertEquals("412 specimens at 97 localities. One dot per species at each locality.",
             org.calacademy.antweb.Map.statsLine(412, 0, 97, 97, 8000));
-        assertEquals("12,000 specimens; the map shows 8,000 of 9,500 points (the first 8,000 by species name; a species is drawn once at each place)",
+        assertEquals("1 specimen at 1 locality. One dot per species at each locality.", org.calacademy.antweb.Map.statsLine(1, 0, 1, 1, 8000));
+        assertEquals("12,000 specimens; the map shows 8,000 of 9,500 localities (the first 8,000 by species name). One dot per species at each locality.",
             org.calacademy.antweb.Map.statsLine(12000, 0, 8000, 9500, 8000));
+        // the headings of the lists: lower case nouns
+        assertEquals("27 species (from 4,565 specimens)", SearchLinks.listHeading("species", 27, 4565));
+        assertEquals("1 genus (from 1 specimen)", SearchLinks.listHeading("genus", 1, 1));
+        assertEquals("3 subfamilies (from 12 specimens)", SearchLinks.listHeading("subfamily", 3, 12));
+        assertEquals("(from 12 specimens)", SearchLinks.listHeading("species", null, 12));
     }
 
     private static ResultItem at(String code, String locality, String genus, String species) {
