@@ -65,8 +65,12 @@ def test_columns_follow_the_pasted_names():
 
 def test_the_other_criteria_of_the_search_apply():
     everywhere = sum(len(c["specimens"]) for c in _data(_get(COMPARE).text)["columns"])
-    comoros = sum(len(c["specimens"]) for c in _data(_get(COMPARE + "&country=Comoros").text)["columns"])
+    # since 2026-12-22 a place among the criteria names the species and their images come from all of AntWeb;
+    # "Images from: This search only" (imagesFrom=search) shows the specimens of the place, as before
+    comoros = sum(len(c["specimens"]) for c in _data(_get(COMPARE + "&country=Comoros&imagesFrom=search").text)["columns"])
     assert comoros < everywhere, (comoros, everywhere)
+    widened = sum(len(c["specimens"]) for c in _data(_get(COMPARE + "&country=Comoros").text)["columns"])
+    assert comoros <= widened <= everywhere, (comoros, widened, everywhere)
 
 
 def test_a_name_without_specimens_is_named_above_the_table():
@@ -252,3 +256,141 @@ def test_taxon_page_view_images_and_compare_species():
     r = _get(_taxon_tool(page, "taxon_compare_species"))
     assert r.status_code == 200 and "Compare" in r.text
     assert "getComparison.do?" in _get(page).text, "the old Compare Images is gone"
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# 2026-12-22, Brian Fisher, from the place page of Mayotte: (A) the Images tab of a place offers a map as the fourth
+# image of a row; (B) View images shows one specimen per species on request, and from a place page; (C) Compare
+# images of a search with a place takes the images of its species from all of AntWeb, with a switch.
+
+MAYOTTE_IMAGES = "/taxonomicPage.do?rank=species&countryName=Mayotte&images=true&imgView=a"
+ANOCHETUS_OF_COMOROS_AND_MAYOTTE = (SEARCH + "&output=compareImages&genusSearchType=equals&genus=Anochetus&places="
+                                    + quote_plus("Comoros\r\nMayotte"))
+
+
+def _row_maps(html):
+    m = re.search(r'<script id="row_maps_data" type="application/json">(.*?)</script>', html, re.S)
+    return json.loads(m.group(1)) if m else None
+
+
+def test_place_images_tab_offers_a_map_as_the_fourth_image():
+    html = _get(MAYOTTE_IMAGES).text
+    assert 'id="fourth_image"' in html and "Fourth image:" in html, "no Fourth image switch on the species images of Mayotte"
+    assert re.search(r'<a id="fourth_label"[^>]*aria-current="true"[^>]*>Label</a>', html), "Label is not the default"
+    assert re.search(r'<a id="fourth_map"[^>]*href="[^"]*fourth=map[^"]*"[^>]*>Map of species</a>', html)
+    assert _row_maps(html) is None and 'class="row_map"' not in html, "maps are read without being asked for"
+
+
+def test_place_images_species_view_with_map():
+    html = _get(MAYOTTE_IMAGES + "&fourth=map").text
+    assert re.search(r'<a id="fourth_map"[^>]*aria-current="true"', html), "Map is not marked as chosen"
+    assert re.search(r'<a id="fourth_label"[^>]*href="[^"]*"', html) and "fourth=map" not in re.search(r'<a id="fourth_label"[^>]*href="([^"]*)"', html).group(1), \
+        "the label is not one click away"
+    data = _row_maps(html)
+    assert data is not None, "no map data on the page"
+    keys = re.findall(r'class="row_map" data-key="([^"]*)"', html)
+    assert keys, "no row has a map box"
+    assert len(set(keys)) == len(keys), "two rows share a map key"
+    mapped = [k for k in keys if data["points"].get(k)]
+    assert mapped, "no row of Mayotte's species has a georeferenced specimen there"
+    # the maps are of Mayotte: every place lies about the island (12.6 to 13.1 S, 44.9 to 45.4 E)
+    for k in mapped:
+        for lat, lon in data["points"][k]:
+            assert -13.5 <= lat <= -12.3 and 44.7 <= lon <= 45.6, (k, lat, lon)
+    assert data["cut"] is False
+    # head, profile and dorsal stay; the label is not shown beside the map
+    assert "_l_1_" not in html.split('id="page_data"')[1].split('id="row_maps_data"')[0], "a label image is still shown beside the map"
+    assert "Bigger map" in html and "/common/smallMap.js" in html, "the link to the big map or the map script is missing"
+
+
+def test_place_images_genus_view_has_a_map_and_subfamily_view_none():
+    genus = _get(MAYOTTE_IMAGES.replace("rank=species", "rank=genus") + "&fourth=map").text
+    assert re.search(r'<a id="fourth_map"[^>]*>Map of genus</a>', genus)
+    data = _row_maps(genus)
+    keys = re.findall(r'class="row_map" data-key="([^"]*)"', genus)
+    assert data and keys and any(data["points"].get(k) for k in keys), "no genus of Mayotte has a map"
+    assert all(" " not in k for k in keys), "a genus row's key is its genus: " + str(keys[:3])
+    subfamily = _get(MAYOTTE_IMAGES.replace("rank=species", "rank=subfamily") + "&fourth=map").text
+    assert 'id="fourth_image"' not in subfamily and _row_maps(subfamily) is None, "the subfamily view offers a map"
+    head_only = _get(MAYOTTE_IMAGES.replace("&imgView=a", "") + "&fourth=map").text
+    assert 'id="fourth_image"' not in head_only and _row_maps(head_only) is None, "Shot Head has no fourth image"
+
+
+def _place_view_images(path):
+    import html as _html
+    m = re.search(r'<a id="place_view_images"[^>]*href="([^"]+)"', _get(path).text)
+    assert m, "no View images on " + path
+    href = _html.unescape(m.group(1))
+    return href[href.index("/advancedSearch.do"):]
+
+
+def test_view_images_from_the_mayotte_place_page_is_one_per_species():
+    href = _place_view_images("/country.do?name=Mayotte")
+    assert "country=Mayotte" in href and "output=viewImages" in href and "one=1" in href, href
+    data = _data(_get(href).text)
+    assert data.get("onePerSpecies") is True and data.get("bySpecimen") is True, sorted(data)
+    names = [row["name"] for row in data["rows"]]
+    assert names and len(set(names)) == len(names), "a species has more than one row"
+    assert not any("(indet)" in n for n in names), "specimens not identified to species are listed as a species"
+    assert data["total"] >= len(names) and data["imagesFrom"] == "all", (data["total"], data.get("imagesFrom"))
+    assert all(row.get("picked") or row.get("suggested") or row["caste"] == "other" for row in data["rows"]), \
+        "a row is neither the picked nor the suggested specimen of its species"
+    assert all("inSearch" in row for row in data["rows"])
+    # every specimen of the place (the button turned off): more rows, counted as specimens
+    every = _data(_get(href.replace("&one=1", "")).text)
+    assert "onePerSpecies" not in every and every["total"] >= 1, every.get("total")
+    assert "imagesFrom" not in every, "View images of every specimen stays the specimens of the search"
+    # the best of this search only: no specimen from elsewhere
+    here = _data(_get(href + "&imagesFrom=search").text)
+    assert here["imagesFrom"] == "search" and here["total"] <= data["total"] and here["total"] <= every["total"], \
+        (here["total"], data["total"], every["total"])
+    assert all(row["country"] == "Mayotte" for row in here["rows"]), [r["country"] for r in here["rows"]][:5]
+
+
+def test_view_images_one_per_species_of_a_large_search_is_paged():
+    r = _get(SEARCH + "&output=viewImages&one=1&country=Madagascar&page=2")
+    assert r.status_code == 200, r.status_code
+    data = _data(r.text)
+    assert data.get("onePerSpecies") is True and data["page"] == 2 and data["pages"] >= 2, (data.get("page"), data.get("pages"))
+    assert 0 < len(data["rows"]) <= 300
+    names = [row["name"] for row in data["rows"]]
+    assert len(set(names)) == len(names)
+
+
+def test_view_images_of_a_search_from_the_form_is_every_specimen():
+    data = _data(_get(SEARCH + "&output=viewImages&searchType=equals&name=" + quote_plus("Mystrium rogeri")).text)
+    assert "onePerSpecies" not in data and "imagesFrom" not in data, sorted(data)
+    one = _data(_get(SEARCH + "&output=viewImages&one=1&searchType=equals&name=" + quote_plus("Mystrium rogeri")).text)
+    assert one.get("onePerSpecies") is True and len(one["rows"]) == 1 and one["total"] == 1, (one.get("total"), len(one["rows"]))
+    assert "imagesFrom" not in one, "a search without a place has no Images from switch"
+
+
+def _specimens(data):
+    return {c["name"]: [s["code"] for s in c["specimens"]] for c in data["columns"]}
+
+
+def test_compare_images_of_a_place_search_takes_images_from_all_of_antweb():
+    all_antweb = _data(_get(ANOCHETUS_OF_COMOROS_AND_MAYOTTE).text)
+    assert all_antweb.get("imagesFrom") == "all", "All AntWeb is not the default of a search with a place"
+    here = _data(_get(ANOCHETUS_OF_COMOROS_AND_MAYOTTE + "&imagesFrom=search").text)
+    assert here.get("imagesFrom") == "search"
+    a, h = _specimens(all_antweb), _specimens(here)
+    assert len(a) >= 3, "fewer than the three Anochetus of Comoros and Mayotte: " + str(sorted(a))
+    assert set(h) <= set(a), "a species of the search is missing with All AntWeb"
+    n_all, n_here = sum(len(v) for v in a.values()), sum(len(v) for v in h.values())
+    assert n_all > n_here, f"All AntWeb shows {n_all} specimens, This search only {n_here}"
+    for name, codes in h.items():
+        assert set(codes) <= set(a[name]), name + ": a specimen of the search is not among those of all AntWeb"
+    # the specimens the search itself finds are marked, and only those
+    marked = {s["code"] for c in all_antweb["columns"] for s in c["specimens"] if s.get("inSearch")}
+    assert marked == {code for codes in h.values() for code in codes}, "the marks do not match the search's own specimens"
+    assert not any("inSearch" in s for c in here["columns"] for s in c["specimens"])
+    countries = {s["country"] for c in all_antweb["columns"] for s in c["specimens"]}
+    assert countries - {"Comoros", "Mayotte"}, "no specimen from outside Comoros and Mayotte with All AntWeb"
+
+
+def test_compare_images_without_a_place_has_no_images_from_switch():
+    data = _data(_get(COMPARE).text)
+    assert "imagesFrom" not in data
+    html = _get(COMPARE).text
+    assert re.search(r'id="ci_from"[^>]*style="display:none"', html), "the switch is not hidden in the page as served"

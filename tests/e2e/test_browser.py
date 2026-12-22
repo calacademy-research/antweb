@@ -870,6 +870,119 @@ def test_view_images_fourth_column(desktop):
         page.close()
 
 
+# 2026-12-22, Brian Fisher, from the place page of Mayotte: "Images from: All AntWeb | This search only" on Compare
+# images of a search with a place (default All AntWeb, kept in the address as imagesFrom=search), "One per species" on
+# View images (one=1; on from a place page), and "Fourth image: Label | Map of species" on a place's Images tab.
+PLACE_SEARCH = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen"
+ANOCHETUS_COMPARE = PLACE_SEARCH + "&output=compareImages&genusSearchType=equals&genus=Anochetus&places=Comoros%0D%0AMayotte"
+MAYOTTE_ONE = PLACE_SEARCH + "&country=Mayotte&output=viewImages&one=1"
+MAYOTTE_IMAGES_TAB = "/taxonomicPage.do?rank=species&countryName=Mayotte&images=true&imgView=a"
+
+
+def test_compare_images_from_all_antweb_switch(desktop):
+    page = desktop.new_page()
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    try:
+        resp = _goto(page, ANOCHETUS_COMPARE)
+        assert resp and resp.status == 200
+        page.wait_for_selector("#compare_images .ci_column")
+        assert page.locator("#ci_from").is_visible(), "no Images from switch on a search with a place"
+        assert page.locator("#ci_from button").all_inner_texts() == ["All AntWeb", "This search only"]
+        assert page.locator("#ci_from button[aria-pressed='true']").inner_text() == "All AntWeb"
+        assert page.locator("#ci_from_line").inner_text().startswith("Species of this search; images from all of AntWeb.")
+        assert page.locator("#compare_images .ci_insearch").count() >= 1, "no specimen is marked as found by the search"
+        every = page.locator("#compare_images .ci_tile").count()
+        page.click("#ci_views button[data-view='p']")   # a choice after "#" is kept when the switch reloads the page
+        page.click("#ci_from_search")
+        page.wait_for_url("**imagesFrom=search**", timeout=60000)
+        page.wait_for_selector("#compare_images .ci_column")
+        assert "view=p" in page.evaluate("location.hash"), page.url
+        assert page.locator("#ci_from button[aria-pressed='true']").inner_text() == "This search only"
+        assert page.locator("#ci_from_line").inner_text() == "Species of this search; images from this search only."
+        assert page.locator("#compare_images .ci_insearch").count() == 0
+        # the tool bar keeps the choice: View images and back
+        assert "imagesFrom=search" in (page.locator("#tb_view_images").get_attribute("href") or "")
+        page.click("#ci_from_all")
+        page.wait_for_url(lambda url: "imagesFrom=" not in url, timeout=60000)
+        page.wait_for_selector("#compare_images .ci_column")
+        assert page.locator("#ci_from button[aria-pressed='true']").inner_text() == "All AntWeb"
+        page.click("#ci_views button[data-view='h']")
+        assert page.locator("#compare_images .ci_tile").count() >= every or every == 0
+        assert _unexpected(errors) == [], errors
+    finally:
+        page.close()
+
+
+def test_view_images_one_per_species_button(desktop):
+    page = desktop.new_page()
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    try:
+        resp = _goto(page, MAYOTTE_ONE)
+        assert resp and resp.status == 200
+        page.wait_for_selector("#compare_images .ci_srow:not(.ci_shead)")
+        one = page.locator("#ci_one")
+        assert one.is_visible() and one.inner_text() == "One per species" and one.get_attribute("aria-pressed") == "true"
+        line = page.locator("#compare_images_page .ci_search").first.inner_text()
+        assert line.startswith("One specimen per species: "), line
+        assert page.locator("#ci_from").is_visible() and page.locator("#ci_from button[aria-pressed='true']").inner_text() == "All AntWeb"
+        names = page.locator("#compare_images .ci_srow:not(.ci_shead) .ci_sname a:first-child").all_inner_texts()
+        assert names and len(set(names)) == len(names), "a species has two rows"
+        assert page.locator("#compare_images .ci_sname .ci_picked, #compare_images .ci_sname .ci_suggested").count() >= 1
+        assert page.title().startswith("View images: "), page.title()
+        assert "Country is Mayotte" in page.locator("#search_summary, .search_summary").first.inner_text()
+        one.click()
+        page.wait_for_url(lambda url: "one=1" not in url, timeout=60000)
+        page.wait_for_selector("#compare_images .ci_srow:not(.ci_shead)")
+        assert page.locator("#ci_one").get_attribute("aria-pressed") == "false"
+        line = page.locator("#compare_images_page .ci_search").first.inner_text()
+        assert re.match(r"^[\d,]+ specimens? with images", line), line
+        assert not page.locator("#ci_from").is_visible(), "every specimen of the search: no Images from switch"
+        assert _unexpected(errors) == [], errors
+    finally:
+        page.close()
+
+
+def test_place_images_tab_fourth_image_map(desktop):
+    page = desktop.new_page()
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    try:
+        resp = _goto(page, MAYOTTE_IMAGES_TAB)
+        assert resp and resp.status == 200
+        switch = page.locator("#fourth_image .fourth_switch a")
+        assert switch.all_inner_texts() == ["Label", "Map of species"], switch.all_inner_texts()
+        assert page.locator("#fourth_image a[aria-current='true']").inner_text() == "Label"
+        assert page.locator(".row_map").count() == 0
+        page.click("#fourth_map")
+        page.wait_for_url("**fourth=map**", timeout=60000)
+        assert page.locator("#fourth_image a[aria-current='true']").inner_text() == "Map of species"
+        assert page.locator(".row_map").count() >= 1
+        page.wait_for_selector(".row_map.leaflet-container", timeout=30000)   # Leaflet marks the map box itself
+        page.wait_for_selector(".row_map path.leaflet-interactive", timeout=30000)
+        assert page.locator(".row_map .legend, .row_map .leaflet-control-layers").count() == 0, "a small map has a legend"
+        # the Shot menu keeps the choice; the label is one click away
+        assert "fourth=map" in (page.locator("#img_view_h").get_attribute("href") or "")
+        page.click("#fourth_label")
+        page.wait_for_url(lambda url: "fourth=" not in url, timeout=60000)
+        assert page.locator(".row_map").count() == 0
+        assert _unexpected(errors) == [], errors
+    finally:
+        page.close()
+
+
+@pytest.mark.parametrize("path", [ANOCHETUS_COMPARE, MAYOTTE_ONE, MAYOTTE_IMAGES_TAB + "&fourth=map"])
+def test_image_switches_fit_a_phone(phone, path):
+    """The new controls wrap at phone width: the page does not scroll sideways."""
+    page = _open_settled(phone, path)
+    try:
+        _assert_fits(page, path, "with the image switches")
+        assert not _unexpected(page.errors), page.errors
+    finally:
+        page.close()
+
+
 # Compare images gives the window to the images (Brian Fisher 2026-12-12: "reduce white space as much as possible
 # to maximize the space for images, especially between columns"): at most 10 px between the images of two
 # neighbouring columns, and the images of a row take at least 96% of the table's width.
