@@ -39,11 +39,20 @@ public class AdvancedSearchAction extends AntwebAction {
 	 * the criteria, plain labels, and without what every search has (family Formicidae, every status).
 	 */
 	public static String getSearchLine(SearchParameters searchParameters) {
+		return getSearchLine(searchParameters, false);
+	}
+
+	/** ticked: the view shows the names ticked on a species list (address parameter ticked=1): its list of names
+	 *  reads "3 ticked names: A, B, C" (2026-12-22). */
+	public static String getSearchLine(SearchParameters searchParameters, boolean ticked) {
 		AdvancedSearchAction action = new AdvancedSearchAction();
 		action.separator = " \u00b7 ";
 		action.line = true;
+		action.ticked = ticked;
 		return action.getSearchTitle(searchParameters);
 	}
+
+	private boolean ticked = false;
 
 	private static final java.util.Map<String, String> LINE_LABELS = java.util.Map.ofEntries(
 		java.util.Map.entry("lifeStage", "life stage"), java.util.Map.entry("specimennotes", "specimen notes"),
@@ -65,13 +74,13 @@ public class AdvancedSearchAction extends AntwebAction {
 		addToSearch(sb, "subspecies", searchParameters.getSubspecies(), searchParameters.getSubspeciesSearchType());
 		addToSearch(sb, "locality name", searchParameters.getLocalityName(), searchParameters.getLocalityNameSearchType());
 		addToSearch(sb, "adm2", searchParameters.getAdm2(), searchParameters.getAdm2SearchType());
-		// the box of place names (2026-12-11): "Place is one of 3 places (Marin, Sonoma, Napa)"
+		// the box of place names (2026-12-11; worded so since 2026-12-22): "3 places: Marin, Sonoma, Napa"
 		java.util.List<String> placeList = new java.util.ArrayList<>();
 		for (String place : AdvancedSearch.placeNames(searchParameters.getPlaces())) placeList.add(AdvancedSearch.placeLabel(place));   // "country:Georgia" reads "Georgia (country)"
 		if (!placeList.isEmpty()) {
 			if (sb.length() > 0) sb.append(separator);
 			sb.append(placeList.size() == 1 ? "Place is " + placeList.get(0)
-				: "Place is one of " + placeList.size() + " places (" + String.join(", ", placeList) + ")");
+				: placeList.size() + " places: " + String.join(", ", placeList));
 		}
 
 		// a list of codes is matched exactly whatever was chosen (GenericSearch.codeSearchType, 2026-11-17): the title says so
@@ -159,8 +168,9 @@ public class AdvancedSearchAction extends AntwebAction {
 		sb.append(codeListTitle(field, entries, GenericSearch.isNegative(searchType)));
 	}
 
-	/** The taxon name box: one name reads like any field; a list (2026-12-09) reads "Name is one of 40 names
-	 *  (Camponotus hova, Mystrium rogeri, Mystrium mysticum, ...)" instead of the whole list. */
+	/** The taxon name box: one name reads like any field; a list (2026-12-09) reads "40 names: Camponotus hova,
+	 *  Mystrium rogeri, Mystrium mysticum, ..." instead of the whole list (2026-12-22, Brian Fisher: "Name is one of
+	 *  3 names (...)" was not understood; "3 ticked names: ..." on a view of ticked names). */
 	private void addNames(StringBuffer sb, String value, String searchType) {
 		java.util.List<String> entries = GenericSearch.searchEntries("sp.taxon_name", value);
 		if (entries.size() == 1 && GenericSearch.isNameList(value) && ("equals".equals(searchType) || "contains".equals(searchType))) {   // one name with its author: searched as that name
@@ -180,10 +190,11 @@ public class AdvancedSearchAction extends AntwebAction {
 		boolean contains = "contains".equals(searchType);
 		boolean oneWordEntry = false;
 		for (String entry : entries) if (GenericSearch.nameWords(entry).length == 1) oneWordEntry = true;
-		String how = contains && !GenericSearch.isNameList(value) ? "contains one of "
-			: contains && oneWordEntry ? "is or contains one of "
-			: GenericSearch.isNegative(searchType) ? "is none of " : "is one of ";
-		sb.append("Name " + how + entries.size() + " names (" + shown + ")");
+		String count = entries.size() + (ticked ? " ticked names" : " names");
+		String how = contains && !GenericSearch.isNameList(value) ? count + " (contains): "
+			: contains && oneWordEntry ? count + " (is or contains): "
+			: GenericSearch.isNegative(searchType) ? "None of " + count + ": " : count + ": ";
+		sb.append(how + shown);
 	}
 
 	static String codeListTitle(String field, java.util.List<String> entries, boolean negative) {

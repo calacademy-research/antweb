@@ -58,7 +58,7 @@ def test_every_view_says_what_was_searched_and_offers_edit_search():
         assert needed in line, needed
     assert "session." not in line.split("--%>", 1)[1], "the line reads the session"
     action = read("src/org/calacademy/antweb/search/SearchAction.java")
-    assert 'request.setAttribute("searchSummaryLine", AdvancedSearchAction.getSearchLine(searchParameters))' in action
+    assert 'request.setAttribute("searchSummaryLine", AdvancedSearchAction.getSearchLine(searchParameters, "1".equals(request.getParameter("ticked"))))' in action
 
 
 def test_the_search_form_fills_itself_from_the_address():
@@ -92,7 +92,8 @@ def test_field_guide_of_a_search_comes_from_the_address():
     assert '<forward name="fieldGuide" path="/search/fieldGuide.jsp"/>' in read("WEB-INF/struts-config.xml")
     body = read("web/search/fieldGuide-body.jsp")
     assert 'request.getAttribute("fieldGuideOfSearch")' in body
-    assert '"Field guide"' in body and "Field guide of the ticked species" in body
+    # always "Field guide": the notice over the tool bar says when it is of ticked names (wording review, 22 Dec 2026)
+    assert '"Field guide"' in body and "Field guide of the ticked species" not in body
     assert 'request.getAttribute("fieldGuideNote")' in body, "a capped field guide does not say so"
 
 
@@ -111,7 +112,7 @@ def test_download_is_a_direct_link_of_this_search():
     link = re.search(r'<a id="tb_download"[^\n]*', bar).group(0)
     assert "output=download" in link and "advancedSearch.do?" in link, "Download is not a link to this search's file"
     assert "loadSearchResultsData" not in bar and "onclick" not in link, "Download still opens the popup"
-    assert 'id="tb_download_specimens"' in bar and "Download specimen records" in bar, "the species list has no link to the specimen records"
+    assert 'id="tb_download_specimens"' in bar and '" specimen records"' in bar, "the species list has no link to the specimen records"
     for body in ("web/search/advancedSearchResults-body.jsp", "web/search/advancedSearchResultsByTaxon-body.jsp"):
         assert "/search/download_results.jsp" not in read(body), body + " still holds the download popup"
     action = read("src/org/calacademy/antweb/search/SearchAction.java")
@@ -252,6 +253,39 @@ def test_the_map_of_a_search_says_its_counts_in_plain_words():
     # written as list literals: "new Array(3)" for a map of one locality would be three empty places, not the number 3
     assert 'return ",[" + specimens + "],[" + species + "]";' in java
     assert "localityCountsHtml(" in read("web/maps/sdk/drawMap.js")
+
+
+def test_the_map_of_a_search_leads_with_the_number_of_names():
+    """2026-12-22 (Brian Fisher: "the number of names should also be listed in bold: 26 names mapped"): the heading of
+    a search's map reads "26 names: 4,524 specimens at 401 localities; 373 localities have coordinates". The names are
+    counted from the rows the action already holds (no query), by the species list's rule; the stored maps of
+    museums and places (AdvancedSearchAction.getGoogleMap) keep their line."""
+    java = read("src/org/calacademy/antweb/Map.java")
+    # "27 species: ..." for a count, "3 names: ..." for ticked names (wording review, 22 Dec 2026)
+    assert "public static String namesLine(int count, boolean ticked, String line)" in java
+    assert '"%,d %s: "' in java and '"name" : "names"' in java, "the names are not written with separators or the singular"
+    action = read("src/org/calacademy/antweb/search/MapResultsAction.java")
+    assert "public static int namesMapped(" in action and "AdvancedSearchResults.countsAsSpecies(item)" in action
+    assert "map.setSubtitle(Map.namesLine(namesMapped(mappedCodes, searchResults), ticked, " in action
+    body = action[action.index("public static int namesMapped("):]
+    body = body[:body.index("\n    }\n")]
+    assert "connection" not in body and "Statement" not in body, "the names count asks the database"
+    # only the maps of a search: both callers of a search's map ask for the names, the stored maps do not
+    assert "getMap(results.getResults(), null, null, resultRank, output, title, true," in read("src/org/calacademy/antweb/search/SearchAction.java")
+    assert "getMap(searchResults, null, null, resultRank, output, title, connection)" in read("src/org/calacademy/antweb/search/AdvancedSearchAction.java")
+    assert 'id=\\"map_summary\\"' in read("web/maps/googleMapInclude.jsp")
+
+
+def test_name_and_place_lists_read_as_a_count_and_a_list():
+    """2026-12-22 (Brian Fisher: "we need to improve 'Name is one of 3 names': what does that mean"): the Searched
+    line and the tab title say "3 names: A, B, C" ("3 ticked names: ..." on a view of ticked names, ticked=1),
+    "2 places: Comoros, Mayotte", "Type of 2 names: A, B" (ResultViewsTest has the words)."""
+    action = read("src/org/calacademy/antweb/search/AdvancedSearchAction.java")
+    assert '" names ("' not in action and '"Place is one of "' not in action
+    assert '(ticked ? " ticked names" : " names")' in action and '" places: "' in action
+    assert "Type of one of" not in read("src/org/calacademy/antweb/search/TypeOf.java").split("public static String line(")[1]
+    # the view of ticked names is known from the address
+    assert 'AdvancedSearchAction.getSearchLine(searchParameters, "1".equals(request.getParameter("ticked")))' in read("src/org/calacademy/antweb/search/SearchAction.java")
 
 
 def test_a_search_with_no_results_says_what_was_searched_and_gives_hints():

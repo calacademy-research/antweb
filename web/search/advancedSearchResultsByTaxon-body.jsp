@@ -211,6 +211,9 @@ Select All
     java.util.List<ResultItem> ttSpecimens = advancedSearchResults.getResults();
     java.util.List<TaxonTable.Row> ttRows = TaxonTable.rows(ttSpecimens, ttTaxa, resultRank);
     java.util.List<String> ttCountries = TaxonTable.countries(ttSpecimens);
+    // The list of ticked names (ticked=1, "Showing only the N ticked names"): its rows ARE the ticked names, so they
+    // are shown ticked (22 Dec 2026: they came with empty boxes) and the line says what a tick does there.
+    boolean ttTicked = "1".equals(request.getParameter("ticked"));
     String ttNameHead = "genus".equals(resultRank) ? "Genus" : "subfamily".equals(resultRank) ? "Subfamily" : "Species";
 %>
 <style>
@@ -234,7 +237,7 @@ table.tt th.tt_place { color: #556b83; }
 <p id="tt_summary"><%= Html.esc(TaxonTable.summary(ttTaxa, ttRows, resultRank)) %></p>
 <div id="tt_select">
   <label><input type="checkbox" name="selectall" id="tt_selectall"> Select all</label>
-  <span id="tt_hint">Tick species to compare, map or make a field guide of those only, with the buttons above.</span>
+  <span id="tt_hint"><%= ttTicked ? "Tick species to narrow further." : "Tick species, then use the buttons above to see only those." %></span>
 </div>
 <div class="tt_wrap"><table class="tt" id="taxon_table">
   <thead><tr><th class="tt_cb"></th><th><%= ttNameHead %></th><th class="tt_n">Specimens</th><th class="tt_n">Imaged</th><th class="tt_n">Types</th><%
@@ -244,7 +247,7 @@ table.tt th.tt_place { color: #556b83; }
 		<logic:notEmpty name="row" property="pageParams">
 <%      TaxonTable.Row ttRow = ((Integer) index) < ttRows.size() ? ttRows.get((Integer) index) : new TaxonTable.Row(); %>
 			<tr class="tt_row">
-				<td class="tt_cb"><span class="sdcb"><input type="checkbox" name="chosen" value="<bean:write name="index"/>" aria-label="Select"/></span></td>
+				<td class="tt_cb"><span class="sdcb"><input type="checkbox" name="chosen" value="<bean:write name="index"/>"<%= ttTicked ? " checked" : "" %> aria-label="Select"/></span></td>
 				<td class="tt_name"><%@include file="/common/statusDisplayRow.jsp" %><%
 				  if (resultRank.equals("species")) { %><bean:define id="prettyname" name="row" property="fullName"/><a href="<%= AntwebProps.getDomainApp() %>/description.do?<bean:write name="row" property="pageParams"/>"><%= org.calacademy.antweb.util.SciName.html("species", org.calacademy.antweb.util.Html.esc(new Formatter().capitalizeFirstLetter((String) prettyname))) %></a><%
 				  } else if (resultRank.equals("genus")) { %><bean:define id="genus" name="row" property="genus"/><a href="<%= AntwebProps.getDomainApp() %>/description.do?name=<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.url(genus)) %>&rank=genus"><%= org.calacademy.antweb.util.SciName.html("genus", org.calacademy.antweb.util.Html.esc(new Formatter().capitalizeFirstLetter((String) genus))) %></a><%
@@ -265,7 +268,7 @@ table.tt th.tt_place { color: #556b83; }
 <script>
 // Keep the ticked species of this search across Back and reloads (Brian 2026-12-20: Back lost the three Anochetus).
 (function () {
-  // The key is the search, not the address (2026-12-21): the list opened from the form and the one "Back to all
+  // The key is the search, not the address (2026-12-21): the list opened from the form and the one "Show all
   // species of the search" opens are the same search with the parameters in another order. So: the parameters
   // without the view's own (SearchLinks.VIEW_PARAMS) and without empty ones, sorted.
   var VIEW = ["output", "resultRank", "page", "sorted", "t", "x", "y", "ticked", "ciBack", "mode", "chosen", "one"];
@@ -286,9 +289,19 @@ table.tt th.tt_place { color: #556b83; }
     try { sessionStorage.setItem(key, JSON.stringify(names)); } catch (e) {}
     if (typeof tbTickedChanged === "function") tbTickedChanged();
   }
+  // The list of ticked names (ticked=1) has a key of its own: its name criterion is the ticked names, so the ticks
+  // stored for the whole search are not read or written here. With nothing stored for it yet, its rows stay ticked
+  // as the page wrote them; once a box is changed there, that choice is what Back restores.
+  var TICKED_VIEW = <%= ttTicked %>;
   function restore() {
-    var names = [];
-    try { names = JSON.parse(sessionStorage.getItem(key) || "[]"); } catch (e) {}
+    var names = [], stored = null;
+    try { stored = sessionStorage.getItem(key); } catch (e) {}
+    if (stored === null && TICKED_VIEW) {
+      Array.prototype.forEach.call(boxes(), function (cb) { cb.checked = true; });
+      if (typeof tbTickedChanged === "function") tbTickedChanged();
+      return;
+    }
+    try { names = JSON.parse(stored || "[]"); } catch (e) {}
     Array.prototype.forEach.call(boxes(), function (cb) { var n = nameOf(cb); cb.checked = n !== "" && names.indexOf(n) >= 0; });
     if (typeof tbTickedChanged === "function") tbTickedChanged();
   }

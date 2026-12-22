@@ -134,8 +134,33 @@ public final class CompareImages {
 
     // ------------------------------------------------------------------ View images, One per species (2026-12-22)
 
-    /** The address parameter of View images' "One per species": 1 is on; anything else, or none, off. */
+    /** The address parameter of View images' switch "Show: One per species | All specimens": 0 is all specimens, 1
+     *  one per species (old links); none is the default, one per species where that makes sense (showsOne). */
     public static final String ONE = "one";
+
+    /** one=0: all specimens. */
+    public static boolean isAll(String param) {
+        return "0".equals(param == null ? "" : param.trim());
+    }
+
+    /**
+     * Whether View images shows one specimen per species (2026-12-22, Brian Fisher: "should View images be one per
+     * species, which I think is what most people want to see first, and then give the option for all specimens?").
+     * Never for a pasted list of codes; one=0 all specimens; one=1 one per species; without the parameter one per
+     * species when the search has more than one name with images (imagedNames: the rows there would be), else all
+     * the specimens (one row would be useless).
+     */
+    public static boolean showsOne(String param, boolean codeList, int imagedNames) {
+        if (codeList || isAll(param)) return false;
+        return isOne(param) || imagedNames > 1;
+    }
+
+    /** Whether the page offers the switch: not for a pasted list of codes, nor for a search that opened with all
+     *  specimens because it has one species; after a choice in the address the way back is always there. */
+    public static boolean oneOffered(String param, boolean codeList, int imagedNames) {
+        if (codeList) return false;
+        return isAll(param) || isOne(param) || imagedNames > 1;
+    }
 
     public static boolean isOne(String param) {
         return "1".equals(param == null ? "" : param.trim());
@@ -204,6 +229,13 @@ public final class CompareImages {
     /** View images shows one specimen per species: the page says so, and its total counts species. */
     public void setOnePerSpecies(boolean one) {
         onePerSpecies = one;
+    }
+
+    private boolean oneOffered = false;
+
+    /** View images offers the switch "Show: One per species | All specimens". */
+    public void setOneOffered(boolean offered) {
+        oneOffered = offered;
     }
 
     private String imagesFrom = null;
@@ -679,6 +711,7 @@ public final class CompareImages {
             data.put("pageSize", MAX_SPECIMENS);
             data.put("listed", specimenOrder.size());
             if (onePerSpecies) data.put("onePerSpecies", true);
+            if (oneOffered) data.put("oneOffered", true);
             List<Map<String, Object>> rows = specimenRows();
             data.put("rows", rows);
             data.put("speciesPoints", speciesPoints);

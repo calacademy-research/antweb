@@ -16,7 +16,8 @@ public final class SearchLinks {
 
     /** Parameters that belong to one view of a search, not to the search: a link to another view leaves them out.
      *  The sort (sortBy, sortOrder) is kept, and so is imagesFrom (Compare images and View images share it); one (View
-     *  images, One per species, 2026-12-22) is View images' own. */
+     *  images, "Show: One per species | All specimens", 2026-12-22) is View images' own: the tool bar writes a choice
+     *  made there back into its links (keptOne), and the ticks of a species list do not depend on it. */
     static final Set<String> VIEW_PARAMS = Set.of("output", "resultRank", "page", "sorted", "t", "x", "y", "ticked", "ciBack", "mode", "chosen", "one");
 
     /** What the search form does not need back: the page, the marks of a click and of a ticked choice. */
@@ -43,6 +44,13 @@ public final class SearchLinks {
         return rest + (rest.isEmpty() ? "" : "&") + "name=" + name + (type == null || type.isEmpty() ? "" : "&searchType=" + type);
     }
 
+    /** "&one=0" or "&one=1" when the address carries that choice of View images' Show switch, else "": added to the
+     *  tool bar's links, so the choice is kept from view to view. */
+    public static String keptOne(String param) {
+        String p = param == null ? "" : param.trim();
+        return "0".equals(p) || "1".equals(p) ? "&one=" + p : "";
+    }
+
     private static String without(String query, Set<String> names) {
         StringBuilder q = new StringBuilder();
         if (query == null) return "";
@@ -51,6 +59,8 @@ public final class SearchLinks {
             int eq = part.indexOf('=');
             String name = eq < 0 ? part : part.substring(0, eq);
             if (names.contains(name)) continue;
+            // the field guide's own choices (fgNames, fgImaged, fgCaste, 2026-12-22) go to no other view and not to the form
+            if (FieldGuideOptions.PARAMS.contains(name)) continue;
             if (q.length() > 0) q.append('&');
             q.append(part);
         }
@@ -106,6 +116,19 @@ public final class SearchLinks {
         return viewName(view, resultRank);
     }
 
+    /**
+     * The count heading of a list by species, genus or subfamily: "27 species (from 4,565 specimens)", "1 genus (from
+     * 1 specimen)"; nouns in lower case (wording review, 22 Dec 2026). taxa null (no list): "(from N specimens)".
+     */
+    public static String listHeading(String resultRank, Integer taxa, int specimens) {
+        String heading = "";
+        if (taxa != null) {
+            String label = org.calacademy.antweb.Rank.getRankLabel(resultRank, taxa);
+            heading = org.calacademy.antweb.Formatter.commaFormat(taxa) + " " + (label == null ? "" : label.toLowerCase(java.util.Locale.ROOT));
+        }
+        return heading + " (from " + org.calacademy.antweb.Formatter.commaFormat(specimens) + (specimens == 1 ? " specimen)" : " specimens)");
+    }
+
     /** The search line as it stands in a title: one line of plain text (the layout escapes it), cut at a word at
      *  about TITLE_LINE_MAX characters, then "...". */
     public static String titleLine(String searchLine) {
@@ -121,7 +144,7 @@ public final class SearchLinks {
 
     /**
      * The title of a result view (2026-12-21, Brian Fisher: two tabs with two searches read the same): "<View name>:
-     * <search line> - AntWeb", "Species list: Place is one of 2 places (Comoros, Mayotte) - AntWeb". searchLine: the
+     * <search line> - AntWeb", "Species list: 2 places: Comoros, Mayotte - AntWeb". searchLine: the
      * line the page shows (request attribute searchSummaryLine, AdvancedSearchAction.getSearchLine); null when the
      * page is not a result view of a search: then notASearch, the page's own title. A search with no criterion in
      * its line: "<View name> - AntWeb".

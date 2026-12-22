@@ -1,0 +1,169 @@
+package test.org.calacademy.antweb.search;
+
+import junit.framework.TestCase;
+
+import org.calacademy.antweb.search.FieldGuideOptions;
+import org.calacademy.antweb.search.SearchLinks;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * The options of the field guide of a search (2026-12-22, Brian Fisher): Names (Valid, All names), Only species with
+ * images, Caste (Worker, Queen, Male). Pure logic only (no database). Run by .github/workflows/tests.yaml.
+ */
+public class FieldGuideOptionsTest extends TestCase {
+
+    private static final String Q = "searchMethod=advancedSearch&genus=Mystrium&country=Madagascar&output=fieldGuide";
+
+    private static List<String[]> species() {
+        List<String[]> rows = new ArrayList<>();
+        rows.add(new String[] {"amblyoponinae", "mystrium", "barrybressleri"});
+        rows.add(new String[] {"amblyoponinae", "mystrium", "mysticum"});
+        rows.add(new String[] {"amblyoponinae", "mystrium", "rogeri"});
+        rows.add(new String[] {"amblyoponinae", "mystrium", "mg01"});
+        rows.add(new String[] {"amblyoponinae", "mystrium", "(indet)"});
+        return rows;
+    }
+
+    private static List<String> names(List<String[]> rows) {
+        List<String> names = new ArrayList<>();
+        for (String[] row : rows) names.add(row[2]);
+        return names;
+    }
+
+    /** Nothing in the address: valid names (22 Dec 2026: it started with "(indet)"), with or without images, workers. */
+    public void testDefaults() {
+        FieldGuideOptions o = FieldGuideOptions.of(null, null, null, null);
+        assertTrue(o.validOnly);
+        assertFalse(o.imagedOnly);
+        assertEquals("worker", o.caste);
+        assertTrue(o.filtered());
+        assertEquals("", o.params());
+        // All names is written in the address
+        assertFalse(FieldGuideOptions.of("all", null, null, null).validOnly);
+        assertFalse(FieldGuideOptions.of("all", null, null, null).filtered());
+        assertEquals("&fgNames=all", o.names(false).params());
+        // the count line under the tool bar: a part that is not known (below 0) is left out
+        assertEquals("27 species \u00b7 4,565 specimens \u00b7 13 with images", FieldGuideOptions.countLine(27, 4565, 13));
+        assertEquals("27 species", FieldGuideOptions.countLine(27, -1, -1));
+        assertEquals("1 species \u00b7 1 specimen \u00b7 0 with images", FieldGuideOptions.countLine(1, 1, 0));
+        assertNull(FieldGuideOptions.countLine(0, -1, -1));
+        // values the page does not offer are the defaults
+        o = FieldGuideOptions.of("curated", "yes", "soldier", "");
+        assertTrue(o.validOnly);
+        assertFalse(o.imagedOnly);
+        assertEquals("worker", o.caste);
+    }
+
+    public void testTheAddressSaysTheChoices() {
+        FieldGuideOptions o = FieldGuideOptions.of("valid", "1", "queen", null);
+        assertTrue(o.validOnly);
+        assertTrue(o.imagedOnly);
+        assertEquals("queen", o.caste);
+        assertTrue(o.filtered());
+        assertEquals("&fgImaged=1&fgCaste=queen", o.params());
+        assertEquals("&fgCaste=male", FieldGuideOptions.of(null, null, "male", null).params());
+        assertEquals("&fgNames=all", FieldGuideOptions.of("all", "0", "worker", null).params());
+    }
+
+    /** A search for queens showed queens (2026-10-27) and still does; Worker is then written in the address. */
+    public void testTheCasteSearchedForIsTheDefault() {
+        FieldGuideOptions o = FieldGuideOptions.of(null, null, null, "queen");
+        assertEquals("queen", o.caste);
+        assertEquals("", o.params());
+        assertEquals("&fgCaste=worker", o.caste("worker").params());
+        assertEquals("", o.caste("worker").caste("queen").params());
+    }
+
+    /** A switch's link is the page's own address with that one choice changed; the other choices stay. */
+    public void testLinksKeepTheOtherChoices() {
+        FieldGuideOptions o = FieldGuideOptions.of("valid", null, "queen", null);
+        // Valid is the default and writes nothing (an old link's fgNames=valid goes)
+        assertEquals(Q + "&fgCaste=queen", o.query(Q + "&fgNames=valid&fgCaste=queen"));
+        assertEquals(Q + "&fgNames=all&fgCaste=queen", o.names(false).query(Q + "&fgNames=valid&fgCaste=queen"));
+        assertEquals(Q + "&fgImaged=1&fgCaste=queen", o.imaged(true).query(Q + "&fgNames=valid&fgCaste=queen"));
+        assertEquals(Q, o.caste("worker").query(Q + "&fgNames=valid&fgCaste=queen"));
+        assertEquals("ticked=1&" + Q, FieldGuideOptions.of(null, null, null, null).query("fgImaged=1&ticked=1&" + Q));
+        assertEquals(Q, FieldGuideOptions.of("all", null, null, null).names(true).query(Q + "&fgNames=all"));
+    }
+
+    /** The tool bar's other views, the way back to all species and Edit search do not carry the field guide's choices. */
+    public void testOtherViewsDoNotGetTheChoices() {
+        String q = "searchMethod=advancedSearch&genus=Mystrium";
+        assertEquals(q, SearchLinks.baseQuery(q + "&output=fieldGuide&fgNames=valid&fgImaged=1&fgCaste=queen"));
+        assertEquals(q, SearchLinks.allQuery(q + "&fgCaste=male&ticked=1"));
+        assertEquals(q + "&output=fieldGuide", SearchLinks.formQuery(q + "&output=fieldGuide&fgNames=valid"));
+        assertTrue(FieldGuideOptions.PARAMS.containsAll(Arrays.asList("fgNames", "fgImaged", "fgCaste")));
+        assertEquals(3, FieldGuideOptions.PARAMS.size());
+    }
+
+    public void testValidLeavesOutMorphospeciesAndIndet() {
+        Set<String> valid = new HashSet<>(Arrays.asList(FieldGuideOptions.key("Mystrium", "barrybressleri"),
+            FieldGuideOptions.key("mystrium", "mysticum"), FieldGuideOptions.key("mystrium", "rogeri")));
+        Set<String> imaged = new HashSet<>();
+        assertEquals(Arrays.asList("barrybressleri", "mysticum", "rogeri"),
+            names(FieldGuideOptions.of("valid", null, null, null).filter(species(), valid, imaged)));
+        // All names: nothing is left out, in the order given
+        assertEquals(5, FieldGuideOptions.of("all", null, null, null).filter(species(), valid, imaged).size());
+    }
+
+    public void testOnlySpeciesWithImages() {
+        Set<String> valid = new HashSet<>(Arrays.asList(FieldGuideOptions.key("mystrium", "mysticum"), FieldGuideOptions.key("mystrium", "rogeri")));
+        Set<String> imaged = new HashSet<>(Arrays.asList(FieldGuideOptions.key("mystrium", "rogeri"), FieldGuideOptions.key("mystrium", "mg01")));
+        assertEquals(Arrays.asList("rogeri", "mg01"), names(FieldGuideOptions.of("all", "1", null, null).filter(species(), valid, imaged)));
+        assertEquals(Arrays.asList("rogeri"), names(FieldGuideOptions.of(null, "1", null, null).filter(species(), valid, imaged)));
+        // a row without a genus or species never matches
+        List<String[]> odd = new ArrayList<>();
+        odd.add(new String[] {null, null, null});
+        assertEquals(0, FieldGuideOptions.of("valid", null, null, null).filter(odd, valid, imaged).size());
+    }
+
+    /** The sentence counts what is left after the filters and says what was left out. */
+    public void testTheNoteCountsAfterTheFilters() {
+        assertNull(FieldGuideOptions.note(200, 200, false, false, 200));
+        assertEquals("This search has 1,412 species; the field guide shows the first 200 by name. Add criteria to the search, or tick species on the Species list, to choose which.",
+            FieldGuideOptions.note(1412, 1412, false, false, 200));
+        assertEquals("This search has 1,104 valid species of 2,087 names; the field guide shows the first 200 by name. Add criteria to the search, or tick species on the Species list, to choose which.",
+            FieldGuideOptions.note(1104, 2087, true, false, 200));
+        assertEquals("This search has 310 species with images of 2,087 names; the field guide shows the first 200 by name. Add criteria to the search, or tick species on the Species list, to choose which.",
+            FieldGuideOptions.note(310, 2087, false, true, 200));
+        assertEquals("The field guide shows the 12 valid species with images of the 15 names of this search.",
+            FieldGuideOptions.note(12, 15, true, true, 200));
+        // Valid is the default, so this sentence is on most guides: short (22 Dec 2026)
+        assertEquals("1 valid species of 2 names. Choose All names to see the others.", FieldGuideOptions.note(1, 2, true, false, 200));
+        assertEquals("14 valid species of 27 names. Choose All names to see the others.", FieldGuideOptions.note(14, 27, true, false, 200));
+        assertNull(FieldGuideOptions.note(15, 15, true, false, 200));
+        assertEquals("None of the 15 names of this search is a valid species with images. Choose All names, or switch off Only species with images, to see them.",
+            FieldGuideOptions.note(0, 15, true, true, 200));
+        assertEquals("The 1 name of this search is not a valid species. Choose All names to see it.", FieldGuideOptions.note(0, 1, true, false, 200));
+        assertEquals("None of the 3 names of this search is a species with images. Switch off Only species with images to see them.",
+            FieldGuideOptions.note(0, 3, false, true, 200));
+        assertNull(FieldGuideOptions.note(0, 0, true, true, 200));
+    }
+
+    /** A species without an image of the caste chosen shows another, named in the words of Compare images. */
+    public void testTheNoteOfAnotherCaste() {
+        assertEquals("No image of a queen: a worker is shown.", FieldGuideOptions.casteNote("queen", "worker", null));
+        assertEquals("No image of a male: a queen is shown.", FieldGuideOptions.casteNote("male", "Queen", "ergatoid"));
+        assertEquals("No image of a worker: a major / soldier is shown.", FieldGuideOptions.casteNote("worker", "worker", "major/soldier"));
+        assertEquals("No image of a queen: a specimen without a caste is shown.", FieldGuideOptions.casteNote("queen", null, null));
+        assertNull(FieldGuideOptions.casteNote("queen", "queen", "alate/dealate"));
+        assertNull(FieldGuideOptions.casteNote("worker", "worker", "normal"));
+    }
+
+    public void testTheWordsOfTheSwitches() {
+        assertEquals("Names", FieldGuideOptions.NAMES_LABEL);
+        assertEquals("Valid", FieldGuideOptions.VALID_LABEL);
+        assertEquals("All names", FieldGuideOptions.ALL_NAMES_LABEL);
+        assertEquals("Only species with images", FieldGuideOptions.IMAGED_LABEL);
+        assertEquals("Caste", FieldGuideOptions.CASTE_LABEL);
+        assertEquals("Worker", FieldGuideOptions.casteLabel("worker"));
+        assertEquals("Queen", FieldGuideOptions.casteLabel("queen"));
+        assertEquals("Male", FieldGuideOptions.casteLabel("male"));
+        assertEquals(Arrays.asList("worker", "queen", "male"), FieldGuideOptions.CASTES);
+    }
+}

@@ -228,8 +228,8 @@ public class TypeOfSearchTest extends TestCase {
 
     public void testTheSearchLine() {
         assertEquals("Type of Cataulacus regularis", TypeOf.line("cataulacus regularis"));
-        assertEquals("Type of one of 2 names (Cataulacus regularis, Mystrium rogeri)", TypeOf.line("Cataulacus regularis\nMystrium rogeri"));
-        assertEquals("Type of one of 4 names (Aa bb, Cc dd, Ee ff, ...)", TypeOf.line("Aa bb, Cc dd, Ee ff, Gg hh"));
+        assertEquals("Type of 2 names: Cataulacus regularis, Mystrium rogeri", TypeOf.line("Cataulacus regularis\nMystrium rogeri"));
+        assertEquals("Type of 4 names: Aa bb, Cc dd, Ee ff, ...", TypeOf.line("Aa bb, Cc dd, Ee ff, Gg hh"));
         assertNull(TypeOf.line(""));
     }
 }

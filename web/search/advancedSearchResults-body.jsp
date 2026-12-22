@@ -208,7 +208,7 @@ if (size < 1) { %>
              and Next are repeated under the list. --%>
         <style>#search_count_row { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 20px; } #search_count_row h2, #search_count_row .search_pager { margin:0 !important; float:none; }</style>
         <div id="search_count_row">
-        <h2 class="display_count"><%= showingHtml %> Specimens<% if (searchPaging != null) { %> (<span class="numbers"><%= imagedSpecimenCount %></span> imaged on this page)<% } else if (imagedSpecimenCount > 0) { %> (<span class="numbers"><%= imagedSpecimenCount %></span> imaged)<% } %></h2>
+        <h2 class="display_count"><%= showingHtml %> specimens<% if (searchPaging != null) { %> (<span class="numbers"><%= imagedSpecimenCount %></span> imaged on this page)<% } else if (imagedSpecimenCount > 0) { %> (<span class="numbers"><%= imagedSpecimenCount %></span> imaged)<% } %></h2>
 <%@ include file="/search/searchPager.jsp" %>
         </div>
     <%-- The old second row (Compare Images, Map Results, Create Field Guide, Download Data and their "select rows"

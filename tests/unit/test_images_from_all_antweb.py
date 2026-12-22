@@ -28,9 +28,11 @@ def test_the_switch_and_its_words():
     m = re.search(r'<div class="ci_group" id="ci_from"[^>]*>(.*?)</div>', page, re.S)
     assert m, "no Images from group among the controls"
     group = m.group(1)
-    assert ">Images from<" in group
-    assert re.search(r'<button type="button" id="ci_from_all" data-from="all"[^>]*>All AntWeb</button>', group)
-    assert re.search(r'<button type="button" id="ci_from_search" data-from="search"[^>]*>This search only</button>', group)
+    # "From: This search | All of AntWeb" (wording review, 22 Dec 2026; was "Images from: All AntWeb | This search only")
+    assert ">From<" in group
+    assert re.search(r'<button type="button" id="ci_from_all" data-from="all"[^>]*>All of AntWeb</button>', group)
+    assert re.search(r'<button type="button" id="ci_from_search" data-from="search"[^>]*>This search</button>', group)
+    assert group.index('id="ci_from_search"') < group.index('id="ci_from_all"')
     # inside the controls, which wrap at phone width
     controls = page[page.index('<div id="ci_controls">'):page.index('<p class="ci_help">')]
     assert 'id="ci_from"' in controls
@@ -59,13 +61,14 @@ def test_the_choice_is_kept_in_the_address_default_all():
 def test_a_line_under_the_heading_says_which():
     page = read(*PAGE)
     assert '<p id="ci_from_line" class="ci_search" hidden></p>' in page
-    assert "'Species of this search; images from all of AntWeb.'" in page
-    assert "'Species of this search; images from this search only.'" in page
+    # wording review, 22 Dec 2026 (was "Species of this search; images from all of AntWeb.")
+    assert "'Images from all of AntWeb; a specimen this search finds is marked \"in this search\".'" in page
+    assert "'Images of the specimens this search finds.'" in page
 
 
 def test_specimens_of_the_search_are_marked():
     page = read(*PAGE)
-    assert "ci_insearch" in page and "'this search'" in page
+    assert "ci_insearch" in page and "'in this search'" in page
     assert "sp.inSearch" in page
 
 

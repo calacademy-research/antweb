@@ -19,10 +19,15 @@ def test_comoros_and_mayotte_species_table():
     head = html[html.index('id="taxon_table"'):html.index("</thead>")]
     for col in ("Species", "Specimens", "Imaged", "Types", "Comoros", "Mayotte"):
         assert ">%s</th>" % col in head, col
-    m = re.search(r'id="tt_summary">(\d+) species: (\d+) named, (\d+) morphospecies(?:, (\d+) not identified to species)?\.', html)
+    # the count is in the heading ("N species (from M specimens)"), the summary starts at its parts, and a part with
+    # zero is left out (wording review, 22 Dec 2026)
+    head = re.search(r'<h2 class="display_count">\s*([\d,]+) species \(from [\d,]+ specimens\)', html)
+    assert head, "no heading with the number of species in lower case"
+    total = int(head.group(1).replace(",", ""))
+    m = re.search(r'id="tt_summary">(?:([\d,]+) named)?(?:, )?(?:([\d,]+) morphospecies)?(?:, )?(?:([\d,]+) not identified to species)?\.', html)
     assert m, "no summary line"
-    total, named, morpho = map(int, m.groups()[:3])
-    indet = int(m.group(4) or 0)
+    assert 'id="tt_summary">%s species' % head.group(1) not in html and " 0 " not in re.search(r'id="tt_summary">([^<]*)<', html).group(1)
+    named, morpho, indet = (int((g or "0").replace(",", "")) for g in m.groups())
     assert total == named + morpho + indet and total > 50, m.group(0)
     assert indet > 0, "the (indet) names of Comoros are counted as named species"  # eye check 19 Dec
     rows = html[html.index("<tbody>"):html.index("</tbody>")].count('<tr class="tt_row">')

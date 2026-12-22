@@ -54,7 +54,8 @@ def test_02_one_is_singular():
     assert 'placeImages.labelOnlySpecimens == 1 ? "specimen" : "specimens"' in place
     search = read("src/org/calacademy/antweb/search/SearchAction.java")
     assert 'taxonList.size() + " " + Rank.getPluralRank(resultRank)' not in search
-    assert "Rank.getRankLabel(resultRank, taxonList.size())" in search
+    assert "SearchLinks.listHeading(resultRank, taxonList == null ? null : taxonList.size(), resultSetSize)" in search
+    assert "Rank.getRankLabel(resultRank, taxa)" in read("src/org/calacademy/antweb/search/SearchLinks.java")
 
 
 def test_03_map_numbers_line():
@@ -175,8 +176,10 @@ def test_12_thousands_separators():
         assert "Formatter.commaFormat(overview.%s())" % getter in lists, getter
     search = read("src/org/calacademy/antweb/search/SearchAction.java")
     assert '" (from " + resultSetSize + " specimens)."' not in search and 'resultSetSize + " specimens" + greaterThanModifier' not in search
-    assert search.count("Formatter.commaFormat(resultSetSize)") == 2
-    assert "Formatter.commaFormat(taxonList.size())" in search
+    # the heading of a list by taxon is written by SearchLinks.listHeading since 22 Dec 2026 (lower case nouns)
+    assert search.count("Formatter.commaFormat(resultSetSize)") == 1 and "SearchLinks.listHeading(" in search
+    links = read("src/org/calacademy/antweb/search/SearchLinks.java")
+    assert "Formatter.commaFormat(taxa)" in links and "Formatter.commaFormat(specimens)" in links
 
 
 def test_13_status_page_text():
