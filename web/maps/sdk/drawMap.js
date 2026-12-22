@@ -275,7 +275,7 @@
         + "font:12px/1.5 sans-serif;max-height:240px;overflow:auto";
       div.innerHTML = legend.map(([name, c, k]) => `<div><span style="display:inline-block;width:10px;height:10px;`
         + `border-radius:50%;background:${c};margin-right:6px;vertical-align:-1px"></span>`
-        + `${OTHER_LINE.test(name) ? esc(name) : sciNameHtml(name)} <span style="color:#666">(${k} ${k === 1 ? "site" : "sites"})</span></div>`).join("");
+        + `${OTHER_LINE.test(name) ? esc(name) : sciNameHtml(name)} <span style="color:#666">(${k} ${k === 1 ? "locality" : "localities"})</span></div>`).join("");
       return div;
     };
     box.addTo(bucket.map);

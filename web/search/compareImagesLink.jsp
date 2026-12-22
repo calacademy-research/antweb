@@ -13,6 +13,8 @@
     if (ciQuery != null && ciQuery.contains("searchMethod=")) {
         // A view of ticked names (ticked=1, 2026-12-21): its other views stay marked so, and a line says so with a
         // link back to the species list of the whole search (the name criteria it had before the ticks: allName).
+        // The link reads "Show all species of the search" (wording review, 22 Dec 2026): the number of species of
+        // the whole search is not known on a view of the ticked names without a query of its own.
         boolean ciTicked = "1".equals(request.getParameter("ticked"));
         String ciAllQuery = ciTicked ? org.calacademy.antweb.search.SearchLinks.allQuery(ciQuery) : null;
         // a choice of View images' switch (one=0 all specimens, one=1) is kept from view to view (2026-12-22)
@@ -29,7 +31,7 @@
 <%@ include file="/search/searchSummary.jsp" %>
 <%      if (ciTicked) {
             int ciTickedNames = org.calacademy.antweb.search.GenericSearch.searchEntries("sp.taxon_name", request.getParameter("name")).size(); %>
-<p id="ticked_note" style="clear:both; margin:6px 0 8px; padding:6px 10px; border-left:4px solid #556b83; background:#eef2f6; font-size:14px;">Showing only the <%= String.format("%,d", ciTickedNames) %> ticked name<%= ciTickedNames == 1 ? "" : "s" %>. <a id="back_to_all" href="<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.AntwebProps.getDomainApp() + "/advancedSearch.do?" + ciAllQuery + "&resultRank=species&output=list") %>">Back to all species of the search</a></p>
+<p id="ticked_note" style="clear:both; margin:6px 0 8px; padding:6px 10px; border-left:4px solid #556b83; background:#eef2f6; font-size:14px;">Showing only the <%= String.format("%,d", ciTickedNames) %> ticked name<%= ciTickedNames == 1 ? "" : "s" %>. <a id="back_to_all" href="<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.AntwebProps.getDomainApp() + "/advancedSearch.do?" + ciAllQuery + "&resultRank=species&output=list") %>">Show all species of the search</a></p>
 <%      } %>
 <style>
 .compare_images_bar { clear: both; margin: 10px 0 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
@@ -70,8 +72,15 @@
     <a id="tb_download" class="tb_button" rel="nofollow" href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;resultRank=<%= org.calacademy.antweb.util.Html.escAttr(ciFileRank) %>&amp;output=download" title="<%= ciFileTitle %>">Download</a>
   </span>
 </nav>
-<%      if (ciByTaxon) { %>
-<p id="tb_download_more" style="margin:0 0 6px; font-size:13px;"><a id="tb_download_specimens" rel="nofollow" href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;resultRank=specimen&amp;output=download" title="One row per specimen, as a tab-delimited file<%= ciUpTo %>.">Download specimen records</a></p>
+<%      if (ciByTaxon) {
+            // "Download the 463 specimen records" (wording review, 22 Dec 2026): the specimens of the search, the
+            // number of the heading "(from 463 specimens)", from the rows this request's search made
+            Object ciResults = org.calacademy.antweb.search.SearchState.get(request, "advancedSearchResults");
+            int ciSpecimens = ciResults instanceof org.calacademy.antweb.search.AdvancedSearchResults && ((org.calacademy.antweb.search.AdvancedSearchResults) ciResults).getResults() != null
+                ? ((org.calacademy.antweb.search.AdvancedSearchResults) ciResults).getResults().size() : 0;
+            String ciRecords = ciSpecimens == 1 ? "Download the 1 specimen record"
+                : ciSpecimens > 1 ? "Download the " + String.format("%,d", ciSpecimens) + " specimen records" : "Download the specimen records"; %>
+<p id="tb_download_more" style="margin:0 0 6px; font-size:13px;"><a id="tb_download_specimens" rel="nofollow" href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;resultRank=specimen&amp;output=download" title="One row per specimen, as a tab-delimited file<%= ciUpTo %>."><%= ciRecords %></a></p>
 <%      }
         // the specimen list knows how many the search finds: say when the file will not hold them all
         if (ciPaging instanceof org.calacademy.antweb.search.SearchPaging) {
@@ -112,7 +121,7 @@ function tbTickedChanged() {
   var n = tbTicked().length;
   [['tb_view_images', 'View images'], ['tb_map', 'Map'], ['tb_compare_images', 'Compare images'], ['tb_field_guide', 'Field guide']].forEach(function (b) {
     var el = document.getElementById(b[0]);
-    if (el) el.textContent = n ? b[1] + ' (' + n + ')' : b[1];
+    if (el) el.textContent = n ? b[1] + ' (' + n + ' ticked)' : b[1];
   });
 }
 </script>

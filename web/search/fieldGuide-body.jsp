@@ -44,12 +44,12 @@
    boolean from_search = false;
    String search_title = "";
    if (requestUri == null) requestUri = "";
-   // The field guide of a search from its address (SearchAction.doFieldGuide, 2026-12-21): "Field guide"; of ticked
-   // species, it says so. The field guide of rows posted from a result list (fieldGuideResults.do) keeps its title.
+   // The field guide of a search from its address (SearchAction.doFieldGuide, 2026-12-21): always "Field guide" (the
+   // notice of the tool bar says when it is of ticked names, wording review 22 Dec 2026). The field guide of rows posted from a result list (fieldGuideResults.do) keeps its title.
    boolean fgOfSearch = request.getAttribute("fieldGuideOfSearch") != null;
    if (fgOfSearch) {
        from_search = true;
-       search_title = request.getAttribute("fieldGuideTicked") != null ? "Field guide of the ticked species" : "Field guide";
+       search_title = "Field guide";
    } else if ("".equals(requestUri)) {
        from_search = true;
        // "selected results" only where rows were ticked (FieldGuideResultsAction, 2026-12-21)
@@ -73,7 +73,7 @@
 <%@ include file="/search/compareImagesLink.jsp" %>
 <%-- The guide's options (Brian Fisher, 2026-12-22), one row under the tool bar: Names, Only species with images,
      Caste. Links: the choice is a parameter of the address (FieldGuideOptions: fgNames, fgImaged, fgCaste; a default
-     writes nothing) and each link keeps the other choices; the tool bar's other views drop them (SearchLinks). The
+     writes nothing: Valid names since 22 Dec 2026, All names writes fgNames=all) and each link keeps the other choices; the tool bar's other views drop them (SearchLinks). The
      look is the switch of View images and of a place's Images tab (.fourth_switch, common/smallMap.css). Only the
      field guide of a search run from its address has them (fieldGuide.do, of a taxon or a place, does not). --%>
 <%
@@ -84,6 +84,10 @@
        String fgOn = " aria-current=\"true\"";
 %>
 <link rel="stylesheet" type="text/css" href="<%= AntwebProps.getDomainApp() %><%= org.calacademy.antweb.util.Asset.url(application, "/common/smallMap.css") %>">
+<%-- the count line (22 Dec 2026): the species of the search, before the guide's own choices (FieldGuideOptions.countLine) --%>
+<%     if (request.getAttribute("fieldGuideCounts") != null) { %>
+<p id="fg_counts" style="clear:both; margin:6px 0 0; color:#444; font-size:13px;"><%= Html.esc((String) request.getAttribute("fieldGuideCounts")) %></p>
+<%     } %>
 <div id="fg_options" style="clear:both; display:flex; flex-wrap:wrap; align-items:center; gap:8px 24px; margin:8px 0;">
   <span id="fg_names" role="group" aria-label="<%= FieldGuideOptions.NAMES_LABEL %>"><span class="view-switch-label"><%= FieldGuideOptions.NAMES_LABEL %> <a id="fg_names_help" href="<%= AntwebProps.getDomainApp() %>/statusDisplayPage.do" target="new" title="What the name statuses (valid, morphospecies, indet ...) mean">?</a>:</span><span class="fourth_switch"><a id="fg_names_valid" rel="nofollow"<%= fgOptions.validOnly ? fgOn : "" %> title="<%= Html.escAttr(FieldGuideOptions.VALID_TITLE) %>" href="<%= Html.escAttr(fgHere + fgOptions.names(true).query(fgQuery)) %>"><%= FieldGuideOptions.VALID_LABEL %></a><a id="fg_names_all" rel="nofollow"<%= fgOptions.validOnly ? "" : fgOn %> title="<%= Html.escAttr(FieldGuideOptions.ALL_NAMES_TITLE) %>" href="<%= Html.escAttr(fgHere + fgOptions.names(false).query(fgQuery)) %>"><%= FieldGuideOptions.ALL_NAMES_LABEL %></a></span></span>
   <span id="fg_images"><span class="fourth_switch"><a id="fg_imaged" rel="nofollow" role="button" aria-pressed="<%= fgOptions.imagedOnly %>"<%= fgOptions.imagedOnly ? fgOn : "" %> title="<%= Html.escAttr(FieldGuideOptions.IMAGED_TITLE) %>" href="<%= Html.escAttr(fgHere + fgOptions.imaged(!fgOptions.imagedOnly).query(fgQuery)) %>"><%= FieldGuideOptions.IMAGED_LABEL %></a></span></span>

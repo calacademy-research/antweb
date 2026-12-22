@@ -78,7 +78,8 @@ public final class MapResultsAction extends ResultsAction {
             DataSource dataSource = getDataSource(request,"conPool");
             connection = DBUtil.getConnection(dataSource, dbMethodName);
             String title = SearchLinks.viewHeading("map", null);   // "Map"
-            map = getMap(searchResults, taxonList, chosenList, resultRank, output, title, true, connection);
+            // the rows ticked on the result list: names the visitor chose
+            map = getMap(searchResults, taxonList, chosenList, resultRank, output, title, true, chosenList != null && !chosenList.isEmpty(), connection);
         } catch (IndexOutOfBoundsException e2) {
 		  String message = "Case#:" + AntwebUtil.getCaseNumber() + " e:" + Html.esc(e2) + " target:" + Html.esc(HttpUtil.getTarget(request));
 		  s_log.warn("execute() message:" + message);
@@ -118,15 +119,16 @@ public final class MapResultsAction extends ResultsAction {
 
     public Map getMap(ArrayList<ResultItem> searchResults, ArrayList<ResultItem> taxonList, ArrayList<String> chosenList, String resultRank
       , String output, String title, Connection connection) {
-        return getMap(searchResults, taxonList, chosenList, resultRank, output, title, false, connection);
+        return getMap(searchResults, taxonList, chosenList, resultRank, output, title, false, false, connection);
     }
 
     /**
-     * withNames: the map's line leads with the number of names mapped ("26 names: ...", the maps of a search and of
-     * ticked rows; the stored maps of museums and places keep their line).
+     * withNames: the map's line leads with the number of species mapped ("26 species: ...", the maps of a search and
+     * of ticked rows; the stored maps of museums and places keep their line). ticked: the map is of names the visitor
+     * ticked, and says "3 names: ..." (Map.namesLine).
      */
     public Map getMap(ArrayList<ResultItem> searchResults, ArrayList<ResultItem> taxonList, ArrayList<String> chosenList, String resultRank
-      , String output, String title, boolean withNames, Connection connection) {
+      , String output, String title, boolean withNames, boolean ticked, Connection connection) {
         Map map = null;
 		boolean mapLocalities = false;
         String titleAddendum = "";
@@ -197,7 +199,7 @@ public final class MapResultsAction extends ResultsAction {
 
 		// "26 names: 4,524 specimens at 401 localities; ..." (2026-12-22): counted from the rows held here, no query
 		if (withNames && mappedCodes != null && map.getSubtitle() != null)
-		    map.setSubtitle(Map.namesLine(namesMapped(mappedCodes, searchResults), map.getSubtitle()));
+		    map.setSubtitle(Map.namesLine(namesMapped(mappedCodes, searchResults), ticked, map.getSubtitle()));
 
 		map.setTitle(title);
 		if (titleEnd.length() > 0) map.setNote(titleEnd);

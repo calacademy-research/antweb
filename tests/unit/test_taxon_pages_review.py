@@ -63,7 +63,7 @@ def run_maps(calls):
 def legend_names(legend_html):
     """The names of a legend, in order, without their tags and site counts."""
     rows = re.findall(r"<div>(.*?)</div>", legend_html)
-    return [re.sub(r"\s*\(\d[\d,]* sites?\)$", "", re.sub(r"<[^>]+>", "", row)).strip() for row in rows]
+    return [re.sub(r"\s*\(\d[\d,]* localit(?:y|ies)\)$", "", re.sub(r"<[^>]+>", "", row)).strip() for row in rows]
 
 
 DOMAIN = "'https://www.antweb.org/'"

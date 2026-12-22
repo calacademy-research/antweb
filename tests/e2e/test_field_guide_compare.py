@@ -129,14 +129,19 @@ def test_field_guide_options_row():
     row = row[:row.index("</div>")]
     for word in ("Names", ">Valid<", ">All names<", ">Only species with images<", "Caste", ">Worker<", ">Queen<", ">Male<"):
         assert word in row, f"the row of options lacks {word}"
-    # the defaults are marked: All names, Worker; the links carry the choice and keep the search
-    assert re.search(r'id="fg_names_all"[^>]*aria-current="true"', row), "All names is not marked as the default"
+    # the defaults are marked: Valid (since 22 Dec 2026; before, All names), Worker; the links carry the choice and keep the search
+    assert re.search(r'id="fg_names_valid"[^>]*aria-current="true"', row), "Valid is not marked as the default"
+    assert not re.search(r'id="fg_names_all"[^>]*aria-current="true"', row)
+    counts = re.search(r'<p id="fg_counts"[^>]*>([^<]*)</p>', r.text)
+    assert counts and re.match(r"[\d,]+ species", counts.group(1)), "no count line under the tool bar"
+    assert r.text.index('id="fg_counts"') < r.text.index('id="fg_options"')
     assert re.search(r'id="fg_caste_worker"[^>]*aria-current="true"', row), "Worker is not marked as the default"
     assert not re.search(r'id="fg_imaged"[^>]*aria-current="true"', row)
-    valid = re.search(r'id="fg_names_valid"[^>]*href="([^"]*)"', row).group(1)
-    assert "fgNames=valid" in valid and "output=fieldGuide" in valid and "genus=Mystrium" in valid
+    every = re.search(r'id="fg_names_all"[^>]*href="([^"]*)"', row).group(1)
+    assert "fgNames=all" in every and "output=fieldGuide" in every and "genus=Mystrium" in every
+    assert "fgNames" not in re.search(r'id="fg_names_valid"[^>]*href="([^"]*)"', row).group(1), "the default is written in the address"
     # the tool bar's other views do not carry the field guide's choices
-    path = SEARCH_FIELD_GUIDE + "&fgNames=valid&fgImaged=1&fgCaste=queen"
+    path = SEARCH_FIELD_GUIDE + "&fgNames=all&fgImaged=1&fgCaste=queen"
     r = fetch(path)
     assert_ok(r, path)
     bar = r.text[r.text.index('id="results_tool_bar"'):]
@@ -144,18 +149,21 @@ def test_field_guide_options_row():
     assert "fgNames" not in bar and "fgImaged" not in bar and "fgCaste" not in bar
     row = r.text[r.text.index('id="fg_options"'):]
     row = row[:row.index("</div>")]
-    for id_ in ("fg_names_valid", "fg_imaged", "fg_caste_queen"):
+    for id_ in ("fg_names_all", "fg_imaged", "fg_caste_queen"):
         assert re.search(r'id="%s"[^>]*aria-current="true"' % id_, row), f"{id_} is not marked"
     # each switch keeps the other choices
     male = re.search(r'id="fg_caste_male"[^>]*href="([^"]*)"', row).group(1)
-    assert "fgCaste=male" in male and "fgNames=valid" in male and "fgImaged=1" in male
+    assert "fgCaste=male" in male and "fgNames=all" in male and "fgImaged=1" in male
 
 
 def test_field_guide_valid_names_only():
-    everything = _entries(fetch(SEARCH_FIELD_GUIDE).text)
-    r = fetch(SEARCH_FIELD_GUIDE + "&fgNames=valid")
-    assert_ok(r, SEARCH_FIELD_GUIDE + "&fgNames=valid")
+    everything = _entries(fetch(SEARCH_FIELD_GUIDE + "&fgNames=all").text)
+    r = fetch(SEARCH_FIELD_GUIDE)   # Valid is the default (22 Dec 2026)
+    assert_ok(r, SEARCH_FIELD_GUIDE)
     valid = _entries(r.text)
+    assert [n for n, _, _, _ in _entries(fetch(SEARCH_FIELD_GUIDE + "&fgNames=valid").text)] == [n for n, _, _, _ in valid], "an old link with fgNames=valid shows another guide"
+    if len(valid) < len(everything):
+        assert re.search(r"[\d,]+ valid species of [\d,]+ names?\. Choose All names to see the others\.", r.text), "no sentence on the names left out"
     assert 3 <= len(valid) <= len(everything), (len(valid), len(everything))
     for name, _, _, _ in valid:
         assert "(indet)" not in name, f"Valid shows {name}"

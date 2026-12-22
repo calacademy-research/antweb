@@ -85,7 +85,7 @@ def test_a_large_search_stays_paged():
 def test_rows_show_how_the_specimen_was_chosen():
     view = by_specimen(read(*PAGE))
     assert "'ci_picked', 'picked'" in view and "'ci_suggested', 'suggested'" in view
-    assert "'ci_insearch', 'this search'" in view
+    assert "'ci_insearch', 'in this search'" in view
 
 
 def test_flow_doc_describes_it():

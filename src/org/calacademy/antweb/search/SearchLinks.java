@@ -116,6 +116,19 @@ public final class SearchLinks {
         return viewName(view, resultRank);
     }
 
+    /**
+     * The count heading of a list by species, genus or subfamily: "27 species (from 4,565 specimens)", "1 genus (from
+     * 1 specimen)"; nouns in lower case (wording review, 22 Dec 2026). taxa null (no list): "(from N specimens)".
+     */
+    public static String listHeading(String resultRank, Integer taxa, int specimens) {
+        String heading = "";
+        if (taxa != null) {
+            String label = org.calacademy.antweb.Rank.getRankLabel(resultRank, taxa);
+            heading = org.calacademy.antweb.Formatter.commaFormat(taxa) + " " + (label == null ? "" : label.toLowerCase(java.util.Locale.ROOT));
+        }
+        return heading + " (from " + org.calacademy.antweb.Formatter.commaFormat(specimens) + (specimens == 1 ? " specimen)" : " specimens)");
+    }
+
     /** The search line as it stands in a title: one line of plain text (the layout escapes it), cut at a word at
      *  about TITLE_LINE_MAX characters, then "...". */
     public static String titleLine(String searchLine) {

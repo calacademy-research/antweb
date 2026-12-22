@@ -9,8 +9,9 @@ import java.util.Set;
  * The options at the top of the field guide of a search (2026-12-22, Brian Fisher): "Names: Valid | All names"
  * (Valid: only names whose taxon is valid, so no morphospecies codes and no "(indet)" names), "Only species with
  * images" and "Caste: Worker | Queen | Male" (which specimen pictures each species). The choices are parameters of
- * the address (fgNames=valid, fgImaged=1, fgCaste=queen|male); a default writes nothing: all names, with or without
- * images, the caste searched for, else workers (the field guide before these options). The switches' links keep the
+ * the address (fgNames=all, fgImaged=1, fgCaste=queen|male); a default writes nothing: valid names (since the
+ * wording review of 22 Dec 2026: the guide started with "(indet)"; before, all names), with or without images, the
+ * caste searched for, else workers. The switches' links keep the
  * other choices (query); the tool bar's other views drop all three (SearchLinks). The 200-species limit and its
  * sentence apply after the filters (filter, note). Pure: no database, nothing from the session. The rows read for it:
  * FieldGuideResultsAction.speciesInfo and castesOf. Used by SearchAction.doFieldGuide and search/fieldGuide-body.jsp.
@@ -57,7 +58,7 @@ public final class FieldGuideOptions {
     public static FieldGuideOptions of(String fgNames, String fgImaged, String fgCaste, String searchCaste) {
         String byDefault = FieldGuideResultsAction.fieldGuideCaste(null, searchCaste);
         String caste = fgCaste != null && CASTES.contains(fgCaste) ? fgCaste : byDefault;
-        return new FieldGuideOptions("valid".equals(fgNames), "1".equals(fgImaged), caste, byDefault);
+        return new FieldGuideOptions(!"all".equals(fgNames), "1".equals(fgImaged), caste, byDefault);
     }
 
     /** A filter is on: fewer names than the search has may be shown. */
@@ -79,7 +80,7 @@ public final class FieldGuideOptions {
 
     /** These choices as parameters, each with its "&"; a default writes nothing. */
     public String params() {
-        return (validOnly ? "&" + NAMES + "=valid" : "") + (imagedOnly ? "&" + IMAGED + "=1" : "")
+        return (validOnly ? "" : "&" + NAMES + "=all") + (imagedOnly ? "&" + IMAGED + "=1" : "")
             + (caste.equals(defaultCaste) ? "" : "&" + CASTE + "=" + caste);
     }
 
@@ -147,7 +148,22 @@ public final class FieldGuideOptions {
             if (all == 1) return "The 1 name of this search is not a " + what + ". " + undo + " to see it.";
             return String.format("None of the %,d names of this search is a %s. %s to see them.", all, what, undo);
         }
+        // Valid is the default, so most guides have this sentence: short (22 Dec 2026)
+        if (!imagedOnly) return String.format("%,d valid species of %,d name%s. Choose %s to see the others.", kept, all, all == 1 ? "" : "s", ALL_NAMES_LABEL);
         return String.format("The field guide shows the %,d %s of the %,d name%s of this search.", kept, what, all, all == 1 ? "" : "s");
+    }
+
+    /**
+     * The count line under the tool bar of the guide: "27 species \u00b7 4,565 specimens \u00b7 13 with images". species: the
+     * species of the search before the guide's own filters. A part that is not known (below 0) is left out; no
+     * species: null.
+     */
+    public static String countLine(int species, int specimens, int imaged) {
+        if (species <= 0) return null;
+        StringBuilder b = new StringBuilder(String.format(Locale.US, "%,d species", species));
+        if (specimens >= 0) b.append(String.format(Locale.US, " \u00b7 %,d %s", specimens, specimens == 1 ? "specimen" : "specimens"));
+        if (imaged >= 0) b.append(String.format(Locale.US, " \u00b7 %,d with images", imaged));
+        return b.toString();
     }
 
     /** The word of a switch for a caste: "Worker", "Queen", "Male". */

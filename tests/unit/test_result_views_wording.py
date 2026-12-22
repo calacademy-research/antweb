@@ -42,12 +42,13 @@ def test_2_the_field_guide_heading_is_always_field_guide():
 def test_3_the_ticked_notice_leads_back_with_show_all_species():
     bar = read(*BAR)
     assert "Back to all species of the search" not in bar
-    assert re.search(r'<a id="back_to_all" href="[^>]*>Show all (<%=[^>]*%> )?species( of the search)?</a>', bar), "no Show all ... species link"
+    # the number of species of the whole search is not known on a view of the ticked names without a query: no number
+    assert re.search(r'<a id="back_to_all" href="<%= [^\n]*? %>">Show all species of the search</a>', bar), "no Show all species of the search link"
 
 
 def test_4_the_map_says_localities():
     java = read("src", "org", "calacademy", "antweb", "Map.java")
-    assert "points on the map" not in java and "drawn once at each place" not in java
+    assert '%s on the map' not in java and "drawn once at each place" not in java
     assert "One dot per species at each locality." in java
     js = read("web", "maps", "sdk", "drawMap.js")
     assert '"locality" : "localities"' in js and '"site" : "sites"' not in js
@@ -112,7 +113,8 @@ def test_12_zoom_all_to_one_part():
 def test_13_download_the_n_specimen_records():
     bar = read(*BAR)
     assert ">Download specimen records<" not in bar
-    assert "Download the <%= " in bar and " specimen record" in bar
+    assert '"Download the " + String.format("%,d", ciSpecimens) + " specimen records"' in bar and '"Download the 1 specimen record"' in bar
+    assert 'title="One row per specimen, as a tab-delimited file<%= ciUpTo %>."><%= ciRecords %></a>' in bar
 
 
 def test_14_no_source_in_the_status_icon_title():

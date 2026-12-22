@@ -263,7 +263,7 @@ def test_search_counts_agree():
     if imaged:
         assert int(imaged.group(1)) <= last - first + 1, imaged.group(0)
     by_taxon = _get(SEARCH + "&resultRank=species", s)
-    t = re.search(r"([\d,]+) Species \(from ([\d,]+) specimens?\)", _text(by_taxon))
+    t = re.search(r"([\d,]+) [Ss]pecies \(from ([\d,]+) specimens?\)", _text(by_taxon))
     if t:
         species, specimens = _n(t.group(1)), _n(t.group(2))
         assert species <= specimens, t.group(0)

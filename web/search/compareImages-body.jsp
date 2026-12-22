@@ -152,13 +152,15 @@
   <div class="ci_group" id="ci_castes" role="group" aria-label="Caste"><span class="ci_label">Caste</span></div>
   <div class="ci_group"><button type="button" id="ci_one" aria-pressed="false" title="Only the specimen picked for each species and caste (or the one AntWeb suggests), so the columns line up">One per species</button></div>
   <%-- Images from (Brian Fisher, 2026-12-22): shown when the search has a place (data.imagesFrom); the choice is the
-       address parameter imagesFrom (search; All AntWeb, the default, is not written), so the page is read again --%>
-  <div class="ci_group" id="ci_from" role="group" aria-label="Images from" style="display:none"><span class="ci_label">Images from</span><button type="button" id="ci_from_all" data-from="all" aria-pressed="false" title="Every imaged specimen in AntWeb of the species this search finds">All AntWeb</button><button type="button" id="ci_from_search" data-from="search" aria-pressed="false" title="Only the specimens this search finds">This search only</button></div>
-  <div class="ci_group"><button type="button" id="ci_zoom" aria-pressed="false" title="Draw a box on one image (around the eye, say): every image of that view zooms to the same part">Zoom to an area</button><button type="button" id="ci_unzoom" hidden>Whole images</button></div>
+       address parameter imagesFrom (search; All of AntWeb, the default, is not written), so the page is read again.
+       Label "From", the choices "This search | All of AntWeb" in that order, the second pressed by default (wording
+       review, 22 Dec 2026; before "Images from: All AntWeb | This search only") --%>
+  <div class="ci_group" id="ci_from" role="group" aria-label="Images from" style="display:none"><span class="ci_label">From</span><button type="button" id="ci_from_search" data-from="search" aria-pressed="false" title="Only specimens this search finds">This search</button><button type="button" id="ci_from_all" data-from="all" aria-pressed="false" title="Every imaged specimen of these species, from anywhere">All of AntWeb</button></div>
+  <div class="ci_group"><button type="button" id="ci_zoom" aria-pressed="false" title="Draw a box on one image (around the eye, say): every image of that view zooms to the same part">Zoom all to one part</button><button type="button" id="ci_unzoom" hidden>Whole images</button></div>
   <div class="ci_group"><label class="ci_label" for="ci_size">Image size</label><input type="range" id="ci_size" min="140" max="1200" step="20"></div>
 </div>
 
-<p class="ci_help">Click an image to enlarge it<span class="ci_keys">; the arrow keys then step to the next species or specimen</span>. To compare one part (the eye, say), press Zoom to an area and draw a box on any image: every image of that view zooms to the same part of its photo; drag an image to adjust it. The specimens picked to stand for each species come first in each column; where none was picked, AntWeb suggests one (a full set of views, not a type where possible). Then type specimens.</p>
+<p class="ci_help">Click an image to enlarge it<span class="ci_keys">; the arrow keys then step to the next species or specimen</span>. To compare one part (the eye, say), press Zoom all to one part and draw a box on any image: every image of that view zooms to the same part of its photo; drag an image to adjust it. The specimens picked to stand for each species come first in each column; where none was picked, AntWeb suggests one (a full set of views, not a type where possible). Then type specimens.</p>
 
 <div id="compare_images" tabindex="0"><div class="ci_grid"></div></div>
 <div id="ci_enlarged" hidden role="dialog" aria-label="Enlarged image">
@@ -173,9 +175,9 @@
 (function () {
   var data = JSON.parse(document.getElementById('compare_images_data').textContent);
   if (data.imagesFrom) fromSwitch();
-  // Images from: All AntWeb | This search only (Brian Fisher, 2026-12-22: "if you are trying to ID a species known
+  // From: This search | All of AntWeb (Brian Fisher, 2026-12-22: "if you are trying to ID a species known
   // from Mayotte you would want to see all images for those species ... that should be the default"). The server
-  // reads the images, so a choice opens the same address with imagesFrom=search, or without it (All AntWeb); what
+  // reads the images, so a choice opens the same address with imagesFrom=search, or without it (All of AntWeb); what
   // stands after "#" (view, caste, size) is kept. A line under the heading says which.
   function fromSwitch() {
     var all = data.imagesFrom === 'all';
@@ -192,8 +194,9 @@
       });
     });
     var said = document.getElementById('ci_from_line');
-    said.textContent = all ? 'Species of this search; images from all of AntWeb.' : 'Species of this search; images from this search only.';
-    if (all && !data.chooser) said.textContent += ' A specimen the search itself finds is marked "this search".';
+    said.textContent = !all ? 'Images of the specimens this search finds.'
+      : data.chooser ? 'Images from all of AntWeb.'   // the chooser shows no specimen, so no mark
+      : 'Images from all of AntWeb; a specimen this search finds is marked "in this search".';
     said.hidden = false;
   }
   if (data.chooser) { chooserPage(); return; }
@@ -221,7 +224,8 @@
     var p = document.createElement('p');
     // with images from all of AntWeb the counts are of AntWeb's specimens of each species, not of the search's
     var fromAll = data.imagesFrom === 'all';
-    p.textContent = 'This search has ' + list.length + ' species with images' + (fromAll ? ' in AntWeb' : '') + '. Choose up to ' + max + ' to compare side by side, or view every image of the search.';
+    p.textContent = list.length.toLocaleString('en-US') + ' species have images' + (fromAll ? ' (counting images from all of AntWeb)' : '')
+      + '. Tick up to ' + max + ' to compare side by side, or view every image of the search.';
     box.appendChild(p);
     var all = document.createElement('a');
     var q = location.search.replace(/([?&])output=[^&]*/, '$1output=viewImages');
@@ -385,7 +389,7 @@
           + (data.pages > 1 ? ', ' + f(rows.length) + ' on this page' : '') + '. By name.';
       } else if (data.fromList === false) {
         line.textContent = f(data.total) + (data.total === 1 ? ' specimen' : ' specimens') + ' with images'
-          + (data.pages > 1 ? ', ' + f(rows.length) + ' on this page' : '') + ' \u00b7 ' + f(nsp) + (data.pages > 1 ? ' species on this page' : ' species') + '. By name, then code.';
+          + (data.pages > 1 ? ', ' + f(rows.length) + ' on this page' : '') + ' \u00b7 ' + f(nsp) + (data.pages > 1 ? ' species on this page' : ' species') + '. Sorted by name, then specimen code.';
       } else if (report) {
         var bits = [f(report.pasted) + (report.pasted === 1 ? ' code pasted' : ' codes pasted')];
         if (report.repeated) bits.push(f(report.repeated) + ' repeated');
@@ -441,7 +445,7 @@
     }
     var help = document.querySelector('#compare_images_page .ci_help');
     if (help) {
-      help.textContent = (data.onePerSpecies ? 'One row a species: the specimen picked to stand for it or, where none was picked, the one AntWeb suggests (a minor worker where there is one). Specimens not identified to species are left out. ' : 'One row a specimen. ')
+      help.textContent = (data.onePerSpecies ? 'One row a species: the specimen picked to stand for it or, where none was picked, the one AntWeb suggests (a minor worker where there is one). Specimens not identified to species are left out. ' : 'One row per specimen. ')
         + 'Click an image to enlarge it; the arrow keys then step to the next specimen (up, down) or view (left, right). The last column shows the label, a map of the specimen or a map of its species. ';
       if (tg) help.appendChild(tg);
     }
@@ -548,7 +552,7 @@
           var marks = 0;
           if (r.picked) { name.appendChild(el('span', 'ci_picked', 'picked')); ++marks; }
           else if (r.suggested) { name.appendChild(el('span', 'ci_suggested', 'suggested')); ++marks; }
-          if (data.imagesFrom === 'all' && r.inSearch) { name.appendChild(el('span', 'ci_insearch', 'this search')); ++marks; }
+          if (data.imagesFrom === 'all' && r.inSearch) { name.appendChild(el('span', 'ci_insearch', 'in this search')); ++marks; }
           if (marks) name.appendChild(document.createElement('br'));
         }
         name.appendChild(document.createTextNode((r.caste === 'other' ? 'caste not given' : r.caste) + (r.country ? ' \u00b7 ' + r.country : '')));
@@ -828,7 +832,19 @@
     return key;
   }
 
-  function buttons(holder, list, attr, current, counter, choose) {
+  // "workers", "queens", "males", "majors / soldiers"; a specimen whose caste is not given: "specimens without a caste"
+  function castePlural(key, n) {
+    if (key === 'other') return n === 1 ? 'specimen without a caste' : 'specimens without a caste';
+    var name = casteName(key);
+    return n === 1 ? name : name.split(' / ').map(function (w) { return w + 's'; }).join(' / ');
+  }
+  // What the number on a Caste button counts: "21 worker specimens with images"; All: "40 specimens with images"
+  function casteCountTitle(key, n) {
+    return n.toLocaleString('en-US') + (key === 'all' ? '' : ' ' + casteName(key)) + (n === 1 ? ' specimen' : ' specimens') + ' with images';
+  }
+  // numbered: the button shows its count (Caste, with a tooltip that says what it counts); View shows the word alone
+  // (wording review, 22 Dec 2026: "Head 21 Profile 21 Dorsal 21" said the same number three times)
+  function buttons(holder, list, attr, current, numbered, counter, choose) {
     Array.prototype.slice.call(holder.querySelectorAll('button')).forEach(function (b) { holder.removeChild(b); });
     list.forEach(function (item) {
       var n = counter(item[0]);
@@ -838,8 +854,13 @@
       b.type = 'button';
       b.setAttribute('data-' + attr, item[0]);
       b.setAttribute('aria-pressed', item[0] === current ? 'true' : 'false');
-      b.appendChild(document.createTextNode(item[1] + ' '));
-      b.appendChild(text('span', 'ci_n', n.toLocaleString('en-US')));
+      if (numbered) {
+        b.appendChild(document.createTextNode(item[1] + ' '));
+        b.appendChild(text('span', 'ci_n', n.toLocaleString('en-US')));
+        b.title = casteCountTitle(item[0], n);
+      } else {
+        b.appendChild(document.createTextNode(item[1]));
+      }
       if (n === 0) b.disabled = true;
       b.addEventListener('click', function () { choose(item[0]); });
       holder.appendChild(b);
@@ -849,10 +870,10 @@
   function draw() {
     zoomFrames = [];
     if (!state.caste || (count(state.view, state.caste) === 0 && count(state.view, 'all') > 0)) state.caste = firstCaste(state.view);
-    buttons(document.getElementById('ci_views'), VIEWS, 'view', state.view,
+    buttons(document.getElementById('ci_views'), VIEWS, 'view', state.view, false,
       function (v) { return countImages(v, state.caste); },
       function (v) { state.view = v; draw(); });
-    buttons(document.getElementById('ci_castes'), CASTES, 'caste', state.caste,
+    buttons(document.getElementById('ci_castes'), CASTES, 'caste', state.caste, true,
       function (c) { return count(state.view, c); },
       function (c) { state.caste = c; draw(); });
     var all = state.view === 'all';
@@ -900,13 +921,15 @@
       tiles.forEach(function (t) { if (!t.missing) specimens[t.sp.code] = 1; });
       var ns = Object.keys(specimens).length;
       // the chooser counted every specimen with images: say when the caste or view chosen shows fewer of them
-      // ("7 worker specimens of 13", 2026-12-21)
+      // ("7 worker specimens of 13", 2026-12-21; "7 workers of 13 imaged specimens", "1 worker of 1 imaged specimen",
+      // and under caste All "13 imaged specimens", wording review of 22 Dec 2026)
       var all13 = c.specimens.length, n13 = ns.toLocaleString('en-US');
+      var imaged13 = all13.toLocaleString('en-US') + (all13 === 1 ? ' imaged specimen' : ' imaged specimens');
       head.appendChild(text('span', 'ci_count', ns === 0 ? 'no image'
         : other ? 'no ' + casteName(state.caste) + ' image'
-        : ns < all13 && state.caste !== 'all' ? n13 + ' ' + casteName(state.caste) + (ns === 1 ? ' specimen' : ' specimens') + ' of ' + all13.toLocaleString('en-US')
-        : ns < all13 ? n13 + ' of ' + all13.toLocaleString('en-US') + ' specimens'
-        : n13 + (ns === 1 ? ' specimen' : ' specimens')));
+        : state.caste !== 'all' ? n13 + ' ' + castePlural(state.caste, ns) + ' of ' + imaged13
+        : ns < all13 ? n13 + ' of ' + imaged13
+        : imaged13));
       col.appendChild(head);
       if (other) {
         col.appendChild(text('div', 'ci_other_caste', 'No ' + (all ? '' : viewName(state.view) + ' ') + 'image of a ' + casteName(state.caste)
@@ -934,7 +957,7 @@
         if (t.sp.picked) cap.appendChild(text('span', 'ci_picked', 'picked'));
         else if (t.sp.suggested) cap.appendChild(text('span', 'ci_suggested', 'suggested'));
         // images from all of AntWeb: the specimens the search itself finds are marked
-        if (data.imagesFrom === 'all' && t.sp.inSearch) cap.appendChild(text('span', 'ci_insearch', 'this search'));
+        if (data.imagesFrom === 'all' && t.sp.inSearch) cap.appendChild(text('span', 'ci_insearch', 'in this search'));
         if (t.sp.type) cap.appendChild(text('span', 'ci_type', t.sp.type));
         var link = text('a', null, t.sp.code.toUpperCase());
         link.href = data.app + '/specimen.do?code=' + encodeURIComponent(t.sp.code);
@@ -1005,11 +1028,11 @@
   }
   function relayoutZoom() { zoomFrames.forEach(function (f) { layoutZoom(f[0], f[1], f[2], f[3]); }); }
 
-  // Drawing the box: press Zoom to an area, then drag on any image.
+  // Drawing the box: press Zoom all to one part, then drag on any image.
   var zoomBtn = document.getElementById('ci_zoom'), unzoomBtn = document.getElementById('ci_unzoom');
   function zoomButtons() {
     zoomBtn.setAttribute('aria-pressed', state.picking ? 'true' : 'false');
-    zoomBtn.textContent = state.picking ? 'Draw a box on an image\u2026' : 'Zoom to an area';
+    zoomBtn.textContent = state.picking ? 'Draw a box on an image\u2026' : 'Zoom all to one part';
     unzoomBtn.hidden = !state.zoom;
     box.classList.toggle('ci_picking', state.picking);
   }

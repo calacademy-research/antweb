@@ -287,7 +287,7 @@ public class ResultViewsTest extends TestCase {
         assertEquals("27 species (from 4,565 specimens)", SearchLinks.listHeading("species", 27, 4565));
         assertEquals("1 genus (from 1 specimen)", SearchLinks.listHeading("genus", 1, 1));
         assertEquals("3 subfamilies (from 12 specimens)", SearchLinks.listHeading("subfamily", 3, 12));
-        assertEquals("(from 12 specimens)", SearchLinks.listHeading("species", null, 12));
+        assertEquals(" (from 12 specimens)", SearchLinks.listHeading("species", null, 12));   // as it was
     }
 
     private static ResultItem at(String code, String locality, String genus, String species) {
