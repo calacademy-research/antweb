@@ -93,6 +93,38 @@ public class ResultCountsTest extends TestCase {
         assertEquals("4,565 specimens" + DOT + "27 species with images", ResultCounts.compareChooser(4565, 27));
     }
 
+    /** A map of more than 1,000 specimens: a colour per species when it can show them, else it says why not
+     *  (Brian Fisher, 22 Dec 2026: four species, 2,078 specimens, all dots red and no legend). */
+    public void testMapOfManySpecimens() {
+        // coloured: it reads like the small map, with the localities of a big one
+        assertEquals("4 names: 2,078 specimens at 333 localities; 297 on the map, 36 without coordinates. One dot per species at each locality.",
+            ResultCounts.mapColoured(4, true, 2078, 333, 297));
+        assertEquals("4 species: 2,078 specimens at 333 localities; 333 on the map. One dot per species at each locality.",
+            ResultCounts.mapColoured(4, false, 2078, 333, 333));
+        assertEquals("None of these 2,078 specimens has coordinates.", ResultCounts.mapColoured(4, false, 2078, 333, 0));
+        // not coloured: the line says why, and what to do
+        assertEquals("27 species are too many to colour; tick up to 10 on the species list to see each in its own colour.",
+            ResultCounts.mapWhy(org.calacademy.antweb.search.MapMode.Mode.TOO_MANY_SPECIES, 27, false, 900));
+        assertEquals("27 names are too many to colour; tick up to 10 on the species list to see each in its own colour.",
+            ResultCounts.mapWhy(org.calacademy.antweb.search.MapMode.Mode.TOO_MANY_SPECIES, 27, true, 900));
+        assertEquals("8 species at their localities would be 6,214 dots, more than the 5,000 the map colours; narrow the search, or tick fewer on the species list, to see each in its own colour.",
+            ResultCounts.mapWhy(org.calacademy.antweb.search.MapMode.Mode.TOO_MANY_DOTS, 8, false, 6214));
+        assertNull(ResultCounts.mapWhy(org.calacademy.antweb.search.MapMode.Mode.ONE_SPECIES, 1, false, 90));
+        assertNull(ResultCounts.mapWhy(org.calacademy.antweb.search.MapMode.Mode.NO_DOTS, 4, false, 0));
+        assertNull(ResultCounts.mapWhy(org.calacademy.antweb.search.MapMode.Mode.COLOURED, 4, false, 500));
+        assertNull(ResultCounts.mapWhy(null, 4, false, 500));
+        assertEquals("27 species: 4,565 specimens at 403 localities; 375 on the map, 28 without coordinates. One dot per locality: 27 species"
+            + " are too many to colour; tick up to 10 on the species list to see each in its own colour.",
+            ResultCounts.map(27, false, 4565, 403, 375, 375, true, ResultCounts.mapWhy(org.calacademy.antweb.search.MapMode.Mode.TOO_MANY_SPECIES, 27, false, 900)));
+        // no reason to give (a map of localities that was asked for, one species): as it was
+        assertEquals("1 name: 1,200 specimens at 90 localities; 90 on the map. One dot per locality.",
+            ResultCounts.map(1, true, 1200, 90, 90, 90, true, null));
+        // the reason never stands on a map of specimens or on one without a point
+        assertEquals("3 names: 463 specimens at 106 localities. One dot per species at each locality.",
+            ResultCounts.map(3, true, 463, 0, 106, 106, false, "x"));
+        assertEquals("None of these 12 specimens has coordinates.", ResultCounts.map(2, false, 12, 3, 0, 0, true, "x"));
+    }
+
     /** Map: specimens and localities said once; a map of localities says why it is one dot per locality. */
     public void testMap() {
         assertEquals("3 names: 463 specimens at 106 localities. One dot per species at each locality.",

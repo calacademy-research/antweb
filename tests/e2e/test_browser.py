@@ -1650,6 +1650,58 @@ def test_map_of_a_search_has_the_tool_bar_and_plain_counts(desktop):
         page.close()
 
 
+FOUR_MYSTRIUM = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&searchType=equals"
+                 "&name=Mystrium+rogeri%0AMystrium+mysticum%0AMystrium+camillae%0AMystrium+voeltzkowi")
+
+
+def test_map_of_few_species_is_coloured_whatever_the_specimens(desktop):
+    """Brian Fisher, 22 Dec 2026: a typed list of four names (2,078 specimens) mapped as red dots without a legend,
+    because the switch to one dot per locality was the number of specimens (over 1,000). Four species have a colour
+    each and the legend, however many specimens they have."""
+    page = _open_settled(desktop, FOUR_MYSTRIUM + "&output=mapSpecimen")
+    try:
+        line = page.locator("#map_summary").inner_text().strip()
+        m = re.fullmatch(r"4 (?:names|species): ([\d,]+) specimens at [\d,]+ localities; [\d,]+ on the map"
+                         r"(?:, [\d,]+ without coordinates)?\. One dot per species at each locality\.", line)
+        assert m, line
+        assert int(m.group(1).replace(",", "")) > 1000, "this search no longer has over 1,000 specimens: " + line
+        page.wait_for_selector(".antweb_map_legend", timeout=30000)
+        entries = page.locator(".antweb_map_legend > div")
+        assert entries.count() == 4, entries.all_inner_texts()
+        texts = entries.all_inner_texts()
+        assert all(re.search(r"^Mystrium \w+ \([\d,]+ localit(?:y|ies)\)$", t.strip()) for t in texts), texts
+        colours = page.locator(".antweb_map_legend > div > span:first-child").evaluate_all(
+            "els => els.map(e => getComputedStyle(e).backgroundColor)")
+        assert len(set(colours)) == 4, colours   # each species its own colour: the dots are of more than one colour
+        # most localities first (the rarest is drawn last and listed last)
+        sites = [int(re.search(r"\(([\d,]+) localit", t).group(1).replace(",", "")) for t in texts]
+        assert sites == sorted(sites, reverse=True), texts
+        assert page.locator("#map_note").count() == 0
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_map_of_many_species_says_why_it_is_one_dot_per_locality(desktop):
+    """More species than the legend has colours (Mystrium of Madagascar: 27 species, over 1,000 specimens): one red
+    dot per locality, no legend, and the count line says why and what to do."""
+    page = _open_settled(desktop, RESULT_VIEWS + "&output=mapSpecimen")
+    try:
+        line = page.locator("#map_summary").inner_text().strip()
+        m = re.fullmatch(r"([\d,]+) species: ([\d,]+) specimens at [\d,]+ localities; [\d,]+ on the map"
+                         r"(?:, [\d,]+ without coordinates)?\. One dot per locality: ([\d,]+) species are too many to colour; "
+                         r"tick up to 10 on the species list to see each in its own colour\.", line)
+        assert m, line
+        assert m.group(1) == m.group(3) and int(m.group(1)) > 10, line
+        assert int(m.group(2).replace(",", "")) > 1000, "this search no longer has over 1,000 specimens: " + line
+        page.wait_for_selector(".leaflet-container canvas, .leaflet-container .leaflet-interactive", timeout=30000)
+        page.wait_for_timeout(1500)
+        assert page.locator(".antweb_map_legend").count() == 0, "a map of one dot per locality has a legend"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
 def test_searched_line_reads_names_and_places_as_a_count_and_a_list(desktop):
     """Brian Fisher 2026-12-22: "Name is one of 3 names (...)" was not understood. The Searched line and the tab title
     say "2 places: Comoros, Mayotte". A view of ticked names keeps the Searched line of the whole search (22 Dec
