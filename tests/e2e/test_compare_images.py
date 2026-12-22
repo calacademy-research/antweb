@@ -412,6 +412,36 @@ def test_view_images_of_a_search_from_the_form_is_every_specimen():
     assert "imagesFrom" not in one, "a search without a place has no Images from switch"
 
 
+COMOROS_AND_MAYOTTE_IMAGES = SEARCH + "&output=viewImages&places=" + quote_plus("Comoros\r\nMayotte")
+
+
+def test_view_images_opens_with_one_specimen_per_species():
+    """Brian Fisher 2026-12-22: View images opens with one specimen per species; "All specimens" (one=0) shows the
+    imaged specimens of the search. No parameter and one=1 are the same page."""
+    one = _data(_get(COMOROS_AND_MAYOTTE_IMAGES).text)
+    assert one.get("onePerSpecies") is True and one.get("oneOffered") is True, sorted(one)
+    names = [row["name"] for row in one["rows"]]
+    assert len(names) >= 2 and len(set(names)) == len(names), "a species has more than one row"
+    assert one["imagesFrom"] == "all"
+    old = _data(_get(COMOROS_AND_MAYOTTE_IMAGES + "&one=1").text)
+    assert old.get("onePerSpecies") is True and old["total"] == one["total"]
+    every = _data(_get(COMOROS_AND_MAYOTTE_IMAGES + "&one=0").text)
+    assert "onePerSpecies" not in every and every.get("oneOffered") is True, sorted(every)
+    assert "imagesFrom" not in every, "all specimens are the specimens of the search: no Images from switch"
+    here = _data(_get(COMOROS_AND_MAYOTTE_IMAGES + "&imagesFrom=search").text)
+    assert here.get("onePerSpecies") is True and here["imagesFrom"] == "search"
+    assert every["total"] > here["total"], f"all specimens {every['total']} rows, one per species {here['total']}"
+
+
+def test_view_images_of_one_species_and_of_pasted_codes_open_with_all_specimens():
+    data = _data(_get(SEARCH + "&output=viewImages&searchType=equals&name=" + quote_plus("Mystrium rogeri")).text)
+    assert "onePerSpecies" not in data and "oneOffered" not in data, sorted(data)
+    assert data["total"] > 1 and all(row["name"] == "Mystrium rogeri" for row in data["rows"])
+    codes = ["CASENT0001154", "CASENT0001069"]
+    pasted = _data(_get(SEARCH + "&output=viewImages&specimenCodeSearchType=equals&specimenCode=" + quote_plus("\n".join(codes))).text)
+    assert pasted.get("fromList") is True and "onePerSpecies" not in pasted and "oneOffered" not in pasted, sorted(pasted)
+
+
 def _specimens(data):
     return {c["name"]: [s["code"] for s in c["specimens"]] for c in data["columns"]}
 

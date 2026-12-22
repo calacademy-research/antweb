@@ -944,6 +944,55 @@ def test_view_images_one_per_species_button(desktop):
         page.close()
 
 
+def test_view_images_opens_one_per_species_with_a_switch_to_all_specimens(desktop):
+    """Brian Fisher 2026-12-22: View images of a search opens with one specimen per species and says so; the switch
+    "Show: One per species | All specimens" is in sight at desktop width; All specimens shows more rows (one=0), and
+    the tool bar keeps the choice. A search of one species opens with all its specimens."""
+    page = desktop.new_page()
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    rows = "#compare_images .ci_srow:not(.ci_shead)"
+    try:
+        resp = _goto(page, PLACE_SEARCH + "&places=Comoros%0D%0AMayotte&output=viewImages")
+        assert resp and resp.status == 200
+        page.wait_for_selector(rows)
+        assert page.locator("#ci_show button").all_inner_texts() == ["One per species", "All specimens"]
+        assert page.locator("#ci_show button[aria-pressed='true']").inner_text() == "One per species"
+        assert not page.locator("#ci_one").is_visible(), "View images still shows Compare images' button"
+        assert page.locator("#compare_images_page h1").inner_text().strip() == "View images: one per species"
+        line = page.locator("#compare_images_page .ci_search").first.inner_text()
+        assert line.startswith("One specimen per species: "), line
+        box = page.locator("#ci_show_all").bounding_box()
+        assert box and box["y"] + box["height"] <= page.viewport_size["height"], f"All specimens is below the fold: {box}"
+        assert page.locator("#ci_from").is_visible(), "one per species of a search with a place: no Images from switch"
+        one_rows = page.locator(rows).count()
+        page.click("#ci_show_all")
+        page.wait_for_url("**one=0**", timeout=60000)
+        page.wait_for_selector(rows)
+        assert page.locator("#ci_show button[aria-pressed='true']").inner_text() == "All specimens"
+        assert page.locator("#compare_images_page h1").inner_text().strip() == "View images: all specimens"
+        line = page.locator("#compare_images_page .ci_search").first.inner_text()
+        assert re.match(r"^[\d,]+ specimens with images", line), line
+        assert not page.locator("#ci_from").is_visible(), "all specimens of the search: Images from does nothing"
+        total = int(re.match(r"^([\d,]+) ", line).group(1).replace(",", ""))
+        assert total > one_rows, f"All specimens shows {total}, one per species {one_rows}"
+        assert "one=0" in (page.locator("#tb_view_images").get_attribute("href") or ""), "the tool bar forgets the choice"
+        page.click("#ci_show_one")
+        page.wait_for_url("**one=1**", timeout=60000)
+        page.wait_for_selector(rows)
+        assert page.locator("#ci_show button[aria-pressed='true']").inner_text() == "One per species"
+        # one species: all its imaged specimens, no switch
+        _goto(page, PLACE_SEARCH + "&output=viewImages&searchType=equals&name=Mystrium+rogeri")
+        page.wait_for_selector(rows)
+        assert not page.locator("#ci_show").is_visible()
+        assert page.locator("#compare_images_page h1").inner_text().strip() == "View images"
+        line = page.locator("#compare_images_page .ci_search").first.inner_text()
+        assert re.match(r"^[\d,]+ specimens with images", line), line
+        assert _unexpected(errors) == [], errors
+    finally:
+        page.close()
+
+
 def test_place_images_tab_fourth_image_map(desktop):
     page = desktop.new_page()
     errors = []

@@ -565,6 +565,52 @@ public class CompareImagesTest extends TestCase {
         assertFalse(CompareImages.isOne("0"));
     }
 
+    // One per species is the default of View images (Brian Fisher, 2026-12-22: "which I think is what most people
+    // want to see first, and then give the option for all specimens"): no parameter is one per species when the
+    // search has more than one species with images; one=0 is all specimens; one=1 (old links) one per species.
+    public void testViewImagesOpensWithOnePerSpecies() {
+        assertTrue("several species", CompareImages.showsOne(null, false, 26));
+        assertTrue(CompareImages.showsOne("", false, 2));
+        assertFalse("one species: all its imaged specimens", CompareImages.showsOne(null, false, 1));
+        assertFalse("no species named to species: the specimens", CompareImages.showsOne(null, false, 0));
+        assertFalse("a pasted list of codes is shown as pasted", CompareImages.showsOne(null, true, 26));
+        assertFalse(CompareImages.showsOne("1", true, 26));
+        assertFalse("one=0: all specimens", CompareImages.showsOne("0", false, 26));
+        assertTrue("one=1: one per species", CompareImages.showsOne("1", false, 26));
+        assertTrue("one=1 is kept for one species too (the address asks)", CompareImages.showsOne("1", false, 1));
+        assertTrue(CompareImages.showsOne(" 1 ", false, 26));
+        assertTrue("another value is the default", CompareImages.showsOne("yes", false, 26));
+        assertTrue(CompareImages.isAll("0"));
+        assertTrue(CompareImages.isAll(" 0 "));
+        assertFalse(CompareImages.isAll(null));
+        assertFalse(CompareImages.isAll("1"));
+    }
+
+    /** The switch "Show: One per species | All specimens" is offered where one per species makes sense. */
+    public void testTheShowSwitchIsOfferedWhereItMakesSense() {
+        assertTrue(CompareImages.oneOffered(null, false, 26));
+        assertFalse("one species, opened with all its specimens: no switch", CompareImages.oneOffered(null, false, 1));
+        assertFalse("never for a pasted list of codes", CompareImages.oneOffered(null, true, 26));
+        assertFalse(CompareImages.oneOffered("0", true, 26));
+        assertTrue("after All specimens the way back is there", CompareImages.oneOffered("0", false, 0));
+        assertTrue("after one=1 the way to all specimens is there", CompareImages.oneOffered("1", false, 1));
+    }
+
+    public void testThePageSaysWhetherTheSwitchIsOffered() {
+        CompareImages c = new CompareImages(null);
+        c.setSpecimenOrder(new ArrayList<>());
+        c.setOnePerSpecies(true);
+        c.setOneOffered(true);
+        Map<String, Object> data = new com.google.gson.Gson().fromJson(c.toJson(null, null), Map.class);
+        assertEquals(Boolean.TRUE, data.get("onePerSpecies"));
+        assertEquals(Boolean.TRUE, data.get("oneOffered"));
+        CompareImages all = new CompareImages(null);
+        all.setSpecimenOrder(new ArrayList<>());
+        data = new com.google.gson.Gson().fromJson(all.toJson(null, null), Map.class);
+        assertNull(data.get("onePerSpecies"));
+        assertNull(data.get("oneOffered"));
+    }
+
     public void testThePickedSpecimenStandsForItsSpecies() {
         Map<String, String> one = CompareImages.onePerSpecies(Arrays.asList(
             cand("ponerinaeanochetus grandidieri", "casent0000001", "worker", "", "", true, false, 0.9),

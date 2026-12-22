@@ -173,6 +173,16 @@ public class ResultViewsTest extends TestCase {
         assertEquals("sp.code", SearchPaging.orderBy(null, null));   // elsewhere a list without a sort is by code, as before
     }
 
+    /** The tool bar keeps the choice of View images' Show switch (one=0 all specimens, one=1) between the views. */
+    public void testToolBarKeepsTheShowChoice() {
+        assertEquals("&one=0", SearchLinks.keptOne("0"));
+        assertEquals("&one=1", SearchLinks.keptOne(" 1 "));
+        assertEquals("", SearchLinks.keptOne(null));
+        assertEquals("", SearchLinks.keptOne(""));
+        assertEquals("", SearchLinks.keptOne("0&x=1"));
+        assertEquals("country=Mayotte", SearchLinks.baseQuery("country=Mayotte&output=viewImages&one=0"));
+    }
+
     /** The map of a search leads with the number of names mapped (2026-12-22, Brian Fisher: "26 names mapped"). */
     public void testMapNamesLine() {
         assertEquals("26 names: 4,524 specimens at 401 localities; 373 localities have coordinates",
