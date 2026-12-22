@@ -59,6 +59,8 @@ public final class SearchLinks {
             int eq = part.indexOf('=');
             String name = eq < 0 ? part : part.substring(0, eq);
             if (names.contains(name)) continue;
+            // the field guide's own choices (fgNames, fgImaged, fgCaste, 2026-12-22) go to no other view and not to the form
+            if (FieldGuideOptions.PARAMS.contains(name)) continue;
             if (q.length() > 0) q.append('&');
             q.append(part);
         }

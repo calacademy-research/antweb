@@ -178,9 +178,14 @@ public final class FieldGuideResultsAction extends ResultsAction {
      * The field guide's pages for a list of species, {subfamily, genus, species} each (the field guide of a search,
      * SearchAction.doFieldGuide, 2026-12-21): the species' taxon with its map and the images of the caste, as
      * getChosenTaxa makes them for chosen rows. A name without a taxon is left out.
+     * With casteNotes (2026-12-22, the field guide's Caste switch) a species without an image of the caste
+     * shows the picture of any caste (the species page's choice: curator pick, else AntWeb's suggestion, minor worker
+     * first), and casteNotes gets, by taxon name, the words that name the caste shown (FieldGuideOptions.casteNote).
+     * The castes of those specimens are read in one query for the page (castesOf).
      */
-    public static ArrayList<Taxon> speciesTaxa(List<String[]> species, String caste, LocalityOverview overview, Connection connection)
-            throws SQLException, AntwebException {
+    public static ArrayList<Taxon> speciesTaxa(List<String[]> species, String caste, LocalityOverview overview, Connection connection,
+            java.util.Map<String, String> casteNotes) throws SQLException, AntwebException {
+        java.util.Map<String, String> otherCaste = new java.util.LinkedHashMap<>();   // taxon name -> the specimen shown
         ArrayList<Taxon> taxa = new ArrayList<>();
         TaxonDb taxonDb = new TaxonDb(connection);
         for (String[] row : species) {
@@ -196,10 +201,100 @@ public final class FieldGuideResultsAction extends ResultsAction {
             if (taxon == null) continue;
             taxon.setMap(new Map(taxon, overview, connection));
             taxon.setImages(connection, overview, caste);
+            if (casteNotes != null && !hasPhotograph(taxon)) {
+                taxon.setImages(connection, overview, Caste.DEFAULT);
+                String code = shownSpecimen(taxon);
+                if (code != null) otherCaste.put(taxon.getTaxonName(), code);
+            }
             taxa.add(taxon);
+        }
+        if (casteNotes != null && !otherCaste.isEmpty()) {
+            java.util.Map<String, String[]> castes = castesOf(connection, otherCaste.values());
+            for (java.util.Map.Entry<String, String> shown : otherCaste.entrySet()) {
+                String[] c = castes.get(shown.getValue().toLowerCase());
+                String note = FieldGuideOptions.casteNote(caste, c == null ? null : c[0], c == null ? null : c[1]);
+                if (note != null) casteNotes.put(shown.getKey(), note);
+            }
         }
         Collections.sort(taxa);
         return taxa;
+    }
+
+    /** The field guide's pages without the picture of another caste and its note (as before 2026-12-22). */
+    public static ArrayList<Taxon> speciesTaxa(List<String[]> species, String caste, LocalityOverview overview, Connection connection)
+            throws SQLException, AntwebException {
+        return speciesTaxa(species, caste, overview, connection, null);
+    }
+
+    /** The shots a field guide entry shows: head and profile; dorsal or ventral only when it has neither. */
+    public static List<String> shotsShown(Taxon taxon) {
+        List<String> shots = new ArrayList<>();
+        java.util.Hashtable images = taxon == null ? null : taxon.getImages();
+        if (images == null) return shots;
+        if (images.get("h") != null) shots.add("h");
+        if (images.get("p") != null) shots.add("p");
+        if (shots.isEmpty()) {
+            if (images.get("d") != null) shots.add("d");
+            else if (images.get("v") != null) shots.add("v");
+        }
+        return shots;
+    }
+
+    /** The entry of this taxon has a photograph. */
+    public static boolean hasPhotograph(Taxon taxon) {
+        return !shotsShown(taxon).isEmpty();
+    }
+
+    private static String shownSpecimen(Taxon taxon) {
+        List<String> shots = shotsShown(taxon);
+        if (shots.isEmpty()) return null;
+        return ((SpecimenImage) taxon.getImages().get(shots.get(0))).getCode();
+    }
+
+    /**
+     * For the field guide's options (2026-12-22): of the species taxa of these genera, the keys
+     * (FieldGuideOptions.key) of the valid ones into valid and, when withImages, of those with a photograph into
+     * imaged: a first image (head, profile, dorsal or ventral) of a specimen filed under the species, as setImages
+     * finds one. ONE query for the page, whatever the number of species; nothing is asked per species.
+     */
+    public static void speciesInfo(Connection connection, java.util.Collection<String> genera, boolean withImages,
+            Set<String> valid, Set<String> imaged) throws SQLException {
+        if (genera == null || genera.isEmpty()) return;
+        StringBuilder in = new StringBuilder();
+        for (int i = 0; i < genera.size(); i++) in.append(i == 0 ? "?" : ", ?");
+        String hasImage = !withImages ? "0" : "(t.status in ('valid', 'morphotaxon', 'indetermined') and exists (select 1 from specimen s, image i"
+            + " where s.taxon_name = t.taxon_name and i.image_of_id = s.code and i.shot_number = 1 and i.shot_type in ('h', 'p', 'd', 'v')))";
+        String query = "select t.genus, t.species, t.status, " + hasImage + " as imaged from taxon t"
+            + " where t.taxarank = 'species' and t.genus in (" + in + ")";
+        try (PreparedStatement ps = connection.prepareStatement(query)) {
+            int i = 0;
+            for (String genus : genera) ps.setString(++i, genus);
+            java.util.Date startTime = new java.util.Date();
+            try (ResultSet rset = ps.executeQuery()) {
+                DBUtil.profileQuery("FieldGuideResultsAction.speciesInfo", startTime, query);
+                while (rset.next()) {
+                    String key = FieldGuideOptions.key(rset.getString(1), rset.getString(2));
+                    if (Status.VALID.equals(rset.getString(3))) valid.add(key);
+                    if (rset.getBoolean(4)) imaged.add(key);
+                }
+            }
+        }
+    }
+
+    /** The caste and subcaste of these specimens, by code in lower case: one query. */
+    public static java.util.Map<String, String[]> castesOf(Connection connection, java.util.Collection<String> codes) throws SQLException {
+        java.util.Map<String, String[]> castes = new java.util.HashMap<>();
+        if (codes == null || codes.isEmpty()) return castes;
+        StringBuilder in = new StringBuilder();
+        for (int i = 0; i < codes.size(); i++) in.append(i == 0 ? "?" : ", ?");
+        try (PreparedStatement ps = connection.prepareStatement("select code, caste, subcaste from specimen where code in (" + in + ")")) {
+            int i = 0;
+            for (String code : codes) ps.setString(++i, code);
+            try (ResultSet rset = ps.executeQuery()) {
+                while (rset.next()) castes.put(rset.getString(1).toLowerCase(), new String[] {rset.getString(2), rset.getString(3)});
+            }
+        }
+        return castes;
     }
 
     // If we want all specimens for a taxa instead of all qualifiying specimens of a taxa:

@@ -8,6 +8,8 @@ small genus and of a place, the image comparison and the map comparison of the g
 the site shows (the genus page's tools, the place list's Field Guides menu).
 Read-only.
 """
+import re
+
 import pytest
 
 from public_pages import assert_ok, fetch, h1, links, params, small_genus, title
@@ -104,3 +106,83 @@ def test_field_guide_of_a_search_from_its_address():
     assert "<h1>Field guide</h1>" in r.text, "the page is not titled Field guide"
     assert 'id="results_tool_bar"' in r.text and 'id="search_summary"' in r.text
     assert r.text.count("<h3>Species:") >= 3, "fewer than three Mystrium species of Madagascar in the field guide"
+
+
+# The options of the field guide of a search (2026-12-22, Brian Fisher): Names (Valid, All names), Only species with
+# images, Caste (Worker, Queen, Male); parameters of the address, for visitors and logged-in users alike.
+def _entries(text):
+    """(name shown, number of photographs, the picture's specimens, the note of another caste) of each entry."""
+    out = []
+    for block in text.split('<div class="fg_taxon"')[1:]:
+        head = block[:block.index(">")]
+        name = re.search(r"<h3>[^<]*<a [^>]*>([^<]*)</a>", block)
+        photos = re.search(r'data-photos="(\d+)"', head)
+        out.append((name.group(1) if name else "", int(photos.group(1)) if photos else -1,
+                    re.findall(r"bigPicture\.do\?name=([^&\"']+)", block), 'class="fg_other_caste"' in block))
+    return out
+
+
+def test_field_guide_options_row():
+    r = fetch(SEARCH_FIELD_GUIDE)   # a visitor
+    assert_ok(r, SEARCH_FIELD_GUIDE)
+    row = r.text[r.text.index('id="fg_options"'):]
+    row = row[:row.index("</div>")]
+    for word in ("Names", ">Valid<", ">All names<", ">Only species with images<", "Caste", ">Worker<", ">Queen<", ">Male<"):
+        assert word in row, f"the row of options lacks {word}"
+    # the defaults are marked: All names, Worker; the links carry the choice and keep the search
+    assert re.search(r'id="fg_names_all"[^>]*aria-current="true"', row), "All names is not marked as the default"
+    assert re.search(r'id="fg_caste_worker"[^>]*aria-current="true"', row), "Worker is not marked as the default"
+    assert not re.search(r'id="fg_imaged"[^>]*aria-current="true"', row)
+    valid = re.search(r'id="fg_names_valid"[^>]*href="([^"]*)"', row).group(1)
+    assert "fgNames=valid" in valid and "output=fieldGuide" in valid and "genus=Mystrium" in valid
+    # the tool bar's other views do not carry the field guide's choices
+    path = SEARCH_FIELD_GUIDE + "&fgNames=valid&fgImaged=1&fgCaste=queen"
+    r = fetch(path)
+    assert_ok(r, path)
+    bar = r.text[r.text.index('id="results_tool_bar"'):]
+    bar = bar[:bar.index("</nav>")]
+    assert "fgNames" not in bar and "fgImaged" not in bar and "fgCaste" not in bar
+    row = r.text[r.text.index('id="fg_options"'):]
+    row = row[:row.index("</div>")]
+    for id_ in ("fg_names_valid", "fg_imaged", "fg_caste_queen"):
+        assert re.search(r'id="%s"[^>]*aria-current="true"' % id_, row), f"{id_} is not marked"
+    # each switch keeps the other choices
+    male = re.search(r'id="fg_caste_male"[^>]*href="([^"]*)"', row).group(1)
+    assert "fgCaste=male" in male and "fgNames=valid" in male and "fgImaged=1" in male
+
+
+def test_field_guide_valid_names_only():
+    everything = _entries(fetch(SEARCH_FIELD_GUIDE).text)
+    r = fetch(SEARCH_FIELD_GUIDE + "&fgNames=valid")
+    assert_ok(r, SEARCH_FIELD_GUIDE + "&fgNames=valid")
+    valid = _entries(r.text)
+    assert 3 <= len(valid) <= len(everything), (len(valid), len(everything))
+    for name, _, _, _ in valid:
+        assert "(indet)" not in name, f"Valid shows {name}"
+        assert not re.search(r"\d", name), f"Valid shows a morphospecies code: {name}"
+    assert set(n for n, _, _, _ in valid) <= set(n for n, _, _, _ in everything)
+
+
+def test_field_guide_only_species_with_images():
+    path = SEARCH_FIELD_GUIDE + "&fgImaged=1"
+    r = fetch(path)
+    assert_ok(r, path)
+    imaged = _entries(r.text)
+    assert imaged, "no Mystrium species of Madagascar with images"
+    without = [name for name, photos, _, _ in imaged if photos < 1]
+    assert not without, f"entries without a photograph: {without}"
+    assert len(imaged) <= len(_entries(fetch(SEARCH_FIELD_GUIDE).text))
+
+
+def test_field_guide_caste_queen():
+    workers = {name: codes for name, _, codes, _ in _entries(fetch(SEARCH_FIELD_GUIDE).text)}
+    path = SEARCH_FIELD_GUIDE + "&fgCaste=queen"
+    r = fetch(path)
+    assert_ok(r, path)
+    queens = _entries(r.text)
+    assert len(queens) == len(workers), "the caste changed which species are shown"
+    changed = [name for name, _, codes, _ in queens if codes and codes != workers.get(name)]
+    noted = [name for name, _, _, note in queens if note]
+    assert changed or noted, "Caste: Queen changed no picture and named no other caste"
+    if noted:
+        assert re.search(r"No image of a queen: an? [a-z /]+ is shown\.", r.text)

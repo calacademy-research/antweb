@@ -537,9 +537,7 @@ public final class SearchAction extends DispatchAction {
 
     /** The line of a field guide that does not hold every species of its search; null when it does. */
     public static String fieldGuideNote(int speciesOfSearch) {
-        if (speciesOfSearch <= FIELD_GUIDE_MAX_SPECIES) return null;
-        return String.format("This search has %,d species; the field guide shows the first %,d by name. Add criteria to the search, or tick species on the Species list, to choose which.",
-            speciesOfSearch, FIELD_GUIDE_MAX_SPECIES);
+        return FieldGuideOptions.note(speciesOfSearch, speciesOfSearch, false, false, FIELD_GUIDE_MAX_SPECIES);
     }
 
     /**
@@ -558,17 +556,37 @@ public final class SearchAction extends DispatchAction {
         AdvancedSearchAction searchAction = new AdvancedSearchAction();
         searchAction.setServlet(servlet);
         String title = searchAction.getSearchTitle(searchParameters);
-        String caste = FieldGuideResultsAction.fieldGuideCaste(null, searchParameters.getCaste());
+        // The guide's own choices, from the address (2026-12-22): Names, Only species with images, Caste; a default
+        // writes nothing and runs the queries the guide ran before.
+        FieldGuideOptions options = FieldGuideOptions.of(request.getParameter(FieldGuideOptions.NAMES),
+            request.getParameter(FieldGuideOptions.IMAGED), request.getParameter(FieldGuideOptions.CASTE), searchParameters.getCaste());
+        String caste = options.caste;
         java.util.List<String[]> species = null;
         int speciesOfSearch = 0;
+        int namesOfSearch = 0;
         Connection connection = null;
         String dbMethodName = DBUtil.getDbMethodName("SearchAction.doFieldGuide()");
         try {
             DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "mediumConPool");
             connection = DBUtil.getConnection(dataSource, dbMethodName);
             AdvancedSearch search = searchAction.buildSearch(connection, searchParameters);
-            species = search.speciesOfSearch(FIELD_GUIDE_MAX_SPECIES);
-            speciesOfSearch = species.size() < FIELD_GUIDE_MAX_SPECIES ? species.size() : search.countSpeciesOfSearch();
+            if (!options.filtered()) {
+                species = search.speciesOfSearch(FIELD_GUIDE_MAX_SPECIES);
+                speciesOfSearch = species.size() < FIELD_GUIDE_MAX_SPECIES ? species.size() : search.countSpeciesOfSearch();
+                namesOfSearch = speciesOfSearch;
+            } else {
+                // With a filter: every name of the search (the one query, without its limit; no count query), then ONE
+                // query for the status and the images of the species of their genera; the limit comes after the filters.
+                species = search.speciesOfSearch(Integer.MAX_VALUE);
+                namesOfSearch = species.size();
+                java.util.Set<String> genera = new java.util.TreeSet<>();
+                for (String[] row : species) if (row[1] != null) genera.add(row[1]);
+                java.util.Set<String> valid = new java.util.HashSet<>(), imaged = new java.util.HashSet<>();
+                FieldGuideResultsAction.speciesInfo(connection, genera, options.imagedOnly, valid, imaged);
+                species = options.filter(species, valid, imaged);
+                speciesOfSearch = species.size();
+                if (species.size() > FIELD_GUIDE_MAX_SPECIES) species = new ArrayList<>(species.subList(0, FIELD_GUIDE_MAX_SPECIES));
+            }
             request.setAttribute("searchListNotFound", searchAction.listsNotFound(search));
         } finally {
             DBUtil.close(connection, this, dbMethodName);
@@ -581,12 +599,15 @@ public final class SearchAction extends DispatchAction {
         fieldGuide.setExtent(overview.getExtent());
         fieldGuide.setTitle(title);
         ArrayList<Taxon> taxa = new ArrayList<>();
+        java.util.Map<String, String> casteNotes = new java.util.HashMap<>();   // taxon name -> "No image of a queen: a worker is shown."
         connection = null;
         dbMethodName = DBUtil.getDbMethodName("SearchAction.doFieldGuide() taxa");
         try {
             DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "conPool");
             connection = DBUtil.getConnection(dataSource, dbMethodName);
-            taxa = FieldGuideResultsAction.speciesTaxa(species, caste, overview, connection);
+            taxa = FieldGuideResultsAction.speciesTaxa(species, caste, overview, connection, casteNotes);
+            // Only species with images: an entry whose picture could not be read after all is left out too
+            if (options.imagedOnly) taxa.removeIf(t -> !FieldGuideResultsAction.hasPhotograph(t));
         } catch (AntwebException e) {
             s_log.error("doFieldGuide() e:" + e + " " + HttpUtil.getRequestInfo(request));
             // the field guide page with the reason: it keeps the tool bar, the Searched line and Edit search
@@ -596,14 +617,17 @@ public final class SearchAction extends DispatchAction {
             DBUtil.close(connection, this, dbMethodName);
         }
         fieldGuide.setTaxa(taxa);
-        if (taxa.isEmpty() && request.getAttribute("fieldGuideFailed") == null) request.setAttribute("searchEmptyNote", "No species of this search has a page to show in a field guide.");
+        boolean filteredAway = options.filtered() && speciesOfSearch == 0 && namesOfSearch > 0;   // the note says so
+        if (taxa.isEmpty() && !filteredAway && request.getAttribute("fieldGuideFailed") == null) request.setAttribute("searchEmptyNote", "No species of this search has a page to show in a field guide.");
+        request.setAttribute("fieldGuideOptions", options);
+        request.setAttribute("fieldGuideCasteNotes", casteNotes);
 
         request.setAttribute("fieldGuide", fieldGuide);
         request.setAttribute("title", "Species Field Guide");
         request.setAttribute("chosenTaxa", taxa);
         request.setAttribute("fieldGuideOfSearch", Boolean.TRUE);
         if ("1".equals(request.getParameter("ticked"))) request.setAttribute("fieldGuideTicked", Boolean.TRUE);
-        request.setAttribute("fieldGuideNote", fieldGuideNote(speciesOfSearch));
+        request.setAttribute("fieldGuideNote", FieldGuideOptions.note(speciesOfSearch, namesOfSearch, options.validOnly, options.imagedOnly, FIELD_GUIDE_MAX_SPECIES));
         request.setAttribute("isSearchPage", "true");
         String execTime = HttpUtil.finish(request, startTime);
         searchLog("doFieldGuide() time:" + execTime + " species:" + taxa.size() + " of:" + speciesOfSearch + " title:" + title);
