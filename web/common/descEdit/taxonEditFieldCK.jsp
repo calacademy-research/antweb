@@ -11,7 +11,8 @@
      thisDesc.equals(editField): Curator may edit one field at a time.  If it is this one, use editor.     
   */
   
-     if (canEditDesc || (desc.containsKey(thisDesc ))) { 
+     // 2026-12-21: a field with no text (empty, or only empty tags) shows no heading to visitors; curators see every field.
+     if (canEditDesc || org.calacademy.antweb.TaxonPages.hasText(desc.get(thisDesc))) { 
        // Then we will do somesomething at least, if only a header with an empty box. 
        // desc, thisDesc and utility are defined in the including jsp (taxonPage-body.jsp) 
        

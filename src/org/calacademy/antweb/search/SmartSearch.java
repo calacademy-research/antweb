@@ -1,0 +1,64 @@
+package org.calacademy.antweb.search;
+
+import java.io.IOException;
+import java.sql.Connection;
+import java.util.ArrayList;
+import java.util.List;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
+import org.apache.struts.action.ActionForward;
+import org.apache.struts.action.ActionMapping;
+
+import org.calacademy.antweb.util.AntwebProps;
+import org.calacademy.antweb.util.HttpUtil;
+import org.calacademy.antweb.util.NotFound;
+
+/**
+ * The answer to text typed in the search box that is not a taxon name (reviewers, 2026-12-21). The box sends its text
+ * to description.do?taxonName= (BrowseAction.taxonNameRedirect, which opens a taxon of that name); for anything else:
+ * what was typed exactly (a place, a specimen code, a name in a place) is opened at once; otherwise the page that
+ * lists the matching names, places and specimen codes with their links and the typed text (forward smartResults,
+ * search/smartResults.jsp); when nothing matches, the not-found page (util.NotFound). Before, Enter in the box opened
+ * the first suggestion silently. Tests: SmartSuggestTest, tests/unit/test_smart_box_enter.py, tests/e2e/test_smart_box.py.
+ */
+public final class SmartSearch {
+
+    private static final Log s_log = LogFactory.getLog(SmartSearch.class);
+
+    private SmartSearch() {}
+
+    public static ActionForward answer(String typed, Connection connection, ActionMapping mapping,
+                                       HttpServletRequest request, HttpServletResponse response) throws IOException {
+        String q = typed == null ? "" : typed.trim();
+        if (q.length() > 100) q = q.substring(0, 100);
+        List<String> codes = new ArrayList<>();
+        try {
+            codes = SuggestAction.codes(connection, q, SmartSuggest.PER_GROUP_LIST);
+        } catch (Exception e) {
+            s_log.warn("answer() codes e:" + e);
+        }
+        SmartSuggest s = SuggestAction.suggest(q, codes, SmartSuggest.PER_GROUP_LIST);
+        SmartSuggest.Item direct = s.direct();
+        if (direct != null) {
+            HttpUtil.sendRedirect(AntwebProps.getDomainApp() + "/" + direct.url, request, response);
+            return null;
+        }
+        if (s.isEmpty()) {
+            String sentence = SmartSuggest.looksLikeCode(q) ? NotFound.specimen(q) : NotFound.nothing(q);
+            // close names, if any: "Did you mean Madagascar?" (2026-12-21)
+            try {
+                sentence += DidYouMean.html(DidYouMean.of(q), AntwebProps.getDomainApp());
+            } catch (RuntimeException e) {
+                s_log.warn("answer() did you mean e:" + e);
+            }
+            return NotFound.forward(request, mapping, sentence, q);
+        }
+        request.setAttribute("awSearchText", q);
+        request.setAttribute("smartSuggest", s);
+        return mapping.findForward("smartResults");
+    }
+}

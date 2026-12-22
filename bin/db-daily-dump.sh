@@ -18,11 +18,39 @@ statusfile="$(cd "$(dirname "$0")/.." && pwd)/logs/web/db-dump-status.txt"
 # The folder belongs to the container's tomcat user: written through a new file of a unique name (mktemp creates it,
 # never opening a file or link someone put there) and renamed over the status file (a link there is replaced, not
 # followed), so this root script never writes through a link planted in that folder (2026-11-02).
-status() {
-  [ -d "$(dirname "$statusfile")" ] || return 0
+status() { status_to "$statusfile" "$@"; }
+status_to() {
+  local file="$1"
+  [ -d "$(dirname "$file")" ] || return 0
   local tmp
-  tmp=$(mktemp "$(dirname "$statusfile")/.db-dump-status.XXXXXX") || return 0
-  echo "$1 $(date '+%Y-%m-%dT%H:%M:%S%z') $2" > "$tmp" && chmod 644 "$tmp" && mv -fT "$tmp" "$statusfile" || rm -f "$tmp"
+  tmp=$(mktemp "$(dirname "$file")/.db-dump-status.XXXXXX") || return 0
+  echo "$2 $(date '+%Y-%m-%dT%H:%M:%S%z') $3" > "$tmp" && chmod 644 "$tmp" && mv -fT "$tmp" "$file" || rm -f "$tmp"
+}
+
+# The monthly dump (2026-12-18). It ran from cron in the AntWeb container (bin/db-monthly-dump.sh) and failed unseen
+# from November 2026 on: over the network the MySQL user may not read the function initCap. Now this script, which
+# reads the database inside the MySQL container, copies tonight's good dump to monthly/ when the newest monthly dump is
+# over 27 days old, keeps a year of them, and writes db-monthly-status.txt every night ("ok <time> <newest file>" or
+# "failed <time> <reason>"); the app's hourly MountCheck alerts when it is not ok or over 26 hours old.
+# Test: tests/unit/test_monthly_dump.py.
+monthlystatusfile="$(dirname "$statusfile")/db-monthly-status.txt"
+monthly_copy() {
+  local mdir="$rootbackupdir/monthly" newest
+  if [ ! -d "$mdir" ]; then status_to "$monthlystatusfile" failed "$mdir is missing"; return 0; fi
+  newest=$(find "$mdir" -maxdepth 1 -type f -name "*.sql.gz" -mtime -27 | sort | tail -n 1)
+  if [ -z "$newest" ]; then
+    if cp "$datedBackupFile" "$mdir/$date.sql.gz.tmp" && mv -f "$mdir/$date.sql.gz.tmp" "$mdir/$date.sql.gz"; then
+      newest="$mdir/$date.sql.gz"
+      echo "Monthly dump written: $newest"
+    else
+      rm -f "$mdir/$date.sql.gz.tmp"
+      status_to "$monthlystatusfile" failed "could not copy $datedBackupFile to $mdir"
+      return 0
+    fi
+  fi
+  # keep monthly dumps for a year
+  find "$mdir" -mindepth 1 -maxdepth 1 -mtime +365 -type f -name "*.sql.gz" -delete
+  status_to "$monthlystatusfile" ok "$newest"
 }
 
 # The dump holds every login's email and password hash: readable by root only while it is written (2026-11-02:
@@ -90,6 +118,8 @@ if [ -d $backupdir ]; then
 
   # Remove backups after a week (only after a good dump: failed nights never delete the older dumps)
   find "$backupdir" -mindepth 1 -mtime +7 -type f -name "*.sql.gz" -delete
+  monthly_copy
 else
   status failed "$backupdir is missing (/mnt/backup not mounted?)"
+  status_to "$monthlystatusfile" failed "no daily dump tonight ($backupdir is missing)"
 fi

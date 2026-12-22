@@ -44,28 +44,32 @@
       document.body.appendChild(el);
     }
 
+    // One world only (2026-12-21): at low zoom the map showed the continents again to the left and right, without
+    // the dots. The tiles do not repeat (noWrap) and the view stays within the one world (maxBounds).
     const map = L.map(el, {
       preferCanvas: true,
       zoomControl: false,
-      attributionControl: false
+      attributionControl: false,
+      maxBounds: [[-85, -180], [85, 180]],
+      maxBoundsViscosity: 1.0
     }).setView([parseFloat(lat) || 0, parseFloat(lon) || 0], zoom || 2);
 
     // --- Base layers ---
     const mapLayer = L.tileLayer(
         "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
-        { maxZoom: 19, attribution: "© OpenStreetMap contributors" }
+        { maxZoom: 19, noWrap: true, attribution: "© OpenStreetMap contributors" }
     );
     const terrainLayer = L.tileLayer(
         "https://server.arcgisonline.com/ArcGIS/rest/services/World_Terrain_Base/MapServer/tile/{z}/{y}/{x}",
-        { maxZoom: 13, attribution: "Terrain © Esri" }
+        { maxZoom: 13, noWrap: true, attribution: "Terrain © Esri" }
     );
     const satelliteLayer = L.tileLayer(
         "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-        { maxZoom: 19, attribution: "Imagery © Esri, Maxar, Earthstar Geographics" }
+        { maxZoom: 19, noWrap: true, attribution: "Imagery © Esri, Maxar, Earthstar Geographics" }
     );
     const labelOverlay = L.tileLayer(
         "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
-        { maxZoom: 19, attribution: "Labels © Esri" }
+        { maxZoom: 19, noWrap: true, attribution: "Labels © Esri" }
     );
     const hybridLayer = L.layerGroup([satelliteLayer, labelOverlay]);
 
@@ -146,7 +150,8 @@
   }
   // kind: "locality" (locality.do?code=), "collection" (collection.do?name=) or "specimen" (specimen.do?name=).
   const LINKS = { locality: "/locality.do?code=", collection: "/collection.do?name=", specimen: "/specimen.do?name=" };
-  function popupHtml(kind, name, code, img) {
+  // detail (taxon maps, 2026-12-21): a plain line under the code, "Ranomafana, Madagascar. Collected 2019-03-04".
+  function popupHtml(kind, name, code, img, detail) {
     const encoded = kind === "locality" || kind === "collection";
     const n = present(encoded ? formDecode(name) : name);
     const c = present(encoded ? formDecode(code) : code);
@@ -154,17 +159,48 @@
     let html = title ? `<b>${esc(title)}</b>` : "";
     // No link without a code: "locality.do?code=" or "?code=null" only finds "Locality not found".
     if (c) html += `${html ? "<br>" : ""}<a href="${esc(LINKS[kind] + encodeURIComponent(c))}" target="_blank">${esc(c)}</a>`;
+    if (present(detail)) html += `${html ? "<br>" : ""}<span class="antweb_map_detail">${esc(present(detail))}</span>`;
     if (present(img)) html += `<br><img src="${esc(img)}" alt="${esc(n)}">`;
     return `<div>${html}</div>`;
   }
-  global.antwebMapPopup = { popupHtml, formDecode };
+  // --- A locality on the map of a search (2026-12-21, Brian Fisher) ---
+  // The popup says how many specimens and species of the search are at the locality and links them: the same
+  // search, narrowed to that locality code, as a specimen list. search is the page's own query (location.search);
+  // a page that is not a search's (a stored map of a museum, group or place) gets the counts without the link.
+  function searchLocalityHref(path, search, code) {
+    const q = String(search || "").replace(/^\?/, "");
+    if (!code || !/(^|&)searchMethod=advancedSearch(&|$)/.test(q)) return "";
+    const drop = { output: 1, resultRank: 1, page: 1, sorted: 1, t: 1, x: 1, y: 1, ticked: 1, ciBack: 1, localityCode: 1, localityCodeSearchType: 1 };
+    const kept = q.split("&").filter(p => p && !drop[p.split("=")[0]]);
+    return (path || "/advancedSearch.do") + "?" + kept.join("&")
+      + "&localityCodeSearchType=equals&localityCode=" + encodeURIComponent(code) + "&resultRank=specimen&output=list";
+  }
+  function localityCountsHtml(code, nSpecimens, nSpecies, path, search) {
+    const n = parseInt(nSpecimens, 10), k = parseInt(nSpecies, 10);
+    if (!(n > 0)) return "";
+    const c = present(formDecode(code));
+    const href = searchLocalityHref(path, search, c);
+    let html = `<br>${n.toLocaleString("en-US")} ${n === 1 ? "specimen" : "specimens"}`
+      + (k > 0 ? ` of ${k.toLocaleString("en-US")} species` : "")
+      + (/(^|[?&])searchMethod=advancedSearch(&|$)/.test(String(search || "")) ? " in this search" : " here");
+    if (href) html += `<br><a href="${esc(href)}">List ${n === 1 ? "this specimen" : "these specimens"}</a>`;
+    return html;
+  }
+  global.antwebMapPopup = { popupHtml, formDecode, searchLocalityHref, localityCountsHtml };
 
   // --- Localities (and collections: kind "collection") ---
-  global.drawMapLocalities = function (divName, latArray, lonArray, nameArray, codeArray, kind) {
+  // counts (optional): { specimens: [...], species: [...] } of the search at each locality (Map.java, 2026-12-21)
+  global.drawMapLocalities = function (divName, latArray, lonArray, nameArray, codeArray, kind, counts) {
     const bucket = initMap(divName, latArray?.[0] || 0, lonArray?.[0] || 0, 5);
     const k = kind === "collection" ? "collection" : "locality";
+    const at = global.location || {};
     for (let i = 0; i < latArray.length; i++) {
-      addDot(bucket, latArray[i], lonArray[i], popupHtml(k, nameArray?.[i], codeArray?.[i]));
+      let html = popupHtml(k, nameArray?.[i], codeArray?.[i]);
+      if (counts && k === "locality") {
+        const more = localityCountsHtml(codeArray?.[i], counts.specimens?.[i], counts.species?.[i], at.pathname, at.search);
+        if (more) html = html.replace(/<\/div>$/, more + "</div>");
+      }
+      addDot(bucket, latArray[i], lonArray[i], html);
     }
     fitToDots(bucket);
   };
@@ -181,7 +217,11 @@
   const SPECIES_PALETTE = ["#0072b2", "#e69f00", "#8b0000", "#008a17", "#490092", "#b66dff", "#000000", "#004949",
                            "#ec4647", "#aa3377"];
   const OTHER_COLOUR = "#9e9e9e";
-  function speciesColours(names) {
+  // what: "species" (the default) or "genera" (a subfamily's map), for the grey line "other genera (N)".
+  // Names that are not identified to species ("Pheidole (indet)") come last in the legend, whatever their number of
+  // sites, just before the grey line (2026-12-21).
+  function isIndetName(name) { return /\((indet|undet)\)/i.test(name); }
+  function speciesColours(names, what) {
     const counts = new Map();
     (names || []).forEach(n => { const k = present(n) || "(no name)"; counts.set(k, (counts.get(k) || 0) + 1); });
     const order = [...counts.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
@@ -192,10 +232,11 @@
     }
     const own = order.length <= SPECIES_PALETTE.length ? order : order.slice(0, SPECIES_PALETTE.length - 1);
     own.forEach(([n, k], i) => { colour[n] = SPECIES_PALETTE[i]; legend.push([n, SPECIES_PALETTE[i], k]); });
+    legend.sort((a, b) => isIndetName(a[0]) - isIndetName(b[0]));   // a stable sort: the others keep their order
     const rest = order.slice(own.length);
     if (rest.length) {
       rest.forEach(([n]) => { colour[n] = OTHER_COLOUR; });
-      legend.push(["other species (" + rest.length + ")", OTHER_COLOUR, rest.reduce((t, [, k]) => t + k, 0)]);
+      legend.push(["other " + (what || "species") + " (" + rest.length + ")", OTHER_COLOUR, rest.reduce((t, [, k]) => t + k, 0)]);
     }
     return { colour, legend };
   }
@@ -219,8 +260,13 @@
   }
   global.antwebMapColours = { speciesColours, sciNameHtml };
 
+  const OTHER_LINE = /^other (species|genera) \(/;
   function addLegend(bucket, legend) {
     if (!bucket || !legend.length || !L.control) return;
+    // No legend on the small maps beside a page (232 and 262 px): it covered the dots (Brian Fisher, 2026-12-20).
+    // Enlarge Map and the search maps keep it.
+    const box0 = bucket.map.getContainer ? bucket.map.getContainer() : null;
+    if (box0 && box0.offsetWidth && box0.offsetWidth < 400) return;
     const box = L.control({ position: "bottomright" });
     box.onAdd = function () {
       const div = document.createElement("div");
@@ -229,26 +275,30 @@
         + "font:12px/1.5 sans-serif;max-height:240px;overflow:auto";
       div.innerHTML = legend.map(([name, c, k]) => `<div><span style="display:inline-block;width:10px;height:10px;`
         + `border-radius:50%;background:${c};margin-right:6px;vertical-align:-1px"></span>`
-        + `${/^other species/.test(name) ? esc(name) : sciNameHtml(name)} <span style="color:#666">(${k} ${k === 1 ? "site" : "sites"})</span></div>`).join("");
+        + `${OTHER_LINE.test(name) ? esc(name) : sciNameHtml(name)} <span style="color:#666">(${k} ${k === 1 ? "site" : "sites"})</span></div>`).join("");
       return div;
     };
     box.addTo(bucket.map);
   }
 
   // --- Specimens ---
-  global.drawMapSpecimens = function (divName, latArray, lonArray, nameArray, codeArray, imageArray) {
+  // detailArray and legendBy: taxon maps only (2026-12-21). legendBy "genus": the colours and the legend go by genus
+  // (the first word of each name), as on a subfamily's map; else by species.
+  global.drawMapSpecimens = function (divName, latArray, lonArray, nameArray, codeArray, imageArray, detailArray, legendBy) {
     const bucket = initMap(divName, latArray?.[0] || 0, lonArray?.[0] || 0, 5);
-    const species = speciesColours(nameArray);
+    const byGenus = legendBy === "genus";
+    const groupArray = byGenus ? (nameArray || []).map(n => present(n).split(" ")[0]) : nameArray;
+    const species = speciesColours(groupArray, byGenus ? "genera" : "species");
     // The species with fewest sites are drawn last, so a rare one is not hidden under a common one's dots (Brian
     // Fisher, 2026-12-14); the grey "other species" first of all.
     const rank = {};
-    species.legend.forEach(([name], i) => { rank[name] = /^other species/.test(name) ? -1 : i; });
-    const sitesOf = i => present(nameArray?.[i]) || "(no name)";
+    [...species.legend].sort((a, b) => b[2] - a[2]).forEach(([name], i) => { rank[name] = OTHER_LINE.test(name) ? -1 : i; });
+    const sitesOf = i => present(groupArray?.[i]) || "(no name)";
     const order = latArray.map((_, i) => i).sort((a, b) =>
       (rank[sitesOf(a)] ?? -1) - (rank[sitesOf(b)] ?? -1) || a - b);
     for (const i of order) {
-      addDot(bucket, latArray[i], lonArray[i], popupHtml("specimen", nameArray?.[i], codeArray?.[i], imageArray?.[i]),
-             species.colour[present(nameArray?.[i]) || "(no name)"]);
+      addDot(bucket, latArray[i], lonArray[i], popupHtml("specimen", nameArray?.[i], codeArray?.[i], imageArray?.[i], detailArray?.[i]),
+             species.colour[sitesOf(i)]);
     }
     addLegend(bucket, species.legend);
     fitToDots(bucket);

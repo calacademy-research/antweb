@@ -269,6 +269,14 @@ public class AntwebMgr {
 
         AntwebMgr.genRecentContent(connection); // Takes about a second. Mostly redundant but good for new installations.
 
+        // The stored values the All filters page suggests (collector, method, habitat, owned by; 2026-12-21): read here, so
+        // at startup and after each daily update (set 5 reloads the caches, which calls this again).
+        try {
+            org.calacademy.antweb.search.FieldValues.populate(connection);
+        } catch (RuntimeException e) {
+            s_log.warn("postInitialize() FieldValues e:" + e);
+        }
+
         s_isPostInitialized = true;
 
         s_log.warn("postInitialize() end in " + AntwebUtil.reportTime(start));

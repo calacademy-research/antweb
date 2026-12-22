@@ -117,7 +117,8 @@ if (sortedBy == null) {
 <%
           //A.log("specimenReport.jsp sortedBy:" + sortedBy);
           String addIn = "";
-          if (request.getParameter("sortBy") == null) addIn = "&sortBy=code";
+          // the arrow keeps the order shown: a search list without a sort is by taxon name (2026-12-21)
+          if (request.getParameter("sortBy") == null) addIn = "&sortBy=" + (isAdvancedSearchPage ? "taxonname" : "code");
           if (sortedBy != null) {
             String sortImgLink = null;
             String sortOrder = (String) request.getParameter("sortOrder");
@@ -163,6 +164,8 @@ if (sortedBy == null) {
        use_thumb = reallyCookie.getValue();   
     }
     //A.log("specimenReport.jsp use_thumb:" + use_thumb + " reallyCookie:" + reallyCookie);
+    // the shot the address names (imgView=) comes first; else the one chosen last (cookie thumbs)
+    if (request.getParameter("imgView") != null) use_thumb = org.calacademy.antweb.util.PageScope.shot(request.getParameter("imgView"));
     String choice_is = use_thumb;
     String profile = "p";
     String dorsal = "d";    
@@ -366,9 +369,10 @@ if (sortedBy == null) {
 
                      <div class="clear"></div>
                     </div>
-                    <div class="sd_latlong" title="Latitude/Longitude"><span class="<%= ("latitude".equals(sortedBy) ? "sorted_by" : "") %>"><%= Html.esc(Utility.notBlankValue(thisChild.getDecimalLatitude())) %></span>
-                      &deg;,<span class="<%= ("longitude".equals(sortedBy) ? "sorted_by" : "") %>"><%= Html.esc(Utility.notBlankValue(thisChild.getDecimalLongitude())) %>&deg;</span></div>
-                    <div class="sd_elevation"><span class="<%= ("elevation".equals(sortedBy) ? "sorted_by" : "") %>">Elevation: <%= Html.esc(Utility.notBlankValue(thisChild.getElevation())) %>m</span></div>
+<%                  // Nothing unless both coordinates are there (2026-12-21: a specimen without them showed "°,°").
+                    boolean srHasPoint = !Utility.notBlankValue(thisChild.getDecimalLatitude()).isEmpty() && !Utility.notBlankValue(thisChild.getDecimalLongitude()).isEmpty(); %>
+                    <div class="sd_latlong" title="Latitude/Longitude"><% if (srHasPoint) { %><span class="<%= ("latitude".equals(sortedBy) ? "sorted_by" : "") %>"><%= Html.esc(Utility.notBlankValue(thisChild.getDecimalLatitude())) %></span>&deg;, <span class="<%= ("longitude".equals(sortedBy) ? "sorted_by" : "") %>"><%= Html.esc(Utility.notBlankValue(thisChild.getDecimalLongitude())) %>&deg;</span><% } else { %>&nbsp;<% } %></div>
+                    <div class="sd_elevation"><span class="<%= ("elevation".equals(sortedBy) ? "sorted_by" : "") %>"><% if (Utility.notBlank(thisChild.getElevation())) { %>Elevation: <%= Html.esc(thisChild.getElevation()) %>m<% } %></span></div>
                     <div class="clear"></div>
                 </div>
                 <div class="clear"></div>

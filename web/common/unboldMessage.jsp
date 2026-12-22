@@ -13,7 +13,12 @@
 
 <% 
     String header = (String) request.getAttribute("header"); 
-    if (header == null) header = "message...";
+    // No title from the action: "AntWeb" (was "message..."). The body then carries the mark id="aw-message-page",
+    // by which the tests know a plain message page (tests/e2e/antweb.py classify).
+    if (header == null) {
+        header = "AntWeb";
+        request.setAttribute("awMessagePage", Boolean.TRUE);
+    }
 %>    
     
 <tiles:insert beanName="antweb.default" beanScope="request" flush="true">

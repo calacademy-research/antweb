@@ -71,7 +71,7 @@ public class SearchRulesTest extends TestCase {
 
     public void testTaxonNameEqualsIsNotASuffix() {
         String c = GenericSearch.getTaxonNameEqualsString("equals", "rufa");
-        assertEquals("(sp.taxon_name = 'rufa' or sp.taxon_name = concat(sp.subfamily, 'rufa') or sp.taxon_name like '% rufa')", c);
+        assertEquals("(sp.taxon_name = 'rufa' or sp.taxon_name = concat(sp.subfamily, 'rufa') or sp.taxon_name like '% rufa' or sp.genus = 'rufa')", c);   // one word may be a genus (2026-12-21)
         assertFalse("not a suffix match", c.contains("'%rufa'"));
         assertEquals("(sp.taxon_name = 'formica rufa' or sp.taxon_name = concat(sp.subfamily, 'formica rufa')"
             + " or sp.taxon_name like '% formica rufa')", GenericSearch.getTaxonNameEqualsString("equals", "formica  rufa"));
@@ -270,5 +270,51 @@ public class SearchRulesTest extends TestCase {
         p.setSearchType("equals");
         assertEquals("Name is one of 2 names (Mystrium rogeri, Stigmatomma)",
             new org.calacademy.antweb.search.AdvancedSearchAction().getSearchTitle(p));
+    }
+    /** 2026-12-21 (review of #508, B2): in a pasted list a line of one word is a genus (all its specimens); it was
+     *  dropped silently. The banner and the summary count the names the same way: blank lines and a name given
+     *  twice are not counted, the author and year after a name are ignored, and every name that found nothing is
+     *  listed, a genus too. */
+    public void testAGenusLineInAPastedListAndOneCountOfNames() {
+        String pasted = "Mystrium rogeri Forel, 1899\nmystrium mysticm\nCamponotus\nMystrium stadelmanni\n\nMystrium rogeri";
+        assertEquals(Arrays.asList("Mystrium rogeri Forel", "mystrium mysticm", "Camponotus", "Mystrium stadelmanni"),
+            GenericSearch.searchEntries("sp.taxon_name", pasted));
+        String where = GenericSearch.getTaxonNameEqualsString("equals", pasted);
+        assertTrue(where, where.contains("or sp.genus = 'Camponotus')"));
+        assertEquals(1, where.split("t.species = 'rogeri'", -1).length - 1);
+        org.calacademy.antweb.search.SearchParameters p = new org.calacademy.antweb.search.SearchParameters();
+        p.setName(pasted);
+        p.setSearchType("equals");
+        assertEquals("Name is one of 4 names (Mystrium rogeri Forel, mystrium mysticm, Camponotus, ...)",
+            new org.calacademy.antweb.search.AdvancedSearchAction().getSearchTitle(p));
+        // the specimens found: Mystrium rogeri and two Camponotus
+        java.util.List<String[]> rows = Arrays.asList(new String[] {"mystrium", "rogeri", null},
+            new String[] {"camponotus", "hova", null}, new String[] {"camponotus", "hova", "radamae"});
+        java.util.List<String> entries = GenericSearch.searchEntries("sp.taxon_name", pasted);
+        java.util.List<String> missing = org.calacademy.antweb.search.SearchListCheck.namesNotFound(entries, rows, false);
+        assertEquals(Arrays.asList("mystrium mysticm", "Mystrium stadelmanni"), missing);
+        assertEquals("2 of 4 names found no specimens in this search: mystrium mysticm, Mystrium stadelmanni",
+            org.calacademy.antweb.search.SearchListCheck.message("names", entries.size(), missing));
+        // a genus without specimens in the search is listed too; an epithet alone is found by its species
+        assertEquals(Arrays.asList("Stigmatomma"), org.calacademy.antweb.search.SearchListCheck.namesNotFound(
+            Arrays.asList("Stigmatomma", "hova", "Mystrium rogeri"), rows, false));
+        // with Contains a one-word entry is part of a name
+        assertEquals(Arrays.asList("zzz"), org.calacademy.antweb.search.SearchListCheck.namesNotFound(
+            Arrays.asList("ampono", "zzz", "Mystrium rogeri"), rows, true));
+    }
+
+    /** 2026-12-21 (review of #508, C4): after "Search anyway" the results say which entered places matched nothing
+     *  (the search silently used the rest). Rows: country, island country, adm1, adm2 of the specimens found. */
+    public void testPlacesOfTheBoxThatFoundNothing() {
+        java.util.List<String[]> rows = Arrays.asList(new String[] {"Comoros", null, "Anjouan", null},
+            new String[] {"France", "R\u00E9union", "Saint-Paul", null}, new String[] {"United States", null, "Georgia", "Clarke"});
+        assertEquals(Arrays.asList("Madagasgar", "country:Georgia", "adm1:Georgia (Mexico)"),
+            org.calacademy.antweb.search.SearchListCheck.placesNotFound(
+                Arrays.asList("comoros", "Madagasgar", "Reunion", "clarke", "country:Georgia", "adm1:Georgia (United States)", "adm1:Georgia (Mexico)", "adm2:Clarke"), rows));
+        // a former province is found by one of its regions
+        assertTrue(org.calacademy.antweb.search.SearchListCheck.placesNotFound(Arrays.asList("Antsiranana"),
+            Arrays.asList(new String[][] {{"Madagascar", null, "Diana", null}})).isEmpty());
+        assertEquals("1 of 2 places found no specimens in this search: Madagasgar",
+            org.calacademy.antweb.search.SearchListCheck.message("places", 2, Arrays.asList("Madagasgar")));
     }
 }

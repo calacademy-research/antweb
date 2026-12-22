@@ -5,7 +5,8 @@
 <% 
 // taxonomicPageImages-body.jsp is same as taxonChildImages.jsp except uses theTaxaPage instead of taxon and has images=true 
             
-  String casteTarget = HttpUtil.getTargetMinusParam(request, "caste"); 
+  // A new caste starts at the first page of the Images tab (imgPage=, 2026-12-21): another caste has other names with images.
+  String casteTarget = HttpUtil.getTargetMinusParam(HttpUtil.getTargetMinusParam(request, "caste"), "imgPage");
  
   String cvCaste = Caste.getCaste(request);
   String displayCaste = Caste.getShortDisplayCaste(request);
@@ -16,7 +17,10 @@
 <div id="caste_toggle">
             <!-- div class="left"><img src = '<%= AntwebProps.getDomainApp() %>/image/new3.jpg' width=30></div -->
             <!-- (<img src="< %=AntwebProps.getDomainApp() % >/image/i.png" width=15>) -->
-            <div class="left"><a href='<%= AntwebProps.getDomainApp() %>/common/casteDisplayPage.jsp' target="new">Caste:</a></div>
+            <%-- The word Caste opens the menu, like the value beside it; the help page is behind the "?" (2026-12-21:
+                 the word was the help link and only "All" opened the menu). --%>
+            <div class="left"><span id="caste_label" style="cursor:pointer;">Caste:</span></div>
+            <a id="caste_help" style="float:right; margin-left:6px;" href="<%= AntwebProps.getDomainApp() %>/common/casteDisplayPage.jsp" target="new" title="What the castes mean">?</a>
 
             <div id="change_caste" class="has_options">
                 <span id="which_caste"><span style="text-transform:capitalize;"><%= displayCaste %></span></span>

@@ -1,6 +1,7 @@
 <%-- Body of common/message.jsp and curate/adminMessage.jsp: shows the request attribute message (HTML, written
      unescaped by the actions), in bold in the public layout, as a tool-page card when layouts/admLayout.jsp set
-     awAdminLayout. Logs a short record (LogMgr.logMessagePage) unless the message holds a form token or a Scheduler
+     awAdminLayout, as the not-found page (title "Not found - AntWeb", plain text and links) when util.NotFound set
+     awNotFound. Logs a short record (LogMgr.logMessagePage) unless the message holds a form token or a Scheduler
      run. Docs: docs/guides/page-style.md. Tests: tests/e2e/test_message_log.py. --%><%@ page isErrorPage="true" %>
 <%@ taglib uri="/WEB-INF/struts-bean.tld" prefix="bean" %>
 <%@ taglib uri="/WEB-INF/struts-html.tld" prefix="html" %>
@@ -75,11 +76,17 @@
 %>
 <%-- Inside the admin layout (curate/adminMessage.jsp; layouts/admLayout.jsp sets awAdminLayout): the tool-page
      look (common/tools.css). In the public layout (common/message.jsp) the page is as it was. --%>
+<% if (Boolean.TRUE.equals(request.getAttribute("awMessagePage"))) { %><span id="aw-message-page" hidden></span><% } %>
 <% if (Boolean.TRUE.equals(request.getAttribute("awAdminLayout"))) { %>
 <%@include file="/common/toolsHead.jsp" %>
 <div class="aw-tools" id="admin-message-page">
 <p class="aw-crumbs"><a href="<%= AntwebProps.getDomainApp() %>/curate.do">Curator Tools</a></p>
 <div class="aw-card aw-result" id="admin-message"><%= message %></div>
+</div>
+<% } else if (Boolean.TRUE.equals(request.getAttribute("awNotFound"))) { // util.NotFound: a missing code or name %>
+<div class="wide_left aw-not-found">
+<h1>Not found</h1>
+<%= message %>
 </div>
 <% } else { %>
 <div class="wide_left">

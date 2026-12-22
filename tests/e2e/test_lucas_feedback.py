@@ -35,12 +35,29 @@ def test_an_empty_map_search_says_nothing_matches():
 
 
 def test_results_have_one_compare_images_button():
-    """The small "Compare Images" tool was the old comparison, which ends at a login page."""
+    """One button for Compare images above the list. The old Compare Images of the second row of tools (select rows,
+    Compare Selected) is gone with that row (Brian Fisher 2026-12-21: View images has replaced it)."""
     html = _get(SEARCH + "&output=list&searchType=equals&name=" + quote_plus("Pheidole ala")).text
-    assert "showTools('compare_tools')" not in html, "the old Compare Images tool is still offered"
+    assert html.count('id="tb_compare_images"') == 1, "not exactly one Compare images button"
+    assert "showTools('compare_tools')" not in html and "Compare Selected" not in html, "the old row of tools is back"
 
 
 def test_compare_images_page_has_one_per_species_and_shot_labels():
     html = _get(COMPARE).text
     assert 'id="ci_one"' in html, "no One per species button"
     assert " of " in html and "ci_shot_of" in html, "no label for several shots of a view"
+
+
+def test_a_search_without_results_says_what_was_searched_and_gives_hints():
+    """2026-12-21: an empty result said only "Sorry, nothing matches your request." It says what was searched, links
+    Edit search, and explains a collector written with initials; a date that is only a year is read as that year."""
+    html = _get(SEARCH + "&output=list&genus=Mystrium&genusSearchType=equals&collectedBy=Z.Q.Nobodyatall&collectedBySearchType=equals").text
+    assert "nothing matches your request" in html
+    assert 'id="search_summary_text"' in html and "Collected by is " in html, "the empty page does not say what was searched"
+    assert 'id="edit_search"' in html and "/filters.do?" in html
+    assert 'id="search_hints"' in html and "Collectors are stored by full name" in html and "Nobodyatall" in html
+    # a year alone: the whole year with "on" (it matched nothing before), and the line says so
+    year = _get(SEARCH + "&output=list&genus=Mystrium&genusSearchType=equals&country=Madagascar&dateCollected=2007&dateCollectedSearchType=equals").text
+    assert "Date collected is in 2007" in year
+    since = _get(SEARCH + "&output=list&genus=Mystrium&genusSearchType=equals&country=Madagascar&dateCollected=2007&dateCollectedSearchType=greaterThanOrEqual").text
+    assert "Date collected is on or after 1 January 2007" in since and "Showing" in since, "a year alone finds nothing with on or after"

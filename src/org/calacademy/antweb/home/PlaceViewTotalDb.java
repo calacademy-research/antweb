@@ -278,6 +278,28 @@ public class PlaceViewTotalDb {
     }
 
     /**
+     * The stored species names of a place's default list by subfamily (lower case; "" for a name with no taxon row or
+     * no subfamily), for the place page's chart "Species and specimens per subfamily" (reviews of 21 Dec 2026: the
+     * chart used the stored pie of every list row and did not add up to the list). Empty when not stored (yet).
+     */
+    public java.util.Map<String, Integer> speciesBySubfamily(Overview overview) throws SQLException {
+        java.util.Map<String, Integer> out = new java.util.LinkedHashMap<>();
+        String[] tk = typeAndKey(overview);
+        if (tk == null || !LicenseUpdateDb.tableExists(connection, "place_view_name")) return out;
+        try (PreparedStatement stmt = connection.prepareStatement(
+                "select lower(trim(coalesce(t.subfamily, ''))) sf, count(*) n"
+                + " from place_view_name v left join taxon t on t.taxon_name = v.taxon_name"
+                + " where v.list_type = ? and v.list_key = ? group by sf order by n desc, sf")) {
+            stmt.setString(1, tk[0]);
+            stmt.setString(2, tk[1]);
+            try (ResultSet r = stmt.executeQuery()) {
+                while (r.next()) out.put(r.getString(1), r.getInt(2));
+            }
+        }
+        return out;
+    }
+
+    /**
      * The stored rows of a place: {genera, species, subfamilies}, -1 where not counted; for the AntCat list and Fossil
      * Ants a fourth, the species of their view Valid (storesValidSpecies), -1 when not counted.
      */

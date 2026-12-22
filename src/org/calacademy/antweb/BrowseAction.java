@@ -175,9 +175,7 @@ public class BrowseAction extends DescriptionAction {
         }
                 
         if (family == null && subfamily == null && genus == null && species == null) {
-            message = "Taxon not found.";
-            request.setAttribute("message", message);
-            return mapping.findForward("message");
+            return NotFound.forward(request, mapping, NotFound.taxon(null), null);   // the not-found page (2026-12-21)
         }
         			
         // Some requests have "&;" in the queryString.  EOL data feed?
@@ -354,9 +352,9 @@ public class BrowseAction extends DescriptionAction {
 		  //if (taxon != null) A.log("execute() authorDate:" + browseForm.getAuthorDate() + " class:" + taxon.getClass());
 
 		  if (taxon == null) {
-			  message = "Taxon not found.";
-			  request.setAttribute("message", message);
-			  return mapping.findForward("message");
+			  // the not-found page: title, plain sentence, links (2026-12-21)
+			  String typedTaxon = NotFound.taxonTyped(request.getParameter("subfamily"), request.getParameter("genus"), request.getParameter("species"), request.getParameter("subspecies"), request.getParameter("name"));
+			  return NotFound.forward(request, mapping, NotFound.taxon(typedTaxon), typedTaxon);
 		  }
 
           if (!Status.VALID.equals(taxon.getStatus()) && Project.WORLDANTS.equals(overview.getName())) {
@@ -455,6 +453,14 @@ public class BrowseAction extends DescriptionAction {
           //A.log("execute() subgenus:" + subgenus);
 
   		  taxon.setImages(connection, overview, caste);
+
+		  // A species' Overview always shows the name's picture (2026-12-21): when the page's place has no imaged
+		  // specimen of the name, the default one of all of AntWeb (the picked specimen, else the one AntWeb suggests).
+		  if ("description".equals(cacheType) && taxon.isSpeciesOrSubspecies() && !(taxon instanceof Homonym)
+		      && TaxonPages.overviewShots(taxon.getImages()).isEmpty() && !Project.ALLANTWEBANTS.equals(overview.getName())) {
+		    Overview allAntweb = ProjectMgr.getProject(Project.ALLANTWEBANTS);
+		    if (allAntweb != null) taxon.setImages(connection, allAntweb, Caste.DEFAULT);
+		  }
 
 		  // 2026-10-27 (Brian Fisher): the species page says which castes are imaged (specimens from anywhere,
 		  // label images do not count), each linked to the images page of that caste. docs/numbers.md row 120.
@@ -604,6 +610,24 @@ We are showin the full map of ponerinae for every adm1.
 		  
 		  if (map != null) taxon.setMap(map);
 
+		  // The Map tab of the taxon's tab row (common/taxonTabs.jsp, 2026-12-21): the same answer on every page of the
+		  // taxon. The pages that draw the map know it; the others read one row. The family's tab leads to the maps of
+		  // its subfamilies.
+		  boolean taxonHasMap = TaxonPages.isMapTooLarge(taxon.getRank());
+		  if (!taxonHasMap && !(taxon instanceof Homonym)) {
+		    Map knownMap = map != null ? map : taxon.getMap();   // mapComparison.do read one point above
+		    if (knownMap != null) {
+		      taxonHasMap = knownMap.hasPoints();
+		    } else if (overview instanceof LocalityOverview) {
+		      try {
+		        taxonHasMap = Map.hasGeoreferenced(taxon, (LocalityOverview) overview, connection);
+		      } catch (SQLException e) {
+		        s_log.warn("execute() hasGeoreferenced taxon:" + taxon.getTaxonName() + " overview:" + overview + " e:" + e);
+		      }
+		    }
+		  }
+		  request.setAttribute(TaxonPages.HAS_MAP, taxonHasMap);
+
 		  if (logTimes) A.log("execute() after setMap time:" +  AntwebUtil.millisSince(startTime));
 
 /*
@@ -618,12 +642,9 @@ We are showin the full map of ponerinae for every adm1.
 
 
             if (taxon == null) {
-                message = "Taxon not found";
-                if (!overview.getName().equals(Project.ALLANTWEBANTS)) {
-                    message += " for overview:" + Html.esc(overview.getName());
-                } else {
-                    message += ".";
-                }
+                // the not-found page (2026-12-21; it said "for overview:<key>" on the bare message page)
+                String typedTaxon = NotFound.taxonTyped(request.getParameter("subfamily"), request.getParameter("genus"), request.getParameter("species"), request.getParameter("subspecies"), request.getParameter("name"));
+                message = NotFound.taxon(typedTaxon);
                 if (UploadAction.isInUploadProcess()) {
                     // An upload is currently in process.  Request that this process be re-attempted shortly.
                     message += "  A curator is currently in the process of an Upload.  Please try again shortly.";
@@ -631,12 +652,11 @@ We are showin the full map of ponerinae for every adm1.
                 } else {
                     s_log.info("execute() " + message + "  No upload in process.");
                 }
-                request.setAttribute("message", message);
                 LogMgr.appendLog("noExists.txt", new Date() + " - " + AntwebUtil.getRequestInfo(request));
 
                 if (logTimes) A.log("execute() return no taxon found time:" +  AntwebUtil.millisSince(startTime));
 
-                return mapping.findForward("message");
+                return NotFound.forward(request, mapping, message, typedTaxon);
             }
 
             if ("oneView".equals(cacheType)) chosen = (String[]) session.getAttribute("chosen");
@@ -713,12 +733,14 @@ We are showin the full map of ponerinae for every adm1.
                 s_log.error("execute() message:" + message + " e:" + e + " requestInfo:" + HttpUtil.getShortRequestInfo(request));
             }
         } catch (TaxonNotFoundException e) {
+            // The not-found page (2026-12-21): the page showed the lookup's own line ("Taxon not found for
+            // family:null subfamily:null genus:zzqxnonsense ..."), which goes to the log only.
             message = e.getMessage();
-            request.setAttribute("message", "Taxon not found for " + Html.esc(message));
             String logMessage = message + " " + HttpUtil.getTarget(request) + " referrer:" + HttpUtil.getReferrerUrl(request);
             A.log("execute() message:" + logMessage);
             LogMgr.appendWebLog("taxonNotFound.txt", logMessage, true);
-            return mapping.findForward("message");
+            String typedTaxon = NotFound.taxonTyped(request.getParameter("subfamily"), request.getParameter("genus"), request.getParameter("species"), request.getParameter("subspecies"), request.getParameter("name"));
+            return NotFound.forward(request, mapping, NotFound.taxon(typedTaxon), typedTaxon);
         } catch (AntwebException e) {
             message = "e:" + Html.esc(e);
         } finally {
@@ -818,7 +840,6 @@ We are showin the full map of ponerinae for every adm1.
 		  }
 		}
 		
-		String possibleSpecimen = taxonName == null ? "" : taxonName.toLowerCase();
 		if (fetchTaxon != null) {
 		  String target = HttpUtil.getTarget(request);
 		  String targetDo = "description.do";
@@ -826,20 +847,20 @@ We are showin the full map of ponerinae for every adm1.
 			else if (target.contains("images.do")) targetDo = "images.do";
 		  
 		  String url = fetchTaxon.getUrl(targetDo);
+		  // The place of the address goes with the redirect (2026-12-21): until then the next page took it from the session.
+		  url += PageScope.placeQuery(request::getParameter);
           if (browseForm.getResetProject()) url += "&resetProject=true";
 		  s_log.debug("taxonNameRedirect() resetProject:" + browseForm.getResetProject() + " taxon:" + fetchTaxon + " url:" + url);
 		  HttpUtil.sendRedirect(url, request, response);  
 		  return null;
-		} else if (possibleSpecimen.contains("casent") || possibleSpecimen.contains("blf") || possibleSpecimen.contains("jtl") 
-		    || possibleSpecimen.contains("lacm") || possibleSpecimen.contains("sam-") || possibleSpecimen.contains("fmnhi") 
-		    || possibleSpecimen.contains("inb00") || possibleSpecimen.contains("kbve")) {  
-          s_log.debug("execute() taxonName" + taxonName);
-          String url = AntwebProps.getDomainApp() + "/specimen.do?code=" + Html.url(taxonName);
-		  HttpUtil.sendRedirect(url, request, response);  
-          return null;
         } else {
-		  request.setAttribute("message", Html.esc(taxonName) + " does not exist in the database");
-		  return mapping.findForward("message");
+		  // Not a taxon name (the search box sends its text here): what was typed exactly (a specimen code, a place)
+		  // is opened; otherwise the page that lists the matches, or the not-found page in plain words (reviewers
+		  // 2026-12-21; search.SmartSearch, util.NotFound). Before: codes of a few known prefixes went to the specimen
+		  // page, everything else got "<name> does not exist in the database".
+		  String typed = browseForm.getTaxonName() != null ? browseForm.getTaxonName() : taxonName;
+		  if (typed == null || typed.trim().isEmpty()) return NotFound.forward(request, mapping, NotFound.nothing(typed), typed);
+		  return org.calacademy.antweb.search.SmartSearch.answer(typed, connection, mapping, request, response);
 		}
 	  } catch (IOException | SQLException e) {
 		s_log.warn("execute() fetchTaxon e:" + e);

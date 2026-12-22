@@ -88,7 +88,7 @@ def test_species_images_page_comparison_fields():
     """Anonymous: the getComparison form carries the genus name, not "false"."""
     s = new_session()
     s.cookies.set("thumbs", "a", domain=urlparse(BASE_URL).hostname)
-    r = s.get(BASE_URL + SPECIES_IMAGES, timeout=TIMEOUT)
+    r = s.get(BASE_URL + SPECIES_IMAGES + "&imgView=a", timeout=TIMEOUT)  # All view: in the address since 2026-12-21
     assert r.status_code == 200, r.status_code
     p = parse(r.text)
     assert p.nested == 0, f"{p.nested} form(s) inside another form"
@@ -107,7 +107,7 @@ def test_pick_buttons_post_complete_requests():
     post_login(s, USER, PASSWORD)
     # The buttons are shown in the "All" thumbnail view (cookie thumbs=a, set by the view selector).
     s.cookies.set("thumbs", "a", domain=urlparse(BASE_URL).hostname)
-    r = s.get(BASE_URL + SPECIES_IMAGES, timeout=TIMEOUT)
+    r = s.get(BASE_URL + SPECIES_IMAGES + "&imgView=a", timeout=TIMEOUT)  # All view: in the address since 2026-12-21
     assert r.status_code == 200, r.status_code
     p = parse(r.text)
     assert p.nested == 0, f"{p.nested} form(s) inside another form: the first Pick button would submit the outer form"

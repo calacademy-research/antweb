@@ -1,9 +1,13 @@
 name: Claude review
 
 # An automatic, independent code review of every pull request into master by Claude.
-# .github/scripts/claude_review.py sends the PR diff to the Anthropic Message Batches API as a
-# batch of one request and posts the answer as one PR comment ("Claude review"), edited on each
-# new review.
+# .github/scripts/claude_review.py sends the PR diff to the Anthropic Message Batches API as one
+# batch and posts the answer as one PR comment ("Claude review"), edited on each new review.
+# The whole pull request is reviewed (since 2026-12-21, Brian Fisher: new API credit): one request
+# holds up to 150k characters of diff and 480k of diff plus full files; a larger PR is split into
+# parts (whole files, a directory kept together), one request per part in the same batch, and the
+# answers are combined into the one comment. At most 12 parts (about $7); above that the comment
+# names the files that were not reviewed.
 # Batch API since 2026-10-30 (Brian Fisher; kept after the credit expires): 50% of the standard
 # token price. The comment shows "Review in progress" with the batch id at once; the script polls
 # every 30 s for up to 60 minutes (most batches end within minutes; the full staging test run
@@ -13,9 +17,10 @@ name: Claude review
 # run for the same head commit finds the batch id in the comment and sends nothing new.
 # Skipped for drafts, for "Do not merge" PRs (temporary combined staging builds), for PRs
 # from forks, and when the ANTHROPIC_API_KEY repository secret is missing.
-# Cost guard: one API request per review (diff capped at 150k characters, answer at 16,000
-# tokens); a new push cancels the review still running for the older commit. Editing the PR
-# reruns the review (one paid request) only when the title changed, for example when "Do not
+# Cost guard: one batch per review (one request for most PRs, at most about $0.59; up to 12
+# for a very large one; each answer at most 32,000 tokens); a new push cancels the review still
+# running for the older commit. Editing the PR
+# reruns the review (one paid batch) only when the title changed, for example when "Do not
 # merge" is removed, or when the PR was retargeted to master; description-only edits are
 # skipped and cost nothing.
 # The model is set in the script (MODEL). Model, tokens and estimated cost are in the run's

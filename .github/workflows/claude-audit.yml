@@ -1,13 +1,18 @@
 # Scheduled Claude audit of the code, one area per run (Brian Fisher, 2026-10-23: use the Anthropic API
-# credit before it expires on 2026-11-08). Script: .github/scripts/claude_audit.py.
+# credit). Script: .github/scripts/claude_audit.py. The first credit expired on 2026-11-08; since 2026-12-21
+# the audits run on new credit (Brian Fisher; amounts, reserve and dates in .github/audit-budget.ini).
 # The repository is public: the report is encrypted for .github/audit-recipient.pem and uploaded as an
 # artifact; the job summary shows only the area, size, tokens and estimated cost. Scheduled runs stop
-# by themselves after 2026-11-07. Run one area by hand: Actions, "Claude audit", Run workflow, area name.
+# by themselves after 2027-06-19, the day before the credit expires (LAST_DAY in the script).
+# Run one area by hand: Actions, "Claude audit", Run workflow, area name.
+# Boost (2026-12-21; boost_until and boost_areas in the budget file): until 2027-01-04 each scheduled run audits
+# two areas (two requests of one batch, two reports, two ledger lines), to use the credit that expires on
+# 2027-01-05 first: about $10 a day instead of about $5.
 # Spend guard (2026-10-29): every audit, scheduled or by hand, first estimates the API credit left from
 # .github/audit-budget.ini, ledger.tsv on the audit-reports branch (the cost of each audit) and the number of
 # Claude review runs, and pauses (green run, reason in the job summary) at or below the reserve or after expiry.
-# Message Batches API (Brian Fisher, 2026-10-30; kept after the credit expires): the request goes out as a batch of
-# one at 50% of the standard token price (.github/scripts/claude_batch.py). The run polls every 60 s for up to
+# Message Batches API (Brian Fisher, 2026-10-30): the request goes out as one batch (one request per area)
+# at 50% of the standard token price (.github/scripts/claude_batch.py). The run polls every 60 s for up to
 # 5 hours (most batches end within minutes to an hour; the API's limit is 24 hours), then encrypts and pushes the
 # report as before. Not ended in 5 hours: the batch is canceled, the most it can cost goes in the ledger
 # (audit-timeout) and the run fails. Errored or expired: $0 in the ledger (not billed) and the run fails. Nothing
@@ -18,7 +23,7 @@ name: Claude audit
 on:
   schedule:
     # Twelve runs a day since 2026-10-24 (Brian Fisher: use the credit; four before). The UTC hours below must
-    # match SLOT_HOURS; away from the nightly (12:00-15:30 UTC) and the daily end-to-end run (20:17 UTC).
+    # match SLOT_HOURS; away from the daily update (12:00-15:30 UTC) and the daily end-to-end run (20:17 UTC).
     - cron: "10 0 * * *"
     - cron: "10 1 * * *"
     - cron: "10 2 * * *"

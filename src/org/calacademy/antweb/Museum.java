@@ -105,8 +105,9 @@ public class Museum extends LocalityOverview implements Countable {
       return "museumCode=" + getCode();   
     }      
 
+    // The field Advanced Search filters on is museumCode (sp.museum); it has no "museum" field (2026-12-21).
     public String getSearchCriteria() {
-      return "museum=" + getName();   
+      return "museumCode=" + getCode();   
     }  
     
     public String getThisPageTarget() {

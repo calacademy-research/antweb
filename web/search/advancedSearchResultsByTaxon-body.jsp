@@ -35,7 +35,10 @@ function selectAll(thisForm) {
 // -->
 </script>
 
-<jsp:useBean id="advancedSearchResults" scope="session" class="org.calacademy.antweb.search.AdvancedSearchResults" />
+<%  // the rows this request's search made (SearchState, 2026-12-21: the session's were another search's when two
+    // loaded at once); the session's only for the follow-up pages; none: an empty list
+    AdvancedSearchResults advancedSearchResults = (AdvancedSearchResults) org.calacademy.antweb.search.SearchState.get(request, "advancedSearchResults");
+    if (advancedSearchResults == null) advancedSearchResults = new AdvancedSearchResults(); %>
 <%-- No jsp:setProperty property="*" here (2026-10-29): the action fills the bean; request values must not overwrite it. --%>
 
 <!-- jsp:useBean id="map" scope="session" class="org.calacademy.antweb.Map" / -->
@@ -50,13 +53,13 @@ function selectAll(thisForm) {
 </logic:notPresent>
 
 <%
-    String resultRank = (java.lang.String) session.getAttribute("resultRank");
+    String resultRank = (java.lang.String) org.calacademy.antweb.search.SearchState.get(request, "resultRank");
     if (resultRank == null) resultRank = "";   // session expired: no NullPointerException below (2026-10-29)
 %>
 
 <!-- Body of Text Begins -->
 <div id="page_contents">
-    <h1>Advanced Search <%= Html.esc((new Formatter()).capitalizeFirstLetter(resultRank)) %> Results</h1>
+    <h1 id="view_heading"><%= org.calacademy.antweb.search.SearchLinks.viewHeading("species", resultRank) %></h1>
     <div class="links"></div>
     <div id="antcat_view"></div>
     <div class="clear"></div>
@@ -64,9 +67,9 @@ function selectAll(thisForm) {
 
 
 <%
-	java.util.ArrayList taxonList = (java.util.ArrayList) session.getAttribute("taxonList");  //advancedSearchResults.getSpeciesList();
+	java.util.ArrayList taxonList = (java.util.ArrayList) org.calacademy.antweb.search.SearchState.get(request, "taxonList");  //advancedSearchResults.getSpeciesList();
 
-    String resultSetModifier = Utility.notBlankValue((String) session.getAttribute("resultSetModifier"));
+    String resultSetModifier = Utility.notBlankValue((String) org.calacademy.antweb.search.SearchState.get(request, "resultSetModifier"));
     // After Compare or Map of a search by species the list holds the imaged or georeferenced species only, and the
     // preparation counts them (request attribute); the session still has the search's count (B50, 2026-10-27).
     String preparedModifier = (String) request.getAttribute("resultSetModifier");
@@ -115,9 +118,8 @@ Select All
 <h2 class="display_count"><%= preparedModifier.trim() %></h2>
 <% } %>
 <%@ include file="/search/listNotFound.jsp" %>
-<div id="page_data">
-Sorry, nothing matches your request.
-</div>
+<%-- what was searched, Edit search and hints (2026-12-21) --%>
+<%@ include file="/search/searchNoResults.jsp" %>
 <% } else if (advancedSearchResults.getResults().size() > 0) { %>
 
 <logic:equal name="mode" value="compare">
@@ -127,16 +129,12 @@ Sorry, nothing matches your request.
 <div class="adv_search_checkbox">&nbsp;</div>
 </logic:equal>
 
-<div class="page_divider project"></div>
+<%-- No divider line here (2026-12-21): it put the tool bar 7 px lower than on the other result views. --%>
 <%@ include file="/search/listNotFound.jsp" %>
 <%@ include file="/search/compareImagesLink.jsp" %>
 <div id="totals_and_tools_container">    
     <div id="totals_and_tools">
         <h2 class="display_count"><%= resultSetModifier %></span></h2>
-        <div id="totalcount" style="display:none;"><%= resultSetModifier %></div>
-        <div id="imagecount" style="display:none;"><%= resultSetModifier %></div>
-    <%@ include file="/common/pageToolsTaxonSearch.jsp" %>
-    <%@ include file="/search/download_results.jsp" %>
 
     </div>
 </div>
@@ -161,6 +159,8 @@ Sorry, nothing matches your request.
     } else {
        use_thumb = reallyCookie.getValue();   
     }
+    // the shot the address names (imgView=) comes first; else the one chosen last (cookie thumbs)
+    if (request.getParameter("imgView") != null) use_thumb = org.calacademy.antweb.util.PageScope.shot(request.getParameter("imgView"));
     String choice_is = use_thumb;
     String profile = "p";
     String dorsal = "d";    
@@ -199,55 +199,110 @@ Sorry, nothing matches your request.
     <input id="thumb_choice" type="hidden" name="shot" value="<%= Html.escAttr(choice_is) %>" checked> 
 <% } %>
 
-<%-- aw-list-scroll / aw-list: see responsive.css (narrow screens only). --%>
-<div class="aw-list-scroll"><div class="aw-list">
+<%-- Compact table (2026-12-19, Brian Fisher: the Comoros and Mayotte list was tall rows of names only): one row per
+     species (genus, subfamily) with its specimens, imaged specimens and type specimens in this search, and for a
+     search of 2 to 8 countries a column per country (search.TaxonTable). The old row of
+     Compare Images, Map Results, Create Field Guide and Download Data is gone
+     (2026-12-21); the tool bar above (compareImagesLink.jsp) uses the names of the ticked rows (Brian 2026-12-20: the "With selected" bar had a second Compare
+     images that opened the old one-specimen page). The ticks are kept for this search in sessionStorage, so Back
+     keeps them. --%>
+<%
+    java.util.List<ResultItem> ttTaxa = (java.util.List<ResultItem>) taxonList;
+    java.util.List<ResultItem> ttSpecimens = advancedSearchResults.getResults();
+    java.util.List<TaxonTable.Row> ttRows = TaxonTable.rows(ttSpecimens, ttTaxa, resultRank);
+    java.util.List<String> ttCountries = TaxonTable.countries(ttSpecimens);
+    String ttNameHead = "genus".equals(resultRank) ? "Genus" : "subfamily".equals(resultRank) ? "Subfamily" : "Species";
+%>
+<style>
+#tt_summary { margin: 2px 0 8px; color: #444; font-size: 13px; }
+#tt_select { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 0 0 6px; font-size: 13px; }
+#tt_select button { padding: 3px 10px; font-size: 13px; border: 1px solid #8a9aa8; border-radius: 4px; background: #fff; cursor: pointer; }
+#tt_select button:hover { background: #eef2f6; }
+.tt_wrap { overflow-x: auto; }
+table.tt { border-collapse: collapse; font-size: 13px; min-width: 420px; }
+table.tt th { text-align: left; font-weight: bold; color: #333; border-bottom: 2px solid #b8c0c4; padding: 4px 10px 4px 4px; white-space: nowrap; position: sticky; top: 0; background: #fff; }
+table.tt th.tt_n, table.tt td.tt_n { text-align: right; }
+table.tt td { padding: 2px 10px 2px 4px; border-bottom: 1px solid #e6eaec; vertical-align: middle; white-space: nowrap; }
+table.tt tbody tr:nth-child(even) td { background: #f7f9fa; }
+table.tt tbody tr:hover td { background: #eef2f6; }
+table.tt td.tt_name img { vertical-align: -3px; margin-right: 4px; width: 14px; height: 14px; }
+table.tt td.tt_cb { width: 18px; }
+table.tt .sdcb { display: inline !important; }
+table.tt td.tt_zero { color: #bbb; }
+table.tt th.tt_place { color: #556b83; }
+</style>
+<p id="tt_summary"><%= Html.esc(TaxonTable.summary(ttTaxa, ttRows, resultRank)) %></p>
+<div id="tt_select">
+  <label><input type="checkbox" name="selectall" id="tt_selectall"> Select all</label>
+  <span id="tt_hint">Tick species to compare, map or make a field guide of those only, with the buttons above.</span>
+</div>
+<div class="tt_wrap"><table class="tt" id="taxon_table">
+  <thead><tr><th class="tt_cb"></th><th><%= ttNameHead %></th><th class="tt_n">Specimens</th><th class="tt_n">Imaged</th><th class="tt_n">Types</th><%
+    for (String c : ttCountries) { %><th class="tt_n tt_place"><%= Html.esc(c) %></th><% } %></tr></thead>
+  <tbody>
     <logic:iterate id="row" collection="<%=taxonList%>" indexId="index">
-
 		<logic:notEmpty name="row" property="pageParams">
-			<div class="specimen_layout">
-				<div class="sd_checkbox">
-					<span class="sdcb"><input type="checkbox" name="chosen" value="<bean:write name="index"/>"/></span>
-				</div>
-            </div>
-			<logic:equal name="mode" value="map">
-				<div class="adv_search_checkbox">
-				<input type="checkbox" name="chosen" value="<bean:write name="index"/>"/>
-				</div>
-			</logic:equal>
-			<logic:equal name="mode" value="compare">
-				<div class="adv_search_checkbox">
-				<input type="checkbox" name="chosen" value="<bean:write name="index"/>"/>
-				</div>
-			</logic:equal>
-
-			<div class="sd_data">
-				<div class="sd_name">
-				<% 
-				  //A.log("advancedSearchResultsByTaxno-body.jsp row:" + ((ResultItem)row).getStatus());
-				%>  
-				  <%@include file="/common/statusDisplayRow.jsp" %>
-				<%
-				  if (resultRank.equals("species")) { %>
-				<bean:define id="prettyname" name="row" property="fullName"/>
-				<a href="<%= AntwebProps.getDomainApp() %>/description.do?<bean:write name="row" property="pageParams"/>"><%= org.calacademy.antweb.util.SciName.html("species", org.calacademy.antweb.util.Html.esc(new Formatter().capitalizeFirstLetter((String) prettyname))) %></a>
-				<% } else if (resultRank.equals("genus")) { %>
-				<bean:define id="genus" name="row" property="genus"/>
-				<a href="<%= AntwebProps.getDomainApp() %>/description.do?name=<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.url(genus)) %>&rank=genus"><%= org.calacademy.antweb.util.SciName.html("genus", org.calacademy.antweb.util.Html.esc(new Formatter().capitalizeFirstLetter((String) genus))) %></a>
-				<% } else if (resultRank.equals("subfamily")) { %>
-				<bean:define id="subfamily" name="row" property="subfamily"/>
-				<a href="<%= AntwebProps.getDomainApp() %>/description.do?name=<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.url(subfamily)) %>&rank=subfamily"><%= org.calacademy.antweb.util.Html.esc(new Formatter().capitalizeFirstLetter((String) subfamily)) %></a>
-				<% } else {
-				  A.log("advancedSearchResultsByTaxon-body.jsp rank not found:" + resultRank);
-				} %>
-				</div>
-			</div>
-			<div class=clear></div>
-			<!-- /div -->
+<%      TaxonTable.Row ttRow = ((Integer) index) < ttRows.size() ? ttRows.get((Integer) index) : new TaxonTable.Row(); %>
+			<tr class="tt_row">
+				<td class="tt_cb"><span class="sdcb"><input type="checkbox" name="chosen" value="<bean:write name="index"/>" aria-label="Select"/></span></td>
+				<td class="tt_name"><%@include file="/common/statusDisplayRow.jsp" %><%
+				  if (resultRank.equals("species")) { %><bean:define id="prettyname" name="row" property="fullName"/><a href="<%= AntwebProps.getDomainApp() %>/description.do?<bean:write name="row" property="pageParams"/>"><%= org.calacademy.antweb.util.SciName.html("species", org.calacademy.antweb.util.Html.esc(new Formatter().capitalizeFirstLetter((String) prettyname))) %></a><%
+				  } else if (resultRank.equals("genus")) { %><bean:define id="genus" name="row" property="genus"/><a href="<%= AntwebProps.getDomainApp() %>/description.do?name=<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.url(genus)) %>&rank=genus"><%= org.calacademy.antweb.util.SciName.html("genus", org.calacademy.antweb.util.Html.esc(new Formatter().capitalizeFirstLetter((String) genus))) %></a><%
+				  } else if (resultRank.equals("subfamily")) { %><bean:define id="subfamily" name="row" property="subfamily"/><a href="<%= AntwebProps.getDomainApp() %>/description.do?name=<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.url(subfamily)) %>&rank=subfamily"><%= org.calacademy.antweb.util.Html.esc(new Formatter().capitalizeFirstLetter((String) subfamily)) %></a><%
+				  } else {
+				    A.log("advancedSearchResultsByTaxon-body.jsp rank not found:" + resultRank);
+				  } %></td>
+				<td class="tt_n"><%= ttRow.specimens %></td>
+				<td class="tt_n<%= ttRow.imaged == 0 ? " tt_zero" : "" %>"><%= ttRow.imaged %></td>
+				<td class="tt_n<%= ttRow.types == 0 ? " tt_zero" : "" %>"><%= ttRow.types %></td><%
+				for (String c : ttCountries) { int ttIn = ttRow.in(c); %><td class="tt_n<%= ttIn == 0 ? " tt_zero" : "" %>"><%= ttIn == 0 ? "&ndash;" : String.valueOf(ttIn) %></td><% } %>
+			</tr>
 		</logic:notEmpty>
-
-
 	</logic:iterate>
-</div></div><%-- /aw-list, /aw-list-scroll --%>
+  </tbody>
+</table></div>
+<p id="tt_key" style="font-size:12px;color:#555;margin:6px 0 0">Key: <img src="<%= AntwebProps.getDomainApp() %>/image/valid_name.png" width="11" height="12" alt=""> valid name &nbsp; <img src="<%= AntwebProps.getDomainApp() %>/image/morphoTaxon.gif" width="11" height="12" alt=""> morphospecies &nbsp; <img src="<%= AntwebProps.getDomainApp() %>/image/indetermined.png" width="11" height="12" alt=""> not identified to species. Point at an icon for the name's status.</p>
+<script>
+// Keep the ticked species of this search across Back and reloads (Brian 2026-12-20: Back lost the three Anochetus).
+(function () {
+  // The key is the search, not the address (2026-12-21): the list opened from the form and the one "Back to all
+  // species of the search" opens are the same search with the parameters in another order. So: the parameters
+  // without the view's own (SearchLinks.VIEW_PARAMS) and without empty ones, sorted.
+  var VIEW = ["output", "resultRank", "page", "sorted", "t", "x", "y", "ticked", "ciBack", "mode", "chosen"];
+  var parts = [];
+  try {
+    new URLSearchParams(location.search).forEach(function (v, k) { if (v !== "" && VIEW.indexOf(k) < 0) parts.push(k + "=" + v); });
+  } catch (e) { parts = [location.search]; }
+  parts.sort();
+  var key = "tt_ticks:" + parts.join("&");
+  function boxes() { return document.querySelectorAll('#taxon_table input[name="chosen"]'); }
+  function nameOf(cb) { var td = cb.closest("tr").querySelector("td.tt_name"); return td ? td.textContent.replace(/\s+/g, " ").trim() : ""; }
+  function save() {
+    var names = [];
+    Array.prototype.forEach.call(boxes(), function (cb) { if (cb.checked) names.push(nameOf(cb)); });
+    try { sessionStorage.setItem(key, JSON.stringify(names)); } catch (e) {}
+    if (typeof tbTickedChanged === "function") tbTickedChanged();
+  }
+  function restore() {
+    var names = [];
+    try { names = JSON.parse(sessionStorage.getItem(key) || "[]"); } catch (e) {}
+    Array.prototype.forEach.call(boxes(), function (cb) { var n = nameOf(cb); cb.checked = n !== "" && names.indexOf(n) >= 0; });
+    if (typeof tbTickedChanged === "function") tbTickedChanged();
+  }
+  document.addEventListener("change", function (e) {
+    if (e.target && (e.target.name === "chosen" || e.target.name === "selectall")) {
+      if (typeof tbTickedChanged === "function") tbTickedChanged();
+      setTimeout(save, 0);
+    }
+  });
+  document.addEventListener("click", function (e) { if (e.target && e.target.name === "selectall") setTimeout(save, 0); });
+  // Only for a page that came back from the back/forward cache: pageshow also fires at the end of a normal load, and
+  // restoring then cleared a tick made while the page was still loading (2026-12-21).
+  window.addEventListener("pageshow", function (e) { if (e && e.persisted) restore(); });
+  restore();
+})();
+</script>
+<%-- Select all: specimen_list.js ticks the .sdcb boxes for any input named selectall. --%>
 </form>
 <%
     // B54, 2026-10-27: names not identified to genus are not species (PlaceTotals.isIdentifiedToGenus) and are not in

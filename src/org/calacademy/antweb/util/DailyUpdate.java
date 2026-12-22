@@ -100,6 +100,7 @@ public final class DailyUpdate {
         new Step("boxCheck", "Box check", "states whose box flags their own specimens as out of bounds, and valid states written alike (BoxCheck)"),
         new Step("statsPage", "Statistics page", "the tables of the statistics page"),
         new Step("apiCounts", "API taxon counts", "the counts the API gives for each name"),
+        new Step("feedbackDigest", "Feedback digest", "on Mondays, the past week's answers to the Feedback button emailed to the administrator"),
         new Step("cacheReload", "Cache reload", "only where set 5 was skipped (staging)"),
         new Step(COUNT_CHECK, "Check after the update", "read-only check of the numbers just written; the update has finished when it starts (report: Check the counts)"),
         new Step(END, "End", "the daily update has finished")));

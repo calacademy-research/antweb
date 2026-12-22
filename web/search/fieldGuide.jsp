@@ -1,5 +1,5 @@
 <%-- Field guide page (fieldGuide.do, FieldGuideAction; fieldGuideResults.do, FieldGuideResultsAction), logged-in
-     users only (checked in the actions): tiles wrapper of search/fieldGuide-body.jsp, title "Field Guide - AntWeb".
+     users only (checked in the actions): tiles wrapper of search/fieldGuide-body.jsp, title "Field Guide - AntWeb", or "Field guide: <search> - AntWeb" for the field guide of a search.
      Docs: docs/flows/places.md. Tests: tests/e2e/test_field_guide_compare.py. --%>
 <%@ page errorPage = "/error.jsp" %>
 <%@ taglib uri="/WEB-INF/struts-bean.tld" prefix="bean" %>
@@ -15,7 +15,13 @@
 
 <%@include file="/common/antweb-defs.jsp" %>
 
+<%  // The field guide of a search names the search in the browser tab (2026-12-21): "Field guide: Country is Comoros -
+    // AntWeb" (SearchLinks.viewTitle, the line the page shows). The field guide of a taxon, of a place or of rows
+    // posted from a list keeps "Field Guide - AntWeb".
+    String resultsTitle = org.calacademy.antweb.search.SearchLinks.viewTitle("Field guide",
+        request.getAttribute("fieldGuideOfSearch") != null ? (String) request.getAttribute("searchSummaryLine") : null, "Field Guide - AntWeb");
+%>
 <tiles:insert beanName="antweb.default" beanScope="request" flush="true">
-	<tiles:put name="title" value="Field Guide - AntWeb" />
+	<tiles:put name="title" value="<%= resultsTitle %>" />
 	<tiles:put name="body-content" value="/search/fieldGuide-body.jsp" />	
 </tiles:insert>

@@ -12,6 +12,7 @@
 <%@ page import="org.calacademy.antweb.util.AntwebProps" %>
 <%@ page import="org.calacademy.antweb.util.Html" %>
 <%@ page import="org.calacademy.antweb.util.A" %>
+<%@ page import="org.calacademy.antweb.util.PageMath" %>
 <%@ page language="java" %>
 <%@ page errorPage = "error.jsp" %>
 <%!
@@ -46,14 +47,18 @@
 #imaging-progress .ip-bar span { display: block; height: 100%; background: #3a7d44; }
 #imaging-progress table.ip-table .ip-bar { width: 90px; height: 9px; }
 #imaging-progress .ip-note { color: #555; }
+#imaging-progress #ip-with-fossils { font-size: 14px; color: #555; white-space: nowrap; }
 #imaging-progress .ip-explain { margin: 4px 0 4px 18px; color: #333; }
 #imaging-progress table.ip-table { border-collapse: collapse; margin: 8px 0 4px; font-size: 13px; }
-#imaging-progress table.ip-table th, #imaging-progress table.ip-table td { border-bottom: 1px solid #ddd; padding: 3px 8px; text-align: left; vertical-align: top; }
+#imaging-progress table.ip-table th, #imaging-progress table.ip-table td { border-bottom: 1px solid #ddd; padding: 3px 5px; text-align: left; vertical-align: top; }
 #imaging-progress table.ip-table td.num, #imaging-progress table.ip-table th.num { text-align: right; }
-#imaging-progress table.ip-table th { background: #f2f2f2; cursor: pointer; white-space: nowrap; }
+/* long header words wrap, so the tables fit the page (2026-12-21: four tables were wider than the page) */
+#imaging-progress table.ip-table th { background: #f2f2f2; cursor: pointer; vertical-align: bottom; }
 #imaging-progress table.ip-table th[aria-sort="ascending"]::after { content: " \25B2"; }
 #imaging-progress table.ip-table th[aria-sort="descending"]::after { content: " \25BC"; }
-#imaging-progress .ip-scroll { overflow-x: auto; max-width: 100%; }
+/* a table still too wide (a phone) scrolls inside its own box, marked by the box's border */
+#imaging-progress .ip-scroll { overflow-x: auto; max-width: 100%; border: 1px solid #ddd; border-radius: 3px; margin: 8px 0 4px; }
+#imaging-progress .ip-scroll table.ip-table { margin: 0; }
 #imaging-progress dl.ip-columns dt { font-weight: bold; margin-top: 6px; }
 #imaging-progress dl.ip-columns dd { margin-left: 18px; }
 #imaging-progress svg.ip-trend { max-width: 100%; height: auto; }
@@ -67,7 +72,8 @@
 <p><a href="<%= Html.escAttr(self) %>">Imaging progress</a> &gt; <%= Html.esc(genusRow.label()) %><% if (genusRow.parent != null) { %> (<%= Html.esc(genusRow.parent) %>)<% } %></p>
 <p class="ip-headline"><span class="numbers" data-stat="genus-imaged"><%= n(genusRow.imaged) %></span> of <span data-stat="genus-total"><%= n(genusRow.total) %></span>
   valid living species and subspecies of this genus are imaged (<%= genusRow.percent() %>). <%= bar(genusRow.imaged, genusRow.total) %></p>
-<p class="ip-note">Imaged: at least one specimen filed under the name, anywhere in AntWeb, has a photo of the ant. Label photos never count, nor do photos of red-flagged specimens.</p>
+<p class="ip-note">Imaged: at least one specimen filed under the name, anywhere in AntWeb, has a photo of the ant. Label photos never count, nor do photos of red-flagged specimens.
+  <span id="ip-red-flag-definition">A red-flagged specimen is one whose record failed a check when it was uploaded, for example coordinates outside its country; it is left out of searches, counts and maps until the record is corrected.</span></p>
 <p>The <span data-stat="genus-unimaged"><%= n(genusList == null ? 0 : genusList.size()) %></span> names below are not imaged yet.
   <span data-stat="genus-with-specimens"><%= n(genusRow.unimagedWithSpecimens) %></span> of them have specimens in AntWeb and can be imaged now
   (<%= n(genusRow.unimagedCasc) %> with a specimen at CASC). The ones with CASC specimens come first, then the ones with the most specimens.
@@ -90,7 +96,8 @@
   can be imaged now because AntWeb already has specimens of them.</p>
 <p class="ip-note" id="ip-label-note">Label photos never count: a name whose specimens only have photos of their labels is not imaged.
   Photos of red-flagged specimens are not counted either (since <%= ImagingProgressDb.RULE_SINCE %>): a name whose only photos are of red-flagged specimens
-  is not imaged until those specimens are fixed and unflagged.</p>
+  is not imaged until those specimens are fixed and unflagged.
+  <span id="ip-red-flag-definition">A red-flagged specimen is one whose record failed a check when it was uploaded, for example coordinates outside its country; it is left out of searches, counts and maps until the record is corrected.</span></p>
 <% if (notCounted || progress == null) { %>
 <p id="ip-not-counted">The imaging progress has not been counted yet. The daily update counts it every morning; please come back tomorrow.</p>
 <% } else {
@@ -105,7 +112,9 @@
 <% if (living != null) { %>
 <p class="ip-headline" id="ip-headline"><span class="numbers" data-stat="imaged"><%= n(living.imaged) %></span> of
   <span class="numbers" data-stat="total"><%= n(living.total) %></span> valid living ant species and subspecies are imaged
-  (<span data-stat="percent"><%= living.percent() %></span>).</p>
+  (<span data-stat="percent"><%= living.percent() %></span>).
+<%-- The trend below counts fossils too (13,818 of 17,066 beside 13,418 of 16,190 read as a typo): both numbers here. --%>
+<% if (fossil != null) { %>  <span id="ip-with-fossils">(living species; with fossils: <%= n(living.imaged + fossil.imaged) %> of <%= n(living.total + fossil.total) %>)</span><% } %></p>
 <p><%= bar(living.imaged, living.total) %></p>
 <p class="ip-explain">Valid living species and subspecies: the names AntCat accepts as valid, not fossils, identified to genus.
   Imaged: at least one specimen filed under the name, anywhere in AntWeb, has a photo of the ant (not counting red-flagged specimens).
@@ -138,23 +147,32 @@
      int w = 640, h = 180, pad = 40;
      long min = Long.MAX_VALUE, max = 0;
      for (ImagingProgressDb.Day d : trend) { min = Math.min(min, d.validImaged); max = Math.max(max, d.validImaged); }
-     if (max == min) { max = max + 1; min = Math.max(0, min - 1); }
+     // The axis starts at a round number at most 5% below the smallest day and ends at a round number above the
+     // largest (PageMath): from the smallest value itself, a dip of 40 in 13,800 looked like a collapse.
+     long axisMin = PageMath.axisFloor(min), axisMax = PageMath.axisCeil(max, axisMin);
      StringBuilder pts = new StringBuilder();
      for (int i = 0; i < trend.size(); i++) {
        double x = pad + (trend.size() == 1 ? (w - 2 * pad) / 2.0 : (w - 2.0 * pad) * i / (trend.size() - 1));
-       double y = h - pad / 2.0 - (h - 1.5 * pad) * (trend.get(i).validImaged - min) / (double) (max - min);
+       double y = h - pad / 2.0 - (h - 1.5 * pad) * (trend.get(i).validImaged - axisMin) / (double) (axisMax - axisMin);
        pts.append(String.format(java.util.Locale.ROOT, "%.1f,%.1f ", x, y));
      }
-     ImagingProgressDb.Day first = trend.get(0), last = trend.get(trend.size() - 1); %>
+     ImagingProgressDb.Day first = trend.get(0), last = trend.get(trend.size() - 1);
+     // the first, middle and last day under the axis
+     ImagingProgressDb.Day middle = trend.get(trend.size() / 2);
+     double middleX = pad + (w - 2.0 * pad) * (trend.size() / 2) / Math.max(1, trend.size() - 1); %>
 <p>Valid species and subspecies imaged each day, from <%= Html.esc(first.date) %> (<%= n(first.validImaged) %>) to <%= Html.esc(last.date) %>
   (<%= n(last.validImaged) %>, <%= ImagingProgressDb.Row.percent(last.validImaged, last.validTotal) %> of <%= n(last.validTotal) %>).</p>
 <svg class="ip-trend" id="ip-trend" width="<%= w %>" height="<%= h %>" viewBox="0 0 <%= w %> <%= h %>" role="img"
   aria-label="Valid species and subspecies imaged per day since <%= ImagingProgressDb.RULE_SINCE %>">
   <line x1="<%= pad %>" y1="<%= h - pad / 2 %>" x2="<%= w - pad %>" y2="<%= h - pad / 2 %>" stroke="#999"/>
-  <text x="<%= pad %>" y="<%= h - 4 %>" font-size="11"><%= Html.esc(first.date) %></text>
-  <text x="<%= w - pad %>" y="<%= h - 4 %>" font-size="11" text-anchor="end"><%= Html.esc(last.date) %></text>
-  <text x="4" y="<%= pad / 2 + 10 %>" font-size="11"><%= n(max) %></text>
-  <text x="4" y="<%= h - pad / 2 %>" font-size="11"><%= n(min) %></text>
+  <line x1="<%= pad %>" y1="<%= pad %>" x2="<%= w - pad %>" y2="<%= pad %>" stroke="#ddd"/>
+  <text class="ip-date" x="<%= pad %>" y="<%= h - 4 %>" font-size="11"><%= Html.esc(first.date) %></text>
+<% if (trend.size() >= 3) { %>  <text class="ip-date" x="<%= String.format(java.util.Locale.ROOT, "%.1f", middleX) %>" y="<%= h - 4 %>" font-size="11" text-anchor="middle"><%= Html.esc(middle.date) %></text>
+<% } %>
+<% if (trend.size() >= 2) { %>  <text class="ip-date" x="<%= w - pad %>" y="<%= h - 4 %>" font-size="11" text-anchor="end"><%= Html.esc(last.date) %></text>
+<% } %>
+  <text class="ip-axis" x="2" y="<%= pad + 4 %>" font-size="11"><%= n(axisMax) %></text>
+  <text class="ip-axis" x="2" y="<%= h - pad / 2 %>" font-size="11"><%= n(axisMin) %></text>
   <polyline fill="none" stroke="#3a7d44" stroke-width="2" points="<%= pts.toString().trim() %>"/>
 </svg>
 <p class="ip-note" id="ip-trend-note">The trend starts on <%= ImagingProgressDb.RULE_SINCE %>, when the rules of these numbers last changed;
@@ -162,6 +180,7 @@
   It shows the number the daily statistics keep: valid species and subspecies imaged, fossils included, so it is a little larger
   than the headline. From 2026-11-06 the table below also has the species-only number of the home page.</p>
 <details><summary>The numbers of each day</summary>
+<div class="ip-scroll">
 <table class="ip-table" id="ip-trend-table">
 <thead><tr><th>Day</th><th class="num">Valid species and subspecies imaged (fossils included)</th><th class="num">Of</th><th class="num">%</th><th class="num">Living species imaged (home page)</th></tr></thead>
 <tbody>
@@ -171,6 +190,7 @@
 <% } %>
 </tbody>
 </table>
+</div>
 </details>
 <% } %>
 

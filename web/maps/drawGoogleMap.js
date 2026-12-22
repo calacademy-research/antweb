@@ -22,6 +22,25 @@
         return true;
     }
 
+    // A small map among many on one page (map comparison, field guide; maps/googleMapInclude.jsp): draw() runs when
+    // the map's box comes within 300 px of the window, once. Without IntersectionObserver, at page load as before.
+    global.antwebLazyMap = function (divId, draw) {
+        var done = false;
+        var run = function () { if (done) return; done = true; try { draw(); } catch (e) { console.error("Map init failed:", e); } };
+        var start = function () {
+            var el = document.getElementById(divId);
+            if (!el || typeof global.IntersectionObserver !== "function") { setTimeout(run, 400); return; }
+            var observer = new global.IntersectionObserver(function (entries) {
+                for (var i = 0; i < entries.length; i++) {
+                    if (entries[i].isIntersecting) { observer.disconnect(); run(); return; }
+                }
+            }, { rootMargin: "300px" });
+            observer.observe(el);
+        };
+        if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+        else start();
+    };
+
     // Simple coordinate arrays
     global.drawGoogleMap = function (mapType, divName, latArray, lonArray) {
         var lats = toNumArray(latArray), lons = toNumArray(lonArray);
@@ -32,10 +51,13 @@
 
     // Localities (name + code)
     // (Map.java also passes the site address as a last argument; it is not needed here.)
-    global.drawGoogleMapLocalities = function (mapType, divName, latArray, lonArray, nameArray, codeArray) {
+    // The map of a search's localities also passes, after the site address, the specimens and the species of the
+    // search at each locality (2026-12-21); maps stored before then do not.
+    global.drawGoogleMapLocalities = function (mapType, divName, latArray, lonArray, nameArray, codeArray, app, specimenCounts, speciesCounts) {
         var lats = toNumArray(latArray), lons = toNumArray(lonArray);
         var names = toArray(nameArray||[]), codes = toArray(codeArray||[]);
-        if (need("drawMapLocalities")) global.drawMapLocalities(divName, lats, lons, names, codes, "locality");
+        var counts = specimenCounts == null ? null : { specimens: toArray(specimenCounts), species: toArray(speciesCounts||[]) };
+        if (need("drawMapLocalities")) global.drawMapLocalities(divName, lats, lons, names, codes, "locality", counts);
         else if (need("drawMap"))      global.drawMap(divName, lats, lons);
     };
 
@@ -45,10 +67,13 @@
     };
 
     // Specimens (name + code + optional image)
-    global.drawGoogleMapSpecimens = function (mapType, divName, latArray, lonArray, nameArray, codeArray, imageArray) {
+    // A taxon's map (Map.java, 2026-12-21) also sends, after the site address, one line of detail for each popup
+    // (locality, country, date collected) and what the legend lists: "genus" on a subfamily's map, else "species".
+    global.drawGoogleMapSpecimens = function (mapType, divName, latArray, lonArray, nameArray, codeArray, imageArray, domain, detailArray, legendBy) {
         var lats = toNumArray(latArray), lons = toNumArray(lonArray);
         var names = toArray(nameArray||[]), codes = toArray(codeArray||[]), imgs = toArray(imageArray||[]);
-        if (need("drawMapSpecimens"))       global.drawMapSpecimens(divName, lats, lons, names, codes, imgs);
+        var details = toArray(detailArray||[]);
+        if (need("drawMapSpecimens"))       global.drawMapSpecimens(divName, lats, lons, names, codes, imgs, details, legendBy);
         else if (need("drawMapLocalities")) global.drawMapLocalities(divName, lats, lons, names, codes);
         else if (need("drawMap"))           global.drawMap(divName, lats, lons);
     };

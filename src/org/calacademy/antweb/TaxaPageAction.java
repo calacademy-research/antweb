@@ -216,6 +216,8 @@ public final class TaxaPageAction extends AntwebAction {
             }
             // Q12 (2026-10-22): "Unimaged" = no photo of the ant anywhere in AntWeb (label photos do not count).
             if ("false".equals(isImaged)) taxaPage.findUnimaged(connection);
+            // 2026-12-21: the species images view without a caste choice counts "imaged" by the same rule as the place page.
+            if (withImages && Rank.SPECIES.equals(rank) && Caste.DEFAULT.equals(caste)) taxaPage.findAntImaged(connection);
             // 2026-10-28: the specimens identified to genus only, for the line under the species list (not in All
             // specimen names, which lists those names itself); 2026-11-02: the place's specimens by name (source icons).
             if (Rank.SPECIES.equals(rank)) {

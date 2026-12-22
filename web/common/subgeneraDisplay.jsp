@@ -5,7 +5,8 @@
 
 <% 
     String subgeneraTarget = HttpUtil.getTargetMinusParam(request, "subgenus"); 
-    subgeneraTarget = HttpUtil.getTargetMinusParam(subgeneraTarget, "orderBy");    
+    subgeneraTarget = HttpUtil.getTargetMinusParam(subgeneraTarget, "orderBy");
+    subgeneraTarget = HttpUtil.getTargetMinusParam(subgeneraTarget, "imgPage");   // another choice: first page of the Images tab    
  
     String displaySubgenera = request.getParameter("subgenus");
     // Showing the species with no subgenus (subgenus=none). The label below replaces the value, so the checks
@@ -19,7 +20,8 @@
       }
     } else {
       String sDOrderBy = request.getParameter("orderBy");
-      if (sDOrderBy != null) displaySubgenera = "by " + sDOrderBy;
+      // what the list shows, in whole words (2026-12-21: the label read "Subgenera: By")
+      if ("subgenera".equals(sDOrderBy)) displaySubgenera = "All, sorted by subgenus";
       if (displaySubgenera == null) displaySubgenera = "All";
     }
     //displaySubgenera = "all";
@@ -27,7 +29,8 @@
 
     List<String> fullSetSubgenera = TaxonMgr.getSubgenera(taxon.getGenus());
 
-    if (fullSetSubgenera != null && fullSetSubgenera.size() > 0) {
+    // Only on a genus's own list and Images tab (2026-12-21: it also stood on a species' Images tab, where it means nothing).
+    if (Rank.GENUS.equals(taxon.getRank()) && fullSetSubgenera != null && fullSetSubgenera.size() > 0) {
     
       List<String> subgenera = new ArrayList<String>();
     

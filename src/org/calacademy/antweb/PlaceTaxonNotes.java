@@ -155,7 +155,7 @@ public final class PlaceTaxonNotes {
 
     /** "45 specimens (4 imaged)", "1 specimen (0 imaged)". */
     public static String specimensText(int n, int m) {
-        return n + (n == 1 ? " specimen" : " specimens") + " (" + m + " imaged)";
+        return TaxonPages.number(n) + (n == 1 ? " specimen" : " specimens") + " (" + TaxonPages.number(m) + " imaged)";
     }
 
     /** The line, or null when N is 0: "Not identified to species: <a>Lividopone (indet)</a>, 45 specimens (4 imaged)". */
@@ -335,13 +335,67 @@ public final class PlaceTaxonNotes {
         return p + "&speciesSearchType=equals&species=" + Html.url(String.join(", ", species));
     }
 
+    /**
+     * The fields of Advanced Search that select the specimens of a museum or place, URL-encoded: only fields the search
+     * form has and the search filters on (AdvancedSearch: sp.museum, sp.country or sp.island_country, sp.adm1,
+     * sp.bioregion; region=, subregion= and project= since 2026-12-21: AdvancedSearch.regionCondition and
+     * projectCondition). "" for all of AntWeb (no filter is right). Null only without a place. Until 2026-12-21 the
+     * links passed museum=<title>, which the search does not read, and region=, subregion= and project=, which it
+     * did not read then, so they listed every specimen in AntWeb.
+     */
+    public static String specimenSearchCriteria(Overview overview) {
+        if (overview == null) return null;
+        if (overview instanceof Museum) return "museumCode=" + Html.url(((Museum) overview).getCode());
+        if (overview instanceof Adm1) return "country=" + Html.url(((Adm1) overview).getParent()) + "&adm1=" + Html.url(overview.getName());
+        if (overview instanceof Country) return "country=" + Html.url(overview.getName());
+        if (overview instanceof Bioregion) return "bioregion=" + Html.url(overview.getName());
+        if (overview instanceof Region) return "region=" + Html.url(overview.getName());
+        if (overview instanceof Subregion) return "subregion=" + Html.url(overview.getName());
+        if (overview instanceof Project) {
+            if (isAllOfAntWeb(overview)) return "";
+            // a project by its key (project=madants): the specimens of the names on its species list
+            String key = overview.getName();
+            return key == null || !key.matches("[A-Za-z0-9_]{1,60}") ? null : "project=" + Html.url(key);
+        }
+        return null;
+    }
+
+    /**
+     * The address of the "List all specimens ..." link of a museum, place or project page; null where the page shows
+     * no such link: without a place, and on the Bolton World Catalog page (project=worldants; Brian Fisher,
+     * 2026-12-21: the catalog is a list of names, so the page offers no specimen list at all).
+     */
+    public static String allSpecimensUrl(Overview overview) {
+        if (overview != null && Project.WORLDANTS.equals(overview.getName())) return null;
+        return specimensUrl(overview);
+    }
+
+    /** The specimen search of every specimen of a museum, place, project or all of AntWeb; null without a place. */
+    public static String specimensUrl(Overview overview) {
+        String c = specimenSearchCriteria(overview);
+        if (c == null) return null;
+        return AntwebProps.getDomainApp() + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
+            + (c.isEmpty() ? "" : "&" + c) + "&resultRank=specimen";
+    }
+
+    /**
+     * The words of the link to allSpecimensUrl, not escaped: "List all specimens held by MCZC, Cambridge", "List all
+     * specimens collected in Comoros", "List all specimens in All AntWeb" (a project by its title, never its key).
+     */
+    public static String allSpecimensLabel(Overview overview) {
+        if (overview == null) return "List all specimens";
+        if (overview instanceof Museum) return "List all specimens held by " + overview.getName();
+        if (overview instanceof Project) {
+            String title = ((Project) overview).getTitle();
+            return "List all specimens in " + (title == null || title.isEmpty() ? "AntWeb" : title);
+        }
+        return "List all specimens collected in " + overview.getName();
+    }
+
     /** The place's specimen search ("List all specimens collected in <place>"), or null (no place search). */
     public static String placeSearchUrl(Overview overview) {
-        if (!(overview instanceof LocalityOverview) || isAllOfAntWeb(overview)) return null;
-        String c = ((LocalityOverview) overview).getSearchCriteria();
-        if (c == null || c.isEmpty()) return null;
-        return AntwebProps.getDomainApp() + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&" + c
-            + "&resultRank=specimen";
+        if (isAllOfAntWeb(overview)) return null;
+        return specimensUrl(overview);
     }
 
     /** "Acropyga mz01", "Acropyga (indet)", "Pheidole a x" */

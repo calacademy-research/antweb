@@ -2,7 +2,7 @@
 
 Seen on the eyetest screenshots of 2026-12-08: the species page "collected between 1887-12-31 00:00:00.0 and
 2026-01-20 00:00:00.0", specimen lists "Uploaded: 2022-10-19 00:00:00.0", the specimen page "Last Modified:
-2026-12-05 05:08:16.0" and "Type: false". The Java side is test/org/calacademy/antweb/util/DateShowTest.java.
+2026-12-05 05:08:16.0" (now labelled "Record updated in AntWeb") and "Type: false". The Java side is test/org/calacademy/antweb/util/DateShowTest.java.
 """
 import os
 import re
@@ -35,8 +35,9 @@ class DatesShownTest(unittest.TestCase):
         page = read("web/specimen-body.jsp")
         self.assertIn("DateUtil.dayTime(specimen.getLastModified())", page)
         self.assertNotIn('<bean:write name="specimen" property="isType"/>', page, "no bare true/false")
-        row = page[page.index("<li><b>Type: </b></li>") - 200:page.index("<li><b>Type: </b></li>")]
-        self.assertIn("specimen.getIsType()", row, "the Type row shows only for a type")
+        # 2026-12-21: no Type row at all; the type status is a badge under the title, only for a type
+        self.assertNotIn("<li><b>Type: </b></li>", page)
+        self.assertIn("SpecimenShow.typeBadge(AntwebProps.getDomainApp(), specimen.getIsType() ? specimen.getTypeStatus() : null", page)
 
 
 if __name__ == "__main__":

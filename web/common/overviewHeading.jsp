@@ -1,8 +1,8 @@
 <%-- The heading of a place page and its lists, statically included by overview-body.jsp, taxonomicPage-body.jsp and
      taxonomicPageImages-body.jsp (uses their overview): the place's name linked to its list page, the Overview, Taxa
      and Images menus (taxonomicPage.do by rank, the statusSet of the address kept, never the session), and, for
-     museums, adm1s, countries and projects other than All AntWeb and the AntCat list, Field Guides and Download Data
-     (speciesListDownload.do). Species links are left out above 700 species (2000 for admins). Stops when there is no
+     every kind of place (museums, regions, subregions, countries, adm1s, bioregions; projects other than All AntWeb
+     and the AntCat list), View images, Field guide (a menu by rank) and Download (speciesListDownload.do), named as the tools of a taxon page are (2026-12-21). Species links are left out above 700 species (2000 for admins). Stops when there is no
      overview. Docs: docs/flows/places.md, docs/numbers.md rows 36 and 37. --%><%
     if (overview == null) {
       AntwebUtil.log("Overview not found in overviewHeading.jsp");
@@ -18,6 +18,13 @@
         : StatusSet.listChoice(ohStatusParam);
     String ohKeep = (ohStatus == null || ohStatus.trim().isEmpty()) ? "" : "&statusSet=" + Html.url(ohStatus.trim());
     String overviewUrl = overview.getThisPageTarget() + ohKeep;
+
+    // The species of the place's list in its default view (PlaceViewTotalDb, set by OverviewAction and TaxaPageAction),
+    // the number the page and the list's header show; not counted yet: the stored count of every list row (2026-12-21:
+    // the Images menu said "6,951 Species" beside a list of 2,893).
+    int ohSpecies = overview.getSpeciesCount();
+    Object ohTotals = request.getAttribute("placeViewTotals");
+    if (ohTotals instanceof int[] && ((int[]) ohTotals).length > 1 && ((int[]) ohTotals)[1] >= 0) ohSpecies = ((int[]) ohTotals)[1];
 
     int maxSpeciesCount = 700;
 
@@ -53,10 +60,10 @@
 						<li><a href="<%= AntwebProps.getDomainApp() %>/taxonomicPage.do?rank=subfamily&<%= overview.getParams() %>&images=true<%= Html.escAttr(ohKeep) %>">Subfamilies</a></li>  
 						<li><a href="<%= AntwebProps.getDomainApp() %>/taxonomicPage.do?rank=genus&<%= overview.getParams() %>&images=true<%= Html.escAttr(ohKeep) %>">Genera</a></li> 
 
-					  <% if (overview.getSpeciesCount() < maxSpeciesCount) { %>                            
+					  <% if (ohSpecies < maxSpeciesCount) { %>                            
 						<li><a href="<%= AntwebProps.getDomainApp() %>/taxonomicPage.do?rank=species&<%= overview.getParams() %>&images=true<%= Html.escAttr(ohKeep) %>">Species</a></li> 
 					  <% } else {  %>
-						<li><%= Formatter.commaFormat(overview.getSpeciesCount()) %> Species</li>   <!--span class="numbers"></span -->
+						<li><%= Formatter.commaFormat(ohSpecies) %> Species</li>   <!--span class="numbers"></span -->
 					  <% } %>                          
 					</ul>
 				</div>
@@ -71,9 +78,11 @@
     //AntwebUtil.log("overviewHeading.jsp speciesImaged:" + overview.getNumSpeciesImaged() );
     //A.log("overviewHeading.jsp overview:" + overview);
 
-    if (overview instanceof Museum || overview instanceof org.calacademy.antweb.geolocale.Adm1 || overview instanceof org.calacademy.antweb.geolocale.Country || overview instanceof Project
-      && !( Project.ALLANTWEBANTS.equals(overview.getName()) || Project.WORLDANTS.equals(overview.getName()) )
-       ) {
+    // Every kind of place has the same tool row (reviews of 21 Dec 2026: regions, subregions and bioregions had none):
+    // museums, regions, subregions, countries, adm1s, bioregions and projects other than All AntWeb and the AntCat list.
+    boolean ohTools = overview instanceof Museum || overview instanceof Geolocale || overview instanceof Bioregion
+        || (overview instanceof Project && !(Project.ALLANTWEBANTS.equals(overview.getName()) || Project.WORLDANTS.equals(overview.getName())));
+    if (ohTools) {
 
 %>
 
@@ -81,8 +90,24 @@
         <div id="totals_and_tools">
             <div class="clear"></div>
             <div id="tools">
+<%  // View images of the place's specimens, and Compare species when the place has few (Brian Fisher, 2026-12-18:
+    // every kind of entry gets list, view images, map, download; Compare only when there are few species). Status
+    // choice of the page is not carried: search has none.
+    String ohWhere = org.calacademy.antweb.search.CompareImages.placeSearch(overview.getSearchCriteria());
+    // a museum: the search's museum code field, matched exactly (its name is no search field)
+    if (overview instanceof Museum && ((Museum) overview).getCode() != null) {
+      ohWhere = "&museumCodeSearchType=equals&museumCode=" + Html.url(((Museum) overview).getCode());
+    }
+    if (ohWhere != null && !ohWhere.isEmpty()) {
+      String ohSearch = AntwebProps.getDomainApp() + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen" + ohWhere;
+%>
+                <div class="tool_label"><a id="place_view_images" rel="nofollow" href="<%= Html.escAttr(ohSearch + "&output=viewImages") %>">View images</a></div>
+<%    if (ohSpecies > 0 && ohSpecies <= 10) { %>
+                <div class="tool_label"><a id="place_compare_species" rel="nofollow" href="<%= Html.escAttr(ohSearch + "&output=compareImages") %>">Compare species</a></div>
+<%    }
+    } %>
                 <div class="tool_label" id="project_fg">
-                    Field Guides
+                    <span id="place_field_guide">Field guide</span>
                     <div id="pfg_choices">
                         <ul>
                         <% 
@@ -91,13 +116,13 @@
                         %>
                             <li><a href="<%= AntwebProps.getDomainApp() %>/fieldGuide.do?<%= overview.getParams() %>&rank=subfamily">Subfamilies<%= specifics %></a></li>
                             <li><a href="<%= AntwebProps.getDomainApp() %>/fieldGuide.do?<%= overview.getParams() %>&rank=genus">Genera<%= specifics %></a></li>
-                         <% if (overview.getSpeciesCount() < maxSpeciesCount) { %> 
+                         <% if (ohSpecies < maxSpeciesCount) { %> 
                             <li><a href="<%= AntwebProps.getDomainApp() %>/fieldGuide.do?<%= overview.getParams() %>&rank=species">Species<%= specifics %></a></li>
                          <% } %>
                         </ul>
                     </div>
                 </div>
-                <div class="tool_label"><span id="download_data">Download Data</span></div>
+                <div class="tool_label"><span id="download_data">Download</span></div>
                 <div class="clear"></div>
             </div>
             <div class="clear"></div>
@@ -106,9 +131,9 @@
                 <div id="download_overlay">
                     <div class="left"><h3>Download Species</h3></div><div class="right" id="close_download_data">X</div>
                     <div class="clear"></div>
-                    <p>To download the species list, Right-click and save to your desktop.</p>
+                    <p>To download the species list, click the link, or right-click it and save the file.</p>
                     <ul>
-                        <li>&middot; <a href="<%= AntwebProps.getDomainApp() %>/speciesListDownload.do?<%= overview.getParams() %>" target="new">Tab-delimited</a></li>
+                        <li><a href="<%= AntwebProps.getDomainApp() %>/speciesListDownload.do?<%= overview.getParams() %>" target="new">Download the tab-delimited file</a></li>
                     </ul>
                 </div>
             </div>

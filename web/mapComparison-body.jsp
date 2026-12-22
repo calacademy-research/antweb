@@ -10,8 +10,8 @@
 <%@ page import="java.util.ResourceBundle" %>
 <%@ page import="java.util.*" %>
 
-<jsp:useBean id="taxon" scope="session" class="org.calacademy.antweb.Taxon" /> 
-<jsp:useBean id="showTaxon" scope="session" class="org.calacademy.antweb.Taxon" /> 
+<jsp:useBean id="taxon" scope="request" class="org.calacademy.antweb.Taxon" /> 
+<jsp:useBean id="showTaxon" scope="request" class="org.calacademy.antweb.Taxon" /> 
 <%-- No jsp:setProperty property="*" here (2026-10-27): the action fills the bean; request values must not overwrite what the page shows. --%>
 
 <jsp:useBean id="specimen" scope="session" class="org.calacademy.antweb.Specimen" />
@@ -40,17 +40,9 @@
 
 <%@ include file="/common/taxonTitle.jsp" %>
 
-	<div class="links">
-		<ul>
-			<li><a class="clean_url overview" href="description.do?<%=taxon.getBrowserParams()%>">Overview</a></li>
-			<li><a class="clean_url list" href="browse.do?<%=taxon.getBrowserParams()%>"><%= Rank.getNextPluralRank(rank) %></a></li>
-			<li><a class="clean_url images" href="images.do?<%=taxon.getBrowserParams()%>">Images</a></li>
-
-<%  if (taxon.hasMap()) {  %>
-			<li><a class="clean_url map" href="bigMap.do?<%= taxon_object %>=<%= taxon_objectName %>&<%= overview.getParams() %>">Map</a></li>
-<%  } %>
-		</ul>
-	</div>
+<%  String taxonTab = "";
+    String taxonTabParams = taxon.getTaxonomicBrowserParams(overview); %>
+<%@ include file="/common/taxonTabs.jsp" %>
 
 	<%@ include file="/common/viewInAntCat.jsp" %>
 	
@@ -61,14 +53,14 @@
 
 <%
     java.util.ArrayList<Taxon> theChildren = showTaxon.getChildren();
+    // a taxon without a list of children: an empty page, not an error
+    if (theChildren == null) theChildren = new java.util.ArrayList<Taxon>();
 
     String orderBy = (String) request.getParameter("orderBy"); // "subgenera";
     if (orderBy != null) {
       A.log("mapComparison-body.jsp sorting...");
       Taxon.sortTaxa(orderBy, theChildren);
     }
-
-    if (theChildren == null) AntwebUtil.log("mapComparison-body.jsp theChildren is null");
 
     int total = theChildren.size();
 
@@ -77,13 +69,29 @@
 <div id="totals_and_tools_container">
 	<div id="totals_and_tools">
 		<h2>Map Comparison for <%= new Formatter().capitalizeFirstLetter((String) prettyrank) %>
-		  <bean:write name="showTaxon" property="prettyName" /> (<!-- span class="numbers" id="mapped"></span --><%= total %> <%=taxon.getNextRank() %> Mapped)</h2>
+		  <bean:write name="showTaxon" property="prettyName" /><% if (!Rank.FAMILY.equals(taxon.getRank())) { %> (<!-- span class="numbers" id="mapped"></span --><%= total %> <%=taxon.getNextRank() %> Mapped)<% } %></h2>
 		<div id="thumb_toggle"><a href="<%= util.getDomainApp() %><%= facet %>?<%=taxon.getBrowserParams()%>">
 		  Back to <%= new Formatter().capitalizeFirstLetter((String) prettyrank) %> <bean:write name="showTaxon" property="prettyName" /></a></div>
 	</div>
 </div>
 
 <div id="page_data">
+<%  // The family (2026-12-21): its subfamilies are too large to map together (the page was a heading and nothing else).
+    if (Rank.FAMILY.equals(taxon.getRank())) {
+      String tooLargeParams = overview == null ? "" : "&" + overview.getParams();
+%>
+    <div id="map_too_large" style="margin:12px 0; padding:10px 14px; border-left:4px solid #c8a200; background:#fff8dc;">
+        <p><b>The subfamilies have too many records to map on one page.</b> Choose a subfamily to see its map:</p>
+        <p>
+<%    int tooLargeCount = 0;
+      for (Taxon mapSubfamily : TaxonMgr.getSubfamilies()) {
+        if (mapSubfamily == null || !mapSubfamily.isValid() || mapSubfamily.getIsFossil()) continue;
+        ++tooLargeCount;
+%><%= tooLargeCount > 1 ? ", " : "" %><a href="<%= Html.escAttr(AntwebProps.getDomainApp() + "/bigMap.do?taxonName=" + Html.url(mapSubfamily.getTaxonName()) + tooLargeParams) %>"><%= Html.esc(mapSubfamily.getPrettyName()) %></a><%
+      } %>
+        </p>
+    </div>
+<%  } %>
 
 <%
     int rows = total;

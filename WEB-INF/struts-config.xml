@@ -192,6 +192,7 @@
      <forward   name="error"                    path="/error.jsp"/>     
      <forward   name="failure"                  path="/error.jsp"/>     
      <forward   name="message"                  path="/common/message.jsp"/>     
+     <forward name="smartResults" path="/search/smartResults.jsp"/>
      <forward   name="unboldMessage"            path="/common/unboldMessage.jsp"/>     
      <forward   name="bareMessage"              path="/common/bareMessage.jsp"/>
      <forward   name="adminMessage"             path="/curate/adminMessage.jsp"/> 
@@ -729,10 +730,20 @@ We would like to remove getChildImages.  Not needed now in the new UI
 	  name="dummyForm">
     </action>
     
+    <!-- All filters page (2026-12-19): the same action and form as advSearch.do, a new page; the classic form stays. -->
+    <action path="/filters"
+            type="org.calacademy.antweb.search.SearchPageAction"
+            name="advancedSearchForm"
+            scope="request"
+            input="/search/filters.jsp"
+            parameter="searchMethod">
+      <forward name="success" path="/search/filters.jsp"/>
+    </action>
+
     <action path="/advSearch"
             type="org.calacademy.antweb.search.SearchPageAction"
             name="advancedSearchForm"   
-            scope="session"   
+            scope="request"   
             input="/search/advancedSearch.jsp"
             parameter="searchMethod">
       <forward name="success" path="/search/advancedSearch.jsp"/>
@@ -746,14 +757,18 @@ We would like to remove getChildImages.  Not needed now in the new UI
 
 
     <!-- This action is used for advancedSearch posts.  -->
+    <!-- scope="request" (2026-12-21): without it Struts keeps the form, every criterion of the search, in the
+         session, one bean for all requests of a visitor; three searches loaded at once lost a Country filter. -->
     <action path="/advancedSearch"
             type="org.calacademy.antweb.search.SearchAction"
             name="advancedSearchForm"
+            scope="request"
             input="/search/advancedSearch.jsp"
             parameter="searchMethod">
       <forward name="advancedTaxon" path="/search/advancedSearchResultsByTaxon.jsp"/>
       <forward name="advanced" path="/search/advancedSearchResults.jsp"/>
       <forward name="compareImages" path="/search/compareImages.jsp"/>
+      <forward name="fieldGuide" path="/search/fieldGuide.jsp"/>
       <forward name="dynamicMap" path="/dynamicMap.jsp"/>
     </action>
     <!-- To inactivate, replace with the action below. -->
@@ -1489,6 +1504,23 @@ We would like to remove getChildImages.  Not needed now in the new UI
               type = "org.calacademy.antweb.util.DbStatusAction"
               name="dummyForm" scope="request">
           <forward name ="success" path="/util/dbStatus.jsp"/>
+      </action>
+
+      <action path="/suggest"
+              type = "org.calacademy.antweb.search.SuggestAction"
+              name="dummyForm" scope="request">
+      </action>
+
+      <action path="/feedback"
+              type = "org.calacademy.antweb.util.FeedbackAction"
+              name="dummyForm" scope="request">
+          <forward name ="success" path="/util/feedback.jsp"/>
+      </action>
+
+      <action path="/toolUse"
+              type = "org.calacademy.antweb.util.ToolUseAction"
+              name="dummyForm" scope="request">
+          <forward name ="success" path="/util/toolUse.jsp"/>
       </action>
 
       <action path="/adminAlert"

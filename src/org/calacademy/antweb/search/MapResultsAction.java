@@ -77,7 +77,7 @@ public final class MapResultsAction extends ResultsAction {
         try {
             DataSource dataSource = getDataSource(request,"conPool");
             connection = DBUtil.getConnection(dataSource, dbMethodName);
-            String title = "Mapping Search Results";
+            String title = SearchLinks.viewHeading("map", null);   // "Map"
             map = getMap(searchResults, taxonList, chosenList, resultRank, output, title, connection);
         } catch (IndexOutOfBoundsException e2) {
 		  String message = "Case#:" + AntwebUtil.getCaseNumber() + " e:" + Html.esc(e2) + " target:" + Html.esc(HttpUtil.getTarget(request));
@@ -97,6 +97,10 @@ public final class MapResultsAction extends ResultsAction {
         String sizeStr = map.getChosenList() == null ? "null" : "" + map.getChosenList().size();
         s_log.debug("MapResultsAction.execute() resultRank:" + resultRank + " title:" + map.getTitle() + " chosenList.size:" + sizeStr + " map:" + map);
 
+        // The page title says "selected results" only where rows were ticked (dynamicMap.jsp, 2026-12-21).
+        int listedRows = ResultRank.SPECIMEN.equals(resultRank) || taxonList == null ? searchResults.size() : taxonList.size();
+        request.setAttribute("mapOfSelection", isSelection(request, chosen, listedRows));
+
         session.setAttribute("title", map.getTitle());  // now redundant. Could change the client code as well.
         session.setAttribute("map", map);
         session.setAttribute("chosenList", map.getChosenList());
@@ -104,6 +108,14 @@ public final class MapResultsAction extends ResultsAction {
         return mapping.findForward("success");
     }
     
+    /**
+     * Whether the rows sent are a selection: some rows ticked, not all of the rows listed and not through the
+     * Select all box (its name is sent with the form where the box is inside it).
+     */
+    static boolean isSelection(HttpServletRequest request, String[] chosen, int listedRows) {
+        return chosen != null && chosen.length > 0 && chosen.length < listedRows && request.getParameter("selectall") == null;
+    }
+
     public Map getMap(ArrayList<ResultItem> searchResults, ArrayList<ResultItem> taxonList, ArrayList<String> chosenList, String resultRank
       , String output, String title, Connection connection) {
         Map map = null;
@@ -114,6 +126,7 @@ public final class MapResultsAction extends ResultsAction {
 		int specimenCount = searchResults.size();   
         int localityCount = 0;
                 
+        java.util.List<String> countedCodes = null;   // the specimens mapped, before they are cut to one per locality
         String info = "searchResults:" + searchResults.size();
         if (taxonList != null) info += " taxonList:" + taxonList.size();
         if (chosenList != null) info += " chosenList:" + chosenList.size();
@@ -123,6 +136,7 @@ public final class MapResultsAction extends ResultsAction {
 	    if (Output.MAP_LOCALITY.equals(output)) { // for instance museums.
 			chosenList = getSpecimensFromResults(chosenList, searchResults);
             int beforeChosenListSize = chosenList.size();
+            countedCodes = chosenList;
 			mapLocalities = true; 
 			chosenList = getLocalitiesFromSpecimens(chosenList, searchResults);       
             localityCount = chosenList.size();
@@ -144,6 +158,7 @@ public final class MapResultsAction extends ResultsAction {
 			if (chosenList.size() > maxChosenListSize) {
 				mapLocalities = true; 
 				int beforeChosenListSize = chosenList.size();
+				countedCodes = chosenList;
 				chosenList = getLocalitiesFromSpecimens(chosenList, searchResults);
 				
 				localityCount = chosenList.size();
@@ -165,6 +180,8 @@ public final class MapResultsAction extends ResultsAction {
         //if (title.contains("CASC")) s_log.warn("getMap() chosenList.size:" + chosenList.size() + " mapLocalities:" + mapLocalities + " specimenCount:" + specimenCount + " localityCount:" + localityCount + " info:" + info);
 
 		map = new Map(chosenList, mapLocalities, specimenCount, localityCount, info, connection);	
+		// each locality's popup says how many specimens and species of these results are there (2026-12-21)
+		if (mapLocalities) map.setLocalityCounts(localityCounts(countedCodes, chosenList, searchResults));
 
 		map.setTitle(title);
 		if (titleEnd.length() > 0) map.setNote(titleEnd);
@@ -173,6 +190,36 @@ public final class MapResultsAction extends ResultsAction {
         return map;
     }
     
+    /**
+     * For a map of localities: the specimens and the distinct species of the results at each locality
+     * (ResultItem.getLocalityKey), keyed by the lower-case code of the specimen that stands for the locality on the map
+     * (localityCodes: one specimen code per locality). specimenCodes: the specimens that count; null for every result.
+     * Value: {specimens, species}.
+     */
+    public static java.util.Map<String, int[]> localityCounts(java.util.Collection<String> specimenCodes,
+            java.util.List<String> localityCodes, java.util.List<ResultItem> searchResults) {
+        java.util.Set<String> counted = specimenCodes == null ? null : new HashSet<>(specimenCodes);
+        java.util.Map<String, Integer> specimens = new java.util.HashMap<>();
+        java.util.Map<String, java.util.Set<String>> species = new java.util.HashMap<>();
+        java.util.Map<String, String> keyOfCode = new java.util.HashMap<>();
+        for (ResultItem item : searchResults) {
+            if (item == null || item.getCode() == null) continue;
+            String key = item.getLocalityKey();
+            keyOfCode.put(item.getCode(), key);
+            if (key == null || (counted != null && !counted.contains(item.getCode()))) continue;
+            specimens.merge(key, 1, Integer::sum);
+            String name = item.getFullName() != null ? item.getFullName() : item.getGenus() + " " + item.getSpecies();
+            species.computeIfAbsent(key, k -> new HashSet<>()).add(name.toLowerCase());
+        }
+        java.util.Map<String, int[]> counts = new java.util.HashMap<>();
+        if (localityCodes != null) for (String code : localityCodes) {
+            String key = keyOfCode.get(code);
+            if (key == null || !specimens.containsKey(key)) continue;
+            counts.put(code.toLowerCase(), new int[] {specimens.get(key), species.get(key).size()});
+        }
+        return counts;
+    }
+
     private ArrayList<String> getSpecimensCodesForTaxaFromResults(ArrayList<String> chosenList
       , ArrayList<ResultItem> taxonList, ArrayList<ResultItem> searchResults, Connection connection) {
         /*

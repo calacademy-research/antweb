@@ -44,12 +44,19 @@
    boolean from_search = false;
    String search_title = "";
    if (requestUri == null) requestUri = "";
-   if ("".equals(requestUri)) {
+   // The field guide of a search from its address (SearchAction.doFieldGuide, 2026-12-21): "Field guide"; of ticked
+   // species, it says so. The field guide of rows posted from a result list (fieldGuideResults.do) keeps its title.
+   boolean fgOfSearch = request.getAttribute("fieldGuideOfSearch") != null;
+   if (fgOfSearch) {
        from_search = true;
-       search_title = "Field Guide of Selected Results";
+       search_title = request.getAttribute("fieldGuideTicked") != null ? "Field guide of the ticked species" : "Field guide";
+   } else if ("".equals(requestUri)) {
+       from_search = true;
+       // "selected results" only where rows were ticked (FieldGuideResultsAction, 2026-12-21)
+       search_title = Boolean.TRUE.equals(request.getAttribute("fieldGuideOfSelection")) ? "Field guide of selected results" : "Field guide";
    }
    boolean region_fg = false;
-   if (!requestUri.contains("pr=") && requestUri.contains("rank")) {
+   if (!from_search && !requestUri.contains("pr=") && requestUri.contains("rank")) {
        region_fg = true;
    }
    String dagger = "";
@@ -63,7 +70,17 @@
 %>
 <div id="page_contents">
   <h1><%= search_title %></h1>
-  <span class="right"><b><a href="#" onclick="history.back(); return false;">Back</a></b></span>
+<%@ include file="/search/compareImagesLink.jsp" %>
+<%@ include file="/search/listNotFound.jsp" %>
+<% if (request.getAttribute("searchEmptyNote") != null) { %>
+<%@ include file="/search/searchNoResults.jsp" %>
+<% } %>
+<% if (request.getAttribute("fieldGuideFailed") != null) { %>
+  <p id="field_guide_failed" class="search_list_not_found" style="clear:both; margin:8px 0; padding:6px 10px; border-left:4px solid #b00020; background:#fdecea;"><%= Html.esc((String) request.getAttribute("fieldGuideFailed")) %></p>
+<% } %>
+<% if (request.getAttribute("fieldGuideNote") != null) { %>
+  <p id="field_guide_note" class="search_list_not_found" style="clear:both; margin:8px 0; padding:6px 10px; border-left:4px solid #c8a200; background:#fff8dc;"><%= Html.esc((String) request.getAttribute("fieldGuideNote")) %></p>
+<% } %>
   <div class="clear"></div>
   <div class="page_divider"></div>
 </div>
@@ -82,14 +99,8 @@
    } else {
 %>
     <div id="page_contents">
-    <% if (taxon.getRank() != null) { %>
-      <h1>
-      <%= new Formatter().capitalizeFirstLetter(taxon.getRank()) %>: <%= dagger %><%= Html.esc(taxon.getPrettyName()) %>
-      <% if (taxon.getIsValid()) { %>
-        <img src="<%= AntwebProps.getDomainApp() %>/image/valid_name.png" border="0" title="Valid Name">
-      <% } %>
-      </h1>
-    <% } %>
+    <%-- The title and tabs of the taxon's other pages (2026-12-21: this page had a header of its own, without Map). --%>
+    <%@ include file="/common/taxonTitle.jsp" %>
 
     <%  if (AntwebProps.isDevMode()) AntwebUtil.log("fieldGuide-body.jsp rank:" + taxon.getRank() + " from_search:" + from_search + " region_fg:" + region_fg);
 
@@ -109,14 +120,9 @@
         }
     %>
 
-        <div class="links">
-            <ul>
-                <li><a class="clean_url overview" href="<%= AntwebProps.getDomainApp() %>/description.do?<%= Html.escAttr(link_params) %>">Overview</a></li>
-                <% String fgListName = Rank.getNextPluralRank(taxonRank);  // the taxon shown: fieldGuide.do often has no rank= (it printed "null") %>
-                <% if (fgListName != null) { %><li><a class="clean_url list" href="<%= AntwebProps.getDomainApp() %>/browse.do?<%= Html.escAttr(link_params) %>"><%= fgListName %></a></li><% } %>
-                <li><a class="clean_url images" href="<%= AntwebProps.getDomainApp() %>/images.do?<%= Html.escAttr(link_params) %>">Images</a></li>
-            </ul>
-        </div>
+    <%  String taxonTab = "";
+        String taxonTabParams = link_params; %>
+    <%@ include file="/common/taxonTabs.jsp" %>
 
         <%@ include file="/common/viewInAntCat.jsp" %>
 
@@ -142,6 +148,34 @@
    }
 %>
 <div id="page_data">
+<%-- 2026-12-21 (reviews): the map and the habitat summary of each taxon are of all its AntWeb specimens, wherever
+     collected; the page says so once. Printing: no site header, menus, footer or map controls, and a taxon's block
+     is not cut by a page break. --%>
+<%
+   String fgPlace = overview == null || PlaceTaxonNotes.isAllOfAntWeb(overview) ? null : PlaceTaxonNotes.placeName(overview);
+   if (fgPlace != null && !from_search) {
+%>
+<%   if (overview instanceof org.calacademy.antweb.geolocale.Bioregion) {   // its maps show the bioregion's specimens (Map.setPoints) %>
+   <p id="fg_scope_note" class="fg_scope_note">Habitat summaries use all AntWeb specimens of each species, not only those from <%= Html.esc(fgPlace) %>.</p>
+<%   } else if (overview instanceof Project || overview instanceof Museum) {   // a list or a collection, not a place of collection %>
+   <p id="fg_scope_note" class="fg_scope_note">Maps and habitat summaries use all AntWeb specimens of each species.</p>
+<%   } else { %>
+   <p id="fg_scope_note" class="fg_scope_note">Maps and habitat summaries use all AntWeb specimens of each species, not only those from <%= Html.esc(fgPlace) %>.</p>
+<%   } %>
+<% } %>
+<style>
+.fg_scope_note { margin: 6px 0 10px; color: #555; }
+.fg_taxon { clear: both; }
+@media print {
+  #masthead, #navigation, #subnavigation, #site_footer, #ftue_container, #aw_menu_toggle, #fb_open,
+  #page_contents .links, #page_contents .right, #thumb_toggle, #for_print, #for_web,
+  .leaflet-control-container, .leaflet-control { display: none !important; }
+  #contents, #page_data { width: auto; margin: 0; padding: 0; }
+  .fg_taxon { break-inside: avoid; page-break-inside: avoid; }
+  .fg_taxon h3 { break-after: avoid; page-break-after: avoid; }
+  .fg_taxon .slide, .fg_taxon .small_map { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
 
    <%@include file="/maps/googleMapPreInclude.jsp" %>  
 
@@ -181,6 +215,7 @@
 
      %>
         <div class="clear"></div>
+        <div class="fg_taxon">
         <div class="page_spacer"></div>
         <h3><%= (new Formatter()).capitalizeFirstLetter(fgTaxon.getRank()) %>: <a href="<%= AntwebProps.getDomainApp() %>/description.do?taxonName=<%= Html.escAttr(Html.url(fgTaxon.getTaxonName())) %>"><%= Html.esc(fgTaxon.getPrettyName()) %></a></h3>
     <%
@@ -232,6 +267,8 @@
             <p><%= fgTaxon.getSpecimenDataSummary(10) %>
             </div>
      <% } %>
+        <div class="clear"></div>
+        </div><%-- fg_taxon --%>
 
 <%  } // for each taxon %>
 

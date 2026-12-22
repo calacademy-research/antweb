@@ -128,6 +128,7 @@ public class LocalityDb extends AntwebDb {
 				+ ", min(sp.decimal_latitude) as decimal_latitude, min(sp.collectedby) as collectedby"
 				+ ", min(sp.microhabitat) as microhabitat"
 				+ ", min(sp.datecollectedstart) as datecollectedstart, max(sp.datecollectedend) as datecollectedend"
+				+ ", count(*) as specimens"   // the Specimens column of the page's table (2026-12-21): no query per row
 				+ " from specimen as sp "
 				+ " where " + clause + " and sp.collectioncode is not null and sp.collectioncode != ''"
 				+ " group by sp.collectioncode order by sp.collectioncode";

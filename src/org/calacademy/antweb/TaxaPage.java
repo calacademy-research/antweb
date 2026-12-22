@@ -567,6 +567,53 @@ public class TaxaPage implements Serializable {
 		return disputes;
 	}
 
+	/*
+	 * The species images view without a caste choice (reviews of 21 Dec 2026; Comoros: the overview said 108 species
+	 * imaged of 110, this view 103): "imaged" is the one rule of the place page (a specimen of the name, anywhere in
+	 * AntWeb, has an image of the ant; StatisticsDb.antImagedNames), not "the page found a specimen to show". The
+	 * names of the rule among the children; null when not asked for (ImagesAnywhere.isImaged then counts what is shown).
+	 */
+	private java.util.Set<String> antImagedNames;
+
+	public java.util.Set<String> getAntImagedNames() {
+		return antImagedNames;
+	}
+
+	/**
+	 * Reads the rule's names and gives each such child the page chose no specimen for one to show (any ant image).
+	 * A failure is logged and leaves the page as it was without this step (antImagedNames null), as the other find
+	 * methods do, so the steps after it still run.
+	 */
+	public void findAntImaged(Connection connection) {
+	  try {
+		java.util.Set<String> names = new java.util.HashSet<>();
+		if (children != null) for (Taxon child : children) names.add(child.getTaxonName());
+		java.util.Set<String> imaged = StatisticsDb.antImagedNamesKept(connection, names);
+		if (children != null) {
+			for (Taxon child : children) {
+				if (!imaged.contains(child.getTaxonName()) || child.getHasImages()) continue;
+				String code = null;
+				try (java.sql.PreparedStatement stmt = connection.prepareStatement(ImagesAnywhere.ANY_IMAGED_SPECIMEN_SQL)) {
+					stmt.setString(1, child.getTaxonName());
+					try (ResultSet r = stmt.executeQuery()) {
+						if (r.next()) code = r.getString(1);
+					}
+				}
+				if (code == null) continue;
+				java.util.Hashtable<String, SpecimenImage> shots = new java.util.Hashtable<>();
+				for (SpecimenImage image : new org.calacademy.antweb.home.ImageDb(connection).getSpecimenImages(code)) {
+					shots.put(image.getShotType(), image);
+				}
+				if (!shots.isEmpty()) child.setImages(shots);
+			}
+		}
+		antImagedNames = imaged;
+	  } catch (SQLException | RuntimeException e) {
+		s_log.warn("findAntImaged() overview:" + overview + " e:" + e);
+		antImagedNames = null;
+	  }
+	}
+
 	public void findUnimaged(Connection connection) throws SQLException {
 		java.util.Set<String> names = new java.util.HashSet<>();
 		if (children != null) for (Taxon child : children) names.add(child.getTaxonName());

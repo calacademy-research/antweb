@@ -90,10 +90,11 @@ def places():
 
 
 def fetch_all_view(path):
-    """The page with the All view chosen ("Browse Images By: All", cookie thumbs=a), or None."""
+    """The page with the All view chosen ("View: All": imgView=a in the address since 2026-12-21; the cookie
+    thumbs=a before, still sent for a server that reads it), or None."""
     s = new_session()
     s.cookies.set("thumbs", "a")
-    return ns.fetch(path, s)
+    return ns.fetch(path + ("&" if "?" in path else "?") + "imgView=a", s)
 
 
 # ------------------------------------------------------------------------------------------- parsing
@@ -337,8 +338,9 @@ def genus_pages(p):
     q = params + "&statusSet=all"
     pages = {"row": row, "count": count, "params": params, "where": f"{p} {row['name'] or params}",
              "browse": ns.fetch("/browse.do?" + q),
-             "images": ns.fetch("/images.do?" + q),
-             "images_all": fetch_all_view("/images.do?" + q)}
+             # imgPage=all: every child on one page (the Images tab shows 100 a page since 2026-12-21)
+             "images": ns.fetch("/images.do?" + q + "&imgPage=all"),
+             "images_all": fetch_all_view("/images.do?" + q + "&imgPage=all")}
     if not pages["browse"] or not pages["images"]:
         return None
     _GENUS[key] = pages
@@ -412,16 +414,17 @@ def test_browse_imaged_count_equals_the_children_with_pictures():
 
 
 def test_comparison_has_one_box_per_child_with_pictures():
-    """Row 60: getComparison.do lists one checkbox per child with pictures = the children of images.do's All view."""
+    """Row 60: getComparison.do lists one name per child with pictures = the children of images.do's All view (a
+    tick box each until 2026-12-21, when the old Compare Selected tool was removed)."""
     wrong, checked = [], []
     for p, g in each_genus():
         html = ns.fetch("/getComparison.do?" + g["params"] + "&statusSet=all")
         if html is None or not g["images_all"]:
             continue
-        boxes = len(re.findall(r'<input type="checkbox" name="chosen" value="', html))
+        boxes = len(re.findall(r'<div class="ratio_name">', html))
         shown = len(all_view_children(g["images_all"]))
         if boxes != shown:
-            wrong.append(f"{g['where']}: getComparison.do {boxes} checkboxes, images.do All view {shown} children with pictures")
+            wrong.append(f"{g['where']}: getComparison.do {boxes} children, images.do All view {shown} children with pictures")
         checked.append(g["where"])
     if not checked:
         pytest.skip("no comparison page read " + ns.day_note())
@@ -516,7 +519,7 @@ def test_images_page_child_counts_equal_the_list_rows():
 
 def test_no_image_list_names_the_children_without_pictures():
     """Row 62: images.do "X with no image from this place (U)": U + the children shown with pictures (All view) = M
-    total; the names listed (at most 50) are none of the children shown."""
+    total; the names listed (all of them since 2026-12-21, in a block that opens on a click) are none of the children shown."""
     wrong, checked = [], []
     for p, g in each_genus():
         if not g["images_all"]:
@@ -527,7 +530,7 @@ def test_no_image_list_names_the_children_without_pictures():
         u = u or 0
         if total is not None and u + len(shown) != total:
             wrong.append(f"{g['where']}: {u} with no image + {len(shown)} with pictures, {total} total")
-        if len(names) != min(u, 50):
+        if len(names) != u:
             wrong.append(f"{g['where']}: with no image ({u}), {len(names)} names listed")
         checked.append(g["where"])
     if not checked:

@@ -12,7 +12,8 @@
 <%@ taglib uri="/WEB-INF/struts-html.tld" prefix="html" %>
 <%@ taglib uri="/WEB-INF/struts-logic.tld" prefix="logic" %>
 
-<jsp:useBean id="advancedSearchForm" scope="session" class="org.calacademy.antweb.search.AdvancedSearchForm" />
+<%-- The form of this request (2026-12-21: it was the session's, shared by every search of the visit). --%>
+<jsp:useBean id="advancedSearchForm" scope="request" class="org.calacademy.antweb.search.AdvancedSearchForm" />
 <%-- No jsp:setProperty property="*" here (2026-10-29): the action fills the bean; request values must not overwrite it. --%>
     
 <% 
@@ -121,6 +122,7 @@ function setSectionOpens() {
 	<html:hidden property="typeGroupOpen"/>
 
 	<h1>Advanced Search</h1>
+	<p id="adv_try_new" style="margin:4px 0 8px;padding:6px 10px;font-size:13px;background:#eef2f6;border:1px solid #c8d3dc;border-radius:4px">This is the classic search form. <a href="<%= AntwebProps.getDomainApp() %>/filters.do"><b>Try the new search page</b></a>: all filters on one screen.</p>
     <div class="clear"></div>
     <div class="page_divider"></div>
 </div>
@@ -808,6 +810,7 @@ textarea.adv_list { display:block; width:100%; max-width:420px; box-sizing:borde
 			@media (max-width: 700px) { #page_data .input_150 { min-height:40px; } label.adv_out span, #adv_search_button { min-height:40px; box-sizing:border-box; padding-top:10px; padding-bottom:10px; } #adv_search_button { margin-left:auto; } }
 			</style>
 			<div id="adv_output_notes">
+			View images: every image of the specimens found, one row a specimen (head, profile, dorsal, label, photographer), 300 a page; pasted specimen codes keep their order.<br>
 			Map defaults to locality if count &gt; 1000.<br>
 			Compare images: the images of up to 10 species side by side (paste their names, one per line, into Taxonomic name).
 			</div>
@@ -815,6 +818,7 @@ textarea.adv_list { display:block; width:100%; max-width:420px; box-sizing:borde
 			  <span class="adv_bar_label" id="adv_bar_label">Show results as</span>
 			  <span role="radiogroup" aria-labelledby="adv_bar_label" style="display:contents">
 			  <label class="adv_out"><input type="radio" name="output" value="list" checked><span>List</span></label>
+			  <label class="adv_out"><input type="radio" name="output" value="viewImages"><span>View images</span></label>
 			  <label class="adv_out"><input type="radio" name="output" value="mapSpecimen"><span>Map specimens</span></label>
 			  <label class="adv_out"><input type="radio" name="output" value="mapLocality"><span>Map localities</span></label>
 			  <label class="adv_out"><input type="radio" name="output" value="compareImages"><span>Compare images</span></label>

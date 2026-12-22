@@ -35,7 +35,9 @@ $("#sortby_extras").val(trim_params);
 
 // Scroll to the list only after the visitor chose a sort here ("sorted=1"): every search carries sortBy, and a new
 // search opened scrolled past its heading and the Compare images button (Lucas Ralambo, 2026-12-14).
-var sort_by = url.param('sortBy') && url.param('sorted');
+// Not on a search's result list (2026-12-21): the page is its heading, what was searched and the tool bar, and a sort or
+// Next ("sorted=1" stays in the address) opened it scrolled past them.
+var sort_by = url.param('sortBy') && url.param('sorted') && !$("#results_tool_bar").length;
 if (sort_by && $("#specimen_list_header").length) {   // pages without the list (Compare images) carry sortBy too (2026-12-10)
     $('html, body').animate({scrollTop: $("#specimen_list_header").offset().top}, 1500);
 }

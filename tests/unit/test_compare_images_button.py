@@ -18,12 +18,12 @@ def read(rel):
 
 class CompareImagesButtonTest(unittest.TestCase):
 
-    def test_link_is_styled_as_a_button_with_its_explanation(self):
+    def test_compare_images_is_a_button_with_its_explanation(self):
         src = read("web/search/compareImagesLink.jsp")
-        a = re.search(r'<a id="compare_images_link"[^>]*>', src)
+        a = re.search(r'<a id="tb_compare_images"[^>]*>', src)
         self.assertIsNotNone(a)
-        self.assertIn('class="compare_images_button"', a.group(0))
-        css = re.search(r"\.compare_images_button\s*\{([^}]*)\}", src)
+        self.assertIn('class="tb_button"', a.group(0))
+        css = re.search(r"\.tb_button\s*\{([^}]*)\}", src)
         self.assertIsNotNone(css, "the button's style rule")
         for prop in ("background", "color", "padding", "border-radius", "font-weight"):
             self.assertIn(prop, css.group(1), prop)
@@ -34,6 +34,74 @@ class CompareImagesButtonTest(unittest.TestCase):
             src = read(body)
             self.assertLess(src.index('/search/compareImagesLink.jsp'), src.index('id="totals_and_tools_container"'), body)
 
+
+    def test_one_tool_bar_in_the_planned_order(self):
+        """Results tools plan (Brian Fisher, 18 Dec): one bar, ways to look first, then things made from the results:
+        List, View images, Map | Compare images, Field guide, Download; the page shown is marked."""
+        src = read("web/search/compareImagesLink.jsp")
+        bar = re.search(r'<nav id="results_tool_bar"[^>]*>(.*?)</nav>', src, re.S)
+        self.assertIsNotNone(bar, "no results tool bar")
+        ids = re.findall(r'id="(tb_[a-z_]+)"', bar.group(1))
+        # Brian 2026-12-20: "how do I get to species list from here?" Specimens and Species list are two ways to list
+        self.assertEqual(ids, ["tb_list", "tb_species", "tb_view_images", "tb_map", "tb_compare_images", "tb_field_guide", "tb_download"])
+        self.assertIn("resultRank=species", bar.group(1))
+        self.assertIn('aria-current', src)
+        self.assertIn('ciMark', bar.group(1))
+        self.assertIn("ciByTaxon", src)   # the button of the list shown is marked: specimens or species
+        self.assertIn("output=viewImages", bar.group(1))
+        self.assertIn("output=mapSpecimen", bar.group(1))
+        self.assertIn("output=compareImages", bar.group(1))
+        # Field guide needs no ticked rows and no form of the page: a link to the field guide of the whole search
+        # (2026-12-21; tests/unit/test_result_views.py)
+        self.assertIn("output=fieldGuide", bar.group(1))
+
+    def test_ticked_species_go_to_the_new_tools(self):
+        """Brian Fisher 2026-12-20 (Comoros and Mayotte species list, three Anochetus ticked): the lower "Compare images"
+        opened the old one-specimen page and the top one opened the new tool without the ticked species. One row of
+        tools: Compare images and Map use the ticked species when any are ticked (else the whole search); the
+        "With selected" buttons are gone; the ticks survive Back."""
+        bar = read("web/search/compareImagesLink.jsp")
+        self.assertIn("function tbTicked(", bar)
+        self.assertIn("searchType=equals", bar)
+        self.assertIn("output=compareImages", bar)
+        # Brian 2026-12-20: View images is a tool people should use (it is to replace the field guide): it too
+        for tid in ("tb_view_images", "tb_map", "tb_compare_images"):
+            self.assertRegex(bar, r'<a id="%s"[^>]*onclick="return tbWithTicked\(this\);"' % tid, tid)
+        taxon = read("web/search/advancedSearchResultsByTaxon-body.jsp")
+        for gone in ('id="tt_compare"', 'id="tt_map"', 'id="tt_fieldguide"', "With selected:"):
+            self.assertNotIn(gone, taxon, gone)
+        self.assertIn("sessionStorage", taxon)
+        # Staging 2026-12-21: the first link of the name cell is the status icon (no text): names came back empty
+        for src in (bar, taxon):
+            self.assertNotIn("td.tt_name a", src, "the name is read from the status icon link")
+
+    def test_a_tick_made_while_the_page_loads_is_kept(self):
+        """2026-12-21: a tick made while the page was still loading was cleared: the ticks were restored again on
+        every "pageshow" (it also fires at the end of a normal load), which unticks every box not in storage. They are
+        restored once when the script runs, and on pageshow only for a page that came back from the back/forward
+        cache (event.persisted)."""
+        taxon = read("web/search/advancedSearchResultsByTaxon-body.jsp")
+        script = taxon[taxon.index('var key = "tt_ticks:"'):]
+        script = script[:script.index("</script>")]
+        self.assertNotIn('window.addEventListener("pageshow", restore);', script)
+        self.assertRegex(script, r'window\.addEventListener\("pageshow", function \((\w+)\) \{ if \(\1 && \1\.persisted\) restore\(\); \}\);')
+        self.assertRegex(script, r"\n  restore\(\);\s*\n\}\)\(\);", "the ticks are no longer restored when the script runs")
+
+    def test_ticks_are_stored_for_the_search_not_for_the_address(self):
+        """2026-12-21 (verifier on staging): the species list opened from the form and the one "Back to all species
+        of the search" opens are the same search written differently (parameter order, the view's own parameters),
+        so ticks stored under the address were gone on the first return. The key is the search: the parameters
+        without the view's own and without empty ones, sorted."""
+        taxon = read("web/search/advancedSearchResultsByTaxon-body.jsp")
+        script = taxon[taxon.index("// Keep the ticked species"):]
+        script = script[:script.index("</script>")]
+        self.assertNotIn('"tt_ticks:" + location.pathname + location.search', script)
+        self.assertIn("URLSearchParams(location.search)", script)
+        self.assertRegex(script, r"\.sort\(\)")
+        links = read("src/org/calacademy/antweb/search/SearchLinks.java")
+        view = re.search(r"VIEW_PARAMS = Set\.of\(([^)]*)\)", links).group(1)
+        for name in re.findall(r'"(\w+)"', view):
+            self.assertIn('"%s"' % name, script, "view parameter %s is part of the key" % name)
 
 if __name__ == "__main__":
     unittest.main()

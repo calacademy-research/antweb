@@ -47,7 +47,7 @@
 
 <div class="in_admin">
 <br>
-<h1>Curators:</h1>
+<h1>Curators</h1>
 </div>
 
 <p id="curators-groups-note">The upload group column links to each group's page (its specimens and uploads). <a href="<%= AntwebProps.getDomainApp() %>/groups.do">All upload groups</a></p>

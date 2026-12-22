@@ -164,16 +164,24 @@ def test_old_bioregion_project_link_keeps_its_filter():
     assert "Afrotropical" in title(r), (r.url, title(r))
 
 
-def test_last_place_filter_stays_for_the_session():
-    """Pinned (OverviewMgr.findOverview): a taxon page without a place parameter uses the place of the
-    session's previous page. project=allantwebants resets it."""
+def test_last_place_does_not_stay_for_the_session():
+    """A taxon page without a place parameter is about all of AntWeb, whatever the visit saw before (2026-12-21;
+    until then it took the place of the session's previous page, finding F10, and a second tab changed it)."""
     s = new_session()
     assert_ok(fetch("/country.do?name=Madagascar", session=s), "country.do?name=Madagascar")
     r = fetch("/browse.do?genus=mystrium&rank=genus", session=s)
     assert_ok(r)
-    assert "Madagascar" in title(r), f"the place of the previous page was not kept: {title(r)!r}"
+    assert "Madagascar" not in title(r), f"the place of the previous page was kept: {title(r)!r}"
     r = fetch("/browse.do?genus=mystrium&rank=genus&project=allantwebants", session=s)
     assert "Madagascar" not in title(r), title(r)
+
+
+def test_taxon_name_link_keeps_the_place_of_its_address():
+    """description.do?taxonName=...&countryName=... redirects to the name's page in that country (the redirect
+    dropped the place and the next page found it in the session until 2026-12-21)."""
+    r = fetch("/description.do?taxonName=amblyoponinaemystrium&countryName=Madagascar")
+    assert_ok(r)
+    assert "countryName=Madagascar" in r.url, r.url
 
 
 @pytest.mark.parametrize("query, expected", [
@@ -259,7 +267,7 @@ def test_autocomplete_suggests_names():
     ("/description.do?genus=zzznotagenus&rank=genus", "Taxon not found"),
     ("/browse.do?genus=zzznotagenus&rank=genus", "Taxon not found"),
     ("/images.do?genus=zzznotagenus&rank=genus", "Taxon not found"),
-    ("/description.do?taxonName=zzznotataxon", "zzznotataxon does not exist in the database"),
+    ("/description.do?taxonName=zzznotataxon", "Nothing in AntWeb matches zzznotataxon."),
     ("/description.do?genus=camponotus&rank=specimen", "Description.do requests are for taxa, not specimens."),
     ("/description.do?genus=camponotus&rank=zzbadrank", "Bad rank:zzbadrank"),
     ("/description.do?project=allantwebants", "Taxon not found."),
@@ -281,17 +289,20 @@ def test_antcat_id_opens_the_taxon_page():
     assert re.search(r"[?&]subfamily=formicinae", page.url), page.url
 
 
-def test_a_type_specimen_shows_the_type_row():
-    """The Type row is kept for a specimen with a type status (CASENT0101371, a paralectotype): "Type: yes"."""
+def test_a_type_specimen_shows_the_type_badge():
+    """A specimen with a type status (CASENT0101371, a paralectotype) says so in a labelled badge under its title
+    (2026-12-21); the "Type status" row and the "Type: yes" row that repeated it are gone."""
     path = "/specimen.do?code=casent0101371"
     r = fetch(path)
     assert_ok(r, path)
-    status = re.search(r"<b>\s*Type status:\s*</b>\s*</li>\s*<li>(.*?)</li>", r.text, re.S)
-    assert status, f"{path}: no Type status label (the page's markup changed: correct this test)"
-    if not re.sub(r"<[^>]+>", "", status.group(1)).strip():
+    assert 'id="specimen_tabs"' in r.text, f"{path}: no specimen tabs (the page's markup changed: correct this test)"
+    assert not re.search(r"<b>\s*Type:\s*</b>", r.text), f"{path}: a Type: yes row"
+    assert not re.search(r"<li>\s*<b>\s*Type status:\s*</b>\s*</li>", r.text), f"{path}: a Type status row"
+    badge = re.search(r'<p id="type_badge" class="type_badge">(.*?)</p>', r.text, re.S)
+    if not badge:
         pytest.skip("casent0101371 has no type status on this server")
-    row = re.search(r"<b>\s*Type:\s*</b>\s*</li>\s*<li>(.*?)</li>", r.text, re.S)
-    assert row and re.search(r"\byes\b", row.group(1), re.I), f"{path}: no Type row with yes"
+    text = re.sub(r"<[^>]+>", "", badge.group(1)).strip()
+    assert text.startswith("Type status:") and "type" in text[12:].lower(), f"{path}: badge {text!r}"
 
 
 def test_default_view_is_named_all_antweb():

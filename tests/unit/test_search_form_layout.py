@@ -28,7 +28,7 @@ class SearchFormLayout(unittest.TestCase):
         self.assertIn("Show results as", inside)
         choices = re.findall(r'<label class="adv_out"[^>]*>\s*<input type="radio" name="output" value="(\w+)"( checked)?[^>]*>\s*<span>([^<]+)</span>', inside)
         self.assertEqual([(v, t) for v, _, t in choices],
-                         [("list", "List"), ("mapSpecimen", "Map specimens"), ("mapLocality", "Map localities"), ("compareImages", "Compare images")])
+                         [("list", "List"), ("viewImages", "View images"), ("mapSpecimen", "Map specimens"), ("mapLocality", "Map localities"), ("compareImages", "Compare images")])
         self.assertEqual([v for v, checked, _ in choices if checked], ["list"])
         self.assertRegex(inside, r'<button type="submit" id="adv_search_button"[^>]*>\s*Search\s*</button>')
         self.assertNotIn('property="output"', BODY, "the Output pulldown is still there")

@@ -48,9 +48,10 @@ public class MountCheckTest extends TestCase {
         File noStatus = new File(tmp(), MountCheck.DUMP_STATUS);
         MountCheck.s_startedAt = 0;   // running for a long time: a missing status line is a problem
         List<String> p = MountCheck.problems(antweb, noStatus, true, "production", System.currentTimeMillis(), 10_000);
-        assertEquals(p.toString(), 2, p.size());
+        assertEquals(p.toString(), 3, p.size());
         assertTrue(p.get(0), p.get(0).contains("is missing"));
         assertTrue(p.get(1), p.get(1).startsWith("database dump: no db-dump-status.txt"));
+        assertTrue(p.get(2), p.get(2).startsWith("monthly database dump: no db-monthly-status.txt"));
         String alert = MountCheck.alert(p);
         assertTrue(alert, alert.startsWith("Mount check: ") && alert.contains("docs/runbook.md"));
     }
@@ -88,5 +89,34 @@ public class MountCheckTest extends TestCase {
         new File(antweb, MountCheck.PROBE_DIR).mkdirs();
         List<String> p = MountCheck.problems(antweb, new File("/nonexistent-mount"), false, "staging", System.currentTimeMillis(), 10_000);
         assertTrue(p.toString(), p.isEmpty());
+    }
+
+    // 2026-12-18: the monthly dump stopped after 2026-10-01 unseen. bin/db-daily-dump.sh writes
+    // db-monthly-status.txt every night; it must say ok and be under 26 hours old.
+    private static File monthly(File dir, String line, long modified) throws Exception {
+        File f = new File(dir, MountCheck.MONTHLY_STATUS);
+        Files.write(f.toPath(), (line + "\n").getBytes("UTF-8"));
+        assertTrue(f.setLastModified(modified));
+        return f;
+    }
+
+    public void testMonthlyStatusOk() throws Exception {
+        long now = System.currentTimeMillis();
+        File f = monthly(tmp(), "ok 2026-12-19T01:02:00-0800 /mnt/backup/db/monthly/2026-12-18.sql.gz", now - 2 * HOUR);
+        assertNull(MountCheck.monthlyStatusProblem(f, now));
+    }
+
+    public void testMonthlyStatusFailedIsAProblem() throws Exception {
+        long now = System.currentTimeMillis();
+        File f = monthly(tmp(), "failed 2026-12-19T01:02:00-0800 /mnt/backup/db/monthly is missing", now - 2 * HOUR);
+        String p = MountCheck.monthlyStatusProblem(f, now);
+        assertNotNull(p);
+        assertTrue(p, p.contains("monthly"));
+    }
+
+    public void testMonthlyStatusOldIsAProblem() throws Exception {
+        long now = System.currentTimeMillis();
+        File f = monthly(tmp(), "ok 2026-12-01T01:02:00-0800 /mnt/backup/db/monthly/2026-12-01.sql.gz", now - 30 * HOUR);
+        assertNotNull(MountCheck.monthlyStatusProblem(f, now));
     }
 }

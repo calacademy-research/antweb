@@ -35,7 +35,7 @@ NOT_FOUND_TEXT = re.compile(
     r"BigPicture not found|Museum not found|Project not found|Country not found|Adm1 not found|"
     r"Region not found|Subregion not found|Bioregion not found|Geolocale not found|Place not found|"
     r"Page not found|No map found|Upload Report not found|Species list not found|Login not found|"
-    r"is not in the AntWeb database|Action not found\.|"
+    r"is not in the AntWeb database|No specimen with the code|Nothing in AntWeb matches|Action not found\.|"
     r"Enter a locality name or code|Log not available|Unable to find the file",
 )
 # Message pages that are a normal answer for a visitor, not a broken link.
@@ -43,8 +43,9 @@ LOGIN_MESSAGE = re.compile(r"Please log in|Log In</a> to|must be logged in|log i
 
 ANCHOR = re.compile(r"""<a\s[^>]*?href\s*=\s*(["'])(.*?)\1""", re.I | re.S)
 SCRIPT = re.compile(r"<script\b[^>]*>(.*?)</script>", re.I | re.S)
-# A quoted same-site page address inside JavaScript: '/locality.do?code=...' or "https://host/x.do?..."
-JS_URL = re.compile(r"""(["'`])((?:https?://[^/"'`\s]+)?/[A-Za-z][\w./-]*\.do(?:\?[^"'`\s<>]*)?)\1""")
+# A quoted same-site page address inside JavaScript: '/locality.do?code=...' or "https://host/x.do?..."; a string the
+# script continues with + ('/specimen.do?code=' + code) is the start of an address, not one (2026-12-19).
+JS_URL = re.compile(r"""(["'`])((?:https?://[^/"'`\s]+)?/[A-Za-z][\w./-]*\.do(?:\?[^"'`\s<>]*)?)\1(?!\s*\+)""")
 
 
 def catalog_page_types():
@@ -176,9 +177,11 @@ def problem(resp):
     visible = re.sub(r"<script\b.*?</script>|<style\b.*?</style>|<!--.*?-->", " ", body, flags=re.S | re.I)
     visible = re.sub(r"\s+", " ", re.sub(r"<[^>]*>", " ", visible))
     nf = NOT_FOUND_TEXT.search(visible)
+    # the plain message page: its mark (id="aw-message-page", 2026-12-21), or the title "message..." of older code
+    marked = 'id="aw-message-page"' in body
     if nf:
-        return f'"{nf.group(0)}"' + (f" ({_message(body)})" if title.startswith("message") else "")
-    if title.startswith("message..."):
+        return f'"{nf.group(0)}"' + (f" ({_message(body)})" if marked or title.startswith("message") else "")
+    if marked or title.startswith("message..."):
         msg = _message(body)
         if re.search(r"invalid request", msg, re.I):   # only on a message page (page text may say it)
             return f'"Invalid request" ({msg})'

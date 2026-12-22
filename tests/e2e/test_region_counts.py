@@ -129,6 +129,8 @@ def test_specimens_not_more_than_its_countries():
         c = s.get(url, timeout=max(TIMEOUT, 120))
         assert c.status_code == 200, (name, c.status_code)
         n = _specimens(c.text)
+        if n is None and 'id="place-empty"' in c.text:
+            n = 0   # a place that is not live and has nothing recorded: one sentence, no table (overview-body.jsp, 2026-12-21)
         assert n is not None, f"no Specimens row on the page of {name}"
         total += n
     assert subregion <= total, (f"Eastern Africa shows {subregion} specimens, more than its countries together ({total}): "

@@ -1,5 +1,5 @@
 <%-- Tiles page of the log-in form in the secure layout (common/antwebSecure-defs.jsp): login.do's failure forward
-     (also the plain GET of login.do) and Check.loginForFeature (field guides, comparisons and maps of search results
+     (also the plain GET of login.do) and Check.loginForFeature (field guides of a taxon or place, the old comparisons, tools for selected rows, downloads
      for visitors not logged in). "AntWeb - Please Log In", body login-body.jsp. On the JSP allow list in
      docker/caddy/Caddyfile. Tests: tests/e2e/test_login_needed.py, test_curator.py. --%><%@ page errorPage = "error.jsp" %>
 

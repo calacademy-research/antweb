@@ -192,9 +192,82 @@ public class PlaceTaxonNotesTest extends TestCase {
         Country moz = mozambique();
         moz.setParent("Eastern Africa");
         String url = PlaceTaxonNotes.placeSearchUrl(moz);
-        assertTrue(url, url.endsWith("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&subregion=Eastern Africa&country=Mozambique&resultRank=specimen"));
+        assertTrue(url, url.endsWith("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&country=Mozambique&resultRank=specimen"));
         String q = ListView.placeSpecimensSql(" and specimen.country = 'Mozambique'", false, true);
         assertTrue(q, q.contains("(specimen.flag is null or specimen.flag != 'red') and specimen.genus = ? and specimen.country = 'Mozambique' group by specimen.taxon_name"));
         assertFalse("no subfamily parameter", q.contains("specimen.subfamily = ?"));
+    }
+
+    // 2026-12-21: "List all specimens held by MCZC, Cambridge" passed museum=<title>, which Advanced Search does not
+    // read, so the list held every specimen in AntWeb. The link passes only fields the search filters on.
+    public void testAllSpecimensSearchPassesFieldsTheSearchFiltersOn() {
+        Museum m = new Museum();
+        m.setCode("MCZC");
+        m.setName("MCZC, Cambridge");
+        assertEquals("museumCode=MCZC", m.getSearchCriteria());
+        assertEquals("museumCode=MCZC", PlaceTaxonNotes.specimenSearchCriteria(m));
+        String url = PlaceTaxonNotes.allSpecimensUrl(m);
+        assertTrue(url, url.endsWith("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&museumCode=MCZC&resultRank=specimen"));
+        assertEquals("List all specimens held by MCZC, Cambridge", PlaceTaxonNotes.allSpecimensLabel(m));
+
+        Country c = new Country();
+        c.setName("Cote d'Ivoire");
+        c.setParent("Western Africa");
+        assertEquals("country=Cote+d%27Ivoire", PlaceTaxonNotes.specimenSearchCriteria(c));
+        assertEquals("List all specimens collected in Cote d'Ivoire", PlaceTaxonNotes.allSpecimensLabel(c));
+        Adm1 a = new Adm1();
+        a.setName("Cabo Delgado");
+        a.setParent("Mozambique");
+        assertEquals("country=Mozambique&adm1=Cabo+Delgado", PlaceTaxonNotes.specimenSearchCriteria(a));
+        assertEquals("bioregion=Afrotropical", PlaceTaxonNotes.specimenSearchCriteria(afrotropical()));
+    }
+
+    public void testRegionSubregionAndProjectLinksUseTheSearchsOwnFilters() {
+        // Advanced Search filters on region=, subregion= and project= since 2026-12-21 (AdvancedSearch.regionCondition,
+        // projectCondition; PlaceListSearchTest), so these pages keep their link (the first fix had removed it,
+        // because the search listed every specimen in AntWeb).
+        Subregion s = new Subregion();
+        s.setName("Eastern Africa");
+        assertEquals("subregion=Eastern+Africa", PlaceTaxonNotes.specimenSearchCriteria(s));
+        String su = PlaceTaxonNotes.allSpecimensUrl(s);
+        assertTrue(su, su.endsWith("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&subregion=Eastern+Africa&resultRank=specimen"));
+        assertEquals("List all specimens collected in Eastern Africa", PlaceTaxonNotes.allSpecimensLabel(s));
+        org.calacademy.antweb.geolocale.Region r = new org.calacademy.antweb.geolocale.Region();
+        r.setName("Africa");
+        assertEquals("region=Africa", PlaceTaxonNotes.specimenSearchCriteria(r));
+        assertNotNull(org.calacademy.antweb.search.AdvancedSearch.regionCondition("Africa", null));
+        Project mad = new Project("madants");
+        mad.setTitle("Madagascar");
+        assertEquals("project=madants", PlaceTaxonNotes.specimenSearchCriteria(mad));
+        assertNotNull("the search filters on the key the link passes", org.calacademy.antweb.search.AdvancedSearch.projectCondition("madants"));
+        String label = PlaceTaxonNotes.allSpecimensLabel(mad);
+        assertEquals("List all specimens in Madagascar", label);
+        assertFalse("the internal key is not shown", label.contains("madants"));
+        assertNull(PlaceTaxonNotes.allSpecimensUrl(null));
+    }
+
+    public void testAllOfAntWebListIsNamedByItsTitle() {
+        Project all = new Project(Project.ALLANTWEBANTS);
+        all.setTitle("All AntWeb");
+        assertEquals("", PlaceTaxonNotes.specimenSearchCriteria(all));
+        String url = PlaceTaxonNotes.allSpecimensUrl(all);
+        assertTrue(url, url.endsWith("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen"));
+        String label = PlaceTaxonNotes.allSpecimensLabel(all);
+        assertEquals("List all specimens in All AntWeb", label);
+        assertFalse("the internal key is not shown", label.contains("allantwebants"));
+    }
+
+    // Brian Fisher, 2026-12-21: the Bolton World Catalog page (project=worldants) shows no "List all specimens ..."
+    // link at all (the catalog is a list of names, not a place or a collection). All AntWeb keeps its link, the
+    // other projects keep theirs with the project filter.
+    public void testTheBoltonWorldCatalogHasNoAllSpecimensLink() {
+        Project bolton = new Project(Project.WORLDANTS);
+        bolton.setTitle("Bolton World Catalog");
+        assertNull(PlaceTaxonNotes.allSpecimensUrl(bolton));
+        Project all = new Project(Project.ALLANTWEBANTS);
+        all.setTitle("All AntWeb");
+        assertNotNull(PlaceTaxonNotes.allSpecimensUrl(all));
+        String mad = PlaceTaxonNotes.allSpecimensUrl(new Project("madants"));
+        assertTrue(mad, mad.contains("&project=madants&"));
     }
 }

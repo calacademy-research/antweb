@@ -36,7 +36,7 @@ String heading = overviews.get(0).getHeading();
 if ("Country".equals(heading)) heading = "Countries";
 else heading = heading + "s";
 %>
-<h1><%= heading %>:</h1>
+<h1><%= heading %></h1>
 <br>
 
 <% if (overviews.get(0) instanceof Museum) { %>
@@ -77,11 +77,11 @@ else heading = heading + "s";
           "<tr>"
           + "<td><a href=\"" + overview.getThisPageTarget() + "\">" + overview.getKeyStr() + "</a></td>");
        if (!titleIsName) out.println("<td>" + org.calacademy.antweb.util.Html.esc(overview.getTitle()) + "</td>");
-       out.println("<td>" + overview.getValidSpeciesCount() + "</td>");
+       out.println("<td>" + Formatter.commaFormat(overview.getValidSpeciesCount()) + "</td>");
        // Port of Entry (2026-10-22): a species list only, no specimen or image numbers (Project.isSpeciesListOnly).
        boolean listOnly = overview instanceof Project && ((Project) overview).isSpeciesListOnly();
-       out.println("<td>" + (listOnly ? "<span title='a list of species intercepted at ports of entry; no specimen numbers'>-</span>" : "" + overview.getSpecimenCount()) + "</td>"
-        + "<td>" + (listOnly ? "-" : "" + overview.getImageCount()) + "</td>"
+       out.println("<td>" + (listOnly ? "<span title='a list of species intercepted at ports of entry; no specimen numbers'>-</span>" : Formatter.commaFormat(overview.getSpecimenCount())) + "</td>"
+        + "<td>" + (listOnly ? "-" : Formatter.commaFormat(overview.getImageCount())) + "</td>"
         + "</tr>");
     }
     out.println("</table>");
@@ -107,7 +107,7 @@ else heading = heading + "s";
   if (true) {
     String title = "Image submissions";
     String subtitle = "Distribution of image files by " + overviews.get(0).getHeading();
-    String footer = "Source: Data submitted to Antweb.org";
+    String footer = "Source: Data submitted to AntWeb.org";
     String jsonData = "";
     int i = 0;
     for (Overview overview : overviews) {
@@ -142,7 +142,7 @@ else heading = heading + "s";
   if (true) {
     String title = "Specimen submissions";
     String subtitle = "Distribution of Specimen by " + overviews.get(0).getHeading();
-    String footer = "Source: Data submitted to Antweb.org";
+    String footer = "Source: Data submitted to AntWeb.org";
     String jsonData = "";
     int i = 0;
     for (Overview overview : overviews) {

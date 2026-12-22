@@ -14,34 +14,61 @@
 
 <%@include file="/common/antweb-defs.jsp" %>
 <%
-    String taxonRank = null;
-    String prettyName = null;
-    //Taxon taxon = (Taxon) session.getAttribute("taxon");
-    if (taxon != null) {
-        taxonRank = taxon.getRank();
-        if (taxonRank == null) {
-            A.log("dynamicMap.jsp taxon.getRank() is null. Taxon name: " + taxon.getTaxonName() +
-                    " requestInfo:" + HttpUtil.getRequestInfo(request));
-        }
-        prettyName = (String) session.getAttribute("title");  //taxon.getPrettyName();
+    // The title says what the map is of (2026-12-21): "Map of Camponotus - AntWeb", "Map of Madagascar - AntWeb".
+    // Every taxon, specimen and search map was titled "Map of Selected Results from AntWeb". "selected results" only
+    // where rows were ticked (MapResultsAction sets mapOfSelection); "Map - AntWeb" when the page has no name.
+    // bigMap.do (BigMapAction) gives the map and its taxon with the request: the title names this request's taxon
+    // (mapTaxon), not the one another page left in the session; so does the search's map output (SearchAction). The
+    // map of chosen results (mapResults.do) still comes with the session.
+    boolean mapOfThisRequest = request.getAttribute("map") instanceof org.calacademy.antweb.Map;
+    Taxon titleTaxon = taxon;
+    if (mapOfThisRequest) {
+        titleTaxon = request.getAttribute("mapTaxon") instanceof Taxon ? (Taxon) request.getAttribute("mapTaxon") : null;
+    }
+    String mapOf = null;
+    String mapTaxonName = request.getParameter("taxonName");
+    String mapSpecimenCode = request.getParameter("specimen");
+    String mapAdm1 = request.getParameter("adm1Name");
+    String mapCountry = request.getParameter("countryName");
+    if (!Utility.isBlank(mapTaxonName)) {
+        if (titleTaxon != null && titleTaxon.getRank() != null) mapOf = titleTaxon.getPrettyName();
+    } else if (!Utility.isBlank(mapSpecimenCode)) {
+        mapOf = "specimen " + mapSpecimenCode.trim().toUpperCase();
+    } else if (!Utility.isBlank(mapAdm1)) {
+        mapOf = mapAdm1.trim() + (Utility.isBlank(mapCountry) ? "" : ", " + mapCountry.trim());
+    } else if (!Utility.isBlank(mapCountry)) {
+        mapOf = mapCountry.trim();
+    } else if (!Utility.isBlank(request.getParameter("locality"))) {
+        mapOf = "locality " + request.getParameter("locality").trim();
+    } else if (!Utility.isBlank(request.getParameter("collection"))) {
+        mapOf = "collection " + request.getParameter("collection").trim();
+    } else if (!Utility.isBlank(request.getParameter("museumCode"))) {
+        mapOf = "museum " + request.getParameter("museumCode").trim();
+    } else if (Boolean.TRUE.equals(request.getAttribute("mapOfSelection"))) {
+        mapOf = "selected results";
+    } else if (request.getParameter("searchMethod") != null) {
+        mapOf = "search results";
+    }
+    String prettyName = Utility.isBlank(mapOf) ? "" : mapOf;
+    String titleString = Utility.isBlank(mapOf) ? "Map - AntWeb" : "Map of " + mapOf + " - AntWeb";
+    // A specimen's map (bigMap.do?specimen=): "<Taxon> <CODE>: Map - AntWeb", as its Overview and Images views. The
+    // specimen is the one BigMapAction loaded for this request.
+    Object mapSpecimenObj = request.getAttribute("mapSpecimen");
+    if (Utility.isBlank(mapTaxonName) && mapSpecimenObj instanceof Specimen) {
+        Specimen mapSpecimen = (Specimen) mapSpecimenObj;
+        titleString = SpecimenShow.title(mapSpecimen.getTaxonName(), mapSpecimen.getCode(), "map");
+    }
 
-        if (prettyName == null) {
-            // This does show up occasionally. No bad effects it seems. For instance:
-            //   https://www.antweb.org/bigMap.do?project=allantwebants&taxonName=myrmicinaeChelaner%20pubescens
-            //AntwebUtil.log("warn", "dynamicMap.jsp taxon.getPrettyName() is null. Taxon name: " + taxon.getTaxonName() +
-            //        " requestInfo:" + HttpUtil.getRequestInfo(request));
-        }
+    // The map of a search names the search, as its other views do: "Map: Genus is Mystrium - AntWeb" (SearchLinks.viewTitle).
+    if (request.getParameter("searchMethod") != null) {
+        titleString = org.calacademy.antweb.search.SearchLinks.viewTitle("Map", (String) request.getAttribute("searchSummaryLine"), titleString);
     }
-    if ((taxonRank == null) || (prettyName == null)) {
-        taxonRank = "Selected Results";
-        prettyName = "";
-    }
-    String titleString = "Map of " + taxonRank + " " + prettyName + " from AntWeb";
 
     String metaString = "<meta name='keywords' content='" + Html.escAttr(prettyName) + ", AntWeb, ants,ant,formicidae '/>";
-    metaString += "<meta name='description' content='Map of " + Html.escAttr(taxonRank) + " " + Html.escAttr(prettyName) + " from AntWeb.'/>";
+    metaString += "<meta name='description' content='" + Html.escAttr(Utility.isBlank(mapOf) ? "Map" : "Map of " + mapOf) + " on AntWeb.'/>";
 %>
 <tiles:insert beanName="antweb.default" beanScope="request" flush="true">
+    <%-- The title is not escaped here: the page layout (web/layouts/layout.jsp) escapes the tiles title; pinned by tests/unit/test_review_508_fixes.py (test_page_titles_are_escaped_once_by_the_layout). --%>
     <tiles:put name="title" value="<%= titleString %>"/>
     <tiles:put name="meta" value="<%= metaString %>"/>
     <tiles:put name="body-content" value="/dynamicMap-body.jsp"/>

@@ -9,7 +9,9 @@
     // Already shown at the top right by common/siteNav.jsp (page tools) for the request's taxon: not again here.
     // (only when it is the same name: image, comparison and map bodies can show another taxon)
     if (!antcatViewName.equals(request.getAttribute("awAntcatInPageTools"))
-        && !antcatViewName.isEmpty() && org.calacademy.antweb.home.PlaceTotals.isIdentifiedToGenus(taxon.getGenus())) {
+        && !antcatViewName.isEmpty() && org.calacademy.antweb.home.PlaceTotals.isIdentifiedToGenus(taxon.getGenus())
+        // not for a morphospecies or an "(indet)" name: AntCat does not have code names (2026-12-21)
+        && org.calacademy.antweb.TaxonPages.inCatalogues(org.calacademy.antweb.TaxonPages.nameKind(taxon))) {
 %>
 <div id="antcat_view">
     <a href="https://www.antcat.org/catalog/search?utf8=%E2%9C%93&st=m&qq=<%= java.net.URLEncoder.encode(antcatViewName, java.nio.charset.StandardCharsets.UTF_8) %>&commit=Go" target="new">View in AntCat</a>

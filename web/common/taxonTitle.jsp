@@ -45,7 +45,8 @@ if (taxon.getRank() != null) { // Otherwise SkipIt
 <%@include file="/common/statusDisplayTitle.jsp" %>
 <%
 
- if (isType) { %>
+ // A specimen's type status is the labelled badge under its title (SpecimenShow.typeBadge); the T here had no legend.
+ if (isType && !(taxon instanceof Specimen)) { %>
 <a href='<%= AntwebProps.getDomainApp() %>/statusDisplayPage.do#type' target="new">
 <img src="<%= AntwebProps.getDomainApp() %>/image/has_type_status_icon.png" title="Has type specimens">
 </a>

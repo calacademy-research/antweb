@@ -25,7 +25,7 @@
 <div id="page_data">
 <div id="overview_data">
 
-AntWeb is driven by specimen records. Images and and collection data are linked by specimen unique identifiers. Taxonomic names in AntWeb are managed by AntCat.org
+AntWeb is driven by specimen records. Images and collection data are linked by specimen unique identifiers. Taxonomic names in AntWeb are managed by AntCat.org.
 Natural history information and field images  are linked directly to taxonomic names.
 Distribution maps and field guides are generated automatically. All data
 in AntWeb are downloadable by users. AntWeb also provides specimen-level
@@ -33,9 +33,10 @@ data, images, and natural history content to the Global Biodiversity
 Information Facility (GBIF) and Wikipedia.
 <p><p><p><span style="text-decoration:underline"><b>Examples:</b></span></p>
 <p>Species pages: <a href="https://www.antweb.org/description.do?rank=species&amp;name=apache&amp;genus=pseudomyrmex&amp;project=worldants"><span><span style="text-decoration:underline">https://www.antweb.org/description.do?rank=species&amp;name=apache&amp;genus=pseudomyrmex&amp;project=worldants</span></span></a></p>
-<p>Regional lists: <a href="https://www.antweb.org/page.do?name=california"><span><span style="text-decoration:underline">https://www.antweb.org/page.do?name=california</span></span></a></p>
+<p>Regional lists: <a href="https://www.antweb.org/country.do?name=Madagascar"><span><span style="text-decoration:underline">https://www.antweb.org/country.do?name=Madagascar</span></span></a></p>
 <p>Projects: <a href="https://www.antweb.org/page.do?name=floridakeys"><span><span style="text-decoration:underline">https://www.antweb.org/page.do?name=floridakeys</span></span></a></p>
-<p>Field guides: <a href="https://www.antweb.org/mapComparison.do?rank=genus&amp;name=adetomyrma&amp;project=madants"><span><span style="text-decoration:underline">https://www.antweb.org/mapComparison.do?rank=genus&amp;name=adetomyrma&amp;project=madants</span></span></a></p>
+<p>Field guides: <a href="https://www.antweb.org/fieldGuide.do?countryName=Madagascar&amp;rank=genus"><span><span style="text-decoration:underline">https://www.antweb.org/fieldGuide.do?countryName=Madagascar&amp;rank=genus</span></span></a></p>
+<p>Maps: <a href="https://www.antweb.org/bigMap.do?taxonName=amblyoponinaeadetomyrma&amp;project=allantwebants"><span><span style="text-decoration:underline">https://www.antweb.org/bigMap.do?taxonName=amblyoponinaeadetomyrma&amp;project=allantwebants</span></span></a></p>
 
 <br><span style="text-decoration:underline"><b>How to Reuse Content and Cite AntWeb:</b></span></p>
 

@@ -141,7 +141,8 @@ public final class SearchAction extends DispatchAction {
 
         String resultRank = advancedSearchForm.getResultRank();
         if (!Rank.isLegit(resultRank)) resultRank = "specimen";
-        String output = advancedSearchForm.getOutput();
+        // an output the search does not know is the list (2026-12-21: output=speciesList gave a blank page)
+        String output = Output.known(advancedSearchForm.getOutput());
         s_log.debug("advancedSearch() resultRank:" + resultRank + " output:" + output); // statusSet:" + searchParameters.getStatusSet());
 
         /* Just use specimen as default. See above 3 lines.
@@ -152,7 +153,11 @@ public final class SearchAction extends DispatchAction {
             return HttpUtil.sendMessage(request, mapping, message);
         }
 */
-        return doAdvancedSearch(searchParameters, resultRank, output, request, mapping);
+        // What was searched, said under the heading of every result view (web/search/searchSummary.jsp, 2026-12-21).
+        request.setAttribute("searchSummaryLine", AdvancedSearchAction.getSearchLine(searchParameters));
+        // Hints for a search that finds nothing (web/search/searchNoResults.jsp): a year as a date, a collector's initials.
+        request.setAttribute("searchHints", SearchHints.of(searchParameters));
+        return doAdvancedSearch(searchParameters, resultRank, output, request, response, mapping);
     }
 
 /*
@@ -165,7 +170,7 @@ public final class SearchAction extends DispatchAction {
 	at org.calacademy.antweb.search.SearchAction.advancedSearch(SearchAction.java:100)
 	*/
     private ActionForward doAdvancedSearch(SearchParameters searchParameters, String resultRank, String output
-        , HttpServletRequest request, ActionMapping mapping) 
+        , HttpServletRequest request, HttpServletResponse response, ActionMapping mapping) 
         throws IOException, ServletException, SearchException, SQLException {
 
       boolean fullSearchSlot = false;
@@ -182,7 +187,13 @@ public final class SearchAction extends DispatchAction {
             && (output == null || "".equals(output) || Output.LIST.equals(output))) {
           return doPagedSpecimenSearch(searchParameters, request, mapping);
         }
-        if (Output.COMPARE_IMAGES.equals(output)) {
+        if (Output.FIELD_GUIDE.equals(output)) return doFieldGuide(searchParameters, request, mapping);
+        if (Output.DOWNLOAD.equals(output)) {   // logged-in users only, as the old Download Data box (getSearchList.do)
+            ActionForward loginNeeded = Check.loginForFeature(request); if (loginNeeded != null) return loginNeeded;
+            if (!ResultRank.isTaxonRank(resultRank)) return doDownloadSpecimens(searchParameters, request, response, mapping);
+            // a list by species, genus or subfamily: its table, from the full search below
+        }
+        if (Output.COMPARE_IMAGES.equals(output) || Output.VIEW_IMAGES.equals(output)) {
             // Its two queries read every matching specimen with an image: for visitors who are not logged in, a few
             // at a time, like the other searches that are not paged.
             boolean acquired = false;
@@ -192,7 +203,7 @@ public final class SearchAction extends DispatchAction {
                     "Too many searches of this kind are running. Please try again in a minute, or log in.");
             }
             try {
-                return doCompareImages(searchParameters, request, mapping);
+                return doCompareImages(searchParameters, request, mapping, Output.VIEW_IMAGES.equals(output));
             } finally {
                 if (acquired) s_fullSearchLimiter.release();
             }
@@ -247,16 +258,27 @@ public final class SearchAction extends DispatchAction {
         }
         //s_log.info("doAdvancedSearch() with filters:" + myFilters + " it has " + results.getSpecimens().size() + " specimens");
         results.setResultsWithFilters(myFilters);   // throws Exception    
+
+        // The Download of a list by species, genus or subfamily (2026-12-21): the table the page shows, as a file.
+        // Nothing of it is kept in the session.
+        if (Output.DOWNLOAD.equals(output)) {
+            ArrayList<ResultItem> taxa = ResultRank.SUBFAMILY.equals(resultRank) ? results.getSubfamilyList()
+                : ResultRank.GENUS.equals(resultRank) ? results.getGenusList() : results.getSpeciesList();
+            String rank = ResultRank.SUBFAMILY.equals(resultRank) || ResultRank.GENUS.equals(resultRank) ? resultRank : ResultRank.SPECIES;
+            sendFile(response, downloadFileName(rank), TaxonTable.tsv(results.getResults(), taxa, rank));
+            searchLog("doAdvancedSearch() download of the " + rank + " table rows:" + (taxa == null ? 0 : taxa.size()) + " title:" + searchAction.getSearchTitle(searchParameters));
+            return null;
+        }
           
         //A.log("SearchAction.doAdvancedSearch() size:" + results.getResults().size() + " params:" + searchParameters);        
 
 		//A.log("SearchAction.doAdvancedSearch() 2 list:" + results.getResults().get(0).getDateCollectedStart());			                      
         // setMap(connection, session);
 
-        session.setAttribute("advancedSearchResults", results);
-        session.setAttribute("fullAdvancedSearchResults", results.getResults());
+        SearchState.keep(request, "advancedSearchResults", results);
+        SearchState.keep(request, "fullAdvancedSearchResults", results.getResults());
         session.removeAttribute("searchResults");
-        session.setAttribute("searchTitle", title);
+        SearchState.keep(request, "searchTitle", title);
         request.setAttribute("searchListNotFound", searchAction.listsNotFound(request, searchParameters));   // 2026-12-09
         session.setAttribute(FieldGuideResultsAction.SEARCH_CASTE, searchParameters.getCaste());   // field guide caste (2026-10-27)
         //A.log("SearchAction.doAdvancedSearch() resultRank:" + resultRank);
@@ -274,15 +296,15 @@ public final class SearchAction extends DispatchAction {
             if (queryRowCount >= SearchAction.getSpecimenSearchLimit()) 
                 greaterThanModifier = " (Search Results truncated due to result set size).";  
 
-            String resultSetModifier = resultSetSize + " specimens" + greaterThanModifier;
-            session.setAttribute("resultSetModifier", resultSetModifier);          
+            String resultSetModifier = org.calacademy.antweb.Formatter.commaFormat(resultSetSize) + (resultSetSize == 1 ? " specimen" : " specimens") + greaterThanModifier;
+            SearchState.keep(request, "resultSetModifier", resultSetModifier);          
           } else {                    
             ArrayList<ResultItem> taxonList = null;
             if (resultRank.equals(ResultRank.SUBFAMILY)) taxonList = results.getSubfamilyList(); 
             if (resultRank.equals(ResultRank.GENUS)) taxonList = results.getGenusList(); 
             if (resultRank.equals(ResultRank.SPECIES)) taxonList = results.getSpeciesList(); 
                       
-            session.setAttribute("taxonList", taxonList);
+            SearchState.keep(request, "taxonList", taxonList);
 
             int resultSetSize = results.getResults().size();
 
@@ -292,9 +314,10 @@ public final class SearchAction extends DispatchAction {
             if (taxonList == null || resultRank == null) AntwebUtil.log("SearchAction.doAdvancedSearch() taxonList:" + taxonList + " resultRank:" + resultRank);
 
             String resultSetModifier = "";
-            if (taxonList != null) resultSetModifier += taxonList.size() + " " + Rank.getPluralRank(resultRank);
-            resultSetModifier += " (from " + resultSetSize + " specimens)." + greaterThanModifier;
-            session.setAttribute("resultSetModifier", resultSetModifier);
+            // "158 Species (from 5,007 specimens)": separators, "1 Genus (from 1 specimen)", no full stop (2026-12-21)
+            if (taxonList != null) resultSetModifier += org.calacademy.antweb.Formatter.commaFormat(taxonList.size()) + " " + Rank.getRankLabel(resultRank, taxonList.size());
+            resultSetModifier += " (from " + org.calacademy.antweb.Formatter.commaFormat(resultSetSize) + (resultSetSize == 1 ? " specimen)" : " specimens)") + greaterThanModifier;
+            SearchState.keep(request, "resultSetModifier", resultSetModifier);
 
             // B54, 2026-10-27: names not identified to genus are not in the species list; their specimens are
             // still in the search. The page says how many and links to the same search listed by specimen.
@@ -326,7 +349,7 @@ public final class SearchAction extends DispatchAction {
 			try {
 				DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "conPool");
 				connection = DBUtil.getConnection(dataSource, dbMethodName);
-				title = "Mapping Search Results";
+				title = SearchLinks.viewHeading("map", null);   // "Map" (2026-12-21: the view name)
 				map = new MapResultsAction().getMap(results.getResults(), null, null, resultRank, output, title, connection); // nulls are taxonList, chosenList
 			} catch (IndexOutOfBoundsException e2) {
 			  String message = "Case#:" + AntwebUtil.getCaseNumber() + " e:" + Html.esc(e2) + " target:" + Html.esc(HttpUtil.getTarget(request));
@@ -354,11 +377,15 @@ public final class SearchAction extends DispatchAction {
 			//session.setAttribute("title", pageTitle);  // now redundant. Could change the client code as well.
 			session.setAttribute("map", map);
 			session.setAttribute("chosenList", map.getChosenList());
+			// dynamicMap.jsp shows this request's map under its own title (2026-12-21): the title left in the
+			// session by an earlier big map headed a search's map ("Map of Diana" over a Mayotte search).
+			request.setAttribute("map", map);
+			request.setAttribute("mapTitle", map.getTitle());
 
 			return mapping.findForward("dynamicMap");
           }
 
-          session.setAttribute("resultRank", resultRank);        
+          SearchState.keep(request, "resultRank", resultRank);        
           execTime = HttpUtil.finish(request, startTime);
           searchLog("doAdvancedSearch() time:" + execTime + " title:" + title);		    
 
@@ -379,8 +406,8 @@ public final class SearchAction extends DispatchAction {
      * Advanced search with Output "Compare images" (2026-12-10): the images of a few species side by side
      * (CompareImages; web/search/compareImages.jsp). The page's data goes in the request; nothing is kept in the session.
      */
-    private ActionForward doCompareImages(SearchParameters searchParameters, HttpServletRequest request, ActionMapping mapping)
-        throws SearchException, SQLException {
+    private ActionForward doCompareImages(SearchParameters searchParameters, HttpServletRequest request, ActionMapping mapping,
+                                          boolean view) throws SearchException, SQLException {
         Date startTime = new Date();
         AdvancedSearchAction searchAction = new AdvancedSearchAction();
         searchAction.setServlet(servlet);
@@ -393,18 +420,168 @@ public final class SearchAction extends DispatchAction {
             DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "mediumConPool");
             connection = DBUtil.getConnection(dataSource, dbMethodName);
             AdvancedSearch search = searchAction.buildSearch(connection, searchParameters);
-            compare = search.compareImages();
+            compare = view ? search.viewImages(SearchPaging.pageFromParam(request.getParameter("page"))) : search.compareImages(SearchPaging.pageFromParam(request.getParameter("page")));
             notFound = searchAction.listsNotFound(search);
         } finally {
             DBUtil.close(connection, this, dbMethodName);
         }
         request.setAttribute("compareImagesJson", compare.toJson(AntwebProps.getImgDomainApp(), AntwebProps.getDomainApp()));
+        // nothing to show (not the chooser, not a pasted list of codes, whose rows say what became of each code)
+        if (compare.imageCount() == 0 && !compare.isChooser() && !compare.isPastedList())
+            request.setAttribute("searchEmptyNote", "No specimen of this search has an image of the ant (head, profile or dorsal).");
         request.setAttribute("compareImagesTitle", title);
+        request.setAttribute("viewImages", view ? "true" : null);
         request.setAttribute("searchListNotFound", notFound);
         request.setAttribute("isSearchPage", "true");
         String execTime = HttpUtil.finish(request, startTime);
         searchLog("doCompareImages() time:" + execTime + " species:" + compare.speciesWithImages() + " images:" + compare.imageCount() + " title:" + title);
         return mapping.findForward("compareImages");
+    }
+
+    /** "antweb-search-specimens-2026-12-21.txt": the name of a search's download (what: specimens, species, genus, subfamily). */
+    public static String downloadFileName(String what) {
+        String kind = what == null ? "specimens" : what.replaceAll("[^A-Za-z]", "");
+        return "antweb-search-" + (kind.isEmpty() ? "specimens" : kind) + "-" + java.time.LocalDate.now() + ".txt";
+    }
+
+    private static void startFile(HttpServletResponse response, String fileName) {
+        response.setContentType("text/tab-separated-values; charset=UTF-8");
+        response.setHeader("Content-Disposition", "attachment; filename=\"" + fileName + "\"");
+        response.setHeader("Cache-Control", "no-store");
+    }
+
+    private static void sendFile(HttpServletResponse response, String fileName, String text) throws IOException {
+        startFile(response, fileName);
+        response.getWriter().write(text);
+    }
+
+    /**
+     * Advanced search with Output "download" (2026-12-21, Brian Fisher): the specimen records of THIS search as a
+     * tab-delimited file, sent as the answer of the link itself. Before, the Download button opened a popup whose
+     * frame (getSearchList.do) read the last search of the visit and wrote a file under web/data/search/ to link. The
+     * rules of that download stay: logged-in users only (checked by the caller), at most DownloadLimits.MAX_RECORDS
+     * specimens (administrators all), in the order of the list (sortBy, sortOrder; the list's own when none is given), the
+     * columns of Specimen.getDataHeader(). Nothing is read from or kept for the next request.
+     */
+    private ActionForward doDownloadSpecimens(SearchParameters searchParameters, HttpServletRequest request,
+                                              HttpServletResponse response, ActionMapping mapping) throws SearchException, SQLException, IOException {
+        Date startTime = new Date();
+        int cap = DownloadLimits.capFor(LoginMgr.isAdmin(LoginMgr.getAccessLogin(request)));
+        AdvancedSearchAction searchAction = new AdvancedSearchAction();
+        searchAction.setServlet(servlet);
+        int matching = 0;
+        int written = 0;
+        Connection connection = null;
+        String dbMethodName = DBUtil.getDbMethodName("SearchAction.doDownloadSpecimens()");
+        try {
+            DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "conPool");
+            connection = DBUtil.getConnection(dataSource, dbMethodName);
+            AdvancedSearch search = searchAction.buildSearch(connection, searchParameters);
+            matching = search.countPaged();
+            String orderBy = SearchPaging.orderBy(listSort(request.getParameter("sortBy")), request.getParameter("sortOrder"));
+            ArrayList<String> codes = new ArrayList<>();
+            for (ResultItem item : search.getPage(orderBy, cap > 0 ? cap : matching, 0)) codes.add(item.getCode());
+            // the search has run: from here on the answer is the file
+            startFile(response, downloadFileName("specimens"));
+            java.io.PrintWriter writer = response.getWriter();
+            writer.write(Specimen.getDataHeader() + "\n");
+            for (String code : codes) {
+                Specimen specimen = new Specimen(code, null, connection, false);   // without its images
+                writer.write(specimen.getData(connection) + "\n");
+                ++written;
+            }
+        } finally {
+            DBUtil.close(connection, this, dbMethodName);
+        }
+        String execTime = HttpUtil.finish(request, startTime);
+        searchLog("doDownloadSpecimens() time:" + execTime + " written:" + written + " matching:" + matching + " title:" + searchAction.getSearchTitle(searchParameters));
+        return null;
+    }
+
+    /** The sort of the specimen list: the one asked for, else by taxon name (then code), which the page's Sort by box shows. */
+    static String listSort(String sortBy) {
+        return sortBy == null || sortBy.trim().isEmpty() ? "taxonname" : sortBy;
+    }
+
+    /** Species in the field guide of a search; a search with more says so (fieldGuideNote). */
+    public static final int FIELD_GUIDE_MAX_SPECIES = 200;
+
+    /** What the field guide page says when the species could not be read (the page keeps its tool bar). */
+    public static final String FIELD_GUIDE_FAILED = "The field guide could not be made. Please try again, or try another view of this search.";
+
+    /** The line of a field guide that does not hold every species of its search; null when it does. */
+    public static String fieldGuideNote(int speciesOfSearch) {
+        if (speciesOfSearch <= FIELD_GUIDE_MAX_SPECIES) return null;
+        return String.format("This search has %,d species; the field guide shows the first %,d by name. Add criteria to the search, or tick species on the Species list, to choose which.",
+            speciesOfSearch, FIELD_GUIDE_MAX_SPECIES);
+    }
+
+    /**
+     * Advanced search with Output "fieldGuide" (2026-12-21, Brian Fisher): the field guide of the species of the whole
+     * search, run by species from the request's own parameters. Before, the tool bar's Field guide posted the rows of
+     * the page shown (the species of 200 specimens) to fieldGuideResults.do, which reads the last result list of the
+     * visit and answered "Request Error" from any other view. At most FIELD_GUIDE_MAX_SPECIES species, by name; the
+     * page says when the search has more. Ticked species of the Species list arrive as a list of names (ticked=1: the
+     * page's title says so). Open to every visitor since 21 Dec 2026 (it was for logged-in users). The images are of the caste searched for,
+     * else workers. Nothing is read from or kept for the next request.
+     */
+    private ActionForward doFieldGuide(SearchParameters searchParameters, HttpServletRequest request, ActionMapping mapping)
+        throws SearchException, SQLException {
+        // No login (Brian Fisher, 21 Dec 2026): as Compare images and Map of a search; at most FIELD_GUIDE_MAX_SPECIES species.
+        Date startTime = new Date();
+        AdvancedSearchAction searchAction = new AdvancedSearchAction();
+        searchAction.setServlet(servlet);
+        String title = searchAction.getSearchTitle(searchParameters);
+        String caste = FieldGuideResultsAction.fieldGuideCaste(null, searchParameters.getCaste());
+        java.util.List<String[]> species = null;
+        int speciesOfSearch = 0;
+        Connection connection = null;
+        String dbMethodName = DBUtil.getDbMethodName("SearchAction.doFieldGuide()");
+        try {
+            DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "mediumConPool");
+            connection = DBUtil.getConnection(dataSource, dbMethodName);
+            AdvancedSearch search = searchAction.buildSearch(connection, searchParameters);
+            species = search.speciesOfSearch(FIELD_GUIDE_MAX_SPECIES);
+            speciesOfSearch = species.size() < FIELD_GUIDE_MAX_SPECIES ? species.size() : search.countSpeciesOfSearch();
+            request.setAttribute("searchListNotFound", searchAction.listsNotFound(search));
+        } finally {
+            DBUtil.close(connection, this, dbMethodName);
+        }
+
+        org.calacademy.antweb.geolocale.LocalityOverview overview = (org.calacademy.antweb.geolocale.LocalityOverview) OverviewMgr.getOverview(request);
+        FieldGuide fieldGuide = new FieldGuide();
+        fieldGuide.setOverview(overview);
+        fieldGuide.setRank("genus");
+        fieldGuide.setExtent(overview.getExtent());
+        fieldGuide.setTitle(title);
+        ArrayList<Taxon> taxa = new ArrayList<>();
+        connection = null;
+        dbMethodName = DBUtil.getDbMethodName("SearchAction.doFieldGuide() taxa");
+        try {
+            DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "conPool");
+            connection = DBUtil.getConnection(dataSource, dbMethodName);
+            taxa = FieldGuideResultsAction.speciesTaxa(species, caste, overview, connection);
+        } catch (AntwebException e) {
+            s_log.error("doFieldGuide() e:" + e + " " + HttpUtil.getRequestInfo(request));
+            // the field guide page with the reason: it keeps the tool bar, the Searched line and Edit search
+            request.setAttribute("fieldGuideFailed", FIELD_GUIDE_FAILED);
+            taxa = new ArrayList<>();
+        } finally {
+            DBUtil.close(connection, this, dbMethodName);
+        }
+        fieldGuide.setTaxa(taxa);
+        if (taxa.isEmpty() && request.getAttribute("fieldGuideFailed") == null) request.setAttribute("searchEmptyNote", "No species of this search has a page to show in a field guide.");
+
+        request.setAttribute("fieldGuide", fieldGuide);
+        request.setAttribute("title", "Species Field Guide");
+        request.setAttribute("chosenTaxa", taxa);
+        request.setAttribute("fieldGuideOfSearch", Boolean.TRUE);
+        if ("1".equals(request.getParameter("ticked"))) request.setAttribute("fieldGuideTicked", Boolean.TRUE);
+        request.setAttribute("fieldGuideNote", fieldGuideNote(speciesOfSearch));
+        request.setAttribute("isSearchPage", "true");
+        String execTime = HttpUtil.finish(request, startTime);
+        searchLog("doFieldGuide() time:" + execTime + " species:" + taxa.size() + " of:" + speciesOfSearch + " title:" + title);
+        return mapping.findForward("fieldGuide");
     }
 
     /**
@@ -418,7 +595,8 @@ public final class SearchAction extends DispatchAction {
         HttpSession session = request.getSession();
         Date startTime = new Date();
         int page = SearchPaging.pageFromParam(request.getParameter(SearchPaging.PAGE_PARAM));
-        String sortBy = request.getParameter("sortBy");
+        // No sort given: by taxon name, then code, as the page's Sort by box says (2026-12-21: the rows came by code).
+        String sortBy = listSort(request.getParameter("sortBy"));
         String sortOrder = request.getParameter("sortOrder");
 
         AdvancedSearchAction searchAction = new AdvancedSearchAction();
@@ -448,16 +626,16 @@ public final class SearchAction extends DispatchAction {
         results.setRset(rows);
         results.setResultsWithFilters(new ArrayList<>());  // "Images only" and "Types only" are in the query
 
-        session.setAttribute("advancedSearchResults", results);
-        session.setAttribute("fullAdvancedSearchResults", results.getResults());
+        SearchState.keep(request, "advancedSearchResults", results);
+        SearchState.keep(request, "fullAdvancedSearchResults", results.getResults());
         session.setAttribute("advancedSearchPaging", paging);
         session.removeAttribute("searchResults");
         session.removeAttribute("taxonList");
-        session.setAttribute("searchTitle", title);
+        SearchState.keep(request, "searchTitle", title);
         request.setAttribute("searchListNotFound", notFound);   // names or codes of a pasted list that found nothing (2026-12-09)
         session.setAttribute(FieldGuideResultsAction.SEARCH_CASTE, searchParameters.getCaste());   // field guide caste (2026-10-27)
-        session.setAttribute("resultSetModifier", DownloadLimits.count(paging.getTotal()));
-        session.setAttribute("resultRank", ResultRank.SPECIMEN);
+        SearchState.keep(request, "resultSetModifier", DownloadLimits.count(paging.getTotal()));
+        SearchState.keep(request, "resultRank", ResultRank.SPECIMEN);
 
         request.setAttribute("isSearchPage", "true");
         request.setAttribute("searchPaging", paging);

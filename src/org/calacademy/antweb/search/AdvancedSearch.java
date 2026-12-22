@@ -59,6 +59,9 @@ public class AdvancedSearch extends GenericSearch implements Serializable {
     private String localityNameSearchType;
     private String localityCode;
     private String places;   // the box of place names (2026-12-11): country, island country, adm1 or adm2
+    private String region;       // a region's or subregion's page (2026-12-21): the specimens of its countries
+    private String subregion;
+    private String listProject;  // a project's page (2026-12-21): the specimens of its species list
     private String localityCodeSearchType;
     private String collectionCode;
     private String collectionCodeSearchType;
@@ -255,6 +258,12 @@ theQuery += " from taxon left outer join specimen as sp on taxon.taxon_name = sp
             }
             String placesSql = placesCondition(places);
             if (placesSql != null) where.add(placesSql);
+            // A region's, subregion's or project's page links here with region=, subregion= or project= (reviews of
+            // 21 Dec: the three were ignored, so "List all specimens collected in Africa" listed all of AntWeb).
+            String regionSql = placeWhere();
+            if (regionSql != null) where.add(regionSql);
+            String projectSql = projectWhere();
+            if (projectSql != null) where.add(projectSql);
             if (adm1 != null && adm1.length() > 0) {
               if ("null".equals(adm1)) {
                 where.add("sp.adm1 is null");
@@ -465,10 +474,19 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
             if (names > 0 && (entries.size() > 1 || isNameList(name))) {
                 List<String[]> rows = new ArrayList<>();
                 for (String[] row : distinct("sp.genus, sp.species, sp.subspecies", 3, where)) rows.add(row);
-                addNote(notes, SearchListCheck.message("names", names, SearchListCheck.namesNotFound(entries, SearchListCheck.nameKeys(rows))));
+                // every entry is counted, as the summary counts them (2026-12-21: "2 of 4" beside "one of 5"), and
+                // an entry of one word (a genus) that found nothing is listed too
+                addNote(notes, SearchListCheck.message("names", entries.size(),
+                    SearchListCheck.namesNotFound(entries, rows, "contains".equals(getSearchType()))));
             }
         }
         for (String note : FormerPlaces.notes(placeNames(places))) notes.add(org.calacademy.antweb.util.Html.esc(note));   // 2026-12-14
+        // the entered places that matched nothing (2026-12-21: after "Search anyway" the search used the rest and said nothing)
+        List<String> placeEntries = placeNames(places);
+        if (placeEntries.size() > 1) {
+            addNote(notes, SearchListCheck.message("places", placeEntries.size(),
+                SearchListCheck.placesNotFound(placeEntries, distinct("sp.country, sp.island_country, sp.adm1, sp.adm2", 4, where))));
+        }
         addCodeNote(notes, "specimen codes", "sp.code", specimenCode, specimenCodeSearchType, where);
         addCodeNote(notes, "collection codes", "sp.collectioncode", collectionCode, collectionCodeSearchType, where);
         addCodeNote(notes, "locality codes", "sp.localitycode", localityCode, localityCodeSearchType, where);
@@ -520,27 +538,91 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
      * Call it before reading rows (getResults overwrites the name).
      */
     public CompareImages compareImages() throws SearchException, SQLException {
+        return images(false, 1);
+    }
+
+    /** Compare images on a page of a pasted code list (review of #489: Next must reach codes 301 and on). */
+    public CompareImages compareImages(int page) throws SearchException, SQLException {
+        return images(false, page);
+    }
+
+    /**
+     * View images (2026-12-18, Brian Fisher; replaces the old comparison of selected specimens): every image of the
+     * search's specimens, one row a specimen, MAX_SPECIMENS a page. A pasted list of codes keeps its order (pages over
+     * its distinct codes); any other search is ordered by genus, species, subspecies and code. No species limit.
+     */
+    public CompareImages viewImages(int page) throws SearchException, SQLException {
+        return images(true, page);
+    }
+
+    private static String quoted(List<String> codes) {
+        StringBuilder b = new StringBuilder();
+        for (String c : codes) b.append(b.length() == 0 ? "" : ", ").append("'").append(c.replace("\\", "\\\\").replace("'", "''")).append("'");
+        return b.length() == 0 ? "''" : b.toString();
+    }
+
+    private CompareImages images(boolean view, int page) throws SearchException, SQLException {
         String where = getPagedWhere();
         String name = getName();
         CompareImages compare = new CompareImages(name != null && !name.trim().startsWith("(") ? searchEntries("sp.taxon_name", name) : null);
-        String from = pagedFrom(where) + " join image on image.image_of_id = sp.code and image.shot_type in ('h', 'p', 'd') ";
+        // A pasted list of specimen codes (Michele Esposito 2026-12-18): shown by specimen, limited by specimens, not species.
+        List<String> codeList = specimenCode != null && !isNegative(specimenCodeSearchType) ? searchEntries("sp.code", specimenCode) : null;
+        boolean listMode = codeList != null && codeList.size() >= 2;
+        if (listMode) compare.setSpecimenOrder(codeList);
+        else if (view) compare.setSpecimenOrder(new ArrayList<>());   // by specimen; the page's codes are set below
+        // a pasted list of codes reads every shot (Brian Fisher 18 Dec: what the old comparison showed, and more)
+        String from = pagedFrom(where) + " join image on image.image_of_id = sp.code"
+            + (compare.isBySpecimen() ? " " : " and image.shot_type in ('h', 'p', 'd') ");
         Statement stmt = null;
         ResultSet rset = null;
         // species, not names: a species and its subspecies count once ("up to 10 species")
         String query = "select count(distinct sp.genus, sp.species)" + from + where;
+        String pageWhere = where;
         try {
             stmt = connection.createStatement();
             Date startTime = new Date();
-            rset = stmt.executeQuery(query);
-            DBUtil.profileQuery("AdvancedSearch.compareImages count", startTime, query);
-            int species = rset.next() ? rset.getInt(1) : 0;
-            if (species > CompareImages.MAX_SPECIES) {
-                throw new SearchException("Compare images shows up to " + CompareImages.MAX_SPECIES + " species at a time; this search finds "
-                    + String.format("%,d", species) + " with images. Add names or other criteria to the search (a list of names in the Taxonomic name box, one per line).");
+            if (listMode) {   // pages over the pasted codes, in their order
+                List<String> codes = CompareImages.distinctCodes(codeList);
+                int p = CompareImages.clampPage(page, codes.size());
+                List<String> slice = CompareImages.page(codes, p);
+                compare.setSpecimenOrder(slice);
+                compare.setPaging(p, CompareImages.pages(codes.size()), codes.size(), true);
+                compare.setRawPasted(codeList);
+                pageWhere = where + " and sp.code in (" + quoted(slice) + ")";
+            } else if (view) {   // pages over the search's specimens with an image, by taxon name and code
+                query = "select count(distinct sp.code)" + from + where;
+                rset = stmt.executeQuery(query);
+                int total = rset.next() ? rset.getInt(1) : 0;
+                rset.close();
+                int p = CompareImages.clampPage(page, total);
+                // by name, then code, as the page's line says (2026-12-21: taxon_name starts with the subfamily, so the
+                // pages ran by subfamily); "(indet)" after the named species of its genus, as in the specimen list
+                query = "select sp.code" + from + where + " group by sp.code order by min(sp.genus), min(sp.species like '(%'), min(sp.species), min(sp.subspecies), sp.code limit "
+                    + CompareImages.MAX_SPECIMENS + " offset " + ((p - 1) * CompareImages.MAX_SPECIMENS);
+                rset = stmt.executeQuery(query);
+                List<String> slice = new ArrayList<>();
+                while (rset.next()) slice.add(rset.getString(1));
+                rset.close();
+                compare.setSpecimenOrder(slice);
+                compare.setPaging(p, CompareImages.pages(total), total, false);
+                pageWhere = where + " and sp.code in (" + quoted(slice) + ")";
+            } else {   // Compare images: a few species
+                rset = stmt.executeQuery(query);
+                DBUtil.profileQuery("AdvancedSearch.compareImages count", startTime, query);
+                int found = rset.next() ? rset.getInt(1) : 0;
+                rset.close();
+                if (found > CompareImages.MAX_SPECIES) {   // a chooser, not a refusal (reviews of 18 Dec)
+                    query = "select sp.genus, sp.species, sp.subspecies, count(distinct sp.code)" + from + where
+                        + " group by sp.genus, sp.species, sp.subspecies";
+                    rset = stmt.executeQuery(query);
+                    List<String[]> species = new ArrayList<>();
+                    while (rset.next()) species.add(new String[] {rset.getString(1), rset.getString(2), rset.getString(3), rset.getString(4)});
+                    compare.setChooser(species);
+                    return compare;
+                }
             }
-            rset.close();
-            query = "select sp.code, sp.genus, sp.species, sp.subspecies, sp.caste, sp.subcaste, sp.type_status, sp.country, image.shot_type, image.shot_number"
-                + from + where + " order by sp.code, image.shot_type, image.shot_number limit " + (CompareImages.MAX_IMAGES + 1);
+            query = "select sp.code, sp.genus, sp.species, sp.subspecies, sp.caste, sp.subcaste, sp.type_status, sp.country, image.shot_type, image.shot_number, sp.taxon_name, ia.name, image.upload_date"
+                + from + " left join artist ia on ia.id = image.artist " + pageWhere + " order by sp.code, image.shot_type, image.shot_number limit " + (CompareImages.MAX_IMAGES + 1);
             startTime = new Date();
             rset = stmt.executeQuery(query);
             DBUtil.profileQuery("AdvancedSearch.compareImages", startTime, query);
@@ -548,10 +630,18 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
             while (rset.next()) {
                 if (++rows > CompareImages.MAX_IMAGES) {
                     compare.setTruncated(true);
+                    compare.setReadUpTo(rset.getString(1));   // rows come by code: codes from this one on were not all read
                     break;
                 }
                 compare.add(rset.getString(1), rset.getString(2), rset.getString(3), rset.getString(4), rset.getString(5), rset.getString(6),
-                    rset.getString(7), rset.getString(8), rset.getString(9), rset.getInt(10));
+                    rset.getString(7), rset.getString(8), rset.getString(9), rset.getInt(10), rset.getString(11));
+                if (compare.isBySpecimen()) compare.credit(rset.getString(1), rset.getString(9), rset.getInt(10), rset.getString(12), rset.getString(13));
+            }
+            if (compare.isBySpecimen()) {   // the matched codes, imaged or not: "no image" is told from "no match"
+                java.util.Set<String> matched = new java.util.HashSet<>();
+                for (String[] row : distinct("sp.code", 1, pageWhere)) matched.add(row[0]);
+                compare.setFoundCodes(matched);
+                points(stmt, compare, pagedFrom(pageWhere), pageWhere);
             }
             compare.setPicked(pickedSpecimens(compare.codes()));
             try {
@@ -584,6 +674,58 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
             }
         }
         return picked;
+    }
+
+    // The species of the search with a name to genus and species (the field guide has a page for each).
+    private static final String NAMED_TO_SPECIES = " and sp.genus is not null and sp.genus != '' and sp.species is not null and sp.species != ''";
+
+    /**
+     * The species of the whole search, by name: {subfamily, genus, species}, at most limit (2026-12-21, the field guide
+     * of a search: it covered only the species on the page of 200 specimens shown). One row a species: a species and
+     * its subspecies are one. "(indet)" names come after the named species of their genus.
+     */
+    public List<String[]> speciesOfSearch(int limit) throws SearchException, SQLException {
+        String where = getPagedWhere();
+        String query = "select sp.subfamily, sp.genus, sp.species" + pagedFrom(where) + where + NAMED_TO_SPECIES
+            + " group by sp.subfamily, sp.genus, sp.species order by sp.genus, (sp.species like '(%'), sp.species, sp.subfamily"
+            + " limit " + Math.max(0, limit);
+        List<String[]> rows = new ArrayList<>();
+        Statement stmt = null;
+        ResultSet rset = null;
+        try {
+            stmt = connection.createStatement();
+            Date startTime = new Date();
+            rset = stmt.executeQuery(query);
+            DBUtil.profileQuery("AdvancedSearch.speciesOfSearch", startTime, query);
+            while (rset.next()) rows.add(new String[] {rset.getString(1), rset.getString(2), rset.getString(3)});
+            return rows;
+        } catch (SQLException e) {
+            s_log.error("speciesOfSearch() e:" + e + " query:" + query);
+            throw e;
+        } finally {
+            DBUtil.close(stmt, rset, this, "speciesOfSearch()");
+        }
+    }
+
+    /** How many species speciesOfSearch would list without a limit. */
+    public int countSpeciesOfSearch() throws SearchException, SQLException {
+        String where = getPagedWhere();
+        // counted as speciesOfSearch lists them (the same groups): a count of distinct values leaves out a species whose
+        // specimens have no subfamily, which the list shows
+        String query = "select count(*) from (select sp.subfamily, sp.genus, sp.species" + pagedFrom(where) + where + NAMED_TO_SPECIES
+            + " group by sp.subfamily, sp.genus, sp.species) species_of_search";
+        Statement stmt = null;
+        ResultSet rset = null;
+        try {
+            stmt = connection.createStatement();
+            rset = stmt.executeQuery(query);
+            return rset.next() ? rset.getInt(1) : 0;
+        } catch (SQLException e) {
+            s_log.error("countSpeciesOfSearch() e:" + e + " query:" + query);
+            throw e;
+        } finally {
+            DBUtil.close(stmt, rset, this, "countSpeciesOfSearch()");
+        }
     }
 
     /** Number of specimens the search finds (the paged list's total). */
@@ -938,19 +1080,118 @@ add status to specimen
         return out;
     }
 
+    public String getRegion() { return region; }
+    public void setRegion(String region) { this.region = region; }
+    public String getSubregion() { return subregion; }
+    public void setSubregion(String subregion) { this.subregion = subregion; }
+    public String getListProject() { return listProject; }
+    public void setListProject(String listProject) { this.listProject = listProject; }
+
+    /** This search's region or subregion condition; null when neither is given, or a country is (the narrower place:
+     *  a country page's link names its subregion too, and an old link must not come back empty). */
+    public String placeWhere() {
+        if (country != null && !country.trim().isEmpty()) return null;
+        return regionCondition(region, subregion);
+    }
+
+    /** This search's project condition (projectCondition), or null. */
+    public String projectWhere() {
+        return projectCondition(listProject);
+    }
+
+    /**
+     * The specimens collected in a region or subregion, as its page counts them (Geolocale.regionCountriesSql, Brian
+     * Fisher 2026-10-20): those of its valid countries, an island by specimen.island_country, any other country by
+     * specimen.country. A subregion's countries are those whose parent it is; a region's those of its subregions. The
+     * subregion, when given, is used alone (it is the narrower place). null when both are empty. The search adds no
+     * status or list condition: the link says "every record, under any name".
+     */
+    public static String regionCondition(String region, String subregion) {
+        String parents;
+        if (subregion != null && !subregion.trim().isEmpty()) {
+            parents = "(" + DBUtil.sqlLiteral(subregion.trim()) + ")";
+        } else if (region != null && !region.trim().isEmpty()) {
+            parents = "(select sr.name from geolocale sr where sr.georank = 'subregion' and sr.parent = " + DBUtil.sqlLiteral(region.trim()) + ")";
+        } else {
+            return null;
+        }
+        String countries = "select c.name from geolocale c where c.georank = 'country' and c.is_valid = 1 and coalesce(c.is_island, 0) = ";
+        return "(sp.country in (" + countries + "0 and c.parent in " + parents + ")"
+            + " or sp.island_country in (" + countries + "1 and c.parent in " + parents + "))";
+    }
+
+    /**
+     * The specimens of a project, as its page counts them ("Specimens, collected anywhere, of the species and
+     * subspecies on this project's list"; PlaceTotals.listSpecimensFrom): filed under a name on the list, or under a
+     * name AntCat no longer uses whose current valid name is on the list (not for the AntCat list, which holds every
+     * name itself). null (no condition) for all of AntWeb, an empty value and anything that is not a project name.
+     */
+    public static String projectCondition(String project) {
+        if (project == null) return null;
+        String name = project.trim().toLowerCase(java.util.Locale.ROOT);
+        if (!name.matches("[a-z0-9_]{1,60}") || Project.ALLANTWEBANTS.equals(name) || "default".equals(name)) return null;
+        String key = DBUtil.sqlLiteral(name);
+        String onList = "sp.taxon_name in (select pt.taxon_name from proj_taxon pt where pt.project_name = " + key + ")";
+        if (Project.WORLDANTS.equals(name)) return "(" + onList + ")";
+        return "(" + onList + " or sp.taxon_name in (select st.taxon_name from proj_taxon pt join taxon st on st.current_valid_name = pt.taxon_name"
+            + " where pt.project_name = " + key + " and " + org.calacademy.antweb.home.PlaceTotals.renamedCondition("st") + "))";
+    }
+
     /** The condition of the box of place names: each name as country, island country, adm1 or adm2; null when empty. */
     public static String placesCondition(String text) {
         // a former place (a province of Madagascar) is searched as itself and as its current places (2026-12-14)
-        java.util.List<String> names = FormerPlaces.expand(placeNames(text));
-        if (names.isEmpty()) return null;
+        // an entry written with its kind ("country:Georgia", 2026-12-21) is searched as that kind only
+        java.util.List<String> plain = new java.util.ArrayList<>();
+        java.util.List<String> exact = new java.util.ArrayList<>();
+        for (String entry : placeNames(text)) {
+            String[] q = qualifiedPlace(entry);
+            if (q == null) { plain.add(entry); continue; }
+            String name = "'" + placeQuoted(q[1]) + "'";
+            if ("country".equals(q[0])) exact.add("sp.country = " + name + " or sp.island_country = " + name);
+            else if (q[2] == null) exact.add("sp." + q[0] + " = " + name);
+            else exact.add("(sp." + q[0] + " = " + name + " and (sp.country = '" + placeQuoted(q[2]) + "' or sp.island_country = '" + placeQuoted(q[2]) + "'))");
+        }
+        java.util.List<String> names = FormerPlaces.expand(plain);
+        if (names.isEmpty() && exact.isEmpty()) return null;
         StringBuilder in = new StringBuilder();
         for (String n : names) {
             if (in.length() > 0) in.append(',');
-            in.append('\'').append(n.replace("\\", "\\\\").replace("'", "''")).append('\'');
+            in.append('\'').append(placeQuoted(n)).append('\'');
         }
         String list = "(" + in + ")";
-        return "(sp.country in " + list + " or sp.island_country in " + list + " or sp.adm1 in " + list
-            + " or sp.adm2 in " + list + ")";
+        String all = names.isEmpty() ? "" : "sp.country in " + list + " or sp.island_country in " + list + " or sp.adm1 in " + list
+            + " or sp.adm2 in " + list;
+        for (String e : exact) all += (all.isEmpty() ? "" : " or ") + e;
+        return "(" + all + ")";
+    }
+
+    private static String placeQuoted(String name) {
+        return name.replace("\\", "\\\\").replace("'", "''");
+    }
+
+    private static final java.util.regex.Pattern QUALIFIED_PLACE =
+        java.util.regex.Pattern.compile("(?i)^(country|adm1|adm2)\\s*:\\s*(.+?)(?:\\s+\\(([^()]+)\\))?$");
+
+    /**
+     * An entry of the box of place names written with its kind, for a name that two kinds of place share (2026-12-21:
+     * "Georgia" is a country and a state of the United States): "country:Georgia", "adm1:Georgia",
+     * "adm1:Georgia (United States)" (the adm1 of that country only), "adm2:Marin". Returns {kind, name, country or
+     * null}, or null for a plain name. A country's own name keeps its brackets ("country:Korea (South)" has no parent).
+     */
+    public static String[] qualifiedPlace(String entry) {
+        if (entry == null) return null;
+        java.util.regex.Matcher m = QUALIFIED_PLACE.matcher(entry.trim());
+        if (!m.matches()) return null;
+        String kind = m.group(1).toLowerCase(java.util.Locale.ROOT);
+        if ("country".equals(kind)) return new String[] {kind, entry.trim().substring(entry.trim().indexOf(':') + 1).trim(), null};
+        return new String[] {kind, m.group(2).trim(), m.group(3) == null ? null : m.group(3).trim()};
+    }
+
+    /** An entry as the results page names it: "Georgia (country)", "Georgia (adm1, United States)"; a plain name as it is. */
+    public static String placeLabel(String entry) {
+        String[] q = qualifiedPlace(entry);
+        if (q == null) return entry;
+        return q[1] + " (" + q[0] + (q[2] == null ? "" : ", " + q[2]) + ")";
     }
 
     public void setLocalityCode(String localityCode) {
@@ -1194,4 +1435,29 @@ add status to specimen
     }
 
     
+
+    // View images, the fourth column (Brian Fisher 19 Dec): each specimen's place, and the places its species is known
+    // from (every georeferenced specimen of the species, rounded to 0.01 degree, each place once; capped at
+    // CompareImages.MAX_SPECIES_POINTS for the page). A failure leaves the maps empty, never the images.
+    private void points(java.sql.Statement stmt, CompareImages compare, String from, String pageWhere) {
+        String query = null;
+        try {
+            query = "select distinct sp.code, sp.decimal_latitude, sp.decimal_longitude" + from + pageWhere
+                + " and sp.decimal_latitude is not null and sp.decimal_longitude is not null";
+            try (java.sql.ResultSet r = stmt.executeQuery(query)) {
+                while (r.next()) compare.setPoint(r.getString(1), r.getDouble(2), r.getDouble(3));
+            }
+            java.util.Set<String> names = compare.taxonNamesShown();
+            if (names.isEmpty()) return;
+            StringBuilder in = new StringBuilder();
+            for (String n : names) in.append(in.length() == 0 ? "" : ",").append("'").append(AntFormatter.escapeQuotes(n)).append("'");
+            query = "select taxon_name, round(decimal_latitude, 2), round(decimal_longitude, 2) from specimen where taxon_name in (" + in
+                + ") and decimal_latitude is not null and decimal_longitude is not null group by 1, 2, 3 limit " + (CompareImages.MAX_SPECIES_POINTS + 1);
+            try (java.sql.ResultSet r = stmt.executeQuery(query)) {
+                while (r.next()) compare.addSpeciesPoint(r.getString(1), r.getDouble(2), r.getDouble(3));
+            }
+        } catch (SQLException e) {
+            s_log.warn("compareImages() points e:" + e + " query:" + query);
+        }
+    }
 }

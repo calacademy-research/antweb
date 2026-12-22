@@ -1,0 +1,133 @@
+package org.calacademy.antweb.search;
+
+import java.util.Set;
+
+/**
+ * The links between the views of one advanced search (2026-12-21, Brian Fisher: one tool bar on every result view,
+ * each button the same search in another view, so nobody needs the browser's Back). A view is the specimen list, the
+ * species list, View images, the map, Compare images, the field guide or a download; all are advancedSearch.do with
+ * the same search parameters and another output (and resultRank). Works on the request's own query string, still
+ * encoded: nothing is read from the session. Used by web/search/compareImagesLink.jsp (the tool bar) and
+ * web/search/searchSummary.jsp (Edit search). No database. Tests: ResultViewsTest, tests/unit/test_result_views.py.
+ */
+public final class SearchLinks {
+
+    private SearchLinks() { }
+
+    /** Parameters that belong to one view of a search, not to the search: a link to another view leaves them out.
+     *  The sort (sortBy, sortOrder) is kept. */
+    static final Set<String> VIEW_PARAMS = Set.of("output", "resultRank", "page", "sorted", "t", "x", "y", "ticked", "ciBack", "mode", "chosen");
+
+    /** What the search form does not need back: the page, the marks of a click and of a ticked choice. */
+    static final Set<String> NOT_FOR_THE_FORM = Set.of("page", "sorted", "t", "x", "y", "ticked", "ciBack", "mode", "chosen", "allName", "allSearchType");
+
+    /** The name criteria of a view of ticked names, and those of the search it came from (allName, allSearchType). */
+    private static final Set<String> TICKED_PARAMS = Set.of("name", "searchType", "allName", "allSearchType");
+
+    /**
+     * The search a view of ticked names came from (2026-12-21: after Map of 3 ticked species nothing led back to the
+     * 158): the query without the view's own parameters and the ticked names, with the name criterion the search
+     * had before the ticks (allName, allSearchType, as the tool bar's script put them in the address), if any.
+     */
+    public static String allQuery(String query) {
+        String rest = without(without(query, VIEW_PARAMS), TICKED_PARAMS);
+        String name = null, type = null;
+        if (query != null) {
+            for (String part : query.split("&")) {
+                if (part.startsWith("allName=")) name = part.substring("allName=".length());
+                else if (part.startsWith("allSearchType=")) type = part.substring("allSearchType=".length());
+            }
+        }
+        if (name == null || name.isEmpty()) return rest;
+        return rest + (rest.isEmpty() ? "" : "&") + "name=" + name + (type == null || type.isEmpty() ? "" : "&searchType=" + type);
+    }
+
+    private static String without(String query, Set<String> names) {
+        StringBuilder q = new StringBuilder();
+        if (query == null) return "";
+        for (String part : query.split("&")) {
+            if (part.isEmpty()) continue;
+            int eq = part.indexOf('=');
+            String name = eq < 0 ? part : part.substring(0, eq);
+            if (names.contains(name)) continue;
+            if (q.length() > 0) q.append('&');
+            q.append(part);
+        }
+        return q.toString();
+    }
+
+    /** The search of a query string, for a link to any of its views: every parameter but those of one view. */
+    public static String baseQuery(String query) {
+        return without(query, VIEW_PARAMS);
+    }
+
+    /** The search of a query string for the search form (filters.do): the view chosen (output, resultRank) is kept. */
+    public static String formQuery(String query) {
+        return without(query, NOT_FOR_THE_FORM);
+    }
+
+    /** The view a request shows: list (specimens), species (a list by species, genus or subfamily), viewImages, map,
+     *  compareImages or fieldGuide. */
+    public static String current(String output, String resultRank) {
+        if (Output.VIEW_IMAGES.equals(output)) return "viewImages";
+        if (Output.COMPARE_IMAGES.equals(output)) return "compareImages";
+        if (Output.MAP_SPECIMEN.equals(output) || Output.MAP_LOCALITY.equals(output)) return "map";
+        if (Output.FIELD_GUIDE.equals(output)) return "fieldGuide";
+        boolean byTaxon = resultRank != null && !resultRank.isEmpty() && !ResultRank.SPECIMEN.equals(resultRank);
+        return byTaxon ? "species" : "list";
+    }
+    // ---------------------------------------------------------------------------------- the browser tab's title
+
+    /** About how many characters of the search line a title holds; a longer line is cut and ends in "...". */
+    public static final int TITLE_LINE_MAX = 80;
+
+    /** The name of a view (current()) in a title: "Specimen list", "Species list" (or Genus, Subfamily), "View images",
+     *  "Map", "Compare images", "Field guide". */
+    public static String viewName(String view, String resultRank) {
+        if ("viewImages".equals(view)) return "View images";
+        if ("compareImages".equals(view)) return "Compare images";
+        if ("map".equals(view)) return "Map";
+        if ("fieldGuide".equals(view)) return "Field guide";
+        if ("species".equals(view)) {
+            if ("genus".equals(resultRank)) return "Genus list";
+            if ("subfamily".equals(resultRank)) return "Subfamily list";
+            return "Species list";
+        }
+        return "Specimen list";
+    }
+
+    /**
+     * The heading of a result view: the name its tool bar button has ("Specimens", "Species list", "Map"; 2026-12-21:
+     * the pages were headed "Advanced Search Results", "Advanced Search Species Results", "Mapping Search Results").
+     */
+    public static String viewHeading(String view, String resultRank) {
+        if (view == null || "list".equals(view)) return "Specimens";
+        return viewName(view, resultRank);
+    }
+
+    /** The search line as it stands in a title: one line of plain text (the layout escapes it), cut at a word at
+     *  about TITLE_LINE_MAX characters, then "...". */
+    public static String titleLine(String searchLine) {
+        String line = searchLine == null ? "" : searchLine.replaceAll("\\s+", " ").trim();
+        if (line.length() <= TITLE_LINE_MAX) return line;
+        String cut = line.substring(0, TITLE_LINE_MAX);
+        int space = cut.lastIndexOf(' ');
+        if (space >= TITLE_LINE_MAX / 2) cut = cut.substring(0, space);
+        // not ending in the dot between two criteria or other punctuation
+        cut = cut.replaceAll("[\\s\u00b7,;:(]+$", "");
+        return cut + "...";
+    }
+
+    /**
+     * The title of a result view (2026-12-21, Brian Fisher: two tabs with two searches read the same): "<View name>:
+     * <search line> - AntWeb", "Species list: Place is one of 2 places (Comoros, Mayotte) - AntWeb". searchLine: the
+     * line the page shows (request attribute searchSummaryLine, AdvancedSearchAction.getSearchLine); null when the
+     * page is not a result view of a search: then notASearch, the page's own title. A search with no criterion in
+     * its line: "<View name> - AntWeb".
+     */
+    public static String viewTitle(String viewName, String searchLine, String notASearch) {
+        if (searchLine == null) return notASearch;
+        String line = titleLine(searchLine);
+        return viewName + (line.isEmpty() ? "" : ": " + line) + " - AntWeb";
+    }
+}

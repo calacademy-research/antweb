@@ -261,4 +261,36 @@ public class ImagesAnywhereTest extends TestCase {
         assertTrue(html, html.contains("data-worker=\"0\""));
         assertTrue(html, html.contains("no specimen of this name has an image of the ant yet"));
     }
+
+    /**
+     * Reviews of 21 Dec 2026 (Comoros: the overview said 108 species imaged of 110, Images > Species 103, and four of
+     * its seven "no image" names had Images on the species list). One rule (Brian Fisher, 2026-10-27): a species is
+     * imaged when any specimen filed under it, anywhere in AntWeb, has an image of the ant. The species images view
+     * without a caste choice counts by that rule (the names of StatisticsDb.antImagedNames), not by whether the page
+     * found a specimen to show; with a caste chosen (no rule names) it counts what it shows, as before.
+     */
+    public void testASpeciesIsImagedByTheOneRule() {
+        org.calacademy.antweb.Species shown = new org.calacademy.antweb.Species();
+        shown.setSubfamily("myrmicinae"); shown.setGenus("pheidole"); shown.setSpecies("megacephala"); shown.setRank("species");
+        shown.setHasImages(true);
+        org.calacademy.antweb.Species notShown = new org.calacademy.antweb.Species();
+        notShown.setSubfamily("myrmicinae"); notShown.setGenus("pheidole"); notShown.setSpecies("mz01"); notShown.setRank("species");
+        Set<String> rule = new HashSet<>(Arrays.asList(notShown.getTaxonName()));
+        assertTrue(ImagesAnywhere.isImaged(notShown, rule));
+        assertFalse(ImagesAnywhere.isImaged(shown, rule));
+        assertTrue(ImagesAnywhere.isImaged(shown, null));
+        assertFalse(ImagesAnywhere.isImaged(notShown, null));
+        assertFalse(ImagesAnywhere.isImaged(null, rule));
+    }
+
+    /** The specimen shown for a name imaged by the rule that the page found no specimen for: any image of the ant. */
+    public void testAnyAntImageGivesTheSpecimenToShow() {
+        String q = ImagesAnywhere.ANY_IMAGED_SPECIMEN_SQL;
+        assertTrue(q, q.contains("s.taxon_name = ?"));
+        assertTrue(q, q.contains(StatisticsDb.ANT_IMAGE));
+        assertTrue(q, q.contains("(s.flag is null or s.flag != 'red')"));
+        assertTrue(q, q.endsWith("limit 1"));
+        assertFalse(q, q.contains("shot_number = 1"));
+        assertFalse(q, q.contains("status"));
+    }
 }

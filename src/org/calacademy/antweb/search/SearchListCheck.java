@@ -49,6 +49,67 @@ public final class SearchListCheck {
         return missing;
     }
 
+    /**
+     * The entries of a list of names that found no specimen (2026-12-21): names of two or three words as above; an
+     * entry of one word is found when it is the genus, the species or the subspecies of a specimen found (with
+     * "Contains": part of one of them). Rows: genus, species, subspecies of the search's specimens.
+     */
+    public static List<String> namesNotFound(List<String> entries, List<String[]> genusSpeciesSubspecies, boolean contains) {
+        Set<String> nameKeys = nameKeys(genusSpeciesSubspecies);
+        Set<String> words = new HashSet<>();
+        for (String[] row : genusSpeciesSubspecies) for (String word : row) if (!key(word).isEmpty()) words.add(key(word));
+        List<String> missing = new ArrayList<>();
+        for (String entry : entries) {
+            String[] w = GenericSearch.nameWords(entry);
+            boolean found;
+            if (w.length == 2 || w.length == 3) {
+                found = nameKeys.contains(key(String.join(" ", w)));
+            } else if (w.length == 1) {
+                String k = key(w[0]);
+                found = words.contains(k);
+                if (!found && contains) for (String word : words) if (word.contains(k)) { found = true; break; }
+            } else {
+                continue;
+            }
+            if (!found && !missing.contains(entry)) missing.add(entry);
+        }
+        return missing;
+    }
+
+    private static String placeKey(String s) {
+        return s == null ? "" : java.text.Normalizer.normalize(s.trim(), java.text.Normalizer.Form.NFD).replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * The entries of the box of place names that no specimen of the search has (2026-12-21: after "Search anyway" a
+     * misspelt place was left out silently). Rows: country, island country, adm1, adm2 of the specimens found. A
+     * plain name is found as any of the four (a former province also by its current places, FormerPlaces); an entry
+     * written with its kind ("country:Georgia", "adm1:Georgia (United States)") as that kind, in that country.
+     * Accents and case do not count, as in the search.
+     */
+    public static List<String> placesNotFound(List<String> entries, List<String[]> countryIslandAdm1Adm2) {
+        Set<String> any = new HashSet<>();
+        for (String[] row : countryIslandAdm1Adm2) for (String v : row) if (!placeKey(v).isEmpty()) any.add(placeKey(v));
+        List<String> missing = new ArrayList<>();
+        for (String entry : entries) {
+            String[] q = AdvancedSearch.qualifiedPlace(entry);
+            boolean found = false;
+            if (q == null) {
+                for (String name : FormerPlaces.expand(List.of(entry))) if (any.contains(placeKey(name))) { found = true; break; }
+            } else {
+                String name = placeKey(q[1]);
+                for (String[] row : countryIslandAdm1Adm2) {
+                    boolean inCountry = q[2] == null || placeKey(row[0]).equals(placeKey(q[2])) || placeKey(row[1]).equals(placeKey(q[2]));
+                    boolean is = "country".equals(q[0]) ? placeKey(row[0]).equals(name) || placeKey(row[1]).equals(name)
+                        : "adm1".equals(q[0]) ? placeKey(row[2]).equals(name) : placeKey(row[3]).equals(name);
+                    if (is && inCountry) { found = true; break; }
+                }
+            }
+            if (!found && !missing.contains(entry)) missing.add(entry);
+        }
+        return missing;
+    }
+
     /** The codes of the list that no specimen of the search has (case ignored, as the database does). */
     public static List<String> codesNotFound(List<String> entries, Set<String> foundCodes) {
         Set<String> found = new HashSet<>();
