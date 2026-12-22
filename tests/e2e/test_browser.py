@@ -1371,7 +1371,7 @@ def test_view_images_scrolls_with_the_page_and_fits_the_window(browser):
         assert fit["pageScroll"] <= 1, f"the page scrolls sideways at 1200 px: {fit}"
         pagers = page.locator("#compare_images_page .ci_pager").count()
         assert pagers in (0, 2), f"{pagers} pagers: Page 1 of N must be above and under the rows"
-        line = page.locator("#compare_images_page .ci_search").inner_text()
+        line = page.locator("#compare_images_page .ci_search").first.inner_text()
         assert ("on this page" in line) == (pagers == 2), line
         page.click("#ci_extra button[data-extra='ms']")
         page.wait_for_selector("#compare_images .ci_map.leaflet-container", timeout=30000)
@@ -1381,7 +1381,7 @@ def test_view_images_scrolls_with_the_page_and_fits_the_window(browser):
         assert fit["right"] <= fit["width"] + 1 and fit["pageScroll"] <= 1, f"with a map column the table leaves the window: {fit}"
         page.click("#ci_only_missing")
         assert "m=1" in page.evaluate("location.hash") and "x=ms" in page.evaluate("location.hash")
-        assert "something missing" in page.locator("#compare_images_page .ci_search").inner_text()
+        assert "something missing" in page.locator("#compare_images_page .ci_search").first.inner_text()
         assert _unexpected(errors) == [], errors
     finally:
         ctx.close()
