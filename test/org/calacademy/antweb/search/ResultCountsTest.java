@@ -1,0 +1,191 @@
+package test.org.calacademy.antweb.search;
+
+import junit.framework.TestCase;
+
+import org.calacademy.antweb.search.AdvancedSearchAction;
+import org.calacademy.antweb.search.ResultCounts;
+import org.calacademy.antweb.search.SearchParameters;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * One top part for the seven result views of a search (Brian Fisher, 22 Dec 2026): the count line of each view in
+ * one form (parts joined by " · ", a part that counts nothing left out, lower case nouns, singular and plural,
+ * thousands separators), the notice of a view narrowed by ticks, and the Searched line, which ticking does not
+ * change. Pure logic only (no database). Run by .github/workflows/tests.yaml.
+ */
+public class ResultCountsTest extends TestCase {
+
+    private static final String DOT = " \u00b7 ";
+
+    /** Specimens: "463 specimens · 1–200 shown · 5 of these with images". */
+    public void testSpecimens() {
+        assertEquals("463 specimens" + DOT + "1\u2013200 shown" + DOT + "5 of these with images", ResultCounts.specimens(463, 1, 200, 5));
+        assertEquals("141,728 specimens" + DOT + "1,201\u20131,400 shown" + DOT + "25 of these with images", ResultCounts.specimens(141728, 1201, 1400, 25));
+        // one page holds them all: nothing "shown", and the images are of the specimens
+        assertEquals("63 specimens" + DOT + "5 with images", ResultCounts.specimens(63, 1, 63, 5));
+        // a part that counts nothing is left out
+        assertEquals("463 specimens" + DOT + "1\u2013200 shown", ResultCounts.specimens(463, 1, 200, 0));
+        assertEquals("63 specimens", ResultCounts.specimens(63, 1, 63, 0));
+        // singular
+        assertEquals("1 specimen" + DOT + "1 with images", ResultCounts.specimens(1, 1, 1, 1));
+        // none
+        assertEquals("No specimens match this search.", ResultCounts.specimens(0, 1, 0, 0));
+        assertEquals("No specimens match this search.", ResultCounts.NO_SPECIMENS);
+    }
+
+    /** Species list: the kinds in brackets, then specimens, species with images, species with types. */
+    public void testSpeciesList() {
+        assertEquals("27 species (10 named, 16 morphospecies, 1 not identified)" + DOT + "4,565 specimens" + DOT + "13 with images" + DOT + "10 with type specimens",
+            ResultCounts.speciesList("species", 27, 16, 1, 4565, 13, 10, false));
+        // every species named: no brackets; zero parts left out
+        assertEquals("3 species" + DOT + "463 specimens", ResultCounts.speciesList("species", 3, 0, 0, 463, 0, 0, false));
+        assertEquals("5 species (5 morphospecies)" + DOT + "9 specimens" + DOT + "2 with images", ResultCounts.speciesList("species", 5, 5, 0, 9, 2, 0, false));
+        // a view of ticked names: the notice says the names, the line starts at the specimens
+        assertEquals("463 specimens" + DOT + "3 with images" + DOT + "3 with type specimens", ResultCounts.speciesList("species", 3, 0, 0, 463, 3, 3, true));
+        // by genus and by subfamily: no kinds
+        assertEquals("1 genus" + DOT + "1 specimen", ResultCounts.speciesList("genus", 1, 0, 0, 1, 0, 0, false));
+        assertEquals("12 genera" + DOT + "1,204 specimens" + DOT + "7 with images", ResultCounts.speciesList("genus", 12, 3, 1, 1204, 7, 0, false));
+        assertEquals("2 subfamilies" + DOT + "40 specimens", ResultCounts.speciesList("subfamily", 2, 0, 0, 40, 0, 0, false));
+        assertEquals("1 subfamily" + DOT + "40 specimens", ResultCounts.speciesList("subfamily", 1, 0, 0, 40, 0, 0, false));
+        assertEquals("No specimens match this search.", ResultCounts.speciesList("species", 0, 0, 0, 0, 0, 0, false));
+    }
+
+    /** View images: species and specimens with images; one per species; the rows shown when there are pages. */
+    public void testViewImages() {
+        assertEquals("13 species with images" + DOT + "184 specimens with images", ResultCounts.viewImages(13, 184, false, 1, 184, 4565));
+        assertEquals("13 species with images, one specimen each", ResultCounts.viewImages(13, 13, true, 1, 13, 4565));
+        assertEquals("120 species with images" + DOT + "1,184 specimens with images" + DOT + "1\u2013300 shown", ResultCounts.viewImages(120, 1184, false, 1, 300, 4565));
+        assertEquals("120 species with images" + DOT + "1,184 specimens with images" + DOT + "901\u20131,184 shown", ResultCounts.viewImages(120, 1184, false, 901, 1184, 4565));
+        assertEquals("1,250 species with images, one specimen each" + DOT + "301\u2013600 shown", ResultCounts.viewImages(1250, 0, true, 301, 600, 90000));
+        assertEquals("1 species with images" + DOT + "1 specimen with images", ResultCounts.viewImages(1, 1, false, 1, 1, 7));
+        // no image
+        assertEquals("None of these 4,565 specimens has images.", ResultCounts.viewImages(0, 0, false, 1, 0, 4565));
+        assertEquals("None of these 4,565 specimens has images.", ResultCounts.viewImages(0, 0, true, 1, 0, 4565));
+        assertEquals("The 1 specimen of this search has no images.", ResultCounts.viewImages(0, 0, false, 1, 0, 1));
+        assertEquals("No specimens match this search.", ResultCounts.viewImages(0, 0, false, 1, 0, 0));
+    }
+
+    /** Compare images: the specimens of the search, then the imaged specimens of the caste chosen. */
+    public void testCompareImages() {
+        assertEquals("463 specimens" + DOT + "21 workers with images", ResultCounts.compareImages(463, "worker", 21, false));
+        assertEquals("463 specimens" + DOT + "1 queen with images", ResultCounts.compareImages(463, "queen", 1, false));
+        assertEquals("463 specimens" + DOT + "4 males with images", ResultCounts.compareImages(463, "male", 4, false));
+        assertEquals("463 specimens" + DOT + "2 majors / soldiers with images", ResultCounts.compareImages(463, "major", 2, false));
+        assertEquals("463 specimens" + DOT + "40 specimens with images", ResultCounts.compareImages(463, "all", 40, false));
+        assertEquals("1 specimen" + DOT + "1 specimen with images", ResultCounts.compareImages(1, "all", 1, false));
+        // images from all of AntWeb: the second number is not a part of the first
+        assertEquals("463 specimens" + DOT + "58 workers with images, from all of AntWeb", ResultCounts.compareImages(463, "worker", 58, true));
+        // a caste without an image; no image at all; no specimen
+        assertEquals("463 specimens" + DOT + "no male with images", ResultCounts.compareImages(463, "male", 0, false));
+        assertEquals("None of these 4,565 specimens has images.", ResultCounts.compareImages(4565, "all", 0, false));
+        assertEquals("No specimens match this search.", ResultCounts.compareImages(0, "all", 0, false));
+        // the page's data: a line for each choice of View and Caste
+        Map<String, String> lines = ResultCounts.compareImagesLines(463, false, (view, caste) -> "worker".equals(caste) ? ("h".equals(view) ? 21 : 20) : "all".equals(caste) ? 40 : 0);
+        assertEquals(20, lines.size());
+        assertEquals("463 specimens" + DOT + "21 workers with images", lines.get("h|worker"));
+        assertEquals("463 specimens" + DOT + "20 workers with images", lines.get("all|worker"));
+        assertEquals("463 specimens" + DOT + "40 specimens with images", lines.get("p|all"));
+        // the chooser of more than ten species
+        assertEquals("4,565 specimens" + DOT + "27 species with images", ResultCounts.compareChooser(4565, 27));
+    }
+
+    /** Map: specimens and localities said once; a map of localities says why it is one dot per locality. */
+    public void testMap() {
+        assertEquals("3 names: 463 specimens at 106 localities. One dot per species at each locality.",
+            ResultCounts.map(3, true, 463, 0, 106, 106, false));
+        assertEquals("27 species: 4,565 specimens at 403 localities; 375 on the map, 28 without coordinates. One dot per locality.",
+            ResultCounts.map(27, false, 4565, 403, 375, 375, true));
+        assertEquals("1 name: 1,200 specimens at 90 localities; 90 on the map. One dot per locality.",
+            ResultCounts.map(1, true, 1200, 90, 90, 90, true));
+        assertEquals("1 species: 1 specimen at 1 locality. One dot per species at each locality.",
+            ResultCounts.map(1, false, 1, 0, 1, 1, false));
+        // the map's cap
+        String cut = ResultCounts.map(300, false, 90000, 9500, 8000, 9000, true);
+        assertEquals("300 species: 90,000 specimens at 9,500 localities; the map shows 8,000 of the 9,000 localities with coordinates"
+            + " (the first 8,000 by species name; narrow the search to see the others). One dot per locality.", cut);
+        // nothing counted as a species (specimens not identified to genus): no lead
+        assertEquals("12 specimens at 3 localities. One dot per species at each locality.", ResultCounts.map(0, false, 12, 0, 3, 3, false));
+        // no coordinates
+        assertEquals("None of these 12 specimens has coordinates.", ResultCounts.map(2, false, 12, 0, 0, 0, false));
+        assertEquals("The 1 specimen of this search has no coordinates.", ResultCounts.map(1, false, 1, 0, 0, 0, false));
+        assertEquals("No specimens match this search.", ResultCounts.map(0, false, 0, 0, 0, 0, false));
+    }
+
+    /** Field guide: the line says what the guide shows, and how to see the names a choice leaves out. */
+    public void testFieldGuide() {
+        // Names: Valid (the default)
+        assertEquals("10 valid species of 27 names", ResultCounts.fieldGuide(27, 10, 10, true, false));
+        assertEquals("Choose All names to see the others.", ResultCounts.fieldGuideHint(27, 10, 10, true, false));
+        assertEquals("1 valid species of 2 names", ResultCounts.fieldGuide(2, 1, 1, true, false));
+        assertEquals("1,104 valid species of 2,087 names", ResultCounts.fieldGuide(2087, 1104, 1104, true, false));
+        // every name is a valid species: nothing left out, no hint
+        assertEquals("15 valid species", ResultCounts.fieldGuide(15, 15, 15, true, false));
+        assertNull(ResultCounts.fieldGuideHint(15, 15, 15, true, false));
+        // All names
+        assertEquals("27 species", ResultCounts.fieldGuide(27, 27, 27, false, false));
+        assertNull(ResultCounts.fieldGuideHint(27, 27, 27, false, false));
+        // Only species with images: the number left, only when that option is on
+        assertEquals("10 valid species of 27 names" + DOT + "6 with images", ResultCounts.fieldGuide(27, 10, 6, true, true));
+        assertEquals("Choose All names, or switch off Only species with images, to see the others.", ResultCounts.fieldGuideHint(27, 10, 6, true, true));
+        assertEquals("27 species" + DOT + "13 with images", ResultCounts.fieldGuide(27, 27, 13, false, true));
+        assertEquals("Switch off Only species with images to see the others.", ResultCounts.fieldGuideHint(27, 27, 13, false, true));
+        assertEquals("15 valid species" + DOT + "12 with images", ResultCounts.fieldGuide(15, 15, 12, true, true));
+        assertEquals("Switch off Only species with images to see the others.", ResultCounts.fieldGuideHint(15, 15, 12, true, true));
+        assertEquals("Choose All names to see the others.", ResultCounts.fieldGuideHint(27, 10, 10, true, true));
+        // nothing left: the yellow bar says how to see them (FieldGuideOptions.note), the line has no hint
+        assertEquals("0 valid species of 15 names", ResultCounts.fieldGuide(15, 0, 0, true, false));
+        assertNull(ResultCounts.fieldGuideHint(15, 0, 0, true, false));
+        assertNull(ResultCounts.fieldGuide(0, 0, 0, true, false));
+    }
+
+    /** The notice of a view narrowed by ticks names the ticked names once. */
+    public void testNotice() {
+        List<String> three = Arrays.asList("Mystrium barrybressleri", "mystrium eques", "Mystrium  janovitzi");
+        assertEquals("Only the 3 ticked names: Mystrium barrybressleri, Mystrium eques, Mystrium janovitzi.", ResultCounts.notice(three));
+        assertEquals("Only the 1 ticked name: Mystrium eques.", ResultCounts.notice(Arrays.asList("Mystrium eques")));
+        // up to six are written out
+        List<String> six = Arrays.asList("A a", "B b", "C c", "D d", "E e", "F f");
+        assertEquals("Only the 6 ticked names: A a, B b, C c, D d, E e, F f.", ResultCounts.notice(six));
+        // over six: the first three and the number of the others; the tooltip has them all
+        List<String> many = new ArrayList<>();
+        for (int i = 0; i < 26; i++) many.add("Genus species" + (char) ('a' + i));
+        assertEquals("Only the 26 ticked names: Genus speciesa, Genus speciesb, Genus speciesc and 23 more.", ResultCounts.notice(many));
+        assertTrue(ResultCounts.noticeAll(many).endsWith("Genus speciesy, Genus speciesz"));
+        assertEquals(26, ResultCounts.noticeAll(many).split(", ").length);
+    }
+
+    /** The names of the notice in italics by the site's rule: codes and "(indet)" upright; escaped. */
+    public void testNoticeHtml() {
+        assertEquals("Only the 3 ticked names: <i>Mystrium eques</i>, <i>Pheidole</i> mg048, <i>Camponotus</i> (indet).",
+            ResultCounts.noticeHtml(Arrays.asList("Mystrium eques", "Pheidole mg048", "Camponotus (indet)")));
+        assertEquals("Only the 1 ticked name: <i>Aa</i> &lt;b&gt;.", ResultCounts.noticeHtml(Arrays.asList("Aa <b>")));
+    }
+
+    /** The Searched line shows the search as typed and is not changed by ticking: on a view of ticked names it has
+     *  the name criterion of the whole search (allName, allSearchType), not the ticked names. */
+    public void testSearchedLineOfATickedView() {
+        SearchParameters p = new SearchParameters();
+        p.setName("Mystrium barrybressleri\nMystrium eques\nMystrium janovitzi");   // the ticked names
+        p.setSearchType("equals");
+        p.setCountry("Madagascar");
+        String whole = AdvancedSearchAction.getSearchLineOfAll(p, "Mystrium", "contains");
+        assertEquals("Name contains Mystrium \u00b7 Country is Madagascar", whole);
+        assertFalse(whole.contains("eques") || whole.contains("ticked"));
+        // the same line as the whole search's own
+        SearchParameters all = new SearchParameters();
+        all.setName("Mystrium");
+        all.setSearchType("contains");
+        all.setCountry("Madagascar");
+        assertEquals(AdvancedSearchAction.getSearchLine(all), whole);
+        // the search had no name criterion: none in the line
+        assertEquals("Country is Madagascar", AdvancedSearchAction.getSearchLineOfAll(p, null, null));
+        assertEquals("Country is Madagascar", AdvancedSearchAction.getSearchLineOfAll(p, "", ""));
+        // a typed list keeps its wording: "3 names: A, B, C"
+        assertEquals("3 names: Aa bb, Cc dd, Ee ff \u00b7 Country is Madagascar", AdvancedSearchAction.getSearchLineOfAll(p, "Aa bb\nCc dd\nEe ff", "equals"));
+        assertEquals("3 names: Mystrium barrybressleri, Mystrium eques, Mystrium janovitzi \u00b7 Country is Madagascar", AdvancedSearchAction.getSearchLine(p));
+    }
+}
