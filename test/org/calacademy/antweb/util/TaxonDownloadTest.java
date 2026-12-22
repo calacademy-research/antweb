@@ -42,6 +42,72 @@ public class TaxonDownloadTest extends TestCase {
             DownloadLimits.taxonFileName("s", null, "C\u00f4te d'Ivoire", "myrmicinae/a b", token));
     }
 
+    // --- a visitor's file is reused for the day, and the folder is bounded (2026-12-22: a crawler could fill the disk) ---
+
+    public void testAVisitorsFileIsNamedByWhatItHolds() {
+        // the day, the scope of the page (its parameters) and the taxon: no time, no random part, nothing of the session
+        assertEquals("/20261222-visitor-countryName_Madagascar-formicinaecamponotus.txt",
+            DownloadLimits.visitorFileName("20261222", "countryName=Madagascar", "formicinaecamponotus"));
+        assertEquals(DownloadLimits.visitorFileName("20261222", "countryName=Madagascar", "formicinaecamponotus"),
+            DownloadLimits.visitorFileName("20261222", "countryName=Madagascar", "formicinaecamponotus"));
+        // two provinces of one name in two countries are two files; so are two days and two taxa
+        assertFalse(DownloadLimits.visitorFileName("20261222", "adm1Name=Central&countryName=Kenya", "x")
+            .equals(DownloadLimits.visitorFileName("20261222", "adm1Name=Central&countryName=Zambia", "x")));
+        assertFalse(DownloadLimits.visitorFileName("20261222", "project=allantwebants", "x")
+            .equals(DownloadLimits.visitorFileName("20261223", "project=allantwebants", "x")));
+        // nothing but letters, digits, dot, dash and underscore
+        assertEquals("/20261222-visitor-countryName_C_te_d_Ivoire-a_b.txt",
+            DownloadLimits.visitorFileName("20261222", "countryName=C\u00f4te d'Ivoire", "a/b"));
+        assertEquals("/20261222-visitor--x.txt", DownloadLimits.visitorFileName("20261222", null, "x"));
+    }
+
+    public void testAFileOfTodayIsServedAgain() {
+        long midnight = 1_800_000_000_000L;
+        assertTrue(DownloadLimits.visitorFileReusable(true, midnight, midnight));
+        assertTrue(DownloadLimits.visitorFileReusable(true, midnight + 3_600_000L, midnight));
+        assertFalse("written yesterday", DownloadLimits.visitorFileReusable(true, midnight - 1, midnight));
+        assertFalse("no such file", DownloadLimits.visitorFileReusable(false, midnight + 1, midnight));
+    }
+
+    public void testTheFileIsWrittenUnderAnotherNameFirst() {
+        String token = "0123456789abcdef0123456789abcdef";
+        String name = DownloadLimits.visitorFileName("20261222", "countryName=Comoros", "formicinaecamponotus");
+        String temp = DownloadLimits.tempFileName(name, token);
+        assertEquals("/tmp-" + token + "-20261222-visitor-countryName_Comoros-formicinaecamponotus.txt", temp);
+        assertFalse("a half-written file must not count as, or be taken for, a visitor file", DownloadLimits.isVisitorFileOf(temp.substring(1), "20261222"));
+        assertTrue("the cleanup of the folder removes files ending in .txt", temp.endsWith(".txt"));
+    }
+
+    public void testTheFolderHoldsAtMostSoManyVisitorFilesOfADay() throws Exception {
+        assertEquals(2000, DownloadLimits.MAX_VISITOR_FILES_A_DAY);
+        assertFalse(DownloadLimits.visitorFilesFull(0));
+        assertFalse(DownloadLimits.visitorFilesFull(1999));
+        assertTrue(DownloadLimits.visitorFilesFull(2000));
+        assertTrue(DownloadLimits.visitorFilesFull(2001));
+        assertEquals("Too many downloads were made today; please try again tomorrow, or contact antweb@antweb.org about API access.",
+            DownloadLimits.VISITOR_FILES_FULL);
+
+        assertTrue(DownloadLimits.isVisitorFileOf("20261222-visitor-countryName_Comoros-x.txt", "20261222"));
+        assertFalse(DownloadLimits.isVisitorFileOf("20261221-visitor-countryName_Comoros-x.txt", "20261222"));
+        assertFalse("a logged-in user's file", DownloadLimits.isVisitorFileOf("20261222-101500-22-Comoros-x-0123.txt", "20261222"));
+        assertFalse(DownloadLimits.isVisitorFileOf("20261222-visitor-x.tmp", "20261222"));
+
+        java.io.File dir = java.nio.file.Files.createTempDirectory("visitorFiles").toFile();
+        try {
+            for (String n : new String[] {"20261222-visitor-a-x.txt", "20261222-visitor-b-x.txt", "20261221-visitor-a-x.txt",
+                                          "20261222-101500-22-Comoros-x-0123.txt", "tmp-0123-20261222-visitor-c-x.txt"}) {
+                assertTrue(new java.io.File(dir, n).createNewFile());
+            }
+            assertEquals(2, DownloadLimits.countVisitorFiles(dir, "20261222"));
+            assertEquals(1, DownloadLimits.countVisitorFiles(dir, "20261221"));
+            assertEquals(0, DownloadLimits.countVisitorFiles(new java.io.File(dir, "none"), "20261222"));
+        } finally {
+            java.io.File[] files = dir.listFiles();
+            if (files != null) for (java.io.File f : files) f.delete();
+            dir.delete();
+        }
+    }
+
     public void testVisitorsAFewAtATimeAndLoggedInUsersNotCounted() {
         int limit = DownloadLimiter.MAX_AT_ONCE;
         assertTrue(limit >= 1 && limit <= 5);

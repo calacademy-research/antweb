@@ -55,6 +55,35 @@ def test_visitors_a_few_at_a_time_and_the_slot_is_given_back():
     assert "SearchAction" not in limiter
 
 
+def test_a_visitors_file_is_reused_before_any_query_and_the_folder_is_bounded():
+    """2026-12-22: each visitor request wrote a new file of up to 5,000 rows, so a crawler could fill the disk."""
+    action = code_only(read("src/org/calacademy/antweb/util/SpecimenListAction.java"))
+    reuse = action.index("DownloadLimits.visitorFileReusable(")
+    assert "DownloadLimits.visitorFileName(" in action[:reuse]
+    # served again before a slot, a connection or a query is taken, and without writing
+    for later in ("DownloadLimiter.tryAcquire(", "DBUtil.getConnection(", "new TaxonDb(", "writeFile("):
+        assert reuse < action.index(later), "the file of today is not served before " + later
+    # the scope of the name: the page's parameters (a province name alone is not unique), not the session
+    assert "overview.getParams()" in action[:reuse] and "getSession" not in action
+    # the bound, counted only when a visitor's file would have to be written, after the old files are removed
+    full = action.index("DownloadLimits.visitorFilesFull(")
+    assert action.index("DownloadLimits.removeOldFiles(") < full < action.index("writeFile(")
+    assert "DownloadLimits.countVisitorFiles(" in action and "DownloadLimits.VISITOR_FILES_FULL" in action
+    assert "2000" not in action, "the bound is copied into the action"
+    # written under another name and moved into place when complete
+    write = action.index("writeFile(")
+    assert "DownloadLimits.tempFileName(" in action[:write]
+    assert "Files.move(" in action[write:] and "ATOMIC_MOVE" in action[write:]
+    # a logged-in user's file is named as before
+    assert "DownloadLimits.taxonFileName(" in action and "randomToken()" in action
+
+
+def test_the_guide_says_how_visitor_files_are_kept():
+    guide = read("docs/guides/downloads.md")
+    assert "visitorFileName" in guide and "MAX_VISITOR_FILES_A_DAY" in guide
+    assert "Too many downloads were made today; please try again tomorrow" in guide
+
+
 def test_the_box_no_longer_tells_a_visitor_to_log_in():
     box = read("web/common/data_download_overlay.jsp")
     assert "MUST_LOGIN_MESSAGE %>" not in box and "isLoggedIn" not in box
