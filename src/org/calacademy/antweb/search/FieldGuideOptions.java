@@ -188,4 +188,37 @@ public final class FieldGuideOptions {
         if (shown.equals(want)) return null;
         return "No image of a " + casteName(want) + ": a " + casteName(shown) + " is shown.";
     }
+
+    private static int casteOrder(String key) {
+        return "worker".equals(key) ? 0 : "major".equals(key) ? 1 : "queen".equals(key) ? 2 : "male".equals(key) ? 3 : 4;
+    }
+
+    /**
+     * The specimen an entry pictures and its note (a visitor, 22 Dec 2026: for a name with a worker and a male
+     * imaged, Worker said "No image of a worker: a male is shown." and Male "No image of a male: a worker is
+     * shown."). wanted: the caste of the switch; shownCode: the specimen the page's own choice came with (the
+     * curator's pick or AntWeb's suggestion; null: none); imaged: the imaged specimens of the name, {code, caste,
+     * subcaste}, the best first. Returns {code, note}: the specimen shown when it is of the caste asked for; else a
+     * specimen of that caste when the name has one with an image (no note); else the specimen shown, or the first
+     * imaged one by caste, with the note that names ITS caste. A shown specimen that is not among the rows stays,
+     * without a note. Nothing imaged and nothing shown: {null, null}.
+     */
+    public static String[] pictured(String wanted, String shownCode, List<String[]> imaged) {
+        String want = CompareImages.casteKey(wanted, null);
+        String[] shown = null, asked = null, first = null;
+        if (imaged != null) {
+            for (String[] row : imaged) {
+                if (row == null || row.length < 2 || row[0] == null) continue;
+                String key = CompareImages.casteKey(row[1], row.length > 2 ? row[2] : null);
+                if (shown == null && shownCode != null && shownCode.equalsIgnoreCase(row[0])) shown = row;
+                if (asked == null && key.equals(want)) asked = row;
+                if (first == null || casteOrder(key) < casteOrder(CompareImages.casteKey(first[1], first.length > 2 ? first[2] : null))) first = row;
+            }
+        }
+        if (shown != null && CompareImages.casteKey(shown[1], shown.length > 2 ? shown[2] : null).equals(want)) return new String[] {shown[0], null};
+        if (asked != null) return new String[] {asked[0], null};
+        String[] other = shown != null ? shown : shownCode == null ? first : null;
+        if (other != null) return new String[] {other[0], casteNote(wanted, other[1], other.length > 2 ? other[2] : null)};
+        return new String[] {shownCode, null};
+    }
 }

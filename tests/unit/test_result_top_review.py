@@ -75,8 +75,9 @@ def test_r3_the_field_guide_pictures_the_caste_asked_for_and_names_the_caste_pic
     assert "imagedSpecimens(connection, " in taxa, "the imaged specimens of the names are not read"
     # one query for the page, not one a species
     assert taxa.count("imagedSpecimens(connection, ") == 1 and taxa.index("for (String[] row : species)") < taxa.index("imagedSpecimens(connection, ")
-    loop = taxa[taxa.index("for (String[] row : species)"):taxa.index("imagedSpecimens(connection, ")]
-    assert loop.count("{") == loop.count("}"), "the query for the imaged specimens runs inside the loop over the species"
+    # (the loop over the species ends where its taxon is added; the queries come after it)
+    assert taxa.index("taxa.add(taxon);") < taxa.index("castesOf(connection, ") < taxa.index("imagedSpecimens(connection, ")
+    assert "imagedSpecimens(connection, " not in taxa[taxa.index("for (Taxon taxon : taxa) {", taxa.index("imagedSpecimens(connection, ")):].split("ImageDb imageDb")[0]
 
 
 if __name__ == "__main__":
