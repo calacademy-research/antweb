@@ -437,7 +437,10 @@ public final class SearchAction extends DispatchAction {
             DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "mediumConPool");
             connection = DBUtil.getConnection(dataSource, dbMethodName);
             AdvancedSearch search = searchAction.buildSearch(connection, searchParameters);
-            compare = view ? search.viewImages(SearchPaging.pageFromParam(request.getParameter("page"))) : search.compareImages(SearchPaging.pageFromParam(request.getParameter("page")));
+            // Images from (2026-12-22): all of AntWeb for the species of a search with a place, or imagesFrom=search
+            String imagesFrom = request.getParameter(CompareImages.IMAGES_FROM);
+            int imagesPage = SearchPaging.pageFromParam(request.getParameter("page"));
+            compare = view ? search.viewImages(imagesPage) : search.compareImages(imagesPage, imagesFrom);
             notFound = searchAction.listsNotFound(search);
         } finally {
             DBUtil.close(connection, this, dbMethodName);

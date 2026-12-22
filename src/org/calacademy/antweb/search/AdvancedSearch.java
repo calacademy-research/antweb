@@ -546,12 +546,37 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
      * Call it before reading rows (getResults overwrites the name).
      */
     public CompareImages compareImages() throws SearchException, SQLException {
-        return images(false, 1);
+        return images(false, 1, false, null);
     }
 
     /** Compare images on a page of a pasted code list (review of #489: Next must reach codes 301 and on). */
     public CompareImages compareImages(int page) throws SearchException, SQLException {
-        return images(false, page);
+        return images(false, page, false, null);
+    }
+
+    /**
+     * Compare images with the address's "Images from" (2026-12-22, Brian Fisher): a search with a place among its
+     * criteria names the species; their images are read from all of AntWeb's specimens of those species, unless
+     * imagesFrom is "search" (CompareImages.imagesFromAll). One query lists the search's species with their imaged
+     * specimens anywhere (the count of species, and the chooser over 10); then the search's own image rows as before,
+     * and one more query for the images of those species' other specimens (picked specimens and types first, at most
+     * CompareImages.MAX_IMAGES rows). The specimens the search itself found are marked.
+     */
+    public CompareImages compareImages(int page, String imagesFrom) throws SearchException, SQLException {
+        return images(false, page, false, imagesFrom);
+    }
+
+    /** A place among the criteria: country, adm1, adm2, the Places list, bioregion, region or subregion. */
+    public boolean hasPlaceCriteria() {
+        for (String v : new String[] {country, adm1, adm2, places, bioregion, region, subregion})
+            if (v != null && !v.trim().isEmpty()) return true;
+        return false;
+    }
+
+    // An image of the ant itself (head, profile, dorsal) of a specimen s2 of the taxon name of the outer row t.
+    private String imagedAnywhere() {
+        return " from specimen s2 join image i2 on i2.image_of_id = s2.code and i2.shot_type in ('h', 'p', 'd')"
+            + " where s2.taxon_name = t.taxon_name and " + SpecimenDb.getFlagCriteria(getRedFlagOption()).replace("flag", "s2.flag");
     }
 
     /**
@@ -560,7 +585,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
      * its distinct codes); any other search is ordered by genus, species, subspecies and code. No species limit.
      */
     public CompareImages viewImages(int page) throws SearchException, SQLException {
-        return images(true, page);
+        return images(true, page, false, null);
     }
 
     private static String quoted(List<String> codes) {
@@ -569,7 +594,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         return b.length() == 0 ? "''" : b.toString();
     }
 
-    private CompareImages images(boolean view, int page) throws SearchException, SQLException {
+    private CompareImages images(boolean view, int page, boolean one, String imagesFrom) throws SearchException, SQLException {
         String where = getPagedWhere();
         String name = getName();
         CompareImages compare = new CompareImages(name != null && !name.trim().startsWith("(") ? searchEntries("sp.taxon_name", name) : null);
@@ -578,6 +603,12 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         boolean listMode = codeList != null && codeList.size() >= 2;
         if (listMode) compare.setSpecimenOrder(codeList);
         else if (view) compare.setSpecimenOrder(new ArrayList<>());   // by specimen; the page's codes are set below
+        // Images from all of AntWeb (2026-12-22): Compare images, and View images with One per species; never a pasted
+        // list of codes, and never View images of every specimen, which stays the specimens of the search.
+        boolean offersFrom = hasPlaceCriteria() && !listMode && (!view || one);
+        boolean widen = CompareImages.imagesFromAll(imagesFrom, hasPlaceCriteria()) && !listMode && (!view || one);
+        if (offersFrom) compare.setImagesFrom(widen ? "all" : "search");
+        List<String> widenNames = null;
         // a pasted list of codes reads every shot (Brian Fisher 18 Dec: what the old comparison showed, and more)
         String from = pagedFrom(where) + " join image on image.image_of_id = sp.code"
             + (compare.isBySpecimen() ? " " : " and image.shot_type in ('h', 'p', 'd') ");
@@ -614,6 +645,21 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 compare.setSpecimenOrder(slice);
                 compare.setPaging(p, CompareImages.pages(total), total, false);
                 pageWhere = where + " and sp.code in (" + quoted(slice) + ")";
+            } else if (widen) {   // Compare images, images from all of AntWeb: the species of the search, each with
+                // its imaged specimens anywhere (no image needed among the search's own specimens)
+                query = "select t.genus, t.species, t.subspecies, (select count(distinct s2.code)" + imagedAnywhere() + "), t.taxon_name"
+                    + " from (select sp.genus, sp.species, sp.subspecies, sp.taxon_name" + pagedFrom(where) + where + NAMED_TO_SPECIES
+                    + " group by sp.genus, sp.species, sp.subspecies, sp.taxon_name) t";
+                rset = stmt.executeQuery(query);
+                DBUtil.profileQuery("AdvancedSearch.compareImages species anywhere", startTime, query);
+                List<String[]> species = new ArrayList<>();
+                while (rset.next()) species.add(new String[] {rset.getString(1), rset.getString(2), rset.getString(3), rset.getString(4), rset.getString(5)});
+                rset.close();
+                if (CompareImages.imagedSpecies(species) > CompareImages.MAX_SPECIES) {
+                    compare.setChooser(species);
+                    return compare;
+                }
+                widenNames = CompareImages.widenNames(species);
             } else {   // Compare images: a few species
                 rset = stmt.executeQuery(query);
                 DBUtil.profileQuery("AdvancedSearch.compareImages count", startTime, query);
@@ -644,6 +690,29 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 compare.add(rset.getString(1), rset.getString(2), rset.getString(3), rset.getString(4), rset.getString(5), rset.getString(6),
                     rset.getString(7), rset.getString(8), rset.getString(9), rset.getInt(10), rset.getString(11));
                 if (compare.isBySpecimen()) compare.credit(rset.getString(1), rset.getString(9), rset.getInt(10), rset.getString(12), rset.getString(13));
+            }
+            if (widenNames != null && !compare.isBySpecimen()) {
+                // the search's own specimens are read (above) and marked; now every imaged specimen of its species:
+                // those a curator picked first, then types, so a cut at MAX_IMAGES keeps what the page shows first
+                java.util.Set<String> ofSearch = new java.util.HashSet<>(compare.codes());
+                rset.close();
+                if (!widenNames.isEmpty()) {
+                    query = "select sp.code, sp.genus, sp.species, sp.subspecies, sp.caste, sp.subcaste, sp.type_status, sp.country, image.shot_type, image.shot_number, sp.taxon_name"
+                        + " from specimen as sp join image on image.image_of_id = sp.code and image.shot_type in ('h', 'p', 'd')"
+                        + " where " + SpecimenDb.getFlagCriteria(getRedFlagOption()) + " and sp.taxon_name in (" + CompareImages.quotedNames(widenNames) + ")"
+                        + " order by (sp.code in (select tp.value from taxon_prop tp where tp.prop in ('workerSpecimen', 'queenSpecimen', 'maleSpecimen'))) desc,"
+                        + " (sp.type_status is null or sp.type_status = ''), sp.code, image.shot_type, image.shot_number limit " + (CompareImages.MAX_IMAGES + 1);
+                    startTime = new Date();
+                    rset = stmt.executeQuery(query);
+                    DBUtil.profileQuery("AdvancedSearch.compareImages all AntWeb", startTime, query);
+                    int more = 0;
+                    while (rset.next()) {
+                        if (++more > CompareImages.MAX_IMAGES) { compare.setTruncated(true); break; }
+                        compare.add(rset.getString(1), rset.getString(2), rset.getString(3), rset.getString(4), rset.getString(5), rset.getString(6),
+                            rset.getString(7), rset.getString(8), rset.getString(9), rset.getInt(10), rset.getString(11));
+                    }
+                }
+                compare.setInSearch(ofSearch);
             }
             if (compare.isBySpecimen()) {   // the matched codes, imaged or not: "no image" is told from "no match"
                 java.util.Set<String> matched = new java.util.HashSet<>();

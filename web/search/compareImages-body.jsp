@@ -60,6 +60,7 @@
 #compare_images .ci_bit + .ci_bit { color:#555; }
 #compare_images .ci_picked { background:#2e7d32; color:#fff; border-radius:3px; padding:1px 6px; margin-right:4px; font-size:12px; }
 #compare_images .ci_suggested { border:1px solid #2e7d32; color:#2e7d32; border-radius:3px; padding:0 5px; margin-right:4px; font-size:12px; }
+#compare_images .ci_insearch { border:1px solid #556b83; color:#556b83; border-radius:3px; padding:0 5px; margin-right:4px; font-size:12px; white-space:nowrap; }
 #compare_images .ci_type { background:#b00020; color:#fff; border-radius:3px; padding:1px 6px; margin-right:4px; font-size:12px; text-transform:capitalize; }
 #compare_images .ci_none { color:#767676; background:#f3f3f3; padding:24px 8px; text-align:center; }
 #compare_images .ci_other_caste { color:#555; background:#fff8dc; border-left:4px solid #c8a200; padding:4px 8px; margin:0 0 4px; font-size:12px; }
@@ -135,6 +136,8 @@
 <%-- what this view shows (the species compared, or the counts of View images), written by the script; what was
      searched is said above the tool bar (search/searchSummary.jsp) --%>
 <p class="ci_search"></p>
+<%-- Images from (2026-12-22): a search with a place names the species; this line says where their images come from --%>
+<p id="ci_from_line" class="ci_search" hidden></p>
 <%@ include file="/search/listNotFound.jsp" %>
 <% if (request.getAttribute("searchEmptyNote") != null) { %>
 <%@ include file="/search/searchNoResults.jsp" %>
@@ -145,6 +148,9 @@
   <div class="ci_group" id="ci_views" role="group" aria-label="View"><span class="ci_label">View</span></div>
   <div class="ci_group" id="ci_castes" role="group" aria-label="Caste"><span class="ci_label">Caste</span></div>
   <div class="ci_group"><button type="button" id="ci_one" aria-pressed="false" title="Only the specimen picked for each species and caste (or the one AntWeb suggests), so the columns line up">One per species</button></div>
+  <%-- Images from (Brian Fisher, 2026-12-22): shown when the search has a place (data.imagesFrom); the choice is the
+       address parameter imagesFrom (search; All AntWeb, the default, is not written), so the page is read again --%>
+  <div class="ci_group" id="ci_from" role="group" aria-label="Images from" style="display:none"><span class="ci_label">Images from</span><button type="button" id="ci_from_all" data-from="all" aria-pressed="false" title="Every imaged specimen in AntWeb of the species this search finds">All AntWeb</button><button type="button" id="ci_from_search" data-from="search" aria-pressed="false" title="Only the specimens this search finds">This search only</button></div>
   <div class="ci_group"><button type="button" id="ci_zoom" aria-pressed="false" title="Draw a box on one image (around the eye, say): every image of that view zooms to the same part">Zoom to an area</button><button type="button" id="ci_unzoom" hidden>Whole images</button></div>
   <div class="ci_group"><label class="ci_label" for="ci_size">Image size</label><input type="range" id="ci_size" min="140" max="1200" step="20"></div>
 </div>
@@ -163,6 +169,30 @@
 <script>
 (function () {
   var data = JSON.parse(document.getElementById('compare_images_data').textContent);
+  if (data.imagesFrom) fromSwitch();
+  // Images from: All AntWeb | This search only (Brian Fisher, 2026-12-22: "if you are trying to ID a species known
+  // from Mayotte you would want to see all images for those species ... that should be the default"). The server
+  // reads the images, so a choice opens the same address with imagesFrom=search, or without it (All AntWeb); what
+  // stands after "#" (view, caste, size) is kept. A line under the heading says which.
+  function fromSwitch() {
+    var all = data.imagesFrom === 'all';
+    var group = document.getElementById('ci_from');
+    group.style.display = '';
+    Array.prototype.forEach.call(group.querySelectorAll('button'), function (b) {
+      var mine = b.getAttribute('data-from');
+      b.setAttribute('aria-pressed', (mine === 'all') === all ? 'true' : 'false');
+      b.addEventListener('click', function () {
+        if ((mine === 'all') === all) return;
+        var q = location.search.replace(/([?&])(imagesFrom|page)=[^&]*/g, '$1').replace(/&&+/g, '&').replace(/\?&/, '?').replace(/[?&]$/, '');
+        if (mine === 'search') q += (q ? '&' : '?') + 'imagesFrom=search';
+        location.href = location.pathname + q + location.hash;
+      });
+    });
+    var said = document.getElementById('ci_from_line');
+    said.textContent = all ? 'Species of this search; images from all of AntWeb.' : 'Species of this search; images from this search only.';
+    if (all && !data.chooser) said.textContent += ' A specimen the search itself finds is marked "this search".';
+    said.hidden = false;
+  }
   if (data.chooser) { chooserPage(); return; }
   // Over 10 species (reviews of 18 Dec: a limit leads on): choose up to data.chooserMax species to compare, most
   // imaged specimens first, or see every image of the search in View images. The choice becomes a pasted list of
@@ -177,21 +207,26 @@
     // Change species (from a comparison made here) comes back with its species in the address: they are ticked again
     var pm = /(^|[#&])pick=([^&]*)/.exec(location.hash), picked = [];
     try { if (pm) picked = decodeURIComponent(pm[2]).split('|'); } catch (e) { }
-    ['ci_controls', 'compare_images'].forEach(function (id) { var e = document.getElementById(id); if (e) e.style.display = 'none'; });
+    document.getElementById('compare_images').style.display = 'none';
+    // the controls of a comparison are not shown; Images from stays (it decides which species have images to choose)
+    Array.prototype.forEach.call(document.querySelectorAll('#ci_controls .ci_group'), function (g) { if (g.id !== 'ci_from') g.style.display = 'none'; });
     var help = document.querySelector('#compare_images_page .ci_help'); if (help) help.style.display = 'none';
     var line = document.querySelector('#compare_images_page .ci_search');
     line.textContent = '';
     var box = document.createElement('div');
     box.id = 'ci_chooser';
     var p = document.createElement('p');
-    p.textContent = 'This search has ' + list.length + ' species with images. Choose up to ' + max + ' to compare side by side, or view every image of the search.';
+    // with images from all of AntWeb the counts are of AntWeb's specimens of each species, not of the search's
+    var fromAll = data.imagesFrom === 'all';
+    p.textContent = 'This search has ' + list.length + ' species with images' + (fromAll ? ' in AntWeb' : '') + '. Choose up to ' + max + ' to compare side by side, or view every image of the search.';
     box.appendChild(p);
     var all = document.createElement('a');
     var q = location.search.replace(/([?&])output=[^&]*/, '$1output=viewImages');
     all.href = location.pathname + q;
     all.className = 'compare_images_button';
     all.id = 'ci_view_all';
-    all.textContent = 'View all images (' + list.reduce(function (n, c) { return n + c.specimens; }, 0).toLocaleString('en-US') + ' specimens)';
+    all.textContent = fromAll ? 'View all images of this search'
+      : 'View all images (' + list.reduce(function (n, c) { return n + c.specimens; }, 0).toLocaleString('en-US') + ' specimens)';
     box.appendChild(all);
     var counter = document.createElement('p');
     counter.id = 'ci_chosen_count';
@@ -860,6 +895,8 @@
         var cap = document.createElement('figcaption');
         if (t.sp.picked) cap.appendChild(text('span', 'ci_picked', 'picked'));
         else if (t.sp.suggested) cap.appendChild(text('span', 'ci_suggested', 'suggested'));
+        // images from all of AntWeb: the specimens the search itself finds are marked
+        if (data.imagesFrom === 'all' && t.sp.inSearch) cap.appendChild(text('span', 'ci_insearch', 'this search'));
         if (t.sp.type) cap.appendChild(text('span', 'ci_type', t.sp.type));
         var link = text('a', null, t.sp.code.toUpperCase());
         link.href = data.app + '/specimen.do?code=' + encodeURIComponent(t.sp.code);
