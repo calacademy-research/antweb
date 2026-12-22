@@ -70,8 +70,10 @@
 	<div id="totals_and_tools">
 		<h2>Map Comparison for <%= new Formatter().capitalizeFirstLetter((String) prettyrank) %>
 		  <bean:write name="showTaxon" property="prettyName" /><% if (!Rank.FAMILY.equals(taxon.getRank())) { %> (<!-- span class="numbers" id="mapped"></span --><%= total %> <%=taxon.getNextRank() %> Mapped)<% } %></h2>
-		<div id="thumb_toggle"><a href="<%= util.getDomainApp() %><%= facet %>?<%=taxon.getBrowserParams()%>">
+		<div id="thumb_toggle"><a id="map_comparison_back" href="<%= util.getDomainApp() %><%= facet %>?<%=taxon.getBrowserParams()%>">
 		  Back to <%= new Formatter().capitalizeFirstLetter((String) prettyrank) %> <bean:write name="showTaxon" property="prettyName" /></a></div>
+		<%-- the heading floats left and the link right: without this the box has no height and #page_data lay over the link (2026-12-22) --%>
+		<div class="clear"></div>
 	</div>
 </div>
 
