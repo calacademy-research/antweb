@@ -1550,6 +1550,33 @@ def test_map_of_a_search_has_the_tool_bar_and_plain_counts(desktop):
         page.close()
 
 
+def test_map_of_a_search_leads_with_its_number_of_names(desktop):
+    """Brian Fisher 2026-12-22: the bold line over the map of a search starts with the number of names mapped
+    ("26 names: 4,524 specimens at 401 localities; 373 localities have coordinates"): the number of rows of the
+    species list of the same search, and the number of ticked names when the map is of ticked names."""
+    search = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
+              "&places=Comoros%0D%0AMayotte")
+    page = _open_settled(desktop, search + "&resultRank=species&output=list")
+    try:
+        names = page.locator('#taxon_table input[name="chosen"]').count()
+        assert names >= 3, names
+        for i in range(3):
+            page.locator('#taxon_table input[name="chosen"]').nth(i).check()
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.click("#tb_map")
+        assert "ticked=1" in page.url, page.url
+        line = page.locator("#map_summary").inner_text().strip()
+        assert line.startswith("3 names: "), line
+        _goto(page, search + "&resultRank=species&output=mapSpecimen")
+        line = page.locator("#map_summary").inner_text().strip()
+        m = re.match(r"([\d,]+) names?: [\d,]+ specimens", line)
+        assert m, line
+        assert int(m.group(1).replace(",", "")) == names, f"the map says {m.group(1)} names, the species list has {names}"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
 # The All filters page after the reviewers' round of 2026-12-21 (search/filters-body.jsp, search/searchForm.js).
 
 def _filters_page(desktop):

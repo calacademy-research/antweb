@@ -3,6 +3,7 @@ package test.org.calacademy.antweb.search;
 import junit.framework.TestCase;
 
 import org.calacademy.antweb.search.AdvancedSearchAction;
+import org.calacademy.antweb.search.AdvancedSearchResults;
 import org.calacademy.antweb.search.MapResultsAction;
 import org.calacademy.antweb.search.ResultItem;
 import org.calacademy.antweb.search.SearchAction;
@@ -170,6 +171,44 @@ public class ResultViewsTest extends TestCase {
         String down = SearchPaging.orderBy("taxonname", "down");
         assertTrue(down, down.contains("sp.genus desc, (sp.species like '(%'), ") && down.contains("sp.species desc"));
         assertEquals("sp.code", SearchPaging.orderBy(null, null));   // elsewhere a list without a sort is by code, as before
+    }
+
+    /** The map of a search leads with the number of names mapped (2026-12-22, Brian Fisher: "26 names mapped"). */
+    public void testMapNamesLine() {
+        assertEquals("26 names: 4,524 specimens at 401 localities; 373 localities have coordinates",
+            org.calacademy.antweb.Map.namesLine(26, org.calacademy.antweb.Map.statsLine(4524, 401, 373, 373, 8000)));
+        assertEquals("1 name: 2 specimens at 1 locality; 1 locality has coordinates",
+            org.calacademy.antweb.Map.namesLine(1, org.calacademy.antweb.Map.statsLine(2, 1, 1, 1, 8000)));
+        assertEquals("1,204 names: 60,000 specimens", org.calacademy.antweb.Map.namesLine(1204, "60,000 specimens"));
+        // no names counted (a stored map of a museum), or no line: as it was
+        assertEquals("2 specimens", org.calacademy.antweb.Map.namesLine(0, "2 specimens"));
+        assertNull(org.calacademy.antweb.Map.namesLine(3, null));
+        // the names are those of the species list of the same search: distinct names identified to genus, morphospecies
+        // and (indet) names included, among the specimens mapped
+        java.util.ArrayList<ResultItem> rows = new java.util.ArrayList<>();
+        rows.add(nameRow("a1", "mystrium", "Mystrium rogeri"));
+        rows.add(nameRow("a2", "mystrium", "Mystrium rogeri"));
+        rows.add(nameRow("a3", "mystrium", "Mystrium mg01"));
+        rows.add(nameRow("a4", "mystrium", "Mystrium (indet)"));
+        rows.add(nameRow("a5", "(formicidae)", "(formicidae) (indet)"));   // not identified to genus: not in the species list
+        assertEquals(3, MapResultsAction.namesMapped(null, rows));
+        assertEquals(new AdvancedSearchResultsProbe(rows).speciesCount(), MapResultsAction.namesMapped(null, rows));
+        assertEquals(2, MapResultsAction.namesMapped(java.util.List.of("a1", "a2", "a3"), rows));
+        assertEquals(0, MapResultsAction.namesMapped(java.util.List.of(), rows));
+    }
+
+    private static ResultItem nameRow(String code, String genus, String fullName) {
+        ResultItem item = new ResultItem();
+        item.setCode(code);
+        item.setGenus(genus);
+        item.setFullName(fullName);
+        return item;
+    }
+
+    private static final class AdvancedSearchResultsProbe {
+        private final AdvancedSearchResults results = new AdvancedSearchResults();
+        AdvancedSearchResultsProbe(java.util.ArrayList<ResultItem> rows) { results.setResults(rows); }
+        int speciesCount() { return results.getSpeciesList().size(); }
     }
 
     /** The line over the map of a search, in plain words with thousands separators. */

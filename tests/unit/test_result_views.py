@@ -254,6 +254,26 @@ def test_the_map_of_a_search_says_its_counts_in_plain_words():
     assert "localityCountsHtml(" in read("web/maps/sdk/drawMap.js")
 
 
+def test_the_map_of_a_search_leads_with_the_number_of_names():
+    """2026-12-22 (Brian Fisher: "the number of names should also be listed in bold: 26 names mapped"): the heading of
+    a search's map reads "26 names: 4,524 specimens at 401 localities; 373 localities have coordinates". The names are
+    counted from the rows the action already holds (no query), by the species list's rule; the stored maps of
+    museums and places (AdvancedSearchAction.getGoogleMap) keep their line."""
+    java = read("src/org/calacademy/antweb/Map.java")
+    assert "public static String namesLine(int names, String line)" in java
+    assert '"%,d %s: "' in java and '"name" : "names"' in java, "the names are not written with separators or the singular"
+    action = read("src/org/calacademy/antweb/search/MapResultsAction.java")
+    assert "public static int namesMapped(" in action and "AdvancedSearchResults.countsAsSpecies(item)" in action
+    assert "map.setSubtitle(Map.namesLine(namesMapped(" in action
+    body = action[action.index("public static int namesMapped("):]
+    body = body[:body.index("\n    }\n")]
+    assert "connection" not in body and "Statement" not in body, "the names count asks the database"
+    # only the maps of a search: both callers of a search's map ask for the names, the stored maps do not
+    assert "getMap(results.getResults(), null, null, resultRank, output, title, true, connection)" in read("src/org/calacademy/antweb/search/SearchAction.java")
+    assert "getMap(searchResults, null, null, resultRank, output, title, connection)" in read("src/org/calacademy/antweb/search/AdvancedSearchAction.java")
+    assert 'id=\\"map_summary\\"' in read("web/maps/googleMapInclude.jsp")
+
+
 def test_a_search_with_no_results_says_what_was_searched_and_gives_hints():
     """Item 11: "Sorry, nothing matches your request." and nothing else. The page says what was searched, offers Edit
     search, and gives hints when they apply (a date that is only a year, a collector written with initials)."""
