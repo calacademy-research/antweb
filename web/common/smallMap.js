@@ -78,5 +78,26 @@ var AntwebSmallMap = (function () {
     }); };
     if (watch) watch.observe(box); else box._draw();
   }
-  return { draw: draw, withLeaflet: withLeaflet, DOT: DOT, MARKER: MARKER };
+  // A page with more map points than its one query reads (ImageRowMaps.MAX_POINTS; Madagascar by species): the rows
+  // left out say so, and one line above the first row counts them (taxonomicPageImages-body.jsp, 2026-12-22; was
+  // "Map not loaded: this page has too many places for its small maps", which read as broken).
+  // Test: tests/unit/test_small_map_not_shown.py.
+  var NOT_SHOWN = 'Map not shown here: this page has too many map points to load at once.';
+  // The rows (their keys, in page order) without a map on a page whose data was cut; none when nothing was cut:
+  // a row without places then has no georeferenced specimens in the place.
+  function notShownKeys(data, rowKeys) {
+    if (!data || !data.cut) return [];
+    var points = data.points || {};
+    return (rowKeys || []).filter(function (k) { return !(points[k] && points[k].length); });
+  }
+  // "412 of the 1,219 maps on this page are not shown, because ..."; null when every map is shown
+  function notShownNotice(n, m) {
+    if (!(n > 0)) return null;
+    function num(x) { return Number(x).toLocaleString('en-US'); }
+    return num(n) + ' of the ' + num(m) + ' maps on this page ' + (n === 1 ? 'is' : 'are') + ' not shown, because the page has'
+      + ' too many map points to load at once. Use Bigger map on ' + (n === 1 ? 'that row' : 'those rows')
+      + ', or choose a smaller place or one genus.';
+  }
+  return { draw: draw, withLeaflet: withLeaflet, DOT: DOT, MARKER: MARKER,
+    NOT_SHOWN: NOT_SHOWN, notShownKeys: notShownKeys, notShownNotice: notShownNotice };
 })();
