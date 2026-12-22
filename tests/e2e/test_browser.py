@@ -2618,6 +2618,31 @@ def test_map_comparison_back_link_leads_to_the_taxon(desktop):
         page.close()
 
 
+def test_old_name_specimens_tab_leads_on(desktop):
+    """Staging 2026-12-22 (visitor): the Specimens tab of a name no longer in use ("Ochetellus itoi abbotti", a
+    synonym of Ochetellus glaber) said only "No Specimens". It links to the specimens of the current name and to the
+    type search of this name."""
+    page = _open_settled(desktop, "/browse.do?subfamily=dolichoderinae&genus=ochetellus&species=itoi&subspecies=abbotti&rank=subspecies")
+    try:
+        current = page.locator("#current_name_specimens")
+        assert current.count() == 1, "no link to the current name under No Specimens"
+        assert current.inner_text().strip() == "Specimens are filed under the current name: Ochetellus glaber"
+        types = page.locator("#old_name_types")
+        assert types.inner_text().strip() == "Type specimens of Ochetellus itoi abbotti"
+        q = parse_qs(urlsplit(types.get_attribute("href")).query)
+        assert q.get("typeOf") == ["Ochetellus itoi abbotti"] and q.get("output") == ["list"], types.get_attribute("href")
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            types.click()
+        assert "Type of Ochetellus itoi abbotti" in page.locator("#search_summary_text").inner_text()
+        page.go_back(wait_until="domcontentloaded")
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.locator("#current_name_specimens").click()
+        assert "browse.do" in page.url and "glaber" in page.url.lower(), page.url
+        assert "Ochetellus glaber" in page.title(), page.title()
+    finally:
+        page.close()
+
+
 def test_views_of_ticked_species_lead_back_to_the_whole_search(desktop):
     """C13: after ticking species and opening the map, every view says it shows the ticked names only and links
     back to the species list of the whole search."""

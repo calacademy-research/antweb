@@ -325,4 +325,25 @@ public class TaxonPagesTest extends TestCase {
         assertEquals("Alpha", children.get(0).getName());
         assertEquals("fusca", children.get(2).getName());
     }
+
+    /** 2026-12-22 (visitor on staging): the Specimens tab of a name no longer in use said only "No Specimens". */
+    public void testOldNameWithoutSpecimensLeadsToTheCurrentNameAndToItsTypes() {
+        String html = TaxonPages.oldNameSpecimenLinks("https://x.org", "subspecies", 0, "synonym",
+            "dolichoderinaeochetellus itoi abbotti", "Ochetellus itoi abbotti", "dolichoderinaeochetellus glaber", "Ochetellus glaber");
+        assertTrue(html, html.contains("id=\"current_name_specimens\" href=\"https://x.org/browse.do?taxonName=dolichoderinaeochetellus+glaber\""));
+        assertTrue(html, html.contains(">Specimens are filed under the current name: Ochetellus glaber</a>"));
+        assertTrue(html, html.contains("id=\"old_name_types\""));
+        assertTrue(html, html.contains("/advancedSearch.do?searchMethod=advancedSearch&amp;advanced=true&amp;typeOf=Ochetellus+itoi+abbotti&amp;resultRank=specimen&amp;output=list"));
+        assertTrue(html, html.contains(">Type specimens of Ochetellus itoi abbotti</a>"));
+        // the type search takes the cleaned name: no subgenus, no dagger
+        assertTrue(TaxonPages.oldNameSpecimenLinks("", "species", 0, "synonym", "formicinaecamponotus foo", "\u2020Camponotus (Myrmoturba) foo",
+            "formicinaecamponotus bar", "Camponotus bar").contains("typeOf=Camponotus+foo&amp;"));
+        // nothing for a valid name, a name with specimens, a genus, a name without a current name or that is its own
+        assertEquals("", TaxonPages.oldNameSpecimenLinks("", "species", 0, "valid", "a b", "A b", "a c", "A c"));
+        assertEquals("", TaxonPages.oldNameSpecimenLinks("", "species", 3, "synonym", "a b", "A b", "a c", "A c"));
+        assertEquals("", TaxonPages.oldNameSpecimenLinks("", "genus", 0, "synonym", "a", "A", "b", "B"));
+        assertEquals("", TaxonPages.oldNameSpecimenLinks("", "species", 0, "synonym", "a b", "A b", " ", ""));
+        assertEquals("", TaxonPages.oldNameSpecimenLinks("", "species", 0, "synonym", "a b", "A b", "A B", "A b"));
+        assertTrue(TaxonPages.oldNameSpecimenLinks("", "species", 0, "synonym", "a b", "A <b>", "a c", "A <c>").contains("A &lt;c&gt;"));
+    }
 }
