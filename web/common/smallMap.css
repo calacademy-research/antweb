@@ -1,0 +1,20 @@
+/* The fourth image of an image row: the switch between the label and a map, and the small map itself. One look on
+   View images (search/compareImages-body.jsp, the head of its last column) and on the Images tab of a place
+   (taxonomicPageImages-body.jsp, "Fourth image:"). The switch is buttons on View images (the page redraws) and links
+   on a place (the choice is a parameter of the address); the one chosen is aria-pressed or aria-current.
+   Test: tests/unit/test_place_images_fourth_map.py. */
+.fourth_switch { display:inline-flex; flex-wrap:wrap; gap:0; font-weight:normal; vertical-align:middle; }
+.fourth_switch a, .fourth_switch button { font:inherit; font-size:12px; line-height:1.5; padding:2px 8px; border:1px solid #556b83; background:#fff; color:#253035 !important; cursor:pointer; text-decoration:none !important; }
+.fourth_switch > * + * { border-left:0; }
+.fourth_switch > *:first-child { border-radius:4px 0 0 4px; }
+.fourth_switch > *:last-child { border-radius:0 4px 4px 0; }
+.fourth_switch [aria-pressed="true"], .fourth_switch [aria-current="true"] { background:#556b83; color:#fff !important; }
+#fourth_image { clear:both; display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; padding:6px 0 2px; }
+@media (max-width: 700px) { #fourth_image .fourth_switch a { padding:8px 12px; } }
+/* the map in the place of the label: the size of the row's images */
+.row_map_cell { cursor:default; text-align:left; color:#333; }
+.row_map { width:225px; height:169px; max-width:100%; background:#eef2f5; position:relative; z-index:0; }
+.row_map .row_map_note { display:flex; height:100%; align-items:center; justify-content:center; color:#767676; font-size:12px; text-align:center; padding:4px; box-sizing:border-box; }
+.row_map .leaflet-control-zoom a { width:20px; height:20px; line-height:20px; font-size:14px; }
+.row_map .leaflet-control-zoom { margin:0 4px 16px 0; }
+.row_map_link { font-size:11px; padding:2px 4px; }

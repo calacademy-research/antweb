@@ -100,6 +100,20 @@
 	<%@ include file="/common/casteViewsDisplay.jsp" %>
 
     </div>
+<%  // Fourth image (Brian Fisher, 2026-12-22, from the page of Mayotte): with Shot "All" each row shows head, profile,
+    // dorsal and the label; this puts a small map of the row's species (or genus) within the place in the label's
+    // place. The choice is in the address (fourth=map; Label when it names none). Species and genus views only
+    // (ImageRowMaps.offered); the words and the look of View images' fourth column (common/smallMap.css).
+    String fourthPlace = ImageRowMaps.placeCondition(overview == null ? null : overview.getSearchCriteria());
+    if (ImageRowMaps.offered(thumb_choice, pageRank, fourthPlace)) {
+      String fourthNow = ImageRowMaps.fourth(request.getParameter(ImageRowMaps.FOURTH));
+      String fourthTarget = HttpUtil.getTargetMinusParam(request, ImageRowMaps.FOURTH);
+      String fourthOn = " aria-current=\"true\""; %>
+    <link rel="stylesheet" type="text/css" href="<%= AntwebProps.getDomainApp() %><%= org.calacademy.antweb.util.Asset.url(application, "/common/smallMap.css") %>">
+    <div id="fourth_image" role="group" aria-label="Fourth image"><span>Fourth image:</span>
+      <span class="fourth_switch"><a id="fourth_label" href="<%= Html.escAttr(fourthTarget) %>" rel="nofollow"<%= ImageRowMaps.LABEL.equals(fourthNow) ? fourthOn : "" %> title="The specimen's label">Label</a><a id="fourth_map" href="<%= Html.escAttr(fourthTarget + "&fourth=map") %>" rel="nofollow"<%= ImageRowMaps.MAP.equals(fourthNow) ? fourthOn : "" %> title="A small map of where each <%= Rank.GENUS.equals(pageRank) ? "genus" : "species" %> was collected here"><%= ImageRowMaps.mapLabel(pageRank) %></a></span>
+    </div>
+<%  } %>
     <div class="clear"></div>
   </div>
 
@@ -166,5 +180,27 @@
 
 <input type="text" id="imaged_taxa_count" value="<%= imgCount %>" />
 <div class="clear"></div>
+<%  // The small maps of the rows (fourth=map): the places of every row from one query (TaxaPageAction,
+    // ImageRowMaps.load), drawn as each row scrolls into view (common/smallMap.js, as View images).
+    String rowMapsJson = (String) request.getAttribute("rowMapsJson");
+    if (rowMapsJson != null) { %>
+<script id="row_maps_data" type="application/json"><%= rowMapsJson %></script>
+<script src="<%= AntwebProps.getDomainApp() %><%= org.calacademy.antweb.util.Asset.url(application, "/common/smallMap.js") %>"></script>
+<script>
+(function () {
+  var data = JSON.parse(document.getElementById('row_maps_data').textContent);
+  var boxes = document.querySelectorAll('.row_map');
+  for (var i = 0; i < boxes.length; i++) {
+    var box = boxes[i], pts = (data.points || {})[box.getAttribute('data-key')];
+    if (pts && pts.length) { AntwebSmallMap.draw(box, { points: pts, zoomOne: 8 }); continue; }
+    var note = document.createElement('div');
+    note.className = 'row_map_note';
+    // cut: the page has more places than its maps hold; the names after the last one read have no map here
+    note.textContent = data.cut ? 'Map not loaded: this page has too many places for its small maps. Open Bigger map.' : 'No georeferenced specimens here';
+    box.appendChild(note);
+  }
+})();
+</script>
+<%  } %>
 <%@ include file="/common/imagesDefinition.jsp" %>
 </div>

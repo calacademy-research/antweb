@@ -84,12 +84,7 @@
 #compare_images .ci_rows { padding:0 6px 6px; }
 #compare_images .ci_srow { display:grid; grid-template-columns:minmax(120px, 170px) repeat(var(--ci-n, 3), var(--ci-w, 240px)); gap:4px 6px; align-items:start; padding:6px 0; border-bottom:1px solid #e4e4e4; }
 /* The fourth column (Brian Fisher 19 Dec): the label, a map of the specimen or a map of its species, switched in its head */
-#ci_extra { display:inline-flex; gap:0; font-weight:normal; }
-#ci_extra button { font:inherit; font-size:12px; padding:2px 8px; border:1px solid #556b83; background:#fff; color:#253035; cursor:pointer; }
-#ci_extra button + button { border-left:0; }
-#ci_extra button:first-child { border-radius:4px 0 0 4px; }
-#ci_extra button:last-child { border-radius:0 4px 4px 0; }
-#ci_extra button[aria-pressed="true"] { background:#556b83; color:#fff; }
+/* the switch's look (.fourth_switch) is shared with the Images tab of a place: common/smallMap.css */
 #compare_images .ci_map { width:100%; aspect-ratio:4/3; background:#eef2f5; position:relative; z-index:0; }   /* z-index: the map stays under the head row */
 #compare_images .ci_map .ci_mapnote { display:flex; height:100%; align-items:center; justify-content:center; color:#767676; font-size:12px; text-align:center; padding:4px; }
 #compare_images_page .ci_quiet { font:inherit; font-size:12px; background:none; border:0; padding:0; color:#3b5f8a; text-decoration:underline; cursor:pointer; }
@@ -129,6 +124,9 @@
   #ci_enlarged button { min-height:40px; }
 }
 </style>
+<%-- the switch of the fourth column and its small maps, shared with the Images tab of a place (2026-12-22) --%>
+<link rel="stylesheet" type="text/css" href="<%= AntwebProps.getDomainApp() %><%= org.calacademy.antweb.util.Asset.url(application, "/common/smallMap.css") %>">
+<script src="<%= AntwebProps.getDomainApp() %><%= org.calacademy.antweb.util.Asset.url(application, "/common/smallMap.js") %>"></script>
 
 <div id="page_contents">
 <div id="compare_images_page">
@@ -424,6 +422,7 @@
       var xh = el('div', null);
       var sw = el('div', null);
       sw.id = 'ci_extra';
+      sw.className = 'fourth_switch';
       sw.setAttribute('role', 'group');
       sw.setAttribute('aria-label', 'Last column');
       EXTRAS.forEach(function (x) {
@@ -523,23 +522,7 @@
     }
     // The maps of the fourth column: Leaflet (as the site's other maps), loaded on the first map; each map is drawn
     // when its row scrolls into view, without wheel zoom (the page scrolls). A link under it opens the big map.
-    var leafletWaiting = null;
-    function withLeaflet(cb) {
-      if (window.L && window.L.map) { cb(); return; }
-      if (leafletWaiting) { leafletWaiting.push(cb); return; }
-      leafletWaiting = [cb];
-      var css = document.createElement('link');
-      css.rel = 'stylesheet';
-      css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-      document.head.appendChild(css);
-      var js = document.createElement('script');
-      js.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-      js.onload = function () { var w8 = leafletWaiting; leafletWaiting = null; w8.forEach(function (f) { f(); }); };
-      document.head.appendChild(js);
-    }
-    var mapWatch = 'IntersectionObserver' in window ? new IntersectionObserver(function (seen) {
-      seen.forEach(function (s) { if (s.isIntersecting) { mapWatch.unobserve(s.target); s.target._draw(); } });
-    }, { rootMargin: '300px' }) : null;
+    // Drawn by common/smallMap.js (AntwebSmallMap), shared with the Images tab of a place (2026-12-22).
     function mapCell(r) {
       var cell = el('div', 'ci_scell');
       var m = el('div', 'ci_map');
@@ -548,20 +531,7 @@
       var note = extra === 'ms' ? (r.point ? null : 'Not georeferenced')
         : (!r.taxonName ? 'No species name' : pts.length ? null : 'No georeferenced specimens of this species');
       if (note) m.appendChild(el('div', 'ci_mapnote', note));
-      else {
-        m._draw = function () { withLeaflet(function () {
-          // the zoom control bottom right and small (the style): top left it covered the specimen's marker
-          var map = L.map(m, { scrollWheelZoom: false, zoomControl: false, attributionControl: true });
-          L.control.zoom({ position: 'bottomright' }).addTo(map);
-          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '\u00a9 OpenStreetMap' }).addTo(map);
-          var b = [];
-          pts.forEach(function (p) { L.circleMarker(p, { radius: 3, weight: 1, color: '#33475b', fillColor: '#6b8fb3', fillOpacity: 0.8 }).addTo(map); b.push(p); });
-          if (r.point) { L.circleMarker(r.point, { radius: 5, weight: 2, color: '#fff', fillColor: '#c62828', fillOpacity: 1 }).addTo(map).bindTooltip(r.code.toUpperCase()); b.push(r.point); }
-          if (b.length === 1) map.setView(b[0], extra === 'ms' ? 6 : 5);
-          else map.fitBounds(b, { padding: [12, 12], maxZoom: 8 });
-        }); };
-        if (mapWatch) mapWatch.observe(m); else m._draw();
-      }
+      else AntwebSmallMap.draw(m, { points: pts, marker: r.point || null, markerTip: r.code.toUpperCase(), zoomOne: extra === 'ms' ? 6 : 5 });
       var link = el('div', 'ci_scap');
       var big = el('a', null, 'Bigger map');
       big.href = data.app + (extra === 'ms' ? '/bigMap.do?specimen=' + encodeURIComponent(r.code)

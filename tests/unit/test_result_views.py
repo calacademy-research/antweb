@@ -204,7 +204,10 @@ def test_view_images_scrolls_with_the_page_inside_the_window():
     assert "box.classList.add('ci_view')" in page
     assert "function fitW()" in page and "function place()" in page, "the columns are not fitted to the window"
     assert "document.documentElement.clientWidth" in page
-    assert "zoomControl: false" in page and "L.control.zoom({ position: 'bottomright' })" in page
+    # the small maps are drawn by common/smallMap.js since 2026-12-22 (shared with the Images tab of a place)
+    maps = read("web/common/smallMap.js")
+    assert "AntwebSmallMap.draw(" in page
+    assert "zoomControl: false" in maps and "L.control.zoom({ position: 'bottomright' })" in maps
     assert "ci_nozoom" in page and ".ci_nozoom .leaflet-control-zoom" in src
 
 

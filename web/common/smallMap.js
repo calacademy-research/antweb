@@ -1,0 +1,46 @@
+/* The small maps of image rows: View images' last column (search/compareImages-body.jsp: a map of the specimen or of
+   its species) and the Images tab of a place with "Fourth image: Map" (taxonomicPageImages-body.jsp: the species or
+   genus within the place). Leaflet, as the site's other maps, loaded with the first map; each map is drawn when its
+   row scrolls into view, without wheel zoom (the page scrolls) and without a key: a small map shows places only.
+   AntwebSmallMap.draw(box, {points: [[lat, lon], ...], marker: [lat, lon] or null, markerTip: text, zoomOne: zoom
+   level when there is one place}). Test: tests/unit/test_place_images_fourth_map.py. */
+var AntwebSmallMap = (function () {
+  var waiting = null;
+  function withLeaflet(cb) {
+    if (window.L && window.L.map) { cb(); return; }
+    if (waiting) { waiting.push(cb); return; }
+    waiting = [cb];
+    var css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+    document.head.appendChild(css);
+    var js = document.createElement('script');
+    js.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+    js.onload = function () { var w8 = waiting; waiting = null; w8.forEach(function (f) { f(); }); };
+    document.head.appendChild(js);
+  }
+  var watch = 'IntersectionObserver' in window ? new IntersectionObserver(function (seen) {
+    seen.forEach(function (s) { if (s.isIntersecting) { watch.unobserve(s.target); s.target._draw(); } });
+  }, { rootMargin: '300px' }) : null;
+  function draw(box, o) {
+    var pts = o.points || [];
+    box._draw = function () { withLeaflet(function () {
+      // the zoom control bottom right and small (the page's style): top left it covered a marker
+      var map = L.map(box, { scrollWheelZoom: false, zoomControl: false, attributionControl: true });
+      L.control.zoom({ position: 'bottomright' }).addTo(map);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '\u00a9 OpenStreetMap' }).addTo(map);
+      var b = [];
+      pts.forEach(function (p) { L.circleMarker(p, { radius: 3, weight: 1, color: '#33475b', fillColor: '#6b8fb3', fillOpacity: 0.8 }).addTo(map); b.push(p); });
+      if (o.marker) {
+        var m = L.circleMarker(o.marker, { radius: 5, weight: 2, color: '#fff', fillColor: '#c62828', fillOpacity: 1 }).addTo(map);
+        if (o.markerTip) m.bindTooltip(o.markerTip);
+        b.push(o.marker);
+      }
+      if (!b.length) return;
+      if (b.length === 1) map.setView(b[0], o.zoomOne || 5);
+      else map.fitBounds(b, { padding: [12, 12], maxZoom: 8 });
+    }); };
+    if (watch) watch.observe(box); else box._draw();
+  }
+  return { draw: draw, withLeaflet: withLeaflet };
+})();

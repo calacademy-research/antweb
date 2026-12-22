@@ -1,0 +1,198 @@
+package org.calacademy.antweb;
+
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.Predicate;
+
+import com.google.gson.Gson;
+
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
+
+import org.calacademy.antweb.home.SpecimenDb;
+import org.calacademy.antweb.search.AdvancedSearch;
+import org.calacademy.antweb.util.DBUtil;
+
+/**
+ * The Images tab of a place (taxonomicPage.do?images=true), Shot "All": the fourth image of each row is the label, or
+ * a small map of the row's species or genus within the place (Brian Fisher, 2026-12-22, from the page of Mayotte).
+ * The choice is in the address (fourth=map; Label when the address names none). Offered on the species and genus
+ * views of a country, adm1, bioregion, region or subregion; not on the subfamily view (a subfamily's map of a place
+ * is nearly the place's map), and not for a project or a museum, whose specimens are not those of a place.
+ *
+ * The maps of ONE page come from ONE query: the places of the place's georeferenced specimens, by taxon name (species
+ * view) or genus (genus view), each place once, rounded to 0.01 degree; a place with more than MAX_POINTS such places
+ * is read again at 0.1 degree, and beyond that the names not read say so. The page draws the maps in the browser
+ * (web/common/smallMap.js, the small maps of View images), each when its row scrolls into view.
+ * Tests: ImageRowMapsTest, tests/unit/test_place_images_fourth_map.py, tests/e2e/test_compare_images.py.
+ */
+public final class ImageRowMaps {
+
+    private static final Log s_log = LogFactory.getLog(ImageRowMaps.class);
+
+    private ImageRowMaps() { }
+
+    /** The parameter of the choice. */
+    public static final String FOURTH = "fourth";
+    public static final String LABEL = "label";
+    public static final String MAP = "map";
+
+    /** Places kept for one page. */
+    public static final int MAX_POINTS = 20000;
+
+    /** The fourth image the address asks for: map, else label. */
+    public static String fourth(String param) {
+        return param != null && MAP.equals(param.trim().toLowerCase(Locale.ROOT)) ? MAP : LABEL;
+    }
+
+    /** The words of the Map choice, as View images names its maps: "Map of species", "Map of genus"; null for a rank
+     *  that has no map choice (subfamily). */
+    public static String mapLabel(String rank) {
+        if (Rank.SPECIES.equals(rank)) return "Map of species";
+        if (Rank.GENUS.equals(rank)) return "Map of genus";
+        return null;
+    }
+
+    /** The switch is offered: Shot "All" (the view with a fourth image), a species or genus view, a place with specimens of its own. */
+    public static boolean offered(String shot, String rank, String placeCondition) {
+        return "a".equals(shot) && mapLabel(rank) != null && placeCondition != null;
+    }
+
+    /**
+     * The specimens (alias sp) collected in a place, from its search criteria (Overviewable.getSearchCriteria(), not
+     * URL-encoded: "subregion=Eastern Africa&country=Mayotte", "country=Madagascar&adm1=Toliara", "bioregion=Malagasy",
+     * "region=Africa"), as Advanced Search reads the same fields: an island country by specimen.island_country; a
+     * region or subregion (without a country) by its countries. null for a place without such a field (a project, a museum).
+     */
+    public static String placeCondition(String searchCriteria, Predicate<String> isIsland) {
+        if (searchCriteria == null) return null;
+        Map<String, String> f = new LinkedHashMap<>();
+        for (String part : searchCriteria.split("&")) {
+            int eq = part.indexOf('=');
+            if (eq <= 0) continue;
+            String value = part.substring(eq + 1).trim();
+            if (!value.isEmpty() && !"null".equals(value)) f.put(part.substring(0, eq), value);
+        }
+        List<String> terms = new ArrayList<>();
+        String country = f.get("country");
+        if (country != null) {
+            boolean island = isIsland != null && isIsland.test(country);
+            terms.add((island ? "sp.island_country = " : "sp.country = ") + DBUtil.sqlLiteral(country));
+        }
+        if (f.get("adm1") != null && country != null) terms.add("sp.adm1 = " + DBUtil.sqlLiteral(f.get("adm1")));
+        if (f.get("bioregion") != null) terms.add("sp.bioregion = " + DBUtil.sqlLiteral(f.get("bioregion")));
+        if (country == null && terms.isEmpty()) {
+            String region = AdvancedSearch.regionCondition(f.get("region"), f.get("subregion"));
+            if (region != null) terms.add(region);
+        }
+        return terms.isEmpty() ? null : String.join(" and ", terms);
+    }
+
+    /** The place's condition, islands as the site knows them (GeolocaleMgr). */
+    public static String placeCondition(String searchCriteria) {
+        return placeCondition(searchCriteria, org.calacademy.antweb.util.GeolocaleMgr::isIsland);
+    }
+
+    /** The key of a row in the page's map data: a species row its taxon name, a genus row its genus, lower case. */
+    public static String key(String rank, String taxonName, String genus) {
+        String k = Rank.GENUS.equals(rank) ? genus : taxonName;
+        return k == null ? "" : k.trim().toLowerCase(Locale.ROOT);
+    }
+
+    /** The places of a page's rows, read in the order of their keys. No database. */
+    public static final class Points {
+        private final int max;
+        private final Map<String, LinkedHashSet<List<Double>>> points = new LinkedHashMap<>();
+        private int count = 0;
+        private boolean cut = false;
+        private String last = null;
+        private double grid = 0.01;
+
+        public Points(int max) {
+            this.max = max;
+        }
+
+        /** One place of a key; false when the limit is reached: the key being read is dropped (its places were not all read). */
+        public boolean add(String key, double lat, double lon) {
+            if (cut || key == null) return false;
+            String k = key.trim().toLowerCase(Locale.ROOT);
+            if (count >= max) {
+                cut = true;
+                if (k.equals(last)) points.remove(k);   // read in part: not shown as if it were whole
+                return false;
+            }
+            if (points.computeIfAbsent(k, x -> new LinkedHashSet<>()).add(java.util.Arrays.asList(lat, lon))) ++count;
+            last = k;
+            return true;
+        }
+
+        public boolean isCut() { return cut; }
+        public int count() { return count; }
+        public java.util.Set<String> keys() { return points.keySet(); }
+        public void setGrid(double grid) { this.grid = grid; }
+
+        /** {"points": {key: [[lat, lon], ...]}, "cut": true when some keys were not read, "grid": degrees}; safe in a script element. */
+        public String toJson() {
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("points", points);
+            data.put("cut", cut);
+            data.put("grid", grid);
+            return new Gson().toJson(data);
+        }
+    }
+
+    /** The one query of a page: key, latitude, longitude, each place once, by key. decimals: 2 (0.01 degree) or 1. */
+    public static String query(String rank, String placeCondition, int decimals, int limit) {
+        String key = Rank.GENUS.equals(rank) ? "lower(sp.genus)" : "sp.taxon_name";
+        return "select " + key + ", round(sp.decimal_latitude, " + decimals + "), round(sp.decimal_longitude, " + decimals + ")"
+            + " from specimen as sp where " + SpecimenDb.getFlagCriteria() + " and " + placeCondition
+            + " and sp.decimal_latitude is not null and sp.decimal_longitude is not null"
+            + (Rank.GENUS.equals(rank) ? " and sp.genus is not null and sp.genus != ''" : "")
+            + " group by 1, 2, 3 order by 1 limit " + limit;
+    }
+
+    /**
+     * The places of every species (or genus) of the place: one query; a second, at 0.1 degree, when the first finds
+     * more than MAX_POINTS. A failure gives null: the page then shows the labels, never an error.
+     */
+    public static Points load(Connection connection, String rank, String placeCondition) {
+        if (mapLabel(rank) == null || placeCondition == null) return null;
+        String query = null;
+        try (Statement stmt = connection.createStatement()) {
+            stmt.setQueryTimeout(30);
+            Points points = null;
+            for (int decimals = 2; decimals >= 1; decimals--) {
+                points = new Points(MAX_POINTS);
+                points.setGrid(decimals == 2 ? 0.01 : 0.1);
+                query = query(rank, placeCondition, decimals, MAX_POINTS + 1);
+                java.util.Date startTime = new java.util.Date();
+                try (ResultSet rset = stmt.executeQuery(query)) {
+                    while (rset.next()) {
+                        if (!points.add(rset.getString(1), rset.getDouble(2), rset.getDouble(3))) break;
+                    }
+                }
+                DBUtil.profileQuery("ImageRowMaps.load", startTime, query);
+                if (!points.isCut()) break;
+            }
+            return points;
+        } catch (SQLException e) {
+            s_log.warn("load() e:" + e + " query:" + query);
+            return null;
+        }
+    }
+
+    /** Head, profile and dorsal of a row's images as Taxon.getImagesSorted("h|h1,p|p1,d|d1,l|l1,*", true) lists them:
+     *  its first three places (a missing view is a blank the page skips); the label and further shots are left out. */
+    public static <T> List<T> antShots(List<T> sorted) {
+        if (sorted == null) return new ArrayList<>();
+        return new ArrayList<>(sorted.subList(0, Math.min(3, sorted.size())));
+    }
+}
