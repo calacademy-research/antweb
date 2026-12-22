@@ -46,6 +46,20 @@ public final class DownloadLimits {
         return "This download is limited to " + count(MAX_RECORDS) + " records (" + count(matching) + " match). " + CONTACT;
     }
 
+    /**
+     * "/20261222-101500-22-Madagascar-formicinaecamponotus-<token>.txt": the file of a taxon page's Download. The
+     * login id, or "visitor" for a visitor without a login (2026-12-22); the place and the taxon with nothing but
+     * letters, digits, dot, dash and underscore; the token makes the name impossible to guess.
+     */
+    public static String taxonFileName(String stamp, Integer loginId, String overviewName, String taxonName, String token) {
+        return "/" + stamp + "-" + (loginId == null ? "visitor" : loginId.toString()) + "-" + fileNamePart(overviewName)
+            + "-" + fileNamePart(taxonName) + "-" + token + ".txt";
+    }
+
+    private static String fileNamePart(String name) {
+        return name == null ? "" : name.replaceAll("[^A-Za-z0-9._-]", "_");
+    }
+
     /** 141728 as "141,728". */
     public static String count(int n) {
         return NumberFormat.getIntegerInstance(Locale.US).format(n);

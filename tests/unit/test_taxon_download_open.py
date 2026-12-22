@@ -65,6 +65,7 @@ def test_the_box_no_longer_tells_a_visitor_to_log_in():
 def test_the_page_says_when_the_file_will_not_hold_every_specimen():
     box = read("web/common/data_download_overlay.jsp")
     tools = read("web/common/pageToolLinks.jsp")
+    assert 'if (Utility.notBlank(taxon.getGenus())) { %>' in tools, "Download is offered for a taxon with a genus only"
     for name, src in (("the box", box), ("the Download tool", tools)):
         assert "VisitorLimits.downloadNote(" in src, name + " does not say that the file is cut"
         assert "VisitorLimits.downloadCap(" in src, name
@@ -80,14 +81,15 @@ def test_the_page_says_when_the_file_will_not_hold_every_specimen():
 
 def test_the_tests_and_documents_follow():
     exp = read("tests/e2e/expectations.json")
-    assert '"/getSpecimenList": "message"' in exp, "an anonymous getSpecimenList.do answers with a message, not the log-in page"
+    # without a taxon the action answers one plain line ("Invalid taxon name.", common/justMessage.jsp), not the log-in page
+    assert '"/getSpecimenList": "ok"' in exp, "an anonymous getSpecimenList.do no longer gets the log-in page"
     e2e = read("tests/e2e/test_download_guards.py")
     assert "def test_a_visitor_downloads_a_genus_of_a_country(" in e2e
     guide = read("docs/guides/downloads.md")
     row = [l for l in guide.splitlines() if "`getSpecimenList.do`" in l and l.startswith("|")][0]
     assert "Login needed" not in row and "No login" in row
     catalog = [l for l in read("docs/catalog/actions.md").splitlines() if l.startswith("| `/getSpecimenList.do`")][0]
-    assert "needs a login" not in catalog and "| logged-in |" not in catalog
+    assert "needs a login" not in catalog and "| logged-in |" not in catalog and "| public | - | ok |" in catalog
 
 
 if __name__ == "__main__":

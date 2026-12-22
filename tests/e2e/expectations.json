@@ -73,7 +73,7 @@
   "/geolocaleMgr": "login",
   "/getComparison": "message",
   "/getSearchList": "message",
-  "/getSpecimenList": "login",
+  "/getSpecimenList": "ok",
   "/group": "ok",
   "/groups": "ok",
   "/imageUploadReport": "login",

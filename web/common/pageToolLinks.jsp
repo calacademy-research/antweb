@@ -82,7 +82,14 @@
             <div class="tool_label"><a id="taxon_field_guide" href="<%= fieldGuideUrl %>?<%= fieldGuideParams %><%= overview.getParams() %>&rank=<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.url(ptRank)) %><%= coming_from %>">Field guide</a></div>
 <% } %>
 <% if (Utility.notBlank(taxon.getGenus())) { %>
-            <div class="tool_label"><span id="download_data" onclick="loadTabData('<%= util.getDomainApp() %>', 'getSpecimenList.do?<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.js(overview.getParams())) %>&taxonName=<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.js(taxon.getTaxonName())) %>'); return false;">Download</span></div>
+<%   // Open to visitors (2026-12-22). When the taxon has more specimens here than the file holds, the tool says so
+     // before the click (VisitorLimits.downloadNote; the same line is in the box, data_download_overlay.jsp).
+     Login ptDownloadLogin = LoginMgr.getAccessLogin(request);
+     String ptDownloadNote = org.calacademy.antweb.util.VisitorLimits.downloadNote(org.calacademy.antweb.util.VisitorLimits.TAXON,
+         taxon.getTaxonSet() == null ? 0 : taxon.getTaxonSet().getSpecimenCount(),
+         org.calacademy.antweb.util.VisitorLimits.downloadCap(ptDownloadLogin != null, LoginMgr.isAdmin(ptDownloadLogin)));
+     if (ptDownloadNote == null) ptDownloadNote = "A tab-delimited file of the specimens of this taxon"; %>
+            <div class="tool_label"><span id="download_data" title="<%= org.calacademy.antweb.util.Html.escAttr(ptDownloadNote) %>" onclick="loadTabData('<%= util.getDomainApp() %>', 'getSpecimenList.do?<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.js(overview.getParams())) %>&taxonName=<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.js(taxon.getTaxonName())) %>'); return false;">Download</span></div>
 <% }
 
   if (LoginMgr.isAdmin(request)) {

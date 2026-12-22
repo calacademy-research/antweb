@@ -22,9 +22,11 @@ import org.apache.commons.logging.LogFactory;
  * Writes a tab-delimited file of the specimens of the taxon on that page and returns a link to it
  * (shown in the download box, an iframe).
  *
- * Limits (Brian Fisher, 2026-10-21; DownloadLimits, docs/guides/downloads.md): login required; a
+ * Limits (Brian Fisher, 2026-10-21; DownloadLimits, docs/guides/downloads.md): a
  * genus, species or subspecies only (no family or subfamily files); at most 5,000 specimens
- * (administrators: no cap). A place page gives only the specimens collected in that place
+ * (administrators: no cap). Open to visitors without a login since 2026-12-22 (Brian Fisher, 21 Dec 2026: a login
+ * only where a tool is costly), at the same cap (VisitorLimits.downloadCap), a few visitors at a time
+ * (DownloadLimiter) and under a file name without a login id. A place page gives only the specimens collected in that place
  * (SpecimenDb.getDownloadFromWhere); before, it gave every specimen, worldwide, of the names on
  * the place's list.
  */
@@ -42,13 +44,9 @@ public final class SpecimenListAction extends AntwebAction {
             HttpServletRequest request, HttpServletResponse response)
             throws IOException, ServletException {
 
-        ActionForward a = Check.loginValid(request, mapping);
+        ActionForward a = Check.valid(request, mapping);
         if (a != null) return a;
-        Login accessLogin = LoginMgr.getAccessLogin(request);
-        if (accessLogin == null) {
-            request.setAttribute("message", "Please log in to download data.");
-            return mapping.findForward("justMessage");
-        }
+        Login accessLogin = LoginMgr.getAccessLogin(request);   // null: a visitor
 
         Date startTime = new Date();
         DynaActionForm df = (DynaActionForm) form;
@@ -64,6 +62,13 @@ public final class SpecimenListAction extends AntwebAction {
         // taxonName becomes part of a file name: plain taxon names only (no paths).
         if (taxonName == null || !taxonName.matches("[A-Za-z0-9 ._()-]{1,200}") || taxonName.contains("..")) {
             request.setAttribute("message", "Invalid taxon name.");
+            return mapping.findForward("justMessage");
+        }
+
+        // The file is written with one query a specimen: visitors a few at a time.
+        boolean loggedIn = accessLogin != null;
+        if (!DownloadLimiter.tryAcquire(loggedIn)) {
+            request.setAttribute("message", DownloadLimiter.BUSY);
             return mapping.findForward("justMessage");
         }
 
@@ -98,14 +103,14 @@ public final class SpecimenListAction extends AntwebAction {
                 request.setAttribute("message", "Downloads are not available on this page.");
                 return mapping.findForward("justMessage");
             }
-            int cap = DownloadLimits.capFor(LoginMgr.isAdmin(accessLogin));
+            int cap = VisitorLimits.downloadCap(accessLogin != null, LoginMgr.isAdmin(accessLogin));
             ArrayList<String> codes = specimenDb.getDownloadSpecimenCodes(overview, taxon.getFamily(), taxon.getSubfamily(), taxon.getGenus(), species, subspecies, cap);
 
             new Utility().createDirectory(DIR);
             DownloadLimits.removeOldFiles(new File(AntwebProps.getDocRoot() + DIR), ".txt", System.currentTimeMillis() - KEEP_MILLIS);
-            String fileName = "/" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new Date()) + "-" + accessLogin.getId() + "-"
-                + overview.getName().replaceAll("[^A-Za-z0-9._-]", "_") + "-" + taxonName.replaceAll("[^A-Za-z0-9._-]", "_")
-                + "-" + randomToken() + ".txt";  // not guessable, and two requests in one second no longer share a file
+            String fileName = DownloadLimits.taxonFileName(new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new Date()),
+                accessLogin == null ? null : accessLogin.getId(), overview.getName(), taxonName,
+                randomToken());  // not guessable, and two requests in one second no longer share a file
             String fullPath = AntwebProps.getDocRoot() + DIR + fileName;
             writeFile(codes, fullPath, connection);
 
@@ -125,6 +130,7 @@ public final class SpecimenListAction extends AntwebAction {
         } finally {
             QueryProfiler.profile("specimenList", startTime);
             DBUtil.close(connection, this, dbMethodName);
+            DownloadLimiter.release(loggedIn);
         }
     }
 
