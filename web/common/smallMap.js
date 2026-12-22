@@ -10,10 +10,18 @@
    images, a large place, the map of the specimen)}). Leaflet's map is left on its box as box._antwebMap (for the
    browser tests and the console: box._antwebMap.getZoom(), getCenter()). The map takes the
    size of its box (set by the page's style) and follows it when the window changes; the fit keeps the places clear of
-   the zoom buttons and the attribution (bottom right) and of a link laid over the top left. Test: tests/unit/test_place_images_fourth_map.py. */
+   the zoom buttons and the attribution (bottom right) and of a link laid over the top left. The dots: one style, DOT. Tests: tests/unit/test_place_images_fourth_map.py, test_small_map_dots.py. */
 var AntwebSmallMap = (function () {
   var POINTS_ZOOM_MAX = 8;   // the fit of a row's own places: not closer, so the surroundings show
   var PLACE_ZOOM_MAX = 11;   // the fit of a small place (view): not closer, so a very small island keeps some sea
+  // A place of the species or genus: the red of "Map of specimen", a white outline, large enough to see on a tile of
+  // 190 px (2026-12-22; was grey-blue, 3 px, lost against the map once the maps zoomed in). Leaflet draws the dots
+  // in its overlay pane, above the map tiles and their place names.
+  var RED = '#c62828';
+  var DOT = { radius: 4, weight: 1, color: '#fff', fillColor: RED, fillOpacity: 1 };
+  // The specimen of the row (Map of specimen; on a map of the species, among its dots, with a dark outline).
+  var MARKER = { radius: 5, weight: 2, color: '#fff', fillColor: RED, fillOpacity: 1 };
+  var MARKER_AMONG_DOTS = { radius: 6, weight: 2, color: '#222', fillColor: RED, fillOpacity: 1 };
   var waiting = null;
   function withLeaflet(cb) {
     if (window.L && window.L.map) { cb(); return; }
@@ -41,9 +49,9 @@ var AntwebSmallMap = (function () {
       map.attributionControl.setPrefix(false);   // compact: the source of the map only
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '\u00a9 OpenStreetMap' }).addTo(map);
       var b = [];
-      pts.forEach(function (p) { L.circleMarker(p, { radius: 3, weight: 1, color: '#33475b', fillColor: '#6b8fb3', fillOpacity: 0.8 }).addTo(map); b.push(p); });
+      pts.forEach(function (p) { L.circleMarker(p, DOT).addTo(map); b.push(p); });
       if (o.marker) {
-        var m = L.circleMarker(o.marker, { radius: 5, weight: 2, color: '#fff', fillColor: '#c62828', fillOpacity: 1 }).addTo(map);
+        var m = L.circleMarker(o.marker, pts.length ? MARKER_AMONG_DOTS : MARKER).addTo(map);
         if (o.markerTip) m.bindTooltip(o.markerTip);
         b.push(o.marker);
       }
@@ -70,5 +78,5 @@ var AntwebSmallMap = (function () {
     }); };
     if (watch) watch.observe(box); else box._draw();
   }
-  return { draw: draw, withLeaflet: withLeaflet };
+  return { draw: draw, withLeaflet: withLeaflet, DOT: DOT, MARKER: MARKER };
 })();

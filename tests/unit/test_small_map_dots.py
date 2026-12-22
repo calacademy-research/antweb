@@ -27,10 +27,10 @@ global.window = { L: {
   latLngBounds: () => ({ extend() { return this; } }) } };
 global.L = global.window.L;
 global.setTimeout = () => 0;
-const AntwebSmallMap = new Function('window', fs.readFileSync(process.argv[2], 'utf8') + '; return AntwebSmallMap;')(global.window);
+const AntwebSmallMap = new Function('window', fs.readFileSync(process.argv[1], 'utf8') + '; return AntwebSmallMap;')(global.window);
 const box = () => ({ clientWidth: 190, clientHeight: 190 });
 const out = { DOT: AntwebSmallMap.DOT, MARKER: AntwebSmallMap.MARKER, cases: {} };
-for (const [name, o] of Object.entries(JSON.parse(process.argv[3]))) {
+for (const [name, o] of Object.entries(JSON.parse(process.argv[2]))) {
   drawn.length = 0;
   AntwebSmallMap.draw(box(), o);
   out.cases[name] = drawn.slice();
