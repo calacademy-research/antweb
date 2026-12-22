@@ -11,7 +11,7 @@
 <%
   if (org.calacademy.antweb.util.HttpUtil.isStaticCallCheck(request, out)) return;
 %>    
-<jsp:useBean id="taxon" scope="session" class="org.calacademy.antweb.Taxon" />
+<jsp:useBean id="taxon" scope="request" class="org.calacademy.antweb.Taxon" />
 
 <jsp:useBean id="specimen" scope="session" class="org.calacademy.antweb.Specimen" />
 <%-- No jsp:setProperty property="*" on the taxon and specimen beans: the action fills them, and request
@@ -68,7 +68,7 @@ function changeView(newView, linkParams, showRank) {
 
 <!-- oneView-body.jsp -->
 
-<jsp:useBean id="showTaxon" scope="session" class="org.calacademy.antweb.Taxon" />
+<jsp:useBean id="showTaxon" scope="request" class="org.calacademy.antweb.Taxon" />
 
 <!-- jsp:useBean id="mykids" scope="session" class="java.util.ArrayList"/ -->
 
@@ -83,18 +83,9 @@ function changeView(newView, linkParams, showRank) {
     String linkParams = taxon.getTaxonomicBrowserParams(overview);        
     //if (AntwebProps.isDevMode()) AntwebUtil.log("oneView-body.jsp linkParams:" + linkParams);
 %>
-	<div class="links">
-		<ul>
-			<li><a class="clean_url overview" href="description.do?<%=linkParams%>">Overview</a></li>
-			<li><a class="clean_url list" href="browse.do?<%=linkParams%>"><%= Rank.getNextPluralRank(rank) %></a></li>
-			<li><a class="clean_url images" href="images.do?<%=linkParams%>">Images</a></li>
-
-<% if (taxon.hasMap()) { %>
-			<li><a class="clean_url map" href="bigMap.do?<%= object %>=<%= objectName %>&<%= overview.getParams() %>">Map</a></li>
-<% } %>
-		</ul>
-
-   </div>
+<%  String taxonTab = "";
+    String taxonTabParams = linkParams; %>
+<%@ include file="/common/taxonTabs.jsp" %>
 
 	<%@ include file="/common/viewInAntCat.jsp" %>
 	
@@ -129,6 +120,7 @@ function changeView(newView, linkParams, showRank) {
 	<b>Show:&nbsp;&nbsp; <input type="radio" name="view" value="head" onClick="changeView('Head', '<%= linkParams + chosen %>', '<%= showRank %>');" <%= shot.equals("Head")?"checked":"" %>> Head
 	&nbsp;&nbsp; <input type="radio" name="view" onClick="changeView('Profile', '<%= linkParams + chosen %>','<%=showRank%>');" value="profile"  <%= shot.equals("Profile")?"checked":"" %>> Profile
 	&nbsp;&nbsp; <input type="radio" name="view" value="dorsal" onClick="changeView('Dorsal', '<%= linkParams + chosen %>','<%=showRank %>');"  <%= shot.equals("Dorsal")?"checked":"" %>> Dorsal 
+	&nbsp;&nbsp; <input type="radio" name="view" value="ventral" onClick="changeView('Ventral', '<%= linkParams + chosen %>','<%=showRank %>');"  <%= shot.equals("Ventral")?"checked":"" %>> Ventral
 	&nbsp;&nbsp; <input type="radio" name="view" value="label" onClick="changeView('Label', '<%= linkParams + chosen  %>','<%=showRank%>');"  <%= shot.equals("Label")?"checked":"" %>> Label </b>
 	</div>
 </div>
@@ -139,6 +131,8 @@ function changeView(newView, linkParams, showRank) {
 
 <%
    java.util.ArrayList theChildren = showTaxon.getChildren();
+   // a taxon without a list of children: an empty page, not an error
+   if (theChildren == null) theChildren = new java.util.ArrayList();
    //java.util.ArrayList theChildren = mykids;
    java.util.Iterator iterator = theChildren.iterator();
    int index = 1;
@@ -163,6 +157,8 @@ function changeView(newView, linkParams, showRank) {
    } else {
        use_thumb = reallyCookie.getValue();
    }
+   // the shot the address names (imgView=) comes first; else the one chosen last (cookie thumbs)
+   if (request.getParameter("imgView") != null) use_thumb = org.calacademy.antweb.util.PageScope.shot(request.getParameter("imgView"));
    String choice_is = use_thumb;
    String all = new String();
    all = "a";
@@ -189,7 +185,7 @@ function changeView(newView, linkParams, showRank) {
 <div class="slide half <% if (position == first) { %> first<% } %><% if (position == second) { %> last<% } %> ratio">
     <div class="adjust_compare">
         <img src="<%= AntwebProps.getImgDomainApp() %><%= picture %>" onclick="window.location='bigPicture.do?name=<%= code %>&number=1&shot=<%= preShortHand %>'"><br />
-        <a href="bigPicture.do?name=<%= code %>&number=1&shot=<%= preShortHand %>"><%= thisChild.getPrettyName() %></a>
+        <a href="bigPicture.do?name=<%= code %>&number=1&shot=<%= preShortHand %>"><%= org.calacademy.antweb.TaxonPages.daggerName(thisChild) %></a>
 </div>
 </div>
 <% } else { %>
@@ -197,7 +193,7 @@ function changeView(newView, linkParams, showRank) {
               <div class="hover half" onclick="window.location='bigPicture.do?name=<%= code %>&number=1&shot=<%= preShortHand %>'"></div>
               <div class="top_gradient half"></div>
               <div class="name half"> 
-                  <a href="bigPicture.do?name=<%= code %>&number=1&shot=<%= preShortHand %>"><%= thisChild.getPrettyName() %></a>
+                  <a href="bigPicture.do?name=<%= code %>&number=1&shot=<%= preShortHand %>"><%= org.calacademy.antweb.TaxonPages.daggerName(thisChild) %></a>
               </div>
               <div class="clear"></div>
           </div>

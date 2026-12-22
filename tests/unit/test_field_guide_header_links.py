@@ -20,9 +20,12 @@ class FieldGuideHeaderLinksTest(unittest.TestCase):
         with open(os.path.join(ROOT, "web/search/fieldGuide-body.jsp"), encoding="utf-8") as f:
             src = f.read()
         self.assertNotIn("Rank.getNextPluralRank(rank)", src)
-        self.assertIn("Rank.getNextPluralRank(taxonRank)", src)
-        self.assertRegex(src, r"if \(fgListName != null\)")
-
+        # since 2026-12-21 the row is the one of every taxon page (common/taxonTabs.jsp), named after the taxon shown
+        self.assertIn('<%@ include file="/common/taxonTabs.jsp" %>', src)
+        with open(os.path.join(ROOT, "web/common/taxonTabs.jsp"), encoding="utf-8") as f:
+            tabs = f.read()
+        self.assertIn("Rank.getNextPluralRank(taxon.getRank())", tabs)
+        self.assertRegex(tabs, r"if \(ttListName != null\)")
 
 if __name__ == "__main__":
     unittest.main()

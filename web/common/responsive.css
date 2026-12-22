@@ -488,6 +488,7 @@
     /* the view switch (2026-11-02): the four buttons wrap inside the page width, never scroll it */
     #status_toggle.view-switch {
         float: none;
+        clear: both;               /* a flex box sits beside the floated counts line; on an Images tab that left it a sliver */
         padding-left: 0;
         flex-wrap: wrap;
         white-space: normal;
@@ -571,6 +572,13 @@
         aspect-ratio: 1 / 1;
         margin: 3px;
         box-sizing: border-box;
+    }
+    /* a specimen's images with their shot names (specimenImages.do): the cell is half the row, the image fills it */
+    #page_data .shot_cell {
+        width: 50%;
+    }
+    #page_data .shot_cell .slide.medium {
+        width: calc(100% - 6px);
     }
     #page_data .slide.medium .hover.medium,
     #page_data .slide.medium .top_gradient.medium {

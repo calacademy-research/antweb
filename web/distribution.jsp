@@ -8,10 +8,15 @@
     //A.log("taxonPage-body.jsp geolocales:" + geolocales);
     
     String distributionHtml = "<h3>Distribution:</h3>";
-    if (countries.isEmpty()) { 
-      distributionHtml += "&nbsp;&nbsp;<b>Geographic regions:</b> Not found on any curated Geolocale/Taxon lists.";
+    ArrayList<Bioregion> bioregions = taxon.getBioregions();
+    if (countries.isEmpty()) {
+      // Only when true (2026-12-21): no country list and no bioregion list has the name. Until then "Not found on any
+      // curated Geolocale/Taxon lists." also stood above the bioregion lists that have it.
+      if (bioregions == null || bioregions.isEmpty()) {
+        distributionHtml += "&nbsp;&nbsp;<span id=\"not_on_lists\"><b>Geographic regions:</b> Not on any country or region species list yet.</span>";
+      }
     } else {
-      distributionHtml += "&nbsp;&nbsp;<b>Geographic regions</b> (According to curated Geolocale/Taxon lists)<b>:</b>";
+      distributionHtml += "&nbsp;&nbsp;<b>Geographic regions</b> (from the country species lists)<b>:</b>";
 	  
       int i = 0;
       String lastRegion = null;
@@ -33,7 +38,7 @@
           //A.log("taxonPage-body.jsp regionHtml:" + regionHtml);
           if (lastRegion != null && regionHtml != null) distributionHtml += regionHtml;
           i = 0; 
-          regionHtml = "<br>&nbsp;&nbsp;&nbsp;&nbsp;<font color=DarkBlue>" + region + ":&nbsp;</font>";
+          regionHtml = "<br>&nbsp;&nbsp;&nbsp;&nbsp;<font color=DarkBlue>" + org.calacademy.antweb.util.Html.esc(org.calacademy.antweb.TaxonPages.regionLabel(region)) + ":&nbsp;</font>";
           lastRegion = region;
         }
         //A.log("taxonPage-body.jsp aGeolocale:" + aGeolocale + " distributionHtml:" + distributionHtml);        
@@ -47,9 +52,8 @@
       //A.log("taxonPage-body.jsp end distributionHtml:" + distributionHtml);
     }
     
-    ArrayList<Bioregion> bioregions = taxon.getBioregions();
     if (bioregions != null && !bioregions.isEmpty()) {
-      distributionHtml += "<br>&nbsp;&nbsp;<b>Biogeographic regions</b> (According to curated Bioregion/Taxon lists)<b>:</b>";    
+      distributionHtml += (countries.isEmpty() ? "" : "<br>") + "&nbsp;&nbsp;<b>Biogeographic regions</b> (from the bioregion species lists)<b>:</b>";    
       String bioregionHtml = "";
       int i = 0;
       for (Bioregion aBioregion : bioregions) {

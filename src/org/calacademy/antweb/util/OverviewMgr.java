@@ -15,24 +15,35 @@ import org.apache.commons.logging.LogFactory;
 /**
  * Finds the place or collection a page is about (the "overview"): a project, museum, geolocale (country, adm1,
  * island), region, subregion or bioregion, from the request parameters (project, museumCode, geolocaleId,
- * regionName, subregionName, countryName, adm1Name, bioregionName), else the one in the session, else
- * allantwebants. Sets it on the request and session for the JSPs; an unknown name gives an AntwebException and
- * the message page. Used by the taxon, list, map, search, specimen and download actions. Reads the in-memory
- * managers only. Docs: docs/flows/taxon-pages.md, docs/flows/places.md. Tests: PublicPagesLowFindingsTest,
- * tests/e2e/test_taxon_pages.py.
+ * regionName, subregionName, countryName, adm1Name, bioregionName), else allantwebants (All AntWeb). Never from
+ * the session (2026-12-21): until then a request that named no place took the one the visit saw last, and the JSPs
+ * read the session when they drew the page, so a second browser tab or the last place visited changed the heading,
+ * the title and the links of another page. Sets it on the request for the JSPs (getOverview); an unknown name
+ * gives an AntwebException and the message page. Used by the taxon, list, map, search, specimen and download
+ * actions. Reads the in-memory managers only. Docs: docs/flows/taxon-pages.md, docs/flows/places.md. Tests:
+ * PublicPagesLowFindingsTest, PageScopeTest, tests/unit/test_scope_from_address.py, tests/e2e/test_taxon_pages.py,
+ * tests/e2e/test_scope_from_address.py.
  */
 public class OverviewMgr {
 
     private static final Log s_log = LogFactory.getLog(OverviewMgr.class);
 
+    /** The place of this request, as its action resolved it from the address (getAndSetOverview, setOverview);
+     *  All AntWeb when the action set none. For the JSPs. */
     public static Overview getOverview(HttpServletRequest request) {
-      HttpSession session = request.getSession();
-      Overview overview = (Overview) session.getAttribute("overview");
-      if (overview == null) {
-        overview = allAntweb();
-        // Should we set it in the session?
-      }
-      return overview;
+      Object overview = request.getAttribute("overview");
+      if (overview instanceof Overview) return (Overview) overview;
+      return allAntweb();
+    }
+
+    /** True when the address of the request names a place (PageScope.placeKind). */
+    public static boolean namesPlace(HttpServletRequest request) {
+      return PageScope.placeKind(request::getParameter, isAdm1Page(request)) != null;
+    }
+
+    private static boolean isAdm1Page(HttpServletRequest request) {
+      String target = HttpUtil.getTarget(request);
+      return target != null && target.contains("adm1.do");
     }
     /** The view of a visit that has chosen none: the loaded project (title "All Antweb"), so that pages name it by
      *  its title and not by the key allantwebants (2026-12-09). A bare one only before the projects are loaded. */
@@ -48,16 +59,17 @@ public class OverviewMgr {
     }
 
     public static void setOverview(HttpServletRequest request, Overviewable overview) {      
-      // JSP pages will get overview from the request this way.
+      // JSP pages will get overview from the request this way. Not kept in the session (2026-12-21).
       request.setAttribute("overview", overview);       
-      request.getSession().setAttribute("overview", overview);
     }
 
-    // This can and should be called once per request. Fetch and set. Also set lastOverview.
-    public static Overview getAndSetOverview(HttpServletRequest request) throws AntwebException {
-        Overview lastOverview = (Overview) request.getSession().getAttribute("overview");
-        request.getSession().setAttribute("lastOverview", lastOverview);
+    /** A page about no place (a map of a specimen, a collection or a locality): All AntWeb, whatever the address says. */
+    public static void setNoPlace(HttpServletRequest request) {
+      setOverview(request, allAntweb());
+    }
 
+    // This can and should be called once per request. Fetch and set.
+    public static Overview getAndSetOverview(HttpServletRequest request) throws AntwebException {
         Overview overview = OverviewMgr.findOverview(request);
 
         if (overview == null) overview = allAntweb();
@@ -82,6 +94,9 @@ public class OverviewMgr {
         boolean debug = false && AntwebProps.isDevMode();
         String hasParams = null;
         Overview overview = null;
+
+        // An address that names no place is about All AntWeb (2026-12-21; until then: the place of the session).
+        if (PageScope.placeKind(request::getParameter, isAdm1Page(request)) == null) return allAntweb();
         
 		String projectName = request.getParameter("project");
 		if (projectName == null) projectName = request.getParameter("projectName");
@@ -131,7 +146,7 @@ public class OverviewMgr {
 							  overview = GeolocaleMgr.getCountry(countryName);
                               if (overview == null) throw new AntwebException("Country not found for countryName:" + countryName);
 							} else {
-								if (HttpUtil.getTarget(request).contains("adm1.do")) {
+								if (isAdm1Page(request)) {
                                   hasParams = "adm1 overview";
 								  adm1Name = request.getParameter("name");
 								}
@@ -165,10 +180,8 @@ public class OverviewMgr {
                                       if(overview == null) throw new AntwebException("Bioregion not found bioregionName:" + bioregionName);
 									  //if (overview == null) s_log.warn("getOverview() bioregionName:" + bioregionName + " bioregion:" + overview);
 									} else {
-                                        hasParams = "session overview";	
-										overview = (Overview) request.getSession().getAttribute("overview");	
-										// A.log("getOverview() session overview:" + overview);	
-										if (overview == null) overview = ProjectMgr.getProject(Project.ALLANTWEBANTS);
+                                        // not reached: placeKind above returned null
+										overview = allAntweb();
 									}
 								}
 							}
@@ -221,22 +234,5 @@ public class OverviewMgr {
         return overview;
     }
 
-	public static boolean isNewOverview(Overview overview, HttpSession session) {
-	
-        // If we are visiting a world ants page, and the last one wasn't... we switch to valid.
-        // fossilants, allantwebants also switch.
-        boolean retVal = false;
-        if (overview == null) { 
-          retVal = true;     
-        } else {
-          retVal = !overview.equals(getLastOverview(session));                      
-        }
-        //A.log("isNewOverview() retVal:" + retVal + " overview:" + overview + " last:" + getLastOverview(session));
-        return retVal;
-	}
-
-	public static Overview getLastOverview(HttpSession session) {
-	    return (Overview) session.getAttribute("lastOverview");
-	}    
 }
 

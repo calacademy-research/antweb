@@ -120,6 +120,9 @@ public final class CollectionAction extends AntwebAction {
 
         //mapping.getScope() is "session"
 		session.setAttribute("collection", collection);
+		// The page shows the collection of this request (collection.jsp, collection-body.jsp read the request first);
+		// the session copy stays for Compare and Map of a collection (prepareCompareResults.do).
+		request.setAttribute("collection", collection);
 
 		// Set a transactional control token to prevent double posting
 		saveToken(request);

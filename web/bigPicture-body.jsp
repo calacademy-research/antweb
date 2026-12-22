@@ -93,23 +93,9 @@ is called which displays a short stacktrace.  Remove session variables.  Mark, F
   <% } %>
 <% } %>
 </h1>
-        <div class="links">
-            <ul>
-                <li><a href="specimen.do?name=<%= theImage.getCode() %>">Overview</a></li>
-                <li><a href="specimenImages.do?name=<%= theImage.getCode() %>">Images</a></li>
-<%
-    if (theImageTaxon.hasMap()) {
-    String bigPictureParams = "";
-    if (overview != null) {
-      bigPictureParams = "?" + overview.getParams();
-    }
-%>
-                <li><a href="bigMap.do?specimen=<%= specimen.getName() %><%= bigPictureParams %>">Map</a></li>
-<%
-    }
-%>
-            </ul>
-        </div>
+<%-- The tabs of the specimen's other views (SpecimenShow.tabs). Map whenever the specimen has coordinates
+     (2026-12-21: this page loads the specimen without its map, so the Map tab was missing here). --%>
+        <%= org.calacademy.antweb.util.SpecimenShow.tabs(AntwebProps.getDomainApp(), theImage.getCode(), "", theImageTaxon.hasMap() || org.calacademy.antweb.util.SpecimenShow.hasPoint(theImageTaxon.getDecimalLatitude(), theImageTaxon.getDecimalLongitude())) %>
         <div id="antcat_view"></div>
         <div class="clear"></div>
 
@@ -119,56 +105,38 @@ is called which displays a short stacktrace.  Remove session variables.  Mark, F
 <%@include file="/common/taxonomicHierarchy.jsp" %>
 
 <%
-  java.util.ArrayList<String> shotsToShow = new java.util.ArrayList();
-  
-  // Mark's fix.
-  int i = 1;
-  while (i < 51) {
-    shotsToShow.add("h" + i);
-    shotsToShow.add("p" + i);
-    shotsToShow.add("d" + i);
-    shotsToShow.add("v" + i);
-    shotsToShow.add("l" + i);
-    shotsToShow.add("f" + i);
-    ++i;
+  // The specimen's images in the order shown: head, profile, dorsal, ventral, label, field of number 1, then the
+  // further numbers (ImageShots.ordered). Each thumbnail has its shot name under it and the current one is marked;
+  // the same order gives the Previous and Next links above the image (2026-12-21).
+  java.util.List<String> shotsToShow = new java.util.ArrayList<String>();
+  Hashtable shotImages = specimen == null ? null : specimen.getImages();
+  if (shotImages != null) {
+    // Picture like action will fail to display the slideshow images when getImages() is null.
+    synchronized (shotImages) { shotsToShow = ImageShots.ordered(new java.util.ArrayList<Object>(shotImages.keySet())); }
   }
-
-  // This code will display the thumbnail images. Not efficient.
-  if (specimen != null) {
-      if (shotsToShow == null) {
-        AntwebUtil.log("bigPicture-body.jsp INVESTIGATE shotsToShow is null for request:" + HttpUtil.getTarget(request));
-      }
-
-      for (String shot : shotsToShow) {
-        //A.log("devMode shotToShow:" + shotToShow);
-      
-        Hashtable images = specimen.getImages();
-        if (images != null) {
-		  Set<String> keySet = images.keySet();
-		  for (String thisKey : keySet) {
-			if (shot.equals(thisKey)) {        
-				SpecimenImage specimenImage = (SpecimenImage) images.get(thisKey);
-				String shotType = ((String) thisKey).substring(0,1);
-				String shotNumber = ((String) thisKey).substring(1);
-				String thisShot = request.getParameter("shot"); 
-				String thisNumber = request.getParameter("number");           
-		     //A.log("bigPicture-body.jsp shotNumber:" + shotNumber + " thisNumber:" + thisNumber);
-
-				//A.log("bigPicture-body.jsp shot:" + shot + " thisKey:" + thisKey + " shotType:" + shotType + " images:" + images\ + " specimenImage:" + specimenImage.getThumbview()); // 
-  %>
-				<div class="slide vsmall" style="background-image:url('<%= AntwebProps.getImgDomainApp() %><%= specimenImage.getThumbview() %>');">
-					<div class="<% if ((shotType.equals(thisShot)) && (shotNumber.equals(thisNumber))) { %>darken<% } else { %>hover<% } %> vsmall" onclick="window.location='bigPicture.do?name=<%= specimen.getName().toLowerCase() %>&shot=<%= (String) shotType %>&number=<%= (String) shotNumber %>'"></div>
-					<div class="clear"></div>
-				</div>
-  <%
-			}
-		  }
-        } else {
-          // Picture like action will fail to display the slideshow images because of this.
-          //A.log("bigPicture-body.jsp getImages null for specimen:" + specimen);        
-        }      
-      }
-  } 
+  String currentKey = ImageShots.key(theImage.getShot(), theImage.getNumber());
+  String specimenCode = theImage.getCode() == null ? "" : theImage.getCode();
+  // opened from the specimen's Images tab (from=images): the links of this page keep it, and Back returns there
+  String bigPictureFrom = org.calacademy.antweb.util.SpecimenShow.fromParam(request.getParameter("from"));
+  for (String thisKey : shotsToShow) {
+    SpecimenImage specimenImage = (SpecimenImage) shotImages.get(thisKey);
+    if (specimenImage == null) continue;
+    boolean isCurrentShot = thisKey.equals(currentKey);
+    String shotUrl = ImageShots.url(specimenCode, thisKey) + bigPictureFrom;
+%>
+    <div class="shot_cell<% if (isCurrentShot) { %> current<% } %>">
+      <div class="slide vsmall" style="background-image:url('<%= AntwebProps.getImgDomainApp() %><%= specimenImage.getThumbview() %>');">
+        <div class="<% if (isCurrentShot) { %>darken<% } else { %>hover<% } %> vsmall" onclick="window.location='<%= Html.escAttr(Html.js(shotUrl)) %>'"></div>
+        <div class="clear"></div>
+      </div>
+<%  if (isCurrentShot) { %>
+      <span class="shot_label current" aria-current="true"><%= Html.esc(ImageShots.label(thisKey)) %></span>
+<%  } else { %>
+      <a class="shot_label" href="<%= Html.escAttr(shotUrl) %>"><%= Html.esc(ImageShots.label(thisKey)) %></a>
+<%  } %>
+    </div>
+<%
+  }
 %>
 
 <div class="clear"></div>
@@ -216,11 +184,14 @@ if (theImage.getNumber() > 1) {
 
 <ul>
 <%
-   String origUrl = AntwebProps.getDomainApp() + theImage.getOrigUrl();
-   if (false && AntwebProps.isDevMode()) { %> * <%= origUrl %> <% }
-   if (theImage.getOrigUrl() != null) {
-   %>
-    <li><a href="<%= AntwebProps.getDomainApp() %><%= theImage.getOrigUrl() %>" target="new">View Highest Resolution</a></li>
+   // The JPEG shown on this page at its full size, and the original file, which is often a TIFF: browsers download
+   // a TIFF instead of showing it, so the link says so (2026-12-21).
+   String origFileUrl = theImage.getOrigUrl();
+   if (theImage.getHighres() != null) { %>
+    <li><a id="large_jpeg" href="<%= Html.escAttr(AntwebProps.getImgDomainApp() + theImage.getHighres()) %>" target="new">Large JPEG</a></li>
+<% }
+   if (origFileUrl != null) { %>
+    <li><a id="original_file" href="<%= Html.escAttr(AntwebProps.getDomainApp() + origFileUrl) %>" target="new"><%= Html.esc(ImageShots.originalLabel(origFileUrl)) %></a></li>
 <% } %>
 
 <%
@@ -249,19 +220,50 @@ if (theImage.getNumber() > 1) {
     if (artist != null) photographerLink = artist.getLink();
     %>
     <li><b>Photographer:</b> <%= photographerLink %></li>
-    <li><b>Date Uploaded:</b> <%= date %></li>
+<%  // The day, without the time; no line for an image without a date (the page printed null).
+    String uploadDay = ImageShots.uploadDay(date);
+    if (!uploadDay.isEmpty()) { %>
+    <li><b>Date Uploaded:</b> <%= Html.esc(uploadDay) %></li>
+<%  } %>
 </ul>
 </span>
-<span class="right"><b><a href="#" onclick="history.back(); return false;">Back</a></b></span>
+<span class="right"><b><a id="back_to_specimen" href="<%= Html.escAttr(org.calacademy.antweb.util.SpecimenShow.backUrl(AntwebProps.getDomainApp(), specimenCode, request.getParameter("from"))) %>">Back to specimen</a></b></span>
 <div class="clear"></div>
 
 </div>
 
 <div id="page_data">
 
-<div class="big_picture">
-    <img src="<%= AntwebProps.getImgDomainApp() %><%= theImage.getHighres() %>">
+<%-- Previous and Next over the specimen's images, in the order of the thumbnails; the left and right arrow keys
+     follow the two links (not while typing in a box, not with Alt, Ctrl, Shift or the command key). 2026-12-21 --%>
+<% int shotPosition = ImageShots.position(shotsToShow, currentKey);
+   String prevKey = ImageShots.previous(shotsToShow, currentKey);
+   String nextKey = ImageShots.next(shotsToShow, currentKey);
+   if (shotsToShow.size() > 1 && shotPosition > 0) { %>
+<div id="image_nav" class="image_nav">
+<% if (prevKey != null) { %><a id="image_prev" rel="prev" href="<%= Html.escAttr(ImageShots.url(specimenCode, prevKey) + bigPictureFrom) %>" title="Previous image: <%= Html.escAttr(ImageShots.label(prevKey)) %> (left arrow key)">&larr; Previous</a><% } else { %><span class="image_nav_off">&larr; Previous</span><% } %>
+<span id="image_position"><%= shotPosition %> of <%= shotsToShow.size() %></span>
+<% if (nextKey != null) { %><a id="image_next" rel="next" href="<%= Html.escAttr(ImageShots.url(specimenCode, nextKey) + bigPictureFrom) %>" title="Next image: <%= Html.escAttr(ImageShots.label(nextKey)) %> (right arrow key)">Next &rarr;</a><% } else { %><span class="image_nav_off">Next &rarr;</span><% } %>
 </div>
+<script id="image_keys">
+(function () {
+  document.addEventListener("keydown", function (e) {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    var t = e.target, tag = t && t.tagName ? t.tagName.toLowerCase() : "";
+    if (tag === "input" || tag === "textarea" || tag === "select" || (t && t.isContentEditable)) return;
+    var id = e.key === "ArrowLeft" ? "image_prev" : (e.key === "ArrowRight" ? "image_next" : null);
+    var link = id ? document.getElementById(id) : null;
+    if (link && link.href) window.location.href = link.href;
+  });
+})();
+</script>
+<% } %>
+
+<div class="big_picture">
+    <img src="<%= AntwebProps.getImgDomainApp() %><%= theImage.getHighres() %>" alt="<%= Html.escAttr(ImageShots.alt(theImage.getShot(), theImage.getNumber(), specimen == null ? "" : specimen.getCitationTaxonName(), specimenCode)) %>">
+</div>
+<%-- the photographer and the licence, right under the image (the site footer states this licence for all images) --%>
+<p id="image_licence" class="image_licence"><% if (Utility.notBlank(photographer)) { %>Photo by <%= Html.esc(photographer) %>. <% } %>From www.antweb.org. License: <a rel="license" href="<%= org.calacademy.antweb.util.License.URL %>" target="_blank"><%= org.calacademy.antweb.util.License.NAME %></a></p>
 <%-- how to credit the image, under the image people copy (Brian 2026-12-08) --%>
 <jsp:include page="/common/imageUse.jsp" flush="true"/>
 

@@ -60,6 +60,8 @@ public final class SearchParameters extends AdvancedSearchForm {
         localityName = asForm.getLocalityName();
         localityCode = asForm.getLocalityCode();
         places = asForm.getPlaces();
+        region = asForm.getRegion();
+        subregion = asForm.getSubregion();
         collectionCode = asForm.getCollectionCode();
         specimenCode = asForm.getSpecimenCode();
         habitat = asForm.getHabitat();
@@ -184,6 +186,8 @@ public final class SearchParameters extends AdvancedSearchForm {
         collectionCode = null;
         specimenCode = null;
         bioregion = null;        
+        region = null;
+        subregion = null;
         habitat = null;
         method = null;
         microhabitat = null;

@@ -52,6 +52,25 @@ class CiteHeaderTest(unittest.TestCase):
         self.assertIn('"&authorDate=" + org.calacademy.antweb.util.Html.url(authorDate)', make.group(1),
                       "the author date is added, URL-encoded (spaces, commas, parentheses, &)")
 
+    def test_a_specimen_page_cites_its_persistent_identifier(self):
+        # 2026-12-21: the citation was the generic one with the address visited (specimen.do?name=code), while the
+        # page shows "Persistent Identifier: https://www.antweb.org/specimen/CODE". The citation names the specimen
+        # code and taxon (Specimen.getCitation) and gives the persistent address (Specimen.getPersistentUrl).
+        jsp = read("web/specimen-body.jsp")
+        printed = next(l for l in jsp.splitlines() if 'id="for_print"' in l)
+        web = next(l for l in jsp.splitlines() if 'id="for_web"' in l)
+        for field, line in (("for_print", printed), ("for_web", web)):
+            self.assertNotIn("getFullJspTarget(request)", line, field + " copies the address visited")
+        self.assertIn("Html.escAttr(specimen.getCitation())", printed)
+        self.assertIn("Html.escAttr(specimen.getPersistentUrl())", web)
+        # the page's Persistent Identifier is the same address
+        self.assertIn("String persistentIdentifier = specimen.getPersistentUrl();", jsp)
+        java = read("src/org/calacademy/antweb/Specimen.java")
+        url = re.search(r"public String getPersistentUrl\(\) \{(.*?)\n    \}", java, re.S)
+        self.assertTrue(url, "Specimen.getPersistentUrl()")
+        self.assertIn('"/specimen/"', url.group(1))
+        self.assertIn("toUpperCase()", url.group(1))
+
     def test_home_page_faults_of_the_new_header_and_footer(self):
         # Brian on staging, 2026-12-08: a white line right of the logo; the museums column out of line with the two
         # beside it; too much empty black in the footer.
@@ -115,7 +134,10 @@ class CiteHeaderTest(unittest.TestCase):
         # Review of #447: the AntCat page tool is built after page_context opens; a wrong object under "taxon" or an
         # exception must not leave the div unclosed or drop Cite this page. The body's link hides only for the same name.
         nav = read("web/common/siteNav.jsp")
-        tools = nav[nav.index('<div id="page_tools">'):nav.index('id="cite"')]
+        # 2026-12-21: the Cite control is common/citeTool.jsp (also printed alone on collection and locality pages,
+        # the first page_tools of the file); the page tools with the AntCat link are the last
+        tools = nav[nav.rindex('<div id="page_tools">'):nav.rindex('<%@ include file="citeTool.jsp" %>')]
+        self.assertIn('id="cite"', read("web/common/citeTool.jsp"))
         self.assertIn("instanceof Taxon", tools)
         self.assertNotIn('(Taxon) request.getAttribute("taxon")', tools)
         self.assertIn("catch (Exception antcatEx)", tools)

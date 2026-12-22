@@ -20,6 +20,20 @@ public final class Output {
     /** Every image of the search's specimens, by specimen, in pages (2026-12-18; CompareImages in specimen mode). */
     public static final String VIEW_IMAGES = "viewImages";
 
+    /** The field guide of the species of the search, from the search's own address (2026-12-21). */
+    public static final String FIELD_GUIDE = "fieldGuide";
+
+    /** The tab-delimited file of the search: specimen records, or the species table when resultRank is a taxon rank (2026-12-21). */
+    public static final String DOWNLOAD = "download";
+
+    private static final java.util.Set<String> KNOWN = java.util.Set.of(LIST, MAP_SPECIMEN, MAP_LOCALITY, COMPARE_IMAGES, VIEW_IMAGES, FIELD_GUIDE, DOWNLOAD);
+
+    /** The output as the search reads it: one it knows, else the list (2026-12-21: an unknown one gave a blank page); none stays none. */
+    public static String known(String output) {
+        if (output == null || output.isEmpty() || KNOWN.contains(output)) return output;
+        return LIST;
+    }
+
     public Output() {
     }
     

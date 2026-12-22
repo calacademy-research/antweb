@@ -25,8 +25,9 @@ import org.calacademy.antweb.home.*;
  * code (else name) is lower-cased; the place comes from OverviewMgr; Specimen.isSpecimen, init and fullInit read
  * the specimen, its images and group. Also the page-text editor (saveDescriptionEdit, prepareDescriptionEdit, from
  * DescriptionAction), the map point, the taxa that use the specimen as default image (TaxonPropDb.getDefaultFor),
- * the Name History (SpecimenNameHistory, request attribute nameHistory) and the Open Graph title and image. An
- * unknown code gets "Specimen:<code> is not in the AntWeb database" (also logged to notFound.txt). Tables specimen,
+ * the Name History (SpecimenNameHistory, request attribute nameHistory) and the Open Graph title and image. The
+ * specimen is looked up by its code alone, whatever place the session is in; an unknown code gets the not-found page
+ * (util.NotFound: "No specimen with the code <code>.", also logged to notFound.txt). Tables specimen,
  * image, taxon_prop, description_edit, specimen_name_update. Docs: docs/flows/specimen-and-image-pages.md. Tests:
  * tests/e2e/test_specimen_pages.py, test_specimen_name_history.py, test_page_editor.py.
  */
@@ -87,7 +88,19 @@ public final class SpecimenAction extends DescriptionAction {
                     return OverviewMgr.returnMessage(request, mapping, e);
                 }
 
-                specimenExists = specimen.isSpecimen(connection, overview); // Uses overview?
+                specimenExists = specimen.isSpecimen(connection); // by the code alone, whatever the session's place
+
+                // A code typed with spaces as printed on labels ("CASENT 0005966"): the specimen of the code without
+                // them, at its own address (reviewers 2026-12-21).
+                String squeezed = org.calacademy.antweb.search.SmartSuggest.squeeze(code);
+                if (!specimenExists && !squeezed.equals(code) && !squeezed.isEmpty()) {
+                    Specimen spaceless = new Specimen();
+                    spaceless.setCode(squeezed);
+                    if (spaceless.isSpecimen(connection)) {
+                        HttpUtil.sendRedirect(AntwebProps.getDomainApp() + mapping.getPath() + ".do?code=" + Html.url(squeezed), request, response);
+                        return null;
+                    }
+                }
                 //A.log("execute() code:" + code + " isSpecimen:" + specimenExists);
 
                 if (specimenExists) {
@@ -109,17 +122,21 @@ public final class SpecimenAction extends DescriptionAction {
                     TaxonPropDb taxonPropDb = new TaxonPropDb(connection);
                     specimen.setDefaultFor(taxonPropDb.getDefaultFor(specimen.getCode()));
 
+                    // A part of a specimen (code-Dnn) without images of its own: the Overview links the images of
+                    // the whole specimen when it has any (one read of the image table, only for such a part).
+                    String baseCode = SpecimenShow.baseCode(specimen.getCode());
+                    if (baseCode != null && (specimen.getImages() == null || specimen.getImages().isEmpty())) {
+                        java.util.List<Specimen.ImageRow> baseImages = Specimen.loadImageRows(connection,
+                            java.util.Collections.singletonList(baseCode)).get(Specimen.codeKey(baseCode));
+                        if (baseImages != null && !baseImages.isEmpty()) request.setAttribute("baseCodeWithImages", baseCode);
+                    }
+
                     // Name History section (SpecimenNameHistory): one indexed query; "" when there is none.
                     request.setAttribute("nameHistory", org.calacademy.antweb.upload.SpecimenNameHistory.html(connection, specimen));
                     
                 } else {
-                    String message = "Specimen:" + Html.esc(code) + " is not in the AntWeb database";
-
-                    if (overview != null && !overview.toString().equals("allantwebants") && !overview.toString().equals("")) {
-                      message += " for overview:" + Html.esc(overview) + ".  <br><br>Go to <a href=\"" + AntwebProps.getDomainApp() + "/specimen.do?code=" + Html.escAttr(Html.url(code)) + "&amp;project=allantwebants\">All Antweb</a>.";
-                    } else {
-                      message += ".";
-                    }
+                    // In plain words, without the session's place (reviewers 2026-12-21; util.NotFound).
+                    String message = NotFound.specimen(code);
 
                     if (UploadAction.isInUploadProcess()) {
                         // An upload is currently in process.  Request that this process be re-attempted shortly.
@@ -129,8 +146,7 @@ public final class SpecimenAction extends DescriptionAction {
                         LogMgr.appendLog("notFound.txt", "SpecimenAction.execute() " + message);
                     }
                     
-                    request.setAttribute("message", message);
-                    return mapping.findForward("message");
+                    return NotFound.forward(request, mapping, message, specimenForm.getCode() != null ? specimenForm.getCode() : name);
                 }
             //} catch (AntwebException e) {
             //    s_log.error("execute() e:" + e + " " + HttpUtil.getRequestInfo(request));

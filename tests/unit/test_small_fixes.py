@@ -296,7 +296,7 @@ def test_copyright_rows_and_compare_by_species(sources):
     assert "setHasImages(connection)" not in prep, "Compare by species calls Taxon.setHasImages(connection) again (B75)"
     assert "antImagedNames(" in prep, "Compare by species no longer uses StatisticsDb.antImagedNames (B75)"
     jsp = read(os.path.join(ROOT, "web/search/advancedSearchResultsByTaxon-body.jsp"))
-    empty = jsp[jsp.index("getResults().size() < 1"):jsp.index("Sorry, nothing matches your request.")]
+    empty = jsp[jsp.index("getResults().size() < 1"):jsp.index("/search/searchNoResults.jsp")]   # the "nothing matches" lines, since 2026-12-21
     assert 'class="display_count"' in empty, "a preparation that leaves no species prints no count (B75)"
     print("Copyright rows kept; Compare by species counts imaged names; an empty preparation prints its count.")
 
@@ -481,7 +481,9 @@ def test_audit_triage_20261029(sources):
     hom = sources["src/org/calacademy/antweb/home/HomonymDb.java"]
     assert "\" taxon_name = '\" + taxonName" not in hom and "DBUtil.sqlLiteral(taxonName)" in hom
     fg = read("web/search/fieldGuide-body.jsp")
-    assert "Html.escAttr(link_params)" in fg and 'requestUri == ""' not in fg
+    # since 2026-12-21 the header links are the tab row of every taxon page, which escapes the parameters it is given
+    tabs = open(os.path.join(ROOT, "web/common/taxonTabs.jsp"), encoding="utf-8").read()
+    assert "taxonTabParams = link_params" in fg and "Html.escAttr(taxonTabParams" in tabs and 'requestUri == ""' not in fg
     si = read("web/specimenImages-body.jsp")
     assert "details:<%= specimen.getDetails() %>" not in si
     # imagePickImages.jsp was removed 2026-10-29: nothing included it.

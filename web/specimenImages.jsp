@@ -23,17 +23,8 @@
 %>
 
 <%
-String titleString = "Specimen: ";
-try {
-  if (specimen.getGenus() != null)
-    titleString += new Formatter().capitalizeFirstLetter(specimen.getGenus());
-  if (specimen.getSpecies() != null)
-    titleString += " " + specimen.getSpecies();
-  titleString += " - " + specimen.getName().toUpperCase() + " - AntWeb"; 
-} catch (NullPointerException e) {
-  // We should be checking for null.  First we will get some diagnostics so we may replicate/test/fix.
-  AntwebUtil.log("Specimen.jsp WSS.  titleString:" + titleString + " specimen:" + specimen + e);
-}
+// "<Taxon> <CODE>: Images - AntWeb", the pattern of the specimen's three views (SpecimenShow.title)
+String titleString = SpecimenShow.title(specimen.getTaxonName(), specimen.getName(), "images");
 String metaString = "<meta name='keywords' content='Specimen ";
 try {
   if (specimen.getGenus() != null)

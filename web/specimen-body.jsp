@@ -54,52 +54,21 @@
 <%@ include file="/common/descEdit/editorScripts.jsp" %>
 <% } %>
 
-<input id="for_print" type="text" value="AntWeb. Available from: <%= Html.escAttr(HttpUtil.getFullJspTarget(request))%>">
-<input id="for_web" type="text" value="URL: <%= Html.escAttr(HttpUtil.getFullJspTarget(request))%>">
+<%-- The citation names the specimen and gives its persistent address, not the address visited (2026-12-21). --%>
+<input id="for_print" type="text" value="<%= Html.escAttr(specimen.getCitation()) %>">
+<input id="for_web" type="text" value="URL: <%= Html.escAttr(specimen.getPersistentUrl()) %>">
 <div id="page_contents">
 <%@ include file="/common/descEdit/descEditNotice.jsp" %>
 <%@ include file="/common/taxonTitle.jsp" %>
 
-        <div class="links">
-            <ul>
-                <li>Overview</li>
-                <li><a href="<%= AntwebProps.getDomainApp() %>/specimenImages.do?name=<%= Html.escAttr(Html.url(specimen.getName())) %>">Images</a></li>
-<%
-    //A.log("specimen-body.jsp hasMap:" + taxon.hasMap() + " map:" + map);
-    
-    if (hasMap) {
-        String params = "";
-        // This removed. Sep 5 2018. Title was carrying over to maps page.
-        //if (overview != null) params = "&" + overview.getParams();
-        //AntwebUtil.log("specimen-body.jsp params:" + params);
-        if (Rank.SPECIMEN.equals(taxon.getRank())) {
-          if (specimen.getName() != null) {
-            String link_params = "specimen=" + Html.url(specimen.getName().toLowerCase());// + params;
-%>
-              <li><a href="<%= AntwebProps.getDomainApp() %>/bigMap.do?<%= Html.escAttr(link_params) %>">Map</a></li>
-<%        } else AntwebUtil.log("specimen-body.jsp specimenName:" + specimen.getName() + " overview:" + overview + " taxon:" + taxon);
-        } else { 
-          AntwebUtil.log("specimen-body.jsp why would rank not be specimen on this page:" + HttpUtil.getTarget(request));
-        %> 
-              <li><a href="<%= AntwebProps.getDomainApp() %>/bigMap.do?<%= object %>=<%= Html.escAttr(Html.url(objectName)) %><%= params %>">Map</a></li>
-<%      }
-    } %>
-            </ul>
-        </div>
-        
+<%-- Overview | Images | Map: the same tabs on the specimen's three views, beside the title as on taxon pages
+     (SpecimenShow.tabs); the type status as a labelled badge under the title (was the fifth row of Specimen
+     Information, a "Type: yes" row and a red T without a legend). --%>
+        <%= SpecimenShow.tabs(AntwebProps.getDomainApp(), specimen.getName(), "overview", hasMap) %>
         <div class="clear"></div>
-
-    <!-- 
-        taxonName: <%= Html.esc(specimen.getTaxonName()) %> 
-        details: <%= Html.esc(specimen.getDetails()) %>
-        fullName: <%= Html.esc(specimen.getFullName()) %>
-        simpleName: <%= Html.esc(specimen.getSimpleName()) %>
-        prettyName: <%= Html.esc(specimen.getPrettyName()) %>
-        fullName: <%= Html.esc(specimen.getFullName()) %>
-        name: <%= Html.esc(specimen.getName()) %>
-    -->
-<%@ include file="/common/taxonomicHierarchy.jsp" %>
+        <%= SpecimenShow.typeBadge(AntwebProps.getDomainApp(), specimen.getIsType() ? specimen.getTypeStatus() : null, specimen.getTypeNameAntcatId()) %>
 </div>
+<%@ include file="/common/taxonomicHierarchy.jsp" %>
 
 <%  String defaultSpecimenTaxon = (String) session.getAttribute("defaultSpecimenTaxon");
     if (false && defaultSpecimenTaxon != null) { %> 
@@ -107,9 +76,30 @@
  <% } %>
 
 <div id="page_data">
+<%-- The specimen's head, profile, dorsal and label images, whole (object-fit: contain), each opening the big image.
+     Was one image cut to a square beside the details, so heads and scale bars were cut off (2026-12-21).
+     Tests: tests/e2e/test_specimen_page_image.py, SpecimenShowTest. --%>
+<%
+if (!HttpUtil.isBot(request)) {
+  java.util.List<String> overviewShots = SpecimenShow.overviewShots(specimen.getImages());
+  if (!overviewShots.isEmpty()) { %>
+    <div id="specimen_shots">
+<%  for (String shotKey : overviewShots) {
+      SpecimenImage shotImage = specimen.getImages().get(shotKey);
+      String shotLabel = org.calacademy.antweb.ImageCounts.isLabel(shotImage.getShot()) ? "Label" : new Formatter().capitalizeFirstLetter(shotImage.getShotText()); %>
+      <a id="specimen_shot_<%= Html.escAttr(shotKey) %>" data-shot="<%= Html.escAttr(shotKey) %>" title="<%= Html.escAttr(shotLabel) %>: open the large image" href="<%= AntwebProps.getDomainApp() %>/bigPicture.do?name=<%= Html.escAttr(Html.url(specimen.getName())) %>&amp;shot=<%= Html.escAttr(Html.url(shotImage.getShot())) %>&amp;number=<%= shotImage.getNumber() %>"><img src="<%= AntwebProps.getImgDomainApp() %><%= Html.escAttr(shotImage.getThumbview()) %>" alt="<%= Html.escAttr(shotLabel) %> image of <%= Html.escAttr(specimen.getName().toUpperCase()) %>"><span><%= Html.esc(shotLabel) %></span></a>
+<%  } %>
+    </div>
+    <div class="clear"></div>
+<% } else {
+    String baseCodeWithImages = (String) request.getAttribute("baseCodeWithImages"); %>
+    <p id="specimen_no_images">No images of this specimen.<% if (baseCodeWithImages != null) { %>
+      Images of the same specimen: <a href="<%= AntwebProps.getDomainApp() %>/specimenImages.do?name=<%= Html.escAttr(Html.url(baseCodeWithImages)) %>"><%= Html.esc(baseCodeWithImages.toUpperCase()) %></a><% } %></p>
+<% }
+} %>
     <div id="overview_data" class="plain">
 <% 
-  String persistentIdentifier = AntwebProps.getDomainApp() + "/specimen/" + specimen.getCode().toUpperCase();
+  String persistentIdentifier = specimen.getPersistentUrl();
 %>
 
 <%@ include file="/common/flagInclude.jsp" %>
@@ -118,7 +108,7 @@
 
 <% String seeAlso = specimen.getSeeAlso();
    if (seeAlso != null) { %>
-     <h3>See Also: </h3> <%= seeAlso %>
+     <h3><%= SpecimenShow.partsOfOneSpecimen(specimen.getCode(), specimen.getSeeAlsoCodes()) ? "Other parts of this specimen" : "See Also" %>: </h3> <%= seeAlso %>
 <% } %>
 
 <%  if (desc != null) { 
@@ -236,7 +226,8 @@ if (localityLink != null) { %>
    }
    // an island's specimen keeps the adm1 its file gave (the islands have no adm1 pages yet): shown as text
    if (country != null && island != null && Utility.notBlank(specimen.getAdm1())) out.println("<ul><li><b>Adm1: </b></li><li>" + Html.esc(specimen.getAdm1()) + "</li></ul>");
-   if (Utility.notBlank(specimen.getAdm2())) out.println("<ul><li><b>Adm2: </b></li><li>" + Html.esc(specimen.getAdm2()) + "</a></li></ul>");
+   // an Adm2 that only repeats Adm1 ("Toliara" under "Toliara") is left out
+   if (Utility.notBlank(specimen.getAdm2()) && !SpecimenShow.adm2Repeats(specimen.getAdm1(), specimen.getAdm2())) out.println("<ul><li><b>Adm2: </b></li><li>" + Html.esc(specimen.getAdm2()) + "</a></li></ul>");
 
    if (Utility.displayEmptyOrNotBlank(specimen.getLocLatitude()) 
        && Utility.displayEmptyOrNotBlank(specimen.getLocLongitude()) ) { %>
@@ -279,7 +270,7 @@ if (localityLink != null) { %>
 <% } %>
 
 <% if (Utility.displayEmptyOrNotBlank(specimen.getElevation())) { %>    
-    <ul><li><b>Elevation</b></li><li><bean:write name="specimen" property="elevation"/> <%= (specimen.getElevation() != null) ? "m" : "" %></li></ul>    
+    <ul><li><b>Elevation</b></li><li><bean:write name="specimen" property="elevation"/> <%= Utility.notBlank(specimen.getElevation()) ? "m" : "" %></li></ul>    
 <% } %>
 
 <% if (Utility.displayEmptyOrNotBlank(specimen.getElevationMaxError())) { %> 
@@ -333,15 +324,16 @@ if (localityLink != null) { %>
 
 <ul>
 <li><b>Collected by: </b></li>
-<li><%= Html.esc(specimen.getCollectedBy()) %> &nbsp;</li>
+<%-- each collector linked to the search for that collector; "A | B" printed "A, B" (SpecimenShow.collectorLinks) --%>
+<li id="specimen_collectors"><%= SpecimenShow.collectorLinks(AntwebProps.getDomainApp(), specimen.getCollectedBy()) %></li>
 </ul>
 
 <ul>
 <li><b>Date collected start: </b></li>
 <li><%= Html.esc(specimen.getDateCollectedStart()) %>
   <% // A.log("loggedin:" + AntwebProps.isLoggedIn(request) + " s:" + specimen.getDateCollectedStart() + " s2:" + specimen.getDateCollectedStartStr()); %>
-  <% if (LoginMgr.isLoggedIn(request) && specimen.getDateCollectedStart() != null 
-       && !specimen.getDateCollectedStart().equals(specimen.getDateCollectedStartStr())) { %>
+  <%-- "(Input as: ...)": for curators, and only when the date as typed differs in more than zero padding --%>
+  <% if (LoginMgr.isCurator(request) && SpecimenShow.inputDiffers(specimen.getDateCollectedStart(), specimen.getDateCollectedStartStr())) { %>
        (Input as: <%= Html.esc(specimen.getDateCollectedStartStr()) %>)<% } 
    %>
 </li>
@@ -351,21 +343,22 @@ if (localityLink != null) { %>
 <ul>
 <li><b>Date collected end: </b></li>
 <li><%= Html.esc(specimen.getDateCollectedEnd()) %>
-  <% if (LoginMgr.isLoggedIn(request) && specimen.getDateCollectedEnd() != null 
-       && !specimen.getDateCollectedEnd().equals(specimen.getDateCollectedEndStr())) { %>
+  <% if (LoginMgr.isCurator(request) && SpecimenShow.inputDiffers(specimen.getDateCollectedEnd(), specimen.getDateCollectedEndStr())) { %>
        (Input as: <%= Html.esc(specimen.getDateCollectedEndStr()) %>)<% } 
    %>
 </li>
 </ul>
 <% } %>
 
-<% if (LoginMgr.isAdmin(request)) { %>
+<%-- Museum (administrators): the museum the specimen is filed under, linked by its code as Owned by and Located
+     at are; left out when it only repeats Owned by. --%>
+<% if (LoginMgr.isAdmin(request) && !SpecimenShow.museumRepeatsOwnedBy(specimen.getMuseumCode(), specimen.getOwnedBy())) { %>
 <ul>
-<li><b>Museum: </b></li>
+<li><b title="The museum AntWeb files the specimen under">Museum: </b></li>
 <%
    String museumCodeText = "";
    if (specimen.getMuseumCode() != null) {
-     museumCodeText = "<a href='" + AntwebProps.getDomainApp() + "/museum.do?name=" + Html.escAttr(Html.url(specimen.getMuseumCode())) + "'>" + Html.esc(specimen.getMuseumCode()) + "</a>";
+     museumCodeText = "<a href='" + Html.escAttr(SpecimenShow.museumHref(AntwebProps.getDomainApp(), specimen.getMuseumCode())) + "'>" + Html.esc(specimen.getMuseumCode()) + "</a>";
    }
 %>
    <li><%= museumCodeText %> &nbsp;</li>
@@ -402,7 +395,7 @@ if (localityLink != null) { %>
 <% 
 if ((Utility.displayEmptyOrNotBlank(specimen.getCollectionNotes()))) { %>
 <ul>
-<li><b>Collection notes: </b></li><li><bean:write name="specimen" property="collectionNotes"/></li>
+<li><b>Collection notes: </b></li><li><%= Html.esc(SpecimenShow.pipeList(specimen.getCollectionNotes())) %></li>
 </ul>
 <% } %>
 
@@ -432,12 +425,12 @@ if (casteValue == null) casteValue = "undefined";
 <% } %>
 
 <ul>
-<li><b>Located at: </b></li>
+<li><b title="Where the specimen is kept now, if not in the collection that owns it">Located at: </b></li>
 <li><%= specimen.getLocatedAtLink() %></li>
 </ul>
 
 <ul>
-<li><b>Owned by: </b></li>
+<li><b title="The collection that owns the specimen">Owned by: </b></li>
 <li><%= specimen.getOwnedByLink() %></li>
 </ul>
   
@@ -451,8 +444,7 @@ if (casteValue == null) casteValue = "undefined";
 <ul>
 <li><b>Date determined: </b></li>
 <li><%= Html.esc(specimen.getDateDetermined()) %>
-  <% if (LoginMgr.isLoggedIn(request) && specimen.getDateDeterminedStr() != null 
-       && !java.util.Objects.equals(specimen.getDateDetermined(), specimen.getDateDeterminedStr())) { %>
+  <% if (LoginMgr.isCurator(request) && SpecimenShow.inputDiffers(specimen.getDateDetermined(), specimen.getDateDeterminedStr())) { %>
        (Input as: <%= Html.esc(specimen.getDateDeterminedStr()) %>)<% } 
    %>
 </li>
@@ -460,26 +452,8 @@ if (casteValue == null) casteValue = "undefined";
 
 <%-- Previous determinations: under Name History below (SpecimenNameHistory, 2026-10-21). --%>
   
-<% if (Utility.displayEmptyOrNotBlank(specimen.getTypeStatus())) {
-    String antcatTypeUrl = specimen.getTypeStatusAntcatSearchURL();
-%>
-<ul>
-<li><b>Type status: </b></li>
-<li>
-<bean:write name="specimen" property="typeStatus"/> <% if (antcatTypeUrl != null) {%><a href="<%= Html.escAttr(antcatTypeUrl) %>">(search on AntCat)</a><%}%></li>
-</ul>
-<% } %>
-
-<%-- Only for a type: "Type: false" on every other specimen told a visitor nothing (2026-12-09). --%>
-<% if (specimen.getIsType()) { %>
-<ul>
-<li><b>Type: </b></li>
-<li>
-<logic:present name="specimen" property="isType"><logic:equal name="specimen" property="isType" value="true"><img src="<%= AntwebProps.getDomainApp() %>/image/has_type_status_icon.png"></logic:equal></logic:present>
-yes</li>
-</ul>
-<% } %>
-
+<%-- Type status: the badge under the title (SpecimenShow.typeBadge, 2026-12-21). The "Type status" row and the
+     "Type: yes" row that repeated it were here. --%>
 
 <% if (Utility.displayEmptyOrNotBlank(specimen.getMedium())) { %>   
 <ul>
@@ -533,9 +507,12 @@ yes</li>
 <% } %>
 
 <ul>
-<li><b>Last Modified: </b></li>
+<li><b title="When this record last changed in AntWeb (an upload or a name update), not when the specimen was last studied">Record updated in AntWeb: </b></li>
 <li><%= DateUtil.dayTime(specimen.getLastModified()) %> &nbsp;</li>
 </ul>
+<%-- "Show N empty fields" goes here, directly under Specimen Information (common/emptyRows.jsp); it was small text at
+     the very end of the page, below the admin block. --%>
+<div id="empty_rows_here"></div>
 
 <%-- Name History (road map step 6, 2026-10-21): name updates, uploaded vs filed name, the curator's decision on a
      shared name, previous determinations. Built and escaped in SpecimenNameHistory; "" (no heading) when there is none. --%>
@@ -665,26 +642,8 @@ if (LoginMgr.isAdmin(request)) {
 <%
 
 if (!HttpUtil.isBot(request)) {
-   if (specimen.getImages() != null) { %>    
-<%-- 2026-12-10: profile, else head, dorsal, another view, else a label image (Specimen.getPageImageKey); was p1 only,
-     so specimens with label images only showed none (Bradley Reynolds). Test: tests/e2e/test_specimen_page_image.py --%>
-<%
-     String pageImageKey = specimen.getPageImageKey();
-     SpecimenImage pageImage = pageImageKey == null ? null : specimen.getImages().get(pageImageKey);
-     if (pageImage != null) {
-       boolean pageImageIsLabel = specimen.isPageImageLabel();
-%>
-        <div id="specimen_page_image" class="slide medium last" data-shot="<%= Html.escAttr(pageImageKey) %>" style="background-image: url('<%= AntwebProps.getImgDomainApp() %><%= Html.escAttr(pageImage.getThumbview()) %>');" title="<%= pageImageIsLabel ? "Label image" : Html.escAttr(pageImage.getShotText()) + " view" %>" onclick="window.location='<%= AntwebProps.getDomainApp() %>/bigPicture.do?name=<%= Html.escAttr(Html.js(Html.url(specimen.getName()))) %>&shot=<%= Html.escAttr(pageImage.getShot()) %>&number=<%= pageImage.getNumber() %>';"></div>
-        <div class="clear"></div>
-<%     if (pageImageIsLabel) { %>
-        <div id="specimen_page_image_caption" style="font-size:11px;margin:2px 0 6px;">Label image (no images of the ant). <a href="<%= AntwebProps.getDomainApp() %>/specimenImages.do?name=<%= Html.escAttr(Html.url(specimen.getName())) %>">All images</a></div>
-<%     }
-     } %>
-
-<%
- A.log("specimen-body.jsp isBot:" + HttpUtil.isBot(request));
-%>
-
+   if (specimen.getImages() != null) { %>
+<%-- The image that was here (one, cut to a square) is the row of images at the top of the page (2026-12-21). --%>
         <div class="small_map">
             <%@include file="/maps/googleMapPreInclude.jsp" %>
             <%@include file="/maps/googleMapInclude.jsp" %>

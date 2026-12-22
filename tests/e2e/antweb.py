@@ -26,6 +26,9 @@ USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) AntWebTestSuite/1.0 (+https://gith
 TIMEOUT = float(os.environ.get("ANTWEB_TIMEOUT", "60"))
 
 LOGIN_TITLE = "Please Log In"
+# AntWeb's plain message page (common/message.jsp without a title from the action): titled "AntWeb" with this mark
+# in the body since 2026-12-21; titled "message..." before (still read, for a server with the older code).
+MESSAGE_PAGE_MARK = 'id="aw-message-page"'
 ERROR_PAGE_TEXT = "We'll be right back!"
 # A Java stack trace printed into a page: "...Exception..." followed by "at org.x.y(".
 STACK_TRACE = re.compile(r"(Exception|Error)\b.{0,300}?\bat (org\.calacademy|org\.apache|java\.|javax\.)[\w.$]+\(", re.S)
@@ -189,7 +192,9 @@ def classify(resp: requests.Response) -> Outcome:
         return Outcome("login", resp.status_code, final, title)
     if "permissionDenied.jsp" in final:
         return Outcome("denied", resp.status_code, final, title)
-    if title.startswith("message..."):
+    # The plain message page carries the mark id="aw-message-page" (title "AntWeb"; "message..." in older code); the
+    # message page of a missing specimen code or name is titled "Not found - AntWeb" (util.NotFound). 2026-12-21.
+    if title.startswith("message...") or title.startswith("Not found") or MESSAGE_PAGE_MARK in body:
         return Outcome("message", resp.status_code, final, title)
     if 200 <= resp.status_code < 400:
         return Outcome("ok", resp.status_code, final, title)

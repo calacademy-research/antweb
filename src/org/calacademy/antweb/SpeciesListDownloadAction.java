@@ -20,8 +20,8 @@ import org.apache.commons.logging.LogFactory;
 /**
  * /speciesListDownload.do (form dummyForm): the Tab-delimited link of a place's Download Species box
  * (common/overviewHeading.jsp). Logged-in users only (Check.initLogin). Writes the species list of the place
- * (OverviewMgr: a project, geolocale or museum; ProjTaxonDb, GeolocaleTaxonDb, MuseumTaxonDb) as plain text:
- * Subfamily, Genus, Species, Subspecies, Author Date, each line ending with a carriage return. A bioregion or an
+ * (OverviewMgr: a project, geolocale, bioregion or museum; ProjTaxonDb, GeolocaleTaxonDb, BioregionTaxonDb, MuseumTaxonDb) as plain text:
+ * Subfamily, Genus, Species, Subspecies, Author Date, each line ending with a carriage return. An
  * empty list gives "Overview:... not found.". Disallowed for robots. Tests: tests/unit/test_download_guards.py.
  */
 public class SpeciesListDownloadAction extends AntwebAction {
@@ -59,11 +59,18 @@ public class SpeciesListDownloadAction extends AntwebAction {
           
           if (overview instanceof Project) {
             taxonSetDb = new ProjTaxonDb(connection);
-            taxa = taxonSetDb.getTaxa(overview.getName());
+            taxa = taxonSetDb.getTaxa(overview.getName());   // a project's list by its key
           } else
           if (overview instanceof Geolocale) {
+            // the page's own place (2026-12-21): by name another place of the same name could be read (an adm1's
+            // name is not unique)
             taxonSetDb = new GeolocaleTaxonDb(connection);
-            taxa = taxonSetDb.getTaxa(overview.getName());
+            taxa = taxonSetDb.getTaxa(overview);
+          } else
+          if (overview instanceof Bioregion) {
+            // bioregion pages have Download Data since 2026-12-21
+            taxonSetDb = new BioregionTaxonDb(connection);
+            taxa = taxonSetDb.getTaxa(overview);
           } else
           if (overview instanceof Museum) {
             taxonSetDb = new MuseumTaxonDb(connection);

@@ -55,7 +55,7 @@ COUNTED = {"valid", "unrecognized", "morphotaxon", "indetermined", "unidentifiab
 UNIDENTIFIED_GENERA = {"indet", "undet"}                                                 # PlaceTotals
 SEARCH = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true"
 SHOWING = re.compile(r"Showing\s+([\d,]+)(?:&ndash;|–)([\d,]+)\s+of\s+([\d,]+)")
-BY_TAXON = re.compile(r"([\d,]+) Species \(from ([\d,]+) specimens\)")
+BY_TAXON = re.compile(r"([\d,]+) Species \(from ([\d,]+) specimens?\)")
 IMAGED_ON_PAGE = re.compile(r'\(<span class="numbers">(\d+)</span> imaged on this page\)')
 PENDING = "image counts and coordinates of the API are the specimen table's; after an upload they can be pending"
 
@@ -504,7 +504,7 @@ def test_locality_collections_equal_the_codes_of_its_specimens():
             continue
         n = ns.n(m.group(1))
         data = html[m.end():]
-        rows = len(re.findall(r'<div class="browse_col_one">', data)) - 1   # minus the column header
+        rows = len(re.findall(r'<tr class="collection_row">', data))   # a table since 2026-12-21 (floated divs before)
         listed = sorted({unquote(unescape(c)).strip().lower() for c in re.findall(r'collection\.do\?name=([^"\'&<> ]+)', data)})
         pages, total = _search_pages(f"&localityCodeSearchType=equals&localityCode={quote_plus(chr(34) + lcode + chr(34))}")
         if pages is None:

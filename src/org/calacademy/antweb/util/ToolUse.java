@@ -41,6 +41,8 @@ public final class ToolUse {
                 if ("viewImages".equals(output)) return "View images";
                 if ("compareImages".equals(output)) return "Compare images";
                 if ("mapSpecimen".equals(output) || "mapLocality".equals(output)) return "Map (search)";
+                if ("fieldGuide".equals(output)) return "Field guide";   // views of a search since 2026-12-21
+                if ("download".equals(output)) return "Download";
                 return "List (search)";
             case "/getComparison.do": return "Old compare";
             case "/fieldGuide.do":

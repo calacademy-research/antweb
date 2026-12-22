@@ -3,7 +3,8 @@
      museum, else taxon), the taxon's or specimen's links and hierarchy, the map (maps/googleMapInclude.jsp, large),
      a link to the same map limited to the country or adm1 (geolocaleFocus=true), and, unless the map was made in the
      last minute, the cache note with Refresh map for curators. Reads the session attributes map, taxon, specimen and
-     title; ends without output when the session holds no taxon. Docs: docs/flows/places.md (Maps). Tests:
+     title for mapResults.do, the request attributes map, mapTitle, mapTaxon and mapSpecimen for bigMap.do and the
+     search's map; ends without output when mapResults.do finds no taxon in the session. Docs: docs/flows/places.md (Maps). Tests:
      tests/e2e/test_specimen_pages.py (test_specimen_map, test_taxon_and_place_maps), tests/unit/test_map_popups.py. --%><%@ page language="java" %>
 <%@ page errorPage = "error.jsp" %>
 <%@ taglib uri="/WEB-INF/struts-bean.tld" prefix="bean" %>
@@ -25,16 +26,33 @@
 <%
 // title, map, chosenList
 
-   Map map = (Map) session.getAttribute("map");
+   // bigMap.do (BigMapAction) gives the map, its title, its taxon and its specimen with the request (2026-12-21):
+   // the page shows this request's map, not what another page left in the session (a specimen's map was headed
+   // with another taxon, a collection's with another country). So does the search's map output (SearchAction);
+   // the map of chosen results (mapResults.do) still comes with the session.
+   boolean mapOfThisRequest = request.getAttribute("map") instanceof Map;
+   Map map = mapOfThisRequest ? (Map) request.getAttribute("map") : (Map) session.getAttribute("map");
    //A.log("dynamicMap-body.jsp map:" + map + " isMapLocalities:" + map.isMapLocalities());
 
-   Taxon taxon = (Taxon) session.getAttribute("taxon");
+   Taxon taxon = null;
+   if (request.getAttribute("mapTaxon") instanceof Taxon) {
+     taxon = (Taxon) request.getAttribute("mapTaxon");
+   } else if (mapOfThisRequest) {
+     taxon = new Taxon();   // a map of a specimen, a place, a collection or a locality: no taxon of its own
+   } else {
+     taxon = (Taxon) session.getAttribute("taxon");
+   }
    if (taxon == null) {
      AntwebUtil.log("dyanamicMap-body.jsp taxon not found");
      return;
    }
    //A.log("dynamicMap-body.jsp taxon:" + taxon.getClass());
-   Specimen specimen = (Specimen) session.getAttribute("specimen");
+   Specimen specimen = null;
+   if (request.getAttribute("mapSpecimen") instanceof Specimen) {
+     specimen = (Specimen) request.getAttribute("mapSpecimen");
+   } else {
+     specimen = (Specimen) session.getAttribute("specimen");
+   }
 
    if (org.calacademy.antweb.util.HttpUtil.isStaticCallCheck(request, out)) return;
    
@@ -62,33 +80,36 @@
     
     boolean isSearch = false;
  
-	String title = (String) session.getAttribute("title");
+	String title = mapOfThisRequest ? (String) request.getAttribute("mapTitle") : (String) session.getAttribute("title");
 
     String cacheNote = "";
     boolean justCached = false;
     if (map.getCached() != null) justCached = (AntwebUtil.secsSince(map.getCached()) < 60);
 
     //A.log("justCached:" + justCached + " date:" + map.getCached());
-    if (!justCached) {
-      String linkStr = ".";
-      if (map.getCached() != null) linkStr = " <font color=green>" + map.getCached() + "</font>.";
+    // Only for a map that was kept from an earlier request (none is since MapMgr was switched off; until 2026-12-21
+    // every map that was never kept said "This map was cached."), and for administrators only (2026-12-21: visitors
+    // were shown the note and told to log in as a curator).
+    if (map.getCached() != null && !justCached && LoginMgr.isAdmin(request)) {
+      String linkStr = " <font color=green>" + map.getCached() + "</font>.";
       cacheNote = "<b>*</b>This map was cached" + linkStr;
-      if (LoginMgr.isCurator(request)) {
-        cacheNote += " <a href='" + Html.escAttr(HttpUtil.getTarget(request) + "&refresh=true") + "'>Refresh map</a>.";
-      } else {
-        cacheNote += " Log in as curator to refresh.";
-      }
+      cacheNote += " <a href='" + Html.escAttr(HttpUtil.getTarget(request) + "&refresh=true") + "'>Refresh map</a>.";
     }
 
     boolean isLocality = false;
     boolean isSpecimen = false;
     boolean isTaxon = request.getParameter("taxonName") != null;
+    // A map of a specimen, a collection or a locality is headed with that alone, also when an old link carries a
+    // place (2026-12-21: Enlarge Map of a specimen added the place of the session, and the page was headed
+    // "Country: ...").
+    boolean namesOwnObject = !isTaxon && (request.getParameter("specimen") != null
+        || request.getParameter("collection") != null || request.getParameter("locality") != null);
     String link_params = "";
 
     boolean isGeolocale = false;
     String adm1Name = request.getParameter("adm1Name");
     String countryName = request.getParameter("countryName");
-    if (!isTaxon && (adm1Name != null || countryName != null)) isGeolocale = true;
+    if (!isTaxon && !namesOwnObject && (adm1Name != null || countryName != null)) isGeolocale = true;
     
     boolean isMuseum = false;
     if (request.getParameter("museumCode") != null) isMuseum = true;
@@ -101,7 +122,7 @@
         isSearch = true;
         if (title == null) title = map.getTitle(); //"Map of Selected Results"; 
         mapType += "Search";     
-    } else if (adm1Name != null || countryName != null) {
+    } else if (!namesOwnObject && (adm1Name != null || countryName != null)) {
       if (countryName != null) {
         mapType += "Country";
         title = "Country: " + Html.esc(request.getParameter("countryName")); 
@@ -160,7 +181,8 @@
 %>
 	<div id="page_contents">
 	<h1><%= title %></h1>
-	<span class="right"><b><a href="#" onclick="history.back(); return false;">Back</a></b></span>
+	<%-- the tool bar of the search (2026-12-21): the map had only a Back link --%>
+<%@ include file="/search/compareImagesLink.jsp" %>
 <%    if (map != null && map.getNote() != null) { %>
 	<p id="map_note" class="search_list_not_found" style="clear:both; margin:8px 0; padding:6px 10px; border-left:4px solid #c8a200; background:#fff8dc;"><%= Html.esc(map.getNote()) %></p>
 <%    } %>
@@ -183,46 +205,16 @@
 <div id="page_contents">
 <%@ include file="/common/taxonTitle.jsp" %>
 
-        <div class="links">
-            <ul>
-                <li><a href="<%= AntwebProps.getDomainApp() %>/specimen.do?name=<%= specimen.getName() %>">Overview</a></li>                
-                <li><a href="<%= AntwebProps.getDomainApp() %>/specimenImages.do?name=<%=specimen.getName() %>">Images</a></li>
-<%
-    if (taxon.hasMap()) {
-        String params = "";
-        if (overview != null) params = "&" + overview.getParams();
-        
-        if (Rank.SPECIMEN.equals(taxon.getRank())) {
-          if (specimen.getName() != null) {
-            link_params = "specimen=" + specimen.getName().toLowerCase() + params;
-%>
-              <li>Map</li>
-<%        } else AntwebUtil.log("specimen-body.jsp specimenName:" + specimen.getName() + " overview:" + overview + " taxon:" + taxon);
-        } else { %> 
-              <li><a href="<%= AntwebProps.getDomainApp() %>/bigMap.do?<%= object %>=<%= objectName %><%= params %>">Map</a></li>
-<%      }
-    } %>
-            </ul>
-        </div>
-        
+<%-- The same tabs as the Overview and Images views, Map current (SpecimenShow.tabs). Until 2026-12-21 this page
+     left its own tab out: the specimen loaded here has no map of its own, so hasMap() was false. --%>
+        <%= SpecimenShow.tabs(AntwebProps.getDomainApp(), specimen.getName(), "map", true) %>
         <div class="clear"></div>
-
+        <%= SpecimenShow.typeBadge(AntwebProps.getDomainApp(), specimen.getIsType() ? specimen.getTypeStatus() : null, specimen.getTypeNameAntcatId()) %>
 <%
     String specimenPrettyName = specimen.getPrettyName();
-    if (specimenPrettyName == null) AntwebUtil.log("dynamicMap-body.jsp specimenPrettyName is null for request:" + HttpUtil.getTarget(request));
-
     if (specimenPrettyName == null || "".equals(specimenPrettyName)) AntwebUtil.log("dynamicMap-body.jsp specimenPrettyName:" + specimenPrettyName + " requestInfo:" + HttpUtil.getRequestInfo(request));
-
 %>
-    <!--
-        taxonName:<%= specimen.getTaxonName() %> 
-        details:<%= specimen.getDetails() %>
-        fullName:<%= specimen.getFullName() %>
-        simpleName:<%= specimen.getSimpleName() %>
-        prettyName:<%= specimenPrettyName %>
-        fullName:<%= specimen.getFullName() %>
-        name:<%= specimen.getName() %>
-    -->
+    <%-- Debug comment with the specimen's raw fields removed (2026-12-21): uploaded text must not reach the page unescaped. --%>
 <%@ include file="/common/taxonomicHierarchy.jsp" %>
 	
 	
@@ -251,25 +243,12 @@
         <%
           taxon.generateBrowserParams(overview);
           //if (AntwebProps.isDevMode()) AntwebUtil.log("dynamicMap.jsp taxon:" + taxon + " browserParams:" + taxon.getBrowserParams());
-          String overviewDo = "description.do";
-          if (taxon instanceof Specimen) overviewDo = "specimen.do";
-          //if (overview instanceof Country) overviewDo = "country.do";
           if (taxon.toString() != null || "null".equals(taxon)) {
             //A.log("dynamicMap-body.jsp taxon:" + taxon + " overview:" + overview);      
         %>
-        <div class="links">
-            <ul>
-                <li><a href="<%= overviewDo %>?<%= taxon.getBrowserParams() %>">Overview</a></li>
-
-             <% if (taxon instanceof Specimen) { %>                
-                <li><a href="specimenImages.do?name=<%= specimen.getCode() %>">Images</a></li>
-             <% } else { %>
-                <li><a href="browse.do?<%= taxon.getBrowserParams() %>"><%= Rank.getNextPluralRank(rank) %></a></li>
-                <li><a href="images.do?<%= taxon.getBrowserParams() %>">Images</a></li>
-             <% } %>             
-                <li>Map</li>
-            </ul>
-        </div>
+        <%  String taxonTab = "map";
+            String taxonTabParams = taxon.getBrowserParams(); %>
+        <%@ include file="/common/taxonTabs.jsp" %>
         <%@ include file="/common/viewInAntCat.jsp" %>
         <div class="clear"></div>
 
@@ -284,7 +263,7 @@
           <% if (true) { 
                boolean isGeolocaleFocus = "true".equals(request.getParameter("geolocaleFocus"));
                String url = HttpUtil.getTarget(request);
-               if (!isGeolocaleFocus && (adm1Name != null || countryName != null)) {
+               if (isTaxon && !isGeolocaleFocus && (adm1Name != null || countryName != null)) {
                  url += "&geolocaleFocus=true";
 
                  String prettyStr = "";
@@ -305,10 +284,30 @@
 </div>
 
 <div id="page_data">
+<%  // The family is not drawn on one map (2026-12-21: the page was a cache note and a map of no height): say so and
+    // offer each living subfamily's map in the same place.
+    if (isTaxon && Boolean.TRUE.equals(request.getAttribute(org.calacademy.antweb.TaxonPages.MAP_TOO_LARGE))) {
+      String tooLargeParams = overview == null ? "" : "&" + overview.getParams();
+%>
+    <div id="map_too_large" style="margin:12px 0; padding:10px 14px; border-left:4px solid #c8a200; background:#fff8dc;">
+        <p><b><%= Html.esc(taxon.getPrettyName()) %> has too many records to draw on one map.</b> Choose a subfamily to see its map:</p>
+        <p>
+<%    int tooLargeCount = 0;
+      for (Taxon mapSubfamily : TaxonMgr.getSubfamilies()) {
+        if (mapSubfamily == null || !mapSubfamily.isValid() || mapSubfamily.getIsFossil()) continue;
+        ++tooLargeCount;
+%><%= tooLargeCount > 1 ? ", " : "" %><a href="<%= Html.escAttr(AntwebProps.getDomainApp() + "/bigMap.do?taxonName=" + Html.url(mapSubfamily.getTaxonName()) + tooLargeParams) %>"><%= Html.esc(mapSubfamily.getPrettyName()) %></a><%
+      } %>
+        </p>
+    </div>
+<%  } else if (isTaxon && !map.hasPoints()) { %>
+    <p id="map_none">No specimen of <%= Html.esc(taxon.getPrettyName()) %><%= overview == null || Project.ALLANTWEBANTS.equals(overview.getName()) ? "" : " in " + Html.esc(overview.getTitle()) %> has coordinates, so there is no map.</p>
+<%  } else { %>
     <div id="map">
         <%@include file="/maps/googleMapInclude.jsp" %>
         <div class="clear"></div>
     </div>
+<%  } %>
 
     <div class="clear"></div>
 

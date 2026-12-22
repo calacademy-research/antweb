@@ -29,6 +29,29 @@ public class AdvancedSearchAction extends AntwebAction {
 
     private static final Log s_log = LogFactory.getLog(AdvancedSearchAction.class);
 
+	/** Between two criteria: ", " in the title; " \u00b7 " in the line under a result view's heading (getSearchLine). */
+	private String separator = ", ";
+	private boolean line = false;
+
+	/**
+	 * What was searched, in one line for the result views (2026-12-21, Brian Fisher: "Genus is Tapinoma \u00b7 Country
+	 * is Madagascar"): the title's wording (getSearchTitle, as the Compare chooser showed it) with a middle dot between
+	 * the criteria, plain labels, and without what every search has (family Formicidae, every status).
+	 */
+	public static String getSearchLine(SearchParameters searchParameters) {
+		AdvancedSearchAction action = new AdvancedSearchAction();
+		action.separator = " \u00b7 ";
+		action.line = true;
+		return action.getSearchTitle(searchParameters);
+	}
+
+	private static final java.util.Map<String, String> LINE_LABELS = java.util.Map.ofEntries(
+		java.util.Map.entry("lifeStage", "life stage"), java.util.Map.entry("specimennotes", "specimen notes"),
+		java.util.Map.entry("dnaExtractionNotes", "DNA notes"), java.util.Map.entry("dateCollected", "date collected"),
+		java.util.Map.entry("validNames", "valid names"), java.util.Map.entry("statusSet", "status"),
+		java.util.Map.entry("redFlagOption", "red flag"), java.util.Map.entry("types", "type specimens"),
+		java.util.Map.entry("images", "specimens with images"), java.util.Map.entry("type", "type status"));
+
 	public String getSearchTitle(SearchParameters searchParameters) {
 
 		StringBuffer sb = new StringBuffer();
@@ -43,9 +66,10 @@ public class AdvancedSearchAction extends AntwebAction {
 		addToSearch(sb, "locality name", searchParameters.getLocalityName(), searchParameters.getLocalityNameSearchType());
 		addToSearch(sb, "adm2", searchParameters.getAdm2(), searchParameters.getAdm2SearchType());
 		// the box of place names (2026-12-11): "Place is one of 3 places (Marin, Sonoma, Napa)"
-		java.util.List<String> placeList = AdvancedSearch.placeNames(searchParameters.getPlaces());
+		java.util.List<String> placeList = new java.util.ArrayList<>();
+		for (String place : AdvancedSearch.placeNames(searchParameters.getPlaces())) placeList.add(AdvancedSearch.placeLabel(place));   // "country:Georgia" reads "Georgia (country)"
 		if (!placeList.isEmpty()) {
-			if (sb.length() > 0) sb.append(", ");
+			if (sb.length() > 0) sb.append(separator);
 			sb.append(placeList.size() == 1 ? "Place is " + placeList.get(0)
 				: "Place is one of " + placeList.size() + " places (" + String.join(", ", placeList) + ")");
 		}
@@ -69,6 +93,16 @@ public class AdvancedSearchAction extends AntwebAction {
 		addToSearch(sb, "types", searchParameters.getTypes(), "boolean");
 		addToSearch(sb, "country", searchParameters.getCountry(), null);
 		addToSearch(sb, "biogeographic region", searchParameters.getBioregion(), null);
+		// a region's, subregion's or project's page (2026-12-21)
+		if (Utility.isBlank(searchParameters.getCountry())) {
+			if (!Utility.isBlank(searchParameters.getSubregion())) addToSearch(sb, "subregion", searchParameters.getSubregion(), null);
+			else addToSearch(sb, "region", searchParameters.getRegion(), null);
+		}
+		if (AdvancedSearch.projectCondition(searchParameters.getProject()) != null) {
+			Project listProject = ProjectMgr.getProject(searchParameters.getProject().trim().toLowerCase());
+			String listTitle = listProject == null || Utility.isBlank(listProject.getTitle()) ? searchParameters.getProject() : listProject.getTitle();
+			addToSearch(sb, "species list", listTitle, null);
+		}
 		addToSearch(sb, "adm1", searchParameters.getAdm1(), null);
 		addToSearch(sb, "type", searchParameters.getTypeDesignation(), null);
 		addToSearch(sb, "owned by", searchParameters.getOwnedBy(), null);
@@ -113,7 +147,7 @@ public class AdvancedSearchAction extends AntwebAction {
 			addToSearch(sb, field, value, searchType);
 			return;
 		}
-		if (sb.length() > 0) sb.append(", ");
+		if (sb.length() > 0) sb.append(separator);
 		sb.append(codeListTitle(field, entries, GenericSearch.isNegative(searchType)));
 	}
 
@@ -132,7 +166,7 @@ public class AdvancedSearchAction extends AntwebAction {
 		StringBuilder shown = new StringBuilder();
 		for (int i = 0; i < entries.size() && i < 3; i++) shown.append(i > 0 ? ", " : "").append(entries.get(i));
 		if (entries.size() > 3) shown.append(", ...");
-		if (sb.length() > 0) sb.append(", ");
+		if (sb.length() > 0) sb.append(separator);
 		// A pasted list with "Contains": names of two or three words are those names, a one-word entry (a genus
 		// alone) is part of a name, so a list with both is not "is one of" (review of #459, 2026-12-14).
 		boolean contains = "contains".equals(searchType);
@@ -156,23 +190,43 @@ public class AdvancedSearchAction extends AntwebAction {
 	
 		Formatter format = new Formatter();
 		if (value != null && value.length() > 0) {
+			if (line) {   // the line of a result view: plain labels; what every search has is not said
+				if ("family".equals(field) && "formicidae".equalsIgnoreCase(value.trim())) return;
+				if ("statusSet".equals(field) && "all".equalsIgnoreCase(value.trim())) return;
+				if ("boolean".equals(searchModifier)) {
+					if (!"on".equals(value)) return;
+					if (sb.length() > 0) sb.append(separator);
+					sb.append("Only " + LINE_LABELS.getOrDefault(field, field));
+					return;
+				}
+				String label = format.capitalizeFirstLetter(LINE_LABELS.getOrDefault(field, field));
+				if (sb.length() > 0) sb.append(separator);
+				// a date that is only a year: the line says how it was read ("is in 2007", "is on or after 1 January 2007")
+				String yearWords = "dateCollected".equals(field) ? SearchHints.yearWords(searchModifier, value) : null;
+				if (yearWords != null) { sb.append(label + " " + yearWords); return; }
+				// The value as typed (2026-12-21: "Malaise, sifted litter" read "Malaise, Sifted Litter"); a subfamily
+				// or genus with its capital, as AntWeb writes the name whatever the case of a link.
+				boolean higherName = "family".equals(field) || "subfamily".equals(field) || "genus".equals(field);
+				sb.append(label + " " + verb(searchModifier) + " " + (higherName ? format.capitalizeFirstLetter(value.trim()) : value.trim()));
+				return;
+			}
 
 			if (searchModifier == null) {
 				if (sb.length() > 0) {
-					sb.append(", ");
+					sb.append(separator);
 				}
 				sb.append(format.capitalizeFirstLetter(field) + " is " + format.capitalizeFirstLetter(value));
 			} else if (searchModifier.equals("boolean") && value.equals("on")) {
 				// no need to list images being on, since only things with images are shown
 				if (!field.equals("images")) {
 					if (sb.length() > 0) {
-						sb.append(", ");
+						sb.append(separator);
 					}
 					sb.append("only " + format.capitalizeFirstLetter(field));
 				}
 			} else if (value != null && value.length() > 0) {
 				if (sb.length() > 0) {
-					sb.append(", ");
+					sb.append(separator);
 				}
 				sb.append(format.capitalizeEachWord(field) + " " + verb(searchModifier) + " " + format.capitalizeEachWord(value));
 			}
@@ -389,7 +443,11 @@ public class AdvancedSearchAction extends AntwebAction {
 		search.setRedFlagOption(searchParameters.getRedFlagOption());
 
 		search.setTypes(searchParameters.getTypes());
-		// Advanced search covers all ants. A project= parameter (old links) is ignored.
+		// A project's page links here with project= (the specimens of its species list, AdvancedSearch.projectCondition;
+		// until 2026-12-21 the parameter was ignored and the link listed all of AntWeb). Only the request's own value.
+		search.setListProject(searchParameters.getProject());
+		search.setRegion(searchParameters.getRegion());
+		search.setSubregion(searchParameters.getSubregion());
 
 		//s_log.warn("getSearchResults() adm2:" + search.getAdm2());
 		search.setCountry(searchParameters.getCountry());

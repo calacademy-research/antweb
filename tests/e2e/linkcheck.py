@@ -35,7 +35,7 @@ NOT_FOUND_TEXT = re.compile(
     r"BigPicture not found|Museum not found|Project not found|Country not found|Adm1 not found|"
     r"Region not found|Subregion not found|Bioregion not found|Geolocale not found|Place not found|"
     r"Page not found|No map found|Upload Report not found|Species list not found|Login not found|"
-    r"is not in the AntWeb database|Action not found\.|"
+    r"is not in the AntWeb database|No specimen with the code|Nothing in AntWeb matches|Action not found\.|"
     r"Enter a locality name or code|Log not available|Unable to find the file",
 )
 # Message pages that are a normal answer for a visitor, not a broken link.
@@ -177,9 +177,11 @@ def problem(resp):
     visible = re.sub(r"<script\b.*?</script>|<style\b.*?</style>|<!--.*?-->", " ", body, flags=re.S | re.I)
     visible = re.sub(r"\s+", " ", re.sub(r"<[^>]*>", " ", visible))
     nf = NOT_FOUND_TEXT.search(visible)
+    # the plain message page: its mark (id="aw-message-page", 2026-12-21), or the title "message..." of older code
+    marked = 'id="aw-message-page"' in body
     if nf:
-        return f'"{nf.group(0)}"' + (f" ({_message(body)})" if title.startswith("message") else "")
-    if title.startswith("message..."):
+        return f'"{nf.group(0)}"' + (f" ({_message(body)})" if marked or title.startswith("message") else "")
+    if marked or title.startswith("message..."):
         msg = _message(body)
         if re.search(r"invalid request", msg, re.I):   # only on a message page (page text may say it)
             return f'"Invalid request" ({msg})'

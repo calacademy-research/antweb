@@ -1,0 +1,3 @@
+<%-- The Cite this page control of the page tools (top right). Static include of common/siteNav.jsp, which prints it
+     on every page with page tools and, alone, on the collection and locality pages. A click opens the overlay of
+     common/citeOverlay.jsp, filled from the page's hidden inputs for_print and for_web (common/antweb.jquery.js). --%><span class="page_tool" id="cite"><svg class="aw-ico" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Cite this page</span>

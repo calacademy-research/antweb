@@ -111,6 +111,12 @@ public final class BigMapAction extends AntwebAction {
           DataSource dataSource = getDataSource(request, "conPool");
           connection = DBUtil.getConnection(dataSource, dbMethodName, HttpUtil.getTarget(request));
 
+          // A map of a specimen, a collection or a locality is headed with that alone (2026-12-21): no place, also
+          // when an old link carries one (Enlarge Map of a specimen added the place of the session).
+          boolean ownObjectMap = AntwebUtil.isEmpty(taxonName)
+              && (!AntwebUtil.isEmpty(specimenCode) || !AntwebUtil.isEmpty(collectionCode) || !AntwebUtil.isEmpty(localityKey));
+          if (ownObjectMap) OverviewMgr.setNoPlace(request);
+
           if (!Utility.isBlank(specimenCode)) {
               Specimen specimen = (Specimen) session.getAttribute("specimen");
               if (specimen == null || !specimenCode.equals(specimen.getCode())) {
@@ -119,6 +125,9 @@ public final class BigMapAction extends AntwebAction {
                 // Not taxonName = specimen.getTaxonName(): that mapped the whole species on the first request of a
                 // session and the specimen alone on the next (2026-10-26, finding F9). The map is the specimen's.
               }          
+              // The specimen of this request, not the session's (another tab may have changed it): for the page's
+              // title, tabs and type status (dynamicMap.jsp).
+              request.setAttribute("mapSpecimen", specimen);
           }
               
           boolean loggedIn = LoginMgr.getAccessLogin(request) != null;
@@ -130,14 +139,28 @@ public final class BigMapAction extends AntwebAction {
             return mapping.findForward("message");
           }           
                 
-          Map map = getMap(project, taxonName, specimenCode, localityKey, collectionCode, geolocaleId, museumCode, geolocaleFocus, connection, session);
+          Map map = getMap(project, taxonName, specimenCode, localityKey, collectionCode, geolocaleId, museumCode, geolocaleFocus, connection, request);
           A.log("Map fetched:" + map);
+
+          // A taxon's map page (2026-12-21): the family is not drawn on one map (the page offers the subfamily maps), and
+          // the tab row shows Map as on the taxon's other pages.
+          // The taxon of this request (getMap sets mapTaxon), not the session's copy, which another tab may replace.
+          Taxon mapTaxon = Utility.notBlank(taxonName) && request.getAttribute("mapTaxon") instanceof Taxon ? (Taxon) request.getAttribute("mapTaxon") : null;
+          if (mapTaxon != null) {
+            boolean tooLarge = TaxonPages.isMapTooLarge(mapTaxon.getRank());
+            if (tooLarge) request.setAttribute(TaxonPages.MAP_TOO_LARGE, Boolean.TRUE);
+            request.setAttribute(TaxonPages.HAS_MAP, tooLarge || (map != null && map.hasPoints()));
+          }
 
           if (map != null) {
             String title = map.getTitle();
             s_log.debug("BigMapAction.execute() title:" + title);
 			session.setAttribute("title", title);          
             session.setAttribute("map", map);
+            // dynamicMap.jsp reads these (2026-12-21): the map, its title and its taxon (set in getMap) are this
+            // request's own. The session copies stay for the pages that still read them.
+            request.setAttribute("map", map);
+            request.setAttribute("mapTitle", title);
             return mapping.findForward("success");
           }
 
@@ -158,8 +181,9 @@ public final class BigMapAction extends AntwebAction {
     }
     
     private Map getMap(Project project, String taxonName, String specimenCode, String localityKey, String collectionCode
-        , int geolocaleId, String museumCode, boolean geolocaleFocus, Connection connection, HttpSession session) throws SQLException {
+        , int geolocaleId, String museumCode, boolean geolocaleFocus, Connection connection, HttpServletRequest request) throws SQLException {
         
+        HttpSession session = request.getSession();
         Map thisMap = null;
         //s_log.info("BigMapAction.getMap() project:" + project + " geolocaleId:" + geolocaleId + " taxonName:" + taxonName + " specimenCode:" + specimenCode);
                      
@@ -186,6 +210,7 @@ public final class BigMapAction extends AntwebAction {
             if (taxon.getName() == null || "".equals(taxon.getName())) AntwebUtil.log("getMap() getName:" + taxon.getName() + " title:" + thisMap.getTitle() + " taxon:" + taxon + " localityOverview:" + localityOverview + " geolocaleFocus:" + geolocaleFocus);
             //A.log("getMap() taxon:" + taxon + " taxonName:" + taxon.getTaxonName() + " name:" + taxon.getName());
             session.setAttribute("taxon", taxon);
+            request.setAttribute("mapTaxon", taxon);
           } else {
             String message = "BigMapAction.getMap(" + project + ", " + taxonName + ", " 
               + specimenCode + ", " + localityKey + ", " + collectionCode + ", ...) taxon not found.";

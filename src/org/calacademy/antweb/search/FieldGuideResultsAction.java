@@ -129,6 +129,11 @@ public final class FieldGuideResultsAction extends ResultsAction {
             }
             s_log.debug("chosenTaxa count:" + chosenTaxa.size() + " chosenTaxa field guide taxa count:" + fieldGuide.getTaxa().size());
 
+            // The heading says "selected results" only where rows were ticked (fieldGuide-body.jsp, 2026-12-21).
+            ArrayList<ResultItem> listedTaxa = (ArrayList) session.getAttribute("taxonList");
+            int listedRows = ResultRank.SPECIMEN.equals(resultRank) || listedTaxa == null ? searchResults.getResults().size() : listedTaxa.size();
+            request.setAttribute("fieldGuideOfSelection", MapResultsAction.isSelection(request, chosen, listedRows));
+
             request.setAttribute("fieldGuide", fieldGuide);
             request.setAttribute("title", title);                
             request.setAttribute("chosenTaxa", chosenTaxa);
@@ -167,6 +172,34 @@ public final class FieldGuideResultsAction extends ResultsAction {
 
     private static boolean isCaste(String caste) {
         return Caste.MALE.equals(caste) || Caste.QUEEN.equals(caste) || Caste.WORKER.equals(caste) || Caste.OTHER.equals(caste);
+    }
+
+    /**
+     * The field guide's pages for a list of species, {subfamily, genus, species} each (the field guide of a search,
+     * SearchAction.doFieldGuide, 2026-12-21): the species' taxon with its map and the images of the caste, as
+     * getChosenTaxa makes them for chosen rows. A name without a taxon is left out.
+     */
+    public static ArrayList<Taxon> speciesTaxa(List<String[]> species, String caste, LocalityOverview overview, Connection connection)
+            throws SQLException, AntwebException {
+        ArrayList<Taxon> taxa = new ArrayList<>();
+        TaxonDb taxonDb = new TaxonDb(connection);
+        for (String[] row : species) {
+            // A species name of the specimens without one taxon row (none, or one in two subfamilies: getFullTaxon
+            // throws for both) is left out; it failed the whole guide (2026-12-21, Genus is Camponotus).
+            Taxon taxon = null;
+            try {
+                taxon = taxonDb.getFullTaxon(Family.FORMICIDAE, row[0], row[1], row[2], null, Rank.SPECIES);
+            } catch (AntwebException e) {
+                s_log.warn("speciesTaxa() left out " + row[0] + " " + row[1] + " " + row[2] + ": " + e);
+                continue;
+            }
+            if (taxon == null) continue;
+            taxon.setMap(new Map(taxon, overview, connection));
+            taxon.setImages(connection, overview, caste);
+            taxa.add(taxon);
+        }
+        Collections.sort(taxa);
+        return taxa;
     }
 
     // If we want all specimens for a taxa instead of all qualifiying specimens of a taxa:

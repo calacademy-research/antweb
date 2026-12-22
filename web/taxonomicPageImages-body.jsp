@@ -27,24 +27,9 @@
 <%
    //AntwebUtil.log("error", "taxonomicPageImages-body.jsp title:" + title + " project:" + project);  
 
-    String thumb_choice= new String();
+    // The shot view of the address (imgView=), Head when it names none; not a cookie (2026-12-21).
     String head = "h";
-    String cookieName = "thumbs";
-    Cookie cookies [] = request.getCookies ();
-    Cookie myCookie = null;
-    if (cookies != null) {
-        for (Cookie cookie : cookies) {
-            if (cookie.getName().equals(cookieName)) {
-                myCookie = cookie;
-                break;
-            }
-        }
-    }
-    if (myCookie == null) {
-      thumb_choice = head;
-    } else {
-      thumb_choice = myCookie.getValue();
-    }
+    String thumb_choice = PageScope.shot(request.getParameter(PageScope.IMG_VIEW));
 
     // An overview is a Museum, Bioregion, Geolocale, (Project?).
     Overview overview = OverviewMgr.getOverview(request);
@@ -69,7 +54,13 @@
     int childrenCount = childrenList.size();
     // Imaged = children with images (2026-10-21: the header printed childrenCount twice).
     int imagedChildrenCount = 0;
-    for (Taxon imgChild : new ArrayList<Taxon>(childrenList)) if (imgChild.getHasImages()) ++imagedChildrenCount;
+    // 2026-12-21: species without a caste choice are counted by the one rule of the place page (a specimen of the name,
+    // anywhere in AntWeb, has an image of the ant; TaxaPage.findAntImaged), so this header, the "no image" line below
+    // and the overview's "Species imaged" agree. Other views (a caste, genera, subfamilies): what the page shows.
+    java.util.Set<String> ruleImaged = taxaPage.getAntImagedNames();
+    for (Taxon imgChild : new ArrayList<Taxon>(childrenList)) {
+        if (ImagesAnywhere.isImaged(imgChild, ruleImaged)) ++imagedChildrenCount;
+    }
     // Brian Fisher, 2026-10-30: the header names the status choice in the words of the list's header (StatusSet.listHeading):
     // "40 Valid species imaged (out of 98 valid species)", "80 Genera imaged (out of 116 valid genera and morphogenera)".
     String imagedHeading = Html.esc(StatusSet.imagedHeading(taxaPage.getStatusSetStr(), imagedChildrenCount, childrenCount,

@@ -781,8 +781,10 @@ Currently on live we show:
 }
 #change_thumbs .has_options {
 }
+/* The menus are as wide as their entries and open leftwards from the control's right edge, so they stay inside the
+   window (2026-12-21: fixed widths of 37 and 97 px cut or spilled "Major/Soldier", "Alate/Dealate", "(Myrmothrix)"). */
 #change_thumbs #thumb_choices {
-    width:37px !important;
+    width:auto; min-width:100%; white-space:nowrap; left:auto; right:0;
 }
 
 #change_status {
@@ -804,7 +806,7 @@ Currently on live we show:
 #change_caste .has_options {
 }
 #change_caste #caste_choices {
-    width:97px !important;
+    width:auto; min-width:100%; white-space:nowrap; left:auto; right:0;
 }
 
 #change_subgenera {
@@ -815,7 +817,10 @@ Currently on live we show:
 #change_subgenera .has_options {
 }
 #change_subgenera #subgenera_choices {
-    width:97px !important;
+    width:auto; min-width:100%; white-space:nowrap; left:auto; right:0; max-height:70vh; overflow-y:auto;
+}
+#change_subgenera, #which_subgenera {
+    white-space:nowrap;
 }
 
 #change_subgenus {
@@ -1952,7 +1957,9 @@ h2.display_count {
     width:145px;
 }
 .sd_location {
-    width:244px;
+    /* a gap before the coordinates (2026-12-21: a long locality ran into them); the column is as wide as before */
+    width:236px;
+    padding-right:8px;
 }
 .sd_location .label {
     float:left;
@@ -2427,6 +2434,45 @@ padding:0;
     padding-right:18px;
 }
 
+/* A specimen's images under their shot names (bigPicture.do thumbnails, specimenImages.do), the Previous and Next
+   links over them and the licence line under the large image (2026-12-21) */
+.shot_cell {
+    float:left;
+    text-align:center;
+}
+.shot_cell .shot_label {
+    clear:both;
+    display:block;
+    font-size:11px;
+    line-height:1.4;
+    padding-bottom:4px;
+}
+.shot_cell div.shot_label, .shot_cell span.shot_label {
+    color:#333;
+}
+.shot_cell .shot_label.current {
+    font-weight:bold;
+}
+.shot_cell.current .slide {
+    border-color:#333;
+}
+.image_nav {
+    text-align:center;
+    margin-top:10px;
+    font-size:13px;
+}
+.image_nav a, .image_nav span {
+    margin:0 10px;
+}
+.image_nav .image_nav_off {
+    color:#999;
+}
+.image_licence {
+    text-align:center;
+    margin:6px 0;
+    font-size:12px;
+}
+
 /* style for map layout */
 
 #map {
@@ -2455,4 +2501,41 @@ padding:0;
 #overview_data.show_empty_rows ul.empty_row { display:block; }
 /* a section heading with nothing under it but hidden rows goes with them (emptyRows.jsp) */
 #overview_data:not(.show_empty_rows) h3.empty_section { display:none; }
-#empty_rows_toggle { clear:both; padding-top:10px; font-size:12px; }
+#empty_rows_toggle { clear:both; padding-top:10px; }
+
+/* Specimen pages (2026-12-21): the tabs Overview | Images | Map keep clear of the Classification line when a long
+   title pushes them under it; the type status badge under the title; the Overview's images, whole, in a row. */
+#specimen_tabs { margin-bottom:6px; }
+.type_badge { clear:both; margin:2px 0 6px; font-size:14px; }
+.type_badge img { vertical-align:middle; }
+#specimen_shots { display:flex; flex-wrap:wrap; gap:12px; margin:0 0 14px; }
+#specimen_shots a { display:block; text-align:center; text-decoration:none; }
+#specimen_shots img { display:block; width:226px; max-width:100%; height:170px; object-fit:contain; background:#fff; border:1px solid #b9b9b9; }
+#specimen_shots span { display:block; font-size:12px; padding-top:2px; }
+#specimen_no_images { margin:0 0 12px; }
+
+/* Lists of the collection and locality pages (2026-12-21): real tables, so a cell that wraps stays in its own
+   column; headings sort the table (common/sortTable.js). */
+table.aw-list { border-collapse:collapse; width:100%; margin:6px 0 10px; table-layout:auto; }
+table.aw-list th { text-align:left; padding:4px 10px 4px 0; border-bottom:2px solid #253035; white-space:nowrap; }
+table.aw-list td { text-align:left; padding:4px 10px 4px 0; border-bottom:1px solid #d6d6d6; vertical-align:top; overflow-wrap:anywhere; }
+table.aw-list th.num, table.aw-list td.num { text-align:right; }
+table.aw-sortable th[tabindex] { cursor:pointer; }
+table.aw-sortable th[aria-sort="ascending"]::after { content:" \25B2"; font-size:10px; }
+table.aw-sortable th[aria-sort="descending"]::after { content:" \25BC"; font-size:10px; }
+.aw-list-tools { margin:6px 0; }
+.aw-list-tools input[type=search] { width:220px; max-width:60%; margin-right:10px; }
+.aw-list-tools a { margin-left:10px; font-weight:bold; }
+
+/* Favorite images (favs.do, 2026-12-21): the caption under the image, in the page's text colour; Previous and Next. */
+.fav_tile { float:left; width:235px; margin:6px 6px 12px; }
+.fav_tile.first { margin-left:0; }
+.fav_tile.last { margin-right:0; }
+.fav_tile .slide { display:block; float:none; margin:0; }
+.fav_caption { padding-top:4px; font-size:13px; line-height:1.35; color:#253035; overflow-wrap:anywhere; }
+.aw-pager { clear:both; margin:8px 0; }
+.aw-pager a { font-weight:bold; margin:0 8px; }
+
+/* Statistics page (statsPage.do, 2026-12-21): row labels left, numbers right; the Sum row is the table's footer. */
+#stats_page table td:first-child { text-align:left; }
+#stats_page table tfoot td { font-weight:bold; border-top:2px solid #253035; }

@@ -312,10 +312,12 @@ body.aw-editing #aw_edit_strip { display: block; }
   String fromWhere = isMuseum ? "held by this museum" : (isProjectOverview ? "of this project's species" : "from this " + pw);
 
   String specimenListLink = null;
-  if (!HttpUtil.isBot(request) && overview instanceof LocalityOverview) {
-    String listCriteria = ((LocalityOverview) overview).getSearchCriteria();
-    if (listCriteria != null && !"".equals(listCriteria)) {
-      specimenListLink = "<a rel=\"nofollow\" href=\"" + AntwebProps.getDomainApp() + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&" + listCriteria + "&resultRank=specimen\">List all specimens " + (isMuseum ? "held by " : "collected in ") + Html.esc(overview.getName()) + "</a> (every record, under any name, including those not counted above)";
+  // The link passes only fields Advanced Search filters on (a museum: its code; a region, subregion or curated
+  // project: region=, subregion=, project=, which the search reads since 2026-12-21; PlaceTaxonNotes.specimenSearchCriteria).
+  if (!HttpUtil.isBot(request)) {
+    String allSpecimensUrl = org.calacademy.antweb.PlaceTaxonNotes.allSpecimensUrl(overview);
+    if (allSpecimensUrl != null) {
+      specimenListLink = "<a rel=\"nofollow\" href=\"" + Html.escAttr(allSpecimensUrl) + "\">" + Html.esc(org.calacademy.antweb.PlaceTaxonNotes.allSpecimensLabel(overview)) + "</a> (every record, under any name, including those not counted above)";
     }
   }
   // Countries, islands and states: every name their specimens are filed under (the view All specimen names of the
@@ -327,7 +329,14 @@ body.aw-editing #aw_edit_strip { display: block; }
     String specimenTaxaUrl = AntwebProps.getDomainApp() + "/taxonomicPage.do?rank=species&" + listParams + "&statusSet=" + org.calacademy.antweb.StatusSet.LIST_ALL;
     specimenListLink += "<br>Names of all specimens collected here, including those not on the list: <a id=\"specimen-taxa-link\" href=\"" + Html.escAttr(specimenTaxaUrl) + "\">All specimen names</a>.";
   }
+  // 2026-12-21 (reviews; adm1.do?name=Abkhazia&country=Georgia): a place that is not live and has nothing recorded
+  // gets one sentence, not a table of zeros with their definitions and empty charts.
+  boolean emptyNotLive = isGeolocale && !geolocale.getIsLive() && overview.getSpecimenCount() == 0
+      && speciesShown <= 0 && generaShown <= 0 && imagesShown <= 0;
 %>
+<% if (emptyNotLive) { %>
+<p id="place-empty">No specimens in AntWeb are recorded from <%= Html.esc(overview.getName()) %>.</p>
+<% } else { // a place with data, or live %>
 <div id="place-stats" data-view-counted="<%= viewTotals != null && viewTotals[0] >= 0 %>"<% if (placeImages != null && !isSpeciesListOnly) { %> data-images="<%= placeImages.allImages %>" data-ant="<%= placeImages.antImages %>" data-labels="<%= placeImages.labelImages() %>" data-imaged="<%= placeImages.imagedSpecimens %>" data-label-only="<%= placeImages.labelOnlySpecimens %>"<% } %>>
 <table class="place_stats">
 <tr class="ps_head"><th colspan="3">Taxonomic diversity</th></tr>
@@ -349,7 +358,7 @@ body.aw-editing #aw_edit_strip { display: block; }
 <tr class="ps_head"><th colspan="3">Specimen holdings</th></tr>
 <tr data-stat="specimens" data-n="<%= overview.getSpecimenCount() %>"><td class="ps_name">Specimens</td><td class="ps_num"><%= Formatter.commaFormat(overview.getSpecimenCount()) %></td><td class="ps_def"><%= specimensFullDef %><% if (specimenListLink != null) { %><br><%= specimenListLink %><% } %></td></tr>
 <% if (placeImages != null) { %>
-<tr data-stat="imaged" data-n="<%= placeImages.imagedSpecimens %>"><td class="ps_name">Imaged specimens</td><td class="ps_num"><%= Formatter.commaFormat(placeImages.imagedSpecimens) %></td><td class="ps_def">Specimens with at least one image of the ant.<% if (placeImages.labelOnlySpecimens > 0) { %> Excludes specimens with only label images (<span data-label-only-shown="<%= placeImages.labelOnlySpecimens %>"><%= Formatter.commaFormat(placeImages.labelOnlySpecimens) %></span> additional specimens).<% } %></td></tr>
+<tr data-stat="imaged" data-n="<%= placeImages.imagedSpecimens %>"><td class="ps_name">Imaged specimens</td><td class="ps_num"><%= Formatter.commaFormat(placeImages.imagedSpecimens) %></td><td class="ps_def">Specimens with at least one image of the ant.<% if (placeImages.labelOnlySpecimens > 0) { %> Excludes specimens with only label images (<span data-label-only-shown="<%= placeImages.labelOnlySpecimens %>"><%= Formatter.commaFormat(placeImages.labelOnlySpecimens) %></span> additional <%= placeImages.labelOnlySpecimens == 1 ? "specimen" : "specimens" %>).<% } %></td></tr>
 <tr class="ps_head"><th colspan="3">Image documentation</th></tr>
 <%-- 2026-10-27 (Brian Fisher): "Images" means images of the ant everywhere (ImageCounts); every file is "Image files". --%>
 <tr data-stat="images" data-n="<%= placeImages.allImages %>"><td class="ps_name">Image files</td><td class="ps_num"><%= Formatter.commaFormat(placeImages.allImages) %></td><td class="ps_def">Every image file of specimens <%= fromWhere %>: images of the ant and label images.</td></tr>
@@ -357,10 +366,10 @@ body.aw-editing #aw_edit_strip { display: block; }
 <tr data-stat="label-images" data-n="<%= placeImages.labelImages() %>" class="ps_sub"><td class="ps_name">Label images</td><td class="ps_num"><%= Formatter.commaFormat(placeImages.labelImages()) %></td><td class="ps_def">Images showing specimen labels rather than the ant.</td></tr>
 <% } else { %>
 <% if (imagedShown != 0) { %>
-<tr data-stat="imaged" data-n="<%= imagedShown %>"><td class="ps_name">Imaged specimens</td><td class="ps_num"><%= Formatter.commaFormat(imagedShown) %></td><td class="ps_def">Specimens with at least one image (labels included until tonight's update).</td></tr>
+<tr data-stat="imaged" data-n="<%= imagedShown %>"><td class="ps_name">Imaged specimens</td><td class="ps_num"><%= Formatter.commaFormat(imagedShown) %></td><td class="ps_def">Specimens with at least one image, label images included.</td></tr>
 <% } %>
 <tr class="ps_head"><th colspan="3">Image documentation</th></tr>
-<tr data-stat="images" data-n="<%= imagesShown %>"><td class="ps_name">Image files</td><td class="ps_num"><%= Formatter.commaFormat(imagesShown) %></td><td class="ps_def">Every image file of these specimens, labels included (images of the ant and label images appear apart after tonight's update).</td></tr>
+<tr data-stat="images" data-n="<%= imagesShown %>"><td class="ps_name">Image files</td><td class="ps_num"><%= Formatter.commaFormat(imagesShown) %></td><td class="ps_def">Every image file of these specimens: images of the ant and label images.</td></tr>
 <% } %>
 <% } // not a species list only %>
 </table>
@@ -379,6 +388,7 @@ body.aw-editing #aw_edit_strip { display: block; }
      review: they came after the page text and the author) --%>
 <div style="clear:both"></div>
 <%@ include file="/chart/placeCharts.jsp" %>
+<% } // emptyNotLive %>
 
 
 

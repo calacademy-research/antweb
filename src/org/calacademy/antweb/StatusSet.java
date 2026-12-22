@@ -675,14 +675,9 @@ public class StatusSet extends Status {
     }
 
 	public static String getStatusSetSize(HttpServletRequest request) {
-        String statusSetSize = null;
-        HttpSession session = request.getSession();
-        statusSetSize = (String) session.getAttribute("statusSetSize");
-        if (request.getParameter("statusSetSize") != null) {
-          statusSetSize = request.getParameter("statusSetSize");
-        }
+        // From the address only, never the session (2026-12-21).
+        String statusSetSize = request.getParameter("statusSetSize");
         if (statusSetSize == null) statusSetSize = "min";
-        session.setAttribute("statusSetSize", statusSetSize);
         return statusSetSize;
     }
 	

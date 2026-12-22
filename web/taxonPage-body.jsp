@@ -83,26 +83,9 @@
     <%@ include file="/common/descEdit/descEditNotice.jsp" %>
     <%@ include file="/common/taxonTitle.jsp" %>
     <!-- taxonPage-body.jsp -->
-        <div class="links">
-            <ul>
-
-<%
- //if (taxon.getBrowserParams().contains("?"))
- //A.log("taxonPage-body.jsp BrowserParams with ?:" + taxon.getBrowserParams());
- %>
-
-                <li>Overview</li>
-                <li><a href="browse.do?<%= taxon.getBrowserParams() %>"><%= Rank.getNextPluralRank(taxon.getRank()) %></a></li>
-                <li><a href="images.do?<%= taxon.getBrowserParams() %>">Images</a></li>
-				<% 
-
-                  //A.log("taxonPage-body.jsp map:" + taxon.getMap() + " hasMap:" + taxon.hasMap() + " map:" + map);
-	
-				  if (taxon.hasMap() && map != null) { %>
-                  <li><a href="<%= AntwebProps.getDomainApp() %>/bigMap.do?taxonName=<%= Html.escAttr(taxon.getTaxonName()) %>&<%= overview.getParams() %>">Map</a></li>
-				<% } %>
-            </ul>
-        </div>
+<%  String taxonTab = "overview";
+    String taxonTabParams = taxon.getBrowserParams(); %>
+<%@ include file="/common/taxonTabs.jsp" %>
  
         <%@ include file="/common/viewInAntCat.jsp" %>
         <div class="clear"></div>
@@ -116,6 +99,7 @@
         name:<%= Html.esc(taxon.getName()) %>
         execTime:<%= taxon.getExecTime() %>
     -->
+<%@ include file="/common/nameNote.jsp" %>
 <%@ include file="/common/notRecorded.jsp" %>
 <%@ include file="/common/taxonomicHierarchy.jsp" %>
 
@@ -175,37 +159,17 @@ To do:
     if (taxon.getCurrentValidName() != null && !taxon.getCurrentValidName().strip().isEmpty()
         && Taxon.displayTaxonName(taxon.getCurrentValidName()) != null && !Taxon.displayTaxonName(taxon.getCurrentValidName()).strip().isEmpty()
         && !taxon.getCurrentValidName().equals(taxon.getTaxonName())) { // nothing to show: no link (2026-10-30, Nesomyrmex: the stored name shows as empty)
+      // shown in the note at the top of the page (common/nameNote.jsp, 2026-12-21) and under Admin Information below
       currentValidNameLink = "<a href='" + AntwebProps.getDomainApp() + "/description.do?taxonName=" + Html.escAttr(taxon.getCurrentValidTaxonName()) + "'>" + Html.esc(Taxon.displayTaxonName(taxon.getCurrentValidName())) + "</a>";
-      %> 
-      <br><h2>Current Valid Name:</h2>  <%= currentValidNameLink %><br> 
- <% }      
+    }
+%>
+<%
 
     String alsoDatabased = taxon.getAlsoDatabased();
     if (alsoDatabased != null) { %>
         <h2>Also Databased as Synonym: <%= alsoDatabased %>&nbsp;<img src="<%= AntwebProps.getDomainApp() %>/image/valid_name.png" border="0" title="Valid Name"> </h2> <p>
  <% } %>
 
- <% Vector<String> homonymAuthorDates = taxon.getHomonymAuthorDates();
-    if (homonymAuthorDates != null && !homonymAuthorDates.isEmpty()) { %>
-        <h3>Homonyms:</h3>
-   <% int i = 0;
-      for (String authorDate : homonymAuthorDates) { 
-        ++i;
-        if (i > 1) out.println(", ");
-          if (false && authorDate.contains("'")) {
-            // Do not do this. It leads to taxon for some reason. status is ignored. This does not seem to help us with this one
-            // homonym which will not resolve due to special character: https://www.antweb.org/description.do?genus=temnothorax&species=spinosus&rank=species&authorDate=(Arnol%27di,%201968)
-          %>
-          <a href="<%= AntwebProps.getDomainApp() %>/description.do?taxonName=<%= taxon.getTaxonName() %>&status=homonym"><%= Html.esc(authorDate) %></a>
-      <%
-          } else {
-      %>
-
-          <a href="<%= taxon.getUrl() %>&authorDate=<%= Html.escAttr(Html.url(authorDate)) %>"><%= Html.esc(authorDate) %></a>
-   <%     }
-       } %>
-       <br>
- <% } %>
    
  <% String seeAlso = taxon.getSeeAlso();
     if (seeAlso != null) { %>
@@ -220,8 +184,32 @@ To do:
     
     if (desc.containsKey("taxonomichistory")) { %>
       <br><h2>Taxonomic history (from AntCat)</h2>
-                  <% String words = new Formatter().removeTag(new Formatter().replaceAttribute("style", (String) desc.get("taxonomichistory"),""), "br"); words = words == null ? null : words.replaceAll("(?i)\\s*<a[^>]*hol\\.osu\\.edu[^>]*>[^<]*</a>", ""); /* HOL is offline; AntCat stopped sending the link (#1573), older imports still have it. */ %>
-                    <%= HtmlSanitizer.sanitize(new Formatter().removeTag((String) words, "o:p")) %>
+                  <% String words = new Formatter().removeTag(new Formatter().replaceAttribute("style", (String) desc.get("taxonomichistory"),""), "br"); words = words == null ? null : words.replaceAll("(?i)\\s*<a[^>]*hol\\.osu\\.edu[^>]*>[^<]*</a>", ""); /* HOL is offline; AntCat stopped sending the link (#1573), older imports still have it. */
+                     // 2026-12-21: the history is long (about 15 screens on Formicidae) and came before the image, map and
+                     // page text. Its first lines stay (the counts and the line of the name, author and type); the rest
+                     // opens on request. At species rank the type fields AntCat labels get a line each.
+                     String[] historyParts = TaxonPages.splitHistory(HtmlSanitizer.sanitize(new Formatter().removeTag((String) words, "o:p")));
+                     if (taxon.isSpeciesOrSubspecies()) historyParts[0] = TaxonPages.typeFieldLines(historyParts[0]); %>
+                    <div id="taxonomic_history"><%= historyParts[0] %></div>
+<%                   if (!historyParts[1].isEmpty()) { %>
+                    <details id="taxonomic_history_more" style="margin:6px 0 12px 0;">
+                        <summary style="cursor:pointer; color:#0b5394; font-weight:bold;">Show full taxonomic history</summary>
+                        <%= historyParts[1] %>
+                    </details>
+<%                   } %>
+ <% }
+
+    // Homonyms: after the taxonomic history (2026-12-21; "Homonyms: Ashmead, 1905" was the first content of a genus page)
+    Vector<String> homonymAuthorDates = taxon.getHomonymAuthorDates();
+    if (homonymAuthorDates != null && !homonymAuthorDates.isEmpty()) { %>
+        <h3>Homonyms:</h3>
+   <% int i = 0;
+      for (String authorDate : homonymAuthorDates) { 
+        ++i;
+        if (i > 1) out.println(", "); %>
+          <a href="<%= taxon.getUrl() %>&authorDate=<%= Html.escAttr(Html.url(authorDate)) %>"><%= Html.esc(authorDate) %></a>
+   <% } %>
+       <br>
  <% }
  
     thisDesc = "images";       
@@ -332,7 +320,9 @@ To do:
 
     // The Plazi table copied around 2012 linked to plazi.cs.umb.edu, which is offline. Link to a live
     // TreatmentBank search instead (Brian, 10-17); the old plaziData stays in the database, unused.
-    if (Rank.SPECIES.equals(taxon.getRank()) || Rank.SUBSPECIES.equals(taxon.getRank()) || Rank.GENUS.equals(taxon.getRank())) {
+    // Not for a morphospecies or a name identified to genus only: Plazi has no treatment of a code name (2026-12-21).
+    if ((Rank.SPECIES.equals(taxon.getRank()) || Rank.SUBSPECIES.equals(taxon.getRank()) || Rank.GENUS.equals(taxon.getRank()))
+        && TaxonPages.inCatalogues(TaxonPages.nameKind(taxon))) {
       String plaziName = taxon.getPrettyName();
       if (plaziName != null && !plaziName.isEmpty()) { %>
         <p><h3>Taxonomic Treatments</h3>
@@ -792,7 +782,21 @@ Default Images:
     </div>
     <div class="left">
 
-<% if ((taxon.getImages() != null) && (taxon.getImages().containsKey("h"))) { %>
+<% // A species or subspecies (2026-12-21): head, profile and dorsal of the picked or suggested specimen side by side,
+   // whole (not cropped to a square), each linked to its big image. Until then one cropped head image.
+   java.util.List<String> overviewShots = taxon.isSpeciesOrSubspecies() ? TaxonPages.overviewShots(taxon.getImages()) : new java.util.ArrayList<String>();
+   if (overviewShots.size() >= 2) { %>
+        <div id="overview_shots" style="display:flex; gap:4px; width:241px; max-width:100%; margin:6px 0;">
+<%   for (String overviewShot : overviewShots) {
+       org.calacademy.antweb.SpecimenImage shotImage = (org.calacademy.antweb.SpecimenImage) taxon.getImages().get(overviewShot); %>
+            <a href="<%= AntwebProps.getDomainApp() %>/bigPicture.do?name=<%= Html.escAttr(Html.url(shotImage.getCode())) %>&shot=<%= overviewShot %>&number=1" title="<%= TaxonPages.shotName(overviewShot) %>: <%= Html.escAttr(shotImage.getCode()) %>" style="flex:1 1 0; min-width:0; height:79px; border:1px solid #b9b9b9; background:#fff; display:block;"><img src="<%= AntwebProps.getImgDomainApp() %><%= shotImage.getThumbview() %>" alt="<%= TaxonPages.shotName(overviewShot) %> view" style="width:100%; height:100%; object-fit:contain; display:block;"></a>
+<%   } %>
+        </div>
+        <div class="clear"></div>
+<%   if (taxon.getImageSuggested() != null) { %>
+        <div class="suggested_specimen">Specimen <a href="<%= AntwebProps.getDomainApp() %>/specimen.do?code=<%= Html.escAttr(Html.url(taxon.getImageSuggested())) %>"><%= Html.esc(taxon.getImageSuggested()) %></a>, suggested by AntWeb (no curator pick)</div>
+<%   }
+   } else if ((taxon.getImages() != null) && (taxon.getImages().containsKey("h"))) { %>
         <div class="slide medium last" style="background-image: url('<%= AntwebProps.getImgDomainApp() %><%=((org.calacademy.antweb.SpecimenImage) taxon.getImages().get("h")).getThumbview() %>');" onclick="window.location='bigPicture.do?name=<%= Html.escAttr(Html.js(Html.url(((org.calacademy.antweb.SpecimenImage) taxon.getImages().get("h")).getCode()))) %>&shot=h&number=1<%= projectStr %>';">
         </div>
         <div class="clear"></div>        

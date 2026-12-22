@@ -1056,7 +1056,7 @@ public abstract class HttpUtil {
       }
       String requestURI = HttpUtil.getRequestURI(request);
       
-      if (requestURI.contains("academyHeader.jsp")) return null;
+      if (requestURI != null && requestURI.contains("academyHeader.jsp")) return null;
       
       if (requestURI == null || requestURI.equals("null")) {
         //A.log("devMode Note: no requestURI");

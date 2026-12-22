@@ -176,11 +176,14 @@ public class Check {
       return LoginMgr.mustLogIn(request, mapping);
     }
 
-    public static final String FEATURE_LOGIN_MESSAGE = "Field guides, image comparisons and maps of search results need an AntWeb login."
+    public static final String FEATURE_LOGIN_MESSAGE = "This page needs an AntWeb login: field guides of a taxon or a place, the overviews and maps by species of a taxon, the tools for selected rows of a list, and downloads of a search."
         + " Please log in, or create a free account.";
 
     /*
-      Field guides, compare results and map of results: anyone sees the links, but only logged in
+      What is still guarded (2026-12-21; the field guide of a search is open to every visitor): field guides of a
+      taxon or place (fieldGuide.do), the overview and maps by species of a taxon (getComparison.do,
+      mapComparison.do), the tools for selected rows of a list (compareResults.do, mapResults.do,
+      fieldGuideResults.do and their prepare actions) and the download of a search. Anyone sees the links, but only logged in
       visitors (any login) can use them. Anonymous visitors get the log-in page with a short
       explanation, and after logging in go back to the page they asked for (a GET) or to the page
       the form was posted from (a POST, e.g. the search results page). Only same-site relative

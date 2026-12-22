@@ -1,5 +1,5 @@
 <%-- The navigation under the header (tiles attribute siteNav of common/antweb-defs.jsp and antwebSecure-defs.jsp).
-     Reads the session taxon and the request's overview (OverviewMgr.getOverview), includes common/menuBar.jsp, then:
+     Reads the request's taxon (the session's only where the page has none) and the request's overview (OverviewMgr.getOverview), includes common/menuBar.jsp, then:
      nothing more on the home page (request URI with index.jsp or without .jsp); an empty page_context on the pages
      in its list (about, login, the World Ant Collections pages, the list pages, search pages ...); elsewhere the
      place navigation (projectNav, bioregionNav, museumNav, regionNav, subregionNav, countryNav or adm1Nav.jsp), then
@@ -17,7 +17,19 @@
 <%@ page import="java.util.*" %>
 
 <%
-	Taxon taxon = (Taxon) session.getAttribute("taxon");
+	// The taxon of this request when its action set one (BrowseAction, BigMapAction). The taxon left in the session
+	// by another page is used only where the page itself has none, and never on a place's list (taxonomicPage.do)
+	// or a specimen page (specimen.do, specimenImages.do), nor on a map made for this request (request attribute
+	// map): their Change View menu opened the genus another tab was browsing (2026-12-21).
+	Taxon taxon = null;
+	if (request.getAttribute("taxon") instanceof Taxon) {
+	  taxon = (Taxon) request.getAttribute("taxon");
+	} else if (request.getAttribute("mapTaxon") instanceof Taxon) {
+	  taxon = (Taxon) request.getAttribute("mapTaxon");
+	} else if (request.getAttribute("map") == null && (request.getRequestURI() == null
+	    || (!request.getRequestURI().contains("taxonomicPage") && !request.getRequestURI().contains("/specimen")))) {
+	  taxon = (Taxon) session.getAttribute("taxon");
+	}
 
 	Overview overview = OverviewMgr.getOverview(request);
 
@@ -110,6 +122,8 @@
 			 || (uri.contains("advancedSearch.jsp")) 
 			 || (uri.contains("filters.jsp"))   // the All filters page: the search does not use the view (Brian 2026-12-20)
 			 || (uri.contains("compareImages.jsp"))   // View images of a search, same reason
+			 // the map of a search: a result view like the others (2026-12-21: it alone had Current View and Cite this page)
+			 || (uri.contains("dynamicMap.jsp") && request.getParameter("searchMethod") != null)
 			 || (uri.contains("advancedSearchResults.jsp")) 
 			 || (uri.contains("advancedSearchResultsByTaxon.jsp")) 
              || (uri.contains("statsPage.jsp"))
@@ -118,6 +132,14 @@
 
 		<div id="page_context">
 		  <div id="view"></div>
+		<%  // Collection and locality pages: no place menu, but the Cite this page control every other page has (2026-12-21).
+		    boolean citeOnly = uri.contains("collection.jsp") || uri.contains("locality.jsp");
+		    if (citeOnly) { %>
+			  <div id="page_tools">
+				<%@ include file="citeTool.jsp" %>
+			  </div>
+			  <%@ include file="citeOverlay.jsp" %>
+		<%  } %>
 
 		<%
 			} else { // not in page list
@@ -171,7 +193,9 @@
 				  if (antcatObj instanceof Taxon) {
 				    Taxon antcatTaxon = (Taxon) antcatObj;
 				    String antcatToolName = java.util.Objects.toString(antcatTaxon.getPrettyConciseName(), "").trim();
-				    if (!antcatToolName.isEmpty() && org.calacademy.antweb.home.PlaceTotals.isIdentifiedToGenus(antcatTaxon.getGenus())) antcatName = antcatToolName;
+				    // not for a morphospecies or an "(indet)" name: AntCat does not have code names (2026-12-21)
+				    if (!antcatToolName.isEmpty() && org.calacademy.antweb.home.PlaceTotals.isIdentifiedToGenus(antcatTaxon.getGenus())
+				        && org.calacademy.antweb.TaxonPages.inCatalogues(org.calacademy.antweb.TaxonPages.nameKind(antcatTaxon))) antcatName = antcatToolName;
 				  }
 				} catch (Exception antcatEx) {
 				  antcatName = "";
@@ -181,19 +205,9 @@
 				  request.setAttribute("awAntcatInPageTools", antcatName); %>
 				<a class="page_tool" id="antcat_tool" href="https://www.antcat.org/catalog/search?utf8=%E2%9C%93&st=m&qq=<%= java.net.URLEncoder.encode(antcatName, java.nio.charset.StandardCharsets.UTF_8) %>&commit=Go" target="new"><img class="aw-ico" src="<%= AntwebProps.getDomainApp() %>/image/antcat_favicon.png" width="14" height="14" alt="">View in AntCat</a><%
 				} %>
-				<span class="page_tool" id="cite"><svg class="aw-ico" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Cite this page</span>
+				<%@ include file="citeTool.jsp" %>
 			  </div>
-			  <div id="citation_overlay">
-				  <div id="citation_info_overlay">
-					  <div class="left"><h3>Citing AntWeb</h3></div><div class="right" id="close_citation_overlay">X</div>
-					  <div class="clear"></div>
-					  <p>To cite this page, please use the following:</p>
-					  <p><b>&middot; For print:</b> &nbsp;&nbsp;&nbsp;&nbsp;<jsp:include page="/common/citeInclude.jsp" flush="true"/>					  
-					  <p><b>&middot; For web:</b> <span id="cite_web"></span></p>
-					  <p><span id="cite_copyright"></span></p>
-				  </div>
-			  </div>
-			  <div class="clear"></div>
+			  <%@ include file="citeOverlay.jsp" %>
 		<%
 			} // end not in page list
 		%>

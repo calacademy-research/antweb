@@ -410,7 +410,7 @@ public class CompareImagesTest extends TestCase {
     }
 
     // Place and taxon pages link View images and Compare species as an Advanced Search within the page's place
-    // (Brian Fisher, 2026-12-18): only the fields Advanced Search has; a region, subregion or museum gives no link.
+    // (Brian Fisher, 2026-12-18): only the fields Advanced Search has; a museum's name is none (no link from it).
     public void testAPagesPlaceBecomesSearchFields() {
         assertEquals("", CompareImages.placeSearch(null));
         assertEquals("&country=Madagascar", CompareImages.placeSearch("subregion=Eastern Africa&country=Madagascar"));
@@ -418,8 +418,9 @@ public class CompareImagesTest extends TestCase {
         assertEquals("&bioregion=Malagasy", CompareImages.placeSearch("bioregion=Malagasy"));
         assertEquals("&project=fijiants", CompareImages.placeSearch("project=fijiants"));
         assertEquals("&country=C%C3%B4te+d%27Ivoire", CompareImages.placeSearch("country=C\u00f4te d'Ivoire"));
-        assertNull(CompareImages.placeSearch("region=Africa"));
-        assertNull(CompareImages.placeSearch("subregion=Eastern Africa"));
+        // a region and a subregion are search fields since 2026-12-21 (their countries: AdvancedSearch.regionCondition)
+        assertEquals("&region=Africa", CompareImages.placeSearch("region=Africa"));
+        assertEquals("&subregion=Eastern+Africa", CompareImages.placeSearch("subregion=Eastern Africa"));
         assertNull(CompareImages.placeSearch("museum=California Academy of Sciences"));
     }
 

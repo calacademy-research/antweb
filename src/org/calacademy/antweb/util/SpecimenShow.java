@@ -1,0 +1,277 @@
+package org.calacademy.antweb.util;
+
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import org.calacademy.antweb.SpecimenImage;
+import org.calacademy.antweb.Taxon;
+
+/**
+ * What the specimen, collection and locality pages print, as text and HTML built from plain values (review of
+ * 2026-12-20): the browser titles and tabs of a specimen's three views (specimen.do, specimenImages.do,
+ * bigMap.do?specimen=), the images of the Overview, the type status badge, museum links, collector links and
+ * stored values made readable. No database, no request: every value is passed in and escaped here. Used by
+ * specimen-body.jsp, specimenImages-body.jsp, dynamicMap-body.jsp, collection-body.jsp and locality-body.jsp.
+ * Tests: test/org/calacademy/antweb/util/SpecimenShowTest.java, tests/unit/test_specimen_page_show.py.
+ */
+public final class SpecimenShow {
+
+    private SpecimenShow() {}
+
+    public static final String OVERVIEW = "overview";
+    public static final String IMAGES = "images";
+    public static final String MAP = "map";
+
+    /**
+     * The browser title of a specimen's view: "Cataulacus regularis CASENT0101234 - AntWeb", with ": Images" or
+     * ": Map" after the code on those views. taxonName is the stored taxon name (subfamily + genus + species).
+     */
+    public static String title(String taxonName, String code, String view) {
+        String name = Taxon.getPrettyTaxonName(taxonName).trim();
+        String upper = code == null ? "" : code.trim().toUpperCase(Locale.ROOT);
+        String what = (name + " " + upper).trim();
+        if (what.isEmpty()) what = "Specimen";
+        String suffix = IMAGES.equals(view) ? ": Images" : MAP.equals(view) ? ": Map" : "";
+        return what + suffix + " - AntWeb";
+    }
+
+    /**
+     * The tabs Overview | Images | Map of a specimen, the same on its three views: the current one is marked and is
+     * not a link. Map is left out only when the specimen has no point to map (hasMap false) and the view is not the map.
+     */
+    public static String tabs(String domainApp, String code, String current, boolean hasMap) {
+        String c = code == null ? "" : code.trim().toLowerCase(Locale.ROOT);
+        String q = Html.escAttr(Html.url(c));
+        StringBuilder b = new StringBuilder("<div class=\"links\" id=\"specimen_tabs\"><ul>");
+        b.append(tab("Overview", OVERVIEW.equals(current), domainApp + "/specimen.do?name=" + q));
+        b.append(tab("Images", IMAGES.equals(current), domainApp + "/specimenImages.do?name=" + q));
+        if (hasMap || MAP.equals(current)) b.append(tab("Map", MAP.equals(current), domainApp + "/bigMap.do?specimen=" + q));
+        return b.append("</ul></div>").toString();
+    }
+
+    /** Has the specimen coordinates to map? (0, 0 is "none": Specimen keeps a missing coordinate as 0.) */
+    public static boolean hasPoint(float latitude, float longitude) {
+        return latitude != 0f || longitude != 0f;
+    }
+
+    /** "&from=images" for the large image page opened from the Images tab (its links keep it); "" otherwise. */
+    public static String fromParam(String from) {
+        return IMAGES.equals(from) ? "&from=" + IMAGES : "";
+    }
+
+    /** Where "Back to specimen" of the large image page goes: the Images tab it was opened from (from=images), else the Overview. */
+    public static String backUrl(String domainApp, String code, String from) {
+        String c = code == null ? "" : code.trim().toLowerCase(Locale.ROOT);
+        return domainApp + (IMAGES.equals(from) ? "/specimenImages.do?name=" : "/specimen.do?name=") + Html.url(c);
+    }
+
+    private static String tab(String label, boolean current, String href) {
+        if (current) return "<li class=\"current\" aria-current=\"page\">" + label + "</li>";
+        return "<li><a href=\"" + href + "\">" + label + "</a></li>";
+    }
+
+    /** The views shown on the Overview, in this order: head, profile, dorsal, label. */
+    static final String[] OVERVIEW_SHOTS = {"h", "p", "d", "l"};
+
+    /**
+     * The keys (shot + number) of the images of the Overview: the head, profile, dorsal and label image with the
+     * lowest number of each, in that order; a view the specimen has no image of is left out. A specimen with none
+     * of the four but other views (ventral ...) shows up to four of those.
+     */
+    public static List<String> overviewShots(Map<String, SpecimenImage> images) {
+        List<String> keys = new ArrayList<>();
+        if (images == null) return keys;
+        for (String shot : OVERVIEW_SHOTS) {
+            String best = null;
+            int bestNumber = Integer.MAX_VALUE;
+            for (Map.Entry<String, SpecimenImage> e : images.entrySet()) {
+                SpecimenImage image = e.getValue();
+                if (image == null || image.getShot() == null || !shot.equalsIgnoreCase(image.getShot().trim())) continue;
+                if (best == null || image.getNumber() < bestNumber) {
+                    best = e.getKey();
+                    bestNumber = image.getNumber();
+                }
+            }
+            if (best != null) keys.add(best);
+        }
+        if (keys.isEmpty() && !images.isEmpty()) {
+            // none of the four views, but other images (ventral, another view): up to four of them, shot then number,
+            // so the page never says "No images" of a specimen that has some
+            List<String> others = new ArrayList<>(images.keySet());
+            others.sort(java.util.Comparator.comparing((String k) -> k.replaceAll("\\d+$", ""))
+                .thenComparingLong(k -> { String n = k.replaceAll("^\\D+", "").replaceAll("\\D.*$", ""); return n.isEmpty() ? 0L : n.length() > 15 ? Long.MAX_VALUE : Long.parseLong(n); }));
+            for (String key : others) {
+                if (images.get(key) != null && keys.size() < OVERVIEW_SHOTS.length) keys.add(key);
+            }
+        }
+        return keys;
+    }
+
+    private static final Pattern PART = Pattern.compile("^(.+)-[dD]\\d+$");
+
+    /** The code of the whole specimen for the code of a part ("casent0136793-d01": "casent0136793"); null for any other code. */
+    public static String baseCode(String code) {
+        if (code == null) return null;
+        Matcher m = PART.matcher(code.trim());
+        return m.matches() ? m.group(1) : null;
+    }
+
+    /**
+     * True when the other codes and this one are parts of one specimen: they differ only by a -Dnn suffix
+     * ("casent0136793" and "casent0136793-d01").
+     */
+    public static boolean partsOfOneSpecimen(String code, List<String> others) {
+        if (code == null || others == null || others.isEmpty()) return false;
+        String base = stem(code);
+        boolean aPart = baseCode(code) != null;
+        for (String other : others) {
+            if (other == null || !stem(other).equals(base)) return false;
+            if (baseCode(other) != null) aPart = true;
+            else if (!other.trim().equalsIgnoreCase(base)) return false;
+        }
+        return aPart;
+    }
+
+    private static String stem(String code) {
+        String base = baseCode(code);
+        return (base == null ? code.trim() : base).toLowerCase(Locale.ROOT);
+    }
+
+    private static final Pattern TYPE_NAME = Pattern.compile("\\w*type of (?<name>(?:[A-Za-z]+ ){1,2}[a-z]+)");
+
+    /** The name a type status names ("Syntype of Cataulacus regularis Forel, 1892": "Cataulacus regularis"); null when none is found. */
+    public static String typeName(String typeStatus) {
+        if (typeStatus == null || typeStatus.isEmpty()) return null;
+        Matcher matcher = TYPE_NAME.matcher(typeStatus);
+        return matcher.find() ? matcher.group("name") : null;
+    }
+
+    /** The AntCat search for a name, as the page linked "(search on AntCat)" before. */
+    public static String antcatSearchUrl(String name) {
+        if (name == null || name.isEmpty()) return null;
+        return "https://www.antcat.org/catalog/search?qq=" + name.replace(" ", "+") + "&searching_from_header=true";
+    }
+
+    /**
+     * The type status of a specimen as a labelled badge for the top of its pages: the red T (which had no legend),
+     * "Type status:", the status as stored, and a link to AntCat: the record of the name when its AntCat id is known
+     * (antcatId above 0), else the search for the name; no link when the status names no name. "" without a status.
+     */
+    public static String typeBadge(String domainApp, String typeStatus, int antcatId) {
+        if (typeStatus == null || typeStatus.trim().isEmpty()) return "";
+        String name = typeName(typeStatus);
+        StringBuilder b = new StringBuilder("<p id=\"type_badge\" class=\"type_badge\">");
+        b.append("<img src=\"").append(domainApp).append("/image/has_type_status_icon.png\" alt=\"\"> ");
+        b.append("<b>Type status:</b> ").append(Html.esc(typeStatus.trim()));
+        if (name != null && antcatId > 0) {
+            b.append(" <a id=\"type_antcat\" href=\"https://www.antcat.org/catalog/").append(antcatId).append("\">(AntCat record)</a>");
+        } else if (name != null) {
+            b.append(" <a id=\"type_antcat\" href=\"").append(Html.escAttr(antcatSearchUrl(name))).append("\">(search on AntCat)</a>");
+        }
+        return b.append("</p>").toString();
+    }
+
+    /** The address of a museum's page, always by its code (museum.do?code=CASC). */
+    public static String museumHref(String domainApp, String code) {
+        return domainApp + "/museum.do?code=" + Html.url(code == null ? "" : code);
+    }
+
+    /** True when the Museum row would repeat Owned by: the same code, whatever the capitals and blanks. */
+    public static boolean museumRepeatsOwnedBy(String museumCode, String ownedBy) {
+        if (museumCode == null || ownedBy == null) return false;
+        String a = museumCode.trim();
+        return !a.isEmpty() && a.equalsIgnoreCase(ownedBy.trim());
+    }
+
+    /** The entries of a stored value that lists several with pipes ("A | B|"): trimmed, the empty ones dropped. */
+    static List<String> pipeEntries(String text) {
+        List<String> entries = new ArrayList<>();
+        if (text == null) return entries;
+        for (String part : text.split("\\|")) {
+            String entry = part.trim();
+            if (!entry.isEmpty()) entries.add(entry);
+        }
+        return entries;
+    }
+
+    /** "Malaise|Malaise Trap|" as "Malaise; Malaise Trap" (plain text, not escaped). */
+    public static String pipeList(String text) {
+        return String.join("; ", pipeEntries(text));
+    }
+
+    /**
+     * The collectors of a specimen or collection, each linked to the advanced search for that collector; "A | B"
+     * is printed "A, B". One name: the records collected by exactly that name. Several: the field holds all of
+     * them, so each link finds the records whose collector field contains the name. Escaped.
+     */
+    public static String collectorLinks(String domainApp, String collectedBy) {
+        List<String> names = pipeEntries(collectedBy);
+        String type = names.size() == 1 ? "equals" : "contains";
+        StringBuilder b = new StringBuilder();
+        for (String name : names) {
+            if (b.length() > 0) b.append(", ");
+            String quoted = "\"" + name.replace("\"", "") + "\"";   // one entry, also with a comma in it (GenericSearch.searchEntries)
+            String href = domainApp + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&collectedBySearchType=" + type
+                + "&collectedBy=" + URLEncoder.encode(quoted, StandardCharsets.UTF_8);
+            b.append("<a rel=\"nofollow\" href=\"").append(Html.escAttr(href)).append("\" title=\"Specimens collected by ")
+                .append(Html.escAttr(name)).append("\">").append(Html.esc(name)).append("</a>");
+        }
+        return b.toString();
+    }
+
+    /**
+     * True when a date as it was typed says something the date shown does not: "2008-9-16" for 2008-09-16 differs
+     * only in zero padding (false); "16 Sep 2008" or "2008-09" differs (true). False without an input.
+     */
+    public static boolean inputDiffers(String shown, String input) {
+        if (input == null || input.trim().isEmpty()) return false;
+        if (shown == null) return true;
+        return !unpadded(shown).equals(unpadded(input));
+    }
+
+    private static String unpadded(String date) {
+        return date.trim().replaceAll("(?<![0-9])0+(?=[0-9])", "");
+    }
+
+    /** True when Adm2 only repeats Adm1 (capitals, spaces and hyphens aside): the row is then left out. */
+    public static boolean adm2Repeats(String adm1, String adm2) {
+        if (adm1 == null || adm2 == null) return false;
+        String a = adm1.replaceAll("[\\s-]", "").toLowerCase(Locale.ROOT);
+        return !a.isEmpty() && a.equals(adm2.replaceAll("[\\s-]", "").toLowerCase(Locale.ROOT));
+    }
+
+    /** The browser title of a collection or locality page: "Collection BLF01862 - AntWeb". */
+    public static String placeTitle(String kind, String name) {
+        String n = name == null ? "" : name.trim();
+        return (kind + " " + n).trim() + " - AntWeb";
+    }
+
+    /** The advanced search for the specimens of a collection code (exact match): map, images and download are there. */
+    public static String collectionSearchHref(String domainApp, String collectionCode) {
+        String quoted = "\"" + (collectionCode == null ? "" : collectionCode.replace("\"", "")) + "\"";
+        return domainApp + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&resultRank=specimen"
+            + "&collectionCodeSearchType=equals&collectionCode=" + URLEncoder.encode(quoted, StandardCharsets.UTF_8);
+    }
+
+    /** The dates of a collection as stored (ISO): the start, "start to end" when the end is another day, "" for none. */
+    public static String dateRange(String start, String end) {
+        String s = start == null ? "" : start.trim();
+        String e = end == null ? "" : end.trim();
+        if (s.isEmpty()) return e;
+        return e.isEmpty() || e.equals(s) ? s : s + " to " + e;
+    }
+
+    /** The taxon of a row of the specimen table: genus and species, the genus capitalised ("Mystrium mysticum"). */
+    public static String rowTaxon(String genus, String species) {
+        String g = genus == null ? "" : genus.trim();
+        if (!g.isEmpty()) g = g.substring(0, 1).toUpperCase(Locale.ROOT) + g.substring(1);
+        String s = species == null ? "" : species.trim();
+        return (g + " " + s).trim();
+    }
+}

@@ -147,7 +147,7 @@ def curator():
     return s
 
 
-MISSING = ("Taxon not found", "is not in the AntWeb database")
+MISSING = ("Taxon not found", "is not in the AntWeb database", "No specimen with the code")
 
 
 def _page_missing(text):

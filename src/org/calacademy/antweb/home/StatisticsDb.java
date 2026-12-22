@@ -102,7 +102,7 @@ museum
     /** fossil: the Fossil row's subfamilies and genera are those with fossil species (Brian Fisher, 2026-11-06). */
     private static StatSet statSet(String name, String prefix, int[] n, boolean fossil) {
         StatSet statSet = new StatSet(name);
-        statSet.set1(fossil ? "Subfamilies with fossil species" : prefix + "Subfamiles", n[0]);
+        statSet.set1(fossil ? "Subfamilies with fossil species" : prefix + "Subfamilies", n[0]);
         statSet.set2(fossil ? "Genera with fossil species" : prefix + "Genera", n[1]);
         statSet.set3(prefix + "Species", n[2]);
         statSet.set4(prefix + "Subspecies", n[3]);

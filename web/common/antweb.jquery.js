@@ -274,12 +274,12 @@ $("#accordion a").click(function() {
         $('#view_choices').delay(1000).fadeOut();
     });
 
+    // The menus size themselves to their entries (antweb.css, 2026-12-21); until then each was made as wide as the
+    // word beside it, so "Major/Soldier" and "(Myrmothrix)" ran over the border or were cut.
     $('#change_thumbs').click(function(event) {
         if ($('#thumb_choices').is(':visible')) { 
             $('#thumb_choices').hide();
         } else {
-            var theWidth = $('#change_thumbs').width() + 7;
-            $('#thumb_choices').width(theWidth);
             $('#thumb_choices').show();
         }
     });
@@ -305,10 +305,12 @@ $("#accordion a").click(function() {
         if ($('#caste_choices').is(':visible')) { 
             $('#caste_choices').hide();
         } else {
-            var theWidth = $('#change_caste').width() + 7;
-            $('#caste_choices').width(theWidth);
             $('#caste_choices').show();
         }
+    });
+    // the word "Caste:" opens the menu too (the help page is behind the "?" beside it)
+    $('#caste_label').click(function(event) {
+        $('#change_caste').click();
     });
     $('#caste_choices').mouseleave(function(event) {
         $('#caste_choices').delay(1000).fadeOut();
@@ -318,8 +320,6 @@ $("#accordion a").click(function() {
         if ($('#subgenera_choices').is(':visible')) { 
             $('#subgenera_choices').hide();
         } else {
-            var theWidth = $('#change_subgenera').width() + 7;
-            $('#subgenera_choices').width(theWidth);
             $('#subgenera_choices').show();
         }
     });
@@ -333,10 +333,8 @@ function loadTabData(url,data) {
     $('#tab_data').attr('src', url + "/" + data);
 }
 
-function loadSearchResultsData(url) {
-    $("#download_search_results").attr("src", url + "/getSearchList.do");
-    $('#download_data_overlay').show();
-}
+// (loadSearchResultsData, the Download Data popup of the search results, is gone since 2026-12-21: the Download
+// button of a search is a link to its file, advancedSearch.do?...&output=download.)
 
 function changeThumbView(t,params) {
     $.cookie('thumbs', t, { path: '/', expires: 5*365 });

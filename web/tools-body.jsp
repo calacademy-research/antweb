@@ -37,7 +37,7 @@ of images you would like to compare: head, profile, dorsal, or label.
 Take AntWeb to the field with you.  Create a field guide from a taxon page, from a regional page, or from a search result.  You may use your browser's "Save Page As..." feature to save the page for offline access.  Here is an example: <a href="<%= domainApp %>/fieldGuide.do?subfamily=myrmicinae&genus=aphaenogaster&project=californiaants">field guide.</a>  
 
 <h3>Maps on AntWeb</h3>
-You can pinpoint the location of ants using <a href="<%= domainApp %>/description.do?rank=genus&genus=aphaenogaster&project=californiaants">maps on AntWeb</a> pages.
+You can pinpoint the location of ants using <a href="<%= domainApp %>/bigMap.do?taxonName=myrmicinaeaphaenogaster&project=allantwebants">maps on AntWeb</a> pages.
    
 
 </div>

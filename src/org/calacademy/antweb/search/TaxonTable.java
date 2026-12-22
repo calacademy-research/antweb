@@ -84,6 +84,38 @@ public final class TaxonTable {
         return list;
     }
 
+    private static String cell(String value) {
+        return value == null ? "" : value.replaceAll("[\\t\\r\\n]+", " ").trim();
+    }
+
+    private static String capital(String value) {
+        String v = cell(value);
+        return v.isEmpty() ? v : v.substring(0, 1).toUpperCase(Locale.ROOT) + v.substring(1);
+    }
+
+    /**
+     * The table as a tab-delimited file (the Download of the species list, 2026-12-21): the name, Specimens, Imaged,
+     * Types and a column per country (the same 2 to 8 countries as on the page), one line a row, in the order of taxa.
+     */
+    public static String tsv(List<ResultItem> specimens, List<ResultItem> taxa, String rank) {
+        List<Row> rows = rows(specimens, taxa, rank);
+        List<String> countries = countries(specimens);
+        StringBuilder b = new StringBuilder();
+        b.append("genus".equals(rank) ? "Genus" : "subfamily".equals(rank) ? "Subfamily" : "Species").append("\tSpecimens\tImaged\tTypes");
+        for (String c : countries) b.append('\t').append(cell(c));
+        b.append('\n');
+        for (int i = 0; taxa != null && i < taxa.size(); i++) {
+            ResultItem t = taxa.get(i);
+            if (t == null) continue;
+            Row row = rows.get(i);
+            b.append(capital("genus".equals(rank) ? t.getGenus() : "subfamily".equals(rank) ? t.getSubfamily() : t.getFullName()));
+            b.append('\t').append(row.specimens).append('\t').append(row.imaged).append('\t').append(row.types);
+            for (String c : countries) b.append('\t').append(row.in(c));
+            b.append('\n');
+        }
+        return b.toString();
+    }
+
     /** A morphospecies name: the species part has a digit or an underscore (sc01, hova_cf02), as AntWeb codes them. */
     static boolean isMorpho(ResultItem t) {
         String sp = t == null ? null : t.getSpecies();

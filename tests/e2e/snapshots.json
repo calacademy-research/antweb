@@ -27,22 +27,21 @@
  },
  "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&subregion=Eastern Africa&country=Comoros&resultRank=specimen": {
   "headings": [
-   "h1:Advanced Search Results",
-   "h2:Showing 1–200 of 3,206 Specimens (25 imaged on this page)",
-   "h3:Download Specimen Data"
+   "h1:Specimens",
+   "h2:Showing 1–200 of 3,206 Specimens (25 imaged on this page)"
   ],
-  "images": 255,
+  "images": 214,
   "specimen_links": 201,
   "status": 200,
   "table_rows": 0,
   "taxon_links": 202,
   "text_length": 128400,
-  "title": "Advanced Specimen Search - AntWeb"
+  "title": "Specimen list: Country is Comoros - AntWeb"
  },
  "/artists.do?sortBy=name": {
   "headings": [
    "h3:Citing AntWeb",
-   "h1:Artists (Photographers):"
+   "h1:Artists (Photographers)"
   ],
   "images": 14,
   "specimen_links": 0,
@@ -59,7 +58,7 @@
    "h3:Head View"
   ],
   "images": 16,
-  "specimen_links": 1,
+  "specimen_links": 2,
   "status": 200,
   "table_rows": 0,
   "taxon_links": 1,
@@ -75,13 +74,13 @@
   "specimen_links": 0,
   "status": 200,
   "table_rows": 15,
-  "taxon_links": 26,
+  "taxon_links": 23,
   "text_length": 11106,
   "title": "Browsing Afrotropical Ants - AntWeb"
  },
  "/bioregions.do": {
   "headings": [
-   "h1:Bioregions:"
+   "h1:Bioregions"
   ],
   "images": 14,
   "specimen_links": 0,
@@ -131,14 +130,14 @@
   "images": 14,
   "specimen_links": 1,
   "status": 200,
-  "table_rows": 0,
+  "table_rows": 2,
   "taxon_links": 2,
   "text_length": 7663,
-  "title": "Collection Search - AntWeb"
+  "title": "Collection ANTC2113 - AntWeb"
  },
  "/countries.do": {
   "headings": [
-   "h1:Countries:"
+   "h1:Countries"
   ],
   "images": 14,
   "specimen_links": 0,
@@ -180,7 +179,7 @@
  },
  "/curators.do": {
   "headings": [
-   "h1:Curators:"
+   "h1:Curators"
   ],
   "images": 14,
   "specimen_links": 0,
@@ -224,7 +223,7 @@
    "h3:Comments:",
    "h3:Specimen Habitat Summary"
   ],
-  "images": 15,
+  "images": 18,
   "specimen_links": 1,
   "status": 200,
   "table_rows": 0,
@@ -262,14 +261,14 @@
   "status": 200,
   "table_rows": 0,
   "taxon_links": 4,
-  "text_length": 7365,
+  "text_length": 10438,
   "title": "Endemic - AntWeb"
  },
  "/group.do?id=12": {
   "headings": [
    "h3:Citing AntWeb",
    "h1:Groups: University of Texas Insect Collection (UTIC)",
-   "h3:Specimens:4535 Localities:830 Unique Mappable:784"
+   "h3:4,535 specimens, 830 localities, 784 of them mappable"
   ],
   "images": 14,
   "specimen_links": 0,
@@ -282,7 +281,7 @@
  "/groups.do?orderBy=name": {
   "headings": [
    "h3:Citing AntWeb",
-   "h1:Specimen Contributors:"
+   "h1:Specimen Contributors"
   ],
   "images": 14,
   "specimen_links": 0,
@@ -300,12 +299,12 @@
    "h3:Download Specimen Data",
    "h3:Download Specimen Data"
   ],
-  "images": 6132,
+  "images": 508,
   "specimen_links": 0,
   "status": 200,
   "table_rows": 0,
-  "taxon_links": 53,
-  "text_length": 81272,
+  "taxon_links": 300,
+  "text_length": 19200,
   "title": "Genus: Camponotus - AntWeb"
  },
  "/images.do?genus=dorylus&species=nigricans&rank=species": {
@@ -362,10 +361,10 @@
   "images": 14,
   "specimen_links": 0,
   "status": 200,
-  "table_rows": 0,
+  "table_rows": 2,
   "taxon_links": 1,
   "text_length": 7499,
-  "title": "Locality - AntWeb"
+  "title": "Locality Ngerimel - AntWeb"
  },
  "/museum.do?museumCode=BMNH": {
   "headings": [
@@ -379,13 +378,13 @@
   "specimen_links": 0,
   "status": 200,
   "table_rows": 12,
-  "taxon_links": 25,
+  "taxon_links": 18,
   "text_length": 11631,
   "title": "British Museum of Natural History Ants - AntWeb"
  },
  "/museums.do": {
   "headings": [
-   "h1:Museums:",
+   "h1:Museums",
    "h3:Kinds of Collections AntWeb"
   ],
   "images": 14,
@@ -415,7 +414,7 @@
  },
  "/projects.do": {
   "headings": [
-   "h1:Projects:"
+   "h1:Projects"
   ],
   "images": 14,
   "specimen_links": 0,
@@ -448,13 +447,13 @@
    "h3:Collection Information:",
    "h3:Specimen Information:"
   ],
-  "images": 15,
+  "images": 18,
   "specimen_links": 2,
   "status": 200,
   "table_rows": 0,
   "taxon_links": 5,
   "text_length": 8591,
-  "title": "AntWeb Specimen: Polyrhachis amana - CASENT0103190"
+  "title": "Polyrhachis amana CASENT0103190 - AntWeb"
  },
  "/specimenImages.do?code=casent4045392": {
   "headings": [
@@ -468,7 +467,7 @@
   "table_rows": 0,
   "taxon_links": 1,
   "text_length": 7533,
-  "title": "Specimen: Dorylus nigricans - CASENT4045392 - AntWeb"
+  "title": "Dorylus nigricans CASENT4045392: Images - AntWeb"
  },
  "/statsPage.do": {
   "headings": [

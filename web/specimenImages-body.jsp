@@ -40,32 +40,15 @@
 
 <%@ include file="/common/taxonTitle.jsp" %>
 
-        <div class="links">
-            <ul>
-                <li><a href="<%= AntwebProps.getDomainApp() %>/specimen.do?name=<%= Html.escAttr(Html.url(specimen.getName())) %>">Overview</a></li>
-                <li>Images</li>
-<%                  
-    //String showMapLink = map.getGoogleMapFunction();
-    //if ((showMapLink != null) && (showMapLink.length() > 0)) {
-
-    String linkOverviewParams = "";
-    if (overview != null) {
-      linkOverviewParams = "&" + overview.getParams();
-    }
+<%-- The same tabs on the specimen's three views, the current one marked (SpecimenShow.tabs). --%>
+        <%= SpecimenShow.tabs(AntwebProps.getDomainApp(), specimen.getName(), "images", taxon.hasMap()) %>
+<%
     String code = specimen.getName().toLowerCase();
-    
-    if (taxon.hasMap()) {
-        String link_params = "specimen=" + specimen.getName().toLowerCase() + linkOverviewParams;
 %>
-                <li><a href="bigMap.do?specimen=<%= Html.escAttr(Html.url(specimen.getName())) %>&amp;<%= Html.escAttr(overview.getParams()) %>">Map</a></li>
-<%          
-    }
-%>
-            </ul>
-        </div>
         <div id="antcat_view">
         </div>
         <div class="clear"></div>
+        <%= SpecimenShow.typeBadge(AntwebProps.getDomainApp(), specimen.getIsType() ? specimen.getTypeStatus() : null, specimen.getTypeNameAntcatId()) %>
 <%@ include file="/common/taxonomicHierarchy.jsp" %>
 
     <%-- Debug comment with the specimen's raw fields removed (2026-10-29): uploaded text must not reach the page unescaped. --%>
@@ -115,6 +98,8 @@
 	  } else {
 	    use_thumb = reallyCookie.getValue();
 	  }
+	  // the shot the address names (imgView=) comes first; else the one chosen last (cookie thumbs)
+	  if (request.getParameter("imgView") != null) use_thumb = org.calacademy.antweb.util.PageScope.shot(request.getParameter("imgView"));
 	  choice_is = use_thumb;
 	%>
 	  <%-- 2026-10-27 (Brian Fisher): images of the ant + label images, "5 Images + label" (ImageCounts). --%>
@@ -123,7 +108,7 @@
         <span id="sub_taxon">Click image for higher resolution.</span>
 
 <%    if (LoginMgr.isAdmin(request)) { %>
-        <span id="sub_taxon">&nbsp;&nbsp;&nbsp;&nbsp;Go to:<a target=new href='<%= AntwebProps.getImgDomainApp() %>/images/<%= code %>/'>Image Dir</a></span>
+        <span id="sub_taxon">&nbsp;&nbsp;&nbsp;&nbsp;Go to: <a target=new href='<%= AntwebProps.getImgDomainApp() %>/images/<%= code %>/'>Image Dir</a></span>
    <% } %>
 
         
@@ -177,16 +162,23 @@
 			  ++position; 
 			  if (position == 5) { position = 1; }
 
+			  // the shot name under each thumbnail (ImageShots.label: Head, Profile, Dorsal, Label; 2026-12-21)
 			  if (choice_is.equals(all)) { %>
+				<div class="shot_cell">
 				<div class="slide medium <% if (position == first) { %> first<% } %><% if (position == fourth) { %> last<% } %> ratio">
-				  <div class="adjust"><img class="medres" src="<%= AntwebProps.getImgDomainApp() %><%= theImage.getThumbview() %>" onclick="window.location='bigPicture.do?name=<%= Html.escAttr(Html.js(Html.url(specimen.getName().toLowerCase()))) %>&amp;shot=<%= Html.escAttr(Html.js(Html.url(shotType))) %>&amp;number=<%= Html.escAttr(Html.js(Html.url(shotNumber))) %>'"></div>
+				  <div class="adjust"><img class="medres" src="<%= AntwebProps.getImgDomainApp() %><%= theImage.getThumbview() %>" onclick="window.location='bigPicture.do?name=<%= Html.escAttr(Html.js(Html.url(specimen.getName().toLowerCase()))) %>&amp;shot=<%= Html.escAttr(Html.js(Html.url(shotType))) %>&amp;number=<%= Html.escAttr(Html.js(Html.url(shotNumber))) %>&amp;from=images'"></div>
+				</div>
+				<div class="shot_label"><%= Html.esc(ImageShots.label(thisKey)) %></div>
 				</div>
 		   <% } else { %>
+				<div class="shot_cell">
 				<div class="slide medium<% if (position == first) { %> first<% } %><% if (position == fourth) { %> last<% } %>" style="background-image:url('<%= AntwebProps.getImgDomainApp() %><%= theImage.getThumbview() %>');">
-				  <div class="hover medium" onclick="window.location='bigPicture.do?name=<%= Html.escAttr(Html.js(Html.url(specimen.getName().toLowerCase()))) %>&amp;shot=<%= Html.escAttr(Html.js(Html.url(shotType))) %>&amp;number=<%= Html.escAttr(Html.js(Html.url(shotNumber))) %>'"></div>
+				  <div class="hover medium" onclick="window.location='bigPicture.do?name=<%= Html.escAttr(Html.js(Html.url(specimen.getName().toLowerCase()))) %>&amp;shot=<%= Html.escAttr(Html.js(Html.url(shotType))) %>&amp;number=<%= Html.escAttr(Html.js(Html.url(shotNumber))) %>&amp;from=images'"></div>
 				  <div class="top_gradient medium"></div>
-				  <div class="ratio_icon" onclick="window.location='bigPicture.do?name=<%= Html.escAttr(Html.js(Html.url(specimen.getName().toLowerCase()))) %>&amp;shot=<%= Html.escAttr(Html.js(Html.url(shotType))) %>&amp;number=<%= Html.escAttr(Html.js(Html.url(shotNumber))) %>'"><img src="image/magnify.png" title="Click to see large version"></div>
+				  <div class="ratio_icon" onclick="window.location='bigPicture.do?name=<%= Html.escAttr(Html.js(Html.url(specimen.getName().toLowerCase()))) %>&amp;shot=<%= Html.escAttr(Html.js(Html.url(shotType))) %>&amp;number=<%= Html.escAttr(Html.js(Html.url(shotNumber))) %>&amp;from=images'"><img src="image/magnify.png" title="Click to see large version"></div>
 				  <div class="clear"></div>
+				</div>
+				<div class="shot_label"><%= Html.esc(ImageShots.label(thisKey)) %></div>
 				</div>
 		   <% } 
 			} // shot equals code
@@ -199,8 +191,7 @@
 <div class="clear"></div>
 <%@ include file="/common/imagesDefinition.jsp" %>
 
-<logic:present name="specimen" property="typeStatus"><logic:notEqual name="specimen" property="typeStatus" value=""><br>Type status: <img src="<%= AntwebProps.getDomainApp() %>/image/has_type_status_icon.png"></logic:notEqual></logic:present>
-<b><bean:write name="specimen" property="typeStatus"/></b></li>
+<%-- The type status is the badge under the title (2026-12-21); it was repeated here, below the images. --%>
 
 <br /><br />
 <% 

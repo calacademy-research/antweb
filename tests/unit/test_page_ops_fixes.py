@@ -72,7 +72,7 @@ def test_pages():
     sb = read("web/showBrowse-body.jsp")
     assert "Html.escAttr(allUrl)" in sb and "Html.escAttr(showAllLink)" in sb
     assert "Integer.parseInt(limitStr.trim())" in sb and "NumberFormatException" in sb
-    assert "Html.escAttr(HttpUtil.removeParam(thisTarget, \"orderBy\"))" in read("web/taxonReportBody.jsp")
+    assert "Html.escAttr(HttpUtil.removeParam(HttpUtil.removeParam(thisTarget, \"orderBy\"), \"orderDir\"))" in read("web/taxonReportBody.jsp")
     tp = read("web/taxonomicPage-body.jsp")
     assert "<%= thisTarget %>" not in tp and "Html.url(overview.getName())" in tp
     rs = read("web/search/recentSearchResults-body.jsp")
@@ -80,7 +80,8 @@ def test_pages():
     for p in ("web/locality-body.jsp", "web/collection-body.jsp"):
         assert "noCoordinates ? \"\"" in read(p), p + ": a locality without coordinates shows 0.0"
     assert "Species<a>" not in read("web/locality-body.jsp")
-    assert "java.util.Objects.equals(specimen.getDateDetermined()" in read("web/specimen-body.jsp")
+    # null-safe comparison of the date and its input: SpecimenShow.inputDiffers since 2026-12-21 (was Objects.equals)
+    assert "SpecimenShow.inputDiffers(specimen.getDateDetermined()" in read("web/specimen-body.jsp")
     assert "Html.esc(artist.getName())" in read("web/imageUploader/imageUploader-body.jsp")
     assert "Html.esc(group.getName())" in read("web/group-body.jsp") and "groupName=<%= group.getName()" not in read("web/group-body.jsp")
     assert "Html.esc(descEdit.getAccessLogin().getName())" in read("web/descEditReport-body.jsp")

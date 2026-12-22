@@ -12,7 +12,7 @@ from public_pages import assert_message, assert_ok, fetch, h1, links, params, ti
 
 SEARCH = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&country=Comoros"
 SHOWING = re.compile(r"Showing\s+([\d,]+)(?:&ndash;|–)([\d,]+)\s+of\s+([\d,]+)")
-BY_TAXON = re.compile(r'<h2 class="display_count">\s*([\d,]+) (\w+) \(from ([\d,]+) specimens\)', re.I)
+BY_TAXON = re.compile(r'<h2 class="display_count">\s*([\d,]+) (\w+) \(from ([\d,]+) specimens?\)', re.I)
 
 
 def _num(s):
@@ -28,32 +28,36 @@ def test_advanced_search_form():
         assert field in r.text, f"advSearch.do: no {field} field"
 
 
-def test_project_parameter_is_ignored():
-    """Brian Fisher, 2026-10-28: advanced search covers all ants. The form sends no project; a project= in an old
-    link is ignored without an error (it never narrowed the search) and is not named in the search description."""
+def test_project_parameter_filters_by_species_list():
+    """The form sends no project (Brian Fisher, 2026-10-28: advanced search covers all ants). Until 2026-12-21 a
+    project= in a link was ignored; since then it is the filter of a project page's "List all specimens" link: the
+    specimens filed under a name on that species list (AdvancedSearch.projectCondition). The search description
+    says "Species list is ...", never "Project is"."""
     plain = fetch(SEARCH + "&resultRank=specimen")
-    old_link = fetch(SEARCH + "&project=madagascarants&resultRank=specimen")
-    for r in (plain, old_link):
+    listed = fetch(SEARCH + "&project=worldants&resultRank=specimen")
+    for r in (plain, listed):
         assert_ok(r)
-        assert "Advanced Search Results" in h1(r.text), h1(r.text)
+        assert "Specimens" in h1(r.text), h1(r.text)   # the view name (2026-12-21; was "Advanced Search Results")
         assert "Project is" not in r.text, "the search description names a project"
-    a, b = SHOWING.search(plain.text), SHOWING.search(old_link.text)
+    assert "Species list is" in listed.text and "Species list is" not in plain.text, "the search does not name the species list"
+    a, b = SHOWING.search(plain.text), SHOWING.search(listed.text)
     assert a and b, "no 'Showing' line"
-    assert a.group(3) == b.group(3), (a.group(0), b.group(0))
+    assert 0 < _num(b.group(3)) <= _num(a.group(3)), (a.group(0), b.group(0))
     form = fetch("/advSearch.do")
     assert 'name="project"' not in form.text, "the advanced search form still sends a project"
 
 
 def test_search_by_genus_rank_lists_genera():
-    """resultRank=genus: "Advanced Search Genus Results", "N genera (from M specimens)", each genus linked."""
+    """resultRank=genus: headed "Genus list", "N genera (from M specimens)", each genus linked."""
     r = fetch(SEARCH + "&resultRank=genus")
     assert_ok(r)
-    assert title(r) == "Search Results by Taxon - AntWeb", title(r)   # was "Advanced Specimen Search" (reviewer 2026-12-19: not a specimen page)
-    assert "Advanced Search Genus Results" in h1(r.text), h1(r.text)
+    # the tab names the view and the search (2026-12-21; was "Search Results by Taxon - AntWeb" for every search)
+    assert title(r) == "Genus list: Country is Comoros - AntWeb", title(r)
+    assert "Genus list" in h1(r.text), h1(r.text)
     m = BY_TAXON.search(r.text)
     assert m, "no 'N genera (from M specimens)' line"
     n, word, specimens = _num(m.group(1)), m.group(2), _num(m.group(3))
-    assert word.lower() == "genera" and 0 < n <= specimens, m.group(0)
+    assert word.lower() == ("genus" if n == 1 else "genera") and 0 < n <= specimens, m.group(0)   # "1 Genus" since 2026-12-21
     genera = {params(p).get("genus") or params(p).get("name") for p in links(r.text, "description")
               if params(p).get("rank") == "genus"}
     assert genera, "no genus links"
@@ -71,7 +75,7 @@ def test_genus_filter_narrows_the_specimen_list():
     one = fetch(SEARCH + f"&genusSearchType=equals&genus={genera[0]}&resultRank=specimen")
     for r in (country, one):
         assert_ok(r)
-        assert "Advanced Search Results" in h1(r.text), h1(r.text)
+        assert "Specimens" in h1(r.text), h1(r.text)   # the view name (2026-12-21; was "Advanced Search Results")
     total_country = _num(SHOWING.search(country.text).group(3))
     m = SHOWING.search(one.text)
     assert m, f"no 'Showing' line for genus {genera[0]}"
@@ -92,7 +96,7 @@ def _search_then_reshow():
 def test_results_shown_again_from_the_session():
     """advancedSearchResults.do shows the specimens of the session's last search page again."""
     first, again = _search_then_reshow()
-    assert "Advanced Search Results" in h1(again.text), h1(again.text)
+    assert "Specimens" in h1(again.text), h1(again.text)
     assert SHOWING.search(again.text), "no 'Showing' line"
     codes = lambda page: {(params(p).get("code") or params(p).get("name") or "").lower() for p in links(page, "specimen")}
     assert codes(first.text) and codes(again.text) == codes(first.text)
@@ -172,3 +176,23 @@ def test_place_autocomplete():
     r = new_session().get(BASE_URL + "/search/autoCompletePlaceKeys.jsp?q=madag", timeout=60)
     assert r.status_code == 200, r.status_code
     assert "Madagascar" in r.text, r.text[:300]
+
+
+@pytest.mark.parametrize("more, view", [
+    ("&resultRank=specimen&output=list", "Specimen list"),
+    ("&resultRank=species&output=list", "Species list"),
+    ("&output=viewImages", "View images"),
+    ("&output=compareImages", "Compare images"),
+    ("&genus=Zzznogenus&genusSearchType=equals&resultRank=species&output=list", "Species list"),   # nothing found
+])
+def test_result_view_tab_title_names_the_view_and_the_search(more, view):
+    """Brian Fisher, 2026-12-21: two tabs with two searches read the same. Every result view is titled
+    "<View name>: <what was searched> - AntWeb", the search as the line under the heading says it."""
+    r = fetch(SEARCH + more)
+    assert_ok(r)
+    t = title(r)
+    assert t.startswith(view + ": ") and t.endswith(" - AntWeb"), t
+    assert "Country is Comoros" in t, t
+    assert "<" not in t and len(t) <= len(view) + 2 + 83 + len(" - AntWeb"), t
+    other = title(fetch(SEARCH.replace("Comoros", "Mayotte") + more))
+    assert other != t and "Country is Mayotte" in other, other

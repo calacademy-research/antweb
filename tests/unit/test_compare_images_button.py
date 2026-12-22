@@ -45,14 +45,15 @@ class CompareImagesButtonTest(unittest.TestCase):
         # Brian 2026-12-20: "how do I get to species list from here?" Specimens and Species list are two ways to list
         self.assertEqual(ids, ["tb_list", "tb_species", "tb_view_images", "tb_map", "tb_compare_images", "tb_field_guide", "tb_download"])
         self.assertIn("resultRank=species", bar.group(1))
-        self.assertIn('aria-current', bar.group(1))
+        self.assertIn('aria-current', src)
+        self.assertIn('ciMark', bar.group(1))
         self.assertIn("ciByTaxon", src)   # the button of the list shown is marked: specimens or species
         self.assertIn("output=viewImages", bar.group(1))
         self.assertIn("output=mapSpecimen", bar.group(1))
         self.assertIn("output=compareImages", bar.group(1))
-        # Field guide needs no ticked rows: with none ticked, the page's rows are chosen for it
-        self.assertIn("tbFieldGuide()", bar.group(1))
-        self.assertIn("boxes[j].checked = true", src)
+        # Field guide needs no ticked rows and no form of the page: a link to the field guide of the whole search
+        # (2026-12-21; tests/unit/test_result_views.py)
+        self.assertIn("output=fieldGuide", bar.group(1))
 
     def test_ticked_species_go_to_the_new_tools(self):
         """Brian Fisher 2026-12-20 (Comoros and Mayotte species list, three Anochetus ticked): the lower "Compare images"
@@ -74,6 +75,33 @@ class CompareImagesButtonTest(unittest.TestCase):
         for src in (bar, taxon):
             self.assertNotIn("td.tt_name a", src, "the name is read from the status icon link")
 
+    def test_a_tick_made_while_the_page_loads_is_kept(self):
+        """2026-12-21: a tick made while the page was still loading was cleared: the ticks were restored again on
+        every "pageshow" (it also fires at the end of a normal load), which unticks every box not in storage. They are
+        restored once when the script runs, and on pageshow only for a page that came back from the back/forward
+        cache (event.persisted)."""
+        taxon = read("web/search/advancedSearchResultsByTaxon-body.jsp")
+        script = taxon[taxon.index('var key = "tt_ticks:"'):]
+        script = script[:script.index("</script>")]
+        self.assertNotIn('window.addEventListener("pageshow", restore);', script)
+        self.assertRegex(script, r'window\.addEventListener\("pageshow", function \((\w+)\) \{ if \(\1 && \1\.persisted\) restore\(\); \}\);')
+        self.assertRegex(script, r"\n  restore\(\);\s*\n\}\)\(\);", "the ticks are no longer restored when the script runs")
+
+    def test_ticks_are_stored_for_the_search_not_for_the_address(self):
+        """2026-12-21 (verifier on staging): the species list opened from the form and the one "Back to all species
+        of the search" opens are the same search written differently (parameter order, the view's own parameters),
+        so ticks stored under the address were gone on the first return. The key is the search: the parameters
+        without the view's own and without empty ones, sorted."""
+        taxon = read("web/search/advancedSearchResultsByTaxon-body.jsp")
+        script = taxon[taxon.index("// Keep the ticked species"):]
+        script = script[:script.index("</script>")]
+        self.assertNotIn('"tt_ticks:" + location.pathname + location.search', script)
+        self.assertIn("URLSearchParams(location.search)", script)
+        self.assertRegex(script, r"\.sort\(\)")
+        links = read("src/org/calacademy/antweb/search/SearchLinks.java")
+        view = re.search(r"VIEW_PARAMS = Set\.of\(([^)]*)\)", links).group(1)
+        for name in re.findall(r'"(\w+)"', view):
+            self.assertIn('"%s"' % name, script, "view parameter %s is part of the key" % name)
 
 if __name__ == "__main__":
     unittest.main()

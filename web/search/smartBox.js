@@ -1,5 +1,10 @@
 // Smart search box (search/smartBox.jsp): grouped suggestions from /suggest.do, keyboard and mouse choice.
 // Every box on the page (header and home page) is set up; no library needed.
+// Enter (reviewers 2026-12-21): opens a suggestion only when it is highlighted (arrow keys or mouse) or is exactly
+// what was typed (any case, spaces around ignored). Otherwise the form goes to the server (description.do?taxonName=),
+// which opens an exact match or lists what matches (search/smartResults.jsp). Before, Enter opened the first
+// suggestion: "campon" the genus Camponotus, a partial specimen code the first specimen that starts with it.
+// Test: tests/unit/test_smart_box_enter.py (runs this file in node).
 (function () {
     "use strict";
     var HEADINGS = {combo: "Search", name: "Names", place: "Places", code: "Specimens", example: "Try"};
@@ -20,7 +25,7 @@
         var listId = "smart_box_list_" + (++uid);
         list.id = listId;
         input.setAttribute("aria-controls", listId);
-        var items = [], active = -1, timer = null, lastQ = null, seq = 0;
+        var items = [], active = -1, byMouse = false, timer = null, lastQ = null, seq = 0;
 
         function url(u) { return /^https?:/.test(u) ? u : app + "/" + u; }
 
@@ -29,15 +34,17 @@
             input.setAttribute("aria-expanded", "false");
             input.removeAttribute("aria-activedescendant");
             active = -1;
+            byMouse = false;
         }
 
-        function mark(i) {
+        function mark(i, mouse) {
+            byMouse = !!mouse && i >= 0;
             var opts = list.querySelectorAll("[role=option]");
             for (var k = 0; k < opts.length; k++) opts[k].setAttribute("aria-selected", k === i ? "true" : "false");
             active = i;
             if (i >= 0 && opts[i]) {
                 input.setAttribute("aria-activedescendant", opts[i].id);
-                opts[i].scrollIntoView({block: "nearest"});
+                if (!mouse) opts[i].scrollIntoView({block: "nearest"});
             } else {
                 input.removeAttribute("aria-activedescendant");
             }
@@ -71,8 +78,12 @@
                     }
                     o.textContent = it.label;
                     o.addEventListener("mousedown", function (e) { e.preventDefault(); });
+                    // The mouse highlights as the arrow keys do, so Enter opens what is under it. mousemove, not
+                    // mouseenter: a list that opens under a resting pointer highlights nothing.
+                    var index = items.length;
+                    o.addEventListener("mousemove", function () { if (active !== index) mark(index, true); });
                     list.appendChild(o);
-                    items.push({label: it.label, url: o.href, fill: it.fill});
+                    items.push({label: it.label, url: o.href, fill: it.fill, kind: g.kind});
                 });
             });
             if (items.length) {
@@ -111,15 +122,21 @@
             }
         });
 
+        list.addEventListener("mouseleave", function () { if (byMouse) mark(-1); });
         input.addEventListener("blur", function () { setTimeout(close, 150); });
         input.addEventListener("focus", function () { if (!input.value.trim()) { lastQ = null; render(EXAMPLES); } });
 
-        // Enter: the highlighted choice; else an exact match, else the first suggestion; else the old Taxa search.
+        // Enter: the highlighted choice; else the suggestion that is exactly what was typed (any case, spaces around
+        // ignored); else nothing here: the form goes to the server, which lists the matches. Never the first suggestion.
         function pick() {
-            var q = input.value.trim().toLowerCase();
             if (active >= 0 && items[active]) return items[active];
-            for (var i = 0; i < items.length; i++) if (items[i].label.toLowerCase() === q) return items[i];
-            return items[0];
+            // A specimen code also without the spaces it was typed with ("CASENT 0005966", as printed on labels).
+            var q = input.value.trim().toLowerCase().replace(/\s+/g, " "), code = q.replace(/ /g, "");
+            for (var i = 0; i < items.length; i++) {
+                var label = items[i].label.toLowerCase();
+                if (!items[i].fill && (label === q || (items[i].kind === "code" && label === code))) return items[i];
+            }
+            return null;
         }
 
         form.addEventListener("submit", function (e) {
@@ -131,17 +148,15 @@
             }
             var q = input.value.trim();
             if (!q) { e.preventDefault(); return; }
-            if (lastQ === q || active >= 0) {
-                var it = pick();
-                if (it) { e.preventDefault(); window.location.href = it.url; }
-                return;
-            }
-            e.preventDefault();
+            // Several specimen codes pasted (2026-12-21): a code-list search, as View images (search/searchForm.js).
+            var codeList = window.AntwebSearchForm && window.AntwebSearchForm.codeListUrl(q, app);
+            if (codeList && active < 0) { e.preventDefault(); window.location.href = codeList; return; }
+            // Suggestions of an older text count only when one of them is highlighted.
+            var it = (lastQ === q || active >= 0) ? pick() : null;
+            if (it) { e.preventDefault(); window.location.href = it.url; return; }
             clearTimeout(timer);
-            fetchSuggest(q).then(function () {
-                var it = pick();
-                if (it) window.location.href = it.url; else form.submit();
-            }).catch(function () { form.submit(); });
+            // Not prevented: the form goes to description.do?taxonName=<typed>; the server opens an exact match
+            // (a taxon, a place, a specimen code) or lists what matches.
         });
     }
 

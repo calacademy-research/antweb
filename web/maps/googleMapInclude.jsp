@@ -1,8 +1,8 @@
 <%-- Static include that draws a map: the including page's variable map (org.calacademy.antweb.Map), by running its
      JavaScript call map.getGoogleMapFunction() in a Leaflet container 400 ms after the page loads. Size by object:
      dynamic (974 x 650, with the map's subtitle), thirds (262 x 262), else small (232 x 232) with an "Enlarge Map"
-     link to bigMap.do (the taxon, specimen, locality or collection, plus the place's parameters except for
-     localities and collections). Bots get "Log In to see maps." instead. Counts the maps shown
+     link to bigMap.do (the taxon, specimen, locality or collection, plus the place's parameters for a taxon
+     only). Bots get "Log In to see maps." instead. Counts the maps shown
      (Map.addToDisplayMapCount). Included, after maps/googleMapPreInclude.jsp, by overview-body, specimen-body,
      collection-body, locality-body, group-body, search/fieldGuide-body and dynamicMap-body; uses their variables
      map, object, objectName, mapType and overview. Docs: docs/flows/places.md (Maps). Tests:
@@ -37,7 +37,7 @@
             }
 
             if ("large".equals(mapSize) && map.getSubtitle() != null)
-                out.println("<h3>" + map.getSubtitle() + "</h3>");
+                out.println("<h3 id=\"map_summary\">" + Map.subtitleHtml(map.getSubtitle()) + "</h3>");
 
             String heightAndWidth;
             if ("dynamic".equals(object)) {
@@ -63,6 +63,8 @@
     String objectParam = "";
     if ("taxonName".equals(object) || "specimen".equals(object)) {
         objectParam = object + "=" + org.calacademy.antweb.util.Html.url(objectName) + "&";
+        // a specimen's map is the specimen's own: no place parameters (2026-12-21)
+        if ("specimen".equals(object)) { overviewParam = ""; }
     } else if ("locality".equals(object) || "collection".equals(object)) {
         objectParam = object + "=" + org.calacademy.antweb.util.Html.url(objectName) + "&";
         overviewParam = "";
@@ -75,6 +77,20 @@
 </div>
 <% } %>
 
+<% if ("thirds".equals(object)) { %>
+<!-- One of many small maps on a page (map comparison, field guide): drawn when it scrolls into view (2026-12-21:
+     the Myrmicinae comparison started 146 live maps at page load). -->
+<script type="text/javascript">
+    (function () {
+        var draw = function () { <%= googleMapFunction %>; };
+        if (window.antwebLazyMap) {
+            window.antwebLazyMap("<%= divName %>", draw);
+        } else {
+            document.addEventListener("DOMContentLoaded", function () { setTimeout(function () { try { draw(); } catch (err) { console.error("Map init failed:", err); } }, 400); });
+        }
+    })();
+</script>
+<% } else { %>
 <!-- Run Leaflet-compatible map after short delay -->
 <script type="text/javascript">
     document.addEventListener("DOMContentLoaded", function() {
@@ -87,6 +103,7 @@
         }, 400);
     });
 </script>
+<% } %>
 
 <%
         } else {

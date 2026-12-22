@@ -72,6 +72,8 @@ public class AdvancedSearchForm extends TaxaFromSearchForm {
     String localityName;
     String localityCode;
     String places;   // the box of place names (2026-12-11)
+    String region;      // a region's or subregion's page (2026-12-21)
+    String subregion;
     String collectionCode;
     String specimenCode;
 
@@ -189,6 +191,8 @@ public class AdvancedSearchForm extends TaxaFromSearchForm {
 		localityName = null;
 		localityCode = null;
 		places = null;
+		region = null;
+		subregion = null;
 		collectionCode = null;
 		specimenCode = null;
 		project = null;
@@ -347,7 +351,7 @@ public class AdvancedSearchForm extends TaxaFromSearchForm {
     public String getLifeStage() {
         return lifeStage;
     }
-    public void setlifeStage(String lifeStage) {
+    public void setLifeStage(String lifeStage) {
         this.lifeStage = lifeStage;
     }
     public String getLifeStageSearchType() {
@@ -554,6 +558,19 @@ public class AdvancedSearchForm extends TaxaFromSearchForm {
     }
     public void setLocalityName(String localityName) {
         this.localityName = localityName;
+    }
+
+    public String getRegion() {
+        return this.region;
+    }
+    public void setRegion(String region) {
+        this.region = region;
+    }
+    public String getSubregion() {
+        return this.subregion;
+    }
+    public void setSubregion(String subregion) {
+        this.subregion = subregion;
     }
 
     public String getPlaces() {
