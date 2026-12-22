@@ -451,6 +451,15 @@ public final class OutlierReviewAction extends AntwebAction {
         return b.append("</form>").toString();
     }
 
+    /**
+     * The species' map of all AntWeb: bigMap.do with taxonName alone, as the Map tab of a taxon page links it
+     * (common/taxonTabs.jsp). An address that names no place is about All AntWeb (OverviewMgr, 2026-12-21), so no
+     * project or place parameter. Red-flagged specimens are not on the map.
+     */
+    public static String mapHref(String domainApp, String taxonName) {
+        return domainApp + "/bigMap.do?taxonName=" + Html.url(taxonName);
+    }
+
     private static String specimenLink(String domainApp, String code) {
         return "<a href=\"" + Html.escAttr(domainApp + "/specimen.do?code=" + Html.url(code)) + "\">" + Html.esc(code) + "</a>";
     }
@@ -518,7 +527,7 @@ public final class OutlierReviewAction extends AntwebAction {
         for (Row r : rows) {
             if (++n > MAX_ROWS) break;
             b.append("<tr><td>").append(speciesHtml(r.taxonName)).append(" <a href=\"")
-             .append(Html.escAttr(domainApp + "/bigMap.do?taxonName=" + Html.url(r.taxonName))).append("\">Map</a></td>")
+             .append(Html.escAttr(mapHref(domainApp, r.taxonName))).append("\">Map</a></td>")
              .append("<td>").append(Html.esc(r.country)).append("</td>")
              .append("<td>").append(Html.esc(r.bioregion)).append("</td>")
              .append("<td>").append(coordinates(r)).append("</td>")
