@@ -235,6 +235,8 @@ Select All
 #tt_select { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 0 0 6px; font-size: 13px; }
 #tt_select button { padding: 3px 10px; font-size: 13px; border: 1px solid #8a9aa8; border-radius: 4px; background: #fff; cursor: pointer; }
 #tt_select button:hover { background: #eef2f6; }
+/* a phone: room for two lines whether or not species are ticked, so the table does not move with the first tick */
+@media (max-width: 760px) { #tt_select { min-height: 3.4em; align-content: flex-start; } }
 .tt_wrap { overflow-x: auto; }
 table.tt { border-collapse: collapse; font-size: 13px; min-width: 420px; }
 table.tt th { text-align: left; font-weight: bold; color: #333; border-bottom: 2px solid #b8c0c4; padding: 4px 10px 4px 4px; white-space: nowrap; position: sticky; top: 0; background: #fff; }
@@ -251,7 +253,11 @@ table.tt th.tt_place { color: #556b83; }
 <%-- the controls row of the species list: Select all and what a tick does --%>
 <div id="tt_select" class="result_controls">
   <label><input type="checkbox" name="selectall" id="tt_selectall"> Select all</label>
-  <span id="tt_hint"><%= ttTicked ? "Tick species to narrow further." : "Tick species, then use the buttons above to see only those." %></span>
+<%  String ttHint = ttTicked ? "Tick species to narrow further." : "Tick species, then use the buttons above to see only those."; %>
+  <%-- with ticks the script writes "3 ticked: the buttons above now show only these." here (compareImagesLink.jsp,
+       tbTickedChanged) and shows Clear ticks, which keeps its room, so the row and the table under it do not move --%>
+  <span id="tt_hint" aria-live="polite" data-hint="<%= Html.escAttr(ttHint) %>"><%= ttHint %></span>
+  <button type="button" id="tt_clear" style="visibility:hidden" title="Untick every species">Clear ticks</button>
 </div>
 <div class="tt_wrap"><table class="tt" id="taxon_table">
   <thead><tr><th class="tt_cb"></th><th><%= ttNameHead %></th><th class="tt_n">Specimens</th><th class="tt_n">Imaged</th><th class="tt_n">Types</th><%
@@ -326,6 +332,12 @@ table.tt th.tt_place { color: #556b83; }
     }
   });
   document.addEventListener("click", function (e) { if (e.target && e.target.name === "selectall") setTimeout(save, 0); });
+  // Clear ticks: every row unticked, and that is what Back restores
+  document.getElementById('tt_clear').addEventListener('click', function () {
+    Array.prototype.forEach.call(boxes(), function (cb) { cb.checked = false; });
+    var all = document.getElementById("tt_selectall"); if (all) all.checked = false;
+    save();
+  });
   // Only for a page that came back from the back/forward cache: pageshow also fires at the end of a normal load, and
   // restoring then cleared a tick made while the page was still loading (2026-12-21).
   window.addEventListener("pageshow", function (e) { if (e && e.persisted) restore(); });

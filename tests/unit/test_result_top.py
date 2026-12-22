@@ -121,13 +121,9 @@ def test_06_the_tools_keep_their_labels_and_shorten_on_a_phone():
     # the divider forces no line break after Map: the two groups are one run of buttons there
     assert "#results_tool_bar .tb_sep { display: none; }" in phone and "#results_tool_bar .tb_group { display: contents; }" in phone
     assert "@media (max-width: 760px)" in read("web", "common", "responsive.css")
-    # "(3 ticked)" stays on the same four buttons, in a span of its own after the label
+    # the labels are constant: the ticks are said in the species list's controls row (tests/unit/test_result_top_review.py, R2)
     script = bar[bar.index("function tbTickedChanged()"):]
-    assert "el.querySelector('.tb_ticked')" in script and "' (' + n + ' ticked)'" in script
-    assert "el.textContent =" not in script, "the script would wipe the full and short labels"
-    for i in ("tb_view_images", "tb_map", "tb_compare_images", "tb_field_guide"):
-        button = nav[nav.index('id="%s"' % i):]
-        assert '<span class="tb_ticked"></span></a>' in button[:button.index("</a>") + 4], i
+    assert "el.textContent =" not in script and "tb_ticked" not in bar, "a tick changes the label of a button"
 
 
 def test_07_download_gives_the_specimen_records_on_every_view():

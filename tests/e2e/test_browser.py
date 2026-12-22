@@ -1686,7 +1686,9 @@ def test_species_list_of_ticked_names_shows_its_rows_ticked(desktop):
         assert "Tick species, then use the buttons above to see only those." in page.locator("#tt_hint").inner_text()
         for i in range(3):
             page.locator('#taxon_table input[name="chosen"]').nth(i).check()
-        assert page.locator("#tb_map").inner_text().strip() == "Map (3 ticked)"
+        # the buttons keep their labels (a longer one made the tool bar wrap and the rows jump); the row says the ticks
+        assert page.locator("#tb_map").inner_text().strip() == "Map"
+        assert page.locator("#tt_hint").inner_text().strip() == "3 ticked: the buttons above now show only these."
         with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
             page.click("#tb_map")
         # the tool bar's Species list button of a view of ticked names: the list in its ticked state
@@ -1697,8 +1699,9 @@ def test_species_list_of_ticked_names_shows_its_rows_ticked(desktop):
         boxes = page.locator('#taxon_table input[name="chosen"]')
         assert boxes.count() == 3, boxes.count()
         assert page.locator('#taxon_table input[name="chosen"]:checked').count() == 3, "the ticked names are not shown ticked"
-        assert "Tick species to narrow further." in page.locator("#tt_hint").inner_text()
-        assert page.locator("#tb_map").inner_text().strip() == "Map (3 ticked)"
+        assert page.locator("#tt_hint").inner_text().strip() == "3 ticked: the buttons above now show only these."
+        assert page.locator("#tt_hint").get_attribute("data-hint") == "Tick species to narrow further."
+        assert page.locator("#tb_map").inner_text().strip() == "Map"
         back = page.locator("#back_to_all")
         assert back.inner_text().strip().startswith("Show all "), back.inner_text()
         with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
@@ -3199,10 +3202,13 @@ def test_result_tools_take_two_rows_on_a_phone(browser):
         first_row = [i for i in range(7) if round(buttons.nth(i).bounding_box()["y"]) == tops[0]]
         assert first_row[:4] == [0, 1, 2, 3], f"Specimens, Species, Images and Map are not on the first row: {first_row}"
         _assert_fits(page, TOP_SEARCH, "at 400 px")
-        # a tick is still said on the button
+        # a tick changes no button and moves no row (the ticks are said in the controls row)
+        table = page.locator("#taxon_table").bounding_box()["y"]
         page.locator('#taxon_table input[name="chosen"]').first.check()
-        assert re.sub(r"\s+", " ", page.locator("#tb_map").inner_text()).strip() == "Map (1 ticked)"
-        assert page.locator("#tb_view_images").get_attribute("aria-label") == "View images (1 ticked)"
+        assert re.sub(r"\s+", " ", page.locator("#tb_map").inner_text()).strip() == "Map"
+        assert page.locator("#tb_view_images").get_attribute("aria-label") == "View images"
+        assert page.locator("#tt_hint").inner_text().strip() == "1 ticked: the buttons above now show only these."
+        assert abs(page.locator("#taxon_table").bounding_box()["y"] - table) < 1, "the table moved with the first tick at 400 px"
         assert _unexpected(page.errors) == [], page.errors
     finally:
         page.close()
@@ -3230,3 +3236,33 @@ def test_edit_search_does_not_carry_how_a_view_shows_things(desktop):
         assert _unexpected(page.errors) == [], page.errors
     finally:
         page.close()
+
+
+def test_ticking_a_species_does_not_move_the_rows(browser):
+    """A visitor, 22 Dec 2026: the first tick changed the tool buttons to "View images (1 ticked)"; at a content width
+    of about 750 px the tool bar wrapped, the table dropped 33 px and the next click ticked a neighbour. The buttons
+    keep their labels; the controls row says "1 ticked: ..." and offers Clear ticks."""
+    ctx = _context(browser, viewport={"width": 800, "height": 900})
+    page = _open_settled(ctx, TOP_SEARCH + "&resultRank=species&output=list")
+    try:
+        labels = page.locator("#results_tool_bar a.tb_button").all_inner_texts()
+        bar = page.locator("#results_tool_bar").bounding_box()["height"]
+        table = page.locator("#taxon_table").bounding_box()["y"]
+        assert page.locator("#tt_hint").inner_text().strip() == "Tick species, then use the buttons above to see only those."
+        assert not page.locator("#tt_clear").is_visible()
+        boxes = page.locator('#taxon_table input[name="chosen"]')
+        for n in (1, 2, 3):
+            boxes.nth(n - 1).check()
+            assert page.locator("#tt_hint").inner_text().strip() == f"{n} ticked: the buttons above now show only these."
+            assert page.locator("#results_tool_bar a.tb_button").all_inner_texts() == labels, "a tick changed a button"
+            assert abs(page.locator("#results_tool_bar").bounding_box()["height"] - bar) < 1, "the tool bar changed its height"
+            assert abs(page.locator("#taxon_table").bounding_box()["y"] - table) < 1, f"the table moved with tick {n}"
+        assert [boxes.nth(i).is_checked() for i in range(3)] == [True, True, True], "a click landed on another row"
+        page.click("#tt_clear")
+        assert page.locator('#taxon_table input[name="chosen"]:checked').count() == 0
+        assert page.locator("#tt_hint").inner_text().strip() == "Tick species, then use the buttons above to see only those."
+        assert abs(page.locator("#taxon_table").bounding_box()["y"] - table) < 1
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+        ctx.close()

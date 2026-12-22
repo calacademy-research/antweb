@@ -74,13 +74,13 @@
   <span class="tb_group">
     <a id="tb_list" class="tb_button"<%= "list".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;resultRank=specimen&amp;output=list" title="One row per specimen" aria-label="Specimens">Specimens</a>
     <a id="tb_species" class="tb_button"<%= "species".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;resultRank=species&amp;output=list" title="One row per species, with its specimens, images, types and places" aria-label="Species list"><span class="tb_full">Species list</span><span class="tb_short" aria-hidden="true">Species</span></a>
-    <a id="tb_view_images" onclick="return tbWithTicked(this);" class="tb_button"<%= "viewImages".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=viewImages" title="The images of these results, one row each: head, profile, dorsal, label or map. One specimen per species first; All specimens is one click away" aria-label="View images"><span class="tb_full">View images</span><span class="tb_short" aria-hidden="true">Images</span><span class="tb_ticked"></span></a>
-    <a id="tb_map" onclick="return tbWithTicked(this);" class="tb_button"<%= "map".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=mapSpecimen" title="The specimens on a map" aria-label="Map">Map<span class="tb_ticked"></span></a>
+    <a id="tb_view_images" onclick="return tbWithTicked(this);" class="tb_button"<%= "viewImages".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=viewImages" title="The images of these results, one row each: head, profile, dorsal, label or map. One specimen per species first; All specimens is one click away" aria-label="View images"><span class="tb_full">View images</span><span class="tb_short" aria-hidden="true">Images</span></a>
+    <a id="tb_map" onclick="return tbWithTicked(this);" class="tb_button"<%= "map".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=mapSpecimen" title="The specimens on a map" aria-label="Map">Map</a>
   </span>
   <span class="tb_sep" aria-hidden="true"></span>
   <span class="tb_group">
-    <a id="tb_compare_images" onclick="return tbWithTicked(this);" class="tb_button"<%= "compareImages".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=compareImages" title="The images of up to 10 species side by side; with more, choose which" aria-label="Compare images"><span class="tb_full">Compare images</span><span class="tb_short" aria-hidden="true">Compare</span><span class="tb_ticked"></span></a>
-    <a id="tb_field_guide" onclick="return tbWithTicked(this);" class="tb_button"<%= "fieldGuide".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=fieldGuide" title="A field guide of the species of this search (up to <%= org.calacademy.antweb.search.SearchAction.FIELD_GUIDE_MAX_SPECIES %>): images, a map and the habitats of each." aria-label="Field guide"><span class="tb_full">Field guide</span><span class="tb_short" aria-hidden="true">Guide</span><span class="tb_ticked"></span></a>
+    <a id="tb_compare_images" onclick="return tbWithTicked(this);" class="tb_button"<%= "compareImages".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=compareImages" title="The images of up to 10 species side by side; with more, choose which" aria-label="Compare images"><span class="tb_full">Compare images</span><span class="tb_short" aria-hidden="true">Compare</span></a>
+    <a id="tb_field_guide" onclick="return tbWithTicked(this);" class="tb_button"<%= "fieldGuide".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=fieldGuide" title="A field guide of the species of this search (up to <%= org.calacademy.antweb.search.SearchAction.FIELD_GUIDE_MAX_SPECIES %>): images, a map and the habitats of each." aria-label="Field guide"><span class="tb_full">Field guide</span><span class="tb_short" aria-hidden="true">Guide</span></a>
 <%      // Download (22 Dec 2026): the SPECIMEN RECORDS of the search on every view, a direct link to the tab-delimited
         // file of this search from its parameters. The species list offers its own table by a small link at the end
         // of its count line ("Download this table", advancedSearchResultsByTaxon-body.jsp); before, Download gave
@@ -103,7 +103,7 @@
         } %>
 <script>
 // Ticked species (the species list, advancedSearchResultsByTaxon-body.jsp): View images, Map, Compare images and Field guide use them when any
-// are ticked, else the whole search, and say how many (Brian 2026-12-20: the top Compare images ignored the ticks).
+// are ticked, else the whole search (Brian 2026-12-20: the top Compare images ignored the ticks).
 function tbTicked() {
   var names = [];
   var boxes = document.querySelectorAll('#taxon_table input[name="chosen"]');
@@ -128,14 +128,14 @@ function tbWithTicked(link) {
   location.href = href + '&searchType=equals&name=' + encodeURIComponent(names.join('\n')) + '&ticked=1' + before;
   return false;
 }
+// The ticks are said once, in the species list's controls row ("3 ticked: the buttons above now show only these.
+// Clear ticks"), not on the buttons (a visitor, 22 Dec 2026: "View images (1 ticked)" made the tool bar wrap at about
+// 750 px, the table dropped 33 px and the next click hit another row). The buttons keep their labels, and Clear ticks
+// keeps its room when it is not shown, so nothing moves when a row is ticked.
 function tbTickedChanged() {
-  var n = tbTicked().length;
-  [['tb_view_images', 'View images'], ['tb_map', 'Map'], ['tb_compare_images', 'Compare images'], ['tb_field_guide', 'Field guide']].forEach(function (b) {
-    // the suffix has a span of its own, after the full and the short label (one is shown, by the width)
-    var el = document.getElementById(b[0]), mark = el ? el.querySelector('.tb_ticked') : null;
-    if (mark) mark.textContent = n ? ' (' + n + ' ticked)' : '';
-    if (el) el.setAttribute('aria-label', n ? b[1] + ' (' + n + ' ticked)' : b[1]);
-  });
+  var n = tbTicked().length, hint = document.getElementById('tt_hint'), clear = document.getElementById('tt_clear');
+  if (hint) hint.textContent = n ? n.toLocaleString('en-US') + ' ticked: the buttons above now show only these.' : hint.getAttribute('data-hint');
+  if (clear) clear.style.visibility = n ? 'visible' : 'hidden';
 }
 </script>
 <%      }   // rtTools

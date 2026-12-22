@@ -86,7 +86,9 @@ def test_6_the_column_says_workers_of_imaged_specimens():
 
 def test_7_the_buttons_say_ticked():
     bar = read(*BAR)
-    assert "b[1] + ' (' + n + ' ticked)'" in bar
+    # since the visitor review of 22 Dec 2026 the buttons keep their labels (a longer label made the tool bar wrap and
+    # the rows jump); the species list's controls row says "3 ticked: the buttons above now show only these."
+    assert "' ticked)'" not in bar and "' ticked: the buttons above now show only these.'" in bar
 
 
 def test_8_9_view_images_sorted_line_and_help():
