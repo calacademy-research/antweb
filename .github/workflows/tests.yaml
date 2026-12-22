@@ -70,6 +70,8 @@ jobs:
         run: python3 tests/unit/test_taxon_download_open.py
       - name: Small maps draw their places as red dots that can be seen (tests/unit/test_small_map_dots.py, runs smallMap.js in node)
         run: python3 tests/unit/test_small_map_dots.py
+      - name: Rows whose small map is not shown say so, and the page says it once (tests/unit/test_small_map_not_shown.py, runs smallMap.js in node)
+        run: python3 tests/unit/test_small_map_not_shown.py
       - name: Logo, italics in name lists, Compare images line (tests/unit/test_waiting_items_2026_12_11.py)
         run: python3 -m pip install --quiet pillow && python3 tests/unit/test_waiting_items_2026_12_11.py
       - name: Image auto-pick study, quality measures (tests/unit/test_imagepick_score.py)
