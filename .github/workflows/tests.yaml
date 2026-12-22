@@ -94,6 +94,8 @@ jobs:
         run: python3 tests/unit/test_view_images_default.py
       - name: The words at the top of a search's result views, wording review of 22 Dec 2026 (tests/unit/test_result_views_wording.py)
         run: python3 tests/unit/test_result_views_wording.py
+      - name: One top part for the seven result views of a search, 22 Dec 2026 (tests/unit/test_result_top.py)
+        run: python3 tests/unit/test_result_top.py
       - name: Type search has Type of (protonym) on both forms and a type line in its rows (tests/unit/test_type_of_search.py)
         run: python3 tests/unit/test_type_of_search.py
       - name: Every page body closes its divs, so the site footer is full width on every page (tests/unit/test_search_page_closes_its_divs.py)
