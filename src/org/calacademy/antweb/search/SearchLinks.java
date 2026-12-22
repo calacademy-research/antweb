@@ -20,8 +20,12 @@ public final class SearchLinks {
      *  made there back into its links (keptOne), and the ticks of a species list do not depend on it. */
     static final Set<String> VIEW_PARAMS = Set.of("output", "resultRank", "page", "sorted", "t", "x", "y", "ticked", "ciBack", "mode", "chosen", "one");
 
-    /** What the search form does not need back: the page, the marks of a click and of a ticked choice. */
-    static final Set<String> NOT_FOR_THE_FORM = Set.of("page", "sorted", "t", "x", "y", "ticked", "ciBack", "mode", "chosen", "allName", "allSearchType");
+    /** What the search form does not need back: the page, the marks of a click and of a ticked choice, and how a
+     *  view shows things, which is never a criterion (a visitor, 22 Dec 2026: after "Show: One per species" Edit
+     *  search said "This search also has: one = 1" and forced the next search to one per species): one, imagesFrom,
+     *  fourth, imgView; the field guide's options are left out of every link (without()). */
+    static final Set<String> NOT_FOR_THE_FORM = Set.of("page", "sorted", "t", "x", "y", "ticked", "ciBack", "mode", "chosen", "allName", "allSearchType",
+        "one", "imagesFrom", "fourth", "imgView");
 
     /** The name criteria of a view of ticked names, and those of the search it came from (allName, allSearchType). */
     private static final Set<String> TICKED_PARAMS = Set.of("name", "searchType", "allName", "allSearchType");

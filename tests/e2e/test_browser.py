@@ -3207,3 +3207,26 @@ def test_result_tools_take_two_rows_on_a_phone(browser):
     finally:
         page.close()
         ctx.close()
+
+
+def test_edit_search_does_not_carry_how_a_view_shows_things(desktop):
+    """A visitor, 22 Dec 2026: after switching Show on View images, Edit search opened the form with "This search also
+    has: one = 1" and the next search was forced to one per species."""
+    page = _open_settled(desktop, TOP_SEARCH + "&output=viewImages&one=1&imagesFrom=search")
+    try:
+        page.wait_for_selector("#edit_search")
+        href = page.locator("#edit_search").get_attribute("href") or ""
+        assert "one=" not in href and "imagesFrom=" not in href, href
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.click("#edit_search")
+        page.wait_for_selector("#af_submit")
+        assert "one =" not in page.locator("body").inner_text() and "imagesFrom" not in page.locator("body").inner_text()
+        assert page.locator("#af_form input.af_kept").count() == 0, "a choice of a view is kept as part of the next search"
+        # an old link that still carries them
+        _goto(page, "/filters.do?" + TOP_SEARCH.split("?", 1)[1] + "&one=1&imagesFrom=search&fgNames=all")
+        page.wait_for_selector("#af_submit")
+        page.wait_for_timeout(500)
+        assert page.locator("#af_form input.af_kept").count() == 0 and not page.locator("#af_kept_note").is_visible()
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
