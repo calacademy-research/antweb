@@ -2509,7 +2509,7 @@ def test_unknown_taxon_and_unknown_output_are_answered_with_a_page(desktop):
     try:
         assert page.title() == "Not found - AntWeb", page.title()
         body = page.locator("body").inner_text()
-        assert "Taxon not found: AntWeb has no taxon named Zzqxnonsense." in body and "family:null" not in body, body[:300]
+        assert "AntWeb has no taxon named Zzqxnonsense." in body and "Taxon not found" not in body and "family:null" not in body, body[:300]
         assert page.locator('a[href*="filters.do"]').count() >= 1
         _goto(page, _ROUND_TWO_SEARCH + "&country=Comoros&output=speciesList")
         assert page.locator("#results_tool_bar").count() == 1 and page.locator("#view_heading").count() == 1

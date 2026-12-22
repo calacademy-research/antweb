@@ -266,8 +266,8 @@ public final class FieldGuideAction extends AntwebAction {
             String message = e.getMessage();
             String logMessage = message + " " + HttpUtil.getTarget(request) + " referrer:" + HttpUtil.getReferrerUrl(request);
             LogMgr.appendWebLog("taxonNotFound.txt", logMessage, true);
-            String typedTaxon = org.calacademy.antweb.util.NotFound.taxonTyped(request.getParameter("subfamily"), request.getParameter("genus"), request.getParameter("species"), request.getParameter("subspecies"), request.getParameter("name"));
-            return org.calacademy.antweb.util.NotFound.forward(request, mapping, org.calacademy.antweb.util.NotFound.taxon(typedTaxon), typedTaxon);
+            String typedTaxon = NotFound.taxonTyped(request.getParameter("subfamily"), request.getParameter("genus"), request.getParameter("species"), request.getParameter("subspecies"), request.getParameter("name"));
+            return NotFound.forward(request, mapping, NotFound.withSuggestions(NotFound.taxon(typedTaxon), typedTaxon), typedTaxon);
         } catch (Exception e) {
             s_log.error("execute() 3 e:" + e);
             AntwebUtil.logStackTrace(e);

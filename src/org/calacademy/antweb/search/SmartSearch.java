@@ -62,13 +62,8 @@ public final class SmartSearch {
         }
         if (s.isEmpty()) {
             String sentence = SmartSuggest.looksLikeCode(q) ? NotFound.specimen(q) : NotFound.name(q);
-            // close names, if any: "Did you mean Madagascar?" (2026-12-21)
-            try {
-                sentence += DidYouMean.html(DidYouMean.of(q), AntwebProps.getDomainApp());
-            } catch (RuntimeException e) {
-                s_log.warn("answer() did you mean e:" + e);
-            }
-            return NotFound.forward(request, mapping, sentence, q);
+            // close names, if any: "Did you mean Madagascar?" (2026-12-21; NotFound.withSuggestions, one place for every path)
+            return NotFound.forward(request, mapping, NotFound.withSuggestions(sentence, q), q);
         }
         request.setAttribute("awSearchText", q);
         request.setAttribute("smartSuggest", s);

@@ -181,11 +181,13 @@ def test_an_old_name_typed_in_any_case_opens_its_page_which_says_what_it_is():
 def test_a_name_antweb_does_not_have_links_to_antcat():
     r = _typed("Zzzus qqqus")
     assert r.status_code == 200 and _title(r) == "Not found - AntWeb", (r.status_code, _title(r))
-    assert "Nothing in AntWeb matches Zzzus qqqus." in r.text
+    assert "AntWeb has no taxon named Zzzus qqqus." in r.text and "Nothing in AntWeb matches" not in r.text
     assert 'id="not_found_antcat" href="https://www.antcat.org/catalog/search?qq=Zzzus+qqqus"' in r.text
     r = new_session().get(BASE_URL + "/description.do", params={"genus": "zzzus", "species": "qqqus", "rank": "species"},
                           timeout=max(TIMEOUT, 120))
-    assert r.status_code == 200 and "Nothing in AntWeb matches Zzzus qqqus." in r.text, r.status_code
+    assert r.status_code == 200 and "AntWeb has no taxon named Zzzus qqqus." in r.text, r.status_code
+    # one sentence (2026-12-22: the page said it twice, in two wordings)
+    assert r.text.count("AntWeb has no taxon named") == 1 and "Nothing in AntWeb matches" not in r.text and "Taxon not found" not in r.text
     assert 'id="not_found_antcat"' in r.text
 
 

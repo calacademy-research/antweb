@@ -11,7 +11,8 @@ import org.apache.struts.action.ActionMapping;
  * the search page and Browse taxa; the search box keeps what was typed (request attribute awSearchText, read by
  * search/smartBox.jsp). Before: title "message...", "Specimen:<code> is not in the AntWeb database for
  * overview:<place>" and "<name> does not exist in the database". Used by SpecimenAction and BrowseAction.
- * A name AntWeb does not have gets a link to AntCat's search (name(), 2026-12-21).
+ * A taxon AntWeb does not have is said in one sentence on every path, with a link to AntCat's search (taxon(),
+ * 2026-12-22) and the close names (withSuggestions()).
  * Tests: test/.../util/NotFoundTest.java, tests/unit/test_not_found_page.py, tests/e2e/test_specimen_pages.py.
  */
 public final class NotFound {
@@ -35,28 +36,50 @@ public final class NotFound {
         return "https://www.antcat.org/catalog/search?qq=" + java.net.URLEncoder.encode(name, java.nio.charset.StandardCharsets.UTF_8);
     }
 
-    /**
-     * The sentence for a typed name that AntWeb does not have (HTML, the text escaped): as nothing(); when the text
-     * reads as a scientific name (one to four words of letters, no digits) it adds a link to AntCat's search for it,
-     * because it may be an old name that AntCat lists only in the history of another name and AntWeb therefore has
-     * no row for (a user, 2026-12-21). Old names AntWeb does have open their own page (common/nameNote.jsp).
-     */
-    public static String name(String typed) {
-        String t = typed == null ? "" : typed.trim().replaceAll("\\s+", " ");
-        if (!t.matches("\\p{L}[\\p{L}.()\\-]*( [\\p{L}(][\\p{L}.()\\-]*){0,3}")) return nothing(t);
-        return nothing(t) + " If it is a name no longer in use, AntCat may list it: <a id=\"not_found_antcat\" href=\""
-            + Html.escAttr(antcatSearchUrl(t)) + "\">search AntCat for " + Html.esc(t) + "</a>.";
+    /** Whether the text reads as a scientific name: one to four words of letters, no digits. */
+    static boolean readsAsName(String t) {
+        return t.matches("\\p{L}[\\p{L}.()\\-]*( [\\p{L}(][\\p{L}.()\\-]*){0,3}");
     }
 
     /**
-     * The sentence for a taxon that does not exist (HTML, the name escaped; 2026-12-21: the page showed "Taxon not
-     * found for family:null subfamily:null genus:zzqxnonsense ..."). It keeps the words "Taxon not found", which the
-     * link check and old bookmarks' readers know.
+     * The sentence for text typed in the search box that matches nothing (HTML, the text escaped): when the text
+     * reads as a scientific name it is the sentence of a taxon AntWeb does not have (taxon()), the same as on the
+     * taxon pages; other text (digits, signs) gets nothing().
+     */
+    public static String name(String typed) {
+        String t = typed == null ? "" : typed.trim().replaceAll("\\s+", " ");
+        return readsAsName(t) ? taxon(t) : nothing(t);
+    }
+
+    /**
+     * THE sentence for a taxon that AntWeb does not have (HTML, the name escaped), one wording for every path: the
+     * taxon pages (BrowseAction), the field guide (FieldGuideAction) and the search box (SmartSearch, through
+     * name()). "AntWeb has no taxon named X." and, when the name reads as a scientific name, a link to AntCat's
+     * search for it, because it may be an old name that AntCat lists only in the history of another name and AntWeb
+     * therefore has no row for (a user, 2026-12-21). Old names AntWeb does have open their own page
+     * (common/nameNote.jsp). 2026-12-22: until then the taxon pages said it twice ("Taxon not found: AntWeb has no
+     * taxon named X. Nothing in AntWeb matches X. If it is ..."). No name at all: "Taxon not found."
      */
     public static String taxon(String name) {
-        String n = name == null ? "" : name.trim();
+        String n = name == null ? "" : name.trim().replaceAll("\\s+", " ");
         if (n.isEmpty()) return "Taxon not found.";
-        return "Taxon not found: AntWeb has no taxon named " + Html.esc(n.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + n.substring(1)) + ".";
+        n = n.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + n.substring(1);
+        String sentence = "AntWeb has no taxon named " + Html.esc(n) + ".";
+        if (!readsAsName(n)) return sentence;
+        return sentence + " If it is a name no longer in use, AntCat may list it: <a id=\"not_found_antcat\" href=\""
+            + Html.escAttr(antcatSearchUrl(n)) + "\">search AntCat for " + Html.esc(n) + "</a>.";
+    }
+
+    /**
+     * The sentence with the close names after it, where there are any: " Did you mean <a>Madagascar</a>?"
+     * (search.DidYouMean, from the names in memory). Every not-found path of a name ends with this.
+     */
+    public static String withSuggestions(String sentenceHtml, String typed) {
+        try {
+            return sentenceHtml + org.calacademy.antweb.search.DidYouMean.html(org.calacademy.antweb.search.DidYouMean.of(typed), AntwebProps.getDomainApp());
+        } catch (RuntimeException e) {
+            return sentenceHtml;   // the names are loading: the sentence alone
+        }
     }
 
     /** The name a taxon page was asked for, from its parameters: genus, species and subspecies, else the subfamily, else name=. */

@@ -69,6 +69,6 @@ public class NotFoundTest extends TestCase {
         assertEquals(taxon, NotFound.name("zzzus  qqqus"));
         assertEquals(taxon, NotFound.taxon(NotFound.taxonTyped(null, "zzzus", "qqqus", null, null)));
         assertFalse(taxon, taxon.contains("Taxon not found") || taxon.contains("Nothing in AntWeb matches"));
-        assertEquals(3, taxon.split("Zzzus qqqus", -1).length - 1);   // the sentence, AntCat's link text; the address has Zzzus+qqqus
+        assertEquals(2, taxon.split("Zzzus qqqus", -1).length - 1);   // the sentence and the text of AntCat's link (its address has Zzzus+qqqus)
     }
 }

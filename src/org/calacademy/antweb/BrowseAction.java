@@ -354,10 +354,8 @@ public class BrowseAction extends DescriptionAction {
 		  if (taxon == null) {
 			  // the not-found page: title, plain sentence, links (2026-12-21)
 			  String typedTaxon = NotFound.taxonTyped(request.getParameter("subfamily"), request.getParameter("genus"), request.getParameter("species"), request.getParameter("subspecies"), request.getParameter("name"));
-			  message = NotFound.taxon(typedTaxon);
-			  // A name AntWeb has no row for (a user, 2026-12-21, an old name that answered only "not in the
-			  // database"): the page also links AntCat's search for what was asked (NotFound.name).
-			  if (genus != null && !genus.isBlank() && !typedTaxon.isEmpty()) message += " " + NotFound.name(typedTaxon);
+			  // One sentence (2026-12-22): the name, AntCat's search for an old name, the close names.
+			  message = NotFound.withSuggestions(NotFound.taxon(typedTaxon), typedTaxon);
 			  return NotFound.forward(request, mapping, message, typedTaxon);
 		  }
 
@@ -648,7 +646,7 @@ We are showin the full map of ponerinae for every adm1.
             if (taxon == null) {
                 // the not-found page (2026-12-21; it said "for overview:<key>" on the bare message page)
                 String typedTaxon = NotFound.taxonTyped(request.getParameter("subfamily"), request.getParameter("genus"), request.getParameter("species"), request.getParameter("subspecies"), request.getParameter("name"));
-                message = NotFound.taxon(typedTaxon);
+                message = NotFound.withSuggestions(NotFound.taxon(typedTaxon), typedTaxon);
                 if (UploadAction.isInUploadProcess()) {
                     // An upload is currently in process.  Request that this process be re-attempted shortly.
                     message += "  A curator is currently in the process of an Upload.  Please try again shortly.";
@@ -744,7 +742,7 @@ We are showin the full map of ponerinae for every adm1.
             A.log("execute() message:" + logMessage);
             LogMgr.appendWebLog("taxonNotFound.txt", logMessage, true);
             String typedTaxon = NotFound.taxonTyped(request.getParameter("subfamily"), request.getParameter("genus"), request.getParameter("species"), request.getParameter("subspecies"), request.getParameter("name"));
-            return NotFound.forward(request, mapping, NotFound.taxon(typedTaxon), typedTaxon);
+            return NotFound.forward(request, mapping, NotFound.withSuggestions(NotFound.taxon(typedTaxon), typedTaxon), typedTaxon);
         } catch (AntwebException e) {
             message = "e:" + Html.esc(e);
         } finally {

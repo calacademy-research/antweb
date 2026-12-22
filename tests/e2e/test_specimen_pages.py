@@ -87,7 +87,7 @@ def test_unknown_code_message(path, expected):
 
 @pytest.mark.parametrize("path, typed, sentence", [
     ("/specimen.do?code=casent9995966", "casent9995966", "No specimen with the code casent9995966."),
-    ("/description.do?taxonName=zzzzqq", "zzzzqq", "Nothing in AntWeb matches zzzzqq."),
+    ("/description.do?taxonName=zzzzqq", "zzzzqq", "AntWeb has no taxon named Zzzzqq."),
 ])
 def test_not_found_is_a_normal_page_in_plain_words(path, typed, sentence):
     """Reviewers 2026-12-21: a missing code gave a page titled "message..." that read "Specimen:casent9995966 is not
