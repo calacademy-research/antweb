@@ -105,7 +105,7 @@ def test_a_large_taxon_is_cut_for_a_visitor_and_says_so():
     assert m, f"{url}: no line that says the page was cut"
     line = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", m.group(1))).strip()
     assert re.fullmatch(r"This taxon has [\d,]+ species; the overview shows the first 200\. Log in to see all of them\.", line), line
-    assert re.search(r'<a id="visitor_limit_login" href="[^"]*/login\.do\?target=[^"]*getComparison\.do', m.group(1)), m.group(1)
+    assert re.search(r'<a id="visitor_limit_login"[^>]* href="[^"]*/login\.do\?target=[^"]*getComparison\.do', m.group(1)), m.group(1)
     assert len(re.findall(r'<div class="ratio_name">', r.text)) <= 200
 
 
