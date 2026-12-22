@@ -44,6 +44,27 @@ def test_r1_how_a_view_shows_things_does_not_go_back_to_the_form():
         assert re.search(r"\b%s: 1" % name, skip), name + " would be kept as part of the next search"
 
 
+def test_r2_ticking_a_species_does_not_move_the_rows():
+    """The buttons read "View images (1 ticked)" after the first tick; at about 750 px the tool bar then took two
+    lines, the table dropped 33 px and the next click hit another row. The buttons keep their labels; the count of
+    ticks stands once, in the species list's controls row, with Clear ticks."""
+    bar = code(read(*BAR))
+    assert "tb_ticked" not in bar and "' ticked)'" not in bar, "a tick still changes the label of a tool button"
+    script = bar[bar.index("function tbTickedChanged()"):]
+    assert "getElementById('tt_hint')" in script and "' ticked: the buttons above now show only these.'" in script
+    assert "setAttribute('aria-label'" not in script
+    page = code(read(*BY_TAXON))
+    row = page[page.index('<div id="tt_select"'):]
+    row = row[:row.index("</div>")]
+    assert 'id="tt_selectall"' in row and 'id="tt_hint"' in row and '<button type="button" id="tt_clear"' in row and ">Clear ticks</button>" in row
+    assert row.index('id="tt_selectall"') < row.index('id="tt_hint"') < row.index('id="tt_clear"')
+    # the button keeps its room when it is not shown, so the row does not change either
+    assert 'id="tt_clear" style="visibility:hidden"' in row
+    assert "clear.style.visibility = n ? 'visible' : 'hidden';" in script
+    assert "getElementById('tt_clear').addEventListener('click'" in page, "Clear ticks does nothing"
+    assert '"Tick species to narrow further." : "Tick species, then use the buttons above to see only those."' in page
+
+
 if __name__ == "__main__":
     failed = 0
     for name, fn in sorted(globals().items()):
