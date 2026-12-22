@@ -359,6 +359,19 @@ def test_family_header_counts_say_what_they_count():
     assert 'id="fossil_view_note"' in images and "StatusSet.LIST_FOSSIL" in images
 
 
+def test_map_comparison_back_link_can_be_clicked():
+    """2026-12-22 (visitor on staging): on "Map Comparison for Genus Mystrium" the link "Back to Genus Mystrium" at
+    the top right could not be clicked. The heading floats left and the link right, and nothing cleared them, so the
+    box that holds them had no height and #page_data (position:relative, painted above floats) lay over the link.
+    The Overview page (comparison-body.jsp) clears the floats inside the box; so does the map comparison."""
+    for page in ("web/mapComparison-body.jsp", "web/comparison-body.jsp"):
+        body = read(page)
+        tools = body[body.index('<div id="totals_and_tools">'):body.index('<div id="page_data">')]
+        after = tools[tools.index('id="thumb_toggle"'):]
+        assert '<div class="clear"></div>' in after, page + ": the floats above #page_data are not cleared"
+    assert 'id="map_comparison_back"' in read("web/mapComparison-body.jsp")
+
+
 TESTS = [
     test_map_legend_lists_genera_on_a_subfamily_map_and_indet_last,
     test_map_popup_shows_locality_country_and_date,
@@ -375,6 +388,7 @@ TESTS = [
     test_species_overview_shows_three_shots,
     test_images_tab_is_paged_and_long_lists_can_be_narrowed,
     test_family_header_counts_say_what_they_count,
+    test_map_comparison_back_link_can_be_clicked,
 ]
 
 if __name__ == "__main__":

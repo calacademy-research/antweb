@@ -2571,6 +2571,25 @@ def test_specimen_list_pager_has_first_and_last(desktop):
         page.close()
 
 
+def test_map_comparison_back_link_leads_to_the_taxon(desktop):
+    """Staging 2026-12-22 (visitor): on "Map Comparison for Genus Mystrium" the link "Back to Genus Mystrium" could
+    not be clicked, the page's data box lay over it. The click is a real one (no force): it fails when covered."""
+    page = _open_settled(desktop, "/mapComparison.do?subfamily=amblyoponinae&genus=mystrium&rank=genus")
+    try:
+        link = page.locator("#map_comparison_back")
+        assert "Back to Genus Mystrium" in " ".join(link.inner_text().split())
+        box = link.bounding_box()
+        top = page.evaluate("p => { var e = document.elementFromPoint(p[0], p[1]); return e ? (e.id || e.tagName) : ''; }",
+                            [box["x"] + box["width"] / 2, box["y"] + box["height"] / 2])
+        assert top == "map_comparison_back", "the link is covered by " + top
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            link.click(timeout=10000)
+        assert "description.do" in page.url and "genus=mystrium" in page.url.lower(), page.url
+        assert "Mystrium" in page.title(), page.title()
+    finally:
+        page.close()
+
+
 def test_views_of_ticked_species_lead_back_to_the_whole_search(desktop):
     """C13: after ticking species and opening the map, every view says it shows the ticked names only and links
     back to the species list of the whole search."""
