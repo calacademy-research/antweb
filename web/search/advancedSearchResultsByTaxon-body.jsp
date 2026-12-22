@@ -147,7 +147,10 @@ Select All
     String ttNameHead = "genus".equals(resultRank) ? "Genus" : "subfamily".equals(resultRank) ? "Subfamily" : "Species";
     String ttQuery = HttpUtil.getQueryStringNoQuestionMark(request);
     boolean ttOfSearch = ttQuery != null && ttQuery.contains("searchMethod=");
-    if (preparedModifier != null && preparedModifier.trim().length() > 0 || !ttOfSearch) { %>
+    // Every search stores its heading in the request too (SearchState.keep), so "the request has one" does not mean a
+    // Compare or Map preparation counted the list: the preparation says so itself (22 Dec 2026, found on staging).
+    boolean ttPrepared = request.getAttribute("resultSetPrepared") != null;
+    if (ttPrepared || !ttOfSearch) { %>
 <div id="totals_and_tools_container">    
     <div id="totals_and_tools">
         <h2 class="display_count"><%= resultSetModifier %></h2>
