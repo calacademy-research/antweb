@@ -263,7 +263,10 @@ def test_12_a_view_with_nothing_to_show_says_so_in_its_count_line():
 
 def test_13_the_map_of_many_specimens_says_it_once():
     action = read("src", "org", "calacademy", "antweb", "search", "MapResultsAction.java")
-    assert "ResultCounts.map(namesMapped(mappedCodes, searchResults), ticked, stats[0], stats[1], stats[2], stats[3], mapLocalities)" in action
+    # (later on 22 Dec 2026: the line also says why a map of many specimens is not coloured by species, or reads like
+    # the small map's when it is: tests/unit/test_map_mode.py)
+    assert "int names = namesMapped(mappedCodes, searchResults);" in action
+    assert "map.setSubtitle(ResultCounts.map(names, ticked, stats[0], stats[1], stats[2], stats[3], mapLocalities," in action
     assert "if (titleEnd.length() > 0 && !searchLine) map.setNote(titleEnd);" in action, "the yellow bar still repeats the line"
     page = code(read(*MAP))
     assert 'id="map_note"' in page, "no place left for a real warning"

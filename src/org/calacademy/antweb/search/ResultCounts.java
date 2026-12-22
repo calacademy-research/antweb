@@ -14,7 +14,8 @@ import java.util.Map;
  *   Specimens       463 specimens · 1–200 shown · 5 of these with images
  *   Species list    27 species (10 named, 16 morphospecies, 1 not identified) · 4,565 specimens · 13 with images · 10 with type specimens
  *   View images     13 species with images · 184 specimens with images      (one per species: ", one specimen each")
- *   Map             27 species: 4,565 specimens at 403 localities; 375 on the map, 28 without coordinates. One dot per locality.
+ *   Map             4 species: 2,078 specimens at 333 localities; 297 on the map, 36 without coordinates. One dot per species at each locality.
+ *                   27 species: 4,565 specimens at 403 localities; 375 on the map, 28 without coordinates. One dot per locality: 27 species are too many to colour; ...
  *   Compare images  463 specimens · 21 workers with images
  *   Field guide     10 valid species of 27 names   Choose All names to see the others.   (All names: 27 species)
  * Pure functions: no database, no request. Written by web/search/*.jsp, dynamicMap-body.jsp and, for View images and
@@ -281,6 +282,15 @@ public final class ResultCounts {
      * dots there would be without the map's cap.
      */
     public static String map(int names, boolean ticked, int specimens, int localities, int points, int totalPoints, boolean byLocality) {
+        return map(names, ticked, specimens, localities, points, totalPoints, byLocality, null);
+    }
+
+    /**
+     * why: on a map of localities, why it is not one of species in their colours (mapWhy; null: no reason to give,
+     * the line ends "One dot per locality."): "... One dot per locality: 27 species are too many to colour; tick up
+     * to 10 on the species list to see each in its own colour."
+     */
+    public static String map(int names, boolean ticked, int specimens, int localities, int points, int totalPoints, boolean byLocality, String why) {
         if (specimens <= 0) return NO_SPECIMENS;
         if (points <= 0) return noCoordinates(specimens);
         String lead = mapLead(names, ticked);
@@ -294,7 +304,42 @@ public final class ResultCounts {
             int without = Math.max(0, localities - points);
             line += n(points) + " on the map" + (without > 0 ? ", " + n(without) + " without coordinates" : "") + ".";
         }
-        return line + " One dot per locality.";
+        return line + " One dot per locality" + (why == null || why.trim().isEmpty() ? "." : ": " + why.trim());
+    }
+
+    /** What the dots of a map of specimens are. */
+    static final String DOT_PER_SPECIES = "One dot per species at each locality.";
+
+    /**
+     * A map of more than 1,000 specimens that colours its species (MapMode.Mode.COLOURED; Brian Fisher, 22 Dec 2026):
+     * it reads like the small map's line with the localities of a big one: "4 names: 2,078 specimens at 333
+     * localities; 297 on the map, 36 without coordinates. One dot per species at each locality." localities: the
+     * localities of the specimens; onMap: those with coordinates (none: "None of these N specimens has coordinates.").
+     */
+    public static String mapColoured(int names, boolean ticked, int specimens, int localities, int onMap) {
+        if (specimens <= 0) return NO_SPECIMENS;
+        if (onMap <= 0) return noCoordinates(specimens);
+        int without = Math.max(0, localities - onMap);
+        return mapLead(names, ticked) + count(specimens, "specimen", "specimens") + " at " + count(Math.max(localities, onMap), "locality", "localities")
+            + "; " + n(onMap) + " on the map" + (without > 0 ? ", " + n(without) + " without coordinates" : "") + ". " + DOT_PER_SPECIES;
+    }
+
+    /**
+     * Why a map of more than 1,000 specimens is one red dot per locality and not its species in their colours, and
+     * what to do: "27 species are too many to colour; tick up to 10 on the species list to see each in its own
+     * colour." (more names than the legend has colours, MapMode.MAX_COLOURED_SPECIES; "27 names" of ticked names);
+     * "8 species at their localities would be 6,214 dots, more than the 5,000 the map colours; narrow the search, or
+     * tick fewer on the species list, to see each in its own colour." (MapMode.MAX_COLOURED_DOTS). No reason to give
+     * (one species, nothing with coordinates, a coloured map): null.
+     */
+    public static String mapWhy(MapMode.Mode mode, int names, boolean ticked, int dots) {
+        String noun = !ticked ? "species" : names == 1 ? "name" : "names";
+        if (mode == MapMode.Mode.TOO_MANY_SPECIES)
+            return n(names) + " " + noun + " are too many to colour; tick up to " + n(MapMode.MAX_COLOURED_SPECIES) + " on the species list to see each in its own colour.";
+        if (mode == MapMode.Mode.TOO_MANY_DOTS)
+            return n(names) + " " + noun + " at their localities would be " + n(dots) + " dots, more than the " + n(MapMode.MAX_COLOURED_DOTS)
+                + " the map colours; narrow the search, or tick fewer on the species list, to see each in its own colour.";
+        return null;
     }
 
     // --------------------------------------------------------------------------- the notice of a view of ticked names
