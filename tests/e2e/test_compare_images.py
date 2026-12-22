@@ -224,7 +224,8 @@ def test_view_images_shows_the_specimens_of_any_search():
 
 
 def test_view_images_of_a_large_search_is_paged_not_refused():
-    r = _get(SEARCH + "&output=viewImages&genusSearchType=equals&genus=Camponotus&country=Madagascar&page=2")
+    # one=0: all specimens (View images opens with one specimen per species since 2026-12-22)
+    r = _get(SEARCH + "&output=viewImages&one=0&genusSearchType=equals&genus=Camponotus&country=Madagascar&page=2")
     assert r.status_code == 200, r.status_code
     assert "species at a time" not in r.text
     data = _data(r.text)
@@ -373,7 +374,8 @@ def _place_view_images(path):
 
 def test_view_images_from_the_mayotte_place_page_is_one_per_species():
     href = _place_view_images("/country.do?name=Mayotte")
-    assert "country=Mayotte" in href and "output=viewImages" in href and "one=1" in href, href
+    # one per species is the default (2026-12-22): the link names no one=
+    assert "country=Mayotte" in href and "output=viewImages" in href and "one=" not in href, href
     data = _data(_get(href).text)
     assert data.get("onePerSpecies") is True and data.get("bySpecimen") is True, sorted(data)
     names = [row["name"] for row in data["rows"]]
@@ -384,7 +386,7 @@ def test_view_images_from_the_mayotte_place_page_is_one_per_species():
         "a row is neither the picked nor the suggested specimen of its species"
     assert all("inSearch" in row for row in data["rows"])
     # every specimen of the place (the button turned off): more rows, counted as specimens
-    every = _data(_get(href.replace("&one=1", "")).text)
+    every = _data(_get(href + "&one=0").text)
     assert "onePerSpecies" not in every and every["total"] >= 1, every.get("total")
     assert "imagesFrom" not in every, "View images of every specimen stays the specimens of the search"
     # the best of this search only: no specimen from elsewhere
@@ -404,7 +406,7 @@ def test_view_images_one_per_species_of_a_large_search_is_paged():
     assert len(set(names)) == len(names)
 
 
-def test_view_images_of_a_search_from_the_form_is_every_specimen():
+def test_view_images_of_one_species_is_every_specimen_unless_asked():
     data = _data(_get(SEARCH + "&output=viewImages&searchType=equals&name=" + quote_plus("Mystrium rogeri")).text)
     assert "onePerSpecies" not in data and "imagesFrom" not in data, sorted(data)
     one = _data(_get(SEARCH + "&output=viewImages&one=1&searchType=equals&name=" + quote_plus("Mystrium rogeri")).text)

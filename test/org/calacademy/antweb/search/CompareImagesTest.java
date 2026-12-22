@@ -598,14 +598,14 @@ public class CompareImagesTest extends TestCase {
 
     public void testThePageSaysWhetherTheSwitchIsOffered() {
         CompareImages c = new CompareImages(null);
-        c.setSpecimenOrder(new ArrayList<>());
+        c.setSpecimenOrder(new java.util.ArrayList<>());
         c.setOnePerSpecies(true);
         c.setOneOffered(true);
         Map<String, Object> data = new com.google.gson.Gson().fromJson(c.toJson(null, null), Map.class);
         assertEquals(Boolean.TRUE, data.get("onePerSpecies"));
         assertEquals(Boolean.TRUE, data.get("oneOffered"));
         CompareImages all = new CompareImages(null);
-        all.setSpecimenOrder(new ArrayList<>());
+        all.setSpecimenOrder(new java.util.ArrayList<>());
         data = new com.google.gson.Gson().fromJson(all.toJson(null, null), Map.class);
         assertNull(data.get("onePerSpecies"));
         assertNull(data.get("oneOffered"));

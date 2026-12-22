@@ -131,7 +131,7 @@
 
 <div id="page_contents">
 <div id="compare_images_page">
-<h1><%= request.getAttribute("viewImages") != null ? "View images" : "Compare images" %></h1>
+<h1><%= request.getAttribute("viewImages") != null ? "View images" : "Compare images" %><span id="ci_mode"></span></h1>
 <%@ include file="/search/compareImagesLink.jsp" %>
 <%-- what this view shows (the species compared, or the counts of View images), written by the script; what was
      searched is said above the tool bar (search/searchSummary.jsp) --%>
@@ -145,6 +145,9 @@
 <p id="ci_truncated" class="search_list_not_found" hidden>This search has more images than one page shows (<%= org.calacademy.antweb.search.CompareImages.MAX_IMAGES %>); some specimens are left out. Add criteria to the search to see them all.</p>
 
 <div id="ci_controls">
+  <%-- Show (View images, Brian Fisher 2026-12-22): one specimen per species is the default; the choice is the address
+       parameter one (0 all specimens, 1 one per species), so the page is read again. Shown when data.oneOffered. --%>
+  <div class="ci_group" id="ci_show" role="group" aria-label="Show" style="display:none"><span class="ci_label">Show</span><button type="button" id="ci_show_one" data-show="one" aria-pressed="false" title="One specimen of each species: the one picked to stand for it, or the one AntWeb suggests (a minor worker where there is one)">One per species</button><button type="button" id="ci_show_all" data-show="all" aria-pressed="false" title="Every specimen of this search that has an image">All specimens</button></div>
   <div class="ci_group" id="ci_views" role="group" aria-label="View"><span class="ci_label">View</span></div>
   <div class="ci_group" id="ci_castes" role="group" aria-label="Caste"><span class="ci_label">Caste</span></div>
   <div class="ci_group"><button type="button" id="ci_one" aria-pressed="false" title="Only the specimen picked for each species and caste (or the one AntWeb suggests), so the columns line up">One per species</button></div>
@@ -342,25 +345,32 @@
     // The head row sticks to the top of the window while the page scrolls: the site's style makes body a scrolling
     // box of its own (overflow-x), which would hold the head row in place; this page lets the window scroll.
     document.body.style.overflowX = 'visible';
-    ['ci_views', 'ci_castes', 'ci_zoom'].forEach(function (id) {
+    ['ci_views', 'ci_castes', 'ci_zoom', 'ci_one'].forEach(function (id) {
       // the style hides it: #ci_controls .ci_group sets display, which outranks the hidden attribute (eye check 18 Dec)
       var e = document.getElementById(id); if (e) (e.closest('.ci_group') || e).style.display = 'none';
     });
-    // One per species (Brian Fisher, 2026-12-22: "what if I just want one of each species?"): the button Compare
-    // images has, with the same words. Here the server chooses the specimens (the curator's pick, else the one
-    // AntWeb suggests; a minor worker where there is one), so the choice is the address parameter one=1 and the page
-    // is read again, from its first page. Not for a pasted list of codes, which is shown as pasted.
-    var oneBtn = document.getElementById('ci_one');
-    if (data.fromList === false) {
-      oneBtn.setAttribute('aria-pressed', data.onePerSpecies ? 'true' : 'false');
-      oneBtn.title = 'Only one specimen of each species: the one picked to stand for it, or the one AntWeb suggests (a minor worker where there is one)';
-      oneBtn.addEventListener('click', function () {
-        var q = location.search.replace(/([?&])(one|page)=[^&]*/g, '$1').replace(/&&+/g, '&').replace(/\?&/, '?').replace(/[?&]$/, '');
-        if (!data.onePerSpecies) q += (q ? '&' : '?') + 'one=1';
-        location.href = location.pathname + q + location.hash;
+    // Show: One per species | All specimens (Brian Fisher, 2026-12-22: "should View images be one per species, which
+    // I think is what most people want to see first, and then give the option for all specimens?"). One per species
+    // is the default; the server chooses the specimens (the curator's pick, else the one AntWeb suggests; a minor
+    // worker where there is one), so a choice is the address parameter one (1, or 0 for all specimens) and the page
+    // is read again, from its first page. Not for a pasted list of codes, nor for a search of one species, which
+    // open with all their specimens (data.oneOffered). The heading says which.
+    if (data.fromList === false && data.oneOffered) {
+      var shown = data.onePerSpecies ? 'one' : 'all';
+      var showGroup = document.getElementById('ci_show');
+      showGroup.style.display = '';
+      Array.prototype.forEach.call(showGroup.querySelectorAll('button'), function (b) {
+        var mine = b.getAttribute('data-show');
+        b.setAttribute('aria-pressed', mine === shown ? 'true' : 'false');
+        b.addEventListener('click', function () {
+          if (mine === shown) return;
+          var q = location.search.replace(/([?&])(one|page)=[^&]*/g, '$1').replace(/&&+/g, '&').replace(/\?&/, '?').replace(/[?&]$/, '');
+          q += (q ? '&' : '?') + 'one=' + (mine === 'one' ? '1' : '0');
+          location.href = location.pathname + q + location.hash;
+        });
       });
-    } else {
-      oneBtn.closest('.ci_group').style.display = 'none';
+      var mode = document.getElementById('ci_mode');
+      if (mode) mode.textContent = data.onePerSpecies ? ': one per species' : ': all specimens';
     }
     var species = {};
     rows.forEach(function (r) { species[r.name] = 1; });

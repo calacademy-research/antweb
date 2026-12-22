@@ -16,7 +16,8 @@ public final class SearchLinks {
 
     /** Parameters that belong to one view of a search, not to the search: a link to another view leaves them out.
      *  The sort (sortBy, sortOrder) is kept, and so is imagesFrom (Compare images and View images share it); one (View
-     *  images, One per species, 2026-12-22) is View images' own. */
+     *  images, "Show: One per species | All specimens", 2026-12-22) is View images' own: the tool bar writes a choice
+     *  made there back into its links (keptOne), and the ticks of a species list do not depend on it. */
     static final Set<String> VIEW_PARAMS = Set.of("output", "resultRank", "page", "sorted", "t", "x", "y", "ticked", "ciBack", "mode", "chosen", "one");
 
     /** What the search form does not need back: the page, the marks of a click and of a ticked choice. */
@@ -41,6 +42,13 @@ public final class SearchLinks {
         }
         if (name == null || name.isEmpty()) return rest;
         return rest + (rest.isEmpty() ? "" : "&") + "name=" + name + (type == null || type.isEmpty() ? "" : "&searchType=" + type);
+    }
+
+    /** "&one=0" or "&one=1" when the address carries that choice of View images' Show switch, else "": added to the
+     *  tool bar's links, so the choice is kept from view to view. */
+    public static String keptOne(String param) {
+        String p = param == null ? "" : param.trim();
+        return "0".equals(p) || "1".equals(p) ? "&one=" + p : "";
     }
 
     private static String without(String query, Set<String> names) {

@@ -875,7 +875,7 @@ def test_view_images_fourth_column(desktop):
 # View images (one=1; on from a place page), and "Fourth image: Label | Map of species" on a place's Images tab.
 PLACE_SEARCH = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen"
 ANOCHETUS_COMPARE = PLACE_SEARCH + "&output=compareImages&genusSearchType=equals&genus=Anochetus&places=Comoros%0D%0AMayotte"
-MAYOTTE_ONE = PLACE_SEARCH + "&country=Mayotte&output=viewImages&one=1"
+MAYOTTE_ONE = PLACE_SEARCH + "&country=Mayotte&output=viewImages"   # one per species is the default (2026-12-22)
 MAYOTTE_IMAGES_TAB = "/taxonomicPage.do?rank=species&countryName=Mayotte&images=true&imgView=a"
 
 
@@ -914,7 +914,7 @@ def test_compare_images_from_all_antweb_switch(desktop):
         page.close()
 
 
-def test_view_images_one_per_species_button(desktop):
+def test_view_images_one_per_species_switch(desktop):
     page = desktop.new_page()
     errors = []
     page.on("pageerror", lambda err: errors.append(str(err)))
@@ -922,7 +922,7 @@ def test_view_images_one_per_species_button(desktop):
         resp = _goto(page, MAYOTTE_ONE)
         assert resp and resp.status == 200
         page.wait_for_selector("#compare_images .ci_srow:not(.ci_shead)")
-        one = page.locator("#ci_one")
+        one = page.locator("#ci_show_one")   # the switch "Show: One per species | All specimens" (was the button #ci_one)
         assert one.is_visible() and one.inner_text() == "One per species" and one.get_attribute("aria-pressed") == "true"
         line = page.locator("#compare_images_page .ci_search").first.inner_text()
         assert line.startswith("One specimen per species: "), line
@@ -932,10 +932,11 @@ def test_view_images_one_per_species_button(desktop):
         assert page.locator("#compare_images .ci_sname .ci_picked, #compare_images .ci_sname .ci_suggested").count() >= 1
         assert page.title().startswith("View images: "), page.title()
         assert "Country is Mayotte" in page.locator("#search_summary, .search_summary").first.inner_text()
-        one.click()
-        page.wait_for_url(lambda url: "one=1" not in url, timeout=60000)
+        page.click("#ci_show_all")
+        page.wait_for_url("**one=0**", timeout=60000)
         page.wait_for_selector("#compare_images .ci_srow:not(.ci_shead)")
-        assert page.locator("#ci_one").get_attribute("aria-pressed") == "false"
+        assert page.locator("#ci_show_one").get_attribute("aria-pressed") == "false"
+        assert page.locator("#ci_show_all").get_attribute("aria-pressed") == "true"
         line = page.locator("#compare_images_page .ci_search").first.inner_text()
         assert re.match(r"^[\d,]+ specimens? with images", line), line
         assert not page.locator("#ci_from").is_visible(), "every specimen of the search: no Images from switch"

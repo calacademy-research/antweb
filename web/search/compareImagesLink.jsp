@@ -15,7 +15,9 @@
         // link back to the species list of the whole search (the name criteria it had before the ticks: allName).
         boolean ciTicked = "1".equals(request.getParameter("ticked"));
         String ciAllQuery = ciTicked ? org.calacademy.antweb.search.SearchLinks.allQuery(ciQuery) : null;
-        ciQuery = org.calacademy.antweb.search.SearchLinks.baseQuery(ciQuery) + (ciTicked ? "&ticked=1" : "");
+        // a choice of View images' switch (one=0 all specimens, one=1) is kept from view to view (2026-12-22)
+        ciQuery = org.calacademy.antweb.search.SearchLinks.baseQuery(ciQuery) + (ciTicked ? "&ticked=1" : "")
+            + org.calacademy.antweb.search.SearchLinks.keptOne(request.getParameter("one"));
         String ciApp = org.calacademy.antweb.util.AntwebProps.getDomainApp();
         String ciEsc = org.calacademy.antweb.util.Html.escAttr(ciQuery);
         // the view shown: specimens, species (genera, subfamilies) when resultRank is not specimen (Brian 2026-12-20),
@@ -48,7 +50,7 @@
   <span class="tb_group">
     <a id="tb_list" class="tb_button"<%= "list".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;resultRank=specimen&amp;output=list" title="One row per specimen">Specimens</a>
     <a id="tb_species" class="tb_button"<%= "species".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;resultRank=species&amp;output=list" title="One row per species, with its specimens, images, types and places">Species list</a>
-    <a id="tb_view_images" onclick="return tbWithTicked(this);" class="tb_button"<%= "viewImages".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=viewImages" title="Every image of these specimens, one row each: head, profile, dorsal, label, photographer">View images</a>
+    <a id="tb_view_images" onclick="return tbWithTicked(this);" class="tb_button"<%= "viewImages".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=viewImages" title="The images of these results, one row each: head, profile, dorsal, label or map. One specimen per species first; All specimens is one click away">View images</a>
     <a id="tb_map" onclick="return tbWithTicked(this);" class="tb_button"<%= "map".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=mapSpecimen" title="The specimens on a map">Map</a>
   </span>
   <span class="tb_sep" aria-hidden="true"></span>

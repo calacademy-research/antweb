@@ -440,9 +440,9 @@ public final class SearchAction extends DispatchAction {
             // Images from (2026-12-22): all of AntWeb for the species of a search with a place, or imagesFrom=search
             String imagesFrom = request.getParameter(CompareImages.IMAGES_FROM);
             int imagesPage = SearchPaging.pageFromParam(request.getParameter("page"));
-            // One per species (View images, 2026-12-22): one=1 in the address; off when it names none
-            boolean one = view && CompareImages.isOne(request.getParameter(CompareImages.ONE));
-            compare = view ? search.viewImages(imagesPage, one, imagesFrom) : search.compareImages(imagesPage, imagesFrom);
+            // View images (2026-12-22): one specimen per species unless the address says one=0 (all specimens), the
+            // search has one species or it is a pasted list of codes (CompareImages.showsOne)
+            compare = view ? search.viewImages(imagesPage, request.getParameter(CompareImages.ONE), imagesFrom) : search.compareImages(imagesPage, imagesFrom);
             notFound = searchAction.listsNotFound(search);
         } finally {
             DBUtil.close(connection, this, dbMethodName);
