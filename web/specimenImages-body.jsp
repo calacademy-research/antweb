@@ -38,6 +38,7 @@
 <input id="for_web" type="text" value="URL: <%= Html.escAttr(HttpUtil.getFullJspTarget(request)) %>">
 <div id="page_contents">
 
+<%@ include file="/common/backToSearch.jsp" %>
 <%@ include file="/common/taxonTitle.jsp" %>
 
 <%-- The same tabs on the specimen's three views, the current one marked (SpecimenShow.tabs). --%>

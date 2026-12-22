@@ -59,6 +59,7 @@
 <input id="for_web" type="text" value="URL: <%= Html.escAttr(specimen.getPersistentUrl()) %>">
 <div id="page_contents">
 <%@ include file="/common/descEdit/descEditNotice.jsp" %>
+<%@ include file="/common/backToSearch.jsp" %>
 <%@ include file="/common/taxonTitle.jsp" %>
 
 <%-- Overview | Images | Map: the same tabs on the specimen's three views, beside the title as on taxon pages
