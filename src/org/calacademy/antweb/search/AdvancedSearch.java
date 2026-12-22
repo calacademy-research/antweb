@@ -482,10 +482,19 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
             if (names > 0 && (entries.size() > 1 || isNameList(name))) {
                 List<String[]> rows = new ArrayList<>();
                 for (String[] row : distinct("sp.genus, sp.species, sp.subspecies", 3, where)) rows.add(row);
-                addNote(notes, SearchListCheck.message("names", names, SearchListCheck.namesNotFound(entries, SearchListCheck.nameKeys(rows))));
+                // every entry is counted, as the summary counts them (2026-12-21: "2 of 4" beside "one of 5"), and
+                // an entry of one word (a genus) that found nothing is listed too
+                addNote(notes, SearchListCheck.message("names", entries.size(),
+                    SearchListCheck.namesNotFound(entries, rows, "contains".equals(getSearchType()))));
             }
         }
         for (String note : FormerPlaces.notes(placeNames(places))) notes.add(org.calacademy.antweb.util.Html.esc(note));   // 2026-12-14
+        // the entered places that matched nothing (2026-12-21: after "Search anyway" the search used the rest and said nothing)
+        List<String> placeEntries = placeNames(places);
+        if (placeEntries.size() > 1) {
+            addNote(notes, SearchListCheck.message("places", placeEntries.size(),
+                SearchListCheck.placesNotFound(placeEntries, distinct("sp.country, sp.island_country, sp.adm1, sp.adm2", 4, where))));
+        }
         addCodeNote(notes, "specimen codes", "sp.code", specimenCode, specimenCodeSearchType, where);
         addCodeNote(notes, "collection codes", "sp.collectioncode", collectionCode, collectionCodeSearchType, where);
         addCodeNote(notes, "locality codes", "sp.localitycode", localityCode, localityCodeSearchType, where);
@@ -709,7 +718,10 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
     /** How many species speciesOfSearch would list without a limit. */
     public int countSpeciesOfSearch() throws SearchException, SQLException {
         String where = getPagedWhere();
-        String query = "select count(distinct sp.subfamily, sp.genus, sp.species)" + pagedFrom(where) + where + NAMED_TO_SPECIES;
+        // counted as speciesOfSearch lists them (the same groups): a count of distinct values leaves out a species whose
+        // specimens have no subfamily, which the list shows
+        String query = "select count(*) from (select sp.subfamily, sp.genus, sp.species" + pagedFrom(where) + where + NAMED_TO_SPECIES
+            + " group by sp.subfamily, sp.genus, sp.species) species_of_search";
         Statement stmt = null;
         ResultSet rset = null;
         try {

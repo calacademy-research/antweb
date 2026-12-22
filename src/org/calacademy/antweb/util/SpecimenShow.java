@@ -55,6 +55,22 @@ public final class SpecimenShow {
         return b.append("</ul></div>").toString();
     }
 
+    /** Has the specimen coordinates to map? (0, 0 is "none": Specimen keeps a missing coordinate as 0.) */
+    public static boolean hasPoint(float latitude, float longitude) {
+        return latitude != 0f || longitude != 0f;
+    }
+
+    /** "&from=images" for the large image page opened from the Images tab (its links keep it); "" otherwise. */
+    public static String fromParam(String from) {
+        return IMAGES.equals(from) ? "&from=" + IMAGES : "";
+    }
+
+    /** Where "Back to specimen" of the large image page goes: the Images tab it was opened from (from=images), else the Overview. */
+    public static String backUrl(String domainApp, String code, String from) {
+        String c = code == null ? "" : code.trim().toLowerCase(Locale.ROOT);
+        return domainApp + (IMAGES.equals(from) ? "/specimenImages.do?name=" : "/specimen.do?name=") + Html.url(c);
+    }
+
     private static String tab(String label, boolean current, String href) {
         if (current) return "<li class=\"current\" aria-current=\"page\">" + label + "</li>";
         return "<li><a href=\"" + href + "\">" + label + "</a></li>";
@@ -89,7 +105,7 @@ public final class SpecimenShow {
             // so the page never says "No images" of a specimen that has some
             List<String> others = new ArrayList<>(images.keySet());
             others.sort(java.util.Comparator.comparing((String k) -> k.replaceAll("\\d+$", ""))
-                .thenComparingInt(k -> { String n = k.replaceAll("^\\D+", ""); return n.isEmpty() ? 0 : Integer.parseInt(n); }));
+                .thenComparingLong(k -> { String n = k.replaceAll("^\\D+", "").replaceAll("\\D.*$", ""); return n.isEmpty() ? 0L : n.length() > 15 ? Long.MAX_VALUE : Long.parseLong(n); }));
             for (String key : others) {
                 if (images.get(key) != null && keys.size() < OVERVIEW_SHOTS.length) keys.add(key);
             }

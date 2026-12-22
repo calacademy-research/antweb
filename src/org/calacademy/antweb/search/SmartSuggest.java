@@ -145,7 +145,7 @@ public final class SmartSuggest {
      * As build, with old names (a user, 2026-12-21): oldLookup gives the old names that contain every word of a text,
      * each {name, current valid name, status, taxon_name} (TaxonMgr.getOldNames; null: none). An old name is listed as "<name>: now
      * <current valid name>" and leads to its own page, which says what it is (common/nameNote.jsp). Order: the names
-     * that start with the text, current before old, then the rest, current before old.
+     * whose epithet is the text, then the names that start with the text, then the rest; in each, current before old.
      * Bioregions (Brian Fisher, 2026-12-21: "Malagasy" did nothing in the box): bioregionLookup gives the bioregion
      * names that contain every word of a text (null: none). A bioregion is one of the places, in their order,
      * labelled "Malagasy (bioregion)", and leads to bioregion.do?name=; where a place has the same name both are
@@ -171,11 +171,12 @@ public final class SmartSuggest {
         List<String> oldOrdered = best(text, new ArrayList<>(oldToCurrent.keySet()), Integer.MAX_VALUE, true);
         s.namesTotal = ordered.size() + oldOrdered.size();
         String lower = text.toLowerCase(Locale.ROOT);
-        for (int pass = 0; pass < 4 && s.names.size() < nameLimit; pass++) {     // starts with the text: current, old; the rest: current, old
-            boolean old = pass % 2 == 1, starts = pass < 2;
+        // the epithet is the text (review C7, 2026-12-21): current, old; starts with the text: current, old; the rest: current, old
+        for (int pass = 0; pass < 6 && s.names.size() < nameLimit; pass++) {
+            boolean old = pass % 2 == 1;
             for (String n : old ? oldOrdered : ordered) {
                 if (s.names.size() >= nameLimit) break;
-                if (n.toLowerCase(Locale.ROOT).startsWith(lower) != starts) continue;
+                if ((epithetIs(n, lower) ? 0 : n.toLowerCase(Locale.ROOT).startsWith(lower) ? 1 : 2) != pass / 2) continue;
                 s.names.add(old ? new Item("name", n + ": now " + oldToCurrent.get(n), "description.do?taxonName=" + enc(oldToKey.get(n)), n)
                                 : new Item("name", n, "description.do?taxonName=" + enc(n)));
             }
@@ -230,7 +231,8 @@ public final class SmartSuggest {
     }
 
     /**
-     * The matches that start with the text first, then the rest; within each, for names, genera and higher taxa (one
+     * For names, a species whose epithet is the typed text first of all, the shorter first (review C7, 2026-12-21).
+     * Then the matches that start with the text, then the rest; within each, for names, genera and higher taxa (one
      * word) before species (reviewers 2026-12-21: by length alone "Lasius ab" came before Lasiophanes), the shorter
      * first; then species and subspecies together by the alphabet, word by word, so a subspecies comes directly after
      * its species (a user, 2026-12-21: ordered by length, a subspecies was never among the first six of its genus).
@@ -242,10 +244,13 @@ public final class SmartSuggest {
         if (found == null) return out;
         String t = text.toLowerCase(Locale.ROOT);
         List<String> sorted = new ArrayList<>(new java.util.LinkedHashSet<>(found));
-        Comparator<String> order = Comparator.comparing((String n) -> n.toLowerCase(Locale.ROOT).startsWith(t) ? 0 : 1);
+        // a species whose epithet is the typed word comes first of all (2026-12-21: "rogeri" listed 42 Rogeria names
+        // first), among them the shorter name first
+        Comparator<String> order = Comparator.comparing((String n) -> names && epithetIs(n, t) ? 0 : 1)
+            .thenComparing((String n) -> n.toLowerCase(Locale.ROOT).startsWith(t) ? 0 : 1);
         if (names) {
             order = order.thenComparing((String n) -> n.trim().indexOf(' ') >= 0 ? 1 : 0)
-                .thenComparing((String a, String b) -> a.trim().indexOf(' ') >= 0 ? byWords(a, b) : Integer.compare(a.length(), b.length()));
+                .thenComparing((String a, String b) -> a.trim().indexOf(' ') >= 0 && !epithetIs(a, t) ? byWords(a, b) : Integer.compare(a.length(), b.length()));
         } else {
             order = order.thenComparing(String::length);
         }
@@ -255,6 +260,11 @@ public final class SmartSuggest {
             out.add(n);
         }
         return out;
+    }
+
+    /** Whether the last word or words of a name are the typed text (lower case): "Mystrium rogeri" for "rogeri". */
+    private static boolean epithetIs(String name, String lowerText) {
+        return name.toLowerCase(Locale.ROOT).trim().endsWith(" " + lowerText);
     }
 
     /** Two names by the alphabet, word by word, any case: "Formica rufa obscura" before "Formica rufibarbis". */

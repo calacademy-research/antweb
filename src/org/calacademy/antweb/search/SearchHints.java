@@ -83,6 +83,32 @@ public final class SearchHints {
         return hints;
     }
 
+    private static final String[] MONTHS = {"January", "February", "March", "April", "May", "June", "July", "August",
+        "September", "October", "November", "December"};
+
+    /**
+     * Why a value written year-month-day is not a date ("2020-02-31": February 2020 has 29 days), as the search form
+     * says it (searchForm.js dateError); null for a real day and for a value not written so (2026-12-21).
+     */
+    public static String dateProblem(String value) {
+        String v = value == null ? "" : value.trim();
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("([0-9]{4})-([0-9]{1,2})-([0-9]{1,2})").matcher(v);
+        if (!m.matches()) return null;
+        int year = Integer.parseInt(m.group(1)), month = Integer.parseInt(m.group(2)), day = Integer.parseInt(m.group(3));
+        if (month < 1 || month > 12)
+            return "\"" + v + "\" is not a date: a year has 12 months. Dates are written year-month-day, for example 2007-05-21.";
+        int days = java.time.YearMonth.of(year, month).lengthOfMonth();
+        if (day < 1 || day > days) return "\"" + v + "\" is not a date: " + MONTHS[month - 1] + " " + year + " has " + days + " days.";
+        return null;
+    }
+
+    /** Why an elevation could not be searched (it is no whole number of metres); null when it is one or empty. */
+    public static String elevationProblem(String value) {
+        String v = value == null ? "" : value.replaceAll("[,\\s]", "");
+        if (v.isEmpty() || v.matches("-?[0-9]{1,6}")) return null;
+        return "Elevation is a number of metres, for example 1200. \"" + value.trim() + "\" is not a number, so it could not be searched.";
+    }
+
     /** The hints that apply to this search, in plain words; empty when none does. */
     public static List<String> of(SearchParameters p) {
         List<String> hints = new ArrayList<>();
@@ -97,9 +123,12 @@ public final class SearchHints {
                 hints.add("A date that is only a year is read as its last day with \"on or before\": " + y + " means up to 31 December " + y + ".");
             else if (y != null)
                 hints.add("A date that is only a year is read as the whole year with \"on\": " + y + " means 1 January to 31 December " + y + ".");
+            else if (dateProblem(date) != null)
+                hints.add(dateProblem(date));
             else if (!date.matches("[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}"))
                 hints.add("Dates are written year-month-day, for example 2007-05-21; a year alone (2007) also works. \"" + date + "\" is not read as a date.");
         }
+        if (elevationProblem(p.getElevation()) != null) hints.add(elevationProblem(p.getElevation()));
         String surname = surnameOfInitials(p.getCollectedBy());
         if (surname != null)
             hints.add("Collectors are stored by full name, not by initials. Search the surname with \"contains\": " + surname + ".");

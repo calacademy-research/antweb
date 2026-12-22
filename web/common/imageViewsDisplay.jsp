@@ -5,8 +5,10 @@
      include of taxonChildImages.jsp (images.do) and taxonomicPageImages-body.jsp (taxonomicPage.do?images=true).
      Tests: tests/e2e/test_scope_from_address.py, tests/e2e/test_browser.py. --%>            <%
             // The address without imgView; it always has a query string on these pages.
-            // A new shot starts at the first page of the Images tab (no imgPage), as a new caste or status choice does.
-            String imgViewTarget = HttpUtil.getTargetMinusParam(HttpUtil.getTargetMinusParam(request, "imgView"), "imgPage");
+            // A new shot keeps the page of the Images tab (imgPage; 2026-12-21: it went back to page 1): the names
+            // listed are those with any image, the same for every shot. A new caste or status has other names and
+            // starts at the first page.
+            String imgViewTarget = HttpUtil.getTargetMinusParam(request, "imgView");
             String imgViewNow = org.calacademy.antweb.util.PageScope.shot(request.getParameter("imgView")); %>
             <%-- The cookie thumbs is still written, as a default for the pages that have no View menu of their own
                  (a species' specimen list, a specimen's images, search results by taxon); these two pages do not read it. --%>

@@ -56,6 +56,28 @@
         return {value: v, error: YEAR_MESSAGE};
     }
 
+    // A date box (2026-12-21: 2020-02-31 was sent and found nothing without a reason): empty, a year alone or a real
+    // day written year-month-day passes (null); otherwise the reason. SearchHints.dateProblem says the same on the
+    // no-results page.
+    var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    function dateError(value) {
+        var v = String(value == null ? "" : value).trim();
+        if (!v || /^\d{4}$/.test(v)) return null;
+        var m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(v);
+        if (!m) return "Dates are written year-month-day, for example 2007-05-21; a year alone (2007) also works.";
+        var year = Number(m[1]), month = Number(m[2]), day = Number(m[3]);
+        if (month < 1 || month > 12) return v + " is not a date: a year has 12 months. Dates are written year-month-day, for example 2007-05-21.";
+        var days = new Date(year, month, 0).getDate();
+        if (day < 1 || day > days) return v + " is not a date: " + MONTHS[month - 1] + " " + year + " has " + days + " days.";
+        return null;
+    }
+
+    // The elevation box: a whole number of metres ("1,200" is read as 1200, AdvancedSearch.elevationValue).
+    function elevationError(value) {
+        var v = String(value == null ? "" : value).replace(/[,\s]/g, "");
+        return !v || /^-?\d{1,6}$/.test(v) ? null : "Elevation is a number of metres, for example 1200.";
+    }
+
     // A text box takes several entries separated by commas: the one being typed is the last.
     function lastEntry(text) {
         var t = String(text == null ? "" : text), i = t.lastIndexOf(",");
@@ -137,6 +159,7 @@
     }
 
     var api = {codeList: codeList, codeListUrl: codeListUrl, listCount: listCount, expandYear: expandYear,
+               dateError: dateError, elevationError: elevationError,
                YEAR_MESSAGE: YEAR_MESSAGE,
                lastEntry: lastEntry, withChosen: withChosen, attachValueSuggest: attachValueSuggest};
     if (typeof module !== "undefined" && module.exports) module.exports = api; else root.AntwebSearchForm = api;

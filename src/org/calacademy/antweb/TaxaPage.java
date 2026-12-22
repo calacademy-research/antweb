@@ -579,8 +579,13 @@ public class TaxaPage implements Serializable {
 		return antImagedNames;
 	}
 
-	/** Reads the rule's names and gives each such child the page chose no specimen for one to show (any ant image). */
-	public void findAntImaged(Connection connection) throws SQLException {
+	/**
+	 * Reads the rule's names and gives each such child the page chose no specimen for one to show (any ant image).
+	 * A failure is logged and leaves the page as it was without this step (antImagedNames null), as the other find
+	 * methods do, so the steps after it still run.
+	 */
+	public void findAntImaged(Connection connection) {
+	  try {
 		java.util.Set<String> names = new java.util.HashSet<>();
 		if (children != null) for (Taxon child : children) names.add(child.getTaxonName());
 		java.util.Set<String> imaged = StatisticsDb.antImagedNamesKept(connection, names);
@@ -603,6 +608,10 @@ public class TaxaPage implements Serializable {
 			}
 		}
 		antImagedNames = imaged;
+	  } catch (SQLException | RuntimeException e) {
+		s_log.warn("findAntImaged() overview:" + overview + " e:" + e);
+		antImagedNames = null;
+	  }
 	}
 
 	public void findUnimaged(Connection connection) throws SQLException {

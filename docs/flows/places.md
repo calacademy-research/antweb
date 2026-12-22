@@ -29,7 +29,7 @@ Nothing is cached per request: species lists, maps and field guides are built fr
 | `taxonomicPage.do?rank=genus&countryName=Madagascar` (any place parameter, `rank=subfamily|genus|species`, `&images=true`, `&specimen=true|false`, `&statusSet=`, `&orderBy=`) | Species list; title "<Place> Ants (Genera) - Antweb" |
 | `fieldGuide.do?subfamily=..&genus=..&<place>&rank=genus` | Field guide of a taxon's children |
 | `fieldGuide.do?countryName=Comoros&rank=genus` | Field guide of a rank in a place ("Field Guide of Genera in Comoros") |
-| `getComparison.do?<taxon>&pr=d` | Images of the children side by side ("Comparison Tool - AntWeb") |
+| `getComparison.do?<taxon>&pr=d` | Overview of all species / genera / specimens: head, profile, dorsal and label of each child ("Overview of all species of <taxon> - AntWeb"; the old Compare Selected tool removed 2026-12-21) |
 | `mapComparison.do?<taxon>&pr=d` | Maps of the children ("Map Comparison - AntWeb") |
 | `bigMap.do?taxonName=formicinae&project=allantwebants` (`&countryName=`, `&adm1Name=`, `&geolocaleFocus=true`) | Map of a taxon in a place |
 | `bigMap.do?specimen=<code>` (the specimen alone; until 2026-10-26 the first request of a session mapped its whole species, F9), `?locality=<code>`, `?collection=<code>`, `?countryName=<country>`, `?museumCode=<code>` | Other maps; title "Map of ... from AntWeb" |

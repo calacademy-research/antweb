@@ -87,6 +87,21 @@ class CompareImagesButtonTest(unittest.TestCase):
         self.assertRegex(script, r'window\.addEventListener\("pageshow", function \((\w+)\) \{ if \(\1 && \1\.persisted\) restore\(\); \}\);')
         self.assertRegex(script, r"\n  restore\(\);\s*\n\}\)\(\);", "the ticks are no longer restored when the script runs")
 
+    def test_ticks_are_stored_for_the_search_not_for_the_address(self):
+        """2026-12-21 (verifier on staging): the species list opened from the form and the one "Back to all species
+        of the search" opens are the same search written differently (parameter order, the view's own parameters),
+        so ticks stored under the address were gone on the first return. The key is the search: the parameters
+        without the view's own and without empty ones, sorted."""
+        taxon = read("web/search/advancedSearchResultsByTaxon-body.jsp")
+        script = taxon[taxon.index("// Keep the ticked species"):]
+        script = script[:script.index("</script>")]
+        self.assertNotIn('"tt_ticks:" + location.pathname + location.search', script)
+        self.assertIn("URLSearchParams(location.search)", script)
+        self.assertRegex(script, r"\.sort\(\)")
+        links = read("src/org/calacademy/antweb/search/SearchLinks.java")
+        view = re.search(r"VIEW_PARAMS = Set\.of\(([^)]*)\)", links).group(1)
+        for name in re.findall(r'"(\w+)"', view):
+            self.assertIn('"%s"' % name, script, "view parameter %s is part of the key" % name)
 
 if __name__ == "__main__":
     unittest.main()

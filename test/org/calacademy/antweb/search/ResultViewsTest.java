@@ -96,8 +96,16 @@ public class ResultViewsTest extends TestCase {
         p.setTypes("off");
         p.setDateCollected("2020-01-01");
         p.setDateCollectedSearchType("greaterThanOrEqual");
-        assertEquals("Genus is Tapinoma \u00b7 Collected by contains Fisher \u00b7 Only specimens with images \u00b7 Country is Madagascar"
+        // values are shown as typed (2026-12-21, C15: "Malaise, sifted litter" read "Malaise, Sifted Litter"); a
+        // subfamily or genus keeps its capital, as AntWeb writes the name whatever the case of a link
+        assertEquals("Genus is Tapinoma \u00b7 Collected by contains fisher \u00b7 Only specimens with images \u00b7 Country is Madagascar"
             + " \u00b7 Date collected is at least 2020-01-01", AdvancedSearchAction.getSearchLine(p));
+        SearchParameters typed = new SearchParameters();
+        typed.setMethod("Malaise, sifted litter");
+        typed.setMethodSearchType("contains");
+        typed.setElevation("high");
+        typed.setElevationSearchType("equals");
+        assertEquals("Method contains Malaise, sifted litter \u00b7 Elevation is high", AdvancedSearchAction.getSearchLine(typed));
         // a pasted list reads as in the title
         SearchParameters names = new SearchParameters();
         names.setName("Mystrium rogeri\nMystrium mysticum");
@@ -169,12 +177,13 @@ public class ResultViewsTest extends TestCase {
         assertEquals("1,033 specimens at 239 localities; 228 localities have coordinates",
             org.calacademy.antweb.Map.statsLine(1033, 239, 228, 228, 8000));
         assertEquals("2 specimens at 1 locality; 1 locality has coordinates", org.calacademy.antweb.Map.statsLine(2, 1, 1, 1, 8000));
-        assertEquals("60,000 specimens at 9,120 localities; the map shows 8,000 of the 9,010 localities with coordinates",
+        // a map that cannot draw every point says how its points were chosen (2026-12-21, review of #508, C12)
+        assertEquals("60,000 specimens at 9,120 localities; the map shows 8,000 of the 9,010 localities with coordinates (the first 8,000 by species name; narrow the search to see the others)",
             org.calacademy.antweb.Map.statsLine(60000, 9120, 8000, 9010, 8000));
         // a map of specimens: a species is drawn once at each place
         assertEquals("412 specimens; 97 points on the map (a species is drawn once at each place)",
             org.calacademy.antweb.Map.statsLine(412, 0, 97, 97, 8000));
-        assertEquals("12,000 specimens; the map shows 8,000 of 9,500 points (a species is drawn once at each place)",
+        assertEquals("12,000 specimens; the map shows 8,000 of 9,500 points (the first 8,000 by species name; a species is drawn once at each place)",
             org.calacademy.antweb.Map.statsLine(12000, 0, 8000, 9500, 8000));
     }
 
@@ -262,5 +271,52 @@ public class ResultViewsTest extends TestCase {
         assertTrue(SearchHints.oldNames("Mystrium rogeri", old).isEmpty());
         assertTrue(SearchHints.oldNames(null, old).isEmpty());
         assertTrue(SearchHints.oldNames("Ochetellus itoi abbotti", null).isEmpty());
+    }
+
+    /** 2026-12-21 (review of #508, C5): a date that cannot be (2020-02-31) and an elevation that is no number
+     *  ("high") found nothing without a reason. The no-results page names the criterion that could not be understood. */
+    public void testHintsForADateThatCannotBeAndAnElevationThatIsNoNumber() {
+        SearchParameters p = new SearchParameters();
+        p.setDateCollected("2020-02-31");
+        p.setDateCollectedSearchType("equals");
+        assertEquals(Arrays.asList("\"2020-02-31\" is not a date: February 2020 has 29 days."), SearchHints.of(p));
+        p.setDateCollected("2020-13-01");
+        assertEquals(Arrays.asList("\"2020-13-01\" is not a date: a year has 12 months. Dates are written year-month-day, for example 2007-05-21."), SearchHints.of(p));
+        p.setDateCollected("2020-02-29");
+        assertTrue(SearchHints.of(p).isEmpty());
+        p.setDateCollected(null);
+        p.setElevation("high");
+        assertEquals(Arrays.asList("Elevation is a number of metres, for example 1200. \"high\" is not a number, so it could not be searched."), SearchHints.of(p));
+        p.setElevation("1,200");
+        assertTrue(SearchHints.of(p).isEmpty());
+        assertNull(SearchHints.dateProblem("2007"));
+        assertNull(SearchHints.dateProblem("2007-5-1"));
+        assertNull(SearchHints.elevationProblem(" -5 "));
+    }
+
+    /** 2026-12-21 (visitor view, C13): after ticking 3 species and opening Map (3), the tool bar's Species list
+     *  showed only those 3 and nothing led back to the 158. A view of ticked names carries the name criteria of the
+     *  search it came from (allName, allSearchType); allQuery gives that search back. */
+    public void testTheSearchBehindAViewOfTickedNames() {
+        // the search had no name criterion: the ticked names leave
+        assertEquals("searchMethod=advancedSearch&country=Comoros",
+            SearchLinks.allQuery("searchMethod=advancedSearch&country=Comoros&searchType=equals&name=A+b%0AC+d&ticked=1&output=mapSpecimen"));
+        // it had one: it comes back
+        assertEquals("searchMethod=advancedSearch&country=Comoros&name=Mystrium&searchType=contains",
+            SearchLinks.allQuery("searchMethod=advancedSearch&country=Comoros&searchType=equals&name=A+b&ticked=1&allName=Mystrium&allSearchType=contains&resultRank=species"));
+        // the views of the ticked names keep where they came from; the search form does not get it
+        assertTrue(SearchLinks.baseQuery("a=1&allName=Mystrium&allSearchType=contains&ticked=1").contains("allName=Mystrium"));
+        assertEquals("a=1", SearchLinks.formQuery("a=1&allName=Mystrium&allSearchType=contains&ticked=1"));
+    }
+
+    /** 2026-12-21 (visitor view, C18): a hand-typed output the search does not know (output=speciesList) gave a
+     *  blank white page. An unknown output is the list. */
+    public void testAnUnknownOutputIsTheList() {
+        assertEquals("list", org.calacademy.antweb.search.Output.known("speciesList"));
+        assertEquals("list", org.calacademy.antweb.search.Output.known("<x>"));
+        for (String known : new String[] {"list", "mapSpecimen", "mapLocality", "compareImages", "viewImages", "fieldGuide", "download"})
+            assertEquals(known, org.calacademy.antweb.search.Output.known(known));
+        assertNull(org.calacademy.antweb.search.Output.known(null));
+        assertEquals("", org.calacademy.antweb.search.Output.known(""));
     }
 }

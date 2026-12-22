@@ -20,7 +20,7 @@
     // bigMap.do (BigMapAction) gives the map and its taxon with the request: the title names this request's taxon
     // (mapTaxon), not the one another page left in the session; so does the search's map output (SearchAction). The
     // map of chosen results (mapResults.do) still comes with the session.
-    boolean mapOfThisRequest = request.getAttribute("map") != null;
+    boolean mapOfThisRequest = request.getAttribute("map") instanceof org.calacademy.antweb.Map;
     Taxon titleTaxon = taxon;
     if (mapOfThisRequest) {
         titleTaxon = request.getAttribute("mapTaxon") instanceof Taxon ? (Taxon) request.getAttribute("mapTaxon") : null;
@@ -68,6 +68,7 @@
     metaString += "<meta name='description' content='" + Html.escAttr(Utility.isBlank(mapOf) ? "Map" : "Map of " + mapOf) + " on AntWeb.'/>";
 %>
 <tiles:insert beanName="antweb.default" beanScope="request" flush="true">
+    <%-- The title is not escaped here: the page layout (web/layouts/layout.jsp) escapes the tiles title; pinned by tests/unit/test_review_508_fixes.py (test_page_titles_are_escaped_once_by_the_layout). --%>
     <tiles:put name="title" value="<%= titleString %>"/>
     <tiles:put name="meta" value="<%= metaString %>"/>
     <tiles:put name="body-content" value="/dynamicMap-body.jsp"/>

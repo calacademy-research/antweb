@@ -72,8 +72,10 @@ def test_image_comparison_of_a_genus(curator, genus_page):
     assert path.startswith("/getComparison.do?"), path
     r = fetch(path, session=curator)
     assert_ok(r, path)
-    assert title(r) == "Comparison Tool - AntWeb", title(r)
-    assert 'class="display_count">Comparison within' in r.text, f"{path}: no 'Comparison within' heading"
+    # 2026-12-21: the page is the overview its link names; the old Compare Selected tool is removed
+    assert title(r).startswith("Overview of all species of ") and title(r).endswith(" - AntWeb"), title(r)
+    assert 'id="overview_of_all_heading">Overview of all species of ' in r.text, f"{path}: no 'Overview of all species of' heading"
+    assert "Compare Selected" not in r.text and 'name="chosen"' not in r.text, f"{path}: the old Compare Selected tool is back"
 
 
 @needs("noupload")

@@ -1,4 +1,5 @@
-"""Field guides, image comparisons and maps of search results need a login (any login).
+"""Field guides of a taxon or place, the overviews and maps by species of a taxon, the tools for selected rows and the
+download of a search need a login (any login); the field guide of a search does not (Brian Fisher, 21 Dec 2026).
 Anonymous visitors see the links, and get the log-in page with an explanation; after logging in
 they return to the page they asked for (a same-site relative path only)."""
 import html
@@ -9,7 +10,7 @@ import pytest
 
 from antweb import BASE_URL, TIMEOUT, classify, new_session
 
-MESSAGE = "Field guides, image comparisons and maps of search results need an AntWeb login."
+MESSAGE = "This page needs an AntWeb login: field guides of a taxon or a place, the overviews and maps by species of a taxon, the tools for selected rows of a list, and downloads of a search."
 
 FEATURE_URLS = [
     "/fieldGuide.do?genus=camponotus&rank=genus&project=allantwebants",
@@ -34,6 +35,16 @@ def test_anonymous_gets_explained_login(url):
     assert classify(r).category == "login", f"{url}: {classify(r)}"
     assert MESSAGE in r.text, f"{url}: no explanation on the log-in page"
     assert 'value="Create Account"' in r.text
+
+
+def test_field_guide_of_a_search_needs_no_login():
+    """Brian Fisher, 21 Dec 2026: the field guide of a search is open to every visitor, as Compare images and Map of
+    a search (at most 200 species)."""
+    url = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
+           "&genus=Mystrium&genusSearchType=equals&country=Madagascar&output=fieldGuide")
+    r = new_session().get(BASE_URL + url, timeout=TIMEOUT, allow_redirects=True)
+    assert classify(r).category != "login", f"{url}: {classify(r)}"
+    assert "<h1>Field guide</h1>" in r.text and 'id="results_tool_bar"' in r.text
 
 
 def test_login_page_has_no_link_to_the_page_without_its_taxon():

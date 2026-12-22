@@ -65,7 +65,7 @@ def test_the_search_form_fills_itself_from_the_address():
     src = read("web/search/filters-body.jsp")
     assert "function afPrefill(" in src and "afPrefill(document.getElementById(\"af_form\"), location.search" in src
     fill = src[src.index("function afPrefill("):src.index("// Adm1 lists only the chosen country's")]
-    for needed in ("URLSearchParams", 'el.type === "checkbox"', 'el.tagName === "SELECT"', "values.resultRank === \"species\"",
+    for needed in ("URLSearchParams", 'el.type === "checkbox"', 'el.tagName === "SELECT"', "rankViews[values.resultRank]",
                    "input[name='output']", "af_kept"):
         assert needed in fill, needed
     assert 'id="af_kept_note"' in src, "no place to name the criteria the page has no field for"
@@ -81,11 +81,11 @@ def test_field_guide_of_a_search_comes_from_the_address():
     assert "output=fieldGuide" in link and "advancedSearch.do?" in link, "Field guide is not a link to the search's field guide"
     assert "tbFieldGuide" not in bar and "#fieldguide_tools" not in bar, "Field guide still works through the page's hidden form"
     assert "ciOnList ||" not in bar, "Field guide is offered on the list pages only"
-    assert re.search(r"tb_field_guide'.*ticked=1", bar, re.S), "a field guide of ticked species does not say so in its address"
+    assert "'&ticked=1'" in bar[bar.index("function tbWithTicked(link)"):], "a view of ticked species does not say so in its address"
     action = read("src/org/calacademy/antweb/search/SearchAction.java")
     guide = action[action.index("private ActionForward doFieldGuide("):]
     guide = guide[:guide.index("\n    }\n") + 7]
-    assert "Check.loginForFeature(request)" in guide, "the field guide lost its login rule"
+    assert "Check.loginForFeature(request)" not in guide, "the field guide of a search is open to every visitor (Brian Fisher, 21 Dec 2026)"
     assert "speciesOfSearch(" in guide and "FIELD_GUIDE_MAX_SPECIES" in guide
     assert "getSession" not in guide and "session." not in guide, "the field guide of a search reads the session"
     assert "FIELD_GUIDE_MAX_SPECIES = 200" in action
@@ -273,7 +273,7 @@ def test_the_tab_title_of_a_result_view_names_the_view_and_the_search():
     view of a search keeps its own title."""
     for page, old in (("web/search/advancedSearchResults.jsp", "Advanced Specimen Search - AntWeb"),
                       ("web/search/advancedSearchResultsByTaxon.jsp", "Search Results by Taxon - AntWeb"),
-                      ("web/search/compareImages.jsp", "Compare images side by side - AntWeb"),
+                      ("web/search/compareImages.jsp", "Compare images - AntWeb"),
                       ("web/search/fieldGuide.jsp", "Field Guide - AntWeb")):
         src = read(page)
         assert '<tiles:put name="title" value="%s" />' % old not in src, page + " still has one title for every search"

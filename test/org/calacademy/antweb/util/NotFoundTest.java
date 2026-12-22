@@ -45,4 +45,18 @@ public class NotFoundTest extends TestCase {
         assertEquals("Nothing in AntWeb matches a&lt;b&gt; c.", NotFound.name("a<b> c"));
         assertEquals(NotFound.nothing(""), NotFound.name(null));
     }
+
+    /** 2026-12-21 (visitor view, C17): description.do?genus=zzqxnonsense&rank=genus showed the raw line "Taxon not
+     *  found for family:null subfamily:null genus:zzqxnonsense ..." on a page without heading or links. */
+    public void testAMissingTaxonIsNamedInPlainWords() {
+        assertEquals("Taxon not found: AntWeb has no taxon named Zzqxnonsense.", NotFound.taxon("zzqxnonsense"));
+        assertEquals("Taxon not found: AntWeb has no taxon named Mystrium &lt;x&gt;.", NotFound.taxon(" mystrium <x> "));
+        assertEquals("Taxon not found.", NotFound.taxon(null));
+        assertEquals("Taxon not found.", NotFound.taxon("  "));
+        assertEquals("Mystrium zzz", NotFound.taxonTyped(null, "mystrium", "zzz", null, "ignored"));
+        assertEquals("Myrmicinae", NotFound.taxonTyped("myrmicinae", null, null, null, null));
+        assertEquals("Camponotus hova radamae", NotFound.taxonTyped("formicinae", "camponotus", "hova", "radamae", null));
+        assertEquals("Some name", NotFound.taxonTyped(null, null, null, null, "some name"));
+        assertEquals("", NotFound.taxonTyped(null, "null", "", null, null));
+    }
 }

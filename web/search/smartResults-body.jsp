@@ -37,9 +37,9 @@
 <%      } %>
 </ul>
 <%      if ("name".equals(kind) && found.moreNames != null) { %>
-<p class="aw-smart-more">The first <%= String.format(java.util.Locale.US, "%,d", items.size()) %> of <%= String.format(java.util.Locale.US, "%,d", found.namesTotal) %> names are shown. <a id="smart_all_names" href="<%= Html.escAttr(domainApp + "/" + found.moreNames.url) %>">Show all <%= String.format(java.util.Locale.US, "%,d", found.namesTotal) %> names</a>, or type more to narrow the list.</p>
+<p class="aw-smart-more">The first <%= String.format(java.util.Locale.US, "%,d", items.size()) %> of <%= String.format(java.util.Locale.US, "%,d", found.namesTotal) %> names are shown. <a id="smart_all_names" href="<%= Html.escAttr(domainApp + "/" + found.moreNames.url) %>">Show all <%= String.format(java.util.Locale.US, "%,d", found.namesTotal) %> names</a>, or type more to narrow the list.<%-- the species list of every name that holds the typed text (review C7, 2026-12-21) --%> Or <a id="smart_species_list" rel="nofollow" href="<%= Html.escAttr(domainApp + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&searchType=contains&name=" + Html.url(typed) + "&resultRank=species&output=list") %>">list every species whose name contains &ldquo;<%= Html.esc(typed) %>&rdquo;</a>.</p>
 <%      } else if ("name".equals(kind) ? found.namesTotal > items.size() : items.size() >= SmartSuggest.PER_GROUP_LIST) { %>
-<p class="aw-smart-more">The first <%= String.format(java.util.Locale.US, "%,d", items.size()) %> are shown. Type more to narrow the list.</p>
+<p class="aw-smart-more">The first <%= String.format(java.util.Locale.US, "%,d", items.size()) %> are shown. Type more to narrow the list.<% if ("name".equals(kind)) { %><%-- the species list of every name that holds the typed text (review C7, 2026-12-21) --%> Or <a id="smart_species_list" rel="nofollow" href="<%= Html.escAttr(domainApp + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&searchType=contains&name=" + Html.url(typed) + "&resultRank=species&output=list") %>">list every species whose name contains &ldquo;<%= Html.esc(typed) %>&rdquo;</a>.<% } %></p>
 <%      }
       }
     } %>

@@ -230,15 +230,15 @@ def test_tool_names_are_one_set():
     tools = read("web/common/pageToolLinks.jsp")
     for old in (">Compare species<", ">Compare Images<", ">Create Field Guide<", ">Download Data<", '>Map <bean:write name="taxon" property="nextRank"/>'):
         assert old not in tools, old
-    for new in (">View images<", ">Compare side by side<", "TaxonPages.overviewOfAllLabel(", "TaxonPages.mapsByLabel(", ">Field guide<", ">Download<"):
+    for new in (">View images<", ">Compare images</a>", "TaxonPages.overviewOfAllLabel(", "TaxonPages.mapsByLabel(", ">Field guide<", ">Download<"):
         assert new in tools, new
     for kept in ("getComparison.do?", "mapComparison.do?", "fieldGuide.do", "getSpecimenList.do?", 'id="taxon_view_images"', 'id="taxon_compare_species"'):
         assert kept in tools, kept + " is gone"
     assert "TaxonPages.offersCompareSideBySide(" in tools, "a subfamily still lists every species to compare"
     # the page the button opens says the same
     # the tab title names the view and the search since the same day (SearchLinks.viewTitle); this one is the fallback
-    assert '"Compare images side by side - AntWeb"' in read("web/search/compareImages.jsp")
-    assert '"Compare images side by side"' in read("web/search/compareImages-body.jsp")
+    assert '"Compare images - AntWeb"' in read("web/search/compareImages.jsp")
+    assert '"View images" : "Compare images" %>' in read("web/search/compareImages-body.jsp")
     # "Image Search" opens a specimen list, not images: for administrators only
     assert tools.index("LoginMgr.isAdmin(request)") < tools.index(">Image Search<")
 
@@ -300,6 +300,10 @@ def test_species_overview_shows_three_shots():
     strip = page[page.index('id="overview_shots"'):]
     strip = strip[:strip.index("</div>")]
     assert "TaxonPages.overviewShots(" in page and "object-fit:contain" in strip and "bigPicture.do?name=" in strip
+    # the column beside the text has 241 px: the page is 976 px wide, the text takes 735 (antweb.css #overview_data).
+    # A strip of 245 px sent the whole column under the text (end-to-end run of 2026-12-21).
+    import re
+    assert int(re.search(r"width:(\d+)px; max-width:100%", strip).group(1)) <= 241, "the strip is wider than its column"
     action = read("src/org/calacademy/antweb/BrowseAction.java")
     fallback = action[action.index("taxon.setImages(connection, overview, caste);"):action.index("ImagedCastes.toHtml(")]
     assert "TaxonPages.overviewShots(taxon.getImages()).isEmpty()" in fallback and "Project.ALLANTWEBANTS" in fallback, \

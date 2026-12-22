@@ -184,7 +184,15 @@ public final class FieldGuideResultsAction extends ResultsAction {
         ArrayList<Taxon> taxa = new ArrayList<>();
         TaxonDb taxonDb = new TaxonDb(connection);
         for (String[] row : species) {
-            Taxon taxon = taxonDb.getFullTaxon(Family.FORMICIDAE, row[0], row[1], row[2], null, Rank.SPECIES);
+            // A species name of the specimens without one taxon row (none, or one in two subfamilies: getFullTaxon
+            // throws for both) is left out; it failed the whole guide (2026-12-21, Genus is Camponotus).
+            Taxon taxon = null;
+            try {
+                taxon = taxonDb.getFullTaxon(Family.FORMICIDAE, row[0], row[1], row[2], null, Rank.SPECIES);
+            } catch (AntwebException e) {
+                s_log.warn("speciesTaxa() left out " + row[0] + " " + row[1] + " " + row[2] + ": " + e);
+                continue;
+            }
             if (taxon == null) continue;
             taxon.setMap(new Map(taxon, overview, connection));
             taxon.setImages(connection, overview, caste);

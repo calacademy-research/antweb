@@ -1705,7 +1705,7 @@ def test_enlarged_map_says_how_much_it_shows(desktop):
         assert re.match(r"^[\d,]+ specimens at [\d,]+ localities", summary), summary
         assert "Mappable" not in summary and "(maximum)" not in summary
         if "The map shows" in summary:   # the cap is 5,000 in production (more on staging)
-            assert re.search(r"The map shows [\d,]+ of them \(the most it can draw\), so empty areas may still have records\.", summary), summary
+            assert re.search(r"The map shows [\d,]+ of them, an even sample \(the most it can draw\), so empty areas may still have records\.", summary), summary
         names = page.locator(".antweb_map_legend div").evaluate_all(
             "els => els.map(e => e.textContent.replace(/\\(\\d[\\d,]* sites?\\)/, '').trim())")
         assert names and all(" " not in n or n.startswith("other genera") for n in names), names
@@ -1779,7 +1779,7 @@ def test_taxon_tool_names(desktop):
     page = _open_settled(desktop, "/description.do?genus=adetomyrma&rank=genus&project=allantwebants")
     try:
         names = page.locator("#tools .tool_label").evaluate_all("els => els.map(e => e.textContent.trim())")
-        for name in ("View images", "Compare side by side", "Overview of all species", "Maps by species", "Field guide", "Download"):
+        for name in ("View images", "Compare images", "Overview of all species", "Maps by species", "Field guide", "Download"):
             assert name in names, (name, names)
         for old in ("Compare species", "Compare Images", "Map Species", "Create Field Guide", "Download Data"):
             assert old not in names, (old, names)
@@ -1789,7 +1789,7 @@ def test_taxon_tool_names(desktop):
     try:
         names = page.locator("#tools .tool_label").evaluate_all("els => els.map(e => e.textContent.trim())")
         assert "Overview of all genera" in names and "Maps by genus" in names, names
-        assert "Compare side by side" not in names, "a subfamily offers every species of it to compare"
+        assert "Compare images" not in names, "a subfamily offers every species of it to compare"
     finally:
         page.close()
 
@@ -1853,6 +1853,18 @@ def test_large_genus_images_tab_is_paged(desktop):
         page.locator("#images_pager_bottom .pager_next").click()
         page.wait_for_load_state("domcontentloaded")
         assert "imgPage=2" in page.url and "Page 2 of" in page.locator("#images_pager_top").inner_text()
+        # second review of 2026-12-21: the letters are A to Z, the bold ones are the first letters of the names shown,
+        # and another shot keeps the page
+        letters = page.locator("#images_pager_top .pager_letters a, #images_pager_top .pager_letters b").evaluate_all("els => els.map(e => e.textContent.trim())")
+        assert letters == sorted(letters), letters
+        bold = set(page.locator("#images_pager_top .pager_letters b").evaluate_all("els => els.map(e => e.textContent.trim())"))
+        shown = set(page.locator("#page_data .slide.medium > .name").evaluate_all(
+            "els => els.map(e => e.textContent.trim().split(/\\s+/).pop().charAt(0).toUpperCase())"))
+        assert bold and bold <= shown, (bold, shown)
+        page.locator("#img_view_p").evaluate("a => a.click()")
+        # wait for the new address: "domcontentloaded" is already true of the page being left
+        page.wait_for_url(re.compile(r"imgView=p"), timeout=60000)
+        assert "imgPage=2" in page.url and "imgView=p" in page.url, page.url
     finally:
         page.close()
 
@@ -1912,7 +1924,7 @@ def test_specimen_tabs_and_title_on_every_view(desktop, view):
     page = _open_settled(desktop, SPECIMEN_VIEWS[view])
     try:
         got = page.evaluate(SPECIMEN_TABS_JS)
-        if got is None and "is not in the AntWeb database" in page.content():
+        if got is None and ("No specimen with the code" in page.content() or page.title().startswith("Not found")):
             pytest.skip(f"{SPECIMEN_CODE}: no such specimen on this server")
         assert got, f"{view}: no #specimen_tabs"
         assert got["tabs"] == ["Overview", "Images", "Map"], f"{view}: tabs {got['tabs']}"
@@ -1980,14 +1992,18 @@ def test_type_specimen_has_a_labelled_badge_on_every_view(desktop):
     """CASENT0101371 (a paralectotype): "Type status: ..." by the title on Overview, Images and Map; no "Type: yes"
     row, no unexplained red T in the title."""
     code = "casent0101371"
+    has_badge = False   # decided on the Overview (the first page); the other views then must have the badge too
     for path in (f"/specimen.do?name={code}", f"/specimenImages.do?name={code}", f"/bigMap.do?specimen={code}"):
         page = _open_settled(desktop, path)
         try:
-            if page.locator("#specimen_tabs").count() == 0:
-                pytest.skip(f"{code}: no such specimen on this server")
-            if page.locator("#type_badge").count() == 0:
-                assert "specimen.do" not in path or "Type status" not in page.content(), f"{path}: type status without the badge"
-                pytest.skip(f"{code} has no type status on this server")
+            if "specimen.do" in path:
+                if page.locator("#specimen_tabs").count() == 0:
+                    pytest.skip(f"{code}: no such specimen on this server")
+                has_badge = page.locator("#type_badge").count() > 0
+                if not has_badge:
+                    assert "Type status" not in page.content(), f"{path}: type status without the badge"
+                    pytest.skip(f"{code} has no type status on this server")
+            assert page.locator("#type_badge").count() == 1, f"{path}: no #type_badge (the Overview has one)"
             text = page.locator("#type_badge").inner_text()
             assert text.strip().startswith("Type status:") and "type" in text.lower(), f"{path}: badge {text!r}"
             assert page.locator("#page_contents h1 img[src*='has_type_status_icon']").count() == 0, f"{path}: a red T in the title"
@@ -2140,11 +2156,13 @@ def test_collection_table_filter_and_search_link(desktop):
 
 
 def test_collection_and_locality_pages_have_cite_this_page(desktop):
+    checked = 0
     for path, title in (("/collection.do?name=ANTC2113", "Collection ANTC2113 - AntWeb"), ("/locality.do?code=Ngerimel", "Locality ")):
         page = _open_settled(desktop, path)
         try:
             if page.locator("#overview_data").count() == 0:
                 continue
+            checked += 1
             assert page.title().startswith(title) and page.title().endswith(" - AntWeb"), f"{path}: title {page.title()!r}"
             assert page.locator("#cite").count() == 1, f"{path}: no Cite this page"
             page.click("#cite")
@@ -2155,6 +2173,8 @@ def test_collection_and_locality_pages_have_cite_this_page(desktop):
             assert not _unexpected(page.errors), f"{path}: uncaught JS errors: {page.errors}"
         finally:
             page.close()
+    if not checked:
+        pytest.skip("neither the collection nor the locality is on this server")
 
 
 def test_locality_collections_table(desktop):
@@ -2374,5 +2394,124 @@ def test_classic_form_has_the_type_of_field(desktop):
     try:
         assert page.locator("input#typeOf[name='typeOf']").count() == 1
         assert "The cleaned protonym: the name as first described" in page.locator("#typeOf_hint").inner_text()
+    finally:
+        page.close()
+
+
+# ---------------------------------------------------------------- second round of the review of 2026-12-21 (PR 508)
+
+_ROUND_TWO_SEARCH = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
+
+
+def test_filters_page_offers_a_region_and_clears_the_form(desktop):
+    """C4: "africa" in the Places box said "No place called africa": it is named as a region and offered as one.
+    C11: Clear form empties every field, also what an example filled; an example shows the fields it filled."""
+    page = _filters_page(desktop)
+    try:
+        page.fill("#af_places", "africa")
+        page.click("#af_submit")
+        page.wait_for_selector("#af_place_region_0")
+        text = page.locator("#af_places_msg").inner_text()
+        assert "africa is a region" in text and "No place called" not in text, text
+        page.click("#af_place_region_0")
+        assert page.locator("#af_places").input_value() == ""
+        assert page.locator("#af_form input.af_kept[name='region']").input_value() == "Africa"
+        page.click("#af_clear")
+        assert page.locator("#af_form input.af_kept").count() == 0, "Clear form keeps a criterion"
+        page.locator("#af_examples .af_example").first.click()
+        page.wait_for_timeout(800)
+        assert page.locator("#af_places").input_value().split() == ["Comoros", "Mayotte"]
+        seen = page.evaluate("""() => { const r = document.getElementById('af_places').getBoundingClientRect();
+            return r.top >= 0 && r.bottom <= window.innerHeight; }""")
+        assert seen, "the field the example filled is not in view"
+        page.click("#af_clear")
+        assert page.locator("#af_places").input_value() == ""
+        # C5: a date that cannot be and an elevation that is no number stop the search with the reason
+        page.fill("#af_date", "2020-02-31")
+        page.fill("#af_elev", "high")
+        page.click("#af_submit")
+        page.wait_for_selector("#af_date_msg:not([hidden])")
+        assert "February 2020 has 29 days" in page.locator("#af_date_msg").inner_text()
+        assert "number of metres" in page.locator("#af_elev_msg").inner_text()
+        assert "filters.do" in page.url, page.url
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_specimen_list_pager_has_first_and_last(desktop):
+    """C10: First and Last beside Previous and Next, and the page of how many. C3: the list is headed Specimens."""
+    page = _open_settled(desktop, _ROUND_TWO_SEARCH + "&country=Comoros&resultRank=specimen&output=list")
+    try:
+        assert page.locator("#view_heading").inner_text().strip() == "Specimens"
+        pager = page.locator(".search_pager").first
+        assert re.search(r"Page 1 of [\d,]+", pager.inner_text()), pager.inner_text()
+        assert pager.locator("a.search_pager_first").count() == 0, "First is a link on the first page"
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            pager.locator("a.search_pager_last").click()
+        pager = page.locator(".search_pager").first
+        text = pager.inner_text()
+        m = re.search(r"Page ([\d,]+) of ([\d,]+)", text)
+        assert m and m.group(1) == m.group(2), text
+        assert pager.locator("a.search_pager_next").count() == 0 and pager.locator("a.search_pager_first").count() == 1
+    finally:
+        page.close()
+
+
+def test_views_of_ticked_species_lead_back_to_the_whole_search(desktop):
+    """C13: after ticking species and opening the map, every view says it shows the ticked names only and links
+    back to the species list of the whole search."""
+    page = _open_settled(desktop, _ROUND_TWO_SEARCH + "&genus=Mystrium&genusSearchType=equals&country=Madagascar&resultRank=species&output=list")
+    try:
+        assert page.locator("#view_heading").inner_text().strip() == "Species list"
+        all_rows = page.locator('#taxon_table input[name="chosen"]').count()
+        assert all_rows >= 3, all_rows
+        assert page.locator("#ticked_note").count() == 0
+        for i in range(2):
+            page.locator('#taxon_table input[name="chosen"]').nth(i).check()
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.click("#tb_map")
+        assert "ticked=1" in page.url, page.url
+        assert "Showing only the 2 ticked names" in page.locator("#ticked_note").inner_text()
+        assert page.locator("#current_view").count() == 0, "the map of a search has a Current View bar"   # C20
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.click("#tb_species")
+        assert page.locator('#taxon_table input[name="chosen"]').count() == 2
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.click("#back_to_all")
+        assert page.locator('#taxon_table input[name="chosen"]').count() == all_rows
+        assert page.locator("#ticked_note").count() == 0 and "ticked" not in page.url, page.url
+        # Staging 2026-12-21 (verifier): the link back writes the same search with its parameters in another order,
+        # and the ticks, stored under the page's address, were gone on the first return
+        assert page.locator('#taxon_table input[name="chosen"]:checked').count() == 2, "the ticks were lost on the way back"
+    finally:
+        page.close()
+
+
+def test_header_box_offers_close_names_for_a_misspelt_one(desktop):
+    """B3: "Madagscar" and Enter said only that nothing matches; the page offers Madagascar."""
+    page = _open_settled(desktop, "/description.do?taxonName=Madagscar")
+    try:
+        link = page.locator("#did_you_mean_1")
+        assert link.count() == 1, "no Did you mean on the not-found page"
+        assert link.inner_text().strip() == "Madagascar"
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            link.click()
+        assert page.title() != "Not found - AntWeb" and "Madagascar" in page.title(), page.title()
+    finally:
+        page.close()
+
+
+def test_unknown_taxon_and_unknown_output_are_answered_with_a_page(desktop):
+    """C17: a taxon that does not exist gets the not-found page with its links. C18: an output the search does not
+    know is answered with the list, not a blank page."""
+    page = _open_settled(desktop, "/description.do?genus=zzqxnonsense&rank=genus")
+    try:
+        assert page.title() == "Not found - AntWeb", page.title()
+        body = page.locator("body").inner_text()
+        assert "Taxon not found: AntWeb has no taxon named Zzqxnonsense." in body and "family:null" not in body, body[:300]
+        assert page.locator('a[href*="filters.do"]').count() >= 1
+        _goto(page, _ROUND_TWO_SEARCH + "&country=Comoros&output=speciesList")
+        assert page.locator("#results_tool_bar").count() == 1 and page.locator("#view_heading").count() == 1
     finally:
         page.close()

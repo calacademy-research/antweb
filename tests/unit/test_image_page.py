@@ -51,7 +51,9 @@ class ImagePageTest(unittest.TestCase):
 
     def test_back_goes_to_the_specimen(self):
         self.assertNotIn("history.back()", self.big)
-        self.assertRegex(self.big, r'<a id="back_to_specimen" href="[^"]*specimen\.do\?name=<%= Html\.escAttr\(Html\.url\([^"]*">Back to specimen</a>')
+        # the Overview, or the Images tab the image was opened from (SpecimenShow.backUrl, 2026-12-21)
+        self.assertIn('<a id="back_to_specimen" href="<%= Html.escAttr(org.calacademy.antweb.util.SpecimenShow.backUrl(', self.big)
+        self.assertIn('">Back to specimen</a>', self.big)
 
     def test_thumbnails_are_named_and_the_current_one_marked(self):
         thumbs = self.big[self.big.index("shotsToShow"):self.big.index('id="photo_metadata"')]

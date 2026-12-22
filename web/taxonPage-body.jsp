@@ -786,7 +786,7 @@ Default Images:
    // whole (not cropped to a square), each linked to its big image. Until then one cropped head image.
    java.util.List<String> overviewShots = taxon.isSpeciesOrSubspecies() ? TaxonPages.overviewShots(taxon.getImages()) : new java.util.ArrayList<String>();
    if (overviewShots.size() >= 2) { %>
-        <div id="overview_shots" style="display:flex; gap:4px; width:245px; max-width:100%; margin:6px 0;">
+        <div id="overview_shots" style="display:flex; gap:4px; width:241px; max-width:100%; margin:6px 0;">
 <%   for (String overviewShot : overviewShots) {
        org.calacademy.antweb.SpecimenImage shotImage = (org.calacademy.antweb.SpecimenImage) taxon.getImages().get(overviewShot); %>
             <a href="<%= AntwebProps.getDomainApp() %>/bigPicture.do?name=<%= Html.escAttr(Html.url(shotImage.getCode())) %>&shot=<%= overviewShot %>&number=1" title="<%= TaxonPages.shotName(overviewShot) %>: <%= Html.escAttr(shotImage.getCode()) %>" style="flex:1 1 0; min-width:0; height:79px; border:1px solid #b9b9b9; background:#fff; display:block;"><img src="<%= AntwebProps.getImgDomainApp() %><%= shotImage.getThumbview() %>" alt="<%= TaxonPages.shotName(overviewShot) %> view" style="width:100%; height:100%; object-fit:contain; display:block;"></a>

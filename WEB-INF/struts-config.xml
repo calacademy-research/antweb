@@ -726,7 +726,7 @@ We would like to remove getChildImages.  Not needed now in the new UI
     <action path="/filters"
             type="org.calacademy.antweb.search.SearchPageAction"
             name="advancedSearchForm"
-            scope="session"
+            scope="request"
             input="/search/filters.jsp"
             parameter="searchMethod">
       <forward name="success" path="/search/filters.jsp"/>
@@ -735,7 +735,7 @@ We would like to remove getChildImages.  Not needed now in the new UI
     <action path="/advSearch"
             type="org.calacademy.antweb.search.SearchPageAction"
             name="advancedSearchForm"   
-            scope="session"   
+            scope="request"   
             input="/search/advancedSearch.jsp"
             parameter="searchMethod">
       <forward name="success" path="/search/advancedSearch.jsp"/>
@@ -749,9 +749,12 @@ We would like to remove getChildImages.  Not needed now in the new UI
 
 
     <!-- This action is used for advancedSearch posts.  -->
+    <!-- scope="request" (2026-12-21): without it Struts keeps the form, every criterion of the search, in the
+         session, one bean for all requests of a visitor; three searches loaded at once lost a Country filter. -->
     <action path="/advancedSearch"
             type="org.calacademy.antweb.search.SearchAction"
             name="advancedSearchForm"
+            scope="request"
             input="/search/advancedSearch.jsp"
             parameter="searchMethod">
       <forward name="advancedTaxon" path="/search/advancedSearchResultsByTaxon.jsp"/>

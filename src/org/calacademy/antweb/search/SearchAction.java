@@ -141,7 +141,8 @@ public final class SearchAction extends DispatchAction {
 
         String resultRank = advancedSearchForm.getResultRank();
         if (!Rank.isLegit(resultRank)) resultRank = "specimen";
-        String output = advancedSearchForm.getOutput();
+        // an output the search does not know is the list (2026-12-21: output=speciesList gave a blank page)
+        String output = Output.known(advancedSearchForm.getOutput());
         s_log.debug("advancedSearch() resultRank:" + resultRank + " output:" + output); // statusSet:" + searchParameters.getStatusSet());
 
         /* Just use specimen as default. See above 3 lines.
@@ -277,10 +278,10 @@ public final class SearchAction extends DispatchAction {
 		//A.log("SearchAction.doAdvancedSearch() 2 list:" + results.getResults().get(0).getDateCollectedStart());			                      
         // setMap(connection, session);
 
-        session.setAttribute("advancedSearchResults", results);
-        session.setAttribute("fullAdvancedSearchResults", results.getResults());
+        SearchState.keep(request, "advancedSearchResults", results);
+        SearchState.keep(request, "fullAdvancedSearchResults", results.getResults());
         session.removeAttribute("searchResults");
-        session.setAttribute("searchTitle", title);
+        SearchState.keep(request, "searchTitle", title);
         request.setAttribute("searchListNotFound", searchAction.listsNotFound(request, searchParameters));   // 2026-12-09
         session.setAttribute(FieldGuideResultsAction.SEARCH_CASTE, searchParameters.getCaste());   // field guide caste (2026-10-27)
         //A.log("SearchAction.doAdvancedSearch() resultRank:" + resultRank);
@@ -299,14 +300,14 @@ public final class SearchAction extends DispatchAction {
                 greaterThanModifier = " (Search Results truncated due to result set size).";  
 
             String resultSetModifier = org.calacademy.antweb.Formatter.commaFormat(resultSetSize) + (resultSetSize == 1 ? " specimen" : " specimens") + greaterThanModifier;
-            session.setAttribute("resultSetModifier", resultSetModifier);          
+            SearchState.keep(request, "resultSetModifier", resultSetModifier);          
           } else {                    
             ArrayList<ResultItem> taxonList = null;
             if (resultRank.equals(ResultRank.SUBFAMILY)) taxonList = results.getSubfamilyList(); 
             if (resultRank.equals(ResultRank.GENUS)) taxonList = results.getGenusList(); 
             if (resultRank.equals(ResultRank.SPECIES)) taxonList = results.getSpeciesList(); 
                       
-            session.setAttribute("taxonList", taxonList);
+            SearchState.keep(request, "taxonList", taxonList);
 
             int resultSetSize = results.getResults().size();
 
@@ -319,7 +320,7 @@ public final class SearchAction extends DispatchAction {
             // "158 Species (from 5,007 specimens)": separators, "1 Genus (from 1 specimen)", no full stop (2026-12-21)
             if (taxonList != null) resultSetModifier += org.calacademy.antweb.Formatter.commaFormat(taxonList.size()) + " " + Rank.getRankLabel(resultRank, taxonList.size());
             resultSetModifier += " (from " + org.calacademy.antweb.Formatter.commaFormat(resultSetSize) + (resultSetSize == 1 ? " specimen)" : " specimens)") + greaterThanModifier;
-            session.setAttribute("resultSetModifier", resultSetModifier);
+            SearchState.keep(request, "resultSetModifier", resultSetModifier);
 
             // B54, 2026-10-27: names not identified to genus are not in the species list; their specimens are
             // still in the search. The page says how many and links to the same search listed by specimen.
@@ -351,7 +352,7 @@ public final class SearchAction extends DispatchAction {
 			try {
 				DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "conPool");
 				connection = DBUtil.getConnection(dataSource, dbMethodName);
-				title = "Mapping Search Results";
+				title = SearchLinks.viewHeading("map", null);   // "Map" (2026-12-21: the view name)
 				map = new MapResultsAction().getMap(results.getResults(), null, null, resultRank, output, title, connection); // nulls are taxonList, chosenList
 			} catch (IndexOutOfBoundsException e2) {
 			  String message = "Case#:" + AntwebUtil.getCaseNumber() + " e:" + Html.esc(e2) + " target:" + Html.esc(HttpUtil.getTarget(request));
@@ -387,7 +388,7 @@ public final class SearchAction extends DispatchAction {
 			return mapping.findForward("dynamicMap");
           }
 
-          session.setAttribute("resultRank", resultRank);        
+          SearchState.keep(request, "resultRank", resultRank);        
           execTime = HttpUtil.finish(request, startTime);
           searchLog("doAdvancedSearch() time:" + execTime + " title:" + title);		    
 
@@ -511,6 +512,9 @@ public final class SearchAction extends DispatchAction {
     /** Species in the field guide of a search; a search with more says so (fieldGuideNote). */
     public static final int FIELD_GUIDE_MAX_SPECIES = 200;
 
+    /** What the field guide page says when the species could not be read (the page keeps its tool bar). */
+    public static final String FIELD_GUIDE_FAILED = "The field guide could not be made. Please try again, or try another view of this search.";
+
     /** The line of a field guide that does not hold every species of its search; null when it does. */
     public static String fieldGuideNote(int speciesOfSearch) {
         if (speciesOfSearch <= FIELD_GUIDE_MAX_SPECIES) return null;
@@ -524,12 +528,12 @@ public final class SearchAction extends DispatchAction {
      * the page shown (the species of 200 specimens) to fieldGuideResults.do, which reads the last result list of the
      * visit and answered "Request Error" from any other view. At most FIELD_GUIDE_MAX_SPECIES species, by name; the
      * page says when the search has more. Ticked species of the Species list arrive as a list of names (ticked=1: the
-     * page's title says so). Logged-in users only, as fieldGuideResults.do. The images are of the caste searched for,
+     * page's title says so). Open to every visitor since 21 Dec 2026 (it was for logged-in users). The images are of the caste searched for,
      * else workers. Nothing is read from or kept for the next request.
      */
     private ActionForward doFieldGuide(SearchParameters searchParameters, HttpServletRequest request, ActionMapping mapping)
         throws SearchException, SQLException {
-        ActionForward loginNeeded = Check.loginForFeature(request); if (loginNeeded != null) return loginNeeded;
+        // No login (Brian Fisher, 21 Dec 2026): as Compare images and Map of a search; at most FIELD_GUIDE_MAX_SPECIES species.
         Date startTime = new Date();
         AdvancedSearchAction searchAction = new AdvancedSearchAction();
         searchAction.setServlet(servlet);
@@ -565,12 +569,14 @@ public final class SearchAction extends DispatchAction {
             taxa = FieldGuideResultsAction.speciesTaxa(species, caste, overview, connection);
         } catch (AntwebException e) {
             s_log.error("doFieldGuide() e:" + e + " " + HttpUtil.getRequestInfo(request));
-            return HttpUtil.sendMessage(request, mapping, "The field guide could not be made. Please try again.");
+            // the field guide page with the reason: it keeps the tool bar, the Searched line and Edit search
+            request.setAttribute("fieldGuideFailed", FIELD_GUIDE_FAILED);
+            taxa = new ArrayList<>();
         } finally {
             DBUtil.close(connection, this, dbMethodName);
         }
         fieldGuide.setTaxa(taxa);
-        if (taxa.isEmpty()) request.setAttribute("searchEmptyNote", "No species of this search has a page to show in a field guide.");
+        if (taxa.isEmpty() && request.getAttribute("fieldGuideFailed") == null) request.setAttribute("searchEmptyNote", "No species of this search has a page to show in a field guide.");
 
         request.setAttribute("fieldGuide", fieldGuide);
         request.setAttribute("title", "Species Field Guide");
@@ -626,16 +632,16 @@ public final class SearchAction extends DispatchAction {
         results.setRset(rows);
         results.setResultsWithFilters(new ArrayList<>());  // "Images only" and "Types only" are in the query
 
-        session.setAttribute("advancedSearchResults", results);
-        session.setAttribute("fullAdvancedSearchResults", results.getResults());
+        SearchState.keep(request, "advancedSearchResults", results);
+        SearchState.keep(request, "fullAdvancedSearchResults", results.getResults());
         session.setAttribute("advancedSearchPaging", paging);
         session.removeAttribute("searchResults");
         session.removeAttribute("taxonList");
-        session.setAttribute("searchTitle", title);
+        SearchState.keep(request, "searchTitle", title);
         request.setAttribute("searchListNotFound", notFound);   // names or codes of a pasted list that found nothing (2026-12-09)
         session.setAttribute(FieldGuideResultsAction.SEARCH_CASTE, searchParameters.getCaste());   // field guide caste (2026-10-27)
-        session.setAttribute("resultSetModifier", DownloadLimits.count(paging.getTotal()));
-        session.setAttribute("resultRank", ResultRank.SPECIMEN);
+        SearchState.keep(request, "resultSetModifier", DownloadLimits.count(paging.getTotal()));
+        SearchState.keep(request, "resultRank", ResultRank.SPECIMEN);
 
         request.setAttribute("isSearchPage", "true");
         request.setAttribute("searchPaging", paging);

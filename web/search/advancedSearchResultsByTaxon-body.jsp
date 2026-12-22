@@ -35,7 +35,10 @@ function selectAll(thisForm) {
 // -->
 </script>
 
-<jsp:useBean id="advancedSearchResults" scope="session" class="org.calacademy.antweb.search.AdvancedSearchResults" />
+<%  // the rows this request's search made (SearchState, 2026-12-21: the session's were another search's when two
+    // loaded at once); the session's only for the follow-up pages; none: an empty list
+    AdvancedSearchResults advancedSearchResults = (AdvancedSearchResults) org.calacademy.antweb.search.SearchState.get(request, "advancedSearchResults");
+    if (advancedSearchResults == null) advancedSearchResults = new AdvancedSearchResults(); %>
 <%-- No jsp:setProperty property="*" here (2026-10-29): the action fills the bean; request values must not overwrite it. --%>
 
 <!-- jsp:useBean id="map" scope="session" class="org.calacademy.antweb.Map" / -->
@@ -50,13 +53,13 @@ function selectAll(thisForm) {
 </logic:notPresent>
 
 <%
-    String resultRank = (java.lang.String) session.getAttribute("resultRank");
+    String resultRank = (java.lang.String) org.calacademy.antweb.search.SearchState.get(request, "resultRank");
     if (resultRank == null) resultRank = "";   // session expired: no NullPointerException below (2026-10-29)
 %>
 
 <!-- Body of Text Begins -->
 <div id="page_contents">
-    <h1>Advanced Search <%= Html.esc((new Formatter()).capitalizeFirstLetter(resultRank)) %> Results</h1>
+    <h1 id="view_heading"><%= org.calacademy.antweb.search.SearchLinks.viewHeading("species", resultRank) %></h1>
     <div class="links"></div>
     <div id="antcat_view"></div>
     <div class="clear"></div>
@@ -64,9 +67,9 @@ function selectAll(thisForm) {
 
 
 <%
-	java.util.ArrayList taxonList = (java.util.ArrayList) session.getAttribute("taxonList");  //advancedSearchResults.getSpeciesList();
+	java.util.ArrayList taxonList = (java.util.ArrayList) org.calacademy.antweb.search.SearchState.get(request, "taxonList");  //advancedSearchResults.getSpeciesList();
 
-    String resultSetModifier = Utility.notBlankValue((String) session.getAttribute("resultSetModifier"));
+    String resultSetModifier = Utility.notBlankValue((String) org.calacademy.antweb.search.SearchState.get(request, "resultSetModifier"));
     // After Compare or Map of a search by species the list holds the imaged or georeferenced species only, and the
     // preparation counts them (request attribute); the session still has the search's count (B50, 2026-10-27).
     String preparedModifier = (String) request.getAttribute("resultSetModifier");
@@ -126,7 +129,7 @@ Select All
 <div class="adv_search_checkbox">&nbsp;</div>
 </logic:equal>
 
-<div class="page_divider project"></div>
+<%-- No divider line here (2026-12-21): it put the tool bar 7 px lower than on the other result views. --%>
 <%@ include file="/search/listNotFound.jsp" %>
 <%@ include file="/search/compareImagesLink.jsp" %>
 <div id="totals_and_tools_container">    
@@ -156,6 +159,8 @@ Select All
     } else {
        use_thumb = reallyCookie.getValue();   
     }
+    // the shot the address names (imgView=) comes first; else the one chosen last (cookie thumbs)
+    if (request.getParameter("imgView") != null) use_thumb = org.calacademy.antweb.util.PageScope.shot(request.getParameter("imgView"));
     String choice_is = use_thumb;
     String profile = "p";
     String dorsal = "d";    
@@ -260,7 +265,16 @@ table.tt th.tt_place { color: #556b83; }
 <script>
 // Keep the ticked species of this search across Back and reloads (Brian 2026-12-20: Back lost the three Anochetus).
 (function () {
-  var key = "tt_ticks:" + location.pathname + location.search;
+  // The key is the search, not the address (2026-12-21): the list opened from the form and the one "Back to all
+  // species of the search" opens are the same search with the parameters in another order. So: the parameters
+  // without the view's own (SearchLinks.VIEW_PARAMS) and without empty ones, sorted.
+  var VIEW = ["output", "resultRank", "page", "sorted", "t", "x", "y", "ticked", "ciBack", "mode", "chosen"];
+  var parts = [];
+  try {
+    new URLSearchParams(location.search).forEach(function (v, k) { if (v !== "" && VIEW.indexOf(k) < 0) parts.push(k + "=" + v); });
+  } catch (e) { parts = [location.search]; }
+  parts.sort();
+  var key = "tt_ticks:" + parts.join("&");
   function boxes() { return document.querySelectorAll('#taxon_table input[name="chosen"]'); }
   function nameOf(cb) { var td = cb.closest("tr").querySelector("td.tt_name"); return td ? td.textContent.replace(/\s+/g, " ").trim() : ""; }
   function save() {

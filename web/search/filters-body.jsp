@@ -42,6 +42,7 @@
 #af_views{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:8px 0 12px}
 #af_views label{display:flex;gap:4px;align-items:center;font-size:13px}
 #af_submit{height:32px;padding:0 18px;font-size:14px;font-weight:bold}
+#af_clear{height:32px;padding:0 14px;margin-left:10px;font-size:14px;border:1px solid #9fb3c4;border-radius:4px;background:#fff;color:#1d4f80;cursor:pointer}
 .af_quiet{font-size:12px;color:#666}
 .af_quiet a{color:#3b5f8a}
 #af_groups .af_wide{grid-column:1/-1}
@@ -137,7 +138,8 @@
           <span class="af_hint" id="af_date_hint">(yyyy-mm-dd, or a year)</span>
           <div id="af_date_msg" class="af_msg" role="alert" hidden></div></div>
         <div class="af_row"><label for="af_elev">Elevation (m)</label>
-          <span class="af_pair"><select name="elevationSearchType" aria-label="Elevation match"><option value="equals">is</option><option value="greaterThanOrEqual">at least</option><option value="lessThanOrEqual">at most</option></select><input type="text" id="af_elev" name="elevation" inputmode="numeric"></span></div>
+          <span class="af_pair"><select name="elevationSearchType" aria-label="Elevation match"><option value="equals">is</option><option value="greaterThanOrEqual">at least</option><option value="lessThanOrEqual">at most</option></select><input type="text" id="af_elev" name="elevation" inputmode="numeric"></span>
+          <div id="af_elev_msg" class="af_msg" role="alert" hidden></div></div>
         <div class="af_row"><label for="af_hab">Habitat</label>
           <span class="af_pair"><select name="habitatSearchType" aria-label="Habitat match"><option value="contains">contains</option><option value="equals">is exactly</option></select><input type="text" id="af_hab" name="habitat" placeholder="e.g. rainforest, or rainforest, montane"></span></div>
         <div class="af_row"><label for="af_meth">Method</label>
@@ -232,10 +234,12 @@
       <label><input type="radio" name="output" value="genusList"> Genus list</label>
       <label><input type="radio" name="output" value="viewImages"> View images</label>
       <label><input type="radio" name="output" value="mapSpecimen"> Map</label>
-      <label><input type="radio" name="output" value="compareImages"> Compare species</label>
+      <label><input type="radio" name="output" value="compareImages"> Compare images</label>
       <span class="af_quiet">(you can switch after the search)</span>
     </div>
     <button type="submit" id="af_submit">Search</button>
+    <%-- 2026-12-21 (reviewers): a visible way to empty the form, also of what an example or Edit search filled in --%>
+    <button type="button" id="af_clear" title="Empty every field of this form">Clear form</button>
   </form>
 </div>
 
@@ -249,7 +253,30 @@
         if (label && sel && !label.htmlFor && !sel.getAttribute("aria-label")) sel.setAttribute("aria-label", label.textContent.trim());
     }
 })();
-// Example searches: clear the form, fill in the example's fields, mark them, and move to the Search button.
+// Clear form (2026-12-21): every field empty, also those filled from the address (Edit search), by an example or kept
+// without a field of their own; the match lists and the view go back to their first choice.
+function afClear(form) {
+    form.reset();
+    [].forEach.call(form.querySelectorAll("input[type=text], textarea"), function (el) { el.value = ""; });
+    [].forEach.call(form.querySelectorAll("input[type=checkbox]"), function (el) { el.checked = false; });
+    [].forEach.call(form.querySelectorAll("select"), function (el) { el.selectedIndex = 0; el.dispatchEvent(new Event("change")); });
+    [].forEach.call(form.querySelectorAll("input.af_kept"), function (h) { h.parentNode.removeChild(h); });
+    [].forEach.call(form.querySelectorAll(".af_filled"), function (el) { el.classList.remove("af_filled"); });
+    [].forEach.call(form.querySelectorAll(".af_msg, #af_kept_note"), function (el) { el.hidden = true; });
+    var list = form.querySelector("input[name='output'][value='list']");
+    if (list) list.checked = true;
+    form.dispatchEvent(new Event("input"));
+}
+(function () {
+    var form = document.getElementById("af_form"), clear = document.getElementById("af_clear");
+    if (clear) clear.addEventListener("click", function () {
+        afClear(form);
+        var first = form.querySelector("input[type=text]");
+        if (first) first.focus();
+    });
+})();
+// Example searches: clear the form, fill in the example's fields, mark them, and show the first of them (2026-12-21:
+// the page moved to the Search button, away from the fields filled); the Search button has the focus.
 (function () {
     var form = document.getElementById("af_form");
     var buttons = document.querySelectorAll("#af_examples .af_example");
@@ -258,6 +285,7 @@
         form.reset();
         var marked = form.querySelectorAll(".af_filled");
         for (var m = 0; m < marked.length; m++) marked[m].classList.remove("af_filled");
+        var firstFilled = null;
         Object.keys(fill).forEach(function (name) {
             if (name === "output") {
                 var r = form.querySelector("input[name='output'][value='" + fill.output + "']");
@@ -268,10 +296,16 @@
             if (!el) return;
             if (el.type === "checkbox") el.checked = !!fill[name]; else el.value = fill[name];
             (el.type === "checkbox" ? el.parentNode : el).classList.add("af_filled");
+            // the first in the order of the page, not of the example
+            if (!firstFilled || (el.compareDocumentPosition(firstFilled) & Node.DOCUMENT_POSITION_FOLLOWING)) firstFilled = el;
         });
         var go = document.getElementById("af_submit");
-        go.scrollIntoView({block: "center", behavior: "smooth"});
-        go.focus();
+        go.focus({preventScroll: true});
+        if (firstFilled) {
+            var more = document.getElementById("af_more");
+            if (more && more.contains(firstFilled)) more.open = true;
+            firstFilled.scrollIntoView({block: "center", behavior: "smooth"});
+        }
     });
 })();
 // Edit search (2026-12-21, Brian Fisher): a result view links here with its own parameters (search/searchSummary.jsp);
@@ -305,7 +339,9 @@ function afPrefill(form, search, noteBox) {
         form.appendChild(hidden);
         if (!isType) kept.push([name, v]);
     });
-    var view = values.output === "list" || !values.output ? (values.resultRank === "species" ? "speciesList" : "list")
+    // a list by species or by genus reopens as that list (a list by subfamily has no choice here: List of specimens)
+    var rankViews = {species: "speciesList", genus: "genusList"};
+    var view = values.output === "list" || !values.output ? (rankViews[values.resultRank] || "list")
              : values.output === "mapLocality" ? "mapSpecimen" : values.output;
     var radio = form.querySelector("input[name='output'][value='" + String(view).replace(/'/g, "") + "']");
     if (radio && (values.output || values.resultRank)) radio.checked = true;
@@ -450,7 +486,17 @@ function afPrefill(form, search, noteBox) {
         problems.forEach(function (r, k) {
             var line = document.createElement("div");
             line.className = "af_place_problem";
-            if (r.status === "none") {
+            if (r.status === "region") {
+                // a region, subregion or bioregion (2026-12-21: "africa" said "No place called africa"): the search has
+                // a criterion of its own for it; the button moves the entry there (kept with the search, see af_kept_note)
+                line.appendChild(document.createTextNode(r.entry + " is a " + r.kind + ", not a country or adm1. "));
+                line.appendChild(placeButton("Search the " + r.kind + " " + r.name, "af_place_region_" + k, function () {
+                    placesBox.value = placesBox.value.split(/[\r\n,;]+/).map(function (l) { return l.trim(); }).filter(Boolean)
+                        .filter(function (l) { return l !== r.entry; }).join("\n");
+                    placesBox.dispatchEvent(new Event("input"));
+                    afPrefill(form, "?" + r.kind + "=" + encodeURIComponent(r.name), document.getElementById("af_kept_note"));
+                }));
+            } else if (r.status === "none") {
                 line.appendChild(document.createTextNode("No place called " + r.entry + "." + (r.nearest ? " Did you mean " : " ")));
                 if (r.nearest) {
                     line.appendChild(placeButton(r.nearest, "af_place_fix_" + k, function () { replacePlace(r.entry, r.nearest); }));
@@ -502,11 +548,20 @@ function afPrefill(form, search, noteBox) {
             var field = form.querySelector("[name='" + d[0] + "']"), type = form.querySelector("[name='" + d[0] + "SearchType']");
             var msg = document.getElementById(d[1]);
             var r = window.AntwebSearchForm ? window.AntwebSearchForm.expandYear(type.value, field.value, d[2]) : {value: field.value};
+            // a date that cannot be (2020-02-31) or is not written year-month-day says why (2026-12-21)
+            var bad = window.AntwebSearchForm ? window.AntwebSearchForm.dateError(field.value) : null;
+            if (bad) r = {value: field.value, error: bad};
             msg.hidden = !r.error;
             msg.textContent = r.error || "";
             if (r.error) { if (ok) { var more = document.getElementById("af_more"); if (more.contains(field)) more.open = true; field.focus(); } ok = false; }
             else if (field.value.trim()) field.value = r.value;
         });
+        // the elevation is a number of metres (2026-12-21: "high" was sent and found nothing without a reason)
+        var elev = document.getElementById("af_elev"), elevMsg = document.getElementById("af_elev_msg");
+        var elevBad = window.AntwebSearchForm ? window.AntwebSearchForm.elevationError(elev.value) : null;
+        elevMsg.hidden = !elevBad;
+        elevMsg.textContent = elevBad || "";
+        if (elevBad) { if (ok) elev.focus(); ok = false; }
         return ok;
     }
     // Enter in a pick list (Country, Adm1, Museum, Caste ...) does not send the form (reviewers 2026-12-21); Enter in

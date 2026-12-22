@@ -48,6 +48,14 @@ class PhoneWidthPagesTest(unittest.TestCase):
         head = css[css.rindex("@media", 0, css.index("#api_doc,")):css.index("#api_doc,")]
         self.assertIn("max-width: 1000px", head)
 
+    def test_view_buttons_start_their_own_line_on_a_phone(self):
+        # images.do at 390 px (2026-12-21): the buttons are a flex box, which is laid out beside the floated counts
+        # line before it; the note added to that line left it a sliver and the buttons ran off the screen.
+        css = read("web/common/responsive.css")
+        start = css.index("#status_toggle.view-switch {")
+        block = css[start:css.index("}", start)]
+        self.assertIn("clear: both", block)
+
     def test_footer_links_to_other_sites_do_not_hand_over_the_window(self):
         layout = read("web/layouts/layout.jsp")
         footer = layout[layout.index('id="site_footer"'):]

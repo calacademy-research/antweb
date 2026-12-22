@@ -77,7 +77,7 @@ public final class MapResultsAction extends ResultsAction {
         try {
             DataSource dataSource = getDataSource(request,"conPool");
             connection = DBUtil.getConnection(dataSource, dbMethodName);
-            String title = "Mapping Search Results";
+            String title = SearchLinks.viewHeading("map", null);   // "Map"
             map = getMap(searchResults, taxonList, chosenList, resultRank, output, title, connection);
         } catch (IndexOutOfBoundsException e2) {
 		  String message = "Case#:" + AntwebUtil.getCaseNumber() + " e:" + Html.esc(e2) + " target:" + Html.esc(HttpUtil.getTarget(request));

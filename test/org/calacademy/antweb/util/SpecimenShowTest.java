@@ -71,6 +71,19 @@ public class SpecimenShowTest extends TestCase {
         assertTrue(SpecimenShow.overviewShots(null).isEmpty());
     }
 
+    public void testOtherViewsWithOddNumbersAreStillShown() {
+        // a key whose number is followed by a letter, or is too long for an int: sorted (by its letters, then its
+        // number), not an error
+        Hashtable<String, SpecimenImage> h = new Hashtable<>();
+        for (String key : new String[] {"v99999999999", "v2b", "v1"}) {
+            SpecimenImage image = new SpecimenImage();
+            image.setCode("casent0101234");
+            image.setShot("v");
+            h.put(key, image);
+        }
+        assertEquals(Arrays.asList("v1", "v99999999999", "v2b"), SpecimenShow.overviewShots(h));
+    }
+
     public void testBaseCodeOfAPart() {
         assertEquals("casent0136793", SpecimenShow.baseCode("casent0136793-d01"));
         assertEquals("CASENT0136793", SpecimenShow.baseCode("CASENT0136793-D12"));
@@ -202,5 +215,19 @@ public class SpecimenShowTest extends TestCase {
         assertEquals("2008-09-16 to 2008-09-20", SpecimenShow.dateRange("2008-09-16", " 2008-09-20 "));
         assertEquals("2008-09-20", SpecimenShow.dateRange("", "2008-09-20"));
         assertEquals("", SpecimenShow.dateRange(null, null));
+    }
+
+    /** 2026-12-21 (review of #508, C9): the large image page lost the Map tab (its specimen is loaded without a
+     *  map) and "Back to specimen" opened the Overview also when the image was opened from the Images tab. */
+    public void testTheLargeImagePageKeepsTheMapTabAndGoesBackWhereItCameFrom() {
+        assertTrue(SpecimenShow.hasPoint(-18.5f, 47.1f));
+        assertTrue(SpecimenShow.hasPoint(0f, 47.1f));
+        assertFalse(SpecimenShow.hasPoint(0f, 0f));
+        assertEquals("https://www.antweb.org/specimen.do?name=casent0005966", SpecimenShow.backUrl("https://www.antweb.org", "CASENT0005966", null));
+        assertEquals("https://www.antweb.org/specimen.do?name=casent0005966", SpecimenShow.backUrl("https://www.antweb.org", "CASENT0005966", "x"));
+        assertEquals("https://www.antweb.org/specimenImages.do?name=casent0005966", SpecimenShow.backUrl("https://www.antweb.org", "casent0005966", "images"));
+        assertEquals("&from=images", SpecimenShow.fromParam("images"));
+        assertEquals("", SpecimenShow.fromParam("<x>"));
+        assertEquals("", SpecimenShow.fromParam(null));
     }
 }

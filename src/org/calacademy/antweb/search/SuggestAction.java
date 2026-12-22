@@ -104,6 +104,14 @@ public final class SuggestAction extends AntwebAction {
             for (org.calacademy.antweb.geolocale.Geolocale g : live)
                 if ("country".equals(g.getGeorank()) || "adm1".equals(g.getGeorank()))
                     places.add(new PlaceCheck.Place(g.getName(), g.getGeorank(), g.getParent(), g.getIsLive()));
+        // regions, subregions and bioregions: not places of the box, named as what they are (PlaceCheck status "region")
+        if (live != null)
+            for (org.calacademy.antweb.geolocale.Geolocale g : live)
+                if ("region".equals(g.getGeorank()) || "subregion".equals(g.getGeorank()))
+                    places.add(new PlaceCheck.Place(g.getName(), g.getGeorank(), g.getParent(), g.getIsLive()));
+        List<org.calacademy.antweb.geolocale.Bioregion> bioregions = org.calacademy.antweb.util.BioregionMgr.getBioregions();
+        if (bioregions != null)
+            for (org.calacademy.antweb.geolocale.Bioregion b : bioregions) places.add(new PlaceCheck.Place(b.getName(), "bioregion", null));
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("loaded", live != null);
         if (live == null) response.setHeader("Cache-Control", "no-store");

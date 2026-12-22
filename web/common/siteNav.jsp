@@ -122,6 +122,8 @@
 			 || (uri.contains("advancedSearch.jsp")) 
 			 || (uri.contains("filters.jsp"))   // the All filters page: the search does not use the view (Brian 2026-12-20)
 			 || (uri.contains("compareImages.jsp"))   // View images of a search, same reason
+			 // the map of a search: a result view like the others (2026-12-21: it alone had Current View and Cite this page)
+			 || (uri.contains("dynamicMap.jsp") && request.getParameter("searchMethod") != null)
 			 || (uri.contains("advancedSearchResults.jsp")) 
 			 || (uri.contains("advancedSearchResultsByTaxon.jsp")) 
              || (uri.contains("statsPage.jsp"))

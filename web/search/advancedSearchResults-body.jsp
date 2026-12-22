@@ -36,7 +36,8 @@ function selectAll(thisForm) {
 </script>
 
 <%
-AdvancedSearchResults advancedSearchResults = (AdvancedSearchResults) session.getAttribute("advancedSearchResults");
+// the rows this request's search made (SearchState, 2026-12-21); the session's only for the follow-up pages
+AdvancedSearchResults advancedSearchResults = (AdvancedSearchResults) org.calacademy.antweb.search.SearchState.get(request, "advancedSearchResults");
 if (advancedSearchResults == null) {
   String message = "No advanced search results in session.";
   //A.log(message);
@@ -73,7 +74,21 @@ if (advancedSearchResults == null) {
   String showingText = null;
   String pagerPrevUrl = null;
   String pagerNextUrl = null;
+  // First and Last beside Previous and Next, and "Page 3 of 16" (2026-12-21)
+  String pagerFirstUrl = null;
+  String pagerLastUrl = null;
+  int pagerPage = 1;
+  int pagerPages = 1;
   if (searchPaging != null) {
+    pagerPage = searchPaging.getPage();
+    pagerPages = searchPaging.getLastPage();
+    String pagedQuery = HttpUtil.getQueryStringNoQuestionMark(request);
+    if (pagedQuery == null || pagedQuery.isEmpty()) pagedQuery = searchPaging.getQueryString();
+    String pagedPath = AntwebProps.getDomainApp() + "/advancedSearch.do";
+    if (pagedQuery != null && !pagedQuery.isEmpty()) {
+      if (pagerPage > 1) pagerFirstUrl = SearchPaging.pageUrl(pagedPath, pagedQuery, 1);
+      if (pagerPage < pagerPages) pagerLastUrl = SearchPaging.pageUrl(pagedPath, pagedQuery, pagerPages);
+    }
     numberOffset = searchPaging.getOffset();
     showingText = searchPaging.getShowingText();
     pagerPrevUrl = (String) request.getAttribute("searchPagingPrevUrl");
@@ -88,17 +103,21 @@ if (advancedSearchResults == null) {
     String listQuery = HttpUtil.getQueryStringNoQuestionMark(request);
     if (listPage > 1) pagerPrevUrl = SearchPaging.pageUrl(listPath, listQuery, listPage - 1);
     if (listPage < SearchPaging.lastPage(listSize)) pagerNextUrl = SearchPaging.pageUrl(listPath, listQuery, listPage + 1);
+    pagerPage = listPage;
+    pagerPages = SearchPaging.lastPage(listSize);
+    if (listPage > 1) pagerFirstUrl = SearchPaging.pageUrl(listPath, listQuery, 1);
+    if (listPage < pagerPages) pagerLastUrl = SearchPaging.pageUrl(listPath, listQuery, pagerPages);
   }
   request.setAttribute("specimenReportFirst", listFirst);
   request.setAttribute("specimenReportNumberOffset", numberOffset);
   // Formatted here, so not in a class="numbers" span: antweb.jquery.js keeps only the digits of such a span
   // ("Showing 1–200 of 141,728" was shown as "1,200,141,728" until 2026-10-23).
   String showingHtml = Html.esc(showingText).replace("\u2013", "&ndash;");
-  String resultSetModifier = Utility.notBlankValue((String) session.getAttribute("resultSetModifier"));
+  String resultSetModifier = Utility.notBlankValue((String) org.calacademy.antweb.search.SearchState.get(request, "resultSetModifier"));
 %>    
 
 <div id="page_contents">
-<h1>Advanced Search Results</h1>
+<h1 id="view_heading"><%= org.calacademy.antweb.search.SearchLinks.viewHeading("list", null) %></h1>
 <% 
   String note = "";
   if (!HttpUtil.isOnline()) note = "<h2>&nbsp;&nbsp;&nbsp;<font color=red>Warning.</font>  Offline.  Javascript features will not work.</h2>";
@@ -120,7 +139,7 @@ if (advancedSearchResults == null) {
 <form action="<%= util.getDomainApp() %>/mapResults.do" name="taxaFromSearchForm" method="POST"><%= org.calacademy.antweb.util.Csrf.field(request) %>
 <!-- 1 -->
 <%
-      String resultRank = (String) session.getAttribute("resultRank");
+      String resultRank = (String) org.calacademy.antweb.search.SearchState.get(request, "resultRank");
       A.log("advancedSearchResults-body.jsp resultRank:" + resultRank);
       if (resultRank != null) { %>
 <input type="hidden" name="resultRank" value="<%= Html.escAttr(resultRank) %>"/>
@@ -161,8 +180,9 @@ if (size < 1) { %>
       advancedSearchResults.sortBy(request.getParameter("sortBy"), request.getParameter("sortOrder"));
     }
 
-    session.setAttribute("taxon", advancedSearchResults.getResultsAsTaxon());
-    Taxon taxon = (Taxon) session.getAttribute("taxon");
+    // this page's own rows; left in the session too for the follow-up pages, never read back from it here
+    Taxon taxon = advancedSearchResults.getResultsAsTaxon();
+    session.setAttribute("taxon", taxon);
     //A.log("advancedSearchResults-body.jsp taxon.class:" + taxon.getClass());
     java.util.ArrayList<Taxon> taxonChildren = taxon.getChildren();
     int imagedSpecimenCount = 0;
@@ -175,7 +195,7 @@ if (size < 1) { %>
 %>
 <!-- 3 -->
 
-<div class="page_divider project"></div>
+<%-- No divider line here (2026-12-21): it put the tool bar 7 px lower than on the other result views. --%>
 <%@ include file="/search/listNotFound.jsp" %>
 <%@ include file="/search/compareImagesLink.jsp" %>
 <%

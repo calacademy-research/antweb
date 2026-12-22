@@ -73,4 +73,24 @@ public class PlaceCheckTest extends TestCase {
         assertNull(PlaceCheck.check("Zaite", places).nearest);
         assertEquals("Mali", PlaceCheck.check("Malli", places).nearest);
     }
+
+    /** 2026-12-21 (review of #508, C4): "africa" in the Places box said "No place called africa" with no hint. A
+     *  region, subregion or bioregion is named as what it is, with its name as AntWeb writes it, so the page can
+     *  offer to search it (the search has region=, subregion= and bioregion=). A country or adm1 of the name wins. */
+    public void testARegionOrBioregionIsNamedAsSuch() {
+        List<PlaceCheck.Place> places = new java.util.ArrayList<>(PLACES);
+        places.add(new PlaceCheck.Place("Africa", "region", null));
+        places.add(new PlaceCheck.Place("Eastern Africa", "subregion", "Africa"));
+        places.add(new PlaceCheck.Place("Malagasy", "bioregion", null));
+        places.add(new PlaceCheck.Place("Madagascar", "subregion", "Africa"));
+        PlaceCheck.Result r = PlaceCheck.check("africa", places);
+        assertEquals("region", r.status);
+        assertEquals("region", r.kind);
+        assertEquals("Africa", r.name);
+        assertEquals("subregion", PlaceCheck.check("Eastern africa", places).kind);
+        assertEquals("bioregion", PlaceCheck.check("malagasy", places).kind);
+        assertEquals("ok", PlaceCheck.check("Madagascar", places).status);
+        // a misspelt country is not corrected to a region
+        assertNull(PlaceCheck.check("Afrika", places).nearest);
+    }
 }
