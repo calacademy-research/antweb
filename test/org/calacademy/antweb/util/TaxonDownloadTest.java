@@ -32,6 +32,7 @@ public class TaxonDownloadTest extends TestCase {
 
     public void testTheFileNameNeedsNoLogin() {
         String token = "0123456789abcdef0123456789abcdef";
+        // (the action names a visitor's file with visitorFileName, below; this form is for a login)
         assertEquals("/20261222-101500-visitor-Madagascar-formicinaecamponotus-" + token + ".txt",
             DownloadLimits.taxonFileName("20261222-101500", null, "Madagascar", "formicinaecamponotus", token));
         // a logged-in user's file is named as before

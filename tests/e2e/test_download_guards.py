@@ -125,12 +125,16 @@ def test_a_visitor_downloads_a_genus_of_a_country():
     _deployed()
     s = new_session()
     r = s.get(BASE_URL + "/getSpecimenList.do?countryName=Comoros&taxonName=formicinaecamponotus", timeout=max(TIMEOUT, 300))
-    if BUSY in r.text:
-        pytest.skip("a few downloads at a time for visitors")
+    if BUSY in r.text or "Too many downloads were made today" in r.text:
+        pytest.skip("a few downloads at a time for visitors, and a bound on the day's visitor files")
     assert r.status_code == 200 and "log in" not in r.text.lower(), r.text[:500]
     link = re.search(r'href="([^"]+\.txt)"', r.text)
     assert link, r.text[:500]
-    assert re.search(r"/\d{8}-\d{6}-visitor-Comoros-formicinaecamponotus-[0-9a-f]{32}\.txt$", unescape(link.group(1))), link.group(1)
+    # one file a day for the page and the taxon, served again to every visitor (DownloadLimits.visitorFileName)
+    assert re.search(r"/\d{8}-visitor-countryName_Comoros-formicinaecamponotus\.txt$", unescape(link.group(1))), link.group(1)
+    again = new_session().get(BASE_URL + "/getSpecimenList.do?countryName=Comoros&taxonName=formicinaecamponotus", timeout=max(TIMEOUT, 300))
+    link2 = re.search(r'href="([^"]+\.txt)"', again.text)
+    assert link2 and link2.group(1) == link.group(1), "a second visitor did not get the file already made today"
     data = s.get(unescape(link.group(1)), timeout=max(TIMEOUT, 120)).text.splitlines()
     assert data[0].startswith("SpecimenCode\tSubfamily\tGenus\tSpecies"), data[0][:80]
     names = [h.strip().lower() for h in data[0].split("\t")]

@@ -10,7 +10,18 @@ AntWeb does not offer free bulk downloads of specimen data (Brian Fisher, 2026-1
 | **Download Data** on the advanced search results page (`getSearchList.do`) | A tab-delimited file of the specimens the last search found, in the order shown. | Login needed. At most 5,000 records, same message. Admins: no cap. |
 | Advanced search results page (`advancedSearch.do`) | 200 specimens a page, "Showing 1–200 of 141,728", with Previous and Next. | The old "See all" link (10,000 records on one page) is gone. |
 
-Files are written under `web/data/specimenData/` and `web/data/search/` with the date, time and login id in the name (`visitor` for a visitor without a login), and deleted after a day.
+Files are written under `web/data/specimenData/` and `web/data/search/` with the date, time and login id in the name, and deleted after a day.
+
+### Files of visitors without a login (taxon Download, since 2026-12-22)
+
+Each request used to write a new file, so a crawler could have filled the disk. For a visitor:
+
+- **One file a day for each page and taxon.** The name is fixed by what the file holds: the day (the server's date), the scope of the page and the taxon, for example `20261222-visitor-countryName_Madagascar-formicinaecamponotus.txt` (`DownloadLimits.visitorFileName`; the scope is the page's parameters, so two provinces of one name are two files; no time, no random part, nothing of the session). When that file exists and was written today, `getSpecimenList.do` answers with its link at once: no query, nothing written, no slot of the limiter (`DownloadLimits.visitorFileReusable`). The box then shows the link without the "limited to 5,000 records (N match)" line, which needs a count; the page's own line says it before.
+- **A bound on the folder.** When a visitor's file would have to be written and the folder already holds `DownloadLimits.MAX_VISITOR_FILES_A_DAY` (2,000) visitor files of today, none is written and the box says "Too many downloads were made today; please try again tomorrow, or contact antweb@antweb.org about API access." (the page's ordinary message, HTTP 200, as the "Too many searches of this kind are running" answer of the search). Files already made today are still served. At 5,000 rows a file is a few MB, so the day's visitor files stay within a few GB.
+- **Written whole.** Every file of this action (visitors and logged-in users) is written as `tmp-<random>-<name>.txt` and moved to its name when complete, so two requests at once never serve half a file.
+- **Cleanup.** There is no scheduled job for this folder (not the 21:00 `admin.sh`): `SpecimenListAction` removes every `.txt` of the folder older than 24 hours (`DownloadLimits.removeOldFiles`) at each request that may write a file. Visitor files and a temporary file left by a crash end in `.txt` and are removed the same way. A day without any download leaves the last files in place until the next one.
+
+Logged-in users keep a file of their own for each request, named as before.
 
 ## Which specimens a place download holds
 

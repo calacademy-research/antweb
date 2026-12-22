@@ -56,6 +56,57 @@ public final class DownloadLimits {
             + "-" + fileNamePart(taxonName) + "-" + token + ".txt";
     }
 
+    // --- a visitor's file is reused for the day, and the folder is bounded (2026-12-22) -------------------------
+    // Each request of a visitor wrote a new file of up to MAX_RECORDS rows, so a crawler could fill the disk. A
+    // visitor's file is named by what it holds and served again all day; a logged-in user's file is as before.
+
+    /** Visitor files written on one day that the folder holds at most. */
+    public static final int MAX_VISITOR_FILES_A_DAY = 2000;
+
+    public static final String VISITOR_FILES_FULL = "Too many downloads were made today; please try again tomorrow, or contact antweb@antweb.org about API access.";
+
+    /**
+     * "/20261222-visitor-countryName_Madagascar-formicinaecamponotus.txt": the file of a taxon page's Download for
+     * a visitor without a login. The day (yyyyMMdd, the server's date), the scope of the page (Overview.getParams():
+     * "countryName=Madagascar", "adm1Name=Central&countryName=Kenya", "project=allantwebants") and the taxon; no
+     * time, no random part, nothing of the session: every visitor who asks for the same file on a day gets this one.
+     */
+    public static String visitorFileName(String day, String scope, String taxonName) {
+        return "/" + day + "-visitor-" + fileNamePart(scope) + "-" + fileNamePart(taxonName) + ".txt";
+    }
+
+    /** Is this file name (without a folder) a visitor's file of that day? Not a file still being written (tempFileName). */
+    public static boolean isVisitorFileOf(String fileName, String day) {
+        return fileName != null && day != null && fileName.startsWith(day + "-visitor-") && fileName.endsWith(".txt");
+    }
+
+    /** The file exists and was written today (startOfToday: the first millisecond of the server's day): serve it again. */
+    public static boolean visitorFileReusable(boolean isFile, long lastModified, long startOfToday) {
+        return isFile && lastModified >= startOfToday;
+    }
+
+    /**
+     * The name a file is written under until it is complete ("/tmp-<token>-<name>"), then moved to its own name, so
+     * that no request serves half a file. Ends in .txt: the cleanup of the folder removes one left behind.
+     */
+    public static String tempFileName(String fileName, String token) {
+        return "/tmp-" + token + "-" + (fileName.startsWith("/") ? fileName.substring(1) : fileName);
+    }
+
+    /** Visitor files of that day in the folder (0 for a folder that does not exist). */
+    public static int countVisitorFiles(File dir, String day) {
+        String[] names = dir.list();
+        if (names == null) return 0;
+        int n = 0;
+        for (String name : names) if (isVisitorFileOf(name, day)) n++;
+        return n;
+    }
+
+    /** True when no further visitor file is written today. */
+    public static boolean visitorFilesFull(int visitorFilesToday) {
+        return visitorFilesToday >= MAX_VISITOR_FILES_A_DAY;
+    }
+
     private static String fileNamePart(String name) {
         return name == null ? "" : name.replaceAll("[^A-Za-z0-9._-]", "_");
     }
