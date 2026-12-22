@@ -64,6 +64,8 @@ jobs:
         run: python3 tests/unit/test_login_only_where_costly.py
       - name: Enter in the search box opens only a highlighted or exact choice (tests/unit/test_smart_box_enter.py, runs smartBox.js in node)
         run: python3 tests/unit/test_smart_box_enter.py
+      - name: Specimen page links back to the search it was opened from (tests/unit/test_back_to_search.py, runs backToSearch.js in node)
+        run: python3 tests/unit/test_back_to_search.py
       - name: Logo, italics in name lists, Compare images line (tests/unit/test_waiting_items_2026_12_11.py)
         run: python3 -m pip install --quiet pillow && python3 tests/unit/test_waiting_items_2026_12_11.py
       - name: Image auto-pick study, quality measures (tests/unit/test_imagepick_score.py)
