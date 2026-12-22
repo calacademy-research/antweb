@@ -265,7 +265,16 @@ table.tt th.tt_place { color: #556b83; }
 <script>
 // Keep the ticked species of this search across Back and reloads (Brian 2026-12-20: Back lost the three Anochetus).
 (function () {
-  var key = "tt_ticks:" + location.pathname + location.search;
+  // The key is the search, not the address (2026-12-21): the list opened from the form and the one "Back to all
+  // species of the search" opens are the same search with the parameters in another order. So: the parameters
+  // without the view's own (SearchLinks.VIEW_PARAMS) and without empty ones, sorted.
+  var VIEW = ["output", "resultRank", "page", "sorted", "t", "x", "y", "ticked", "ciBack", "mode", "chosen"];
+  var parts = [];
+  try {
+    new URLSearchParams(location.search).forEach(function (v, k) { if (v !== "" && VIEW.indexOf(k) < 0) parts.push(k + "=" + v); });
+  } catch (e) { parts = [location.search]; }
+  parts.sort();
+  var key = "tt_ticks:" + parts.join("&");
   function boxes() { return document.querySelectorAll('#taxon_table input[name="chosen"]'); }
   function nameOf(cb) { var td = cb.closest("tr").querySelector("td.tt_name"); return td ? td.textContent.replace(/\s+/g, " ").trim() : ""; }
   function save() {
