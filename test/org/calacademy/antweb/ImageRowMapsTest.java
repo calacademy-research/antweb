@@ -184,4 +184,49 @@ public class ImageRowMapsTest extends TestCase {
         images.put("h1", h);
         assertEquals("casent0101", ImageRowMaps.rowCode(images));
     }
+
+    // 2026-12-22: a small place (Mayotte) is the view of every map of the page; a large one keeps the fit of the points.
+
+    public void testSmallPlaceGivesOneViewForThePage() {
+        // stored as "west lon, south lat, east lon, north lat"
+        double[] v = ImageRowMaps.placeView("45.0, -13.01, 45.31, -12.63");
+        assertNotNull(v);
+        assertEquals(-13.01, v[0], 1e-9);   // south
+        assertEquals(45.0, v[1], 1e-9);     // west
+        assertEquals(-12.63, v[2], 1e-9);   // north
+        assertEquals(45.31, v[3], 1e-9);    // east
+        assertEquals("[[-13.01,45.0],[-12.63,45.31]]", ImageRowMaps.placeViewJson("45.0, -13.01, 45.31, -12.63"));
+        assertEquals("[[-13.01,45.0],[-12.63,45.31]]", ImageRowMaps.placeViewJson("(45.0 -13.01 45.31 -12.63)"));
+    }
+
+    public void testLargePlaceKeepsTheFitOfItsPoints() {
+        assertEquals(8.0, ImageRowMaps.SMALL_PLACE_MAX_DEGREES, 0);
+        assertNull("Madagascar: 13.7 degrees of latitude", ImageRowMaps.placeView("43.2, -25.6, 50.5, -11.9"));
+        assertNull("wide: 9 degrees of longitude", ImageRowMaps.placeView("10, 0, 19, 2"));
+        assertNotNull("8 degrees is still small", ImageRowMaps.placeView("10, 0, 18, 8"));
+        assertNull(ImageRowMaps.placeView("10, 0, 18, 8.01"));
+        assertNull(ImageRowMaps.placeViewJson("43.2, -25.6, 50.5, -11.9"));
+    }
+
+    public void testNoViewWithoutAUsableBox() {
+        assertNull(ImageRowMaps.placeView(null));
+        assertNull(ImageRowMaps.placeView(""));
+        assertNull(ImageRowMaps.placeView("null"));
+        assertNull(ImageRowMaps.placeView("0, 0, 0, 0"));
+        assertNull(ImageRowMaps.placeView("45.0, -13.01, 45.31"));
+        assertNull(ImageRowMaps.placeView("45.0, -13.01, 45.31, north"));
+        assertNull("south above north", ImageRowMaps.placeView("45.0, -12.63, 45.31, -13.01"));
+        assertNull("latitude out of range", ImageRowMaps.placeView("45.0, -91, 45.31, -89"));
+        assertNull("across longitude 180 (Fiji): the points' own fit", ImageRowMaps.placeView("174.8662, -21.0171, -178.2032, -12.4662"));
+    }
+
+    public void testTheBoxIsThePlacesStoredOne() {
+        org.calacademy.antweb.geolocale.Geolocale mayotte = new org.calacademy.antweb.geolocale.Geolocale();
+        mayotte.setBoundingBox("44.0, -14.0, 46.0, -12.0");
+        assertEquals("44.0, -14.0, 46.0, -12.0", ImageRowMaps.placeBox(mayotte));
+        mayotte.setBoundingBoxFixed("45.0, -13.01, 45.31, -12.63");   // the one typed on Edit Geolocale wins
+        assertEquals("45.0, -13.01, 45.31, -12.63", ImageRowMaps.placeBox(mayotte));
+        assertNull("a bioregion has no stored box", ImageRowMaps.placeBox(new org.calacademy.antweb.geolocale.Bioregion()));
+        assertNull(ImageRowMaps.placeBox(null));
+    }
 }
