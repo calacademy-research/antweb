@@ -2597,6 +2597,11 @@ def test_views_of_ticked_species_lead_back_to_the_whole_search(desktop):
         # Staging 2026-12-21 (verifier): the link back writes the same search with its parameters in another order,
         # and the ticks, stored under the page's address, were gone on the first return
         assert page.locator('#taxon_table input[name="chosen"]:checked').count() == 2, "the ticks were lost on the way back"
+        # Staging 2026-12-22 (visitor): coming back from Compare images after "This search only" the address carries
+        # imagesFrom=search (the tool bar keeps it between the views); the ticks are those of the same search
+        page.goto(page.url + "&imagesFrom=search", wait_until="domcontentloaded")
+        assert page.locator('#taxon_table input[name="chosen"]').count() == all_rows
+        assert page.locator('#taxon_table input[name="chosen"]:checked').count() == 2, "the ticks were lost with imagesFrom=search"
     finally:
         page.close()
 
