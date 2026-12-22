@@ -34,13 +34,13 @@ public class NotFoundTest extends TestCase {
         assertFalse(body, body.toLowerCase().contains("overview"));
     }
 
+    static final String ANTCAT = " If it is a name no longer in use, AntCat may list it: <a id=\"not_found_antcat\" href=\"https://www.antcat.org/catalog/search?qq=";
+
     /** A user, 2026-12-21: an old name that AntWeb has no row for answered only "no name in database". A text that
      *  reads as a name gets a link to AntCat's search for it; a code or other text does not. */
     public void testANameAntWebDoesNotHaveLinksToAntCatsSearch() {
         String s = NotFound.name("Ochetellus itoi abbotti");
-        assertTrue(s, s.startsWith("Nothing in AntWeb matches Ochetellus itoi abbotti."));
-        assertTrue(s, s.contains("<a id=\"not_found_antcat\" href=\"https://www.antcat.org/catalog/search?qq=Ochetellus+itoi+abbotti\">"));
-        assertTrue(s, s.contains("AntCat"));
+        assertEquals("AntWeb has no taxon named Ochetellus itoi abbotti." + ANTCAT + "Ochetellus+itoi+abbotti\">search AntCat for Ochetellus itoi abbotti</a>.", s);
         assertEquals("Nothing in AntWeb matches casent 99x.", NotFound.name("casent 99x"));
         assertEquals("Nothing in AntWeb matches a&lt;b&gt; c.", NotFound.name("a<b> c"));
         assertEquals(NotFound.nothing(""), NotFound.name(null));
@@ -49,8 +49,8 @@ public class NotFoundTest extends TestCase {
     /** 2026-12-21 (visitor view, C17): description.do?genus=zzqxnonsense&rank=genus showed the raw line "Taxon not
      *  found for family:null subfamily:null genus:zzqxnonsense ..." on a page without heading or links. */
     public void testAMissingTaxonIsNamedInPlainWords() {
-        assertEquals("Taxon not found: AntWeb has no taxon named Zzqxnonsense.", NotFound.taxon("zzqxnonsense"));
-        assertEquals("Taxon not found: AntWeb has no taxon named Mystrium &lt;x&gt;.", NotFound.taxon(" mystrium <x> "));
+        assertEquals("AntWeb has no taxon named Zzqxnonsense." + ANTCAT + "Zzqxnonsense\">search AntCat for Zzqxnonsense</a>.", NotFound.taxon("zzqxnonsense"));
+        assertEquals("AntWeb has no taxon named Mystrium &lt;x&gt;.", NotFound.taxon(" mystrium <x> "));
         assertEquals("Taxon not found.", NotFound.taxon(null));
         assertEquals("Taxon not found.", NotFound.taxon("  "));
         assertEquals("Mystrium zzz", NotFound.taxonTyped(null, "mystrium", "zzz", null, "ignored"));
@@ -58,5 +58,17 @@ public class NotFoundTest extends TestCase {
         assertEquals("Camponotus hova radamae", NotFound.taxonTyped("formicinae", "camponotus", "hova", "radamae", null));
         assertEquals("Some name", NotFound.taxonTyped(null, null, null, null, "some name"));
         assertEquals("", NotFound.taxonTyped(null, "null", "", null, null));
+    }
+
+    /** 2026-12-22: the page of a taxon AntWeb does not have said it twice ("Taxon not found: AntWeb has no taxon
+     *  named Zzzus qqqus. Nothing in AntWeb matches Zzzus qqqus. If it is ..."). One sentence, the same from the
+     *  taxon pages, the field guide and the search box: the name once, then AntCat's search. */
+    public void testATaxonNotFoundIsSaidOnceAndTheSameEverywhere() {
+        String taxon = NotFound.taxon("Zzzus qqqus");
+        assertEquals("AntWeb has no taxon named Zzzus qqqus." + ANTCAT + "Zzzus+qqqus\">search AntCat for Zzzus qqqus</a>.", taxon);
+        assertEquals(taxon, NotFound.name("zzzus  qqqus"));
+        assertEquals(taxon, NotFound.taxon(NotFound.taxonTyped(null, "zzzus", "qqqus", null, null)));
+        assertFalse(taxon, taxon.contains("Taxon not found") || taxon.contains("Nothing in AntWeb matches"));
+        assertEquals(3, taxon.split("Zzzus qqqus", -1).length - 1);   // the sentence, AntCat's link text; the address has Zzzus+qqqus
     }
 }
