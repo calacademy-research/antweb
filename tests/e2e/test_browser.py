@@ -1054,6 +1054,30 @@ def test_place_images_tab_map_fills_its_tile_at_400px(browser):
         ctx.close()
 
 
+def test_place_images_tab_small_place_is_the_view_of_every_map(desktop):
+    # 2026-12-22: Mayotte (40 km) was tiny in open sea at zoom 8. A small place's own box is the view of every map of
+    # the page, so the rows compare at a glance; smallMap.js leaves Leaflet's map on its box (box._antwebMap).
+    page = _open_settled(desktop, MAYOTTE_IMAGES_TAB + "&fourth=map")
+    try:
+        page.wait_for_function(
+            "() => [...document.querySelectorAll('.row_map')].filter(m => m._antwebMap && m._antwebMap.getZoom() !== undefined).length >= 2",
+            timeout=60000)
+        page.wait_for_timeout(500)   # the fit after layout
+        views = page.evaluate("""() => [...document.querySelectorAll('.row_map')].filter(m => m._antwebMap).map(m => {
+            const c = m._antwebMap.getCenter();
+            return {lat: Math.round(c.lat * 1000) / 1000, lng: Math.round(c.lng * 1000) / 1000, zoom: m._antwebMap.getZoom()}; })""")
+        assert len(views) >= 2, views
+        keys = [(v["lat"], v["lng"], v["zoom"]) for v in views]
+        common = max(set(keys), key=keys.count)
+        # a species with a place outside the island's box has a wider view of its own; the others share one
+        assert keys.count(common) >= 2, "no two maps of the page have the same centre and zoom: " + str(views)
+        assert common[2] > 8, "Mayotte's maps are no closer than before: " + str(views)
+        assert common[2] <= 11, "closer than the cap: " + str(views)
+        assert not _unexpected(page.errors), page.errors
+    finally:
+        page.close()
+
+
 def test_place_images_tab_map_of_specimen(desktop):
     page = desktop.new_page()
     errors = []
