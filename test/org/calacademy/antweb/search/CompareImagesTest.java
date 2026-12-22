@@ -445,4 +445,108 @@ public class CompareImagesTest extends TestCase {
         Map<String, Object> sp = (Map<String, Object>) data.get("speciesPoints");
         assertEquals(2, ((List<Object>) sp.get("myrmicinaemystrium rogeri")).size());
     }
+
+    // Compare images of a search with a place (Brian Fisher, 2026-12-22, from the page of Mayotte): the species are
+    // those the search finds; their images come from all of AntWeb unless the address says imagesFrom=search.
+    public void testImagesComeFromAllOfAntWebWhenTheSearchHasAPlace() {
+        assertTrue(CompareImages.imagesFromAll(null, true));
+        assertTrue(CompareImages.imagesFromAll("", true));
+        assertTrue(CompareImages.imagesFromAll("all", true));
+        assertFalse(CompareImages.imagesFromAll("search", true));
+        assertFalse(CompareImages.imagesFromAll(" Search ", true));
+        // a search without a place is not widened, whatever the address says: its specimens are the species' specimens
+        assertFalse(CompareImages.imagesFromAll(null, false));
+        assertFalse(CompareImages.imagesFromAll("all", false));
+    }
+
+    public void testASearchHasAPlaceWhenAPlaceFieldIsFilled() {
+        org.calacademy.antweb.search.AdvancedSearch s = new org.calacademy.antweb.search.AdvancedSearch();
+        assertFalse(s.hasPlaceCriteria());
+        s.setGenus("anochetus");
+        assertFalse(s.hasPlaceCriteria());
+        s.setCountry("Mayotte");
+        assertTrue(s.hasPlaceCriteria());
+        for (String field : new String[] {"adm1", "adm2", "bioregion", "places", "region", "subregion"}) {
+            s = new org.calacademy.antweb.search.AdvancedSearch();
+            if ("adm1".equals(field)) s.setAdm1("Toliara");
+            if ("adm2".equals(field)) s.setAdm2("Marin");
+            if ("bioregion".equals(field)) s.setBioregion("Malagasy");
+            if ("places".equals(field)) s.setPlaces("Comoros\nMayotte");
+            if ("region".equals(field)) s.setRegion("Africa");
+            if ("subregion".equals(field)) s.setSubregion("Eastern Africa");
+            assertTrue(field, s.hasPlaceCriteria());
+        }
+        s = new org.calacademy.antweb.search.AdvancedSearch();
+        s.setCountry("  ");
+        assertFalse(s.hasPlaceCriteria());
+    }
+
+    /** The species of a search with the imaged specimens each has in all of AntWeb: {genus, species, subspecies, count, taxon name}. */
+    private static List<String[]> speciesRows() {
+        return Arrays.asList(
+            new String[] {"anochetus", "grandidieri", null, "12", "ponerinaeanochetus grandidieri"},
+            new String[] {"anochetus", "madagascarensis", null, "7", "ponerinaeanochetus madagascarensis"},
+            new String[] {"anochetus", "pattersoni", null, "0", "ponerinaeanochetus pattersoni"},   // no image anywhere
+            new String[] {"pheidole", "megacephala", null, "40", "myrmicinaepheidole megacephala"},
+            new String[] {"pheidole", "megacephala", "scabrior", "3", "myrmicinaepheidole megacephala scabrior"},
+            new String[] {"pheidole", "(indet)", null, "900", "myrmicinaepheidole (indet)"});
+    }
+
+    public void testSpeciesAreCountedByTheirImagesAnywhere() {
+        // a species and its subspecies count once; a species without an image anywhere does not count
+        assertEquals(4, CompareImages.imagedSpecies(speciesRows()));
+        assertEquals(0, CompareImages.imagedSpecies(null));
+    }
+
+    public void testOnlyNamedSpeciesAreWidened() {
+        // "(indet)" is every unidentified specimen of the genus in AntWeb: its images stay those of the search
+        assertEquals(Arrays.asList("ponerinaeanochetus grandidieri", "ponerinaeanochetus madagascarensis",
+            "myrmicinaepheidole megacephala", "myrmicinaepheidole megacephala scabrior"), CompareImages.widenNames(speciesRows()));
+        assertEquals("'a b', 'o''neil x'", CompareImages.quotedNames(Arrays.asList("a b", "o'neil x")));
+        assertEquals("''", CompareImages.quotedNames(java.util.Collections.emptyList()));
+    }
+
+    @SuppressWarnings("unchecked")
+    public void testSpecimensOfTheSearchAreMarkedAmongThoseOfAllAntWeb() {
+        CompareImages c = new CompareImages(null);
+        // the search (Mayotte) found one imaged specimen; the widened read adds two from elsewhere
+        c.add("casent0000001", "anochetus", "grandidieri", null, "worker", "", "", "Mayotte", "h", 1);
+        java.util.Set<String> ofSearch = new java.util.HashSet<>(c.codes());
+        c.add("casent0000001", "anochetus", "grandidieri", null, "worker", "", "", "Mayotte", "h", 1);   // read again: counted once
+        c.add("casent0000002", "anochetus", "grandidieri", null, "worker", "", "", "Madagascar", "h", 1);
+        c.add("casent0000003", "anochetus", "grandidieri", null, "queen", "", "holotype", "Madagascar", "h", 1);
+        c.setInSearch(ofSearch);
+        c.setImagesFrom("all");
+        assertEquals(3, c.imageCount());
+        Map<String, Object> data = new Gson().fromJson(c.toJson(), Map.class);
+        assertEquals("all", data.get("imagesFrom"));
+        List<Map<String, Object>> specimens = (List<Map<String, Object>>) ((List<Map<String, Object>>) data.get("columns")).get(0).get("specimens");
+        assertEquals(3, specimens.size());
+        for (Map<String, Object> s : specimens)
+            assertEquals(s.get("code") + "", "casent0000001".equals(s.get("code")), s.get("inSearch"));
+    }
+
+    @SuppressWarnings("unchecked")
+    public void testASearchWithoutAPlaceSaysNothingAboutWhereImagesComeFrom() {
+        CompareImages c = new CompareImages(null);
+        c.add("casent0000001", "anochetus", "grandidieri", null, "worker", "", "", "Mayotte", "h", 1);
+        Map<String, Object> data = new Gson().fromJson(c.toJson(), Map.class);
+        assertFalse(data.containsKey("imagesFrom"));
+        Map<String, Object> s = ((List<Map<String, Object>>) ((List<Map<String, Object>>) data.get("columns")).get(0).get("specimens")).get(0);
+        assertFalse(s.containsKey("inSearch"));
+    }
+
+    @SuppressWarnings("unchecked")
+    public void testTheChooserOfAllAntWebListsSpeciesWithImagesAnywhere() {
+        CompareImages c = new CompareImages(null);
+        c.setImagesFrom("all");
+        c.setChooser(speciesRows());
+        Map<String, Object> data = new Gson().fromJson(c.toJson(), Map.class);
+        List<Map<String, Object>> chooser = (List<Map<String, Object>>) data.get("chooser");
+        java.util.Set<String> names = new java.util.HashSet<>();
+        for (Map<String, Object> m : chooser) names.add((String) m.get("name"));
+        assertFalse("a species without an image is not offered", names.contains("Anochetus pattersoni"));
+        assertTrue(names.contains("Anochetus grandidieri"));
+        assertEquals("all", data.get("imagesFrom"));
+    }
 }
