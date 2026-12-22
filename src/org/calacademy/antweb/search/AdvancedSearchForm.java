@@ -69,6 +69,7 @@ public class AdvancedSearchForm extends TaxaFromSearchForm {
     String bioregion;
 
     String typeDesignation;
+    String typeOf;   // "Type of (protonym)" (2026-12-21, TypeOf)
     String localityName;
     String localityCode;
     String places;   // the box of place names (2026-12-11)
@@ -188,6 +189,7 @@ public class AdvancedSearchForm extends TaxaFromSearchForm {
 		bioregion = null;
 		adm1 = null;
 		typeDesignation = null;
+		typeOf = null;
 		localityName = null;
 		localityCode = null;
 		places = null;
@@ -524,6 +526,13 @@ public class AdvancedSearchForm extends TaxaFromSearchForm {
     }
     public void setTypeDesignation(String typeDesignation) {
         this.typeDesignation = typeDesignation;
+    }
+
+    public String getTypeOf() {
+		return this.typeOf;
+    }
+    public void setTypeOf(String typeOf) {
+        this.typeOf = typeOf;
     }
  
 	/**

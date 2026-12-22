@@ -241,6 +241,12 @@ if (sortedBy == null) {
     int srFirst = request.getAttribute("specimenReportFirst") instanceof Integer ? (Integer) request.getAttribute("specimenReportFirst") : 0;
     int srNumberOffset = request.getAttribute("specimenReportNumberOffset") instanceof Integer ? (Integer) request.getAttribute("specimenReportNumberOffset") : 0;
 
+    // A type search (2026-12-21, Brian Fisher; TypeOf): each row has a line with its Protonym, its full Type status and
+    // its Current valid name. From the request's own parameters, never the session.
+    String srTypeOf = request.getParameter("typeOf");
+    boolean srTypeSearch = isAdvancedSearchPage
+        && org.calacademy.antweb.search.TypeOf.isTypeSearch(request.getParameter("types"), request.getParameter("type"), srTypeOf);
+
     // To avoid ConcurrentModificationException
     ArrayList<Taxon> specimenReportTaxa = taxon.getChildren();
     int specimenReportTaxaSize = specimenReportTaxa.size();
@@ -419,12 +425,19 @@ if (sortedBy == null) {
                         <span class="<%= ("bioregion".equals(sortedBy) ? "sorted_by" : "") %>">Bioregion: <% if (!Utility.isBlank(((Specimen) thisChild).getBioregion())) { %><%= Html.esc(((Specimen) thisChild).getBioregion()) %><% } %></span><br />
                     </div>
                     <div class="sd_subdata_items">
-                        <span class="<%= ("type".equals(sortedBy) ? "sorted_by" : "") %>">Type Status: <% if (thisChild.getTypeStatus() != null && !"".equals(thisChild.getTypeStatus())) { %><img style="top:1px;position:relative;" src="<%= AntwebProps.getDomainApp() %>/image/has_type_status_icon.png"><% } %> <%= Html.esc(Utility.notBlankValue(thisChild.getTypeStatus())) %></span><br />
+                        <% if (!srTypeSearch) { %><span class="<%= ("type".equals(sortedBy) ? "sorted_by" : "") %>">Type Status: <% if (thisChild.getTypeStatus() != null && !"".equals(thisChild.getTypeStatus())) { %><img style="top:1px;position:relative;" src="<%= AntwebProps.getDomainApp() %>/image/has_type_status_icon.png"><% } %> <%= Html.esc(Utility.notBlankValue(thisChild.getTypeStatus())) %></span><br /><% } %>
                         <% // A.log("specimenReport.jsp sortedBy:" + sortedBy); %>
                         <span class="<%= ("lifestage".equals(sortedBy) ? "sorted_by" : "") %>">Life Stage: <%= Html.esc(Utility.notBlankValue(new Formatter().capitalizeFirstLetter((String) thisChild.getLifeStage()))) %></span><br />
                         <span class="<%= ("caste".equals(sortedBy) ? "sorted_by" : "") %>">Caste: <%= Html.esc(Utility.notBlankValue(new Formatter().capitalizeFirstLetter((String) thisChild.getCaste()))) %></span><br />
                         <span class="<%= ("caste".equals(sortedBy) ? "sorted_by" : "") %>">Subcaste: <%= Html.esc(Utility.notBlankValue(new Formatter().capitalizeFirstLetter((String) thisChild.getSubcaste()))) %></span><br />
                     </div>
+                 <% if (srTypeSearch) { %>
+                    <div class="sd_type_line" style="clear:both; display:flex; flex-wrap:wrap; gap:2px 24px; padding:3px 0 0;">
+                        <span class="sd_protonym" style="flex:1 1 220px;">Protonym: <%= Html.esc(org.calacademy.antweb.search.TypeOf.protonym(thisChild.getTypeStatus(), srTypeOf, thisChild.getTaxonName())) %></span>
+                        <span class="sd_type_status <%= ("type".equals(sortedBy) ? "sorted_by" : "") %>" style="flex:2 1 320px;">Type status: <% if (thisChild.getTypeStatus() != null && !"".equals(thisChild.getTypeStatus())) { %><img style="top:1px;position:relative;" src="<%= AntwebProps.getDomainApp() %>/image/has_type_status_icon.png" alt=""><% } %> <%= Html.esc(Utility.notBlankValue(thisChild.getTypeStatus())) %></span>
+                        <span class="sd_current_valid" style="flex:1 1 220px;">Current valid name: <%= org.calacademy.antweb.search.TypeOf.currentValidLink(thisChild.getTaxonName(), thisChild.getStatus()) %></span>
+                    </div>
+                 <% } %>
                 </div>
                    <% } // "specimen".equals(thisChild.getRank() %>
 

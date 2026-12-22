@@ -242,7 +242,8 @@ def test_low_public_pages_findings(sources):
     assert 'message = message + "execute() "' not in locality and 'message += " isBot:"' not in locality, "F12"
     assert 'message += "  No upload in process.  RequestInfo:"' not in collection, "F12"
     assert 'message = "Bad rank:" + Html.esc(rank);' in browse, "F12"
-    assert "Login.MUST_LOGIN_MESSAGE" not in browse and "Check.loginForFeature(request)" in browse, "F15"
+    # F15: the comparisons asked for a login with the explained log-in page; open to visitors since 2026-12-22 (VisitorLimits)
+    assert "Login.MUST_LOGIN_MESSAGE" not in browse and "VisitorLimits.limit(" in browse, "F15"
     site_nav = read(os.path.join(ROOT, "web/common/siteNav.jsp"))
     assert re.search(r'^\s*\|\| \(uri\.contains\("login\.jsp"\)\)', site_nav, re.M), \
         "F15: the log-in page has a Change View menu (its links drop name= of the page asked for)"

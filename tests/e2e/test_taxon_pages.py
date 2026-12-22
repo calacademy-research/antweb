@@ -264,10 +264,10 @@ def test_autocomplete_suggests_names():
 # ---------- unknown names and bad parameters (current answers, pinned) ----------
 
 @pytest.mark.parametrize("path, expected", [
-    ("/description.do?genus=zzznotagenus&rank=genus", "Taxon not found"),
-    ("/browse.do?genus=zzznotagenus&rank=genus", "Taxon not found"),
-    ("/images.do?genus=zzznotagenus&rank=genus", "Taxon not found"),
-    ("/description.do?taxonName=zzznotataxon", "Nothing in AntWeb matches zzznotataxon."),
+    ("/description.do?genus=zzznotagenus&rank=genus", "AntWeb has no taxon named Zzznotagenus."),
+    ("/browse.do?genus=zzznotagenus&rank=genus", "AntWeb has no taxon named Zzznotagenus."),
+    ("/images.do?genus=zzznotagenus&rank=genus", "AntWeb has no taxon named Zzznotagenus."),
+    ("/description.do?taxonName=zzznotataxon", "AntWeb has no taxon named Zzznotataxon."),
     ("/description.do?genus=camponotus&rank=specimen", "Description.do requests are for taxa, not specimens."),
     ("/description.do?genus=camponotus&rank=zzbadrank", "Bad rank:zzbadrank"),
     ("/description.do?project=allantwebants", "Taxon not found."),

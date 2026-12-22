@@ -126,6 +126,8 @@ function changeView(newView, linkParams, showRank) {
 </div>
 
 <div id="page_data">
+<%-- a visitor without a login gets the first 200, and the page says so (util.VisitorLimits, 2026-12-22) --%>
+<%@ include file="/common/visitorLimitNote.jsp" %>
 
 <form onsubmit="return false;">
 

@@ -156,7 +156,10 @@ public final class SearchAction extends DispatchAction {
         // What was searched, said under the heading of every result view (web/search/searchSummary.jsp, 2026-12-21).
         request.setAttribute("searchSummaryLine", AdvancedSearchAction.getSearchLine(searchParameters));
         // Hints for a search that finds nothing (web/search/searchNoResults.jsp): a year as a date, a collector's initials.
-        request.setAttribute("searchHints", SearchHints.of(searchParameters));
+        java.util.List<String> searchHints = SearchHints.of(searchParameters);
+        // an old name in the taxon name box: its specimens are filed under the current valid name (a user, 2026-12-21)
+        searchHints.addAll(SearchHints.oldNames(searchParameters.getName(), org.calacademy.antweb.util.TaxonMgr::getOldName));
+        request.setAttribute("searchHints", searchHints);
         return doAdvancedSearch(searchParameters, resultRank, output, request, response, mapping);
     }
 
@@ -188,9 +191,23 @@ public final class SearchAction extends DispatchAction {
           return doPagedSpecimenSearch(searchParameters, request, mapping);
         }
         if (Output.FIELD_GUIDE.equals(output)) return doFieldGuide(searchParameters, request, mapping);
-        if (Output.DOWNLOAD.equals(output)) {   // logged-in users only, as the old Download Data box (getSearchList.do)
-            ActionForward loginNeeded = Check.loginForFeature(request); if (loginNeeded != null) return loginNeeded;
-            if (!ResultRank.isTaxonRank(resultRank)) return doDownloadSpecimens(searchParameters, request, response, mapping);
+        if (Output.DOWNLOAD.equals(output)) {
+            // Open to every visitor since 2026-12-22 (Brian Fisher, 21 Dec 2026: a login only where a tool is costly), at
+            // the cap of VisitorLimits.downloadCap; visitors without a login a few at a time, as the other searches
+            // that are not paged.
+            if (!ResultRank.isTaxonRank(resultRank)) {
+                boolean acquired = false;
+                if (LoginMgr.getAccessLogin(request) == null) {
+                    acquired = s_fullSearchLimiter.tryAcquire();
+                    if (!acquired) return HttpUtil.sendMessage(request, mapping,
+                        "Too many searches of this kind are running. Please try again in a minute, or log in.");
+                }
+                try {
+                    return doDownloadSpecimens(searchParameters, request, response, mapping);
+                } finally {
+                    if (acquired) s_fullSearchLimiter.release();
+                }
+            }
             // a list by species, genus or subfamily: its table, from the full search below
         }
         if (Output.COMPARE_IMAGES.equals(output) || Output.VIEW_IMAGES.equals(output)) {
@@ -420,7 +437,12 @@ public final class SearchAction extends DispatchAction {
             DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "mediumConPool");
             connection = DBUtil.getConnection(dataSource, dbMethodName);
             AdvancedSearch search = searchAction.buildSearch(connection, searchParameters);
-            compare = view ? search.viewImages(SearchPaging.pageFromParam(request.getParameter("page"))) : search.compareImages(SearchPaging.pageFromParam(request.getParameter("page")));
+            // Images from (2026-12-22): all of AntWeb for the species of a search with a place, or imagesFrom=search
+            String imagesFrom = request.getParameter(CompareImages.IMAGES_FROM);
+            int imagesPage = SearchPaging.pageFromParam(request.getParameter("page"));
+            // One per species (View images, 2026-12-22): one=1 in the address; off when it names none
+            boolean one = view && CompareImages.isOne(request.getParameter(CompareImages.ONE));
+            compare = view ? search.viewImages(imagesPage, one, imagesFrom) : search.compareImages(imagesPage, imagesFrom);
             notFound = searchAction.listsNotFound(search);
         } finally {
             DBUtil.close(connection, this, dbMethodName);
@@ -459,14 +481,15 @@ public final class SearchAction extends DispatchAction {
      * Advanced search with Output "download" (2026-12-21, Brian Fisher): the specimen records of THIS search as a
      * tab-delimited file, sent as the answer of the link itself. Before, the Download button opened a popup whose
      * frame (getSearchList.do) read the last search of the visit and wrote a file under web/data/search/ to link. The
-     * rules of that download stay: logged-in users only (checked by the caller), at most DownloadLimits.MAX_RECORDS
-     * specimens (administrators all), in the order of the list (sortBy, sortOrder; the list's own when none is given), the
+     * rules of that download stay, but for the login (open to every visitor since 2026-12-22; the caller lets a few
+     * visitors in at a time): at most DownloadLimits.MAX_RECORDS specimens (administrators all; VisitorLimits.downloadCap), in the order of the list (sortBy, sortOrder; the list's own when none is given), the
      * columns of Specimen.getDataHeader(). Nothing is read from or kept for the next request.
      */
     private ActionForward doDownloadSpecimens(SearchParameters searchParameters, HttpServletRequest request,
                                               HttpServletResponse response, ActionMapping mapping) throws SearchException, SQLException, IOException {
         Date startTime = new Date();
-        int cap = DownloadLimits.capFor(LoginMgr.isAdmin(LoginMgr.getAccessLogin(request)));
+        Login downloadLogin = LoginMgr.getAccessLogin(request);
+        int cap = org.calacademy.antweb.util.VisitorLimits.downloadCap(downloadLogin != null, LoginMgr.isAdmin(downloadLogin));
         AdvancedSearchAction searchAction = new AdvancedSearchAction();
         searchAction.setServlet(servlet);
         int matching = 0;
@@ -484,10 +507,13 @@ public final class SearchAction extends DispatchAction {
             // the search has run: from here on the answer is the file
             startFile(response, downloadFileName("specimens"));
             java.io.PrintWriter writer = response.getWriter();
-            writer.write(Specimen.getDataHeader() + "\n");
+            // a type search (2026-12-21): two more columns at the end, as its rows show them (TypeOf)
+            boolean typeSearch = TypeOf.isTypeSearch(searchParameters.getTypes(), searchParameters.getTypeDesignation(), searchParameters.getTypeOf());
+            writer.write(Specimen.getDataHeader() + (typeSearch ? TypeOf.DOWNLOAD_HEADER : "") + "\n");
             for (String code : codes) {
                 Specimen specimen = new Specimen(code, null, connection, false);   // without its images
-                writer.write(specimen.getData(connection) + "\n");
+                writer.write(specimen.getData(connection)
+                    + (typeSearch ? TypeOf.downloadColumns(specimen.getTypeStatus(), searchParameters.getTypeOf(), specimen.getTaxonName(), specimen.getStatus()) : "") + "\n");
                 ++written;
             }
         } finally {

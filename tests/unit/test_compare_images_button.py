@@ -103,5 +103,23 @@ class CompareImagesButtonTest(unittest.TestCase):
         for name in re.findall(r'"(\w+)"', view):
             self.assertIn('"%s"' % name, script, "view parameter %s is part of the key" % name)
 
+    def test_ticks_survive_the_images_from_switch(self):
+        """2026-12-22 (visitor on staging): tick three species, Compare images, "This search only", "Back to all
+        species of the search": nothing was ticked. The tool bar keeps imagesFrom between the views (it is not one of
+        SearchLinks.VIEW_PARAMS), so the address coming back carries imagesFrom=search and the key differed. The key
+        leaves out the parameters that only say how a view shows things."""
+        taxon = read("web/search/advancedSearchResultsByTaxon-body.jsp")
+        script = taxon[taxon.index("// Keep the ticked species"):]
+        script = script[:script.index("</script>")]
+        shown = re.search(r"var SHOWN = \[([^\]]*)\]", script)
+        self.assertIsNotNone(shown, "the key has a list of parameters that only say how a view shows things")
+        names = re.findall(r'"(\w+)"', shown.group(1))
+        for name in ("imagesFrom", "fourth", "imgView"):
+            self.assertIn(name, names)
+        self.assertRegex(script, r"SHOWN\.indexOf\(k\) < 0")
+        links = read("src/org/calacademy/antweb/search/SearchLinks.java")
+        view = re.search(r"VIEW_PARAMS = Set\.of\(([^)]*)\)", links).group(1)
+        self.assertNotIn('"imagesFrom"', view, "the tool bar keeps imagesFrom between the views")
+
 if __name__ == "__main__":
     unittest.main()

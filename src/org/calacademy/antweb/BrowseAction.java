@@ -30,11 +30,12 @@ import org.apache.commons.logging.LogFactory;
  * the view (StatusSet.getStatusSet; ListView for the genus rows of a subfamily and the genus page's line; the view Not
  * curated of a genus, home.PlaceGenusCurationDb), the
  * not-recorded notice and indet line (PlaceTaxonNotes), images,
- * children and map. Comparisons need a log-in (Check.loginForFeature); for visitors not logged in, two of each kind
- * run at a time (ConcurrencyLimiter). Page text is saved and prepared by DescriptionAction. Docs:
+ * children and map. The comparisons (getComparison.do, mapComparison.do) are open to every visitor since 2026-12-22:
+ * a visitor without a login gets the first taxa (util.VisitorLimits), two pages of each kind at a time
+ * (ConcurrencyLimiter); logged-in users get every taxon. Page text is saved and prepared by DescriptionAction. Docs:
  * docs/flows/taxon-pages.md (the full code path), docs/flows/places.md (compare tools), docs/numbers.md rows 38 to
  * 57. Tests: tests/e2e/test_taxon_pages.py, tests/e2e/test_page_content.py, tests/e2e/test_field_guide_compare.py,
- * tests/e2e/test_login_needed.py.
+ * tests/e2e/test_login_needed.py, tests/unit/test_login_only_where_costly.py.
  */
 public class BrowseAction extends DescriptionAction {
 
@@ -224,14 +225,10 @@ public class BrowseAction extends DescriptionAction {
         } else if ("description".equals(cacheType)) {   // Nov 13, 2013
            isCachable = false;
         }
-        if ("mapComparison".equals(cacheType)
-         || "getComparison".equals(cacheType)
-           ) {
-            if (accessLogin == null) {
-              // The explained log-in page with return, as for field guides (2026-10-26, finding F15).
-              ActionForward loginNeeded = Check.loginForFeature(request); if (loginNeeded != null) return loginNeeded;
-            }
-        }
+        // getComparison.do (Overview of all species) and mapComparison.do (Maps by species) are open to every visitor
+        // since 2026-12-22 (Brian Fisher, 21 Dec 2026: a login only where a tool is costly): a visitor without a login
+        // gets the first taxa and a line that says so (util.VisitorLimits, below), a few such pages at a time.
+        boolean comparison = "mapComparison".equals(cacheType) || "getComparison".equals(cacheType);
 
         boolean getChildImages = false;
         boolean getChildMaps = false;
@@ -354,7 +351,9 @@ public class BrowseAction extends DescriptionAction {
 		  if (taxon == null) {
 			  // the not-found page: title, plain sentence, links (2026-12-21)
 			  String typedTaxon = NotFound.taxonTyped(request.getParameter("subfamily"), request.getParameter("genus"), request.getParameter("species"), request.getParameter("subspecies"), request.getParameter("name"));
-			  return NotFound.forward(request, mapping, NotFound.taxon(typedTaxon), typedTaxon);
+			  // One sentence (2026-12-22): the name, AntCat's search for an old name, the close names.
+			  message = NotFound.withSuggestions(NotFound.taxon(typedTaxon), typedTaxon);
+			  return NotFound.forward(request, mapping, message, typedTaxon);
 		  }
 
           if (!Status.VALID.equals(taxon.getStatus()) && Project.WORLDANTS.equals(overview.getName())) {
@@ -505,7 +504,9 @@ public class BrowseAction extends DescriptionAction {
 			boolean placeOnly = "true".equals(request.getParameter(ImagesAnywhere.PLACE_ONLY));
 			if (imagesFromAnywhere) global = !placeOnly;
 
-			taxon.setChildren(connection, overview, statusSet, getChildImages, getChildMaps, caste, global, subgenus);
+			// A visitor's maps are read after the cut, for the taxa shown only (VisitorLimits).
+			boolean mapsAfterCut = comparison && getChildMaps && VisitorLimits.capFor(accessLogin != null) > 0;
+			taxon.setChildren(connection, overview, statusSet, getChildImages, getChildMaps && !mapsAfterCut, caste, global, subgenus);
 			// 2026-11-02: the Fossil button only when the children of the list have fossil names here (one EXISTS query)
 			if (!global && !taxon.isSpeciesOrSubspecies()) {
 			  ListView.setHasFossil(request, connection, overview, Rank.getNextRank(taxon.getRank()),
@@ -557,6 +558,15 @@ public class BrowseAction extends DescriptionAction {
 			  request.setAttribute("imagesPlaceOnly", placeOnly);
 			  request.setAttribute("imagesFromPhrase", ImagesAnywhere.fromPhrase(overview));
 			  if (!placeOnly) request.setAttribute("imagesPlaceCodes", taxon.getPlaceCodes());
+			}
+
+			if (comparison) {
+			  taxon.setChildren(VisitorLimits.limit(taxon.getChildren(), accessLogin != null, VisitorLimits.TAXON,
+			      Rank.getPluralRank(Rank.getNextRank(taxon.getRank())),
+			      "mapComparison".equals(cacheType) ? VisitorLimits.MAPS : VisitorLimits.OVERVIEW, request::setAttribute));
+			  if (mapsAfterCut && overview instanceof LocalityOverview && taxon.getChildren() != null) {
+			    for (Taxon child : taxon.getChildren()) child.setMap(new Map(child, (LocalityOverview) overview, connection));
+			  }
 			}
 
             if (logTimes) A.log("execute() childrenSize:" + taxon.getChildren().size());
@@ -644,7 +654,7 @@ We are showin the full map of ponerinae for every adm1.
             if (taxon == null) {
                 // the not-found page (2026-12-21; it said "for overview:<key>" on the bare message page)
                 String typedTaxon = NotFound.taxonTyped(request.getParameter("subfamily"), request.getParameter("genus"), request.getParameter("species"), request.getParameter("subspecies"), request.getParameter("name"));
-                message = NotFound.taxon(typedTaxon);
+                message = NotFound.withSuggestions(NotFound.taxon(typedTaxon), typedTaxon);
                 if (UploadAction.isInUploadProcess()) {
                     // An upload is currently in process.  Request that this process be re-attempted shortly.
                     message += "  A curator is currently in the process of an Upload.  Please try again shortly.";
@@ -740,7 +750,7 @@ We are showin the full map of ponerinae for every adm1.
             A.log("execute() message:" + logMessage);
             LogMgr.appendWebLog("taxonNotFound.txt", logMessage, true);
             String typedTaxon = NotFound.taxonTyped(request.getParameter("subfamily"), request.getParameter("genus"), request.getParameter("species"), request.getParameter("subspecies"), request.getParameter("name"));
-            return NotFound.forward(request, mapping, NotFound.taxon(typedTaxon), typedTaxon);
+            return NotFound.forward(request, mapping, NotFound.withSuggestions(NotFound.taxon(typedTaxon), typedTaxon), typedTaxon);
         } catch (AntwebException e) {
             message = "e:" + Html.esc(e);
         } finally {
@@ -789,6 +799,12 @@ We are showin the full map of ponerinae for every adm1.
 	  try {
 		DataSource dataSource = getDataSource(request, "conPool");
 		connection = DBUtil.getConnection(dataSource, dbMethodName);
+
+		// &matches=names (the search box's line "1,234 more names: show all"; a user, 2026-12-21): the page that lists
+		// every name of the text, also when the text is exactly a name.
+		String typedForList = browseForm.getTaxonName();
+		if ("names".equals(request.getParameter("matches")) && typedForList != null && !typedForList.trim().isEmpty())
+		  return org.calacademy.antweb.search.SmartSearch.answer(typedForList, connection, mapping, request, response, true);
 
 		Taxon fetchTaxon = null;
 		

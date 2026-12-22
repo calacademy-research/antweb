@@ -218,6 +218,15 @@ public final class TaxaPageAction extends AntwebAction {
             if ("false".equals(isImaged)) taxaPage.findUnimaged(connection);
             // 2026-12-21: the species images view without a caste choice counts "imaged" by the same rule as the place page.
             if (withImages && Rank.SPECIES.equals(rank) && Caste.DEFAULT.equals(caste)) taxaPage.findAntImaged(connection);
+            // 2026-12-22 (Brian Fisher, from the page of Mayotte): Shot "All" with fourth=map shows a small map of each
+            // row's species or genus within the place instead of the label; the maps of the page from one query.
+            if (withImages && ImageRowMaps.MAP.equals(ImageRowMaps.fourth(request.getParameter(ImageRowMaps.FOURTH)))) {
+              String rowMapsPlace = ImageRowMaps.placeCondition(overview.getSearchCriteria());
+              if (ImageRowMaps.offered(PageScope.shot(request.getParameter(PageScope.IMG_VIEW)), rank, rowMapsPlace)) {
+                ImageRowMaps.Points rowMaps = ImageRowMaps.load(connection, rank, rowMapsPlace);
+                if (rowMaps != null) request.setAttribute("rowMapsJson", rowMaps.toJson());
+              }
+            }
             // 2026-10-28: the specimens identified to genus only, for the line under the species list (not in All
             // specimen names, which lists those names itself); 2026-11-02: the place's specimens by name (source icons).
             if (Rank.SPECIES.equals(rank)) {

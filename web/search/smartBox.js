@@ -4,6 +4,8 @@
 // what was typed (any case, spaces around ignored). Otherwise the form goes to the server (description.do?taxonName=),
 // which opens an exact match or lists what matches (search/smartResults.jsp). Before, Enter opened the first
 // suggestion: "campon" the genus Camponotus, a partial specimen code the first specimen that starts with it.
+// Names (a user, 2026-12-21): when more match than are shown, the last line of the names says how many more and
+// opens the page that lists them all (an item with more: true; never taken for what was typed).
 // Test: tests/unit/test_smart_box_enter.py (runs this file in node).
 (function () {
     "use strict";
@@ -63,7 +65,8 @@
                     var o = document.createElement("a");
                     o.setAttribute("role", "option");
                     o.id = listId + "_" + items.length;
-                    o.className = "smart_box_item smart_box_" + g.kind;
+                    // "1,234 more names: show all" (it.more): the last line of the names, opens the list of them all
+                    o.className = "smart_box_item " + (it.more ? "smart_box_more" : "smart_box_" + g.kind);
                     if (it.fill) {
                         o.href = "#";
                         o.setAttribute("data-fill", it.fill);
@@ -83,7 +86,7 @@
                     var index = items.length;
                     o.addEventListener("mousemove", function () { if (active !== index) mark(index, true); });
                     list.appendChild(o);
-                    items.push({label: it.label, url: o.href, fill: it.fill, kind: g.kind});
+                    items.push({label: it.label, url: o.href, fill: it.fill, kind: g.kind, more: !!it.more, name: it.name});
                 });
             });
             if (items.length) {
@@ -133,8 +136,9 @@
             // A specimen code also without the spaces it was typed with ("CASENT 0005966", as printed on labels).
             var q = input.value.trim().toLowerCase().replace(/\s+/g, " "), code = q.replace(/ /g, "");
             for (var i = 0; i < items.length; i++) {
-                var label = items[i].label.toLowerCase();
-                if (!items[i].fill && (label === q || (items[i].kind === "code" && label === code))) return items[i];
+                // an old name is shown as "<name>: now <current valid name>"; what may be typed is its name
+                var label = (items[i].name || items[i].label).toLowerCase();
+                if (!items[i].fill && !items[i].more && (label === q || (items[i].kind === "code" && label === code))) return items[i];
             }
             return null;
         }

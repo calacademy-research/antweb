@@ -1,11 +1,11 @@
 """Field guides, the image comparison and the map comparison of a taxon's children (road map step 2;
 docs/flows/places.md, "Field guides" and "Compare tool").
 
-These pages need a login (any login). Anonymous visitors get the explained log-in page (test_login_needed.py;
-the two comparisons since 2026-10-26, finding F15, before that a message asking to log in). Logged in as the
-staging test curator without upload rights (ANTWEB_TEST_NOUPLOAD_USER / _PASSWORD; skipped without them):
-the field guide of a small genus and of a place, the image comparison and the map comparison of the genus
-render. Each link is the one the site shows (the genus page's tools, the place list's Field Guides menu).
+Open to every visitor since 2026-12-22 (a visitor without a login gets the first 200 taxa, util.VisitorLimits:
+test_login_needed.py); until then they needed a login. Here, logged in as the staging test curator without upload
+rights (ANTWEB_TEST_NOUPLOAD_USER / _PASSWORD; skipped without them), every taxon is shown: the field guide of a
+small genus and of a place, the image comparison and the map comparison of the genus render. Each link is the one
+the site shows (the genus page's tools, the place list's Field Guides menu).
 Read-only.
 """
 import pytest

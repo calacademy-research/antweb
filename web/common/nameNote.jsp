@@ -1,6 +1,7 @@
 <%-- The note at the top of a taxon page whose name is not a current name (2026-12-21; until then a small red "Note:
-     Not a Valid Taxon Name" on the Overview tab for all three): a synonym or other old name ("Iridomyrmex humilis is
-     an old name. The current name is Linepithema humile.", linked; the page stays, no redirect), a morphospecies
+     Not a Valid Taxon Name" on the Overview tab for all three): a synonym or other old name, in AntCat's words from its status ("Ochetellus itoi
+     abbotti is a synonym of Ochetellus glaber.", the current valid name linked, then "See this name in AntCat" when
+     its AntCat id is known; a user, 2026-12-21; the page stays, no redirect), a morphospecies
      ("Morphospecies: an undescribed species under a working code name.") or a name identified to genus only
      ("Specimens identified to genus only."). Nothing for a current name. Statically included by taxonPage-body.jsp,
      showBrowse-body.jsp and imagePage-body.jsp (uses taxon). Words and rules: TaxonPages.nameKind, nameNoteHtml.
@@ -18,7 +19,8 @@
             + org.calacademy.antweb.util.SciName.html(taxon.getRank(), org.calacademy.antweb.util.Html.esc(nnShown)) + "</a>";
       }
     }
-    String nnHtml = org.calacademy.antweb.TaxonPages.nameNoteHtml(nnKind, taxon.getRank(), taxon.getPrettyName(), taxon.getStatus(), nnLink);
+    String nnHtml = org.calacademy.antweb.TaxonPages.nameNoteHtml(nnKind, taxon.getRank(), taxon.getPrettyName(), taxon.getStatus(), nnLink,
+        org.calacademy.antweb.TaxonPages.antcatUrl(taxon.getAntcatId()));
     if (nnHtml != null) { %>
 <%= nnHtml %>
 <%  }

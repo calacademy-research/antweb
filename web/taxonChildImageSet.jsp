@@ -164,7 +164,12 @@ Examples of species with images that don't have h1 images:
 <div class="clear"></div>
 
 <%
-            for (SpecimenImage specimenImage : thisChild.getImagesSorted("h|h1,p|p1,d|d1,l|l1,*",true)) {
+            // Fourth image: Map (a place's Images tab, 2026-12-22; ImageRowMaps): head, profile and dorsal stay, a small
+            // map of the name within the place stands where the label was; the label and further shots are left out.
+            boolean rowMap = !isSpecimen && request.getAttribute("rowMapsJson") != null;
+            java.util.List<SpecimenImage> rowShots = thisChild.getImagesSorted("h|h1,p|p1,d|d1,l|l1,*",true);
+            if (rowMap) rowShots = org.calacademy.antweb.ImageRowMaps.antShots(rowShots);
+            for (SpecimenImage specimenImage : rowShots) {
 
               //A.log("taxonChildImageSet.jsp code:" +  specImage.getCode() + " number:" + specImage.getNumber()
               //    + " shot:" + specImage.getShot() + " index:" + index + " position:" + position);
@@ -197,6 +202,15 @@ Examples of species with images that don't have h1 images:
            <%   }
               } // isGoodShot
             } 
+            if (rowMap) {
+              String rowMapBig = AntwebProps.getDomainApp() + "/bigMap.do?taxonName=" + org.calacademy.antweb.util.Html.url(thisChild.getTaxonName())
+                  + (overview == null ? "" : "&" + overview.getParams()) + "&geolocaleFocus=true";
+%>
+<div class="slide medium last ratio row_map_cell">
+    <div class="row_map" data-key="<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.ImageRowMaps.key(thisChild.getRank(), thisChild.getTaxonName(), thisChild.getGenus())) %>"></div>
+    <div class="row_map_link"><a rel="nofollow" href="<%= org.calacademy.antweb.util.Html.escAttr(rowMapBig) %>">Bigger map</a></div>
+</div>
+<%          }
 %>
 <div class="clear"></div>
 

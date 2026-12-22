@@ -38,7 +38,7 @@
 </html:messages>
 
 <%
-// Set by Check.loginForFeature() (field guides, compare and map of search results).
+// Set by Check.loginForFeature() (the old compare, map and field guide of selected rows).
 String loginMessage = (String) request.getAttribute("loginMessage");
 if (loginMessage != null) {
 %>

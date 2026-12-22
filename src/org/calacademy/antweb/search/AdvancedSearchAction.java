@@ -104,6 +104,12 @@ public class AdvancedSearchAction extends AntwebAction {
 			addToSearch(sb, "species list", listTitle, null);
 		}
 		addToSearch(sb, "adm1", searchParameters.getAdm1(), null);
+		// "Type of Cataulacus regularis" (2026-12-21), then the type status if one was given
+		String typeOfLine = TypeOf.line(searchParameters.getTypeOf());
+		if (typeOfLine != null) {
+			if (sb.length() > 0) sb.append(separator);
+			sb.append(typeOfLine);
+		}
 		addToSearch(sb, "type", searchParameters.getTypeDesignation(), null);
 		addToSearch(sb, "owned by", searchParameters.getOwnedBy(), null);
 		addToSearch(sb, "located at", searchParameters.getLocatedAt(), null);
@@ -116,7 +122,9 @@ public class AdvancedSearchAction extends AntwebAction {
         addToSearch(sb, "validNames", searchParameters.getValidNames(), "boolean");
         //A.log("getSearchTitle() validNames:" + searchParameters.getValidNames());
 
-        addToSearch(sb, "statusSet", searchParameters.getStatusSet(), null);
+        // a type search does not filter by status (TypeOf), so it does not say it does
+        if (!TypeOf.isTypeSearch(searchParameters.getTypes(), searchParameters.getTypeDesignation(), searchParameters.getTypeOf()))
+            addToSearch(sb, "statusSet", searchParameters.getStatusSet(), null);
 
 		addToSearch(sb, "redFlagOption", searchParameters.getRedFlagOption(), null);
  		
@@ -460,6 +468,7 @@ public class AdvancedSearchAction extends AntwebAction {
 		}
 		search.setLocatedAt(searchParameters.getLocatedAt());
 		search.setTypeDesignation(searchParameters.getTypeDesignation());
+		search.setTypeOf(searchParameters.getTypeOf());
 		if (searchParameters.getLocalityName() != null) {
 		  search.setLocalityName(searchParameters.getLocalityName().trim());
 		} else { 
