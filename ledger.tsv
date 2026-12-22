@@ -105,3 +105,5 @@
 2026-12-22T09:17:03Z	51020067241	audit	0.3505	core-3 batch msgbatch_012gU1D2hTZHpK8MEeCge6oR
 2026-12-22T10:15:44Z	51031617211	audit	0.3720	api-1 batch msgbatch_01Msfgz1uCf9yfbqoi5tTDQC
 2026-12-22T10:15:44Z	51031617211	audit	0.5618	jsp-curate-1 batch msgbatch_01Msfgz1uCf9yfbqoi5tTDQC
+2026-12-22T17:13:19Z	51119810673	audit	0.2601	jsp-curate-2 batch msgbatch_01U6zMypUNTqoCVDrp3d27uX
+2026-12-22T17:13:19Z	51119810673	audit	0.5819	jsp-public-1 batch msgbatch_01U6zMypUNTqoCVDrp3d27uX
