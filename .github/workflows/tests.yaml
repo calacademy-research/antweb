@@ -84,6 +84,8 @@ jobs:
         run: python3 tests/unit/test_result_views.py
       - name: A place's Images tab offers a map as the fourth image of a row (tests/unit/test_place_images_fourth_map.py)
         run: python3 tests/unit/test_place_images_fourth_map.py
+      - name: The field guide of a search has options, Names, Only species with images, Caste (tests/unit/test_field_guide_options.py)
+        run: python3 tests/unit/test_field_guide_options.py
       - name: Compare images and View images take images from all of AntWeb or the search only (tests/unit/test_images_from_all_antweb.py)
         run: python3 tests/unit/test_images_from_all_antweb.py
       - name: View images shows one specimen per species on request, and from a place page (tests/unit/test_view_images_one_per_species.py)
@@ -2254,6 +2256,11 @@ jobs:
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.ResultViewsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (16 tests)" /tmp/out.txt
+            # FieldGuideOptionsTest (2026-12-22): the options of the field guide of a search (names, images, caste)
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/FieldGuideOptionsTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.FieldGuideOptionsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (10 tests)" /tmp/out.txt
             # ImageRowMapsTest (2026-12-22): the Images tab of a place, the fourth image of a row: label or a map
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/ImageRowMapsTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.ImageRowMapsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
