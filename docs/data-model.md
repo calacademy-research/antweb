@@ -237,6 +237,7 @@ unused and backup is a search of the code for SQL that names the table (2026-10-
 | `specimen_name_update` | [8](#specimen_name_update) | in use (2026-10-20) |
 | `distribution_outlier` | [8](#distribution_outlier) | in use (2026-12-16) |
 | `distribution_outlier_answer` | [8](#distribution_outlier_answer) | in use (2026-12-17) |
+| `outlier_setting` | [8](#outlier_setting) | in use (2026-12-22) |
 | `genus_concept_rule` | [8](#genus_concept_rule) | in use (2026-11-03) |
 | `background_job` | [8](#background_job) | in use (2026-10-20) |
 | `daily_update_step` | [8](#daily_update_step) | in use (2026-11-07) |
@@ -1310,7 +1311,8 @@ explained a record). A place where the species is introduced (`specimen.is_intro
 page `distributionOutliers.do` (`OutlierCountsAction`); `OutlierReviewDb` (rows, counts, the filters' values, open
 places by group) for the curators' page "Possible distribution outliers", `possibleOutliers.do`
 (`OutlierReviewAction`): one row for a species at a place, the farthest first, a curator's own group only. That page
-lists a far record only from 1,000 km on (`OutlierReviewDb.SHOWN_KM`, lowered as the list is worked down); the only
+lists a far record only from its shown limit on (1,000 km, `OutlierReviewDb.SHOWN_KM`, until an administrator sets
+another on the page: table [`outlier_setting`](#outlier_setting); lowered as the list is worked down); the only
 specimen of a bioregion is always listed. `OutlierAnswerDb.open`, `openPlaces`, `openByGroup`.
 
 **Status.** In use (2026-12-16).
@@ -1342,6 +1344,29 @@ answer, or "not sure"); `OutlierReviewDb` (the answer of each row, and the choic
 `possibleOutliers.do`).
 
 **Status.** In use (2026-12-17).
+
+### `outlier_setting`
+
+**Purpose.** The settings of the species distribution outliers that an administrator changes on the page, without a
+deploy. One setting so far: `shown_km`, the shown limit of the curators' page "Possible distribution outliers"
+(`possibleOutliers.do`): a far record is listed from this distance to the species' other records on (Brian Fisher,
+2026-12-17: start with the extreme records and lower the limit as the list is worked down).
+
+**Key.** `name`.
+
+**Key columns.** `value` (text; for `shown_km` a whole number of km from 500, the rule's own floor, to 20,000),
+`changed_by` (who changed it last, as the admin log names a login), `changed_at`.
+
+**Written by.** `OutlierSettingDb.set`, called by `OutlierReviewAction` when an administrator sends the form "Show
+records farther than ... km" on `possibleOutliers.do` (a POST with the form token; a curator's POST changes nothing;
+every attempt is written to admin.log). Created by the application when the first setting is saved
+(`OutlierSettingDb.ensureSchema`, called by `set` only; a read creates nothing); record and undo in
+`db/upgrade/9.6.0/2026-12-22-outlier-setting.sql`.
+
+**Read by.** `OutlierSettingDb.shownKm` at each request of `possibleOutliers.do`. While the table or the row is
+missing, or the value is no number within the bounds, the limit is `OutlierReviewDb.SHOWN_KM` (1,000 km).
+
+**Status.** In use (2026-12-22).
 
 ### `feedback`
 

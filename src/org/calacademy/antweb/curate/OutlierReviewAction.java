@@ -27,6 +27,7 @@ import org.calacademy.antweb.home.OutlierReviewDb;
 import org.calacademy.antweb.home.OutlierReviewDb.Filter;
 import org.calacademy.antweb.home.OutlierReviewDb.Options;
 import org.calacademy.antweb.home.OutlierReviewDb.Row;
+import org.calacademy.antweb.home.OutlierSettingDb;
 import org.calacademy.antweb.util.*;
 
 /**
@@ -38,8 +39,12 @@ import org.calacademy.antweb.util.*;
  *
  * Who: curators see and answer for the records of their own upload group (a groupId parameter is ignored for them);
  * administrators see every group, with a group filter and the open places by group. The data and the shown limit
- * (far records under OutlierReviewDb.SHOWN_KM are held back: Brian, 2026-12-17, "start with the extreme"):
- * home/OutlierReviewDb. The list shows the first MAX_ROWS places; format=tsv downloads every one.
+ * (far records under the limit are held back: Brian, 2026-12-17, "start with the extreme"): home/OutlierReviewDb.
+ * The list shows the first MAX_ROWS places; format=tsv downloads every one.
+ *
+ * The limit is a setting (home/OutlierSettingDb, table outlier_setting; 1,000 km while nothing is stored). The page
+ * says it to everyone; administrators change it with the form under that sentence (POST shownKm with the form token,
+ * a whole number from 500 to 20,000; the change is written to admin.log), curators cannot.
  *
  * GET parameters (the filter): show (open, answered, all), groupId (administrators), bioregion, mainBioregion,
  * country, subfamily, genus, project, taxonName, minKm. A value is kept only when it is one of the stored values
@@ -69,9 +74,6 @@ public final class OutlierReviewAction extends AntwebAction {
     private static final String FLASH = "possibleOutliersFlash";
     static final String PATH = "/possibleOutliers.do";
 
-    public static final String LIMIT_SENTENCE = "Showing records more than " + Formatter.commaFormat(OutlierReviewDb.SHOWN_KM)
-        + " km from the species' other records; the limit is lowered as the list is worked down.";
-
     public static final String HELP = ReportHelp.box(
         "Records that lie far outside the other records of their species. Each row is one species at one place, the farthest "
             + "first. Curators see the records of their own upload group. Administrators see every group.",
@@ -92,15 +94,19 @@ public final class OutlierReviewAction extends AntwebAction {
         int groupId = RedFlagsAction.groupId(isAdmin, accessLogin == null ? null : accessLogin.getGroup(), request.getParameter("groupId"));
         boolean tsv = "tsv".equals(request.getParameter("format"));
         boolean post = HttpUtil.isPost(request) && request.getParameter("answer") != null;
+        boolean limitPost = HttpUtil.isPost(request) && !post && request.getParameter("shownKm") != null;
 
         Connection connection = null;
         String dbMethodName = DBUtil.getDbMethodName("OutlierReviewAction.execute()");
         try {
             DataSource dataSource = getDataSource(request, "conPool");
             connection = DBUtil.getConnection(dataSource, dbMethodName);
-            OutlierReviewDb db = new OutlierReviewDb(connection);
+            OutlierSettingDb settings = new OutlierSettingDb(connection);
+            int shownKm = settings.shownKm();
+            OutlierReviewDb db = new OutlierReviewDb(connection, shownKm);
 
             Filter filter = new Filter();
+            filter.shownKm = shownKm;
             filter.groupId = Math.max(groupId, 0);
             Options options = new Options();
             if (groupId >= 0 && db.ready()) {
@@ -109,6 +115,21 @@ public final class OutlierReviewAction extends AntwebAction {
                 clean(filter, options, request.getParameter("show"), request.getParameter("bioregion"), request.getParameter("mainBioregion"),
                     request.getParameter("country"), request.getParameter("subfamily"), request.getParameter("genus"),
                     request.getParameter("project"), db.hasSpecies(taxonName) ? taxonName : null, request.getParameter("minKm"));
+            }
+
+            if (limitPost) {
+                // administrators: the shown limit (the form under the limit sentence)
+                Integer km = OutlierSettingDb.cleanLimit(request.getParameter("shownKm"));
+                filter.taxonName = db.hasSpecies(cleanText(request.getParameter("filterTaxonName"))) ? cleanText(request.getParameter("filterTaxonName")) : null;
+                String sentence = limitSentence(isAdmin, shownKm, km);
+                if (isAdmin && km != null) {
+                    settings.set(OutlierSettingDb.SHOWN_KM, String.valueOf(km), accessLogin.getName() + " (id " + accessLogin.getId() + ")");
+                    filter.shownKm = km;
+                }
+                LogMgr.appendLog("admin.log", "possibleOutliers limit by " + accessLogin.getName() + " (id " + accessLogin.getId()
+                    + "), asked " + oneLine(request.getParameter("shownKm")) + " km: " + sentence, true);
+                request.getSession().setAttribute(FLASH, sentence);
+                return new ActionForward(PATH + query(filter, isAdmin, null), true);
             }
 
             if (post) {
@@ -153,7 +174,8 @@ public final class OutlierReviewAction extends AntwebAction {
                 open.show = OutlierReviewDb.OPEN;
                 OutlierReviewDb.Counts openCounts = db.counts(open);
                 OutlierReviewDb.Counts listed = OutlierReviewDb.OPEN.equals(filter.show) ? openCounts : db.counts(filter);
-                html.append(limitHtml(db.heldBack(filter.groupId)));
+                html.append(limitHtml(shownKm, db.heldBack(filter.groupId)));
+                if (isAdmin) html.append(limitForm(filter, Csrf.field(request)));
                 Map<Integer, Integer> openByGroup = isAdmin ? db.openByGroup() : new LinkedHashMap<>();
                 html.append(filterForm(isAdmin, filter, options, openByGroup));
                 html.append("<div class=\"aw-card\" id=\"possible-outliers-report\">");
@@ -205,19 +227,27 @@ public final class OutlierReviewAction extends AntwebAction {
         return OutlierReviewDb.OPEN;
     }
 
-    /** The least distance asked for: a whole number of km, never below the shown limit; anything else is the limit. */
+    /** The least distance asked for, with the constant as the shown limit. */
     public static int cleanMinKm(String minKm) {
-        if (minKm == null) return OutlierReviewDb.SHOWN_KM;
+        return cleanMinKm(minKm, OutlierReviewDb.SHOWN_KM);
+    }
+
+    /** The least distance asked for: a whole number of km, never below the shown limit; anything else is the limit. */
+    public static int cleanMinKm(String minKm, int shownKm) {
+        if (minKm == null) return shownKm;
         try {
             String digits = minKm.trim().replace(",", "");
-            if (!digits.matches("[0-9]{1,6}")) return OutlierReviewDb.SHOWN_KM;
-            return Math.max(OutlierReviewDb.SHOWN_KM, Integer.parseInt(digits));
+            if (!digits.matches("[0-9]{1,6}")) return shownKm;
+            return Math.max(shownKm, Integer.parseInt(digits));
         } catch (NumberFormatException e) {
-            return OutlierReviewDb.SHOWN_KM;
+            return shownKm;
         }
     }
 
-    /** Sets the filter from the request's values: each kept only when the options hold it. taxonName is checked by the caller. */
+    /**
+     * Sets the filter from the request's values: each kept only when the options hold it. taxonName is checked by the
+     * caller. The least distance is measured against the filter's shown limit (f.shownKm, set before).
+     */
     public static void clean(Filter f, Options o, String show, String bioregion, String mainBioregion, String country, String subfamily,
                              String genus, String project, String taxonName, String minKm) {
         f.show = cleanShow(show);
@@ -228,7 +258,7 @@ public final class OutlierReviewAction extends AntwebAction {
         f.genus = pick(genus, o.genera);
         f.project = pick(project, o.projects);
         f.taxonName = taxonName;
-        f.minKm = cleanMinKm(minKm);
+        f.minKm = cleanMinKm(minKm, f.shownKm);
     }
 
     /** A request value for a log line: one line, at most 200 characters (a line break in it would forge a log entry). */
@@ -250,7 +280,7 @@ public final class OutlierReviewAction extends AntwebAction {
         if (f.genus != null) p.put("genus", f.genus);
         if (f.project != null) p.put("project", f.project);
         if (f.taxonName != null) p.put("taxonName", f.taxonName);
-        if (f.minKm > OutlierReviewDb.SHOWN_KM) p.put("minKm", String.valueOf(f.minKm));
+        if (f.minKm > f.shownKm) p.put("minKm", String.valueOf(f.minKm));
         return p;
     }
 
@@ -297,11 +327,51 @@ public final class OutlierReviewAction extends AntwebAction {
 
     // ------------------------------------------------------------------------------------------- the page
 
-    /** The sentence of the shown limit and how many places wait below it. */
-    public static String limitHtml(int heldBack) {
-        return "<p id=\"possible-outliers-limit\">" + Html.esc(LIMIT_SENTENCE) + " <span id=\"possible-outliers-held-back\">"
+    /** The sentence of the shown limit (everyone reads it) and how many places wait below it. */
+    public static String limitHtml(int shownKm, int heldBack) {
+        return "<p id=\"possible-outliers-limit\">Records farther than " + Formatter.commaFormat(shownKm)
+            + " km from the species&#39; other records are listed; the limit is lowered as the list is worked down."
+            + " <span id=\"possible-outliers-held-back\">"
             + Formatter.commaFormat(heldBack) + "</span> open " + (heldBack == 1 ? "place is" : "places are")
             + " held back below the limit. A species' only specimen of a bioregion is always listed.</p>";
+    }
+
+    /** The filter as hidden fields of a POST form; the species filter travels as filterTaxonName (taxonName is the answer's own). */
+    static String filterFields(Filter f, boolean isAdmin) {
+        StringBuilder b = new StringBuilder();
+        for (Map.Entry<String, String> e : params(f, isAdmin).entrySet()) {
+            String name = "taxonName".equals(e.getKey()) ? "filterTaxonName" : e.getKey();
+            b.append("<input type=\"hidden\" name=\"").append(name).append("\" value=\"").append(Html.escAttr(e.getValue())).append("\">");
+        }
+        return b.toString();
+    }
+
+    /**
+     * Administrators: the form that changes the shown limit, with the form token and the filter to come back to.
+     * @param csrfField the hidden field with the form token (Csrf.field), the same the answer forms carry
+     */
+    public static String limitForm(Filter f, String csrfField) {
+        return "<form method=\"post\" action=\"" + AntwebProps.getDomainApp() + PATH + "\" class=\"aw-form\" id=\"possible-outliers-limit-form\">"
+            + csrfField + filterFields(f, true)
+            + "<label>Show records farther than <input type=\"number\" name=\"shownKm\" id=\"possible-outliers-limit-km\" min=\""
+            + OutlierSettingDb.MIN_KM + "\" max=\"" + OutlierSettingDb.MAX_KM + "\" step=\"50\" required style=\"width:6em\" value=\"" + f.shownKm
+            + "\"> km</label> <button type=\"submit\" id=\"possible-outliers-limit-save\">Save</button>"
+            + " <span class=\"aw-note\">Administrators only. From " + Formatter.commaFormat(OutlierSettingDb.MIN_KM) + " to "
+            + Formatter.commaFormat(OutlierSettingDb.MAX_KM) + " km; it holds for every curator at once.</span></form>";
+    }
+
+    /**
+     * The sentence shown (and logged) after the limit form was sent.
+     * @param km the limit asked for, cleaned (OutlierSettingDb.cleanLimit): null when it is no whole number within the bounds
+     */
+    public static String limitSentence(boolean isAdmin, int was, Integer km) {
+        if (!isAdmin) return "Nothing changed: only an administrator sets the limit.";
+        if (km == null) {
+            return "Nothing changed: the limit must be a whole number from " + Formatter.commaFormat(OutlierSettingDb.MIN_KM) + " to "
+                + Formatter.commaFormat(OutlierSettingDb.MAX_KM) + " km.";
+        }
+        return "Saved: records farther than " + Formatter.commaFormat(km) + " km from the species' other records are listed now (the limit was "
+            + Formatter.commaFormat(was) + " km).";
     }
 
     public static String countsHtml(int openPlaces, int openSpecimens) {
@@ -363,8 +433,8 @@ public final class OutlierReviewAction extends AntwebAction {
         select(b, "Subfamily", "subfamily", "Every subfamily", o.subfamilies, f.subfamily, true);
         select(b, "Genus", "genus", "Every genus", o.genera, f.genus, true);
         select(b, "Project", "project", "Every project", o.projects, f.project, false);
-        b.append("At least <input type=\"number\" name=\"minKm\" aria-label=\"At least this many km\" min=\"").append(OutlierReviewDb.SHOWN_KM)
-         .append("\" step=\"100\" style=\"width:6em\" value=\"").append(f.minKm).append("\"> km ");
+        b.append("At least <input type=\"number\" name=\"minKm\" aria-label=\"At least this many km\" min=\"").append(f.shownKm)
+         .append("\" step=\"100\" style=\"width:6em\" value=\"").append(Math.max(f.minKm, f.shownKm)).append("\"> km ");
         if (f.taxonName != null) {
             b.append("<input type=\"hidden\" name=\"taxonName\" value=\"").append(Html.escAttr(f.taxonName)).append("\">");
         }
@@ -439,12 +509,8 @@ public final class OutlierReviewAction extends AntwebAction {
         b.append("</p><table class=\"aw-table\" id=\"possible-outliers-list\"><tr><th>Species</th><th>Country</th><th>Bioregion</th>")
          .append("<th>Latitude, longitude</th><th class=\"aw-num\">Specimens</th><th>Specimen codes</th><th>Distance to the nearest other record</th>")
          .append("<th>Nearest record</th>").append(showGroup ? "<th>Group</th>" : "").append("<th>Answer</th></tr>");
-        StringBuilder filterFields = new StringBuilder();
-        for (Map.Entry<String, String> e : params(f, showGroup).entrySet()) {
-            // the answer's own taxonName is a field of the form: the species filter travels under another name
-            String name = "taxonName".equals(e.getKey()) ? "filterTaxonName" : e.getKey();
-            filterFields.append("<input type=\"hidden\" name=\"").append(name).append("\" value=\"").append(Html.escAttr(e.getValue())).append("\">");
-        }
+        // the answer's own taxonName is a field of the form: the species filter travels under another name
+        String filterFields = filterFields(f, showGroup);
         int n = 0;
         for (Row r : rows) {
             if (++n > MAX_ROWS) break;
@@ -470,8 +536,8 @@ public final class OutlierReviewAction extends AntwebAction {
                 b.append("</td>");
             }
             b.append("<td>").append(answerHtml(r, loginName));
-            if (r.isOpen()) b.append(formHtml(r, domainApp, csrfField, filterFields.toString()));
-            else if (showGroup) b.append(reopenHtml(r, domainApp, csrfField, filterFields.toString()));
+            if (r.isOpen()) b.append(formHtml(r, domainApp, csrfField, filterFields));
+            else if (showGroup) b.append(reopenHtml(r, domainApp, csrfField, filterFields));
             b.append("</td></tr>");
         }
         return b.append("</table>").toString();

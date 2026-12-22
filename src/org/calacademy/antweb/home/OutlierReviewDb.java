@@ -21,9 +21,10 @@ import java.util.TreeSet;
  * one row for a species at a place, the farthest first.
  *
  * The shown limit. Brian, 2026-12-17: "start with the extreme and over time work through them and lower the limit as
- * we work down the list". A far record nearer than SHOWN_KM (1,000 km) to the species' other records is not listed and
- * not counted here (heldBack says how many places wait below the limit). The species' only specimen of a bioregion
- * is always listed. Lower SHOWN_KM as the list is worked down.
+ * we work down the list". A far record nearer than the limit to the species' other records is not listed and not
+ * counted here (heldBack says how many places wait below the limit). The species' only specimen of a bioregion is
+ * always listed. The limit is a setting an administrator changes on the page (OutlierSettingDb, table
+ * outlier_setting; from 500 to 20,000 km) and is given to the constructor; without a setting it is SHOWN_KM (1,000 km).
  *
  * The filter (Filter): the upload group (a curator's own, always), open / answered / all (open: no answer, or "not
  * sure"), the bioregion and country of the record, the bioregion that holds most of the species' specimens
@@ -51,7 +52,10 @@ import java.util.TreeSet;
  */
 public class OutlierReviewDb {
 
-    /** A far record is listed from this distance to the species' other records on (km). Lowered as the list is worked down. */
+    /**
+     * A far record is listed from this distance to the species' other records on (km), while no administrator has
+     * set another limit on the page (OutlierSettingDb.shownKm).
+     */
     public static final int SHOWN_KM = 1000;
 
     public static final String OPEN = "open";
@@ -66,8 +70,10 @@ public class OutlierReviewDb {
     private static final String O = OutlierDb.TABLE;
     private static final String A = OutlierAnswerDb.TABLE;
 
-    /** Within the shown limit (alias o). */
-    static final String SHOWN = "(o.reason <> 'far' or o.km >= " + SHOWN_KM + ")";
+    /** Within the shown limit of km (alias o). */
+    public static String shown(int km) {
+        return "(o.reason <> 'far' or o.km >= " + km + ")";
+    }
     private static final String IS_OPEN = "(a.answer is null or a.answer = '" + OutlierAnswerDb.UNSURE + "')";
 
     /**
@@ -80,9 +86,22 @@ public class OutlierReviewDb {
         + " and " + SpecimenDb.notRedFlagged("s") + " group by s.taxon_name, s.bioregion) x where rn = 1";
 
     private final Connection connection;
+    /** The shown limit in km. */
+    private final int shownKm;
 
+    /** With the constant as the shown limit. */
     public OutlierReviewDb(Connection connection) {
+        this(connection, SHOWN_KM);
+    }
+
+    /** @param shownKm the shown limit (OutlierSettingDb.shownKm); a number outside its bounds is not used, the constant is */
+    public OutlierReviewDb(Connection connection, int shownKm) {
         this.connection = connection;
+        this.shownKm = shownKm >= OutlierSettingDb.MIN_KM && shownKm <= OutlierSettingDb.MAX_KM ? shownKm : SHOWN_KM;
+    }
+
+    public int shownKm() {
+        return shownKm;
     }
 
     /** What is listed. A null text value: no filter on it. */
@@ -91,13 +110,16 @@ public class OutlierReviewDb {
         public int groupId;
         public String show = OPEN;
         public String bioregion, mainBioregion, country, subfamily, genus, project, taxonName;
-        /** The least distance in km; SHOWN_KM: the shown limit alone (the only-in-bioregion places are listed too). */
-        public int minKm = SHOWN_KM;
+        /** The least distance in km; not above the shown limit: the limit alone (the only-in-bioregion places are listed too). */
+        public int minKm;
+        /** The shown limit the page works with (the action sets it; the SQL takes the limit of the OutlierReviewDb). */
+        public int shownKm = SHOWN_KM;
 
         public Filter copy() {
             Filter f = new Filter();
             f.groupId = groupId; f.show = show; f.bioregion = bioregion; f.mainBioregion = mainBioregion; f.country = country;
             f.subfamily = subfamily; f.genus = genus; f.project = project; f.taxonName = taxonName; f.minKm = minKm;
+            f.shownKm = shownKm;
             return f;
         }
     }
@@ -148,15 +170,15 @@ public class OutlierReviewDb {
     }
 
     /** " from ... where ..." of the filter; the values go to params in the order of their marks. */
-    private static String from(Filter f, boolean answers, List<Object> params) {
+    private String from(Filter f, boolean answers, List<Object> params) {
         StringBuilder b = new StringBuilder(fromAnswers(answers));
         if (f.subfamily != null || f.genus != null) b.append(" join taxon t on t.taxon_name = o.taxon_name");
         if (f.mainBioregion != null) b.append(" join (").append(MAIN_SQL).append(") m on m.taxon_name = o.taxon_name");
-        b.append(" where ").append(SHOWN);
+        b.append(" where ").append(shown(shownKm));
         if (OPEN.equals(f.show)) { if (answers) b.append(" and ").append(IS_OPEN); }
         else if (ANSWERED.equals(f.show)) b.append(answers ? " and not " + IS_OPEN : " and 1 = 0");
         if (f.groupId > 0) { b.append(" and o.group_id = ?"); params.add(f.groupId); }
-        if (f.minKm > SHOWN_KM) { b.append(" and o.km >= ?"); params.add(f.minKm); }
+        if (f.minKm > shownKm) { b.append(" and o.km >= ?"); params.add(f.minKm); }
         if (f.bioregion != null) { b.append(" and o.bioregion = ?"); params.add(f.bioregion); }
         if (f.country != null) { b.append(" and o.country = ?"); params.add(f.country); }
         if (f.taxonName != null) { b.append(" and o.taxon_name = ?"); params.add(f.taxonName); }
@@ -248,7 +270,7 @@ public class OutlierReviewDb {
         if (!ready()) return 0;
         boolean answers = answers();
         try (PreparedStatement stmt = connection.prepareStatement("select count(distinct o.taxon_name, o.place)" + fromAnswers(answers)
-                + " where o.reason = 'far' and o.km < " + SHOWN_KM + (answers ? " and " + IS_OPEN : "") + (groupId > 0 ? " and o.group_id = ?" : ""))) {
+                + " where o.reason = 'far' and o.km < " + shownKm + (answers ? " and " + IS_OPEN : "") + (groupId > 0 ? " and o.group_id = ?" : ""))) {
             if (groupId > 0) stmt.setInt(1, groupId);
             try (ResultSet r = stmt.executeQuery()) {
                 return r.next() ? r.getInt(1) : 0;
@@ -262,7 +284,7 @@ public class OutlierReviewDb {
         if (!ready()) return open;
         boolean answers = answers();
         try (Statement stmt = connection.createStatement(); ResultSet r = stmt.executeQuery(
-                "select o.group_id, count(distinct o.taxon_name, o.place) n" + fromAnswers(answers) + " where " + SHOWN
+                "select o.group_id, count(distinct o.taxon_name, o.place) n" + fromAnswers(answers) + " where " + shown(shownKm)
                 + (answers ? " and " + IS_OPEN : "") + " group by o.group_id order by n desc, o.group_id")) {
             while (r.next()) open.put(r.getInt(1), r.getInt(2));
         }
@@ -298,7 +320,7 @@ public class OutlierReviewDb {
     public Options options(int groupId, Map<String, String> mainBioregions) throws SQLException {
         Options o = new Options();
         if (!ready()) return o;
-        String where = " where " + SHOWN + (groupId > 0 ? " and o.group_id = ?" : "");
+        String where = " where " + shown(shownKm) + (groupId > 0 ? " and o.group_id = ?" : "");
         distinct("select distinct o.bioregion v from " + O + " o" + where + " order by v", groupId, o.bioregions);
         distinct("select distinct o.country v from " + O + " o" + where + " order by v", groupId, o.countries);
         distinct("select distinct t.subfamily v from " + O + " o join taxon t on t.taxon_name = o.taxon_name" + where + " order by v", groupId, o.subfamilies);

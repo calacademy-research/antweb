@@ -273,11 +273,11 @@ public class OutlierReviewActionTest extends TestCase {
     }
 
     public void testTheSentencesOfThePage() {
-        String limit = OutlierReviewAction.limitHtml(321);
-        assertTrue(limit, limit.contains("Showing records more than 1,000 km from the species&#39; other records; the limit is lowered as the "
+        String limit = OutlierReviewAction.limitHtml(OutlierReviewDb.SHOWN_KM, 321);
+        assertTrue(limit, limit.contains("Records farther than 1,000 km from the species&#39; other records are listed; the limit is lowered as the "
             + "list is worked down."));
         assertTrue(limit, limit.contains("<span id=\"possible-outliers-held-back\">321</span> open places are held back below the limit."));
-        assertTrue(OutlierReviewAction.limitHtml(1).contains("</span> open place is held back"));
+        assertTrue(OutlierReviewAction.limitHtml(1000, 1).contains("</span> open place is held back"));
         String counts = OutlierReviewAction.countsHtml(1234, 5678);
         assertTrue(counts, counts.contains("<span id=\"possible-outliers-open-places\">1,234</span></b> places"));
         assertTrue(counts, counts.contains("<span id=\"possible-outliers-open-specimens\">5,678</span> specimens"));

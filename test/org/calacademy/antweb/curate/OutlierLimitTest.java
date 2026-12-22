@@ -51,7 +51,6 @@ public class OutlierLimitTest extends TestCase {
     public void testThePageSaysTheLimit() {
         String html = OutlierReviewAction.limitHtml(1000, 321);
         assertTrue(html, html.contains("Records farther than 1,000 km from the species&#39; other records are listed"));
-        assertTrue(html, html.contains("<span id=\"possible-outliers-shown-km\">1,000</span>"));
         assertTrue(html, html.contains("<span id=\"possible-outliers-held-back\">321</span> open places are held back below the limit."));
         html = OutlierReviewAction.limitHtml(650, 1);
         assertTrue(html, html.contains("Records farther than 650 km from"));
