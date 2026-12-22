@@ -253,7 +253,8 @@ def test_12_a_view_with_nothing_to_show_says_so_in_its_count_line():
     # a search without results has the heading and the Searched line, no tools, nothing below
     for view in (SPECIMENS, BY_TAXON):
         page = code(read(*view))
-        assert re.search(r"boolean rtTools = \w+(\.getResults\(\)\.size\(\))? > 0;", page), "/".join(view)
+        # (the specimen list is also the page of a search that has to wait, which keeps its tools: review R6)
+        assert re.search(r"boolean rtTools = \w+(\.getResults\(\)\.size\(\))? > 0( \|\| rtBusy)?;", page), "/".join(view)
         assert "/search/searchNoResults.jsp" in page
     assert "if (rtTools) {" in code(read(*BAR))
     page = code(read(*COMPARE))
