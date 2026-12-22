@@ -102,6 +102,35 @@ public class SpecimenShowTest extends TestCase {
         assertNull(SpecimenShow.typeName("HOLOTYPE"));
     }
 
+    /** 2026-12-22: the badge read the name with its own older rule ("Syntype of Cataulacus regularis var. x Forel,
+     *  1892" gave "Cataulacus regularis var"). It is the cleaned protonym of the type search (search.TypeOf.stated,
+     *  CleanName: no subgenus, no connecting term, no author), so the page and the search agree on the name. */
+    public void testTheTypeNameIsTheCleanedProtonymOfTheTypeSearch() {
+        String[][] cases = {
+            {"Syntype of Cataulacus regularis var. x Forel, 1892", "Cataulacus regularis x"},
+            {"Holotype of Camponotus maculatus subsp. hova Forel, 1891", "Camponotus maculatus hova"},
+            {"Syntype of Camponotus maculatus st. radamae Forel", "Camponotus maculatus radamae"},
+            {"Lectotype of Formica rufa r. pratensis Retzius, 1783", "Formica rufa pratensis"},
+            {"Paratype of Pheidole megacephala f. punctulata Mayr", "Pheidole megacephala punctulata"},
+            {"Syntype of Camponotus (Myrmoturba) maculatus var. foo Forel, 1892", "Camponotus maculatus foo"},
+            {"Holotype of Camponotus (Myrmoturba) maculatus Fabricius", "Camponotus maculatus"},
+            {"SYNTYPE OF Camponotus maculatus r. hova var. boivini Forel", "Camponotus maculatus hova boivini"},
+            {"Syntype of Tetramorium simillimum de Andrade", "Tetramorium simillimum"},
+            {"Syntype of Cataulacus regularis Forel, 1892", "Cataulacus regularis"},
+        };
+        for (String[] c : cases) {
+            assertEquals(c[0], c[1], SpecimenShow.typeName(c[0]));
+            assertEquals(c[0], org.calacademy.antweb.search.TypeOf.stated(c[0]), SpecimenShow.typeName(c[0]));
+        }
+        assertNull(SpecimenShow.typeName("holotype"));
+        assertNull(SpecimenShow.typeName(""));
+        assertNull(SpecimenShow.typeName(null));
+        // the link of the badge searches AntCat for the cleaned name
+        String badge = SpecimenShow.typeBadge(APP, "Syntype of Cataulacus (Otomyrmex) regularis var. x Forel, 1892", 0);
+        assertTrue(badge, badge.contains("https://www.antcat.org/catalog/search?qq=Cataulacus+regularis+x&amp;"));
+        assertTrue(badge, badge.contains("Syntype of Cataulacus (Otomyrmex) regularis var. x Forel, 1892"));   // the status as stored
+    }
+
     public void testTypeBadgeIsLabelledAndLinksTheAntCatRecordWhenKnown() {
         String badge = SpecimenShow.typeBadge(APP, "Syntype of Cataulacus regularis Forel, 1892", 429011);
         assertTrue(badge, badge.contains("id=\"type_badge\""));
