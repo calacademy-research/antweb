@@ -105,13 +105,16 @@
     // place. The choice is in the address (fourth=map; Label when it names none). Species and genus views only
     // (ImageRowMaps.offered); the words and the look of View images' fourth column (common/smallMap.css).
     String fourthPlace = ImageRowMaps.placeCondition(overview == null ? null : overview.getSearchCriteria());
-    if (ImageRowMaps.offered(thumb_choice, pageRank, fourthPlace)) {
-      String fourthNow = ImageRowMaps.fourth(request.getParameter(ImageRowMaps.FOURTH));
+    // 2026-12-22 (visitor on staging): shown whatever the Shot (behind Shot "All" nobody found it; Head is the
+    // default). The map choice opens Shot "All" with the map (imgView=a&fourth=map); Label keeps the Shot.
+    if (ImageRowMaps.switchOffered(pageRank, fourthPlace)) {
+      boolean fourthMapShown = ImageRowMaps.mapShown(thumb_choice, request.getParameter(ImageRowMaps.FOURTH));
       String fourthTarget = HttpUtil.getTargetMinusParam(request, ImageRowMaps.FOURTH);
+      String fourthMapTarget = ImageRowMaps.mapTarget(fourthTarget);
       String fourthOn = " aria-current=\"true\""; %>
     <link rel="stylesheet" type="text/css" href="<%= AntwebProps.getDomainApp() %><%= org.calacademy.antweb.util.Asset.url(application, "/common/smallMap.css") %>">
     <div id="fourth_image" role="group" aria-label="Fourth image"><span>Fourth image:</span>
-      <span class="fourth_switch"><a id="fourth_label" href="<%= Html.escAttr(fourthTarget) %>" rel="nofollow"<%= ImageRowMaps.LABEL.equals(fourthNow) ? fourthOn : "" %> title="The specimen's label">Label</a><a id="fourth_map" href="<%= Html.escAttr(fourthTarget + "&fourth=map") %>" rel="nofollow"<%= ImageRowMaps.MAP.equals(fourthNow) ? fourthOn : "" %> title="A small map of where each <%= Rank.GENUS.equals(pageRank) ? "genus" : "species" %> was collected here"><%= ImageRowMaps.mapLabel(pageRank) %></a></span>
+      <span class="fourth_switch"><a id="fourth_label" href="<%= Html.escAttr(fourthTarget) %>" rel="nofollow"<%= fourthMapShown ? "" : fourthOn %> title="The specimen's label">Label</a><a id="fourth_map" href="<%= Html.escAttr(fourthMapTarget) %>" rel="nofollow"<%= fourthMapShown ? fourthOn : "" %> title="A small map of where each <%= Rank.GENUS.equals(pageRank) ? "genus" : "species" %> was collected here (shown with Shot: All)"><%= ImageRowMaps.mapLabel(pageRank) %></a></span>
     </div>
 <%  } %>
     <div class="clear"></div>

@@ -61,9 +61,34 @@ public final class ImageRowMaps {
         return null;
     }
 
-    /** The switch is offered: Shot "All" (the view with a fourth image), a species or genus view, a place with specimens of its own. */
+    /** The switch is shown (2026-12-22: whatever the Shot; behind Shot "All" nobody found it): a species or genus
+     *  view, a place with specimens of its own. */
+    public static boolean switchOffered(String rank, String placeCondition) {
+        return mapLabel(rank) != null && placeCondition != null;
+    }
+
+    /** The maps are read and drawn: Shot "All" (the view with a fourth image) of a view that has the switch. */
     public static boolean offered(String shot, String rank, String placeCondition) {
-        return "a".equals(shot) && mapLabel(rank) != null && placeCondition != null;
+        return "a".equals(shot) && switchOffered(rank, placeCondition);
+    }
+
+    /** The map is what the page shows: the address asks for it and the Shot is "All". */
+    public static boolean mapShown(String shot, String fourthParam) {
+        return "a".equals(shot) && MAP.equals(fourth(fourthParam));
+    }
+
+    /** The address of the Map choice: the page's own address in Shot "All" with the map, whatever its Shot was. */
+    public static String mapTarget(String target) {
+        String t = target == null ? "" : target;
+        t = t.replaceAll("([?&])(imgView|fourth)=[^&]*", "$1").replaceAll("&&+", "&").replace("?&", "?").replaceAll("[?&]$", "");
+        return t + (t.contains("?") ? "&" : "?") + "imgView=a&fourth=map";
+    }
+
+    /** What the Species and Genera links of the Images menu keep of the address: the Shot (unless Head, the default)
+     *  and the map as fourth image; only known values, so nothing of the address is copied into the page. */
+    public static String keep(String imgViewParam, String fourthParam) {
+        String shot = org.calacademy.antweb.util.PageScope.shot(imgViewParam);
+        return ("h".equals(shot) ? "" : "&imgView=" + shot) + (MAP.equals(fourth(fourthParam)) ? "&fourth=map" : "");
     }
 
     /**

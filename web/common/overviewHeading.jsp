@@ -18,6 +18,9 @@
         : StatusSet.listChoice(ohStatusParam);
     String ohKeep = (ohStatus == null || ohStatus.trim().isEmpty()) ? "" : "&statusSet=" + Html.url(ohStatus.trim());
     String overviewUrl = overview.getThisPageTarget() + ohKeep;
+    // The Genera and Species links of the Images menu keep the Shot and the map as fourth image (2026-12-22: Species to
+    // Genera went back to Shot Head); only known values (ImageRowMaps.keep). The subfamily view has no map.
+    String ohImagesKeep = ImageRowMaps.keep(request.getParameter(PageScope.IMG_VIEW), request.getParameter(ImageRowMaps.FOURTH));
 
     // The species of the place's list in its default view (PlaceViewTotalDb, set by OverviewAction and TaxaPageAction),
     // the number the page and the list's header show; not counted yet: the stored count of every list row (2026-12-21:
@@ -58,10 +61,10 @@
 				<div class="proj_taxon" id="proj_images">
 					<ul>
 						<li><a href="<%= AntwebProps.getDomainApp() %>/taxonomicPage.do?rank=subfamily&<%= overview.getParams() %>&images=true<%= Html.escAttr(ohKeep) %>">Subfamilies</a></li>  
-						<li><a href="<%= AntwebProps.getDomainApp() %>/taxonomicPage.do?rank=genus&<%= overview.getParams() %>&images=true<%= Html.escAttr(ohKeep) %>">Genera</a></li> 
+						<li><a id="images_menu_genus" href="<%= AntwebProps.getDomainApp() %>/taxonomicPage.do?rank=genus&<%= overview.getParams() %>&images=true<%= Html.escAttr(ohKeep) %><%= ohImagesKeep %>">Genera</a></li> 
 
 					  <% if (ohSpecies < maxSpeciesCount) { %>                            
-						<li><a href="<%= AntwebProps.getDomainApp() %>/taxonomicPage.do?rank=species&<%= overview.getParams() %>&images=true<%= Html.escAttr(ohKeep) %>">Species</a></li> 
+						<li><a id="images_menu_species" href="<%= AntwebProps.getDomainApp() %>/taxonomicPage.do?rank=species&<%= overview.getParams() %>&images=true<%= Html.escAttr(ohKeep) %><%= ohImagesKeep %>">Species</a></li> 
 					  <% } else {  %>
 						<li><%= Formatter.commaFormat(ohSpecies) %> Species</li>   <!--span class="numbers"></span -->
 					  <% } %>                          

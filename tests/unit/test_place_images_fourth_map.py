@@ -34,7 +34,7 @@ def test_switch_is_on_the_images_tab_with_view_images_words():
 
 def test_choice_is_a_parameter_of_the_address_default_label():
     page = read("web", "taxonomicPageImages-body.jsp")
-    assert 'ImageRowMaps.fourth(request.getParameter(ImageRowMaps.FOURTH))' in page
+    assert 'request.getParameter(ImageRowMaps.FOURTH)' in page
     assert 'getTargetMinusParam(request, ImageRowMaps.FOURTH)' in page
     # the label link names no parameter: Label is the default; it keeps the Shot of the address
     assert re.search(r'id="fourth_label"[^>]*href="<%= Html\.escAttr\(fourthTarget\) %>"', page), "the Label link is the address without fourth="
@@ -52,7 +52,7 @@ def test_switch_is_shown_for_every_shot_and_the_map_choice_turns_shot_to_all():
     assert re.search(r'id="fourth_map"[^>]*href="<%= Html\.escAttr\(fourthMapTarget\) %>"', page)
     assert 'ImageRowMaps.mapTarget(' in page
     java = read("src", "org", "calacademy", "antweb", "ImageRowMaps.java")
-    assert '"&imgView=a&fourth=map"' in java
+    assert '"imgView=a&fourth=map"' in java
     assert "public static boolean switchOffered(String rank, String placeCondition)" in java
     # the maps themselves are still read and drawn in Shot All only
     assert 'return "a".equals(shot) && switchOffered(rank, placeCondition);' in java
@@ -63,8 +63,8 @@ def test_species_and_genera_links_keep_the_shot_and_the_fourth_image():
     head = read("web", "common", "overviewHeading.jsp")
     assert "ImageRowMaps.keep(request.getParameter(PageScope.IMG_VIEW), request.getParameter(ImageRowMaps.FOURTH))" in head
     for rank in ("genus", "species"):
-        assert re.search(r'id="images_menu_%s"[^>]*taxonomicPage\.do\?rank=%s&[^"]*&images=true[^"]*ohImagesKeep' % (rank, rank), head), rank
-    sub = re.search(r'<a [^>]*taxonomicPage\.do\?rank=subfamily&[^"]*&images=true[^"]*"', head).group(0)
+        assert re.search(r'id="images_menu_%s" href="[^"]*/taxonomicPage\.do\?rank=%s&[^"\n]*&images=true[^"\n]*ohImagesKeep' % (rank, rank), head), rank
+    sub = re.search(r'<a [^\n]*taxonomicPage\.do\?rank=subfamily&[^"\n]*&images=true[^"\n]*"', head).group(0)
     assert "ohImagesKeep" not in sub, "the subfamily view has no map: nothing of it is kept"
 
 
