@@ -301,7 +301,7 @@ first deletes the group's specimens (`specimen.access_group`), then inserts the 
 | `previous_determinations` | earlier identifications, newest first, separated by ` \| ` (TaxonWorks upload; `db/upgrade/8.110`) |
 | `adm1_verbatim` | the state the curator uploaded, kept when the coordinates give another one (Places from coordinates, decided 2026-11-16: the derived state goes into `adm1`); empty until the apply mode of the daily place step (`db/upgrade/9.4.0/2026-11-16-place-update.sql`) |
 | `taxonworks_co_id` | TaxonWorks collection object id (CAS nightly upload) |
-| `flag`, `issue` | upload checks (red flag and its reason); the answer "wrong" on `possibleOutliers.do` (`OutlierReviewDb.flagWrong`, until the next upload) |
+| `flag`, `issue` | upload checks (red flag and its reason); the answer "wrong" on `possibleOutliers.do` (`OutlierReviewDb.flagWrong`; set again after each upload of the group, `OutlierReviewDb.reapplyWrong`, until the name or place is corrected or the answer is reopened) |
 | `other` | every uploaded column AntWeb has no column for (longtext) |
 | `line_num`, `backup_file_name` | where the row came from in the uploaded file |
 
@@ -1304,7 +1304,8 @@ far from the main population are outliers unless they are more than a fifth of t
 more than 1,000 km from the nearest other place. The country plays no part (until 2026-12-17 AntCat's type locality
 explained a record). A place where the species is introduced (`specimen.is_introduced`,
 `geolocale_taxon.is_introduced` of the country) is left out before the range is measured and is never an outlier. Started by administrators from
-`distributionOutliers.do` (a weekly job follows; not part of the daily update). Created by the application
+`distributionOutliers.do` (not part of the daily update, and it has no schedule: each count is started by an
+administrator). Created by the application
 (`OutlierDb.ensureSchema`); record and undo in `db/upgrade/9.6.0/2026-12-16-distribution-outlier.sql`.
 
 **Read by.** `OutlierDb.counts` (total, by reason, by subfamily, by upload group) for the administrators' counts
@@ -1333,9 +1334,12 @@ wrong; `unsure`: looked at, stays open), `note` (up to 500 characters), `login_i
 **Written by.** `OutlierAnswerDb.save`, called by the curators' page "Possible distribution outliers"
 (`possibleOutliers.do`, `OutlierReviewAction`, `OutlierReviewDb.answer`): a POST with the form token, the species and
 place checked against `distribution_outlier` (for a curator: a row of the curator's group). The answer `wrong` also
-red-flags the specimens of that species at that place (`specimen.flag` = red, the reason with who and when in
-`specimen.issue`; `OutlierReviewDb.flagWrong`); the flag lasts until the group's next upload, which writes the
-specimens anew, while the answer stays. Created by the application when the first answer is saved
+red-flags every specimen of that species at that place, of every upload group (`specimen.flag` = red, the reason
+with who and when in `specimen.issue`; `OutlierReviewDb.flagWrong`). An upload writes the group's specimens anew
+without the flag, so each upload sets it again for every answer `wrong` (`SpecimenUpload.importSpecimens` calls
+`OutlierReviewDb.reapplyWrong`); a specimen whose name or place was corrected no longer matches and stays
+unflagged. Reopen (administrators; `OutlierReviewDb.reopen`) deletes the answer and takes away the flags it set.
+Created by the application when the first answer is saved
 (`OutlierAnswerDb.ensureSchema`, called by `save` only; a read creates nothing, and while the table is missing every
 proposal is open); record and undo in `db/upgrade/9.6.0/2026-12-17-distribution-outlier-answer.sql`.
 

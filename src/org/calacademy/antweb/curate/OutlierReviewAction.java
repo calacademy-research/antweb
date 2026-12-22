@@ -53,11 +53,14 @@ import org.calacademy.antweb.util.*;
  * to. The species and place must be a row of distribution_outlier, for a curator one of the curator's group. The
  * answer is saved (OutlierAnswerDb) and the page redirects to the same list (Post/Redirect/Get) with one sentence.
  *
- * "Wrong" also red-flags the specimens of that species at that place (specimen.flag = 'red', the reason with who and
- * when in specimen.issue; a curator's own group's specimens, an administrator's every group's), so they leave
- * searches, counts and maps. The flag does not survive the group's next upload, which writes every specimen anew
- * (for CAS the daily update): see OutlierReviewDb for what would keep it. Nothing here removes a red flag, and an
- * answered place has no form: the page says the specimens stay red-flagged until the next upload of corrected data.
+ * "Wrong" also red-flags every specimen of that species at that place, of every upload group (specimen.flag = 'red',
+ * the reason with who and when in specimen.issue), so they leave searches, counts and maps. An upload writes the
+ * group's specimens anew without the flag (for CAS the daily update), so each upload sets it again for every answer
+ * "wrong" (SpecimenUpload.importSpecimens calls OutlierReviewDb.reapplyWrong); a specimen whose name or place was
+ * corrected in the upload no longer matches and stays unflagged. An answered place has no answer form; the row says
+ * the specimens stay red-flagged, also after later uploads, until their name or place is corrected or the answer is
+ * reopened. Reopen (administrators, on an answered row) deletes the answer, so the place is open again, and takes
+ * away the red flags that answer set (OutlierReviewDb.reopen).
  *
  * Tests: OutlierReviewActionTest and OutlierReviewDbTest (unit), tests/e2e/test_possible_outliers.py.
  */
