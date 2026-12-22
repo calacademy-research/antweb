@@ -1811,7 +1811,8 @@ def test_large_genus_images_tab_is_paged(desktop):
             "els => els.map(e => e.textContent.trim().split(/\\s+/).pop().charAt(0).toUpperCase())"))
         assert bold and bold <= shown, (bold, shown)
         page.locator("#img_view_p").evaluate("a => a.click()")
-        page.wait_for_load_state("domcontentloaded")
+        # wait for the new address: "domcontentloaded" is already true of the page being left
+        page.wait_for_url(re.compile(r"imgView=p"), timeout=60000)
         assert "imgPage=2" in page.url and "imgView=p" in page.url, page.url
     finally:
         page.close()
