@@ -471,4 +471,32 @@ public final class TaxonPages {
         if (Rank.GENUS.equals(rank)) return "(all names, whatever the view)";
         return "";
     }
+
+    /**
+     * Under "No Specimens" on the Specimens tab of a name no longer in use (2026-12-22, a visitor on the page of
+     * Ochetellus itoi abbotti, a synonym of Ochetellus glaber): a link to the specimens of the current valid name
+     * and a link to the type search of this name (typeOf, the cleaned name). The type link is always offered for
+     * such a name: no query looks whether types exist. "" for a valid name, a name with specimens, a rank above
+     * species, or a name without another current name. Returns escaped HTML.
+     */
+    public static String oldNameSpecimenLinks(String domainApp, String rank, int specimens, String status, String taxonName,
+            String prettyName, String currentValidTaxonName, String currentValidDisplay) {
+        if (specimens > 0 || !("species".equals(rank) || "subspecies".equals(rank)) || "valid".equals(status)) return "";
+        if (currentValidTaxonName == null || currentValidTaxonName.trim().isEmpty()
+            || currentValidDisplay == null || currentValidDisplay.trim().isEmpty()
+            || taxonName == null || currentValidTaxonName.trim().equalsIgnoreCase(taxonName.trim())) return "";
+        String app = domainApp == null ? "" : domainApp;
+        String shown = prettyName == null ? "" : prettyName.replace("\u2020", "").replace("&dagger;", "").trim();
+        String cleaned = org.calacademy.antweb.search.CleanName.clean(shown);
+        StringBuilder html = new StringBuilder("<p id=\"old_name_specimens\" style=\"margin:8px 0;\">");
+        html.append("<a id=\"current_name_specimens\" href=\"").append(org.calacademy.antweb.util.Html.escAttr(app + "/browse.do?taxonName="
+            + org.calacademy.antweb.util.Html.url(currentValidTaxonName.trim().toLowerCase(Locale.ROOT)))).append("\">Specimens are filed under the current name: ")
+            .append(org.calacademy.antweb.util.Html.esc(currentValidDisplay.trim())).append("</a>");
+        if (cleaned != null && !cleaned.isEmpty()) {
+            html.append("<br><a id=\"old_name_types\" rel=\"nofollow\" href=\"").append(org.calacademy.antweb.util.Html.escAttr(app
+                + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&typeOf=" + org.calacademy.antweb.util.Html.url(cleaned)
+                + "&resultRank=specimen&output=list")).append("\">Type specimens of ").append(org.calacademy.antweb.util.Html.esc(shown)).append("</a>");
+        }
+        return html.append("</p>").toString();
+    }
 }
