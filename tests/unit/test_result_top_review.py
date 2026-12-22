@@ -108,6 +108,30 @@ def test_r7_a_capped_download_says_the_first_of():
     assert "Download the " not in code(read(*BY_TAXON))
 
 
+def test_r6_too_many_searches_at_once_is_answered_with_the_top_part_of_a_result_view():
+    """The answer to a visitor when too many unpaged searches run was a bare message page. It is the page of an empty
+    result: the heading of the view asked for, the Searched line with Edit search, the tools, the sentence as the
+    count line and a Try again link to the same address. The search's parameters are read before the throttle
+    (SearchAction.advancedSearch sets the Searched line first), so this is small."""
+    action = read(*SEARCH, "SearchAction.java")
+    assert 'BUSY = "Too many searches of this kind are running. Please try again in a minute, or log in."' in action
+    assert action.count("return busy(request, mapping);") == 3, "a throttled search still answers with the bare message page"
+    assert "HttpUtil.sendMessage(request, mapping,\n" not in action.replace("\r\n", "\n") or "Too many searches of this kind are running" not in action.split("private ActionForward busy(")[0].split("BUSY =")[1]
+    busy = action[action.index("private ActionForward busy("):]
+    busy = busy[:busy.index("\n    }\n")]
+    # the page shows no rows of an earlier search: an empty result of this request, not kept in the session
+    assert 'request.setAttribute("advancedSearchResults", new AdvancedSearchResults());' in busy and "SearchState.keep(" not in busy
+    assert 'request.setAttribute("resultEmptyLine", BUSY);' in busy and 'request.setAttribute("resultBusy", Boolean.TRUE);' in busy
+    assert 'mapping.findForward("advanced")' in busy and "setStatus" not in busy, "the answer's HTTP status changed"
+    page = code(read(*SPECIMENS))
+    assert 'boolean rtBusy = request.getAttribute("resultBusy") != null;' in page
+    assert "SearchLinks.viewHeading(SearchLinks.current(request.getParameter(\"output\"), request.getParameter(\"resultRank\")), request.getParameter(\"resultRank\"))" in page
+    assert "boolean rtTools = listSize > 0 || rtBusy;" in page
+    empty = code(read("web", "search", "searchNoResults.jsp"))
+    assert 'id="try_again"' in empty and ">Try again</a>" in empty and 'request.getAttribute("resultBusy")' in empty
+    assert empty.index('request.getAttribute("resultBusy")') < empty.index('id="search_hints"')
+
+
 if __name__ == "__main__":
     failed = 0
     for name, fn in sorted(globals().items()):
