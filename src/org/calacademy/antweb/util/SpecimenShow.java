@@ -143,13 +143,15 @@ public final class SpecimenShow {
         return (base == null ? code.trim() : base).toLowerCase(Locale.ROOT);
     }
 
-    private static final Pattern TYPE_NAME = Pattern.compile("(?i:\\w*type of )(?<name>(?:[A-Za-z]+ ){1,2}[a-z]+)");   // the words before the name in any case (2026-12-21)
-
-    /** The name a type status names ("Syntype of Cataulacus regularis Forel, 1892": "Cataulacus regularis"); null when none is found. */
+    /**
+     * The name a type status names, as the type search reads it (search.TypeOf.stated, 2026-12-22): the cleaned
+     * protonym (search.CleanName, AntCat's rule: no subgenus, no "var." or "subsp.", no author or year), so the
+     * specimen page and the type search agree. "Syntype of Cataulacus regularis var. x Forel, 1892": "Cataulacus
+     * regularis x" (the older rule here read "Cataulacus regularis var"). null when it names none.
+     */
     public static String typeName(String typeStatus) {
         if (typeStatus == null || typeStatus.isEmpty()) return null;
-        Matcher matcher = TYPE_NAME.matcher(typeStatus);
-        return matcher.find() ? matcher.group("name") : null;
+        return org.calacademy.antweb.search.TypeOf.stated(typeStatus);
     }
 
     /** The AntCat search for a name, as the page linked "(search on AntCat)" before. */
