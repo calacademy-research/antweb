@@ -334,4 +334,23 @@ public class OutlierReviewActionTest extends TestCase {
         assertEquals("one map link for a row, with no place, project or other parameter", 1, count(html, "/bigMap.do?"));
         assertFalse(html, html.contains("/bigMap.do?taxonName=myrmicinaeaphaenogaster+occidentalis&"));
     }
+
+    /** A row says its species, its place and whether it is open, for the browser tests (tests/e2e/test_possible_outliers_answers.py). */
+    public void testARowNamesItsSpeciesPlaceAndState() {
+        Row open = row("myrmicinaepheidole a", "1.00000,2.00000", 2000, "c1");
+        Row unsure = row("myrmicinaepheidole b", "none:c\u00f4te d'ivoire \"x\"", null, "c2");
+        unsure.answer = OutlierAnswerDb.UNSURE;
+        unsure.answered = Timestamp.valueOf("2026-12-17 09:00:00");
+        Row wrong = row("myrmicinaepheidole c", "3.00000,4.00000", 1500, "c3");
+        wrong.answer = OutlierAnswerDb.WRONG;
+        wrong.answered = Timestamp.valueOf("2026-12-17 09:00:00");
+        Filter f = new Filter();
+        f.show = OutlierReviewDb.ALL;
+        String html = OutlierReviewAction.rowsHtml(List.of(open, unsure, wrong), 3, false, f, CSRF, WHO);
+        assertTrue(html, html.contains("<tr class=\"outlier-row\" data-taxon=\"myrmicinaepheidole a\" data-place=\"1.00000,2.00000\" data-state=\"open\"><td>"));
+        assertTrue("not sure is open; the place is escaped", html.contains("<tr class=\"outlier-row\" data-taxon=\"myrmicinaepheidole b\""
+            + " data-place=\"none:c\u00f4te d&#39;ivoire &quot;x&quot;\" data-state=\"open\"><td>"));
+        assertTrue(html, html.contains("<tr class=\"outlier-row\" data-taxon=\"myrmicinaepheidole c\" data-place=\"3.00000,4.00000\" data-state=\"answered\"><td>"));
+        assertEquals(3, count(html, "class=\"outlier-row\""));
+    }
 }
