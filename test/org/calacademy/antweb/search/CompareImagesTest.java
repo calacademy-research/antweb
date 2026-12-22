@@ -549,4 +549,101 @@ public class CompareImagesTest extends TestCase {
         assertTrue(names.contains("Anochetus grandidieri"));
         assertEquals("all", data.get("imagesFrom"));
     }
+
+    // View images, One per species (Brian Fisher, 2026-12-22: "what if I just want one of each species?"): one
+    // specimen stands for each species, chosen as Compare images' One per species shows it on its opening caste: the
+    // specimen a curator picked, else the one AntWeb suggests; a minor worker before a major, then queen, male, other.
+    private static CompareImages.Candidate cand(String taxon, String code, String caste, String subcaste, String type,
+                                                boolean fullSet, boolean picked, double rate) {
+        return new CompareImages.Candidate(taxon, code, caste, subcaste, type, fullSet, picked, rate);
+    }
+
+    public void testOnePerSpeciesIsOnInTheAddressOnly() {
+        assertTrue(CompareImages.isOne("1"));
+        assertFalse(CompareImages.isOne(null));
+        assertFalse(CompareImages.isOne(""));
+        assertFalse(CompareImages.isOne("0"));
+    }
+
+    public void testThePickedSpecimenStandsForItsSpecies() {
+        Map<String, String> one = CompareImages.onePerSpecies(Arrays.asList(
+            cand("ponerinaeanochetus grandidieri", "casent0000001", "worker", "", "", true, false, 0.9),
+            cand("ponerinaeanochetus grandidieri", "casent0000002", "worker", "", "holotype", false, true, 0.0),
+            cand("ponerinaeanochetus grandidieri", "casent0000003", "worker", "", "", true, false, 0.5)));
+        assertEquals("a curator's pick wins over a fuller set", "casent0000002", one.get("ponerinaeanochetus grandidieri"));
+        assertEquals(1, one.size());
+    }
+
+    public void testWithoutAPickTheSuggestedSpecimen() {
+        // a full head, profile and dorsal set first, a non-type before a type, then the photographer's rate, then the code
+        Map<String, String> one = CompareImages.onePerSpecies(Arrays.asList(
+            cand("t a", "c1", "worker", "", "", false, false, 0.9),
+            cand("t a", "c2", "worker", "", "paratype", true, false, 0.9),
+            cand("t a", "c3", "worker", "", "", true, false, 0.2),
+            cand("t a", "c4", "worker", "", "", true, false, 0.7),
+            cand("t a", "c5", "worker", "", "", true, false, 0.7)));
+        assertEquals("c4", one.get("t a"));
+    }
+
+    public void testAMinorWorkerStandsForADimorphicSpecies() {
+        Map<String, String> one = CompareImages.onePerSpecies(Arrays.asList(
+            cand("myrmicinaepheidole megacephala", "major1", "worker", "major", "", true, true, 0.9),   // the pick is a major
+            cand("myrmicinaepheidole megacephala", "queen1", "queen", "", "", true, true, 0.9),
+            cand("myrmicinaepheidole megacephala", "minor1", "worker", "minor", "", true, false, 0.1)));
+        assertEquals("the minor worker, as Compare images opens on Worker", "minor1", one.get("myrmicinaepheidole megacephala"));
+    }
+
+    public void testWithoutAWorkerTheNextCaste() {
+        assertEquals("major1", CompareImages.onePerSpecies(Arrays.asList(
+            cand("t a", "male1", "male", "", "", true, true, 0.9),
+            cand("t a", "queen1", "queen", "", "", true, true, 0.9),
+            cand("t a", "major1", "worker", "soldier", "", false, false, 0.0))).get("t a"));
+        assertEquals("queen1", CompareImages.onePerSpecies(Arrays.asList(
+            cand("t a", "male1", "male", "", "", true, false, 0.9),
+            cand("t a", "larva1", "larva", "", "", true, false, 0.9),
+            cand("t a", "queen1", "queen", "", "", true, false, 0.1))).get("t a"));
+        assertEquals("a specimen without a caste when there is nothing else", "x2", CompareImages.onePerSpecies(Arrays.asList(
+            cand("t a", "x1", null, null, "", false, false, 0.0),
+            cand("t a", "x2", "", "", "", true, false, 0.0))).get("t a"));
+    }
+
+    public void testOneSpecimenForEachNameWhateverTheOrderRead() {
+        Map<String, String> one = CompareImages.onePerSpecies(Arrays.asList(
+            cand("t b", "b1", "worker", "", "", true, false, 0.0),
+            cand("T A", "a2", "worker", "", "", true, false, 0.0),
+            cand("t b", "b0", "worker", "", "", true, false, 0.0),
+            cand("t a", "a1", "worker", "", "", true, false, 0.0)));
+        assertEquals(2, one.size());
+        assertEquals("names are matched without regard to case", "a1", one.get("t a"));
+        assertEquals("b0", one.get("t b"));
+        assertTrue(CompareImages.onePerSpecies(null).isEmpty());
+    }
+
+    @SuppressWarnings("unchecked")
+    public void testThePageOfOnePerSpeciesSaysSoAndMarksItsRows() {
+        CompareImages c = new CompareImages(null);
+        c.setSpecimenOrder(Arrays.asList("casent0000001", "casent0000002"));
+        c.setFoundCodes(new java.util.HashSet<>(Arrays.asList("casent0000001", "casent0000002")));
+        c.setPaging(1, 1, 2, false);   // 2 species
+        c.setOnePerSpecies(true);
+        c.setImagesFrom("all");
+        c.add("casent0000001", "anochetus", "grandidieri", null, "worker", "", "", "Madagascar", "h", 1, "ponerinaeanochetus grandidieri");
+        c.add("casent0000002", "anochetus", "madagascarensis", null, "worker", "", "", "Mayotte", "h", 1, "ponerinaeanochetus madagascarensis");
+        c.setInSearch(java.util.Collections.singleton("casent0000002"));
+        c.setPicked(java.util.Collections.singleton("casent0000001"));
+        c.setSuggested(null);
+        Map<String, Object> data = new Gson().fromJson(c.toJson(), Map.class);
+        assertEquals(Boolean.TRUE, data.get("onePerSpecies"));
+        assertEquals("all", data.get("imagesFrom"));
+        assertEquals(2.0, data.get("total"));
+        List<Map<String, Object>> rows = (List<Map<String, Object>>) data.get("rows");
+        assertEquals(Boolean.TRUE, rows.get(0).get("picked"));
+        assertEquals(Boolean.FALSE, rows.get(0).get("inSearch"));
+        assertEquals(Boolean.TRUE, rows.get(1).get("suggested"));
+        assertEquals(Boolean.TRUE, rows.get(1).get("inSearch"));
+        // every specimen of a search (not one per species): the page is not marked so
+        CompareImages all = new CompareImages(null);
+        all.setSpecimenOrder(Arrays.asList("casent0000001"));
+        assertFalse(new Gson().fromJson(all.toJson(), Map.class).containsKey("onePerSpecies"));
+    }
 }
