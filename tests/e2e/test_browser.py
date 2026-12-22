@@ -2336,6 +2336,9 @@ def test_views_of_ticked_species_lead_back_to_the_whole_search(desktop):
             page.click("#back_to_all")
         assert page.locator('#taxon_table input[name="chosen"]').count() == all_rows
         assert page.locator("#ticked_note").count() == 0 and "ticked" not in page.url, page.url
+        # Staging 2026-12-21 (verifier): the link back writes the same search with its parameters in another order,
+        # and the ticks, stored under the page's address, were gone on the first return
+        assert page.locator('#taxon_table input[name="chosen"]:checked').count() == 2, "the ticks were lost on the way back"
     finally:
         page.close()
 
