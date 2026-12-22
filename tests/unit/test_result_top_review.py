@@ -65,6 +65,20 @@ def test_r2_ticking_a_species_does_not_move_the_rows():
     assert '"Tick species to narrow further." : "Tick species, then use the buttons above to see only those."' in page
 
 
+def test_r3_the_field_guide_pictures_the_caste_asked_for_and_names_the_caste_pictured():
+    java = read(*SEARCH, "FieldGuideOptions.java")
+    assert "public static String[] pictured(String wanted, String shownCode, List<String[]> imaged)" in java
+    action = read(*SEARCH, "FieldGuideResultsAction.java")
+    taxa = action[action.index("public static ArrayList<Taxon> speciesTaxa(List<String[]> species, String caste, LocalityOverview overview, Connection connection,"):]
+    taxa = taxa[:taxa.index("Collections.sort(taxa);")]
+    assert "FieldGuideOptions.pictured(caste, " in taxa, "the note is not made from the specimen pictured"
+    assert "imagedSpecimens(connection, " in taxa, "the imaged specimens of the names are not read"
+    # one query for the page, not one a species
+    assert taxa.count("imagedSpecimens(connection, ") == 1 and taxa.index("for (String[] row : species)") < taxa.index("imagedSpecimens(connection, ")
+    loop = taxa[taxa.index("for (String[] row : species)"):taxa.index("imagedSpecimens(connection, ")]
+    assert loop.count("{") == loop.count("}"), "the query for the imaged specimens runs inside the loop over the species"
+
+
 if __name__ == "__main__":
     failed = 0
     for name, fn in sorted(globals().items()):

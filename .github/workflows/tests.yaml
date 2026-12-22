@@ -2273,7 +2273,7 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/FieldGuideOptionsTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.FieldGuideOptionsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (10 tests)" /tmp/out.txt
+            grep -q "^OK (11 tests)" /tmp/out.txt
             # ImageRowMapsTest (2026-12-22): the Images tab of a place, the fourth image of a row: label or a map
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/ImageRowMapsTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.ImageRowMapsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }

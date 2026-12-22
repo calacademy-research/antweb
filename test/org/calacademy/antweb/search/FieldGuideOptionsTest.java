@@ -166,4 +166,38 @@ public class FieldGuideOptionsTest extends TestCase {
         assertEquals("Male", FieldGuideOptions.casteLabel("male"));
         assertEquals(Arrays.asList("worker", "queen", "male"), FieldGuideOptions.CASTES);
     }
+
+    /** A visitor, 22 Dec 2026, "Mystrium (indet)" under All names: Worker said "No image of a worker: a male is
+     *  shown.", Queen "No image of a queen: a worker is shown.", Male "No image of a male: a worker is shown." A
+     *  worker and a male are imaged, so the first and the third are wrong. The entry shows a specimen of the caste
+     *  asked for when the name has one with an image, and the note names the caste of the specimen pictured. */
+    public void testThePictureIsOfTheCasteAskedForWhenTheNameHasOne() {
+        // the imaged specimens of the name: {code, caste, subcaste}
+        java.util.List<String[]> imaged = Arrays.asList(new String[] {"casent0000002", "male", null}, new String[] {"casent0000001", "worker", null});
+        // Worker: the page's own choice came with the male; the worker is pictured, without a note
+        assertEquals("casent0000001", FieldGuideOptions.pictured("worker", "casent0000002", imaged)[0]);
+        assertNull(FieldGuideOptions.pictured("worker", "casent0000002", imaged)[1]);
+        // Queen: none is imaged; the specimen shown stays, and the note names its caste
+        assertEquals("casent0000001", FieldGuideOptions.pictured("queen", "casent0000001", imaged)[0]);
+        assertEquals("No image of a queen: a worker is shown.", FieldGuideOptions.pictured("queen", "casent0000001", imaged)[1]);
+        // Male: the worker came; the male is pictured, without a note
+        assertEquals("casent0000002", FieldGuideOptions.pictured("male", "casent0000001", imaged)[0]);
+        assertNull(FieldGuideOptions.pictured("male", "casent0000001", imaged)[1]);
+        // the specimen shown is of the caste asked for: it stays (a curator's pick is not replaced)
+        assertEquals("casent0000001", FieldGuideOptions.pictured("worker", "CASENT0000001", imaged)[0]);
+        assertNull(FieldGuideOptions.pictured("worker", "CASENT0000001", imaged)[1]);
+        // nothing came, a queen is asked for: the first imaged specimen by caste (worker, major, queen, male, other), named
+        assertEquals("casent0000001", FieldGuideOptions.pictured("queen", null, imaged)[0]);
+        assertEquals("No image of a queen: a worker is shown.", FieldGuideOptions.pictured("queen", null, imaged)[1]);
+        // a major or soldier is not a (minor) worker, a specimen without a caste is named so
+        java.util.List<String[]> odd = Arrays.asList(new String[] {"a1", "worker", "major/soldier"}, new String[] {"a2", "", ""});
+        assertEquals("No image of a worker: a major / soldier is shown.", FieldGuideOptions.pictured("worker", "a1", odd)[1]);
+        assertEquals("No image of a male: a specimen without a caste is shown.", FieldGuideOptions.pictured("male", "a2", odd)[1]);
+        // no imaged specimen at all: nothing pictured, no note
+        assertNull(FieldGuideOptions.pictured("worker", null, new java.util.ArrayList<>())[0]);
+        assertNull(FieldGuideOptions.pictured("worker", null, null)[1]);
+        // the shown specimen is not among the rows read (another name's specimen): it stays, without a claim about its caste
+        assertEquals("zz9", FieldGuideOptions.pictured("queen", "zz9", imaged)[0]);
+        assertNull(FieldGuideOptions.pictured("queen", "zz9", imaged)[1]);
+    }
 }
