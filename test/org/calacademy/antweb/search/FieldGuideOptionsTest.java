@@ -131,11 +131,11 @@ public class FieldGuideOptionsTest extends TestCase {
             FieldGuideOptions.note(1104, 2087, true, false, 200));
         assertEquals("This search has 310 species with images of 2,087 names; the field guide shows the first 200 by name. Add criteria to the search, or tick species on the Species list, to choose which.",
             FieldGuideOptions.note(310, 2087, false, true, 200));
-        assertEquals("The field guide shows the 12 valid species with images of the 15 names of this search.",
-            FieldGuideOptions.note(12, 15, true, true, 200));
-        // Valid is the default, so this sentence is on most guides: short (22 Dec 2026)
-        assertEquals("1 valid species of 2 names. Choose All names to see the others.", FieldGuideOptions.note(1, 2, true, false, 200));
-        assertEquals("14 valid species of 27 names. Choose All names to see the others.", FieldGuideOptions.note(14, 27, true, false, 200));
+        // some names left out and the others shown: the count line says it, with how to see the others
+        // (ResultCounts.fieldGuide, fieldGuideHint; 22 Dec 2026: it was a yellow bar under a line that said "27 species")
+        assertNull(FieldGuideOptions.note(12, 15, true, true, 200));
+        assertNull(FieldGuideOptions.note(1, 2, true, false, 200));
+        assertNull(FieldGuideOptions.note(14, 27, true, false, 200));
         assertNull(FieldGuideOptions.note(15, 15, true, false, 200));
         assertEquals("None of the 15 names of this search is a valid species with images. Choose All names, or switch off Only species with images, to see them.",
             FieldGuideOptions.note(0, 15, true, true, 200));

@@ -421,6 +421,8 @@ public class Map {
                   + " chosenListSize:" + chosenListSize + " pointCount:" + pointCount + " localityCount:" + localityCount + " keyCount:" + keyCount); // + " theQuery:" + theQuery);
 
                 // in plain words (2026-12-21; it read "Specimens:1033 Localities:239 Unique Mappable:228")
+                // the numbers of the line, for the count line of a search's map (search.ResultCounts.map, 22 Dec 2026)
+                listStats = new int[] {specimenCount, localityCount, pointCount, totalPointCount};
                 if (specimenCount > 1)  // Looks silly to report 1 specimen, 1 point
                     setSubtitle(statsLine(specimenCount, localityCount, pointCount, totalPointCount, maxPoints));
 				addToInfo(" chosenListSize:" + chosenListSize);
@@ -1078,6 +1080,15 @@ public class Map {
         } catch (NumberFormatException e) {
             return subtitle;
         }
+    }
+
+    // A map of a list of specimens: {specimens, localities (0: a map of specimens), points drawn, points without the cap}.
+    private int[] listStats = null;
+
+    /** The numbers of a map of a list of specimens: {specimens, localities, points drawn, points without the cap};
+     *  null when the map is of something else or its points could not be read. */
+    public int[] getListStats() {
+        return listStats == null ? null : listStats.clone();
     }
 
     public void setSubtitle(String subtitle) {

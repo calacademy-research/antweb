@@ -660,6 +660,17 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 widen = widen && one;
             }
             if (view) compare.setOneOffered(CompareImages.oneOffered(oneParam, listMode, names.size()));
+            // The specimens of the search, for the count line of the view ("463 specimens · 21 workers with images",
+            // "None of these 4,565 specimens has images."; 22 Dec 2026): one COUNT, as the specimen list makes for
+            // its pages. Not for a pasted list of codes, whose line reports the codes.
+            if (!listMode) {
+                query = "select count(distinct sp.code)" + pagedFrom(where) + where;
+                startTime = new Date();
+                rset = stmt.executeQuery(query);
+                DBUtil.profileQuery("AdvancedSearch.images specimens of the search", startTime, query);
+                compare.setSearchSpecimens(rset.next() ? rset.getInt(1) : 0);
+                rset.close();
+            }
             if (offersFrom) compare.setImagesFrom(widen ? "all" : "search");
             if (listMode) {   // pages over the pasted codes, in their order
                 List<String> codes = CompareImages.distinctCodes(codeList);
@@ -721,9 +732,11 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                     for (String[] row : distinct("sp.code", 1, where + " and sp.code in (" + quoted(slice) + ")")) oneInSearch.add(row[0]);
                 }
             } else if (view) {   // pages over the search's specimens with an image, by taxon name and code
-                query = "select count(distinct sp.code)" + from + where;
+                // with the species they belong to, for the count line ("13 species with images · 184 specimens with images")
+                query = "select count(distinct sp.code), count(distinct sp.genus, sp.species)" + from + where;
                 rset = stmt.executeQuery(query);
-                int total = rset.next() ? rset.getInt(1) : 0;
+                int total = 0;
+                if (rset.next()) { total = rset.getInt(1); compare.setSpeciesTotal(rset.getInt(2)); }
                 rset.close();
                 int p = CompareImages.clampPage(page, total);
                 // by name, then code, as the page's line says (2026-12-21: taxon_name starts with the subfamily, so the

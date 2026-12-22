@@ -198,11 +198,19 @@ public final class MapResultsAction extends ResultsAction {
 		if (mapLocalities) map.setLocalityCounts(localityCounts(countedCodes, chosenList, searchResults));
 
 		// "26 names: 4,524 specimens at 401 localities; ..." (2026-12-22): counted from the rows held here, no query
-		if (withNames && mappedCodes != null && map.getSubtitle() != null)
+		// The map of a search: the line is the view's count line (one form for every result view, 22 Dec 2026;
+		// ResultCounts.map). A map of localities says specimens and localities once and why it is one dot per locality
+		// (it was a second, yellow line), a map of one specimen has a line too, and one without a point says so.
+		boolean searchLine = false;
+		if (withNames && mappedCodes != null && map.getListStats() != null) {
+		    int[] stats = map.getListStats();
+		    map.setSubtitle(ResultCounts.map(namesMapped(mappedCodes, searchResults), ticked, stats[0], stats[1], stats[2], stats[3], mapLocalities));
+		    searchLine = true;
+		} else if (withNames && mappedCodes != null && map.getSubtitle() != null)
 		    map.setSubtitle(Map.namesLine(namesMapped(mappedCodes, searchResults), ticked, map.getSubtitle()));
 
 		map.setTitle(title);
-		if (titleEnd.length() > 0) map.setNote(titleEnd);
+		if (titleEnd.length() > 0 && !searchLine) map.setNote(titleEnd);   // a search's map says it in its count line
 		
 		//A.log("MapResultsAction.getMap() title:" + map.getTitle() + " resultRank:" + resultRank); //+ " chosenList:" + map.getChosenList() + " searchResults:" + searchResults);
         return map;

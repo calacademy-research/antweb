@@ -148,9 +148,10 @@ public final class FieldGuideOptions {
             if (all == 1) return "The 1 name of this search is not a " + what + ". " + undo + " to see it.";
             return String.format("None of the %,d names of this search is a %s. %s to see them.", all, what, undo);
         }
-        // Valid is the default, so most guides have this sentence: short (22 Dec 2026)
-        if (!imagedOnly) return String.format("%,d valid species of %,d name%s. Choose %s to see the others.", kept, all, all == 1 ? "" : "s", ALL_NAMES_LABEL);
-        return String.format("The field guide shows the %,d %s of the %,d name%s of this search.", kept, what, all, all == 1 ? "" : "s");
+        // Some names left out, the others shown: the count line says so ("10 valid species of 27 names   Choose All
+        // names to see the others.", ResultCounts.fieldGuide and fieldGuideHint, 22 Dec 2026). It was said here, in a
+        // yellow bar under a count line that read "27 species"; yellow is for the limit and for a guide left empty.
+        return null;
     }
 
     /**
