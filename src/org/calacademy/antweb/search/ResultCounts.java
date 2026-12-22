@@ -119,6 +119,39 @@ public final class ResultCounts {
         return speciesList(rank, size, morpho, indet, specimens, imaged, typed, ticked);
     }
 
+    /**
+     * A search cut at its limit (SearchAction.getSpecimenSearchLimit) says so plainly at the end of its one count
+     * line: "... · the search stopped at 50,000 specimens, so these counts are incomplete" (it read "2,128 species
+     * (from 50,000 specimens) (Search Results truncated due to result set size)."). limit: where the search stopped;
+     * 0 or less: not cut, the line as it is.
+     */
+    public static String truncated(String line, int limit) {
+        if (limit <= 0) return line;
+        List<String> parts = new ArrayList<>();
+        parts.add(line);
+        parts.add("the search stopped at " + count(limit, "specimen", "specimens") + ", so these counts are incomplete");
+        return join(parts);
+    }
+
+    /** "the first 5,000 of 5,007 specimen records": what a download holds when the cap of the visitor (cap; 0: none)
+     *  is below the specimens of the search (total; below 0: not known). Else null. */
+    public static String firstOf(int total, int cap) {
+        if (cap <= 0 || total <= cap) return null;
+        return "the first " + n(cap) + " of " + n(total) + " specimen records";
+    }
+
+    /**
+     * The tooltip of Download, the one wording wherever the file is offered (a visitor, 22 Dec 2026: "Download the
+     * 5,007 specimen records" promised more than the capped file gives): "The specimen records of this search as a
+     * tab-delimited file."; capped "The first 5,000 of 5,007 specimen records of this search as a tab-delimited
+     * file."; capped on a view that does not know the number of specimens "... (up to 5,000)."
+     */
+    public static String downloadTitle(int total, int cap) {
+        String first = firstOf(total, cap);
+        if (first != null) return "T" + first.substring(1) + " of this search as a tab-delimited file.";
+        return "The specimen records of this search as a tab-delimited file" + (cap > 0 && total < 0 ? " (up to " + n(cap) + ")" : "") + ".";
+    }
+
     /** "None of these 4,565 specimens has images."; one: "The 1 specimen of this search has no images." */
     public static String noImages(int specimens) {
         if (specimens <= 0) return NO_SPECIMENS;

@@ -88,19 +88,21 @@
         // the cap of this visitor (administrators: none), so the title does not name a cap that does not apply
         // (VisitorLimits.downloadCap, as SearchAction; no login needed since 2026-12-22)
         int ciCap = org.calacademy.antweb.util.VisitorLimits.downloadCap(org.calacademy.antweb.util.LoginMgr.isLoggedIn(request), org.calacademy.antweb.util.LoginMgr.isAdmin(request));
-        String ciUpTo = ciCap > 0 ? " (up to " + org.calacademy.antweb.util.DownloadLimits.count(ciCap) + ")" : "";
-        String ciFileTitle = "The specimen records of this search as a tab-delimited file" + ciUpTo + "."; %>
+        // What the file will hold, in one wording from one place (ResultCounts.downloadTitle; a visitor, 22 Dec 2026:
+        // the species list's link promised 5,007 specimen records, more than the 5,000 a visitor gets): the specimens of the
+        // search where the view knows them (the page of the specimen list, or request attribute resultSpecimenTotal).
+        int ciTotal = ciPaging instanceof org.calacademy.antweb.search.SearchPaging ? ((org.calacademy.antweb.search.SearchPaging) ciPaging).getTotal()
+            : request.getAttribute("resultSpecimenTotal") instanceof Integer ? (Integer) request.getAttribute("resultSpecimenTotal") : -1;
+        String ciFileTitle = org.calacademy.antweb.search.ResultCounts.downloadTitle(ciTotal, ciCap);
+        String ciFirstOf = org.calacademy.antweb.search.ResultCounts.firstOf(ciTotal, ciCap); %>
     <a id="tb_download" class="tb_button" rel="nofollow" href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;resultRank=specimen&amp;output=download" title="<%= ciFileTitle %>" aria-label="Download">Download</a>
   </span>
 </nav>
 <%
-        // the specimen list knows how many the search finds: say when the file will not hold them all
-        if (ciPaging instanceof org.calacademy.antweb.search.SearchPaging) {
-            int ciTotal = ((org.calacademy.antweb.search.SearchPaging) ciPaging).getTotal();
-            if (org.calacademy.antweb.util.DownloadLimits.isCapped(ciTotal, ciCap)) { %>
-<p id="tb_download_cap" style="margin:0 0 6px; font-size:13px; color:#555;">Download gives the first <%= org.calacademy.antweb.util.DownloadLimits.count(ciCap) %> of these <%= org.calacademy.antweb.util.DownloadLimits.count(ciTotal) %> specimens. <%= org.calacademy.antweb.util.DownloadLimits.CONTACT %></p>
-<%          }
-        } %>
+        // a view that knows how many specimens the search finds says when the file will not hold them all
+        if (ciFirstOf != null) { %>
+<p id="tb_download_cap" style="margin:0 0 6px; font-size:13px; color:#555;">Download gives <%= ciFirstOf %>. <%= org.calacademy.antweb.util.DownloadLimits.CONTACT %></p>
+<%      } %>
 <script>
 // Ticked species (the species list, advancedSearchResultsByTaxon-body.jsp): View images, Map, Compare images and Field guide use them when any
 // are ticked, else the whole search (Brian 2026-12-20: the top Compare images ignored the ticks).

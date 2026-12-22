@@ -118,7 +118,7 @@ def test_13_download_the_n_specimen_records():
     """Since 22 Dec 2026 the tool bar's Download gives the specimen records on every view, so the second link
     "Download the 463 specimen records" is gone; the species list links its table: "Download this table"."""
     assert ">Download specimen records<" not in bar and "Download the " not in bar
-    assert '"The specimen records of this search as a tab-delimited file" + ciUpTo + "."' in bar
+    assert "ResultCounts.downloadTitle(ciTotal, ciCap)" in bar
     assert ">Download this table</a>" in read(*BY_TAXON)
 
 

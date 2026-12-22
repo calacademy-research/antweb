@@ -205,6 +205,8 @@ if (size < 1) { %>
     int countFirst = (searchPaging != null ? numberOffset : listFirst) + 1;
     int countLast = searchPaging != null ? numberOffset + listSize : Math.min(listFirst + SearchPaging.PAGE_SIZE, listSize);
     String countLine = ResultCounts.specimens(countTotal, countFirst, countLast, imagedSpecimenCount);
+    // a search cut at its limit says so at the end of the line (it was "(Search Results truncated due to result set size).")
+    if (request.getAttribute("resultTruncatedAt") instanceof Integer) countLine = ResultCounts.truncated(countLine, (Integer) request.getAttribute("resultTruncatedAt"));
     boolean oldToolPage = "map".equals(mode) || "compare".equals(mode);   // the old prepare pages keep their heading
 %>
 <!-- 3 -->
@@ -232,9 +234,6 @@ if (size < 1) { %>
 </div>
 <% } %>
 <%@ include file="/search/listNotFound.jsp" %>
-<%     if (resultSetModifier.contains("truncated")) { %>
-<p id="search_truncated" class="search_list_not_found" style="clear:both; margin:8px 0; padding:6px 10px; border-left:4px solid #c8a200; background:#fff8dc;">Search results truncated due to result set size.</p>
-<%     } %>
     <%@include file="/specimenReport.jsp" %> 
 <%@ include file="/search/searchPager.jsp" %>
 <% } %> 

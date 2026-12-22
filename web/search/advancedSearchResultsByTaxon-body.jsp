@@ -154,16 +154,18 @@ Select All
     </div>
 </div>
 <%  } else {
-        String ttTableQuery = SearchLinks.baseQuery(ttQuery) + (ttTicked ? "&ticked=1" : ""); %>
+        String ttTableQuery = SearchLinks.baseQuery(ttQuery) + (ttTicked ? "&ticked=1" : "");
+        // One line, with a search cut at its limit said plainly at its end: "... · the search stopped at 50,000
+        // specimens, so these counts are incomplete" (a visitor, 22 Dec 2026: the heading read "2,128 species (from
+        // 50,000 specimens) (Search Results truncated due to result set size)." and split the summary around it).
+        String ttCountLine = ResultCounts.speciesList(resultRank, ttTaxa, ttRows, ttSpecimens.size(), ttTicked);
+        if (request.getAttribute("resultTruncatedAt") instanceof Integer) ttCountLine = ResultCounts.truncated(ttCountLine, (Integer) request.getAttribute("resultTruncatedAt")); %>
 <div class="result_count_row">
-  <p id="result_count" class="result_count" data-taxa="<%= ttTaxa == null ? 0 : ttTaxa.size() %>" data-specimens="<%= ttSpecimens.size() %>"><%= Html.esc(ResultCounts.speciesList(resultRank, ttTaxa, ttRows, ttSpecimens.size(), ttTicked)) %></p>
+  <p id="result_count" class="result_count" data-taxa="<%= ttTaxa == null ? 0 : ttTaxa.size() %>" data-specimens="<%= ttSpecimens.size() %>"><%= Html.esc(ttCountLine) %></p>
   <span class="result_count_end"><a id="tb_download_table" rel="nofollow" href="<%= Html.escAttr(AntwebProps.getDomainApp() + "/advancedSearch.do?" + ttTableQuery + "&resultRank=" + Html.url(resultRank) + "&output=download") %>" title="This table as a tab-delimited file.">Download this table</a></span>
 </div>
 <%  } %>
 <%@ include file="/search/listNotFound.jsp" %>
-<%  if (resultSetModifier.contains("truncated")) { %>
-<p id="search_truncated" class="search_list_not_found" style="clear:both; margin:8px 0; padding:6px 10px; border-left:4px solid #c8a200; background:#fff8dc;">Search results truncated due to result set size.</p>
-<%  } %>
 
 <div id="domain" style="display:none;"><%= AntwebProps.getDomainApp() %></div>
 <%

@@ -130,7 +130,7 @@ def test_07_download_gives_the_specimen_records_on_every_view():
     bar = code(read(*BAR))
     button = bar[bar.index('<a id="tb_download"'):bar.index("</a>", bar.index('<a id="tb_download"'))]
     assert "&amp;resultRank=specimen&amp;output=download" in button, "Download of the species list still gives its table"
-    assert '"The specimen records of this search as a tab-delimited file" + ciUpTo + "."' in bar
+    assert "ResultCounts.downloadTitle(ciTotal, ciCap)" in bar   # one wording, with the cap of the visitor (review, R7)
     assert "ciByTaxon ?" not in bar and 'id="tb_download_specimens"' not in bar and "Download the " not in bar
     # the cap of a visitor is still said: in the tooltip and, when the search has more, under the tools
     assert "VisitorLimits.downloadCap(" in bar and 'id="tb_download_cap"' in bar

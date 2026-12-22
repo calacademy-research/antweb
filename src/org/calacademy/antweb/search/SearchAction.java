@@ -298,6 +298,8 @@ public final class SearchAction extends DispatchAction {
 
         SearchState.keep(request, "advancedSearchResults", results);
         SearchState.keep(request, "fullAdvancedSearchResults", results.getResults());
+        // the specimens of this search, for the wording of the Download (ResultCounts.downloadTitle)
+        request.setAttribute("resultSpecimenTotal", results.getResults().size());
         session.removeAttribute("searchResults");
         SearchState.keep(request, "searchTitle", title);
         request.setAttribute("searchListNotFound", searchAction.listsNotFound(request, searchParameters));   // 2026-12-09
@@ -314,8 +316,11 @@ public final class SearchAction extends DispatchAction {
           if (ResultRank.SPECIMEN.equals(resultRank)) {
             int resultSetSize = results.getResults().size();
 
-            if (queryRowCount >= SearchAction.getSpecimenSearchLimit()) 
-                greaterThanModifier = " (Search Results truncated due to result set size).";  
+            if (queryRowCount >= SearchAction.getSpecimenSearchLimit()) {
+                greaterThanModifier = " (Search Results truncated due to result set size).";
+                // the count line of the page says so plainly at its end (ResultCounts.truncated, 22 Dec 2026)
+                request.setAttribute("resultTruncatedAt", SearchAction.getSpecimenSearchLimit());
+            }
 
             String resultSetModifier = org.calacademy.antweb.Formatter.commaFormat(resultSetSize) + (resultSetSize == 1 ? " specimen" : " specimens") + greaterThanModifier;
             SearchState.keep(request, "resultSetModifier", resultSetModifier);          
@@ -329,8 +334,11 @@ public final class SearchAction extends DispatchAction {
 
             int resultSetSize = results.getResults().size();
 
-            if (queryRowCount >= SearchAction.getSpecimenSearchLimit()) 
-                greaterThanModifier = "  (Search Results truncated due to result set size).";  
+            if (queryRowCount >= SearchAction.getSpecimenSearchLimit()) {
+                greaterThanModifier = "  (Search Results truncated due to result set size).";
+                // the count line of the page says so plainly at its end (ResultCounts.truncated, 22 Dec 2026)
+                request.setAttribute("resultTruncatedAt", SearchAction.getSpecimenSearchLimit());
+            }
 
             if (taxonList == null || resultRank == null) AntwebUtil.log("SearchAction.doAdvancedSearch() taxonList:" + taxonList + " resultRank:" + resultRank);
 
@@ -460,6 +468,7 @@ public final class SearchAction extends DispatchAction {
             request.setAttribute("resultEmptyLine", compare.getSearchSpecimens() < 0 ? "No specimen of this search has images."
                 : ResultCounts.noImages(compare.getSearchSpecimens()));
         request.setAttribute("compareImagesTitle", title);
+        if (compare.getSearchSpecimens() >= 0) request.setAttribute("resultSpecimenTotal", compare.getSearchSpecimens());   // for the wording of the Download
         request.setAttribute("viewImages", view ? "true" : null);
         request.setAttribute("searchListNotFound", notFound);
         request.setAttribute("isSearchPage", "true");

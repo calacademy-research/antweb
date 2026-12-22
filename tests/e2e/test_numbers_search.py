@@ -201,7 +201,7 @@ def test_search_by_species_counts_the_names_of_its_specimens():
     country, genus, _html, total, api = sample()
     html, species, specimens = by_species(country, genus)
     wrong = []
-    if "truncated" not in html and specimens != total:
+    if "the search stopped at" not in html and specimens != total:
         wrong.append(f"from {specimens} specimens, specimen search N {total}")
     listed = len(ns.list_rows(html))
     if listed != species:
@@ -284,7 +284,7 @@ def test_search_by_species_note_and_listed_species_add_up_to_the_specimens():
         if total is None:
             wrong.append(f"{country}: the line's link does not give a specimen list")
             continue
-        if "truncated" not in html and total != specimens:
+        if "the search stopped at" not in html and total != specimens:
             wrong.append(f"{country}: specimen view N {total}, the search by species '{m.group(0)}'")
         if total > 200:
             continue

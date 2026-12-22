@@ -267,7 +267,7 @@ def test_search_counts_agree():
     if t:
         species, specimens = _n(t.group(1)), _n(t.group(2))
         assert species <= specimens, t.group(0)
-        if "truncated" not in by_taxon:
+        if "the search stopped at" not in by_taxon:
             assert specimens == total, f"search by species: from {specimens} specimens; specimen search: {total}"
     # Compare preparation of the same search (row 69): "M imaged specimens (from N total specimens)": M <= N, N = the
     # search's N.
