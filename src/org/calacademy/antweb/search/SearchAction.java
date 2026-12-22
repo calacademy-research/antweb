@@ -154,7 +154,7 @@ public final class SearchAction extends DispatchAction {
         }
 */
         // What was searched, said under the heading of every result view (web/search/searchSummary.jsp, 2026-12-21).
-        request.setAttribute("searchSummaryLine", AdvancedSearchAction.getSearchLine(searchParameters));
+        request.setAttribute("searchSummaryLine", AdvancedSearchAction.getSearchLine(searchParameters, "1".equals(request.getParameter("ticked"))));
         // Hints for a search that finds nothing (web/search/searchNoResults.jsp): a year as a date, a collector's initials.
         java.util.List<String> searchHints = SearchHints.of(searchParameters);
         // an old name in the taxon name box: its specimens are filed under the current valid name (a user, 2026-12-21)

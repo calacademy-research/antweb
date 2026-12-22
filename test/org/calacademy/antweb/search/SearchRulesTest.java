@@ -153,7 +153,7 @@ public class SearchRulesTest extends TestCase {
         org.calacademy.antweb.search.SearchParameters p = new org.calacademy.antweb.search.SearchParameters();
         p.setName("Camponotus\thova\nMystrium rogeri\nMystrium mysticum\nMystrium voeltzkowi");
         p.setSearchType("equals");
-        assertEquals("Name is one of 4 names (Camponotus hova, Mystrium rogeri, Mystrium mysticum, ...)",
+        assertEquals("4 names: Camponotus hova, Mystrium rogeri, Mystrium mysticum, ...",
             new org.calacademy.antweb.search.AdvancedSearchAction().getSearchTitle(p));
         p.setCollectionCode("BLF001\nBLF002");
         p.setCollectionCodeSearchType("contains");
@@ -259,16 +259,16 @@ public class SearchRulesTest extends TestCase {
         org.calacademy.antweb.search.SearchParameters p = new org.calacademy.antweb.search.SearchParameters();
         p.setName("Mystrium rogeri\nStigmatomma");
         p.setSearchType("contains");
-        assertEquals("Name is or contains one of 2 names (Mystrium rogeri, Stigmatomma)",
+        assertEquals("2 names (is or contains): Mystrium rogeri, Stigmatomma",
             new org.calacademy.antweb.search.AdvancedSearchAction().getSearchTitle(p));
         // every entry a name of two or three words: each is that name
         p.setName("Mystrium rogeri\nMystrium mysticum");
-        assertEquals("Name is one of 2 names (Mystrium rogeri, Mystrium mysticum)",
+        assertEquals("2 names: Mystrium rogeri, Mystrium mysticum",
             new org.calacademy.antweb.search.AdvancedSearchAction().getSearchTitle(p));
         // with Equals a one-word entry is a whole name or its last word: "is one of" stays
         p.setName("Mystrium rogeri\nStigmatomma");
         p.setSearchType("equals");
-        assertEquals("Name is one of 2 names (Mystrium rogeri, Stigmatomma)",
+        assertEquals("2 names: Mystrium rogeri, Stigmatomma",
             new org.calacademy.antweb.search.AdvancedSearchAction().getSearchTitle(p));
     }
     /** 2026-12-21 (review of #508, B2): in a pasted list a line of one word is a genus (all its specimens); it was
@@ -285,7 +285,7 @@ public class SearchRulesTest extends TestCase {
         org.calacademy.antweb.search.SearchParameters p = new org.calacademy.antweb.search.SearchParameters();
         p.setName(pasted);
         p.setSearchType("equals");
-        assertEquals("Name is one of 4 names (Mystrium rogeri Forel, mystrium mysticm, Camponotus, ...)",
+        assertEquals("4 names: Mystrium rogeri Forel, mystrium mysticm, Camponotus, ...",
             new org.calacademy.antweb.search.AdvancedSearchAction().getSearchTitle(p));
         // the specimens found: Mystrium rogeri and two Camponotus
         java.util.List<String[]> rows = Arrays.asList(new String[] {"mystrium", "rogeri", null},

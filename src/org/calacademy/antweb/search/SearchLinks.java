@@ -129,7 +129,7 @@ public final class SearchLinks {
 
     /**
      * The title of a result view (2026-12-21, Brian Fisher: two tabs with two searches read the same): "<View name>:
-     * <search line> - AntWeb", "Species list: Place is one of 2 places (Comoros, Mayotte) - AntWeb". searchLine: the
+     * <search line> - AntWeb", "Species list: 2 places: Comoros, Mayotte - AntWeb". searchLine: the
      * line the page shows (request attribute searchSummaryLine, AdvancedSearchAction.getSearchLine); null when the
      * page is not a result view of a search: then notASearch, the page's own title. A search with no criterion in
      * its line: "<View name> - AntWeb".

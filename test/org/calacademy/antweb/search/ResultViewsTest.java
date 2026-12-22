@@ -61,8 +61,8 @@ public class ResultViewsTest extends TestCase {
         assertEquals("Map", SearchLinks.viewName("map", null));
         assertEquals("Compare images", SearchLinks.viewName("compareImages", "species"));
         assertEquals("Field guide", SearchLinks.viewName("fieldGuide", null));
-        assertEquals("Species list: Place is one of 2 places (Comoros, Mayotte) - AntWeb",
-            SearchLinks.viewTitle("Species list", "Place is one of 2 places (Comoros, Mayotte)", "old"));
+        assertEquals("Species list: 2 places: Comoros, Mayotte - AntWeb",
+            SearchLinks.viewTitle("Species list", "2 places: Comoros, Mayotte", "old"));
         // a search of everything (no criterion in the line): the view alone
         assertEquals("Map - AntWeb", SearchLinks.viewTitle("Map", " ", "old"));
         // not a result view of a search (no line was made): the page's own title stays
@@ -111,7 +111,7 @@ public class ResultViewsTest extends TestCase {
         SearchParameters names = new SearchParameters();
         names.setName("Mystrium rogeri\nMystrium mysticum");
         names.setSearchType("equals");
-        assertEquals("Name is one of 2 names (Mystrium rogeri, Mystrium mysticum)", AdvancedSearchAction.getSearchLine(names));
+        assertEquals("2 names: Mystrium rogeri, Mystrium mysticum", AdvancedSearchAction.getSearchLine(names));
     }
 
     /** Edit search opens the form with the search and the view chosen, without the page and the marks of a click. */

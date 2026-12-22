@@ -58,7 +58,7 @@ def test_every_view_says_what_was_searched_and_offers_edit_search():
         assert needed in line, needed
     assert "session." not in line.split("--%>", 1)[1], "the line reads the session"
     action = read("src/org/calacademy/antweb/search/SearchAction.java")
-    assert 'request.setAttribute("searchSummaryLine", AdvancedSearchAction.getSearchLine(searchParameters))' in action
+    assert 'request.setAttribute("searchSummaryLine", AdvancedSearchAction.getSearchLine(searchParameters, "1".equals(request.getParameter("ticked"))))' in action
 
 
 def test_the_search_form_fills_itself_from_the_address():
@@ -279,7 +279,7 @@ def test_name_and_place_lists_read_as_a_count_and_a_list():
     line and the tab title say "3 names: A, B, C" ("3 ticked names: ..." on a view of ticked names, ticked=1),
     "2 places: Comoros, Mayotte", "Type of 2 names: A, B" (ResultViewsTest has the words)."""
     action = read("src/org/calacademy/antweb/search/AdvancedSearchAction.java")
-    assert "is one of \" + entries.size() + \" names" not in action and '"Place is one of "' not in action
+    assert '" names ("' not in action and '"Place is one of "' not in action
     assert '" ticked names: "' in action and '" places: "' in action
     assert "Type of one of" not in read("src/org/calacademy/antweb/search/TypeOf.java").split("public static String line(")[1]
     # the view of ticked names is known from the address

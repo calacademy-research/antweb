@@ -662,7 +662,7 @@
     draw();
   }
   // The line under the title names the species compared (Brian 2026-12-11): "3 species: Mystrium rogeri, ..." in
-  // italics, instead of the search's wording ("Name is one of 3 names (...)"), which stays as its tooltip.
+  // italics, instead of the search's wording ("3 names: ..."), which stays as its tooltip.
   function speciesLine(cols) {
     var p = document.querySelector('#compare_images_page .ci_search');
     if (!p || !cols.length) return;

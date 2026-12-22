@@ -242,7 +242,7 @@ public final class TypeOf {
         return protonym(typeStatus, typeOf, taxonName) + "\t" + (valid == null ? "" : Taxon.getPrettyTaxonName(valid));
     }
 
-    /** What the search line says: "Type of Cataulacus regularis", "Type of one of 4 names (A, B, C, ...)"; null when empty. */
+    /** What the search line says: "Type of Cataulacus regularis", "Type of 4 names: A, B, C, ..."; null when empty. */
     public static String line(String typeOf) {
         List<String> names = names(typeOf);
         if (names.isEmpty()) return null;
@@ -250,6 +250,6 @@ public final class TypeOf {
         StringBuilder shown = new StringBuilder();
         for (int i = 0; i < names.size() && i < 3; i++) shown.append(i > 0 ? ", " : "").append(names.get(i));
         if (names.size() > 3) shown.append(", ...");
-        return "Type of one of " + names.size() + " names (" + shown + ")";
+        return "Type of " + names.size() + " names: " + shown;
     }
 }
