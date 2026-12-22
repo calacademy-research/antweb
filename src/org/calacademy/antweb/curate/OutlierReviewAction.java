@@ -526,7 +526,10 @@ public final class OutlierReviewAction extends AntwebAction {
         int n = 0;
         for (Row r : rows) {
             if (++n > MAX_ROWS) break;
-            b.append("<tr><td>").append(speciesHtml(r.taxonName)).append(" <a href=\"")
+            // the row names its species, place and state (open: no answer, or "not sure") for scripts and the browser tests
+            b.append("<tr class=\"outlier-row\" data-taxon=\"").append(Html.escAttr(r.taxonName)).append("\" data-place=\"")
+             .append(Html.escAttr(r.place)).append("\" data-state=\"").append(r.isOpen() ? "open" : "answered").append("\"><td>")
+             .append(speciesHtml(r.taxonName)).append(" <a href=\"")
              .append(Html.escAttr(mapHref(domainApp, r.taxonName))).append("\">Map</a></td>")
              .append("<td>").append(Html.esc(r.country)).append("</td>")
              .append("<td>").append(Html.esc(r.bioregion)).append("</td>")
