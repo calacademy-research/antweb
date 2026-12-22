@@ -65,8 +65,8 @@ def test_5_the_from_switch():
     page = read(*COMPARE)
     m = re.search(r'<div class="ci_group" id="ci_from" role="group" aria-label="Images from" style="display:none">'
                   r'<span class="ci_label">From</span>'
-                  r'<button type="button" id="ci_from_search" data-from="search" aria-pressed="false" title="Only specimens this search finds">This search</button>'
-                  r'<button type="button" id="ci_from_all" data-from="all" aria-pressed="false" title="Every imaged specimen of these species, from anywhere">All of AntWeb</button></div>', page)
+                  r'<button type="button" id="ci_from_search" data-from="search" aria-pressed="false" title="[^"]*">This search</button>'
+                  r'<button type="button" id="ci_from_all" data-from="all" aria-pressed="false" title="[^"]*">All of AntWeb</button></div>', page)
     assert m, "no From switch: This search | All of AntWeb"
     assert "All AntWeb</button>" not in page and "This search only</button>" not in page
     assert "'ci_insearch', 'in this search')" in page and "'ci_insearch', 'this search')" not in page
@@ -91,7 +91,8 @@ def test_7_the_buttons_say_ticked():
 
 def test_8_9_view_images_sorted_line_and_help():
     page = read(*COMPARE)
-    assert "Sorted by name, then specimen code." in page and "By name, then code." not in page
+    # at the right end of the row of controls since 22 Dec 2026, without a full stop
+    assert "'Sorted by name, then specimen code'" in page and "By name, then code." not in page
     assert "'One row per specimen. '" in page and "One row a specimen." not in page
 
 
@@ -112,9 +113,11 @@ def test_12_zoom_all_to_one_part():
 
 def test_13_download_the_n_specimen_records():
     bar = read(*BAR)
-    assert ">Download specimen records<" not in bar
-    assert '"Download the " + String.format("%,d", ciSpecimens) + " specimen records"' in bar and '"Download the 1 specimen record"' in bar
-    assert 'title="One row per specimen, as a tab-delimited file<%= ciUpTo %>."><%= ciRecords %></a>' in bar
+    """Since 22 Dec 2026 the tool bar's Download gives the specimen records on every view, so the second link
+    "Download the 463 specimen records" is gone; the species list links its table: "Download this table"."""
+    assert ">Download specimen records<" not in bar and "Download the " not in bar
+    assert '"The specimen records of this search as a tab-delimited file" + ciUpTo + "."' in bar
+    assert ">Download this table</a>" in read(*BY_TAXON)
 
 
 def test_14_no_source_in_the_status_icon_title():
@@ -152,7 +155,10 @@ def test_b_the_field_guide_opens_on_valid_names_with_a_count_line():
     page = read(*GUIDE)
     assert 'id="fg_counts"' in page
     assert page.index('id="fg_counts"') < page.index('id="fg_options"')
-    assert page.index('compareImagesLink.jsp') < page.index('id="fg_counts"')
+    assert page.index('/search/resultTop.jsp') < page.index('id="fg_counts"')
+    # the line says what the guide shows (22 Dec 2026): "10 valid species of 27 names   Choose All names to see the others."
+    assert 'ResultCounts.fieldGuide(namesOfSearch, validOfSearch, speciesOfSearch, options.validOnly, options.imagedOnly)' in read("src", "org", "calacademy", "antweb", "search", "SearchAction.java")
+    assert 'id="fg_hint"' in page and 'request.getAttribute("fieldGuideHint")' in page
 
 
 if __name__ == "__main__":

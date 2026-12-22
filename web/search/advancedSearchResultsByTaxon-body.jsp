@@ -58,10 +58,14 @@ function selectAll(thisForm) {
 %>
 
 <!-- Body of Text Begins -->
+<%-- The top part every result view shares (search/resultTop.jsp, 22 Dec 2026): heading, Searched line with Feedback,
+     the notice of ticked names, the tools; a search without results has no tools. The count line follows below. --%>
 <div id="page_contents">
-    <h1 id="view_heading"><%= org.calacademy.antweb.search.SearchLinks.viewHeading("species", resultRank) %></h1>
-    <div class="links"></div>
-    <div id="antcat_view"></div>
+<%
+    String rtHeading = org.calacademy.antweb.search.SearchLinks.viewHeading("species", resultRank);
+    boolean rtTools = advancedSearchResults.getResults().size() > 0;
+%>
+<%@ include file="/search/resultTop.jsp" %>
     <div class="clear"></div>
 </div>
 
@@ -109,9 +113,6 @@ Select All
 </logic:equal>
 
 <% if (advancedSearchResults.getResults().size() < 1) { %>
-<div class="page_divider"></div>
-<div class="clear"></div>
-<!-- /div -->
 <%-- A Compare or Map preparation that leaves nothing still says its count ("0 georeferenced species (from 0
      specimens)"), as when it leaves some (B50, B75; 2026-10-27). --%>
 <% if ("species".equals(resultRank) && preparedModifier != null && preparedModifier.trim().length() > 0) { %>
@@ -129,16 +130,40 @@ Select All
 <div class="adv_search_checkbox">&nbsp;</div>
 </logic:equal>
 
-<%-- No divider line here (2026-12-21): it put the tool bar 7 px lower than on the other result views. --%>
-<%@ include file="/search/listNotFound.jsp" %>
-<%@ include file="/search/compareImagesLink.jsp" %>
+<%-- The count line (22 Dec 2026; one form on every result view, ResultCounts.speciesList): "27 species (10 named, 16
+     morphospecies, 1 not identified) · 4,565 specimens · 13 with images · 10 with type specimens"; on a view of
+     ticked names the count of species is left out (the notice above names them). It was a heading "27 species (from
+     4,565 specimens)" and a second line under it (#tt_summary). At its right end the link to the table itself as a
+     file: the tool bar's Download gives the specimen records here as on every other view. The pages of the old
+     Compare and Map preparations keep their heading (preparedModifier). --%>
+<%
+    java.util.List<ResultItem> ttTaxa = (java.util.List<ResultItem>) taxonList;
+    java.util.List<ResultItem> ttSpecimens = advancedSearchResults.getResults();
+    java.util.List<TaxonTable.Row> ttRows = TaxonTable.rows(ttSpecimens, ttTaxa, resultRank);
+    java.util.List<String> ttCountries = TaxonTable.countries(ttSpecimens);
+    // The list of ticked names (ticked=1, "Only the 3 ticked names: ..."): its rows ARE the ticked names, so they
+    // are shown ticked (22 Dec 2026: they came with empty boxes) and the line says what a tick does there.
+    boolean ttTicked = "1".equals(request.getParameter("ticked"));
+    String ttNameHead = "genus".equals(resultRank) ? "Genus" : "subfamily".equals(resultRank) ? "Subfamily" : "Species";
+    String ttQuery = HttpUtil.getQueryStringNoQuestionMark(request);
+    boolean ttOfSearch = ttQuery != null && ttQuery.contains("searchMethod=");
+    if (preparedModifier != null && preparedModifier.trim().length() > 0 || !ttOfSearch) { %>
 <div id="totals_and_tools_container">    
     <div id="totals_and_tools">
-        <h2 class="display_count"><%= resultSetModifier %></span></h2>
-
+        <h2 class="display_count"><%= resultSetModifier %></h2>
     </div>
 </div>
-<!-- /div -->
+<%  } else {
+        String ttTableQuery = SearchLinks.baseQuery(ttQuery) + (ttTicked ? "&ticked=1" : ""); %>
+<div class="result_count_row">
+  <p id="result_count" class="result_count" data-taxa="<%= ttTaxa == null ? 0 : ttTaxa.size() %>" data-specimens="<%= ttSpecimens.size() %>"><%= Html.esc(ResultCounts.speciesList(resultRank, ttTaxa, ttRows, ttSpecimens.size(), ttTicked)) %></p>
+  <span class="result_count_end"><a id="tb_download_table" rel="nofollow" href="<%= Html.escAttr(AntwebProps.getDomainApp() + "/advancedSearch.do?" + ttTableQuery + "&resultRank=" + Html.url(resultRank) + "&output=download") %>" title="This table as a tab-delimited file.">Download this table</a></span>
+</div>
+<%  } %>
+<%@ include file="/search/listNotFound.jsp" %>
+<%  if (resultSetModifier.contains("truncated")) { %>
+<p id="search_truncated" class="search_list_not_found" style="clear:both; margin:8px 0; padding:6px 10px; border-left:4px solid #c8a200; background:#fff8dc;">Search results truncated due to result set size.</p>
+<%  } %>
 
 <div id="domain" style="display:none;"><%= AntwebProps.getDomainApp() %></div>
 <%
@@ -206,18 +231,7 @@ Select All
      (2026-12-21); the tool bar above (compareImagesLink.jsp) uses the names of the ticked rows (Brian 2026-12-20: the "With selected" bar had a second Compare
      images that opened the old one-specimen page). The ticks are kept for this search in sessionStorage, so Back
      keeps them. --%>
-<%
-    java.util.List<ResultItem> ttTaxa = (java.util.List<ResultItem>) taxonList;
-    java.util.List<ResultItem> ttSpecimens = advancedSearchResults.getResults();
-    java.util.List<TaxonTable.Row> ttRows = TaxonTable.rows(ttSpecimens, ttTaxa, resultRank);
-    java.util.List<String> ttCountries = TaxonTable.countries(ttSpecimens);
-    // The list of ticked names (ticked=1, "Showing only the N ticked names"): its rows ARE the ticked names, so they
-    // are shown ticked (22 Dec 2026: they came with empty boxes) and the line says what a tick does there.
-    boolean ttTicked = "1".equals(request.getParameter("ticked"));
-    String ttNameHead = "genus".equals(resultRank) ? "Genus" : "subfamily".equals(resultRank) ? "Subfamily" : "Species";
-%>
 <style>
-#tt_summary { margin: 2px 0 8px; color: #444; font-size: 13px; }
 #tt_select { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 0 0 6px; font-size: 13px; }
 #tt_select button { padding: 3px 10px; font-size: 13px; border: 1px solid #8a9aa8; border-radius: 4px; background: #fff; cursor: pointer; }
 #tt_select button:hover { background: #eef2f6; }
@@ -234,8 +248,8 @@ table.tt .sdcb { display: inline !important; }
 table.tt td.tt_zero { color: #bbb; }
 table.tt th.tt_place { color: #556b83; }
 </style>
-<p id="tt_summary"><%= Html.esc(TaxonTable.summary(ttTaxa, ttRows, resultRank)) %></p>
-<div id="tt_select">
+<%-- the controls row of the species list: Select all and what a tick does --%>
+<div id="tt_select" class="result_controls">
   <label><input type="checkbox" name="selectall" id="tt_selectall"> Select all</label>
   <span id="tt_hint"><%= ttTicked ? "Tick species to narrow further." : "Tick species, then use the buttons above to see only those." %></span>
 </div>

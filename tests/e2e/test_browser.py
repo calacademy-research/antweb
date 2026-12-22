@@ -707,6 +707,11 @@ SORT_SEARCH = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&fam
 
 
 def _showing(page) -> str:
+    """The total of the specimen list: its count line "463 specimens · 1–200 shown · 5 of these with images" carries
+    the numbers (22 Dec 2026; it was "Showing 1–200 of 463 specimens"); the old prepare pages keep the old words."""
+    line = page.locator("#result_count")
+    if line.count() and line.first.get_attribute("data-total"):
+        return line.first.get_attribute("data-total")
     m = re.search(r"Showing [\d,]+[^\d]+[\d,]+ of ([\d,]+)", page.inner_text("body"))
     return m.group(1) if m else ""
 
@@ -898,7 +903,11 @@ def test_compare_images_from_all_antweb_switch(desktop):
         assert page.locator("#ci_from .ci_label").inner_text().strip() == "From"
         assert page.locator("#ci_from button").all_inner_texts() == ["This search", "All of AntWeb"]
         assert page.locator("#ci_from button[aria-pressed='true']").inner_text() == "All of AntWeb"
-        assert page.locator("#ci_from_line").inner_text() == 'Images from all of AntWeb; a specimen this search finds is marked "in this search".'
+        # said by the switch's tooltip and in Tips, closed at first (22 Dec 2026: it had a line of its own)
+        assert page.locator("#ci_from_all").get_attribute("title") == 'Images from all of AntWeb; a specimen this search finds is marked "in this search".'
+        assert page.locator("#ci_from_line").text_content() == 'Images from all of AntWeb; a specimen this search finds is marked "in this search".'
+        assert not page.locator("#ci_from_line").is_visible(), "Tips is open, or the sentence still has a line of its own"
+        assert re.fullmatch(r"[\d,]+ specimens? · [\d,]+ [a-z /]+ with images, from all of AntWeb", page.locator("#result_count").inner_text().strip()), page.locator("#result_count").inner_text()
         assert page.locator("#compare_images .ci_insearch").count() >= 1, "no specimen is marked as found by the search"
         assert page.locator("#compare_images .ci_insearch").first.inner_text().strip() == "in this search"
         counts = page.locator("#compare_images .ci_head .ci_count").all_inner_texts()
@@ -910,7 +919,8 @@ def test_compare_images_from_all_antweb_switch(desktop):
         page.wait_for_selector("#compare_images .ci_column")
         assert "view=p" in page.evaluate("location.hash"), page.url
         assert page.locator("#ci_from button[aria-pressed='true']").inner_text() == "This search"
-        assert page.locator("#ci_from_line").inner_text() == "Images of the specimens this search finds."
+        assert page.locator("#ci_from_line").text_content() == "Images of the specimens this search finds."
+        assert "from all of AntWeb" not in page.locator("#result_count").inner_text()
         assert page.locator("#compare_images .ci_insearch").count() == 0
         # the tool bar keeps the choice: View images and back
         assert "imagesFrom=search" in (page.locator("#tb_view_images").get_attribute("href") or "")
@@ -936,7 +946,7 @@ def test_view_images_one_per_species_switch(desktop):
         one = page.locator("#ci_show_one")   # the switch "Show: One per species | All specimens" (was the button #ci_one)
         assert one.is_visible() and one.inner_text() == "One per species" and one.get_attribute("aria-pressed") == "true"
         line = page.locator("#compare_images_page .ci_search").first.inner_text()
-        assert line.startswith("One specimen per species: "), line
+        assert re.match(r"^[\d,]+ species with images, one specimen each", line), line
         assert page.locator("#ci_from").is_visible() and page.locator("#ci_from button[aria-pressed='true']").inner_text() == "All of AntWeb"
         names = page.locator("#compare_images .ci_srow:not(.ci_shead) .ci_sname a:first-child").all_inner_texts()
         assert names and len(set(names)) == len(names), "a species has two rows"
@@ -949,7 +959,7 @@ def test_view_images_one_per_species_switch(desktop):
         assert page.locator("#ci_show_one").get_attribute("aria-pressed") == "false"
         assert page.locator("#ci_show_all").get_attribute("aria-pressed") == "true"
         line = page.locator("#compare_images_page .ci_search").first.inner_text()
-        assert re.match(r"^[\d,]+ specimens? with images", line), line
+        assert re.match(r"^[\d,]+ species with images · [\d,]+ specimens? with images", line), line
         assert not page.locator("#ci_from").is_visible(), "every specimen of the search: no Images from switch"
         assert _unexpected(errors) == [], errors
     finally:
@@ -970,10 +980,12 @@ def test_view_images_opens_one_per_species_with_a_switch_to_all_specimens(deskto
         page.wait_for_selector(rows)
         assert page.locator("#ci_show button").all_inner_texts() == ["One per species", "All specimens"]
         assert page.locator("#ci_show button[aria-pressed='true']").inner_text() == "One per species"
-        assert not page.locator("#ci_one").is_visible(), "View images still shows Compare images' button"
-        assert page.locator("#compare_images_page h1").inner_text().strip() == "View images: one per species"
+        assert page.locator("#ci_one").count() == 0, "the lone button One per species is back"
+        # the heading is the view's name alone; the switch and the count line say which (22 Dec 2026)
+        assert page.locator("#compare_images_page h1").inner_text().strip() == "View images"
         line = page.locator("#compare_images_page .ci_search").first.inner_text()
-        assert line.startswith("One specimen per species: "), line
+        assert re.match(r"^[\d,]+ species with images, one specimen each", line), line
+        assert page.locator("#ci_sorted").inner_text().strip() == "Sorted by name"
         box = page.locator("#ci_show_all").bounding_box()
         assert box and box["y"] + box["height"] <= page.viewport_size["height"], f"All specimens is below the fold: {box}"
         assert page.locator("#ci_from").is_visible(), "one per species of a search with a place: no Images from switch"
@@ -982,11 +994,12 @@ def test_view_images_opens_one_per_species_with_a_switch_to_all_specimens(deskto
         page.wait_for_url("**one=0**", timeout=60000)
         page.wait_for_selector(rows)
         assert page.locator("#ci_show button[aria-pressed='true']").inner_text() == "All specimens"
-        assert page.locator("#compare_images_page h1").inner_text().strip() == "View images: all specimens"
+        assert page.locator("#compare_images_page h1").inner_text().strip() == "View images"
         line = page.locator("#compare_images_page .ci_search").first.inner_text()
-        assert re.match(r"^[\d,]+ specimens with images", line), line
+        assert re.match(r"^[\d,]+ species with images · [\d,]+ specimens with images", line), line
+        assert page.locator("#ci_sorted").inner_text().strip() == "Sorted by name, then specimen code"
         assert not page.locator("#ci_from").is_visible(), "all specimens of the search: Images from does nothing"
-        total = int(re.match(r"^([\d,]+) ", line).group(1).replace(",", ""))
+        total = int(re.search(r"· ([\d,]+) specimens with images", line).group(1).replace(",", ""))
         assert total > one_rows, f"All specimens shows {total}, one per species {one_rows}"
         assert "one=0" in (page.locator("#tb_view_images").get_attribute("href") or ""), "the tool bar forgets the choice"
         page.click("#ci_show_one")
@@ -999,7 +1012,7 @@ def test_view_images_opens_one_per_species_with_a_switch_to_all_specimens(deskto
         assert not page.locator("#ci_show").is_visible()
         assert page.locator("#compare_images_page h1").inner_text().strip() == "View images"
         line = page.locator("#compare_images_page .ci_search").first.inner_text()
-        assert re.match(r"^[\d,]+ specimens with images", line), line
+        assert re.match(r"^1 species with images · [\d,]+ specimens? with images", line), line
         assert _unexpected(errors) == [], errors
     finally:
         page.close()
@@ -1570,7 +1583,9 @@ def test_view_images_scrolls_with_the_page_and_fits_the_window(browser):
         pagers = page.locator("#compare_images_page .ci_pager").count()
         assert pagers in (0, 2), f"{pagers} pagers: Page 1 of N must be above and under the rows"
         line = page.locator("#compare_images_page .ci_search").first.inner_text()
-        assert ("on this page" in line) == (pagers == 2), line
+        assert (" shown" in line) == (pagers == 2), line   # "· 1–300 shown" only with more than one page
+        if pagers:   # the upper pager stands at the right end of the count line
+            assert page.locator("#ci_count_end .ci_pager").count() == 1
         page.click("#ci_extra button[data-extra='ms']")
         page.wait_for_selector("#compare_images .ci_map.leaflet-container", timeout=30000)
         page.wait_for_timeout(1500)
@@ -1637,7 +1652,8 @@ def test_map_of_a_search_has_the_tool_bar_and_plain_counts(desktop):
 
 def test_searched_line_reads_names_and_places_as_a_count_and_a_list(desktop):
     """Brian Fisher 2026-12-22: "Name is one of 3 names (...)" was not understood. The Searched line and the tab title
-    say "2 places: Comoros, Mayotte"; a view of ticked names says "3 ticked names: A, B, C"."""
+    say "2 places: Comoros, Mayotte". A view of ticked names keeps the Searched line of the whole search (22 Dec
+    2026: it read "3 ticked names: A, B, C"); the notice under it names the ticked names."""
     search = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
               "&places=Comoros%0D%0AMayotte")
     page = _open_settled(desktop, search + "&resultRank=species&output=list")
@@ -1648,9 +1664,12 @@ def test_searched_line_reads_names_and_places_as_a_count_and_a_list(desktop):
             page.locator('#taxon_table input[name="chosen"]').nth(i).check()
         with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
             page.click("#tb_map")
+        before = "2 places: Comoros, Mayotte"
         line = page.locator("#search_summary_text").inner_text()
-        assert re.search(r"3 ticked names: [A-Z][a-z]+ [^,]+, [A-Z][a-z]+ [^,]+, [A-Z][a-z]+ ", line), line
-        assert "is one of" not in line and "2 places: Comoros, Mayotte" in line, line
+        assert line.strip() == before, "ticking changed the Searched line: " + line
+        note = page.locator("#ticked_note").inner_text()
+        assert re.match(r"Only the 3 ticked names: [A-Z][a-z]+ [^,]+, [A-Z][a-z]+ [^,]+, [A-Z][a-z]+ [^,.]+\.", note), note
+        assert "is one of" not in line and "ticked" not in line, line
         assert _unexpected(page.errors) == [], page.errors
     finally:
         page.close()
@@ -1674,7 +1693,7 @@ def test_species_list_of_ticked_names_shows_its_rows_ticked(desktop):
         with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
             page.click("#tb_species")
         assert "ticked=1" in page.url, page.url
-        assert "Showing only the 3 ticked names" in page.locator("#ticked_note").inner_text()
+        assert page.locator("#ticked_note").inner_text().startswith("Only the 3 ticked names: ")
         boxes = page.locator('#taxon_table input[name="chosen"]')
         assert boxes.count() == 3, boxes.count()
         assert page.locator('#taxon_table input[name="chosen"]:checked').count() == 3, "the ticked names are not shown ticked"
@@ -2709,6 +2728,9 @@ TYPE_SEARCH = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&fam
 
 def _specimen_count(page):
     """The total of a specimen list ("Showing 1-200 of 1,234 Specimens", "12 Specimens"): its last number; 0 without a list."""
+    line = page.locator("#result_count")   # the count line of a search's specimen list (22 Dec 2026)
+    if line.count() and line.first.get_attribute("data-total"):
+        return int(line.first.get_attribute("data-total"))
     if page.locator("h2.display_count").count() == 0:
         return 0
     numbers = re.findall(r"\d[\d,]*", page.locator("h2.display_count").first.inner_text().lower().split("specimens")[0])
@@ -2912,7 +2934,7 @@ def test_views_of_ticked_species_lead_back_to_the_whole_search(desktop):
         with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
             page.click("#tb_map")
         assert "ticked=1" in page.url, page.url
-        assert "Showing only the 2 ticked names" in page.locator("#ticked_note").inner_text()
+        assert page.locator("#ticked_note").inner_text().startswith("Only the 2 ticked names: ")
         assert page.locator("#current_view").count() == 0, "the map of a search has a Current View bar"   # C20
         with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
             page.click("#tb_species")
@@ -2960,3 +2982,228 @@ def test_unknown_taxon_and_unknown_output_are_answered_with_a_page(desktop):
         assert page.locator("#results_tool_bar").count() == 1 and page.locator("#view_heading").count() == 1
     finally:
         page.close()
+
+
+# One top part for the seven result views of a search (Brian Fisher, 22 Dec 2026) ---------------------------------
+# Specimens, Species list, View images, Map, Compare images and Field guide (and what Download gives) share rows 1
+# to 4 (search/resultTop.jsp): heading, Searched line with Feedback at its right end, the notice of ticked names,
+# the tools; then one count line, one row of controls, and the help closed behind "Tips". Unit: tests/unit/
+# test_result_top.py, ResultCountsTest.
+
+TOP_SEARCH = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
+              "&genus=Mystrium&genusSearchType=equals&country=Madagascar")
+# view name, its button, its count line, its first result
+TOP_VIEWS = [
+    ("Specimens", "#tb_list", "#result_count", "div.specimen_layout"),
+    ("Species list", "#tb_species", "#result_count", "#taxon_table tbody tr"),
+    ("View images", "#tb_view_images", "#result_count", "#compare_images .ci_srow:not(.ci_shead)"),
+    ("Map", "#tb_map", "#map_summary", "#map .leaflet-container"),
+    ("Compare images", "#tb_compare_images", "#result_count", "#compare_images .ci_column"),
+    ("Field guide", "#tb_field_guide", "#fg_counts", "h3:has-text('Species:')"),
+]
+TOP_FIRST_RESULT_MAX = 340   # px from the top of the page at 1280x900 (it was 303 to 532)
+
+
+def _top_y(page, selector):
+    box = page.locator(selector).first.bounding_box()
+    assert box, selector + " is not shown"
+    return box["y"] + page.evaluate("window.scrollY")
+
+
+def _tick_three_mystrium(page):
+    """Tick the first three rows of the species list; their names as the table writes them."""
+    names = []
+    for i in range(3):
+        box = page.locator('#taxon_table input[name="chosen"]').nth(i)
+        box.check()
+        names.append(re.sub(r"\s+", " ", page.locator("#taxon_table tbody tr td.tt_name").nth(i).inner_text()).strip())
+    return names
+
+
+def test_every_result_view_has_the_same_top_part(desktop):
+    """Mystrium in Madagascar, three names ticked: on each of the six views the rows stand in one order (heading,
+    Searched line with Feedback, notice, tools, count line), the Searched line is the same and does not hold the
+    ticked names, the notice lists the three names once, Download gives the specimen records, and the first result
+    starts within 340 px of the top of the page."""
+    page = _open_settled(desktop, TOP_SEARCH + "&resultRank=species&output=list")
+    try:
+        searched = page.locator("#search_summary_text").inner_text().strip()
+        assert searched == "Genus is Mystrium · Country is Madagascar", searched
+        names = _tick_three_mystrium(page)
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+            page.click("#tb_view_images")
+        wrong = []
+        for heading, button, count_line, first_result in TOP_VIEWS:
+            if page.locator("#view_heading").inner_text().strip() != heading:
+                with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+                    page.click(button)
+            assert "ticked=1" in page.url, f"{heading}: {page.url}"
+            page.wait_for_selector(first_result, timeout=60000)
+            page.wait_for_selector(count_line)
+            page.evaluate("window.scrollTo(0, 0)")
+            assert page.locator("h1").count() == 1, f"{heading}: {page.locator('h1').count()} headings"
+            assert page.locator("#view_heading").inner_text().strip() == heading
+            # rows 1 to 5, top to bottom
+            rows = ["#view_heading", "#search_summary", "#ticked_note", "#results_tool_bar", count_line]
+            ys = [_top_y(page, r) for r in rows]
+            assert ys == sorted(ys) and len(set(ys)) == len(ys), f"{heading}: the rows are not in order: {list(zip(rows, ys))}"
+            # the Searched line: the search as typed, the same on every view, without the ticked names
+            line = page.locator("#search_summary_text").inner_text().strip()
+            assert line == searched, f"{heading}: the Searched line reads {line!r}"
+            assert not any(n in line for n in names) and "ticked" not in line, f"{heading}: {line}"
+            # Feedback at the right end of the same line
+            summary, feedback = page.locator("#search_summary").bounding_box(), page.locator("#fb_open").bounding_box()
+            edit = page.locator("#edit_search").bounding_box()
+            assert summary["y"] <= feedback["y"] and feedback["y"] + feedback["height"] <= summary["y"] + summary["height"] + 1, \
+                f"{heading}: Feedback has a line of its own"
+            assert feedback["x"] > edit["x"] + edit["width"] and feedback["x"] + feedback["width"] >= summary["x"] + summary["width"] - 2, \
+                f"{heading}: Feedback is not at the right end of the Searched line"
+            # the notice: the three names, once each, and the way back
+            note = re.sub(r"\s+", " ", page.locator("#ticked_note").inner_text()).strip()
+            assert note.startswith("Only the 3 ticked names: " + ", ".join(names) + "."), f"{heading}: {note}"
+            assert all(note.count(n) == 1 for n in names), f"{heading}: {note}"
+            assert page.locator("#back_to_all").inner_text().strip() == "Show all species of the search"
+            assert page.locator("#ticked_note i").count() >= 3, f"{heading}: the names are not in italics"
+            assert page.locator("text=Showing only the").count() == 0
+            # the tools: the same seven, this view marked, Download the specimen records
+            assert page.locator("#results_tool_bar a.tb_button:visible").count() == 7
+            assert page.locator(button).get_attribute("aria-current") == "page", f"{heading}: its button is not marked"
+            download = page.locator("#tb_download").get_attribute("href") or ""
+            assert "resultRank=specimen" in download and "output=download" in download, f"{heading}: {download}"
+            assert (page.locator("#tb_download").get_attribute("title") or "").startswith("The specimen records of this search as a tab-delimited file")
+            # one count line, in one size, with something to say
+            text = page.locator(count_line).inner_text().strip()
+            assert re.search(r"\d", text) and not text.endswith("·"), f"{heading}: count line {text!r}"
+            size = page.locator(count_line).evaluate("e => getComputedStyle(e).fontSize + ' ' + getComputedStyle(e).fontWeight")
+            if size != "15px 700":
+                wrong.append(f"{heading}: the count line is {size}")
+            # the first result
+            top = _top_y(page, first_result)
+            if top > TOP_FIRST_RESULT_MAX:
+                wrong.append(f"{heading}: the first result starts at {top:.0f} px")
+            assert _unexpected(page.errors) == [], f"{heading}: {page.errors}"
+        assert not wrong, "\n".join(wrong)
+    finally:
+        page.close()
+
+
+def test_count_lines_of_the_result_views(desktop):
+    """Each view's count line in its form: parts joined by " · ", lower case nouns, thousands separators; the species
+    list of ticked names leaves the species out and offers its table; Compare images' line follows the Caste."""
+    page = _open_settled(desktop, TOP_SEARCH + "&resultRank=species&output=list")
+    try:
+        line = page.locator("#result_count").inner_text().strip()
+        assert re.fullmatch(r"[\d,]+ species( \([^)]+\))? · [\d,]+ specimens( · [\d,]+ with images)?( · [\d,]+ with type specimens)?", line), line
+        assert page.locator("#tb_download_table").inner_text().strip() == "Download this table"
+        assert "resultRank=species" in page.locator("#tb_download_table").get_attribute("href")
+        assert page.locator("#tt_summary").count() == 0 and page.locator("h2.display_count").count() == 0
+        hint = page.locator("#tt_select").inner_text()
+        assert "Select all" in hint and "Tick species, then use the buttons above to see only those." in hint
+        _tick_three_mystrium(page)
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+            page.click("#tb_compare_images")
+        page.wait_for_selector("#compare_images .ci_column")
+        # Compare images: "463 specimens · 21 workers with images"; All: "... · 40 specimens with images"
+        line = page.locator("#result_count").inner_text().strip()
+        assert re.fullmatch(r"[\d,]+ specimens · ([\d,]+ [a-z /]+|no [a-z /]+) with images", line), line
+        assert page.locator("#compare_images_page").inner_text().count("3 species:") == 0, 'the line "3 species: A, B, C" is back'
+        page.click("#ci_castes button[data-caste='all']")
+        line = page.locator("#result_count").inner_text().strip()
+        assert re.fullmatch(r"[\d,]+ specimens · [\d,]+ specimens? with images", line), line
+        # the Show switch, with View images' words; all specimens is the default here
+        assert page.locator("#ci_one").count() == 0
+        assert page.locator("#ci_show button").all_inner_texts() == ["One per species", "All specimens"]
+        assert page.locator("#ci_show button[aria-pressed='true']").inner_text() == "All specimens"
+        tiles = page.locator("#compare_images .ci_tile").count()
+        page.click("#ci_show_one")
+        assert page.locator("#ci_show button[aria-pressed='true']").inner_text() == "One per species"
+        assert "one=1" in page.evaluate("location.hash")
+        assert page.locator("#compare_images .ci_tile").count() <= tiles
+        # the controls in their order, on one row at this width
+        order = page.evaluate("""() => ['ci_show', 'ci_views', 'ci_castes', 'ci_zoom', 'ci_size'].map(id => {
+            const e = document.getElementById(id), r = (e.closest('.ci_group') || e).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; })""")
+        assert [x for x, _ in order] == sorted(x for x, _ in order), f"the controls are out of order: {order}"
+        # Tips: closed, opened from the keyboard, the help unchanged inside
+        tips = page.locator("#ci_tips")
+        assert tips.evaluate("e => e.open") is False and not page.locator("#ci_tips .ci_help").first.is_visible()
+        assert page.locator("#ci_tips > summary").inner_text().strip() == "Tips"
+        page.locator("#ci_tips > summary").focus()
+        page.keyboard.press("Enter")
+        assert tips.evaluate("e => e.open") is True
+        assert page.locator("#ci_tips .ci_help").first.inner_text().startswith("Click an image to enlarge it")
+        # the specimen list and the map of the same three names
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+            page.click("#tb_list")
+        line = page.locator("#result_count").inner_text().strip()
+        assert re.fullmatch(r"[\d,]+ specimens?( · [\d,]+–[\d,]+ shown)?( · [\d,]+ (of these )?with images)?", line), line
+        if "shown" in line:
+            assert page.locator("#search_count_row .search_pager").count() == 1, "the pager is not at the right end of the count line"
+            row, pager = page.locator("#result_count").bounding_box(), page.locator("#search_count_row .search_pager").bounding_box()
+            assert abs(row["y"] - pager["y"]) < 20 and pager["x"] > row["x"], "the pager is not on the count line"
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+            page.click("#tb_map")
+        line = page.locator("#map_summary").inner_text().strip()
+        assert re.match(r"3 names: [\d,]+ specimens at [\d,]+ localit(y|ies)", line), line
+        assert page.locator("#map_note").count() == 0, "a yellow bar repeats the map's count line"
+        assert page.locator("h3#map_summary").count() == 0, "the map's line stands a second time over the map"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_view_images_help_is_behind_tips(desktop):
+    page = _open_settled(desktop, TOP_SEARCH + "&output=viewImages")
+    try:
+        page.wait_for_selector("#compare_images .ci_srow:not(.ci_shead)")
+        assert page.locator("#view_heading").inner_text().strip() == "View images"
+        assert page.locator("#ci_tips").evaluate("e => e.open") is False
+        help_text = page.locator("#ci_tips .ci_help").first.text_content()
+        assert "Click an image to enlarge it" in help_text and "Checking an upload? Show only rows with something missing" in help_text
+        assert not page.locator("#ci_only_missing").is_visible()
+        page.click("#ci_tips > summary")
+        assert page.locator("#ci_only_missing").is_visible()
+        # the controls row follows the count line, Tips the controls, the rows Tips
+        ys = [_top_y(page, s) for s in ("#result_count", "#ci_controls", "#ci_tips", "#compare_images")]
+        assert ys == sorted(ys), ys
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_a_search_without_results_has_a_count_line_and_nothing_below(desktop):
+    page = _open_settled(desktop, TOP_SEARCH + "&collectedBy=Z.Q.Nobodyatall&collectedBySearchType=equals&resultRank=specimen&output=list")
+    try:
+        assert page.locator("#view_heading").inner_text().strip() == "Specimens"
+        assert page.locator("#search_summary_text").count() == 1 and page.locator("#fb_open").is_visible()
+        line = re.sub(r"\s+", " ", page.locator("#search_nothing").inner_text()).strip()
+        assert line == "No specimens match this search. Edit search", line
+        assert page.locator("#results_tool_bar").count() == 0 and page.locator("div.specimen_layout").count() == 0
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_result_tools_take_two_rows_on_a_phone(browser):
+    """At 400 px the seven tools flow as one run on two rows (the divider forces no break after Map) with short
+    labels; the full label stays for a screen reader; the page does not scroll sideways."""
+    ctx = _context(browser, viewport={"width": 400, "height": 800})
+    page = _open_settled(ctx, TOP_SEARCH + "&resultRank=species&output=list")
+    try:
+        buttons = page.locator("#results_tool_bar a.tb_button")
+        assert buttons.count() == 7
+        assert [re.sub(r"\s+", " ", t).strip() for t in buttons.all_inner_texts()] == ["Specimens", "Species", "Images", "Map", "Compare", "Guide", "Download"]
+        assert [buttons.nth(i).get_attribute("aria-label") for i in range(7)] == \
+            ["Specimens", "Species list", "View images", "Map", "Compare images", "Field guide", "Download"]
+        tops = sorted({round(buttons.nth(i).bounding_box()["y"]) for i in range(7)})
+        assert len(tops) == 2, f"the tools take {len(tops)} rows at 400 px: {tops}"
+        first_row = [i for i in range(7) if round(buttons.nth(i).bounding_box()["y"]) == tops[0]]
+        assert first_row[:4] == [0, 1, 2, 3], f"Specimens, Species, Images and Map are not on the first row: {first_row}"
+        _assert_fits(page, TOP_SEARCH, "at 400 px")
+        # a tick is still said on the button
+        page.locator('#taxon_table input[name="chosen"]').first.check()
+        assert re.sub(r"\s+", " ", page.locator("#tb_map").inner_text()).strip() == "Map (1 ticked)"
+        assert page.locator("#tb_view_images").get_attribute("aria-label") == "View images (1 ticked)"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+        ctx.close()

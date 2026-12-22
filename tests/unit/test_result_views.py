@@ -18,7 +18,8 @@ def read(rel):
 
 
 BAR = "web/search/compareImagesLink.jsp"
-INCLUDE = '<%@ include file="/search/compareImagesLink.jsp" %>'
+# the top part every view shares, which includes the tool bar (22 Dec 2026; tests/unit/test_result_top.py)
+INCLUDE = '<%@ include file="/search/resultTop.jsp" %>'
 
 
 def test_every_result_view_has_the_tool_bar():
@@ -58,7 +59,9 @@ def test_every_view_says_what_was_searched_and_offers_edit_search():
         assert needed in line, needed
     assert "session." not in line.split("--%>", 1)[1], "the line reads the session"
     action = read("src/org/calacademy/antweb/search/SearchAction.java")
-    assert 'request.setAttribute("searchSummaryLine", AdvancedSearchAction.getSearchLine(searchParameters, "1".equals(request.getParameter("ticked"))))' in action
+    # on a view of ticked names the line is the whole search's (22 Dec 2026; tests/unit/test_result_top.py)
+    assert 'request.setAttribute("searchSummaryLine", "1".equals(request.getParameter("ticked"))' in action
+    assert ": AdvancedSearchAction.getSearchLine(searchParameters));" in action
 
 
 def test_the_search_form_fills_itself_from_the_address():
@@ -112,7 +115,9 @@ def test_download_is_a_direct_link_of_this_search():
     link = re.search(r'<a id="tb_download"[^\n]*', bar).group(0)
     assert "output=download" in link and "advancedSearch.do?" in link, "Download is not a link to this search's file"
     assert "loadSearchResultsData" not in bar and "onclick" not in link, "Download still opens the popup"
-    assert 'id="tb_download_specimens"' in bar and '" specimen records"' in bar, "the species list has no link to the specimen records"
+    # the specimen records on every view (22 Dec 2026); the species list links its own table at the end of its count line
+    assert "resultRank=specimen&amp;output=download" in link, "Download does not give the specimen records"
+    assert 'id="tb_download_table"' in read("web/search/advancedSearchResultsByTaxon-body.jsp"), "the species list has no link to its table"
     for body in ("web/search/advancedSearchResults-body.jsp", "web/search/advancedSearchResultsByTaxon-body.jsp"):
         assert "/search/download_results.jsp" not in read(body), body + " still holds the download popup"
     action = read("src/org/calacademy/antweb/search/SearchAction.java")
@@ -154,16 +159,23 @@ def test_the_old_second_row_of_tools_is_gone():
 
 def test_the_specimen_list_shows_its_count_once():
     """Item 7: "Showing 1–200 of N Specimens (k imaged on this page)" and again "Showing 1–200 of N" in the pager.
-    The count is shown once, with Previous and Next beside it; Previous and Next are repeated under the list."""
+    The count is shown once, with Previous and Next beside it; Previous and Next are repeated under the list. Since
+    22 Dec 2026 the count is the view's count line ("463 specimens · 1–200 shown · 5 of these with images",
+    ResultCounts.specimens), the pager at its right end; the old prepare pages keep the heading."""
     body = read("web/search/advancedSearchResults-body.jsp").split("--%>", 1)[1]
     shown = body[body.index('<div id="page_contents">'):]
     assert shown.count("<%= showingHtml %>") == 1, "the count is printed %d times" % shown.count("<%= showingHtml %>")
+    assert shown.count("Html.esc(countLine)") == 1, "the count line is printed %d times" % shown.count("Html.esc(countLine)")
+    old, new = shown.index("<% if (oldToolPage) { %>"), shown.index('<div id="search_count_row" class="result_count_row">')
+    assert old < shown.index("<%= showingHtml %>") < new < shown.index("Html.esc(countLine)"), "the heading and the count line are not either or"
     pager = read("web/search/searchPager.jsp").split("--%>", 1)[1]
     assert "showingHtml" not in pager and "search_pager_showing" not in pager, "the pager repeats the count"
     assert 'class="search_pager_prev"' in pager and 'class="search_pager_next"' in pager
-    assert shown.count('<%@ include file="/search/searchPager.jsp" %>') == 2, "Previous and Next are not at the top and the bottom"
-    row = shown[shown.index('id="search_count_row"'):shown.index('/specimenReport.jsp')]
-    assert 'class="display_count"' in row and "/search/searchPager.jsp" in row, "Previous and Next are not beside the count"
+    # beside the count (the old prepare pages' heading or the count line, one of the two) and under the list
+    assert shown.count('<%@ include file="/search/searchPager.jsp" %>') == 3, "Previous and Next are not at the top and the bottom"
+    row = shown[new:shown.index('/specimenReport.jsp')]
+    assert 'class="result_count"' in row and "/search/searchPager.jsp" in row, "Previous and Next are not beside the count"
+    assert shown.index('/specimenReport.jsp') < shown.rindex("/search/searchPager.jsp")
 
 
 def test_the_specimen_list_is_in_the_order_its_sort_box_says():
@@ -201,7 +213,7 @@ def test_view_images_scrolls_with_the_page_inside_the_window():
     assert css, "View images has no style of its own"
     for rule in ("overflow:visible", "max-height:none", "width:auto", "margin-left:0"):
         assert rule in css.group(1), rule
-    page = src[src.index("function bySpecimenPage()"):src.index("// The line under the title names the species compared")]
+    page = src[src.index("function bySpecimenPage()"):src.index("// The species compared are named by the notice")]
     assert "box.classList.add('ci_view')" in page
     assert "function fitW()" in page and "function place()" in page, "the columns are not fitted to the window"
     assert "document.documentElement.clientWidth" in page
@@ -213,12 +225,14 @@ def test_view_images_scrolls_with_the_page_inside_the_window():
 
 
 def test_view_images_pager_counts_and_missing_rows():
-    """Item 8c, 8d, 8e: the pager also under the rows; "N species on this page" only with more than one page; "Show
-    only rows with something missing" changes the counts shown and is kept in the address."""
+    """Item 8c, 8d, 8e: the pager also under the rows; "N species on this page" only with more than one page (since
+    22 Dec 2026 the count line counts the species of the whole search and says "1–300 shown" when there are pages:
+    ResultCounts.viewImages); "Show only rows with something missing" changes the counts shown and is kept in the
+    address."""
     src = read(VIEW)
-    page = src[src.index("function bySpecimenPage()"):src.index("// The line under the title names the species compared")]
+    page = src[src.index("function bySpecimenPage()"):src.index("// The species compared are named by the notice")]
     assert "ci_pager_bottom" in page, "no pager under the rows"
-    assert "(data.pages > 1 ? ' species on this page' : ' species')" in page
+    assert "line.textContent = data.countLine || '';" in page and "species on this page" not in page
     assert "(onlyMissing ? '&m=1' : '')" in page and "/(^|[#&])m=1\\b/.test(location.hash)" in page, "the missing-rows choice is not in the address"
     assert "have something missing" in page, "the counts do not follow the missing-rows choice"
 
@@ -233,7 +247,7 @@ def test_compare_images_chooser_and_change_species():
     assert "ci_filter" in chooser and "addEventListener('input'" in chooser, "no box to narrow the chooser"
     assert "ci_compare_chosen_bottom" in chooser, "the Compare button is only above a long list"
     assert "ciBack=" in chooser and "pick=" in chooser, "the chooser cannot be reopened with the same species ticked"
-    compare = src[src.index("  speciesLine(data.columns || []);"):]
+    compare = src[src.index("  changeSpeciesLink(data.columns || []);"):]   # the link at the right end of the count line (22 Dec 2026)
     assert "ci_change_species" in src and "'#pick='" in src, "the comparison has no Change species link"
     assert "' specimens') + ' of ' +" in compare or "+ ' of ' + " in compare, "a column does not say how many specimens the caste filter leaves out"
     assert '"ciBack"' in read("src/org/calacademy/antweb/search/SearchLinks.java"), "the tool bar would carry the chooser's mark to other views"
@@ -278,14 +292,15 @@ def test_the_map_of_a_search_leads_with_the_number_of_names():
 
 def test_name_and_place_lists_read_as_a_count_and_a_list():
     """2026-12-22 (Brian Fisher: "we need to improve 'Name is one of 3 names': what does that mean"): the Searched
-    line and the tab title say "3 names: A, B, C" ("3 ticked names: ..." on a view of ticked names, ticked=1),
+    line and the tab title say "3 names: A, B, C" (a view of ticked names shows the whole search's line since 22 Dec 2026),
     "2 places: Comoros, Mayotte", "Type of 2 names: A, B" (ResultViewsTest has the words)."""
     action = read("src/org/calacademy/antweb/search/AdvancedSearchAction.java")
     assert '" names ("' not in action and '"Place is one of "' not in action
-    assert '(ticked ? " ticked names" : " names")' in action and '" places: "' in action
+    assert 'entries.size() + " names"' in action and '" places: "' in action
     assert "Type of one of" not in read("src/org/calacademy/antweb/search/TypeOf.java").split("public static String line(")[1]
-    # the view of ticked names is known from the address
-    assert 'AdvancedSearchAction.getSearchLine(searchParameters, "1".equals(request.getParameter("ticked")))' in read("src/org/calacademy/antweb/search/SearchAction.java")
+    # the view of ticked names is known from the address, and shows the search as typed
+    assert '"1".equals(request.getParameter("ticked"))' in read("src/org/calacademy/antweb/search/SearchAction.java")
+    assert "AdvancedSearchAction.getSearchLineOfAll(searchParameters" in read("src/org/calacademy/antweb/search/SearchAction.java")
 
 
 def test_a_search_with_no_results_says_what_was_searched_and_gives_hints():

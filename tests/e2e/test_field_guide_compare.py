@@ -103,7 +103,7 @@ def test_field_guide_of_a_search_from_its_address():
     r = fetch(SEARCH_FIELD_GUIDE, session=s)
     assert_ok(r, SEARCH_FIELD_GUIDE)
     assert "Request Error" not in r.text
-    assert "<h1>Field guide</h1>" in r.text, "the page is not titled Field guide"
+    assert '<h1 id="view_heading">Field guide</h1>' in r.text, "the page is not titled Field guide"
     assert 'id="results_tool_bar"' in r.text and 'id="search_summary"' in r.text
     assert r.text.count("<h3>Species:") >= 3, "fewer than three Mystrium species of Madagascar in the field guide"
 
@@ -132,8 +132,11 @@ def test_field_guide_options_row():
     # the defaults are marked: Valid (since 22 Dec 2026; before, All names), Worker; the links carry the choice and keep the search
     assert re.search(r'id="fg_names_valid"[^>]*aria-current="true"', row), "Valid is not marked as the default"
     assert not re.search(r'id="fg_names_all"[^>]*aria-current="true"', row)
-    counts = re.search(r'<p id="fg_counts"[^>]*>([^<]*)</p>', r.text)
-    assert counts and re.match(r"[\d,]+ species", counts.group(1)), "no count line under the tool bar"
+    # the count line says what the guide shows (22 Dec 2026): Valid is the default, "10 valid species of 27 names" or,
+    # when every name is one, "27 valid species"
+    counts = re.search(r'<p id="fg_counts"[^>]*>([^<]*)', r.text)
+    assert counts and re.match(r"[\d,]+ valid species( of [\d,]+ names?)?\s", counts.group(1) + " "), "no count line under the tool bar"
+    assert r.text.index('id="results_tool_bar"') < r.text.index('id="fg_counts"')
     assert r.text.index('id="fg_counts"') < r.text.index('id="fg_options"')
     assert re.search(r'id="fg_caste_worker"[^>]*aria-current="true"', row), "Worker is not marked as the default"
     assert not re.search(r'id="fg_imaged"[^>]*aria-current="true"', row)
@@ -147,6 +150,9 @@ def test_field_guide_options_row():
     bar = r.text[r.text.index('id="results_tool_bar"'):]
     bar = bar[:bar.index("</nav>")]
     assert "fgNames" not in bar and "fgImaged" not in bar and "fgCaste" not in bar
+    # All names, Only species with images: "27 species · 13 with images"
+    counts = re.search(r'<p id="fg_counts"[^>]*>([^<]*)', r.text)
+    assert counts and re.match(r"[\d,]+ species · [\d,]+ with images", counts.group(1).strip()), counts and counts.group(1)
     row = r.text[r.text.index('id="fg_options"'):]
     row = row[:row.index("</div>")]
     for id_ in ("fg_names_all", "fg_imaged", "fg_caste_queen"):
@@ -163,7 +169,13 @@ def test_field_guide_valid_names_only():
     valid = _entries(r.text)
     assert [n for n, _, _, _ in _entries(fetch(SEARCH_FIELD_GUIDE + "&fgNames=valid").text)] == [n for n, _, _, _ in valid], "an old link with fgNames=valid shows another guide"
     if len(valid) < len(everything):
-        assert re.search(r"[\d,]+ valid species of [\d,]+ names?\. Choose All names to see the others\.", r.text), "no sentence on the names left out"
+        # on the count line, as plain text, not in a yellow bar (22 Dec 2026)
+        line = re.search(r'<p id="fg_counts"[^>]*>(.*?)</p>', r.text, re.S)
+        assert line and re.match(r"[\d,]+ valid species of [\d,]+ names?\s", line.group(1)), line and line.group(1)
+        assert '<span id="fg_hint" style="font-weight:normal;">Choose All names to see the others.</span>' in line.group(1), "no hint on the names left out"
+        assert 'id="field_guide_note"' not in r.text, "a yellow bar repeats the count line"
+    all_line = re.search(r'<p id="fg_counts"[^>]*>([^<]*)</p>', fetch(SEARCH_FIELD_GUIDE + "&fgNames=all").text)
+    assert all_line and re.fullmatch(r"[\d,]+ species", all_line.group(1).strip()), all_line and all_line.group(1)
     assert 3 <= len(valid) <= len(everything), (len(valid), len(everything))
     for name, _, _, _ in valid:
         assert "(indet)" not in name, f"Valid shows {name}"

@@ -24,7 +24,7 @@ PAGE = ("web", "search", "compareImages-body.jsp")
 
 
 def by_specimen(page):
-    return page[page.index("function bySpecimenPage()"):page.index("// The line under the title names the species compared")]
+    return page[page.index("function bySpecimenPage()"):page.index("// The species compared are named by the notice")]
 
 
 def test_the_switch_has_two_choices_in_the_style_of_images_from():
@@ -35,17 +35,17 @@ def test_the_switch_has_two_choices_in_the_style_of_images_from():
                   r'<button type="button" id="ci_show_all" data-show="all" aria-pressed="false"[^>]*>All specimens</button></div>', page)
     assert m, "no Show switch with the words One per species | All specimens"
     # first among the controls, so it is seen without scrolling
-    controls = page[page.index('<div id="ci_controls">'):]
+    controls = page[page.index('<div id="ci_controls" class="result_controls">'):]
     assert controls.index('id="ci_show"') < controls.index('id="ci_views"')
-    # Compare images keeps its own button, with its words
-    assert re.search(r'<button type="button" id="ci_one"[^>]*>One per species</button>', page)
+    # Compare images has the same switch since 22 Dec 2026, in place of its lone button #ci_one
+    assert 'id="ci_one"' not in page
 
 
 def test_view_images_shows_the_switch_not_the_button():
     view = by_specimen(read(*PAGE))
     assert "data.oneOffered" in view and "getElementById('ci_show')" in view
-    # the single button belongs to Compare images: View images always hides it
-    assert "['ci_views', 'ci_castes', 'ci_zoom', 'ci_one']" in view
+    # the switches of a comparison are not shown on View images
+    assert "['ci_views', 'ci_castes', 'ci_zoom']" in view
     assert "data.onePerSpecies ? 'one' : 'all'" in view, "the choice shown is the one the server made"
 
 
@@ -64,11 +64,13 @@ def test_the_address_says_one_0_for_all_specimens():
 
 def test_the_heading_and_the_line_say_which():
     page = read(*PAGE)
-    assert '<span id="ci_mode"></span>' in page[page.index("<h1>"):page.index("</h1>")]
+    # 22 Dec 2026: the heading is the view's name alone; the Show switch and the count line say which
+    # ("13 species with images, one specimen each" / "13 species with images · 184 specimens with images")
+    assert 'id="ci_mode"' not in page
     view = by_specimen(page)
-    assert "': one per species'" in view and "': all specimens'" in view
-    assert "'One specimen per species: '" in view and "' species with images'" in view
-    assert "(data.total === 1 ? ' specimen' : ' specimens') + ' with images'" in view
+    assert "line.textContent = data.countLine || '';" in view
+    counts = read("src", "org", "calacademy", "antweb", "search", "ResultCounts.java")
+    assert '" species with images, one specimen each"' in counts and '"specimen with images", "specimens with images"' in counts
 
 
 def test_images_from_is_shown_only_with_one_per_species():

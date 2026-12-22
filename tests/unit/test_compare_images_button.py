@@ -32,7 +32,9 @@ class CompareImagesButtonTest(unittest.TestCase):
     def test_both_result_pages_show_it_above_the_list(self):
         for body in ("web/search/advancedSearchResults-body.jsp", "web/search/advancedSearchResultsByTaxon-body.jsp"):
             src = read(body)
-            self.assertLess(src.index('/search/compareImagesLink.jsp'), src.index('id="totals_and_tools_container"'), body)
+            # through the top part every result view shares (resultTop.jsp, 22 Dec 2026), above the count line
+            self.assertIn('/search/compareImagesLink.jsp', read("web/search/resultTop.jsp"))
+            self.assertLess(src.index('/search/resultTop.jsp'), src.index('class="result_count_row"'), body)
 
 
     def test_one_tool_bar_in_the_planned_order(self):
