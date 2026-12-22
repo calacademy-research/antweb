@@ -8,10 +8,8 @@ the page and the reader of the end-to-end tests.
 
 Run: python3 tests/unit/test_tile_counts.py
 """
-import importlib.util
 import os
 import re
-import sys
 import types
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
@@ -24,7 +22,8 @@ def read(*parts):
 
 def test_the_tile_writes_both_numbers_through_one_helper():
     jsp = read("web", "taxonChildImageSet.jsp")
-    tile = jsp[jsp.index('<div class="data_left">'):jsp.index('<div class="data_checkbox"')]
+    start = jsp.index('<div class="data_left">')
+    tile = jsp[start:jsp.index('<div class="data_checkbox"', start)]
     assert "ImagesAnywhere.tileCounts(thisChild, overview)" in tile
     assert "getNextSubtaxon(1)" not in tile, "the tile still writes the unlabelled count of the place"
     assert "ImagesAnywhere.childImages(thisChild, overview)" not in tile, "the tile still writes the unlabelled image count"
@@ -54,7 +53,7 @@ def _numbers_images():
     ns = types.SimpleNamespace(
         n=lambda s: int(str(s).replace(",", "")),
         text_of=lambda h: re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", h)).strip())
-    scope = {"re": re, "ns": ns, "unescape": __import__("html").unescape, "_key": lambda s: s}
+    scope = {"re": re, "ns": ns, "unescape": __import__("html").unescape, "parse_qs": __import__("urllib.parse").parse.parse_qs}
     exec(compile(src[start:end], path, "exec"), scope)
     return scope
 
