@@ -71,6 +71,25 @@
 <div id="page_contents">
   <h1><%= search_title %></h1>
 <%@ include file="/search/compareImagesLink.jsp" %>
+<%-- The guide's options (Brian Fisher, 2026-12-22), one row under the tool bar: Names, Only species with images,
+     Caste. Links: the choice is a parameter of the address (FieldGuideOptions: fgNames, fgImaged, fgCaste; a default
+     writes nothing) and each link keeps the other choices; the tool bar's other views drop them (SearchLinks). The
+     look is the switch of View images and of a place's Images tab (.fourth_switch, common/smallMap.css). Only the
+     field guide of a search run from its address has them (fieldGuide.do, of a taxon or a place, does not). --%>
+<%
+   FieldGuideOptions fgOptions = fgOfSearch && request.getAttribute("fieldGuideOptions") instanceof FieldGuideOptions ? (FieldGuideOptions) request.getAttribute("fieldGuideOptions") : null;
+   if (fgOptions != null && request.getAttribute("fieldGuideFailed") == null) {
+       String fgQuery = HttpUtil.getQueryStringNoQuestionMark(request);
+       String fgHere = AntwebProps.getDomainApp() + "/advancedSearch.do?";
+       String fgOn = " aria-current=\"true\"";
+%>
+<link rel="stylesheet" type="text/css" href="<%= AntwebProps.getDomainApp() %><%= org.calacademy.antweb.util.Asset.url(application, "/common/smallMap.css") %>">
+<div id="fg_options" style="clear:both; display:flex; flex-wrap:wrap; align-items:center; gap:8px 24px; margin:8px 0;">
+  <span id="fg_names" role="group" aria-label="<%= FieldGuideOptions.NAMES_LABEL %>"><span class="view-switch-label"><%= FieldGuideOptions.NAMES_LABEL %> <a id="fg_names_help" href="<%= AntwebProps.getDomainApp() %>/statusDisplayPage.do" target="new" title="What the name statuses (valid, morphospecies, indet ...) mean">?</a>:</span><span class="fourth_switch"><a id="fg_names_valid" rel="nofollow"<%= fgOptions.validOnly ? fgOn : "" %> title="<%= Html.escAttr(FieldGuideOptions.VALID_TITLE) %>" href="<%= Html.escAttr(fgHere + fgOptions.names(true).query(fgQuery)) %>"><%= FieldGuideOptions.VALID_LABEL %></a><a id="fg_names_all" rel="nofollow"<%= fgOptions.validOnly ? "" : fgOn %> title="<%= Html.escAttr(FieldGuideOptions.ALL_NAMES_TITLE) %>" href="<%= Html.escAttr(fgHere + fgOptions.names(false).query(fgQuery)) %>"><%= FieldGuideOptions.ALL_NAMES_LABEL %></a></span></span>
+  <span id="fg_images"><span class="fourth_switch"><a id="fg_imaged" rel="nofollow" role="button" aria-pressed="<%= fgOptions.imagedOnly %>"<%= fgOptions.imagedOnly ? fgOn : "" %> title="<%= Html.escAttr(FieldGuideOptions.IMAGED_TITLE) %>" href="<%= Html.escAttr(fgHere + fgOptions.imaged(!fgOptions.imagedOnly).query(fgQuery)) %>"><%= FieldGuideOptions.IMAGED_LABEL %></a></span></span>
+  <span id="fg_caste" role="group" aria-label="<%= FieldGuideOptions.CASTE_LABEL %>"><span class="view-switch-label"><%= FieldGuideOptions.CASTE_LABEL %>:</span><span class="fourth_switch"><% for (String fgCaste : FieldGuideOptions.CASTES) { %><a id="fg_caste_<%= fgCaste %>" rel="nofollow"<%= fgCaste.equals(fgOptions.caste) ? fgOn : "" %> title="The picture of each species: its <%= fgCaste %> (the specimen a curator picked, else the one AntWeb suggests)" href="<%= Html.escAttr(fgHere + fgOptions.caste(fgCaste).query(fgQuery)) %>"><%= FieldGuideOptions.casteLabel(fgCaste) %></a><% } %></span></span>
+</div>
+<% } %>
 <%@ include file="/search/listNotFound.jsp" %>
 <% if (request.getAttribute("searchEmptyNote") != null) { %>
 <%@ include file="/search/searchNoResults.jsp" %>
@@ -168,6 +187,8 @@
 <style>
 .fg_scope_note { margin: 6px 0 10px; color: #555; }
 .fg_taxon { clear: both; }
+/* a species without an image of the caste chosen: the look of Compare images' note (.ci_other_caste) */
+.fg_other_caste { clear: both; color:#555; background:#fff8dc; border-left:4px solid #c8a200; padding:4px 8px; margin:0 0 4px; font-size:12px; }
 @media print {
   #masthead, #navigation, #subnavigation, #site_footer, #ftue_container, #aw_menu_toggle, #fb_open,
   #page_contents .links, #page_contents .right, #thumb_toggle, #for_print, #for_web,
@@ -217,7 +238,7 @@
 
      %>
         <div class="clear"></div>
-        <div class="fg_taxon">
+        <div class="fg_taxon" data-photos="<%= FieldGuideResultsAction.shotsShown(fgTaxon).size() %>">
         <div class="page_spacer"></div>
         <h3><%= (new Formatter()).capitalizeFirstLetter(fgTaxon.getRank()) %>: <a href="<%= AntwebProps.getDomainApp() %>/description.do?taxonName=<%= Html.escAttr(Html.url(fgTaxon.getTaxonName())) %>"><%= Html.esc(fgTaxon.getPrettyName()) %></a></h3>
     <%
@@ -228,27 +249,22 @@
 
     //if (AntwebProps.isDevMode()) AntwebUtil.log("fieldGuide-body.jsp taxon:" + fgTaxon.getTaxonName() + " images:" + fgTaxon.getImages());
 
-        if (fgTaxon.getImages() == null) {
-           //if (AntwebProps.isDevMode()) AntwebUtil.log("fieldGuide-body.jsp no taxon images for taxon:" + fgTaxon.getTaxonName() );
-        } else {
-            String shot = "h";
+        // Head and profile; dorsal or ventral only when the specimen has neither (FieldGuideResultsAction.shotsShown).
+        // A species without an image of the caste chosen shows another and says which (2026-12-22, fieldGuideCasteNotes).
+        Object fgCasteNotes = request.getAttribute("fieldGuideCasteNotes");
+        Object fgCasteNote = fgCasteNotes instanceof java.util.Map ? ((java.util.Map) fgCasteNotes).get(fgTaxon.getTaxonName()) : null;
+        if (fgCasteNote != null) {
+    %>
+        <p class="fg_other_caste"><%= Html.esc((String) fgCasteNote) %></p>
+    <%  }
+        boolean fgFirstShot = true;
+        for (String shot : FieldGuideResultsAction.shotsShown(fgTaxon)) {
             SpecimenImage image = (org.calacademy.antweb.SpecimenImage) fgTaxon.getImages().get(shot);
-            if (image != null) {
     %>
-                <div class="slide thirds first" style="background-image:url('<%= AntwebProps.getImgDomainApp() %><%= image.getThumbview() %>');">
+                <div class="slide thirds<%= fgFirstShot ? " first" : "" %>" style="background-image:url('<%= AntwebProps.getImgDomainApp() %><%= image.getThumbview() %>');">
                 <div class="hover thirds" onclick="window.location='<%= AntwebProps.getDomainApp() %>/bigPicture.do?name=<%= Html.escAttr(Html.js(Html.url(image.getCode()))) %>&shot=<%= shot %>&number=1';"></div>
                 </div>
-    <%      } else {
-                //if (AntwebProps.isDevMode()) AntwebUtil.log("info" ,"fieldGuide-body.jsp image null for taxon:" + taxon.getTaxonName() + " shot:" + shot);
-            }
-            shot = "p";
-            image = (org.calacademy.antweb.SpecimenImage) fgTaxon.getImages().get(shot);
-            if (image != null) {
-    %>
-                <div class="slide thirds" style="background-image:url('<%= AntwebProps.getImgDomainApp() %><%= image.getThumbview() %>');">
-                <div class="hover thirds" onclick="window.location='<%= AntwebProps.getDomainApp() %>/bigPicture.do?name=<%= Html.escAttr(Html.js(Html.url(image.getCode()))) %>&shot=<%= shot %>&number=1';"></div>
-                </div>
-    <%      }
+    <%      fgFirstShot = false;
         }
 
         org.calacademy.antweb.Map map = fgTaxon.getMap();

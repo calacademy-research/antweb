@@ -15,7 +15,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
 
 def read(rel):
-    with open(os.path.join(ROOT, rel), encoding="utf-8", errors="replace", newline="") as f:
+    with open(os.path.join(ROOT, rel), encoding="utf-8", errors="replace") as f:
         return f.read()
 
 
