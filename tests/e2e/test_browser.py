@@ -1597,8 +1597,8 @@ def test_field_guide_of_a_place_says_where_its_maps_come_from(desktop):
     path = "/fieldGuide.do?countryName=Comoros&rank=genus"
     page = _open_settled(desktop, path)
     try:
-        if page.locator("#fg_scope_note").count() == 0:
-            pytest.skip("field guide not shown to this session (it needs a login)")
+        # open to every visitor since 2026-12-22 (until then this test was skipped without a login)
+        assert page.locator("#fg_scope_note").count() == 1, "the field guide of a place is not shown to a visitor"
         assert "use all AntWeb specimens of each species, not only those from Comoros." in page.inner_text("#fg_scope_note")
         assert page.locator(".fg_taxon").count() >= 1
     finally:

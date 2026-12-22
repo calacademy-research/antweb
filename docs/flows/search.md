@@ -30,8 +30,8 @@ Search results live in the visitor's HTTP session (`advancedSearchResults`, `adv
 | `...&resultRank=genus` (subfamily, species) | Taxa found, with the number of specimens |
 | `...&output=mapLocality` (mapSpecimen) | Map of the results (`dynamicMap.jsp`) |
 | `...&output=viewImages`, `...&output=compareImages` | View images (one row a specimen, 300 a page, by name then code) and Compare images (up to 10 species; with more, a chooser) (`search/compareImages.jsp`) |
-| `...&output=fieldGuide` | Field guide of the species of the whole search, at most 200 by name (`SearchAction.doFieldGuide()`, 2026-12-21); logged-in users |
-| `...&output=download` | The tab-delimited file of the search, sent as the answer (`SearchAction.doDownloadSpecimens()`, 2026-12-21): specimen records, at most 5,000 (administrators all); with `resultRank=species` (genus, subfamily) the table of the list (`TaxonTable.tsv()`); logged-in users |
+| `...&output=fieldGuide` | Field guide of the species of the whole search, at most 200 by name (`SearchAction.doFieldGuide()`, 2026-12-21); every visitor |
+| `...&output=download` | The tab-delimited file of the search, sent as the answer (`SearchAction.doDownloadSpecimens()`, 2026-12-21): specimen records, at most 5,000 (administrators all); with `resultRank=species` (genus, subfamily) the table of the list (`TaxonTable.tsv()`); every visitor since 2026-12-22 (visitors without a login a few at a time) |
 | `advancedSearchResults.do` | The last results of the session again (`search.AdvancedSearchResultsAction`): a paged specimen search is redirected to `advancedSearch.do?<its query>&page=N` (`SearchPaging.reshowUrl()`, the query kept in `advancedSearchPaging` since 2026-10-27, F25); with parameters (Map, Compare) or without a paged search, the session list |
 | `recentSearchResults.do?searchMethod=recentImageSearch&daysAgo=30` (`&sortBy=code`, `shotType`) | Recent images |
 | `search.do` | Redirect to `advSearch.do` (`util.RedirectAction`) |
@@ -90,7 +90,7 @@ Decided by Brian Fisher: every protonym has a type; a type search lets the user 
 | `test_search_pages.py::test_place_name_opens_the_place_page`, `test_place_not_found`, `test_place_autocomplete` | the Places box |
 | `test_taxon_pages.py::test_taxon_name_redirects_to_the_taxon_page`, `test_autocomplete_suggests_names` | the Taxa box |
 | `test_download_guards.py` | 200 a page, Previous / Next, sorting before paging, 5 seconds for Madagascar, download limits, robots.txt |
-| `test_login_needed.py` | map, compare and field guide of results need a login |
+| `test_login_needed.py` | the old map, compare and field guide of ticked rows need a login; a visitor downloads a search |
 | `test_browser.py` | the header boxes' suggestions in a real browser |
 | junit `SmartSuggestTest`, `TaxonPagesTest`, `NotFoundTest`, `ResultViewsTest`; `test_smart_box.py::test_an_old_name_is_suggested_with_its_current_valid_name`, `test_an_old_name_typed_in_any_case_opens_its_page_which_says_what_it_is`, `test_a_name_antweb_does_not_have_links_to_antcat`, `test_a_search_for_an_old_name_that_finds_nothing_says_which_name_to_search`; `test_browser.py::test_an_old_name_is_suggested_and_opens_its_page`, `test_old_name_page_says_so_and_links_the_current_name` | old names: the suggestion, the note of the page, the link to AntCat, the hint of a search that finds nothing ("<old> is a synonym of <current>. Specimens are filed under the current valid name: search <current>.", `SearchHints.oldNames`) |
 | junit `SmartSuggestTest`, `tests/unit/test_smart_box_enter.py`; `test_smart_box.py::test_a_genus_lists_species_and_subspecies_together_and_says_how_many_more`, `test_the_list_of_all_names_of_a_genus_has_its_subspecies_after_their_species`; `test_browser.py::test_the_line_of_more_names_opens_the_list_of_all_names` | the order of the suggested names, the line of more names, the list of all names |

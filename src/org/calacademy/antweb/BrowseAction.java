@@ -30,11 +30,12 @@ import org.apache.commons.logging.LogFactory;
  * the view (StatusSet.getStatusSet; ListView for the genus rows of a subfamily and the genus page's line; the view Not
  * curated of a genus, home.PlaceGenusCurationDb), the
  * not-recorded notice and indet line (PlaceTaxonNotes), images,
- * children and map. Comparisons need a log-in (Check.loginForFeature); for visitors not logged in, two of each kind
- * run at a time (ConcurrencyLimiter). Page text is saved and prepared by DescriptionAction. Docs:
+ * children and map. The comparisons (getComparison.do, mapComparison.do) are open to every visitor since 2026-12-22:
+ * a visitor without a login gets the first taxa (util.VisitorLimits), two pages of each kind at a time
+ * (ConcurrencyLimiter); logged-in users get every taxon. Page text is saved and prepared by DescriptionAction. Docs:
  * docs/flows/taxon-pages.md (the full code path), docs/flows/places.md (compare tools), docs/numbers.md rows 38 to
  * 57. Tests: tests/e2e/test_taxon_pages.py, tests/e2e/test_page_content.py, tests/e2e/test_field_guide_compare.py,
- * tests/e2e/test_login_needed.py.
+ * tests/e2e/test_login_needed.py, tests/unit/test_login_only_where_costly.py.
  */
 public class BrowseAction extends DescriptionAction {
 
@@ -224,14 +225,10 @@ public class BrowseAction extends DescriptionAction {
         } else if ("description".equals(cacheType)) {   // Nov 13, 2013
            isCachable = false;
         }
-        if ("mapComparison".equals(cacheType)
-         || "getComparison".equals(cacheType)
-           ) {
-            if (accessLogin == null) {
-              // The explained log-in page with return, as for field guides (2026-10-26, finding F15).
-              ActionForward loginNeeded = Check.loginForFeature(request); if (loginNeeded != null) return loginNeeded;
-            }
-        }
+        // getComparison.do (Overview of all species) and mapComparison.do (Maps by species) are open to every visitor
+        // since 2026-12-22 (Brian Fisher, 21 Dec 2026: a login only where a tool is costly): a visitor without a login
+        // gets the first taxa and a line that says so (util.VisitorLimits, below), a few such pages at a time.
+        boolean comparison = "mapComparison".equals(cacheType) || "getComparison".equals(cacheType);
 
         boolean getChildImages = false;
         boolean getChildMaps = false;
@@ -507,7 +504,9 @@ public class BrowseAction extends DescriptionAction {
 			boolean placeOnly = "true".equals(request.getParameter(ImagesAnywhere.PLACE_ONLY));
 			if (imagesFromAnywhere) global = !placeOnly;
 
-			taxon.setChildren(connection, overview, statusSet, getChildImages, getChildMaps, caste, global, subgenus);
+			// A visitor's maps are read after the cut, for the taxa shown only (VisitorLimits).
+			boolean mapsAfterCut = comparison && getChildMaps && VisitorLimits.capFor(accessLogin != null) > 0;
+			taxon.setChildren(connection, overview, statusSet, getChildImages, getChildMaps && !mapsAfterCut, caste, global, subgenus);
 			// 2026-11-02: the Fossil button only when the children of the list have fossil names here (one EXISTS query)
 			if (!global && !taxon.isSpeciesOrSubspecies()) {
 			  ListView.setHasFossil(request, connection, overview, Rank.getNextRank(taxon.getRank()),
@@ -559,6 +558,15 @@ public class BrowseAction extends DescriptionAction {
 			  request.setAttribute("imagesPlaceOnly", placeOnly);
 			  request.setAttribute("imagesFromPhrase", ImagesAnywhere.fromPhrase(overview));
 			  if (!placeOnly) request.setAttribute("imagesPlaceCodes", taxon.getPlaceCodes());
+			}
+
+			if (comparison) {
+			  taxon.setChildren(VisitorLimits.limit(taxon.getChildren(), accessLogin != null, VisitorLimits.TAXON,
+			      Rank.getPluralRank(Rank.getNextRank(taxon.getRank())),
+			      "mapComparison".equals(cacheType) ? VisitorLimits.MAPS : VisitorLimits.OVERVIEW, request::setAttribute));
+			  if (mapsAfterCut && overview instanceof LocalityOverview && taxon.getChildren() != null) {
+			    for (Taxon child : taxon.getChildren()) child.setMap(new Map(child, (LocalityOverview) overview, connection));
+			  }
 			}
 
             if (logTimes) A.log("execute() childrenSize:" + taxon.getChildren().size());

@@ -89,7 +89,7 @@ All are AntWeb's message page (`common/message.jsp`, title "AntWeb", the mark `i
 | unknown rank | "Bad rank:<rank>" (the request details go to the log only, since 2026-10-26, F12) |
 | no taxon parameter | "Taxon not found." |
 | unknown place | "Country not found for countryName:X", "Geolocale not found for geolocaleId:X" (also a `geolocaleId` that is not a number, since 2026-10-26, F3), "Bioregion not found bioregionName:X", "Museum not found for museumCode:X", "Not found:project overview" (with "for <referer> <time>" and a line asking to email AntWeb) |
-| comparisons without a login | not a message: the explained log-in page with return, as for field guides (`Check.loginForFeature()`, since 2026-10-26, F15) |
+| comparisons without a login | the page, with the first 200 children and a line that says so (`util.VisitorLimits`, since 2026-12-22; before, the explained log-in page) |
 
 ## Known issues
 

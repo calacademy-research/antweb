@@ -31,9 +31,11 @@ import org.calacademy.antweb.util.exception.TaxonNotFoundException;
  * /fieldGuide.do: a printable field guide (search/fieldGuide.jsp) of a taxon's children in a place (subfamily,
  * genus, species parameters; "Create Field Guide" on a taxon page) or of every taxon of one rank in a place (rank=;
  * the Field Guides menu of a place's species list), with images, maps and habitat summaries (FieldGuide, TaxaPage;
- * tables taxon, specimen, image). Logged-in users only (Check.loginForFeature); its limit of 3 at a time is for
- * visitors without a login, who never get that far. Read-only. Docs: docs/flows/places.md. Tests:
- * tests/e2e/test_field_guide_compare.py, test_login_needed.py.
+ * tables taxon, specimen, image). Open to every visitor since 2026-12-22 (Brian Fisher, 21 Dec 2026: a login only
+ * where a tool is costly): a visitor without a login gets the first 200 taxa, cut before their images, maps and
+ * habitats are read, and a line that says so (util.VisitorLimits), 3 such field guides at a time; logged-in users
+ * get every taxon. Read-only. Docs: docs/flows/places.md. Tests: VisitorLimitsTest,
+ * tests/unit/test_login_only_where_costly.py, tests/e2e/test_field_guide_compare.py, test_login_needed.py.
  */
 public final class FieldGuideAction extends AntwebAction {
 
@@ -48,7 +50,6 @@ public final class FieldGuideAction extends AntwebAction {
 		HttpServletRequest request, HttpServletResponse response)
 		throws IOException, ServletException {
 
-        ActionForward a = Check.loginForFeature(request); if (a != null) return a;
         ActionForward d = Check.valid(request, mapping); if (d != null) return d;
 
         Login accessLogin = LoginMgr.getAccessLogin(request);
@@ -207,7 +208,9 @@ public final class FieldGuideAction extends AntwebAction {
 
 
 				fieldGuide.setTitle(subfamily, genus, species, overview.getName());
-				fieldGuide.setTaxa(theTaxa);
+				// a visitor without a login: the first taxa only, cut before the costly part (setMembers)
+				fieldGuide.setTaxa(VisitorLimits.limit(theTaxa, accessLogin != null, VisitorLimits.TAXON,
+				    Rank.getPluralRank(Rank.getNextRank(taxon.getRank())), VisitorLimits.FIELD_GUIDE, request::setAttribute));
 				
 				fieldGuide.setMembers(connection, overview);
 			} else { 
@@ -227,7 +230,10 @@ public final class FieldGuideAction extends AntwebAction {
                 // With withImages set, a request like this will take 2/5 minutes...  Really, still?
                 //   http://localhost/antweb/taxonomicPage.do?rank=genus&project=allantwebants
 				fieldGuide.setTitle("of " + Rank.getPluralRank(rank) + " in " + overview.getTitle());				
-				fieldGuide.setTaxa(taxaPage.getChildren());
+				// a visitor without a login: the first taxa only, cut before the costly part (setMembers)
+				fieldGuide.setTaxa(VisitorLimits.limit(taxaPage.getChildren(), accessLogin != null,
+				    overview instanceof Project || overview instanceof Museum ? VisitorLimits.LIST : VisitorLimits.PLACE,
+				    Rank.getPluralRank(rank), VisitorLimits.FIELD_GUIDE, request::setAttribute));
 				fieldGuide.setMembers(connection, overview);                
                 s_log.debug("after");
 			}

@@ -76,6 +76,8 @@
 </div>
 
 <div id="page_data">
+<%-- a visitor without a login gets the first 200, and the page says so (util.VisitorLimits, 2026-12-22) --%>
+<%@ include file="/common/visitorLimitNote.jsp" %>
 <%  // The family (2026-12-21): its subfamilies are too large to map together (the page was a heading and nothing else).
     if (Rank.FAMILY.equals(taxon.getRank())) {
       String tooLargeParams = overview == null ? "" : "&" + overview.getParams();

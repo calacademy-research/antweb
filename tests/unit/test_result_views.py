@@ -117,12 +117,15 @@ def test_download_is_a_direct_link_of_this_search():
     action = read("src/org/calacademy/antweb/search/SearchAction.java")
     dl = action[action.index("private ActionForward doDownloadSpecimens("):]
     dl = dl[:dl.index("\n    }\n")]
-    assert "DownloadLimits.capFor(LoginMgr.isAdmin(" in dl, "the specimen download lost its cap (5,000; administrators all)"
+    assert "VisitorLimits.downloadCap(" in dl, "the specimen download lost its cap (5,000; administrators all)"
+    assert "DownloadLimits.capFor(" in read("src/org/calacademy/antweb/util/VisitorLimits.java")
     assert "startFile(response" in dl and 'response.setHeader("Content-Disposition", "attachment;' in action
     assert "getSession" not in dl and "session." not in dl, "the download reads the session"
     assert "Specimen.getDataHeader()" in dl, "the file lost the columns of the old download"
-    gate = action[action.index("if (Output.DOWNLOAD.equals(output))"):][:400]
-    assert "Check.loginForFeature(request)" in gate, "the download lost its login rule"
+    # open to every visitor since 2026-12-22 (Brian Fisher, 21 Dec 2026: a login only where a tool is costly); visitors
+    # without a login a few at a time (tests/unit/test_login_only_where_costly.py)
+    gate = action[action.index("if (Output.DOWNLOAD.equals(output))"):][:900]
+    assert "Check.loginForFeature(request)" not in gate and "s_fullSearchLimiter.tryAcquire()" in gate
 
 
 def test_species_list_downloads_the_species_table():

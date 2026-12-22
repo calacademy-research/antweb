@@ -59,16 +59,17 @@
         // species (genus, subfamily) downloads its table, with a second link for the specimen records.
         String ciRank = request.getParameter("resultRank");
         // the cap of this visitor (administrators: none), so the titles do not name a cap that does not apply
-        int ciCap = org.calacademy.antweb.util.DownloadLimits.capFor(org.calacademy.antweb.util.LoginMgr.isAdmin(request));
+        // (VisitorLimits.downloadCap, as SearchAction; no login needed since 2026-12-22)
+        int ciCap = org.calacademy.antweb.util.VisitorLimits.downloadCap(org.calacademy.antweb.util.LoginMgr.isLoggedIn(request), org.calacademy.antweb.util.LoginMgr.isAdmin(request));
         String ciUpTo = ciCap > 0 ? " (up to " + org.calacademy.antweb.util.DownloadLimits.count(ciCap) + ")" : "";
         String ciFileRank = ciByTaxon ? org.calacademy.antweb.util.Html.url(ciRank) : "specimen";
-        String ciFileTitle = ciByTaxon ? "This table as a tab-delimited file. You need to be logged in."
-            : "The specimen records of this search as a tab-delimited file" + ciUpTo + ". You need to be logged in."; %>
+        String ciFileTitle = ciByTaxon ? "This table as a tab-delimited file."
+            : "The specimen records of this search as a tab-delimited file" + ciUpTo + "."; %>
     <a id="tb_download" class="tb_button" rel="nofollow" href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;resultRank=<%= org.calacademy.antweb.util.Html.escAttr(ciFileRank) %>&amp;output=download" title="<%= ciFileTitle %>">Download</a>
   </span>
 </nav>
 <%      if (ciByTaxon) { %>
-<p id="tb_download_more" style="margin:0 0 6px; font-size:13px;"><a id="tb_download_specimens" rel="nofollow" href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;resultRank=specimen&amp;output=download" title="One row per specimen, as a tab-delimited file<%= ciUpTo %>. You need to be logged in.">Download specimen records</a></p>
+<p id="tb_download_more" style="margin:0 0 6px; font-size:13px;"><a id="tb_download_specimens" rel="nofollow" href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;resultRank=specimen&amp;output=download" title="One row per specimen, as a tab-delimited file<%= ciUpTo %>.">Download specimen records</a></p>
 <%      }
         // the specimen list knows how many the search finds: say when the file will not hold them all
         if (ciPaging instanceof org.calacademy.antweb.search.SearchPaging) {

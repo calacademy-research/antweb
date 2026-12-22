@@ -85,7 +85,8 @@ def test_edit_search_from_a_genus_list_reopens_as_genus_list():
 
 def test_download_title_gives_the_cap_of_this_visitor():
     src = read("web/search/compareImagesLink.jsp")
-    assert "int ciCap = org.calacademy.antweb.util.DownloadLimits.capFor(org.calacademy.antweb.util.LoginMgr.isAdmin(request));" in src
+    # 2026-12-22: the cap of this visitor from the one place the download itself reads it (VisitorLimits.downloadCap)
+    assert "int ciCap = org.calacademy.antweb.util.VisitorLimits.downloadCap(org.calacademy.antweb.util.LoginMgr.isLoggedIn(request), org.calacademy.antweb.util.LoginMgr.isAdmin(request));" in src
     assert "int ciCap = org.calacademy.antweb.util.DownloadLimits.MAX_RECORDS;" not in src
     assert src.count("ciUpTo") >= 3, "both link titles use the one phrase"
     assert "ciOnList" not in src

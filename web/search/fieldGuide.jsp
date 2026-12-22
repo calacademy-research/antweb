@@ -1,5 +1,5 @@
-<%-- Field guide page (fieldGuide.do, FieldGuideAction; fieldGuideResults.do, FieldGuideResultsAction), logged-in
-     users only (checked in the actions): tiles wrapper of search/fieldGuide-body.jsp, title "Field Guide - AntWeb", or "Field guide: <search> - AntWeb" for the field guide of a search.
+<%-- Field guide page (fieldGuide.do, FieldGuideAction; fieldGuideResults.do, FieldGuideResultsAction; the first for every
+     visitor with the limit of util.VisitorLimits, the second for logged-in users): tiles wrapper of search/fieldGuide-body.jsp, title "Field Guide - AntWeb", or "Field guide: <search> - AntWeb" for the field guide of a search.
      Docs: docs/flows/places.md. Tests: tests/e2e/test_field_guide_compare.py. --%>
 <%@ page errorPage = "/error.jsp" %>
 <%@ taglib uri="/WEB-INF/struts-bean.tld" prefix="bean" %>

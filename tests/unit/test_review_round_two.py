@@ -269,8 +269,9 @@ def test_c14_c19_coordinates_in_a_specimen_list():
 
 def test_c16_the_field_guide_of_a_search_needs_no_login():
     """C16 (Brian Fisher, 21 Dec 2026, as relayed by the coordinator): the field guide of a search opens without a
-    login, like Compare images and Map of a search (it holds at most 200 species). The other pages behind
-    Check.loginForFeature keep it, and its message names only those."""
+    login, like Compare images and Map of a search (it holds at most 200 species). The message of
+    Check.loginForFeature names only the pages that keep it (since 2026-12-22 the old tools for ticked rows only:
+    tests/unit/test_login_only_where_costly.py)."""
     action = read("src/org/calacademy/antweb/search/SearchAction.java")
     guide = method(action, "private ActionForward doFieldGuide(")
     assert "loginForFeature" not in guide.replace("as fieldGuideResults.do", ""), "the field guide of a search still asks for a login"
@@ -281,8 +282,8 @@ def test_c16_the_field_guide_of_a_search_needs_no_login():
     check = read("src/org/calacademy/antweb/util/Check.java")
     message = check[check.index("FEATURE_LOGIN_MESSAGE ="):check.index(";", check.index("FEATURE_LOGIN_MESSAGE ="))]
     assert "maps of search results" not in message and "Field guides, image comparisons" not in message
-    # the download of a search keeps its login
-    assert "Check.loginForFeature(request)" in action[action.index("if (Output.DOWNLOAD.equals(output)) {"):][:400]
+    # the download of a search is open too (2026-12-22)
+    assert "loginForFeature" not in action[action.index("if (Output.DOWNLOAD.equals(output)) {"):][:400]
 
 
 def test_c17_every_taxon_not_found_path_shows_the_not_found_page():

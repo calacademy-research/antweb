@@ -1,4 +1,4 @@
-<%-- Tiles page of getComparison.do's success forward (BrowseAction getChildImages, for logged-in users): the image
+<%-- Tiles page of getComparison.do's success forward (BrowseAction getChildImages; a visitor without a login gets the first 200, util.VisitorLimits): the image
      overview of a taxon's children, "Overview of all species of <taxon> - AntWeb", body comparison-body.jsp. Puts the project
      parameter (or "") in the session attribute project. Docs: docs/flows/places.md (Compare tools). Tests:
      tests/e2e/test_field_guide_compare.py. --%><%@ page errorPage = "error.jsp" %>
