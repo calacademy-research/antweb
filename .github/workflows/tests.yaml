@@ -179,6 +179,12 @@ jobs:
 
       - name: Production smoke checks only read, GET without sign-in (tests/unit/test_smoke_read_only.py)
         run: python3 tests/unit/test_smoke_read_only.py
+      - name: Production review pictures, the pages, tasks and changed pages of a release (tests/unit/test_review_shots.py)
+        run: python3 tests/unit/test_review_shots.py
+      - name: Production review pictures reach the branch release-shots, the newest 10 releases kept (tests/unit/test_review_publish.py)
+        run: python3 tests/unit/test_review_publish.py
+      - name: Production review pictures only read, GET without sign-in (tests/unit/test_review_shots_read_only.py)
+        run: python3 tests/unit/test_review_shots_read_only.py
 
       - name: Keys from the registration page fit the pattern the API accepts (tests/unit/test_api_key_format.py)
         run: python3 tests/unit/test_api_key_format.py

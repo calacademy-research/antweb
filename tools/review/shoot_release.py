@@ -107,7 +107,7 @@ TASKS = [
     ("task_places_typed", "All filters: Comoros and Mayotte typed on one line, as a species list", [
         {"do": "goto", "path": "/filters.do"},
         {"do": "fill", "sel": "#af_places", "text": "Comoros, Mayotte", "name": "typed"},
-        {"do": "click", "sel": "#af_form input[name='output'][value='speciesList']", "name": "species_list_chosen"},
+        {"do": "click", "sel": "#af_views label:has(input[value='speciesList'])", "name": "species_list_chosen"},
         {"do": "click", "sel": "#af_submit", "name": "search"},
     ]),
     ("task_places_example", "All filters: the example Species of Comoros and Mayotte, then Search", [
@@ -129,10 +129,10 @@ TASKS = [
     ("task_box_country", "Header box: Madagascar", _box("Madagascar")),
     ("task_box_genus_country", "Header box: Mystrium Madagascar", _box("Mystrium Madagascar")),
     ("task_box_code", "Header box: CASENT0172015", _box("CASENT0172015")),
-    ("task_classic_compare", "Classic search form: genus Mystrium, Compare images", [
+    ("task_classic_compare", "Classic search form: two names, Compare images", [
         {"do": "goto", "path": "/advSearch.do"},
         {"do": "fill", "sel": "#adv_list_name", "text": "Mystrium rogeri\nMystrium mysticum", "name": "names"},
-        {"do": "click", "sel": "#adv_submit_bar input[name='output'][value='compareImages']", "name": "compare_chosen"},
+        {"do": "click", "sel": "#adv_submit_bar label:has(input[value='compareImages']) span", "name": "compare_chosen"},
         {"do": "click", "sel": "#adv_search_button", "name": "search"},
     ]),
     ("task_genus_map", "Genus page Adetomyrma: the small map, then Enlarge Map", [
@@ -551,6 +551,11 @@ class Shooter:
         self.rows.append("\t".join(cell(x) for x in [key, width_name, self.a.label, path, status, " | ".join(errors), name, step, note, what]))
         print(name or "(no picture)", status, "errors:%d" % len(errors), note, flush=True)
 
+    @staticmethod
+    def el(pg, sel):
+        """The first element of the selector that a visitor sees (a page may hold a hidden twin, e.g. a second box)."""
+        return pg.locator(sel).locator("visible=true").first
+
     def do_step(self, pg, step):
         """One step. Returns (HTTP status or '', note)."""
         do, sel, timeout = step["do"], step.get("sel"), 30000
@@ -558,32 +563,32 @@ class Shooter:
             r = pg.goto(self.base + step["path"], wait_until="load", timeout=90000)
             self.settle(pg)
             return (str(r.status) if r else ""), ""
+        el = self.el(pg, sel) if sel and do != "wait_for" else None
         if do == "fill":
-            pg.fill(sel, step["text"], timeout=timeout)
+            el.fill(step["text"], timeout=timeout)
         elif do == "type":
-            pg.click(sel, timeout=timeout)
-            pg.locator(sel).first.press_sequentially(step["text"], delay=40)
+            el.click(timeout=timeout)
+            el.press_sequentially(step["text"], delay=40)
             pg.wait_for_timeout(1500)        # the suggestion list
         elif do == "click":
-            pg.locator(sel).first.scroll_into_view_if_needed(timeout=timeout)
-            pg.click(sel, timeout=timeout)
+            el.scroll_into_view_if_needed(timeout=timeout)
+            el.click(timeout=timeout)
             pg.wait_for_timeout(400)
             self.settle(pg)
         elif do == "press":
-            (pg.locator(sel).first.press(step["key"], timeout=timeout) if sel else pg.keyboard.press(step["key"]))
+            (el.press(step["key"], timeout=timeout) if el else pg.keyboard.press(step["key"]))
             pg.wait_for_timeout(400)
             self.settle(pg)
         elif do == "select":
-            pg.select_option(sel, step["value"], timeout=timeout)
+            el.select_option(step["value"], timeout=timeout)     # the choice's value or its text
             pg.wait_for_timeout(500)
         elif do == "hover":
-            pg.hover(sel, timeout=timeout)
+            el.hover(timeout=timeout)
             pg.wait_for_timeout(500)
         elif do == "scroll_to":
-            pg.locator(sel).first.scroll_into_view_if_needed(timeout=timeout)
+            el.scroll_into_view_if_needed(timeout=timeout)
             pg.wait_for_timeout(1500)
         elif do == "drag":
-            el = pg.locator(sel).first
             el.scroll_into_view_if_needed(timeout=timeout)
             b = el.bounding_box()
             (fx, fy), (tx, ty) = step["from"], step["to"]
@@ -600,7 +605,7 @@ class Shooter:
                 pg.wait_for_timeout(min(int(step["ms"]), 20000))
         elif do == "list_options":
             # a native pick list opens outside the page and is in no picture: its choices go into the index
-            return "", "choices: " + pg.locator(sel).first.evaluate(OPTIONS_JS)[:3000]
+            return "", "choices: " + el.evaluate(OPTIONS_JS, timeout=timeout)[:3000]
         return "", ""
 
     def run_steps(self, ctx, width_name, key, what, steps):
@@ -676,6 +681,8 @@ def main(argv=None):
     ap.add_argument("--extra", default="")
     ap.add_argument("--out", default="review-shots")
     ap.add_argument("--wait-commit", type=int, default=0, help="after: wait up to this many seconds until the header shows --sha")
+    ap.add_argument("--alias", action="append", default=[], help="another commit the release is filed under (the pull request's head)")
+    ap.add_argument("--too-late", action="store_true", help="before: the server already holds the release (the workflow compared the commits)")
     ap.add_argument("--plan", action="store_true", help="print what would be shot and stop (no browser)")
     a = ap.parse_args(argv)
 
@@ -702,7 +709,7 @@ def main(argv=None):
     print("To shoot: %d pages (%s), %d tasks (%s)" % (len(pages), ", ".join(k for k, _, _ in pages),
                                                      len(tasks), ", ".join(k for k, _, _ in tasks)), flush=True)
     meta = {
-        "label": a.label, "sha": a.sha, "scope": scope, "only": a.only, "extra": a.extra,
+        "label": a.label, "sha": a.sha, "aliases": [x for x in a.alias if x], "scope": scope, "only": a.only, "extra": a.extra,
         "changed_base": a.changed_base, "changed_files": changed,
         "changed_pages": mapped["keys"], "changed_pages_cut": mapped["cut"], "cap": MAX_CHANGED_PAGES,
         "why": {k: v for k, v in mapped["why"].items() if k in mapped["keys"]},
@@ -752,8 +759,8 @@ def main(argv=None):
     # Are these the pictures they claim to be? "before" must not show the release, "after" must.
     start, end_ = meta.get("header_commit_at_start", ""), meta.get("header_commit_at_end", "")
     doubt = ""
-    if a.sha and a.label == "before" and same_commit(start, a.sha):
-        doubt = "NOT BEFORE PICTURES: the site already ran the release (%s) when the run started." % start
+    if a.label == "before" and (a.too_late or (a.sha and same_commit(start, a.sha))):
+        doubt = "NOT BEFORE PICTURES: the site already ran the release (header %s) when the run started." % start
     elif a.label == "before" and start != end_:
         doubt = "The site changed during the run (header %s at the start, %s at the end): the later pictures may show the release." % (start, end_)
     elif a.sha and a.label == "after" and not same_commit(end_, a.sha):

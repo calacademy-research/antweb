@@ -1,0 +1,245 @@
+name: Production review pictures
+
+# "Production review after every release" (Brian Fisher, 2026-12-23), part 1: after every successful production
+# deploy (the Deploy workflow) a browser opens www.antweb.org as a visitor and takes full-page pictures at desktop
+# and phone width: a fixed set of pages, the pages the release changed (and every page that uses the changed code),
+# and the visitor's tasks with a picture after each click. They are pushed to the branch release-shots, one folder a
+# release (<UTC date>-<short sha>/{before,after}/), the newest 10 kept, because a reviewer's session can fetch a
+# branch but not a run's artifact. docs/runbook.md, "Production review pictures".
+#
+# It never delays or breaks a deploy: it is not part of the Deploy workflow and shares no concurrency group with it.
+# "Before" pictures: for the fixed set and the tasks they are the "after" pictures of the release before; for the
+# changed pages a run with label=before is started (workflow_dispatch) before the merge.
+#
+# READ-ONLY, as the production smoke run: the pages are read through an SSH tunnel to the production server (no
+# Cloudflare), only GET requests, never a sign-in (tools/review/shoot_release.py stops any other request before it
+# is sent; tests/unit/test_review_shots_read_only.py checks the script and this file). The server is used for the
+# tunnel and to read etc/git-commit, nothing else.
+on:
+  workflow_run:
+    workflows: ["Deploy"]
+    types: [completed]
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      label:
+        description: "before (the release is not yet live) or after"
+        type: choice
+        options: [after, before]
+        default: after
+      sha:
+        description: "The release's commit: the merge commit, or before the merge the head of its pull request. Empty: what the server runs (after) or this ref's head (before)"
+        default: ""
+      scope:
+        description: "all: fixed set, changed pages and tasks; changed: only the changed pages; extra: only what extra asks"
+        type: choice
+        options: [all, changed, extra]
+        default: all
+      only:
+        description: "Only these pages or tasks (keys of tools/review/shoot_release.py, comma separated)"
+        default: ""
+      extra:
+        description: "One more page or click: a JSON list of addresses (\"/about.do\") and lists of steps"
+        default: ""
+      route:
+        description: "tomcat: the smoke run's tunnel to Tomcat's local port; caddy: the tunnel to the server's own port 443"
+        type: choice
+        options: [tomcat, caddy]
+        default: tomcat
+  workflow_call:      # eyetest.yaml (target=production) calls it, so a branch's version can be tried before it is on master
+    inputs:
+      label: {type: string, default: after}
+      sha: {type: string, default: ""}
+      scope: {type: string, default: all}
+      only: {type: string, default: ""}
+      extra: {type: string, default: ""}
+      route: {type: string, default: tomcat}
+
+permissions:
+  contents: read
+
+jobs:
+  shoot:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-24.04
+    # One run a release and label at a time; another release's run is not cancelled (every release gets its
+    # pictures), nor is a reviewer's run for one more page. Own group: never the deploy-production group (a waiting run there would replace a waiting deploy).
+    concurrency:
+      group: prod-review-shots-${{ github.event.workflow_run.head_sha || inputs.sha || github.sha }}-${{ inputs.label || 'after' }}-${{ (inputs.only || inputs.extra) && github.run_id || 'main' }}
+      cancel-in-progress: false
+    # about 80 pages and steps at two widths, each up to 20 s; the wait after a restart up to 7 minutes
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 0      # the release's changed files are a git diff
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Browser (the version of the end-to-end tests; none of their code runs here)
+        run: |
+          pip install "$(grep -E '^playwright==' tests/e2e/requirements.txt)"
+          python -m playwright install --with-deps chromium
+
+      # As the production smoke run (prod-smoke.yaml): the Deploy workflow's key and the pinned host keys.
+      - name: Tunnel to production (read-only use) and the commit the server runs
+        env:
+          SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          # Host key check, as the deploys do: production must answer with a key pinned in .github/known_hosts.
+          ssh-keyscan -t ed25519,ecdsa,rsa "$SSH_HOST" 2>/dev/null | awk '{print $2" "$3}' | sort -u > /tmp/scanned
+          cut -d" " -f2,3 .github/known_hosts | sort -u > /tmp/pinned
+          if [ -z "$(comm -12 /tmp/scanned /tmp/pinned)" ]; then
+            echo "::error::Production did not answer with a pinned host key (.github/known_hosts). Review pictures stopped."
+            exit 1
+          fi
+          comm -12 /tmp/scanned /tmp/pinned | sed "s|^|$SSH_HOST |" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+          # The commit the deploy wrote for the header (deploy.sh: etc/git-commit); the only command run on the server.
+          commit=$(ssh -o StrictHostKeyChecking=yes -o ConnectTimeout=30 "$SSH_USER@$SSH_HOST" 'cat "$HOME/antweb/etc/git-commit"' < /dev/null | tr -d '[:space:]' || true)
+          echo "SERVER_COMMIT=$commit" >> "$GITHUB_ENV"
+          # 18081: Tomcat's local port (the smoke run's route). 18443: the server's own port 443 (Caddy), for route=caddy.
+          ssh -o StrictHostKeyChecking=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ConnectTimeout=30 \
+            -f -N -L 18081:127.0.0.1:8081 -L 18443:127.0.0.1:443 "$SSH_USER@$SSH_HOST"
+          # The tunnel is up (ssh -f returns after it logged in): the key goes before any page is opened.
+          rm -f ~/.ssh/id_rsa
+          echo "SMOKE_SITE_URL=http://127.0.0.1:18081" >> "$GITHUB_ENV"
+
+      - name: Which release, which label, which files changed
+        env:
+          EVENT: ${{ github.event_name }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          IN_LABEL: ${{ inputs.label }}
+          IN_SHA: ${{ inputs.sha }}
+          IN_SCOPE: ${{ inputs.scope }}
+          IN_ROUTE: ${{ inputs.route }}
+          REF_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          label="${IN_LABEL:-after}"
+          scope="${IN_SCOPE:-all}"
+          case "$label" in before|after) ;; *) echo "::error::label must be before or after"; exit 1 ;; esac
+          sha="$IN_SHA"
+          if [ "$EVENT" = "workflow_run" ]; then sha="$RUN_SHA"; fi
+          if [ -z "$sha" ] && [ "$label" = "after" ]; then sha="$SERVER_COMMIT"; fi
+          if [ -z "$sha" ]; then
+            sha="$REF_SHA"
+            echo "::notice::No sha given: the pictures are filed under this ref's head $sha."
+          fi
+          git fetch -q origin "$sha" 2>/dev/null || true
+          sha=$(git rev-parse -q --verify "$sha^{commit}") || { echo "::error::Not a commit of this repository: $IN_SHA"; exit 1; }
+          # A merge commit: the pull request's head is its second parent. Pictures taken before the merge were
+          # filed under that head; the publish step moves them to the release's folder.
+          alias=$(git rev-parse -q --verify "$sha^2" || true)
+          too_late=""
+          if [ "$label" = "before" ]; then
+            # what the pull request changes: from where its branch left the code the server runs
+            base="${SERVER_COMMIT:-origin/master}"
+            git fetch -q origin "$base" 2>/dev/null || true
+            git diff --name-only "$base...$sha" > changed.txt 2>/dev/null || git diff --name-only "origin/master...$sha" > changed.txt
+            if [ -n "$SERVER_COMMIT" ] && git merge-base --is-ancestor "$sha" "$SERVER_COMMIT" 2>/dev/null; then
+              too_late="--too-late"
+              echo "::warning::The server already runs $SERVER_COMMIT, which holds $sha: these are not before pictures."
+            fi
+          else
+            # what the release changed: the merge against the master it was merged into
+            base=$(git rev-parse -q --verify "$sha^1" || true)
+            if [ -n "$base" ]; then git diff --name-only "$base" "$sha" > changed.txt; else : > changed.txt; fi
+          fi
+          echo "Release $sha ($label, scope $scope): $(wc -l < changed.txt) changed files since ${base:-?}"
+          {
+            echo "REVIEW_LABEL=$label"
+            echo "REVIEW_SCOPE=$scope"
+            echo "REVIEW_SHA=$sha"
+            echo "REVIEW_ALIAS=$alias"
+            echo "REVIEW_BASE=$base"
+            echo "REVIEW_TOO_LATE=$too_late"
+          } >> "$GITHUB_ENV"
+          if [ "${IN_ROUTE:-tomcat}" = "caddy" ]; then
+            # the browser's www.antweb.org is the tunnel to the server's port 443; its certificate is Cloudflare's
+            # origin certificate, which no browser trusts by itself
+            echo "ANTWEB_BROWSER_HOST_RULES=MAP www.antweb.org 127.0.0.1:18443, MAP antweb.org 127.0.0.1:18443" >> "$GITHUB_ENV"
+            echo "ANTWEB_BROWSER_IGNORE_HTTPS_ERRORS=1" >> "$GITHUB_ENV"
+            echo "REVIEW_ORIGIN=" >> "$GITHUB_ENV"
+          else
+            echo "REVIEW_ORIGIN=http://127.0.0.1:18081" >> "$GITHUB_ENV"
+          fi
+
+      - name: Wait until AntWeb answers (2 to 4 minutes after a restart)
+        timeout-minutes: 8
+        run: python3 tests/smoke/prod_smoke.py wait --max-seconds 420
+
+      - name: Pictures (read-only; a visitor's GET requests through the tunnel)
+        timeout-minutes: 45
+        env:
+          ONLY: ${{ inputs.only }}
+          EXTRA: ${{ inputs.extra }}
+        run: |
+          # after a deploy the header must show the release before the first picture (up to 5 minutes)
+          python3 tools/review/shoot_release.py --base https://www.antweb.org --origin "$REVIEW_ORIGIN" \
+            --label "$REVIEW_LABEL" --sha "$REVIEW_SHA" --alias "$REVIEW_ALIAS" --changed-file changed.txt \
+            --changed-base "$REVIEW_BASE" --scope "$REVIEW_SCOPE" --only "$ONLY" --extra "$EXTRA" \
+            --wait-commit 300 $REVIEW_TOO_LATE --out review-shots
+
+      - name: Summary
+        if: always()
+        run: |
+          if [ -f review-shots/meta.json ]; then
+            python3 -c "import json; m = json.load(open('review-shots/meta.json')); print('### Review pictures: %s of %s\n\n%d pictures; failed: %d. %s\n\nBranch release-shots, folder <UTC date>-%s/%s/' % (m['label'], m['sha'][:8], m.get('pictures', 0), len(m.get('failed', [])), m.get('doubt', ''), m['sha'][:8], m['label']))" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### Review pictures: none taken (see the steps above)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: review-shots
+          path: review-shots
+          retention-days: 14
+          if-no-files-found: ignore
+
+  # The pictures go to the branch release-shots. A job of its own, as in eyetest.yaml: only it may write, it has no
+  # SSH secrets and never talks to the site; it runs tools/review/publish_release.py (git only).
+  publish:
+    needs: shoot
+    # also after a failed shoot job (pages that did not load are worth seeing), not after a cancel or a skip
+    if: ${{ !cancelled() && needs.shoot.result != 'skipped' }}
+    # one publish at a time: two runs never build on the same state of the branch
+    concurrency:
+      group: release-shots-publish
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/review
+      - uses: actions/download-artifact@v4
+        id: shots
+        continue-on-error: true
+        with:
+          name: review-shots
+          path: shots
+      - name: Say so when nothing was published
+        if: ${{ steps.shots.outcome != 'success' }}
+        run: echo "::warning::no pictures artifact could be downloaded - nothing was added to the branch release-shots"
+      - name: Push to the branch release-shots (a folder a release, the newest 10 kept)
+        if: ${{ steps.shots.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          # the same way as eyetest.yaml pushes eyetest-shots: this job's own token, over https
+          export PUBLISH_REMOTE="https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+          python3 tools/review/publish_release.py --shots shots --work "$RUNNER_TEMP/release-shots-work"

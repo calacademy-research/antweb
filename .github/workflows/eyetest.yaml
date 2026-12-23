@@ -7,18 +7,50 @@ name: Eyetest screenshots
 # are also pushed to the public branch eyetest-shots, where they stay until the next run replaces them (pages an
 # anonymous visitor of staging sees; nothing private).
 # Script: tools/eyetest/shoot.py.
+#
+# target=production (2026-12-23): instead of staging, the production review pictures (prod-review-shots.yaml, script
+# tools/review/shoot_release.py; read-only, pushed to the branch release-shots). That workflow starts by itself after
+# a deploy only once it is on master; through this one, which is on master already, a branch's version can be tried:
+# Run workflow with the branch as ref. The inputs label, sha, scope, extra and route are its inputs; only is shared.
 on:
   workflow_dispatch:
     inputs:
       only:
-        description: "Pages to shoot (keys of tools/eyetest/shoot.py PAGES, comma separated); empty: all"
+        description: "Pages to shoot (staging: keys of tools/eyetest/shoot.py PAGES; production: page and task keys of tools/review/shoot_release.py), comma separated; empty: all"
         default: ""
+      target:
+        description: "staging: the eyetest screenshots; production: the review pictures of a release (read-only)"
+        type: choice
+        options: [staging, production]
+        default: staging
+      label:
+        description: "production only: before or after the release"
+        type: choice
+        options: [after, before]
+        default: after
+      sha:
+        description: "production only: the release's commit (before the merge: the head of its pull request)"
+        default: ""
+      scope:
+        description: "production only: all, changed (only the changed pages) or extra (only what extra asks)"
+        type: choice
+        options: [all, changed, extra]
+        default: all
+      extra:
+        description: "production only: one more page or click, a JSON list of addresses and lists of steps"
+        default: ""
+      route:
+        description: "production only: tomcat (the smoke run's tunnel) or caddy (the server's port 443)"
+        type: choice
+        options: [tomcat, caddy]
+        default: tomcat
 
 permissions:
   contents: read
 
 jobs:
   eyetest:
+    if: ${{ inputs.target != 'production' }}
     runs-on: ubuntu-24.04
     # Its own queue, not the e2e tests' one: a concurrency group keeps only one waiting run, so sharing it would
     # cancel a waiting e2e run (master deploys to production). The eyetest only reads pages; if it runs while an
@@ -126,3 +158,18 @@ jobs:
           if git diff --cached --quiet; then echo "no screenshots in the artifact: nothing to publish"; exit 0; fi
           git commit -q -m "Eyetest screenshots of run $RUN"
           git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" eyetest-shots
+
+  # target=production: the review pictures, by the workflow that also runs after every deploy (this ref's version).
+  production-review:
+    if: ${{ inputs.target == 'production' }}
+    permissions:
+      contents: write      # its publish job pushes the branch release-shots; its picture job only reads
+    uses: ./.github/workflows/prod-review-shots.yaml
+    with:
+      label: ${{ inputs.label }}
+      sha: ${{ inputs.sha }}
+      scope: ${{ inputs.scope }}
+      only: ${{ inputs.only }}
+      extra: ${{ inputs.extra }}
+      route: ${{ inputs.route }}
+    secrets: inherit
