@@ -666,6 +666,19 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
     // The species with images of what a view shows, each name with its imaged specimens: the one query of the
     // chooser of Compare images and of View images of all specimens (CompareImages.imagedByNameSql). names: null
     // for the search's own specimens, else the names read from all of AntWeb.
+    /** The tally of the search's specimens, counted by the database (SearchTally.ofCounts): one row a name. */
+    private SearchTally tally(Statement stmt, String where) throws SQLException {
+        List<String[]> rows = new ArrayList<>();
+        String query = "select " + SearchTally.COUNT_COLUMNS + ", count(distinct sp.code), count(distinct image.image_of_id)" + pagedFrom(where)
+            + " left join image on image.image_of_id = sp.code and " + CompareImages.ANT_IMAGE + " " + where + " group by " + SearchTally.COUNT_COLUMNS;
+        Date startTime = new Date();
+        try (ResultSet r = stmt.executeQuery(query)) {
+            DBUtil.profileQuery("AdvancedSearch.tally", startTime, query);
+            while (r.next()) rows.add(new String[] {r.getString(1), r.getString(2), r.getString(3), r.getString(4), r.getString(5), r.getString(6), r.getString(7)});
+        }
+        return SearchTally.ofCounts(rows);
+    }
+
     private List<String[]> imagedByName(Statement stmt, String where, List<String> names) throws SQLException {
         List<String[]> rows = new ArrayList<>();
         String query = CompareImages.imagedByNameSql(pagedFrom(where), where, redFlagCriteria(), names);
@@ -784,6 +797,10 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 DBUtil.profileQuery("AdvancedSearch.images specimens of the search", startTime, query);
                 compare.setSearchSpecimens(rset.next() ? rset.getInt(1) : 0);
                 rset.close();
+                // View images: what the search's specimens add up to by the one rule of taxonomic counts (Brian
+                // Fisher, 23 Dec 2026): the unidentified material is said apart, and a result with only
+                // unidentified specimens says so and shows them (SearchTally)
+                if (view) compare.setTally(tally(stmt, where));
             }
             if (offersFrom) compare.setImagesFrom(widen ? "all" : "search");
             if (listMode) {   // pages over the pasted codes, in their order

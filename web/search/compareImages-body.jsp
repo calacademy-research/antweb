@@ -210,6 +210,14 @@
        ciAllFrom = ciAllFrom == null ? "" : ciAllFrom.replaceAll("(^|&)(imagesFrom|page)=[^&]*", ""); %>
 <p id="ci_empty_from_all" style="clear:both; margin:6px 0;"><a href="<%= org.calacademy.antweb.util.Html.escAttr(AntwebProps.getDomainApp() + "/advancedSearch.do?" + ciAllFrom.replaceFirst("^&", "")) %>">Show images of these species from all of AntWeb</a></p>
 <%   }
+     // One per species with no species to show, while specimens not identified to species have images (Brian Fisher,
+     // 23 Dec 2026, item 5): the line above says so ("0 species · 37 specimens · 12 imaged specimens. All 37 are
+     // identified only to genus."), and this link shows them: the same view with Show = All specimens
+     if (request.getAttribute("resultEmptyShowAll") != null) {
+       String ciShowAll = org.calacademy.antweb.util.HttpUtil.getQueryStringNoQuestionMark(request);
+       ciShowAll = (ciShowAll == null ? "" : ciShowAll.replaceAll("(^|&)(one|page)=[^&]*", "")).replaceFirst("^&", "") + "&one=0"; %>
+<p id="ci_empty_show_all" style="clear:both; margin:6px 0;"><a id="ci_show_all_link" rel="nofollow" href="<%= org.calacademy.antweb.util.Html.escAttr(AntwebProps.getDomainApp() + "/advancedSearch.do?" + ciShowAll) %>"><%= org.calacademy.antweb.search.ResultCounts.SHOW_ALL_SPECIMENS %></a></p>
+<%   }
    } %>
 <div id="ci_top_rows"<%= ciEmpty ? " hidden style=\"display:none\"" : "" %>>
 <%-- The count line, written by the script from the page's data (countLine, countLines: search.ResultCounts through
@@ -217,6 +225,13 @@
      pager at its right end; Compare images "463 specimens · 21 workers with images", following the Caste switch,
      with Change species at its right end when the species were chosen here. --%>
 <div class="result_count_row"><p id="result_count" class="result_count ci_search"></p><div id="ci_count_end" class="result_count_end"></div></div>
+<%-- View images: the unidentified material of the search, said apart under the count line (Brian Fisher, 23 Dec 2026:
+     "50 specimens identified only to genus (4 imaged): show them"; it is never among the species with images). The
+     link: the same search, that material only, by specimen; when no criterion can say it, no link. --%>
+<% if (request.getAttribute("unidentifiedLine") instanceof String) { %>
+<p id="result_count_more" class="result_count_more" style="clear:both; margin:-2px 0 8px; font-size:14px; color:#253035;"><span id="unidentified_count"><%= org.calacademy.antweb.util.Html.esc((String) request.getAttribute("unidentifiedLine")) %></span><%
+     if (request.getAttribute("unidentifiedHref") instanceof String) { %>: <a id="unidentified_show" rel="nofollow" href="<%= org.calacademy.antweb.util.Html.escAttr((String) request.getAttribute("unidentifiedHref")) %>"><%= org.calacademy.antweb.util.Html.esc(String.valueOf(request.getAttribute("unidentifiedShow"))) %></a><% } %></p>
+<% } %>
 <%@ include file="/search/listNotFound.jsp" %>
 <p id="ci_truncated" class="search_list_not_found" hidden>This search has more images than one page shows (<%= org.calacademy.antweb.search.CompareImages.MAX_IMAGES %>); some specimens are left out. Add criteria to the search to see them all.</p>
 
@@ -254,6 +269,9 @@
 </details>
 </div>
 
+<%-- One per species with no species to show while All specimens has rows (23 Dec 2026): no empty gallery; the
+     line above says what the search has and links to All specimens. --%>
+<% if (request.getAttribute("resultEmptyShowAll") != null) { %><style>#compare_images { display:none; }</style><% } %>
 <div id="compare_images" tabindex="0"><div class="ci_grid"></div></div>
 <div id="ci_hscroll" hidden aria-hidden="true"><div></div></div>
 <div id="ci_enlarged" hidden role="dialog" aria-label="Enlarged image">

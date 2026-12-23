@@ -281,8 +281,9 @@ public final class MapResultsAction extends ResultsAction {
 
     /**
      * The names mapped: the distinct names of the specimens, counted as the species list of the same search counts
-     * them (AdvancedSearchResults.getSpeciesList: the full name, morphospecies and "(indet)" names included, names not
-     * identified to genus left out). specimenCodes: the specimens mapped; null for every result.
+     * them (AdvancedSearchResults.getSpeciesList: the species, named and morphospecies, by their full name; "(indet)"
+     * names, names identified only to subfamily or family and names AntCat calls unidentifiable or unrecognized are
+     * not species: the one rule of taxonomic counts, IdentificationLevel, 23 Dec 2026). specimenCodes: the specimens mapped; null for every result.
      */
     public static int namesMapped(java.util.Collection<String> specimenCodes, java.util.List<ResultItem> searchResults) {
         java.util.Set<String> counted = specimenCodes == null ? null : new HashSet<>(specimenCodes);
