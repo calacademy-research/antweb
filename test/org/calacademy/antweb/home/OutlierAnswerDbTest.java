@@ -62,6 +62,54 @@ public class OutlierAnswerDbTest extends TestCase {
         assertTrue(db.tableExists());
     }
 
+    /** The table as part 1 described it (key code), which may have been made by hand from its SQL file. */
+    private void oldShape() throws Exception {
+        exec(connection, "drop table if exists " + OutlierAnswerDb.TABLE);
+        exec(connection, "create table " + OutlierAnswerDb.TABLE + " (code varchar(128) not null, taxon_name varchar(128) not null,"
+            + " answer varchar(10) not null, note varchar(500) null, login_id int not null default 0, answered datetime not null,"
+            + " primary key (code))");
+    }
+
+    /** An empty table in the old shape is made anew in today's shape at the first answer. */
+    public void testAnEmptyTableInTheOldShapeIsConverted() throws Exception {
+        oldShape();
+        assertTrue(db.oldShape());
+        assertFalse("reads take an old table as no answers", db.usable());
+        assertNull(db.get(OCC, FLORIDA));
+        assertFalse(db.delete(OCC, FLORIDA));
+        assertEquals(OutlierAnswerDb.ALL_OPEN_FROM, db.openFrom());
+        assertTrue("a read converts nothing", db.oldShape());
+        db.save(OCC, FLORIDA, OutlierAnswerDb.CORRECT, null, 7);
+        assertFalse(db.oldShape());
+        assertTrue(db.usable());
+        assertEquals(OutlierAnswerDb.CORRECT, db.get(OCC, FLORIDA).answer);
+        assertEquals(1, count("select count(*) from information_schema.columns where table_schema = database() and table_name = '"
+            + OutlierAnswerDb.TABLE + "' and column_name = 'place'"));
+    }
+
+    /** An old table that holds rows is left alone: nothing is dropped, nothing is saved, and no read fails. */
+    public void testATableInTheOldShapeWithRowsIsLeftAlone() throws Exception {
+        oldShape();
+        exec(connection, "insert into " + OutlierAnswerDb.TABLE + " (code, taxon_name, answer, answered) values ('c1', '" + OCC + "', 'wrong', now())");
+        outlier("c1", OCC, FLORIDA, 1);
+        db.ensureSchema();
+        assertTrue(db.oldShape());
+        assertFalse(db.usable());
+        assertEquals("the row is kept", 1, count("select count(*) from " + OutlierAnswerDb.TABLE + " where code = 'c1'"));
+        assertNull(db.get(OCC, FLORIDA));
+        assertFalse(db.delete(OCC, FLORIDA));
+        assertEquals("every proposal counts as open", 1, db.open());
+        assertEquals(1, db.openPlaces());
+        assertEquals(1, db.openByGroup().size());
+        try {
+            db.save(OCC, FLORIDA, OutlierAnswerDb.CORRECT, null, 7);
+            fail("an answer was saved into a table of the old shape");
+        } catch (java.sql.SQLException expected) {
+            assertTrue(expected.getMessage(), expected.getMessage().contains("old shape"));
+        }
+        assertEquals(1, count("select count(*) from " + OutlierAnswerDb.TABLE));
+    }
+
     public void testOnlyTheThreeAnswersAreStored() throws Exception {
         assertTrue(OutlierAnswerDb.isAnswer(OutlierAnswerDb.CORRECT));
         assertTrue(OutlierAnswerDb.isAnswer(OutlierAnswerDb.WRONG));

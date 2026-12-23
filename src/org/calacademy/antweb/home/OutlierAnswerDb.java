@@ -78,6 +78,16 @@ public class OutlierAnswerDb {
         return LicenseUpdateDb.tableExists(connection, TABLE);
     }
 
+    /** The table exists in today's shape (key taxon_name, place). What every read asks. */
+    public boolean usable() throws SQLException {
+        return tableExists();
+    }
+
+    /** The table exists in the shape of part 1 (key code, no place column). */
+    public boolean oldShape() throws SQLException {
+        return false;
+    }
+
     /** Creates the table when missing (only then: CREATE TABLE commits the caller's transaction), in taxon_name's collation. */
     public void ensureSchema() throws SQLException {
         if (tableExists()) return;

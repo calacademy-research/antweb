@@ -330,6 +330,11 @@ public final class OutlierReviewAction extends AntwebAction {
 
     // ------------------------------------------------------------------------------------------- the page
 
+    /** Shown while the answers table has the shape of part 1 and holds rows (OutlierAnswerDb.oldShape). */
+    public static String oldShapeHtml() {
+        return "";
+    }
+
     /** The sentence of the shown limit (everyone reads it) and how many places wait below it. */
     public static String limitHtml(int shownKm, int heldBack) {
         return "<p id=\"possible-outliers-limit\">Records farther than " + Formatter.commaFormat(shownKm)

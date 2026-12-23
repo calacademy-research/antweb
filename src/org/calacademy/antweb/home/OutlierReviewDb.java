@@ -471,12 +471,21 @@ public class OutlierReviewDb {
         return answers.delete(taxonName, place);
     }
 
+    /** Result.refused: the species at the place is not on the login's list (or the answer is not one of the three). */
+    public static final String NOT_LISTED = "not listed";
+    /** Result.refused: the place has an answer already; an administrator reopens it first. */
+    public static final String ANSWERED_ALREADY = "answered already";
+    /** Result.refused: the answers table has the shape of part 1 and holds rows (OutlierAnswerDb.oldShape). */
+    public static final String OLD_SHAPE = "old shape";
+
     /** What answer() did. */
     public static final class Result {
         /** False: the species at the place is not listed for the group, or the answer is not one of the three; nothing changed. */
         public boolean saved;
         /** For "wrong": how many specimens were red-flagged. */
         public int flagged;
+        /** Why nothing was saved (NOT_LISTED, ANSWERED, OLD_SHAPE), else null. */
+        public String refused;
     }
 
     /**

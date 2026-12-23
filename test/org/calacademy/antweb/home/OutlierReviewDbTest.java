@@ -420,6 +420,31 @@ public class OutlierReviewDbTest extends TestCase {
         assertEquals("x", one("select issue from specimen where code = 'c7'"));
     }
 
+    /**
+     * The answers table in the shape of part 1 (key code), with rows: the page lists every place as open and reads
+     * without an error, an answer is refused with the reason, and the upload step does nothing.
+     */
+    public void testAnAnswersTableInTheOldShapeWithRowsStopsNothing() throws Exception {
+        exec(connection, "create table " + OutlierAnswerDb.TABLE + " (code varchar(128) not null, taxon_name varchar(128) not null,"
+            + " answer varchar(10) not null, note varchar(500) null, login_id int not null default 0, answered datetime not null,"
+            + " primary key (code))");
+        exec(connection, "insert into " + OutlierAnswerDb.TABLE + " (code, taxon_name, answer, answered) values ('c1', '" + OCC + "', 'wrong', now())");
+        Filter f = new Filter();
+        assertEquals(Arrays.asList(FLORIDA, TEXAS, MEXICO, KENYA), places(f));
+        assertEquals(4, db.counts(f).places);
+        assertEquals(1, db.heldBack(0));
+        assertEquals(2, db.openByGroup().size());
+        f.show = OutlierReviewDb.ANSWERED;
+        assertEquals(0, places(f).size());
+        OutlierReviewDb.Result r = db.answer(true, 0, OCC, FLORIDA, OutlierAnswerDb.WRONG, null, 1, "admin");
+        assertFalse(r.saved);
+        assertEquals(OutlierReviewDb.OLD_SHAPE, r.refused);
+        assertEquals("nothing was flagged", "0", one("select count(*) from specimen where flag = 'red'"));
+        assertEquals("the upload step skips", 0, db.reapplyWrong(1));
+        assertFalse(db.reopen(true, OCC, FLORIDA));
+        assertEquals("the old row is kept", "1", one("select count(*) from " + OutlierAnswerDb.TABLE + " where code = 'c1'"));
+    }
+
     /** The reason fits specimen.issue (128 characters) and holds nothing a page would read as HTML. */
     public void testTheReasonStoredWithTheRedFlag() throws Exception {
         Date day = new java.text.SimpleDateFormat("yyyy-MM-dd").parse("2026-12-17");

@@ -314,6 +314,18 @@ public class OutlierReviewActionTest extends TestCase {
         assertTrue(OutlierReviewAction.resultSentence(r, "myrmicinaepheidole a", "wrong").endsWith("1 specimen was red-flagged."));
     }
 
+    /** The answers table in an old shape: plain words for the page and for a refused answer, no stack trace. */
+    public void testAnOldAnswersTableIsSaidInPlainWords() {
+        OutlierReviewDb.Result refused = new OutlierReviewDb.Result();
+        refused.refused = OutlierReviewDb.OLD_SHAPE;
+        String sentence = OutlierReviewAction.resultSentence(refused, "myrmicinaepheidole megacephala", OutlierAnswerDb.WRONG);
+        assertEquals("Nothing changed: the answers table on this server has an old shape. An administrator must look at it.", sentence);
+        String html = OutlierReviewAction.oldShapeHtml();
+        assertTrue(html, html.contains("id=\"possible-outliers-old-answers\""));
+        assertTrue(html, html.contains("has an old shape"));
+        assertTrue(html, html.contains("An administrator must look"));
+    }
+
     /**
      * The row's Map link opens the species' map of all AntWeb: bigMap.do with taxonName alone, the form of the Map tab
      * of a taxon page (common/taxonTabs.jsp; the map page was reworked on 2026-12-21 and takes its place from its own
