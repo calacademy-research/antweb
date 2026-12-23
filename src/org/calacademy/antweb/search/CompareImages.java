@@ -917,8 +917,13 @@ public final class CompareImages {
             m.put("url", col.url);
             m.put("caste", s.caste);
             m.put("type", s.type);
-            m.put("picked", s.picked);
-            if (onePerSpecies || one) m.put("suggested", s.suggested);
+            // A pasted list with One per species (a reviewer on staging, 23 Dec 2026: every row said "suggested"):
+            // the specimen shown is one of the visitor's own list, AntWeb suggests nothing there. "picked" only on
+            // the curator's pick that stands for its species (listStands puts a pick first within the caste shown).
+            boolean ofList = one && stands != null;
+            boolean standsForSpecies = ofList && toSpecies(col) && antViews(s) && s.code.equals(stands.get(s.code));
+            m.put("picked", ofList ? s.picked && standsForSpecies : s.picked);
+            if (onePerSpecies || one) m.put("suggested", !ofList && s.suggested);
             if (stands != null) m.put("stand", stands.get(s.code));
             if (inSearch != null) m.put("inSearch", inSearch.contains(low(s.code)));
             m.put("country", s.country);

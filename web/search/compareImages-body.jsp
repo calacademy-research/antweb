@@ -485,7 +485,7 @@
         var mine = b.getAttribute('data-show');
         b.setAttribute('aria-pressed', mine === shown ? 'true' : 'false');
         if (ofList) b.title = mine === 'one'
-          ? 'One specimen of each species of your list: the one picked to stand for it, or the one AntWeb suggests among them (a minor worker where there is one)'
+          ? 'One specimen of each species of your list: the one a curator picked to stand for it, else the one with the fullest set of views (a minor worker where there is one)'
           : 'Every specimen of your list, in its order';
         b.addEventListener('click', function () {
           if (mine === shown) return;
@@ -578,7 +578,7 @@
     }
     var help = document.querySelector('#compare_images_page .ci_help');
     if (help) {
-      help.textContent = (listOne ? 'One row a species: of the specimens of your list, the one picked to stand for it or, where none was picked, the one AntWeb suggests among them (a minor worker where there is one). Specimens not identified to species each keep their row. '
+      help.textContent = (listOne ? 'One row a species: of the specimens of your list, the one a curator picked to stand for it or, where none was picked, the one with the fullest set of views (a minor worker where there is one). Specimens not identified to species each keep their row. '
         : data.onePerSpecies ? 'One row a species: the specimen picked to stand for it or, where none was picked, the one AntWeb suggests (a minor worker where there is one). Specimens not identified to species are left out. ' : 'One row per specimen. ')
         + 'Click an image to enlarge it; the arrow keys then step to the next specimen (up, down) or view (left, right). '
         + (zoomOffered ? 'To compare one part (the eye, say), press Zoom all to one part and draw a box on any image: every image of that view zooms to the same part of its photo; drag an image to move them all; hold Shift to move only that one. ' : '')
