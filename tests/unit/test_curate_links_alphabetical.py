@@ -8,6 +8,10 @@ web/curate/curatorLinks.jsp. Within a section the top-level items are ordered by
 (for an item without a link, such as the Site Warning form, by its bold label), ignoring case and a leading "The ".
 The order is checked in the source, over all items whatever condition is around them, so what any one kind of
 user sees is in order too. No link may be lost: the addresses are those of the files at commit 54d8e538.
+
+One deliberate exception (Brian Fisher, 23 Dec 2026): "Restart server now" is the LAST item of "Administrator
+functions", set apart from the alphabetical list: a restart control between two ordinary links invites a slip.
+The rest of that section stays alphabetical.
 """
 import os
 import re
@@ -19,6 +23,10 @@ FILES = ("web/curate/curate-body.jsp", "web/curate/curatorLinks.jsp")
 # checked. There is none: the numbered notes of the upload form are an <ol> without links of their own, not a
 # list of links.
 DELIBERATE_SEQUENCES = ()
+
+# The one item that is not in its alphabetical place: by the card's id, the label that goes last in that card
+# (Brian Fisher, 23 Dec 2026). Every other item of the card, and every other card, is alphabetical.
+LAST_BY_DESIGN = {"curate-admin-functions": "Restart server now"}
 
 # The cards with a list of links, in the order of the page.
 SECTIONS = {
@@ -141,6 +149,14 @@ def sections():
     return out
 
 
+def expected_order(card, labels):
+    """The order a card's labels should be in: alphabetical, with the card's one deliberate last item (if it has
+    one, LAST_BY_DESIGN) taken out of the alphabet and put at the end."""
+    last = LAST_BY_DESIGN.get(card)
+    rest = sorted((x for x in labels if x != last), key=sort_key)
+    return rest + [x for x in labels if x == last]
+
+
 def test_the_sections_are_the_ones_listed_here():
     found = {}
     for path, card, _heading, labels in sections():
@@ -157,7 +173,7 @@ def test_each_section_is_in_alphabetical_order():
     for _path, card, heading, labels in sections():
         if card in DELIBERATE_SEQUENCES:
             continue
-        want = sorted(labels, key=sort_key)
+        want = expected_order(card, labels)
         if labels != want:
             wrong.append("%s (%s):\n   is     %s\n   should %s" % (heading, card, " | ".join(labels), " | ".join(want)))
     assert not wrong, "not in alphabetical order:\n" + "\n".join(wrong)
@@ -169,6 +185,25 @@ def test_the_reports_list_feedback_between_daily_update_and_homonym_report():
     i = reports.index("Feedback")
     assert reports[i - 1] == "Daily update" and reports[i + 1] == "Homonym Report", reports
     print("ok   test_the_reports_list_feedback_between_daily_update_and_homonym_report")
+
+
+def test_restart_server_now_is_last_in_administrator_functions_and_the_only_exception():
+    assert LAST_BY_DESIGN == {"curate-admin-functions": "Restart server now"}, LAST_BY_DESIGN
+    admin = [labels for _p, card, _h, labels in sections() if card == "curate-admin-functions"][0]
+    assert admin.count("Restart server now") == 1, admin
+    assert admin[-1] == "Restart server now", "Restart server now is not last: " + " | ".join(admin)
+    assert admin[:-1] == sorted(admin[:-1], key=sort_key), "the rest is not alphabetical: " + " | ".join(admin)
+    assert admin[:-1] == ["AntWeb Statistics", "Server Status", "Site Warning", "Technical page"], admin
+    # set apart: the item says why it is not in its alphabetical place
+    text = _code("web/curate/curatorLinks.jsp")
+    item = re.search(r'<li id="curate-restart"[^>]*>.*?</li>', text, flags=re.S)
+    assert item and "Restart server now" in item.group(0), "the restart item has no id curate-restart"
+    assert "border-top" in item.group(0), "the restart item is not set apart by a line"
+    # the rule holds its own: any other item out of order fails, and so does Restart anywhere but last
+    assert expected_order("curate-admin-functions", ["B", "Restart server now", "A"]) == ["A", "B", "Restart server now"]
+    assert expected_order("curate-reports", ["B", "Restart server now", "A"]) == ["A", "B", "Restart server now"]
+    assert expected_order("curate-reports", ["Tool use", "Restart server now"]) == ["Restart server now", "Tool use"]
+    print("ok   test_restart_server_now_is_last_in_administrator_functions_and_the_only_exception")
 
 
 def test_no_link_was_lost():
@@ -196,4 +231,5 @@ if __name__ == "__main__":
     test_no_link_was_lost()
     test_the_sort_key_ignores_case_and_a_leading_the()
     test_each_section_is_in_alphabetical_order()
+    test_restart_server_now_is_last_in_administrator_functions_and_the_only_exception()
     test_the_reports_list_feedback_between_daily_update_and_homonym_report()
