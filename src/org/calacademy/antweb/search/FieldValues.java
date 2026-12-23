@@ -67,12 +67,17 @@ public final class FieldValues {
         return field != null && s_lists.containsKey(field);
     }
 
+    /** The query of a field's list: each stored value with the number of specimens that carry it, most first. */
+    public static String countsSql(String column) {
+        return "select " + column + ", count(*) from specimen where " + column + " is not null and " + column + " != ''"
+            + " group by " + column + " order by count(*) desc limit " + KEEP;
+    }
+
     /** Reads every field's list (one grouped query each). A field that fails keeps its last list. */
     public static void populate(Connection connection) {
         for (Map.Entry<String, String> field : COLUMNS.entrySet()) {
             String column = field.getValue();
-            String query = "select " + column + ", count(*) from specimen where " + column + " is not null and " + column + " != ''"
-                + " group by " + column + " order by count(*) desc limit " + KEEP;
+            String query = countsSql(column);
             List<Value> list = new ArrayList<>();
             try (Statement stmt = connection.createStatement(); ResultSet rset = stmt.executeQuery(query)) {
                 while (rset.next()) {

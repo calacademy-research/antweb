@@ -1,5 +1,6 @@
 package test.org.calacademy.antweb.search;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -892,5 +893,87 @@ public class CompareImagesTest extends TestCase {
         assertEquals("casent0000053", stands.get("casent0000053"));
         assertEquals("casent0000054", stands.get("casent0000055"));
         assertEquals("1 species with images, one specimen each \u00b7 2 specimens not identified to species", more.get("oneLine"));
+    }
+    /** Brian Fisher, 23 Dec 2026: "when a species has only a ventral, field or other image of the ant, show that
+     *  image in its column with the view named, in place of an empty column." The column's data names one such
+     *  image (other): ventral before field before any other view, never a label; a species with a head, profile or
+     *  dorsal image has none, and its other views stay out of the columns as before. */
+    @SuppressWarnings("unchecked")
+    public void testAColumnWithOnlyAnotherViewOfTheAntNamesIt() {
+        CompareImages c = new CompareImages(Arrays.asList("Mystrium onlyfield", "Mystrium onlyventral", "Mystrium onlyx", "Mystrium onlylabel", "Mystrium rogeri"));
+        add(c, "casent0000071", "mystrium", "onlyfield", null, "worker", "", "", "Madagascar", "f", 2);
+        add(c, "casent0000071", "mystrium", "onlyfield", null, "worker", "", "", "Madagascar", "l", 1);
+        add(c, "casent0000072", "mystrium", "onlyventral", null, "worker", "", "", "Madagascar", "f", 1);
+        add(c, "casent0000073", "mystrium", "onlyventral", null, "worker", "", "", "Madagascar", "v", 1);
+        add(c, "casent0000074", "mystrium", "onlyx", null, "worker", "", "", "Madagascar", "x", 1);
+        add(c, "casent0000075", "mystrium", "onlylabel", null, "worker", "", "", "Madagascar", "l", 1);
+        add(c, "casent0000076", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 1);
+        add(c, "casent0000076", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "v", 1);
+        add(c, "casent0000077", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "v", 1);
+        c.setSuggested(new java.util.HashMap<>());
+        Map<String, Object> data = new Gson().fromJson(c.toJson(), Map.class);
+        Map<String, Map<String, Object>> byName = new java.util.HashMap<>();
+        for (Map<String, Object> col : (List<Map<String, Object>>) data.get("columns")) byName.put((String) col.get("name"), col);
+        Map<String, Object> field = (Map<String, Object>) byName.get("Mystrium onlyfield").get("other");
+        assertNotNull("a species with only a field image has an empty column", field);
+        assertEquals("casent0000071", field.get("code"));
+        assertEquals("f", field.get("shot"));
+        assertEquals(2.0, field.get("number"));
+        assertEquals("field", field.get("view"));
+        Map<String, Object> ventral = (Map<String, Object>) byName.get("Mystrium onlyventral").get("other");
+        assertEquals("ventral before field", "casent0000073", ventral.get("code"));
+        assertEquals("v", ventral.get("shot"));
+        assertEquals("ventral", ventral.get("view"));
+        Map<String, Object> x = (Map<String, Object>) byName.get("Mystrium onlyx").get("other");
+        assertEquals("x", x.get("shot"));
+        assertEquals("other view", x.get("view"));
+        assertNull("a label is never shown as an image of the ant", byName.get("Mystrium onlylabel").get("other"));
+        assertNull(byName.get("Mystrium rogeri").get("other"));
+        for (String name : new String[] {"Mystrium onlyfield", "Mystrium onlyventral", "Mystrium onlyx", "Mystrium onlylabel"})
+            assertTrue(name, ((List<Object>) byName.get(name).get("specimens")).isEmpty());
+        List<Map<String, Object>> rogeri = (List<Map<String, Object>>) byName.get("Mystrium rogeri").get("specimens");
+        assertEquals("the columns keep head, profile and dorsal specimens only", 1, rogeri.size());
+        assertFalse(((Map<String, Object>) rogeri.get(0).get("shots")).containsKey("v"));
+    }
+
+    /** One rule of the suggested specimen (Suggestion.BETTER: a full set, a non-type, the photographer's pick rate,
+     *  then the code), read by every entry point: the suggestion of a column (setSuggested), One per species
+     *  (onePerSpecies) and the order of a list of specimens (Suggestion.reorder) give the same specimen. */
+    @SuppressWarnings("unchecked")
+    public void testEveryEntryPointSuggestsTheSameSpecimen() {
+        String[][] cases = {
+            // {code, type status, shots, rate}
+            {"casent0000081", "", "h", "0.9"}, {"casent0000082", "Holotype of x", "hpd", "0.9"}, {"casent0000083", "", "hpd", "0.2"},
+            {"casent0000084", "", "hpd", "0.6"}, {"casent0000085", "", "hpd", "0.6"}};
+        for (int drop = 0; drop < 4; drop++) {   // without the best, the next one: every step of the rule decides once
+            CompareImages c = new CompareImages(null);
+            Map<String, Double> rate = new java.util.HashMap<>();
+            Map<String, org.calacademy.antweb.search.Suggestion.Key> keys = new java.util.HashMap<>();
+            List<CompareImages.Candidate> candidates = new ArrayList<>();
+            List<String[]> rows = new ArrayList<>();
+            for (String[] k : cases) {
+                if (drop >= 1 && k[0].endsWith("84")) continue;
+                if (drop >= 2 && k[0].endsWith("85")) continue;
+                if (drop >= 3 && k[0].endsWith("83")) continue;
+                for (char shot : k[2].toCharArray()) add(c, k[0], "mystrium", "rogeri", null, "worker", "", k[1], "Madagascar", String.valueOf(shot), 1);
+                double r = Double.parseDouble(k[3]);
+                rate.put(k[0], r);
+                boolean full = k[2].length() == 3, type = !k[1].isEmpty();
+                keys.put(k[0], new org.calacademy.antweb.search.Suggestion.Key(full, type, r));
+                candidates.add(new CompareImages.Candidate("mystrium rogeri", k[0], "worker", "", k[1], full, false, r));
+                rows.add(new String[] {k[0]});
+            }
+            c.setSuggested(rate);
+            String suggested = null;
+            Map<String, Object> data = new Gson().fromJson(c.toJson(), Map.class);
+            for (Map<String, Object> sp : (List<Map<String, Object>>) ((List<Map<String, Object>>) data.get("columns")).get(0).get("specimens"))
+                if (Boolean.TRUE.equals(sp.get("suggested"))) suggested = (String) sp.get("code");
+            String one = CompareImages.onePerSpecies(candidates).get("mystrium rogeri");
+            String listed = org.calacademy.antweb.search.Suggestion.reorder(rows, keys).get(0)[0];
+            String expected = new String[] {"casent0000084", "casent0000085", "casent0000083", "casent0000082"}[drop];
+            assertEquals("the column's suggestion, case " + drop, expected, suggested);
+            assertEquals("One per species, case " + drop, expected, one);
+            assertEquals("the order of a list, case " + drop, expected, listed);
+        }
     }
 }

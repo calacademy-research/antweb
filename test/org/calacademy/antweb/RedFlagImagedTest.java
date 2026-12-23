@@ -56,4 +56,22 @@ public class RedFlagImagedTest extends TestCase {
         species.setChildren(children);
         assertEquals(2, species.getUniqueChildImagesCount("p", "h", "d"));
     }
+
+    /** Brian Fisher, 23 Dec 2026: the images page header "N ... imaged" and the browse page's "(M imaged)" counted
+     *  head, profile and dorsal only. Imaged is an image of the ant, any image that is not a label: a child with
+     *  only a ventral or only a field image counts; one with only a label, or red-flagged, does not. */
+    public void testImagedChildrenHaveAnyImageOfTheAnt() {
+        Species species = new Species();
+        species.setRank(Rank.SPECIES);
+        ArrayList<Taxon> children = new ArrayList<>();
+        children.add(specimen("a", null, "h", "p"));
+        children.add(specimen("b", "red", "h"));
+        children.add(specimen("c", null, "d"));
+        children.add(specimen("e", null, "l"));
+        children.add(specimen("f", null, "v"));
+        children.add(specimen("g", null, "f", "l"));
+        species.setChildren(children);
+        assertEquals(4, species.getImagedChildrenCount());
+        assertEquals("head, profile or dorsal only", 2, species.getUniqueChildImagesCount("p", "h", "d"));
+    }
 }

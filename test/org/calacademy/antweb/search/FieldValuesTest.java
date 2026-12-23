@@ -58,4 +58,14 @@ public class FieldValuesTest extends TestCase {
         assertEquals(FieldValues.SHOW, FieldValues.find("habitat", "rainforest").size());
         assertEquals("rainforest 0", FieldValues.find("habitat", "RAIN").get(0).value);
     }
+    /** The definitions audit, 23 Dec 2026: the numbers beside the suggested values count ants only (D-NUM-4,
+     *  settled 22 Oct) and never a red-flagged specimen (D-NUM-6), by the conditions the lists and the search use
+     *  (SpecimenDb.getAntSpecimenCriteria, SpecimenDb.notRedFlagged); they counted every specimen. */
+    public void testTheCountsAreOfAntsThatAreNotRedFlagged() {
+        String sql = FieldValues.countsSql("collectedby");
+        assertTrue(sql, sql.contains(org.calacademy.antweb.home.SpecimenDb.getAntSpecimenCriteria("specimen").trim()));
+        assertTrue(sql, sql.contains(org.calacademy.antweb.home.SpecimenDb.notRedFlagged("specimen")));
+        assertTrue(sql, sql.startsWith("select collectedby, count(*) from specimen where "));
+        assertTrue(sql, sql.endsWith(" group by collectedby order by count(*) desc limit " + FieldValues.KEEP));
+    }
 }
