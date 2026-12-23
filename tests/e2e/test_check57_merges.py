@@ -1,7 +1,7 @@
 """Merges and fixes after the check of the 57 unclear catalog rows (2026-10-19, Brian's decisions).
 
 Anonymous, read-only, any host:
-- /search.do redirects (301) to /advSearch.do;
+- /search.do redirects (301) to /filters.do (the search page; the classic form until 2026-12-23);
 - /recentDescEdits.do serves only the Recent Description Edits page (no action or
   action=recentDescEdits); every other action answers 404 there (the reports stay on /list.do);
 - utilData.do: the three taxon count crawls (now part of each page's Recalculate), the parentage
@@ -33,7 +33,7 @@ def _src(path):
 def test_search_redirects_to_advanced_search():
     r = new_session().get(BASE_URL + "/search.do", timeout=TIMEOUT, allow_redirects=False)
     assert r.status_code == 301, (r.status_code, r.text[:200])
-    assert r.headers.get("Location", "").endswith("/advSearch.do"), r.headers.get("Location")
+    assert r.headers.get("Location", "").endswith("/filters.do"), r.headers.get("Location")
 
 
 @pytest.mark.parametrize("url", ["/recentDescEdits.do", "/recentDescEdits.do?action=recentDescEdits"])

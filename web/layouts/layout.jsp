@@ -313,7 +313,7 @@ $(function() {
             <div class="footer_col">
                 <h2>Data</h2>
                 <ul>
-                    <li><a href="<%= AntwebProps.getDomainApp() %>/advSearch.do">Advanced search</a></li>
+                    <li><a href="<%= AntwebProps.getDomainApp() %>/filters.do">Advanced search</a></li>
                     <li><a href="<%= AntwebProps.getDomainApp() %>/favs.do">Favorite images</a></li>
                     <li><a href="<%= AntwebProps.getDomainApp() %>/statsPage.do">Statistics</a></li>
                     <li><a href="<%= AntwebProps.getDomainApp() %>/imagingProgress.do">Imaging progress</a></li>
