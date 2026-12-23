@@ -136,9 +136,11 @@ public final class CompareImages {
      * images and for View images of all specimens (a reviewer on staging, 23 Dec 2026: Mystrium in Madagascar, the
      * chooser said 14 and the view opened from it 13; the chooser counted taxon names, the view distinct genus and
      * species, so a species and its subspecies were one there). A species here is a taxon name of the search, named
-     * to genus and species ("(indet)" and morphospecies included, a subspecies under its own name), with at least
-     * one imaged specimen: what the Species list and One per species count too. rows: {genus, species, subspecies,
-     * imaged specimens, taxon name (may be left out)}; returned: the rows that count, each name once, in their order.
+     * to genus and species (named or morphospecies, a subspecies under its own name; never a name not identified to
+     * species, "(indet)": TaxonTable.isIndet), with at least one imaged specimen: the N of the Species list's "N with
+     * images" and of One per species too ("the same number shown on two pages or two views must match", Brian
+     * Fisher, 23 Dec 2026). rows: {genus, species, subspecies, imaged specimens, taxon name (may be left out), status
+     * (may be left out)}; returned: the rows that count, each name once, in their order.
      */
     public static List<String[]> speciesWithImages(List<String[]> rows) {
         Map<String, String[]> byName = new LinkedHashMap<>();
@@ -146,10 +148,59 @@ public final class CompareImages {
             if (r == null || r.length < 4) continue;
             String g = low(r[0]), sp = low(r[1]), ss = low(r[2]);
             if (g.isEmpty() || sp.isEmpty() || count(r) == 0) continue;
+            // a name not identified to species is never listed or counted as a species (the Species list's rule)
+            if (TaxonTable.isIndet(sp, r.length > 5 ? r[5] : null)) continue;
             String name = r.length > 4 ? low(r[4]) : "";
             byName.putIfAbsent(name.isEmpty() ? g + " " + sp + (ss.isEmpty() ? "" : " " + ss) : name, r);
         }
         return new ArrayList<>(byName.values());
+    }
+
+    /** An image of the ant: any image that is not a label (head, profile, dorsal, ventral, field, any other view):
+     *  AntWeb's one rule, ImageCounts.antImageSql, the condition of the home page and the place pages. An imaged
+     *  specimen has at least one; a label image alone does not make a specimen "imaged". */
+    public static final String ANT_IMAGE = org.calacademy.antweb.ImageCounts.antImageSql("image");
+    /** Joins the images of the ant of a specimen sp. */
+    public static final String ANT_IMAGE_JOIN = " join image on image.image_of_id = sp.code and " + ANT_IMAGE + " ";
+    /** A specimen row's own count of images of the ant, over a left join of image (the Species list's Imaged
+     *  column): a row without any image counts none. */
+    public static final String ANT_IMAGES_OF_ROW = "sum(image.id is not null and " + ANT_IMAGE + ")";
+
+    /**
+     * The specimens a view of a search shows (the ONE definition, 23 Dec 2026). This search (names null): the
+     * search's own specimens. All of AntWeb (names: the search's names that are named to species and have an image
+     * of the ant somewhere in AntWeb): every specimen of those names, and the search's own specimens of its other
+     * names ("(indet)" is every unidentified specimen of a genus in AntWeb: only those of the search are shown).
+     * where: the search's " where ..."; flagOk: the red flag condition. Returned: " where ...".
+     */
+    public static String shownWhere(String where, String flagOk, java.util.Collection<String> names) {
+        if (names == null) return where;
+        return " where " + flagOk + " and (sp.taxon_name in (" + quotedNames(names) + ") or ("
+            + where.trim().replaceFirst("^where\\s+", "") + "))";
+    }
+
+    /**
+     * The ONE query of "species with images" and of each name's imaged specimens, for the chooser of Compare images
+     * and for View images of all specimens (a reviewer on staging, 23 Dec 2026, Mystrium in Madagascar: the chooser
+     * said 14 species, with "Mystrium (indet) · 1 specimen" and "Mystrium eques · 19 specimens"; the rows page 13
+     * species and 20 rows of eques. The chooser had counted the imaged specimens of every name of the search in all
+     * of AntWeb, "(indet)" too, which the rows page reads from the search only; and the rows page had counted a
+     * specimen with a label image only, the chooser head, profile and dorsal images only). One row a taxon name with at
+     * least one specimen that the view shows (shownWhere) and that has an image of the ant: {genus, species,
+     * subspecies, those specimens, taxon name}; read with speciesWithImages. from: the search's " from specimen as
+     * sp ...". The Species list counts the same in the rows of the search it holds (ANT_IMAGES_OF_ROW, TaxonTable).
+     * Test: ImagedSpeciesAgreeDbTest.
+     */
+    public static String imagedByNameSql(String from, String where, String flagOk, java.util.Collection<String> names) {
+        return "select min(sp.genus), min(sp.species), min(sp.subspecies), count(distinct sp.code), sp.taxon_name, min(sp.status)" + from + ANT_IMAGE_JOIN
+            + shownWhere(where, flagOk, names) + " group by sp.taxon_name";
+    }
+
+    /** The specimens with an image of the ant that the rows of imagedByNameSql count: their sum. */
+    public static int imagedSpecimens(List<String[]> rows) {
+        int n = 0;
+        if (rows != null) for (String[] r : rows) n += count(r);
+        return n;
     }
 
     /** The taxon names whose images are read from all of AntWeb: those with an image, named to species. "(indet)" is
@@ -260,11 +311,10 @@ public final class CompareImages {
      * before a type, the photographer's pick rate, the code). A picked major does not stand in for a minor worker.
      */
     public static Map<String, String> onePerSpecies(List<Candidate> candidates) {
+        // the caste, the curator's pick, then the one rule of the suggested specimen (Suggestion.BETTER), then the code
         Comparator<Candidate> better = Comparator.comparingInt((Candidate c) -> casteOrder(c.caste))
             .thenComparingInt(c -> c.picked ? 0 : 1)
-            .thenComparingInt(c -> c.fullSet ? 0 : 1)
-            .thenComparingInt(c -> c.type ? 1 : 0)
-            .thenComparingDouble(c -> -c.rate)
+            .thenComparing(c -> new Suggestion.Key(c.fullSet, c.type, c.rate), Suggestion.BETTER)
             .thenComparing(c -> c.code);
         Map<String, Candidate> best = new LinkedHashMap<>();
         if (candidates != null) for (Candidate c : candidates) {
@@ -544,6 +594,7 @@ public final class CompareImages {
         String type;
         int typeRank;
         boolean picked;
+        boolean redFlagged;   // marked "Red-flagged" where a search shows it (23 Dec 2026)
         boolean suggested;
         String country;
         final Map<String, TreeSet<Integer>> shots = new TreeMap<>();
@@ -553,6 +604,39 @@ public final class CompareImages {
         String name;
         String url;
         final Map<String, Specimen> specimens = new LinkedHashMap<>();
+        // Compare images: the other views of the ant (ventral, field, ...) of the species' specimens, by code then
+        // shot type; shown only when the column has no head, profile or dorsal image at all (otherView)
+        final Map<String, Map<String, TreeSet<Integer>>> others = new TreeMap<>();
+        final Map<String, String[]> otherOf = new java.util.HashMap<>();   // code -> {caste, country}
+    }
+
+    /**
+     * Brian Fisher, 23 Dec 2026: "when a species has only a ventral, field or other image of the ant, show that
+     * image in its column with the view named, in place of an empty column." For a column without any specimen with
+     * a head, profile or dorsal image: one image of another view of the ant, {code, shot, number, view, caste,
+     * country}: ventral before field before any other view (by its letter), the first specimen by code, its first
+     * shot. view is the name of the shot ("ventral", "field"; "other view" for a letter AntWeb has no name for).
+     * Never a label. null: the column has specimens to show, or no such image.
+     */
+    private static Map<String, Object> otherView(Column col) {
+        if (!col.specimens.isEmpty() || col.others.isEmpty()) return null;
+        String bestCode = null, bestShot = null;
+        for (Map.Entry<String, Map<String, TreeSet<Integer>>> e : col.others.entrySet())
+            for (String shot : e.getValue().keySet())
+                if (bestShot == null || otherRank(shot).compareTo(otherRank(bestShot)) < 0) { bestCode = e.getKey(); bestShot = shot; }
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("code", bestCode);
+        m.put("shot", bestShot);
+        m.put("number", col.others.get(bestCode).get(bestShot).first());
+        String view = org.calacademy.antweb.ImageShots.name(bestShot).toLowerCase(Locale.ROOT);
+        m.put("view", view.isEmpty() ? "other view" : view);
+        m.put("caste", col.otherOf.get(bestCode)[0]);
+        m.put("country", col.otherOf.get(bestCode)[1]);
+        return m;
+    }
+
+    private static String otherRank(String shot) {   // ventral, field, then the other letters
+        return ("v".equals(shot) ? "0" : "f".equals(shot) ? "1" : "2") + shot;
     }
 
     private final List<String[]> pasted = new ArrayList<>();   // lower-case words of each pasted name
@@ -688,7 +772,11 @@ public final class CompareImages {
         String shot = low(shotType);
         // a pasted code list keeps every shot (label, ventral, second shots), like the old comparison it replaces
         boolean anyShot = specimenOrder != null && !shot.isEmpty();
-        if (!"h".equals(shot) && !"p".equals(shot) && !"d".equals(shot) && !anyShot) return;
+        boolean hpd = "h".equals(shot) || "p".equals(shot) || "d".equals(shot);
+        // a comparison of species: another view of the ant (not a label) is kept apart, for a column without any
+        // head, profile or dorsal image (otherView)
+        boolean other = !hpd && !anyShot && !shot.isEmpty() && !org.calacademy.antweb.ImageCounts.isLabel(shot);
+        if (!hpd && !anyShot && !other) return;
         if (taxonName != null && code != null) taxonNames.put(code, taxonName);
         if (code == null) return;
         readCodes.add(low(code));
@@ -700,6 +788,11 @@ public final class CompareImages {
         }
         if (low(genus).isEmpty() || low(species).isEmpty()) return;
         Column col = column(genus, species, subspecies);
+        if (other) {
+            col.others.computeIfAbsent(code, k -> new TreeMap<>()).computeIfAbsent(shot, k -> new TreeSet<>()).add(shotNumber);
+            col.otherOf.put(code, new String[] {casteKey(caste, subcaste), country == null ? "" : country.trim()});
+            return;
+        }
         Specimen sp = col.specimens.get(code);
         if (sp == null) {
             sp = new Specimen();
@@ -717,6 +810,25 @@ public final class CompareImages {
     public java.util.SortedSet<String> codes() {
         java.util.SortedSet<String> codes = new TreeSet<>();
         for (Column col : columns.values()) codes.addAll(col.specimens.keySet());
+        return codes;
+    }
+
+    /** The red-flagged specimens among those read (AdvancedSearch.redFlaggedAmong): the page marks them "Red-flagged"
+     *  (Brian Fisher, 23 Dec 2026: "When shown, each row is marked as red-flagged"). */
+    public void setRedFlagged(java.util.Set<String> redFlaggedCodes) {
+        if (redFlaggedCodes == null || redFlaggedCodes.isEmpty()) return;
+        for (Column col : columns.values())
+            for (Specimen s : col.specimens.values()) s.redFlagged = redFlaggedCodes.contains(s.code);
+        redFlaggedOthers = redFlaggedCodes;
+    }
+
+    private java.util.Set<String> redFlaggedOthers = java.util.Collections.emptySet();
+
+    /** The specimens whose only image of the ant is another view (ventral, field): one of them may stand in a column
+     *  (otherView), so the search asks whether they are red-flagged too. */
+    public java.util.SortedSet<String> otherCodes() {
+        java.util.SortedSet<String> codes = new TreeSet<>();
+        for (Column col : columns.values()) codes.addAll(col.others.keySet());
         return codes;
     }
 
@@ -752,9 +864,9 @@ public final class CompareImages {
             java.util.Set<String> pickedCastes = new java.util.HashSet<>();
             for (Specimen s : col.specimens.values()) if (s.picked) pickedCastes.add(pickCaste(s.caste));
             Map<String, Specimen> best = new LinkedHashMap<>();
-            Comparator<Specimen> better = Comparator.comparingInt((Specimen s) -> fullSet(s) ? 0 : 1)
-                .thenComparingInt(s -> s.typeRank == 9 ? 0 : 1)
-                .thenComparingDouble(s -> -r.getOrDefault(s.code, 0.0))
+            // the one rule of the suggested specimen (Suggestion.BETTER; 23 Dec 2026: it was written out here again)
+            Comparator<Specimen> better = Comparator.comparing(
+                    (Specimen s) -> new Suggestion.Key(fullSet(s), s.typeRank != 9, r.getOrDefault(s.code, 0.0)), Suggestion.BETTER)
                 .thenComparing(s -> s.code);
             for (Specimen s : col.specimens.values()) {
                 s.suggested = false;
@@ -873,8 +985,14 @@ public final class CompareImages {
             m.put("url", col.url);
             m.put("caste", s.caste);
             m.put("type", s.type);
-            m.put("picked", s.picked);
-            if (onePerSpecies || one) m.put("suggested", s.suggested);
+            // A pasted list with One per species (a reviewer on staging, 23 Dec 2026: every row said "suggested"):
+            // the specimen shown is one of the visitor's own list, AntWeb suggests nothing there. "picked" only on
+            // the curator's pick that stands for its species (listStands puts a pick first within the caste shown).
+            boolean ofList = one && stands != null;
+            boolean standsForSpecies = ofList && toSpecies(col) && antViews(s) && s.code.equals(stands.get(s.code));
+            m.put("picked", ofList ? s.picked && standsForSpecies : s.picked);
+            if (s.redFlagged) m.put("redFlagged", true);
+            if (onePerSpecies || one) m.put("suggested", !ofList && s.suggested);
             if (stands != null) m.put("stand", stands.get(s.code));
             if (inSearch != null) m.put("inSearch", inSearch.contains(low(s.code)));
             m.put("country", s.country);
@@ -915,6 +1033,7 @@ public final class CompareImages {
                 m.put("caste", s.caste);
                 m.put("type", s.type);
                 m.put("picked", s.picked);
+                if (s.redFlagged) m.put("redFlagged", true);
                 m.put("suggested", s.suggested);
                 if (inSearch != null) m.put("inSearch", inSearch.contains(low(s.code)));
                 m.put("country", s.country);
@@ -925,6 +1044,9 @@ public final class CompareImages {
             c.put("name", col.name);
             c.put("url", col.url);
             c.put("specimens", list);
+            Map<String, Object> other = otherView(col);
+            if (other != null && redFlaggedOthers.contains(String.valueOf(other.get("code")))) other.put("redFlagged", true);
+            if (other != null) c.put("other", other);
             cols.add(c);
         }
         Map<String, Object> data = new LinkedHashMap<>();
@@ -956,6 +1078,11 @@ public final class CompareImages {
             data.put("speciesPoints", speciesPoints);
             addReport(data, rows);
         }
+        // the names of the views, from the one place that has them (ImageShots): the page writes "field", not "view f"
+        Map<String, String> viewNames = new LinkedHashMap<>();
+        for (char shot : org.calacademy.antweb.ImageShots.ORDER.toCharArray())
+            viewNames.put(String.valueOf(shot), org.calacademy.antweb.ImageShots.name(String.valueOf(shot)).toLowerCase(Locale.ROOT));
+        data.put("viewNames", viewNames);
         if (searchSpecimens >= 0) data.put("searchSpecimens", searchSpecimens);
         if (countLine() != null) data.put("countLine", countLine());
         if (countLines() != null) data.put("countLines", countLines());

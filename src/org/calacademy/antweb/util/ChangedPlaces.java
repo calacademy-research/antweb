@@ -39,8 +39,8 @@ public final class ChangedPlaces {
     private final Map<String, Set<String>> bySpecimens = new HashMap<>();
     private final Map<String, Set<String>> byImages = new HashMap<>();
 
-    public static final String SPECIMENS_REASON = "specimens of this place were uploaded, renamed or placed from their coordinates after the last nightly run";
-    public static final String IMAGES_REASON = "images of this place's specimens were added after the last nightly run";
+    public static final String SPECIMENS_REASON = "specimens of this place were uploaded, renamed or placed from their coordinates after the last daily update";
+    public static final String IMAGES_REASON = "images of this place's specimens were added after the last daily update";
 
     private ChangedPlaces() {
     }

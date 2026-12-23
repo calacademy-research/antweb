@@ -70,12 +70,19 @@
 #compare_images .ci_trio img { min-height:40px; }
 #compare_images .ci_missing { background:#f3f3f3; color:#767676; font-size:12px; aspect-ratio:4/3; display:flex; align-items:center; justify-content:center; }
 #compare_images .ci_tile figcaption { font-size:12px; padding:2px 0 0; color:#333; line-height:1.3; }
+/* the only image of a species that is another view (ventral, field): as a tile, the view named first */
+#compare_images .ci_other_view { margin:0 0 8px; }
+#compare_images .ci_other_view img { display:block; width:100%; height:auto; background:#eee; min-height:60px; }
+#compare_images .ci_other_view figcaption { font-size:12px; padding:2px 0 0; color:#333; line-height:1.3; }
+#compare_images .ci_other_view .ci_other_name { font-weight:bold; }
 /* a caption is two lines: the type label and the code; the caste and the country (no dot left dangling by a wrap) */
 #compare_images .ci_bit { display:block; }
 #compare_images .ci_bit + .ci_bit { color:#555; }
 #compare_images .ci_picked { background:#2e7d32; color:#fff; border-radius:3px; padding:1px 6px; margin-right:4px; font-size:12px; }
 #compare_images .ci_suggested { border:1px solid #2e7d32; color:#2e7d32; border-radius:3px; padding:0 5px; margin-right:4px; font-size:12px; }
 #compare_images .ci_insearch { border:1px solid #556b83; color:#556b83; border-radius:3px; padding:0 5px; margin-right:4px; font-size:12px; white-space:nowrap; }
+/* a red-flagged specimen a search shows (23 Dec 2026): the word, outlined in the red of the specimen page's Red Flag */
+#compare_images .ci_red_flag { border:1px solid #b00020; color:#b00020; background:#fff; border-radius:3px; padding:0 5px; margin-right:4px; font-size:12px; white-space:nowrap; }
 #compare_images .ci_type { background:#b00020; color:#fff; border-radius:3px; padding:1px 6px; margin-right:4px; font-size:12px; text-transform:capitalize; }
 #compare_images .ci_none { color:#767676; background:#f3f3f3; padding:24px 8px; text-align:center; }
 #compare_images .ci_other_caste { color:#555; background:#fff8dc; border-left:4px solid #c8a200; padding:4px 8px; margin:0 0 4px; font-size:12px; }
@@ -221,6 +228,7 @@
 <script>
 (function () {
   var data = JSON.parse(document.getElementById('compare_images_data').textContent);
+  var RED_FLAGGED = 'Red-flagged';   // the mark of a red-flagged specimen a search shows (search.ResultCounts.RED_FLAGGED)
   if (data.imagesFrom) fromSwitch();
   // From: This search | All of AntWeb (Brian Fisher, 2026-12-22: "if you are trying to ID a species known
   // from Mayotte you would want to see all images for those species ... that should be the default"). The server
@@ -274,10 +282,11 @@
     // with images from all of AntWeb the counts are of AntWeb's specimens of each species, not of the search's
     var fromAll = data.imagesFrom === 'all';
     // what the number beside each name counts (a visitor, 22 Dec 2026: "19 specimens" here, "Imaged 20" on the
-    // Species list, which counts a specimen with a label image only too)
+    // Species list, which then counted a specimen with a label image only too; since 23 Dec 2026 the Species list
+    // and View images count as here: CompareImages.imagedByNameSql)
     p.textContent = list.length.toLocaleString('en-US') + ' species have images' + (fromAll ? ' (counting images from all of AntWeb)' : '')
       + '. Tick up to ' + max + ' to compare side by side, or view every image of the search.'
-      + ' The number beside each name: its specimens with a head, profile or dorsal image.';
+      + ' The number beside each name: its specimens with an image of the ant (label images do not count).';
     box.appendChild(p);
     var all = document.createElement('a');
     // To View images, Show = All specimens (one=0): the button promises all images, and its number is what that
@@ -431,13 +440,15 @@
     var showLabel = extra === 'l';
     // other views any specimen of the list has (ventral, and any other shot type), after head, profile, dorsal; the
     // label last, on request. Every shot is shown, as in the old comparison this replaces (Brian Fisher 18 Dec).
-    var OTHER_NAMES = { v: 'ventral' };
+    // their names come with the page's data (CompareImages.toJson viewNames, from ImageShots; 23 Dec 2026: a field
+    // image was "view f"); a letter AntWeb has no name for is "other view"
+    var OTHER_NAMES = data.viewNames || {};
     var others = [];
     rows.forEach(function (r) { Object.keys(r.shots).forEach(function (k) {
       if ('hpdl'.indexOf(k) < 0 && others.indexOf(k) < 0) others.push(k);
     }); });
     others.sort();
-    var BASE = VIEWS3.concat(others.map(function (k) { return [k, OTHER_NAMES[k] || ('view ' + k)]; }));
+    var BASE = VIEWS3.concat(others.map(function (k) { return [k, OTHER_NAMES[k] || 'other view']; }));
     function setViews() { SH = showLabel ? BASE.concat([['l', 'label']]) : BASE; }
     setViews();
     var box = document.getElementById('compare_images');
@@ -484,7 +495,7 @@
         var mine = b.getAttribute('data-show');
         b.setAttribute('aria-pressed', mine === shown ? 'true' : 'false');
         if (ofList) b.title = mine === 'one'
-          ? 'One specimen of each species of your list: the one picked to stand for it, or the one AntWeb suggests among them (a minor worker where there is one)'
+          ? 'One specimen of each species of your list: the one a curator picked to stand for it, else the one with the fullest set of views (a minor worker where there is one)'
           : 'Every specimen of your list, in its order';
         b.addEventListener('click', function () {
           if (mine === shown) return;
@@ -577,7 +588,7 @@
     }
     var help = document.querySelector('#compare_images_page .ci_help');
     if (help) {
-      help.textContent = (listOne ? 'One row a species: of the specimens of your list, the one picked to stand for it or, where none was picked, the one AntWeb suggests among them (a minor worker where there is one). Specimens not identified to species each keep their row. '
+      help.textContent = (listOne ? 'One row a species: of the specimens of your list, the one a curator picked to stand for it or, where none was picked, the one with the fullest set of views (a minor worker where there is one). Specimens not identified to species each keep their row. '
         : data.onePerSpecies ? 'One row a species: the specimen picked to stand for it or, where none was picked, the one AntWeb suggests (a minor worker where there is one). Specimens not identified to species are left out. ' : 'One row per specimen. ')
         + 'Click an image to enlarge it; the arrow keys then step to the next specimen (up, down) or view (left, right). '
         + (zoomOffered ? 'To compare one part (the eye, say), press Zoom all to one part and draw a box on any image: every image of that view zooms to the same part of its photo; drag an image to move them all; hold Shift to move only that one. ' : '')
@@ -828,6 +839,8 @@
         c.href = data.app + '/specimen.do?code=' + encodeURIComponent(r.code);
         name.appendChild(c);
         if (r.type) { name.appendChild(document.createTextNode(' ')); name.appendChild(el('span', 'ci_type', r.type)); }
+        // a red-flagged specimen the search shows is marked (Brian Fisher, 23 Dec 2026; the word: ResultCounts.RED_FLAGGED)
+        if (r.redFlagged) { name.appendChild(document.createTextNode(' ')); name.appendChild(el('span', 'ci_red_flag', RED_FLAGGED)); }
         name.appendChild(document.createElement('br'));
         if (data.onePerSpecies) {   // how the one specimen was chosen, and whether the search itself finds it
           var marks = 0;
@@ -1238,13 +1251,40 @@
       // and under caste All "13 imaged specimens", wording review of 22 Dec 2026)
       var all13 = c.specimens.length, n13 = ns.toLocaleString('en-US');
       var imaged13 = all13.toLocaleString('en-US') + (all13 === 1 ? ' imaged specimen' : ' imaged specimens');
-      head.appendChild(text('span', 'ci_count', columnLine(c, other ? 0 : ns, all13, n13, imaged13)));
+      // a species with only another view of the ant (ventral, field): that image is shown below, the view named
+      var otherView = !all13 && c.other ? c.other : null;
+      head.appendChild(text('span', 'ci_count', otherView ? 'no head, profile or dorsal image' : columnLine(c, other ? 0 : ns, all13, n13, imaged13)));
       col.appendChild(head);
       if (other) {
         col.appendChild(text('div', 'ci_other_caste', 'No ' + (all ? '' : viewName(state.view) + ' ') + 'image of a ' + casteName(state.caste)
           + ': a ' + casteName(other.caste).replace(/^caste not given$/, 'specimen without a caste') + ' is shown.'));
       }
-      if (!tiles.length) {
+      if (otherView) {
+        // Brian Fisher, 23 Dec 2026: "show that image in its column with the view named, in place of an empty
+        // column". Not a tile: it is another view, so Zoom all to one part, the view switch and the arrow keys
+        // leave it alone (no data-view, not .ci_tile); a click opens the specimen.
+        var ofig = text('figure', 'ci_other_view');
+        var olink = text('a', null, '');
+        olink.href = data.app + '/specimen.do?code=' + encodeURIComponent(otherView.code);
+        var oimg = document.createElement('img');
+        oimg.loading = 'lazy';
+        oimg.alt = c.name + ' ' + otherView.code + ' ' + otherView.view;
+        oimg.src = src(otherView.code, otherView.shot, otherView.number, size);
+        olink.appendChild(oimg);
+        ofig.appendChild(olink);
+        var ocap = document.createElement('figcaption');
+        ocap.appendChild(text('span', 'ci_bit ci_other_name', otherView.view === 'other view' ? 'Other view' : otherView.view.charAt(0).toUpperCase() + otherView.view.slice(1) + ' view'));
+        var ocode = text('a', null, String(otherView.code).toUpperCase());
+        ocode.href = olink.href;
+        var obit = text('span', 'ci_bit');
+        if (otherView.redFlagged) obit.appendChild(text('span', 'ci_red_flag', RED_FLAGGED));   // when shown, marked
+        obit.appendChild(ocode);
+        ocap.appendChild(obit);
+        ocap.appendChild(text('span', 'ci_bit', (otherView.caste ? casteName(otherView.caste) : '') + (otherView.country ? ' \u00b7 ' + otherView.country : '')));
+        ocap.appendChild(text('span', 'ci_bit', 'The only image of the ant of this species here: no head, profile or dorsal image.'));
+        ofig.appendChild(ocap);
+        col.appendChild(ofig);
+      } else if (!tiles.length) {
         col.appendChild(text('div', 'ci_none', 'No ' + (all ? '' : viewName(state.view) + ' ') + 'image' + (state.caste === 'all' ? '' : ' of a ' + casteName(state.caste)) + '.'));
       }
       tiles.forEach(function (t) {
@@ -1263,6 +1303,7 @@
         });
         if (all) fig.appendChild(holder);
         var cap = document.createElement('figcaption');
+        if (t.sp.redFlagged) cap.appendChild(text('span', 'ci_red_flag', RED_FLAGGED));
         if (t.sp.picked) cap.appendChild(text('span', 'ci_picked', 'picked'));
         else if (t.sp.suggested) cap.appendChild(text('span', 'ci_suggested', 'suggested'));
         // images from all of AntWeb: the specimens the search itself finds are marked
@@ -1426,7 +1467,7 @@
     var link = text('a', null, t.sp.code.toUpperCase());
     link.href = data.app + '/specimen.do?code=' + encodeURIComponent(t.sp.code);
     cap.appendChild(link);
-    cap.appendChild(document.createTextNode((t.sp.picked ? ' \u00b7 picked' : t.sp.suggested ? ' \u00b7 suggested' : '') + (t.sp.type ? ' \u00b7 ' + t.sp.type : '') + ' \u00b7 ' + casteName(t.sp.caste) + (t.sp.country ? ' \u00b7 ' + t.sp.country : '')
+    cap.appendChild(document.createTextNode((t.sp.redFlagged ? ' \u00b7 ' + RED_FLAGGED : '') + (t.sp.picked ? ' \u00b7 picked' : t.sp.suggested ? ' \u00b7 suggested' : '') + (t.sp.type ? ' \u00b7 ' + t.sp.type : '') + ' \u00b7 ' + casteName(t.sp.caste) + (t.sp.country ? ' \u00b7 ' + t.sp.country : '')
       + ' \u00b7 ' + viewName(view) + ' \u00b7 ' + (t.row + 1) + ' of ' + tiles.length));
   }
   // closing cancels a photo still loading (it would open the view again when it arrives)

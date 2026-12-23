@@ -36,9 +36,29 @@
 .result_tips { clear:both; margin:6px 0; }
 .result_tips > summary { cursor:pointer; font-weight:bold; color:#556b83; }
 .result_tips p { margin:6px 0; color:#555; }
+/* red-flagged specimens not shown: a quiet line over the count line (no new colour) */
+#result_top .result_red_flags { clear:both; margin:6px 0 0; font-size:13px; color:#555; }
+/* a red-flagged row of the Specimens view, when the search shows them: the word, outlined in the red of the specimen
+   page's Red Flag (View images and Compare images: .ci_red_flag, the same look) */
+.red_flagged_mark { display:inline-block; border:1px solid #b00020; color:#b00020; background:#fff; border-radius:3px; padding:0 5px; font-size:12px; line-height:1.4; white-space:nowrap; }
 @media (max-width: 760px) { .result_count_row .result_count { font-size:14px; } .result_tips > summary { padding:8px 0; } }
 </style>
 <div id="result_top">
 <h1 id="view_heading"><%= rtHeading %></h1>
 <%@ include file="/search/compareImagesLink.jsp" %>
+<%-- Red-flagged specimens the search left out (Brian Fisher, 23 Dec 2026: "When some are left out, say so in one
+     line with a link, for example '12 red-flagged specimens not shown: show them.'"): one line under the tools,
+     directly over the view's count line, on every view; none when no specimen was left out. The number is the
+     request attribute redFlaggedNotShown (SearchAction, AdvancedSearch.countRedFlaggedNotShown: exact for this
+     search); the link is this request's own address with red-flagged specimens shown, from the first page
+     (SearchLinks.withRedFlagged). Words: ResultCounts.redFlaggedNotShown. --%><%
+  {
+    Object rfCount = request.getAttribute("redFlaggedNotShown");
+    String rfQuery = org.calacademy.antweb.util.HttpUtil.getQueryStringNoQuestionMark(request);
+    String rfWords = rfCount instanceof Integer ? org.calacademy.antweb.search.ResultCounts.redFlaggedNotShown((Integer) rfCount) : null;
+    if (rfWords != null && rfQuery != null && rfQuery.contains("searchMethod=")) {
+        String rfHref = org.calacademy.antweb.util.AntwebProps.getDomainApp() + "/advancedSearch.do?" + org.calacademy.antweb.search.SearchLinks.withRedFlagged(rfQuery);
+%><p id="red_flags_not_shown" class="result_red_flags"><%= org.calacademy.antweb.util.Html.esc(rfWords) %> <a id="red_flags_show" rel="nofollow" href="<%= org.calacademy.antweb.util.Html.escAttr(rfHref) %>"><%= org.calacademy.antweb.search.ResultCounts.redFlaggedShowLink((Integer) rfCount) %></a>.</p><%
+    }
+  } %>
 </div>

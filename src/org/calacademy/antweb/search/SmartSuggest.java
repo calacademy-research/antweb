@@ -13,7 +13,8 @@ import java.util.regex.Pattern;
  * The smart search box (Brian Fisher, 2026-12-19; design brief Option A, claude/search-and-tools-design-brief.md): one
  * box that suggests, as it is typed, names (TaxonMgr), places (GeolocaleMgr) and specimen codes, in groups, each
  * leading to its page; a name and a place typed together ("Mystrium Madagascar", "Mystrium in Madagascar") also
- * suggest the search of that name in that place. This class only orders and groups what the lookups found
+ * suggest the search of that name in that place, and so does the place typed first ("Madagascar Mystrium",
+ * 2026-12-23). This class only orders and groups what the lookups found
  * (SuggestAction does the lookups). direct() is the one entry that is exactly what was typed: only that is opened
  * at once on Enter (reviewers 2026-12-21); anything else gets the page that lists the matches (SmartSearch).
  * Names: the genus first, then its species and subspecies together by the alphabet; when more match than are shown,
@@ -115,7 +116,8 @@ public final class SmartSuggest {
     /**
      * The suggestions for what was typed. nameLookup and placeLookup give the names and places that contain every word
      * of a text (TaxonMgr.getPrettyTaxaNames, GeolocaleMgr.getPlaceNames); codes are the specimen codes that start with
-     * the text, its spaces left out (codeText). A name and a place are also tried on the words split in two.
+     * the text, its spaces left out (codeText). A name and a place are also tried on the words split in two: the name
+     * first, and when that finds nothing the place first.
      */
     public static SmartSuggest build(String q, java.util.function.Function<String, List<String>> nameLookup,
                                      java.util.function.Function<String, List<String>> placeLookup, List<String> codes) {
@@ -220,11 +222,30 @@ public final class SmartSuggest {
                 if (!seen) s.combos.add(new Item("combo", label, comboUrl(name, null) + "&bioregion=" + enc(bioregion), name + " in " + bioregion));
             }
         }
+        // a place and then a name ("Malagasy Tapinoma", "South Africa Camponotus hova"; Brian Fisher, 2026-12-23): the
+        // same search, worded the same, name first. Only when the text is not itself a name or a place and the
+        // order above (name, then place) found nothing, so what was suggested before is suggested still. The name
+        // is whole, as above; the place is found as above (whole, else the shortest that starts with the words).
+        if (s.combos.isEmpty() && exact(text, names) == null && exact(text, places) == null && exact(text, bioregions) == null) {
+            for (int k = 1; k < w.length && s.combos.size() < 4; k++) {
+                String left = String.join(" ", java.util.Arrays.copyOfRange(w, 0, k));
+                String right = String.join(" ", java.util.Arrays.copyOfRange(w, k, w.length));
+                String name = exact(right, nameLookup.apply(right));
+                if (name == null) continue;
+                String place = first(left, placeLookup.apply(left));
+                if (place != null) s.combos.add(new Item("combo", name + " in " + place, comboUrl(name, place)));
+                String bioregion = bioregionLookup == null ? null : first(left, bioregionLookup.apply(left));
+                if (bioregion != null)
+                    s.combos.add(new Item("combo", name + " in " + bioregion + " (bioregion)", comboUrl(name, null) + "&bioregion=" + enc(bioregion), name + " in " + bioregion));
+            }
+        }
         return s;
     }
 
     private static String comboUrl(String name, String place) {
-        String base = "advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen";
+        // red-flagged specimens are left out, as by the search page's own search (FieldValues.FORM_RED_FLAG; 23 Dec 2026)
+        String base = "advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen"
+            + "&redFlagOption=" + FieldValues.FORM_RED_FLAG;
         String[] parts = name.trim().split(" ");
         String taxon = parts.length == 1 ? "&genusSearchType=equals&genus=" + enc(name) : "&searchType=equals&name=" + enc(name);
         return base + taxon + (place == null ? "" : "&places=" + enc(place));

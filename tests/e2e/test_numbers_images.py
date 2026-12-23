@@ -104,7 +104,7 @@ def _num(text):
     t = ns.text_of(text)
     if t.startswith("No "):
         return 0
-    m = re.match(r"([\d,]+) Images", t)
+    m = re.match(r"([\d,]+) Images?\b", t)   # "1 Image" (ImageCounts.text, 23 Dec 2026)
     return ns.n(m.group(1)) if m else None
 
 
@@ -116,7 +116,7 @@ def images_cell(cell):
     if t.startswith("No ") or t.startswith("no images"):
         return 0
     # a name's tile since 2026-12-22: "70 images in AntWeb", "1 image" (ImagesAnywhere.tileCounts)
-    m = re.fullmatch(r"([\d,]+) Images", t) or re.fullmatch(r"([\d,]+) images?(?: in AntWeb)?", t)
+    m = re.fullmatch(r"([\d,]+) Images?", t) or re.fullmatch(r"([\d,]+) images?(?: in AntWeb)?", t)
     return ns.n(m.group(1)) if m else None
 
 
@@ -131,7 +131,7 @@ def species_imaged_cell(cell):
 
 
 # The two-number form is still matched, so a page that shows it again is caught (images_cell gives None).
-_CHILD_IMAGES = (r"(No Images|(?:<span[^>]*>)?[\d,]+(?:</span>)? Images"
+_CHILD_IMAGES = (r"(No Images|(?:<span[^>]*>)?[\d,]+(?:</span>)? Images?"
                  r"(?: \((?:<span[^>]*>)?[\d,]+(?:</span>)? (?:from|in) [^)<]*\))?)")
 
 
@@ -395,9 +395,10 @@ def test_images_page_header_counts_the_children():
         if imaged > total:
             wrong.append(f"{g['where']}: {imaged} imaged of {total}")
         if g["images_all"]:
-            hpd = sum(1 for c in all_view_children(g["images_all"]) if c[3] & {"h", "p", "d"})
+            # imaged: any image of the ant, not a label (23 Dec 2026; it was head, profile or dorsal)
+            hpd = sum(1 for c in all_view_children(g["images_all"]) if set(c[3]) - {"l"})
             if hpd != imaged:
-                wrong.append(f"{g['where']}: images.do {imaged} imaged, the All view shows {hpd} children with a head, profile or dorsal picture")
+                wrong.append(f"{g['where']}: images.do {imaged} imaged, the All view shows {hpd} children with a picture of the ant")
         checked.append(g["where"])
     assert not wrong, f"{len(checked)} genera {ns.day_note()}:\n" + "\n".join(wrong)
 
@@ -661,7 +662,7 @@ def species_browse(p):
     return _SPECIES[key]
 
 
-SPECIMEN_IMAGES = (r"(No Images|Label only(?: \([\d,]+ labels\))?|<span class='numbers'>[\d,]+</span> Images"
+SPECIMEN_IMAGES = (r"(No Images|Label only(?: \([\d,]+ labels\))?|<span class='numbers'>[\d,]+</span> Images?"
                    r"(?: \+ (?:label|[\d,]+ labels))?|<span class='numbers'>[\d,]+</span> image files?)")
 
 
@@ -676,7 +677,7 @@ def specimen_images(text):
     m = re.fullmatch(r"Label only(?: \(([\d,]+) labels\))?", t)
     if m:
         return 0, ns.n(m.group(1)) if m.group(1) else 1
-    m = re.fullmatch(r"([\d,]+) Images(?: \+ (label|([\d,]+) labels))?", t)
+    m = re.fullmatch(r"([\d,]+) Images?(?: \+ (label|([\d,]+) labels))?", t)   # "1 Image", "1 Image + label"
     if not m:
         return None
     return ns.n(m.group(1)), (0 if not m.group(2) else 1 if m.group(2) == "label" else ns.n(m.group(3)))

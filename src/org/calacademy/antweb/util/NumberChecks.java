@@ -268,7 +268,7 @@ public final class NumberChecks {
             if (has("statistics", "species_imaged")) {
                 long homeImaged = count("select species_imaged from statistics order by created desc, id desc limit 1");
                 inv.compare(c, "site", "statsPage", "Imaged Species of counted statuses (any rank) >= species + ssp. imaged (home)",
-                    countable, homeImaged, ">=", inv.result.imagesSinceNightly || inv.result.uploadSinceNightly ? "images or specimens were added after the last nightly run"
+                    countable, homeImaged, ">=", inv.result.imagesSinceNightly || inv.result.uploadSinceNightly ? "images or specimens were added after the last daily update"
                         : !inv.result.rulesCounted ? CountInvariants.RULES_PENDING : null);   // red-flagged specimens left out since 2026-11-09
             }
             expected("statsPage").put("imagedSpecies", recount);
@@ -506,7 +506,7 @@ public final class NumberChecks {
                 for (Map.Entry<String, long[]> e : stored.entrySet()) {
                     inv.compare(c, "site", "statistics.byUpload", "group " + e.getKey() + ": specimens (statistics.do by upload, live) = ant_group.upload_specimens",
                         e.getValue()[0], live.containsKey(e.getKey()) ? live.get(e.getKey())[0] : 0, "=",
-                        inv.result.uploadSinceNightly ? "specimens were uploaded after the last nightly run" : null);
+                        inv.result.uploadSinceNightly ? "specimens were uploaded after the last daily update" : null);
                 }
             }
         });
@@ -527,7 +527,7 @@ public final class NumberChecks {
     private Map<String, long[]> groupNumbers;
     private Map<String, long[]> oldGroupNumbers;
 
-    static final String Q8_PENDING = "counted by the rule before 2026-10-22 (Q8: species epithets of valid names); the next nightly run counts it by the new rule";
+    static final String Q8_PENDING = "counted by the rule before 2026-10-22 (Q8: species epithets of valid names); the next daily update counts it by the new rule";
 
     /** Subfamilies, Genera, Species of every group by the rule before 2026-10-22 (GroupCountDb.countsSqlBeforeQ8), only to tell pending numbers. */
     private Map<String, long[]> oldGroupNumbers() throws SQLException {
@@ -615,12 +615,12 @@ public final class NumberChecks {
                 long[] n = counts.getOrDefault(g, new long[9]);
                 // upload columns: specimens, collections, localities, ungeoreferenced, flagged, subfamilies, genera, species
                 long[] recount = {n[1], n[2], n[3], n[4], n[8], n[5], n[6], n[7]};
-                String p = uploadedToday.contains(g) ? "the group uploaded after the last nightly run (an upload may still be running)" : null;
+                String p = uploadedToday.contains(g) ? "the group uploaded after the last daily update (an upload may still be running)" : null;
                 if (p == null && created != null && renamed.containsKey(g) && renamed.get(g) != null && renamed.get(g).after(created)) {
-                    p = counted ? "specimens of the group were renamed after the nightly recount"
+                    p = counted ? "specimens of the group were renamed after the daily update's recount"
                         : "specimens of the group were renamed after its last upload (the numbers are from the upload)";
                 }
-                if (p == null && !counted) p = "no nightly run has recounted the group yet (the page shows its last upload's numbers)";
+                if (p == null && !counted) p = "no daily update has recounted the group yet (the page shows its last upload's numbers)";
                 long[] before = oldGroupNumbers().get(g);
                 for (int i = 0; i < 8; i++) {
                     // Q8 (2026-10-22): Subfamilies, Genera, Species counted by the rule before it: pending until the next nightly run
@@ -647,7 +647,7 @@ public final class NumberChecks {
                     groups.putIfAbsent(e.getKey(), "upload group " + e.getKey());
                     inv.compare(c, "group", e.getKey(), "ant_group.upload_count (orders groups.do) = its uploads", e.getValue()[0],
                         uploads.containsKey(e.getKey()) ? uploads.get(e.getKey())[0] : 0, "=",
-                        uploadedToday.contains(e.getKey()) ? "the group uploaded after the last nightly run (an upload may still be running)" : null);
+                        uploadedToday.contains(e.getKey()) ? "the group uploaded after the last daily update (an upload may still be running)" : null);
                 }
             }
             // groups.do columns: uploads, specimens, ungeoreferenced, flagged, collections, localities, subfamilies, genera, species
@@ -681,9 +681,9 @@ public final class NumberChecks {
         expected("groupsTotals").put("distinct", new long[] {recount[1], recount[2], recount[5], recount[6], recount[7]});
         if (stored == null) return;   // no nightly run has counted the Totals row yet: the page shows "-"
         inv.places.computeIfAbsent("group", x -> CountInvariants.keyMap()).putIfAbsent("all", "all upload groups (groups.do Totals)");
-        String p = uploadedToday.isEmpty() ? null : "a group uploaded after the last nightly run (an upload may still be running)";
+        String p = uploadedToday.isEmpty() ? null : "a group uploaded after the last daily update (an upload may still be running)";
         if (p == null && counted != null) {
-            for (Timestamp t : renamed.values()) if (t != null && t.after(counted)) p = "specimens were renamed after the nightly recount";
+            for (Timestamp t : renamed.values()) if (t != null && t.after(counted)) p = "specimens were renamed after the daily update's recount";
         }
         String[] what = {"Specimens", "Collections", "Localities", "Ungeoreferenced", "Flagged", "Subfamilies", "Genera", "Species"};
         for (int i = 0; i < 8; i++) {
@@ -738,7 +738,7 @@ public final class NumberChecks {
                     if (recount.get(i) == null) continue;
                     r[i] = recount.get(i).containsKey(id) ? recount.get(i).get(id)[0] : 0;
                     inv.compare(c, "curator", id, what[i] + " (curators.do, curator.do)", e.getValue()[i], r[i], "=",
-                        since[i] ? "rows were added after the pages read the numbers (LoginMgr, at the reload after the nightly run)" : null);
+                        since[i] ? "rows were added after the pages read the numbers (LoginMgr, at the reload after the daily update)" : null);
                 }
                 exp.put(id, r);
                 shownNumbers.put(id, e.getValue());
@@ -756,7 +756,7 @@ public final class NumberChecks {
         inv.check(check, c -> {
             Map<String, String> artists = inv.places.computeIfAbsent("artist", x -> CountInvariants.keyMap());
             Map<String, long[]> recount = inv.rows("select artist, count(*), count(distinct image_of_id) from image where artist is not null group by artist");
-            String p = inv.result.imagesSinceNightly ? "images were added after the last nightly run" : null;
+            String p = inv.result.imagesSinceNightly ? "images were added after the last daily update" : null;
             Map<String, Object> exp = new TreeMap<>();
             for (Map.Entry<Integer, int[]> e : inv.artistNumbers.entrySet()) {
                 String id = "" + e.getKey();
@@ -846,7 +846,7 @@ public final class NumberChecks {
             String[] fields = {"subfamilyCount", "genusCount", "speciesCount", "specimenCount"};
             boolean[] present = new boolean[cols.length];
             for (int i = 0; i < cols.length; i++) present[i] = has("taxon", cols[i]);
-            String p = inv.result.uploadSinceNightly ? "specimens were uploaded after the last nightly run (the API counts are copied each night)" : null;
+            String p = inv.result.uploadSinceNightly ? "specimens were uploaded after the last daily update (the API counts are copied each night)" : null;
             try (Statement stmt = inv.connection.createStatement(); ResultSet r = stmt.executeQuery(inv.track(sql.toString()))) {
                 while (r.next()) {
                     for (int i = 0; i < cols.length; i++) {
@@ -946,7 +946,7 @@ public final class NumberChecks {
      */
     void taxonParents() {
         CountInvariants.Check check = new CountInvariants.Check("taxon.parents",
-            "B25, B36: ants of a counted status, identified to genus, have their genus row as parent (nightly set 1 sets it when the genus row exists: TaxonParentDb; a missing genus row is reported, never made)", "22, 40, 41");
+            "B25, B36: ants of a counted status, identified to genus, have their genus row as parent (set 1 of the daily update sets it when the genus row exists: TaxonParentDb; a missing genus row is reported, never made)", "22, 40, 41");
         inv.check(check, c -> {
             site().put("taxa", "taxon table");
             // Only the names the lists count (counted statuses). Synonyms, homonyms and obsolete combinations take the

@@ -99,7 +99,7 @@
 <logic:present name="taxon" property="nextRank">
 <bean:define id="taxonChildCount" name="taxon" property="childrenCount" />
 <%
-int totalImaged = taxon.getUniqueChildImagesCount("p", "h", "d");
+int totalImaged = taxon.getImagedChildrenCount();
 
 //A.log("totalImaged:" + totalImaged + " taxonChildCount:" + taxonChildCount);
 String recordCountString = taxonChildCount + " specimens"; 

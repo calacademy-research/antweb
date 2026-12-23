@@ -282,4 +282,17 @@ public class ResultCountsTest extends TestCase {
         assertEquals("1,234 species with images, one specimen each" + DOT + "1 specimen not identified to species", ResultCounts.listOne(1234, 1));
         assertEquals("2 species with images, one specimen each" + DOT + "3 specimens not identified to species", ResultCounts.listOne(2, 3));
     }
+
+    /** Brian Fisher, 23 Dec 2026: "When some are left out, say so in one line with a link, for example '12
+     *  red-flagged specimens not shown: show them.'" No line when none is left out. */
+    public void testTheLineOfRedFlaggedSpecimensNotShown() {
+        assertEquals("12 red-flagged specimens not shown:", ResultCounts.redFlaggedNotShown(12));
+        assertEquals("show them", ResultCounts.redFlaggedShowLink(12));
+        assertEquals("1 red-flagged specimen not shown:", ResultCounts.redFlaggedNotShown(1));
+        assertEquals("show it", ResultCounts.redFlaggedShowLink(1));
+        assertEquals("1,234 red-flagged specimens not shown:", ResultCounts.redFlaggedNotShown(1234));
+        assertNull(ResultCounts.redFlaggedNotShown(0));
+        assertNull(ResultCounts.redFlaggedNotShown(-1));
+        assertEquals("Red-flagged", ResultCounts.RED_FLAGGED);
+    }
 }

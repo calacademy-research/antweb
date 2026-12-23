@@ -115,7 +115,7 @@ public final class ResultCounts {
         for (int i = 0; i < size; i++) {
             if (species && TaxonTable.isIndet(taxa.get(i))) indet++;
             else if (species && TaxonTable.isMorpho(taxa.get(i))) morpho++;
-            if (rows != null && i < rows.size() && rows.get(i).imaged > 0) imaged++;
+            if (rows != null && i < rows.size() && TaxonTable.imagedSpecies(rank, taxa.get(i), rows.get(i))) imaged++;
             if (rows != null && i < rows.size() && rows.get(i).types > 0) typed++;
         }
         return speciesList(rank, size, morpho, indet, specimens, imaged, typed, ticked);
@@ -482,5 +482,27 @@ public final class ResultCounts {
         for (String name : noticeNames(names))
             html.add(org.calacademy.antweb.util.SciName.html("species", org.calacademy.antweb.util.Html.esc(name)));
         return noticeLead(size) + String.join(", ", html) + noticeMore(size) + ".";
+    }
+
+    // ------------------------------------------------------------------------------------ red-flagged specimens
+
+    /** The word that marks a red-flagged specimen where a search shows it: the rows of the Specimens view, View
+     *  images, Compare images, the map's popups and the RedFlagged column of the download. */
+    public static final String RED_FLAGGED = "Red-flagged";
+
+    /**
+     * The line of a search that left red-flagged specimens out (Brian Fisher, 23 Dec 2026: "When some are left out,
+     * say so in one line with a link, for example '12 red-flagged specimens not shown: show them.'"): the words
+     * before the link, "12 red-flagged specimens not shown:"; null when none was left out (no line). The link's
+     * words: redFlaggedShowLink. Written once for every view by search/resultTop.jsp.
+     */
+    public static String redFlaggedNotShown(int n) {
+        if (n <= 0) return null;
+        return org.calacademy.antweb.Formatter.commaFormat(n) + (n == 1 ? " red-flagged specimen" : " red-flagged specimens") + " not shown:";
+    }
+
+    /** The words of the line's link: "show them", or "show it" for one specimen. */
+    public static String redFlaggedShowLink(int n) {
+        return n == 1 ? "show it" : "show them";
     }
 }

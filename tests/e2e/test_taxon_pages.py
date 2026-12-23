@@ -87,7 +87,8 @@ def test_genus_page_has_taxonomic_history_and_tools():
     assert "Taxonomic history (from AntCat)" in r.text, f"{path}: no Taxonomic History section"
     for tool in ("getComparison", "mapComparison", "fieldGuide"):
         assert links(r.text, tool), f"{path}: no {tool}.do link in the page tools"
-    assert "getSpecimenList.do?" in r.text, f"{path}: no Download Data box"
+    # a visitor: the Download leads to the log-in page (23 Dec 2026; logged in: the box, test_downloads_need_login.py)
+    assert 'id="download_data_login"' in r.text, f"{path}: no Download in the page tools"
 
 
 def test_species_page_links_its_map():

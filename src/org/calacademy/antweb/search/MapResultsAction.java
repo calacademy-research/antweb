@@ -130,6 +130,16 @@ public final class MapResultsAction extends ResultsAction {
      */
     public Map getMap(ArrayList<ResultItem> searchResults, ArrayList<ResultItem> taxonList, ArrayList<String> chosenList, String resultRank
       , String output, String title, boolean withNames, boolean ticked, Connection connection) {
+        return getMap(searchResults, taxonList, chosenList, resultRank, output, title, withNames, ticked, org.calacademy.antweb.home.SpecimenDb.FLAG_EXCLUDE, connection);
+    }
+
+    /**
+     * redFlagOption: the red flag option of the search whose rows are mapped (AdvancedSearch.redFlagOptionUsed; 23 Dec
+     * 2026): the map of a search that shows red-flagged specimens shows their dots too and marks their popups. Every
+     * other map leaves them out ("exclude"), as before.
+     */
+    public Map getMap(ArrayList<ResultItem> searchResults, ArrayList<ResultItem> taxonList, ArrayList<String> chosenList, String resultRank
+      , String output, String title, boolean withNames, boolean ticked, String redFlagOption, Connection connection) {
         Map map = null;
 		boolean mapLocalities = false;
         String titleAddendum = "";
@@ -211,7 +221,7 @@ public final class MapResultsAction extends ResultsAction {
 
         //if (title.contains("CASC")) s_log.warn("getMap() chosenList.size:" + chosenList.size() + " mapLocalities:" + mapLocalities + " specimenCount:" + specimenCount + " localityCount:" + localityCount + " info:" + info);
 
-		map = new Map(chosenList, mapLocalities, specimenCount, localityCount, info, connection);	
+		map = new Map(chosenList, mapLocalities, specimenCount, localityCount, info, redFlagOption, connection);	
 		// each locality's popup says how many specimens and species of these results are there (2026-12-21)
 		if (mapLocalities) map.setLocalityCounts(localityCounts(countedCodes, chosenList, searchResults));
 

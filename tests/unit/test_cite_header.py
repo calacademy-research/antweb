@@ -80,17 +80,13 @@ class CiteHeaderTest(unittest.TestCase):
         self.assertIn("background:none", logo)
         self.assertIn("align-self:center", logo, "the logo is centred vertically in the black bar")
         self.assertIn("padding-right:0", logo)
-        row = css[css.rindex("#promo_container {"):]
-        self.assertIn("display:flex", row[:row.index("}")])
-        self.assertIn("align-items:flex-start", row[:row.index("}")])
-        phone = read("web/common/responsive.css")
-        self.assertRegex(phone, r"#promo_container \{\s*display: block;")
-        # two columns: Ant Course | World Ant Collections with its museums and then the button
+        # The museums column was part of the promo boxes; since 2026-12-23 the lower section is one band of three
+        # equal columns that start at the same height (a grid), tested in test_home_page_band.py.
+        row = css[css.index("#home_band {"):]
+        self.assertIn("display:grid", row[:row.index("}")])
         home = read("web/index-body.jsp")
-        promos = home[home.index('<div id="promo_container">'):]
-        self.assertEqual(promos.count('<div class="promo'), 2)
-        self.assertLess(promos.index("World Ant Collections</a></b>"), promos.index("home_museums"))
-        self.assertLess(promos.index("home_museums"), promos.index('class="home_button"'))
+        self.assertNotIn("promo_container", home)
+        self.assertEqual(home.count('<div class="home_band_col"'), 3)
         layout = read("web/layouts/layout.jsp")
         cols = layout.split('<div class="footer_col">')
         inner = css[css.index("#site_footer .site_footer_inner {"):]

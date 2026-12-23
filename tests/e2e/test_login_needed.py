@@ -1,7 +1,8 @@
 """Login only where a tool is costly (Brian Fisher, 21 Dec 2026). Open to every visitor: the field guide of a search,
 and since 2026-12-22 the field guides of a taxon or a place, the Overview of all species and the Maps by species of a
-taxon (the first 200 for a visitor, with a line that says so; util.VisitorLimits) and the download of a search (at its
-cap of 5,000 specimens). Still for logged-in users (any login): the old pages for ticked rows of a list
+taxon (the first 200 for a visitor, with a line that says so; util.VisitorLimits). The download of a search was opened
+with them and needs a login again since 23 Dec 2026 (test_downloads_need_login.py). Still for logged-in users (any
+login): the old pages for ticked rows of a list
 (compareResults.do, mapResults.do, fieldGuideResults.do and their prepare actions), which no page links to any more.
 There anonymous visitors get the log-in page with an explanation; after logging in they return to the page they asked
 for (a same-site relative path only)."""
@@ -109,17 +110,17 @@ def test_a_large_taxon_is_cut_for_a_visitor_and_says_so():
     assert len(re.findall(r'<div class="ratio_name">', r.text)) <= 200
 
 
-def test_a_visitor_downloads_a_search():
-    """The Download of a search's result views: the file, at most 5,000 specimens (DownloadLimits)."""
+def test_a_visitor_gets_no_download_of_a_search():
+    """The Download of a search's result views needs a login again (Brian Fisher, 23 Dec 2026): the log-in page with
+    its own sentence, no file. The rest: test_downloads_need_login.py."""
     url = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
            "&genus=Mystrium&genusSearchType=equals&country=Madagascar&output=download")
     r = new_session().get(BASE_URL + url, timeout=SLOW, allow_redirects=True)
-    if "Too many searches of this kind are running" in r.text:
-        pytest.skip("a few downloads at a time for visitors")
-    assert r.status_code == 200 and "attachment" in r.headers.get("Content-Disposition", ""), r.headers
-    lines = r.text.splitlines()
-    assert lines[0].startswith("SpecimenCode\tSubfamily\tGenus\tSpecies"), lines[0][:80]
-    assert 0 < len([l for l in lines[1:] if l.strip()]) <= 5000 + 200   # a note with a line break makes a short extra line
+    if "why=download" not in r.url:
+        pytest.skip("downloads need a login: not deployed on this server")
+    assert classify(r).category == "login", f"{url}: {classify(r)}"
+    assert "attachment" not in r.headers.get("Content-Disposition", "") and "SpecimenCode\t" not in r.text
+    assert "Please log in to download specimen records." in r.text and MESSAGE not in r.text
 
 
 def test_login_page_has_no_change_view_menu():

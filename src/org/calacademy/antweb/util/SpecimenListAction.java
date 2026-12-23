@@ -24,15 +24,14 @@ import org.apache.commons.logging.LogFactory;
  *
  * Limits (Brian Fisher, 2026-10-21; DownloadLimits, docs/guides/downloads.md): a
  * genus, species or subspecies only (no family or subfamily files); at most 5,000 specimens
- * (administrators: no cap). Open to visitors without a login since 2026-12-22 (Brian Fisher, 21 Dec 2026: a login
- * only where a tool is costly), at the same cap (VisitorLimits.downloadCap), a few visitors at a time
- * (DownloadLimiter) and under a file name without a login id. A visitor's file is named by what it holds (the day,
- * the page's scope, the taxon: DownloadLimits.visitorFileName) and served again all day without a query or a write;
- * the folder holds at most DownloadLimits.MAX_VISITOR_FILES_A_DAY visitor files of a day. Files are written under a
- * temporary name and moved into place when complete. Files older than a day are removed here, at each request that
- * may write (removeOldFiles: every .txt of the folder, visitor files included); no scheduled job does it. A place page gives only the specimens collected in that place
- * (SpecimenDb.getDownloadFromWhere); before, it gave every specimen, worldwide, of the names on
- * the place's list.
+ * (administrators: no cap). A login is needed (Brian Fisher, 23 Dec 2026: "Downloads need a login again"; for one
+ * day, 2026-12-22, a visitor got the file): a visitor's request is answered with a redirect to the log-in page, which
+ * says why and returns to the taxon page (DownloadLogin.forTaxon), before anything is read or written. Files are
+ * written under a temporary name and moved into place when complete. Files older than a day are removed here, at
+ * each request, at start-up and every night (DownloadFiles.cleanUp, bin/clearDisk.py). The file is fetched by its
+ * address only by the login that made it or an administrator (DownloadFileFilter). A place page gives only the
+ * specimens collected in that place (SpecimenDb.getDownloadFromWhere); before, it gave every specimen, worldwide, of
+ * the names on the place's list.
  */
 public final class SpecimenListAction extends AntwebAction {
 
@@ -50,7 +49,10 @@ public final class SpecimenListAction extends AntwebAction {
 
         ActionForward a = Check.valid(request, mapping);
         if (a != null) return a;
-        Login accessLogin = LoginMgr.getAccessLogin(request);   // null: a visitor
+        // Specimen records: a login first (23 Dec 2026). A visitor gets the log-in page, never a file or a message of
+        // the action.
+        ActionForward loginFirst = DownloadLogin.forTaxon(request); if (loginFirst != null) return loginFirst;
+        Login accessLogin = LoginMgr.getAccessLogin(request);
 
         Date startTime = new Date();
         DynaActionForm df = (DynaActionForm) form;
@@ -69,39 +71,10 @@ public final class SpecimenListAction extends AntwebAction {
             return mapping.findForward("justMessage");
         }
 
-        boolean loggedIn = accessLogin != null;
         File dir = new File(AntwebProps.getDocRoot() + DIR);
-        String fileName;
-        if (loggedIn) {
-            fileName = DownloadLimits.taxonFileName(new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new Date()),
-                accessLogin == null ? null : accessLogin.getId(), overview.getName(), taxonName,
-                randomToken());  // not guessable, and two requests in one second no longer share a file
-        } else {
-            // A visitor: the file of today for this page and taxon, if it is there, without a query or a write.
-            java.time.LocalDate today = java.time.LocalDate.now();
-            String day = today.format(java.time.format.DateTimeFormatter.BASIC_ISO_DATE);
-            fileName = DownloadLimits.visitorFileName(day, overview.getParams(), taxonName);
-            File made = new File(dir, fileName.substring(1));
-            long startOfToday = today.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli();
-            if (DownloadLimits.visitorFileReusable(made.isFile(), made.lastModified(), startOfToday)) {
-                request.setAttribute("message", linkMessage(fileName));
-                return mapping.findForward("justMessage");
-            }
-            // It would have to be written: not when the folder already holds the day's share of visitor files.
-            new Utility().createDirectory(DIR);
-            DownloadLimits.removeOldFiles(dir, ".txt", System.currentTimeMillis() - KEEP_MILLIS);
-            if (DownloadLimits.visitorFilesFull(DownloadLimits.countVisitorFiles(dir, day))) {
-                s_log.warn("execute() visitor files of " + day + " at the limit of " + DownloadLimits.MAX_VISITOR_FILES_A_DAY);
-                request.setAttribute("message", DownloadLimits.VISITOR_FILES_FULL);
-                return mapping.findForward("justMessage");
-            }
-        }
-
-        // The file is written with one query a specimen: visitors a few at a time.
-        if (!DownloadLimiter.tryAcquire(loggedIn)) {
-            request.setAttribute("message", DownloadLimiter.BUSY);
-            return mapping.findForward("justMessage");
-        }
+        String fileName = DownloadLimits.taxonFileName(new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new Date()),
+            accessLogin.getId(), overview.getName(), taxonName,
+            randomToken());  // not guessable, and two requests in one second no longer share a file
 
         Connection connection = null;
         String dbMethodName = DBUtil.getDbMethodName("SpecimenListAction.execute()");
@@ -134,11 +107,12 @@ public final class SpecimenListAction extends AntwebAction {
                 request.setAttribute("message", "Downloads are not available on this page.");
                 return mapping.findForward("justMessage");
             }
-            int cap = VisitorLimits.downloadCap(accessLogin != null, LoginMgr.isAdmin(accessLogin));
+            int cap = DownloadLogin.cap(accessLogin);   // 5,000; administrators none (a visitor did not get here)
             ArrayList<String> codes = specimenDb.getDownloadSpecimenCodes(overview, taxon.getFamily(), taxon.getSubfamily(), taxon.getGenus(), species, subspecies, cap);
 
             new Utility().createDirectory(DIR);
-            if (loggedIn) DownloadLimits.removeOldFiles(dir, ".txt", System.currentTimeMillis() - KEEP_MILLIS);
+            // generated files older than a day, and any file a visitor's download left (DownloadFiles)
+            DownloadFiles.cleanUp(new File(AntwebProps.getDocRoot()), System.currentTimeMillis());
             // Written under another name and moved into place when complete: no request serves half a file.
             File temp = new File(dir, DownloadLimits.tempFileName(fileName, randomToken()).substring(1));
             File target = new File(dir, fileName.substring(1));
@@ -173,7 +147,6 @@ public final class SpecimenListAction extends AntwebAction {
         } finally {
             QueryProfiler.profile("specimenList", startTime);
             DBUtil.close(connection, this, dbMethodName);
-            DownloadLimiter.release(loggedIn);
         }
     }
 

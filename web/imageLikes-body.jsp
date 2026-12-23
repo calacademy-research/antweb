@@ -14,7 +14,7 @@
   if (org.calacademy.antweb.util.HttpUtil.isStaticCallCheck(request, out)) return;
 %>
 <div id="page_contents">
-<h1>AntWeb's Favorite Images</h1>
+<h1>Favorite images</h1>
 <div class="clear"></div>
 <div class="page_divider"></div>
 </div>

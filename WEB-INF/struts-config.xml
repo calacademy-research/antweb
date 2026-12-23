@@ -709,10 +709,11 @@ We would like to remove getChildImages.  Not needed now in the new UI
     <!--==========Action Mappings that search==========-->
     
     <!-- This is our Google driven search box -->
-    <!-- Old address of the search page (the form opened without its lists): sent to /advSearch.do (2026-10-19). -->
+    <!-- Old address of the search page (the form opened without its lists): sent to the search page, /filters.do (2026-12-23; to the classic
+         form /advSearch.do from 2026-10-19). -->
     <action path="/search"
             type="org.calacademy.antweb.util.RedirectAction"
-            parameter="/advSearch.do"/>
+            parameter="/filters.do"/>
 
 
 

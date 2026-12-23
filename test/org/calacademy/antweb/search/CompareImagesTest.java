@@ -1,5 +1,6 @@
 package test.org.calacademy.antweb.search;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -545,6 +546,10 @@ public class CompareImagesTest extends TestCase {
         List<String[]> rows = new java.util.ArrayList<>(speciesRows());   // megacephala and megacephala scabrior: two names
         rows.add(new String[] {"Pheidole", "megacephala", "scabrior", "2", "myrmicinaepheidole megacephala scabrior"});   // a name twice: once
         rows.add(new String[] {"pheidole", "", null, "4", "myrmicinaepheidole"});   // not named to species: not a species
+        // "Pheidole (indet)" with 900 imaged specimens: a name not identified to species is never a species
+        assertEquals(4, CompareImages.speciesWithImages(rows).size());
+        rows.add(new String[] {"pheidole", "mg01", null, "3", "myrmicinaepheidole mg01", "indetermined"});   // by its status too
+        rows.add(new String[] {"pheidole", "mg02", null, "3", "myrmicinaepheidole mg02", "morphotaxon"});     // a morphospecies counts
         assertEquals(5, CompareImages.speciesWithImages(rows).size());
         assertEquals(0, CompareImages.speciesWithImages(null).size());
         CompareImages chooser = new CompareImages(null);
@@ -819,6 +824,57 @@ public class CompareImagesTest extends TestCase {
         assertEquals("casent0000042", stands.get("casent0000041"));
     }
 
+    /** A reviewer on staging, 23 Dec 2026: with Show = One per species every row of a pasted list carried a green
+        "suggested" badge. The specimen of a row is the one of the visitor's own list that stands for its species;
+        AntWeb suggests nothing there: no row says "suggested". "picked" stays on the specimen that stands for its
+        species when it is a curator's pick (the choice among the list's specimens followed the pick), and on no
+        other row. A search that is not a pasted list keeps its marks. */
+    @SuppressWarnings("unchecked")
+    public void testAPastedListWithOnePerSpeciesHasNoSuggestedBadge() {
+        CompareImages c = new CompareImages(null);
+        c.setSpecimenOrder(Arrays.asList("casent0000021", "casent0000022", "casent0000023", "casent0000031", "casent0000032", "casent0000061"));
+        c.setPaging(1, 1, 6, true);
+        // Mystrium rogeri: a picked queen, a worker, a picked worker: the picked worker stands for it
+        add(c, "casent0000021", "mystrium", "rogeri", null, "queen", "", "", "Madagascar", "h", 1);
+        add(c, "casent0000022", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 1);
+        add(c, "casent0000023", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 1);
+        // Camponotus hova: two workers, none picked
+        add(c, "casent0000031", "camponotus", "hova", null, "worker", "", "", "Madagascar", "h", 1);
+        add(c, "casent0000032", "camponotus", "hova", null, "worker", "", "", "Madagascar", "h", 1);
+        // Pheidole ala: the only specimen of its species in the list
+        add(c, "casent0000061", "pheidole", "ala", null, "worker", "", "", "Madagascar", "h", 1);
+        c.setPicked(new java.util.HashSet<>(Arrays.asList("casent0000021", "casent0000023")));
+        c.setSuggested(new java.util.HashMap<>());
+        c.setListOne(true);
+        Map<String, Object> data = new Gson().fromJson(c.toJson(), Map.class);
+        assertEquals(Boolean.TRUE, data.get("onePerSpecies"));
+        java.util.Set<String> picked = new java.util.TreeSet<>();
+        for (Map<String, Object> r : (List<Map<String, Object>>) data.get("rows")) {
+            assertFalse(r.get("code") + " of a pasted list says \"suggested\"", Boolean.TRUE.equals(r.get("suggested")));
+            if (Boolean.TRUE.equals(r.get("picked"))) picked.add((String) r.get("code"));
+        }
+        assertEquals("picked: only the pick that stands for its species", java.util.Collections.singleton("casent0000023"), picked);
+        // all specimens of the list (no one=1): the rows carry what they did
+        c.setListOne(false);
+        data = new Gson().fromJson(c.toJson(), Map.class);
+        picked.clear();
+        for (Map<String, Object> r : (List<Map<String, Object>>) data.get("rows")) if (Boolean.TRUE.equals(r.get("picked"))) picked.add((String) r.get("code"));
+        assertEquals(new java.util.TreeSet<>(Arrays.asList("casent0000021", "casent0000023")), picked);
+    }
+
+    /** A search that is not a pasted list (View images, One per species) still marks the suggested specimen. */
+    @SuppressWarnings("unchecked")
+    public void testOnePerSpeciesOfASearchKeepsItsSuggestedBadge() {
+        CompareImages c = new CompareImages(null);
+        c.setSpecimenOrder(Arrays.asList("casent0000031"));
+        c.setPaging(1, 1, 1, false);
+        c.setOnePerSpecies(true);
+        add(c, "casent0000031", "camponotus", "hova", null, "worker", "", "", "Madagascar", "h", 1);
+        c.setSuggested(new java.util.HashMap<>());
+        Map<String, Object> data = new Gson().fromJson(c.toJson(), Map.class);
+        assertEquals(Boolean.TRUE, ((List<Map<String, Object>>) data.get("rows")).get(0).get("suggested"));
+    }
+
     /** Specimens not identified to species are not one species: each stays (and stands for itself), and the line
         counts them apart; a specimen with a label image only stays too. The switch is offered only when a row would go. */
     public void testUnidentifiedAndLabelOnlySpecimensOfAListStay() {
@@ -841,5 +897,103 @@ public class CompareImagesTest extends TestCase {
         assertEquals("casent0000053", stands.get("casent0000053"));
         assertEquals("casent0000054", stands.get("casent0000055"));
         assertEquals("1 species with images, one specimen each \u00b7 2 specimens not identified to species", more.get("oneLine"));
+    }
+    /** Brian Fisher, 23 Dec 2026: "when a species has only a ventral, field or other image of the ant, show that
+     *  image in its column with the view named, in place of an empty column." The column's data names one such
+     *  image (other): ventral before field before any other view, never a label; a species with a head, profile or
+     *  dorsal image has none, and its other views stay out of the columns as before. */
+    @SuppressWarnings("unchecked")
+    public void testAColumnWithOnlyAnotherViewOfTheAntNamesIt() {
+        CompareImages c = new CompareImages(Arrays.asList("Mystrium onlyfield", "Mystrium onlyventral", "Mystrium onlyx", "Mystrium onlylabel", "Mystrium rogeri"));
+        add(c, "casent0000071", "mystrium", "onlyfield", null, "worker", "", "", "Madagascar", "f", 2);
+        add(c, "casent0000071", "mystrium", "onlyfield", null, "worker", "", "", "Madagascar", "l", 1);
+        add(c, "casent0000072", "mystrium", "onlyventral", null, "worker", "", "", "Madagascar", "f", 1);
+        add(c, "casent0000073", "mystrium", "onlyventral", null, "worker", "", "", "Madagascar", "v", 1);
+        add(c, "casent0000074", "mystrium", "onlyx", null, "worker", "", "", "Madagascar", "x", 1);
+        add(c, "casent0000075", "mystrium", "onlylabel", null, "worker", "", "", "Madagascar", "l", 1);
+        add(c, "casent0000076", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 1);
+        add(c, "casent0000076", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "v", 1);
+        add(c, "casent0000077", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "v", 1);
+        c.setSuggested(new java.util.HashMap<>());
+        Map<String, Object> data = new Gson().fromJson(c.toJson(), Map.class);
+        Map<String, Map<String, Object>> byName = new java.util.HashMap<>();
+        for (Map<String, Object> col : (List<Map<String, Object>>) data.get("columns")) byName.put((String) col.get("name"), col);
+        Map<String, Object> field = (Map<String, Object>) byName.get("Mystrium onlyfield").get("other");
+        assertNotNull("a species with only a field image has an empty column", field);
+        assertEquals("casent0000071", field.get("code"));
+        assertEquals("f", field.get("shot"));
+        assertEquals(2.0, field.get("number"));
+        assertEquals("field", field.get("view"));
+        Map<String, Object> ventral = (Map<String, Object>) byName.get("Mystrium onlyventral").get("other");
+        assertEquals("ventral before field", "casent0000073", ventral.get("code"));
+        assertEquals("v", ventral.get("shot"));
+        assertEquals("ventral", ventral.get("view"));
+        Map<String, Object> x = (Map<String, Object>) byName.get("Mystrium onlyx").get("other");
+        assertEquals("x", x.get("shot"));
+        assertEquals("other view", x.get("view"));
+        assertNull("a label is never shown as an image of the ant", byName.get("Mystrium onlylabel").get("other"));
+        assertNull(byName.get("Mystrium rogeri").get("other"));
+        for (String name : new String[] {"Mystrium onlyfield", "Mystrium onlyventral", "Mystrium onlyx", "Mystrium onlylabel"})
+            assertTrue(name, ((List<Object>) byName.get(name).get("specimens")).isEmpty());
+        List<Map<String, Object>> rogeri = (List<Map<String, Object>>) byName.get("Mystrium rogeri").get("specimens");
+        assertEquals("the columns keep head, profile and dorsal specimens only", 1, rogeri.size());
+        assertFalse(((Map<String, Object>) rogeri.get(0).get("shots")).containsKey("v"));
+    }
+
+    /** One rule of the suggested specimen (Suggestion.BETTER: a full set, a non-type, the photographer's pick rate,
+     *  then the code), read by every entry point: the suggestion of a column (setSuggested), One per species
+     *  (onePerSpecies) and the order of a list of specimens (Suggestion.reorder) give the same specimen. */
+    @SuppressWarnings("unchecked")
+    public void testEveryEntryPointSuggestsTheSameSpecimen() {
+        String[][] cases = {
+            // {code, type status, shots, rate}
+            {"casent0000081", "", "h", "0.9"}, {"casent0000082", "Holotype of x", "hpd", "0.9"}, {"casent0000083", "", "hpd", "0.2"},
+            {"casent0000084", "", "hpd", "0.6"}, {"casent0000085", "", "hpd", "0.6"}};
+        for (int drop = 0; drop < 4; drop++) {   // without the best, the next one: every step of the rule decides once
+            CompareImages c = new CompareImages(null);
+            Map<String, Double> rate = new java.util.HashMap<>();
+            Map<String, org.calacademy.antweb.search.Suggestion.Key> keys = new java.util.HashMap<>();
+            List<CompareImages.Candidate> candidates = new ArrayList<>();
+            List<String[]> rows = new ArrayList<>();
+            for (String[] k : cases) {
+                if (drop >= 1 && k[0].endsWith("84")) continue;
+                if (drop >= 2 && k[0].endsWith("85")) continue;
+                if (drop >= 3 && k[0].endsWith("83")) continue;
+                for (char shot : k[2].toCharArray()) add(c, k[0], "mystrium", "rogeri", null, "worker", "", k[1], "Madagascar", String.valueOf(shot), 1);
+                double r = Double.parseDouble(k[3]);
+                rate.put(k[0], r);
+                boolean full = k[2].length() == 3, type = !k[1].isEmpty();
+                keys.put(k[0], new org.calacademy.antweb.search.Suggestion.Key(full, type, r));
+                candidates.add(new CompareImages.Candidate("mystrium rogeri", k[0], "worker", "", k[1], full, false, r));
+                rows.add(new String[] {k[0]});
+            }
+            c.setSuggested(rate);
+            String suggested = null;
+            Map<String, Object> data = new Gson().fromJson(c.toJson(), Map.class);
+            for (Map<String, Object> sp : (List<Map<String, Object>>) ((List<Map<String, Object>>) data.get("columns")).get(0).get("specimens"))
+                if (Boolean.TRUE.equals(sp.get("suggested"))) suggested = (String) sp.get("code");
+            String one = CompareImages.onePerSpecies(candidates).get("mystrium rogeri");
+            String listed = org.calacademy.antweb.search.Suggestion.reorder(rows, keys).get(0)[0];
+            String expected = new String[] {"casent0000084", "casent0000085", "casent0000083", "casent0000082"}[drop];
+            assertEquals("the column's suggestion, case " + drop, expected, suggested);
+            assertEquals("One per species, case " + drop, expected, one);
+            assertEquals("the order of a list, case " + drop, expected, listed);
+        }
+    }
+    /** The local test site, 23 Dec 2026: View images named a field image "view f" (the page had its own list of
+     *  names, with ventral only). The names of the views come from one place, ImageShots, sent with the page's data:
+     *  head, profile, dorsal, ventral, label, field; the page says "other view" for a letter without a name. */
+    @SuppressWarnings("unchecked")
+    public void testTheNamesOfTheViewsComeFromImageShots() {
+        CompareImages c = new CompareImages(null);
+        c.setSpecimenOrder(Arrays.asList("casent0000091"));
+        c.setPaging(1, 1, 1, true);
+        add(c, "casent0000091", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "f", 1);
+        Map<String, Object> names = (Map<String, Object>) new Gson().fromJson(c.toJson(), Map.class).get("viewNames");
+        assertNotNull("the page's data has no names of the views", names);
+        assertEquals("field", names.get("f"));
+        assertEquals("ventral", names.get("v"));
+        for (char shot : org.calacademy.antweb.ImageShots.ORDER.toCharArray())
+            assertEquals(org.calacademy.antweb.ImageShots.name(String.valueOf(shot)).toLowerCase(), names.get(String.valueOf(shot)));
     }
 }

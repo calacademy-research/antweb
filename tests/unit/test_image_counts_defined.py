@@ -121,6 +121,17 @@ def pages_of(rel):
     return open(os.path.join(WEB, rel), encoding="utf-8", errors="replace").read()
 
 
+def test_admin_query_of_specimens_without_life_stage_says_image_files():
+    """23 Dec 2026: the curators' query nullLifeStage reads specimen.image_count, every image file of the specimen,
+    labels included; it said "Imaged specimens", which means a specimen with an image of the ant."""
+    java = open(os.path.join(ROOT, "src", "org", "calacademy", "antweb", "util", "Queries.java"), encoding="utf-8").read()
+    at = java.index('"nullLifeStage"')
+    block = java[at:at + 700]
+    assert "s.image_count > 0" in block, "the query changed: check its words again"
+    assert "Imaged specimens" not in block, "nullLifeStage counts image files but says Imaged"
+    assert "Specimens with image files (label images included) and no life stage/sex" in block, block[:300]
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_") and callable(fn):

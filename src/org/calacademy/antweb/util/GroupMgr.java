@@ -60,7 +60,7 @@ public class GroupMgr {
 
 
     public static Group getAccessGroup(HttpServletRequest request) {
-		Login accessLogin = (Login) request.getSession().getAttribute("accessLogin"); 
+		Login accessLogin = LoginMgr.getAccessLogin(request);   // the one reader of the session's login
         if (accessLogin != null) return accessLogin.getGroup();
         return null;
     }

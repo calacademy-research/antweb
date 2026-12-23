@@ -111,8 +111,10 @@ def test_more_filters_group_with_the_classic_names():
     for value in ("equals", "greaterThanOrEqual", "lessThanOrEqual"):
         assert value in more[more.index('name="createdSearchType"'):more.index('name="created"')], value
     assert "more.open = true" in jsp, "the group does not open when one of its fields is filled"
-    # statuses and Red Flag stay on the classic form
-    assert 'name="statusSet"' not in jsp and 'name="redFlagOption"' not in jsp
+    # statuses and the Red Flag choice stay on the classic form; this page sends the classic form's default in a
+    # hidden field (red-flagged specimens left out, 23 Dec 2026; tests/unit/test_red_flag_default.py)
+    assert 'name="statusSet"' not in jsp
+    assert jsp.count('name="redFlagOption"') == 1 and '<input type="hidden" name="redFlagOption"' in jsp
 
 
 def test_genus_list_output():
@@ -135,11 +137,11 @@ def test_stored_values_are_suggested_from_memory():
     for field_id, kind in (("af_coll", "collectedBy"), ("af_meth", "method"), ("af_hab", "habitat"), ("af_owner", "ownedBy")):
         assert 'F.attachValueSuggest(document.getElementById("%s"), "%s", app)' % (field_id, kind) in jsp, kind
     action = read("src/org/calacademy/antweb/search/SuggestAction.java")
-    assert "FieldValues.isField(type)" in action and "FieldValues.find(type, q)" in action
+    assert "FieldValues.isField(type)" in action and "FieldValues.find(type, q, " in action
     values = read("src/org/calacademy/antweb/search/FieldValues.java")
     find = values[values.index("public static List<Value> find(String field"):]
     assert "onnection" not in find and "select " not in find, "find() must only search the lists in memory"
-    assert values.count("from specimen") == 1 and "group by" in values and "limit \" + KEEP" in values
+    assert values.count("from specimen") == 1 and "group by" in values and "limit \" + ALL_MAX" in values
     assert re.search(r"KEEP = 5000\b", values) and re.search(r"SHOW = 12\b", values)
     # built at startup and after the daily update: postInitialize runs after every reload of the caches
     mgr = read("src/org/calacademy/antweb/util/AntwebMgr.java")

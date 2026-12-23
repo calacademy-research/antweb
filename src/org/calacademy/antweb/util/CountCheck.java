@@ -494,7 +494,7 @@ public class CountCheck {
     }
 
     static final String REGION_RULE_PENDING = "regions and subregions are counted from their countries since 2026-10-20;"
-        + " no nightly run has done it yet";
+        + " no daily update has done it yet";
 
     /** Names whose specimens changed since the last nightly start: uploads, and the name update outside the nightly. */
     Set<String> changedNamesSince(Result result) throws SQLException {
@@ -536,7 +536,7 @@ public class CountCheck {
         result.placeImagesComputed = new org.calacademy.antweb.home.PlaceImageCountDb(connection).isComputed();
         if (!result.placeImagesComputed) {
             result.notes.add("The place image numbers (Images, Imaged specimens) have not been computed yet: they are"
-                + " written by nightly set 4 (place_image_count). Their check starts after the next nightly run.");
+                + " written by set 4 of the daily update (place_image_count). Their check starts after the next daily update.");
         }
         if (tableExists("image")) {
             try (PreparedStatement stmt = connection.prepareStatement("select count(*) from image where upload_date >= ?")) {
@@ -665,7 +665,7 @@ public class CountCheck {
             : place.isFromCountries() && !result.regionRuleCounted ? REGION_RULE_PENDING
             : imagesChanged(result, place) != null ? imagesChanged(result, place)
             : specimensChanged(result, place, changedNames) != null ? specimensChanged(result, place, changedNames)
-            : listChanged ? "the list got a new row after the last nightly run" : null;
+            : listChanged ? "the list got a new row after the last daily update" : null;
         int rows = 0;
         Set<String> shots = new java.util.TreeSet<>(recount.keySet());
         shots.addAll(storedShots.keySet());
@@ -732,7 +732,7 @@ public class CountCheck {
             String pending = !result.rulesCounted ? CountInvariants.RULES_PENDING
                 : place.isFromCountries() && !result.regionRuleCounted ? REGION_RULE_PENDING
                 : specimensChanged(result, place, changedNames) != null ? specimensChanged(result, place, changedNames)
-                : listChanged ? "the list got a new row after the last nightly run" : null;
+                : listChanged ? "the list got a new row after the last daily update" : null;
             result.mismatches.add(new Mismatch(place, "place specimens", "Specimens", stored, recount, pending));
         }
         return 1;
@@ -772,7 +772,7 @@ public class CountCheck {
         if (stored != recount) {
             String pending = !result.rulesCounted ? CountInvariants.RULES_PENDING
                 : specimensChanged(result, place, changedNames) != null ? specimensChanged(result, place, changedNames)
-                : listChangedSince(place, result) ? "the list got a new row after the last nightly run" : null;
+                : listChangedSince(place, result) ? "the list got a new row after the last daily update" : null;
             result.mismatches.add(new Mismatch(place, "place specimens", "Specimens", stored, recount, pending));
         }
         return 1;
@@ -810,7 +810,7 @@ public class CountCheck {
         if (stored != recount) {
             String pending = !result.rulesCounted ? CountInvariants.RULES_PENDING
                 : specimensChanged(result, place, changedNames) != null ? specimensChanged(result, place, changedNames)
-                : listChangedSince(place, result) ? "the list got a new row after the last nightly run" : null;
+                : listChangedSince(place, result) ? "the list got a new row after the last daily update" : null;
             result.mismatches.add(new Mismatch(place, "place specimens", "Specimens", stored, recount, pending));
         }
         return 1;
@@ -840,7 +840,7 @@ public class CountCheck {
     }
 
     static final String ANT_IMAGES_PENDING = "the Images column counts ant images only since 2026-10-27 (labels left out);"
-        + " no nightly run has counted it that way yet";
+        + " no daily update has counted it that way yet";
 
     /**
      * The Images column of the place's list (2026-10-21), species and subspecies rows: image_count = the images of the
@@ -902,7 +902,7 @@ public class CountCheck {
                     // red-flagged specimens' images left out since 2026-11-09 (CountInvariants.rulesCounted)
                     if (pending == null && !result.rulesCounted) pending = CountInvariants.RULES_PENDING;
                     if (pending == null) pending = imagesChanged(result, place);
-                    if (pending == null && changedNames.contains(name)) pending = "specimens of this name uploaded or renamed after the last nightly run";
+                    if (pending == null && changedNames.contains(name)) pending = "specimens of this name uploaded or renamed after the last daily update";
                     if (pending == null) pending = specimensChanged(result, place, null);
                     result.mismatches.add(new Mismatch(place, "images", name, s, c, pending));
                 }
@@ -933,7 +933,7 @@ public class CountCheck {
         }
         if (stored != recount) {
             result.mismatches.add(new Mismatch(place, "place totals", "Subfamilies", stored, recount,
-                !result.rulesCounted ? CountInvariants.RULES_PENDING : listChanged ? "the list got a new row after the last nightly run" : null));
+                !result.rulesCounted ? CountInvariants.RULES_PENDING : listChanged ? "the list got a new row after the last daily update" : null));
         }
         return 1;
     }
@@ -956,7 +956,7 @@ public class CountCheck {
     }
 
     private String rowPending(Timestamp created, Result result) {
-        if (created != null && !created.before(result.countedUntil)) return "list row added after the last nightly run";
+        if (created != null && !created.before(result.countedUntil)) return "list row added after the last daily update";
         return null;
     }
 
@@ -967,15 +967,15 @@ public class CountCheck {
      */
     static String specimensChanged(Result result, Place place, Set<String> changedNames) {
         if (result.changed == null) {
-            return result.uploadSinceNightly ? "specimens were uploaded after the last nightly run"
-                : changedNames != null && !changedNames.isEmpty() ? "specimens were renamed after the last nightly run" : null;
+            return result.uploadSinceNightly ? "specimens were uploaded after the last daily update"
+                : changedNames != null && !changedNames.isEmpty() ? "specimens were renamed after the last daily update" : null;
         }
         return result.changed.specimens(place.type, place.key) ? ChangedPlaces.SPECIMENS_REASON : null;
     }
 
     /** The same for images: images of the place's specimens were added after the last nightly count, or null. */
     static String imagesChanged(Result result, Place place) {
-        if (result.changed == null) return result.imagesSinceNightly ? "images were added after the last nightly run" : null;
+        if (result.changed == null) return result.imagesSinceNightly ? "images were added after the last daily update" : null;
         return result.changed.images(place.type, place.key) ? ChangedPlaces.IMAGES_REASON : null;
     }
 
@@ -1023,9 +1023,9 @@ public class CountCheck {
                     if (s == c) continue;
                     String pending = rowPending(r.getTimestamp(3), result);
                     if (pending == null && place.isFromCountries() && !result.regionRuleCounted) pending = REGION_RULE_PENDING;
-                    if (pending == null && changedNames.contains(name)) pending = "specimens of this name uploaded or renamed after the last nightly run";
+                    if (pending == null && changedNames.contains(name)) pending = "specimens of this name uploaded or renamed after the last daily update";
                     // an upload of this place's specimens may have removed some of this name (2026-11-03: of this place only)
-                    if (pending == null && s > c && specimensChanged(result, place, null) != null) pending = "an upload after the last nightly run may have removed specimens";
+                    if (pending == null && s > c && specimensChanged(result, place, null) != null) pending = "an upload after the last daily update may have removed specimens";
                     result.mismatches.add(new Mismatch(place, "specimens", name, s, c, pending));
                 }
             }
@@ -1078,8 +1078,8 @@ public class CountCheck {
                     if (s == c) continue;
                     String pending = rowPending(r.getTimestamp(3), result);
                     if (pending == null && !result.rulesCounted) pending = CountInvariants.RULES_PENDING;
-                    if (pending == null && childPending.containsKey(name)) pending = "a row under it was added, or its specimens changed, after the last nightly run";
-                    if (pending == null && specimensChanged(result, place, null) != null) pending = "an upload after the last nightly run may have removed list rows";
+                    if (pending == null && childPending.containsKey(name)) pending = "a row under it was added, or its specimens changed, after the last daily update";
+                    if (pending == null && specimensChanged(result, place, null) != null) pending = "an upload after the last daily update may have removed list rows";
                     result.mismatches.add(new Mismatch(place, check, name, s, c, pending));
                 }
             }
@@ -1116,9 +1116,9 @@ public class CountCheck {
                     int c = recount.getOrDefault(name, 0);
                     if (s == c) continue;
                     String pending = rowPending(r.getTimestamp(3), result);
-                    if (pending == null && changedNames.contains(name)) pending = "specimens of this name uploaded or renamed after the last nightly run";
+                    if (pending == null && changedNames.contains(name)) pending = "specimens of this name uploaded or renamed after the last daily update";
                     // the Global column counts every specimen in AntWeb: any upload touches it
-                    if (pending == null && s > c && result.uploadSinceNightly) pending = "an upload after the last nightly run may have removed specimens";
+                    if (pending == null && s > c && result.uploadSinceNightly) pending = "an upload after the last daily update may have removed specimens";
                     result.mismatches.add(new Mismatch(place, "global", name, s, c, pending));
                 }
             }

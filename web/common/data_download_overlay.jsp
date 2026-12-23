@@ -1,14 +1,16 @@
 <%-- The Download Specimen Data overlay of taxon pages, statically included by showBrowse-body.jsp,
      taxonPage-body.jsp and taxonChildImages.jsp (uses taxon): the overlay whose iframe tab_data starts blank and gets
-     the Download link's address (antweb.jquery.js). Open to visitors without a login since 2026-12-22 (it showed
-     Login.MUST_LOGIN_MESSAGE to them); when the taxon has more specimens here than the file holds, a line says so
+     the Download link's address (antweb.jquery.js). For logged-in users only (Brian Fisher, 23 Dec 2026: downloads
+     of specimen records need a login; util.DownloadLogin): a visitor's page has no box, its Download leads to the
+     log-in page (pageToolLinks.jsp). When the taxon has more specimens here than the file holds, a line says so
      (VisitorLimits.downloadNote; the number the page already has, no query). Docs: docs/guides/downloads.md.
-     Tests: tests/unit/test_taxon_download_open.py. --%><!-- data_download_overlay.jsp -->
+     Tests: tests/unit/test_downloads_need_login.py. --%><!-- data_download_overlay.jsp -->
 <%
   Login ddoLogin = LoginMgr.getAccessLogin(request);
+  int ddoCap = org.calacademy.antweb.util.DownloadLogin.cap(ddoLogin);
+  if (!org.calacademy.antweb.util.DownloadLimits.needsLogin(ddoCap)) {
   String ddoNote = org.calacademy.antweb.util.VisitorLimits.downloadNote(org.calacademy.antweb.util.VisitorLimits.TAXON,
-      taxon == null || taxon.getTaxonSet() == null ? 0 : taxon.getTaxonSet().getSpecimenCount(),
-      org.calacademy.antweb.util.VisitorLimits.downloadCap(ddoLogin != null, LoginMgr.isAdmin(ddoLogin)));
+      taxon == null || taxon.getTaxonSet() == null ? 0 : taxon.getTaxonSet().getSpecimenCount(), ddoCap);
 %>
 <div id="download_data_overlay" style="display:none;">
     <div id="download_overlay">
@@ -26,3 +28,4 @@
         </ul>
     </div>
 </div>
+<% } %>

@@ -116,7 +116,8 @@ def test_r6_too_many_searches_at_once_is_answered_with_the_top_part_of_a_result_
     (SearchAction.advancedSearch sets the Searched line first), so this is small."""
     action = read(*SEARCH, "SearchAction.java")
     assert 'BUSY = "Too many searches of this kind are running. Please try again in a minute, or log in."' in action
-    assert action.count("return busy(request, mapping);") == 3, "a throttled search still answers with the bare message page"
+    # (two since 23 Dec 2026: the download of a search needs a login, so no visitor waits for it)
+    assert action.count("return busy(request, mapping);") == 2, "a throttled search still answers with the bare message page"
     assert "HttpUtil.sendMessage(request, mapping,\n" not in action.replace("\r\n", "\n") or "Too many searches of this kind are running" not in action.split("private ActionForward busy(")[0].split("BUSY =")[1]
     busy = action[action.index("private ActionForward busy("):]
     busy = busy[:busy.index("\n    }\n")]

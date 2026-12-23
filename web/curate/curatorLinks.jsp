@@ -10,7 +10,7 @@
       <li><a href="<%= domainApp %>/dataExtract.do">Data extract</a> (a complete, verified specimen extract for a collaborator: every specimen of the countries you choose, with a manifest that proves nothing is missing)</li>
       <li><a href="<%= domainApp %>/geolocaleMgr.do">Geolocale Manager</a> (countries and adm1s: valid, live, valid name, bioregion, map; also the georegion and bioregion tables)</li>
       <li><a href="<%= domainApp %>/introducedMapMgr.do">Introduced Map Manager</a> (where each introduced species is native; elsewhere it counts as introduced)</li>
-      <li><a href="<%= domainApp %>/logMgr.do?action=list">Log Manager</a> (compute.log is the nightly run, admin.log the AntCat imports and scheduler runs; also the profiler log)</li>
+      <li><a href="<%= domainApp %>/logMgr.do?action=list">Log Manager</a> (compute.log is the daily update, admin.log the AntCat imports and scheduler runs; also the profiler log)</li>
       <li><a href="<%= domainApp %>/viewLogins.do">Login Manager</a> (also: all logins with their permissions, logins by last login)</li>
       <li><a href="<%= domainApp %>/manageMuseum.do">Museum Manager</a> (the museum codes of specimen data: name, title, active; add or delete)</li>
       <li><a href="<%= domainApp %>/artists.do">Photographers</a> (image credits: add, rename, merge)</li>
@@ -43,7 +43,7 @@
           </form>
         </div>
       </li>
-      <li><a href="<%= domainApp %>/technical.do">Technical page</a> (reload in-memory lists, regenerate content and statistics, run a nightly set, debugging)</li>
+      <li><a href="<%= domainApp %>/technical.do">Technical page</a> (reload in-memory lists, regenerate content and statistics, run a set of the daily update, debugging)</li>
       <%-- Restart server now is LAST and set apart by a line, the one deliberate exception to the alphabetical order
            (Brian Fisher, 23 Dec 2026: a restart control between two ordinary links invites a slip).
            It is visibly another kind of thing (review of #515, 23 Dec 2026: with the line alone it still looked

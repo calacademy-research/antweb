@@ -200,6 +200,29 @@
     }
 }
 
+/* Home page band (index-body.jsp #home_band, 2026-12-23) at 768 px and below: one column, in the order Contribute,
+   Community, More; every link at least 44 px tall to tap. */
+@media (max-width: 768px) {
+    #home_band {
+        grid-template-columns: 1fr;
+        row-gap: 14px;
+        padding: 14px 12px;
+    }
+    #home_band a,
+    #home_band a.home_button {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        box-sizing: border-box;
+    }
+    #home_band p {
+        margin-bottom: 0;
+    }
+    #home_band .home_band_links {
+        overflow-wrap: anywhere;
+    }
+}
+
 /* ---------------------------------------------------------------- tier 2: phones, up to 760 px */
 @media (max-width: 760px) {
 
@@ -729,34 +752,6 @@
     .items div.things .slide.small {
         flex: none;
     }
-    #contributor_container,
-    #promo_container {
-        padding: 12px 10px;
-    }
-    #promo_container {
-        display: block;            /* one under the other on a phone (a row on wider screens, antweb.css) */
-    }
-    #promo_container > .promo,
-    #promo_container > .promo.right {
-        margin: 0 0 14px;          /* space between the two when stacked */
-    }
-    #contributors,
-    #get_involved {
-        float: none;
-        width: auto;
-        padding: 10px 12px;        /* keeps the text inside its dark panel (antweb.css) */
-    }
-    #get_involved {
-        margin-top: 12px;
-    }
-    .promo,
-    .promo.middle,
-    .promo.right {
-        float: none;
-        width: auto;
-        margin: 0 0 14px;
-    }
-
     /* -- pages on this layout with a column of links (div.right) next to div.admin_left
        (editLogin.jsp, artists.jsp ...) ----------------------------------------------
        At phone width the column stacks above or below the page text instead of floating

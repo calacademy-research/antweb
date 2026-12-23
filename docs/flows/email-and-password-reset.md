@@ -13,6 +13,7 @@ AntWeb sends four kinds of email, all from antweb@antweb.org through Amazon SES 
 
 **Forgot password, step by step (what a visitor sees):**
 
+0. The log-in page (`login.do`, `login-body.jsp`): Login, Create Account (a free account from a user name and a password, `LoginAction.createAccount`; the page says "An AntWeb account is free: enter a user name and a password above and press Create Account.") and "Keep me logged in". No "Browse" button since 23 Dec 2026: there is no login without an account (`LoginMgr.hasAccount`, `LoginMgr.sessionLogin`).
 1. The log-in page links "Forgot your password?" -> `forgotPassword.do`: "Forgot Your Password?", one box: username or email address.
 2. Submit. Whatever was typed, the page says "If an account exists for what you entered, we've sent a link to its email address." (it does not tell whether an account exists). An empty box: "Please enter your username or email address." More than 10 requests in an hour from one network: "Too many requests from your network. Please try again in an hour."
 3. In the background: the login is looked up by username or email; no login, or a login without an email address: nothing is sent (logged). An inactive account gets a reactivation link instead. At most 3 links per login per hour.

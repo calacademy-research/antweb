@@ -111,16 +111,19 @@ function tbKeepTicks(link) {
         // file of this search from its parameters. The species list offers its own table by a small link at the end
         // of its count line ("Download this table", advancedSearchResultsByTaxon-body.jsp); before, Download gave
         // the table there and a second link gave the records.
-        // the cap of this visitor (administrators: none), so the title does not name a cap that does not apply
-        // (VisitorLimits.downloadCap, as SearchAction; no login needed since 2026-12-22)
-        int ciCap = org.calacademy.antweb.util.VisitorLimits.downloadCap(org.calacademy.antweb.util.LoginMgr.isLoggedIn(request), org.calacademy.antweb.util.LoginMgr.isAdmin(request));
+        // the cap of this login (5,000; administrators: none), so the title does not name a cap that does not apply
+        // (DownloadLogin.cap, as SearchAction). The file needs a login (Brian Fisher, 23 Dec 2026): a visitor sees
+        // the same button, its title says that a login is needed, and the click leads to the log-in page, which
+        // says why and returns to this view (SearchAction, DownloadLogin.forSearch).
+        int ciCap = org.calacademy.antweb.util.DownloadLogin.cap(org.calacademy.antweb.util.LoginMgr.getAccessLogin(request));
+        boolean ciNeedsLogin = org.calacademy.antweb.util.DownloadLimits.needsLogin(ciCap);
         // What the file will hold, in one wording from one place (ResultCounts.downloadTitle; a visitor, 22 Dec 2026:
-        // the species list's link promised 5,007 specimen records, more than the 5,000 a visitor gets): the specimens of the
+        // the species list's link promised 5,007 specimen records, more than the 5,000 the file holds): the specimens of the
         // search where the view knows them (the page of the specimen list, or request attribute resultSpecimenTotal).
         int ciTotal = ciPaging instanceof org.calacademy.antweb.search.SearchPaging ? ((org.calacademy.antweb.search.SearchPaging) ciPaging).getTotal()
             : request.getAttribute("resultSpecimenTotal") instanceof Integer ? (Integer) request.getAttribute("resultSpecimenTotal") : -1;
-        String ciFileTitle = org.calacademy.antweb.search.ResultCounts.downloadTitle(ciTotal, ciCap);
-        String ciFirstOf = org.calacademy.antweb.search.ResultCounts.firstOf(ciTotal, ciCap); %>
+        String ciFileTitle = ciNeedsLogin ? org.calacademy.antweb.util.DownloadLogin.SEARCH_TITLE : org.calacademy.antweb.search.ResultCounts.downloadTitle(ciTotal, ciCap);
+        String ciFirstOf = ciNeedsLogin ? null : org.calacademy.antweb.search.ResultCounts.firstOf(ciTotal, ciCap); %>
     <a id="tb_download" class="tb_button" rel="nofollow" href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;resultRank=specimen&amp;output=download" title="<%= ciFileTitle %>" aria-label="Download">Download</a>
   </span>
 </nav>

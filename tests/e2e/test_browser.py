@@ -17,8 +17,9 @@ browsers kept an old autocomplete.js) passed them. These tests open pages in Chr
      shadow shows more columns to the right, and the name column stays in view after scrolling.
      At 1280 px the lists keep their fixed 1000 px desktop layout;
   f. on the home page (desktop and phone width), every text link looks like a link (underlined or a
-     colour other than the body text) with at least 4.5:1 contrast, and the World Ant Collections box
-     has its button and the six museum links.
+     colour other than the body text) with at least 4.5:1 contrast; the band under the subfamily strip
+     (Contribute, Community, More; 2026-12-23) is three equal columns at 1280 px and one column at 768 and
+     390 px, has its own solid background and touches the footer (no white band).
 
 Read-only: pages are opened and the search boxes typed into, nothing is submitted.
 Skipped when Playwright is not installed (pip install -r requirements.txt;
@@ -613,8 +614,8 @@ def test_desktop_species_list_unchanged(desktop):
 # f. home page links (2026-10-19) ---------------------------------------------------------
 # The home page text is white on a dark photo and black. Every text link in the page body and the
 # footer must look like a link: underlined, or a colour different from the body text, and its colour
-# must have at least 4.5:1 contrast against black (WCAG AA). The World Ant Collections box has a
-# button-style link and links to the six museum pages. The slideshow (image links) is left out.
+# must have at least 4.5:1 contrast against black (WCAG AA). The band under the subfamily strip (2026-12-23) has a
+# button-style link, How to participate. The slideshow (image links) is left out.
 HOME_LINKS_JS = """() => {
   const rgb = s => (s.match(/[\\d.]+/g) || []).slice(0, 3).map(Number);
   const lum = c => { const v = c.map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
@@ -634,7 +635,6 @@ HOME_LINKS_JS = """() => {
   });
   return out;
 }"""
-MUSEUMS = ("basel", "berlin", "copenhagen", "geneva", "genoa", "oxford")
 
 
 @pytest.mark.parametrize("where", ["desktop", "phone"])
@@ -643,7 +643,7 @@ def test_home_page_links_look_like_links(request, where):
     page = _open_settled(ctx, "/")
     try:
         links = page.evaluate(HOME_LINKS_JS)
-        assert len(links) >= 15, f"only {len(links)} text links found on the home page"
+        assert len(links) >= 10, f"only {len(links)} text links found on the home page"
         plain = [l["text"] for l in links if not l["button"] and not (l["underlined"] or l["distinct"])]
         assert not plain, f"{where}: home page links that look like body text: {plain}"
         low = [(l["text"], round(l["contrast"], 1)) for l in links if l["contrast"] < 4.5]
@@ -663,12 +663,12 @@ def test_home_page_links_look_like_links(request, where):
         }""")
         assert len(footer) >= 6, f"{where}: only {len(footer)} text links in the site footer"
         assert not [f for f in footer if f[1] < 4.5], f"{where}: footer links below 4.5:1 on black: {footer}"
-        button = page.locator("#home_lower a.home_button", has_text="See the World Ant Collections")
-        assert button.is_visible(), f"{where}: no World Ant Collections button"
-        assert button.get_attribute("href").endswith("/worldants.do")
-        for m in MUSEUMS:
-            link = page.locator(f"#promo_container a[href$='/{m}.do']")
-            assert link.count() == 1 and link.first.is_visible(), f"{where}: no visible link to /{m}.do"
+        button = page.locator("#home_band a.home_button", has_text="How to participate")
+        assert button.is_visible(), f"{where}: no How to participate button"
+        assert button.get_attribute("href").endswith("/documentation.do")
+        # the six collections are no longer on the home page (2026-12-23); World Ant Collections lists them
+        world = page.locator("#home_more a[href$='/worldants.do']")
+        assert world.count() == 1 and world.first.is_visible(), f"{where}: no visible link to /worldants.do"
         if where == "phone":
             _assert_fits(page, "/", "at 390 px")
         assert not _unexpected(page.errors), page.errors
@@ -702,6 +702,94 @@ def test_home_page_at_900px(tablet):
         assert not _unexpected(page.errors), page.errors
     finally:
         page.close()
+
+
+# g2. home page: one band of three columns under the subfamily strip (2026-12-23) -----------------
+# Brian: "the boxy layout at the bottom could be improved, maybe we have too much text". The lower section was 525 px
+# tall, four blocks styled four ways, see-through over the photograph, and a white band showed above the footer.
+HOME_BAND_JS = """() => {
+  const box = e => { const b = e.getBoundingClientRect(); return {top: b.top, bottom: b.bottom, left: b.left, right: b.right, height: b.height}; };
+  const band = document.querySelector('#home_band');
+  const inner = document.querySelector('#site_footer .site_footer_inner');
+  const cs = getComputedStyle(band);
+  return {
+    band: box(band),
+    cols: [...band.querySelectorAll('.home_band_col')].map(box),
+    heads: [...band.querySelectorAll('h2')].map(h => h.textContent.trim()),
+    background: cs.backgroundColor, image: cs.backgroundImage,
+    footerTop: inner.getBoundingClientRect().top,
+    links: [...band.querySelectorAll('a')].map(a => ({text: a.textContent.trim(), href: a.href, height: a.getBoundingClientRect().height})),
+  };
+}"""
+
+
+def _home_band(page, where):
+    b = page.evaluate(HOME_BAND_JS)
+    assert b["heads"] == ["Contribute", "Community", "More"], f"{where}: {b['heads']}"
+    assert len(b["cols"]) == 3, f"{where}: {len(b['cols'])} columns"
+    # its own solid background: a colour with no transparency and no picture
+    assert b["image"] == "none" and re.fullmatch(r"rgb\(\d+, \d+, \d+\)", b["background"]), \
+        f"{where}: the band's background is {b['background']} {b['image']}"
+    # no white band above the footer: the band ends where the footer's black begins
+    assert abs(b["footerTop"] - b["band"]["bottom"]) <= 1, \
+        f"{where}: {b['footerTop'] - b['band']['bottom']} px between the band and the footer"
+    assert [l["text"] for l in b["links"]] == ["How to participate", "Specimen contributors", "Curators",
+                                               "Photographers", "Staff", "World Ant Collections", "Ant Course"], b["links"]
+    return b
+
+
+def test_home_page_band_at_1280px(desktop):
+    page = _open_settled(desktop, "/")
+    try:
+        b = _home_band(page, "1280 px")
+        c1, c2, c3 = b["cols"]
+        assert abs(c1["top"] - c2["top"]) <= 1 and abs(c2["top"] - c3["top"]) <= 1, f"columns not in one row: {b['cols']}"
+        assert c1["right"] <= c2["left"] + 1 and c2["right"] <= c3["left"] + 1, f"columns overlap: {b['cols']}"
+        assert max(abs(c1["height"] - c2["height"]), abs(c2["height"] - c3["height"])) <= 1, f"columns differ in height: {b['cols']}"
+        widths = [c["right"] - c["left"] for c in b["cols"]]
+        assert max(widths) - min(widths) <= 2, f"columns differ in width: {widths}"
+        assert b["band"]["height"] < 220, f"the band is {b['band']['height']} px tall at 1280 px (it was 525)"
+        upper = page.evaluate("() => { const b = document.querySelector('#home_upper').getBoundingClientRect(); return [b.left, b.right]; }")
+        assert abs(upper[0] - b["band"]["left"]) <= 1 and abs(upper[1] - b["band"]["right"]) <= 1, \
+            f"the band is not as wide as the rest of the page: {upper} {b['band']}"
+        # every link of the band to an AntWeb page answers
+        for link in b["links"]:
+            if urlsplit(link["href"]).hostname != urlsplit(BASE_URL).hostname:
+                continue
+            r = page.request.get(link["href"])
+            assert r.status == 200, f"{link['text']}: {link['href']} answered {r.status}"
+        _assert_fits(page, "/", "at 1280 px")
+        assert not _unexpected(page.errors), page.errors
+    finally:
+        page.close()
+
+
+def test_home_page_band_at_390px(phone):
+    page = _open_settled(phone, "/")
+    try:
+        b = _home_band(page, "390 px")
+        c1, c2, c3 = b["cols"]
+        assert c1["bottom"] <= c2["top"] + 1 and c2["bottom"] <= c3["top"] + 1, f"columns not one under the other: {b['cols']}"
+        assert abs(c1["left"] - c2["left"]) <= 1 and abs(c2["left"] - c3["left"]) <= 1, f"columns not in one column: {b['cols']}"
+        short = [(l["text"], l["height"]) for l in b["links"] if l["height"] < 44]
+        assert not short, f"links less than 44 px tall to tap: {short}"
+        _assert_fits(page, "/", "at 390 px")
+        assert not _unexpected(page.errors), page.errors
+    finally:
+        page.close()
+
+
+def test_home_page_band_at_768px(browser):
+    """One column from 768 px down (a tablet held upright)."""
+    ctx = _context(browser, viewport={"width": 768, "height": 1024})
+    try:
+        page = _open_settled(ctx, "/")
+        b = _home_band(page, "768 px")
+        c1, c2, c3 = b["cols"]
+        assert c1["bottom"] <= c2["top"] + 1 and c2["bottom"] <= c3["top"] + 1, f"columns not one under the other: {b['cols']}"
+        _assert_fits(page, "/", "at 768 px")
+    finally:
+        ctx.close()
 
 
 # h. sorting a search result keeps the search (2026-10-26) ------------------------------------
@@ -1108,6 +1196,8 @@ def test_a_code_list_of_fewer_species_than_specimens_has_the_show_switch(desktop
         assert len(one) == 5 and set(one) <= set(pasted), one
         names = page.locator(LIST_ROWS + " .ci_sname a:first-child").all_inner_texts()
         assert len(set(names)) == 5, names
+        # a pasted list: the specimen shown is one of the visitor's own, AntWeb suggests nothing (23 Dec 2026)
+        assert page.locator("#compare_images .ci_sname .ci_suggested").count() == 0, "a row of a pasted list says suggested"
         assert page.locator("#ci_zoom").is_visible(), "Zoom all to one part is gone with One per species"
         # the tool bar keeps the choice from view to view
         assert "one=1" in page.locator("#tb_compare_images").get_attribute("href")
@@ -1203,7 +1293,7 @@ def test_view_images_one_per_species_switch(desktop):
 
 def test_view_images_opens_one_per_species_with_a_switch_to_all_specimens(desktop):
     """Brian Fisher 2026-12-22: View images of a search opens with one specimen per species and says so; the switch
-    "Show: One per species | All specimens" is in sight at desktop width; All specimens shows more rows (one=0), and
+    "Show: One per species | All specimens" is in sight at desktop width; All specimens (one=0) never has fewer specimens than One per species has rows from the same search, and
     the tool bar keeps the choice. A search of one species opens with all its specimens."""
     page = desktop.new_page()
     errors = []
@@ -1239,12 +1329,21 @@ def test_view_images_opens_one_per_species_with_a_switch_to_all_specimens(deskto
         assert page.locator("#ci_from button[aria-pressed='true']").all_inner_texts() == ["This search"], "All specimens does not open with From = This search"
         assert "all of AntWeb" not in line and page.locator("#compare_images .ci_insearch").count() == 0, line
         total = int(re.search(r"· ([\d,]+) specimens with images", line).group(1).replace(",", ""))
-        assert total > one_rows, f"All specimens shows {total}, one per species {one_rows}"
         assert "one=0" in (page.locator("#tb_view_images").get_attribute("href") or ""), "the tool bar forgets the choice"
         page.click("#ci_show_one")
         page.wait_for_url("**one=1**", timeout=60000)
         page.wait_for_selector(rows)
         assert page.locator("#ci_show button[aria-pressed='true']").inner_text() == "One per species"
+        # Like with like: One per species opens with images from all of AntWeb (a species of the search imaged only
+        # elsewhere has a row), All specimens with the search's own. From the same specimens (From = This search) one
+        # per species never has more rows than All specimens has specimens, nor than One per species of all of AntWeb.
+        with page.expect_navigation(timeout=60000):
+            page.click("#ci_from_search")
+        page.wait_for_selector(rows)
+        assert "imagesFrom=search" in page.url and "one=1" in page.url, page.url
+        own_rows = page.locator(rows).count()
+        assert 0 < own_rows <= total, f"From this search: one per species shows {own_rows} rows, All specimens {total}"
+        assert own_rows <= one_rows, f"one per species: {own_rows} from this search, {one_rows} from all of AntWeb"
         # one species: all its imaged specimens, no switch
         _goto(page, PLACE_SEARCH + "&output=viewImages&searchType=equals&name=Mystrium+rogeri")
         page.wait_for_selector(rows)
@@ -2528,6 +2627,22 @@ def test_taxon_tabs_are_the_same_on_every_tab(desktop, params):
     assert all(row == first for row in rows.values()), rows
 
 
+def test_enlarged_genus_map_legend_does_not_count_localities(desktop):
+    """A reviewer on staging, 23 Dec 2026: the enlarged map of a genus said "Mystrium rogeri (78 localities)", the
+    map of the search of the same genus 149. A taxon's map has one dot per locality whatever the species, so its
+    legend lists the names and says what a dot is."""
+    page = _open_settled(desktop, "/bigMap.do?taxonName=amblyoponinaemystrium&project=allantwebants")
+    try:
+        page.wait_for_selector(".antweb_map_legend", timeout=30000)
+        legend = page.inner_text(".antweb_map_legend")
+        assert not re.search(r"\(\d[\d,]* localit(?:y|ies)\)", legend), legend
+        assert "One dot per locality; where several species share a locality the dot shows one of them." in legend, legend
+        assert page.locator(LEGEND_ENTRIES).count() >= 2, legend
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
 def test_enlarged_map_says_how_much_it_shows(desktop):
     """"466130 Specimens, 5167 Localities, 5000 Mappable (maximum)" is now a sentence with separators; the legend of a
     subfamily's map lists genera (one word each), and the world is drawn once."""
@@ -3496,7 +3611,8 @@ def test_every_result_view_has_the_same_top_part(desktop):
             assert page.locator(button).get_attribute("aria-current") == "page", f"{heading}: its button is not marked"
             download = page.locator("#tb_download").get_attribute("href") or ""
             assert "resultRank=specimen" in download and "output=download" in download, f"{heading}: {download}"
-            assert (page.locator("#tb_download").get_attribute("title") or "").startswith("The specimen records of this search as a tab-delimited file")
+            # a visitor: the file needs a login, and the button says so (23 Dec 2026)
+            assert (page.locator("#tb_download").get_attribute("title") or "") == "The specimen records of this search as a tab-delimited file. You need to log in first; it is free."
             # one count line, in one size, with something to say
             text = page.locator(count_line).inner_text().strip()
             assert re.search(r"\d", text) and not text.endswith("·"), f"{heading}: count line {text!r}"
@@ -4107,6 +4223,486 @@ def test_classic_form_search_does_not_say_its_empty_choices(desktop):
         for word in ("None", "Red flag", "exclude", "Exclude"):
             assert word not in line, line
             assert word not in page.title(), page.title()
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+
+
+# ---- Wording and links settled by Brian Fisher (audit of 2026-12-23, rows 9, 10, 18, 19) ----
+
+def test_advanced_search_links_open_the_new_search_page(desktop):
+    """Row 9: the footer's "Advanced search" and /search.do opened the classic form while the header opened the new
+    search page. Every "Advanced search" link opens the new page; the classic form is behind "Use the classic form"."""
+    page = _open_settled(desktop, "/tools.do")
+    try:
+        hrefs = page.evaluate("""() => Array.from(document.querySelectorAll('a'))
+            .filter(a => /^advanced search$/i.test(a.textContent.trim())).map(a => a.getAttribute('href'))""")
+        assert len(hrefs) >= 3, f"header, footer and the Tools page link Advanced search: {hrefs}"
+        assert all(h.endswith("/filters.do") for h in hrefs), hrefs
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.locator('a[href$="/filters.do"]', has_text="Advanced search").last.click()
+        assert urlsplit(page.url).path.endswith("/filters.do"), page.url
+        assert page.locator("#af_views").count() == 1, "not the new search page"
+        assert page.locator('#af_views input[name="output"][value="list"]').locator("xpath=..").inner_text().strip() == "Specimens"
+        _goto(page, "/search.do")
+        assert urlsplit(page.url).path.endswith("/filters.do"), page.url
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.click("#af_classic")
+        assert urlsplit(page.url).path.endswith("/advSearch.do"), page.url
+        assert page.locator("form[action*='advancedSearch']").count() >= 1, "the classic form is gone"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_place_page_names_the_tool_compare_images(desktop):
+    """Row 10: a place page with few species named the tool "Compare species"; it is "Compare images" everywhere."""
+    page = _open_settled(desktop, "/country.do?name=Comoros")
+    try:
+        link = page.locator("#place_compare_species")
+        if link.count() == 0:
+            pytest.skip("Comoros has more than 10 species here: no Compare images on its page")
+        assert link.inner_text().strip() == "Compare images"
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            link.click()
+        assert "output=compareImages" in page.url, page.url
+        assert page.locator("#view_heading").inner_text().strip() == "Compare images"
+    finally:
+        page.close()
+
+
+def test_favorite_images_page_is_named_as_in_the_footer(desktop):
+    """Row 19: the page was titled "AntWeb Curator's Favorite Images"; the footer and the header say "Favorite images"."""
+    page = _open_settled(desktop, "/favs.do")
+    try:
+        assert page.title().startswith("Favorite images"), page.title()
+        assert page.locator("h1").first.inner_text().strip() == "Favorite images"
+    finally:
+        page.close()
+
+
+# ---- The Family box of the search page, and searches that find other families (Brian Fisher, 23 Dec 2026) ----
+APIS = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&resultRank=specimen&genus=Apis&genusSearchType=equals"
+OTHER_FAMILIES = r"No ants found\. (1 specimen in another family matches|[\d,]+ specimens in other families match):"
+
+
+def test_search_page_family_box_defaults_to_ants_and_is_sent(desktop):
+    """filters.do sent family=formicidae in a hidden field: it found ants only and never said so. The Family box
+    under More filters is filled in "Formicidae (ants)", the search still sends formicidae, Clear form restores it,
+    and an emptied box sends "family=" (every family)."""
+    page = _open_settled(desktop, "/filters.do")
+    try:
+        box = page.locator("#af_family")
+        assert box.count() == 1 and box.input_value() == "Formicidae (ants)", "no Family box filled in with the ants"
+        assert page.locator("#af_more").get_attribute("open") is None, "the default family opens More filters"
+        assert page.locator("#af_form input[type=hidden][name=family]").count() == 0, "the family is still sent from a hidden field"
+        page.fill("#af_genus", "Apis")
+        page.click("#af_submit")
+        page.wait_for_url("**advancedSearch.do**", timeout=60000)
+        assert "family=formicidae" in page.url and "familySearchType=equals" in page.url, page.url
+        # the box cleared: every family, said in the address
+        _goto(page, "/filters.do")
+        page.wait_for_timeout(SETTLE_MS)
+        page.locator("#af_more > summary").click()
+        page.fill("#af_family", "")
+        page.fill("#af_genus", "Apis")
+        page.click("#af_clear")
+        assert page.locator("#af_family").input_value() == "Formicidae (ants)", "Clear form does not restore the family"
+        page.fill("#af_family", "")
+        page.fill("#af_genus", "Apis")
+        page.click("#af_submit")
+        page.wait_for_url("**advancedSearch.do**", timeout=60000)
+        assert re.search(r"[?&]family=(&|$)", page.url) and "familySearchType" not in page.url, page.url
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_genus_apis_with_the_default_with_apidae_and_with_the_family_cleared(desktop):
+    """Genus Apis: with the default (ants) nothing is found and one sentence says how many specimens of other
+    families match, with a link that shows them; Family Apidae and Family cleared find them, and the Searched line
+    names the family ("Family is Apidae", "Any family"; nothing for the ants)."""
+    page = _open_settled(desktop, APIS + "&family=")
+    try:
+        if page.locator("#search_nothing").count():
+            pytest.skip("no specimen of genus Apis on this server")
+        searched = page.locator("#search_summary, .search_summary").first.inner_text()
+        assert "Genus is Apis" in searched and "Any family" in searched, searched
+        found = int(re.match(r"([\d,]+) specimens?", page.locator("#result_count").inner_text().strip()).group(1).replace(",", ""))
+        assert found >= 1
+        # the default: ants only
+        _goto(page, APIS + "&family=formicidae&familySearchType=equals")
+        page.wait_for_timeout(SETTLE_MS)
+        searched = page.locator("#search_summary, .search_summary").first.inner_text()
+        assert "Genus is Apis" in searched and "amily" not in searched, searched
+        assert "No specimens match this search." in page.locator("#search_nothing").inner_text()
+        other = page.locator("#other_families")
+        assert other.count() == 1, "a search for ants that finds nothing does not say that other families match"
+        text = re.sub(r"\s+", " ", other.inner_text()).strip()
+        m = re.fullmatch(OTHER_FAMILIES + r" show (?:it|them)\.", text)
+        assert m, text
+        assert str(found) in text.replace(",", ""), (text, found)
+        page.click("#other_families_link")
+        page.wait_for_load_state("domcontentloaded")
+        page.wait_for_timeout(SETTLE_MS)
+        assert re.search(r"[?&]family=(&|$)", page.url) and "formicidae" not in page.url, page.url
+        assert page.locator("#result_count").inner_text().strip().startswith(f"{found:,} specimen")
+        # Family Apidae
+        _goto(page, APIS + "&family=Apidae&familySearchType=equals")
+        page.wait_for_timeout(SETTLE_MS)
+        searched = page.locator("#search_summary, .search_summary").first.inner_text()
+        assert "Family is Apidae" in searched, searched
+        assert page.locator("#result_count").inner_text().strip().startswith(f"{found:,} specimen")
+        assert page.locator("#other_families").count() == 0
+        # Edit search shows the family in the box, More filters open
+        _goto(page, "/filters.do?" + (APIS + "&family=Apidae&familySearchType=equals").split("?", 1)[1])
+        page.wait_for_timeout(SETTLE_MS)
+        assert page.locator("#af_family").input_value() == "Apidae"
+        assert page.locator("#af_more").get_attribute("open") is not None
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_an_ant_search_that_finds_nothing_says_nothing_of_other_families(desktop):
+    """A genus no family has: "No specimens match this search." and no sentence about other families."""
+    page = _open_settled(desktop, APIS.replace("genus=Apis", "genus=Zzznotagenus") + "&family=formicidae&familySearchType=equals")
+    try:
+        assert "No specimens match this search." in page.locator("#search_nothing").inner_text()
+        assert page.locator("#other_families").count() == 0
+    finally:
+        page.close()
+
+
+# ---- One number on three views (the decisions audit, 23 Dec 2026: "the same number shown on two pages must match") ----
+MYSTRIUM_MADAGASCAR = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&familySearchType=equals"
+                       "&genus=Mystrium&genusSearchType=equals&country=Madagascar")
+
+
+def test_species_with_images_is_one_number_on_three_views(desktop):
+    """Mystrium in Madagascar: the Species list said "9 with images", View images of all specimens 9 species, One
+    per species 8. The three count the species of the search (named or morphospecies; a name not identified to
+    species, "(indet)", is never a species) with an imaged specimen (an image of the ant, not a label), with the
+    images of this search."""
+    page = _open_settled(desktop, MYSTRIUM_MADAGASCAR + "&resultRank=species")
+    try:
+        if page.locator("#search_nothing").count():
+            pytest.skip("no Mystrium of Madagascar on this server")
+        m = re.search(r"([\d,]+) with images", page.locator("#result_count").inner_text())
+        assert m, page.locator("#result_count").inner_text()
+        listed = int(m.group(1).replace(",", ""))
+        _goto(page, MYSTRIUM_MADAGASCAR + "&output=viewImages&one=0&imagesFrom=search")
+        page.wait_for_selector(LIST_ROWS, timeout=60000)
+        line = page.locator("#result_count").inner_text()
+        rows = int(re.match(r"([\d,]+) species with images", line).group(1).replace(",", ""))
+        _goto(page, MYSTRIUM_MADAGASCAR + "&output=viewImages&one=1&imagesFrom=search")
+        page.wait_for_selector(LIST_ROWS, timeout=60000)
+        line1 = page.locator("#result_count").inner_text()
+        one = int(re.match(r"([\d,]+) species with images, one specimen each", line1).group(1).replace(",", ""))
+        assert listed == rows == one, f"Species list {listed}, View images all specimens {rows} ({line!r}), one per species {one} ({line1!r})"
+        if one <= 300:
+            assert page.locator(LIST_ROWS).count() == one
+        # the chooser of Compare images, when the search has over 10 species with images
+        _goto(page, MYSTRIUM_MADAGASCAR + "&output=compareImages&imagesFrom=search")
+        page.wait_for_timeout(SETTLE_MS)
+        if page.locator("#ci_chooser").count():
+            chooser = int(re.search(r"([\d,]+) species with images", page.locator("#compare_images_page .ci_search").first.inner_text()).group(1).replace(",", ""))
+            assert chooser == listed, f"the chooser {chooser}, the Species list {listed}"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_compare_images_shows_another_view_for_a_species_without_head_profile_or_dorsal(desktop):
+    """A column of a species with only a ventral or field image shows that image with the view named, and Zoom all
+    to one part leaves it alone. Needs such a species on the server (the local test site has two): skipped without."""
+    page = _open_settled(desktop, MYSTRIUM_MADAGASCAR.replace("&country=Madagascar", "") + "&output=compareImages&species=zzventral,zzfield,rogeri&speciesSearchType=equals")
+    try:
+        other = page.locator("#compare_images .ci_other_view")
+        if other.count() == 0:
+            pytest.skip("no species with only another view of the ant on this server")
+        texts = [re.sub(r"\s+", " ", t) for t in other.all_inner_texts()]
+        assert any(t.startswith("Field view") for t in texts) and any(t.startswith("Ventral view") for t in texts), texts
+        assert other.locator("img[data-view]").count() == 0, "the other view takes part in the view switches and the zoom"
+        assert "_l_" not in " ".join(other.locator("img").evaluate_all("els => els.map(e => e.src)")), "a label is shown as an image of the ant"
+        page.click("#ci_zoom")
+        box = other.first.locator("img").bounding_box()
+        page.mouse.move(box["x"] + 20, box["y"] + 20)
+        page.mouse.down()
+        page.mouse.move(box["x"] + 80, box["y"] + 80, steps=4)
+        page.mouse.up()
+        assert page.locator("#compare_images .ci_zoom").count() == 0, "a box drawn on the other view zoomed the columns"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+# Red-flagged specimens on the search page (Brian Fisher, 23 Dec 2026, 09:54): "the new search page leaves out
+# red-flagged specimens by default, in every view, count, suggestion number, map and download ... When some are left
+# out, say so in one line with a link, for example '12 red-flagged specimens not shown: show them.' When shown, each
+# row is marked as red-flagged. A pasted list of specimen codes always shows every code, with red-flagged ones marked."
+# The tests find a red-flagged ant of Madagascar on the server with the classic form's own option (Red Flag: only);
+# the local test site gets two from tools/localsite/red-flag-fixture.sql. Without one they are skipped.
+RED_SEARCH = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&familySearchType=equals"
+RED_LINE = re.compile(r"^([\d,]+) red-flagged specimens? not shown: show (them|it)\.$")
+RED_VIEWS = [("Specimens", "&resultRank=specimen&output=list"), ("Species list", "&resultRank=species&output=list"),
+             ("View images", "&resultRank=specimen&output=viewImages&one=0"), ("Map", "&resultRank=specimen&output=mapSpecimen"),
+             ("Compare images", "&resultRank=specimen&output=compareImages"), ("Field guide", "&resultRank=specimen&output=fieldGuide")]
+
+
+def _red_flagged_case(desktop):
+    """A red-flagged ant of Madagascar: its code, genus and name, one with images first; and a specimen of the same
+    genus that is not red-flagged."""
+    page = _open_settled(desktop, RED_SEARCH + "&country=Madagascar&redFlagOption=only&resultRank=specimen&output=list&sortBy=images&sortOrder=down")
+    try:
+        rows = page.evaluate("""() => [...document.querySelectorAll('div.specimen_layout')].map(r => ({
+            code: ((r.querySelector('.sd_specimen_code a[href*="specimen.do"]') || {}).textContent || '').trim().toLowerCase(),
+            name: ((r.querySelector('.sd_specimen_name a[href*="description.do"]') || {}).textContent || '').trim(),
+            imaged: !r.classList.contains('no_photos')})).filter(r => r.code && /^[A-Z][a-z]+ [a-z]/.test(r.name))""")
+    finally:
+        page.close()
+    if not rows:
+        pytest.skip("no red-flagged ant of Madagascar on this server (local test site: tools/localsite/red-flag-fixture.sql)")
+    case = sorted(rows, key=lambda r: not r["imaged"])[0]
+    case["genus"] = case["name"].split()[0]
+    return case
+
+
+def _red_total(page):
+    """The specimens a Specimens view counts (0 for a search that finds none)."""
+    line = page.locator("#result_count[data-total]")
+    return int(line.get_attribute("data-total")) if line.count() else 0
+
+
+def _red_line(page):
+    """(specimens not shown, the link's address) of the line, or (0, None) when the page has no line."""
+    line = page.locator("#red_flags_not_shown")
+    if line.count() == 0:
+        return 0, None
+    assert line.count() == 1 and line.is_visible(), "the line is there twice or hidden"
+    text = re.sub(r"\s+", " ", line.inner_text()).strip()
+    m = RED_LINE.match(text)
+    assert m, text
+    n = int(m.group(1).replace(",", ""))
+    assert n > 0 and (m.group(2) == "it") == (n == 1), text
+    assert page.locator("#red_flags_show").inner_text().strip() == "show " + m.group(2)
+    return n, page.locator("#red_flags_show").get_attribute("href")
+
+
+def test_red_flagged_specimens_are_left_out_by_default_and_one_line_shows_them(desktop):
+    """The search page's search of a genus with a red-flagged specimen: the address carries the classic form's
+    option, the line says how many are not shown, its link opens the same view with them, the count grows by exactly
+    that number, the rows are marked "Red-flagged", the Searched line says "Red-flagged specimens shown", and Edit
+    search goes back to the page's default."""
+    case = _red_flagged_case(desktop)
+    page = _filters_page(desktop)
+    try:
+        page.fill("#af_genus", case["genus"])
+        page.keyboard.press("Escape")
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+            page.click("#af_submit")
+        q = parse_qs(urlsplit(page.url).query)
+        assert q.get("redFlagOption") == ["exclude"], page.url
+        default = _red_total(page)
+        left_out, href = _red_line(page)
+        assert left_out > 0, "a genus with a red-flagged specimen: no line says some are not shown"
+        assert "redFlagOption=include" in href and "redFlagOption=exclude" not in href and "page=" not in href, href
+        assert page.locator(".red_flagged_mark").count() == 0 and page.locator("div.specimen_layout[data-red-flag]").count() == 0
+        summary = page.locator("#search_summary_line").inner_text()
+        assert "flag" not in summary.lower(), summary
+        if default:   # the line stands with the count line, under the tools
+            assert _top_y(page, "#results_tool_bar") < _top_y(page, "#red_flags_not_shown") < _top_y(page, "div.specimen_layout")
+            assert abs(_top_y(page, "#red_flags_not_shown") - _top_y(page, "#result_count")) < 60
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+            page.click("#red_flags_show")
+        q = parse_qs(urlsplit(page.url).query)
+        assert q.get("redFlagOption") == ["include"] and q.get("genus") == [case["genus"]] and q.get("output") == ["list"], page.url
+        shown = _red_total(page)
+        assert shown - default == left_out, f"the line said {left_out}; shown {shown}, by default {default}"
+        assert _red_line(page) == (0, None), "the line stays when they are shown"
+        assert "Red-flagged specimens shown" in page.locator("#search_summary_line").inner_text()
+        if shown <= 200:
+            marks = page.locator("div.specimen_layout[data-red-flag] .red_flagged_mark")
+            assert marks.count() == left_out == page.locator(".red_flagged_mark").count(), "not every red-flagged row is marked, or another row is"
+            assert set(marks.all_inner_texts()) == {"Red-flagged"}
+            row = page.locator("div.specimen_layout[data-red-flag]", has=page.locator(f"a[href*='specimen.do?code={case['code']}']"))
+            assert row.count() == 1, case["code"] + " is not among the marked rows"
+        # Edit search: the page's own default again (the form never says more than it shows)
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+            page.click("#search_summary a[href*='filters.do']")
+        page.wait_for_selector("#af_submit")
+        assert page.locator("#af_form input[name='redFlagOption']").evaluate_all("els => els.map(e => e.value)") == ["exclude"]
+        assert page.locator("#af_genus").input_value() == case["genus"]
+        assert not page.locator("#af_kept_note").is_visible()
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_red_flagged_line_is_the_same_on_every_view_and_shown_specimens_are_marked(desktop):
+    """The six views of one search: by default each has the same line (the number of the Specimens view) and no
+    mark; with them shown no view has the line, the map counts no fewer specimens, and View images and Compare
+    images mark the red-flagged specimen."""
+    case = _red_flagged_case(desktop)
+    search = RED_SEARCH + "&searchType=equals&name=" + quote_plus(case["name"])
+    counts = {}
+    for option in ("exclude", "include"):
+        for view, params in RED_VIEWS:
+            page = _open_settled(desktop, search + "&redFlagOption=" + option + params)
+            try:
+                n, href = _red_line(page)
+                counts[(option, view)] = n
+                if option == "exclude":
+                    assert n > 0, f"{view}: no line"
+                    assert n == counts[("exclude", "Specimens")], f"{view}: {n} not shown, the Specimens view says {counts[('exclude', 'Specimens')]}"
+                    for part in params.split("&")[1:]:
+                        assert part in href, f"{view}: the link leaves the view ({part} is not in {href})"
+                    assert page.locator(".red_flagged_mark, .ci_red_flag").count() == 0, f"{view}: a mark although none is shown"
+                else:
+                    assert n == 0, f"{view}: the line stays when they are shown"
+                    assert "Red-flagged specimens shown" in page.locator("#search_summary_line").inner_text(), view
+                if view == "Specimens":
+                    counts[(option, "total")] = _red_total(page)
+                if view == "Map" and page.locator("#map_summary").count():
+                    m = re.search(r"([\d,]+) specimens?", page.locator("#map_summary").inner_text())
+                    counts[(option, "mapped")] = int(m.group(1).replace(",", "")) if m else 0
+                if option == "include" and view == "View images" and case["imaged"]:
+                    page.wait_for_selector("#compare_images .ci_srow, #compare_images .ci_column")
+                    marks = page.locator("#compare_images .ci_red_flag")
+                    assert marks.count() >= 1, f"{view}: the red-flagged specimen {case['code']} is not marked"
+                    assert set(t.strip() for t in marks.all_inner_texts()) == {"Red-flagged"}
+                if option == "include" and view == "Compare images" and case["imaged"]:
+                    # "When shown, each row is marked as red-flagged": a column shows the specimens of the view and
+                    # caste chosen, so the red-flagged one may not be among them (staging, 23 Dec 2026: zztest0001
+                    # has a dorsal image only and the page opens on Head). Every view and caste, all specimens:
+                    # each specimen shown that the page's data calls red-flagged is marked, and no other.
+                    _goto(page, search + "&redFlagOption=include" + params + "#view=all&caste=all&one=0")
+                    page.reload(wait_until="domcontentloaded")   # the address differs in its part after # only
+                    page.wait_for_selector("#compare_images .ci_column")
+                    page.wait_for_timeout(SETTLE_MS)
+                    data = json.loads(page.locator("#compare_images_data").text_content())
+                    flagged = {s["code"].lower() for c in data.get("columns", []) for s in c["specimens"] if s.get("redFlagged")}
+                    flagged |= {c["other"]["code"].lower() for c in data.get("columns", []) if c.get("other", {}).get("redFlagged")}
+                    read = {s["code"].lower() for c in data.get("columns", []) for s in c["specimens"]} | {c["other"]["code"].lower() for c in data.get("columns", []) if c.get("other")}
+                    if case["code"] in read:
+                        assert case["code"] in flagged, f"{view}: the data does not say that {case['code']} is red-flagged"
+                    tiles = page.evaluate("""() => [...document.querySelectorAll('#compare_images .ci_tile, #compare_images .ci_other_view')].map(f => ({
+                        code: ((f.querySelector('figcaption a[href*="specimen.do?code="]') || {}).textContent || '').trim().toLowerCase(),
+                        mark: [...f.querySelectorAll('.ci_red_flag')].map(m => m.textContent.trim())}))""")
+                    assert tiles, f"{view}: no image shown"
+                    for tile in tiles:
+                        want = ["Red-flagged"] if tile["code"] in flagged else []
+                        assert tile["mark"] == want, f"{view}: {tile['code']} is shown with the marks {tile['mark']}, expected {want}"
+                    if case["code"] in read:
+                        assert any(tile["code"] == case["code"] for tile in tiles), f"{view}: {case['code']} has images in the page's data and is not shown with every view and caste"
+                if option == "include" and view == "Map" and counts[("include", "total")] <= 1000:
+                    assert "Red-flagged" in page.content(), "the map's popups do not mark the red-flagged specimens"
+                assert _unexpected(page.errors) == [], (view, page.errors)
+            finally:
+                page.close()
+    assert counts[("include", "total")] - counts[("exclude", "total")] == counts[("exclude", "Specimens")]
+    if ("include", "mapped") in counts and ("exclude", "mapped") in counts:
+        assert 0 <= counts[("include", "mapped")] - counts[("exclude", "mapped")] <= counts[("exclude", "Specimens")], counts
+
+
+def test_red_flagged_code_in_a_pasted_list_is_shown_and_marked(desktop):
+    """A pasted list of specimen codes from the search page: every code is shown, the red-flagged one marked, and no
+    line says a specimen is not shown; the same list as Specimens rows."""
+    case = _red_flagged_case(desktop)
+    other = _open_settled(desktop, RED_SEARCH + "&genusSearchType=equals&genus=" + case["genus"] + "&redFlagOption=exclude&images=on&resultRank=specimen&output=list")
+    try:
+        plain = other.evaluate("""() => [...document.querySelectorAll('div.specimen_layout .sd_specimen_code a[href*="specimen.do"]')]
+            .map(a => a.textContent.trim().toLowerCase())""")
+    finally:
+        other.close()
+    if not plain or not case["imaged"]:
+        pytest.skip("no imaged red-flagged specimen with an imaged specimen of its genus on this server")
+    codes = [plain[0], case["code"]]
+    page = _filters_page(desktop)
+    try:
+        page.fill("#af_codes", "\n".join(codes))
+        page.locator("input[name='output'][value='viewImages']").check()
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+            page.click("#af_submit")
+        assert "redFlagOption=exclude" in page.url, page.url
+        page.wait_for_selector(LIST_ROWS)
+        assert sorted(_list_codes(page)) == sorted(codes), "a code of the pasted list is not shown"
+        assert _red_line(page) == (0, None), "a pasted list of codes says a specimen is not shown"
+        marked = page.locator(LIST_ROWS, has=page.locator(".ci_red_flag"))
+        assert marked.count() == 1 and case["code"] in marked.first.inner_text().lower(), "the red-flagged code is not the one marked"
+        assert "flag" not in page.locator("#search_summary_line").inner_text().lower()
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+            page.click("#tb_list")
+        assert _red_total(page) == 2 and _red_line(page) == (0, None)
+        marks = page.locator("div.specimen_layout[data-red-flag] .red_flagged_mark")
+        assert marks.count() == 1 and marks.first.inner_text().strip() == "Red-flagged"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_red_flagged_specimens_are_not_in_a_suggestion_number(desktop):
+    """The number beside a suggestion is the number of results of the search it opens (rule of 23 Dec 2026, 09:06):
+    the collector of a red-flagged specimen, chosen from the suggestions with the specimen's genus, finds as many
+    specimens as the same search counted by hand without red-flagged ones, and the address leaves them out."""
+    _red_flagged_case(desktop)   # skipped on a server without red-flagged specimens
+    page = _filters_page(desktop)
+    try:
+        box = page.locator("#af_coll")
+        box.click()
+        box.press_sequentially("fisher", delay=80)
+        item = page.locator("#af_coll_suggest .af_suggest_item").first
+        item.wait_for(state="visible", timeout=SUGGEST_TIMEOUT_MS)
+        m = re.search(r"([\d,]+) specimens?", item.inner_text())
+        assert m, item.inner_text()
+        beside = int(m.group(1).replace(",", ""))
+        item.click()
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+            page.click("#af_submit")
+        assert "redFlagOption=exclude" in page.url, page.url
+        assert _red_total(page) == beside, f"{beside} beside the suggestion, {_red_total(page)} results"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_red_flagged_line_and_marks_from_the_classic_form(desktop):
+    """The classic form (production review of 23 Dec 2026: since "Red flag is exclude" left the Searched line nothing
+    on a result said red-flagged specimens are left out): its default search has the same line with the same link as
+    the search page's; with Red Flag set to Include the rows are marked the same way and the count is larger by the
+    number the line gave."""
+    case = _red_flagged_case(desktop)
+    page = _open_settled(desktop, "/advSearch.do")
+    try:
+        page.wait_for_selector("#adv_list_name")
+        assert page.locator("select[name='redFlagOption']").input_value() == "exclude"
+        page.fill("#adv_list_name", case["name"])
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=120000):
+            page.click("#adv_search_button")
+        assert "redFlagOption=exclude" in page.url, page.url
+        default = _red_total(page)
+        left_out, href = _red_line(page)
+        assert left_out > 0, "the classic form's search left red-flagged specimens out and no line says so"
+        assert "redFlagOption=include" in href and "redFlagOption=exclude" not in href, href
+        assert "flag" not in page.locator("#search_summary_line").inner_text().lower()
+        assert page.locator(".red_flagged_mark").count() == 0
+        # the same search with the form set to Include
+        _goto(page, "/advSearch.do")
+        page.wait_for_selector("#adv_list_name")
+        page.fill("#adv_list_name", case["name"])
+        page.select_option("select[name='redFlagOption']", "include")
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=120000):
+            page.click("#adv_search_button")
+        assert "redFlagOption=include" in page.url, page.url
+        shown = _red_total(page)
+        assert shown - default == left_out, f"the line said {left_out}; with Include {shown}, by default {default}"
+        assert _red_line(page) == (0, None)
+        assert "Red-flagged specimens shown" in page.locator("#search_summary_line").inner_text()
+        if shown <= 200:
+            marks = page.locator("div.specimen_layout[data-red-flag] .red_flagged_mark")
+            assert marks.count() == left_out and set(marks.all_inner_texts()) == {"Red-flagged"}
         assert _unexpected(page.errors) == [], page.errors
     finally:
         page.close()

@@ -81,6 +81,11 @@ public class AdvancedSearchAction extends AntwebAction {
 
 		addToSearch(sb, "genus", searchParameters.getGenus(), searchParameters.getGenusSearchType());
 		addToSearch(sb, "family", searchParameters.getFamily(), searchParameters.getFamilySearchType());
+		// the Family box cleared (sent empty): every family is searched, and the line says so (23 Dec 2026)
+		if (line && searchParameters.isFamilyCleared() && (searchParameters.getFamily() == null || searchParameters.getFamily().trim().isEmpty())) {
+			if (sb.length() > 0) sb.append(separator);
+			sb.append("Any family");
+		}
 		addToSearch(sb, "subfamily", searchParameters.getSubfamily(), searchParameters.getSubfamilySearchType());
 		if (!wholeSearch) addNames(sb, searchParameters.getName(), searchParameters.getSearchType());
 		else if (!Utility.isBlank(allName)) addNames(sb, allName, allSearchType);   // a view of ticked names: the whole search's names
@@ -149,7 +154,15 @@ public class AdvancedSearchAction extends AntwebAction {
         if (!TypeOf.isTypeSearch(searchParameters.getTypes(), searchParameters.getTypeDesignation(), searchParameters.getTypeOf()))
             addToSearch(sb, "statusSet", searchParameters.getStatusSet(), null);
 
-		addToSearch(sb, "redFlagOption", searchParameters.getRedFlagOption(), null);
+		// Red-flagged specimens (Brian Fisher, 23 Dec 2026): nothing when they are left out (the default); when a
+		// search shows them it says so in these words (it read "Red flag is include", "Red flag is only")
+		String redFlag = searchParameters.getRedFlagOption() == null ? "" : searchParameters.getRedFlagOption().trim();
+		String redFlagWords = org.calacademy.antweb.home.SpecimenDb.FLAG_INCLUDE.equals(redFlag) ? "Red-flagged specimens shown"
+			: org.calacademy.antweb.home.SpecimenDb.FLAG_ONLY.equals(redFlag) ? "Only red-flagged specimens" : null;
+		if (redFlagWords != null) {
+			if (sb.length() > 0) sb.append(separator);
+			sb.append(redFlagWords);
+		} else addToSearch(sb, "redFlagOption", searchParameters.getRedFlagOption(), null);
  		
 		String prefix = ""; //"Results from Searching AntWeb where: ";
 		return prefix + sb;
@@ -450,6 +463,30 @@ public class AdvancedSearchAction extends AntwebAction {
 		} catch (Exception e) {
 			s_log.warn("listsNotFound() e:" + e);
 			return new ArrayList<>();
+		} finally {
+			DBUtil.close(connection, this, dbMethodName);
+		}
+	}
+
+	/**
+	 * The red-flagged specimens the search of a request leaves out, for the line "12 red-flagged specimens not shown:
+	 * show them." of its result views (ResultCounts.redFlaggedNotShown, search/resultTop.jsp; Brian Fisher, 23 Dec
+	 * 2026): AdvancedSearch.countRedFlaggedNotShown on its own short connection, one count with the search's own
+	 * criteria. 0, without a connection, for a search that leaves none out (they are shown, a list of specimen codes,
+	 * a link without the option); 0 when the count fails: the page then has no line, never an error.
+	 */
+	public int redFlaggedNotShown(HttpServletRequest request, SearchParameters searchParameters) {
+		if (!org.calacademy.antweb.home.SpecimenDb.FLAG_EXCLUDE.equals(AdvancedSearch.redFlagOptionUsed(searchParameters.getRedFlagOption(),
+			searchParameters.getSpecimenCode(), searchParameters.getSpecimenCodeSearchType()))) return 0;
+		Connection connection = null;
+		String dbMethodName = DBUtil.getDbMethodName("AdvancedSearchAction.redFlaggedNotShown()");
+		try {
+			DataSource dataSource = getDataSource(request, "mediumConPool");
+			connection = DBUtil.getConnection(dataSource, dbMethodName);
+			return tickedView(buildSearch(connection, searchParameters), request).countRedFlaggedNotShown();
+		} catch (Exception e) {
+			s_log.warn("redFlaggedNotShown() e:" + e);
+			return 0;
 		} finally {
 			DBUtil.close(connection, this, dbMethodName);
 		}

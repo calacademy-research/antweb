@@ -4,6 +4,7 @@ import java.util.*;
 
 import junit.framework.TestCase;
 
+import org.calacademy.antweb.ImageCounts;
 import org.calacademy.antweb.ImagedCastes;
 import org.calacademy.antweb.ImagesAnywhere;
 import org.calacademy.antweb.home.StatisticsDb;
@@ -216,6 +217,11 @@ public class ImagesAnywhereTest extends TestCase {
         assertEquals("<span class='numbers'>5</span> Images", org.calacademy.antweb.ImageCounts.text(5, 0));
         assertEquals("<span class='numbers'>5</span> Images + label", org.calacademy.antweb.ImageCounts.text(5, 1));
         assertEquals("<span class='numbers'>5</span> Images + 2 labels", org.calacademy.antweb.ImageCounts.text(5, 2));
+        // one image is "1 Image", not "1 Images" (23 Dec 2026); the plural and the labels are unchanged
+        assertEquals("<span class='numbers'>1</span> Image", org.calacademy.antweb.ImageCounts.text(1, 0));
+        assertEquals("<span class='numbers'>1</span> Image + label", org.calacademy.antweb.ImageCounts.text(1, 1));
+        assertEquals("<span class='numbers'>1</span> Image + 2 labels", org.calacademy.antweb.ImageCounts.text(1, 2));
+        assertEquals("<span class='numbers'>2</span> Images", org.calacademy.antweb.ImageCounts.text(2, 0));
         assertTrue(org.calacademy.antweb.ImageCounts.isLabel(" L "));
         assertFalse(org.calacademy.antweb.ImageCounts.isLabel("h"));
     }
@@ -292,5 +298,20 @@ public class ImagesAnywhereTest extends TestCase {
         assertTrue(q, q.endsWith("limit 1"));
         assertFalse(q, q.contains("shot_number = 1"));
         assertFalse(q, q.contains("status"));
+    }
+    /** The one rule in SQL (Brian Fisher, 23 Dec 2026): an image of the ant is any image that is not a label. The
+     *  search's views read the condition of the home page and the place pages (StatisticsDb.ANT_IMAGE), not a copy,
+     *  and no list of views (head, profile, dorsal), which left out ventral and field images. */
+    public void testOneSqlRuleForAnImageOfTheAnt() {
+        assertEquals(org.calacademy.antweb.home.StatisticsDb.ANT_IMAGE, ImageCounts.antImageSql("i"));
+        assertEquals("lower(trim(coalesce(image.shot_type, ''))) <> 'l'", ImageCounts.antImageSql("image"));
+        assertEquals("not (" + ImageCounts.antImageSql("i") + ")", ImageCounts.labelImageSql("i"));
+        assertTrue(org.calacademy.antweb.home.StatisticsDb.LABEL_IMAGES_SQL.contains(ImageCounts.labelImageSql("i")));
+        assertEquals(ImageCounts.antImageSql("image"), org.calacademy.antweb.search.CompareImages.ANT_IMAGE);
+        for (String sql : new String[] {org.calacademy.antweb.search.CompareImages.ANT_IMAGE_JOIN, org.calacademy.antweb.search.CompareImages.ANT_IMAGES_OF_ROW,
+                org.calacademy.antweb.search.CompareImages.imagedByNameSql(" from specimen as sp ", " where 1 = 1", "1 = 1", null)}) {
+            assertTrue(sql, sql.contains(ImageCounts.antImageSql("image")));
+            assertFalse(sql, sql.contains("'h', 'p', 'd'"));
+        }
     }
 }

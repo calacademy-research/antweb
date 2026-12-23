@@ -39,7 +39,7 @@
 <b>Code</b>: as used in the "owned by" column of specimen data (for example CASC); it cannot be changed
 once the museum exists (add a new museum and delete the old one instead).
 <b>Name</b>: shown on the museum page and in lists. <b>Title</b>: the name in the museum page's
-"change view" menu. <b>Active</b>: the nightly run makes the museum's specimen map only for active museums.
+"change view" menu. <b>Active</b>: the daily update makes the museum's specimen map only for active museums.
 <b>Save</b> writes these four values to the museum list at once; specimen data are not changed.
 </div>
 

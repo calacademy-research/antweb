@@ -384,9 +384,20 @@
     return "Split dots: localities that " + (byGenus ? "genera" : "species") + " share.";
   }
 
-  global.antwebMapSplit = { placeKey, splitPlaces, pieSegments, drawPie, splitPopupHtml, splitNote, markers: [] };
+  // The legend of a taxon's map (a genus or subfamily page and its Enlarge Map; a reviewer on staging, 23 Dec 2026:
+  // "Mystrium rogeri (78 localities)" there, 149 on the map of the search). A taxon's map has ONE dot per pair of
+  // coordinates, whatever the species: the server keeps the first specimen read there (Map.setPoints). The dots of a
+  // name are then not its localities, and the page has no other data to count them from: its legend lists the names
+  // with their colours, without a number, and says what a dot is. The map of a search has a dot per species at each
+  // locality (split where they share it) and keeps its counts.
+  function onePerPlaceNote(byGenus) {
+    return "One dot per locality; where several " + (byGenus ? "genera" : "species") + " share a locality the dot shows one of them.";
+  }
 
-  function addLegend(bucket, legend, splitNote) {
+  global.antwebMapSplit = { placeKey, splitPlaces, pieSegments, drawPie, splitPopupHtml, splitNote, onePerPlaceNote, markers: [] };
+
+  // note: the legend's last line; counts false: the names without "(N localities)" (a taxon's map, see above)
+  function addLegend(bucket, legend, splitNote, counts) {
     if (!bucket || !legend.length || !L.control) return;
     // No legend on the small maps beside a page (232 and 262 px): it covered the dots (Brian Fisher, 2026-12-20).
     // Enlarge Map and the search maps keep it.
@@ -403,7 +414,8 @@
         + (narrow ? "font:11px/1.4 sans-serif;max-height:96px;max-width:70vw;overflow:auto" : "font:12px/1.5 sans-serif;max-height:240px;overflow:auto");
       div.innerHTML = legend.map(([name, c, k]) => `<div><span style="display:inline-block;width:10px;height:10px;`
         + `border-radius:50%;background:${c};margin-right:6px;vertical-align:-1px"></span>`
-        + `${OTHER_LINE.test(name) ? esc(name) : sciNameHtml(name)} <span style="color:#666">(${k} ${k === 1 ? "locality" : "localities"})</span></div>`).join("")
+        + `${OTHER_LINE.test(name) ? esc(name) : sciNameHtml(name)}`
+        + (counts === false ? "" : ` <span style="color:#666">(${k} ${k === 1 ? "locality" : "localities"})</span>`) + `</div>`).join("")
         + (splitNote ? `<div class="antweb_map_legend_split" style="margin-top:4px;color:#444">${esc(splitNote)}</div>` : "");
       return div;
     };
@@ -447,7 +459,11 @@
       global.antwebMapSplit.markers.push(marker);
     }
     const summary = document.getElementById("map_summary");
-    addLegend(bucket, species.legend, split.shared.length ? splitNote(byGenus, summary && summary.textContent) : "");
+    // a taxon's map (it alone passes legendBy) with several names and no dot that names share: one dot per
+    // locality, of one of its species; no count per name
+    const onePerPlace = !!legendBy && species.legend.length > 1 && !split.shared.length;
+    addLegend(bucket, species.legend, onePerPlace ? onePerPlaceNote(byGenus)
+      : split.shared.length ? splitNote(byGenus, summary && summary.textContent) : "", !onePerPlace);
     fitToDots(bucket);
   };
 
