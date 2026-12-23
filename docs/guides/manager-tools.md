@@ -415,7 +415,7 @@ error), `extentAndCoords` (used a column dropped in 2017), `notValidTaxaFromSpec
 - `nonAnts`: Specimen records that are not ants (family not Formicidae, or empty), with the group that uploaded them.
 - `castes`: Every combination of life stage/sex, caste and subcaste in specimen data, with the number of specimens and the groups (by number) that use it, most common first.
 - `nullCastes`: Life stages of specimens that have no caste, with the number of specimens and the groups (by number), most common first.
-- `nullLifeStage`: Imaged specimens with no life stage/sex, by group.
+- `nullLifeStage`: Specimens with image files (label images included) and no life stage/sex, by group.
 - `nonIntroducedAntsInMultipleBioregions`: Names whose specimens come from more than one bioregion and that are not on the introduced species list (project introducedants), with the bioregions, countries (first 140 characters) and groups.
 
 **Species List Exports (valid living species)**

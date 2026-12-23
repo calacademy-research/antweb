@@ -650,7 +650,7 @@ public abstract class Queries {
 
         queries.add(new NamedQuery(
             "nullLifeStage"
-          , "Imaged specimens with no life stage/sex, by group. Their caste is unknown, so they are missing from"
+          , "Specimens with image files (label images included) and no life stage/sex, by group. Their caste is unknown, so they are missing from"
             + " the worker/queen/male counts and image choices. Fix: the group adds the life stage in its upload"
             + " file. At most 5,000 rows."
           , h("Code", "Group")
