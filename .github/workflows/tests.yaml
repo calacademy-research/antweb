@@ -2041,6 +2041,9 @@ jobs:
           # filter, what is left out is counted by family, no family is kept, all families on request, a row that is
           # not an ant in an ants-only file is not verified; the specimens without a country in their own file.
           # In its own schema ant_extracttest (granted above), dropped when it ends.
+          # ImagedSpeciesAgreeDbTest (2026-12-23, last: it adds columns to the fixture's tables): the chooser of Compare
+          # images, View images of all specimens and the Species list count the same species with images and the same
+          # imaged specimens of each name, with images from this search and from all of AntWeb.
           docker run --rm --network tzcheck --entrypoint sh -v "$PWD/test:/t:ro" -v "$PWD/etc:/e:ro" \
             -v "$PWD/docker/antweb/platform.properties:/p/platform.properties:ro" antweb/antweb:dev -c '
             set -e
@@ -2090,8 +2093,9 @@ jobs:
               /t/org/calacademy/antweb/curate/OutlierCountsActionTest.java \
               /t/org/calacademy/antweb/home/OutlierDbTest.java \
               /t/org/calacademy/antweb/home/OutlierAnswerDbTest.java \
-              /t/org/calacademy/antweb/util/FeedbackStatusDbTest.java
-            for t in upload.SpecimenNameUpdateDbTest:17 util.CountCheckTest:9 home.PlaceImageCountDbTest:13 util.BackgroundJobDbTest:4 util.DailyUpdateDbTest:6 home.RegionCountDbTest:4 home.PageTextRenameDbTest:10 upload.SpecimenNameHistoryDbTest:5 util.CountInvariantsTest:14 util.NumberChecksTest:25 home.PlaceTotalsDbTest:17 home.DownloadGuardsDbTest:6 home.UploadRecordDbTest:6 home.NightlyCountOrderDbTest:4 home.TaxonTreeCountDbTest:11 home.ArtistMoveDbTest:2 home.NumberDecisionsDbTest:8 home.PlaceTaxonNotesDbTest:11 home.PlaceGenusCurationDbTest:5 home.GeneraRuleDbTest:12 home.ParentRowsDbTest:4 home.ListRemovalDbTest:4 home.PlaceViewTotalDbTest:19 home.BlankNameCleanupDbTest:5 home.LicenseUpdateDbTest:3 home.ApiKeyDbTest:5 home.ImagingProgressDbTest:11 util.OnePlaceJobDbTest:3 home.GroupSpecimenCountDbTest:8 home.IslandCountryDbTest:7 home.AntcatIslandRowsDbTest:2 home.ListCleanupOrderDbTest:20 util.DataExtractDbTest:21 home.ImagedNamesKeptDbTest:3 home.MuseumOwnerDbTest:4 util.PossibleDuplicateCodesDbTest:1 home.SpeciesOfGenusDbTest:2 home.TaxonBriefDbTest:1 curate.RedFlagsActionTest:6 curate.OutlierRulesTest:14 curate.OutlierCountsActionTest:2 home.OutlierDbTest:7 home.OutlierAnswerDbTest:7 util.FeedbackStatusDbTest:6; do
+              /t/org/calacademy/antweb/util/FeedbackStatusDbTest.java \
+              /t/org/calacademy/antweb/search/ImagedSpeciesAgreeDbTest.java
+            for t in upload.SpecimenNameUpdateDbTest:17 util.CountCheckTest:9 home.PlaceImageCountDbTest:13 util.BackgroundJobDbTest:4 util.DailyUpdateDbTest:6 home.RegionCountDbTest:4 home.PageTextRenameDbTest:10 upload.SpecimenNameHistoryDbTest:5 util.CountInvariantsTest:14 util.NumberChecksTest:25 home.PlaceTotalsDbTest:17 home.DownloadGuardsDbTest:6 home.UploadRecordDbTest:6 home.NightlyCountOrderDbTest:4 home.TaxonTreeCountDbTest:11 home.ArtistMoveDbTest:2 home.NumberDecisionsDbTest:8 home.PlaceTaxonNotesDbTest:11 home.PlaceGenusCurationDbTest:5 home.GeneraRuleDbTest:12 home.ParentRowsDbTest:4 home.ListRemovalDbTest:4 home.PlaceViewTotalDbTest:19 home.BlankNameCleanupDbTest:5 home.LicenseUpdateDbTest:3 home.ApiKeyDbTest:5 home.ImagingProgressDbTest:11 util.OnePlaceJobDbTest:3 home.GroupSpecimenCountDbTest:8 home.IslandCountryDbTest:7 home.AntcatIslandRowsDbTest:2 home.ListCleanupOrderDbTest:20 util.DataExtractDbTest:21 home.ImagedNamesKeptDbTest:3 home.MuseumOwnerDbTest:4 util.PossibleDuplicateCodesDbTest:1 home.SpeciesOfGenusDbTest:2 home.TaxonBriefDbTest:1 curate.RedFlagsActionTest:6 curate.OutlierRulesTest:14 curate.OutlierCountsActionTest:2 home.OutlierDbTest:7 home.OutlierAnswerDbTest:7 util.FeedbackStatusDbTest:6 search.ImagedSpeciesAgreeDbTest:5; do
               cls=${t%%:*}; n=${t##*:}
               java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.$cls > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; grep -E "^[0-9]+\) |^Caused by|Exception:" /tmp/out.txt | head -6 | sed "s/^/::error::$cls: /"; exit 1; }
               grep -v "LogMgr" /tmp/out.txt | tail -3

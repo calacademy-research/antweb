@@ -1,0 +1,230 @@
+package test.org.calacademy.antweb.search;
+
+import java.sql.Connection;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
+
+import com.google.gson.Gson;
+
+import junit.framework.TestCase;
+
+import org.calacademy.antweb.search.AdvancedSearch;
+import org.calacademy.antweb.search.AdvancedSearchResults;
+import org.calacademy.antweb.search.CompareImages;
+import org.calacademy.antweb.search.ResultCounts;
+import org.calacademy.antweb.search.ResultItem;
+import org.calacademy.antweb.search.TaxonTable;
+
+import test.org.calacademy.antweb.util.NumbersTestDb;
+
+import static test.org.calacademy.antweb.util.NumbersTestDb.exec;
+
+/**
+ * "Species with images" and each name's imaged specimens are ONE number on the three views of a search: the chooser
+ * of Compare images, View images of all specimens (rows) and the Species list (a reviewer on staging with real
+ * data, 23 Dec 2026: genus Mystrium in Madagascar. The chooser said "14 species with images" and listed "Mystrium
+ * (indet) · 1 specimen" and "Mystrium eques · 19 specimens"; the rows page opened from it said "13 species with
+ * images", had no "(indet)" and 20 rows of eques; the Species list "13 with images", eques Imaged 20.)
+ *
+ * The cause, in this fixture as on staging: with images from all of AntWeb the chooser counted the imaged specimens
+ * of EVERY name of the search in all of AntWeb, "(indet)" too (an unidentified Mystrium imaged in Mayotte), while
+ * the rows page reads "(indet)" from the search's own specimens only; and the chooser counted specimens with a head,
+ * profile or dorsal image, the rows page and the Species list specimens with any image (a label alone too).
+ *
+ * The one definition (CompareImages.imagedByNameSql): a name of the search counts when a specimen the view shows
+ * for it has a head, profile or dorsal image. This search: the search's specimens. All of AntWeb: every specimen of
+ * the search's names that are named to species, and the search's own specimens of its other names ("(indet)").
+ *
+ * The fixture (on the numbers fixture's tables, MySQL): genus Mystrium, 13 names with an imaged specimen in
+ * Madagascar (ten species sp01 to sp10, eques, mysticum and its subspecies mysticum minor); eques has two imaged
+ * specimens, one with a label image only and one without images in Madagascar, and one imaged specimen in Comoros;
+ * "(indet)" has two specimens without images in Madagascar and one imaged in Mayotte.
+ */
+public class ImagedSpeciesAgreeDbTest extends TestCase {
+
+    private static final String SUB = "amblyoponinae";
+    private Connection connection;
+    private int imageId = 1000;
+
+    private void specimen(String code, String species, String subspecies, String country, String... shots) throws Exception {
+        String name = SUB + "mystrium " + species + (subspecies == null ? "" : " " + subspecies);
+        exec(connection, "insert into specimen (code, taxon_name, status, country, family, subfamily, genus, species, subspecies, caste, access_group)"
+            + " values ('" + code + "', '" + name + "', 'valid', '" + country + "', 'formicidae', '" + SUB + "', 'mystrium', '" + species + "', "
+            + (subspecies == null ? "null" : "'" + subspecies + "'") + ", 'worker', 1)");
+        for (String shot : shots)
+            exec(connection, "insert into image (id, image_of_id, shot_type, shot_number, artist) values (" + (++imageId) + ", '" + code + "', '" + shot + "', 1, 1)");
+    }
+
+    protected void setUp() throws Exception {
+        connection = NumbersTestDb.connect();
+        NumbersTestDb.create(connection);
+        exec(connection, "alter table specimen add column type_status varchar(64), add column toc varchar(64), add column adm2 varchar(64),"
+            + " add column localityname varchar(64), add column life_stage varchar(64), add column subcaste varchar(64), add column medium varchar(64),"
+            + " add column specimennotes varchar(64), add column created datetime, add column habitat varchar(64), add column microhabitat varchar(64),"
+            + " add column collectedby varchar(64), add column datecollectedstart date, add column determinedby varchar(64), add column method varchar(64),"
+            + " add column dnaextractionnotes varchar(64), add column locatedat varchar(64), add column elevation varchar(20), add column decimal_longitude decimal(10, 6)");
+        exec(connection, "alter table image add column shot_number int default 1");
+        exec(connection, "drop table if exists taxon_prop");
+        exec(connection, "create table taxon_prop (taxon_name varchar(128), prop varchar(64), value varchar(128))");
+        exec(connection, "insert into ant_group (id, name) values (1, 'CAS')");
+        exec(connection, "insert into artist (id, name) values (1, 'A. Photographer')");
+        for (int i = 1; i <= 10; i++) {
+            String sp = String.format("sp%02d", i);
+            specimen(sp + "a", sp, null, "Madagascar", "h", "p", "d", "l");
+            specimen(sp + "b", sp, null, "Madagascar");
+        }
+        specimen("eq1", "eques", null, "Madagascar", "h", "p", "d");
+        specimen("eq2", "eques", null, "Madagascar", "p");
+        specimen("eq3", "eques", null, "Madagascar", "l");          // a label image only
+        specimen("eq4", "eques", null, "Madagascar");
+        specimen("eq5", "eques", null, "Comoros", "h");             // elsewhere in AntWeb
+        specimen("my1", "mysticum", null, "Madagascar", "h");
+        specimen("my2", "mysticum", "minor", "Madagascar", "d");
+        specimen("in1", "(indet)", null, "Madagascar");
+        specimen("in2", "(indet)", null, "Madagascar");
+        specimen("in3", "(indet)", null, "Mayotte", "h");            // elsewhere in AntWeb
+    }
+
+    protected void tearDown() throws Exception {
+        if (connection != null) {
+            exec(connection, "drop table if exists taxon_prop");
+            connection.close();
+        }
+    }
+
+    private AdvancedSearch search() {
+        AdvancedSearch search = new AdvancedSearch();
+        search.setFamily("formicidae");
+        search.setGenus("Mystrium");
+        search.setGenusSearchType("equals");
+        search.setCountry("Madagascar");
+        search.setConnection(connection);
+        return search;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> data(CompareImages compare) {
+        return new Gson().fromJson(compare.toJson(), Map.class);
+    }
+
+    /** The chooser of Compare images: name ("mystrium eques") to the number beside it. */
+    @SuppressWarnings("unchecked")
+    private Map<String, Integer> chooser(String imagesFrom) throws Exception {
+        CompareImages compare = search().compareImages(1, imagesFrom);
+        assertTrue("13 imaged species are over the limit of a comparison: the chooser", compare.isChooser());
+        Map<String, Integer> byName = new TreeMap<>();
+        for (Map<String, Object> row : (List<Map<String, Object>>) data(compare).get("chooser"))
+            byName.put(String.valueOf(row.get("name")).toLowerCase(Locale.ROOT), ((Number) row.get("specimens")).intValue());
+        return byName;
+    }
+
+    private String chooserLine(String imagesFrom) throws Exception {
+        return String.valueOf(data(search().compareImages(1, imagesFrom)).get("countLine"));
+    }
+
+    /** View images of all specimens: name to its rows on the page. */
+    @SuppressWarnings("unchecked")
+    private Map<String, Integer> rows(String imagesFrom) throws Exception {
+        Map<String, Integer> byName = new TreeMap<>();
+        for (Map<String, Object> row : (List<Map<String, Object>>) data(search().viewImages(1, "0", imagesFrom)).get("rows"))
+            byName.merge(String.valueOf(row.get("name")).toLowerCase(Locale.ROOT), 1, Integer::sum);
+        return byName;
+    }
+
+    private String rowsLine(String imagesFrom) throws Exception {
+        return String.valueOf(data(search().viewImages(1, "0", imagesFrom)).get("countLine"));
+    }
+
+    private static int sum(Map<String, Integer> byName) {
+        int n = 0;
+        for (int v : byName.values()) n += v;
+        return n;
+    }
+
+    /** The Species list: name to its Imaged cell, the names with Imaged over 0 only; "line" holds its count line. */
+    private Map<String, Integer> speciesList(String[] line) throws Exception {
+        AdvancedSearchResults results = new AdvancedSearchResults();
+        results.setResults(search().getResults(), null, null);
+        List<ResultItem> taxa = results.getSpeciesList();
+        List<TaxonTable.Row> rows = TaxonTable.rows(results.getResults(), taxa, "species");
+        Map<String, Integer> byName = new TreeMap<>();
+        for (int i = 0; i < taxa.size(); i++)
+            if (rows.get(i).imaged > 0) byName.put(taxa.get(i).getFullName().toLowerCase(Locale.ROOT), rows.get(i).imaged);
+        line[0] = ResultCounts.speciesList("species", taxa, rows, results.getResults().size(), false);
+        return byName;
+    }
+
+    private static Map<String, Integer> expected(int eques) {
+        Map<String, Integer> byName = new TreeMap<>();
+        for (int i = 1; i <= 10; i++) byName.put(String.format("mystrium sp%02d", i), 1);
+        byName.put("mystrium eques", eques);
+        byName.put("mystrium mysticum", 1);
+        byName.put("mystrium mysticum minor", 1);
+        return byName;
+    }
+
+    /** Images from all of AntWeb, the default of a search with a place (the case of staging). */
+    public void testAllOfAntWebTheChooserAndTheRowsAgree() throws Exception {
+        Map<String, Integer> chooser = chooser(null), rows = rows("all");
+        // staging: the chooser said 14 (with "(indet)", imaged only outside the search), the rows page 13
+        assertEquals("species with images, chooser and rows page: " + chooser.keySet() + " / " + rows.keySet(), chooser.size(), rows.size());
+        assertFalse("\"(indet)\" has no imaged specimen in the search: the chooser must not offer it", chooser.containsKey("mystrium (indet)"));
+        // staging: eques 19 beside its name in the chooser, 20 rows (one a specimen with a label image only)
+        assertEquals("the number beside each name is its rows on the rows page", chooser, rows);
+        assertEquals(expected(3), chooser);
+        assertEquals("24 specimens \u00b7 13 species with images", chooserLine(null));
+        assertEquals("13 species with images \u00b7 15 specimens with images, from all of AntWeb", rowsLine("all"));
+        assertEquals(15, sum(chooser));
+    }
+
+    /** Images from this search: the same names, their specimens of the search only; the Species list is this mode. */
+    public void testThisSearchTheChooserTheRowsAndTheSpeciesListAgree() throws Exception {
+        Map<String, Integer> chooser = chooser("search"), rows = rows("search");
+        String[] line = new String[1];
+        Map<String, Integer> list = speciesList(line);
+        assertEquals("the chooser and the rows page", chooser, rows);
+        assertEquals("the chooser and the Imaged column of the Species list (a label image alone is not an image of the ant)", chooser, list);
+        assertEquals(expected(2), chooser);
+        assertEquals("24 specimens \u00b7 13 species with images", chooserLine("search"));
+        assertEquals("13 species with images \u00b7 14 specimens with images", rowsLine("search"));
+        assertTrue(line[0], line[0].contains(" \u00b7 13 with images"));
+    }
+
+    /** A species whose only image is a label is "with images" on none of the views. */
+    public void testALabelAloneIsNotAnImageOfTheAnt() throws Exception {
+        specimen("lb1", "labelonly", null, "Madagascar", "l");
+        for (String from : new String[] {null, "search"}) assertFalse(chooser(from).containsKey("mystrium labelonly"));
+        for (String from : new String[] {"all", "search"}) assertFalse(rows(from).containsKey("mystrium labelonly"));
+        assertFalse(speciesList(new String[1]).containsKey("mystrium labelonly"));
+        assertTrue(rowsLine("search"), rowsLine("search").startsWith("13 species with images"));
+    }
+
+    /** A species of the search imaged only elsewhere counts with All of AntWeb on both pages, and with This search on none. */
+    public void testASpeciesImagedOnlyElsewhere() throws Exception {
+        specimen("el1", "elsewhere", null, "Madagascar");
+        specimen("el2", "elsewhere", null, "Comoros", "h", "p");
+        specimen("el3", "elsewhere", null, "Comoros", "l");
+        Map<String, Integer> chooser = chooser(null), rows = rows("all");
+        assertEquals(Integer.valueOf(1), chooser.get("mystrium elsewhere"));
+        assertEquals(chooser, rows);
+        assertEquals(14, chooser.size());
+        assertEquals("14 species with images \u00b7 16 specimens with images, from all of AntWeb", rowsLine("all"));
+        assertEquals(expected(2), chooser("search"));
+        assertEquals(expected(2), rows("search"));
+    }
+
+    /** "(indet)" imaged in the search is shown by the rows page, so it counts: its own specimens only, in both modes. */
+    public void testIndetImagedInTheSearchCounts() throws Exception {
+        specimen("in4", "(indet)", null, "Madagascar", "p");
+        for (String from : new String[] {null, "search"}) {
+            Map<String, Integer> chooser = chooser(from), rows = rows(from == null ? "all" : from);
+            assertEquals(Integer.valueOf(1), chooser.get("mystrium (indet)"));
+            assertEquals(chooser, rows);
+            assertEquals(14, chooser.size());
+        }
+        assertEquals(Integer.valueOf(1), speciesList(new String[1]).get("mystrium (indet)"));
+    }
+}
