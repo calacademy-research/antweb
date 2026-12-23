@@ -154,4 +154,97 @@ public class FeedbackTest extends TestCase {
         java.util.Arrays.fill(longPath, 'a');
         assertTrue(Feedback.pageText("/" + new String(longPath), "viewImages", null).length() <= Feedback.PAGE_MAX);
     }
+
+    // Taxon and specimen pages (Brian Fisher, 2026-12-23: the Feedback pill on description.do and specimen.do): the
+    // page of an answer says what the person was looking at, from fixed patterns only: the rank and catalogue name
+    // of the taxon the page showed, the tab (from the path), the specimen code. The query of the address is never kept.
+    public void testATaxonPageSaysItsRankNameAndTab() {
+        assertEquals("/description.do (species: Mystrium rogeri, tab Overview)",
+            Feedback.pageText("/description.do?genus=mystrium&species=rogeri&rank=species", null, null, "species", "Mystrium rogeri", null));
+        assertEquals("/images.do (species: Mystrium rogeri, tab Images)",
+            Feedback.pageText("/images.do", null, null, "species", "Mystrium rogeri", null));
+        assertEquals("/browse.do (genus: Mystrium, tab Species)",
+            Feedback.pageText("/browse.do", "", "", "genus", "Mystrium", ""));
+        assertEquals("/browse.do (species: Mystrium rogeri, tab Specimens)",
+            Feedback.pageText("/browse.do", "", "", "species", "Mystrium rogeri", ""));
+        assertEquals("/browse.do (subfamily: Amblyoponinae, tab Genera)",
+            Feedback.pageText("/browse.do", "", "", "Subfamily", " Amblyoponinae ", ""));
+        assertEquals("/browse.do (family: Formicidae, tab Subfamilies)",
+            Feedback.pageText("/browse.do", "", "", "family", "Formicidae", ""));
+        assertEquals("/bigMap.do (genus: Mystrium, tab Map)",
+            Feedback.pageText("https://www.antweb.org/bigMap.do?taxonName=amblyoponinaemystrium", null, null, "genus", "Mystrium", null));
+        // a morphospecies code name is a catalogue name too
+        assertEquals("/description.do (species: Camponotus (Myrmentoma) jtl-012, tab Overview)",
+            Feedback.pageText("/description.do", null, null, "species", "Camponotus (Myrmentoma) jtl-012", null));
+        // a rank the site does not have, or no name, gives the path alone
+        assertEquals("/description.do", Feedback.pageText("/description.do", null, null, "kingdom", "Mystrium rogeri", null));
+        assertEquals("/description.do", Feedback.pageText("/description.do", null, null, "species", "  ", null));
+        assertEquals("/description.do", Feedback.pageText("/description.do", null, null, null, null, null));
+        // only on the pages of a taxon: elsewhere the fields are ignored, and a search keeps its view
+        assertEquals("/curate.do", Feedback.pageText("/curate.do", null, null, "species", "Mystrium rogeri", null));
+        assertEquals("/advancedSearch.do (Compare images)",
+            Feedback.pageText("/advancedSearch.do", "compareImages", "", "species", "Mystrium rogeri", "casent0172015"));
+        assertEquals("/advancedSearch.do (Compare images)", Feedback.pageText("/advancedSearch.do", "compareImages", ""));
+        // the form's answer carries it
+        assertEquals("/description.do (species: Mystrium rogeri, tab Overview)",
+            new Feedback.Entry("yes", "", "", "/description.do?x=1", null, null, "species", "Mystrium rogeri", null).page);
+    }
+
+    public void testASpecimenPageSaysItsCode() {
+        assertEquals("/specimen.do (CASENT0172015)",
+            Feedback.pageText("/specimen.do?name=casent0172015", null, null, null, null, "casent0172015"));
+        assertEquals("/specimenImages.do (CASENT0172015)",
+            Feedback.pageText("/specimenImages.do", null, null, "", "", " casent0172015 "));
+        assertEquals("/bigPicture.do (CASENT0172015-D01)",
+            Feedback.pageText("/bigPicture.do?name=casent0172015-d01&shot=h&number=1", null, null, null, null, "casent0172015-d01"));
+        assertEquals("/bigMap.do (CASENT0172015)",
+            Feedback.pageText("/bigMap.do?specimen=casent0172015", null, null, "specimen", "Mystrium rogeri", "casent0172015"));
+        // a code with anything but letters, digits, hyphen, underscore, dot and colon is not kept at all
+        assertEquals("/specimen.do", Feedback.pageText("/specimen.do", null, null, null, null, "\"><img src=x onerror=alert(1)>"));
+        assertEquals("/specimen.do", Feedback.pageText("/specimen.do", null, null, null, null, "casent0172015' or '1'='1"));
+        char[] longCode = new char[Feedback.CODE_MAX + 1];
+        Arrays.fill(longCode, 'a');
+        assertEquals("/specimen.do", Feedback.pageText("/specimen.do", null, null, null, null, new String(longCode)));
+        assertEquals("/specimen.do", Feedback.pageText("/specimen.do", null, null, null, null, ""));
+        // a code is kept on the pages of a specimen only
+        assertEquals("/description.do", Feedback.pageText("/description.do", null, null, null, null, "casent0172015"));
+    }
+
+    public void testAnOverLongNameIsCutAndThePageStaysWithinItsColumn() {
+        char[] longName = new char[1000];
+        Arrays.fill(longName, 'a');
+        String text = Feedback.pageText("/images.do", null, null, "species", "Mystrium " + new String(longName), null);
+        assertTrue(text, text.length() <= Feedback.PAGE_MAX);
+        assertTrue(text, text.startsWith("/images.do (species: Mystrium aaaa"));
+        assertTrue(text, text.endsWith("..., tab Images)"));
+        assertEquals(Feedback.TAXON_MAX, Feedback.taxonNameText("Mystrium " + new String(longName)).length());
+        // a very long path with a name: still within the column (the path alone, itself cut)
+        char[] longPath = new char[Feedback.PAGE_MAX];
+        Arrays.fill(longPath, 'p');
+        String cut = Feedback.pageText("/" + new String(longPath) + "/description.do", null, null, "species", "Mystrium rogeri", null);
+        assertTrue(cut, cut.length() <= Feedback.PAGE_MAX);
+    }
+
+    public void testHostileCharactersInANameAreTakenOut() {
+        String text = Feedback.pageText("/description.do", null, null, "species",
+            "Mystrium <script>alert('x')</script> \"rogeri\" & ; -- \n\r\t %3C \u0000 \\ / = ` $ {} []", null);
+        for (char c : "<>\"'&;\n\r\t%\u0000\\/=`${}[]".toCharArray())
+            assertTrue("kept " + (int) c + " in " + text, text.substring("/description.do".length()).indexOf(c) < 0);
+        assertEquals("/description.do (species: Mystrium scriptalert(x)script rogeri -- 3C, tab Overview)", text);
+        assertEquals("Mystrium rogeri", Feedback.taxonNameText("  Mystrium \n  rogeri\u2028 "));
+        assertEquals("", Feedback.taxonNameText("<>\"'&"));
+        assertEquals("", Feedback.taxonNameText(null));
+        // the rank is never what was sent, only the site's own word
+        assertEquals("/description.do", Feedback.pageText("/description.do", null, null, "<b>species</b>", "Mystrium", null));
+    }
+
+    // What the page gives the form (common/pageFeedback.jsp): attributes, every value checked and escaped.
+    public void testThePageHandsTheFormItsTaxonOrItsSpecimenCode() {
+        assertEquals(" data-fb-rank=\"species\" data-fb-taxon=\"Mystrium rogeri\"", Feedback.pageData("species", "Mystrium rogeri", null));
+        assertEquals(" data-fb-code=\"casent0172015\"", Feedback.pageData("specimen", "CASENT0172015", "casent0172015"));
+        assertEquals("", Feedback.pageData(null, null, null));
+        assertEquals("", Feedback.pageData("species", "Mystrium rogeri", "\"><script>"));
+        String hostile = Feedback.pageData("genus", "\"><script>alert(1)</script>", null);
+        assertEquals(" data-fb-rank=\"genus\" data-fb-taxon=\"scriptalert(1)script\"", hostile);
+    }
 }

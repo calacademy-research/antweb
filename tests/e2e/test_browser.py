@@ -3297,3 +3297,72 @@ def test_ticking_a_species_does_not_move_the_rows(browser):
     finally:
         page.close()
         ctx.close()
+
+
+# The Feedback pill on taxon and specimen pages (Brian Fisher said yes, 23 Dec 2026): the pill of the result views,
+# once, at the right end of the heading row (web/common/pageFeedback.jsp). It opens the same dialog; Cancel closes
+# it. The title and the tabs stay where they were, and at phone width the pill wraps without a sideways scroll.
+PILL_PAGES = {
+    "species": ("/description.do?genus=mystrium&species=rogeri&rank=species", "#taxon_tabs", {"rank": "species", "taxon": "Mystrium rogeri", "code": ""}),
+    "species images": ("/images.do?genus=mystrium&species=rogeri&rank=species", "#taxon_tabs", {"rank": "species", "taxon": "Mystrium rogeri", "code": ""}),
+    "specimen": ("/specimen.do?name=casent0103190", "#specimen_tabs", {"rank": "", "taxon": "", "code": "casent0103190"}),
+}
+
+
+@pytest.mark.parametrize("name", list(PILL_PAGES))
+def test_feedback_pill_on_taxon_and_specimen_pages(desktop, name):
+    path, tabs, sent = PILL_PAGES[name]
+    page = _open_settled(desktop, path)
+    try:
+        assert page.locator("#fb_open").count() == 1, f"{path}: {page.locator('#fb_open').count()} Feedback pills"
+        assert page.locator("#fb_dialog").count() == 1 and page.locator("#page_feedback").count() == 1
+        pill = page.locator("#fb_open")
+        assert pill.is_visible() and pill.inner_text().strip() == "Feedback"
+        # the heading row: right of the title and the tabs, on their row, at the right end of the page column
+        h1 = page.locator("#page_contents h1").first.bounding_box()
+        tab_box, box = page.locator(tabs).bounding_box(), pill.bounding_box()
+        column = page.locator("#page_contents").bounding_box()
+        assert abs(h1["x"] - column["x"]) < 3, f"{path}: the title moved from the left edge"
+        assert tab_box["x"] >= h1["x"] + h1["width"] - 1 and abs(tab_box["y"] - h1["y"]) < h1["height"], f"{path}: the tabs left the title's row"
+        assert box["x"] >= tab_box["x"] + tab_box["width"], f"{path}: the pill is not right of the tabs"
+        assert box["y"] < h1["y"] + h1["height"] and box["y"] + box["height"] > h1["y"], f"{path}: the pill is not on the heading row"
+        assert box["x"] + box["width"] <= column["x"] + column["width"] + 1
+        assert box["height"] <= 32, f"{path}: the pill is {box['height']} px high"
+        # it opens the dialog, with what the page showed (never the query), and Cancel closes it
+        assert not page.locator("#fb_dialog").is_visible()
+        pill.click()
+        assert page.locator("#fb_dialog").is_visible()
+        assert page.locator("#fb_title").inner_text().strip() == "Was this page useful?"
+        assert page.locator("#fb_page").input_value() == path.split("?")[0]
+        assert page.locator("#fb_pageRank").input_value() == sent["rank"]
+        assert page.locator("#fb_pageTaxon").input_value() == sent["taxon"]
+        assert page.locator("#fb_pageCode").input_value() == sent["code"]
+        page.locator("#fb_cancel").click()
+        assert not page.locator("#fb_dialog").is_visible()
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+@pytest.mark.parametrize("name", list(PILL_PAGES))
+def test_feedback_pill_fits_a_phone(phone, name):
+    path = PILL_PAGES[name][0]
+    page = _open_settled(phone, path)
+    try:
+        assert page.locator("#fb_open").count() == 1
+        pill = page.locator("#fb_open")
+        assert pill.is_visible()
+        box = pill.bounding_box()
+        assert box["x"] >= 0 and box["x"] + box["width"] <= 390 + 1, f"{path}: the pill is off the screen at 390 px: {box}"
+        h1 = page.locator("#page_contents h1").first.bounding_box()
+        assert box["y"] >= h1["y"] - 1, f"{path}: the pill is above the title"
+        _assert_fits(page, path, "at 390 px")
+        pill.click()
+        assert page.locator("#fb_dialog").is_visible()
+        dlg = page.locator("#fb_dialog").bounding_box()
+        assert dlg["x"] >= 0 and dlg["x"] + dlg["width"] <= 390 + 1, f"{path}: the dialog is wider than the screen: {dlg}"
+        page.locator("#fb_cancel").click()
+        assert not page.locator("#fb_dialog").is_visible()
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
