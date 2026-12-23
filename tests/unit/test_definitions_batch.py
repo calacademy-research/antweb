@@ -99,6 +99,14 @@ def test_2_suggestion_numbers_follow_the_forms_own_search():
     assert "getAntSpecimenCriteria" not in java and "notRedFlagged" not in java
 
 
+def test_5_the_page_has_no_list_of_view_names_of_its_own():
+    """View images called a field image "view f": its script named ventral only. The names come with the page's
+    data (CompareImages.toJson viewNames, from ImageShots); a letter without a name is "other view"."""
+    page = read("web", "search", "compareImages-body.jsp")
+    assert "OTHER_NAMES = { v: 'ventral' }" not in page and "'view ' + k" not in page
+    assert "data.viewNames" in page and "'other view'" in page
+
+
 def sp(code, caste, shots):
     return {"code": code, "caste": caste, "type": "", "picked": False, "suggested": False, "country": "Madagascar", "shots": shots}
 

@@ -976,4 +976,20 @@ public class CompareImagesTest extends TestCase {
             assertEquals("the order of a list, case " + drop, expected, listed);
         }
     }
+    /** The local test site, 23 Dec 2026: View images named a field image "view f" (the page had its own list of
+     *  names, with ventral only). The names of the views come from one place, ImageShots, sent with the page's data:
+     *  head, profile, dorsal, ventral, label, field; the page says "other view" for a letter without a name. */
+    @SuppressWarnings("unchecked")
+    public void testTheNamesOfTheViewsComeFromImageShots() {
+        CompareImages c = new CompareImages(null);
+        c.setSpecimenOrder(Arrays.asList("casent0000091"));
+        c.setPaging(1, 1, 1, true);
+        add(c, "casent0000091", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "f", 1);
+        Map<String, Object> names = (Map<String, Object>) new Gson().fromJson(c.toJson(), Map.class).get("viewNames");
+        assertNotNull("the page's data has no names of the views", names);
+        assertEquals("field", names.get("f"));
+        assertEquals("ventral", names.get("v"));
+        for (char shot : org.calacademy.antweb.ImageShots.ORDER.toCharArray())
+            assertEquals(org.calacademy.antweb.ImageShots.name(String.valueOf(shot)).toLowerCase(), names.get(String.valueOf(shot)));
+    }
 }
