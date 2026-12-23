@@ -396,6 +396,10 @@ public final class SearchAction extends DispatchAction {
 				title = SearchLinks.viewHeading("map", null);   // "Map" (2026-12-21: the view name)
 				map = new MapResultsAction().getMap(results.getResults(), null, null, resultRank, output, title, true,
 				    "1".equals(request.getParameter("ticked")), connection); // nulls are taxonList, chosenList; ticked: "3 names:"
+				// a search cut at its limit says so on the map's count line too (a visitor, 22 Dec 2026: the map gave
+				// 50,000 specimens as the total of a search of 66,393), as the Species list does
+				if (map != null && map.getSubtitle() != null && request.getAttribute("resultTruncatedAt") instanceof Integer)
+				    map.setSubtitle(ResultCounts.truncated(map.getSubtitle(), (Integer) request.getAttribute("resultTruncatedAt")));
 			} catch (IndexOutOfBoundsException e2) {
 			  String message = "Case#:" + AntwebUtil.getCaseNumber() + " e:" + Html.esc(e2) + " target:" + Html.esc(HttpUtil.getTarget(request));
 			  s_log.warn("execute() message:" + message);
@@ -460,11 +464,12 @@ public final class SearchAction extends DispatchAction {
         CompareImages compare = null;
         java.util.List<String> notFound = null;
         Connection connection = null;
+        String imagesFromParam = request.getParameter(CompareImages.IMAGES_FROM);
         String dbMethodName = DBUtil.getDbMethodName("SearchAction.doCompareImages()");
         try {
             DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "mediumConPool");
             connection = DBUtil.getConnection(dataSource, dbMethodName);
-            AdvancedSearch search = searchAction.buildSearch(connection, searchParameters);
+            AdvancedSearch search = AdvancedSearchAction.tickedView(searchAction.buildSearch(connection, searchParameters), request);
             // Images from (2026-12-22): all of AntWeb for the species of a search with a place, or imagesFrom=search
             String imagesFrom = request.getParameter(CompareImages.IMAGES_FROM);
             int imagesPage = SearchPaging.pageFromParam(request.getParameter("page"));
@@ -480,9 +485,14 @@ public final class SearchAction extends DispatchAction {
         // Its count line then says so and nothing follows (22 Dec 2026): "No specimens match this search." or "None of
         // these 4,565 specimens has images." (it read "Sorry, nothing matches your request. No specimen of this
         // search has an image of the ant (head, profile or dorsal).")
-        if (compare.imageCount() == 0 && !compare.isChooser() && !compare.isPastedList())
+        if (compare.imageCount() == 0 && !compare.isChooser() && !compare.isPastedList()) {
             request.setAttribute("resultEmptyLine", compare.getSearchSpecimens() < 0 ? "No specimen of this search has images."
                 : ResultCounts.noImages(compare.getSearchSpecimens()));
+            // From: This search (imagesFrom=search) on a search with a place: the controls are not shown on an empty
+            // page, so a link leads back to the images of its species from all of AntWeb (compareImages-body.jsp)
+            // (only after that choice: without it a search with nothing imaged has tried all of AntWeb already)
+            if ("search".equals(compare.getImagesFrom()) && "search".equals(imagesFromParam) && compare.getSearchSpecimens() > 0) request.setAttribute("resultEmptyFromAll", Boolean.TRUE);
+        }
         request.setAttribute("compareImagesTitle", title);
         if (compare.getSearchSpecimens() >= 0) request.setAttribute("resultSpecimenTotal", compare.getSearchSpecimens());   // for the wording of the Download
         request.setAttribute("viewImages", view ? "true" : null);
@@ -532,7 +542,7 @@ public final class SearchAction extends DispatchAction {
         try {
             DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "conPool");
             connection = DBUtil.getConnection(dataSource, dbMethodName);
-            AdvancedSearch search = searchAction.buildSearch(connection, searchParameters);
+            AdvancedSearch search = AdvancedSearchAction.tickedView(searchAction.buildSearch(connection, searchParameters), request);
             matching = search.countPaged();
             String orderBy = SearchPaging.orderBy(listSort(request.getParameter("sortBy")), request.getParameter("sortOrder"));
             ArrayList<String> codes = new ArrayList<>();
@@ -604,7 +614,7 @@ public final class SearchAction extends DispatchAction {
         try {
             DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "mediumConPool");
             connection = DBUtil.getConnection(dataSource, dbMethodName);
-            AdvancedSearch search = searchAction.buildSearch(connection, searchParameters);
+            AdvancedSearch search = AdvancedSearchAction.tickedView(searchAction.buildSearch(connection, searchParameters), request);
             if (!options.filtered()) {
                 species = search.speciesOfSearch(FIELD_GUIDE_MAX_SPECIES);
                 speciesOfSearch = species.size() < FIELD_GUIDE_MAX_SPECIES ? species.size() : search.countSpeciesOfSearch();
@@ -704,7 +714,7 @@ public final class SearchAction extends DispatchAction {
         try {
             DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "mediumConPool");
             connection = DBUtil.getConnection(dataSource, dbMethodName);
-            AdvancedSearch search = searchAction.buildSearch(connection, searchParameters);
+            AdvancedSearch search = AdvancedSearchAction.tickedView(searchAction.buildSearch(connection, searchParameters), request);
             int total = search.countPaged();
             notFound = searchAction.listsNotFound(search);
             paging = new SearchPaging(total, page, sortBy, sortOrder, searchParameters);

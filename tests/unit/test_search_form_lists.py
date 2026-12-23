@@ -243,7 +243,7 @@ def test_small_things():
     assert re.search(r"#af_caste\{[^}]*max-width:320px", jsp), "the Caste list is narrower than its neighbours"
     intro = jsp[jsp.index('<p class="af_intro">'):jsp.index("</p>", jsp.index('<p class="af_intro">'))]
     assert "af_quiet" not in intro, "the classic form link is still small"
-    assert "(pasted lists of collection codes, statuses and more fields)" in intro
+    assert "(statuses, list boxes for collection codes and more fields)" in intro
 
 
 def test_braces_and_tags_balance():
