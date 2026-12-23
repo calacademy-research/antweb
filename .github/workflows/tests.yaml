@@ -74,6 +74,8 @@ jobs:
         run: python3 tests/unit/test_small_map_not_shown.py
       - name: Image tiles say what their two numbers count (tests/unit/test_tile_counts.py)
         run: python3 tests/unit/test_tile_counts.py
+      - name: The Feedback form shows its fields (tests/unit/test_feedback_form.py)
+        run: python3 tests/unit/test_feedback_form.py
       - name: A species' summary says "found once in", no empty Type specimens line (tests/unit/test_specimen_summary_words.py)
         run: python3 tests/unit/test_specimen_summary_words.py
       - name: Logo, italics in name lists, Compare images line (tests/unit/test_waiting_items_2026_12_11.py)
