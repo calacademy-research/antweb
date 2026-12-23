@@ -52,6 +52,17 @@ def test_e1_the_result_views_send_no_character_their_page_cannot_encode():
     assert not wrong, "sent garbled (write the character as an entity or a \\u escape): " + "; ".join(wrong)
 
 
+def test_e2_tips_opens_when_only_rows_with_something_missing_are_shown():
+    page = read("web", "search", "compareImages-body.jsp")
+    tips = page[page.index('<details id="ci_tips"'):page.index("</details>")]
+    assert "open" not in tips[:tips.index(">")], "Tips is open at first"
+    show = page[page.index("var showMissing = function (shownRows) {"):]
+    show = show[:show.index("tg.addEventListener('click'")]
+    assert "'Show every row'" in show
+    # the way back ("Show every row") stands in Tips: with the choice on, Tips is open
+    assert re.search(r"if \(onlyMissing\) \{[^}]*getElementById\('ci_tips'\)[^}]*\.open = true", show), \
+        "with only the rows missing something shown, the link back is hidden in the closed Tips"
+
 if __name__ == "__main__":
     failed = 0
     for name, fn in sorted(globals().items()):
