@@ -3,7 +3,8 @@
 
 Why: Brian Fisher, 2026-12-23 ("Production review after every release"): after each production deploy a real browser
 opens AntWeb as a visitor and takes full-page pictures at desktop and phone width of
-  a. a fixed set (home, a genus, a species, a specimen, a country, the views of one search, Compare images, a map);
+  a. a fixed set (home, a genus, a species, a specimen, a country and a small one, the views of one search with their
+     count lines, Compare images, a map, the log-in page, a search with only unidentified material);
   b. the pages the release changed and every other page that uses the changed code (pages_for_changed);
   c. the tasks a visitor does, clicked through with a picture after each step (TASKS).
 The same pages are taken before the deploy, so the reviewers (claude/review-team.md: task tester, consistency
@@ -14,7 +15,14 @@ auditor, layout critic) compare before and after. They get the pictures and the 
 
 READ-ONLY towards production: a visitor without login. Only GET requests leave the browser for the site (any other
 method is stopped before it is sent, and listed in index.tsv), no step may name a login, the Feedback dialog's Send,
-a password field or a CAPTCHA (check_step), and addresses that sign in or write are refused (FORBIDDEN_PATH).
+a password field or a CAPTCHA (check_step), and addresses that sign in or write are refused (FORBIDDEN_PATH). The
+log-in page is only looked at (LOGIN_VIEW: /login.do alone or with why= and target=, where a visitor's Download
+lands); none of its fields or buttons can be named by a step.
+
+Every picture waits for the page (READY_JS: loaded, and a visible h1 or the count line of a search). A picture that
+is nearly all white is taken once more and then marked "blank" in index.tsv. A redirect of the site is answered by
+the guard itself (redirect_target, bounce_page): a browser follows a redirect past the guard, to the public address,
+where Cloudflare asks for a check (the blank pictures after Enter in the header box, 23 Dec 2026).
 tests/unit/test_review_shots_read_only.py guards this; tests/unit/test_review_shots.py tests the pure parts.
 
 Run by .github/workflows/prod-review-shots.yaml (and, to try a branch, by eyetest.yaml with target=production).
@@ -30,7 +38,7 @@ import re
 import sys
 import time
 import xml.etree.ElementTree as ET
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urljoin, urlsplit
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools", "ci"))
@@ -45,6 +53,12 @@ _SEARCH = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=f
 MYSTRIUM_MG = _SEARCH + "&genus=Mystrium&genusSearchType=equals&country=Madagascar"
 CODES = ["CASENT01720%02d" % n for n in range(15, 29)]          # CASENT0172015 .. CASENT0172028
 CODE_SEARCH = _SEARCH + "&resultRank=specimen&specimenCodeSearchType=equals&specimenCode=" + "%0D%0A".join(CODES)
+MYSTRIUM_YT = _SEARCH + "&genus=Mystrium&genusSearchType=equals&country=Mayotte"
+# Only unidentified material: every specimen is a "(indet)", which is never a species (docs/definitions.md).
+INDET_YT = _SEARCH + "&genus=Pheidole&genusSearchType=equals&species=%28indet%29&speciesSearchType=equals&country=Mayotte"
+_FAMILY = _SEARCH + "&familySearchType=equals&resultRank=specimen"
+RED_FLAGS = _FAMILY + "&redFlagOption=exclude&method=MaxiWinkler&methodSearchType=contains&output=list"
+APIS = _FAMILY + "&genus=Apis&genusSearchType=equals&output=list"
 FOUR_NAMES = _SEARCH + "&searchType=equals&name=Mystrium+rogeri%0AMystrium+mysticum%0AMystrium+camillae%0AMystrium+voeltzkowi"
 
 # The fixed set: (key, address, what a visitor should see). Shot for every release.
@@ -55,13 +69,20 @@ FIXED = [
     ("specimen", "/specimen.do?code=casent0172015", "specimen page CASENT0172015: images, data, map"),
     ("country", "/country.do?name=Madagascar", "country page Madagascar: numbers and lists"),
     ("search_specimens", MYSTRIUM_MG + "&resultRank=specimen&output=list", "search Mystrium in Madagascar: Specimens"),
-    ("search_species", MYSTRIUM_MG + "&resultRank=species&output=list", "the same search: Species list"),
+    ("search_species", MYSTRIUM_MG + "&resultRank=species&output=list", "the same search: Species list, with its count line"),
     ("search_images", MYSTRIUM_MG + "&resultRank=specimen&output=viewImages", "the same search: View images"),
-    ("search_map", MYSTRIUM_MG + "&resultRank=specimen&output=mapSpecimen", "the same search: Map"),
+    ("search_map", MYSTRIUM_MG + "&resultRank=specimen&output=mapSpecimen", "the same search: Map, with its count line"),
     ("search_compare", MYSTRIUM_MG + "&resultRank=specimen&output=compareImages", "the same search: Compare images"),
-    ("search_field_guide", MYSTRIUM_MG + "&resultRank=specimen&output=fieldGuide", "the same search: Field guide"),
+    ("search_field_guide", MYSTRIUM_MG + "&resultRank=specimen&output=fieldGuide", "the same search: Field guide, with its count line"),
     ("compare_codes", CODE_SEARCH + "&output=compareImages", "Compare images of 14 pasted codes, in the pasted order"),
     ("map_four_names", FOUR_NAMES + "&resultRank=specimen&output=mapSpecimen", "map of four Mystrium species, one colour each"),
+    # 23 Dec 2026: what the reviewers could not judge from the first sets
+    ("login", "/login.do", "log-in page: no \"Browse\" button; the sentence that an AntWeb account is free"),
+    ("country_small", "/country.do?name=Mayotte", "a small place, Mayotte: its tools, \"View images\" and \"Compare images\""),
+    ("indet_specimens", INDET_YT + "&resultRank=specimen&output=list",
+     "only unidentified material, Pheidole (indet) in Mayotte: Specimens, count line (specimens, no species)"),
+    ("indet_species", INDET_YT + "&resultRank=species&output=list", "the same search: Species list, count line"),
+    ("indet_images", INDET_YT + "&resultRank=specimen&output=viewImages", "the same search: View images, count line"),
 ]
 
 # Other page types: shot when the release changed them or code they use (pages_for_changed), or asked with --only.
@@ -166,10 +187,68 @@ TASKS = [
         {"do": "click", "sel": "#ci_zoom", "name": "zoom_button"},
         {"do": "drag", "sel": "#compare_images .ci_tile img >> nth=0", "from": [0.3, 0.3], "to": [0.6, 0.6], "name": "box_drawn"},
     ]),
-    ("task_view_images_show", "View images: the Show switch, All specimens and back", [
-        {"do": "goto", "path": _SEARCH + "&resultRank=specimen&places=Comoros%0D%0AMayotte&output=viewImages"},
-        {"do": "click", "sel": "#ci_show_all", "name": "all_specimens", "optional": True},
-        {"do": "click", "sel": "#ci_show_one", "name": "one_per_species", "optional": True},
+    ("task_view_images_show", "View images of Mystrium in Madagascar: the Show and From switches", [
+        {"do": "goto", "path": MYSTRIUM_MG + "&resultRank=specimen&output=viewImages", "shot": False},
+        {"do": "click", "sel": "#ci_show_one", "name": "one_all_antweb", "see": "Show: One per species; From: All of AntWeb"},
+        {"do": "click", "sel": "#ci_show_all", "name": "all_all_antweb", "see": "Show: All specimens; From: All of AntWeb"},
+        {"do": "click", "sel": "#ci_from_search", "name": "all_this_search", "see": "Show: All specimens; From: This search"},
+        {"do": "click", "sel": "#ci_show_one", "name": "one_this_search", "see": "Show: One per species; From: This search"},
+    ]),
+    # 23 Dec 2026: what the reviewers could not judge from the first sets
+    ("task_download_visitor", "Download as a visitor", [
+        {"do": "goto", "path": MYSTRIUM_YT + "&resultRank=specimen&output=list", "shot": False},
+        {"do": "click", "sel": "#tb_download", "name": "from_search",
+         "see": "from a search result (Mystrium in Mayotte): the log-in page with \"Please log in to download specimen records. "
+                "An AntWeb account is free.\""},
+        {"do": "goto", "path": "/description.do?genus=mystrium&species=rogeri&rank=species", "shot": False},
+        {"do": "click", "sel": "a[title^='A tab-delimited file of the specimens of this taxon']", "name": "from_species",
+         "see": "from the species page Mystrium rogeri: the same log-in page and sentence"},
+    ]),
+    ("task_filters_more", "All filters", [
+        {"do": "goto", "path": "/filters.do", "shot": False},
+        {"do": "click", "sel": "#af_more summary", "name": "more_open",
+         "see": "More filters opened: the Family field shows \"Formicidae (ants)\""},
+        {"do": "type", "sel": "#af_coll", "text": "fisher", "name": "collector_typed",
+         "see": "\"fisher\" typed under Collected by: the suggestions, a number beside each"},
+        {"do": "wait_for", "sel": "#af_coll_suggest .af_suggest_item", "optional": True},
+    ]),
+    ("task_red_flags", "A search that leaves red-flagged specimens out (ants collected by MaxiWinkler)", [
+        {"do": "goto", "path": RED_FLAGS, "see": "the line \"N red-flagged specimens not shown: show them.\""},
+        {"do": "click", "sel": "#red_flags_show", "name": "shown", "see": "after \"show them\": the red-flagged rows are marked"},
+    ]),
+    ("task_other_families", "A search for ants that finds only another family (genus Apis)", [
+        {"do": "goto", "path": APIS, "see": "\"No ants found. N specimens in other families match: show them.\""},
+        {"do": "click", "sel": "#other_families_link", "name": "shown", "see": "after \"show them\": the specimens of the other family"},
+    ]),
+    ("task_compare_views", "Compare images of Mystrium in Madagascar, view by view; where a species lacks the view, "
+                           "its column says which view stands in (\"Ventral view\", \"Field view\", \"Other view\")", [
+        {"do": "goto", "path": MYSTRIUM_MG + "&resultRank=specimen&output=compareImages", "shot": False},
+        {"do": "wait_for", "sel": "#ci_views button"},
+        {"do": "click", "sel": "#ci_views button:text-is('Head')", "name": "head", "see": "view Head"},
+        {"do": "click", "sel": "#ci_views button:text-is('Profile')", "name": "profile", "see": "view Profile"},
+        {"do": "click", "sel": "#ci_views button:text-is('Dorsal')", "name": "dorsal", "see": "view Dorsal"},
+    ]),
+    # the header's link is behind the menu on a phone: not there is a note
+    ("task_link_header", "The header's \"Advanced search\"", [
+        {"do": "goto", "path": "/", "shot": False},
+        {"do": "click", "sel": ".advanced_search_link a", "name": "clicked", "optional": True, "see": "lands on /filters.do (All filters)"},
+    ]),
+    ("task_link_footer", "The footer's \"Advanced search\"", [
+        {"do": "goto", "path": "/", "shot": False},
+        {"do": "click", "sel": "#footer a:text-is('Advanced search'), footer a:text-is('Advanced search')", "name": "clicked",
+         "see": "lands on /filters.do (All filters)"},
+    ]),
+    ("task_link_tools", "The Tools page's \"advanced search\"", [
+        {"do": "goto", "path": "/tools.do", "shot": False},
+        {"do": "click", "sel": "#overview_data a:text-is('advanced search')", "name": "clicked", "see": "lands on /filters.do (All filters)"},
+    ]),
+    ("task_map_split_dot", "The map of four Mystrium species", [
+        {"do": "goto", "path": FOUR_NAMES + "&resultRank=specimen&output=mapSpecimen", "shot": False},
+        {"do": "wait_map"},
+        {"do": "click_dot", "name": "split_dot", "viewport": True, "see": "one click on a split dot: the popup lists the species of that place"},
+        {"do": "map_view", "lat": -19.0, "lon": 46.8, "zoom": 6, "name": "madagascar", "viewport": True,
+         "see": "zoomed to Madagascar: one dot per locality, split where species share it"},
+        {"do": "wait_map"},
     ]),
 ]
 
@@ -177,16 +256,39 @@ VERBS = {
     "goto": ("path",), "fill": ("sel", "text"), "type": ("sel", "text"), "click": ("sel",), "press": ("key",),
     "select": ("sel", "value"), "drag": ("sel", "from", "to"), "wait_for": (), "scroll_to": ("sel",),
     "hover": ("sel",), "list_options": ("sel",), "wait_map": (),
+    "click_dot": (),                        # one click on the first split dot of the page's map that is in view
+    "map_view": ("lat", "lon", "zoom"),     # the map moved and zoomed there, as dragging and the + button do
 }
 WAITS = ("wait_for", "wait_map")      # no picture of their own: the picture of the step before is taken after them
 # "optional": the control may be missing (a feature not live everywhere): a note and a picture, not a failure.
-STEP_KEYS = {"do", "path", "sel", "text", "key", "value", "from", "to", "ms", "name", "shot", "viewport", "optional"}
+# "see": what this step's picture should show (index.tsv what_to_see: the task's words, then these).
+STEP_KEYS = {"do", "path", "sel", "text", "key", "value", "from", "to", "ms", "name", "shot", "viewport", "optional",
+             "see", "lat", "lon", "zoom"}
 
 # Addresses a review run never opens: they sign in or out, write, upload, or belong to curators and admins.
 FORBIDDEN_PATH = re.compile(
     r"(?i)/(log(in|out)|loginAs|editLogin|curat|admin|upload|feedback|save|delete|remove|edit|create|update|register"
     r"|apiKey|forgot|changePassword|password|util\.do|query\.do|descEdit|recalc|compute|schedule|manager|logMgr)")
 # (may_send lets a GET of a public file through whatever its folder: STATIC_FILE)
+# The log-in page may be looked at: /login.do alone, or with the two parameters of the address a visitor's Download
+# leads to (util.DownloadLogin: why=download, target=<the page to return to>). Any other parameter could sign in.
+LOGIN_VIEW_PATH, LOGIN_VIEW_KEYS = "/login.do", {"why", "target"}
+
+
+def is_login_view(path, query):
+    """Only a look at the log-in page: exactly /login.do, no parameter but why and target."""
+    if path != LOGIN_VIEW_PATH:
+        return False
+    try:
+        pairs = parse_qsl(query or "", keep_blank_values=True, strict_parsing=bool(query))
+    except ValueError:
+        return False
+    return all(k in LOGIN_VIEW_KEYS for k, _ in pairs)
+
+
+def forbidden(path, query):
+    """An address of the site a review run never opens."""
+    return bool(FORBIDDEN_PATH.search(path)) and not STATIC_FILE.search(path) and not is_login_view(path, query)
 # Words no selector or typed text of a step may hold: the Feedback dialog and its Send, sign-in fields, a CAPTCHA.
 FORBIDDEN_STEP = re.compile(r"(?i)feedback|fb_|password|passwd|login|log_in|sign.?in|turnstile|captcha|type=.?file|upload")
 
@@ -195,7 +297,7 @@ def check_path(path):
     """A site path a visitor may open: starts with one slash, names no sign-in or writing address."""
     if not isinstance(path, str) or not path.startswith("/") or path.startswith("//") or re.search(r"[\s\\]", path):
         raise ValueError("not a site path (must start with /): %r" % (path,))
-    if FORBIDDEN_PATH.search(urlsplit(path).path) and not STATIC_FILE.search(urlsplit(path).path):
+    if forbidden(urlsplit(path).path, urlsplit(path).query):
         raise ValueError("a review run never opens this address (sign-in, curator or writing page): %r" % path)
     return path
 
@@ -221,6 +323,11 @@ def check_step(step):
             raise ValueError("a review run never touches this (Feedback, sign-in, CAPTCHA, upload): %r" % (step,))
     if "name" in step and not re.fullmatch(r"[a-z0-9_]{1,40}", str(step["name"])):
         raise ValueError("a step name is lower-case letters, digits and _: %r" % (step,))
+    if "see" in step and not isinstance(step["see"], str):
+        raise ValueError("see is a sentence: %r" % (step,))
+    for f, low, high in (("lat", -90, 90), ("lon", -180, 180), ("zoom", 1, 18)):
+        if f in step and not (isinstance(step[f], (int, float)) and not isinstance(step[f], bool) and low <= step[f] <= high):
+            raise ValueError("%s is a number from %d to %d: %r" % (f, low, high, step))
     for f in ("from", "to"):
         if f in step and not (isinstance(step[f], list) and len(step[f]) == 2 and all(0 <= float(v) <= 1 for v in step[f])):
             raise ValueError("%s is [x, y] as parts of the element's width and height (0 to 1): %r" % (f, step))
@@ -500,13 +607,85 @@ def may_send(method, url, site_hosts):
     on_site = (parts.hostname or "").lower() in site_hosts
     if method.upper() != "GET":
         return "%s request stopped (a review run only reads)" % method.upper()
-    if on_site and FORBIDDEN_PATH.search(parts.path) and not STATIC_FILE.search(parts.path):
+    if on_site and forbidden(parts.path, parts.query):
         return "address not opened (sign-in, curator or writing page)"
     return None
 
 
 HEADER_COMMIT_JS = "() => { const a = document.querySelector('.aw-commit a'); return a ? a.textContent.trim() : ''; }"
 OPTIONS_JS = "(e) => [...e.options].slice(0, 400).map(o => o.textContent.trim()).join(' | ')"
+
+
+# One split dot of the page's map that is in view, away from the map's edge and its controls: where to click.
+# (The dots are painted on a canvas: web/maps/sdk/drawMap.js keeps the split ones in antwebMapSplit.markers.)
+SPLIT_DOT_JS = """() => {
+  const all = ((window.antwebMapSplit || {}).markers || []).filter(m => m._map);
+  for (const m of all) {
+    const map = m._map, p = map.latLngToContainerPoint(m.getLatLng()), size = map.getSize();
+    if (p.x < 70 || p.y < 90 || p.x > size.x - 70 || p.y > size.y - 40) continue;
+    map.getContainer().scrollIntoView({block: 'center'});
+    const r = map.getContainer().getBoundingClientRect();
+    if (r.top + p.y < 0 || r.top + p.y > window.innerHeight) continue;
+    return {x: r.left + p.x, y: r.top + p.y, n: all.length};
+  }
+  return {n: all.length};
+}"""
+MAP_VIEW_JS = """([lat, lon, zoom]) => {
+  const m = ((window.antwebMapSplit || {}).markers || []).find(m => m._map);
+  if (!m) return false;
+  m._map.closePopup();
+  m._map.setView([lat, lon], zoom, {animate: false});
+  m._map.getContainer().scrollIntoView({block: 'center'});
+  return true;
+}"""
+
+# Every picture waits for this: the page is loaded, it is not the guard's own redirect page, and its main heading (or
+# the count line of a search; the home page has no h1: its band of three columns) is seen.
+BOUNCE_MARK = "data-review-redirect"
+READY_JS = """() => {
+  if (document.readyState !== 'complete' || document.documentElement.hasAttribute('%s')) return false;
+  const seen = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e);
+                      return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
+  return [...document.querySelectorAll('h1, #search_summary_text, #home_band')].some(seen);
+}""" % BOUNCE_MARK
+READY_MS = 15000
+BLANK = "blank"           # index.tsv status of a picture that stayed nearly all white
+MAX_REDIRECTS = 5
+
+
+def what_of(what, step):
+    """index.tsv what_to_see of a step's picture: the task's words, then the step's own."""
+    return what + ": " + step["see"] if step.get("see") else what
+
+
+def pictures_of(pages, tasks):
+    """How many pictures a run of these pages and tasks takes (every width)."""
+    n = len(pages)
+    for _, _, steps in tasks:
+        n += len([s for s, _ in groups(steps) if s.get("shot") is not False])
+    return n * len(WIDTHS)
+
+
+def looks_blank(size, width, height):
+    """Is a JPEG of this many bytes and pixels nearly all white? White costs about 0.0065 bytes a pixel at quality 80
+    (8,453 bytes at 1,440 x 900); a header alone adds tens of thousands."""
+    return size <= 0.0066 * width * height + 1500
+
+
+def redirect_target(status, headers, url):
+    """The address a redirect answer leads to (relative ones resolved), else None."""
+    if status not in (301, 302, 303, 307, 308):
+        return None
+    where = next((v for k, v in headers.items() if k.lower() == "location"), "")
+    return urljoin(url, where.strip()) if where and where.strip() else None
+
+
+def bounce_page(url):
+    """The page the guard gives the browser in place of a redirect: it goes to the address itself, as a new request,
+    which passes the guard again (a redirect the browser follows does not)."""
+    safe = json.dumps(url).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+    return ("<!doctype html><html %s><head><meta charset=\"utf-8\"><title>redirect</title></head>"
+            "<body><script>location.replace(%s);</script></body></html>" % (BOUNCE_MARK, safe))
 
 
 class Missing(Exception):
@@ -541,6 +720,7 @@ class Shooter:
         self.site_hosts = {urlsplit(self.base).hostname, "www.antweb.org", "antweb.org", "127.0.0.1", "localhost"}
         self.rows = ["key\twidth\tlabel\tpath\tstatus\tjs_errors\tfile\tstep\tnote\twhat_to_see"]
         self.failed, self.blocked, self.unanswered, self.notes = [], [], [], []
+        self.blank, self.no_heading, self.pixels = [], set(), (0, 0)
 
     # every request of the page passes here
     def guard(self, route):
@@ -564,8 +744,29 @@ class Shooter:
                 headers["Host"] = urlsplit(self.base).netloc
                 headers["X-Forwarded-Proto"] = urlsplit(self.base).scheme
                 headers["X-Forwarded-Host"] = urlsplit(self.base).netloc
-                resp = route.request.frame.page.context.request.get(target, headers=headers, max_redirects=0, timeout=120000)
-                return route.fulfill(response=resp)
+                ctx = route.request.frame.page.context
+                resp = ctx.request.get(target, headers=headers, max_redirects=0, timeout=120000)
+                # A redirect is never handed to the browser: it would follow it by itself, past this guard, to the
+                # public address (Cloudflare's check; the blank pictures after Enter in the header box, 23 Dec 2026).
+                url = req.url
+                for _ in range(MAX_REDIRECTS):
+                    url = redirect_target(resp.status, resp.headers, url)
+                    if not url:
+                        return route.fulfill(response=resp)
+                    reason = may_send("GET", url, self.site_hosts)
+                    if reason:
+                        self.blocked.append("GET %s: %s" % (url[:160], reason))
+                        return route.abort()
+                    if req.is_navigation_request():
+                        # a page: the browser asks for the new address itself (its address bar then shows it)
+                        return route.fulfill(status=200, content_type="text/html; charset=utf-8", body=bounce_page(url))
+                    to = urlsplit(url)
+                    if (to.hostname or "").lower() not in ("www.antweb.org", "antweb.org") and to.netloc != urlsplit(origin).netloc:
+                        return route.fulfill(response=resp)       # a file elsewhere: only a GET, as any other
+                    resp = ctx.request.get(origin.rstrip("/") + to.path + ("?" + to.query if to.query else ""),
+                                           headers=headers, max_redirects=0, timeout=120000)
+                self.unanswered.append("GET %s: more than %d redirects" % (req.url[:160], MAX_REDIRECTS))
+                return route.abort()
             except Exception as e:
                 if "has been closed" not in str(e):       # a picture still loading when its page was closed is no fault
                     self.unanswered.append("GET %s: no answer from %s (%s)" % (req.url[:160], origin, str(e).splitlines()[0][:80]))
@@ -602,17 +803,51 @@ class Shooter:
 
     def _shot(self, pg, name, viewport):
         path = os.path.join(self.out, name)
+        width = pg.viewport_size["width"]
         if viewport:
+            self.pixels = (width, pg.viewport_size["height"])
             pg.screenshot(path=path, type="jpeg", quality=JPEG_QUALITY)
             return "the screen only (not the full page)"
         height = pg.evaluate("() => Math.max(document.documentElement.scrollHeight, document.body ? document.body.scrollHeight : 0)")
-        width = pg.viewport_size["width"]
+        self.pixels = (width, max(min(height, MAX_HEIGHT), pg.viewport_size["height"]))
         if height > MAX_HEIGHT:
             pg.screenshot(path=path, type="jpeg", quality=JPEG_QUALITY, full_page=True,
                           clip={"x": 0, "y": 0, "width": width, "height": MAX_HEIGHT})
             return "cut at %s px of %s px" % (format(MAX_HEIGHT, ","), format(height, ","))
         pg.screenshot(path=path, type="jpeg", quality=JPEG_QUALITY, full_page=True)
         return ""
+
+    def wait_ready(self, pg):
+        """Before every picture: the page is loaded and shows its main heading (READY_JS). Returns a note."""
+        try:
+            where = urlsplit(pg.url).path
+        except Exception:
+            where = ""
+        try:
+            # a page type known to have no heading is not waited for again at length
+            pg.wait_for_function(READY_JS, timeout=2000 if where in self.no_heading else READY_MS)
+            return ""
+        except Exception:
+            self.no_heading.add(where)
+            return "no main heading (h1 or the count line of a search) seen"
+
+    def is_blank(self, name):
+        try:
+            return looks_blank(os.path.getsize(os.path.join(self.out, name)), *self.pixels)
+        except OSError:
+            return False
+
+    def retake_if_blank(self, pg, name, viewport):
+        """A nearly all-white picture is taken once more; still white: ("blank", note), else ("", note)."""
+        if not name or not self.is_blank(name):
+            return "", ""
+        pg.wait_for_timeout(3000)
+        self.settle(pg)
+        self.wait_ready(pg)
+        self.shot(pg, name, viewport)
+        if self.is_blank(name):
+            return "blank", "BLANK PICTURE: nearly all white, also when taken again"
+        return "", "the first picture was nearly all white; taken again"
 
     def row(self, key, width_name, pg, status, errors, name, step, note, what):
         path = ""
@@ -657,6 +892,19 @@ class Shooter:
                 raise Missing(sel)
         if do == "wait_map":
             return "", self.wait_map(pg, required=True)
+        if do == "click_dot":
+            at = pg.evaluate(SPLIT_DOT_JS)
+            if "x" not in at:
+                raise Missing("a split dot in view (the map has %d)" % at["n"])
+            pg.wait_for_timeout(300)
+            pg.mouse.click(at["x"], at["y"])
+            pg.wait_for_timeout(900)
+            return "", "" if pg.locator(".leaflet-popup .antweb_map_split").count() else "the click opened no popup of a split dot"
+        if do == "map_view":
+            if not pg.evaluate(MAP_VIEW_JS, [step["lat"], step["lon"], step["zoom"]]):
+                raise Missing("a map with split dots")
+            pg.wait_for_timeout(800)
+            return "", ""
         if do == "fill":
             el.fill(step["text"], timeout=timeout)
         elif do == "type":
@@ -693,7 +941,12 @@ class Shooter:
             self.settle(pg)
         elif do == "wait_for":
             if sel:
-                pg.wait_for_selector(sel, timeout=timeout)
+                try:
+                    pg.wait_for_selector(sel, timeout=10000 if step.get("optional") else timeout)
+                except Exception:
+                    if not step.get("optional"):
+                        raise
+                    return "", "NOT SEEN after 10 s: %s" % sel
             if step.get("ms"):
                 pg.wait_for_timeout(min(int(step["ms"]), 20000))
         elif do == "list_options":
@@ -724,7 +977,7 @@ class Shooter:
         single = len(todo) == 1
         for n, (step, waits) in enumerate(todo, 1):
             label = step.get("name") or step["do"]
-            said = json.dumps({k: v for k, v in step.items() if k not in ("name", "shot")}, ensure_ascii=False)
+            said = json.dumps({k: v for k, v in step.items() if k not in ("name", "shot", "see")}, ensure_ascii=False)
             name = file_name(key, width_name) if single else file_name(key, width_name, n, label)
             seen, stopped, heard = len(errors), len(self.blocked), len(trouble)
             status, notes, stop, fault = "", [], False, ""
@@ -734,7 +987,9 @@ class Shooter:
                 notes.append(note)
                 for w in waits:
                     notes.append(self.do_step(pg, w)[1])
-                if step["do"] == "goto" and key in MAP_KEYS and not any(w["do"] == "wait_map" for w in waits):
+                if step["do"] == "map_view" and not any(w["do"] == "wait_map" for w in waits):
+                    notes.append(self.wait_map(pg, required=True))
+                elif step["do"] == "goto" and key in MAP_KEYS and not any(w["do"] == "wait_map" for w in waits):
                     notes.append(self.wait_map(pg, required=True))
                 elif step["do"] in ("goto", "click", "press"):
                     notes.append(self.wait_map(pg, required=False))
@@ -762,14 +1017,22 @@ class Shooter:
                 name = ""
             else:
                 try:
-                    notes.append(self.shot(pg, name, viewport=bool(step.get("viewport")) and not fault))
+                    only_screen = bool(step.get("viewport")) and not fault
+                    notes.append(self.wait_ready(pg))
+                    notes.append(self.shot(pg, name, viewport=only_screen))
+                    blank, note = self.retake_if_blank(pg, name, only_screen)
+                    notes.append(note)
+                    if blank:
+                        status = BLANK
+                        self.blank.append(name)
+                        self.failed.append("%s %s step %d (%s): blank picture" % (key, width_name, n, label))
                 except Exception as e:
                     notes.append("NO PICTURE: " + str(e).splitlines()[0][:160])
                     self.failed.append("%s %s step %d (%s): no picture" % (key, width_name, n, label))
                     name = ""
             if fault and trouble[heard:]:
                 notes.append("page said: " + " | ".join(trouble[heard:heard + 6]))
-            self.row(key, width_name, pg, status, errors[seen:], name, said, "; ".join(x for x in notes if x), what)
+            self.row(key, width_name, pg, status, errors[seen:], name, said, "; ".join(x for x in notes if x), what_of(what, step))
             if stop:
                 break
         pg.close()
@@ -829,8 +1092,8 @@ def main(argv=None):
               % (MAX_CHANGED_PAGES, ", ".join(mapped["cut"])), flush=True)
     for f, reason in mapped["unmapped"]:
         print("::warning::No example page for %s: %s. Ask for one with the input extra." % (f, reason), flush=True)
-    print("To shoot: %d pages (%s), %d tasks (%s)" % (len(pages), ", ".join(k for k, _, _ in pages),
-                                                     len(tasks), ", ".join(k for k, _, _ in tasks)), flush=True)
+    print("To shoot: %d pages (%s), %d tasks (%s): %d pictures" % (len(pages), ", ".join(k for k, _, _ in pages),
+          len(tasks), ", ".join(k for k, _, _ in tasks), pictures_of(pages, tasks)), flush=True)
     meta = {
         "label": a.label, "sha": a.sha, "aliases": [x for x in a.alias if x], "scope": scope, "only": a.only, "extra": a.extra,
         "changed_base": a.changed_base, "changed_files": changed,
@@ -890,6 +1153,7 @@ def main(argv=None):
         doubt = "The header shows %s, not the release %s: a later release is live, or the deploy has not arrived." % (end_ or "no commit", a.sha[:7])
     meta["doubt"] = doubt
     meta["failed"] = s.failed
+    meta["blank"] = s.blank
     meta["notes"] = s.notes
     meta["stopped_requests"] = s.blocked[:200]
     meta["unanswered_requests"] = s.unanswered[:200]

@@ -136,7 +136,7 @@ class Tasks(unittest.TestCase):
         for method in ("POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"):
             self.assertIn("stopped", sr.may_send(method, "https://www.antweb.org/advancedSearch.do", site))
             self.assertIn("stopped", sr.may_send(method, "https://elsewhere.example/collect", site))
-        for path in ("/login.do", "/logout.do", "/feedback.do", "/curate.do", "/upload.do", "/util.do?action=x", "/editGeolocale.do"):
+        for path in ("/login.do?userName=a", "/logout.do", "/feedback.do", "/curate.do", "/upload.do", "/util.do?action=x", "/editGeolocale.do"):
             self.assertIsNotNone(sr.may_send("GET", "https://www.antweb.org" + path, site), path)
 
     def test_public_files_under_web_are_loaded(self):
@@ -146,7 +146,7 @@ class Tasks(unittest.TestCase):
                      "/web/curator/1/a.PNG", "/web/upload/x.js", "/fonts/login.woff2"):
             self.assertIsNone(sr.may_send("GET", "https://www.antweb.org" + path, site), path)
             self.assertIsNotNone(sr.may_send("POST", "https://www.antweb.org" + path, site), path)
-        for path in ("/curate.do", "/web/curator/67/", "/login.do?target=x.jpg", "/upload.do", "/curatorFiles.do", "/adminAlert.do"):
+        for path in ("/curate.do", "/web/curator/67/", "/login.do?userName=x.jpg", "/upload.do", "/curatorFiles.do", "/adminAlert.do"):
             self.assertIsNotNone(sr.may_send("GET", "https://www.antweb.org" + path, site), path)
 
     def test_map_hosts_are_named_and_allowed(self):
