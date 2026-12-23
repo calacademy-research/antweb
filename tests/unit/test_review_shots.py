@@ -107,7 +107,10 @@ class Tasks(unittest.TestCase):
                 sr.check_step(s)
 
     def test_a_step_cannot_sign_in_send_feedback_or_touch_a_captcha(self):
-        for bad in ({"do": "goto", "path": "/login.do"},
+        for bad in ({"do": "goto", "path": "/login.do?userName=x"},
+                    {"do": "goto", "path": "/login.do?why=download&value=Login"},
+                    {"do": "goto", "path": "/loginAs.do"},
+                    {"do": "goto", "path": "/login.do/x"},
                     {"do": "goto", "path": "/curate.do"},
                     {"do": "goto", "path": "https://example.org/"},
                     {"do": "goto", "path": "//example.org/"},
@@ -173,8 +176,6 @@ class Tasks(unittest.TestCase):
         self.assertTrue(sr.missing_is_a_note({"do": "click", "sel": "#x", "optional": True}, "after"))
         self.assertTrue(sr.missing_is_a_note({"do": "click", "sel": "#x"}, "before"))
         self.assertFalse(sr.missing_is_a_note({"do": "click", "sel": "#x"}, "after"))
-        show = dict((k, st) for k, _, st in sr.TASKS)["task_view_images_show"]
-        self.assertTrue(all(s.get("optional") for s in show if s["do"] == "click"))
         self.assertIn("CONTROL NOT PRESENT", SRC)
         # notes alone leave the run green: only failures set the exit code
         self.assertIn("return 1 if s.failed else 0", SRC)
@@ -205,9 +206,192 @@ class Tasks(unittest.TestCase):
         # one bare list of steps is one task
         pages, tasks = sr.parse_extra('[{"do": "goto", "path": "/"}, {"do": "click", "sel": "#x"}]')
         self.assertEqual((pages, len(tasks), len(tasks[0][2])), ([], 1, 2))
-        for bad in ('not json', '["/login.do"]', '[[{"do": "click", "sel": "#x"}]]', '[[{"do": "goto", "path": "/"}, {"do": "click", "sel": "#fb_send"}]]', '[5]'):
+        for bad in ('not json', '["/login.do?password=x"]', '["/logout.do"]', '[[{"do": "click", "sel": "#x"}]]', '[[{"do": "goto", "path": "/"}, {"do": "click", "sel": "#fb_send"}]]', '[5]'):
             with self.assertRaises(ValueError, msg=bad):
                 sr.parse_extra(bad)
+
+
+class Widened(unittest.TestCase):
+    """23 Dec 2026: the reviewers could not judge the log-in page, Download as a visitor, the Family field, a red-flag
+    search, another family, a fallback view, the Advanced search links, a split dot, the Show and From switches, the
+    count lines and a search with only unidentified material: the set shows them now."""
+
+    def setUp(self):
+        self.pages = dict((k, (p, w)) for k, p, w in sr.PAGES)
+        self.tasks = dict((k, (w, st)) for k, w, st in sr.TASKS)
+        self.fixed = [k for k, _, _ in sr.FIXED]
+
+    def sels(self, key):
+        return [s.get("sel") for s in self.tasks[key][1] if s["do"] in ("click", "type", "fill")]
+
+    def test_the_log_in_page_is_looked_at_and_nothing_else_of_it(self):
+        self.assertIn("login", self.fixed)
+        path, what = self.pages["login"]
+        self.assertEqual(path, "/login.do")
+        self.assertIn("Browse", what)
+        self.assertIn("free", what)
+        site = {"www.antweb.org"}
+        for ok in ("/login.do", "/login.do?why=download", "/login.do?why=download&target=%2FadvancedSearch.do%3Fgenus%3DMystrium"):
+            sr.check_path(ok)
+            self.assertIsNone(sr.may_send("GET", "https://www.antweb.org" + ok, site), ok)
+        for bad in ("/login.do?userName=a&password=b", "/login.do?value=Login", "/login.do?why=download&userName=a",
+                    "/loginAs.do", "/logout.do", "/login.do;jsessionid=1", "/x/login.do", "/Login.do?userName=a"):
+            self.assertIsNotNone(sr.may_send("GET", "https://www.antweb.org" + bad, site), bad)
+            with self.assertRaises(ValueError, msg=bad):
+                sr.check_path(bad)
+        self.assertIn("stopped", sr.may_send("POST", "https://www.antweb.org/login.do", site))
+        # no step of any task names a field or a button of that page
+        for key, (_, steps) in self.tasks.items():
+            for s in steps:
+                self.assertIsNone(sr.FORBIDDEN_STEP.search(str(s.get("sel", "")) + str(s.get("text", ""))), key)
+
+    def test_download_as_a_visitor_from_a_search_and_from_a_species_page(self):
+        what, steps = self.tasks["task_download_visitor"]
+        self.assertIn("Please log in to download specimen records. An AntWeb account is free.", what + " ".join(s.get("see", "") for s in steps))
+        gotos = [s["path"] for s in steps if s["do"] == "goto"]
+        self.assertEqual(len(gotos), 2)
+        self.assertIn("genus=Mystrium", gotos[0])
+        self.assertIn("country=Mayotte", gotos[0])
+        self.assertIn("output=list", gotos[0])
+        self.assertIn("/description.do?", gotos[1])
+        self.assertIn("#tb_download", self.sels("task_download_visitor"))
+        self.assertEqual(len([s for s in steps if s["do"] == "click"]), 2)
+
+    def test_more_filters_open_and_the_collector_suggestions(self):
+        _, steps = self.tasks["task_filters_more"]
+        self.assertEqual(steps[0]["path"], "/filters.do")
+        self.assertIn("#af_more summary", self.sels("task_filters_more"))
+        typed = [s for s in steps if s["do"] == "type"]
+        self.assertEqual([(s["sel"], s["text"]) for s in typed], [("#af_coll", "fisher")])
+        self.assertIn("Formicidae (ants)", " ".join(s.get("see", "") for s in steps))
+
+    def test_red_flagged_left_out_and_shown(self):
+        _, steps = self.tasks["task_red_flags"]
+        self.assertEqual(steps[0]["path"], "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
+                         "&familySearchType=equals&resultRank=specimen&redFlagOption=exclude&method=MaxiWinkler"
+                         "&methodSearchType=contains&output=list")
+        self.assertEqual(self.sels("task_red_flags"), ["#red_flags_show"])
+
+    def test_another_family_is_offered(self):
+        _, steps = self.tasks["task_other_families"]
+        self.assertIn("genus=Apis", steps[0]["path"])
+        self.assertIn("family=formicidae", steps[0]["path"])
+        self.assertEqual(self.sels("task_other_families"), ["#other_families_link"])
+
+    def test_compare_images_in_each_view(self):
+        _, steps = self.tasks["task_compare_views"]
+        self.assertIn("genus=Mystrium", steps[0]["path"])
+        self.assertIn("country=Madagascar", steps[0]["path"])
+        self.assertIn("output=compareImages", steps[0]["path"])
+        self.assertEqual([s["name"] for s in steps if s["do"] == "click"], ["head", "profile", "dorsal"])
+
+    def test_the_advanced_search_links_and_a_small_place(self):
+        for key in ("task_link_header", "task_link_footer", "task_link_tools"):
+            _, steps = self.tasks[key]
+            self.assertEqual(steps[-1]["do"], "click", key)
+            self.assertIn("/filters.do", steps[-1]["see"], key)
+        self.assertIn("country_small", self.fixed)
+        self.assertEqual(self.pages["country_small"][0], "/country.do?name=Mayotte")
+        self.assertIn("Compare images", self.pages["country_small"][1])
+
+    def test_one_click_on_a_split_dot_and_the_map_on_madagascar(self):
+        _, steps = self.tasks["task_map_split_dot"]
+        self.assertEqual(steps[0]["path"], dict((k, p) for k, p, _ in sr.FIXED)["map_four_names"])
+        self.assertEqual([s["do"] for s in steps].count("click_dot"), 1)
+        view = [s for s in steps if s["do"] == "map_view"]
+        self.assertEqual(len(view), 1)
+        self.assertTrue(-26 < view[0]["lat"] < -11 and 43 < view[0]["lon"] < 51)
+        for bad in ({"do": "map_view", "lat": 95, "lon": 0, "zoom": 5}, {"do": "map_view", "lat": 0, "lon": 0},
+                    {"do": "map_view", "lat": "x", "lon": 0, "zoom": 5}, {"do": "map_view", "lat": 0, "lon": 0, "zoom": 40}):
+            with self.assertRaises(ValueError, msg=str(bad)):
+                sr.check_step(bad)
+        self.assertIn("antwebMapSplit", SRC)
+
+    def test_the_show_and_from_switches_four_pictures(self):
+        _, steps = self.tasks["task_view_images_show"]
+        self.assertIn("output=viewImages", steps[0]["path"])
+        self.assertIn("country=Madagascar", steps[0]["path"])
+        clicks = [s for s in steps if s["do"] == "click"]
+        self.assertEqual([s["sel"] for s in clicks], ["#ci_show_one", "#ci_show_all", "#ci_from_search", "#ci_show_one"])
+        self.assertEqual(len([s for s in steps if s.get("shot") is not False]), 4)
+
+    def test_the_count_lines_and_only_unidentified_material(self):
+        for key in ("search_species", "search_map", "search_field_guide"):
+            self.assertIn("count line", self.pages[key][1], key)
+        for key, output in (("indet_specimens", "resultRank=specimen&output=list"), ("indet_species", "resultRank=species&output=list"),
+                            ("indet_images", "output=viewImages")):
+            self.assertIn(key, self.fixed)
+            path = self.pages[key][0]
+            self.assertIn("genus=Pheidole", path)
+            self.assertIn("species=%28indet%29", path)
+            self.assertIn("country=Mayotte", path)
+            self.assertIn(output, path)
+
+    def test_every_picture_says_what_to_see(self):
+        self.assertIn("see", sr.STEP_KEYS)
+        self.assertEqual(sr.what_of("the task", {"do": "click", "sel": "#a", "see": "the page"}), "the task: the page")
+        self.assertEqual(sr.what_of("the task", {"do": "click", "sel": "#a"}), "the task")
+        with self.assertRaises(ValueError):
+            sr.check_step({"do": "click", "sel": "#a", "see": 5})
+
+    def test_a_run_stays_under_220_pictures(self):
+        self.assertLessEqual(sr.pictures_of(sr.FIXED, sr.TASKS), sr.pictures_of(sr.PAGES, sr.TASKS))
+        self.assertLessEqual(sr.pictures_of(sr.PAGES, sr.TASKS), 220)
+        self.assertEqual(sr.pictures_of([("a", "/", "x")], [("t", "x", [{"do": "goto", "path": "/", "shot": False}, {"do": "wait_map"},
+                                                                         {"do": "click", "sel": "#a"}])]), 4)
+
+
+class EnterAndBlank(unittest.TestCase):
+    """The pictures after Enter in the header box were blank (23 Dec 2026): the server answered with a redirect, the
+    browser followed it by itself, past the guard, to the public address, where Cloudflare asked for a check."""
+
+    def test_a_redirect_is_never_handed_to_the_browser(self):
+        self.assertEqual(sr.redirect_target(302, {"location": "https://www.antweb.org/country.do?name=Madagascar"},
+                                            "https://www.antweb.org/place.do?placeName=Madagascar"),
+                         "https://www.antweb.org/country.do?name=Madagascar")
+        self.assertEqual(sr.redirect_target(301, {"Location": "description.do?genus=mystrium&rank=genus"},
+                                            "https://www.antweb.org/description.do?taxonName=Mystrium"),
+                         "https://www.antweb.org/description.do?genus=mystrium&rank=genus")
+        self.assertEqual(sr.redirect_target(303, {"location": "/a.do"}, "https://www.antweb.org/x/y.do"), "https://www.antweb.org/a.do")
+        self.assertIsNone(sr.redirect_target(200, {"location": "/a.do"}, "https://www.antweb.org/"))
+        self.assertIsNone(sr.redirect_target(302, {}, "https://www.antweb.org/"))
+        self.assertIsNone(sr.redirect_target(304, {"location": "/a.do"}, "https://www.antweb.org/"))
+        page = sr.bounce_page("https://www.antweb.org/country.do?name=Mada\"gascar</script>&x=1")
+        self.assertIn("location.replace(", page)
+        self.assertIn(sr.BOUNCE_MARK, page)
+        self.assertNotIn("</script>&", page)
+        self.assertNotIn('Mada"gascar', page)
+        # wired in: the guard answers a redirect itself, and never follows more than a few
+        guard = SRC.split("def guard(self, route):", 1)[1].split("\n    def settle", 1)[0]
+        self.assertIn("redirect_target(", guard)
+        self.assertIn("bounce_page(", guard)
+        self.assertIn("is_navigation_request()", guard)
+        self.assertIn("may_send(", guard.split("redirect_target(", 1)[1])
+        self.assertIn("MAX_REDIRECTS", guard)
+
+    def test_every_picture_waits_for_the_page_and_its_heading(self):
+        self.assertIn("document.readyState", sr.READY_JS)
+        self.assertIn("h1, #search_summary_text", sr.READY_JS)
+        self.assertIn(sr.BOUNCE_MARK, sr.READY_JS)
+        run = SRC.split("def run_steps(", 1)[1].split("\n    def header_commit", 1)[0]
+        self.assertLess(run.index("self.wait_ready(pg"), run.index("self.shot(pg, name"))
+
+    def test_a_blank_picture_is_retaken_once_and_then_marked(self):
+        # the two blank pictures of 23 Dec: 8,453 bytes at 1,440 x 900 and 2,745 bytes at 390 x 844
+        self.assertTrue(sr.looks_blank(8453, 1440, 900))
+        self.assertTrue(sr.looks_blank(2745, 390, 844))
+        self.assertTrue(sr.looks_blank(0, 1440, 900))
+        # the smallest real pictures of that run, and a tall page that is mostly white
+        self.assertFalse(sr.looks_blank(63934, 390, 2400))
+        self.assertFalse(sr.looks_blank(77678, 1440, 900))
+        self.assertFalse(sr.looks_blank(160000, 1440, 12000))
+        run = SRC.split("def run_steps(", 1)[1].split("\n    def header_commit", 1)[0]
+        self.assertEqual(run.count("self.retake_if_blank("), 1)
+        retake = SRC.split("def retake_if_blank(", 1)[1].split("\n    def ", 1)[0]
+        self.assertEqual(retake.count("self.shot("), 1)
+        self.assertIn('"blank"', retake)
+        self.assertEqual(sr.BLANK, "blank")
+        self.assertIn('meta["blank"]', SRC)
 
 
 class Changed(unittest.TestCase):

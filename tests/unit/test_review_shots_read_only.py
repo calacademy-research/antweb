@@ -77,11 +77,16 @@ def problems():
     for method in ("POST", "PUT", "DELETE", "PATCH"):
         if m.may_send(method, "https://www.antweb.org/advancedSearch.do", site) is None:
             out.append(f"{SHOOT}: may_send lets a {method} through")
-    for path in ("/login.do", "/logout.do", "/feedback.do", "/curate.do", "/upload.do"):
+    # The log-in page may be LOOKED AT (23 Dec 2026: a visitor who clicks Download lands there, and the reviewers
+    # check its words): /login.do alone or with why= and target=. Any other parameter could sign in: refused.
+    for path in ("/login.do?userName=a&password=b", "/login.do?value=Login", "/login.do?why=download&userName=a", "/loginAs.do",
+                 "/login.do;jsessionid=1", "/logout.do", "/feedback.do", "/curate.do", "/upload.do"):
         if m.may_send("GET", "https://www.antweb.org" + path, site) is None:
             out.append(f"{SHOOT}: may_send opens {path}")
+    if m.may_send("POST", "https://www.antweb.org/login.do", site) is None:
+        out.append(f"{SHOOT}: may_send lets a POST to the log-in page through")
     for key, path, _ in m.PAGES:
-        if re.search(STEP_WORDS, path):
+        if re.search(STEP_WORDS, path) and path != "/login.do":
             out.append(f"{SHOOT}: page {key} opens {path}")
     for key, _, steps in m.TASKS:
         for s in steps:
@@ -90,9 +95,10 @@ def problems():
             except ValueError as e:
                 out.append(f"{SHOOT}: task {key}: {e}")
             for field in ("path", "sel", "text", "value"):
-                if re.search(STEP_WORDS, str(s.get(field, ""))):
+                if re.search(STEP_WORDS, str(s.get(field, ""))) and not (field == "path" and s[field] == "/login.do"):
                     out.append(f"{SHOOT}: task {key} step {s} names a sign-in, Feedback or a writing page")
-    for step in ({"do": "click", "sel": "#feedback_send"}, {"do": "goto", "path": "/login.do"},
+    for step in ({"do": "click", "sel": "#feedback_send"}, {"do": "goto", "path": "/login.do?userName=a"},
+                 {"do": "click", "sel": "#download_data_login"}, {"do": "fill", "sel": "#userName", "text": "login name"},
                  {"do": "fill", "sel": "input[type=password]", "text": "x"}, {"do": "click", "sel": ".cf-turnstile"}):
         try:
             m.check_step(step)
