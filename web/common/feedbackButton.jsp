@@ -11,7 +11,7 @@
 #fb_dialog h2 { margin: 0 0 10px; font-size: 18px; }
 #fb_dialog fieldset { border: 0; padding: 0; margin: 0 0 10px; display: flex; gap: 16px; }
 #fb_dialog label.fb_block { display: block; margin: 8px 0 2px; font-size: 14px; }
-#fb_dialog textarea, #fb_dialog input[type=email] { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; padding: 6px; }
+#fb_dialog textarea, #fb_dialog input[type=email] { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; padding: 6px; border: 1px solid #9aa6b2; border-radius: 4px; background: #fff; min-height: 34px; }
 #fb_dialog .fb_actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 12px; }
 #fb_dialog .fb_actions button { font: inherit; padding: 7px 14px; border-radius: 5px; border: 1px solid #556b83; background: #fff; cursor: pointer; }
 #fb_dialog .fb_actions button[type=submit] { background: #556b83; color: #fff; }
