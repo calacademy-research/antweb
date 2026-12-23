@@ -43,7 +43,7 @@ public final class DownloadLogin {
     public static final String WHY_PARAM = "why";
     public static final String WHY = "download";
 
-    /** A login with an account: not a visitor, and not the login without an id of "Browse" (LoginMgr.getAnonLogin). */
+    /** A login with an account: not a visitor,, and not a login without an id (the old "Browse" login, removed 23 Dec 2026). */
     public static boolean hasAccount(Login login) {
         if (login == null) return false;
         if (login.getId() <= 0) return false;

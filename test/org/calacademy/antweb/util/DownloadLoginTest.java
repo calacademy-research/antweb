@@ -40,7 +40,7 @@ public class DownloadLoginTest extends TestCase {
         assertFalse("a visitor", DownloadLogin.hasAccount(null));
         assertTrue(DownloadLogin.hasAccount(login(22, "jdoe", false)));
         assertTrue(DownloadLogin.hasAccount(login(1, "admin", true)));
-        // "Browse" on the log-in page gives a login without an account (LoginMgr.getAnonLogin): still a visitor
+        // a login without an account (the old "Browse" login, removed 23 Dec 2026; one kept in an open session): a visitor
         assertFalse(DownloadLogin.hasAccount(login(0, "Anonymous", false)));
         assertFalse(DownloadLogin.hasAccount(login(0, "", false)));
         assertFalse(DownloadLogin.hasAccount(login(5, "Anonymous", false)));

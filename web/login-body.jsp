@@ -2,7 +2,7 @@
      why=download, the sentence of a specimen download (util.DownloadLogin, 23 Dec 2026), and the form
      posted to login.do on the secure domain (form token, hidden target from the LoginForm, the request attribute
      loginTarget or this page; userName, password, Keep me logged in; Login, Create Account with the Turnstile check
-     when enabled, and anonymous access), then Forgot your password? (forgotPassword.do). Docs:
+     when enabled; a sentence that an account is free), then Forgot your password? (forgotPassword.do). Docs:
      docs/flows/email-and-password-reset.md. Tests: tests/e2e/test_login_needed.py, test_curator.py,
      test_password_reset_pages.py::test_login_page_links_forgot_password. --%><%@ page errorPage = "error.jsp" %>
 <%@ taglib uri="/WEB-INF/struts-bean.tld" prefix="bean" %>
@@ -82,7 +82,7 @@ if (loginWhy != null) out.println("<input type=\"hidden\" name=\"" + DownloadLog
 
 <p align="center"><input border="0" name="value" type="submit" class="tool_label" style="float:none;" value="Login">
 
-<input border="0" type="submit" name="value" class="tool_label" style="float:none;" value="Create Account">
+<input border="0" type="submit" name="value" id="create_account" class="tool_label" style="float:none;" value="Create Account">
 </p>
 <% if (Turnstile.isEnabled()) { %>
 <!-- Bot check for Create Account (Cloudflare Turnstile); not needed to log in. -->
@@ -91,7 +91,9 @@ if (loginWhy != null) out.println("<input type=\"hidden\" name=\"" + DownloadLog
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 <% } %>
 
-<br><br><br><br>To access full AntWeb functionality anonymously: <input border="0" type="submit" name="value" class="tool_label" style="float:none;" value="Browse">  
+<%-- No "Browse" (a login without an account) since 23 Dec 2026, Brian Fisher. An account is made on this page:
+     Create Account above (LoginAction.createAccount). --%>
+<p id="account_is_free">An AntWeb account is free: enter a user name and a password above and press <a href="#create_account">Create Account</a>.</p>
 
 <script language="JavaScript">
 document.loginForm.userName.focus();
