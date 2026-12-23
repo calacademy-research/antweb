@@ -237,6 +237,7 @@ unused and backup is a search of the code for SQL that names the table (2026-10-
 | `specimen_name_update` | [8](#specimen_name_update) | in use (2026-10-20) |
 | `distribution_outlier` | [8](#distribution_outlier) | in use (2026-12-16) |
 | `distribution_outlier_answer` | [8](#distribution_outlier_answer) | in use (2026-12-17) |
+| `distribution_outlier_flagged` | [8](#distribution_outlier_flagged) | in use (2026-12-23) |
 | `outlier_setting` | [8](#outlier_setting) | in use (2026-12-22) |
 | `genus_concept_rule` | [8](#genus_concept_rule) | in use (2026-11-03) |
 | `background_job` | [8](#background_job) | in use (2026-10-20) |
@@ -301,7 +302,7 @@ first deletes the group's specimens (`specimen.access_group`), then inserts the 
 | `previous_determinations` | earlier identifications, newest first, separated by ` \| ` (TaxonWorks upload; `db/upgrade/8.110`) |
 | `adm1_verbatim` | the state the curator uploaded, kept when the coordinates give another one (Places from coordinates, decided 2026-11-16: the derived state goes into `adm1`); empty until the apply mode of the daily place step (`db/upgrade/9.4.0/2026-11-16-place-update.sql`) |
 | `taxonworks_co_id` | TaxonWorks collection object id (CAS nightly upload) |
-| `flag`, `issue` | upload checks (red flag and its reason); the answer "wrong" on `possibleOutliers.do` (`OutlierReviewDb.flagWrong`; set again after each upload of the group, `OutlierReviewDb.reapplyWrong`, until the name or place is corrected or the answer is reopened) |
+| `flag`, `issue` | upload checks (red flag and its reason); the answer "wrong" on `possibleOutliers.do` (`OutlierReviewDb.flagWrong`, only on a specimen that has no flag and no issue yet; set again after each upload of the group, `OutlierReviewDb.reapplyWrong`, until the name or place is corrected or the answer is reopened; which specimens: [`distribution_outlier_flagged`](#distribution_outlier_flagged)) |
 | `other` | every uploaded column AntWeb has no column for (longtext) |
 | `line_num`, `backup_file_name` | where the row came from in the uploaded file |
 
@@ -1336,11 +1337,14 @@ wrong; `unsure`: looked at, stays open), `note` (up to 500 characters), `login_i
 place checked against `distribution_outlier` (for a curator: a row of the curator's group within the shown limit) and
 only while the place is open (no answer, or `unsure`): an answer `correct` or `wrong` is changed through Reopen only,
 also by an administrator. The answer `wrong` also
-red-flags every specimen of that species at that place, of every upload group (`specimen.flag` = red, the reason
-with who and when in `specimen.issue`; `OutlierReviewDb.flagWrong`). An upload writes the group's specimens anew
+red-flags every specimen of that species at that place, of every upload group, that has no flag and no issue text
+of its own (`specimen.flag` = red, the reason with who and when in `specimen.issue`; `OutlierReviewDb.flagWrong`;
+a specimen with an earlier flag or issue is left as it is and counted in the page's sentence), and records each in
+[`distribution_outlier_flagged`](#distribution_outlier_flagged). An upload writes the group's specimens anew
 without the flag, so each upload sets it again for every answer `wrong` (`SpecimenUpload.importSpecimens` calls
 `OutlierReviewDb.reapplyWrong`); a specimen whose name or place was corrected no longer matches and stays
-unflagged. Reopen (administrators; `OutlierReviewDb.reopen`) deletes the answer and takes away the flags it set.
+unflagged. Reopen (administrators; `OutlierReviewDb.reopen`) deletes the answer and takes away the flags it set:
+exactly the recorded specimens.
 Created by the application when the first answer is saved
 (`OutlierAnswerDb.ensureSchema`, called by `save` only; a read creates nothing, and while the table is missing every
 proposal is open); record and undo in `db/upgrade/9.6.0/2026-12-17-distribution-outlier-answer.sql`. A table in the
@@ -1354,6 +1358,30 @@ answer, or "not sure"); `OutlierReviewDb` (the answer of each row, and the choic
 `possibleOutliers.do`).
 
 **Status.** In use (2026-12-17).
+
+### `distribution_outlier_flagged`
+
+**Purpose.** Which specimens an answer "wrong" on `possibleOutliers.do` red-flagged, so that Reopen takes away
+exactly those flags and no other (Brian Fisher, 2026-12-23: an earlier flag or issue of a specimen is kept).
+
+**Key.** `code` (specimen.code).
+
+**Key columns.** `taxon_name`, `place` (the answer: the key of
+[`distribution_outlier_answer`](#distribution_outlier_answer)), `issue` (the reason written to `specimen.issue`),
+`flagged` (when).
+
+**Written by.** `OutlierReviewDb.answer` for "wrong" and `OutlierReviewDb.reapplyWrong` after an upload of the
+group (`SpecimenUpload.importSpecimens`): one row for each specimen whose flag was set, the row of a specimen
+flagged again replaced. `OutlierReviewDb.reopen` clears `flag` and `issue` of the answer's recorded specimens, each
+only while its flag is red and its issue still is the recorded text, and deletes the rows. Created by the
+application when the first answer "wrong" is saved (`OutlierReviewDb.ensureFlagged`); never in an upload, which runs
+in a transaction: while the table is missing the upload step flags nothing and writes one log line. Record and undo
+in `db/upgrade/9.6.0/2026-12-23-distribution-outlier-flagged.sql`.
+
+**Read by.** `OutlierReviewDb.reopen`; `OutlierReviewDb.answered` (how many specimens an answer flags now, on the
+list "Answered places" of `possibleOutliers.do`).
+
+**Status.** In use (2026-12-23).
 
 ### `outlier_setting`
 

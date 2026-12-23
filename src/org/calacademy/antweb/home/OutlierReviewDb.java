@@ -35,7 +35,8 @@ import org.apache.commons.logging.LogFactory;
  * species is on the project's list, proj_taxon: a project is a list of names, not of specimens), one species, and a
  * minimum distance. Every value is a statement parameter; the action keeps a value only when options() holds it.
  *
- * "Wrong identification or place" (flagWrong): besides the answer, every specimen of that species at that place is
+ * "Wrong identification or place" (flagWrong): besides the answer, every specimen of that species at that place that
+ * has no flag and no issue text of its own (Brian Fisher, 2026-12-23: an earlier flag or issue is kept) is
  * red-flagged, of every upload group (Brian Fisher, 2026-12-17: "if a place is evaluated for a species, it should
  * apply to all the specimens at the place"), also one uploaded since the count: specimen.flag = 'red', the reason in
  * specimen.issue as ISSUE's text with who and when, so they leave searches, counts and maps like every red-flagged
@@ -48,7 +49,8 @@ import org.apache.commons.logging.LogFactory;
  * upload, under another name or at another place, no longer matches and stays unflagged: that is the way out.
  *
  * Reopen (administrators, reopen): the answer is deleted, the place is open again, and for an answer "wrong" the red
- * flags that answer set (issue starting with ISSUE) are taken away; a flag with another reason stays.
+ * flags that answer set are taken away: exactly the specimens recorded in table distribution_outlier_flagged (one row
+ * for each specimen flagged at the answer or again after an upload), where the reason still is the one written.
  *
  * Reads create no table: while the answer table is missing every proposal is open. The same while it has the shape
  * of part 1 (OutlierAnswerDb.oldShape): an empty one is made anew at the first answer, one with rows is left alone
@@ -389,15 +391,62 @@ public class OutlierReviewDb {
         return head + name + tail;
     }
 
+    // ------------------------------------------------------------------------------------------- the flags of "wrong"
+
     /**
-     * The codes of the specimens of the species at the place (OutlierDb.placeKey of the specimen's coordinates, 0, 0
-     * or a missing one counting as none, else its country), of the group (0: every group), red-flagged or not as asked.
+     * Table distribution_outlier_flagged: one row for each specimen an answer "wrong" red-flagged (at the answer, or
+     * again after an upload), with the answer's species and place, the reason written to specimen.issue and when.
+     * Reopen clears exactly these specimens, where the reason still is the one written.
      */
-    private List<String> codesAt(String taxonName, String place, int groupId, boolean redFlagged) throws SQLException {
-        List<String> codes = new ArrayList<>();
-        try (PreparedStatement stmt = connection.prepareStatement("select s.code, s.decimal_latitude, s.decimal_longitude, s.country from specimen s"
-                + " where s.taxon_name = ?" + (groupId > 0 ? " and s.access_group = ?" : "")
-                + " and " + (redFlagged ? SpecimenDb.redFlagged("s") : SpecimenDb.notRedFlagged("s")) + " order by s.code")) {
+    public static String createFlagged(String charset, String collation) {
+        return "CREATE TABLE IF NOT EXISTS " + FLAGGED + " ("
+            + " code varchar(128) NOT NULL,"
+            + " taxon_name varchar(128) NOT NULL,"
+            + " place varchar(" + OutlierDb.PLACE_MAX + ") NOT NULL,"
+            + " issue varchar(" + ISSUE_MAX + ") NOT NULL,"
+            + " flagged datetime NOT NULL,"
+            + " PRIMARY KEY (code),"
+            + " KEY distribution_outlier_flagged_place (taxon_name, place)"
+            + ") ENGINE=InnoDB" + PlaceGenusCurationDb.defaults(charset, collation);
+    }
+
+    public boolean flaggedTableExists() throws SQLException {
+        return LicenseUpdateDb.tableExists(connection, FLAGGED);
+    }
+
+    /**
+     * Creates distribution_outlier_flagged when missing (only then: CREATE TABLE commits the caller's transaction), in
+     * taxon_name's collation. Called when an answer "wrong" is saved on the page, never in an upload.
+     */
+    public void ensureFlagged() throws SQLException {
+        if (flaggedTableExists()) return;
+        String charset = null;
+        String collation = null;
+        try (Statement stmt = connection.createStatement()) {
+            try (ResultSet r = stmt.executeQuery("select character_set_name, collation_name from information_schema.columns"
+                    + " where table_schema = database() and table_name = 'taxon' and column_name = 'taxon_name'")) {
+                if (r.next()) { charset = r.getString(1); collation = r.getString(2); }
+            }
+            stmt.executeUpdate(createFlagged(charset, collation));
+        }
+    }
+
+    private static boolean blank(String s) {
+        return s == null || s.trim().isEmpty();
+    }
+
+    /**
+     * Red-flags the specimens of the species at the place (OutlierDb.placeKey of the specimen's coordinates, 0, 0 or
+     * a missing one counting as none, else its country), of the group (0: every group), that have no flag and no
+     * issue text, and records each in distribution_outlier_flagged (which must exist). A specimen that has a flag or
+     * an issue of its own is not touched (Brian Fisher, 2026-12-23) and counted as left; one this tool flagged before
+     * is neither. Returns {flagged, left as it is}.
+     */
+    private int[] flagAt(String taxonName, String place, int groupId, String issue) throws SQLException {
+        List<String> free = new ArrayList<>();
+        int left = 0;
+        try (PreparedStatement stmt = connection.prepareStatement("select s.code, s.decimal_latitude, s.decimal_longitude, s.country,"
+                + " s.flag, s.issue from specimen s where s.taxon_name = ?" + (groupId > 0 ? " and s.access_group = ?" : "") + " order by s.code")) {
             stmt.setString(1, taxonName);
             if (groupId > 0) stmt.setInt(2, groupId);
             try (ResultSet r = stmt.executeQuery()) {
@@ -407,43 +456,54 @@ public class OutlierReviewDb {
                     Double lon = r.getDouble(3);
                     if (r.wasNull()) lon = null;
                     if (lat == null || lon == null || (lat == 0 && lon == 0)) { lat = null; lon = null; }
-                    if (place.equals(OutlierDb.placeKey(lat, lon, r.getString(4)))) codes.add(r.getString(1));
+                    if (!place.equals(OutlierDb.placeKey(lat, lon, r.getString(4)))) continue;
+                    String flag = r.getString(5);
+                    String was = r.getString(6);
+                    if (blank(flag) && blank(was)) free.add(r.getString(1));
+                    else if (!("red".equals(flag) && was != null && was.startsWith(ISSUE))) left++;
                 }
             }
         }
-        return codes;
-    }
-
-    /** Red-flags the specimens of the species at the place, of the group (0: every group), that are not red-flagged yet. */
-    private int flagAt(String taxonName, String place, int groupId, String issue) throws SQLException {
         int flagged = 0;
         // by code, one statement each: no join between tables whose text columns may differ in collation
-        try (PreparedStatement stmt = connection.prepareStatement("update specimen set flag = 'red', issue = ?"
-                + " where code = ? and taxon_name = ? and (flag is null or flag <> 'red')")) {
-            for (String code : codesAt(taxonName, place, groupId, false)) {
-                stmt.setString(1, issue);
-                stmt.setString(2, code);
-                stmt.setString(3, taxonName);
-                flagged += stmt.executeUpdate();
+        try (PreparedStatement update = connection.prepareStatement("update specimen set flag = 'red', issue = ?"
+                + " where code = ? and taxon_name = ? and (flag is null or flag = '') and (issue is null or trim(issue) = '')");
+             PreparedStatement record = connection.prepareStatement("insert into " + FLAGGED
+                + " (code, taxon_name, place, issue, flagged) values (?, ?, ?, ?, now()) as new on duplicate key update"
+                + " taxon_name = new.taxon_name, place = new.place, issue = new.issue, flagged = new.flagged")) {
+            for (String code : free) {
+                update.setString(1, issue);
+                update.setString(2, code);
+                update.setString(3, taxonName);
+                if (update.executeUpdate() == 0) continue;
+                record.setString(1, code);
+                record.setString(2, taxonName);
+                record.setString(3, place);
+                record.setString(4, issue);
+                record.executeUpdate();
+                flagged++;
             }
         }
-        return flagged;
+        return new int[] {flagged, left};
     }
 
     /**
      * "Wrong identification or place": red-flags the specimens of the species at the place, of the group (0: every
-     * group), with the reason. A specimen filed under another name, at another place, or red-flagged already (its own
-     * reason stays) is left alone. Returns how many were flagged; 0 before the first count.
+     * group), with the reason. A specimen filed under another name, at another place, or with a flag or an issue of
+     * its own (those stay) is left alone. Returns how many were flagged; 0 before the first count.
      */
     public int flagWrong(String taxonName, String place, int groupId, String issue) throws SQLException {
         if (taxonName == null || place == null || !ready()) return 0;
-        return flagAt(taxonName, place, groupId, issue);
+        ensureFlagged();
+        return flagAt(taxonName, place, groupId, issue)[0];
     }
 
     /**
      * After an upload of the group (0: every group): every answer "wrong" red-flags again the specimens of that species
-     * at that place, with the reason and the day of the answer. Nothing without the answer table (no table is made);
-     * nothing, with one log line, while that table has the old shape and holds rows.
+     * at that place that have no flag and no issue, with the reason and the day of the answer, and records them.
+     * Nothing without the answer table (no table is made); nothing, with one log line, while that table has the old
+     * shape and holds rows, or while distribution_outlier_flagged is missing (an upload runs in a transaction, which
+     * CREATE TABLE would commit; the table is made with the first answer "wrong" on the page).
      * Returns how many were flagged. Called by SpecimenUpload.importSpecimens, which never lets it stop an upload.
      */
     public int reapplyWrong(int groupId) throws SQLException {
@@ -462,14 +522,21 @@ public class OutlierReviewDb {
                 }
             }
         }
+        if (wrong.isEmpty()) return 0;
+        if (!flaggedTableExists()) {
+            s_log.warn("reapplyWrong() skipped: table " + FLAGGED + " is missing, so the flags could not be recorded");
+            return 0;
+        }
         int flagged = 0;
-        for (String[] w : wrong) flagged += flagAt(w[0], w[1], groupId, ISSUE + " (answered " + w[2] + ")");
+        for (String[] w : wrong) flagged += flagAt(w[0], w[1], groupId, ISSUE + " (answered " + w[2] + ")")[0];
         return flagged;
     }
 
     /**
      * Reopen (administrators only): deletes the answer of the species at the place, so it is open again; for an
-     * answer "wrong" the red flags it set (issue starting with ISSUE) are taken away, a flag with another reason stays.
+     * answer "wrong" the red flags it set are taken away: exactly the specimens recorded for the answer in
+     * distribution_outlier_flagged, each only while its flag is red and its reason still is the text recorded. Their
+     * records are deleted. No other specimen is touched.
      * Returns false when nothing was reopened (a curator, or no answer).
      */
     public boolean reopen(boolean isAdmin, String taxonName, String place) throws SQLException {
@@ -477,15 +544,27 @@ public class OutlierReviewDb {
         OutlierAnswerDb answers = new OutlierAnswerDb(connection);
         OutlierAnswerDb.Answer a = answers.get(taxonName, place);
         if (a == null) return false;
-        if (OutlierAnswerDb.WRONG.equals(a.answer)) {
+        if (flaggedTableExists()) {
+            List<String[]> recorded = new ArrayList<>();
+            try (PreparedStatement stmt = connection.prepareStatement("select code, issue from " + FLAGGED + " where taxon_name = ? and place = ?")) {
+                stmt.setString(1, taxonName);
+                stmt.setString(2, place);
+                try (ResultSet r = stmt.executeQuery()) {
+                    while (r.next()) recorded.add(new String[] {r.getString(1), r.getString(2)});
+                }
+            }
             try (PreparedStatement stmt = connection.prepareStatement("update specimen set flag = null, issue = null"
-                    + " where code = ? and taxon_name = ? and flag = 'red' and issue like ?")) {
-                for (String code : codesAt(taxonName, place, 0, true)) {
-                    stmt.setString(1, code);
-                    stmt.setString(2, taxonName);
-                    stmt.setString(3, ISSUE + "%");
+                    + " where code = ? and flag = 'red' and issue = ?")) {
+                for (String[] rec : recorded) {
+                    stmt.setString(1, rec[0]);
+                    stmt.setString(2, rec[1]);
                     stmt.executeUpdate();
                 }
+            }
+            try (PreparedStatement stmt = connection.prepareStatement("delete from " + FLAGGED + " where taxon_name = ? and place = ?")) {
+                stmt.setString(1, taxonName);
+                stmt.setString(2, place);
+                stmt.executeUpdate();
             }
         }
         return answers.delete(taxonName, place);
@@ -534,7 +613,12 @@ public class OutlierReviewDb {
         answers.save(taxonName, place, answer, note, loginId);
         result.saved = true;
         // every specimen of the species at the place, of every group (Brian, 2026-12-17)
-        if (OutlierAnswerDb.WRONG.equals(answer)) result.flagged = flagWrong(taxonName, place, 0, issue(loginName, new Date()));
+        if (OutlierAnswerDb.WRONG.equals(answer)) {
+            ensureFlagged();
+            int[] n = flagAt(taxonName, place, 0, issue(loginName, new Date()));
+            result.flagged = n[0];
+            result.leftAsIs = n[1];
+        }
         return result;
     }
 }

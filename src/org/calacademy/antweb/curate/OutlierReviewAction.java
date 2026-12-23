@@ -56,7 +56,9 @@ import org.calacademy.antweb.util.*;
  * answer is saved (OutlierAnswerDb) and the page redirects to the same list (Post/Redirect/Get) with one sentence.
  *
  * "Wrong" also red-flags every specimen of that species at that place, of every upload group (specimen.flag = 'red',
- * the reason with who and when in specimen.issue), so they leave searches, counts and maps. An upload writes the
+ * the reason with who and when in specimen.issue), so they leave searches, counts and maps. A specimen that has a
+ * flag or an issue text already is left as it is (the sentence after the answer says how many), and each specimen
+ * flagged is recorded (table distribution_outlier_flagged), so Reopen clears exactly those. An upload writes the
  * group's specimens anew without the flag (for CAS the daily update), so each upload sets it again for every answer
  * "wrong" (SpecimenUpload.importSpecimens calls OutlierReviewDb.reapplyWrong); a specimen whose name or place was
  * corrected in the upload no longer matches and stays unflagged. An answered place has no answer form; the row says
@@ -330,7 +332,10 @@ public final class OutlierReviewAction extends AntwebAction {
         String species = OutlierCountsAction.speciesName(taxonName);
         if (OutlierAnswerDb.WRONG.equals(answer)) {
             return "Saved for " + species + ": wrong identification or place. " + Formatter.commaFormat(result.flagged)
-                + (result.flagged == 1 ? " specimen was" : " specimens were") + " red-flagged.";
+                + (result.flagged == 1 ? " specimen was" : " specimens were") + " red-flagged."
+                + (result.leftAsIs == 0 ? "" : " " + Formatter.commaFormat(result.leftAsIs) + (result.leftAsIs == 1
+                    ? " specimen already had a flag or an issue and was left as it is."
+                    : " specimens already had a flag or an issue and were left as they are."));
         }
         if (OutlierAnswerDb.UNSURE.equals(answer)) return "Saved for " + species + ": not sure. The record stays on the list.";
         if (REOPEN.equals(answer)) return "Reopened for " + species + ": the record is on the list again.";
