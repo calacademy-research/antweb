@@ -66,7 +66,7 @@ if (S.pieSegments) {
     arc(x, y, r, a, b) { calls.push(["arc", x, y, r, a, b]); }, closePath() {}, setLineDash() {},
     fill() { calls.push(["fill", ctx.fillStyle]); }, stroke() { calls.push(["stroke", ctx.strokeStyle, ctx.lineWidth]); } };
   S.drawPie(ctx, 50, 60, 6, ["#0072b2", "#e69f00"], "#ffffff", 2);
-  out.pie = calls;
+  out.pie = calls.slice();
   // the marker paints itself through the canvas of the map
   const props = CircleMarker.last, painted = [];
   if (props) {
