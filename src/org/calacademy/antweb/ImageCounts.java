@@ -28,6 +28,28 @@ public final class ImageCounts {
         + " Images of red-flagged specimens are not counted in the numbers of names and places.";
     public static final String FILES_DEFINITION = "Image files: every uploaded image file, label images included.";
 
+    /**
+     * The ONE rule in SQL (Brian Fisher, settled 20 Oct 2026, said again 23 Dec 2026): an image of the ant is any
+     * image that is not a label (head h, profile p, dorsal d, ventral v, field f and any other view); a label image
+     * has shot type l. An imaged specimen has at least one image of the ant. This is the condition the home page,
+     * the place pages and the lists count by (StatisticsDb.ANT_IMAGE, alias i), given for any alias of the image
+     * table: not a second copy. The search's views (the chooser of Compare images, View images, the Species list)
+     * read it here. Test: ImagesAnywhereTest.
+     */
+    public static String antImageSql(String alias) {
+        return org.calacademy.antweb.home.StatisticsDb.ANT_IMAGE.replace("i.shot_type", alias + ".shot_type");
+    }
+
+    /** A label image, alias of the image table given: the images antImageSql leaves out (as StatisticsDb.LABEL_IMAGES_SQL). */
+    public static String labelImageSql(String alias) {
+        return "not (" + antImageSql(alias) + ")";
+    }
+
+    /** A row of a list is imaged. */
+    public static boolean isImaged(Taxon t) {
+        return t != null && t.getHasImages();
+    }
+
     public static boolean isLabel(String shot) {
         return shot != null && LABEL.equals(shot.trim().toLowerCase());
     }

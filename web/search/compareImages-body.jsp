@@ -278,7 +278,7 @@
     // and View images count as here: CompareImages.imagedByNameSql)
     p.textContent = list.length.toLocaleString('en-US') + ' species have images' + (fromAll ? ' (counting images from all of AntWeb)' : '')
       + '. Tick up to ' + max + ' to compare side by side, or view every image of the search.'
-      + ' The number beside each name: its specimens with a head, profile or dorsal image.';
+      + ' The number beside each name: its specimens with an image of the ant (label images do not count).';
     box.appendChild(p);
     var all = document.createElement('a');
     // To View images, Show = All specimens (one=0): the button promises all images, and its number is what that

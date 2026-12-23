@@ -633,9 +633,10 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         return false;
     }
 
-    // An image of the ant itself (head, profile, dorsal) of a specimen s2 of the taxon name of the outer row t.
+    // An image of the ant (any image that is not a label: ImageCounts.antImageSql) of a specimen s2 of the taxon
+    // name of the outer row t.
     private String imagedAnywhere() {
-        return " from specimen s2 join image i2 on i2.image_of_id = s2.code and i2.shot_type in ('h', 'p', 'd')"
+        return " from specimen s2 join image i2 on i2.image_of_id = s2.code and " + org.calacademy.antweb.ImageCounts.antImageSql("i2")
             + " where s2.taxon_name = t.taxon_name and " + SpecimenDb.getFlagCriteria(getRedFlagOption()).replace("flag", "s2.flag");
     }
 
@@ -737,7 +738,10 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         try {
             stmt = connection.createStatement();
             Date startTime = new Date();
-            String antImage = " join image on image.image_of_id = sp.code and image.shot_type in ('h', 'p', 'd') ";
+            // the images that make a specimen "imaged": any image that is not a label (Brian Fisher, 23 Dec 2026:
+            // the definition of the place pages, everywhere; head, profile and dorsal alone left out a specimen
+            // with only a ventral or a field image)
+            String antImage = CompareImages.ANT_IMAGE_JOIN;
             String flagOk = SpecimenDb.getFlagCriteria(getRedFlagOption());
             List<String> names = new ArrayList<>();
             if (view && one) {   // One per species: the names it would show

@@ -35,7 +35,7 @@ import static test.org.calacademy.antweb.util.NumbersTestDb.exec;
  * profile or dorsal image, the rows page and the Species list specimens with any image (a label alone too).
  *
  * The one definition (CompareImages.imagedByNameSql): a name of the search counts when a specimen the view shows
- * for it has a head, profile or dorsal image. This search: the search's specimens. All of AntWeb: every specimen of
+ * for it has an image of the ant (any image that is not a label). This search: the search's specimens. All of AntWeb: every specimen of
  * the search's names that are named to species, and the search's own specimens of its other names ("(indet)").
  *
  * The fixture (on the numbers fixture's tables, MySQL): genus Mystrium, 13 names with an imaged specimen in

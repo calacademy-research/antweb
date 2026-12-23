@@ -152,12 +152,15 @@ public final class CompareImages {
         return new ArrayList<>(byName.values());
     }
 
-    /** An image of the ant itself: head, profile or dorsal. A label image alone does not make a specimen "imaged". */
-    public static final String ANT_SHOTS = "('h', 'p', 'd')";
+    /** An image of the ant: any image that is not a label (head, profile, dorsal, ventral, field, any other view):
+     *  AntWeb's one rule, ImageCounts.antImageSql, the condition of the home page and the place pages. An imaged
+     *  specimen has at least one; a label image alone does not make a specimen "imaged". */
+    public static final String ANT_IMAGE = org.calacademy.antweb.ImageCounts.antImageSql("image");
     /** Joins the images of the ant of a specimen sp. */
-    public static final String ANT_IMAGE_JOIN = " join image on image.image_of_id = sp.code and image.shot_type in " + ANT_SHOTS + " ";
-    /** A specimen row's own count of images of the ant, over a left join of image (the Species list's Imaged column). */
-    public static final String ANT_IMAGES_OF_ROW = "sum(image.shot_type in " + ANT_SHOTS + ")";
+    public static final String ANT_IMAGE_JOIN = " join image on image.image_of_id = sp.code and " + ANT_IMAGE + " ";
+    /** A specimen row's own count of images of the ant, over a left join of image (the Species list's Imaged
+     *  column): a row without any image counts none. */
+    public static final String ANT_IMAGES_OF_ROW = "sum(image.id is not null and " + ANT_IMAGE + ")";
 
     /**
      * The specimens a view of a search shows (the ONE definition, 23 Dec 2026). This search (names null): the
@@ -178,7 +181,7 @@ public final class CompareImages {
      * said 14 species, with "Mystrium (indet) · 1 specimen" and "Mystrium eques · 19 specimens"; the rows page 13
      * species and 20 rows of eques. The chooser had counted the imaged specimens of every name of the search in all
      * of AntWeb, "(indet)" too, which the rows page reads from the search only; and the rows page had counted a
-     * specimen with a label image only, the chooser head, profile and dorsal images). One row a taxon name with at
+     * specimen with a label image only, the chooser head, profile and dorsal images only). One row a taxon name with at
      * least one specimen that the view shows (shownWhere) and that has an image of the ant: {genus, species,
      * subspecies, those specimens, taxon name}; read with speciesWithImages. from: the search's " from specimen as
      * sp ...". The Species list counts the same in the rows of the search it holds (ANT_IMAGES_OF_ROW, TaxonTable).

@@ -69,7 +69,7 @@ public final class TaxonTable {
         return rows;
     }
 
-    /** A specimen with an image of the ant itself (head, profile or dorsal; CompareImages.ANT_SHOTS): what Compare
+    /** A specimen with an image of the ant itself (any image that is not a label; CompareImages.ANT_IMAGE): what Compare
      *  images and View images count (23 Dec 2026: a specimen with a label image only made "Imaged 20" here beside
      *  "19 specimens" there). A row read without that count (below 0) is imaged when it has any image. */
     static boolean antImaged(ResultItem s) {
