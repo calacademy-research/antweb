@@ -76,14 +76,47 @@ both dates. The last section lists only what that rule could not settle.
   `PlaceTotals.validAntTaxonCondition` (`src/org/calacademy/antweb/home/PlaceTotals.java:336`).
 - **Test:** `junit:NumberDecisionsDbTest#testStatsPageAndHomeCountAntsIdentifiedToGenusOnly`; `inv:stats.nonants`.
 
-### D-NUM-5 A specimen counts at each rank it is identified to, and no further
+### D-NUM-5 The general rule of taxonomic counts (site-wide), and its one exception
 
-- **Definition:** "A specimen counts at each rank it is identified to, and no further." A "Lioponera (indet)"
-  specimen makes Lioponera count as a genus and counts as a specimen; it is not a species.
-- **Settled:** 2026-10-28; numbers.md "Counting rules". It replaces the answer of 2026-10-21 (see Superseded, S-1).
-- **Shown:** Subfamilies, Genera, Species and Specimens of every place and list.
-- **Shared rule:** `PlaceTotals.rankCondition` (`src/org/calacademy/antweb/home/PlaceTotals.java:275`).
-- **Test:** `junit:PlaceTotalsDbTest#testSpecimensCountAtEachRankTheyAreIdentifiedTo`.
+- **Definition:** GENERAL RULE, site-wide: "a specimen contributes to taxonomic counts up to the finest rank at which
+  it has been identified, and no further. Each distinct taxon is counted once."
+
+  | Identification | Specimen | Subfamily | Genus | Species |
+  |---|---|---|---|---|
+  | Pheidole megacephala | yes | yes | yes | yes |
+  | Pheidole mg001 | yes | yes | yes | yes |
+  | Pheidole (indet) | yes | yes | yes | no |
+  | Myrmicinae (indet) | yes | yes | no | no |
+  | Formicidae (indet) | yes | no | no | no |
+
+  "A placeholder such as "(myrmicinae)" in the genus field never counts as a genus."
+
+  ONE EXCEPTION, place pages (the rule of 2026-11-04 stays): "a genus known in a place only from "(indet)" specimens
+  is left out of the place page's Genera number and out of the Valid and Curated genus lists. It appears under All
+  specimen names. Reason: the default place list is the trusted one, and the number must equal the list it opens.
+  Search results follow the general rule."
+
+  What follows from it, in his words: "(indet)" is left out of "species, named species and morphospecies counts;
+  species with images; imaging coverage (numerator and denominator); species richness; One per species; the Compare
+  images species chooser." "(indet)" is included in "specimens; specimens with images; image totals (images of the
+  ant only, labels never); View images "All specimens"; Compare images by specimen code; specimen maps; specimen
+  downloads (login still required)." "Names AntCat calls unidentifiable or unrecognized are not "(indet)" and not
+  species (28 October). Their specimens still count as specimens. Show them on their own line so the numbers add
+  up". "Red-flagged specimens stay out of all of this (30 October)." Every new feature is checked against this rule
+  ("so I don't have to revisit it").
+- **Settled:** 2026-12-23 (12:38, Brian Fisher: "This replaces any earlier prompt from me today about "(indet)"";
+  "My 28 October rule applies across AntWeb"; it "supersedes my 20 October count line", see Superseded S-16). First
+  settled 2026-10-28 in the words "A specimen counts at each rank it is identified to, and no further." (numbers.md
+  "Counting rules", which replaced the answer of 2026-10-21: Superseded S-1); the exception 2026-11-04 (D-LST-1).
+- **Shown:** Subfamilies, Genera, Species and Specimens of every place and list; every count line and list of a
+  search's result views (D-LST-8); every other count of taxa on the site.
+- **Shared rule:** place pages and lists, in SQL: `PlaceTotals.rankCondition`
+  (`src/org/calacademy/antweb/home/PlaceTotals.java:275`). The result views of a search, in Java, from the batch
+  after pull request 521: the class IdentificationLevel of the search package (the five rows of the table, the
+  placeholders, unidentifiable and unrecognized names), read by every count of those views.
+- **Test:** `junit:PlaceTotalsDbTest#testSpecimensCountAtEachRankTheyAreIdentifiedTo`; from the batch after pull
+  request 521: IdentificationLevelTest (the table row by row), IndetSearchDbTest (the searches he asked for) and
+  PlaceIndetGenusDbTest (the exception).
 
 ### D-NUM-6 Red-flagged specimens
 
@@ -239,9 +272,11 @@ both dates. The last section lists only what that rule could not settle.
 
 - **Definition:** a specimen identified only to genus has one name, `<Genus> (indet)`, the epithet in parentheses.
   It is not a species and is never counted as one; its genus counts as a genus and its specimens count as
-  specimens. "(indet)" is not a valid name and is not italicized. "_indet_" in an upload is "(indet)". In the
-  count lines of a search it is counted among the names and said apart (D-LST-8).
-- **Settled:** 2026-10-28 (one form, not a species), 2026-11-04 ("_indet_"), 2026-12-16 (not in italics);
+  specimens. "(indet)" is not a valid name and is not italicized. "_indet_" in an upload is "(indet)". In a search
+  it is never among the species: its specimens are said apart on the count line and listed under the species as
+  "Unidentified material" (D-NUM-5, D-LST-8; until 2026-12-23 it was counted among the names of a search, S-16).
+- **Settled:** 2026-10-28 (one form, not a species), 2026-11-04 ("_indet_"), 2026-12-16 (not in italics),
+  2026-12-23 (never a species in a search either);
   numbers.md "Names not identified to genus" and "Counting rules"; list design rules "Rows".
 - **Shown:** genus pages ("Not identified to species: Lividopone (indet), 45 specimens (4 imaged)"), lists (view All
   specimen names only), search results.
@@ -255,8 +290,8 @@ both dates. The last section lists only what that rule could not settle.
   "do NOT count as species anywhere" (species totals, endemism, the species counts of lists). Their specimens still
   count in the specimen totals. No placeholder genus rows are made for them.
 - **Settled:** 2026-10-22; numbers.md "Names not identified to genus".
-- **Shown:** every species count; search results' species list ("N specimens not identified to genus (not counted as
-  species)").
+- **Shown:** every species count; a search's Species list, under the species, as "Unidentified material" (D-LST-8;
+  until 2026-12-23 one line, "N specimens not identified to genus (not counted as species)").
 - **Shared rule:** `PlaceTotals.identifiedToGenus` (`src/org/calacademy/antweb/home/PlaceTotals.java:306`) and its
   Java twin `PlaceTotals.isIdentifiedToGenus`.
 - **Test:** `junit:TaxonTreeCountDbTest#testANameNotIdentifiedToGenusIsNotASpecies`.
@@ -768,18 +803,31 @@ section 1). Label images still show on the specimen page and in View images when
 
 ### D-LST-8 "Species" in the count lines of a search
 
-- **Definition:** in the result views of a search (Species list, Map, View images, Compare images) the species
-  counted are the distinct names of the search's specimens that are identified to genus: valid names, morphospecies
-  and "(indet)" names, with the kinds said ("27 species (10 named, 16 morphospecies, 1 not identified)"). This is the
-  "Species / subspecies" of 2026-10-20: "all species and subspecies recorded ..., from any source, including valid
-  names, morphospecies, and unidentified taxa". Names not identified to genus are left out (D-NAM-5). Place pages
-  and lists keep D-SP-1.
-- **Settled:** 2026-12-22 (wording of the result views, approved by Brian Fisher; later than 2026-10-28, so it
-  decides for the search); flows/search.md; place page statistics specification (2026-10-20).
+- **Definition:** the result views of a search follow the general rule of taxonomic counts (D-NUM-5): the species
+  counted are the distinct names of the search's specimens that are identified to species, named species and
+  morphospecies. "(indet)" names, names identified only to subfamily or family and names AntCat calls unidentifiable
+  or unrecognized are never among them. Count line, for example: "4 species (2 named, 2 morphospecies) · 220
+  specimens · 14 imaged specimens" and "3 species with images · 50 specimens identified only to genus (4 imaged):
+  show them". "Say "identified to genus or higher" when the ranks are mixed. Leave the part out when there are
+  none." Species list: "below the species, visually separate, a section "Unidentified material" with each "(indet)"
+  name, its specimens and its imaged specimens, all clickable. It is never in the species count. The same for
+  specimens identified only to subfamily or family." "A result with only unidentified specimens says, for example,
+  "0 species · 37 specimens · 12 imaged specimens. All 37 are identified only to genus." The specimens and images
+  are shown, never "no results" or an empty gallery." Unidentifiable and unrecognized names are shown "on their own
+  line so the numbers add up". "N species with images" of a search counts the same species (those with an imaged
+  specimen, D-IMG-4), on the Species list, View images and the Compare images chooser alike.
+  REPLACED (2026-12-23, see Superseded S-16): the wording of 2026-12-22 that counted "(indet)" names among the
+  species of a search, "27 species (10 named, 16 morphospecies, 1 not identified)", after the "Species /
+  subspecies" of 2026-10-20 ("including valid names, morphospecies, and unidentified taxa"). Do not bring it back.
+- **Settled:** 2026-12-23 (12:38, Brian Fisher, class 2); it replaces the wording of 2026-12-22 and the count line
+  of 2026-10-20. Later list (not built): a search filter "Identification level" (named species, morphospecies, only
+  to genus, only to subfamily, only to family).
 - **Shown:** every result view of a search.
 - **Shared rule:** `AdvancedSearchResults.countsAsSpecies` (`src/org/calacademy/antweb/search/AdvancedSearchResults.java:1`); the lines:
-  `ResultCounts` (`src/org/calacademy/antweb/search/ResultCounts.java:1`).
-- **Test:** `junit:ResultCountsTest`; `e2e:test_numbers_search.py::test_search_by_species_leaves_out_names_not_identified_to_genus`.
+  `ResultCounts` (`src/org/calacademy/antweb/search/ResultCounts.java:1`). From the batch after pull request 521
+  both read the class IdentificationLevel (D-NUM-5) and the tally of the search's specimens (SearchTally).
+- **Test:** `junit:ResultCountsTest`; `e2e:test_numbers_search.py::test_search_by_species_leaves_out_names_not_identified_to_genus`;
+  from the batch after pull request 521: IndetCountsTest, IndetSearchDbTest and the browser tests named test_indet.
 
 ### D-LST-9 Not curated
 
@@ -891,9 +939,10 @@ Older decisions that a later decision of Brian Fisher's replaced. They are kept 
 | S-10 | 2026-10-22: the images view's list "with no image from this place" | 2026-10-27 (option A, pictures from anywhere) | D-IMG-6, D-IMG-7: "with no image in AntWeb" |
 | S-11 | 2026-11-09: CAS place fixes are made in TaxonWorks first | 2026-11-10 | D-PL-2: coordinates decide and AntWeb fills the adm1 itself; the corrected data then goes to TaxonWorks |
 | S-12 | 2026-12-22 (first): View images' "One per species" is not offered for a pasted list of codes | 2026-12-23 | a pasted list has the Show switch too, and still opens with All specimens (D-IMG-8) |
-| S-13 | 2026-10-20, display order: "Species / subspecies", then "Valid species / subspecies"; "Species / subspecies" = all names on the list "including valid names, morphospecies, and unidentified taxa" | 2026-10-28 (unidentified taxa are not species), 2026-11-04 and 2026-11-11 (valid first; the second line is the Curated view) | D-SP-1, D-SP-3; the wide count lives on in the search's count lines (D-LST-8) and in All specimen names |
+| S-13 | 2026-10-20, display order: "Species / subspecies", then "Valid species / subspecies"; "Species / subspecies" = all names on the list "including valid names, morphospecies, and unidentified taxa" | 2026-10-28 (unidentified taxa are not species), 2026-11-04 and 2026-11-11 (valid first; the second line is the Curated view) | D-SP-1, D-SP-3; the wide count lives on in All specimen names only (in the search's count lines until 2026-12-23: S-16) |
 | S-14 | 2026-10-28: the Images column of a genus row is "N Images", every image of the genus anywhere in AntWeb; 2026-11-02 (afternoon): the column "Other specimens" | 2026-11-02 (18:40 and 19:44) | D-LST-2: "N species imaged"; D-LST-9: Not curated |
 | S-15 | 2026-10-20: Endemic is "named species and subspecies ... Excludes morphospecies and fossils" (unrecognized names counted) | 2026-10-28 and 2026-11-12 | D-END-1: valid names only, AntCat names too |
+| S-16 | 2026-10-20, count line of a search: "Species / subspecies" = all names "including valid names, morphospecies, and unidentified taxa"; as worded 2026-12-22: "27 species (10 named, 16 morphospecies, 1 not identified)", "(indet)" names counted among the species of a search and among its "N with images" | 2026-12-23 (12:38): the general rule of taxonomic counts, site-wide ("This supersedes my 20 October count line. My 28 October rule applies across AntWeb.") | D-NUM-5, D-LST-8: "(indet)" is never a species, in a search either; its specimens are said apart ("50 specimens identified only to genus (4 imaged): show them") and listed as Unidentified material |
 
 ## Not settled by the notes
 
@@ -906,7 +955,7 @@ one.
    species list count a specimen whose type status is not empty; `Specimen.getIsType` (the type mark of lists)
    also requires that its name is not a morphospecies. Recommendation: one rule, type status not empty, because a
    type search never filters by the status of the name (2026-12-21) and every protonym has a type.
-2. **Which species "N species with images" of a search counts.** The home page counts valid living species imaged
-   (2026-11-06) and a place page or genus row counts the species of its list in the view shown (2026-11-02,
-   2026-12-11); no note says it for a search. Recommendation: the names the same search's Species list counts
-   (D-LST-8) that have an imaged specimen (D-IMG-4), the kinds said as there, so the two views of one search agree.
+2. **Which species "N species with images" of a search counts.** SETTLED 2026-12-23 (Brian Fisher): the species of
+   the search by the general rule of taxonomic counts (D-NUM-5, D-LST-8: named species and morphospecies, never
+   "(indet)") that have an imaged specimen (D-IMG-4); one number on the Species list, View images and the Compare
+   images chooser. It stays in this list only so its number is not reused.
