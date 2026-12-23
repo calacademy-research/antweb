@@ -235,7 +235,7 @@
     <p id="af_kept_note" class="af_quiet" hidden></p>
     <div id="af_views" role="radiogroup" aria-label="Open the result as">
       <strong>Open the result as</strong>
-      <label><input type="radio" name="output" value="list" checked> List of specimens</label>
+      <label><input type="radio" name="output" value="list" checked> Specimens</label>
       <label><input type="radio" name="output" value="speciesList"> Species list</label>
       <label><input type="radio" name="output" value="genusList"> Genus list</label>
       <label><input type="radio" name="output" value="viewImages"> View images</label>
@@ -352,7 +352,7 @@ function afPrefill(form, search, noteBox) {
         form.appendChild(hidden);
         if (!isType) kept.push([name, v]);
     });
-    // a list by species or by genus reopens as that list (a list by subfamily has no choice here: List of specimens)
+    // a list by species or by genus reopens as that list (a list by subfamily has no choice here: Specimens)
     var rankViews = {species: "speciesList", genus: "genusList"};
     var view = values.output === "list" || !values.output ? (rankViews[values.resultRank] || "list")
              : values.output === "mapLocality" ? "mapSpecimen" : values.output;
