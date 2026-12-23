@@ -67,9 +67,11 @@ both dates. The last section lists only what that rule could not settle.
 ### D-NUM-4 Ants only
 
 - **Definition:** "Ants only everywhere." Counts are of Formicidae. Specimens of other families stay in AntWeb but
-  are not counted on place pages, the home page or the statistics page.
+  are not counted on place pages, the home page or the statistics page. The scope is place pages, lists and their
+  numbers, not the search: non-ant specimens stay findable by search (D-SPM-5).
 - **Settled:** 2026-10-21 (place pages), 2026-10-22 (everywhere, Q7); numbers.md sections 3 and 5.2.
-- **Shown:** place pages, home page, `statsPage.do`, lists, the API's country search and the data extract.
+- **Shown:** place pages, home page, `statsPage.do`, lists, the API's country search and the data extract. Search:
+  as the search returns (D-SPM-5).
 - **Shared rule:** `PlaceTotals.ANTS` (`src/org/calacademy/antweb/home/PlaceTotals.java:325`) and
   `PlaceTotals.validAntTaxonCondition` (`src/org/calacademy/antweb/home/PlaceTotals.java:336`).
 - **Test:** `junit:NumberDecisionsDbTest#testStatsPageAndHomeCountAntsIdentifiedToGenusOnly`; `inv:stats.nonants`.
@@ -90,7 +92,10 @@ both dates. The last section lists only what that rule could not settle.
   red-flagged specimen. Pages that show photos keep showing theirs, and numbers that count the pictures a page shows
   follow the pictures shown. Photographer and image upload numbers count work done and keep them. "A red-flagged
   specimen never counts, in any view, on any list." The red flag follows the current Bioregion Map Manager and
-  Introduced Map Manager: the daily update checks every specimen again, not only at upload.
+  Introduced Map Manager: the daily update checks every specimen again, not only at upload. The scope is lists and
+  the numbers of places and names. Search: as the search returns; nothing is settled for it. As found in the code
+  on 2026-12-23, a search leaves red-flagged specimens out unless its red flag option asks for them
+  (`SpecimenDb.getFlagCriteria` in `AdvancedSearch.buildWhere`).
 - **Settled:** 2026-10-30 (lists), 2026-11-02 (follows the current map), 2026-11-09 (images); numbers.md "Red
   flags"; list design rules "Red flags and the biogeographic rules".
 - **Shown:** every list from specimens; every Images, Imaged and species imaged number.
@@ -183,6 +188,18 @@ both dates. The last section lists only what that rule could not settle.
 - **Shared rule:** no shared rule yet: copies at `api/v3.1/api.py`, `tools/export/specimen_extract.py` and
   `AdvancedSearch` (`src/org/calacademy/antweb/search/AdvancedSearch.java:1`).
 - **Test:** `e2e:test_island_countries.py`.
+
+### D-SPM-5 Non-ant specimens
+
+- **Definition:** non-ant specimens stay findable by search and are kept off place pages. As found in the code on
+  2026-12-23, the search forms send `family=formicidae`, so a search returns other families only when the family
+  criterion is changed or left out.
+- **Settled:** 2026-10-21; Brian Fisher's message of 2026-12-23 ("On 21 October I decided that non-ant specimens stay
+  findable by search and are kept off place pages"); numbers.md section 3 "Ants only".
+- **Shown:** Advanced Search and its result views (findable); place pages, lists, home page (not counted).
+- **Shared rule:** place numbers: `PlaceTotals.ANTS` (`src/org/calacademy/antweb/home/PlaceTotals.java:325`); search: the family criterion
+  of `AdvancedSearch` (`src/org/calacademy/antweb/search/AdvancedSearch.java:227`).
+- **Test:** `inv:stats.nonants`.
 
 ## 3. Names
 
@@ -798,6 +815,18 @@ section 1). Label images still show on the specimen page and in View images when
 - **Shown:** the Source icon "literature" of list rows.
 - **Shared rule:** `ListView.sourceKind` (`src/org/calacademy/antweb/ListView.java:752`).
 - **Test:** `e2e:test_list_sources.py`.
+
+### D-LST-12 Search form suggestion count
+
+- **Definition:** "The number beside a suggestion must equal the number of results the search returns when it's
+  clicked." "If the search returns non-ants or red-flagged specimens, the count includes them; if it leaves them
+  out, the count does too. Don't change what the search returns."
+- **Settled:** 2026-12-23; Brian Fisher's message of that day.
+- **Shown:** the suggestions of Collector, Method, Habitat and Owned by on the search page and the classic form.
+- **Shared rule:** no shared rule yet: `FieldValues` (`src/org/calacademy/antweb/search/FieldValues.java:74`) counts every specimen with
+  the value, while the search it starts adds the conditions of `AdvancedSearch.buildWhere`
+  (`src/org/calacademy/antweb/search/AdvancedSearch.java:198`). To be one condition shared with the search.
+- **Test:** no test yet (to add: a test that compares the two numbers).
 
 ## 12. Also settled
 
