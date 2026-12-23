@@ -399,7 +399,7 @@
   // note: the legend's last line; counts false: the names without "(N localities)" (a taxon's map whose page sent
   // no counts). what: "species" or "genera", for the heading of a narrow map's legend.
   // The box keeps a width (production review of 9.5.0, 23 Dec 2026: a long line stretched it over the dots). On a
-  // narrow map (a phone) it is closed behind its heading, "Legend (10 species)", and open its list scrolls inside:
+  // narrow map (a phone) it is closed behind its heading, "Legend (10 names)", and open its list scrolls inside:
   // it was 96 px tall and looked cut off after 7 of 10 names.
   function addLegend(bucket, legend, splitNote, counts, what) {
     if (!bucket || !legend.length || !L.control) return;
@@ -425,7 +425,7 @@
         ? Number((/\((\d+)\)/.exec(legend[legend.length - 1][0]) || [0, 0])[1]) : 0);
       const tall = box0 && box0.offsetHeight ? Math.max(96, Math.round(box0.offsetHeight * 0.45)) : 200;
       div.innerHTML = narrow
-        ? `<details><summary style="cursor:pointer;font-weight:bold;padding:4px 2px">Legend (${names} ${what || "species"})</summary>`
+        ? `<details><summary style="cursor:pointer;font-weight:bold;padding:4px 2px">Legend (${names} ${what || "names"})</summary>`
           + `<div class="antweb_map_legend_list" style="max-height:${tall}px;overflow:auto">${rows}</div></details>`
         : rows;
       // a tap or a scroll in the legend is not one on the map
@@ -504,7 +504,7 @@
       counted = true;
     }
     addLegend(bucket, legend, !onePerPlace && split.shared.length ? splitNote(byGenus, summary && summary.textContent) : "",
-              counted, byGenus ? "genera" : "species");
+              counted, byGenus ? "genera" : "names");   // "names": "(indet)" is one of them and is not a species
     if (onePerPlace) noteUnderMap(bucket, onePerPlaceNote(byGenus));
     fitToDots(bucket);
   };

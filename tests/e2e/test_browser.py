@@ -2748,7 +2748,7 @@ def test_enlarged_genus_map_legend_on_a_phone_is_never_cut(phone):
         page.wait_for_selector(".antweb_map_legend details", timeout=30000)
         assert page.locator(".antweb_map_legend details").get_attribute("open") is None, "the legend opens by itself on a phone"
         heading = page.locator(".antweb_map_legend summary").inner_text().strip()
-        assert re.fullmatch(r"Legend \(\d+ species\)", heading), heading
+        assert re.fullmatch(r"Legend \(\d+ names\)", heading), heading
         page.locator(".antweb_map_legend summary").click()
         page.wait_for_timeout(300)
         names = page.locator(".antweb_map_legend details div.antweb_map_legend_list > div").count()

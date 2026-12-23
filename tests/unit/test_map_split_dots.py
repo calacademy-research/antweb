@@ -222,7 +222,7 @@ def test_legend_is_narrow_and_on_a_phone_closed_behind_its_heading():
     phone = r["taxonPhone"]["legend"]
     assert not r["taxonPhone"]["error"], r["taxonPhone"]["error"]
     assert phone.startswith("<details") and " open" not in phone[:phone.index(">")], "on a phone the legend is not closed behind its heading: " + phone[:200]
-    assert "<summary" in phone and "Legend (2 species)" in phone, phone[:300]
+    assert "<summary" in phone and "Legend (2 names)" in phone, phone[:300]
     assert "overflow:auto" in phone and "max-height" in phone, "the open legend does not scroll inside"
     assert "(3 localities)" in phone
     assert not r["taxon"]["legend"].startswith("<details"), "the legend of a wide map is closed"
