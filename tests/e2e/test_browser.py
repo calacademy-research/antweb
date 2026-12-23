@@ -2008,6 +2008,97 @@ def test_filters_page_on_a_year_is_sent_and_edit_search_refills_lists(desktop):
         page.close()
 
 
+def test_search_forms_have_the_feedback_button(desktop):
+    """A curator, 22 Dec 2026: "there is no Feedback button on the Advanced Search page". The search page, the classic
+    form and the matches of the search box have the button once, at the right end of the heading row; its form opens
+    and closes with Cancel, and is not part of the search form."""
+    for path, form, heading in (("/filters.do", "#af_form", "#af_heading_row h1"),
+                                ("/advSearch.do", "form[action*='advancedSearch']", "h1:has-text('Advanced Search')"),
+                                ("/description.do?taxonName=campon", None, ".aw-smart-results h1")):
+        page = desktop.new_page()
+        page.errors = []
+        page.on("pageerror", lambda err, page=page: page.errors.append(str(err)))
+        try:
+            _goto(page, path)
+            page.wait_for_selector("#fb_open")
+            assert page.locator("#fb_open").count() == 1 and page.locator("#fb_dialog").count() == 1, path
+            assert page.locator("#fb_open").is_visible(), path
+            if form:
+                assert page.locator(form + " #fb_dialog").count() == 0, path + ": the feedback form is inside the search form"
+                assert page.locator(form + " [name='verdict']").count() == 0, path
+            button, title = page.locator("#fb_open").bounding_box(), page.locator(heading).first.bounding_box()
+            assert button["x"] > title["x"] + title["width"], path + ": the button is not to the right of the heading"
+            assert abs((button["y"] + button["height"] / 2) - (title["y"] + title["height"] / 2)) < 30, (path, button, title)
+            page.click("#fb_open")
+            page.wait_for_function("() => document.getElementById('fb_dialog').open")
+            assert page.locator("#fb_title").is_visible(), path
+            page.click("#fb_cancel")
+            page.wait_for_function("() => !document.getElementById('fb_dialog').open")
+            assert _unexpected(page.errors) == [], (path, page.errors)
+        finally:
+            page.close()
+
+
+def test_collection_code_in_the_collecting_box(desktop):
+    """A curator, 22 Dec 2026: "under Collecting there is no place to add a collection code". The Collecting box has
+    the field: a code typed there gives the Searched line and the count of the same search made from the classic
+    form's list box (the same parameters), Edit search shows it again in its field, and a list of codes of the classic
+    form opens as one line with commas (a text field drops line breaks)."""
+    code = "BLF01862"
+    page = _filters_page(desktop)
+    try:
+        box = page.locator("#af_form fieldset", has=page.locator("legend", has_text="Collecting"))
+        assert box.locator("#af_ccode").count() == 1 and page.locator("#af_form [name='collectionCode']").count() == 1
+        assert page.get_attribute("#af_ccode", "placeholder") == "e.g. BLF01234"
+        assert page.input_value("#af_form select[name='collectionCodeSearchType']") == "equals"
+        page.fill("#af_ccode", code)
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.click("#af_submit")
+        q = parse_qs(urlsplit(page.url).query)
+        assert q.get("collectionCode") == [code] and q.get("collectionCodeSearchType") == ["equals"], page.url
+        page.wait_for_selector("#search_summary_text")
+        searched, count = page.locator("#search_summary_text").inner_text(), page.locator("#result_count").inner_text()
+        assert code in searched, searched
+        assert re.match(r"[\d,]+ specimens?", count.strip()), count
+        # the same search as the classic form's list box sends it
+        other = _open_settled(desktop, "/advancedSearch.do?searchMethod=advancedSearch&advanced=true"
+                                       "&collectionCodeSearchType=equals&collectionCode=" + code)
+        try:
+            assert other.locator("#search_summary_text").inner_text() == searched
+            assert other.locator("#result_count").inner_text() == count
+        finally:
+            other.close()
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.click("#edit_search")
+        page.wait_for_selector("#af_submit")
+        assert page.input_value("#af_ccode") == code
+        assert page.input_value("#af_form select[name='collectionCodeSearchType']") == "equals"
+        assert page.locator("#af_form input.af_kept").count() == 0 and page.is_hidden("#af_kept_note")
+        page.click("#af_clear")
+        assert page.input_value("#af_ccode") == ""
+        # a list from the classic form (one code a line) stays a list of two; so does a list of locality codes
+        _goto(page, "/filters.do?collectionCodeSearchType=contains&collectionCode=BLF01862%0ABLF01863"
+                    "&localityCodeSearchType=equals&localityCode=zzloc1%0D%0Azzloc2")
+        page.wait_for_selector("#af_submit")
+        assert page.input_value("#af_ccode") == "BLF01862, BLF01863"
+        assert page.input_value("#af_form select[name='collectionCodeSearchType']") == "contains"
+        assert page.input_value("#af_loc") == "zzloc1, zzloc2"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+    # the classic form: Collection Information leads to the one Collection code box
+    classic = desktop.new_page()
+    try:
+        _goto(classic, "/advSearch.do")
+        classic.wait_for_selector("#adv_list_collectionCode")
+        assert classic.locator("[name='collectionCode']").count() == 1
+        classic.evaluate("() => toggleSection('coll')")
+        classic.click("#adv_coll_code_link")
+        assert classic.evaluate("() => document.activeElement.id") == "adv_list_collectionCode"
+    finally:
+        classic.close()
+
+
 def test_filters_page_place_check_and_more_filters(desktop):
     """"Comoros, Madagasgar" searched Comoros only and said nothing; "Georgia" merged the country and the state."""
     page = _filters_page(desktop)

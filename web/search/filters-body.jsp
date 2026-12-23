@@ -67,10 +67,12 @@
 </style>
 
 <div id="af_page">
-  <h1>Search AntWeb</h1>
+  <%-- The Feedback button at the right end of the heading row (a curator, 22 Dec 2026: the search page had none; it was
+       only on the result views). Outside the search form: its dialog has a form of its own. --%>
+  <div id="af_heading_row" style="display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 16px;"><h1>Search AntWeb</h1><span id="af_feedback" style="margin-left:auto;"><%@ include file="/common/feedbackButton.jsp" %></span></div>
   <p class="af_intro">Type a name, place or specimen code, or fill in any filters below. Fields left empty are ignored.
      <span id="af_classic_note"><a href="<%= domainApp %>/advSearch.do" id="af_classic">Use the classic form</a>
-     (pasted lists of collection codes, statuses and more fields).</span></p>
+     (statuses, list boxes for collection codes and more fields).</span></p>
 
   <% pageContext.setAttribute("smartBoxClass", "smart_box_filters_page"); %>
   <%@ include file="/search/smartBox.jsp" %>
@@ -133,6 +135,10 @@
         <legend>Collecting</legend>
         <div class="af_row"><label for="af_coll">Collector</label>
           <span class="af_pair"><select name="collectedBySearchType" aria-label="Collector match"><option value="contains">contains</option><option value="equals">is exactly</option></select><input type="text" id="af_coll" name="collectedBy" placeholder="e.g. Fisher, or Fisher, Rakotonirina"></span></div>
+        <%-- Collection code (a curator, 22 Dec 2026: "under Collecting there is no place to add a collection code"; only
+             the classic form had it): the classic form's parameters and match types. Several codes: commas or spaces. --%>
+        <div class="af_row"><label for="af_ccode">Collection code</label>
+          <span class="af_pair"><select name="collectionCodeSearchType" aria-label="Collection code match"><option value="equals">is</option><option value="contains">contains</option></select><input type="text" id="af_ccode" name="collectionCode" placeholder="e.g. BLF01234"></span></div>
         <div class="af_row"><label for="af_date">Date collected</label>
           <span class="af_pair"><select name="dateCollectedSearchType" aria-label="Date match"><option value="equals">on</option><option value="greaterThanOrEqual">on or after</option><option value="lessThanOrEqual">on or before</option></select><input type="text" id="af_date" name="dateCollected" placeholder="yyyy-mm-dd" inputmode="numeric"></span>
           <span class="af_hint" id="af_date_hint">(yyyy-mm-dd, or a year)</span>
@@ -312,7 +318,7 @@ function afClear(form) {
 // the form opens filled in from the address: text boxes, the match lists, the places box, the tick boxes and the view
 // to open, and also the pasted lists (specimen codes, taxon names with their match type) and the More filters fields,
 // which are found by their name like every other field (More filters opens by itself when one is filled, see the end
-// of this script). A criterion this page has no field for (statuses, a collection code from the classic form) is kept
+// of this script). A criterion this page has no field for (statuses) is kept
 // and named in a note, with a button to drop it. Runs before the adm1 list is narrowed to the country (below).
 function afPrefill(form, search, noteBox) {
     var skip = {searchMethod: 1, advanced: 1, output: 1, resultRank: 1, sortBy: 1, sortOrder: 1, page: 1, sorted: 1, t: 1, x: 1, y: 1,
@@ -323,12 +329,16 @@ function afPrefill(form, search, noteBox) {
     var params = new URLSearchParams(search), values = {}, filled = 0, kept = [];
     params.forEach(function (v, k) { if (v !== "" && !(k in values)) values[k] = v; });
     function baseOf(name) { return name === "searchType" ? "name" : name.replace(/SearchType$/, ""); }
+    // a list of codes from the classic form's boxes or a link (one a line) in a one-line field: a text field drops the
+    // line breaks (two codes became one), so they become commas, which the search reads as the same list
+    var oneLineLists = {collectionCode: 1, localityCode: 1};
     Object.keys(values).forEach(function (name) {
         var v = values[name];
         if (skip[name] || v === "off" || v === "none" || (name === "statusSet" && v === "all") || (name === "uploadId" && v === "0")) return;
         var isType = name === "searchType" || /SearchType$/.test(name);
         if (isType && !values[baseOf(name)]) return;   // a match type without its value says nothing
         var el = form.querySelector("[name='" + name.replace(/'/g, "") + "']");
+        if (el && el.type === "text" && oneLineLists[name]) v = v.trim().split(/\s*[\r\n]+\s*/).join(", ");
         if (el && el.type === "checkbox") { el.checked = v === "on"; if (el.checked) filled++; return; }
         if (el && el.tagName === "SELECT") {
             el.value = v;
@@ -424,7 +434,7 @@ function afPrefill(form, search, noteBox) {
 // select or hidden match type goes only with its value.
 (function () {
     var form = document.getElementById("af_form");
-    var paired = {subfamily: 1, genus: 1, species: 1, localityCode: 1, collectedBy: 1, dateCollected: 1,
+    var paired = {subfamily: 1, genus: 1, species: 1, localityCode: 1, collectedBy: 1, collectionCode: 1, dateCollected: 1,
                   elevation: 1, habitat: 1, method: 1, caste: 1, ownedBy: 1,
                   specimenCode: 1, localityName: 1, adm2: 1, microhabitat: 1, lifeStage: 1, medium: 1, locatedAt: 1,
                   specimenNotes: 1, dnaExtractionNotes: 1, created: 1};
