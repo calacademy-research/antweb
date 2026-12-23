@@ -3143,10 +3143,11 @@ def test_count_lines_of_the_result_views(desktop):
         assert page.locator("#ci_show button[aria-pressed='true']").inner_text() == "One per species"
         assert "one=1" in page.evaluate("location.hash")
         assert page.locator("#compare_images .ci_tile").count() <= tiles
-        # the controls in their order, on one row at this width
+        # the controls in their order as read: row by row, left to right (the column is too narrow for one row;
+        # staging run of 22 Dec 2026: Show, View / Caste, From, Zoom / Image size)
         order = page.evaluate("""() => ['ci_show', 'ci_views', 'ci_castes', 'ci_zoom', 'ci_size'].map(id => {
-            const e = document.getElementById(id), r = (e.closest('.ci_group') || e).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; })""")
-        assert [x for x, _ in order] == sorted(x for x, _ in order), f"the controls are out of order: {order}"
+            const e = document.getElementById(id), r = (e.closest('.ci_group') || e).getBoundingClientRect(); return [Math.round(r.top), Math.round(r.left)]; })""")
+        assert order == sorted(order) and len(set(map(tuple, order))) == len(order), f"the controls are out of order (top, left): {order}"
         # Tips: closed, opened from the keyboard, the help unchanged inside
         tips = page.locator("#ci_tips")
         assert tips.evaluate("e => e.open") is False and not page.locator("#ci_tips .ci_help").first.is_visible()

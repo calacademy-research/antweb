@@ -331,6 +331,15 @@ def test_17_the_species_list_of_a_search_gets_the_new_count_line():
 
 
 
+def test_18_ticks_on_a_list_of_ticked_names_are_not_taken_for_the_search():
+    """Staging run, 22 Dec 2026: from the species list of three ticked names (ticked=1, the search had no name
+    criterion) View images read "Searched: Genus is Mystrium · 3 names: A, B, C · Country is Madagascar". The
+    tool bar's script took the list's own name criterion, the ticks, for the names of the whole search."""
+    bar = read("web", "search", "compareImagesLink.jsp")
+    assert "if (!/[?&]allName=/.test(raw) && !/[?&]ticked=1(&|$)/.test(raw)) {" in bar
+    assert "if (!/[?&]allName=/.test(raw)) {" not in bar
+
+
 if __name__ == "__main__":
     failed = 0
     for name, fn in sorted(globals().items()):
