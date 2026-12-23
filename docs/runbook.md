@@ -1531,22 +1531,32 @@ no Docker (the workspace cannot pull images), a local MySQL, Tomcat from Ubuntu'
 Never on a server (the script refuses).
 
 ```
-tools/localsite/run.sh start        # build, MySQL, small data set (first time), Tomcat; prints http://127.0.0.1:18080
-tools/localsite/run.sh refresh      # after an edit: copies web/, recompiles src/ when it changed, restarts if needed
-tools/localsite/run.sh shoot "/description.do?genus=mystrium&rank=genus"   # screenshots at 1440 and 390 px
-tools/localsite/run.sh shoot --as admin --out shots /curate.do             # logged in (admin, uploader, noupload)
-tools/localsite/run.sh e2e tests/e2e/test_browser.py -k "pasted_code"      # chosen end-to-end tests against it
-tools/localsite/run.sh logs | status | seed | mysql -e "select ..." | stop
+tools/localsite/run.sh --name NAME --repo /path/to/worktree start   # build, MySQL, small data set, Tomcat; prints the address
+tools/localsite/run.sh --name NAME refresh      # after an edit: copies web/, recompiles src/ when it changed, restarts if needed
+tools/localsite/run.sh --name NAME shoot "/description.do?genus=mystrium&rank=genus"   # screenshots at 1440 and 390 px
+tools/localsite/run.sh --name NAME shoot --as admin --out shots /curate.do             # logged in (admin, uploader, noupload)
+tools/localsite/run.sh --name NAME e2e tests/e2e/test_browser.py -k "pasted_code"      # the worktree's tests against it
+tools/localsite/run.sh --name NAME logs | status | seed | mysql -e "select ..." | stop
+tools/localsite/run.sh list                     # all instances: name, address, running or stopped, worktree
 ```
 
-First start: about 1 minute (compile 50 s), later starts about 11 s; a JSP edit needs no restart.
-State is in /var/tmp/antweb-localsite (ANTWEB_LOCAL_HOME), outside the repository. The test logins
-(zztest_admin, zztest_uploader, zztest_noupload, as on staging) get random local passwords in accounts.env
-there; `run.sh e2e` and `shoot --as` read them, nothing prints them.
+Instances: `--name` (default "default") gives each helper its own site: state folder
+/var/tmp/antweb-localsite/NAME, its own web port (first free from 18080, printed, kept), its own MySQL and data,
+its own build of the worktree given with `--repo` (default: the checkout the script is in; an instance stays
+with its worktree). They run side by side. AntWeb's code has fixed paths (/usr/local/antweb, /usr/local/tomcat,
+/antweb/deploy/etc) and a fixed database address (mysql:3306, database ant), so each Tomcat runs in its own
+mount namespace (`unshare -m`, root) where those paths are its own folders and "mysql" is its own MySQL
+(127.0.0.N:3306); a shared MySQL with one schema per instance is not possible without changing AntWeb.
+One limit: AntWeb's call to itself on localhost:8080 reaches whichever instance started first. Stop your
+instance when done (each takes about 1 GB of memory).
+
+First start: about 40 s (compile), later starts about 10 s; a JSP edit needs no restart. The test logins
+(zztest_admin, zztest_uploader, zztest_noupload, as on staging) get random local passwords in the instance's
+accounts.env; `e2e` and `shoot --as` read them, nothing prints them.
 
 The data (tools/localsite/seed.py): 6 genera, 18 species and subspecies (Mystrium rogeri, mysticum, camillae,
-voeltzkowi, oberthueri, an indet, a morphospecies), 74 specimens (CASENT0172015 to 28, the six CASENT0005966,
-0101240, 0101670, 0104561, 0103190, 0101609), Madagascar with four adm1 (Diana ...), Comoros, Mayotte,
+voeltzkowi, oberthueri, an indet, a morphospecies), 78 specimens (CASENT0172015 to 28, the six CASENT0005966,
+0101240, 0101670, 0104561, 0103190, 0101609, and casent0040404, -d01, casent0063687, -d11), Madagascar with four adm1 (Diana ...), Comoros, Mayotte,
 Mauritius, bioregion Malagasy, museum CASC, images of every shot type with a label-only, a ventral-only and a
 field-only specimen. Add rows there when a test needs them; keep it small.
 
@@ -1562,7 +1572,5 @@ What is different from staging, and what does not work:
 - The stored counts are computed by seed.py, not by the daily update; the daily update is not run. Tests
   that expect production-size numbers or named real specimens skip or fail: that is the data, not your change.
 - MySQL 8.0 (production 8.4), Tomcat 10.1 (production 11), plain http, isStageMode=true.
-- The field shot type is seeded as "f", which the pages show as "View f": check the real code before
-  relying on it.
 A page that works here can still fail on staging; a page or test that fails here for a reason other than
 the above is broken.

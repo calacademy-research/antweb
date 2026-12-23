@@ -241,6 +241,10 @@ def build_rows():
     ]
     for code, (t, c, a, caste, shots, ts) in zip(SIX_CODES, six):
         add(code, t, c, a, caste, shots, ts)
+    # The four codes of test_sort_of_a_pasted_code_list_keeps_the_codes (tests/e2e/test_browser.py).
+    for code, t in [("casent0040404", "formicinaecamponotus hova"), ("casent0040404-d01", "formicinaecamponotus hova"),
+                    ("casent0063687", "ponerinaeanochetus grandidieri"), ("casent0063687-d11", "ponerinaeanochetus grandidieri")]:
+        add(code, t, "Madagascar", "Analamanga", "worker", [])
     # A spread of further specimens so that lists have more than one row: every species, most without images.
     n = 400100
     places = [(c, a) for c in ADM1 for a, _, _ in ADM1[c]]

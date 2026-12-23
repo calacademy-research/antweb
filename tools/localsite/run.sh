@@ -1,29 +1,50 @@
 #!/usr/bin/env bash
 # Local AntWeb test site for helpers: no Docker, no network. See docs/runbook.md, "Local test site for helpers".
 #
-#   tools/localsite/run.sh start     build what changed, start MySQL and Tomcat, load the small data set (first time)
-#   tools/localsite/run.sh refresh   after editing: copy web/, recompile src/ if it changed, restart Tomcat if needed
-#   tools/localsite/run.sh stop      stop Tomcat and MySQL
-#   tools/localsite/run.sh status    what runs, and the address
-#   tools/localsite/run.sh logs [N]  the last N (default 60) lines of the Tomcat and AntWeb logs
-#   tools/localsite/run.sh seed      empty the database and load the small data set again (restarts Tomcat)
-#   tools/localsite/run.sh e2e ARGS  chosen end-to-end tests against it: run.sh e2e tests/e2e/test_browser.py -k code_list
-#   tools/localsite/run.sh shoot ... screenshots (tools/localsite/shoot.py): run.sh shoot --as admin /curate.do
-#   tools/localsite/run.sh env       shell lines for running pytest yourself: eval "$(tools/localsite/run.sh env)"
-#   tools/localsite/run.sh mysql     a mysql prompt on the local database (or: run.sh mysql -e "select ...")
+#   run.sh [--repo DIR] [--name NAME] COMMAND
+#     --repo DIR    the worktree to build and serve (default: the checkout this script is in)
+#     --name NAME   the instance (default: "default"). Each instance has its own state folder
+#                   /var/tmp/antweb-localsite/NAME, its own web port, its own MySQL and data, its own build.
+#                   Several instances run side by side. Give NAME on every command for that instance.
 #
-# Needs: java 21, javac, mysqld, the Tomcat 10 jars in /usr/share/java (Ubuntu: libtomcat10-java), and root in a
-# throwaway workspace, because AntWeb reads fixed paths (/usr/local/antweb, /usr/local/tomcat, /antweb/deploy,
-# database host "mysql"). The script makes those as symbolic links into its state folder and refuses to touch
-# anything there that it did not make. Never run this on a server.
+#   start     build what changed, start MySQL and Tomcat, load the small data set (first time); prints the address
+#   refresh   after editing: copy web/, recompile src/ if it changed, restart Tomcat if needed
+#   stop      stop this instance's Tomcat and MySQL
+#   status    what runs, and the address          list   all instances: name, address, worktree
+#   logs [N]  the last N (default 60) lines of the Tomcat and AntWeb logs
+#   seed      empty the database and load the small data set again (restarts Tomcat)
+#   shoot ... screenshots (tools/localsite/shoot.py): run.sh --name x shoot --as admin /curate.do
+#   e2e ARGS  chosen end-to-end tests against it: run.sh --name x e2e tests/e2e/test_browser.py -k pasted_code
+#   env       shell lines for running pytest yourself: eval "$(run.sh --name x env)"
+#   mysql     a mysql prompt on the instance's database (or: run.sh mysql -e "select ...")
+#
+# How instances stay apart: AntWeb's code has fixed paths (/usr/local/antweb, /usr/local/tomcat, /antweb/deploy/etc)
+# and a fixed database address (mysql:3306, database ant). Each Tomcat therefore runs in its own mount namespace
+# (unshare -m, needs root), where those paths are the instance's folders and /etc/hosts names the instance's own
+# MySQL (its own loopback address, 127.0.0.N:3306) "mysql". Nothing outside the state folder is changed, apart from
+# three empty folders made as mount points. Needs: java 21, javac, mysqld, the Tomcat 10 jars in /usr/share/java
+# (Ubuntu: libtomcat10-java), root in a throwaway workspace. Never run this on a server.
 set -euo pipefail
 
-REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-HERE="$REPO/tools/localsite"
-STATE="${ANTWEB_LOCAL_HOME:-/var/tmp/antweb-localsite}"
-PORT="${ANTWEB_LOCAL_PORT:-18080}"
-URL="http://127.0.0.1:$PORT"
-DBADDR="${ANTWEB_LOCAL_DB_ADDR:-127.0.0.2}"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO="$(cd "$HERE/../.." && pwd)"
+NAME="default"
+REPO_GIVEN=""
+args=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --repo) REPO="$(cd "$2" && pwd)"; REPO_GIVEN=1; shift 2 ;;
+    --name) NAME="$2"; shift 2 ;;
+    --) shift; args+=("$@"); break ;;
+    *) args+=("$1"); shift; if [ ${#args[@]} -ge 1 ]; then case "${args[0]}" in e2e|shoot|mysql) args+=("$@"); break ;; esac; fi ;;
+  esac
+done
+set -- "${args[@]:-}"
+case "$NAME" in *[!A-Za-z0-9_-]*|"") echo "localsite: --name takes letters, digits, - and _" >&2; exit 2 ;; esac
+
+ROOT="${ANTWEB_LOCAL_ROOT:-/var/tmp/antweb-localsite}"
+STATE="$ROOT/$NAME"
+VENDOR="$ROOT/vendor"
 WEBAPP="$STATE/webapp"
 TOMCAT="$STATE/tomcat"
 DEPLOY="$STATE/deploy"
@@ -35,44 +56,73 @@ ACCOUNTS="$STATE/accounts.env"      # local test logins; made at seed time, chmo
 TOMCAT_JARS=/usr/share/java
 unset JAVA_TOOL_OPTIONS _JAVA_OPTIONS 2>/dev/null || true
 
-say() { echo "localsite: $*"; }
-die() { echo "localsite: $*" >&2; exit 1; }
+say() { echo "localsite[$NAME]: $*"; }
+die() { echo "localsite[$NAME]: $*" >&2; exit 1; }
 
-link() {  # link <path> <target>: a symbolic link we own, or stop
-  local path="$1" target="$2"
-  if [ -L "$path" ]; then
-    [ "$(readlink "$path")" = "$target" ] && return 0
-    case "$(readlink "$path")" in */antweb-localsite/*|"$STATE"/*) rm "$path" ;; *) die "$path is a link to $(readlink "$path"), not made by this script; not touching it" ;; esac
-  elif [ -e "$path" ]; then
-    die "$path exists and was not made by this script (is this a real AntWeb machine?); not touching it"
+# PORT, DBADDR and REPO of an instance are fixed when it is first started (instance.env).
+load_instance() {
+  [ -e "$STATE/instance.env" ] || return 1
+  local repo_now="$REPO"
+  # shellcheck disable=SC1091
+  . "$STATE/instance.env"
+  if [ -n "$REPO_GIVEN" ] && [ "$repo_now" != "$REPO" ]; then
+    die "instance $NAME serves $REPO; for $repo_now use another --name (or stop it and remove $STATE)"
   fi
-  mkdir -p "$(dirname "$path")"; ln -s "$target" "$path"
+  URL="http://127.0.0.1:$PORT"
+}
+
+allocate() {  # a free web port and a loopback address no other instance has
+  mkdir -p "$STATE"
+  exec 9>"$ROOT/alloc.lock"; flock 9
+  python3 - "$ROOT" "$NAME" "$REPO" "${ANTWEB_LOCAL_PORT:-}" > "$STATE/instance.env.new" <<'PY'
+import glob, os, re, socket, sys
+root, name, repo, want = sys.argv[1:5]
+ports, addrs = set(), set()
+for f in glob.glob(os.path.join(root, "*", "instance.env")):
+    t = open(f).read()
+    ports |= {int(x) for x in re.findall(r"^PORT=(\d+)", t, re.M)}
+    addrs |= set(re.findall(r"^DBADDR=(\S+)", t, re.M))
+def free(addr, port):
+    s = socket.socket()
+    try:
+        s.bind((addr, port)); return True
+    except OSError:
+        return False
+    finally:
+        s.close()
+port = next(p for p in ([int(want)] if want else []) + list(range(18080, 18180)) if p not in ports and free("127.0.0.1", p))
+addr = next(a for a in (f"127.0.0.{n}" for n in range(2, 250)) if a not in addrs and free(a, 3306))
+import shlex
+print(f"PORT={port}\nDBADDR={addr}\nREPO={shlex.quote(repo)}")
+PY
+  mv "$STATE/instance.env.new" "$STATE/instance.env"
+  flock -u 9
 }
 
 preflight() {
-  [ "$(id -u)" = 0 ] || die "needs root (fixed paths under /usr/local and /antweb); use a throwaway workspace"
+  [ "$(id -u)" = 0 ] || die "needs root (mount namespaces); use a throwaway workspace"
   case "$(hostname)" in antweb-prod|staging|antcat-*) die "this is a server ($(hostname)); the local test site is for workspaces only" ;; esac
   if [ -d /root/antweb ] || [ -d /root/antweb-next ]; then die "found /root/antweb*: this looks like an AntWeb server; refusing"; fi
   command -v java >/dev/null && command -v javac >/dev/null || die "java and javac are needed"
   command -v mysqld >/dev/null || die "mysqld is needed (apt-get install mysql-server-core-8.0)"
+  command -v unshare >/dev/null || die "unshare (util-linux) is needed"
   ls "$TOMCAT_JARS"/tomcat10-catalina.jar >/dev/null 2>&1 || die "Tomcat 10 jars not in $TOMCAT_JARS (apt-get install libtomcat10-java)"
-  mkdir -p "$STATE" "$TOMCAT"/{conf,logs/detail,work,temp,lib,webapps} "$DEPLOY/etc"
-  # /usr/local/antweb: a link into the state folder; where a plain folder is already there (AntWeb's Java unit
-  # tests write logs to /usr/local/antweb/web/log), the web app is built inside it and nothing of theirs is removed.
-  if [ -d /usr/local/antweb ] && [ ! -L /usr/local/antweb ]; then WEBAPP=/usr/local/antweb; else link /usr/local/antweb "$WEBAPP"; fi
-  link /usr/local/tomcat "$TOMCAT"
-  link /antweb/deploy "$DEPLOY"
+  [ -d "$REPO/src" ] && [ -d "$REPO/web" ] || die "$REPO is not an AntWeb checkout"
+  mkdir -p "$ROOT"
+  load_instance || { allocate; load_instance; }
+  mkdir -p "$TOMCAT"/{conf,logs/detail,work,temp,lib,webapps} "$DEPLOY/etc"
+  # Mount points only: the instance's folders are mounted over them inside its own namespace.
+  local p
+  for p in /usr/local/antweb /usr/local/tomcat /antweb/deploy; do
+    [ -L "$p" ] && case "$(readlink "$p")" in "$ROOT"/*) rm "$p" ;; esac   # links of the first version of this script
+    [ -d "$p" ] || mkdir -p "$p"
+  done
   ln -sfn "$REPO/doc" "$DEPLOY/doc"
-  # AntWeb's code has the database address mysql:3306 built in. The local MySQL listens on 127.0.0.2:3306 (its own
-  # loopback address, so a MySQL already on 127.0.0.1:3306 is left alone) and /etc/hosts names it "mysql".
-  if ! grep -qE "^$DBADDR[[:space:]]+mysql\b" /etc/hosts; then
-    grep -qE '[[:space:]]mysql\b' /etc/hosts && die "/etc/hosts already names a host mysql; not changing it"
-    echo "$DBADDR mysql   # antweb-localsite" >> /etc/hosts
-  fi
+  { grep -vE '[[:space:]]mysql\b' /etc/hosts || true; echo "$DBADDR mysql"; } > "$STATE/hosts"
 }
 
 tomcat_cp() {
-  local cp="$STATE/launcher"
+  local cp="$ROOT/launcher" j
   for j in "$TOMCAT_JARS"/tomcat10-*.jar; do case "$j" in *~*|*i18n*) ;; *) cp="$cp:$j" ;; esac; done
   for j in "$TOMCAT_JARS"/eclipse-jdt-core.jar "$TOMCAT_JARS"/ecj.jar; do [ -e "$j" ] && cp="$cp:$j"; done
   echo "$cp"
@@ -81,14 +131,14 @@ tomcat_cp() {
 conf_sum() { { cat "$WEBAPP"/WEB-INF/*.xml "$WEBAPP"/WEB-INF/classes/*.properties 2>/dev/null || true; ls "$WEBAPP/WEB-INF/lib" 2>/dev/null || true; } | md5sum; }
 
 build() {
-  mkdir -p "$WEBAPP/WEB-INF/classes" "$WEBAPP/WEB-INF/lib" "$STATE/launcher"
+  mkdir -p "$WEBAPP/WEB-INF/classes" "$WEBAPP/WEB-INF/lib" "$ROOT/launcher"
   # 1. static files and JSPs (what build.xml "prepare" does). Generated folders in the web app are kept.
   cp -ru "$REPO/web/." "$WEBAPP/"
   mkdir -p "$WEBAPP"/{images,workingDir,web/log/upload,web/log/specimen,web/log/worldants,web/log/detail,web/upload,web/genInc,web/curator,web/speciesList/world,web/data,forwards}
   # 2. classes (build.xml "compile"): every source, when any source is newer than the last build
   local stamp="$STATE/classes.stamp" changed=""
   if [ ! -e "$stamp" ] || [ -n "$(find "$REPO/src" "$REPO/WEB-INF/lib" -newer "$stamp" -print -quit)" ]; then
-    say "compiling src/ (about a minute)"
+    say "compiling $REPO/src (about a minute)"
     rm -rf "$WEBAPP/WEB-INF/classes.new"; mkdir -p "$WEBAPP/WEB-INF/classes.new"
     find "$REPO/src" -name '*.java' > "$STATE/sources.txt"
     touch "$STATE/classes.stamp.new"
@@ -115,9 +165,8 @@ build() {
   [ "$conf_before" = "$(conf_sum)" ] || changed=1
   # 4. Tomcat: the container's web.xml and context.xml, a local server.xml, the launcher
   cp "$REPO/docker/antweb/tomcat/conf/web.xml" "$REPO/docker/antweb/tomcat/conf/context.xml" "$TOMCAT/conf/"
-  sed "s/@PORT@/$PORT/" "$HERE/server.xml" > "$TOMCAT/conf/server.xml"
-  if [ ! -e "$STATE/launcher/Launcher.class" ] || [ "$HERE/Launcher.java" -nt "$STATE/launcher/Launcher.class" ]; then
-    javac -nowarn -d "$STATE/launcher" -cp "$TOMCAT_JARS/tomcat10-catalina.jar" "$HERE/Launcher.java"
+  if [ ! -e "$ROOT/launcher/Launcher.class" ] || [ "$HERE/Launcher.java" -nt "$ROOT/launcher/Launcher.class" ]; then
+    javac -nowarn -d "$ROOT/launcher" -cp "$TOMCAT_JARS/tomcat10-catalina.jar" "$HERE/Launcher.java"
   fi
   git -C "$REPO" rev-parse --short HEAD > "$DEPLOY/etc/git-commit" 2>/dev/null || true
   BUILD_CHANGED="$changed"
@@ -137,7 +186,7 @@ mysql_start() {
     --bind-address="$DBADDR" --port=3306 --mysqlx=OFF --skip-log-bin --default-time-zone=SYSTEM \
     --sql-mode="STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION" \
     --group-concat-max-len=15360 --character-set-server=utf8mb3 --collation-server=utf8mb3_general_ci \
-    --explicit-defaults-for-timestamp=OFF --innodb-buffer-pool-size=128M --secure-file-priv="" \
+    --explicit-defaults-for-timestamp=OFF --innodb-buffer-pool-size=64M --secure-file-priv="" \
     --log-error="$STATE/mysql.log" >/dev/null 2>&1 < /dev/null &
   for _ in $(seq 1 60); do mysql_up && return 0; sleep 0.5; done
   tail -5 "$STATE/mysql.log" >&2; die "MySQL did not start"
@@ -150,11 +199,11 @@ seed() {
 
 vendor() {  # scripts the pages load from cdnjs and unpkg, from the npm registry (once); see localsite_browser.py
   command -v npm >/dev/null || { say "npm not found: pages will run without jQuery and Leaflet"; return 0; }
-  mkdir -p "$STATE/vendor"
+  mkdir -p "$VENDOR"
   local p
   for p in $(python3 "$HERE/localsite_browser.py" --packages); do
-    [ -d "$STATE/vendor/$p/package" ] && continue
-    ( cd "$STATE/vendor" && rm -rf "$p" && mkdir -p "$p" && tgz="$(npm pack --silent "$p" 2>/dev/null | tail -1)" \
+    [ -d "$VENDOR/$p/package" ] && continue
+    ( cd "$VENDOR" && rm -rf "$p" && mkdir -p "$p" && tgz="$(npm pack --silent "$p" 2>/dev/null | tail -1)" \
         && tar -xzf "$tgz" -C "$p" && rm -f "$tgz" ) || say "could not fetch $p from the npm registry (pages run without it)"
   done
 }
@@ -179,22 +228,36 @@ ready() {  # the app answers and has finished loading its caches
 
 tomcat_start() {
   tomcat_up && return 0
-  local t0=$SECONDS
-  cd "$TOMCAT"
-  TZ=America/Los_Angeles setsid nohup java -Xms256m -Xmx1500m -Djava.awt.headless=true \
-      -Dcatalina.base=/usr/local/tomcat -Dcatalina.home=/usr/local/tomcat -Djava.io.tmpdir="$TOMCAT/temp" \
-      -Duser.timezone=America/Los_Angeles -Dfile.encoding=UTF-8 \
-      -cp "$(tomcat_cp)" Launcher >> "$TOMCAT/logs/catalina.out" 2>&1 < /dev/null &
+  local t0=$SECONDS self=""
+  # AntWeb calls itself on http://localhost:8080 once after start (AntwebProps.getThisDomainApp). The instance that
+  # finds 8080 free gets it; the others start without (the call fails, a warning in antweb.log, pages work).
+  if python3 -c 'import socket,sys; s=socket.socket(); s.bind(("127.0.0.1",8080))' 2>/dev/null; then
+    self='<Connector port="8080" address="127.0.0.1" protocol="HTTP/1.1" connectionTimeout="20000" URIEncoding="UTF-8" />'
+  fi
+  sed -e "s/@PORT@/$PORT/" -e "s|@SELF@|$self|" "$HERE/server.xml" > "$TOMCAT/conf/server.xml"
+  cat > "$STATE/tomcat-run.sh" <<EOF
+#!/bin/sh
+# Inside this instance's own mount namespace: AntWeb's fixed paths are this instance's folders.
+mount --bind "$WEBAPP" /usr/local/antweb && mount --bind "$TOMCAT" /usr/local/tomcat \\
+  && mount --bind "$DEPLOY" /antweb/deploy && mount --bind "$STATE/hosts" /etc/hosts || exit 3
+cd /usr/local/tomcat
+exec java -Xms256m -Xmx1200m -Djava.awt.headless=true -Dcatalina.base=/usr/local/tomcat -Dcatalina.home=/usr/local/tomcat \\
+  -Djava.io.tmpdir=/usr/local/tomcat/temp -Duser.timezone=America/Los_Angeles -Dfile.encoding=UTF-8 \\
+  -cp "$(tomcat_cp)" Launcher
+EOF
+  TZ=America/Los_Angeles setsid nohup unshare -m --propagation private sh "$STATE/tomcat-run.sh" \
+      >> "$TOMCAT/logs/catalina.out" 2>&1 < /dev/null &
   echo $! > "$TCPID"
-  cd "$REPO"
   say "starting Tomcat, waiting for AntWeb to load its caches"
   for _ in $(seq 1 180); do
-    tomcat_up || { tail -20 "$TOMCAT/logs/catalina.out" >&2; die "Tomcat stopped; see: tools/localsite/run.sh logs"; }
-    if ready; then say "ready after $((SECONDS - t0)) s: $URL"; return 0; fi
+    tomcat_up || { tail -20 "$TOMCAT/logs/catalina.out" >&2; die "Tomcat stopped; see: run.sh --name $NAME logs"; }
+    if ready; then say "ready after $((SECONDS - t0)) s: $URL  (serving $REPO)"; return 0; fi
     sleep 1
   done
-  die "AntWeb did not become ready in 3 minutes; see: tools/localsite/run.sh logs"
+  die "AntWeb did not become ready in 3 minutes; see: run.sh --name $NAME logs"
 }
+
+need_instance() { load_instance || die "no such instance; start it first: run.sh --name $NAME [--repo DIR] start"; }
 
 case "${1:-}" in
   start)
@@ -209,29 +272,37 @@ case "${1:-}" in
   seed)
     preflight; mysql_start; tomcat_stop; seed; touch "$STATE/seeded"; build; tomcat_start; echo "$URL" ;;
   stop)
-    tomcat_stop
+    need_instance; tomcat_stop
     if [ -e "$MYPID" ]; then mysqladmin --socket="$MYSOCK" -u root shutdown 2>/dev/null || kill "$(cat "$MYPID")" 2>/dev/null || true; fi
     say "stopped" ;;
   status)
-    tomcat_up && say "Tomcat runs (pid $(cat "$TCPID"))" || say "Tomcat is not running"
+    need_instance
+    tomcat_up && say "Tomcat runs (pid $(cat "$TCPID")), serving $REPO" || say "Tomcat is not running"
     mysql_up && say "MySQL runs (socket $MYSOCK, $DBADDR:3306)" || say "MySQL is not running"
     if tomcat_up && ready; then say "AntWeb answers at $URL"; else say "AntWeb does not answer at $URL"; exit 1; fi ;;
+  list)
+    for f in "$ROOT"/*/instance.env; do
+      [ -e "$f" ] || continue
+      ( . "$f"; d="$(dirname "$f")"; up="stopped"; [ -e "$d/tomcat.pid" ] && kill -0 "$(cat "$d/tomcat.pid")" 2>/dev/null && up="running"
+        echo "$(basename "$d")  http://127.0.0.1:$PORT  $up  $REPO" )
+    done ;;
   logs)
-    n="${2:-60}"
+    need_instance; n="${2:-60}"
     for f in "$TOMCAT/logs/catalina.out" "$TOMCAT/logs/antweb.log"; do echo "== $f"; tail -n "$n" "$f" 2>/dev/null || true; done ;;
   env)
-    [ -e "$ACCOUNTS" ] || die "no accounts yet: run start first"
-    echo "export ANTWEB_URL=$URL ANTWEB_LOCAL_HOME=$STATE PYTHONPATH=$HERE\${PYTHONPATH:+:\$PYTHONPATH}"
+    need_instance; [ -e "$ACCOUNTS" ] || die "no accounts yet: run start first"
+    echo "export ANTWEB_URL=$URL ANTWEB_LOCAL_HOME=$STATE ANTWEB_LOCAL_VENDOR=$VENDOR PYTHONPATH=$HERE\${PYTHONPATH:+:\$PYTHONPATH}"
     echo "set -a; . $ACCOUNTS; set +a" ;;
-  e2e)   # run.sh e2e tests/e2e/test_browser.py -k "code_list"   (any pytest arguments)
-    shift; [ -e "$ACCOUNTS" ] || die "no accounts yet: run start first"
+  e2e)   # the tests are those of the instance's worktree
+    need_instance; shift; [ -e "$ACCOUNTS" ] || die "no accounts yet: run start first"
     set -a; . "$ACCOUNTS"; set +a
-    cd "$REPO" && ANTWEB_URL="$URL" ANTWEB_LOCAL_HOME="$STATE" PYTHONPATH="$HERE${PYTHONPATH:+:$PYTHONPATH}" \
+    cd "$REPO" && ANTWEB_URL="$URL" ANTWEB_LOCAL_HOME="$STATE" ANTWEB_LOCAL_VENDOR="$VENDOR" PYTHONPATH="$HERE${PYTHONPATH:+:$PYTHONPATH}" \
       exec python3 -m pytest -p localsite_browser -p no:cacheprovider "$@" ;;
   shoot)
-    shift; ANTWEB_URL="$URL" ANTWEB_LOCAL_HOME="$STATE" exec python3 "$HERE/shoot.py" "$@" ;;
+    need_instance; shift
+    ANTWEB_URL="$URL" ANTWEB_LOCAL_HOME="$STATE" ANTWEB_LOCAL_VENDOR="$VENDOR" exec python3 "$HERE/shoot.py" "$@" ;;
   mysql)
-    shift; mysql_up || die "MySQL is not running"; my ant "$@" ;;
-  url) echo "$URL" ;;
-  *) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+    need_instance; shift; mysql_up || die "MySQL is not running"; my ant "$@" ;;
+  url) need_instance; echo "$URL" ;;
+  *) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac
