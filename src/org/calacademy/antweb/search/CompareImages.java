@@ -123,12 +123,27 @@ public final class CompareImages {
         try { return Integer.parseInt(row[3].trim()); } catch (Exception e) { return 0; }
     }
 
-    /** Of the species of a search ({genus, species, subspecies, imaged specimens in all of AntWeb, taxon name}), how
-     *  many have an image anywhere: a species and its subspecies count once ("up to 10 species"). */
+    /**
+     * Of the names of a search ({genus, species, subspecies, imaged specimens, taxon name, status, family}:
+     * imagedByNameSql), how many SPECIES have an image: a species and its subspecies count once ("up to 10
+     * species"). Only species count toward the 10 (Brian Fisher, 23 Dec 2026, the audit rows, item 1: "Compare
+     * images: "(indet)" does not count toward the 10 species."): a name not identified to species, a name AntCat
+     * calls unidentifiable or unrecognized and a name of another family are not species (speciesWithImages, the one
+     * rule: IdentificationLevel); their specimens stay in the comparison, in columns of their own.
+     */
     public static int imagedSpecies(List<String[]> rows) {
         java.util.Set<String> species = new java.util.HashSet<>();
-        if (rows != null) for (String[] r : rows) if (count(r) > 0) species.add(low(r[0]) + " " + low(r[1]));
+        for (String[] r : speciesWithImages(rows)) species.add(low(r[0]) + " " + low(r[1]));
         return species.size();
+    }
+
+    /**
+     * The same number counted by the database, for a search whose images are its own (from: " from specimen as sp
+     * ... join image ...", the images of the ant; where: the search's): the distinct genus and species of the
+     * specimens that count as a species (IdentificationLevel.speciesSql).
+     */
+    public static String imagedSpeciesCountSql(String from, String where) {
+        return "select count(distinct sp.genus, sp.species)" + from + where + IdentificationLevel.speciesSql("sp");
     }
 
     /**
@@ -366,8 +381,11 @@ public final class CompareImages {
         return false;
     }
 
-    private static boolean toSpecies(Column col) {   // named to species: "(indet)" and the like are not one species
-        return !col.name.contains("(");
+    // A species (named or morphospecies) by the one rule of taxonomic counts: "(indet)", a name AntCat calls
+    // unidentifiable or unrecognized and a name of another family are not (the audit rows, 23 Dec 2026: this read
+    // the name for a parenthesis, so "Lioponera notinantcat" and a cricket were species).
+    private static boolean toSpecies(Column col) {
+        return col.level != null ? col.level.countsAsSpecies() : !col.name.contains("(");
     }
 
     /**
@@ -641,6 +659,9 @@ public final class CompareImages {
     private static final class Column {
         String name;
         String url;
+        // what the column's name is identified to, by the one rule (IdentificationLevel), from the genus, epithet,
+        // status and family of its first specimen read: a species, or not (toSpecies)
+        IdentificationLevel level;
         final Map<String, Specimen> specimens = new LinkedHashMap<>();
         // Compare images: the other views of the ant (ventral, field, ...) of the species' specimens, by code then
         // shot type; shown only when the column has no head, profile or dorsal image at all (otherView)
@@ -742,7 +763,7 @@ public final class CompareImages {
             if (w.length != 2 && w.length != 3) continue;
             for (int i = 0; i < w.length; i++) w[i] = w[i].toLowerCase(Locale.ROOT);
             pasted.add(w);
-            column(w[0], w[1], w.length == 3 ? w[2] : null);
+            column(w[0], w[1], w.length == 3 ? w[2] : null, null, null);   // its level: from its first specimen read
         }
     }
 
@@ -780,12 +801,15 @@ public final class CompareImages {
         return kind == null ? "" : kind[0];
     }
 
-    private Column column(String genus, String species, String subspecies) {
+    private Column column(String genus, String species, String subspecies, String status, String family) {
         String g = low(genus), s = low(species), ss = low(subspecies);
         String key = g + " " + s + (ss.isEmpty() ? "" : " " + ss);
         Column col = columns.get(key);
+        boolean known = status != null || family != null;
+        if (col != null && col.level == null && known) col.level = IdentificationLevel.of(family, null, genus, species, status);
         if (col == null) {
             col = new Column();
+            col.level = known ? IdentificationLevel.of(family, null, genus, species, status) : null;
             col.name = (g.isEmpty() ? "" : g.substring(0, 1).toUpperCase(Locale.ROOT) + g.substring(1)) + " " + s + (ss.isEmpty() ? "" : " " + ss);
             col.url = "description.do?genus=" + enc(g) + "&species=" + enc(s) + (ss.isEmpty() ? "&rank=species" : "&subspecies=" + enc(ss) + "&rank=subspecies");
             columns.put(key, col);
@@ -807,6 +831,13 @@ public final class CompareImages {
         list of codes (Brian Fisher 18 Dec: the label at hand beside the images). */
     public void add(String code, String genus, String species, String subspecies, String caste, String subcaste,
                     String typeStatus, String country, String shotType, int shotNumber, String taxonName) {
+        add(code, genus, species, subspecies, caste, subcaste, typeStatus, country, shotType, shotNumber, taxonName, null, null);
+    }
+
+    /** With the status of the specimen's name and its family, which say whether its column is a species
+     *  (IdentificationLevel; without them: by its genus and epithet alone). */
+    public void add(String code, String genus, String species, String subspecies, String caste, String subcaste,
+                    String typeStatus, String country, String shotType, int shotNumber, String taxonName, String status, String family) {
         String shot = low(shotType);
         // a pasted code list keeps every shot (label, ventral, second shots), like the old comparison it replaces
         boolean anyShot = specimenOrder != null && !shot.isEmpty();
@@ -825,7 +856,7 @@ public final class CompareImages {
             subspecies = null;
         }
         if (low(genus).isEmpty() || low(species).isEmpty()) return;
-        Column col = column(genus, species, subspecies);
+        Column col = column(genus, species, subspecies, status, family);
         if (other) {
             col.others.computeIfAbsent(code, k -> new TreeMap<>()).computeIfAbsent(shot, k -> new TreeSet<>()).add(shotNumber);
             col.otherOf.put(code, new String[] {casteKey(caste, subcaste), country == null ? "" : country.trim()});

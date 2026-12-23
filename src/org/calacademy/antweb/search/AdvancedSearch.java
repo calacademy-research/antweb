@@ -756,7 +756,8 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         // species, not names: a species and its subspecies count once ("up to 10 species")
         // (kept under its own name: query is reused for every statement below; 22 Dec 2026, staging: the count of
         // the search's specimens had taken its place and any search with over 10 specimens opened the chooser)
-        final String imagedSpeciesQuery = "select count(distinct sp.genus, sp.species)" + from + where;
+        // only species: "(indet)" and names not recognized do not count toward the 10 (the audit rows, 23 Dec 2026)
+        final String imagedSpeciesQuery = CompareImages.imagedSpeciesCountSql(from, where);
         String query = imagedSpeciesQuery;
         String pageWhere = where;
         String rowsFrom = from;   // the image rows of the page are read from here
@@ -956,7 +957,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                     return compare;
                 }
             }
-            query = "select sp.code, sp.genus, sp.species, sp.subspecies, sp.caste, sp.subcaste, sp.type_status, sp.country, image.shot_type, image.shot_number, sp.taxon_name, ia.name, image.upload_date"
+            query = "select sp.code, sp.genus, sp.species, sp.subspecies, sp.caste, sp.subcaste, sp.type_status, sp.country, image.shot_type, image.shot_number, sp.taxon_name, ia.name, image.upload_date, sp.status, sp.family"
                 + rowsFrom + " left join artist ia on ia.id = image.artist " + pageWhere + " order by sp.code, image.shot_type, image.shot_number limit " + (CompareImages.MAX_IMAGES + 1);
             startTime = new Date();
             rset = stmt.executeQuery(query);
@@ -969,7 +970,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                     break;
                 }
                 compare.add(rset.getString(1), rset.getString(2), rset.getString(3), rset.getString(4), rset.getString(5), rset.getString(6),
-                    rset.getString(7), rset.getString(8), rset.getString(9), rset.getInt(10), rset.getString(11));
+                    rset.getString(7), rset.getString(8), rset.getString(9), rset.getInt(10), rset.getString(11), rset.getString(14), rset.getString(15));
                 if (compare.isBySpecimen()) compare.credit(rset.getString(1), rset.getString(9), rset.getInt(10), rset.getString(12), rset.getString(13));
             }
             if (widenNames != null && !compare.isBySpecimen()) {
@@ -978,7 +979,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 java.util.Set<String> ofSearch = new java.util.HashSet<>(compare.codes());
                 rset.close();
                 if (!widenNames.isEmpty()) {
-                    query = "select sp.code, sp.genus, sp.species, sp.subspecies, sp.caste, sp.subcaste, sp.type_status, sp.country, image.shot_type, image.shot_number, sp.taxon_name"
+                    query = "select sp.code, sp.genus, sp.species, sp.subspecies, sp.caste, sp.subcaste, sp.type_status, sp.country, image.shot_type, image.shot_number, sp.taxon_name, sp.status, sp.family"
                         + " from specimen as sp" + CompareImages.ANT_IMAGE_JOIN
                         + " where " + redFlagCriteria() + " and sp.taxon_name in (" + CompareImages.quotedNames(widenNames) + ")"
                         + " order by (sp.code in (select tp.value from taxon_prop tp where tp.prop in ('workerSpecimen', 'queenSpecimen', 'maleSpecimen'))) desc,"
@@ -990,7 +991,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                     while (rset.next()) {
                         if (++more > CompareImages.MAX_IMAGES) { compare.setTruncated(true); break; }
                         compare.add(rset.getString(1), rset.getString(2), rset.getString(3), rset.getString(4), rset.getString(5), rset.getString(6),
-                            rset.getString(7), rset.getString(8), rset.getString(9), rset.getInt(10), rset.getString(11));
+                            rset.getString(7), rset.getString(8), rset.getString(9), rset.getInt(10), rset.getString(11), rset.getString(12), rset.getString(13));
                     }
                 }
                 compare.setInSearch(ofSearch);
