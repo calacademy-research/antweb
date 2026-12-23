@@ -246,7 +246,8 @@ def test_compare_images_chooser_and_change_species():
     assert "data.chooser.slice().sort(" in chooser and "a.name.toLowerCase()" in chooser, "the chooser is not sorted by name"
     assert "ci_filter" in chooser and "addEventListener('input'" in chooser, "no box to narrow the chooser"
     assert "ci_compare_chosen_bottom" in chooser, "the Compare button is only above a long list"
-    assert "ciBack=" in chooser and "pick=" in chooser, "the chooser cannot be reopened with the same species ticked"
+    # the chosen species are ticked names (ticked=1, 22 Dec 2026; before, the chooser's own mark ciBack)
+    assert "'&ticked=1' + before" in chooser and "pick=" in chooser, "the chooser cannot be reopened with the same species ticked"
     compare = src[src.index("  changeSpeciesLink(data.columns || []);"):]   # the link at the right end of the count line (22 Dec 2026)
     assert "ci_change_species" in src and "'#pick='" in src, "the comparison has no Change species link"
     assert "' specimens') + ' of ' +" in compare or "+ ' of ' + " in compare, "a column does not say how many specimens the caste filter leaves out"
