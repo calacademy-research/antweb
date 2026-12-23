@@ -611,6 +611,7 @@ tests = [
 # Administrator pages, reports, queries, logs, the nightly jobs and their health check.
 paths = [
   "src/org/calacademy/antweb/util/*Action.java",
+  "src/org/calacademy/antweb/util/Feedback.java",
   "src/org/calacademy/antweb/util/Quer*.java",
   "src/org/calacademy/antweb/util/NamedQuery.java",
   "src/org/calacademy/antweb/util/PartsReport.java",
@@ -635,6 +636,7 @@ paths = [
 tests = [
   "test_admin_pages_rest.py",          # curator and admin pages no test opened, read only (2026-11-03)
   "test_admin_switches.py",            # upload down time on and off, admin alerts, password campaign preview (admin, 2026-11-03)
+  "test_feedback_management.py",       # feedback.do: status of an answer, tabs, red badge, tsv (admin, 2026-12-23)
   "test_museum_manager.py",            # Museum Manager save, rename, delete with confirmation (admin, 2026-11-03)
   "test_admin_staging.py",
   "test_nightly_jobs_ran.py",          # each nightly job wrote its line in the last nightly run (admin, read-only, 2026-11-04)

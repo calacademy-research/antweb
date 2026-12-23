@@ -46,19 +46,20 @@ public class FeedbackTest extends TestCase {
         assertFalse(Feedback.isDigestDay(java.time.LocalDate.of(2026, 12, 19)));   // a Saturday
     }
 
-    public void testTheDigestSumsTheWeekAndListsEachAnswer() {
+    public void testTheDigestCountsAndListsEachAnswer() {
         java.util.List<java.util.Map<String, String>> rows = new java.util.ArrayList<>();
         rows.add(java.util.Map.of("created", "2026-12-20 09:12:00", "verdict", "yes", "comment", "", "email", "", "page", "/advancedSearch.do", "login_id", "0"));
         rows.add(java.util.Map.of("created", "2026-12-18 17:40:00", "verdict", "no", "comment", "The label is too small", "email", "a@b.org", "page", "/advancedSearch.do", "login_id", "12"));
-        String text = Feedback.digest(rows);
-        assertTrue(text, text.startsWith("2 answers in the past week: 1 useful, 1 not useful."));
+        // since 2026-12-23 the digest lists what is still open (New, In progress), not the past week: FeedbackStatusTest
+        String text = Feedback.digest(rows, 2, 0, "https://www.antweb.org");
+        assertTrue(text, text.startsWith("2 new, 0 in progress. Open list: https://www.antweb.org/feedback.do\n"));
         assertTrue(text, text.contains("The label is too small"));
         assertTrue(text, text.contains("a@b.org"));
-        assertNull(Feedback.digest(new java.util.ArrayList<>()));
+        assertNull(Feedback.digest(new java.util.ArrayList<>(), 0, 0, "https://www.antweb.org"));
     }
 
     // Who sent it (Brian Fisher, 2026-12-22: "why give me 23 instead of looking up the real name"): the list and
-    // the digest name the person (rows of Feedback.recent and lastWeek carry the login's columns of one left join).
+    // the digest name the person (rows of Feedback.list and open carry the login's columns of one left join).
     private static java.util.Map<String, String> row(String email, String loginId, String found, String first, String last,
                                                       String name, String loginEmail) {
         java.util.Map<String, String> m = new java.util.HashMap<>();
@@ -123,7 +124,7 @@ public class FeedbackTest extends TestCase {
         rows.add(row("v@example.org", "0", "0", null, null, null, null));
         rows.add(row("", "0", "0", null, null, null, null));
         rows.add(row("", "41", "0", null, null, null, null));
-        String text = Feedback.digest(rows);
+        String text = Feedback.digest(rows, 4, 0, "https://www.antweb.org");
         assertTrue(text, text.contains("from Jane Doe <jane@example.org>"));
         assertTrue(text, text.contains("from visitor <v@example.org>"));
         assertTrue(text, text.contains("from visitor\n"));
