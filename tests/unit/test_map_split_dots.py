@@ -60,6 +60,10 @@ out.small = map("small", 232, lats, lons, names, codes);
 out.one = map("one", 900, ["1", "1"], ["2", "2"], ["Mystrium rogeri", "Mystrium rogeri"], ["a", "b"]);
 out.apart = map("apart", 900, ["1", "1.001"], ["2", "2"], ["Mystrium rogeri", "Mystrium mysticum"], ["a", "b"]);
 out.genus = map("genus", 900, ["1", "1", "1"], ["2", "2", "2"], ["Mystrium rogeri", "Mystrium mysticum", "Stigmatomma besucheti"], ["a", "b", "c"], ["d1", "d2", "d3"], "genus");
+// a taxon's map (a genus page, Enlarge Map): ONE dot per pair of coordinates whatever the species (Map.setPoints),
+// so the dots of a name are not its localities
+out.taxon = map("taxon", 900, ["1", "2", "3"], ["2", "2", "2"], ["Mystrium rogeri", "Mystrium rogeri", "Mystrium mysticum"], ["a", "b", "c"], ["d1", "d2", "d3"], "species");
+out.taxonGenus = map("taxonGenus", 900, ["1", "2"], ["2", "2"], ["Mystrium rogeri", "Stigmatomma besucheti"], ["a", "b"], ["d1", "d2"], "genus");
 // the page's count line (#map_summary) already says what a split dot is: the legend does not say it again
 summary = "4 species: 6 specimens at 3 localities. One dot per locality, split where species share it.";
 out.told = map("told", 900, lats, lons, names, codes);
@@ -167,6 +171,24 @@ def test_legend_does_not_repeat_the_count_line():
     assert "Mystrium" in told["legend"] and "Split dots" not in told["legend"], told["legend"]
     assert "Split dots: localities that species share." in r["big"]["legend"], r["big"]["legend"]
     assert "Split dots: localities that genera share." in r["genus"]["legend"], r["genus"]["legend"]
+
+
+def test_taxon_map_legend_does_not_count_localities_per_species():
+    """A reviewer on staging, 23 Dec 2026: the enlarged map of a genus said "Mystrium rogeri (78 localities)" where
+    the map of the same search said 149. A taxon's map sends one dot per pair of coordinates, whatever the species
+    (Map.setPoints keeps the first row read there), so the dots of a name are not its localities, and the page has
+    nothing else to count them from. Its legend lists the names with their colours and says what a dot is; the map
+    of a search, which has a dot per species at each locality, keeps its counts."""
+    r = run()
+    for key, noun in (("taxon", "species"), ("taxonGenus", "genera")):
+        legend = r[key]["legend"]
+        assert not r[key]["error"], r[key]["error"]
+        assert "Mystrium" in legend, legend
+        assert "localities)" not in legend and "locality)" not in legend, "a taxon's map counts localities per name: " + legend
+        assert "One dot per locality; where several " + noun + " share a locality the dot shows one of them." in legend, legend
+        assert "Split dots" not in legend, legend
+    assert "(1 locality)" in r["apart"]["legend"], "the map of a search keeps its counts: " + r["apart"]["legend"]
+    assert "the dot shows one of them" not in r["apart"]["legend"] and "the dot shows one of them" not in r["big"]["legend"]
 
 
 def test_small_maps_one_species_and_places_apart_are_untouched():

@@ -541,7 +541,8 @@ select specimen.code, specimen.taxon_name, image.shot_type, image.shot_number, i
                     artist = rset.getString(rset.findColumn("artist.name"));
                 if (theQuery.contains("group_name"))
                     group = rset.getString(rset.findColumn("group_name"));
-                if (theQuery.contains("shot_type,"))  // comma to differentiate from a join condition inclusion
+                // (the rule of an image of the ant, CompareImages.ANT_IMAGE, names the column with a comma too: not a column read)
+                if (theQuery.replace(CompareImages.ANT_IMAGE, "").contains("shot_type,"))  // comma to differentiate from a join condition inclusion
                     shotType = rset.getString(rset.findColumn("shot_type"));
                 if (theQuery.contains("shot_number"))
                     shotNumber = rset.getString(rset.findColumn("shot_number"));
@@ -635,6 +636,7 @@ select specimen.code, specimen.taxon_name, image.shot_type, image.shot_number, i
                     //A.log("getListFromRSet() code:" + code + " created:" + created + " uploadId:" + resultItem.getUploadId());
                     //A.log("getListFromRset() resultItem.dateCollected:" + resultItem.getDateCollectedStart());
                     if (theQuery.contains(" as labelcount")) resultItem.setLabelCount(rset.getInt(rset.findColumn("labelcount")));
+                    if (theQuery.contains(" as antimages")) resultItem.setAntImageCount(rset.getInt(rset.findColumn("antimages")));
                     theList.add(resultItem);
                     //A.log("GenericSearch().getListFromRSet() 1st:" + theList.get(0));
                 }

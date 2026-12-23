@@ -4,6 +4,7 @@ import java.util.*;
 
 import junit.framework.TestCase;
 
+import org.calacademy.antweb.ImageCounts;
 import org.calacademy.antweb.ImagedCastes;
 import org.calacademy.antweb.ImagesAnywhere;
 import org.calacademy.antweb.home.StatisticsDb;
@@ -292,5 +293,20 @@ public class ImagesAnywhereTest extends TestCase {
         assertTrue(q, q.endsWith("limit 1"));
         assertFalse(q, q.contains("shot_number = 1"));
         assertFalse(q, q.contains("status"));
+    }
+    /** The one rule in SQL (Brian Fisher, 23 Dec 2026): an image of the ant is any image that is not a label. The
+     *  search's views read the condition of the home page and the place pages (StatisticsDb.ANT_IMAGE), not a copy,
+     *  and no list of views (head, profile, dorsal), which left out ventral and field images. */
+    public void testOneSqlRuleForAnImageOfTheAnt() {
+        assertEquals(org.calacademy.antweb.home.StatisticsDb.ANT_IMAGE, ImageCounts.antImageSql("i"));
+        assertEquals("lower(trim(coalesce(image.shot_type, ''))) <> 'l'", ImageCounts.antImageSql("image"));
+        assertEquals("not (" + ImageCounts.antImageSql("i") + ")", ImageCounts.labelImageSql("i"));
+        assertTrue(org.calacademy.antweb.home.StatisticsDb.LABEL_IMAGES_SQL.contains(ImageCounts.labelImageSql("i")));
+        assertEquals(ImageCounts.antImageSql("image"), org.calacademy.antweb.search.CompareImages.ANT_IMAGE);
+        for (String sql : new String[] {org.calacademy.antweb.search.CompareImages.ANT_IMAGE_JOIN, org.calacademy.antweb.search.CompareImages.ANT_IMAGES_OF_ROW,
+                org.calacademy.antweb.search.CompareImages.imagedByNameSql(" from specimen as sp ", " where 1 = 1", "1 = 1", null)}) {
+            assertTrue(sql, sql.contains(ImageCounts.antImageSql("image")));
+            assertFalse(sql, sql.contains("'h', 'p', 'd'"));
+        }
     }
 }

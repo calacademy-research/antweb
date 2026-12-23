@@ -48,6 +48,13 @@ def test_specimen_page_links_back_to_the_search(desktop, extra, words):  # noqa:
         link = page.locator(BACK_LINK)
         assert words in link.inner_text(), link.inner_text()
         assert link.get_attribute("href") == BASE_URL + search
+        # 14 px, in the colour of the page's other links (a reviewer on staging, 23 Dec 2026: it was #448ccb
+        # beside links in #556b83)
+        style = page.evaluate("""() => { const css = e => getComputedStyle(e);
+            const back = document.getElementById('back_to_search_link'), tab = document.querySelector('#specimen_tabs a');
+            return { size: css(back).fontSize, colour: css(back).color, other: tab ? css(tab).color : '' }; }""")
+        assert style["size"] == "14px", style
+        assert style["colour"] == "rgb(85, 107, 131)", style
         # kept on the specimen's own pages: the Images tab, and the Overview again
         page.locator("#specimen_tabs a", has_text="Images").click()
         page.wait_for_load_state("domcontentloaded")

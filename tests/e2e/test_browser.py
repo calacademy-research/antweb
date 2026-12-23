@@ -1196,6 +1196,8 @@ def test_a_code_list_of_fewer_species_than_specimens_has_the_show_switch(desktop
         assert len(one) == 5 and set(one) <= set(pasted), one
         names = page.locator(LIST_ROWS + " .ci_sname a:first-child").all_inner_texts()
         assert len(set(names)) == 5, names
+        # a pasted list: the specimen shown is one of the visitor's own, AntWeb suggests nothing (23 Dec 2026)
+        assert page.locator("#compare_images .ci_sname .ci_suggested").count() == 0, "a row of a pasted list says suggested"
         assert page.locator("#ci_zoom").is_visible(), "Zoom all to one part is gone with One per species"
         # the tool bar keeps the choice from view to view
         assert "one=1" in page.locator("#tb_compare_images").get_attribute("href")
@@ -2614,6 +2616,22 @@ def test_taxon_tabs_are_the_same_on_every_tab(desktop, params):
     first = rows["description"]
     assert first[0] == "Overview" and first[2] == "Images" and first[3] == "Map", rows
     assert all(row == first for row in rows.values()), rows
+
+
+def test_enlarged_genus_map_legend_does_not_count_localities(desktop):
+    """A reviewer on staging, 23 Dec 2026: the enlarged map of a genus said "Mystrium rogeri (78 localities)", the
+    map of the search of the same genus 149. A taxon's map has one dot per locality whatever the species, so its
+    legend lists the names and says what a dot is."""
+    page = _open_settled(desktop, "/bigMap.do?taxonName=amblyoponinaemystrium&project=allantwebants")
+    try:
+        page.wait_for_selector(".antweb_map_legend", timeout=30000)
+        legend = page.inner_text(".antweb_map_legend")
+        assert not re.search(r"\(\d[\d,]* localit(?:y|ies)\)", legend), legend
+        assert "One dot per locality; where several species share a locality the dot shows one of them." in legend, legend
+        assert page.locator(LEGEND_ENTRIES).count() >= 2, legend
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
 
 
 def test_enlarged_map_says_how_much_it_shows(desktop):
@@ -4252,5 +4270,160 @@ def test_favorite_images_page_is_named_as_in_the_footer(desktop):
     try:
         assert page.title().startswith("Favorite images"), page.title()
         assert page.locator("h1").first.inner_text().strip() == "Favorite images"
+    finally:
+        page.close()
+
+
+# ---- The Family box of the search page, and searches that find other families (Brian Fisher, 23 Dec 2026) ----
+APIS = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&resultRank=specimen&genus=Apis&genusSearchType=equals"
+OTHER_FAMILIES = r"No ants found\. (1 specimen in another family matches|[\d,]+ specimens in other families match):"
+
+
+def test_search_page_family_box_defaults_to_ants_and_is_sent(desktop):
+    """filters.do sent family=formicidae in a hidden field: it found ants only and never said so. The Family box
+    under More filters is filled in "Formicidae (ants)", the search still sends formicidae, Clear form restores it,
+    and an emptied box sends "family=" (every family)."""
+    page = _open_settled(desktop, "/filters.do")
+    try:
+        box = page.locator("#af_family")
+        assert box.count() == 1 and box.input_value() == "Formicidae (ants)", "no Family box filled in with the ants"
+        assert page.locator("#af_more").get_attribute("open") is None, "the default family opens More filters"
+        assert page.locator("#af_form input[type=hidden][name=family]").count() == 0, "the family is still sent from a hidden field"
+        page.fill("#af_genus", "Apis")
+        page.click("#af_submit")
+        page.wait_for_url("**advancedSearch.do**", timeout=60000)
+        assert "family=formicidae" in page.url and "familySearchType=equals" in page.url, page.url
+        # the box cleared: every family, said in the address
+        _goto(page, "/filters.do")
+        page.wait_for_timeout(SETTLE_MS)
+        page.locator("#af_more > summary").click()
+        page.fill("#af_family", "")
+        page.fill("#af_genus", "Apis")
+        page.click("#af_clear")
+        assert page.locator("#af_family").input_value() == "Formicidae (ants)", "Clear form does not restore the family"
+        page.fill("#af_family", "")
+        page.fill("#af_genus", "Apis")
+        page.click("#af_submit")
+        page.wait_for_url("**advancedSearch.do**", timeout=60000)
+        assert re.search(r"[?&]family=(&|$)", page.url) and "familySearchType" not in page.url, page.url
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_genus_apis_with_the_default_with_apidae_and_with_the_family_cleared(desktop):
+    """Genus Apis: with the default (ants) nothing is found and one sentence says how many specimens of other
+    families match, with a link that shows them; Family Apidae and Family cleared find them, and the Searched line
+    names the family ("Family is Apidae", "Any family"; nothing for the ants)."""
+    page = _open_settled(desktop, APIS + "&family=")
+    try:
+        if page.locator("#search_nothing").count():
+            pytest.skip("no specimen of genus Apis on this server")
+        searched = page.locator("#search_summary, .search_summary").first.inner_text()
+        assert "Genus is Apis" in searched and "Any family" in searched, searched
+        found = int(re.match(r"([\d,]+) specimens?", page.locator("#result_count").inner_text().strip()).group(1).replace(",", ""))
+        assert found >= 1
+        # the default: ants only
+        _goto(page, APIS + "&family=formicidae&familySearchType=equals")
+        page.wait_for_timeout(SETTLE_MS)
+        searched = page.locator("#search_summary, .search_summary").first.inner_text()
+        assert "Genus is Apis" in searched and "amily" not in searched, searched
+        assert "No specimens match this search." in page.locator("#search_nothing").inner_text()
+        other = page.locator("#other_families")
+        assert other.count() == 1, "a search for ants that finds nothing does not say that other families match"
+        text = re.sub(r"\s+", " ", other.inner_text()).strip()
+        m = re.fullmatch(OTHER_FAMILIES + r" show (?:it|them)\.", text)
+        assert m, text
+        assert str(found) in text.replace(",", ""), (text, found)
+        page.click("#other_families_link")
+        page.wait_for_load_state("domcontentloaded")
+        page.wait_for_timeout(SETTLE_MS)
+        assert re.search(r"[?&]family=(&|$)", page.url) and "formicidae" not in page.url, page.url
+        assert page.locator("#result_count").inner_text().strip().startswith(f"{found:,} specimen")
+        # Family Apidae
+        _goto(page, APIS + "&family=Apidae&familySearchType=equals")
+        page.wait_for_timeout(SETTLE_MS)
+        searched = page.locator("#search_summary, .search_summary").first.inner_text()
+        assert "Family is Apidae" in searched, searched
+        assert page.locator("#result_count").inner_text().strip().startswith(f"{found:,} specimen")
+        assert page.locator("#other_families").count() == 0
+        # Edit search shows the family in the box, More filters open
+        _goto(page, "/filters.do?" + (APIS + "&family=Apidae&familySearchType=equals").split("?", 1)[1])
+        page.wait_for_timeout(SETTLE_MS)
+        assert page.locator("#af_family").input_value() == "Apidae"
+        assert page.locator("#af_more").get_attribute("open") is not None
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_an_ant_search_that_finds_nothing_says_nothing_of_other_families(desktop):
+    """A genus no family has: "No specimens match this search." and no sentence about other families."""
+    page = _open_settled(desktop, APIS.replace("genus=Apis", "genus=Zzznotagenus") + "&family=formicidae&familySearchType=equals")
+    try:
+        assert "No specimens match this search." in page.locator("#search_nothing").inner_text()
+        assert page.locator("#other_families").count() == 0
+    finally:
+        page.close()
+
+
+# ---- One number on three views (the decisions audit, 23 Dec 2026: "the same number shown on two pages must match") ----
+MYSTRIUM_MADAGASCAR = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&familySearchType=equals"
+                       "&genus=Mystrium&genusSearchType=equals&country=Madagascar")
+
+
+def test_species_with_images_is_one_number_on_three_views(desktop):
+    """Mystrium in Madagascar: the Species list said "9 with images", View images of all specimens 9 species, One
+    per species 8 (it alone left "(indet)" out). The three count the names of the search with an imaged specimen
+    (an image of the ant, not a label), with the images of this search."""
+    page = _open_settled(desktop, MYSTRIUM_MADAGASCAR + "&resultRank=species")
+    try:
+        if page.locator("#search_nothing").count():
+            pytest.skip("no Mystrium of Madagascar on this server")
+        m = re.search(r"([\d,]+) with images", page.locator("#result_count").inner_text())
+        assert m, page.locator("#result_count").inner_text()
+        listed = int(m.group(1).replace(",", ""))
+        _goto(page, MYSTRIUM_MADAGASCAR + "&output=viewImages&one=0&imagesFrom=search")
+        page.wait_for_selector(LIST_ROWS, timeout=60000)
+        line = page.locator("#result_count").inner_text()
+        rows = int(re.match(r"([\d,]+) species with images", line).group(1).replace(",", ""))
+        _goto(page, MYSTRIUM_MADAGASCAR + "&output=viewImages&one=1&imagesFrom=search")
+        page.wait_for_selector(LIST_ROWS, timeout=60000)
+        line1 = page.locator("#result_count").inner_text()
+        one = int(re.match(r"([\d,]+) species with images, one specimen each", line1).group(1).replace(",", ""))
+        assert listed == rows == one, f"Species list {listed}, View images all specimens {rows} ({line!r}), one per species {one} ({line1!r})"
+        if one <= 300:
+            assert page.locator(LIST_ROWS).count() == one
+        # the chooser of Compare images, when the search has over 10 species with images
+        _goto(page, MYSTRIUM_MADAGASCAR + "&output=compareImages&imagesFrom=search")
+        page.wait_for_timeout(SETTLE_MS)
+        if page.locator("#ci_chooser").count():
+            chooser = int(re.search(r"([\d,]+) species with images", page.locator("#compare_images_page .ci_search").first.inner_text()).group(1).replace(",", ""))
+            assert chooser == listed, f"the chooser {chooser}, the Species list {listed}"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_compare_images_shows_another_view_for_a_species_without_head_profile_or_dorsal(desktop):
+    """A column of a species with only a ventral or field image shows that image with the view named, and Zoom all
+    to one part leaves it alone. Needs such a species on the server (the local test site has two): skipped without."""
+    page = _open_settled(desktop, MYSTRIUM_MADAGASCAR.replace("&country=Madagascar", "") + "&output=compareImages&species=zzventral,zzfield,rogeri&speciesSearchType=equals")
+    try:
+        other = page.locator("#compare_images .ci_other_view")
+        if other.count() == 0:
+            pytest.skip("no species with only another view of the ant on this server")
+        texts = [re.sub(r"\s+", " ", t) for t in other.all_inner_texts()]
+        assert any(t.startswith("Field view") for t in texts) and any(t.startswith("Ventral view") for t in texts), texts
+        assert other.locator("img[data-view]").count() == 0, "the other view takes part in the view switches and the zoom"
+        assert "_l_" not in " ".join(other.locator("img").evaluate_all("els => els.map(e => e.src)")), "a label is shown as an image of the ant"
+        page.click("#ci_zoom")
+        box = other.first.locator("img").bounding_box()
+        page.mouse.move(box["x"] + 20, box["y"] + 20)
+        page.mouse.down()
+        page.mouse.move(box["x"] + 80, box["y"] + 80, steps=4)
+        page.mouse.up()
+        assert page.locator("#compare_images .ci_zoom").count() == 0, "a box drawn on the other view zoomed the columns"
+        assert _unexpected(page.errors) == [], page.errors
     finally:
         page.close()

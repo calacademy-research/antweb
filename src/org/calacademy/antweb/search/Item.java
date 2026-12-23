@@ -99,6 +99,16 @@ class Item {
 	public void setLabelCount(int labelCount) {
 	    this.labelCount = labelCount;
 	}
+
+	// 2026-12-23: the specimen's images of the ant itself (head, profile, dorsal; query column antimages), -1 when
+	// the query did not read it. The Imaged column of the Species list counts by it (TaxonTable.antImaged).
+	int antImageCount = -1;
+	public int getAntImageCount() {
+	    return antImageCount;
+	}
+	public void setAntImageCount(int antImageCount) {
+	    this.antImageCount = antImageCount;
+	}
 	
 	public String getType() {
 		return type;

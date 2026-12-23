@@ -116,15 +116,18 @@ def test_the_specimen_pages_include_the_line_above_the_title():
 
 
 def test_the_link_reads_as_a_link_at_the_top_of_the_page():
-    # review of #515, 23 Dec 2026: the link was very small (13 px, 6 px under it). 14 px in the site's link colour
-    # (antweb_style.css: a { color: #448ccb }), 8 px above and below.
+    # review of #515, 23 Dec 2026: the link was very small (13 px, 6 px under it): 14 px, 8 px above and below.
+    # Its colour is the page's own link colour (a reviewer on staging, 23 Dec 2026: it was #448ccb, the colour of
+    # the old style sheet, beside the page's links in #556b83): no colour of its own, so the rule for links of
+    # common/base.css applies, as to every other link of the page.
     part = read("web/common/backToSearch.jsp")
     line = re.search(r'<p id="back_to_search" style="([^"]*)">', part).group(1)
     link = re.search(r'<a id="back_to_search_link" style="([^"]*)">', part)
     assert "margin:8px 0;" in line and "font-size:14px;" in line, line
     assert "13px" not in part
-    assert link and "font-size:14px;" in link.group(1) and "color:#448ccb;" in link.group(1), "the link has no size and colour of its own"
-    assert re.search(r"\ba\s*\{[^}]*color:\s*#448ccb", read("web/common/antweb_style.css")), "#448ccb is no longer the site's link colour"
+    assert link and "font-size:14px;" in link.group(1), "the link has no size of its own"
+    assert "color" not in link.group(1) and "448ccb" not in part, "the link has a colour of its own, not the page's link colour"
+    assert re.search(r"(?m)^a\s*\{[^}]*color:\s*#556b83", read("web/common/base.css")), "#556b83 is no longer the pages' link colour"
 
 
 def test_no_result_view_was_needed():

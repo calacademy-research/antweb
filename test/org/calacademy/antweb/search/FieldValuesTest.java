@@ -58,4 +58,38 @@ public class FieldValuesTest extends TestCase {
         assertEquals(FieldValues.SHOW, FieldValues.find("habitat", "rainforest").size());
         assertEquals("rainforest 0", FieldValues.find("habitat", "RAIN").get(0).value);
     }
+    /** Brian Fisher, 23 Dec 2026: "the number beside a suggestion must equal the number of results the search
+     *  returns when it's clicked". A click searches the box as "contains", so the number of a value is the sum of
+     *  the stored values that contain it (capitals and accents apart), and the list's query has the search's own
+     *  conditions (no copy). With a database: SuggestCountsDbTest. */
+    public void testTheNumberOfASuggestionIsTheSumOfTheValuesThatContainIt() throws Exception {
+        FieldValues.set("collectedBy", Arrays.asList(new FieldValues.Value("B. Fisher et al.", 90), new FieldValues.Value("B. Fisher", 50),
+            new FieldValues.Value("b. fisher; P. Ward", 7), new FieldValues.Value("J. Longino", 5), new FieldValues.Value("Fr\u00E8re B. Fisher", 2)));
+        List<FieldValues.Value> found = FieldValues.find("collectedBy", "fisher");
+        assertEquals(Arrays.asList("B. Fisher et al.", "B. Fisher", "b. fisher; P. Ward", "Fr\u00E8re B. Fisher"), names(found));
+        assertEquals(90, found.get(0).count);
+        assertEquals("B. Fisher: itself and the three values that contain it", 149, found.get(1).count);
+        assertEquals(7, found.get(2).count);
+        assertEquals(149, FieldValues.containsCount("collectedBy", "b.  FISHER", FieldValues.FORM_FAMILY));
+        String sql = FieldValues.countsSql("collectedby");
+        assertTrue(sql, sql.contains(FieldValues.formSearch(null).getPagedWhere()));
+        assertTrue(sql, sql.contains("group by sp.collectedby, lower(sp.family)"));
+        assertTrue(FieldValues.formSearch("Apidae").getPagedWhere().contains("sp.family = 'Apidae'"));
+    }
+
+    /** The numbers follow the family in the form's Family box (Brian Fisher, 23 Dec 2026: "Suggestion counts follow
+     *  the family chosen: ants only by default"): ants by default, another family when chosen, every family when
+     *  the box is cleared; a value no specimen of the family carries is not suggested. */
+    public void testTheNumbersFollowTheFamilyChosen() {
+        FieldValues.Value fisher = new FieldValues.Value("B. Fisher", "formicidae", 50);
+        FieldValues.set("collectedBy", Arrays.asList(fisher, new FieldValues.Value("B. Fisher et al.", "apidae", 4), new FieldValues.Value("J. Longino", 5)));
+        assertEquals(Arrays.asList("B. Fisher"), names(FieldValues.find("collectedBy", "fisher")));
+        assertEquals(50, FieldValues.find("collectedBy", "fisher").get(0).count);
+        assertEquals(Arrays.asList("B. Fisher et al."), names(FieldValues.find("collectedBy", "fisher", "Apidae")));
+        assertEquals(4, FieldValues.find("collectedBy", "fisher", "Apidae").get(0).count);
+        List<FieldValues.Value> any = FieldValues.find("collectedBy", "fisher", "");
+        assertEquals(Arrays.asList("B. Fisher", "B. Fisher et al."), names(any));
+        assertEquals(54, any.get(0).count);
+        assertEquals(4, any.get(1).count);
+    }
 }

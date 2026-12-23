@@ -395,9 +395,10 @@ def test_images_page_header_counts_the_children():
         if imaged > total:
             wrong.append(f"{g['where']}: {imaged} imaged of {total}")
         if g["images_all"]:
-            hpd = sum(1 for c in all_view_children(g["images_all"]) if c[3] & {"h", "p", "d"})
+            # imaged: any image of the ant, not a label (23 Dec 2026; it was head, profile or dorsal)
+            hpd = sum(1 for c in all_view_children(g["images_all"]) if set(c[3]) - {"l"})
             if hpd != imaged:
-                wrong.append(f"{g['where']}: images.do {imaged} imaged, the All view shows {hpd} children with a head, profile or dorsal picture")
+                wrong.append(f"{g['where']}: images.do {imaged} imaged, the All view shows {hpd} children with a picture of the ant")
         checked.append(g["where"])
     assert not wrong, f"{len(checked)} genera {ns.day_note()}:\n" + "\n".join(wrong)
 

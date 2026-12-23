@@ -282,7 +282,9 @@ public final class FieldGuideResultsAction extends ResultsAction {
     /**
      * For the field guide's options (2026-12-22): of the species taxa of these genera, the keys
      * (FieldGuideOptions.key) of the valid ones into valid and, when withImages, of those with a photograph into
-     * imaged: a first image (head, profile, dorsal or ventral) of a specimen filed under the species, as setImages
+     * imaged: a specimen filed under the species has an image of the ant, any image that is not a label (the one rule,
+     * ImageCounts.antImageSql; 23 Dec 2026: a first head, profile, dorsal or ventral image was asked for, which dropped
+     * a species with only a field image); which picture an entry shows is another matter, as setImages
      * finds one. ONE query for the page, whatever the number of species; nothing is asked per species.
      */
     public static void speciesInfo(Connection connection, java.util.Collection<String> genera, boolean withImages,
@@ -291,7 +293,7 @@ public final class FieldGuideResultsAction extends ResultsAction {
         StringBuilder in = new StringBuilder();
         for (int i = 0; i < genera.size(); i++) in.append(i == 0 ? "?" : ", ?");
         String hasImage = !withImages ? "0" : "(t.status in ('valid', 'morphotaxon', 'indetermined') and exists (select 1 from specimen s, image i"
-            + " where s.taxon_name = t.taxon_name and i.image_of_id = s.code and i.shot_number = 1 and i.shot_type in ('h', 'p', 'd', 'v')))";
+            + " where s.taxon_name = t.taxon_name and i.image_of_id = s.code and " + org.calacademy.antweb.ImageCounts.antImageSql("i") + "))";
         String query = "select t.genus, t.species, t.status, " + hasImage + " as imaged from taxon t"
             + " where t.taxarank = 'species' and t.genus in (" + in + ")";
         try (PreparedStatement ps = connection.prepareStatement(query)) {

@@ -138,6 +138,13 @@ public final class SearchAction extends DispatchAction {
         AdvancedSearchForm advancedSearchForm = (AdvancedSearchForm) form;
 
         SearchParameters searchParameters = new SearchParameters(advancedSearchForm);
+        // The Family box of the search page (23 Dec 2026): "Formicidae (ants)" is formicidae; sent empty, the box
+        // was cleared and every family is searched. A search for ants only that finds nothing says when other
+        // families match (OtherFamilies.html, written by search/searchNoResults.jsp).
+        searchParameters.setFamily(OtherFamilies.family(searchParameters.getFamily()));
+        String familyParam = request.getParameter("family");
+        searchParameters.setFamilyCleared(familyParam != null && familyParam.trim().isEmpty());
+        request.setAttribute("otherFamiliesSearch", searchParameters);
 
         String resultRank = advancedSearchForm.getResultRank();
         if (!Rank.isLegit(resultRank)) resultRank = "specimen";

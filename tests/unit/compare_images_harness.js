@@ -191,6 +191,11 @@ function run(root, sc) {
       counts: box.querySelectorAll('.ci_count').map(function (n) { return n.textContent; }),
       viewAll: (function (b) { return b ? { text: b.textContent, href: b.href || '', title: b.title || '' } : null; })(dom.byId.ci_view_all && dom.document.getElementById('ci_view_all')),
       viewAllHint: (function (n) { return n ? n.textContent : null; })(dom.document.getElementById('ci_view_all_hint')),
+      // Compare images: the image of another view (ventral, field) shown in a column without head, profile or dorsal
+      otherViews: box.querySelectorAll('.ci_other_view').map(function (n) {
+        return { column: box.querySelectorAll('.ci_column').indexOf(n.closest('.ci_column')), text: n.textContent,
+          imgs: n.querySelectorAll('img').map(function (i) { return i.src; }), views: n.querySelectorAll('img').map(function (i) { return i.dataset.view || null; }) };
+      }),
       // Show: One per species | All specimens; the names and codes at the left of each row
       showShown: dom.byId.ci_show.style.display !== 'none',
       showPressed: dom.byId.ci_show.querySelectorAll('button').filter(function (b) { return b.getAttribute('aria-pressed') === 'true'; }).map(function (b) { return b.getAttribute('data-show'); }).join(','),
