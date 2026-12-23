@@ -787,14 +787,25 @@ def test_compare_images_switches(desktop):
         assert labels == ["Head", "Profile", "Dorsal", "All three"], labels
         castes = page.locator("#ci_castes button")
         assert castes.count() >= 1 and all(re.search(r"\s[\d,]+$", t.strip()) for t in castes.all_inner_texts()), castes.all_inner_texts()
-        assert all(re.fullmatch(r"[\d,]+ (?:[a-z /]+ )?specimens? with images", castes.nth(i).get_attribute("title") or "")
-                   for i in range(castes.count())), [castes.nth(i).get_attribute("title") for i in range(castes.count())]
+        # the tooltip says what the number counts, and that follows the View (a visitor, 22 Dec 2026: "All 40" beside
+        # "41 imaged specimens"): with Head chosen "67 worker specimens with a head image", All "84 specimens with a
+        # head image"; with All three "... with images" (checked below)
+        def caste_titles(what):
+            titles = [castes.nth(i).get_attribute("title") or "" for i in range(castes.count())]
+            assert titles and all(re.fullmatch(r"[\d,]+ (?:[a-z /]+ )?specimens? with " + what, t) for t in titles), titles
+            # the number in the tooltip is the number on the button
+            numbers = [re.search(r"([\d,]+)$", t.strip()).group(1) for t in castes.all_inner_texts()]
+            assert [t.split(" ")[0] for t in titles] == numbers, (titles, numbers)
+            return titles
+        head_titles = caste_titles("a head image")
+        assert re.fullmatch(r"[\d,]+ specimens? with a head image", head_titles[-1]), "All names a caste: " + head_titles[-1]
         assert page.locator("#ci_zoom").inner_text().strip() == "Zoom all to one part"
         page.click("#ci_views button[data-view='p']")
         profiles = page.locator("#compare_images .ci_tile img")
         assert profiles.count() > 0
         assert all("_p_" in src for src in profiles.evaluate_all("els => els.map(e => e.getAttribute('src') || e.dataset.src)"))
         assert "view=p" in page.evaluate("location.hash")
+        caste_titles("a profile image")
         # the address is still the search (the page has a <base>: a bare "#..." would leave the search out)
         assert "output=compareImages" in page.url and "advancedSearch.do" in page.url, page.url
         assert "\u00c2" not in page.locator("#compare_images").inner_text(), "garbled separator in the captions"
@@ -825,6 +836,7 @@ def test_compare_images_switches(desktop):
         assert any(r == ["h", "p", "d"] for r in rows), "no specimen shows head, profile and dorsal side by side"
         assert all(r == sorted(r, key="hpd".index) for r in rows), "views out of order in a row"
         assert "view=all" in page.evaluate("location.hash")
+        caste_titles("images")
         page.locator("#compare_images .ci_tile img").nth(1).click()
         page.wait_for_selector("#ci_enlarged:not([hidden])")
         page.keyboard.press("ArrowDown")
@@ -947,18 +959,26 @@ def _another_shot_keeps_the_page_in_place(ctx, paths, size):
             other = page.locator("#compare_images .ci_snav button[aria-pressed='false']")
             if other.count() == 0:
                 continue
-            button = other.last
+            # the button itself, not "the last button that is not pressed": once clicked it is pressed, and those words
+            # would then name the button that was on show before (the run of #514, 23 Dec 2026: 'false' == 'true')
+            button = other.last.element_handle()
             button.scroll_into_view_if_needed()
             page.wait_for_timeout(2500)   # the images that came into view are read, the page has its height
             button.scroll_into_view_if_needed()
             page.wait_for_timeout(500)
-            img = button.locator("xpath=ancestor::div[contains(@class,'ci_scell')][1]").locator("img[data-view]")
+            img = button.evaluate_handle("b => b.closest('.ci_scell').querySelector('img[data-view]')").as_element()
+            assert img is not None, path + ": no image above the shot numbers"
+            shot = button.get_attribute("data-shot")
             src = img.get_attribute("src")
             before = page.evaluate("window.scrollY")
             button.click()
-            page.wait_for_function("([e, old]) => e.getAttribute('src') !== old && e.complete", arg=[img.element_handle(), src], timeout=60000)
+            page.wait_for_function("([e, old]) => e.getAttribute('src') !== old && e.complete", arg=[img, src], timeout=60000)
             page.wait_for_timeout(700)
+            # the number clicked is the one pressed, alone among the numbers of its image, and the image is that shot
             assert button.get_attribute("aria-pressed") == "true"
+            pressed = button.evaluate("b => [...b.parentNode.querySelectorAll('button[aria-pressed=\"true\"]')].map(x => x.getAttribute('data-shot'))")
+            assert pressed == [shot], f"{path}: shot {shot} was clicked, pressed: {pressed}"
+            assert re.search(r"_%s_(med|high)\.jpg$" % re.escape(shot), img.get_attribute("src")), img.get_attribute("src")
             assert _unexpected(errors) == [], errors
             return path, before, page.evaluate("window.scrollY"), src, img.get_attribute("src")
         return None
@@ -1061,7 +1081,34 @@ def test_view_images_one_per_species_switch(desktop):
         assert page.locator("#ci_show_all").get_attribute("aria-pressed") == "true"
         line = page.locator("#compare_images_page .ci_search").first.inner_text()
         assert re.match(r"^[\d,]+ species with images · [\d,]+ specimens? with images", line), line
-        assert not page.locator("#ci_from").is_visible(), "every specimen of the search: no Images from switch"
+        # Every specimen of the search stays the specimens of the search, and From is offered (22 Dec 2026, a tester:
+        # a search without an image had no way to all of AntWeb; before, the switch was not shown here): This search
+        # pressed, no row from elsewhere; All of AntWeb is the visitor's choice, kept in the address, and This search
+        # brings the same rows back.
+        rows = "#compare_images .ci_srow:not(.ci_shead)"
+        assert page.locator("#ci_from").is_visible(), "all specimens of a search with a place: no From switch"
+        assert page.locator("#ci_from button").all_inner_texts() == ["This search", "All of AntWeb"]
+        assert page.locator("#ci_from button[aria-pressed='true']").all_inner_texts() == ["This search"], "All specimens does not open with From = This search"
+        assert "all of AntWeb" not in line, line
+        assert page.locator("#compare_images .ci_insearch").count() == 0, "rows marked 'in this search': the rows are not the search's own"
+        assert "imagesFrom=" not in page.url, page.url
+        own_rows = page.locator(rows).count()
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+            page.click("#ci_from_all")
+        page.wait_for_selector(rows)
+        assert "imagesFrom=all" in page.url and "one=0" in page.url, page.url
+        assert page.locator("#ci_from button[aria-pressed='true']").all_inner_texts() == ["All of AntWeb"]
+        assert page.locator("#ci_show_all").get_attribute("aria-pressed") == "true"
+        wide = page.locator("#compare_images_page .ci_search").first.inner_text()
+        assert "from all of AntWeb" in wide and wide != line, wide
+        assert page.locator(rows).count() >= own_rows
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+            page.click("#ci_from_search")
+        page.wait_for_selector(rows)
+        assert "imagesFrom=search" in page.url and "one=0" in page.url, page.url
+        assert page.locator("#ci_from button[aria-pressed='true']").all_inner_texts() == ["This search"]
+        assert page.locator("#compare_images_page .ci_search").first.inner_text() == line, "This search does not bring the search's own specimens back"
+        assert page.locator("#compare_images .ci_insearch").count() == 0
         assert _unexpected(errors) == [], errors
     finally:
         page.close()
@@ -1099,7 +1146,11 @@ def test_view_images_opens_one_per_species_with_a_switch_to_all_specimens(deskto
         line = page.locator("#compare_images_page .ci_search").first.inner_text()
         assert re.match(r"^[\d,]+ species with images · [\d,]+ specimens with images", line), line
         assert page.locator("#ci_sorted").inner_text().strip() == "Sorted by name, then specimen code"
-        assert not page.locator("#ci_from").is_visible(), "all specimens of the search: Images from does nothing"
+        # all specimens are the search's own by default; From is offered with This search pressed (22 Dec 2026; the
+        # switch was not shown here before). What a choice does: test_view_images_one_per_species_switch.
+        assert page.locator("#ci_from").is_visible(), "all specimens of a search with a place: no From switch"
+        assert page.locator("#ci_from button[aria-pressed='true']").all_inner_texts() == ["This search"], "All specimens does not open with From = This search"
+        assert "all of AntWeb" not in line and page.locator("#compare_images .ci_insearch").count() == 0, line
         total = int(re.search(r"· ([\d,]+) specimens with images", line).group(1).replace(",", ""))
         assert total > one_rows, f"All specimens shows {total}, one per species {one_rows}"
         assert "one=0" in (page.locator("#tb_view_images").get_attribute("href") or ""), "the tool bar forgets the choice"
