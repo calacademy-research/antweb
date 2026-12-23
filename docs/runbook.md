@@ -52,9 +52,9 @@ The gate works out the class from the changed files (table `CLASS_RULES` at the 
 
 | Class | What it is | Before merge |
 |---|---|---|
-| 1 DISPLAY | pages (JSP), CSS, scripts, images, wording, docs, tests | as class 2, but check 2 also takes the pull request's own quick run (the tests of the changed areas) when it ran while staging had the head: stage the head, then start that End-to-end tests run again (Re-run). A quick run started by hand does not count |
+| 1 DISPLAY | pages (JSP, also of upload, curate and login), CSS, scripts, images, wording, docs, tests, the workflows that only run tests (tests.yaml, test-first.yaml) | as class 2, but check 2 also takes the pull request's own quick run (the tests of the changed areas) when it ran while staging had the head: stage the head, then start that End-to-end tests run again (Re-run). A quick run started by hand does not count |
 | 2 RESULTS | search, counts, maps, API, daily-update code, other Java, tools, workflows; a `db/upgrade` file that only adds new empty tables or columns to tables without records (feedback) | full end-to-end run while staged, review without blocker, daily-update code waits for one staging daily update |
-| 3 DATA | uploads, curator tools, `*Db.java` with SQL write statements, other `db/upgrade` files, logins, permissions, security, struts-config and web.xml, docker, deploy workflows, `bin/`, `etc/`, place and data tools | as class 2, plus Brian's yes after he is shown in plain words what changes, how many records, and how to undo it |
+| 3 DATA | uploads, curator tools, Java whose changed lines write to tables that hold records or change database structure, other `db/upgrade` files, logins, permissions, security, struts-config and web.xml, docker, deploy workflows, `bin/`, `etc/`, place and data tools | as class 2, plus Brian's yes after he is shown in plain words what changes, how many records, and how to undo it |
 
 Every pull request text has these lines (checks 7, 12, 13, 14):
 

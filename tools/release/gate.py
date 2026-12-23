@@ -170,14 +170,19 @@ CLASS_RULES = [
     (2, "src/*Map*.java"),                   # maps
     (2, "web/maps/*"),                       # the map pages and their scripts
     (2, "api/*"),                            # the Python API
-    (2, "src/*"),                            # every other source file; a *Db.java with SQL write statements is class 3
+    # every other source file. A Java file is class 3 when its changed lines write to records (java_sql_class)
+    (2, "src/*"),
     (2, "WEB-INF/*"),                        # libraries, message texts, tag libraries: every page uses them
     (2, "META-INF/*"),                       # the web application's manifest
     (2, "build.xml"),                        # how the site is compiled
     (2, "tools/*"),                          # release tooling and other tools (unsure between 1 and 2: the higher)
+    (1, ".github/workflows/tests.yaml"),     # only runs the unit tests: nearly every display PR adds a step to it
+    (1, ".github/workflows/test-first.yaml"),  # only runs tests (check 11)
     (2, ".github/*"),                        # workflows other than the deploys, their scripts and settings
     # ---- class 1, DISPLAY: layout, CSS, wording, links, how existing records are shown ----
-    (1, "web/*"),                            # pages (JSP), scripts, styles, images, documents
+    # pages (JSP), scripts, styles, images, documents; also the upload, curate and login pages: they are the display,
+    # their writes go through Java
+    (1, "web/*"),
     (1, "docs/*"),                           # documentation
     (1, "doc/*"),                            # old documentation
     (1, "tests/*"),                          # unit, end-to-end and smoke tests
@@ -186,9 +191,10 @@ CLASS_RULES = [
     (1, ".version"),                         # the version shown in the header
     (1, ".gitignore"),                       # what git leaves out
 ]
-# Class 2 files that are read at the head: one with SQL write statements (sql_writes) is class 3. The curator actions
-# under curate/ write through these classes without SQL of their own, so curate/ is class 3 by its path above.
-SQL_CHECK_PATHS = ["src/*Db.java"]
+# Java files of class 2 are judged by the changed lines of the pull request's diff (java_sql_class): class 3 when one
+# writes to a table that holds records, changes or removes structure, or writes to a table the gate cannot name. The
+# curator actions under curate/ write through other classes without SQL of their own: class 3 by their path above.
+JAVA_SQL = "src/*.java"
 # Database upgrade files that are read at the head (upgrade_class): class 2 when every statement only adds something new
 # and empty (CREATE TABLE, ALTER TABLE ... ADD COLUMN / ADD KEY) to a table that holds no records; class 3 otherwise
 # (Brian Fisher, 2026-12-23 07:40: "adding new empty columns or tables that hold no specimen, taxon, image or place
@@ -223,14 +229,6 @@ AGREED_LINE = re.compile(r"(?im)^\W*agreed by brian\W*:(.*)$")
 YES_LINE = re.compile(r"(?im)^\W*brian['\u2019`]s yes\W*:(.*)$")
 YES_NEEDS = ("show Brian in plain words what changes, how many records, and how to undo it; then add his answer to the "
              "pull request text as a line \"Brian's yes: <date>, <his words>\"")
-SQL_WRITE = re.compile(
-    r"""\binsert\s+(?:ignore\s+)?into\b|\breplace\s+into\b|\bdelete\s+(?:\w+\s+)?from\b
-        |\bupdate\s+[\w.`"+\s]{1,80}?\bset\s+[\w.`"+\s]{1,60}?=
-        |\b(?:alter|truncate|rename)\s+table\b
-        |\bcreate\s+(?:temporary\s+|unique\s+|or\s+replace\s+)?(?:table|index|view|database|user)\b
-        |\bdrop\s+(?:table|index|view|database|column|user)\b
-        |\bexecuteUpdate\s*\(""", re.I | re.X)
-
 
 # Files that are not part of the site: a PR that changes only these needs no staging run (check 2). Production smoke
 # and speed checks, unit tests, docs and the release tools run on GitHub or by hand, never on the site. So do the place
@@ -588,12 +586,6 @@ def file_class(path):
     return 3, None
 
 
-def sql_writes(text):
-    """True when the text has an SQL statement that writes (insert, update ... set, delete from, replace into, alter,
-    create, drop, truncate, rename table) or a JDBC executeUpdate call. A select, however long, is not one."""
-    return bool(SQL_WRITE.search(text or ""))
-
-
 def record_table(name):
     """True for a table that holds specimen, taxon, image or place records, uploads or accounts (RECORD_TABLES), or
     is named after one (RECORD_ROOTS)."""
@@ -655,12 +647,108 @@ def upgrade_class(sql):
     return 2, "only adds new empty tables or columns, none on a table that holds records (" + ", ".join(dict.fromkeys(added)) + ")"
 
 
-def pr_class(files, content_of=None):
+_JAVA_NAME = r"([`\w.\u00a7]+)"
+_JAVA_CONCAT_NAME = re.compile(r'"\s*\+\s*([A-Za-z_]\w*)\s*\+\s*"')
+_JAVA_SQL = [   # (kind, pattern) on a string of the code, one space between words
+    ("create", re.compile(r"(?i)\bcreate\s+(?:temporary\s+)?table\s+(?:if\s+not\s+exists\s+)?" + _JAVA_NAME)),
+    ("alter", re.compile(r"(?i)\balter\s+table\s+" + _JAVA_NAME + r"(.*)$")),
+    ("structure", re.compile(r"(?i)\b(?:drop|truncate|rename)\s+table\b|\bdrop\s+(?:index|view|database|column)\b|"
+                             r"\bcreate\s+(?:unique\s+)?index\b()")),
+    ("rows", re.compile(r"(?i)\binsert\s+(?:ignore\s+)?into\s+" + _JAVA_NAME)),
+    ("rows", re.compile(r"(?i)\breplace\s+into\s+" + _JAVA_NAME)),
+    ("rows", re.compile(r"(?i)\bdelete\s+(?:[\w\u00a7]+\s+)?from\s+" + _JAVA_NAME + r"((?:\s+[\w\u00a7]+)?(?:\s+(?:inner\s+|left\s+)?join\s+[`\w.\u00a7]+)*)")),
+    ("rows", re.compile(r"(?i)\bupdate\s+" + _JAVA_NAME + r"\b(.{0,160}?)\bset\s+[`\w.\u00a7]+\s*=")),
+]
+_JAVA_ADD = re.compile(r"(?i)add(?:\s+column)?\s*(?:$|(?!(?:constraint|primary|foreign|partition|check|fulltext|spatial)\b)\w)|"
+                       r"add\s+(?:unique\s+)?(?:key|index)\b")
+
+
+def _java_strings(lines, constants):
+    """The strings of some lines of Java, each as the code builds it: "a " + NAME + " b" and "a " + "b" (also across
+    lines) joined, a String constant of the file put in for its name, any other name as \u00a7name\u00a7. Comment lines
+    are left out."""
+    code = "\n".join(l for l in lines if not l.lstrip().startswith(("*", "//", "/*")))
+
+    def name(m):
+        value = constants().get(m.group(1))
+        return value if value is not None else "\u00a7" + m.group(1) + "\u00a7"
+    for _ in range(50):   # "a" + X + "b" + Y + "c": one name per pass
+        code, n = _JAVA_CONCAT_NAME.subn(name, code)
+        if not n:
+            break
+    code = re.sub(r'"\s*\+\s*"', "", code)
+    return [" ".join(t.split()) for t in re.findall(r'"((?:[^"\\]|\\.)*)"', code)]
+
+
+def _java_writes(strings):
+    """(class, why, tables): 3 and why for the first SQL write in the strings that is class 3; else 2, None and the
+    tables without records that the strings write to (rows, or new empty tables and columns)."""
+    tables = []
+    for text in strings:
+        for kind, pattern in _JAVA_SQL:
+            for m in pattern.finditer(text):
+                short = m.group(0)[:60]
+                if kind == "structure":
+                    return 3, f"changes or removes database structure: {short}", []
+                names = [m.group(1)]
+                if kind == "rows" and m.lastindex and m.lastindex > 1:   # the tables joined in an update or delete
+                    names += re.findall(r"[`\w.\u00a7]+", m.group(2))
+                for n in names:
+                    if "\u00a7" in n:
+                        return 3, f"writes to a table not known ({n.strip(chr(167))}) from the changed lines: {short}", []
+                    if record_table(n):
+                        return 3, f"writes to a table that holds records ({n.strip('`')})", []
+                if kind == "create" and re.search(r"(?i)\bselect\b", text):
+                    return 3, f"a table filled from a select is not empty: {short}", []
+                if kind == "alter":
+                    for part in _split_top(m.group(2), ","):
+                        if part.strip() and not _JAVA_ADD.match(part.strip()):
+                            return 3, f"changes or removes what exists, or is not known to the gate: alter table {m.group(1)} {part.strip()[:40]}", []
+                tables.append(m.group(1).strip("`"))
+    return 2, None, list(dict.fromkeys(tables))
+
+
+def java_sql_class(patch, content=None):
+    """(class, why) of a Java file from the patch of the pull request's diff (GitHub's PR files list). Class 3 when an
+    added or removed line, or an unchanged line GitHub shows next to one (the cheap form of "the method it touches"),
+    has in a string an SQL write that is class 3: rows written to a table that holds records (record_table), structure
+    changed or removed, a table the lines do not name; and when there is no patch (None: a file too large), since then
+    the whole file counts. Class 2 otherwise; why then names the tables without records it writes to or adds empty
+    tables and columns to (Brian Fisher, 2026-12-23 07:40), or is None. content(): the file's text at the head, asked
+    only when a string is built with a name, to read the file's String constants (TABLE = "feedback")."""
+    if patch is None:
+        return 3, "no patch from GitHub (the file is too large?), so the whole file counts: the higher class"
+    known = {}
+
+    def constants():
+        if not known:
+            text = (content() if content else None) or ""
+            known.update({"": ""}, **dict(re.findall(r'\bString\s+(\w+)\s*=\s*"([^"]*)"\s*;', text)))
+        return known
+    lines = [l for l in patch.splitlines() if not l.startswith(("@@", "+++", "---", "\\"))]
+    changed = [l[1:] for l in lines if l.startswith(("+", "-"))]
+    # added and removed lines apart: a removed line and its replacement are two forms of one statement
+    for part in ([l[1:] for l in lines if l.startswith("+")], [l[1:] for l in lines if l.startswith("-")]):
+        cls, why, _ = _java_writes(_java_strings(part, constants))
+        if cls == 3:
+            return 3, "a changed line " + why
+    if changed:
+        cls, why, _ = _java_writes(_java_strings([l[1:] for l in lines if not l.startswith("-")], constants))
+        if cls == 3:
+            return 3, "changed next to a line that " + why
+    tables = _java_writes(_java_strings(changed, constants))[2]
+    if tables:
+        return 2, "its changed lines write only to tables without records, or add new empty tables or columns (" + ", ".join(tables) + ")"
+    return 2, None
+
+
+def pr_class(files, content_of=None, patch_of=None):
     """(class, deciding files, notes) of a pull request from its changed paths: the highest class of any file, the
-    files that have it, and why for each file that is not decided by a plain rule (no rule matches; SQL write
-    statements; could not be read). content_of(path): the file's text at the head, or None when it cannot be read
-    (removed, an API fault); asked for database upgrade files (UPGRADE_SQL, upgrade_class) and, only while no file is
-    class 3 yet, for SQL_CHECK_PATHS files."""
+    files that have it, and why for each file that is not decided by a plain rule (no rule matches; a database
+    upgrade file, upgrade_class; a Java file with SQL writes in its changed lines, java_sql_class). content_of(path):
+    the file's text at the head, or None when it cannot be read (removed, an API fault). patch_of(path): the file's
+    patch in the pull request's diff, "" when nothing in it changed, None when GitHub gives none (too large); without
+    patch_of every Java file of class 2 counts as having none."""
     classes, notes = {}, []
     for f in files:
         cls, pattern = file_class(f)
@@ -670,17 +758,11 @@ def pr_class(files, content_of=None):
         elif fnmatch.fnmatchcase(f, UPGRADE_SQL):   # always read: what it does is what Brian is shown, or not
             classes[f], why = upgrade_class(content_of(f) if content_of else None)
             notes.append(f"{f}: {why}")
-    for f in files:
-        if 3 in classes.values():
-            break   # nothing can raise the class further: no more files are read
-        if classes[f] == 2 and any(fnmatch.fnmatchcase(f, p) for p in SQL_CHECK_PATHS):
-            text = content_of(f) if content_of else None
-            if text is None:
-                classes[f] = 3
-                notes.append(f"{f}: could not be read at the head (removed?), so the higher class")
-            elif sql_writes(text):
-                classes[f] = 3
-                notes.append(f"{f}: has SQL write statements")
+        elif cls == 2 and fnmatch.fnmatchcase(f, JAVA_SQL):
+            classes[f], why = java_sql_class(patch_of(f) if patch_of else None,
+                                             lambda f=f: content_of(f) if content_of else None)
+            if why:
+                notes.append(f"{f}: {why}")
     top = max(classes.values(), default=1)
     return top, [f for f in files if classes[f] == top], notes
 
@@ -973,7 +1055,11 @@ def main(argv=None):
     def content_of(path):   # None: removed, or GitHub did not answer (the higher class then)
         return None if path in removed else safe_gh(lambda: raw_file(path, head))[0]
 
-    computed, deciding, class_notes = pr_class(files, content_of)
+    def patch_of(path):   # None: GitHub gives no patch for a file that is too large (the higher class then)
+        f = next(f for f in pr_files if f["filename"] == path)
+        return f["patch"] if f.get("patch") is not None else ("" if f.get("changes") == 0 else None)
+
+    computed, deciding, class_notes = pr_class(files, content_of, patch_of)
     declared = declared_class(pr.get("body"))
     cls = max(computed, declared or 0)   # the checks of the higher of the two apply
     print(class_line(computed, deciding, class_notes))
