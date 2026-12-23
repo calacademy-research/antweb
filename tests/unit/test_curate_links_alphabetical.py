@@ -199,6 +199,19 @@ def test_restart_server_now_is_last_in_administrator_functions_and_the_only_exce
     item = re.search(r'<li id="curate-restart"[^>]*>.*?</li>', text, flags=re.S)
     assert item and "Restart server now" in item.group(0), "the restart item has no id curate-restart"
     assert "border-top" in item.group(0), "the restart item is not set apart by a line"
+    # a different kind of thing (review of #515, 23 Dec 2026): a small label "Restart" before it, and the link drawn
+    # as a small outlined button in the colour the site uses for warnings (#b00020); what it does is not changed
+    restart = item.group(0)
+    label = re.search(r'<span id="curate-restart-label"[^>]*>Restart</span>', restart)
+    link = re.search(r'<a id="curate-restart-link" href="([^"]*)" style="([^"]*)">Restart server now</a>(.*)', restart, flags=re.S)
+    assert label, "no heading-style label Restart in the restart item"
+    assert link, "the restart link has no id curate-restart-link or no style of its own"
+    assert restart.index(label.group(0)) < restart.index(link.group(0)), "the label does not come before the link"
+    assert link.group(1) == "<%= domainApp %>/utilData.do?action=setIsRestart&param=true", link.group(1)
+    assert "border:1px solid #b00020" in link.group(2) and "color:#b00020" in link.group(2) and "background:#fff" in link.group(2), link.group(2)
+    assert "restarts within 5 minutes" in link.group(3) and "You are asked to confirm first." in link.group(3), "its explanation no longer follows it"
+    assert "#b00020" in _code("web/util/feedback-body.jsp") and "#b00020" in _code("web/common/feedbackButton.jsp"), "#b00020 is no longer the site's warning colour"
+    assert text.count("#b00020") == 2 and "onclick" not in restart, "the confirmation is the server's page, as before"
     # the rule holds its own: any other item out of order fails, and so does Restart anywhere but last
     assert expected_order("curate-admin-functions", ["B", "Restart server now", "A"]) == ["A", "B", "Restart server now"]
     assert expected_order("curate-reports", ["B", "Restart server now", "A"]) == ["A", "B", "Restart server now"]
