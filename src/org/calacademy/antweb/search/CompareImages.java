@@ -270,6 +270,34 @@ public final class CompareImages {
         return imagesFrom;
     }
 
+    private boolean imagesFromExplicit = false, shownInstead = false, fromCapped = false;
+
+    /** View images of all specimens: This search is the default there, so the page's From switch writes either
+     *  choice in the address (imagesFrom=all, imagesFrom=search). */
+    public void setImagesFromExplicit(boolean explicit) {
+        imagesFromExplicit = explicit;
+    }
+
+    /** The search has no imaged specimen, so the images of its species from all of AntWeb are shown instead: the
+     *  count line says so (ResultCounts.viewImagesInstead). */
+    public void setShownInstead(boolean instead) {
+        shownInstead = instead;
+    }
+
+    public boolean isShownInstead() {
+        return shownInstead;
+    }
+
+    /** All of AntWeb was chosen for a search of more names than MAX_WIDEN_NAMES: its own specimens are shown and the
+     *  count line says so (ResultCounts.fromCapped). */
+    public void setFromCapped(boolean capped) {
+        fromCapped = capped;
+    }
+
+    public boolean isFromCapped() {
+        return fromCapped;
+    }
+
     /** With images from all of AntWeb: the codes the search itself found, marked on the page. */
     public void setInSearch(java.util.Collection<String> codes) {
         inSearch = new java.util.HashSet<>();
@@ -314,7 +342,10 @@ public final class CompareImages {
         if (chooser != null) return ResultCounts.compareChooser(searchSpecimens, chooser.size());
         if (specimenOrder == null || fromList) return null;
         int first = (page - 1) * MAX_SPECIMENS + 1, last = Math.min(page * MAX_SPECIMENS, total);
-        return ResultCounts.viewImages(onePerSpecies ? total : speciesTotal, total, onePerSpecies, first, last, searchSpecimens, "all".equals(imagesFrom));
+        boolean fromAll = "all".equals(imagesFrom) && !onePerSpecies;
+        String line = ResultCounts.viewImages(onePerSpecies ? total : speciesTotal, total, onePerSpecies, first, last, searchSpecimens, fromAll && !shownInstead);
+        if (shownInstead && total > 0) return ResultCounts.viewImagesInstead(searchSpecimens, line);
+        return fromCapped && total > 0 ? ResultCounts.fromCapped(line, MAX_WIDEN_NAMES) : line;
     }
 
     /** Compare images: the count line for each choice of View and Caste ("h|worker": "463 specimens · 21 workers
@@ -823,6 +854,7 @@ public final class CompareImages {
         if (countLinesOne() != null) data.put("countLinesOne", countLinesOne());
         data.put("truncated", truncated);
         if (imagesFrom != null) data.put("imagesFrom", imagesFrom);
+        if (imagesFrom != null && imagesFromExplicit) data.put("imagesFromExplicit", true);
         if (imgRoot != null) data.put("imgRoot", imgRoot);
         if (app != null) data.put("app", app);
         return new Gson().toJson(data);

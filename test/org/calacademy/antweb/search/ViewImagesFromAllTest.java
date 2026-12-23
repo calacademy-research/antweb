@@ -140,7 +140,7 @@ public class ViewImagesFromAllTest extends TestCase {
         Map<String, Object> data = data(search().viewImages(1, "0", "all"));
         assertEquals("all", data.get("imagesFrom"));
         assertTrue(String.valueOf(pageCodesQuery()), pageCodesQuery().contains("sp.taxon_name in ('" + NAME + "')"));
-        assertEquals("1 species with images \u00b7 9 specimens with images, from all of AntWeb", data.get("countLine"));
+        assertTrue(String.valueOf(data.get("countLine")), String.valueOf(data.get("countLine")).endsWith("9 specimens with images, from all of AntWeb"));
     }
 
     /** From: This search chosen (imagesFrom=search) is kept, also with nothing to show. */

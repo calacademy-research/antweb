@@ -193,6 +193,26 @@ public final class ResultCounts {
         return join(parts);
     }
 
+    /**
+     * View images of all specimens of a search with a place that has no imaged specimen (a tester, 22 Dec 2026: the
+     * page was a dead end): the images of its species from all of AntWeb are shown instead, and the line says why:
+     * "None of these 2 specimens has images; showing images of the same species from all of AntWeb. 1 species with
+     * images · 9 specimens with images". line: the count line of what is shown.
+     */
+    public static String viewImagesInstead(int searchSpecimens, String line) {
+        String none = noImages(searchSpecimens);
+        return none.substring(0, none.length() - 1) + "; showing images of the same species from all of AntWeb." + (line == null || line.isEmpty() ? "" : " " + line);
+    }
+
+    /** All of AntWeb chosen on View images of all specimens for a search of more species than it is offered for
+     *  (cap): the search's own specimens are shown, and the line says so. */
+    public static String fromCapped(String line, int cap) {
+        List<String> parts = new ArrayList<>();
+        parts.add(line);
+        parts.add("All of AntWeb is not offered for more than " + n(cap) + " species: these are this search's own specimens");
+        return join(parts);
+    }
+
     /** "workers", "queens", "males", "majors / soldiers"; one: "worker". Any other key: specimens. */
     static String casteNoun(String caste, int n) {
         if ("worker".equals(caste)) return n == 1 ? "worker" : "workers";

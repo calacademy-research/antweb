@@ -464,6 +464,7 @@ public final class SearchAction extends DispatchAction {
         CompareImages compare = null;
         java.util.List<String> notFound = null;
         Connection connection = null;
+        String imagesFromParam = request.getParameter(CompareImages.IMAGES_FROM);
         String dbMethodName = DBUtil.getDbMethodName("SearchAction.doCompareImages()");
         try {
             DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "mediumConPool");
@@ -489,7 +490,8 @@ public final class SearchAction extends DispatchAction {
                 : ResultCounts.noImages(compare.getSearchSpecimens()));
             // From: This search (imagesFrom=search) on a search with a place: the controls are not shown on an empty
             // page, so a link leads back to the images of its species from all of AntWeb (compareImages-body.jsp)
-            if ("search".equals(compare.getImagesFrom()) && compare.getSearchSpecimens() > 0) request.setAttribute("resultEmptyFromAll", Boolean.TRUE);
+            // (only after that choice: without it a search with nothing imaged has tried all of AntWeb already)
+            if ("search".equals(compare.getImagesFrom()) && "search".equals(imagesFromParam) && compare.getSearchSpecimens() > 0) request.setAttribute("resultEmptyFromAll", Boolean.TRUE);
         }
         request.setAttribute("compareImagesTitle", title);
         if (compare.getSearchSpecimens() >= 0) request.setAttribute("resultSpecimenTotal", compare.getSearchSpecimens());   // for the wording of the Download

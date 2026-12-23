@@ -74,7 +74,7 @@ def test_5_the_from_switch():
     assert "'Images of the specimens this search finds.'" in page
     assert "Species of this search; images from" not in page
     # the default is still all of AntWeb: only the other choice is written into the address
-    assert "if (mine === 'search') q += (q ? '&' : '?') + 'imagesFrom=search';" in page
+    assert "if (mine === 'search' || data.imagesFromExplicit) q += (q ? '&' : '?') + 'imagesFrom=' + mine;" in page
 
 
 def test_6_the_column_says_workers_of_imaged_specimens():

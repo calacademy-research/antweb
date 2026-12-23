@@ -3610,13 +3610,35 @@ def test_view_images_of_a_ticked_species_without_images_here_shows_antweb_s(desk
         assert page.locator("#compare_images .ci_srow img").count() > 0, "no image of the ticked species from all of AntWeb"
         assert page.locator("#ci_from").is_visible(), "no From switch on View images of a search with a place"
         assert page.locator("#ci_from_all").get_attribute("aria-pressed") == "true"
-        assert "from all of AntWeb" in page.locator("#result_count").inner_text()
+        # only because the search has no imaged specimen: the line says why
+        assert "showing images of the same species from all of AntWeb." in page.locator("#result_count").inner_text()
+        assert "imagesFrom=search" not in page.url
         with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
             page.click("#ci_from_search")
         # From: This search: nothing here, said by the count line under the normal top part, with the way back
         assert page.locator("#view_heading").inner_text().strip() == "View images"
         assert re.search(r"has no images\.|has images\.", page.locator("#search_nothing").inner_text())
         assert page.locator("#ci_empty_from_all a").count() == 1
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_view_images_all_specimens_of_a_place_stays_this_search(desktop):
+    """Fault 3, the rule kept: View images with Show = All specimens of a search with a place and images opens with
+    From = This search (not thousands of specimens from all of AntWeb); the switch is there to choose all of AntWeb."""
+    page = _open_settled(desktop, _SEARCH_22 + "&genus=Mystrium&genusSearchType=equals&country=Madagascar&output=viewImages&one=0")
+    try:
+        page.wait_for_selector("#compare_images .ci_srow")
+        assert page.locator("#ci_from").is_visible()
+        assert page.locator("#ci_from_search").get_attribute("aria-pressed") == "true", "All specimens does not open with From = This search"
+        here = page.locator("#result_count").inner_text()
+        assert "all of AntWeb" not in here, here
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+            page.click("#ci_from_all")
+        assert "imagesFrom=all" in page.url, page.url
+        assert page.locator("#ci_from_all").get_attribute("aria-pressed") == "true"
+        assert "from all of AntWeb" in page.locator("#result_count").inner_text()
         assert _unexpected(page.errors) == [], page.errors
     finally:
         page.close()
