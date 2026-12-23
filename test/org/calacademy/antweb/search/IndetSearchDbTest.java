@@ -318,6 +318,19 @@ public class IndetSearchDbTest extends TestCase {
         assertEquals("mixed", view.getTally().unidentifiedRank());
     }
 
+    /** The field guide of a search has a page for each species: "(indet)" names, placeholders and names AntCat calls
+     *  unidentifiable or unrecognized are not species there either (a reviewer, 23 Dec 2026: "10 valid species of 27
+     *  names" with one "(indet)" among the 27, beside a Species list of 26 species). */
+    public void testTheFieldGuidesNamesAreTheSpeciesOfTheSearch() throws Exception {
+        assertEquals(4, genus("Lioponera").speciesOfSearch(100).size());
+        assertEquals(4, genus("Lioponera").countSpeciesOfSearch());
+        assertEquals(0, genus("Parasyscia").countSpeciesOfSearch());
+        List<String[]> c = collectionC().speciesOfSearch(100);
+        assertEquals(1, c.size());
+        assertEquals("biroi", c.get(0)[2]);
+        assertEquals(1, collectionC().countSpeciesOfSearch());
+    }
+
     /** Item 7: a red-flagged specimen stays out of all of this. */
     public void testRedFlaggedSpecimensStayOut() throws Exception {
         exec(connection, "insert into specimen (code, taxon_name, status, country, family, subfamily, genus, species, caste, access_group, collectioncode, flag)"

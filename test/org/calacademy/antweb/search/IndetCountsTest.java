@@ -149,6 +149,22 @@ public class IndetCountsTest extends TestCase {
         assertEquals(51, tally.unidentifiedSpecimens());
     }
 
+    /** Production review of 9.5.0 (23 Dec 2026): Compare images' column heads and the Species list's Imaged column
+     *  differed for one search. A column's imaged specimens are those with an image of the ant, the Species list's
+     *  rule (a specimen with only a ventral or field image too), though its tiles show head, profile and dorsal. */
+    @SuppressWarnings("unchecked")
+    public void testACompareColumnCountsEverySpecimenWithAnImageOfTheAnt() {
+        org.calacademy.antweb.search.CompareImages c = new org.calacademy.antweb.search.CompareImages(java.util.Arrays.asList("Mystrium oberthueri"));
+        c.add("a1", "mystrium", "oberthueri", null, "worker", null, null, "Madagascar", "h", 1);
+        c.add("a1", "mystrium", "oberthueri", null, "worker", null, null, "Madagascar", "l", 1);
+        c.add("a2", "mystrium", "oberthueri", null, "worker", null, null, "Madagascar", "f", 1);    // a field image only
+        c.add("a3", "mystrium", "oberthueri", null, "worker", null, null, "Madagascar", "l", 1);    // a label only: not imaged
+        Map<String, Object> data = new com.google.gson.Gson().fromJson(c.toJson(), Map.class);
+        Map<String, Object> column = ((List<Map<String, Object>>) data.get("columns")).get(0);
+        assertEquals(1, ((List<Object>) column.get("specimens")).size());
+        assertEquals("the head's number: imaged specimens by the one rule", 2, ((Number) column.get("imaged")).intValue());
+    }
+
     public void testCompareImagesAndViewImagesSayWhatIsNotASpeciesApart() {
         assertEquals("220 specimens" + DOT + "3 species with images, one worker each" + DOT + "1 name not identified to species",
             ResultCounts.compareImagesOne(220, "worker", 3, 1, false));

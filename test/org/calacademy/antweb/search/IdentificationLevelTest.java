@@ -90,6 +90,13 @@ public class IdentificationLevelTest extends TestCase {
         assertFalse(isIndetEpithet(null));
     }
 
+    /** The same rule for a query over specimens (the field guide of a search reads its species with one). */
+    public void testTheSqlTwinSaysTheSame() {
+        String sql = IdentificationLevel.speciesSql("sp");
+        for (String part : new String[] {"sp.genus", "not like '(%'", "'indet'", "'undet'", "sp.species", "'(indet)'", "'indetermined'", "'unidentifiable'", "'unrecognized'"})
+            assertTrue(part + " in " + sql, sql.contains(part));
+    }
+
     /** Item 6: names AntCat calls unidentifiable or unrecognized are not "(indet)" and not species; specimens count. */
     public void testUnidentifiableAndUnrecognizedNamesAreNeitherIndetNorSpecies() {
         for (String status : new String[] {"unidentifiable", "unrecognized"}) {
