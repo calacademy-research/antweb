@@ -67,6 +67,7 @@ public class PlaceUnresolvedNamesDbTest extends TestCase {
         exec("update taxon set genus = 'pheidole' where taxon_name like 'myrmicinaepheidole%'");
         exec("update taxon set genus = 'hypoponera' where taxon_name like 'ponerinaehypoponera%'");
         exec("update taxon set species = substring_index(taxon_name, ' ', -1) where taxarank in ('species', 'subspecies')");
+        exec("update taxon set species = 'a', subspecies = 'x' where taxon_name = '" + PAX + "'");   // as the live table has a subspecies
         exec("update specimen set genus = 'pheidole' where taxon_name like 'myrmicinaepheidole%'");
         exec("update specimen set genus = 'hypoponera' where taxon_name like 'ponerinaehypoponera%'");
         exec("drop table if exists place_view_total");

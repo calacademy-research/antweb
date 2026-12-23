@@ -9,8 +9,8 @@
 --   Teleogryllus xx      unrecognized    1 specimen   casent0910007                  (a cricket: not an ant, on no place list)
 -- Load after the seed (it can be loaded again):
 --   tools/localsite/run.sh --name NAME mysql < tools/localsite/place-names-fixture.sql
--- The Not curated numbers of the genus rows are stored by the daily update; here, once, as an administrator:
---   /utilData.do?action=placeGenusCuration
+-- The Not curated numbers of the genus rows are stored by the daily update (PlaceGenusCurationDb), which the local
+-- site does not run: the last part writes Madagascar's rows as that fill does (no morphospecies is curated here).
 -- Used by tests/e2e/test_browser.py (test_all_specimen_names_header_...), which also run on a server (its own data).
 delete from specimen where code between 'casent0910001' and 'casent0910007';
 delete from geolocale_taxon where taxon_name in ('myrmicinaepheidole yy', 'myrmicinaepheidole zz', 'myrmicinaecarebara', 'myrmicinaecarebara uu',
@@ -91,3 +91,27 @@ insert into geolocale_taxon select * from place_names_row;
 update place_names_row set taxon_name = 'myrmicinaecarebara';
 insert into geolocale_taxon select * from place_names_row;
 drop temporary table place_names_row;
+
+-- Madagascar's stored names and Not curated numbers, as PlaceGenusCurationDb.fillNamesSql and fillGenusSql write them
+-- (indet_specimens holds "(indet)" and unidentifiable names, other_specimens the unrecognized ones)
+delete from place_specimen_name where list_type = 'country' and list_key = 'Madagascar';
+delete from place_genus_curation where list_type = 'country' and list_key = 'Madagascar';
+insert into place_specimen_name (list_type, list_key, taxon_name, specimens, counted)
+select 'country', 'Madagascar', s.taxon_name, count(*), now()
+  from specimen s join taxon t on t.taxon_name = s.taxon_name
+ where s.country = 'Madagascar' and coalesce(s.flag, '') <> 'red' and t.family = 'formicidae'
+ group by s.taxon_name;
+insert into place_genus_curation (list_type, list_key, taxon_name, subfamily, genus, specimens, not_curated, morpho_names, morpho_specimens,
+    indet_specimens, other_specimens, counted)
+select 'country', 'Madagascar', concat(t.subfamily, t.genus), t.subfamily, t.genus, sum(p.specimens),
+       sum(case when t.status <> 'valid' then p.specimens else 0 end),
+       count(distinct case when t.status = 'morphotaxon' then t.taxon_name end),
+       sum(case when t.status = 'morphotaxon' then p.specimens else 0 end),
+       sum(case when t.status in ('indetermined', 'unidentifiable') or coalesce(t.species, '') = '(indet)' then p.specimens else 0 end),
+       sum(case when t.status = 'unrecognized' and coalesce(t.species, '') <> '(indet)' then p.specimens else 0 end),
+       now()
+  from place_specimen_name p join taxon t on t.taxon_name = p.taxon_name
+ where p.list_type = 'country' and p.list_key = 'Madagascar' and t.taxarank in ('genus', 'species', 'subspecies')
+   and t.status in ('valid', 'unrecognized', 'morphotaxon', 'indetermined', 'unidentifiable')
+   and coalesce(t.genus, '') <> '' and coalesce(t.subfamily, '') <> ''
+ group by t.subfamily, t.genus;

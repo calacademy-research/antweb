@@ -4781,3 +4781,37 @@ def test_all_specimen_names_header_species_are_at_least_the_curated_list(desktop
     finally:
         page.close()
 
+
+def test_not_curated_view_says_what_its_rows_are_and_unidentifiable_names_apart(desktop):
+    """The view Not curated of a genus in Madagascar, reached from the genus row's Not curated number: its header's
+    parts are morphospecies, "identified only to genus" and "under (an) unidentifiable or unrecognized name(s)" (until
+    23 Dec 2026 unidentifiable names were in "identified only to genus" and unrecognized ones "under other names (not
+    in AntCat)"); the rows under it are said as what they are, and those parts add up to the rows."""
+    page = _open_settled(desktop, "/taxonomicPage.do?rank=genus&countryName=Madagascar&statusSet=curated")
+    try:
+        links = page.locator("a[href*='statusSet=notcurated']")
+        if links.count() == 0:
+            pytest.skip("no Not curated number on Madagascar's genus list on this server (not counted yet; local test site: "
+                        "tools/localsite/place-names-fixture.sql)")
+        hrefs = [links.nth(i).get_attribute("href") for i in range(min(links.count(), 4))]
+    finally:
+        page.close()
+    for href in hrefs:
+        page = _open_settled(desktop, href.replace(BASE_URL, "") if href.startswith(BASE_URL) else href)
+        try:
+            head = " ".join(page.locator("h2.display_count").first.inner_text().split())
+            assert re.match(r"^[\d,]+ specimens? not curated", head), head
+            assert "other names" not in head and "not in AntCat" not in head, head
+            parts = head.split(" Listed: ")[0].split(": ", 1)
+            for part in (parts[1].split(", ") if len(parts) == 2 else []):
+                assert re.match(r"^[\d,]+ (morphospecies \([\d,]+ specimens?\)|identified only to genus"
+                                r"|under (an unidentifiable or unrecognized name|unidentifiable or unrecognized names))$", part), (part, head)
+            listed = page.locator("#not-curated-listed")
+            assert listed.count() == 1, head
+            numbers = listed.evaluate("e => [...e.querySelectorAll('span[data-n]')].map(s => Number(s.dataset.n))")
+            rows = page.locator("div.specimen_layout").count()
+            assert sum(numbers) == rows == int(listed.get_attribute("data-rows")), (head, numbers, rows)
+            assert "Species (not curated)" not in head, head
+        finally:
+            page.close()
+
