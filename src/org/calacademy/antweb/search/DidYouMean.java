@@ -16,7 +16,8 @@ import org.calacademy.antweb.util.TaxonMgr;
  * "Did you mean ...?" for text typed in the header search box that matches nothing (review of #508, 2026-12-21:
  * "Madagscar" and Enter said only "Nothing in AntWeb matches Madagscar."). The closest place (a country or an adm1,
  * found as the Places box of the search page finds it: PlaceCheck.nearest) and the closest taxon name (a genus; for
- * two words the species of that genus, the genus itself corrected first), each a few letters apart at most
+ * two words the species of that genus, the genus itself corrected first; when the first word is no genus, the genus
+ * of the last word, for a place and then a name), each a few letters apart at most
  * (PlaceCheck.distance). From memory (GeolocaleMgr, TaxonMgr), no database. Used by SmartSearch for the not-found
  * page. Test: test/.../search/DidYouMeanTest.java.
  */
@@ -77,6 +78,12 @@ public final class DidYouMean {
 
         String[] w = lower.split(" ");
         String genus = closest(w[0], genera);
+        // a place and then a name ("Madagascar Mystrum", 2026-12-23): the genus of the last word, alone, as the other
+        // order offers it ("Mystrum Madagascar": Mystrium); not when the whole text is close to a place ("Costa Rcia")
+        if (genus == null && w.length > 1 && out.isEmpty()) {
+            String last = closest(w[w.length - 1], genera);
+            if (last != null) out.add(new Suggestion(capitalize(last), "description.do?taxonName=" + Html.url(capitalize(last))));
+        }
         if (genus != null) {
             String name = null;
             if (w.length > 1) {
