@@ -559,8 +559,9 @@ public final class Feedback {
     // Curate page and beside Curate in the header. The count is kept in memory, so a page load asks the database
     // only when the kept number is older than NEW_COUNT_MS or was dropped (an answer saved, a status changed).
 
-    /** How long the number of New answers is kept. */
-    public static final long NEW_COUNT_MS = 5 * 60_000L;
+    /** How long the number of New answers is kept: an hour (Brian Fisher, 23 Dec 2026: "once an hour might be useful").
+     *  A new answer and a status change drop it at once, so the badge is never an hour late for those. */
+    public static final long NEW_COUNT_MS = 60 * 60_000L;
 
     /** Where the number comes from (the database; a fixed number in tests). */
     public interface CountSource {

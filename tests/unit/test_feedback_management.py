@@ -70,7 +70,7 @@ def test_the_badge_asks_nothing_for_people_who_are_not_administrators():
 def test_the_count_is_one_cheap_query_kept_in_memory():
     java = _java()
     assert re.search(r'"select count\(\*\) from " \+ TABLE \+ " where status = \'new\'"', java), "the count query"
-    assert "NEW_COUNT_MS = 5 * 60_000L" in java
+    assert "NEW_COUNT_MS = 60 * 60_000L" in java
     cached = _method(java, "public static int newCount(long now, CountSource source)")
     assert "s_newCountAt" in cached and "NEW_COUNT_MS" in cached
     # dropped when an answer is saved and when a status changes

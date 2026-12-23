@@ -128,7 +128,7 @@ public class FeedbackStatusTest extends TestCase {
         assertEquals(1, asked[0]);
         assertEquals(3, Feedback.newCount(t + Feedback.NEW_COUNT_MS, three));
         assertEquals(2, asked[0]);
-        assertTrue(Feedback.NEW_COUNT_MS >= 60_000L && Feedback.NEW_COUNT_MS <= 600_000L);
+        assertEquals(3_600_000L, Feedback.NEW_COUNT_MS);   // one hour (Brian Fisher, 23 Dec 2026); a new answer or a status change drops the kept number at once
     }
 
     public void testTheCountIsDroppedWhenAnAnswerOrAStatusChanges() {
