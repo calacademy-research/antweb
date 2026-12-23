@@ -220,6 +220,9 @@ function run(root, sc) {
       })
     };
   }
+  // the browser reads the photo of a zoomed image, once: the page lays it out then
+  function loadZoomed() { box.querySelectorAll('.ci_zoom img').forEach(function (i) { if (!i._read) { i._read = true; i.dispatch('load'); } }); }
+  loadZoomed();
   const out = [snap()];
   (sc.steps || []).forEach(function (st) {
     if (st[0] === 'click') {
@@ -243,6 +246,7 @@ function run(root, sc) {
       dom.byId.ci_size.value = String(st[1]);
       dom.byId.ci_size.dispatch('input');
     } else throw new Error('step not known: ' + st[0]);
+    loadZoomed();
     out.push(snap());
   });
   return out;
