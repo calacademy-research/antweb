@@ -30,11 +30,24 @@ import java.util.regex.Pattern;
  * right end of the heading row). The page hands the form the rank and catalogue name of its taxon, or its specimen
  * code (pageData); the answer keeps them in fixed patterns only (pageText), never the address's query.
  *
- * Who sent it (2026-12-22): the list and the digest name the person. recent() and lastWeek() read the login's
+ * Who sent it (2026-12-22): the list and the digest name the person. list() and open() read the login's
  * names and email with the answers in one query (a left join on login); fromName, fromEmail, fromText and
  * fromHtml make the text from a row.
  *
- * Record and undo: db/upgrade/9.6.0/2026-12-19-feedback.sql. Tests: test/.../util/FeedbackTest.java.
+ * Managing the answers (Brian Fisher, 2026-12-23: "how will I know if there is a new feedback ... a red dot ... a
+ * click mark if I dealt with them ... we need a system to manage them"). Each answer has a status: New (as it
+ * arrives), In progress, Done or No action, with a short note ("Fixed in #514"), who set it and when (columns
+ * status, status_note, status_by, status_at; added to an existing table when missing, its rows are New). Only an
+ * administrator sets it, one answer at a time, by POST from feedback.do (setStatus). "New" does not depend on when
+ * someone last looked: an answer stops being New when an administrator sets a status. Administrators see the number
+ * of New answers as a red badge beside the Feedback link of the Curate page and beside Curate in the header
+ * (adminBadge): one count(*), kept in memory for NEW_COUNT_MS and dropped when an answer is saved or a status
+ * changes, so ordinary page loads ask the database nothing. The Monday digest lists what is still open, oldest
+ * first; feedback.do?format=tsv gives the open answers as tab-separated lines (tsv) for the daily review.
+ *
+ * Record and undo: db/upgrade/9.6.0/2026-12-19-feedback.sql, 2026-12-23-feedback-status.sql.
+ * Tests: test/.../util/FeedbackTest.java, FeedbackStatusTest.java, FeedbackStatusDbTest.java,
+ * tests/unit/test_feedback_management.py, tests/e2e/test_feedback_management.py.
  */
 public final class Feedback {
 
@@ -46,6 +59,8 @@ public final class Feedback {
     public static final int TAXON_MAX = 120;
     /** The longest specimen code kept with an answer (a longer one is not kept). */
     public static final int CODE_MAX = 64;
+    /** The longest note kept with a status (2026-12-23). */
+    public static final int NOTE_MAX = 500;
     /** Answers an hour from one network address. */
     public static final int MAX_PER_HOUR = 10;
 
@@ -239,12 +254,49 @@ public final class Feedback {
         s_recent.clear();
     }
 
+    /** The columns of the status (2026-12-23), in the order they are added to a table made before them. */
+    private static final String[][] STATUS_COLUMNS = {
+        {"status", "status varchar(10) not null default 'new'"},
+        {"status_note", "status_note varchar(" + NOTE_MAX + ") not null default ''"},
+        {"status_by", "status_by int not null default 0"},
+        {"status_at", "status_at datetime null"},
+    };
+
+    /** True once this server has seen the status columns (they are never taken away while it runs). */
+    private static volatile boolean s_statusColumnsSeen = false;
+
+    /** For tests: look for the status columns again at the next ensureSchema. */
+    public static void resetSchemaCheck() {
+        s_statusColumnsSeen = false;
+    }
+
+    /** Creates the table when it is missing; on a table made before 2026-12-23 adds the status columns that are
+     *  missing (each "alter table ... add column" with its default, so the rows it has become New; nothing else of
+     *  them changes). Safe to call again: a column that is there is left alone, and after the first look the columns
+     *  are not looked for again. */
     public static void ensureSchema(Connection c) throws SQLException {
         try (Statement s = c.createStatement()) {
             s.executeUpdate("create table if not exists " + TABLE + " (id int not null auto_increment primary key,"
                 + " created datetime not null, verdict varchar(3) not null, comment varchar(" + COMMENT_MAX + ") not null,"
                 + " email varchar(" + EMAIL_MAX + ") not null, page varchar(" + PAGE_MAX + ") not null,"
-                + " login_id int not null default 0, key (created)) engine=InnoDB default charset=utf8mb4");
+                + " login_id int not null default 0, " + STATUS_COLUMNS[0][1] + ", " + STATUS_COLUMNS[1][1] + ", "
+                + STATUS_COLUMNS[2][1] + ", " + STATUS_COLUMNS[3][1] + ", key (created), key (status))"
+                + " engine=InnoDB default charset=utf8mb4");
+            if (s_statusColumnsSeen) return;
+            java.util.Set<String> have = new java.util.HashSet<>();
+            try (ResultSet r = s.executeQuery("select column_name from information_schema.columns"
+                    + " where table_schema = database() and table_name = '" + TABLE + "'")) {
+                while (r.next()) have.add(r.getString(1).toLowerCase(java.util.Locale.ROOT));
+            }
+            boolean added = false;
+            for (String[] col : STATUS_COLUMNS) {
+                if (have.contains(col[0])) continue;
+                s.executeUpdate("alter table " + TABLE + " add column " + col[1]);
+                added = true;
+            }
+            if (added && !have.contains("status")) s.executeUpdate("alter table " + TABLE + " add key (status)");
+            s_statusColumnsSeen = true;
+            if (added) forgetNewCount();
         }
     }
 
@@ -259,12 +311,15 @@ public final class Feedback {
             p.setInt(5, loginId);
             p.executeUpdate();
         }
+        forgetNewCount();   // the red badge follows at the next page
     }
 
     /** The answers with who sent them, in one query: the login's names and email come with each row (left join,
      *  so a visitor's answer and one whose login was deleted are still listed). */
     private static final String SELECT_WITH_LOGIN = "select f.id, f.created, f.verdict, f.comment, f.email, f.page, f.login_id,"
-        + " l.id, l.first_name, l.last_name, l.name, l.email from " + TABLE + " f left join login l on l.id = f.login_id";
+        + " l.id, l.first_name, l.last_name, l.name, l.email,"
+        + " f.status, f.status_note, f.status_by, f.status_at, s.first_name, s.last_name, s.name"
+        + " from " + TABLE + " f left join login l on l.id = f.login_id left join login s on s.id = f.status_by";
 
     private static Map<String, String> rowWithLogin(ResultSet r) throws SQLException {
         Map<String, String> m = new HashMap<>();
@@ -280,16 +335,39 @@ public final class Feedback {
         m.put("login_last_name", r.getString(10));
         m.put("login_name", r.getString(11));
         m.put("login_email", r.getString(12));
+        m.put("status", r.getString(13));
+        m.put("status_note", r.getString(14));
+        m.put("status_by", r.getString(15));
+        m.put("status_at", r.getString(16));
+        String by = ((r.getString(17) == null ? "" : r.getString(17).trim()) + " " + (r.getString(18) == null ? "" : r.getString(18).trim())).trim();
+        if (by.isEmpty() && r.getString(19) != null) by = r.getString(19).trim();
+        m.put("status_by_name", by);
         return m;
     }
 
-    /** The newest answers first, at most limit. Each: id, created, verdict, comment, email, page, login_id, and of
-     *  the login that sent it: login_found (1, or 0 for a visitor or a deleted login), login_first_name,
-     *  login_last_name, login_name, login_email. */
-    public static List<Map<String, String>> recent(Connection c, int limit) throws SQLException {
+    /** The answers of a tab of the list (tabOf: open = New and In progress, done, noaction, all), the newest first,
+     *  at most limit. Each: id, created, verdict, comment, email, page, login_id; of the login that sent it:
+     *  login_found (1, or 0 for a visitor or a deleted login), login_first_name, login_last_name, login_name,
+     *  login_email; and its status: status, status_note, status_by, status_at, status_by_name. One query. */
+    public static List<Map<String, String>> list(Connection c, String tab, int limit) throws SQLException {
         ensureSchema(c);
+        return rows(c, SELECT_WITH_LOGIN + tabWhere(tabOf(tab)) + " order by f.id desc limit ?", limit);
+    }
+
+    /** What still waits (New and In progress), the oldest first, at most limit: the rows of the digest. */
+    public static List<Map<String, String>> open(Connection c, int limit) throws SQLException {
+        ensureSchema(c);
+        return rows(c, SELECT_WITH_LOGIN + tabWhere("open") + " order by f.id asc limit ?", limit);
+    }
+
+    /** The newest answers of any status first, at most limit (list of the tab all). */
+    public static List<Map<String, String>> recent(Connection c, int limit) throws SQLException {
+        return list(c, "all", limit);
+    }
+
+    private static List<Map<String, String>> rows(Connection c, String sql, int limit) throws SQLException {
         List<Map<String, String>> out = new ArrayList<>();
-        try (PreparedStatement p = c.prepareStatement(SELECT_WITH_LOGIN + " order by f.id desc limit ?")) {
+        try (PreparedStatement p = c.prepareStatement(sql)) {
             p.setInt(1, limit);
             try (ResultSet r = p.executeQuery()) {
                 while (r.next()) out.add(rowWithLogin(r));
@@ -298,7 +376,263 @@ public final class Feedback {
         return out;
     }
 
-    // Who sent an answer, from a row of recent() or lastWeek(). No database here: one query brought the names.
+    /** The where of a tab; only these four fixed texts (the tab is one of TABS). */
+    private static String tabWhere(String tab) {
+        switch (tab) {
+            case "done": return " where f.status = '" + DONE + "'";
+            case "noaction": return " where f.status = '" + NO_ACTION + "'";
+            case "all": return "";
+            default: return " where f.status in ('" + NEW + "', '" + IN_PROGRESS + "')";
+        }
+    }
+
+    /** How many answers have each status (new, progress, done, noaction; 0 when none), with open (new and
+     *  progress) and all. One query. */
+    public static Map<String, Integer> counts(Connection c) throws SQLException {
+        ensureSchema(c);
+        Map<String, Integer> out = new HashMap<>();
+        for (String st : STATUSES) out.put(st, 0);
+        int all = 0;
+        try (Statement s = c.createStatement(); ResultSet r = s.executeQuery("select status, count(*) from " + TABLE + " group by status")) {
+            while (r.next()) {
+                String st = isStatus(r.getString(1)) ? r.getString(1) : NEW;
+                out.put(st, out.get(st) + r.getInt(2));
+                all += r.getInt(2);
+            }
+        }
+        out.put("open", out.get(NEW) + out.get(IN_PROGRESS));
+        out.put("all", all);
+        return out;
+    }
+
+    /** Sets the status of one answer, with the note, who and when. Only a change the buttons offer (mayChange) of
+     *  an answer that exists; returns null when it was made, else what was wrong (nothing is changed then). */
+    public static String setStatus(Connection c, int id, String status, String note, int loginId) throws SQLException {
+        ensureSchema(c);
+        if (!isStatus(status)) return "That is not a status.";
+        String from = null;
+        try (PreparedStatement p = c.prepareStatement("select status from " + TABLE + " where id = ?")) {
+            p.setInt(1, id);
+            try (ResultSet r = p.executeQuery()) {
+                if (!r.next()) return "That answer was not found.";
+                from = isStatus(r.getString(1)) ? r.getString(1) : NEW;
+            }
+        }
+        if (!mayChange(from, status)) return "This answer is " + statusLabel(from) + " now; it cannot be set to " + statusLabel(status) + " from there.";
+        try (PreparedStatement p = c.prepareStatement("update " + TABLE
+                + " set status = ?, status_note = ?, status_by = ?, status_at = now() where id = ?")) {
+            p.setString(1, status);
+            p.setString(2, noteText(note));
+            p.setInt(3, Math.max(0, loginId));
+            p.setInt(4, id);
+            p.executeUpdate();
+        }
+        forgetNewCount();   // the red badge follows at the next page
+        return null;
+    }
+
+    // The status of an answer (2026-12-23). No database from here to the digest: values, labels, the changes the
+    // buttons offer, the note, the tabs, the lines of the export.
+
+    public static final String NEW = "new";
+    public static final String IN_PROGRESS = "progress";
+    public static final String DONE = "done";
+    public static final String NO_ACTION = "noaction";
+    /** The four values of the column status, in the order they are shown. */
+    public static final List<String> STATUSES = List.of(NEW, IN_PROGRESS, DONE, NO_ACTION);
+    /** The tabs of the list: open is New and In progress. */
+    public static final List<String> TABS = List.of("open", "done", "noaction", "all");
+
+    public static boolean isStatus(String status) {
+        return status != null && STATUSES.contains(status);
+    }
+
+    /** The status of a row; New when it has none (or anything that is not a status). */
+    public static String statusOf(Map<String, String> row) {
+        String st = val(row, "status");
+        return isStatus(st) ? st : NEW;
+    }
+
+    /** As people read it: New, In progress, Done, No action. */
+    public static String statusLabel(String status) {
+        if (IN_PROGRESS.equals(status)) return "In progress";
+        if (DONE.equals(status)) return "Done";
+        if (NO_ACTION.equals(status)) return "No action";
+        return "New";
+    }
+
+    /** The text of the button that sets this status: as statusLabel, but New is "Reopen". */
+    public static String buttonLabel(String to) {
+        return NEW.equals(to) ? "Reopen" : statusLabel(to);
+    }
+
+    /** The statuses an answer of this status can be set to, in the order of its buttons: a New one In progress,
+     *  Done or No action; one In progress Done, No action or back to New (Reopen); a closed one (Done, No action)
+     *  only Reopen. Nothing for anything that is not a status. */
+    public static List<String> nextStatuses(String from) {
+        if (NEW.equals(from)) return List.of(IN_PROGRESS, DONE, NO_ACTION);
+        if (IN_PROGRESS.equals(from)) return List.of(DONE, NO_ACTION, NEW);
+        if (DONE.equals(from) || NO_ACTION.equals(from)) return List.of(NEW);
+        return List.of();
+    }
+
+    public static boolean mayChange(String from, String to) {
+        return to != null && nextStatuses(from).contains(to);
+    }
+
+    /** The note as kept: one line (line breaks, tabs and other control characters become a space, runs of spaces
+     *  one), trimmed, at most NOTE_MAX characters. Kept as typed otherwise; the page escapes it. */
+    public static String noteText(String note) {
+        String n = tsvField(note);
+        if (n.length() <= NOTE_MAX) return n;
+        int cut = NOTE_MAX;
+        if (Character.isHighSurrogate(n.charAt(cut - 1))) --cut;   // never half of a character
+        return n.substring(0, cut);
+    }
+
+    /** Who set the status and when: "by Jane Doe, 2026-12-23 08:10" ("by login 23" when the login has no name or is
+     *  gone); "" for an answer nobody set a status of. Plain text: the page escapes it. */
+    public static String statusLine(Map<String, String> row) {
+        String at = val(row, "status_at");
+        int by = 0;
+        try {
+            by = Math.max(0, Integer.parseInt(val(row, "status_by")));
+        } catch (NumberFormatException e) {
+            // 0
+        }
+        if (at.isEmpty() && by == 0) return "";
+        String name = val(row, "status_by_name");
+        if (name.isEmpty()) name = by > 0 ? "login " + by : "";
+        if (at.length() >= 16) at = at.substring(0, 16);   // to the minute
+        return ((name.isEmpty() ? "" : "by " + name) + (name.isEmpty() || at.isEmpty() ? "" : ", ") + at).trim();
+    }
+
+    /** The tab of the list this parameter names; open for none or anything else. */
+    public static String tabOf(String tab) {
+        return tab != null && TABS.contains(tab) ? tab : "open";
+    }
+
+    /** The id of a row as a number; 0 when it is not one. */
+    public static int rowId(Map<String, String> row) {
+        try {
+            return Math.max(0, Integer.parseInt(val(row, "id")));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    // The export for the daily review (feedback.do?format=tsv, administrators): the open answers, one line each.
+
+    public static final String TSV_HEADER = "id\tcreated\tstatus\tverdict\tpage\tfrom\tcomment";
+
+    /** A value as one field of a line: tabs, line breaks and every other control or separator character become a
+     *  space, runs of spaces one, trimmed; "" for null. */
+    public static String tsvField(String value) {
+        if (value == null) return "";
+        StringBuilder b = new StringBuilder(value.length());
+        boolean space = false;
+        for (int i = 0; i < value.length(); ) {
+            int ch = value.codePointAt(i);
+            i += Character.charCount(ch);
+            if (Character.isWhitespace(ch) || Character.isSpaceChar(ch) || Character.isISOControl(ch)) { space = b.length() > 0; continue; }
+            if (space) b.append(' ');
+            space = false;
+            b.appendCodePoint(ch);
+        }
+        return b.toString();
+    }
+
+    /** One answer as a line of seven fields: id, created, status, verdict, page, who sent it (the name), comment. */
+    public static String tsvLine(Map<String, String> row) {
+        return rowId(row) + "\t" + tsvField(val(row, "created")) + "\t" + statusOf(row) + "\t" + tsvField(val(row, "verdict"))
+            + "\t" + tsvField(val(row, "page")) + "\t" + tsvField(fromName(row)) + "\t" + tsvField(val(row, "comment"));
+    }
+
+    /** The header and one line an answer, each ended by a line feed. */
+    public static String tsv(List<Map<String, String>> rows) {
+        StringBuilder sb = new StringBuilder(TSV_HEADER).append('\n');
+        if (rows != null) for (Map<String, String> r : rows) sb.append(tsvLine(r)).append('\n');
+        return sb.toString();
+    }
+
+    // The red badge (2026-12-23): the number of New answers, for administrators, beside the Feedback link of the
+    // Curate page and beside Curate in the header. The count is kept in memory, so a page load asks the database
+    // only when the kept number is older than NEW_COUNT_MS or was dropped (an answer saved, a status changed).
+
+    /** How long the number of New answers is kept: an hour (Brian Fisher, 23 Dec 2026: "once an hour might be useful").
+     *  A new answer and a status change drop it at once, so the badge is never an hour late for those. */
+    public static final long NEW_COUNT_MS = 60 * 60_000L;
+
+    /** Where the number comes from (the database; a fixed number in tests). */
+    public interface CountSource {
+        int count() throws Exception;
+    }
+
+    private static volatile int s_newCount = -1;       // -1: not known
+    private static volatile long s_newCountAt = 0L;
+
+    /** The number of New answers: the kept one while it is younger than NEW_COUNT_MS, else asked of the source and
+     *  kept. A source that fails (no table, no database) counts as 0, kept as long, so a broken table is not asked
+     *  at every page. */
+    public static int newCount(long now, CountSource source) {
+        int kept = s_newCount;
+        if (kept >= 0 && now - s_newCountAt < NEW_COUNT_MS && now >= s_newCountAt) return kept;
+        int n;
+        try {
+            n = Math.max(0, source.count());
+        } catch (Exception e) {
+            n = 0;
+        }
+        s_newCountAt = now;
+        s_newCount = n;
+        return n;
+    }
+
+    /** Drops the kept number: the next badge asks again. Called when an answer is saved or a status changes. */
+    public static void forgetNewCount() {
+        s_newCount = -1;
+    }
+
+    /** select count(*) of the New answers. On a table made before the status columns every answer is New; 0 when
+     *  there is no table. Never creates or changes anything. */
+    public static int countNew(Connection c) {
+        try (Statement s = c.createStatement();
+             ResultSet r = s.executeQuery("select count(*) from " + TABLE + " where status = 'new'")) {
+            return r.next() ? r.getInt(1) : 0;
+        } catch (SQLException noColumn) {
+            try (Statement s = c.createStatement(); ResultSet r = s.executeQuery("select count(*) from " + TABLE)) {
+                return r.next() ? r.getInt(1) : 0;
+            } catch (SQLException noTable) {
+                return 0;
+            }
+        }
+    }
+
+    /** The count for the badge, on a connection of its own (the header has none). */
+    static int countNewFromDb() throws Exception {
+        try (Connection c = DBUtilSimple.getDataSource().getConnection()) {
+            return countNew(c);
+        }
+    }
+
+    /** The badge: the number of New answers in a small red pill, read out as "3 new answers"; "" at zero. */
+    public static String badgeHtml(int n) {
+        if (n <= 0) return "";
+        String number = String.format("%,d", n);
+        String label = number + (n == 1 ? " new answer" : " new answers");
+        return "<span class=\"fb-new-badge\" role=\"img\" aria-label=\"" + label + "\" title=\"" + label + " (Feedback)\""
+            + " style=\"display:inline-block;min-width:1.3em;padding:0 5px;margin-left:3px;border-radius:999px;background:#c62828;"
+            + "color:#fff;font-size:11px;font-weight:bold;line-height:1.5;text-align:center;vertical-align:middle\">" + number + "</span>";
+    }
+
+    /** The badge for the person looking at the page: "" for anyone who is not an administrator (nothing is asked
+     *  then), else badgeHtml of the kept count. */
+    public static String adminBadge(boolean isAdmin) {
+        if (!isAdmin) return "";
+        return badgeHtml(newCount(System.currentTimeMillis(), Feedback::countNewFromDb));
+    }
+
+    // Who sent an answer, from a row of list() or open(). No database here: one query brought the names.
 
     private static String val(Map<String, String> row, String key) {
         String v = row == null ? null : row.get(key);
@@ -353,50 +687,49 @@ public final class Feedback {
     }
 
     // The weekly digest (Brian Fisher, 2026-12-19): on Mondays the daily update (Scheduler, step feedbackDigest)
-    // emails the past seven days' answers to the administrator; a week without answers sends nothing.
+    // emails the administrator. Since 2026-12-23 it lists the answers still open (New, In progress), oldest first,
+    // not only the past week's; a Monday with nothing open sends nothing. No email per answer and none daily.
+
+    /** How many open answers the digest lists at most (the oldest). */
+    public static final int DIGEST_MAX = 200;
 
     /** True on the day the digest goes out (Monday). */
     public static boolean isDigestDay(java.time.LocalDate day) {
         return day.getDayOfWeek() == java.time.DayOfWeek.MONDAY;
     }
 
-    /** The digest's text for these answers (newest first), or null when there are none. */
-    public static String digest(List<Map<String, String>> rows) {
+    /** The digest's text for these open answers (oldest first), or null when there are none. First line:
+     *  "3 new, 1 in progress. Open list: <site>/feedback.do" (the counts of all open answers; when rows holds fewer,
+     *  a line says so). Then each answer: when, status, useful or not, page, from; its comment; its note. */
+    public static String digest(List<Map<String, String>> rows, int newCount, int progressCount, String site) {
         if (rows == null || rows.isEmpty()) return null;
-        int yes = 0;
-        for (Map<String, String> r : rows) if ("yes".equals(r.get("verdict"))) ++yes;
         StringBuilder sb = new StringBuilder();
-        sb.append(rows.size()).append(rows.size() == 1 ? " answer" : " answers").append(" in the past week: ")
-          .append(yes).append(" useful, ").append(rows.size() - yes).append(" not useful.\n\n");
+        sb.append(String.format("%,d", newCount)).append(" new, ").append(String.format("%,d", progressCount))
+          .append(" in progress. Open list: ").append(site == null ? "" : site).append("/feedback.do\n\n");
+        int open = newCount + progressCount;
+        if (open > rows.size())
+            sb.append("The oldest ").append(String.format("%,d", rows.size())).append(" of the ").append(String.format("%,d", open))
+              .append(" open answers are listed.\n\n");
         for (Map<String, String> r : rows) {
-            sb.append(r.get("created")).append("  ").append("yes".equals(r.get("verdict")) ? "useful" : "not useful")
+            sb.append(r.get("created")).append("  ").append(statusLabel(statusOf(r))).append("  ")
+              .append("yes".equals(r.get("verdict")) ? "useful" : "not useful")
               .append("  ").append(r.get("page")).append("  from ").append(fromText(r)).append("\n");
             String comment = r.get("comment");
             if (comment != null && !comment.isEmpty()) sb.append("    ").append(comment.replace("\n", "\n    ")).append("\n");
+            String note = val(r, "status_note");
+            if (!note.isEmpty()) sb.append("    Note: ").append(note).append("\n");
         }
-        sb.append("\nAll answers: https://www.antweb.org/feedback.do\n");
+        sb.append("\nAn answer leaves this list when an administrator sets its status to Done or No action on that page.\n");
         return sb.toString();
     }
 
-    /** The answers of the past seven days, newest first, with who sent them (as recent()). */
-    public static List<Map<String, String>> lastWeek(Connection c) throws SQLException {
-        ensureSchema(c);
-        List<Map<String, String>> out = new ArrayList<>();
-        try (PreparedStatement p = c.prepareStatement(SELECT_WITH_LOGIN
-                + " where f.created >= now() - interval 7 day order by f.id desc limit 2000")) {
-            try (ResultSet r = p.executeQuery()) {
-                while (r.next()) out.add(rowWithLogin(r));
-            }
-        }
-        return out;
-    }
-
-    /** The daily update's step: on a Monday, email the week's answers; returns a line for compute.log. */
+    /** The daily update's step: on a Monday, email the answers still open; returns a line for compute.log. */
     public static String runDigest(Connection c, java.time.LocalDate today) throws SQLException {
         if (!isDigestDay(today)) return "feedback digest: not Monday";
-        String text = digest(lastWeek(c));
-        if (text == null) return "feedback digest: no answers this week, nothing sent";
-        Emailer.sendMail(AntwebUtil.getAdminEmail(), "AntWeb feedback: the past week", text);
+        Map<String, Integer> counts = counts(c);
+        String text = digest(open(c, DIGEST_MAX), counts.get(NEW), counts.get(IN_PROGRESS), AntwebProps.getDomainApp());
+        if (text == null) return "feedback digest: no open answers, nothing sent";
+        Emailer.sendMail(AntwebUtil.getAdminEmail(), "AntWeb feedback: answers waiting", text);
         return "feedback digest: sent to " + AntwebUtil.getAdminEmail();
     }
 }

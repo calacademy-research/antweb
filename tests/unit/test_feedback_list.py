@@ -46,7 +46,7 @@ def test_every_other_value_is_escaped():
 def test_the_names_come_with_the_answers_in_one_query():
     java = _read("src", "org", "calacademy", "antweb", "util", "Feedback.java")
     assert "left join login l on l.id = f.login_id" in java
-    for method in ("recent", "lastWeek"):
+    for method in ("list", "open"):   # until 2026-12-23: recent and lastWeek
         part = java[java.index("public static List<Map<String, String>> " + method + "("):]
         part = part[:part.index("\n    }\n")]
         assert "SELECT_WITH_LOGIN" in part, method + " does not join the login"

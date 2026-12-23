@@ -58,7 +58,7 @@
     <ul class="aw-links">
       <li><a href="<%= domainApp %>/query.do?action=events">Curator activity log</a> (edits to the images, videos and overview text of taxon pages)</li>
       <li><a href="<%= domainApp %>/dailyUpdate.do">Daily update</a> (today's daily update, 05:00 Pacific, step by step: status, start, end and duration of each step, and the earlier days)</li>
-      <li><a href="<%= domainApp %>/feedback.do">Feedback</a> (answers given with the Feedback button on the search, tool, taxon and specimen pages, since 19 Dec 2026)</li>
+      <li><a href="<%= domainApp %>/feedback.do">Feedback</a><%= org.calacademy.antweb.util.Feedback.adminBadge(accessLogin.isAdmin()) %> (answers given with the Feedback button on the search, tool, taxon and specimen pages, since 19 Dec 2026; the red number counts the new ones, which wait for a status)</li>
       <li><a href="<%= domainApp %>/query.do?action=homonyms">Homonym Report</a> (names spelled like another ant name; specimens may be filed under the wrong one)</li>
       <li><a href="<%= domainApp %>/query.do?action=checkIntegrity">Integrity Check</a> (automatic checks of names, species lists and specimen data, including the name checks against AntCat; each says what to fix)</li>
       <li><a href="<%= domainApp %>/orphanedImages.do">Orphaned images</a> (images whose specimen record no longer exists)</li>
