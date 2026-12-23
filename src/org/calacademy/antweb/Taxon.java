@@ -1487,6 +1487,24 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
       return false;
     }
 
+    /**
+     * The children that are imaged: with at least one image of the ant, any image that is not a label (head,
+     * profile, dorsal, ventral, field, any other view: ImageCounts), a red-flagged specimen left out (2026-11-09).
+     * The header of images.do ("N ... imaged (out of M ...)") and browse.do's "(M imaged)" (Brian Fisher, 23 Dec
+     * 2026: they counted head, profile and dorsal only, getUniqueChildImagesCount("p", "h", "d")).
+     */
+    public int getImagedChildrenCount() {
+        if (getChildren() == null) return 0;
+        int n = 0;
+        for (Taxon child : new ArrayList<>(getChildren())) {   // a copy: the list may change under a reader
+            if (child == null || (child instanceof Specimen && ((Specimen) child).isRedFlagged())) continue;
+            // (or, as before, a head, profile or dorsal image under any of the keys hasImage knows: never fewer than before)
+            if ((child.getImages() != null && ImageCounts.of(child.getImages())[0] > 0)
+                || child.hasImage("p") || child.hasImage("h") || child.hasImage("d")) ++n;
+        }
+        return n;
+    }
+
     public int getUniqueChildImagesCount(String shot, String shot2, String shot3) {
         int theCount = 0;
 

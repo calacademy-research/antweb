@@ -93,6 +93,14 @@
 
     function formatCount(n) { return Number(n).toLocaleString("en-US"); }
 
+    // The family the form will search (its Family box; empty: every family), so that the number beside a suggestion
+    // is the number of results of the search a click starts (Brian Fisher, 23 Dec 2026). No Family box: nothing is
+    // sent and the server counts the form's default, ants.
+    function familyParam(input) {
+        var box = input && input.form && input.form.elements ? input.form.elements["family"] : null;
+        return box && typeof box.value === "string" ? "&family=" + encodeURIComponent(box.value.trim()) : "";
+    }
+
     // The stored values that contain what is typed, most frequent first, under a text field of the All filters page.
     function attachValueSuggest(input, type, app) {
         if (!input || input.getAttribute("data-suggest-ready")) return;
@@ -142,7 +150,7 @@
             if (q.length < 2) { seq++; close(); return; }
             timer = setTimeout(function () {
                 var mine = ++seq;
-                fetch((app || "") + "/suggest.do?type=" + encodeURIComponent(type) + "&q=" + encodeURIComponent(q), {headers: {Accept: "application/json"}})
+                fetch((app || "") + "/suggest.do?type=" + encodeURIComponent(type) + "&q=" + encodeURIComponent(q) + familyParam(input), {headers: {Accept: "application/json"}})
                     .then(function (r) { return r.ok ? r.json() : {values: []}; })
                     .then(function (d) { if (mine === seq) render(d); })
                     .catch(function () {});
@@ -161,6 +169,6 @@
     var api = {codeList: codeList, codeListUrl: codeListUrl, listCount: listCount, expandYear: expandYear,
                dateError: dateError, elevationError: elevationError,
                YEAR_MESSAGE: YEAR_MESSAGE,
-               lastEntry: lastEntry, withChosen: withChosen, attachValueSuggest: attachValueSuggest};
+               lastEntry: lastEntry, withChosen: withChosen, attachValueSuggest: attachValueSuggest, familyParam: familyParam};
     if (typeof module !== "undefined" && module.exports) module.exports = api; else root.AntwebSearchForm = api;
 })(typeof window !== "undefined" ? window : this);

@@ -70,6 +70,11 @@
 #compare_images .ci_trio img { min-height:40px; }
 #compare_images .ci_missing { background:#f3f3f3; color:#767676; font-size:12px; aspect-ratio:4/3; display:flex; align-items:center; justify-content:center; }
 #compare_images .ci_tile figcaption { font-size:12px; padding:2px 0 0; color:#333; line-height:1.3; }
+/* the only image of a species that is another view (ventral, field): as a tile, the view named first */
+#compare_images .ci_other_view { margin:0 0 8px; }
+#compare_images .ci_other_view img { display:block; width:100%; height:auto; background:#eee; min-height:60px; }
+#compare_images .ci_other_view figcaption { font-size:12px; padding:2px 0 0; color:#333; line-height:1.3; }
+#compare_images .ci_other_view .ci_other_name { font-weight:bold; }
 /* a caption is two lines: the type label and the code; the caste and the country (no dot left dangling by a wrap) */
 #compare_images .ci_bit { display:block; }
 #compare_images .ci_bit + .ci_bit { color:#555; }
@@ -1239,13 +1244,39 @@
       // and under caste All "13 imaged specimens", wording review of 22 Dec 2026)
       var all13 = c.specimens.length, n13 = ns.toLocaleString('en-US');
       var imaged13 = all13.toLocaleString('en-US') + (all13 === 1 ? ' imaged specimen' : ' imaged specimens');
-      head.appendChild(text('span', 'ci_count', columnLine(c, other ? 0 : ns, all13, n13, imaged13)));
+      // a species with only another view of the ant (ventral, field): that image is shown below, the view named
+      var otherView = !all13 && c.other ? c.other : null;
+      head.appendChild(text('span', 'ci_count', otherView ? 'no head, profile or dorsal image' : columnLine(c, other ? 0 : ns, all13, n13, imaged13)));
       col.appendChild(head);
       if (other) {
         col.appendChild(text('div', 'ci_other_caste', 'No ' + (all ? '' : viewName(state.view) + ' ') + 'image of a ' + casteName(state.caste)
           + ': a ' + casteName(other.caste).replace(/^caste not given$/, 'specimen without a caste') + ' is shown.'));
       }
-      if (!tiles.length) {
+      if (otherView) {
+        // Brian Fisher, 23 Dec 2026: "show that image in its column with the view named, in place of an empty
+        // column". Not a tile: it is another view, so Zoom all to one part, the view switch and the arrow keys
+        // leave it alone (no data-view, not .ci_tile); a click opens the specimen.
+        var ofig = text('figure', 'ci_other_view');
+        var olink = text('a', null, '');
+        olink.href = data.app + '/specimen.do?code=' + encodeURIComponent(otherView.code);
+        var oimg = document.createElement('img');
+        oimg.loading = 'lazy';
+        oimg.alt = c.name + ' ' + otherView.code + ' ' + otherView.view;
+        oimg.src = src(otherView.code, otherView.shot, otherView.number, size);
+        olink.appendChild(oimg);
+        ofig.appendChild(olink);
+        var ocap = document.createElement('figcaption');
+        ocap.appendChild(text('span', 'ci_bit ci_other_name', otherView.view === 'other view' ? 'Other view' : otherView.view.charAt(0).toUpperCase() + otherView.view.slice(1) + ' view'));
+        var ocode = text('a', null, String(otherView.code).toUpperCase());
+        ocode.href = olink.href;
+        var obit = text('span', 'ci_bit');
+        obit.appendChild(ocode);
+        ocap.appendChild(obit);
+        ocap.appendChild(text('span', 'ci_bit', (otherView.caste ? casteName(otherView.caste) : '') + (otherView.country ? ' \u00b7 ' + otherView.country : '')));
+        ocap.appendChild(text('span', 'ci_bit', 'The only image of the ant of this species here: no head, profile or dorsal image.'));
+        ofig.appendChild(ocap);
+        col.appendChild(ofig);
+      } else if (!tiles.length) {
         col.appendChild(text('div', 'ci_none', 'No ' + (all ? '' : viewName(state.view) + ' ') + 'image' + (state.caste === 'all' ? '' : ' of a ' + casteName(state.caste)) + '.'));
       }
       tiles.forEach(function (t) {

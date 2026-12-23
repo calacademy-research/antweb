@@ -276,6 +276,30 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
         assertEquals(expected, imaged);
     }
 
+    /** Compare images of a few species, read from the database: a species with only a ventral image has that
+     *  image named in its column (other), in both modes; its label is never one. */
+    @SuppressWarnings("unchecked")
+    public void testCompareImagesReadsAnotherViewForASpeciesWithoutHeadProfileOrDorsal() throws Exception {
+        specimen("vt1", "ventralonly", null, "Madagascar", "v", "l");
+        specimen("lb1", "labelonly", null, "Madagascar", "l");
+        for (String from : new String[] {null, "search"}) {
+            AdvancedSearch search = search();
+            search.setSpecies("ventralonly, sp01, labelonly");
+            search.setSpeciesSearchType("equals");
+            CompareImages compare = search.compareImages(1, from);
+            assertFalse(compare.isChooser());
+            Map<String, Map<String, Object>> byName = new java.util.HashMap<>();
+            for (Map<String, Object> col : (List<Map<String, Object>>) data(compare).get("columns")) byName.put((String) col.get("name"), col);
+            Map<String, Object> other = (Map<String, Object>) byName.get("Mystrium ventralonly").get("other");
+            assertNotNull("mode " + from + ": " + byName.keySet(), other);
+            assertEquals("vt1", other.get("code"));
+            assertEquals("ventral", other.get("view"));
+            assertNull(byName.get("Mystrium sp01").get("other"));
+            assertEquals(1, ((List<Object>) byName.get("Mystrium sp01").get("specimens")).size());
+            assertNull("a species with only a label image has no column", byName.get("Mystrium labelonly"));
+        }
+    }
+
     /** A species whose only image is a label is "with images" on none of the views. */
     public void testALabelAloneIsNotAnImageOfTheAnt() throws Exception {
         specimen("lb1", "labelonly", null, "Madagascar", "l");

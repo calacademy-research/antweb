@@ -307,11 +307,10 @@ public final class CompareImages {
      * before a type, the photographer's pick rate, the code). A picked major does not stand in for a minor worker.
      */
     public static Map<String, String> onePerSpecies(List<Candidate> candidates) {
+        // the caste, the curator's pick, then the one rule of the suggested specimen (Suggestion.BETTER), then the code
         Comparator<Candidate> better = Comparator.comparingInt((Candidate c) -> casteOrder(c.caste))
             .thenComparingInt(c -> c.picked ? 0 : 1)
-            .thenComparingInt(c -> c.fullSet ? 0 : 1)
-            .thenComparingInt(c -> c.type ? 1 : 0)
-            .thenComparingDouble(c -> -c.rate)
+            .thenComparing(c -> new Suggestion.Key(c.fullSet, c.type, c.rate), Suggestion.BETTER)
             .thenComparing(c -> c.code);
         Map<String, Candidate> best = new LinkedHashMap<>();
         if (candidates != null) for (Candidate c : candidates) {
@@ -600,6 +599,39 @@ public final class CompareImages {
         String name;
         String url;
         final Map<String, Specimen> specimens = new LinkedHashMap<>();
+        // Compare images: the other views of the ant (ventral, field, ...) of the species' specimens, by code then
+        // shot type; shown only when the column has no head, profile or dorsal image at all (otherView)
+        final Map<String, Map<String, TreeSet<Integer>>> others = new TreeMap<>();
+        final Map<String, String[]> otherOf = new java.util.HashMap<>();   // code -> {caste, country}
+    }
+
+    /**
+     * Brian Fisher, 23 Dec 2026: "when a species has only a ventral, field or other image of the ant, show that
+     * image in its column with the view named, in place of an empty column." For a column without any specimen with
+     * a head, profile or dorsal image: one image of another view of the ant, {code, shot, number, view, caste,
+     * country}: ventral before field before any other view (by its letter), the first specimen by code, its first
+     * shot. view is the name of the shot ("ventral", "field"; "other view" for a letter AntWeb has no name for).
+     * Never a label. null: the column has specimens to show, or no such image.
+     */
+    private static Map<String, Object> otherView(Column col) {
+        if (!col.specimens.isEmpty() || col.others.isEmpty()) return null;
+        String bestCode = null, bestShot = null;
+        for (Map.Entry<String, Map<String, TreeSet<Integer>>> e : col.others.entrySet())
+            for (String shot : e.getValue().keySet())
+                if (bestShot == null || otherRank(shot).compareTo(otherRank(bestShot)) < 0) { bestCode = e.getKey(); bestShot = shot; }
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("code", bestCode);
+        m.put("shot", bestShot);
+        m.put("number", col.others.get(bestCode).get(bestShot).first());
+        String view = org.calacademy.antweb.ImageShots.name(bestShot).toLowerCase(Locale.ROOT);
+        m.put("view", view.isEmpty() ? "other view" : view);
+        m.put("caste", col.otherOf.get(bestCode)[0]);
+        m.put("country", col.otherOf.get(bestCode)[1]);
+        return m;
+    }
+
+    private static String otherRank(String shot) {   // ventral, field, then the other letters
+        return ("v".equals(shot) ? "0" : "f".equals(shot) ? "1" : "2") + shot;
     }
 
     private final List<String[]> pasted = new ArrayList<>();   // lower-case words of each pasted name
@@ -735,7 +767,11 @@ public final class CompareImages {
         String shot = low(shotType);
         // a pasted code list keeps every shot (label, ventral, second shots), like the old comparison it replaces
         boolean anyShot = specimenOrder != null && !shot.isEmpty();
-        if (!"h".equals(shot) && !"p".equals(shot) && !"d".equals(shot) && !anyShot) return;
+        boolean hpd = "h".equals(shot) || "p".equals(shot) || "d".equals(shot);
+        // a comparison of species: another view of the ant (not a label) is kept apart, for a column without any
+        // head, profile or dorsal image (otherView)
+        boolean other = !hpd && !anyShot && !shot.isEmpty() && !org.calacademy.antweb.ImageCounts.isLabel(shot);
+        if (!hpd && !anyShot && !other) return;
         if (taxonName != null && code != null) taxonNames.put(code, taxonName);
         if (code == null) return;
         readCodes.add(low(code));
@@ -747,6 +783,11 @@ public final class CompareImages {
         }
         if (low(genus).isEmpty() || low(species).isEmpty()) return;
         Column col = column(genus, species, subspecies);
+        if (other) {
+            col.others.computeIfAbsent(code, k -> new TreeMap<>()).computeIfAbsent(shot, k -> new TreeSet<>()).add(shotNumber);
+            col.otherOf.put(code, new String[] {casteKey(caste, subcaste), country == null ? "" : country.trim()});
+            return;
+        }
         Specimen sp = col.specimens.get(code);
         if (sp == null) {
             sp = new Specimen();
@@ -799,9 +840,9 @@ public final class CompareImages {
             java.util.Set<String> pickedCastes = new java.util.HashSet<>();
             for (Specimen s : col.specimens.values()) if (s.picked) pickedCastes.add(pickCaste(s.caste));
             Map<String, Specimen> best = new LinkedHashMap<>();
-            Comparator<Specimen> better = Comparator.comparingInt((Specimen s) -> fullSet(s) ? 0 : 1)
-                .thenComparingInt(s -> s.typeRank == 9 ? 0 : 1)
-                .thenComparingDouble(s -> -r.getOrDefault(s.code, 0.0))
+            // the one rule of the suggested specimen (Suggestion.BETTER; 23 Dec 2026: it was written out here again)
+            Comparator<Specimen> better = Comparator.comparing(
+                    (Specimen s) -> new Suggestion.Key(fullSet(s), s.typeRank != 9, r.getOrDefault(s.code, 0.0)), Suggestion.BETTER)
                 .thenComparing(s -> s.code);
             for (Specimen s : col.specimens.values()) {
                 s.suggested = false;
@@ -977,6 +1018,8 @@ public final class CompareImages {
             c.put("name", col.name);
             c.put("url", col.url);
             c.put("specimens", list);
+            Map<String, Object> other = otherView(col);
+            if (other != null) c.put("other", other);
             cols.add(c);
         }
         Map<String, Object> data = new LinkedHashMap<>();

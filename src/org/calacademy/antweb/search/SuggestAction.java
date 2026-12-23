@@ -45,7 +45,7 @@ public final class SuggestAction extends AntwebAction {
         throws IOException, ServletException {
         String q = request.getParameter("q");
         String type = request.getParameter("type");
-        if (FieldValues.isField(type)) return fieldValues(type, q, response);
+        if (FieldValues.isField(type)) return fieldValues(type, q, request.getParameter("family"), response);
         if ("place".equals(type)) return placeCheck(q, response);
         if (q != null && q.length() > 100) q = q.substring(0, 100);
         List<String> codes = new ArrayList<>();
@@ -83,13 +83,14 @@ public final class SuggestAction extends AntwebAction {
     }
 
     /** type=collectedBy, method, habitat or ownedBy: {"q", "type", "loaded", "values":[{"value","count"}]}, from memory. */
-    private static ActionForward fieldValues(String type, String q, HttpServletResponse response) throws IOException {
+    private static ActionForward fieldValues(String type, String q, String family, HttpServletResponse response) throws IOException {
         if (q != null && q.length() > 100) q = q.substring(0, 100);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("q", q == null ? "" : q);
         out.put("type", type);
         out.put("loaded", FieldValues.isLoaded(type));
-        out.put("values", FieldValues.find(type, q));
+        // the family in the form's Family box: none sent is the form's default (ants), sent empty is every family
+        out.put("values", FieldValues.find(type, q, family == null ? FieldValues.FORM_FAMILY : family.length() > 60 ? family.substring(0, 60) : family));
         if (!FieldValues.isLoaded(type)) response.setHeader("Cache-Control", "no-store");   // an answer before the lists are read is not kept
         return json(out, response);
     }

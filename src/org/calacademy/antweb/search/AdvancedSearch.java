@@ -726,7 +726,9 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         List<String> widenNames = null;
         // a pasted list of codes reads every shot (Brian Fisher 18 Dec: what the old comparison showed, and more)
         String from = pagedFrom(where) + " join image on image.image_of_id = sp.code"
-            + (compare.isBySpecimen() ? " " : " and image.shot_type in ('h', 'p', 'd') ");
+            // Compare images reads every image of the ant (not labels): its columns show head, profile and dorsal;
+            // a species with only another view shows that one (CompareImages.otherView, 23 Dec 2026)
+            + (compare.isBySpecimen() ? " " : " and " + CompareImages.ANT_IMAGE + " ");
         Statement stmt = null;
         ResultSet rset = null;
         // species, not names: a species and its subspecies count once ("up to 10 species")
@@ -952,7 +954,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 rset.close();
                 if (!widenNames.isEmpty()) {
                     query = "select sp.code, sp.genus, sp.species, sp.subspecies, sp.caste, sp.subcaste, sp.type_status, sp.country, image.shot_type, image.shot_number, sp.taxon_name"
-                        + " from specimen as sp join image on image.image_of_id = sp.code and image.shot_type in ('h', 'p', 'd')"
+                        + " from specimen as sp" + CompareImages.ANT_IMAGE_JOIN
                         + " where " + SpecimenDb.getFlagCriteria(getRedFlagOption()) + " and sp.taxon_name in (" + CompareImages.quotedNames(widenNames) + ")"
                         + " order by (sp.code in (select tp.value from taxon_prop tp where tp.prop in ('workerSpecimen', 'queenSpecimen', 'maleSpecimen'))) desc,"
                         + " (sp.type_status is null or sp.type_status = ''), sp.code, image.shot_type, image.shot_number limit " + (CompareImages.MAX_IMAGES + 1);

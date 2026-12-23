@@ -123,11 +123,11 @@ public final class TaxonTable {
         return b.toString();
     }
 
-    /** A morphospecies name: the species part has a digit or an underscore (sc01, hova_cf02), as AntWeb codes them. */
+    /** A morphospecies: a name of status morphotaxon, as on every list (definitions D-NAM-3; the audit of 23 Dec
+     *  2026: this guessed from a digit or an underscore in the epithet, so a code without one was "named" and a valid
+     *  name with one a morphospecies). The status is the one of the row's specimens. */
     static boolean isMorpho(ResultItem t) {
-        String sp = t == null ? null : t.getSpecies();
-        if (sp == null) return false;
-        return sp.matches(".*[0-9_].*");
+        return t != null && org.calacademy.antweb.Status.MORPHOTAXON.equals(t.getStatus());
     }
 
     /** A genus not identified to species: species "(indet)" or "indet" (eye check 19 Dec: was counted as named). */
@@ -135,7 +135,7 @@ public final class TaxonTable {
         String sp = t == null ? null : t.getSpecies();
         if (sp == null) return false;
         String v = sp.trim().toLowerCase(Locale.ROOT);
-        return v.equals("(indet)") || v.equals("indet");
+        return v.equals("(indet)") || v.equals("indet") || org.calacademy.antweb.Status.INDETERMINED.equals(t.getStatus());
     }
 
     /** "X named, Y morphospecies, Z not identified to species. I with images, T with type specimens." (genus,

@@ -3,6 +3,7 @@ follows them; it never makes its own."): rows of the audit fixed in the search b
 played on the page's own script under Node (tests/unit/compare_images_harness.js).
 
   1. Species list of a search: a morphospecies is decided by the status of the name, not by its spelling.
+  2. The numbers beside the form's suggestions are the results of the search a click starts.
   3. The suggested specimen has one rule (Suggestion.BETTER); Compare images has no copy of it.
   4. Place page, the statistics kept from before the image counts: "Imaged specimens" are specimens with an image
      of the ant; the text said "label images included".
@@ -80,6 +81,22 @@ def test_6_images_header_and_browse_count_any_image_of_the_ant():
     java = read("src", "org", "calacademy", "antweb", "Taxon.java")
     fn = java[java.index("public int getImagedChildrenCount()"):]
     assert "ImageCounts.of(" in fn[:fn.index("\n    }\n")], "the count does not read the one rule (ImageCounts)"
+
+
+def test_2_suggestion_numbers_follow_the_forms_own_search():
+    """Brian Fisher, 23 Dec 2026: "the number beside a suggestion must equal the number of results the search
+    returns when it's clicked." FieldValues counts among the specimens the form's search finds, with the search's
+    own conditions (AdvancedSearch.getPagedWhere), for the family in the form's Family box. This fails when the
+    form's defaults change, so the two cannot drift (with a database: SuggestCountsDbTest)."""
+    form = read("web", "search", "filters-body.jsp")
+    java = read("src", "org", "calacademy", "antweb", "search", "FieldValues.java")
+    assert 'name="redFlagOption"' not in form, "the form now sends a red flag option: FieldValues.formSearch must send it too"
+    match = re.search(r'FORM_MATCH = "([a-z]+)"', java).group(1)
+    for box in ("collectedBy", "habitat", "method", "ownedBy"):
+        m = re.search(r'<select name="%sSearchType"[^>]*><option value="(\w+)">' % box, form)
+        assert m and m.group(1) == match, box + ": the form's first (default) match is not " + match
+    assert "formSearch(null).getPagedWhere()" in java, "the list's query does not read the search's own conditions"
+    assert "getAntSpecimenCriteria" not in java and "notRedFlagged" not in java
 
 
 def sp(code, caste, shots):
