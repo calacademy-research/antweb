@@ -163,6 +163,37 @@ def test_the_controls_of_a_code_list_with_the_switch_fit_one_row():
     assert width < 976 - 120, "the controls of a code list need about %d px of 976" % width
 
 
+def test_no_browser_test_file_gives_one_name_two_values():
+    """The full run of 23 Dec 2026: tests/e2e/test_browser.py set CODE_LIST twice, the second time (for the six codes
+    of the Show switch) to an address without codes. The tests of the curator's 14 codes, written above it, read the
+    name when they ran: Compare images of every ant opened the chooser and no row ever came (three timeouts), and the
+    View images variants passed on a search of every ant, not on a code list. A name of a test file has one value."""
+    import ast
+    import glob
+    twice = []
+    for path in sorted(glob.glob(os.path.join(ROOT, "tests", "e2e", "*.py"))):
+        seen = {}
+        for node in ast.parse(read(path)).body:
+            names = [t.id for t in node.targets if isinstance(t, ast.Name)] if isinstance(node, ast.Assign) \
+                else [node.name] if isinstance(node, (ast.FunctionDef, ast.ClassDef)) else []
+            for name in names:
+                if name in seen:
+                    twice.append("%s: %s at lines %d and %d" % (os.path.basename(path), name, seen[name], node.lineno))
+                seen[name] = node.lineno
+    assert not twice, "set twice in one test file, so tests above read the later value: " + "; ".join(twice)
+
+
+def test_the_http_test_of_a_code_list_reads_the_switch_from_the_rows():
+    """A pasted list opens with all its specimens; the switch is offered exactly when a row's stand is another
+    specimen (the full run of 23 Dec 2026: the test still said a list never has oneOffered)."""
+    src = read("tests", "e2e", "test_compare_images.py")
+    body = src[src.index("def test_view_images_of_one_species_and_of_pasted_codes_open_with_all_specimens"):]
+    body = body[:body.index("\ndef ", 10)]
+    assert '"oneOffered" not in pasted' not in body, "the test still says a pasted list never offers One per species"
+    assert '"onePerSpecies" not in pasted' in body and 'row["stand"]' in body and "one=1" in body, \
+        "the test does not check: all specimens at first, the switch by the rows' stand, one=1"
+
+
 def test_the_action_passes_the_choice_for_compare_images_too():
     action = read("src", "org", "calacademy", "antweb", "search", "SearchAction.java")
     assert "search.compareImages(imagesPage, request.getParameter(CompareImages.ONE), imagesFrom)" in action, \
