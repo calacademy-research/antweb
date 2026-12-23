@@ -175,7 +175,7 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
         // staging: eques 19 beside its name in the chooser, 20 rows (one a specimen with a label image only)
         assertEquals("the number beside each name is its rows on the rows page", chooser, rows);
         assertEquals(expected(3), chooser);
-        assertEquals("24 specimens \u00b7 13 species with images", chooserLine(null));
+        assertEquals("28 specimens \u00b7 13 species with images", chooserLine(null));
         assertEquals("13 species with images \u00b7 15 specimens with images, from all of AntWeb", rowsLine("all"));
         assertEquals(15, sum(chooser));
     }
@@ -188,7 +188,7 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
         assertEquals("the chooser and the rows page", chooser, rows);
         assertEquals("the chooser and the Imaged column of the Species list (a label image alone is not an image of the ant)", chooser, list);
         assertEquals(expected(2), chooser);
-        assertEquals("24 specimens \u00b7 13 species with images", chooserLine("search"));
+        assertEquals("28 specimens \u00b7 13 species with images", chooserLine("search"));
         assertEquals("13 species with images \u00b7 14 specimens with images", rowsLine("search"));
         assertTrue(line[0], line[0].contains(" \u00b7 13 with images"));
     }

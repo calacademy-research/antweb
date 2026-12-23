@@ -152,6 +152,50 @@ public final class CompareImages {
         return new ArrayList<>(byName.values());
     }
 
+    /** An image of the ant itself: head, profile or dorsal. A label image alone does not make a specimen "imaged". */
+    public static final String ANT_SHOTS = "('h', 'p', 'd')";
+    /** Joins the images of the ant of a specimen sp. */
+    public static final String ANT_IMAGE_JOIN = " join image on image.image_of_id = sp.code and image.shot_type in " + ANT_SHOTS + " ";
+    /** A specimen row's own count of images of the ant, over a left join of image (the Species list's Imaged column). */
+    public static final String ANT_IMAGES_OF_ROW = "sum(image.shot_type in " + ANT_SHOTS + ")";
+
+    /**
+     * The specimens a view of a search shows (the ONE definition, 23 Dec 2026). This search (names null): the
+     * search's own specimens. All of AntWeb (names: the search's names that are named to species and have an image
+     * of the ant somewhere in AntWeb): every specimen of those names, and the search's own specimens of its other
+     * names ("(indet)" is every unidentified specimen of a genus in AntWeb: only those of the search are shown).
+     * where: the search's " where ..."; flagOk: the red flag condition. Returned: " where ...".
+     */
+    public static String shownWhere(String where, String flagOk, java.util.Collection<String> names) {
+        if (names == null) return where;
+        return " where " + flagOk + " and (sp.taxon_name in (" + quotedNames(names) + ") or ("
+            + where.trim().replaceFirst("^where\\s+", "") + "))";
+    }
+
+    /**
+     * The ONE query of "species with images" and of each name's imaged specimens, for the chooser of Compare images
+     * and for View images of all specimens (a reviewer on staging, 23 Dec 2026, Mystrium in Madagascar: the chooser
+     * said 14 species, with "Mystrium (indet) · 1 specimen" and "Mystrium eques · 19 specimens"; the rows page 13
+     * species and 20 rows of eques. The chooser had counted the imaged specimens of every name of the search in all
+     * of AntWeb, "(indet)" too, which the rows page reads from the search only; and the rows page had counted a
+     * specimen with a label image only, the chooser head, profile and dorsal images). One row a taxon name with at
+     * least one specimen that the view shows (shownWhere) and that has an image of the ant: {genus, species,
+     * subspecies, those specimens, taxon name}; read with speciesWithImages. from: the search's " from specimen as
+     * sp ...". The Species list counts the same in the rows of the search it holds (ANT_IMAGES_OF_ROW, TaxonTable).
+     * Test: ImagedSpeciesAgreeDbTest.
+     */
+    public static String imagedByNameSql(String from, String where, String flagOk, java.util.Collection<String> names) {
+        return "select min(sp.genus), min(sp.species), min(sp.subspecies), count(distinct sp.code), sp.taxon_name" + from + ANT_IMAGE_JOIN
+            + shownWhere(where, flagOk, names) + " group by sp.taxon_name";
+    }
+
+    /** The specimens with an image of the ant that the rows of imagedByNameSql count: their sum. */
+    public static int imagedSpecimens(List<String[]> rows) {
+        int n = 0;
+        if (rows != null) for (String[] r : rows) n += count(r);
+        return n;
+    }
+
     /** The taxon names whose images are read from all of AntWeb: those with an image, named to species. "(indet)" is
      *  every unidentified specimen of a genus in AntWeb: its images stay those of the search. */
     public static List<String> widenNames(List<String[]> rows) {

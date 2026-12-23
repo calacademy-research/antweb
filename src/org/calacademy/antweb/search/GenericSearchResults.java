@@ -259,6 +259,7 @@ public class GenericSearchResults implements Serializable {
  
                 if (thisItem.getHasImages()) item.setHasImages(true);                
                 item.setImageCount(thisItem.getImageCount());                
+                item.setAntImageCount(thisItem.getAntImageCount());
                 item.setStatus(thisItem.getStatus());
                 item.setType(thisItem.getType());
                 

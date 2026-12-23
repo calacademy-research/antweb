@@ -274,7 +274,8 @@
     // with images from all of AntWeb the counts are of AntWeb's specimens of each species, not of the search's
     var fromAll = data.imagesFrom === 'all';
     // what the number beside each name counts (a visitor, 22 Dec 2026: "19 specimens" here, "Imaged 20" on the
-    // Species list, which counts a specimen with a label image only too)
+    // Species list, which then counted a specimen with a label image only too; since 23 Dec 2026 the Species list
+    // and View images count as here: CompareImages.imagedByNameSql)
     p.textContent = list.length.toLocaleString('en-US') + ' species have images' + (fromAll ? ' (counting images from all of AntWeb)' : '')
       + '. Tick up to ' + max + ' to compare side by side, or view every image of the search.'
       + ' The number beside each name: its specimens with a head, profile or dorsal image.';

@@ -60,13 +60,20 @@ public final class TaxonTable {
                 Row row = byKey.get(key(s, rank));
                 if (row == null) continue;
                 row.specimens++;
-                if (s.getImageCount() > 0 || s.getHasImages()) row.imaged++;
+                if (antImaged(s)) row.imaged++;
                 if (s.getType() != null && !s.getType().trim().isEmpty()) row.types++;
                 String c = s.getCountry();
                 if (c != null && !c.trim().isEmpty()) row.byCountry.merge(c.trim(), 1, Integer::sum);
             }
         }
         return rows;
+    }
+
+    /** A specimen with an image of the ant itself (head, profile or dorsal; CompareImages.ANT_SHOTS): what Compare
+     *  images and View images count (23 Dec 2026: a specimen with a label image only made "Imaged 20" here beside
+     *  "19 specimens" there). A row read without that count (below 0) is imaged when it has any image. */
+    static boolean antImaged(ResultItem s) {
+        return s.getAntImageCount() >= 0 ? s.getAntImageCount() > 0 : s.getImageCount() > 0 || s.getHasImages();
     }
 
     /** The countries of the search, most specimens first, when there are 2 to MAX_COUNTRY_COLUMNS; else none. */
