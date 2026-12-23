@@ -95,6 +95,15 @@
 	        ? ((int[]) request.getAttribute("placeViewTotals"))[1] : overview.getSpeciesCount()), overview == null ? null : overview.getName(),
 	    StatusSet.fossilSubfamilies(request));
 	String childSizeStr = Html.esc(childHeading);
+	// Brian Fisher, 23 Dec 2026 (15:10): All specimen names of a species list "counts species only, then says what else
+	// is listed, for example "120 species · 14 names identified only to genus · 2 unidentifiable or unrecognized names".
+	// The parts must add up to the rows shown." (home.PlaceNameGroups; until then "136 Species (all specimen names)")
+	String childHeadAttrs = "";
+	if (org.calacademy.antweb.home.PlaceNameGroups.headsAllNames(taxaPage.getStatusSetStr(), pageRank, overview == null ? null : overview.getName())) {
+	    org.calacademy.antweb.home.PlaceNameGroups.Tally allNames = org.calacademy.antweb.home.PlaceNameGroups.tally(children);
+	    childSizeStr = allNames.html();
+	    childHeadAttrs = " id=\"all-names-head\" data-rows=\"" + allNames.total() + "\"";
+	}
 
 	// Q12 (Brian Fisher, 2026-10-22): "Unimaged" = no photo of the ant anywhere in AntWeb; a name whose specimens have only
 	// label photos is unimaged (TaxaPage.findUnimaged, the rule of the API's /unimagedGeolocaleTaxa). Until then it meant
@@ -106,6 +115,7 @@
 	    for (Taxon child : childrenArray) {
 	        if (unimagedNames.contains(child.getTaxonName())) ++unImagedCount;
 	    }
+	    childHeadAttrs = "";   // this header counts the unimaged rows, not the parts of All specimen names
 	    childSizeStr = "<span class=\"numbers\">" + unImagedCount + "</span> Unimaged " + Rank.getPluralRank(pageRank) + " (out of <span class=\"numbers\">" + childrenCount + "</span>)";
 	    unImagedNote = "<p id=\"unimaged-note\">Unimaged: no photo of the ant anywhere in AntWeb, from any place. A name whose specimens have only label photos counts as unimaged.</p>";
     }
@@ -144,7 +154,7 @@
 <div id="totals_and_tools_container">
     <div id="totals_and_tools">
       <div id="list-head" class="list-head">
-        <h2 class="display_count"><%= childSizeStr %></h2>
+        <h2 class="display_count"<%= childHeadAttrs %>><%= childSizeStr %></h2>
         <div id="list-choices" class="list-choices">
 <%
       String statusSet = taxaPage.getStatusSetStr();

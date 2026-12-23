@@ -996,8 +996,16 @@ Other specimens column of genus rows, the same evening replaced by Not curated (
 is not curated, linked to the view Not curated), and a genus known only from such specimens is a row in All specimen names only. On a species list of valid names and morphospecies (the choices Valid species and Valid species +
 morphospecies, 2026-10-30) there is no row for names that are not species,
 and one line under the list: "N specimens identified only to genus are not listed here: Lioponera (1), Pheidole (2).
-Show all specimens." (`GenusOnly`, `PlaceTotals.genusOnlySql`; indetermined and unidentifiable names identified to
-genus). The choice All names (statusSet=all, 2026-10-30) still lists those names. The genus rows'
+Show all specimens." (`GenusOnly`, `PlaceTotals.genusOnlySql`; "(indet)" names). Since 2026-12-23 (Brian Fisher, 15:10:
+"unidentifiable and unrecognized names get their own line, apart from "identified to genus only"") a second line says
+the names AntCat calls unidentifiable (until then in the first line) or does not know (unrecognized, until then in no
+line): "5 specimens under unidentifiable or unrecognized names are not listed here: Carebara (2), Pheidole (3). Show
+all specimens." The header of the view Not curated says them the same way ("3,392 specimens not curated: 298
+morphospecies (2,820 specimens), 560 identified only to genus, 12 under unidentifiable or unrecognized names"; the
+stored parts of `place_genus_curation` are unchanged, the page groups them: `PlaceNameGroups.notCuratedHeader`), and
+the header of a species list in All specimen names counts species only and says what else is listed ("120 species ·
+14 names identified only to genus · 2 unidentifiable or unrecognized names"; the parts add up to the rows shown,
+`PlaceNameGroups.Tally`). The choice All names (statusSet=all, 2026-10-30) still lists those names. The genus rows'
 Species of every list (the nightly crawl), the browse page of a genus, "species + ssp. imaged" (home, statsPage) and
 the count check take the same rule. Unrecognized names are not counted; listing them for curators in "Check names
 against AntCat" (validateSpeciesList.do) is not done yet: that page checks an uploaded file, so a list of a place's
