@@ -20,9 +20,10 @@ import org.calacademy.antweb.Login;
  *
  *   - a visitor (no login, or the login without an account of "Browse"): a redirect to the log-in page of a
  *     download (DownloadLogin: one sentence, and back to the page the link was on);
- *   - a logged-in user who is not the maker named in the file's name (DownloadFiles.makerOf), also for a name that
- *     is no generated file of anyone: 403 with one plain line;
- *   - the maker and administrators: the file, marked not to be kept by any cache on the way.
+ *   - a logged-in user who is not the maker named in the file's name (DownloadFiles.mayFetch), also for a visitor's
+ *     or half-written file: 403 with one plain line;
+ *   - the maker and administrators: the file, marked not to be kept by any cache on the way; a .txt of the taxon
+ *     folder that no login made (a cached page of a taxon in a place, not personal): any logged-in user.
  *
  * The links of the pages are unchanged, so they keep working for the maker. Tests:
  * tests/unit/test_downloads_need_login.py, tests/e2e/test_downloads_need_login.py, DownloadFilesTest.
@@ -47,7 +48,7 @@ public class DownloadFileFilter implements Filter {
         String dir = path.startsWith(DownloadFiles.TAXON_DIR + "/") ? DownloadFiles.TAXON_DIR
             : path.startsWith(DownloadFiles.SEARCH_DIR + "/") ? DownloadFiles.SEARCH_DIR : null;
         String name = dir == null ? null : path.substring(dir.length() + 1);
-        if (!DownloadFiles.mayFetch(DownloadFiles.makerOf(dir, name), login.getId(), Boolean.TRUE.equals(login.isAdmin()))) {
+        if (!DownloadFiles.mayFetch(dir, name, login.getId(), Boolean.TRUE.equals(login.isAdmin()))) {
             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
             response.setContentType("text/plain;charset=UTF-8");
             response.getWriter().write(DownloadFiles.REFUSED);

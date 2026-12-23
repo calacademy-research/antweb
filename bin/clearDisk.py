@@ -142,8 +142,9 @@ def purgeOldBakDir():
 # and 23 December"): the files the Download of a taxon page and the old Download Data box of a search write and link
 # by address. Deleted here every night, as the application does at start-up and at each download
 # (src/.../util/DownloadFiles.java, the same four patterns; tests/unit/test_downloads_need_login.py compares them):
-# a generated file older than a day, and a file a visitor's download left, whatever its age. Only names of these
-# forms, only in these two folders, never a link, never a subfolder; cached pages and anything else stay.
+# every .txt of specimenData (generated files and cached pages) and every ...search.txt of search once older than a
+# day, as the application always cleaned them, and a file a visitor's download left, whatever its age. Only in these
+# two folders, never a link, never a subfolder, nothing else.
 DOWNLOAD_DIRS = ['/usr/local/antweb/web/data/specimenData', '/usr/local/antweb/web/data/search']
 USER_FILE = r'^\d{8}-\d{6}-(\d{1,9})-.*-[0-9a-f]{32}\.txt$'
 SEARCH_FILE = r'^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d-(\d{1,9})-?(?:[0-9a-f]{32})?search\.txt$'
@@ -156,9 +157,10 @@ def deletesDownloadFile(folder, name, olderThanADay):
     if '/' in name or '\\' in name or '..' in name: return False
     if folder == 'specimenData':
         if re.match(VISITOR_FILE, name): return True
-        return bool(re.match(USER_FILE, name) or re.match(TEMP_FILE, name)) and olderThanADay
+        # every .txt of the folder after a day (generated files and cached pages alike), as it was always cleaned
+        return name.endswith('.txt') and olderThanADay
     if folder == 'search':
-        return bool(re.match(SEARCH_FILE, name)) and olderThanADay
+        return name.endswith('search.txt') and olderThanADay
     return False
 
 def cleanDownloadFiles(dirs=None):

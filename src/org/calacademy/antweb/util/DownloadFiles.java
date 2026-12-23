@@ -20,9 +20,10 @@ import java.util.regex.Pattern;
  * being guessed, and DownloadFileFilter (web.xml) lets only the maker and administrators fetch it.
  *
  * Cleanup (cleanUp: at start-up, AppContextListener; at each download that writes a file; and by the same patterns
- * every night at 21:00, bin/clearDisk.py): generated files older than a day, and every visitor's file whatever its
- * age. Only names of these forms in these two folders; cached pages (AntwebCacheMgr, "<place>-<taxon>.txt") and
- * anything else stay. No database, no servlet. Tests: test/.../util/DownloadFilesTest.java,
+ * every night at 21:00, bin/clearDisk.py): as the two actions always cleaned their folders, every .txt of the taxon
+ * folder (generated files and cached pages, AntwebCacheMgr "<place>-<taxon>.txt", alike) and every ...search.txt of
+ * the search folder once older than a day; new, every visitor's file whatever its age. Nothing else in the two
+ * folders, nothing in a subfolder, nothing elsewhere under web/data. No database, no servlet. Tests: test/.../util/DownloadFilesTest.java,
  * tests/unit/test_downloads_need_login.py (the patterns here and in bin/clearDisk.py are the same).
  */
 public final class DownloadFiles {
@@ -79,10 +80,31 @@ public final class DownloadFiles {
         return false;
     }
 
-    /** What the cleanup deletes: a generated file older than the cutoff, and a visitor's file whatever its age. */
+    /**
+     * Who fetches a file of the two folders by its name: administrators any; a file with a maker in its name, that
+     * login; a visitor's or half-written file, nobody else; any other .txt of the taxon folder (a cached page of a
+     * taxon in a place, AntwebCacheMgr: not personal), any login with an id. Never a visitor: DownloadFileFilter
+     * asks for a login before this.
+     */
+    public static boolean mayFetch(String dir, String name, int loginId, boolean isAdmin) {
+        if (isAdmin) return true;
+        if (loginId <= 0 || !plain(name)) return false;
+        int maker = makerOf(dir, name);
+        if (maker > 0) return maker == loginId;
+        if (isGenerated(dir, name)) return false;
+        return TAXON_DIR.equals(dir) && name.endsWith(".txt");
+    }
+
+    /**
+     * What the cleanup deletes. As the folders were always cleaned: every .txt of the taxon folder (generated files
+     * and cached pages alike) and every ...search.txt of the search folder, once older than the cutoff. New: a
+     * visitor's file whatever its age. Nothing else, nothing in a subfolder, nothing in another folder.
+     */
     public static boolean deletes(String dir, String name, long lastModified, long cutoffMillis) {
-        if (!isGenerated(dir, name)) return false;
-        return isVisitorFile(dir, name) || lastModified < cutoffMillis;
+        if (!plain(name)) return false;
+        if (isVisitorFile(dir, name)) return true;
+        boolean ofFolder = TAXON_DIR.equals(dir) ? name.endsWith(".txt") : SEARCH_DIR.equals(dir) && name.endsWith("search.txt");
+        return ofFolder && lastModified < cutoffMillis;
     }
 
     /** Cleans both folders under the document root; the number of files deleted. Never a link, never a folder. */
