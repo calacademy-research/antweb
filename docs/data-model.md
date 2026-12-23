@@ -1333,7 +1333,9 @@ wrong; `unsure`: looked at, stays open), `note` (up to 500 characters), `login_i
 
 **Written by.** `OutlierAnswerDb.save`, called by the curators' page "Possible distribution outliers"
 (`possibleOutliers.do`, `OutlierReviewAction`, `OutlierReviewDb.answer`): a POST with the form token, the species and
-place checked against `distribution_outlier` (for a curator: a row of the curator's group). The answer `wrong` also
+place checked against `distribution_outlier` (for a curator: a row of the curator's group within the shown limit) and
+only while the place is open (no answer, or `unsure`): an answer `correct` or `wrong` is changed through Reopen only,
+also by an administrator. The answer `wrong` also
 red-flags every specimen of that species at that place, of every upload group (`specimen.flag` = red, the reason
 with who and when in `specimen.issue`; `OutlierReviewDb.flagWrong`). An upload writes the group's specimens anew
 without the flag, so each upload sets it again for every answer `wrong` (`SpecimenUpload.importSpecimens` calls

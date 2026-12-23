@@ -340,9 +340,14 @@ public class OutlierReviewDb {
 
     /** Is the species an outlier at the place, for the group (0: any group)? What an answer is checked against. */
     public boolean isListed(String taxonName, String place, int groupId) throws SQLException {
+        return isListed(taxonName, place, groupId, false);
+    }
+
+    /** The same; withinLimit: only a row within the shown limit counts (what a curator's list shows). */
+    private boolean isListed(String taxonName, String place, int groupId, boolean withinLimit) throws SQLException {
         if (taxonName == null || place == null || !ready()) return false;
-        try (PreparedStatement stmt = connection.prepareStatement("select 1 from " + O + " where taxon_name = ? and place = ?"
-                + (groupId > 0 ? " and group_id = ?" : "") + " limit 1")) {
+        try (PreparedStatement stmt = connection.prepareStatement("select 1 from " + O + " o where o.taxon_name = ? and o.place = ?"
+                + (groupId > 0 ? " and o.group_id = ?" : "") + (withinLimit ? " and " + shown(shownKm) : "") + " limit 1")) {
             stmt.setString(1, taxonName);
             stmt.setString(2, place);
             if (groupId > 0) stmt.setInt(3, groupId);
@@ -492,7 +497,7 @@ public class OutlierReviewDb {
 
     /** What answer() did. */
     public static final class Result {
-        /** False: the species at the place is not listed for the group, or the answer is not one of the three; nothing changed. */
+        /** False: nothing changed; refused says why. */
         public boolean saved;
         /** For "wrong": how many specimens were red-flagged. */
         public int flagged;
@@ -502,7 +507,11 @@ public class OutlierReviewDb {
 
     /**
      * A curator's answer for a species at a place: checked against the rows of distribution_outlier (for a curator:
-     * of the curator's group), stored (OutlierAnswerDb.save), and for "wrong" the specimens are red-flagged.
+     * a row of the curator's group within the shown limit; for an administrator: any row), stored
+     * (OutlierAnswerDb.save), and for "wrong" the specimens are red-flagged. Only an open place takes an answer (no
+     * answer yet, or "not sure"): an answer "correct" or "wrong" is changed through Reopen only, also by an
+     * administrator, so the flags of "wrong" are taken away first. A refused request changes nothing and says why
+     * (Result.refused); the page shows the sentence and writes it to admin.log (OutlierReviewAction).
      * @param groupId the group the answer is given for: a curator's own (below 1: none, nothing is stored), 0 for an administrator
      */
     public Result answer(boolean isAdmin, int groupId, String taxonName, String place, String answer, String note,
@@ -510,10 +519,13 @@ public class OutlierReviewDb {
         Result result = new Result();
         int group = isAdmin ? 0 : groupId;
         if (!isAdmin && group <= 0) { result.refused = NOT_LISTED; return result; }
-        if (!OutlierAnswerDb.isAnswer(answer) || !isListed(taxonName, place, group)) { result.refused = NOT_LISTED; return result; }
+        if (!OutlierAnswerDb.isAnswer(answer) || !isListed(taxonName, place, group, !isAdmin)) { result.refused = NOT_LISTED; return result; }
         OutlierAnswerDb answers = new OutlierAnswerDb(connection);
         answers.ensureSchema();     // makes the table, or converts an empty one of the old shape
         if (answers.oldShape()) { result.refused = OLD_SHAPE; return result; }
+        // an answer is changed through Reopen only (administrators), which takes the flags of "wrong" away first
+        OutlierAnswerDb.Answer was = answers.get(taxonName, place);
+        if (was != null && !OutlierAnswerDb.UNSURE.equals(was.answer)) { result.refused = ANSWERED_ALREADY; return result; }
         answers.save(taxonName, place, answer, note, loginId);
         result.saved = true;
         // every specimen of the species at the place, of every group (Brian, 2026-12-17)

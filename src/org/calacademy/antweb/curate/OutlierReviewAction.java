@@ -50,7 +50,9 @@ import org.calacademy.antweb.util.*;
  * country, subfamily, genus, project, taxonName, minKm. A value is kept only when it is one of the stored values
  * (OutlierReviewDb.options); in SQL every value is a statement parameter.
  * POST (the form token is checked by SessionRequestFilter): taxonName, place, answer, note, and the filter to go back
- * to. The species and place must be a row of distribution_outlier, for a curator one of the curator's group. The
+ * to. The species and place must be a row of distribution_outlier, for a curator one of the curator's group within
+ * the shown limit, and the place must be open (no answer, or "not sure"): an answered place is changed through Reopen
+ * only. A refused POST changes nothing, shows one sentence and is written to admin.log like every answer. The
  * answer is saved (OutlierAnswerDb) and the page redirects to the same list (Post/Redirect/Get) with one sentence.
  *
  * "Wrong" also red-flags every specimen of that species at that place, of every upload group (specimen.flag = 'red',
@@ -320,6 +322,9 @@ public final class OutlierReviewAction extends AntwebAction {
     public static String resultSentence(OutlierReviewDb.Result result, String taxonName, String answer) {
         if (result != null && !result.saved && OutlierReviewDb.OLD_SHAPE.equals(result.refused)) {
             return "Nothing changed: the answers table on this server has an old shape. An administrator must look at it.";
+        }
+        if (result != null && !result.saved && OutlierReviewDb.ANSWERED_ALREADY.equals(result.refused)) {
+            return "Nothing changed: that place has an answer already. An administrator can reopen it.";
         }
         if (result == null || !result.saved) return "Nothing changed: that record is not on your list any more.";
         String species = OutlierCountsAction.speciesName(taxonName);

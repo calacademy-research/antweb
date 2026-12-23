@@ -21,6 +21,7 @@ What is checked (Brian Fisher's rules of 2026-12-17):
   - "Wrong identification or place": the row is answered with who, when and the note, and every specimen of that
     species at that place carries the red flag with the reason; Reopen (an administrator) opens the row again and
     lifts those flags; a curator has no Reopen;
+  - a second answer for an answered place changes nothing, from a curator or an administrator, until Reopen;
   - an answer given by another login settles the row for the group's curators: they see it answered, without a form.
     Staging has one test group, so "a curator of another group" is here another login than the one who answered
     (the administrator answers, the test group's curators look). That one group's answer covers the specimens of
@@ -271,6 +272,28 @@ def test_wrong_flags_every_specimen_there_and_reopen_lifts_the_flags(place):
         assert all(flag == "" for flag in place.flags().values()), "Reopen lifts the flags of that answer: %r" % place.flags()
     finally:
         place.reopen()
+
+
+@needs("uploader")
+def test_an_answered_place_takes_no_other_answer_until_it_is_reopened(place):
+    """A hand-made POST for a place that has an answer changes nothing (2026-12-23): not from the curator, not from an
+    administrator; the first answer, who gave it and the red flags stay until Reopen."""
+    try:
+        r = _post(place.up, place.up_token, place.taxon, place.key, "wrong")
+        assert r.status_code == 200 and "red-flagged." in r.text, _text(r.text)[:400]
+        who, _when = _answered(_row(place.up, place.taxon, place.key), "Wrong identification or place")
+        for session, token in ((place.up, place.up_token), (place.admin, place.admin_token)):
+            r = _post(session, token, place.taxon, place.key, "correct", note="e2e test: a second answer")
+            assert r.status_code == 200 and "Nothing changed: that place has an answer already." in r.text, _text(r.text)[:400]
+        row = _row(place.up, place.taxon, place.key)
+        assert row and row["state"] == "answered"
+        assert _answered(row, "Wrong identification or place")[0] == who, "the first answer stays, with who gave it"
+        assert "a second answer" not in row["html"]
+        for c, flag in place.flags().items():
+            assert ISSUE in flag, f"{c} lost its red flag to a refused answer: {flag!r}"
+    finally:
+        place.reopen()
+        assert all(flag == "" for flag in place.flags().values()), place.flags()
 
 
 @needs("uploader")
