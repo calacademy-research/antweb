@@ -354,6 +354,52 @@ def test_the_documents_say_who_fetches_a_file_and_what_is_cleaned():
     assert "def test_a_generated_file_is_fetched_only_by_its_maker_or_an_administrator(" in e2e
 
 
+# --- no "Browse", no Anonymous login (Brian Fisher, 23 Dec 2026, 08:40: "'Browse': yes, remove the button and the
+# Anonymous login in the downloads pull request. End any open Anonymous sessions when it goes live. The login page
+# says in one sentence that an account is free, with the link to register.") ------------------------------------
+
+def test_the_log_in_page_has_no_browse_and_says_an_account_is_free():
+    page = read("web/login-body.jsp")
+    assert 'value="Browse"' not in page and "anonymously" not in page
+    m = re.search(r'<p id="account_is_free">(.*?)</p>', page, re.S)
+    assert m, "the log-in page does not say that an account is free"
+    assert re.sub(r"<[^>]+>", "", m.group(1)).strip() == \
+        "An AntWeb account is free: enter a user name and a password above and press Create Account."
+    # the way to register is on this page: the Create Account button of the form (LoginAction.createAccount)
+    assert '<a href="#create_account">Create Account</a>' in m.group(1)
+    assert re.search(r'<input[^>]*id="create_account"[^>]*value="Create Account"', page)
+
+
+def test_nothing_makes_or_accepts_a_login_without_an_account():
+    mgr = code_only(read(SRC + "util/LoginMgr.java"))
+    assert "getAnonLogin" not in mgr and "isAnonLogin" not in mgr and '"Anonymous"' not in mgr
+    for rel in ("LoginAction.java", "util/LoginMgr.java"):
+        assert "getAnonLogin" not in read(SRC + rel)
+    action = code_only(read(SRC + "LoginAction.java"))
+    # the old button's value: the log-in page, before anything else is done with the request
+    browse = action.index('if ("Browse".equals(value)) return mapping.findForward("failure");')
+    assert browse < action.index("Turnstile.check(") and browse < action.index("LoginMgr.logIn(")
+    # every check reads the session's login through one place, which gives none for a login without an id
+    get = mgr[mgr.index("public static Login getAccessLogin(HttpServletRequest request)"):]
+    get = get[:get.index("\n    }")]
+    assert "sessionLogin(" in get and 'session.removeAttribute("accessLogin")' in get
+    assert "public static boolean hasAccount(Login login)" in mgr and "public static Login sessionLogin(Login stored)" in mgr
+    set_ = mgr[mgr.index("public static void setAccessLogin(HttpServletRequest request, Login login)"):]
+    set_ = set_[:set_.index("\n    }")]
+    assert "sessionLogin(login)" in set_, "a login without an account can still be put in a session"
+    # no reader of the session's login beside it
+    for root, _dirs, names in os.walk(os.path.join(ROOT, "src")):
+        for name in names:
+            if not name.endswith(".java"):
+                continue
+            rel = os.path.relpath(os.path.join(root, name), ROOT)
+            text = code_only(read(rel))
+            if 'getAttribute("accessLogin")' in text:
+                assert rel.endswith(("util/LoginMgr.java", "home/LoginDb.java")), rel + " reads the session's login itself"
+    e2e = read("tests/e2e/test_downloads_need_login.py")
+    assert "def test_the_old_browse_value_gives_the_log_in_page_and_no_login(" in e2e
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_") and callable(fn):

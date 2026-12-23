@@ -332,3 +332,48 @@ def test_no_visitor_file_of_22_and_23_december_is_served():
         r = new_session().get(BASE_URL + url, timeout=SLOW, allow_redirects=False)
         assert r.status_code in (301, 302, 303) and "why=download" in r.headers.get("Location", ""), f"{url}: HTTP {r.status_code}"
         assert "SpecimenCode" not in r.text
+
+
+# --- no "Browse", no Anonymous login (Brian Fisher, 23 Dec 2026) ------------------------------------------------------
+
+LOGIN_ONLY = ["/getSpecimenList.do?countryName=Comoros&taxonName=formicinaecamponotus", "/getSearchList.do",
+              "/speciesListDownload.do?countryName=Comoros", "/compareResults.do", "/mapResults.do", "/fieldGuideResults.do",
+              "/prepareCompareResults.do?resultRank=specimen", "/prepareMapResults.do?resultRank=specimen", "/statistics.do"]
+OPEN = ["/fieldGuide.do?genus=mystrium&rank=genus&countryName=Madagascar", "/getComparison.do?genus=mystrium&rank=genus&project=allantwebants",
+        SEARCH + "&output=viewImages", SEARCH + "&output=compareImages", SEARCH + "&resultRank=species&output=list",
+        SPECIES_PAGE]
+
+
+def test_the_log_in_page_has_no_browse_and_says_an_account_is_free():
+    _deployed()
+    r = new_session().get(BASE_URL + "/login.do", timeout=SLOW)
+    assert 'value="Browse"' not in r.text and "anonymously" not in r.text
+    m = re.search(r'<p id="account_is_free">(.*?)</p>', r.text, re.S)
+    assert m and re.sub(r"<[^>]+>", "", m.group(1)).strip() == \
+        "An AntWeb account is free: enter a user name and a password above and press Create Account.", r.text[-1500:]
+    assert 'id="create_account"' in r.text and 'value="Create Account"' in r.text
+
+
+def test_the_old_browse_value_gives_the_log_in_page_and_no_login():
+    """The button is gone; a request that still posts its value gets the log-in page, no error, and the session is a
+    visitor's: what needs a login asks for it, what is open to visitors answers as for someone never logged in."""
+    _deployed()
+    import antweb
+    s = new_session()
+    antweb.login_slot()   # a post to login.do: counted by the site's limit of 10 a minute
+    r = s.post(BASE_URL + "/login.do", data={"value": "Browse", "isSubmit": "true"}, timeout=SLOW, allow_redirects=True)
+    assert r.status_code == 200 and classify(r).category == "login", classify(r)
+    assert 'name="userName"' in r.text and "Exception" not in r.text
+    assert not s.get(BASE_URL + "/editSession.do", timeout=TIMEOUT).json().get("loggedIn")
+    header = s.get(BASE_URL + SPECIES_PAGE, timeout=SLOW).text
+    assert "Anonymous" not in re.sub(r"<script.*?</script>", "", header, flags=re.S) and ">Logout<" not in header
+    for url in LOGIN_ONLY:
+        mine, fresh = s.get(BASE_URL + url, timeout=SLOW), new_session().get(BASE_URL + url, timeout=SLOW)
+        assert classify(mine).category == classify(fresh).category, f"{url}: {classify(mine)} / a visitor: {classify(fresh)}"
+        assert classify(mine).category == "login", f"{url}: {classify(mine)}"
+        assert "attachment" not in mine.headers.get("Content-Disposition", "")
+    for url in OPEN:
+        mine, fresh = s.get(BASE_URL + url, timeout=SLOW), new_session().get(BASE_URL + url, timeout=SLOW)
+        if "Too many searches of this kind are running" in mine.text + fresh.text or "limit exceeded" in mine.text + fresh.text:
+            continue
+        assert classify(mine).category == classify(fresh).category == "ok", f"{url}: {classify(mine)} / a visitor: {classify(fresh)}"
