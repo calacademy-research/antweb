@@ -1106,6 +1106,8 @@ def test_a_code_list_of_fewer_species_than_specimens_has_the_show_switch(desktop
         assert len(one) == 5 and set(one) <= set(pasted), one
         names = page.locator(LIST_ROWS + " .ci_sname a:first-child").all_inner_texts()
         assert len(set(names)) == 5, names
+        # a pasted list: the specimen shown is one of the visitor's own, AntWeb suggests nothing (23 Dec 2026)
+        assert page.locator("#compare_images .ci_sname .ci_suggested").count() == 0, "a row of a pasted list says suggested"
         assert page.locator("#ci_zoom").is_visible(), "Zoom all to one part is gone with One per species"
         # the tool bar keeps the choice from view to view
         assert "one=1" in page.locator("#tb_compare_images").get_attribute("href")

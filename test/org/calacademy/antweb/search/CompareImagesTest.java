@@ -819,6 +819,57 @@ public class CompareImagesTest extends TestCase {
         assertEquals("casent0000042", stands.get("casent0000041"));
     }
 
+    /** A reviewer on staging, 23 Dec 2026: with Show = One per species every row of a pasted list carried a green
+        "suggested" badge. The specimen of a row is the one of the visitor's own list that stands for its species;
+        AntWeb suggests nothing there: no row says "suggested". "picked" stays on the specimen that stands for its
+        species when it is a curator's pick (the choice among the list's specimens followed the pick), and on no
+        other row. A search that is not a pasted list keeps its marks. */
+    @SuppressWarnings("unchecked")
+    public void testAPastedListWithOnePerSpeciesHasNoSuggestedBadge() {
+        CompareImages c = new CompareImages(null);
+        c.setSpecimenOrder(Arrays.asList("casent0000021", "casent0000022", "casent0000023", "casent0000031", "casent0000032", "casent0000061"));
+        c.setPaging(1, 1, 6, true);
+        // Mystrium rogeri: a picked queen, a worker, a picked worker: the picked worker stands for it
+        add(c, "casent0000021", "mystrium", "rogeri", null, "queen", "", "", "Madagascar", "h", 1);
+        add(c, "casent0000022", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 1);
+        add(c, "casent0000023", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 1);
+        // Camponotus hova: two workers, none picked
+        add(c, "casent0000031", "camponotus", "hova", null, "worker", "", "", "Madagascar", "h", 1);
+        add(c, "casent0000032", "camponotus", "hova", null, "worker", "", "", "Madagascar", "h", 1);
+        // Pheidole ala: the only specimen of its species in the list
+        add(c, "casent0000061", "pheidole", "ala", null, "worker", "", "", "Madagascar", "h", 1);
+        c.setPicked(new java.util.HashSet<>(Arrays.asList("casent0000021", "casent0000023")));
+        c.setSuggested(new java.util.HashMap<>());
+        c.setListOne(true);
+        Map<String, Object> data = new Gson().fromJson(c.toJson(), Map.class);
+        assertEquals(Boolean.TRUE, data.get("onePerSpecies"));
+        java.util.Set<String> picked = new java.util.TreeSet<>();
+        for (Map<String, Object> r : (List<Map<String, Object>>) data.get("rows")) {
+            assertFalse(r.get("code") + " of a pasted list says \"suggested\"", Boolean.TRUE.equals(r.get("suggested")));
+            if (Boolean.TRUE.equals(r.get("picked"))) picked.add((String) r.get("code"));
+        }
+        assertEquals("picked: only the pick that stands for its species", java.util.Collections.singleton("casent0000023"), picked);
+        // all specimens of the list (no one=1): the rows carry what they did
+        c.setListOne(false);
+        data = new Gson().fromJson(c.toJson(), Map.class);
+        picked.clear();
+        for (Map<String, Object> r : (List<Map<String, Object>>) data.get("rows")) if (Boolean.TRUE.equals(r.get("picked"))) picked.add((String) r.get("code"));
+        assertEquals(new java.util.TreeSet<>(Arrays.asList("casent0000021", "casent0000023")), picked);
+    }
+
+    /** A search that is not a pasted list (View images, One per species) still marks the suggested specimen. */
+    @SuppressWarnings("unchecked")
+    public void testOnePerSpeciesOfASearchKeepsItsSuggestedBadge() {
+        CompareImages c = new CompareImages(null);
+        c.setSpecimenOrder(Arrays.asList("casent0000031"));
+        c.setPaging(1, 1, 1, false);
+        c.setOnePerSpecies(true);
+        add(c, "casent0000031", "camponotus", "hova", null, "worker", "", "", "Madagascar", "h", 1);
+        c.setSuggested(new java.util.HashMap<>());
+        Map<String, Object> data = new Gson().fromJson(c.toJson(), Map.class);
+        assertEquals(Boolean.TRUE, ((List<Map<String, Object>>) data.get("rows")).get(0).get("suggested"));
+    }
+
     /** Specimens not identified to species are not one species: each stays (and stands for itself), and the line
         counts them apart; a specimen with a label image only stays too. The switch is offered only when a row would go. */
     public void testUnidentifiedAndLabelOnlySpecimensOfAListStay() {
