@@ -712,12 +712,10 @@ def java_sql_class(patch, content=None):
     """(class, why) of a Java file from the patch of the pull request's diff (GitHub's PR files list). Class 3 when an
     added or removed line, or an unchanged line GitHub shows next to one (the cheap form of "the method it touches"),
     has in a string an SQL write that is class 3: rows written to a table that holds records (record_table), structure
-    changed or removed, a table the lines do not name; and when there is no patch (None: a file too large), since then
-    the whole file counts. Class 2 otherwise; why then names the tables without records it writes to or adds empty
+    changed or removed, a table the lines do not name. Without a patch (None: GitHub gives none for too large a diff)
+    the whole file at the head is judged that way. Class 2 otherwise; why then names the tables without records it writes to or adds empty
     tables and columns to (Brian Fisher, 2026-12-23 07:40), or is None. content(): the file's text at the head, asked
     only when a string is built with a name, to read the file's String constants (TABLE = "feedback")."""
-    if patch is None:
-        return 3, "no patch from GitHub (the file is too large?), so the whole file counts: the higher class"
     known = {}
 
     def constants():
@@ -725,6 +723,15 @@ def java_sql_class(patch, content=None):
             text = (content() if content else None) or ""
             known.update({"": ""}, **dict(re.findall(r'\bString\s+(\w+)\s*=\s*"([^"]*)"\s*;', text)))
         return known
+    if patch is None:
+        text = content() if content else None
+        if text is None:
+            return 3, "no patch from GitHub (the diff is too large) and the file could not be read at the head: the higher class"
+        known.update({"": ""}, **dict(re.findall(r'\bString\s+(\w+)\s*=\s*"([^"]*)"\s*;', text)))
+        cls, why, _ = _java_writes(_java_strings(text.splitlines(), constants))
+        if cls == 3:
+            return 3, "no patch from GitHub (the diff is too large), so the whole file counts, and a line of it " + why
+        return 2, "no patch from GitHub (the diff is too large): the whole file was read, no class 3 SQL write in it"
     lines = [l for l in patch.splitlines() if not l.startswith(("@@", "+++", "---", "\\"))]
     changed = [l[1:] for l in lines if l.startswith(("+", "-"))]
     # added and removed lines apart: a removed line and its replacement are two forms of one statement

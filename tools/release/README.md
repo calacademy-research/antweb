@@ -28,8 +28,8 @@ and no other deploy came in between; not when the PR changes how the quick run c
 The gate cannot read which areas a quick run covered (they are in the job summary only), so it takes only the run the
 workflow itself chose from the PR's files. A Java file under src is judged by the changed lines of the PR's diff (and the unchanged lines GitHub shows next to them):
 class 3 when a string there writes rows to a table that holds records, changes or removes structure, or writes to a
-table the lines do not name (a String constant of the file, TABLE = "feedback", is read at the head); also when GitHub
-gives no patch (file too large). Rows written to tables without records, and new empty tables or columns on them, are class 2.
+table the lines do not name (a String constant of the file, TABLE = "feedback", is read at the head); when GitHub
+gives no patch (too large a diff) the whole file at the head is judged that way. Rows written to tables without records, and new empty tables or columns on them, are class 2.
 A `db/upgrade/**.sql` is read too: only CREATE TABLE and ALTER TABLE ... ADD COLUMN / ADD KEY on tables outside
 `RECORD_TABLES` make it class 2; anything else is class 3, with the statement that decided it.
 
