@@ -672,7 +672,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         Date startTime = new Date();
         try (ResultSet r = stmt.executeQuery(query)) {
             DBUtil.profileQuery("AdvancedSearch.imagedByName", startTime, query);
-            while (r.next()) rows.add(new String[] {r.getString(1), r.getString(2), r.getString(3), r.getString(4), r.getString(5)});
+            while (r.next()) rows.add(new String[] {r.getString(1), r.getString(2), r.getString(3), r.getString(4), r.getString(5), r.getString(6)});
         }
         return rows;
     }
@@ -759,11 +759,9 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
             List<String> names = new ArrayList<>();
             List<String> anywhere = new ArrayList<>();   // the search's names, named to species, with an image anywhere in AntWeb
             if (view && one) {   // One per species: the names it would show
-                // The names View images of all specimens and the chooser count, by their query (imagedByName; the
-                // decisions audit, 23 Dec 2026: Mystrium in Madagascar, the Species list "9 with images", All
-                // specimens 9 species, One per species 8: it alone left "(indet)" out). With images from all of
-                // AntWeb: the names named to species with an image of the ant anywhere, and the search's other
-                // names ("(indet)") with one among the search's own specimens.
+                // The names View images of all specimens, the chooser and the Species list count, by their query
+                // and rule (imagedByName, CompareImages.speciesWithImages): a name not identified to species,
+                // "(indet)", is never a row here and is in none of the three numbers (settled; 23 Dec 2026).
                 if (widen) anywhere = namesImagedAnywhere(stmt, where);
                 List<String[]> shown = CompareImages.speciesWithImages(imagedByName(stmt, where, widen ? anywhere : null));
                 // by name; "(indet)" after the named species of its genus, as in the lists
@@ -990,7 +988,11 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
             compare.setPicked(pickedSpecimens(compare.codes()));
             // red-flagged specimens are marked where the search shows them (23 Dec 2026); a search that leaves them
             // out has none to mark and is not asked
-            if (!SpecimenDb.FLAG_EXCLUDE.equals(redFlagOptionUsed())) compare.setRedFlagged(redFlaggedAmong(compare.codes()));
+            if (!SpecimenDb.FLAG_EXCLUDE.equals(redFlagOptionUsed())) {
+                java.util.Set<String> readCodes = new java.util.TreeSet<>(compare.codes());
+                readCodes.addAll(compare.otherCodes());   // a column may show one of them (another view of the ant)
+                compare.setRedFlagged(redFlaggedAmong(readCodes));
+            }
             try {
                 compare.setSuggested(Suggestion.photographerRates(connection, compare.codes()));
             } catch (SQLException e) {   // without rates the suggestion still prefers full sets and non-types

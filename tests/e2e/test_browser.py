@@ -4383,8 +4383,9 @@ MYSTRIUM_MADAGASCAR = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=
 
 def test_species_with_images_is_one_number_on_three_views(desktop):
     """Mystrium in Madagascar: the Species list said "9 with images", View images of all specimens 9 species, One
-    per species 8 (it alone left "(indet)" out). The three count the names of the search with an imaged specimen
-    (an image of the ant, not a label), with the images of this search."""
+    per species 8. The three count the species of the search (named or morphospecies; a name not identified to
+    species, "(indet)", is never a species) with an imaged specimen (an image of the ant, not a label), with the
+    images of this search."""
     page = _open_settled(desktop, MYSTRIUM_MADAGASCAR + "&resultRank=species")
     try:
         if page.locator("#search_nothing").count():
@@ -4567,11 +4568,35 @@ def test_red_flagged_line_is_the_same_on_every_view_and_shown_specimens_are_mark
                 if view == "Map" and page.locator("#map_summary").count():
                     m = re.search(r"([\d,]+) specimens?", page.locator("#map_summary").inner_text())
                     counts[(option, "mapped")] = int(m.group(1).replace(",", "")) if m else 0
-                if option == "include" and view in ("View images", "Compare images") and case["imaged"]:
+                if option == "include" and view == "View images" and case["imaged"]:
                     page.wait_for_selector("#compare_images .ci_srow, #compare_images .ci_column")
                     marks = page.locator("#compare_images .ci_red_flag")
                     assert marks.count() >= 1, f"{view}: the red-flagged specimen {case['code']} is not marked"
                     assert set(t.strip() for t in marks.all_inner_texts()) == {"Red-flagged"}
+                if option == "include" and view == "Compare images" and case["imaged"]:
+                    # "When shown, each row is marked as red-flagged": a column shows the specimens of the view and
+                    # caste chosen, so the red-flagged one may not be among them (staging, 23 Dec 2026: zztest0001
+                    # has a dorsal image only and the page opens on Head). Every view and caste, all specimens:
+                    # each specimen shown that the page's data calls red-flagged is marked, and no other.
+                    _goto(page, search + "&redFlagOption=include" + params + "#view=all&caste=all&one=0")
+                    page.reload(wait_until="domcontentloaded")   # the address differs in its part after # only
+                    page.wait_for_selector("#compare_images .ci_column")
+                    page.wait_for_timeout(SETTLE_MS)
+                    data = json.loads(page.locator("#compare_images_data").text_content())
+                    flagged = {s["code"].lower() for c in data.get("columns", []) for s in c["specimens"] if s.get("redFlagged")}
+                    flagged |= {c["other"]["code"].lower() for c in data.get("columns", []) if c.get("other", {}).get("redFlagged")}
+                    read = {s["code"].lower() for c in data.get("columns", []) for s in c["specimens"]} | {c["other"]["code"].lower() for c in data.get("columns", []) if c.get("other")}
+                    if case["code"] in read:
+                        assert case["code"] in flagged, f"{view}: the data does not say that {case['code']} is red-flagged"
+                    tiles = page.evaluate("""() => [...document.querySelectorAll('#compare_images .ci_tile, #compare_images .ci_other_view')].map(f => ({
+                        code: ((f.querySelector('figcaption a[href*="specimen.do?code="]') || {}).textContent || '').trim().toLowerCase(),
+                        mark: [...f.querySelectorAll('.ci_red_flag')].map(m => m.textContent.trim())}))""")
+                    assert tiles, f"{view}: no image shown"
+                    for tile in tiles:
+                        want = ["Red-flagged"] if tile["code"] in flagged else []
+                        assert tile["mark"] == want, f"{view}: {tile['code']} is shown with the marks {tile['mark']}, expected {want}"
+                    if case["code"] in read:
+                        assert any(tile["code"] == case["code"] for tile in tiles), f"{view}: {case['code']} has images in the page's data and is not shown with every view and caste"
                 if option == "include" and view == "Map" and counts[("include", "total")] <= 1000:
                     assert "Red-flagged" in page.content(), "the map's popups do not mark the red-flagged specimens"
                 assert _unexpected(page.errors) == [], (view, page.errors)
