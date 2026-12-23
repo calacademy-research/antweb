@@ -86,12 +86,13 @@ def test_the_count_is_one_cheap_query_kept_in_memory():
 def test_the_default_tab_is_open_and_the_tabs_are_links():
     action = _action()
     assert 'Feedback.tabOf(request.getParameter("tab"))' in action
-    assert 'return TABS.contains(tab) ? tab : "open";' in _java()
+    assert 'return tab != null && TABS.contains(tab) ? tab : "open";' in _java()
     body = _body()
     for tab in ("open", "done", "noaction", "all"):
         assert '"' + tab + '"' in body, tab
     assert 'id="feedback-tabs"' in body
-    assert "Open (" in body and "Mark all" not in body, "no bulk change is wanted"
+    assert '{"open", "Open"}' in body and 'id="fb-open-count"' in body, "Open (N)"
+    assert "Mark all" not in body and "name=\"ids\"" not in body, "no bulk change is wanted"
 
 
 def test_a_status_changes_by_post_with_the_form_token_for_administrators_only():
