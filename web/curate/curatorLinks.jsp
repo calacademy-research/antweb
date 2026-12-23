@@ -46,9 +46,13 @@
       <li><a href="<%= domainApp %>/technical.do">Technical page</a> (reload in-memory lists, regenerate content and statistics, run a nightly set, debugging)</li>
       <%-- Restart server now is LAST and set apart by a line, the one deliberate exception to the alphabetical order
            (Brian Fisher, 23 Dec 2026: a restart control between two ordinary links invites a slip).
+           It is visibly another kind of thing (review of #515, 23 Dec 2026: with the line alone it still looked
+           like any other link): a small label "Restart" in the style of the tool pages' small headings, and the
+           link drawn as a small outlined button in the red the site uses for warnings and errors. The address and
+           the server's confirmation page are unchanged.
            tests/unit/test_curate_links_alphabetical.py names the exception. --%>
       <% if (AntwebUtil.minsSince(SessionRequestFilter.getInitTime()) >= 10) { %>
-      <li id="curate-restart" style="margin-top:10px;padding-top:10px;border-top:1px solid #c9d1d9"><a href="<%= domainApp %>/utilData.do?action=setIsRestart&param=true">Restart server now</a>: the AntWeb application restarts within 5 minutes (never during an upload); the site shows an error page for 2 to 4 minutes while it starts. You are asked to confirm first.</li>
+      <li id="curate-restart" style="margin-top:10px;padding-top:10px;border-top:1px solid #c9d1d9"><span id="curate-restart-label" style="display:block;margin:0 0 6px 0;font-size:12px;line-height:1.3;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#66707a">Restart</span><a id="curate-restart-link" href="<%= domainApp %>/utilData.do?action=setIsRestart&param=true" style="display:inline-block;padding:2px 10px;border:1px solid #b00020;border-radius:4px;background:#fff;color:#b00020;font-weight:bold;text-decoration:none">Restart server now</a>: the AntWeb application restarts within 5 minutes (never during an upload); the site shows an error page for 2 to 4 minutes while it starts. You are asked to confirm first.</li>
      <% } %>
     </ul>
 </div>

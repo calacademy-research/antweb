@@ -216,10 +216,13 @@ def test_curate_page_layout_as_admin():
     # 23 Dec 2026: a restart control between two ordinary links invites a slip). The link is shown only once the
     # application has been up for 10 minutes.
     admin = r.text.split('id="curate-admin-functions"', 1)[1].split('id="curate-reports"', 1)[0]
-    admin_names = re.findall(r'<li[^>]*><a href="[^"]*">([^<]*)</a>', admin)
+    # (its item starts with the small label "Restart", and its link is drawn as an outlined button: review of #515)
+    admin_names = re.findall(r'<li[^>]*>(?:<span[^>]*>[^<]*</span>)?<a [^>]*href="[^"]*"[^>]*>([^<]*)</a>', admin)
     if "Restart server now" in admin_names:
         assert admin_names[-1] == "Restart server now", admin_names
         assert 'id="curate-restart"' in admin, admin[:300]
+        assert re.search(r'<span id="curate-restart-label"[^>]*>Restart</span><a id="curate-restart-link" href="[^"]*/utilData\.do\?action=setIsRestart&param=true" style="[^"]*#b00020[^"]*">Restart server now</a>', admin), \
+            "Restart server now is not labelled and drawn as a warning button"
         assert admin.index('id="curate-site-warning"') < admin.index('id="curate-restart"'), "Restart is not after the Site Warning"
         admin_names = admin_names[:-1]
     assert admin_names == sorted(admin_names, key=str.casefold), admin_names
