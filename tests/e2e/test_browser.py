@@ -1344,7 +1344,11 @@ def test_ticked_species_open_in_compare_images_and_survive_back(desktop):
         assert n >= 2, "fewer than two Anochetus rows"
         for i in range(n):
             rows.nth(i).locator("input[name='chosen']").check()
-        assert str(n) in page.locator("#tb_compare_images").inner_text(), "Compare images does not show the count"
+        # the count of ticks stands in the controls row; the button keeps its label (one top part, 22 Dec 2026: a
+        # label that grew with the ticks made the tool bar wrap and the rows jump; it read "Compare images (3 ticked)")
+        assert page.locator("#tt_hint").inner_text().strip() == f"{n} ticked: the buttons above now show only these.", \
+            "the species list does not show the count of ticks"
+        assert re.sub(r"\s+", " ", page.locator("#tb_compare_images").inner_text()).strip() == "Compare images"
         with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
             page.click("#tb_compare_images")
         assert "output=compareImages" in page.url and "Anochetus" in page.url, page.url
@@ -3024,12 +3028,18 @@ def _top_y(page, selector):
 
 
 def _tick_three_mystrium(page):
-    """Tick the first three rows of the species list; their names as the table writes them."""
+    """Tick the first three rows of the species list that have imaged specimens in the search (the Imaged column:
+    the first rows of Mystrium in Madagascar have none, so View images and Compare images of them were empty on
+    staging, 22 Dec 2026); their names as the table writes them."""
+    imaged = page.evaluate("""() => [...document.querySelectorAll('#taxon_table tbody tr.tt_row')].map((tr, i) =>
+        [i, parseInt((tr.querySelectorAll('td.tt_n')[1] || {textContent: '0'}).textContent.replace(/[^0-9]/g, '') || '0', 10)])
+        .filter(r => r[1] > 0).map(r => r[0]).slice(0, 3)""")
+    assert len(imaged) == 3, f"fewer than three species of the search have imaged specimens: rows {imaged}"
     names = []
-    for i in range(3):
-        box = page.locator('#taxon_table input[name="chosen"]').nth(i)
-        box.check()
-        names.append(re.sub(r"\s+", " ", page.locator("#taxon_table tbody tr td.tt_name").nth(i).inner_text()).strip())
+    for i in imaged:
+        row = page.locator("#taxon_table tbody tr.tt_row").nth(i)
+        row.locator('input[name="chosen"]').check()
+        names.append(re.sub(r"\s+", " ", row.locator("td.tt_name").inner_text()).strip())
     return names
 
 
@@ -3116,13 +3126,14 @@ def test_count_lines_of_the_result_views(desktop):
         with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
             page.click("#tb_compare_images")
         page.wait_for_selector("#compare_images .ci_column")
-        # Compare images: "463 specimens · 21 workers with images"; All: "... · 40 specimens with images"
+        # Compare images: "463 specimens · 21 workers with images, from all of AntWeb" (the search has a place, so
+        # the images come from all of AntWeb and the line says so); All: "... · 40 specimens with images, from ..."
         line = page.locator("#result_count").inner_text().strip()
-        assert re.fullmatch(r"[\d,]+ specimens · ([\d,]+ [a-z /]+|no [a-z /]+) with images", line), line
+        assert re.fullmatch(r"[\d,]+ specimens · ([\d,]+ [a-z /]+ with images, from all of AntWeb|no [a-z /]+ with images)", line), line
         assert page.locator("#compare_images_page").inner_text().count("3 species:") == 0, 'the line "3 species: A, B, C" is back'
         page.click("#ci_castes button[data-caste='all']")
         line = page.locator("#result_count").inner_text().strip()
-        assert re.fullmatch(r"[\d,]+ specimens · [\d,]+ specimens? with images", line), line
+        assert re.fullmatch(r"[\d,]+ specimens · [\d,]+ specimens? with images, from all of AntWeb", line), line
         # the Show switch, with View images' words; all specimens is the default here
         assert page.locator("#ci_one").count() == 0
         assert page.locator("#ci_show button").all_inner_texts() == ["One per species", "All specimens"]
