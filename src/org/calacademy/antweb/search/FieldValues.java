@@ -377,7 +377,8 @@ public final class FieldValues {
 
     /**
      * The same for the family in the form's Family box ("" or null: every family): the values that specimens of
-     * the family carry, each with the number of results its search returns there (containsCount).
+     * the family carry, each with the number of results its search returns there (containsCount), the largest
+     * number first.
      */
     public static List<Value> find(String field, String text, String family) {
         List<Value> list = field == null ? null : s_lists.get(field);
@@ -389,6 +390,11 @@ public final class FieldValues {
             out.add(new Value(v, containsCount(field, v.value, fam)));
             if (out.size() >= SHOW) break;
         }
+        // Most frequent first BY THE NUMBER SHOWN (the staging run of 23 Dec 2026 read 53,568 above 138,186: the
+        // list is in the order of the specimens with exactly the value, the number beside it is the results of a
+        // "contains" search). The values shown are still the SHOW most frequent stored values that match; equal
+        // numbers keep that order (the sort is stable).
+        out.sort((a, b) -> Integer.compare(b.count, a.count));
         return out;
     }
 
