@@ -1293,7 +1293,7 @@ def test_view_images_one_per_species_switch(desktop):
 
 def test_view_images_opens_one_per_species_with_a_switch_to_all_specimens(desktop):
     """Brian Fisher 2026-12-22: View images of a search opens with one specimen per species and says so; the switch
-    "Show: One per species | All specimens" is in sight at desktop width; All specimens shows more rows (one=0), and
+    "Show: One per species | All specimens" is in sight at desktop width; All specimens (one=0) never has fewer specimens than One per species has rows from the same search, and
     the tool bar keeps the choice. A search of one species opens with all its specimens."""
     page = desktop.new_page()
     errors = []
@@ -1329,12 +1329,21 @@ def test_view_images_opens_one_per_species_with_a_switch_to_all_specimens(deskto
         assert page.locator("#ci_from button[aria-pressed='true']").all_inner_texts() == ["This search"], "All specimens does not open with From = This search"
         assert "all of AntWeb" not in line and page.locator("#compare_images .ci_insearch").count() == 0, line
         total = int(re.search(r"· ([\d,]+) specimens with images", line).group(1).replace(",", ""))
-        assert total > one_rows, f"All specimens shows {total}, one per species {one_rows}"
         assert "one=0" in (page.locator("#tb_view_images").get_attribute("href") or ""), "the tool bar forgets the choice"
         page.click("#ci_show_one")
         page.wait_for_url("**one=1**", timeout=60000)
         page.wait_for_selector(rows)
         assert page.locator("#ci_show button[aria-pressed='true']").inner_text() == "One per species"
+        # Like with like: One per species opens with images from all of AntWeb (a species of the search imaged only
+        # elsewhere has a row), All specimens with the search's own. From the same specimens (From = This search) one
+        # per species never has more rows than All specimens has specimens, nor than One per species of all of AntWeb.
+        with page.expect_navigation(timeout=60000):
+            page.click("#ci_from_search")
+        page.wait_for_selector(rows)
+        assert "imagesFrom=search" in page.url and "one=1" in page.url, page.url
+        own_rows = page.locator(rows).count()
+        assert 0 < own_rows <= total, f"From this search: one per species shows {own_rows} rows, All specimens {total}"
+        assert own_rows <= one_rows, f"one per species: {own_rows} from this search, {one_rows} from all of AntWeb"
         # one species: all its imaged specimens, no switch
         _goto(page, PLACE_SEARCH + "&output=viewImages&searchType=equals&name=Mystrium+rogeri")
         page.wait_for_selector(rows)
