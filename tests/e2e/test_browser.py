@@ -1706,6 +1706,73 @@ def test_compare_images_zoom_to_an_area(desktop):
 # The result views of one search (2026-12-21, Brian Fisher and the reviewers): the same tool bar on every view, each
 # button the same search in another view, so nobody needs the browser's Back. tests/unit/test_result_views.py reads
 # the sources; these click.
+HSCROLL_JS = """() => { const box = document.getElementById('compare_images'), d = document.documentElement,
+    bar = document.getElementById('ci_hscroll'), r = box.getBoundingClientRect(), b = bar && bar.getBoundingClientRect();
+    return {scrollWidth: box.scrollWidth, clientWidth: box.clientWidth, overflowX: getComputedStyle(box).overflowX,
+            boxBottom: r.bottom, boxLeft: r.left, boxRight: r.right, boxScroll: box.scrollLeft,
+            page: d.scrollWidth, window: innerWidth, height: innerHeight,
+            bar: bar ? {top: b.top, bottom: b.bottom, left: b.left, right: b.right,
+                 scrollWidth: bar.scrollWidth, clientWidth: bar.clientWidth, shown: !bar.hidden && b.height > 0} : null}; }"""
+
+
+def test_compare_images_sideways_scrollbar_stays_in_the_window(browser):
+    """A curator through Feedback (23 Dec 2026): "Compare images: No horizontal scroll slider upon Image size increase.
+    View images does have scroll slider." The columns scroll sideways inside their box, whose own scrollbar is at the
+    bottom of the box: with large images that is below the window. While it is, a scrollbar at the bottom of the
+    window (where View images has the window's) moves the columns; the page itself never scrolls sideways."""
+    ctx = _context(browser, viewport={"width": 1280, "height": 420})   # low: the box ends below the window
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    try:
+        _goto(page, COMPARE_IMAGES + "#w=1200")   # the Image size slider at its maximum
+        page.wait_for_selector("#compare_images .ci_column")
+        assert page.locator("#ci_size").input_value() == "1200"
+        page.wait_for_timeout(400)
+        s = page.evaluate(HSCROLL_JS)
+        assert s["scrollWidth"] > s["clientWidth"] and s["overflowX"] in ("auto", "scroll"), f"the columns do not scroll sideways: {s}"
+        assert s["page"] <= s["window"], f"the page scrolls sideways: {s}"
+        assert s["boxBottom"] > s["height"], f"the box ends inside the window, nothing to test: {s}"
+        bar = s["bar"]
+        assert bar and bar["shown"], f"no sideways scrollbar in the window while the box's own is below it: {s}"
+        assert bar["bottom"] <= s["height"] + 1 and bar["top"] >= s["height"] - 40, f"the scrollbar is not at the bottom of the window: {s}"
+        assert abs(bar["left"] - s["boxLeft"]) <= 2 and abs(bar["right"] - s["boxRight"]) <= 2, f"not as wide as the columns' box: {s}"
+        assert bar["scrollWidth"] - bar["clientWidth"] == s["scrollWidth"] - s["clientWidth"], f"it does not scroll as far as the box: {s}"
+        page.evaluate("document.getElementById('ci_hscroll').scrollLeft = 500")
+        page.wait_for_function("document.getElementById('compare_images').scrollLeft === 500")
+        page.evaluate("document.getElementById('compare_images').scrollLeft = 900")   # and the other way round
+        page.wait_for_function("document.getElementById('ci_hscroll').scrollLeft === 900")
+        # the box's own scrollbar in view: no second one
+        page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
+        page.wait_for_function("document.getElementById('ci_hscroll').hidden === true")
+        page.evaluate("window.scrollTo(0, 0)")
+        page.wait_for_function("document.getElementById('ci_hscroll').hidden === false")
+        # columns that fit the window: nothing to scroll, no scrollbar
+        page.evaluate("""() => { const sl = document.getElementById('ci_size'); sl.value = 140; sl.dispatchEvent(new Event('input', {bubbles: true})); }""")
+        page.wait_for_function("document.getElementById('ci_hscroll').hidden === true")
+        assert _unexpected(errors) == [], errors
+    finally:
+        ctx.close()
+
+
+def test_view_images_at_the_largest_size_scrolls_the_window_sideways(browser):
+    """View images has no box of its own: at the largest Image size the window scrolls sideways (its scrollbar is
+    always at the bottom of the window) and the specimen column is still wide enough to read."""
+    ctx = _context(browser, viewport={"width": 1280, "height": 800})
+    page = ctx.new_page()
+    try:
+        _goto(page, RESULT_VIEWS + "&output=viewImages#w=1200")
+        page.wait_for_selector("#compare_images .ci_srow:not(.ci_shead)")
+        page.wait_for_timeout(400)
+        s = page.evaluate("""() => { const d = document.documentElement, box = document.getElementById('compare_images');
+            return {page: d.scrollWidth, window: innerWidth, boxOverflow: getComputedStyle(box).overflowX,
+                    name: box.querySelector('.ci_sname').getBoundingClientRect().width}; }""")
+        assert s["page"] > s["window"] and s["boxOverflow"] == "visible", f"View images does not scroll the window sideways: {s}"
+        assert s["name"] >= 150, f"the specimen column is too narrow to read: {s}"
+    finally:
+        ctx.close()
+
+
 RESULT_VIEWS = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
                 "&genus=Mystrium&genusSearchType=equals&country=Madagascar")
 TOOL_BAR_IDS_JS = "() => [...document.querySelectorAll('#results_tool_bar a.tb_button')].map(a => a.id)"
