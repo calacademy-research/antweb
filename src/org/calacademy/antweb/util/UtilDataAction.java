@@ -153,7 +153,7 @@ public class UtilDataAction extends AntwebAction {
         // Between two sets of the nightly run the flag is clear for a moment (each set clears it when it ends):
         // a job started then would run beside the next set.
         if (message == null && !isScheduler && Scheduler.isRunning()) {
-            message = "The nightly run is working. Please try again when it has finished.";
+            message = "The daily update is working. Please try again when it has finished.";
         }
 
         if (message == null && runsInBackground(action, isScheduler)) {
@@ -428,7 +428,7 @@ public class UtilDataAction extends AntwebAction {
                                               DataSource dataSource) throws Exception {
         // Not while the nightly run is working: between two of its sets the flag is clear for a moment.
         while (!claimNotDuringNightly(action)) {
-            BackgroundJobs.step("Waiting for the nightly data update (or another data job) to finish. This job starts right after it.");
+            BackgroundJobs.step("Waiting for the daily update (or another data job) to finish. This job starts right after it.");
             Thread.sleep(5000);
         }
         BackgroundJobs.step("Running " + action + ".");

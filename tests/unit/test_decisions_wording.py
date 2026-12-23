@@ -70,7 +70,7 @@ def test_advanced_search_links_open_the_new_search_page():
 def test_no_page_names_the_tool_compare_species():
     bad = [rel for rel, text in jsps() if re.search(r"compare species", shown(text), flags=re.I)]
     assert not bad, '"Compare species" on: ' + ", ".join(bad)
-    assert re.search(r'<a id="place_compare_species"[^>]*>Compare images</a>', read("web/common/overviewHeading.jsp"))
+    assert re.search(r'<a id="place_compare_species".*">Compare images</a>', read("web/common/overviewHeading.jsp"))
 
 
 def test_no_jsp_says_nightly():

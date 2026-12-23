@@ -193,7 +193,7 @@ public abstract class Queries {
           , "Admin Alert check that the country species lists are filled: shows 0 when there are at least 50,000"
             + " rows (one per name per country; there are normally far more), and \"records missing!\" when there"
             + " are fewer. Fewer means the lists were emptied and not rebuilt, so country pages show few or no"
-            + " species. Fix: look at the last nightly run (compute.log, sets 2 and 3) and run it again."
+            + " species. Fix: look at the last daily update (compute.log, sets 2 and 3) and run it again."
           , h("Result")
           // The concat is because the Admin Alerts scan the result for "records missing".
           , "select if (count(*) < 50000, concat('records', ' missing!'), 0) isLow from geolocale_taxon gt, geolocale g"
@@ -218,7 +218,7 @@ public abstract class Queries {
             "selfRefSynonyms"
           , "Synonyms whose current valid name is the name itself, so the taxon page sends readers back to the"
             + " same page. An error in the catalog. Fix: report it to AntCat (antcat.org); AntWeb takes the"
-            + " correction with the next nightly import."
+            + " correction with the next daily update."
           , h("Taxon Name", "Source", "Current Valid Name")
           , "select taxon_name, source, current_valid_name from taxon where status = 'synonym' and current_valid_name = taxon_name"
             + " order by taxon_name"
@@ -240,8 +240,8 @@ public abstract class Queries {
             "invalidCurrentValid"
           , "Names whose current valid name (the name AntCat says to use instead) is not among AntWeb's names or"
             + " homonyms. The taxon page's link to the valid name leads nowhere, and the specimens filed under the"
-            + " name cannot be moved to it. Fix: look the name up in AntCat; if AntCat is right, the next nightly"
-            + " import should bring the valid name, otherwise report it to AntCat."
+            + " name cannot be moved to it. Fix: look the name up in AntCat; if AntCat is right, the next daily"
+            + " update should bring the valid name, otherwise report it to AntCat."
           , h("Taxon Name", "Status", "Current Valid Name", "Source")
           , "select t.taxon_name, t.status, t.current_valid_name, t.source from taxon t"
             + " where t.current_valid_name is not null and t.current_valid_name != '' and t.current_valid_name != t.taxon_name"
@@ -408,7 +408,7 @@ public abstract class Queries {
         queries.add(new NamedQuery(
             "unrecognizedTaxaWithoutSpecimen"
           , "Unrecognized names from specimen uploads that no specimen uses any more (the specimens were"
-            + " re-identified or deleted). The nightly run deletes such names; rows here mean it has not run since"
+            + " re-identified or deleted). The daily update deletes such names; rows here mean it has not run since"
             + " the upload that left them. Nothing to fix by hand."
           , h("Source", "Created", "Taxon Name")
           , "select t.source, t.created, t.taxon_name from taxon t where t.source like 'specimen%' and t.status = 'unrecognized'"
@@ -479,7 +479,7 @@ public abstract class Queries {
             "badParentTaxonNameSpecimens"
           , "Detail of badParentTaxonName: the same names with the number of specimens filed under each and the"
             + " groups that uploaded them, so each group can be asked to correct its identifications. Names with"
-            + " 0 specimens disappear with the nightly run."
+            + " 0 specimens disappear with the daily update."
           , h("Taxon Name", "Parent Taxon Name", "Source", "Specimens", "Groups")
           , "select t.taxon_name, t.parent_taxon_name, t.source"
             + ", (select count(*) from specimen s where s.taxon_name = t.taxon_name)"
@@ -511,8 +511,8 @@ public abstract class Queries {
         queries.add(new NamedQuery(
            "homonymWithoutTaxon"
           , "Homonyms whose name is not in the taxon table. Each homonym belongs next to a taxon of the same"
-            + " name; without it the homonym's page and the Homonym Report break. The nightly AntCat import deletes"
-            + " these; rows here after a nightly run are for the developers."
+            + " name; without it the homonym's page and the Homonym Report break. The daily update's AntCat import deletes"
+            + " these; rows here after a daily update are for the developers."
           , h("Taxon Name")
           , "select " + link("/description.do?taxonName=", "h.taxon_name")
             + " from homonym h where not exists (select 1 from taxon t where t.taxon_name = h.taxon_name)"
@@ -530,7 +530,7 @@ public abstract class Queries {
         queries.add(new NamedQuery(
               "notValidTaxaFromSpecimenList"
             , "Specimen records filed under a name AntCat does not consider valid (synonym, homonym, unavailable"
-            + " name...), per group, with the name to use instead and the number of specimens. The nightly name"
+            + " name...), per group, with the name to use instead and the number of specimens. The daily name"
             + " update moves specimens to the current valid name; what is left here it could not move (no current"
             + " valid name, or a name shared by two AntCat taxa: see the Name updates page). Morphospecies,"
             + " indeterminate and unrecognized names are not listed. Fix: the group corrects the identification."
@@ -1052,7 +1052,7 @@ public abstract class Queries {
             "projectTaxaCount"
           , "The number of rows of all project species lists together. Part of the project taxon counts set"
             + " (query.do?action=queryBattery&name=projectTaxonCounts), used to check the counts before and after a"
-            + " nightly run."
+            + " daily update."
           , h("Rows")
           , "select count(*) from proj_taxon"
         ));
@@ -1086,7 +1086,7 @@ public abstract class Queries {
             "badGeolocaleTaxonParentTaxonName"
           , "Names on a place's species list whose parent (the genus of a species, the subfamily of a genus) is"
             + " not on the same list. The name then does not show under its parent on the place's pages. The"
-            + " nightly run adds missing parents; rows here after a nightly run are for the developers. Takes up"
+            + " daily update adds missing parents; rows here after a daily update are for the developers. Takes up"
             + " to a minute."
           , h("Taxon Name", "Geolocale ID", "Geolocale Name", "Source", "Parent Taxon Name", "Created")
           , "select gt.taxon_name, gt.geolocale_id, g.name, gt.source, t.parent_taxon_name, gt.created"
@@ -1126,7 +1126,7 @@ public abstract class Queries {
            "geolocaleTaxaNotUsingCurrentValidName"
           , "Country and region species lists (by geolocale id) that still hold a synonym or other non-valid name"
             + " instead of its current valid name. Fix: in the Species List Tool for that country or region, replace"
-            + " the name with the current valid name; names that come from specimens follow the next nightly run."
+            + " the name with the current valid name; names that come from specimens follow the next daily update."
           , h("Geolocale ID", "Place", "Taxon Name", "Status", "Current Valid Name")
           , "select gt.geolocale_id, g.name, gt.taxon_name, t.status, t.current_valid_name from geolocale_taxon gt, taxon t, geolocale g"
             + " where gt.taxon_name = t.taxon_name and g.id = gt.geolocale_id and t.status not in ('valid', 'morphotaxon')"
@@ -1137,7 +1137,7 @@ public abstract class Queries {
         queries.add(new NamedQuery(
            "geolocaleTaxaWithoutTaxon"
           , "Names on place species lists that are not among AntWeb's names (renamed or deleted), with the newest"
-            + " date one was added and where it came from. The lists show a name without a page. The nightly run"
+            + " date one was added and where it came from. The lists show a name without a page. The daily update"
             + " removes most; the detail query lists each place."
           , h("Taxon Name", "Last Added", "Source")
           , "select gt.taxon_name, max(gt.created), gt.source from geolocale_taxon gt"
@@ -1182,7 +1182,7 @@ public abstract class Queries {
         queries.add(new NamedQuery(
             "notValidBioregionTaxonNames"
           , "Names on bioregion species lists that are neither valid nor morphospecies, with the name to use"
-            + " instead. Bioregion lists are built from specimens and AntCat by the nightly run, so these names"
+            + " instead. Bioregion lists are built from specimens and AntCat by the daily update, so these names"
             + " come from specimens filed under them: the fix is the specimens' identification."
           , h("Bioregion Name", "Taxon Name", "Status", "Current Valid Name")
           , "select b.name, t.taxon_name, t.status, t.current_valid_name from taxon t, bioregion_taxon bt, bioregion b"
@@ -1303,7 +1303,7 @@ public abstract class Queries {
         queries.add(new NamedQuery(
                 "geolocaleTaxonDisputes"
                 , "Names a curator said do not occur in a place (disputes, set with the Species List Tool), newest"
-                + " first. The nightly run keeps them off that place's list even if specimens say otherwise."
+                + " first. The daily update keeps them off that place's list even if specimens say otherwise."
                 , h("Geolocale", "Geolocale ID", "Taxon Name", "Source", "Curator", "Created")
                 , "select g.name, g.id, gtd.taxon_name, gtd.source, l.name, gtd.created from geolocale_taxon_dispute gtd"
                 + " join geolocale g on gtd.geolocale_id = g.id left join login l on l.id = gtd.curator_id order by gtd.created desc"
@@ -1320,8 +1320,8 @@ public abstract class Queries {
         queries.add(new NamedQuery(
                 "conflictedDefaultImages"
                 , "Taxa whose default images (chosen on the taxon page) come from a specimen now filed under another"
-                + " name, so the page shows another species' photos. The nightly run (set 5) removes such choices;"
-                + " rows here after a nightly run are for the developers."
+                + " name, so the page shows another species' photos. The daily update (set 5) removes such choices;"
+                + " rows here after a daily update are for the developers."
                 , h("Taxon Name", "Property", "Specimen", "Created", "Login ID", "Specimen Taxon Name")
                 , "select tp.taxon_name, tp.prop, tp.value, tp.created, tp.login_id, s.taxon_name from taxon_prop tp, specimen s"
                 + " where tp.value = s.code and tp.prop like '%Specimen' and tp.taxon_name != s.taxon_name"

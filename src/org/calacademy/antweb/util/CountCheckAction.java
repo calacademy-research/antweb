@@ -236,7 +236,7 @@ public final class CountCheckAction extends AntwebAction {
 
     static String runLink(String domainApp) {
         return "<p><a id=\"count-check-run\" href=\"" + domainApp + "/countCheck.do?run=1\">Run the check now</a>"
-            + " (in the background: a few minutes; the page then shows the result). The nightly run also starts it every day.</p>";
+            + " (in the background: a few minutes; the page then shows the result). The daily update also starts it every day.</p>";
     }
 
     static List<CountCheck.Place> places(HttpServletRequest request, Connection connection, List<String> notes) throws SQLException {
@@ -325,7 +325,7 @@ public final class CountCheckAction extends AntwebAction {
     // Plain wording (Brian Fisher, 2026-10-20: "Count check is not clear"): what is checked, what a
     // difference means, what to do.
     public static final String HELP = ReportHelp.box(
-        "AntWeb does not count specimens when a page is shown: the nightly run (05:00 to about 08:15 Pacific) "
+        "AntWeb does not count specimens when a page is shown: the daily update (05:00 to about 08:15 Pacific) "
             + "counts them and stores the numbers, and the pages show the stored numbers. This page counts again, "
             + "straight from the specimen records, for a few sample places (Madagascar, Reunion, the country with the most "
             + "morphospecies, the subregion of Madagascar, the largest live curated project, the Malagasy bioregion and the CASC museum), and compares. "
@@ -344,11 +344,11 @@ public final class CountCheckAction extends AntwebAction {
             + "differs is listed with the number the site shows (\"Stored\") and the number it must be (\"Recount\"). "
             + "It also compares the database's tables and columns with the record of them in the repository (Database structure).",
         "A difference means the site shows a wrong number on that place's page. A \"pending\" difference is expected: "
-            + "something changed after the last nightly run (an upload, a name update, a list edit) and the next nightly "
-            + "run will count it. A \"real\" difference has no such reason: the nightly count missed something.",
-        "Usually nothing: pending differences go away after the next nightly run. If a real difference is still listed "
-            + "the next day, after the nightly run has finished, email the list (place, number, taxon, both values) "
-            + "to antweb@antweb.org. Between 05:00 and 08:15 Pacific the nightly run is rewriting the numbers, so "
+            + "something changed after the last daily update (an upload, a name update, a list edit) and the next daily "
+            + "update will count it. A \"real\" difference has no such reason: the daily update's count missed something.",
+        "Usually nothing: pending differences go away after the next daily update. If a real difference is still listed "
+            + "the next day, after the daily update has finished, email the list (place, number, taxon, both values) "
+            + "to antweb@antweb.org. Between 05:00 and 08:15 Pacific the daily update is rewriting the numbers, so "
             + "differences are expected then; look again later.");
 
     /** Checks whose "Taxon" cell is a taxon name (linked to its page). */
@@ -375,18 +375,18 @@ public final class CountCheckAction extends AntwebAction {
         SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd HH:mm");
         StringBuilder b = new StringBuilder(HELP);
         if (result.inNightlyWindow) {
-            b.append("<p><b>The nightly run is rebuilding the counts now (05:00 to 08:15 Pacific); differences are expected until it ends.</b></p>");
+            b.append("<p><b>The daily update is rebuilding the counts now (05:00 to 08:15 Pacific); differences are expected until it ends.</b></p>");
         }
         if (result.lastRunEnd == null) {
-            b.append("<p><b>compute.log has no completed nightly run</b> (it may have been emptied, or the run failed or was stopped). "
+            b.append("<p><b>compute.log has no completed daily update</b> (it may have been emptied, or the run failed or was stopped). "
                 + "The stored counts may then be older than one day, and differences may only mean that the counts were not rebuilt. "
                 + "Changes after ").append(f.format(result.countedUntil)).append(" are treated as pending.</p>");
         } else {
-            b.append("<p>Counts written by the nightly run that ended ").append(f.format(result.lastRunEnd)).append(".</p>");
+            b.append("<p>Counts written by the daily update that ended ").append(f.format(result.lastRunEnd)).append(".</p>");
         }
         b.append("<p>").append(result.uploadSinceNightly ? "Specimens were uploaded after that." : "No specimen upload after that.").append("</p>");
         if (!result.rulesCounted) {
-            b.append("<p><b>No nightly run has counted by the rules of 2026-10-21 yet</b> (place totals counted from their lists, pies,"
+            b.append("<p><b>No daily update has counted by the rules of 2026-10-21 yet</b> (place totals counted from their lists, pies,"
                 + " endemic numbers, taxon image counts, home page numbers): the differences of those numbers are pending until it has.</p>");
         }
         for (String note : result.notes) b.append("<p>Note: ").append(note).append("</p>");
