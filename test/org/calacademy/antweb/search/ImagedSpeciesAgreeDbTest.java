@@ -215,6 +215,45 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
         assertEquals("15 species with images \u00b7 17 specimens with images", rowsLine("search"));
     }
 
+    /**
+     * The check of the other pages (23 Dec 2026): "Images only" of the search and the Specimens list's "N with
+     * images" counted a specimen with a label image only. Images only keeps the specimens with an image of the ant
+     * (in the paged list's SQL and in the filter of the full results); a row of the list is imaged by the same rule.
+     */
+    public void testImagesOnlyAndTheSpecimenListLeaveOutLabelOnlySpecimens() throws Exception {
+        specimen("vt1", "ventralonly", null, "Madagascar", "v");
+        specimen("lb1", "labelonly", null, "Madagascar", "l");
+        java.util.Set<String> expected = new java.util.TreeSet<>(java.util.Arrays.asList("eq1", "eq2", "my1", "my2", "vt1"));
+        for (int i = 1; i <= 10; i++) expected.add(String.format("sp%02da", i));
+        // the paged list
+        AdvancedSearch paged = search();
+        paged.setImagesOnly("on");
+        assertEquals(expected.size(), paged.countPaged());
+        java.util.Set<String> codes = new java.util.TreeSet<>();
+        for (ResultItem item : paged.getPage(" sp.code", 200, 0)) codes.add(item.getCode());
+        assertEquals(expected, codes);
+        // the filter of the full results
+        AdvancedSearchResults results = new AdvancedSearchResults();
+        results.setRset(search().getResults());
+        results.setResultsWithFilters(new java.util.ArrayList<>(java.util.Arrays.asList("images")));
+        codes.clear();
+        for (ResultItem item : results.getRset()) codes.add(item.getCode());
+        assertEquals(expected, codes);
+        // the rows of the Specimens list: "N with images" counts by ImageCounts.isImaged
+        AdvancedSearchResults all = new AdvancedSearchResults();
+        all.setResults(search().getPage(" sp.code", 200, 0), null, null);
+        codes.clear();
+        for (org.calacademy.antweb.Taxon t : all.getResultsAsTaxon().getChildren())
+            if (org.calacademy.antweb.ImageCounts.isImaged(t)) codes.add(((org.calacademy.antweb.Specimen) t).getCode());
+        assertEquals(expected, codes);
+        all = new AdvancedSearchResults();
+        all.setResults(search().getResults(), null, null);
+        codes.clear();
+        for (org.calacademy.antweb.Taxon t : all.getResultsAsTaxon().getChildren())
+            if (org.calacademy.antweb.ImageCounts.isImaged(t)) codes.add(((org.calacademy.antweb.Specimen) t).getCode());
+        assertEquals(expected, codes);
+    }
+
     /** A species whose only image is a label is "with images" on none of the views. */
     public void testALabelAloneIsNotAnImageOfTheAnt() throws Exception {
         specimen("lb1", "labelonly", null, "Madagascar", "l");
