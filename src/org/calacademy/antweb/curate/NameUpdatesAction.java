@@ -121,9 +121,9 @@ public final class NameUpdatesAction extends AntwebAction {
             + "\"Would change (report only)\" lists what the step would do; nothing has been changed for those.",
         "Without this, a specimen whose name AntCat changed after the upload drops out of both species pages (the old and the "
             + "valid one) and its counts and maps stay under the old name until the group uploads its data again.",
-        "Usually nothing: the counts, lists and maps follow by the end of the nightly run (about 8 AM). If a move looks wrong, "
+        "Usually nothing: the counts, lists and maps follow by the end of the daily update (about 8 AM). If a move looks wrong, "
             + "check the name in AntCat first. If the identification itself is out of date, correct it in TaxonWorks (CAS) or in "
-            + "your upload file; the next upload or nightly run uses it. Morphospecies and indets are never moved, nor are "
+            + "your upload file; the next upload or daily update uses it. Morphospecies and indets are never moved, nor are "
             + "specimens whose name belongs to two or more AntCat taxa (homonyms and the like): those are listed under \"Needs the curator's decision\". "
             + "Specimens filed under a name AntCat calls valid are not moved either; they are listed under "
             + "\"Not moved: filed under a name AntCat calls valid\".");
@@ -134,7 +134,7 @@ public final class NameUpdatesAction extends AntwebAction {
             + "<p><b>Setting on this server:</b> " + Html.esc(settings.mode)
             + (settings.note != null ? " (" + Html.esc(settings.note) + ")" : "")
             + ", maxChanges " + settings.maxChanges
-            + ". File etc/name-update.properties: mode=off, report or apply. In apply mode the nightly run changes nothing "
+            + ". File etc/name-update.properties: mode=off, report or apply. In apply mode the daily update changes nothing "
             + "if more than maxChanges specimens would move; they are then listed here as \"would change\".</p>"
             + "<form method=\"post\" action=\"" + domainApp + "/utilData.do\" style=\"margin:4px 0\">" + Csrf.field(request)
             + "<input type=\"hidden\" name=\"action\" value=\"specimenNameUpdatePreview\">"
@@ -215,7 +215,7 @@ public final class NameUpdatesAction extends AntwebAction {
 
     /** The one line under the "Not moved: filed under a name AntCat calls valid" heading. */
     public static final String KEPT_VALID_HELP = "These specimens are filed under a name AntCat calls valid, but the name in the "
-        + "curator's file now points to another name in AntCat. The nightly step leaves them where they are; check that the "
+        + "curator's file now points to another name in AntCat. The daily update leaves them where they are; check that the "
         + "name they are filed under is right.";
 
     /**

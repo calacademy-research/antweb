@@ -27,7 +27,7 @@
    boolean ptNoTools = org.calacademy.antweb.TaxonPages.hidesImageTools(org.calacademy.antweb.TaxonPages.nameKind(taxon),
        taxon.getTaxonSet() == null ? 0 : taxon.getTaxonSet().getSpecimenCount());
    if (!ptNoTools) {
-   // View images and Compare species (results tools plan, 18 Dec): the taxon as an Advanced Search within the page's
+   // View images and Compare images (results tools plan, 18 Dec): the taxon as an Advanced Search within the page's
    // place or project. Each criterion value is URL-encoded; the whole href is attribute-escaped.
   // Only the place fields Advanced Search has (CompareImages.placeSearch): a region, subregion or museum page shows no
   // link rather than a world-wide search under its name.

@@ -93,7 +93,7 @@
         <div id="totals_and_tools">
             <div class="clear"></div>
             <div id="tools">
-<%  // View images of the place's specimens, and Compare species when the place has few (Brian Fisher, 2026-12-18:
+<%  // View images of the place's specimens, and Compare images when the place has few (Brian Fisher, 2026-12-18:
     // every kind of entry gets list, view images, map, download; Compare only when there are few species). Status
     // choice of the page is not carried: search has none. View images opens with One per species (one=1; Brian
     // Fisher, 2026-12-22: "what if I just want one of each species?"); its button there shows every specimen.
@@ -107,7 +107,7 @@
 %>
                 <div class="tool_label"><a id="place_view_images" rel="nofollow" href="<%= Html.escAttr(ohSearch + "&output=viewImages") %>" title="One specimen of each species: the one picked to stand for it, or the one AntWeb suggests; All specimens is one click away">View images</a></div>
 <%    if (ohSpecies > 0 && ohSpecies <= 10) { %>
-                <div class="tool_label"><a id="place_compare_species" rel="nofollow" href="<%= Html.escAttr(ohSearch + "&output=compareImages") %>">Compare species</a></div>
+                <div class="tool_label"><a id="place_compare_species" rel="nofollow" href="<%= Html.escAttr(ohSearch + "&output=compareImages") %>">Compare images</a></div>
 <%    }
     } %>
                 <div class="tool_label" id="project_fg">

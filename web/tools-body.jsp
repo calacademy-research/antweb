@@ -19,7 +19,7 @@ AntWeb provides many facilities to aid you in your discovery of the ant world.  
 <% String domainApp = (new org.calacademy.antweb.Utility()).getDomainApp(); %>
 <p>
 <h3>Search Tools</h3>
-Our <a href="<%= domainApp %>/advSearch.do">advanced search</a> let you find
+Our <a href="<%= domainApp %>/filters.do">advanced search</a> lets you find
 ants in a variety of ways, including: taxonomy, location, and collector.  You may also search for 
 ants which have images, and type specimens.
 
