@@ -773,6 +773,16 @@ def test_home_page_band_at_390px(phone):
         assert abs(c1["left"] - c2["left"]) <= 1 and abs(c2["left"] - c3["left"]) <= 1, f"columns not in one column: {b['cols']}"
         short = [(l["text"], l["height"]) for l in b["links"] if l["height"] < 44]
         assert not short, f"links less than 44 px tall to tap: {short}"
+        # production review of 9.5.0 (23 Dec 2026): "· Staff" alone on a line, uneven lines under More
+        dots = page.evaluate("() => [...document.querySelectorAll('#home_band .home_band_sep')].filter(e => e.getClientRects().length).length")
+        assert dots == 0, "a separating dot is shown on a phone, where it can start a line"
+        more = page.evaluate("""() => [...document.querySelectorAll('#home_more p')].map(p => {
+            const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), boxes = [];
+            while (w.nextNode()) { const r = document.createRange(); r.selectNodeContents(w.currentNode); boxes.push(...r.getClientRects()); }
+            const tops = [...new Set(boxes.filter(b => b.width > 1).map(b => Math.round(b.bottom)))].sort((a, b) => a - b);
+            return tops.slice(1).map((t, i) => t - tops[i]); })""")
+        steps = [d for p in more for d in p if d > 4]
+        assert steps and max(steps) - min(steps) <= 2, f"the lines under More are unevenly spaced: {more}"
         _assert_fits(page, "/", "at 390 px")
         assert not _unexpected(page.errors), page.errors
     finally:

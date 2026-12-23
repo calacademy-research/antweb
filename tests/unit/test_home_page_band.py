@@ -165,6 +165,19 @@ def test_07_one_column_at_768_px_and_links_tall_enough_to_tap():
         assert gone not in read("web", "common", "responsive.css"), f"responsive.css still styles {gone}"
 
 
+def test_09_on_a_phone_no_dot_starts_a_line_and_more_has_even_lines():
+    """Production review of 9.5.0, 23 Dec 2026, at 390 px: "· Staff" wrapped alone onto its own line, and the lines
+    under More were unevenly spaced (a link 44 px tall inside a sentence made its line taller than the next)."""
+    phone = media(read("web", "common", "responsive.css"), "(max-width: 768px)")
+    row = rule(phone, "#home_band .home_band_links")
+    assert "display: flex" in row and "flex-wrap: wrap" in row and "column-gap" in row, row
+    assert "display: none" in rule(phone, "#home_band .home_band_sep"), "a separator can start a line on a phone"
+    more = rule(phone, "#home_more a")
+    assert "display: inline" in more and "inline-flex" not in more and "min-height: 0" in more, more
+    assert "padding: 12px 0" in more, "the links of More are no longer 44 px tall to tap: " + more
+    assert phone.index("#home_more a") > phone.index("#home_band a.home_button"), "the rule of More comes before the one it changes"
+
+
 def test_08_no_white_band_above_the_footer_on_the_home_page():
     # The footer's 32 px of top padding is see-through: white under a white page, a white band under the home
     # page's dark one. The home page's footer has none; every other page keeps it.
