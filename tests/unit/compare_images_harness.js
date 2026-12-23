@@ -128,7 +128,9 @@ function makeDom(hash, search) {
   add(show, 'button', 'ci_show_all').setAttribute('data-show', 'all');
   add(controls, 'div', 'ci_views', 'ci_group');
   add(controls, 'div', 'ci_castes', 'ci_group');
-  add(controls, 'div', 'ci_from', 'ci_group').style.display = 'none';
+  const fromGroup = add(controls, 'div', 'ci_from', 'ci_group'); fromGroup.style.display = 'none';
+  add(fromGroup, 'button', 'ci_from_search').setAttribute('data-from', 'search');
+  add(fromGroup, 'button', 'ci_from_all').setAttribute('data-from', 'all');
   const zg = add(controls, 'div', 'ci_zoom_group', 'ci_group');
   add(zg, 'button', 'ci_zoom').textContent = 'Zoom all to one part';
   add(zg, 'button', 'ci_unzoom').hidden = true;

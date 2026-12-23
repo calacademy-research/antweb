@@ -287,6 +287,34 @@ def test_the_map_of_a_search_cut_at_its_limit_says_so():
     assert java.index('request.setAttribute("resultTruncatedAt"') < java.index("map.setSubtitle(ResultCounts.truncated(")
 
 
+
+# --- fault 3, corrected: View images, All specimens, keeps This search as its default ---------------------------------
+
+def view_rows(**more):
+    row = {"code": "casent0172015", "name": "Mystrium voeltzkowi", "taxonName": "amblyoponinaemystrium voeltzkowi", "url": "description.do?x=1",
+           "caste": "worker", "country": "Madagascar", "shots": {"h": [1], "p": [1]}, "credits": {}}
+    d = {"bySpecimen": True, "fromList": False, "rows": [row], "columns": [], "imgRoot": "https://static.example", "app": "https://www.example",
+         "page": 1, "pages": 1, "total": 1, "listed": 1, "countLine": "1 species with images \u00b7 1 specimen with images"}
+    d.update(more)
+    return d
+
+
+def test_3_the_from_switch_writes_its_choice_where_this_search_is_the_default():
+    where = "?searchMethod=advancedSearch&genus=Mystrium&country=Mayotte&output=viewImages&one=0"
+    snaps, = play({"data": view_rows(imagesFrom="search", imagesFromExplicit=True), "search": where, "steps": [["click", "#ci_from_all"]]})
+    assert params(snaps[-1]["wentTo"]).get("imagesFrom") == "all", snaps[-1]["wentTo"]
+    snaps, = play({"data": view_rows(imagesFrom="all", imagesFromExplicit=True), "search": where, "steps": [["click", "#ci_from_search"]]})
+    assert params(snaps[-1]["wentTo"]).get("imagesFrom") == "search", snaps[-1]["wentTo"]
+    # Compare images and One per species: All of AntWeb is the default and is not written, as before
+    snaps, = play({"data": view_rows(imagesFrom="search", onePerSpecies=True), "search": where + "&imagesFrom=search", "steps": [["click", "#ci_from_all"]]})
+    assert "imagesFrom" not in params(snaps[-1]["wentTo"]), snaps[-1]["wentTo"]
+
+
+def test_3_the_all_specimens_tooltip_is_true_under_both_from_choices():
+    page = read("web", "search", "compareImages-body.jsp")
+    assert 'title="Every imaged specimen: of this search, or of all of AntWeb, as chosen under From">All specimens</button>' in page
+
+
 if __name__ == "__main__":
     failed = 0
     for name, fn in sorted(globals().items()):
