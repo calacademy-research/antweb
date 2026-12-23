@@ -168,6 +168,25 @@ public class AuditRowsDbTest extends TestCase {
         assertEquals("Lioponera (indet)", rows(list).get(indetE.get(0)));
     }
 
+    // ---- item 3: "Search, list by genus: count valid genera and morphogenera only. Unrecognized genera are shown
+    //      apart, never hidden."
+
+    public void testTheListByGenusOfASearchLeavesTheUnrecognizedGenusOutOfItsCountAndShowsItApart() throws Exception {
+        AdvancedSearchResults.GenusStatus before = AdvancedSearchResults.setGenusStatus(
+            (subfamily, genus) -> "ooceraea".equals(genus) ? "valid" : "unrecognized");   // the genus rows of the fixture
+        try {
+            AdvancedSearchResults results = results(collection("AUDITFX-D", null));
+            List<String> counted = new ArrayList<>(), apart = new ArrayList<>();
+            for (ResultItem g : results.getGenusList()) counted.add(g.getGenus());
+            for (ResultItem g : results.getGenusListApart()) apart.add(g.getGenus());
+            assertEquals("1 genus", java.util.Arrays.asList("ooceraea"), counted);
+            assertEquals("Notagenus is shown apart; the cricket and the wasp are not genera of ants at all", java.util.Arrays.asList("notagenus"), apart);
+            assertTrue(results.allGeneraApartUnrecognized());
+        } finally {
+            AdvancedSearchResults.setGenusStatus(before);
+        }
+    }
+
     // ---- item 4: non-ant genera stored with the status "unrecognized" (Teleogryllus, Pristocera): "A search that
     //      finds non-ants must say they are not ants, not call them unrecognized names, and must still show them."
 

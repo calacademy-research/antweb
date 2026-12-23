@@ -5373,6 +5373,30 @@ def test_audit_a_pasted_code_list_counts_species_only_and_says_indet_apart(deskt
         page.close()
 
 
+def test_audit_list_by_genus_counts_valid_genera_and_shows_unrecognized_genera_apart(desktop):
+    """Item 3: the list by genus of a search with a genus AntCat does not know ("Notagenus", 2 specimens, 1 imaged):
+    it is not among the genera or in their count, and is listed under them with its specimens, a link to them."""
+    page = _indet_species_list(desktop, AUDIT_D + "&family=formicidae&familySearchType=equals", 4)
+    try:
+        _goto(page, AUDIT_D + "&family=formicidae&familySearchType=equals&resultRank=genus&output=list")
+        assert _indet_text(page, "#result_count").startswith("1 genus · 4 specimens"), _indet_text(page, "#result_count")
+        assert [t.strip() for t in page.locator("#taxon_table tbody td.tt_name").all_inner_texts()] == ["Ooceraea"]
+        assert _indet_text(page, "#result_count_more") == "1 unrecognized genus name (2 specimens, 1 imaged): listed below"
+        assert page.locator("#genera_apart h2").inner_text().strip() == "Unrecognized genus names"
+        assert _indet_rows(page, "genera_apart_table") == [["Notagenus", "unrecognized", "2", "1"]]
+        assert page.locator("#genera_apart_show").get_attribute("href") == "#genera_apart"
+        assert _top_y(page, "#genera_apart") > _top_y(page, "#taxon_table tbody tr:last-child") + 20
+        assert _unexpected(page.errors) == [], page.errors
+        assert _indet_follow(page, "#genera_apart_table a.tt_genus_apart_specimens") == 2
+        # with the Family box cleared: both parts, each with its section
+        _goto(page, AUDIT_D_ANY + "&resultRank=genus&output=list")
+        assert _indet_text(page, "#result_count_more") == ("1 unrecognized genus name (2 specimens, 1 imaged): listed below · "
+                                                           + OTHER_FAMILIES_PART + ": listed below")
+        assert _top_y(page, "#other_families") > _top_y(page, "#genera_apart")
+    finally:
+        page.close()
+
+
 def test_audit_non_ants_are_said_apart_and_never_called_unrecognized_names(desktop):
     """Item 4: Teleogryllus and Pristocera are not ants and are stored with the status "unrecognized". A search with
     the Family box cleared says them apart ("N specimens in other families (not ants)"), lists them with their

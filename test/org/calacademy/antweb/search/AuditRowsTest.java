@@ -5,6 +5,7 @@ import java.util.List;
 
 import junit.framework.TestCase;
 
+import org.calacademy.antweb.search.AdvancedSearchResults;
 import org.calacademy.antweb.search.CompareImages;
 import org.calacademy.antweb.search.IdentificationLevel;
 import org.calacademy.antweb.search.ResultCounts;
@@ -100,6 +101,60 @@ public class AuditRowsTest extends TestCase {
         report = (java.util.Map<String, Object>) pastedList(new String[][] {{"c1", "lioponera", "longitarsus", "valid", "formicidae"}}).get("report");
         assertEquals(1, ((Number) report.get("species")).intValue());
         assertTrue(((List<Object>) report.get("others")).isEmpty());
+    }
+
+    // ---- item 3: "Search, list by genus: count valid genera and morphogenera only. Unrecognized genera are shown
+    //      apart, never hidden."
+
+    private static List<String> genera(List<ResultItem> list) {
+        List<String> names = new ArrayList<>();
+        for (ResultItem g : list) names.add(g.getGenus());
+        return names;
+    }
+
+    public void testTheListByGenusCountsValidGeneraAndMorphogeneraAndShowsTheOthersApart() {
+        ArrayList<ResultItem> rows = new ArrayList<>();
+        add(rows, "formicidae", "dorylinae", "ooceraea", "biroi", "valid", 2, 1);
+        add(rows, "formicidae", "dorylinae", "ooceraea", "(indet)", "indetermined", 1, 0);          // its genus counts (the rule's third row)
+        add(rows, "formicidae", "formicinae", "form_gen01", "mg01", "morphotaxon", 1, 0);           // a morphogenus
+        add(rows, "formicidae", "myrmicinae", "notagenus", "xyz", "unrecognized", 2, 1);            // AntCat does not know the genus
+        add(rows, "formicidae", "myrmicinae", "oldname", "abc", "valid", 1, 0);                     // a genus that is a synonym
+        add(rows, "formicidae", "myrmicinae", "nogenusrow", "sp1", "morphotaxon", 3, 0);            // no genus row at all
+        add(rows, "formicidae", "dorylinae", "(dorylinae)", "(indet)", "indetermined", 1, 0);       // a placeholder: no genus
+        add(rows, "gryllidae", "gryllinae", "teleogryllus", "(indet)", "unrecognized", 3, 1);       // not an ant
+        java.util.Map<String, String> statuses = new java.util.HashMap<>();
+        statuses.put("ooceraea", "valid");
+        statuses.put("form_gen01", "morphotaxon");
+        statuses.put("notagenus", "unrecognized");
+        statuses.put("oldname", "synonym");
+        statuses.put("teleogryllus", "unrecognized");
+        AdvancedSearchResults.GenusStatus before = AdvancedSearchResults.setGenusStatus((subfamily, genus) -> statuses.get(genus));
+        try {
+            AdvancedSearchResults results = new AdvancedSearchResults();
+            results.setResults(rows);
+            assertEquals("valid genera and morphogenera only", java.util.Arrays.asList("form_gen01", "ooceraea"), genera(results.getGenusList()));
+            assertEquals("shown apart, never hidden; not the placeholder, not the cricket",
+                java.util.Arrays.asList("nogenusrow", "notagenus", "oldname"), genera(results.getGenusListApart()));
+            assertEquals("unrecognized", results.genusStatusShown(results.getGenusListApart().get(0)));   // no genus row: AntCat does not know it
+            assertEquals("unrecognized", results.genusStatusShown(results.getGenusListApart().get(1)));
+            assertEquals("synonym", results.genusStatusShown(results.getGenusListApart().get(2)));
+            assertFalse(results.allGeneraApartUnrecognized());
+        } finally {
+            AdvancedSearchResults.setGenusStatus(before);
+        }
+        // the names in memory not loaded (a unit test, a server starting): the list is as it was, nothing apart
+        AdvancedSearchResults results = new AdvancedSearchResults();
+        results.setResults(rows);
+        assertEquals(java.util.Arrays.asList("form_gen01", "nogenusrow", "notagenus", "oldname", "ooceraea"), genera(results.getGenusList()));
+        assertTrue(results.getGenusListApart().isEmpty());
+    }
+
+    public void testTheWordsOfThePartOfGenusNamesShownApart() {
+        assertNull(ResultCounts.generaApart(0, 0, 0, true));
+        assertEquals("1 unrecognized genus name (2 specimens, 1 imaged)", ResultCounts.generaApart(1, 2, 1, true));
+        assertEquals("3 unrecognized genus names (1,204 specimens)", ResultCounts.generaApart(3, 1204, 0, true));
+        assertEquals("2 genus names that are not valid genera (5 specimens, 1 imaged)", ResultCounts.generaApart(2, 5, 1, false));
+        assertEquals("1 genus name that is not a valid genus (1 specimen)", ResultCounts.generaApart(1, 1, 0, false));
     }
 
     // ---- item 4: "A search that finds non-ants must say they are not ants, not call them unrecognized names, and
