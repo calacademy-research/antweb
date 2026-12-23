@@ -831,6 +831,7 @@ public final class CompareImages {
             data.put("chooserMax", MAX_SPECIES);
             data.put("viewAllLabel", ResultCounts.viewAllInRows(viewAllSpecimens));
             data.put("viewAllTitle", ResultCounts.VIEW_ALL_IN_ROWS_TITLE);
+            data.put("viewAllHint", ResultCounts.VIEW_ALL_IN_ROWS_HINT);
         }
         data.put("columns", specimenOrder != null ? new ArrayList<>() : cols);   // by specimen: rows carry it all
         if (specimenOrder != null) {

@@ -201,7 +201,7 @@ def test_10_one_row_of_controls_in_a_fixed_order():
     assert "showOne.setAttribute('aria-pressed', state.one ? 'true' : 'false');" in page
     assert "var state = { view: 'h', caste: null, w: 0, fit: true, one: false," in page, "Compare images' default is no longer all specimens"
     # View images' order is said at the right end of the row, not in the count line
-    assert "sorted.textContent = data.onePerSpecies ? 'Sorted by name' : 'Sorted by name, then specimen code';" in page
+    assert "sorted.textContent = data.onePerSpecies ? 'Sorted by name' : 'Sorted by name, then code';" in page
     assert '<span id="ci_sorted" class="result_controls_end"></span>' in row
     # each labelled group stays whole when the row wraps
     top = read(*TOP)
@@ -358,8 +358,8 @@ def test_19_view_images_keeps_its_controls_on_one_row_with_zoom():
     style = page[page.index("<style>"):page.index("</style>")]
     rule = style[style.index("@media (min-width: 701px) {\n  #ci_controls.ci_one_row"):]
     rule = rule[:rule.index("\n}") + 2]
-    for piece in ("#ci_controls.ci_one_row { gap:8px 12px; }", "#ci_controls.ci_one_row .ci_label { min-width:0; }",
-                  "#ci_controls.ci_one_row button { padding:5px 8px; }", "#ci_controls.ci_one_row #ci_size { width:110px; }"):
+    for piece in ("#ci_controls.ci_one_row { gap:8px 10px; }", "#ci_controls.ci_one_row .ci_label { min-width:0; }",
+                  "#ci_controls.ci_one_row button { padding:5px 7px; }", "#ci_controls.ci_one_row #ci_size { width:90px; }"):   # closer still, 23 Dec: "Sorted by name, then code"
         assert piece in rule, piece
     # set by the script of the pages of rows only, before anything is drawn
     rows = page[page.index("box.classList.add('ci_view');"):page.index("function showShot(c, n)")]

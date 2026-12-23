@@ -281,6 +281,10 @@ public final class ResultCounts {
     public static final String VIEW_ALL_IN_ROWS_TITLE = "One row per specimen, with Zoom; to compare species side by side in columns tick up to "
         + CompareImages.MAX_SPECIES + ".";
 
+    /** The same as a line under the chooser's buttons (23 Dec 2026: a touch screen shows no tooltip). */
+    public static final String VIEW_ALL_IN_ROWS_HINT = "One row per specimen, with Zoom. To compare species side by side in columns, tick up to "
+        + CompareImages.MAX_SPECIES + ".";
+
     /**
      * The chooser's button to View images with all specimens (a tester, 22 Dec 2026: "View all images (29
      * specimens)" did not say that it leaves Compare images): "View all images in rows (29 specimens)". specimens:

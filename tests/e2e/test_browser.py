@@ -1145,7 +1145,7 @@ def test_view_images_opens_one_per_species_with_a_switch_to_all_specimens(deskto
         assert page.locator("#compare_images_page h1").inner_text().strip() == "View images"
         line = page.locator("#compare_images_page .ci_search").first.inner_text()
         assert re.match(r"^[\d,]+ species with images · [\d,]+ specimens with images", line), line
-        assert page.locator("#ci_sorted").inner_text().strip() == "Sorted by name, then specimen code"
+        assert page.locator("#ci_sorted").inner_text().strip() == "Sorted by name, then code"
         # all specimens are the search's own by default; From is offered with This search pressed (22 Dec 2026; the
         # switch was not shown here before). What a choice does: test_view_images_one_per_species_switch.
         assert page.locator("#ci_from").is_visible(), "all specimens of a search with a place: no From switch"

@@ -37,9 +37,9 @@ MAX_SPECIMENS = int(os.environ.get("ANTWEB_SAMPLE_MAX_RECORDS", "1500"))
 SHOWN = 10
 
 KINDS = (
-    ("habitat", "Found most commonly in these habitats: ", r"(\d+) times found in ", "habitat"),
-    ("microhabitat", "Found most commonly in these microhabitats: ", r"(\d+) times ", "microhabitat"),
-    ("method", "Collected most commonly using these methods: ", r"(\d+) times ", "samplingMethod"),
+    ("habitat", "Found most commonly in these habitats: ", r"(\d+) times? found in ", "habitat"),
+    ("microhabitat", "Found most commonly in these microhabitats: ", r"(\d+) times? ", "microhabitat"),
+    ("method", "Collected most commonly using these methods: ", r"(\d+) times? ", "samplingMethod"),
 )
 
 

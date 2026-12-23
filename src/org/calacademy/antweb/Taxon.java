@@ -3090,7 +3090,7 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
           String habitatDesc = habitatCountArray[0];
           habitatDesc = habitatDesc.trim();
           String count = habitatCountArray[1];
-          habitatString.append(comma + count + " times found in " + Html.esc(habitatDesc));
+          habitatString.append(comma + SpecimenShow.times(count) + " found in " + Html.esc(habitatDesc));   // "1 time found in
           if (habitatI >= maxCount) break;
         }
         if (getHabitats().size() > maxCount) { 
@@ -3112,7 +3112,7 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
           String desc = countStrArray[0];
           desc = desc.trim();
           String count2 = countStrArray[1];
-          microhabitatString.append(comma + count2 + " times " + Html.esc(desc));
+          microhabitatString.append(comma + SpecimenShow.times(count2) + " " + Html.esc(desc));
           if (i >= maxCount) break;   // maxCount entries, as habitats (2026-10-21: one more)
         }
         if (getMicrohabitats().size() > maxCount) { 
@@ -3134,7 +3134,7 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
           String methodDesc = methodCountArray[0];
           methodDesc = methodDesc.trim();
           String count = methodCountArray[1];
-          methodString.append(comma + count + " times " + Html.esc(methodDesc));
+          methodString.append(comma + SpecimenShow.times(count) + " " + Html.esc(methodDesc));
           if (i >= maxCount) break;   // maxCount entries, as habitats (2026-10-21: one more)
         }
         if (getMethods().size() > maxCount) { 

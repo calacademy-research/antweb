@@ -84,7 +84,7 @@ def test_r3_the_field_guide_pictures_the_caste_asked_for_and_names_the_caste_pic
 def test_r4_one_per_species_says_sorted_by_name():
     page = code(read(*COMPARE))
     assert "'. By name.'" not in page and "By name." not in page
-    assert "data.onePerSpecies ? 'Sorted by name' : 'Sorted by name, then specimen code'" in page
+    assert "data.onePerSpecies ? 'Sorted by name' : 'Sorted by name, then code'" in page
 
 
 def test_r5_a_truncated_search_says_so_at_the_end_of_its_count_line():

@@ -94,7 +94,7 @@ def test_7_the_buttons_say_ticked():
 def test_8_9_view_images_sorted_line_and_help():
     page = read(*COMPARE)
     # at the right end of the row of controls since 22 Dec 2026, without a full stop
-    assert "'Sorted by name, then specimen code'" in page and "By name, then code." not in page
+    assert "'Sorted by name, then code'" in page and "By name, then code." not in page
     assert "'One row per specimen. '" in page and "One row a specimen." not in page
 
 

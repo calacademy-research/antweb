@@ -31,12 +31,17 @@
 /* The pages of rows (View images, a pasted list of codes; the script sets ci_one_row): Show, From, Zoom all to one
    part, Image size and "Sorted by name" stand on ONE row of the page's column (976 px). With Zoom all to one part,
    new there on 22 Dec 2026, they were 1,091 px and "Sorted by name" took a row of its own (first result 23 px
-   lower); closer together they are about 944 px. Not on a phone, whose controls are sized for a finger below. */
+   lower); closer together they are about 944 px. Not on a phone, whose controls are sized for a finger below.
+   With All specimens the order reads "Sorted by name, then code" (23 Dec 2026), about 62 px more: the gap (10 px),
+   the buttons (7 px each side) and the slider (90 px) give back about 38, about 968 px by the same estimate. The
+   order takes the room that is left at the end of the row and is cut with "..." (its title says it whole) before
+   it would take a row of its own; it does that only with less than 120 px left (Whole images shown, say). */
 @media (min-width: 701px) {
-  #ci_controls.ci_one_row { gap:8px 12px; }
+  #ci_controls.ci_one_row { gap:8px 10px; }
   #ci_controls.ci_one_row .ci_label { min-width:0; }
-  #ci_controls.ci_one_row button { padding:5px 8px; }
-  #ci_controls.ci_one_row #ci_size { width:110px; }
+  #ci_controls.ci_one_row button { padding:5px 7px; }
+  #ci_controls.ci_one_row #ci_size { width:90px; }
+  #ci_controls.ci_one_row #ci_sorted { flex:1 1 120px; min-width:0; margin-left:0; text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 }
 /* The table is as wide as the window, not as the page column: with 4 or 5 species every pixel counts. It scrolls
    inside its own box, in both directions, so the species names stay in view at the top while the images scroll. */
@@ -278,7 +283,10 @@
     // page counts (a tester, 22 Dec 2026: it opened one specimen per species). The words say where it goes
     // (ResultCounts.viewAllInRows): rows, one a specimen, with Zoom all to one part; columns are for up to 10.
     var q = location.search.replace(/([?&])(output|one|page)=[^&]*/g, '$1').replace(/&&+/g, '&').replace(/\?&/, '?').replace(/[?&]$/, '');
-    all.href = location.pathname + q + (q ? '&' : '?') + 'output=viewImages&one=0';
+    // The next page keeps the chooser's From (23 Dec 2026: the chooser said "14 species with images", counting all
+    // of AntWeb, and View images, whose default with all specimens is This search, "13 species with images").
+    var keepFrom = data.imagesFrom === 'all' && !/[?&]imagesFrom=/.test(q) ? '&imagesFrom=all' : '';
+    all.href = location.pathname + q + (q ? '&' : '?') + 'output=viewImages&one=0' + keepFrom;
     all.className = 'compare_images_button';
     all.id = 'ci_view_all';
     all.textContent = data.viewAllLabel || 'View all images in rows';
@@ -355,6 +363,13 @@
     });
     box.appendChild(counter);
     box.appendChild(go);
+    // what View all images in rows is, as a line under the two buttons: it was a tooltip only, which a touch
+    // screen never shows (23 Dec 2026). Its number is on the button where the page knows it without a new query.
+    var hint = document.createElement('p');
+    hint.id = 'ci_view_all_hint';
+    hint.className = 'ci_help';
+    hint.textContent = data.viewAllHint || '';
+    if (hint.textContent) { box.appendChild(hint); }
     box.appendChild(document.createElement('br'));
     box.appendChild(filter);
     box.appendChild(ul);
@@ -467,7 +482,8 @@
         // at the right end of the row of controls
         line.textContent = data.countLine || '';
         var sorted = document.getElementById('ci_sorted');
-        if (sorted) sorted.textContent = data.onePerSpecies ? 'Sorted by name' : 'Sorted by name, then specimen code';
+        // "then code" (23 Dec 2026: with "specimen" in it the order took a second row at 1,280 px); the title says it whole
+        if (sorted) { sorted.textContent = data.onePerSpecies ? 'Sorted by name' : 'Sorted by name, then code'; sorted.title = sorted.textContent; }
       } else if (report) {
         var bits = [f(report.pasted) + (report.pasted === 1 ? ' code pasted' : ' codes pasted')];
         if (report.repeated) bits.push(f(report.repeated) + ' repeated');
@@ -478,7 +494,11 @@
         var head = [f(report.pasted) + (report.pasted === 1 ? ' code pasted' : ' codes pasted')].concat(bits.slice(1, report.repeated ? 2 : 1));
         var pageBits = [f(report.imaged) + (report.imaged === 1 ? ' specimen' : ' specimens') + ' with images', f(report.species) + ' species']
           .concat(bits.slice(report.repeated ? 2 : 1));
-        line.textContent = head.join(' \u00b7 ') + '. ' + (data.pages > 1 ? 'On this page: ' : '') + pageBits.join(' \u00b7 ') + '. In the order of your list.';
+        // A list narrowed by ticks (ticked=1) shows some of the pasted codes: its line starts with what is shown,
+        // "4 specimens with images \u00b7 2 species, of the 14 codes pasted." (23 Dec 2026: it started "14 codes pasted.")
+        line.textContent = /[?&]ticked=1(&|$)/.test(location.search)
+          ? (data.pages > 1 ? 'On this page: ' : '') + pageBits.join(' \u00b7 ') + ', of the ' + head.join(' \u00b7 ') + '. In the order of your list.'
+          : head.join(' \u00b7 ') + '. ' + (data.pages > 1 ? 'On this page: ' : '') + pageBits.join(' \u00b7 ') + '. In the order of your list.';
         var ps = data.pageSize || 300;
         if (data.pages > 1) line.textContent += ' Codes ' + f((data.page - 1) * ps + 1) + ' to ' + f(Math.min(data.page * ps, data.total)) + ' of ' + f(data.total) + '.';
       } else {
