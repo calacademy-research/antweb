@@ -23,7 +23,7 @@
 <div class="aw-tools" id="feedback-page">
 <p class="aw-crumbs"><a href="<%= domainApp %>">Home</a> | <a href="<%= domainApp %>/curate.do">Curator Tools</a> | <a href="<%= domainApp %>/toolUse.do">Tool use</a></p>
 <h1>Feedback</h1>
-<p class="aw-lead">Answers given with the Feedback button on the search and tool pages, newest first. <%= String.format("%,d", rows.size()) %> shown; <%= String.format("%,d", yes) %> said useful. On Mondays the past week's answers are emailed to the administrator.</p>
+<p class="aw-lead">Answers given with the Feedback button on the search, tool, taxon and specimen pages, newest first. <%= String.format("%,d", rows.size()) %> shown; <%= String.format("%,d", yes) %> said useful. On Mondays the past week's answers are emailed to the administrator.</p>
 <% if (err != null) { %><p style="color:#b00020"><%= Html.esc(err) %></p><% } %>
 <div class="aw-card">
 <% if (rows.isEmpty()) { %><p>No answers yet.</p><% } else { %>

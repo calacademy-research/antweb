@@ -53,7 +53,9 @@ public final class FeedbackAction extends AntwebAction {
         }
         Feedback.Entry entry = new Feedback.Entry(request.getParameter("verdict"), request.getParameter("comment"),
             request.getParameter("email"), request.getParameter("page"),
-            request.getParameter("output"), request.getParameter("resultRank"));   // of the page the form was on: its view
+            request.getParameter("output"), request.getParameter("resultRank"),   // of the page the form was on: its view
+            request.getParameter("pageRank"), request.getParameter("pageTaxon"),   // a taxon page: its taxon
+            request.getParameter("pageCode"));                                     // a specimen page: its code
         String error = entry.problem();
         if (error == null) {
             Turnstile.Result bot = Turnstile.check(request);

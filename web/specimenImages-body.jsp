@@ -43,6 +43,7 @@
 
 <%-- The same tabs on the specimen's three views, the current one marked (SpecimenShow.tabs). --%>
         <%= SpecimenShow.tabs(AntwebProps.getDomainApp(), specimen.getName(), "images", taxon.hasMap()) %>
+        <%@ include file="/common/pageFeedback.jsp" %>
 <%
     String code = specimen.getName().toLowerCase();
 %>

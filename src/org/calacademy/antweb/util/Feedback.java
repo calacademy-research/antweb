@@ -22,7 +22,13 @@ import java.util.regex.Pattern;
  *
  *   feedback   id (auto), created (datetime), verdict (yes, no), comment (up to COMMENT_MAX), email (may be empty),
  *              page (the path of the page it was given on, no query; for a search with the name of the view it
- *              showed: "/advancedSearch.do (Compare images)", pageText), login_id (0 when not signed in)
+ *              showed: "/advancedSearch.do (Compare images)"; for a page of a taxon its rank, name and tab:
+ *              "/description.do (species: Mystrium rogeri, tab Images)"; for a page of a specimen its code:
+ *              "/specimen.do (CASENT0172015)"; pageText), login_id (0 when not signed in)
+ *
+ * Taxon and specimen pages (Brian Fisher, 2026-12-23): the form is on them too (common/pageFeedback.jsp, at the
+ * right end of the heading row). The page hands the form the rank and catalogue name of its taxon, or its specimen
+ * code (pageData); the answer keeps them in fixed patterns only (pageText), never the address's query.
  *
  * Who sent it (2026-12-22): the list and the digest name the person. recent() and lastWeek() read the login's
  * names and email with the answers in one query (a left join on login); fromName, fromEmail, fromText and
@@ -36,6 +42,10 @@ public final class Feedback {
     public static final int COMMENT_MAX = 2000;
     public static final int EMAIL_MAX = 200;
     public static final int PAGE_MAX = 300;
+    /** The most of a taxon's name kept with an answer (a longer one ends in "..."). */
+    public static final int TAXON_MAX = 120;
+    /** The longest specimen code kept with an answer (a longer one is not kept). */
+    public static final int CODE_MAX = 64;
     /** Answers an hour from one network address. */
     public static final int MAX_PER_HOUR = 10;
 
@@ -56,10 +66,17 @@ public final class Feedback {
 
         /** With the view of a search the form was on: the page's own output and resultRank parameters. */
         public Entry(String verdict, String comment, String email, String page, String output, String resultRank) {
+            this(verdict, comment, email, page, output, resultRank, null, null, null);
+        }
+
+        /** With what the page showed: the view of a search (output, resultRank), the taxon of a taxon page (its
+         *  rank and name) or the code of a specimen page. */
+        public Entry(String verdict, String comment, String email, String page, String output, String resultRank,
+                     String pageRank, String pageTaxon, String pageCode) {
             this.verdict = verdict == null ? null : verdict.trim().toLowerCase();
             this.comment = comment == null ? "" : comment.trim();
             this.email = email == null ? "" : email.trim();
-            this.page = pageText(page, output, resultRank);
+            this.page = pageText(page, output, resultRank, pageRank, pageTaxon, pageCode);
         }
 
         /** What is wrong with the answer, for the person to fix; null when it can be kept. */
@@ -110,6 +127,97 @@ public final class Feedback {
         String view = searchView(output, resultRank);
         if (view.isEmpty()) return path;
         String text = path + " (" + view + ")";
+        return text.length() > PAGE_MAX ? path : text;
+    }
+
+    // Taxon and specimen pages (2026-12-23). Fixed patterns only: the rank is one of the site's ranks, the tab comes
+    // from the path, the name keeps only the characters of a catalogue name, a code is kept whole or not at all.
+
+    /** The tab of a taxon each of its pages shows; "list" is named by the rank (Genera, Species, Specimens). */
+    private static final Map<String, String> TAXON_TABS = Map.of("/description.do", "Overview", "/browse.do", "list",
+        "/images.do", "Images", "/bigMap.do", "Map");
+    private static final java.util.Set<String> SPECIMEN_PAGES = java.util.Set.of("/specimen.do", "/specimenImages.do",
+        "/bigPicture.do", "/bigMap.do");
+    /** The ranks of a taxon page and the name of the list tab of each. */
+    private static final Map<String, String> RANK_LISTS = Map.of("family", "Subfamilies", "subfamily", "Genera",
+        "tribe", "Genera", "genus", "Species", "subgenus", "Species", "species", "Specimens", "subspecies", "Specimens");
+    private static final Pattern CODE = Pattern.compile("^[A-Za-z0-9._:-]{1," + CODE_MAX + "}$");
+
+    /** The rank as the site writes it (family ... subspecies); "" for anything else. */
+    public static String taxonRank(String rank) {
+        String r = rank == null ? "" : rank.trim().toLowerCase(java.util.Locale.ROOT);
+        return RANK_LISTS.containsKey(r) ? r : "";
+    }
+
+    /** A taxon's name as kept with an answer: letters, digits, spaces, dots, hyphens and parentheses only (what
+     *  the names of the catalogue and the code names of morphospecies are made of; anything else is taken out),
+     *  runs of spaces as one, at most TAXON_MAX characters (a longer name ends in "..."). "" when nothing is left. */
+    public static String taxonNameText(String name) {
+        if (name == null) return "";
+        StringBuilder b = new StringBuilder();
+        boolean space = false;
+        for (int i = 0; i < name.length() && b.length() <= TAXON_MAX; ) {
+            int c = name.codePointAt(i);
+            i += Character.charCount(c);
+            if (Character.isWhitespace(c) || Character.isSpaceChar(c)) { space = b.length() > 0; continue; }
+            if (!(Character.isLetterOrDigit(c) || c == '.' || c == '-' || c == '(' || c == ')')) continue;
+            if (space) b.append(' ');
+            space = false;
+            b.appendCodePoint(c);
+        }
+        String t = b.toString();
+        if (t.length() <= TAXON_MAX) return t;
+        int cut = TAXON_MAX - 3;
+        if (Character.isHighSurrogate(t.charAt(cut - 1))) --cut;   // never half of a character
+        return t.substring(0, cut).trim() + "...";
+    }
+
+    /** A specimen code as kept with an answer, in capitals: letters, digits, dot, underscore, colon and hyphen, at
+     *  most CODE_MAX; "" for anything else (it is kept whole or not at all). */
+    public static String specimenCodeText(String code) {
+        String c = code == null ? "" : code.trim();
+        return CODE.matcher(c).matches() ? c.toUpperCase(java.util.Locale.ROOT) : "";
+    }
+
+    /** What a taxon or specimen page hands the form (common/pageFeedback.jsp), as attributes of the pill's box:
+     *  for a specimen (a code is given) data-fb-code, else data-fb-rank and data-fb-taxon. Every value is checked as
+     *  pageText checks it and escaped; "" when there is nothing to say. */
+    public static String pageData(String rank, String taxonName, String code) {
+        if (code != null && !code.trim().isEmpty()) {
+            String c = specimenCodeText(code);
+            return c.isEmpty() ? "" : " data-fb-code=\"" + Html.escAttr(c.toLowerCase(java.util.Locale.ROOT)) + "\"";
+        }
+        String r = taxonRank(rank);
+        String n = taxonNameText(taxonName);
+        if (r.isEmpty() || n.isEmpty()) return "";
+        return " data-fb-rank=\"" + Html.escAttr(r) + "\" data-fb-taxon=\"" + Html.escAttr(n) + "\"";
+    }
+
+    /** What is kept as the page of an answer (at most PAGE_MAX characters): the path and
+     *  for a search its view: "/advancedSearch.do (Compare images)" (pageText of three);
+     *  for a page of a specimen (specimen.do, specimenImages.do, bigPicture.do, its bigMap.do) the code:
+     *  "/specimen.do (CASENT0172015)";
+     *  for a page of a taxon (description.do, browse.do, images.do, its bigMap.do) the rank, the name and the tab:
+     *  "/description.do (species: Mystrium rogeri, tab Images)".
+     *  Only these patterns: nothing of the address's query, and on any other page the path alone. */
+    public static String pageText(String page, String output, String resultRank, String pageRank, String pageTaxon, String pageCode) {
+        String path = pagePath(page);
+        if (path.endsWith("/advancedSearch.do")) return pageText(page, output, resultRank);
+        String file = path.substring(path.lastIndexOf('/') + 1);
+        String key = "/" + file;
+        String text = path;
+        String code = specimenCodeText(pageCode);
+        if (!code.isEmpty()) {
+            if (SPECIMEN_PAGES.contains(key)) text = path + " (" + code + ")";
+        } else if (TAXON_TABS.containsKey(key)) {
+            String rank = taxonRank(pageRank);
+            String name = taxonNameText(pageTaxon);
+            if (!rank.isEmpty() && !name.isEmpty()) {
+                String tab = TAXON_TABS.get(key);
+                if ("list".equals(tab)) tab = RANK_LISTS.get(rank);
+                text = path + " (" + rank + ": " + name + ", tab " + tab + ")";
+            }
+        }
         return text.length() > PAGE_MAX ? path : text;
     }
 

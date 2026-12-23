@@ -66,6 +66,7 @@
      (SpecimenShow.tabs); the type status as a labelled badge under the title (was the fifth row of Specimen
      Information, a "Type: yes" row and a red T without a legend). --%>
         <%= SpecimenShow.tabs(AntwebProps.getDomainApp(), specimen.getName(), "overview", hasMap) %>
+        <%@ include file="/common/pageFeedback.jsp" %>
         <div class="clear"></div>
         <%= SpecimenShow.typeBadge(AntwebProps.getDomainApp(), specimen.getIsType() ? specimen.getTypeStatus() : null, specimen.getTypeNameAntcatId()) %>
 </div>

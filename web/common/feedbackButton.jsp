@@ -1,6 +1,8 @@
 <%-- The Feedback button of the tool pages (Brian Fisher, 2026-12-19): statically included by
      search/searchSummary.jsp, at the right end of the Searched line of every result view of a search (lists, View
      images, Compare images, map, field guide; since 22 Dec 2026, before under the tool bar, search/compareImagesLink.jsp).
+     Since 23 Dec 2026 also on taxon and specimen pages, at the right end of the heading row (common/pageFeedback.jsp,
+     which hands the form the page's taxon or specimen code). Never include it twice in one page: its ids are single.
      A small link opens a form: useful (yes, no), an optional comment and email, the human check (Turnstile, loaded
      only when the form opens); it posts to feedback.do (FeedbackAction) and says thank you. Signed-in users send
      the CSRF token (SessionRequestFilter); visitors get no session from this page. Uses Html, Turnstile, Csrf,
@@ -34,6 +36,9 @@
     <input type="hidden" name="page" id="fb_page">
     <input type="hidden" name="output" id="fb_output">
     <input type="hidden" name="resultRank" id="fb_rank">
+    <input type="hidden" name="pageRank" id="fb_pageRank">
+    <input type="hidden" name="pageTaxon" id="fb_pageTaxon">
+    <input type="hidden" name="pageCode" id="fb_pageCode">
 <% if (org.calacademy.antweb.util.LoginMgr.getLogin(request) != null) { %>    <%= org.calacademy.antweb.util.Csrf.field(request) %>
 <% } %>
 <% if (org.calacademy.antweb.util.Turnstile.isEnabled()) { %>    <div id="fb_turnstile" data-sitekey="<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Turnstile.getSiteKey()) %>" style="margin-top:10px"></div>
@@ -55,6 +60,11 @@
     var fbQuery = new URLSearchParams(location.search);
     document.getElementById('fb_output').value = fbQuery.get('output') || '';
     document.getElementById('fb_rank').value = fbQuery.get('resultRank') || '';
+    // a taxon or specimen page: what the page itself says it shows (common/pageFeedback.jsp), not the address
+    var fbBox = document.getElementById('page_feedback');
+    document.getElementById('fb_pageRank').value = (fbBox && fbBox.getAttribute('data-fb-rank')) || '';
+    document.getElementById('fb_pageTaxon').value = (fbBox && fbBox.getAttribute('data-fb-taxon')) || '';
+    document.getElementById('fb_pageCode').value = (fbBox && fbBox.getAttribute('data-fb-code')) || '';
     if (ts && !tsLoaded) {   // the human check only when someone opens the form
       tsLoaded = true;
       var s = document.createElement('script');
