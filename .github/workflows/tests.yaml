@@ -98,6 +98,8 @@ jobs:
         run: python3 tests/unit/test_result_top.py
       - name: A visitor review of the result views, fixed with the one top part (tests/unit/test_result_top_review.py)
         run: python3 tests/unit/test_result_top_review.py
+      - name: Feedback button on the search forms, Collection code in the Collecting box (tests/unit/test_search_form_feedback.py)
+        run: python3 tests/unit/test_search_form_feedback.py
       - name: What the first full end-to-end run of the one top part found (tests/unit/test_result_top_e2e_fixes.py)
         run: python3 tests/unit/test_result_top_e2e_fixes.py
       - name: Type search has Type of (protonym) on both forms and a type line in its rows (tests/unit/test_type_of_search.py)
