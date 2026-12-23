@@ -259,6 +259,23 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
         assertEquals(expected, codes);
     }
 
+    /** The field guide's "Only species with images": a species with an imaged specimen by the one rule. A species
+     *  with only a field image (or a second shot, or a ventral one) stays; one with only a label image goes. Which
+     *  picture the guide then shows is another matter (FieldGuideResultsAction.imagedSpecimens). */
+    public void testFieldGuideOnlySpeciesWithImagesKeepsAFieldOnlySpecies() throws Exception {
+        specimen("vt1", "ventralonly", null, "Madagascar", "v");
+        specimen("fd1", "fieldonly", null, "Madagascar", "f");
+        specimen("lb1", "labelonly", null, "Madagascar", "l");
+        for (String sp : new String[] {"ventralonly", "fieldonly", "labelonly", "sp01"})
+            exec(connection, "insert into taxon (taxon_name, taxarank, status, family, subfamily, genus, species) values ('" + SUB + "mystrium " + sp
+                + "', 'species', 'valid', 'formicidae', '" + SUB + "', 'mystrium', '" + sp + "')");
+        java.util.Set<String> valid = new java.util.HashSet<>(), imaged = new java.util.TreeSet<>();
+        org.calacademy.antweb.search.FieldGuideResultsAction.speciesInfo(connection, java.util.Arrays.asList("mystrium"), true, valid, imaged);
+        java.util.Set<String> expected = new java.util.TreeSet<>();
+        for (String sp : new String[] {"ventralonly", "fieldonly", "sp01"}) expected.add(org.calacademy.antweb.search.FieldGuideOptions.key("mystrium", sp));
+        assertEquals(expected, imaged);
+    }
+
     /** A species whose only image is a label is "with images" on none of the views. */
     public void testALabelAloneIsNotAnImageOfTheAnt() throws Exception {
         specimen("lb1", "labelonly", null, "Madagascar", "l");
