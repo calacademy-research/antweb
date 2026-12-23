@@ -63,6 +63,20 @@ def test_e2_tips_opens_when_only_rows_with_something_missing_are_shown():
     assert re.search(r"if \(onlyMissing\) \{[^}]*getElementById\('ci_tips'\)[^}]*\.open = true", show), \
         "with only the rows missing something shown, the link back is hidden in the closed Tips"
 
+def test_e3_the_species_list_controls_keep_one_layout_on_a_phone():
+    page = read("web", "search", "advancedSearchResultsByTaxon-body.jsp")
+    phone = re.search(r"@media \(max-width: 760px\) \{((?:[^{}]*\{[^{}]*\})+)\s*\}", page[page.index("#tt_select {"):])
+    assert phone, "no rules for a phone after the controls row's own"
+    rules = dict((sel.strip(), body) for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", phone.group(1)))
+    hint = rules.get("#tt_select #tt_hint", "")
+    # the hint ("Tick species, then ..." or the shorter "1 ticked: ...") has a line of its own with room for two
+    # lines of text, so how long it is decides nothing: Select all and Clear ticks stand on the line above it
+    assert re.search(r"flex:\s*0 0 100%", hint), "the hint shares its line with Select all or Clear ticks, so its length moves the table"
+    assert re.search(r"line-height:\s*1\.4", hint) and re.search(r"min-height:\s*2\.8em", hint), "no room kept for two lines of hint"
+    assert re.search(r"order:\s*3", hint), "the hint does not come after Clear ticks"
+    # Clear ticks keeps its room when hidden (visibility, not display), as on a wide screen
+    assert 'id="tt_clear" style="visibility:hidden"' in page
+
 if __name__ == "__main__":
     failed = 0
     for name, fn in sorted(globals().items()):
