@@ -175,8 +175,14 @@
   #compare_images .ci_column + .ci_column { margin-left:3px; padding-left:3px; }
   #compare_images .ci_tile figcaption a { display:inline-block; padding:8px 0; }
   #ci_enlarged button { min-height:40px; }
-  #compare_images .ci_zoom:not(.ci_zsmall) .ci_zbtn { width:36px; height:36px; }
-  #compare_images .ci_zoom:not(.ci_zsmall) .ci_zout { right:46px; }
+  /* + and - of one zoomed image under a finger (23 Dec 2026; they were 36 px side by side and covered an eighth of
+     the image): in the two top corners, the middle left to move the image; the part touched is larger than the
+     part seen (the padding is not painted), 32 px for 26 seen, on a small image of the rows 24 px for 16 seen */
+  #compare_images .ci_zoom .ci_zbtn { top:0; width:32px; height:32px; padding:3px; border:0; border-radius:7px; font-size:16px;
+      background-clip:content-box; filter:drop-shadow(0 0 1px #333); }
+  #compare_images .ci_zoom .ci_zin, #compare_images .ci_zoom.ci_zsmall .ci_zin { right:0; }
+  #compare_images .ci_zoom .ci_zout, #compare_images .ci_zoom.ci_zsmall .ci_zout { right:auto; left:0; }
+  #compare_images .ci_zoom.ci_zsmall .ci_zbtn { top:0; width:24px; height:24px; padding:4px; border-radius:8px; font-size:13px; }
 }
 </style>
 <%-- the switch of the fourth column and its small maps, shared with the Images tab of a place (2026-12-22) --%>
