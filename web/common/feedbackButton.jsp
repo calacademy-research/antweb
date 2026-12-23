@@ -31,6 +31,8 @@
     <label class="fb_block" for="fb_email">Your email, if you would like a reply (optional)</label>
     <input type="email" id="fb_email" name="email" maxlength="<%= org.calacademy.antweb.util.Feedback.EMAIL_MAX %>">
     <input type="hidden" name="page" id="fb_page">
+    <input type="hidden" name="output" id="fb_output">
+    <input type="hidden" name="resultRank" id="fb_rank">
 <% if (org.calacademy.antweb.util.LoginMgr.getLogin(request) != null) { %>    <%= org.calacademy.antweb.util.Csrf.field(request) %>
 <% } %>
 <% if (org.calacademy.antweb.util.Turnstile.isEnabled()) { %>    <div id="fb_turnstile" data-sitekey="<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Turnstile.getSiteKey()) %>" style="margin-top:10px"></div>
@@ -48,6 +50,10 @@
   var ts = document.getElementById('fb_turnstile'), tsLoaded = false;
   document.getElementById('fb_open').addEventListener('click', function () {
     document.getElementById('fb_page').value = location.pathname;
+    // which view of a search this is (its output and resultRank only; the rest of the query is not sent)
+    var fbQuery = new URLSearchParams(location.search);
+    document.getElementById('fb_output').value = fbQuery.get('output') || '';
+    document.getElementById('fb_rank').value = fbQuery.get('resultRank') || '';
     if (ts && !tsLoaded) {   // the human check only when someone opens the form
       tsLoaded = true;
       var s = document.createElement('script');

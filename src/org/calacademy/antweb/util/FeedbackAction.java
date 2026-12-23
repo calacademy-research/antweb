@@ -25,7 +25,7 @@ import org.calacademy.antweb.Login;
  * /feedback.do (Brian Fisher, 2026-12-19): POST, anyone, from the Feedback button of the tool pages
  * (common/feedbackButton.jsp): checks the answer (Feedback.Entry.problem), the human check (Turnstile), at most
  * Feedback.MAX_PER_HOUR an hour from one network, then stores it; answers JSON {"ok":true} or {"error":"..."}.
- * GET, admins only (Check.admin): the newest 500 answers (util/feedback.jsp). Tests: FeedbackTest,
+ * GET, admins only (Check.admin): the newest 500 answers with who sent each (util/feedback.jsp, feedback-body.jsp). Tests: FeedbackTest,
  * tests/e2e/test_feedback.py, tests/e2e/expectations.json.
  */
 public final class FeedbackAction extends AntwebAction {
@@ -52,7 +52,8 @@ public final class FeedbackAction extends AntwebAction {
             return mapping.findForward("success");
         }
         Feedback.Entry entry = new Feedback.Entry(request.getParameter("verdict"), request.getParameter("comment"),
-            request.getParameter("email"), request.getParameter("page"));
+            request.getParameter("email"), request.getParameter("page"),
+            request.getParameter("output"), request.getParameter("resultRank"));   // of the page the form was on: its view
         String error = entry.problem();
         if (error == null) {
             Turnstile.Result bot = Turnstile.check(request);

@@ -43,6 +43,7 @@ CONVERTED = [
     ("web/curate/dataExtract-body.jsp", "data-extract-page"),
     ("web/curate/redFlags-body.jsp", "red-flags-page"),
     ("web/curate/distributionOutliers-body.jsp", "distribution-outliers-page"),
+    ("web/util/feedback-body.jsp", "feedback-page"),
 ]
 # Bodies shared with the public layout: tool look only inside the admin layout.
 SHARED_BODIES = ["web/common/message-body.jsp", "web/common/unboldMessage-body.jsp"]
@@ -144,6 +145,7 @@ PAGES = [
     ("/redFlags.do", "red-flags-page", ["<h1>Red-flagged specimens</h1>", "What this shows:", 'id="red-flags-filter"']),
     ("/distributionOutliers.do", "distribution-outliers-page",
      ["<h1>Distribution outliers: the counts</h1>", "What this shows:", 'id="outliers-count-again"']),
+    ("/feedback.do", "feedback-page", ["<h1>Feedback</h1>", 'class="aw-crumbs"', "said useful"]),
     ("/listSpecimenUploads.do", "specimen-uploads-page", ["<th>Group</th>", 'class="aw-card"']),
     ("/listImageUploads.do", "image-uploads-page", ["image upload batches", "<th>Created</th>"]),
     ("/query.do?name=worldantsUploads", "admin-result-page", ["<h1>Query: worldantsUploads</h1>", 'class="query-check"']),
