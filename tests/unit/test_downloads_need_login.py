@@ -20,8 +20,7 @@ import re
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SRC = "src/org/calacademy/antweb/"
-SENTENCE = ("Please log in to download specimen records. It is free; the login keeps AntWeb's servers from being "
-            "overloaded by automated downloads.")
+SENTENCE = "Please log in to download specimen records. An AntWeb account is free."
 
 
 def read(rel):

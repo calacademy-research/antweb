@@ -72,8 +72,7 @@ def test_login_from_a_species_page(browser):  # noqa: F811
         ctx.close()
 
 
-DOWNLOAD_SENTENCE = ("Please log in to download specimen records. It is free; the login keeps AntWeb's servers from being "
-                     "overloaded by automated downloads.")
+DOWNLOAD_SENTENCE = "Please log in to download specimen records. An AntWeb account is free."
 MAP_VIEW = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
             "&genus=Mystrium&genusSearchType=equals&country=Madagascar&output=mapSpecimen")
 

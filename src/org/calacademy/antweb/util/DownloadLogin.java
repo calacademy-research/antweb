@@ -32,7 +32,7 @@ public final class DownloadLogin {
     private DownloadLogin() {}
 
     /** The one sentence of the log-in page a visitor gets in place of a download. */
-    public static final String SENTENCE = "Please log in to download specimen records. It is free; the login keeps AntWeb's servers from being overloaded by automated downloads.";
+    public static final String SENTENCE = "Please log in to download specimen records. An AntWeb account is free.";
 
     /** What a Download control tells a visitor (its title), after what the file is. */
     public static final String NEEDS_LOGIN = "You need to log in first; it is free.";

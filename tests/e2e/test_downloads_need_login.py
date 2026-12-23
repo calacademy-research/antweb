@@ -27,8 +27,7 @@ from antweb import BASE_URL, TIMEOUT, classify, new_session, post_login
 from staging_accounts import ACCOUNTS, assert_staging, login, needs
 
 SLOW = max(TIMEOUT, 120)
-SENTENCE = ("Please log in to download specimen records. It is free; the login keeps AntWeb's servers from being "
-            "overloaded by automated downloads.")
+SENTENCE = "Please log in to download specimen records. An AntWeb account is free."
 NEEDS_LOGIN = "You need to log in first; it is free."
 SEARCH = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
           "&genus=Mystrium&genusSearchType=equals&country=Madagascar")
