@@ -632,7 +632,10 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         Statement stmt = null;
         ResultSet rset = null;
         // species, not names: a species and its subspecies count once ("up to 10 species")
-        String query = "select count(distinct sp.genus, sp.species)" + from + where;
+        // (kept under its own name: query is reused for every statement below; 22 Dec 2026, staging: the count of
+        // the search's specimens had taken its place and any search with over 10 specimens opened the chooser)
+        final String imagedSpeciesQuery = "select count(distinct sp.genus, sp.species)" + from + where;
+        String query = imagedSpeciesQuery;
         String pageWhere = where;
         String rowsFrom = from;   // the image rows of the page are read from here
         java.util.Set<String> oneInSearch = null;
@@ -766,6 +769,8 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 }
                 widenNames = CompareImages.widenNames(species);
             } else {   // Compare images: a few species
+                query = imagedSpeciesQuery;
+                startTime = new Date();
                 rset = stmt.executeQuery(query);
                 DBUtil.profileQuery("AdvancedSearch.compareImages count", startTime, query);
                 int found = rset.next() ? rset.getInt(1) : 0;
