@@ -407,6 +407,9 @@ def _open_settled(ctx, path):
     page = ctx.new_page()
     page.errors = []
     page.on("pageerror", lambda err: page.errors.append(str(err)))
+    # every address the page itself went to, for the message of a test that a navigation broke
+    page.went_to = []
+    page.on("framenavigated", lambda frame: page.went_to.append(frame.url) if frame == page.main_frame else None)
     _goto(page, path)
     page.wait_for_timeout(SETTLE_MS)
     return page
@@ -1902,6 +1905,25 @@ FOUR_MYSTRIUM = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&f
                  "&name=Mystrium+rogeri%0AMystrium+mysticum%0AMystrium+camillae%0AMystrium+voeltzkowi")
 
 
+# The legend's entries: one line per species (or genus), each with its dot of colour. The legend may also carry note
+# lines (the line about split dots, class antweb_map_legend_split, on maps whose count line does not say it): those
+# are not entries (the full run of 23 Dec 2026 counted "Split dots: ..." as a fifth species and as a genus).
+LEGEND_ENTRIES = ".antweb_map_legend > div:not(.antweb_map_legend_split)"
+
+
+def _split_dots(page, script):
+    """Evaluates script once the map has drawn its split dots (antwebMapSplit.markers). The full run of 23 Dec 2026
+    ended here with "Execution context was destroyed, most likely because of a navigation": the wait is repeated by
+    Playwright in the new document if the page navigates, and a failure names every address the page went to."""
+    try:
+        page.wait_for_load_state("domcontentloaded")
+        page.wait_for_function("() => document.readyState !== 'loading' && !!window.antwebMapSplit"
+                               " && antwebMapSplit.markers.length > 0 && !!antwebMapSplit.markers[0]._renderer", timeout=30000)
+        return page.evaluate(script)
+    except sync_api.Error as e:
+        raise AssertionError("%s; the page went to: %s" % (e, getattr(page, "went_to", "?"))) from e
+
+
 def test_map_of_few_species_is_coloured_whatever_the_specimens(desktop):
     """Brian Fisher, 22 Dec 2026: a typed list of four names (2,078 specimens) mapped as red dots without a legend,
     because the switch to one dot per locality was the number of specimens (over 1,000). Four species have a colour
@@ -1914,11 +1936,11 @@ def test_map_of_few_species_is_coloured_whatever_the_specimens(desktop):
         assert m, line
         assert int(m.group(1).replace(",", "")) > 1000, "this search no longer has over 1,000 specimens: " + line
         page.wait_for_selector(".antweb_map_legend", timeout=30000)
-        entries = page.locator(".antweb_map_legend > div")
+        entries = page.locator(LEGEND_ENTRIES)
         assert entries.count() == 4, entries.all_inner_texts()
         texts = entries.all_inner_texts()
         assert all(re.search(r"^Mystrium \w+ \([\d,]+ localit(?:y|ies)\)$", t.strip()) for t in texts), texts
-        colours = page.locator(".antweb_map_legend > div > span:first-child").evaluate_all(
+        colours = page.locator(LEGEND_ENTRIES + " > span:first-child").evaluate_all(
             "els => els.map(e => getComputedStyle(e).backgroundColor)")
         assert len(set(colours)) == 4, colours   # each species its own colour: the dots are of more than one colour
         # most localities first (the rarest is drawn last and listed last)
@@ -2515,7 +2537,8 @@ def test_enlarged_map_says_how_much_it_shows(desktop):
         assert "Mappable" not in summary and "(maximum)" not in summary
         if "The map shows" in summary:   # the cap is 5,000 in production (more on staging)
             assert re.search(r"The map shows [\d,]+ of them, an even sample \(the most it can draw\), so empty areas may still have records\.", summary), summary
-        names = page.locator(".antweb_map_legend div").evaluate_all(
+        # the entries only: the legend of a map by genus also has the line "Split dots: localities that genera share."
+        names = page.locator(LEGEND_ENTRIES).evaluate_all(
             "els => els.map(e => e.textContent.replace(/\\(\\d[\\d,]* localit(?:y|ies)\\)/, '').trim())")
         assert names and all(" " not in n or n.startswith("other genera") for n in names), names
         assert _unexpected(page.errors) == [], page.errors
@@ -3712,15 +3735,30 @@ def test_feedback_pill_on_taxon_and_specimen_pages(desktop, name):
         assert tab_box["x"] >= h1["x"] + h1["width"] - 1 and abs(tab_box["y"] - h1["y"]) < h1["height"], f"{path}: the tabs left the title's row"
         # On the heading row, right of the tabs, when the title, the tabs and the pill fit the column. A specimen's
         # title is long ("Specimen: CASENT0103190 Polyrhachis amana" was 782 of 976 px on staging, 23 Dec 2026, the
-        # tabs 178): then the pill wraps under the row, as on a narrow screen, still at the column's right end.
-        fits = h1["width"] + tab_box["width"] + box["width"] + 12 <= column["width"]
-        on_row = box["y"] < h1["y"] + h1["height"] and box["y"] + box["height"] > h1["y"]
+        # tabs 178): the pill (a right float with its margins) has no room beside the tabs and drops just under
+        # them, at the column's right end. That is still beside a title that is taller than the tabs, so "under"
+        # is measured from the tabs and the title, not from the title alone (the full run of 23 Dec 2026 failed on
+        # a pill at y 148, right under the tabs, because it was not under the bottom of the title).
+        # The room the pill needs and leaves is read from the page: the box of #page_feedback and its margins, and
+        # the margin under the tabs.
+        holder = page.locator("#page_feedback").bounding_box()
+        gaps = page.evaluate("""t => { const px = (e, p) => parseFloat(getComputedStyle(e)[p]) || 0;
+            const f = document.getElementById('page_feedback'), tabs = document.querySelector(t);
+            return { left: px(f, 'marginLeft'), top: px(f, 'marginTop'), tabs: px(tabs, 'marginBottom') }; }""", tabs)
+        measured = f"title {h1}, tabs {tab_box}, pill {box}, its box {holder}, column {column}, margins {gaps}"
+        fits = h1["width"] + tab_box["width"] + gaps["left"] + holder["width"] <= column["width"]
+        h1_bottom, tabs_bottom = h1["y"] + h1["height"], tab_box["y"] + tab_box["height"]
         if fits:
-            assert box["x"] >= tab_box["x"] + tab_box["width"], f"{path}: the pill is not right of the tabs"
-            assert on_row, f"{path}: the pill is not on the heading row though there is room"
+            assert box["x"] >= tab_box["x"] + tab_box["width"], f"{path}: the pill is not right of the tabs: {measured}"
+            assert box["y"] < h1_bottom and box["y"] + box["height"] > h1["y"], \
+                f"{path}: the pill is not on the heading row though there is room: {measured}"
         else:
-            assert not on_row and box["y"] < h1["y"] + h1["height"] + box["height"] + 8, f"{path}: the pill is not just under the heading row: {box}"
-            assert abs(box["x"] + box["width"] - (column["x"] + column["width"])) < 3, f"{path}: the wrapped pill is not at the right end"
+            # under the tabs (never over them), and no lower than the bottom of the heading row (the lower of the
+            # title and the tabs) plus the margins between them
+            assert box["y"] >= tabs_bottom - 1, f"{path}: the pill has no room on the heading row but is not under the tabs: {measured}"
+            lowest = max(h1_bottom, tabs_bottom + gaps["tabs"]) + gaps["top"] + (box["y"] - holder["y"])
+            assert box["y"] <= lowest + 2, f"{path}: the pill is not just under the heading row (at most y {lowest}): {measured}"
+            assert abs(box["x"] + box["width"] - (column["x"] + column["width"])) < 3, f"{path}: the wrapped pill is not at the right end: {measured}"
         assert box["x"] + box["width"] <= column["x"] + column["width"] + 1
         assert box["height"] <= 32, f"{path}: the pill is {box['height']} px high"
         # it opens the dialog, with what the page showed (never the query), and Cancel closes it
@@ -4001,15 +4039,15 @@ def test_map_species_sharing_a_locality_get_a_split_dot(desktop):
     page = _open_settled(desktop, FOUR_MYSTRIUM + "&output=mapSpecimen")
     try:
         page.wait_for_selector(".antweb_map_legend", timeout=30000)
-        assert page.locator(".antweb_map_legend > div:not(.antweb_map_legend_split)").count() == 4
+        assert page.locator(LEGEND_ENTRIES).count() == 4
         line = page.locator("#map_summary").inner_text().strip()
         assert line.endswith("One dot per locality, split where species share it."), line
         assert page.locator(".antweb_map_legend .antweb_map_legend_split").count() == 0, "the legend repeats the count line"
-        colours = page.evaluate("() => antwebMapSplit.markers.map(m => m.options.splitColours.length)")
+        colours = _split_dots(page, "() => antwebMapSplit.markers.map(m => m.options.splitColours.length)")
         assert colours and min(colours) >= 2, "no split dot on a map whose species share localities: %s" % colours[:5]
         # painted as segments, not as a plain dot: the marker draws itself on the map's canvas
-        assert page.evaluate("() => { const m = antwebMapSplit.markers[0]; return !!(m._renderer && m._renderer._ctx); }")
-        page.evaluate("() => antwebMapSplit.markers[0].openPopup()")
+        assert _split_dots(page, "() => { const m = antwebMapSplit.markers[0]; return !!(m._renderer && m._renderer._ctx); }")
+        _split_dots(page, "() => { antwebMapSplit.markers[0].openPopup(); }")
         page.wait_for_selector(".leaflet-popup-content .antweb_map_split")
         rows = page.locator(".leaflet-popup-content .antweb_map_split > div")
         assert rows.count() >= 2, rows.all_inner_texts()
