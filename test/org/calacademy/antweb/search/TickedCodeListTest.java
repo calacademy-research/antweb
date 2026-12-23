@@ -32,7 +32,7 @@ public class TickedCodeListTest extends TestCase {
 
     private ResultSet rows(String query) {
         final String q = query == null ? "" : query;
-        final boolean codes = q.startsWith("select distinct sp.code");
+        final boolean codes = q.startsWith("select distinct sp.code from");
         final boolean count = q.startsWith("select count(");
         final List<String> found = !codes ? new ArrayList<>()
             : q.contains("mysticum") ? Arrays.asList("A1", "A3") : Arrays.asList("A1", "A2", "A3", "A4");
@@ -41,6 +41,7 @@ public class TickedCodeListTest extends TestCase {
             switch (m.getName()) {
                 case "next": return codes ? at[0]++ < found.size() : count && at[0]++ == 0;
                 case "getInt": return 0;
+                case "getDouble": return 0.0;
                 case "getString": return codes ? found.get(at[0] - 1) : null;
                 case "wasNull": return false;
                 case "isClosed": return false;

@@ -464,7 +464,7 @@ public final class SearchAction extends DispatchAction {
         try {
             DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "mediumConPool");
             connection = DBUtil.getConnection(dataSource, dbMethodName);
-            AdvancedSearch search = searchAction.buildSearch(connection, searchParameters);
+            AdvancedSearch search = AdvancedSearchAction.tickedView(searchAction.buildSearch(connection, searchParameters), request);
             // Images from (2026-12-22): all of AntWeb for the species of a search with a place, or imagesFrom=search
             String imagesFrom = request.getParameter(CompareImages.IMAGES_FROM);
             int imagesPage = SearchPaging.pageFromParam(request.getParameter("page"));
@@ -532,7 +532,7 @@ public final class SearchAction extends DispatchAction {
         try {
             DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "conPool");
             connection = DBUtil.getConnection(dataSource, dbMethodName);
-            AdvancedSearch search = searchAction.buildSearch(connection, searchParameters);
+            AdvancedSearch search = AdvancedSearchAction.tickedView(searchAction.buildSearch(connection, searchParameters), request);
             matching = search.countPaged();
             String orderBy = SearchPaging.orderBy(listSort(request.getParameter("sortBy")), request.getParameter("sortOrder"));
             ArrayList<String> codes = new ArrayList<>();
@@ -604,7 +604,7 @@ public final class SearchAction extends DispatchAction {
         try {
             DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "mediumConPool");
             connection = DBUtil.getConnection(dataSource, dbMethodName);
-            AdvancedSearch search = searchAction.buildSearch(connection, searchParameters);
+            AdvancedSearch search = AdvancedSearchAction.tickedView(searchAction.buildSearch(connection, searchParameters), request);
             if (!options.filtered()) {
                 species = search.speciesOfSearch(FIELD_GUIDE_MAX_SPECIES);
                 speciesOfSearch = species.size() < FIELD_GUIDE_MAX_SPECIES ? species.size() : search.countSpeciesOfSearch();
@@ -704,7 +704,7 @@ public final class SearchAction extends DispatchAction {
         try {
             DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "mediumConPool");
             connection = DBUtil.getConnection(dataSource, dbMethodName);
-            AdvancedSearch search = searchAction.buildSearch(connection, searchParameters);
+            AdvancedSearch search = AdvancedSearchAction.tickedView(searchAction.buildSearch(connection, searchParameters), request);
             int total = search.countPaged();
             notFound = searchAction.listsNotFound(search);
             paging = new SearchPaging(total, page, sortBy, sortOrder, searchParameters);

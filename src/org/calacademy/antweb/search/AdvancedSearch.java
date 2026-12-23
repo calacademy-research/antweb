@@ -464,6 +464,53 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         return w;
     }
 
+    // A view narrowed by ticks on the Species list (address parameter ticked=1): the name criterion is the ticked
+    // names; the search had allName (with allSearchType) there before, or no name at all.
+    private boolean tickedView = false;
+    private String allName = null, allSearchType = null;
+    private String wholeWhere = null;
+
+    /**
+     * This search is a view of the names ticked on the Species list (22 Dec 2026): what a pasted list of codes
+     * "did not find" is then asked of the WHOLE search (getWholeWhere), which had the name criterion allName with
+     * allSearchType before the ticks (null or empty: none).
+     */
+    public void setTickedView(String allName, String allSearchType) {
+        this.tickedView = true;
+        this.allName = allName == null ? "" : allName.trim();
+        this.allSearchType = allSearchType == null || allSearchType.trim().isEmpty() ? "contains" : allSearchType.trim();
+        this.wholeWhere = null;
+    }
+
+    public boolean isTickedView() {
+        return tickedView;
+    }
+
+    /**
+     * The criteria of the whole search: of a view narrowed by ticks, those it had before the ticks (the name
+     * criterion is allName, not the ticked names); of any other search its own (getPagedWhere). The search's name
+     * and its own criteria are left as they were.
+     */
+    public String getWholeWhere() throws SearchException {
+        String own = getPagedWhere();
+        if (!tickedView) return own;
+        if (wholeWhere != null) return wholeWhere;
+        String keptName = name, keptType = searchType;
+        try {
+            name = allName;
+            searchType = allSearchType;
+            pagedWhere = null;
+            wholeWhere = getPagedWhere();
+        } catch (SearchException e) {   // the whole search cannot be built: the view's own criteria, as before
+            wholeWhere = own;
+        } finally {
+            name = keptName;
+            searchType = keptType;
+            pagedWhere = own;
+        }
+        return wholeWhere;
+    }
+
     /**
      * For each pasted list of this search (names with "Equals"; specimen, collection or locality codes), the note
      * that says which entries found no specimen (SearchListCheck.message); empty when there is no list or every
@@ -474,7 +521,8 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         List<String> notes = new ArrayList<>();
         String where = getPagedWhere();
         String name = getName();
-        if (name != null && !name.trim().startsWith("(")
+        // (not for a view narrowed by ticks: its names are rows ticked on the Species list, not a pasted list)
+        if (!tickedView && name != null && !name.trim().startsWith("(")
             && ("equals".equals(getSearchType()) || ("contains".equals(getSearchType()) && isNameList(name)))) {
             List<String> entries = searchEntries("sp.taxon_name", name);
             int names = 0;
@@ -495,9 +543,12 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
             addNote(notes, SearchListCheck.message("places", placeEntries.size(),
                 SearchListCheck.placesNotFound(placeEntries, distinct("sp.country, sp.island_country, sp.adm1, sp.adm2", 4, where))));
         }
-        addCodeNote(notes, "specimen codes", "sp.code", specimenCode, specimenCodeSearchType, where);
-        addCodeNote(notes, "collection codes", "sp.collectioncode", collectionCode, collectionCodeSearchType, where);
-        addCodeNote(notes, "locality codes", "sp.localitycode", localityCode, localityCodeSearchType, where);
+        // A view narrowed by ticks (22 Dec 2026: "9 of 14 specimen codes found no specimens" named the codes of the
+        // species not ticked): a code is not found only when the whole search does not find it.
+        String codesWhere = getWholeWhere();
+        addCodeNote(notes, "specimen codes", "sp.code", specimenCode, specimenCodeSearchType, codesWhere);
+        addCodeNote(notes, "collection codes", "sp.collectioncode", collectionCode, collectionCodeSearchType, codesWhere);
+        addCodeNote(notes, "locality codes", "sp.localitycode", localityCode, localityCodeSearchType, codesWhere);
         return notes;
     }
 
@@ -677,6 +728,15 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
             if (offersFrom) compare.setImagesFrom(widen ? "all" : "search");
             if (listMode) {   // pages over the pasted codes, in their order
                 List<String> codes = CompareImages.distinctCodes(codeList);
+                if (tickedView) {
+                    // narrowed by ticks (22 Dec 2026): the codes of the species not ticked are left out, not shown
+                    // as "No match in this search"; a code the whole search does not find keeps its row
+                    java.util.Set<String> inView = new java.util.HashSet<>(), inWhole = new java.util.HashSet<>();
+                    for (String[] row : distinct("sp.code", 1, where)) inView.add(row[0]);
+                    String whole = getWholeWhere();
+                    for (String[] row : distinct("sp.code", 1, whole)) inWhole.add(row[0]);
+                    codes = CompareImages.codesOfTickedView(codes, inView, inWhole);
+                }
                 int p = CompareImages.clampPage(page, codes.size());
                 List<String> slice = CompareImages.page(codes, p);
                 compare.setSpecimenOrder(slice);

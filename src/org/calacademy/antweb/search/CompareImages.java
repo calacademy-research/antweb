@@ -51,6 +51,22 @@ public final class CompareImages {
         return out;
     }
 
+    /**
+     * The codes of a pasted list that a view narrowed by ticks lists (22 Dec 2026), in the pasted order: those the
+     * view finds, and those the whole search does not find either (they keep their "No match in this search" row).
+     * A code the whole search finds but the view does not belongs to a species that is not ticked: left out.
+     * Case does not count. inWhole null: nothing is known of the whole search, the list as it is.
+     */
+    public static List<String> codesOfTickedView(List<String> codes, java.util.Set<String> inView, java.util.Set<String> inWhole) {
+        if (inWhole == null) return codes;
+        java.util.Set<String> view = new java.util.HashSet<>(), whole = new java.util.HashSet<>();
+        if (inView != null) for (String c : inView) view.add(low(c));
+        for (String c : inWhole) whole.add(low(c));
+        List<String> out = new ArrayList<>();
+        for (String c : codes) if (view.contains(low(c)) || !whole.contains(low(c))) out.add(c);
+        return out;
+    }
+
     /** The fields of a page's place that Advanced Search has (Brian Fisher, 2026-12-18: place and taxon pages link
      *  View images and Compare species within their place). From Overviewable.getSearchCriteria(): null (no place)
      *  gives "", each kept field as "&key=value" URL-encoded; a place with none of these fields (a museum's
