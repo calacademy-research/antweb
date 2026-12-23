@@ -91,8 +91,6 @@
   <form id="af_form" method="GET" action="<%= domainApp %>/advancedSearch.do">
     <input type="hidden" name="searchMethod" value="advancedSearch">
     <input type="hidden" name="advanced" value="true">
-    <input type="hidden" name="family" value="formicidae">
-    <input type="hidden" name="familySearchType" value="equals">
     <input type="hidden" name="resultRank" value="specimen">
 
     <%-- How to enter (Brian 2026-12-20 04:49: "without guidance the user does not know what to do"): the rules of
@@ -205,6 +203,13 @@
         <summary>More filters</summary>
         <div id="af_more_grid">
           <div>
+            <%-- Family (Brian Fisher, 23 Dec 2026): the page sent family=formicidae in a hidden field, so it found ants
+                 only and never said so. Filled in "Formicidae (ants)"; another family can be typed, and empty searches
+                 every family (sent as "family=", so the result says "Any family"). The value sent for the default
+                 stays formicidae (searchForm.js familyValue; search.OtherFamilies.family reads the same). --%>
+            <div class="af_row"><label for="af_family">Family</label>
+              <span class="af_pair"><input type="hidden" name="familySearchType" value="equals"><input type="text" id="af_family" name="family" value="<%= org.calacademy.antweb.search.OtherFamilies.ANTS_SHOWN %>" data-default="<%= org.calacademy.antweb.search.OtherFamilies.ANTS_SHOWN %>" placeholder="every family"></span>
+              <span class="af_hint" id="af_family_hint">Ants unless you change it, e.g. Apidae. Empty: every family.</span></div>
             <div class="af_row"><label for="af_locname">Locality name</label>
               <span class="af_pair"><select name="localityNameSearchType" aria-label="Locality name match"><option value="contains">contains</option><option value="equals">is exactly</option></select><input type="text" id="af_locname" name="localityName"></span></div>
             <div class="af_row"><label for="af_adm2">Adm2 (county, district)</label>
@@ -269,6 +274,8 @@ function afClear(form) {
     [].forEach.call(form.querySelectorAll("input.af_kept"), function (h) { h.parentNode.removeChild(h); });
     [].forEach.call(form.querySelectorAll(".af_filled"), function (el) { el.classList.remove("af_filled"); });
     [].forEach.call(form.querySelectorAll(".af_msg, #af_kept_note"), function (el) { el.hidden = true; });
+    // a field with a default of its own (Family: "Formicidae (ants)") goes back to it
+    [].forEach.call(form.querySelectorAll("input[data-default]"), function (el) { el.value = el.getAttribute("data-default"); });
     var list = form.querySelector("input[name='output'][value='list']");
     if (list) list.checked = true;
     form.dispatchEvent(new Event("input"));
@@ -338,6 +345,15 @@ function afPrefill(form, search, noteBox) {
         var isType = name === "searchType" || /SearchType$/.test(name);
         if (isType && !values[baseOf(name)]) return;   // a match type without its value says nothing
         var el = form.querySelector("[name='" + name.replace(/'/g, "") + "']");
+        // the Family box: the default in its own words ("Formicidae (ants)"), and it is no filter the person filled in
+        if (el && name === "family") {
+            // (an address carries formicidae for the default; search/searchForm.js is not loaded yet here)
+            var isDefault = /^formicidae$/i.test(v.trim());
+            el.value = isDefault ? el.getAttribute("data-default") : v;
+            if (!isDefault) filled++;
+            return;
+        }
+        if (name === "familySearchType" && v === "equals") return;
         if (el && el.type === "text" && oneLineLists[name]) v = v.trim().split(/\s*[\r\n]+\s*/).join(", ");
         if (el && el.type === "checkbox") { el.checked = v === "on"; if (el.checked) filled++; return; }
         if (el && el.tagName === "SELECT") {
@@ -379,6 +395,10 @@ function afPrefill(form, search, noteBox) {
 (function () {
     if (location.search.length < 2) return;
     afPrefill(document.getElementById("af_form"), location.search, document.getElementById("af_kept_note"));
+    var form = document.getElementById("af_form");
+    // a search without a family, or with its Family box cleared ("family="), searched every family: the box is empty
+    var params = new URLSearchParams(location.search), family = form.querySelector("[name='family']");
+    if (family && params.get("searchMethod") && !(params.get("family") || "").trim()) family.value = "";
 })();
 // Adm1 lists only the chosen country's (Brian 2026-12-20): the valid adm1s of each country, from GeolocaleMgr.
 <%
@@ -437,7 +457,7 @@ function afPrefill(form, search, noteBox) {
     var paired = {subfamily: 1, genus: 1, species: 1, localityCode: 1, collectedBy: 1, collectionCode: 1, dateCollected: 1,
                   elevation: 1, habitat: 1, method: 1, caste: 1, ownedBy: 1,
                   specimenCode: 1, localityName: 1, adm2: 1, microhabitat: 1, lifeStage: 1, medium: 1, locatedAt: 1,
-                  specimenNotes: 1, dnaExtractionNotes: 1, created: 1};
+                  specimenNotes: 1, dnaExtractionNotes: 1, created: 1, family: 1};
     // "Species list": the same search, grouped by species (resultRank=species, output=list).
     function speciesChoice() {
         var picked = form.querySelector("input[name='output']:checked");
@@ -596,6 +616,13 @@ function afPrefill(form, search, noteBox) {
         }
         placesChecked = false;
         speciesChoice();
+        // the Family box is sent as the search reads it ("Formicidae (ants)" is formicidae); empty, it is sent
+        // empty ("family="): every family, and the result says "Any family"
+        var familyBox = form.querySelector("[name='family']"), familyTyped = familyBox ? familyBox.value : "";
+        if (familyBox && window.AntwebSearchForm) {
+            familyBox.value = window.AntwebSearchForm.familyValue(familyTyped);
+            setTimeout(function () { familyBox.value = familyTyped; }, 0);
+        }
         var els = form.querySelectorAll("input, select, textarea");
         for (var i = 0; i < els.length; i++) {
             var el = els[i], n = el.name;
@@ -606,7 +633,7 @@ function afPrefill(form, search, noteBox) {
             } else if (n !== base && paired[base]) {
                 var v = form.querySelector("[name='" + base + "']");
                 if (!v || !v.value.trim()) el.disabled = true;
-            } else if (el.type !== "hidden" && el.type !== "radio" && el.type !== "checkbox" && !el.value.trim()) {
+            } else if (el.type !== "hidden" && el.type !== "radio" && el.type !== "checkbox" && !el.value.trim() && n !== "family") {
                 el.disabled = true;
             }
         }
@@ -630,7 +657,8 @@ document.addEventListener("DOMContentLoaded", function () {
     var more = document.getElementById("af_more");
     function openMore() {
         var fields = more.querySelectorAll("input[type=text]");
-        for (var i = 0; i < fields.length; i++) if (fields[i].value.trim()) { more.open = true; return; }
+        // (the Family box with its default, "Formicidae (ants)", is not a filter that was filled in)
+        for (var i = 0; i < fields.length; i++) if (fields[i].value.trim() && fields[i].value !== fields[i].getAttribute("data-default")) { more.open = true; return; }
     }
     function refresh() { showCounts(); openMore(); }
     form.addEventListener("input", showCounts);

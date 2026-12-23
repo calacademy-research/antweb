@@ -25,6 +25,11 @@
     // a visitor's search that has to wait (SearchAction.busy): the same address again
     if (request.getAttribute("resultBusy") != null && snrQuery != null) { %> &nbsp;<a id="try_again" rel="nofollow" style="font-weight:normal;" href="<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.AntwebProps.getDomainApp() + "/advancedSearch.do?" + snrQuery) %>">Try again</a><% } %></p></div>
 <%
+    // A search for ants only that finds nothing, while other families match (Brian Fisher, 23 Dec 2026): "No ants
+    // found. 12 specimens in other families match: show them." One count, made only here (search.OtherFamilies).
+    if (snrNone && request.getAttribute("resultBusy") == null) { %>
+<%= org.calacademy.antweb.search.OtherFamilies.html(request, application, org.calacademy.antweb.util.AntwebProps.getDomainApp()) %>
+<%  }
   } %>
 <%
   {

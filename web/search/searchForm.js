@@ -98,7 +98,19 @@
     // sent and the server counts the form's default, ants.
     function familyParam(input) {
         var box = input && input.form && input.form.elements ? input.form.elements["family"] : null;
-        return box && typeof box.value === "string" ? "&family=" + encodeURIComponent(box.value.trim()) : "";
+        return box && typeof box.value === "string" ? "&family=" + encodeURIComponent(familyValue(box.value)) : "";
+    }
+
+    // The Family box as the search reads it (search.OtherFamilies.family): "Formicidae (ants)", "formicidae" and
+    // "ants" are formicidae; any other text is the family typed; empty is every family.
+    var FAMILY_SHOWN = "Formicidae (ants)";
+    function familyValue(text) {
+        var v = String(text == null ? "" : text).trim(), low = v.toLowerCase().replace(/\s+/g, " ");
+        return low === "formicidae" || low === "ants" || low === "formicidae (ants)" ? "formicidae" : v;
+    }
+    // What the box shows for a family of an address: the default in its words, any other as it is.
+    function familyShown(value) {
+        return familyValue(value) === "formicidae" ? FAMILY_SHOWN : String(value == null ? "" : value).trim();
     }
 
     // The stored values that contain what is typed, most frequent first, under a text field of the All filters page.
@@ -169,6 +181,7 @@
     var api = {codeList: codeList, codeListUrl: codeListUrl, listCount: listCount, expandYear: expandYear,
                dateError: dateError, elevationError: elevationError,
                YEAR_MESSAGE: YEAR_MESSAGE,
-               lastEntry: lastEntry, withChosen: withChosen, attachValueSuggest: attachValueSuggest, familyParam: familyParam};
+               lastEntry: lastEntry, withChosen: withChosen, attachValueSuggest: attachValueSuggest, familyParam: familyParam,
+               familyValue: familyValue, familyShown: familyShown, FAMILY_SHOWN: FAMILY_SHOWN};
     if (typeof module !== "undefined" && module.exports) module.exports = api; else root.AntwebSearchForm = api;
 })(typeof window !== "undefined" ? window : this);

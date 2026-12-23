@@ -233,6 +233,10 @@ theQuery += " from taxon left outer join specimen as sp on taxon.taxon_name = sp
                   //sp.family != 'Formicidae'                
             } else {
                 --sufficientCriteria;  // if Formicidae is removed, one less criteria but bar is just as high
+                // The search page (filters.do) sends no status choice: with its Family box cleared one criterion is
+                // enough, as with the box filled (Brian Fisher, 23 Dec 2026: genus Apis with Family cleared finds
+                // its specimens). The classic form sends its status choice, and asks what it did.
+                if (getStatusSet() == null || getStatusSet().isEmpty()) --sufficientCriteria;
             }
 
             // "none": the blank first option of the classic form's lists (isNoChoice), not a name
@@ -457,6 +461,12 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
 
     // Built once: reading rows (getListFromRset) overwrites the "name" field, a criterion of buildWhere().
     private String pagedWhere = null;
+
+    /** A criterion was changed after the conditions were built (OtherFamilies.count): they are built again. */
+    void forgetWhere() {
+        pagedWhere = null;
+        wholeWhere = null;
+    }
 
     public String getPagedWhere() throws SearchException {
         if (pagedWhere != null) return pagedWhere;

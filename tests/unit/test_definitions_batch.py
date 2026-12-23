@@ -8,6 +8,7 @@ played on the page's own script under Node (tests/unit/compare_images_harness.js
   4. Place page, the statistics kept from before the image counts: "Imaged specimens" are specimens with an image
      of the ant; the text said "label images included".
   6. The images page header and the browse page's "(M imaged)" count children with any image of the ant.
+  7. The search page has a Family box ("Formicidae (ants)"), not a hidden family.
   5. Compare images: a species with only a ventral, field or other image of the ant shows that image in its column,
      the view named, in place of an empty column; Zoom all to one part leaves it alone.
 
@@ -105,6 +106,48 @@ def test_5_the_page_has_no_list_of_view_names_of_its_own():
     page = read("web", "search", "compareImages-body.jsp")
     assert "OTHER_NAMES = { v: 'ventral' }" not in page and "'view ' + k" not in page
     assert "data.viewNames" in page and "'other view'" in page
+
+
+def test_7_the_search_page_has_a_family_box():
+    """Brian Fisher, 23 Dec 2026: "The new search page (filters.do) sends family=formicidae in a hidden field, so
+    it finds ants only and never says so ... Keep ants as the default on the new page, and show it: under More
+    filters, a Family field filled in as 'Formicidae (ants)' that people can change or clear"."""
+    form = read("web", "search", "filters-body.jsp")
+    assert '<input type="hidden" name="family"' not in form, "the family is still a hidden field"
+    more = form[form.index('<details class="af_wide" id="af_more">'):form.index("</details>", form.index('id="af_more"'))]
+    box = re.search(r'<input type="text" id="af_family" name="family" value="<%= ([\w.]+) %>" data-default="<%= ([\w.]+) %>"', more)
+    assert box and box.group(1) == box.group(2) == "org.calacademy.antweb.search.OtherFamilies.ANTS_SHOWN", "no Family box under More filters"
+    assert '<label for="af_family">Family</label>' in more
+    java = read("src", "org", "calacademy", "antweb", "search", "OtherFamilies.java")
+    assert 'ANTS_SHOWN = "Formicidae (ants)"' in java
+    # Clear form restores the default; the default does not open More filters; an empty box is sent ("family=")
+    assert 'querySelectorAll("input[data-default]")' in form[form.index("function afClear("):form.index("function afClear(") + 1500]
+    assert 'fields[i].value !== fields[i].getAttribute("data-default")' in form
+    assert '!el.value.trim() && n !== "family"' in form
+    # the no-results page writes the sentence, and only when nothing was found
+    none = read("web", "search", "searchNoResults.jsp")
+    assert "if (snrNone && request.getAttribute(\"resultBusy\") == null)" in none and "OtherFamilies.html(request, application" in none
+
+
+def test_7_the_family_box_as_the_search_reads_it():
+    """searchForm.js familyValue and familyShown (the same rule as search.OtherFamilies.family), and the family sent
+    with a suggestion request, so that its numbers are those of the family in the box."""
+    node = shutil.which("node")
+    assert node, "node is needed"
+    js = """
+const F = require(process.argv[1]);
+const box = v => ({ form: { elements: { family: { value: v } } } });
+console.log(JSON.stringify({
+  values: ["Formicidae (ants)", " formicidae ", "ANTS", "Apidae", "", null].map(F.familyValue),
+  shown: ["formicidae", "Formicidae", "Apidae", ""].map(F.familyShown),
+  params: [F.familyParam(box("Formicidae (ants)")), F.familyParam(box("Apidae")), F.familyParam(box("")), F.familyParam({})] }));
+"""
+    out = subprocess.run([node, "-e", js, os.path.join(ROOT, "web", "search", "searchForm.js")], capture_output=True, text=True, timeout=60)
+    assert out.returncode == 0, out.stderr
+    got = json.loads(out.stdout)
+    assert got["values"] == ["formicidae", "formicidae", "formicidae", "Apidae", "", ""], got
+    assert got["shown"] == ["Formicidae (ants)", "Formicidae (ants)", "Apidae", ""], got
+    assert got["params"] == ["&family=formicidae", "&family=Apidae", "&family=", ""], got
 
 
 def sp(code, caste, shots):

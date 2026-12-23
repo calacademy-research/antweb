@@ -4126,3 +4126,96 @@ def test_classic_form_search_does_not_say_its_empty_choices(desktop):
         assert _unexpected(page.errors) == [], page.errors
     finally:
         page.close()
+
+
+# ---- The Family box of the search page, and searches that find other families (Brian Fisher, 23 Dec 2026) ----
+APIS = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&resultRank=specimen&genus=Apis&genusSearchType=equals"
+OTHER_FAMILIES = r"No ants found\. (1 specimen in another family matches|[\d,]+ specimens in other families match):"
+
+
+def test_search_page_family_box_defaults_to_ants_and_is_sent(desktop):
+    """filters.do sent family=formicidae in a hidden field: it found ants only and never said so. The Family box
+    under More filters is filled in "Formicidae (ants)", the search still sends formicidae, Clear form restores it,
+    and an emptied box sends "family=" (every family)."""
+    page = _open_settled(desktop, "/filters.do")
+    try:
+        box = page.locator("#af_family")
+        assert box.count() == 1 and box.input_value() == "Formicidae (ants)", "no Family box filled in with the ants"
+        assert page.locator("#af_more").get_attribute("open") is None, "the default family opens More filters"
+        assert page.locator("#af_form input[type=hidden][name=family]").count() == 0, "the family is still sent from a hidden field"
+        page.fill("#af_genus", "Apis")
+        page.click("#af_submit")
+        page.wait_for_url("**advancedSearch.do**", timeout=60000)
+        assert "family=formicidae" in page.url and "familySearchType=equals" in page.url, page.url
+        # the box cleared: every family, said in the address
+        _goto(page, "/filters.do")
+        page.wait_for_timeout(SETTLE_MS)
+        page.locator("#af_more > summary").click()
+        page.fill("#af_family", "")
+        page.fill("#af_genus", "Apis")
+        page.click("#af_clear")
+        assert page.locator("#af_family").input_value() == "Formicidae (ants)", "Clear form does not restore the family"
+        page.fill("#af_family", "")
+        page.fill("#af_genus", "Apis")
+        page.click("#af_submit")
+        page.wait_for_url("**advancedSearch.do**", timeout=60000)
+        assert re.search(r"[?&]family=(&|$)", page.url) and "familySearchType" not in page.url, page.url
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_genus_apis_with_the_default_with_apidae_and_with_the_family_cleared(desktop):
+    """Genus Apis: with the default (ants) nothing is found and one sentence says how many specimens of other
+    families match, with a link that shows them; Family Apidae and Family cleared find them, and the Searched line
+    names the family ("Family is Apidae", "Any family"; nothing for the ants)."""
+    page = _open_settled(desktop, APIS + "&family=")
+    try:
+        if page.locator("#search_nothing").count():
+            pytest.skip("no specimen of genus Apis on this server")
+        searched = page.locator("#search_summary, .search_summary").first.inner_text()
+        assert "Genus is Apis" in searched and "Any family" in searched, searched
+        found = int(re.match(r"([\d,]+) specimens?", page.locator("#result_count").inner_text().strip()).group(1).replace(",", ""))
+        assert found >= 1
+        # the default: ants only
+        _goto(page, APIS + "&family=formicidae&familySearchType=equals")
+        page.wait_for_timeout(SETTLE_MS)
+        searched = page.locator("#search_summary, .search_summary").first.inner_text()
+        assert "Genus is Apis" in searched and "amily" not in searched, searched
+        assert "No specimens match this search." in page.locator("#search_nothing").inner_text()
+        other = page.locator("#other_families")
+        assert other.count() == 1, "a search for ants that finds nothing does not say that other families match"
+        text = re.sub(r"\s+", " ", other.inner_text()).strip()
+        m = re.fullmatch(OTHER_FAMILIES + r" show (?:it|them)\.", text)
+        assert m, text
+        assert str(found) in text.replace(",", ""), (text, found)
+        page.click("#other_families_link")
+        page.wait_for_load_state("domcontentloaded")
+        page.wait_for_timeout(SETTLE_MS)
+        assert re.search(r"[?&]family=(&|$)", page.url) and "formicidae" not in page.url, page.url
+        assert page.locator("#result_count").inner_text().strip().startswith(f"{found:,} specimen")
+        # Family Apidae
+        _goto(page, APIS + "&family=Apidae&familySearchType=equals")
+        page.wait_for_timeout(SETTLE_MS)
+        searched = page.locator("#search_summary, .search_summary").first.inner_text()
+        assert "Family is Apidae" in searched, searched
+        assert page.locator("#result_count").inner_text().strip().startswith(f"{found:,} specimen")
+        assert page.locator("#other_families").count() == 0
+        # Edit search shows the family in the box, More filters open
+        _goto(page, "/filters.do?" + (APIS + "&family=Apidae&familySearchType=equals").split("?", 1)[1])
+        page.wait_for_timeout(SETTLE_MS)
+        assert page.locator("#af_family").input_value() == "Apidae"
+        assert page.locator("#af_more").get_attribute("open") is not None
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_an_ant_search_that_finds_nothing_says_nothing_of_other_families(desktop):
+    """A genus no family has: "No specimens match this search." and no sentence about other families."""
+    page = _open_settled(desktop, APIS.replace("genus=Apis", "genus=Zzznotagenus") + "&family=formicidae&familySearchType=equals")
+    try:
+        assert "No specimens match this search." in page.locator("#search_nothing").inner_text()
+        assert page.locator("#other_families").count() == 0
+    finally:
+        page.close()

@@ -81,6 +81,11 @@ public class AdvancedSearchAction extends AntwebAction {
 
 		addToSearch(sb, "genus", searchParameters.getGenus(), searchParameters.getGenusSearchType());
 		addToSearch(sb, "family", searchParameters.getFamily(), searchParameters.getFamilySearchType());
+		// the Family box cleared (sent empty): every family is searched, and the line says so (23 Dec 2026)
+		if (line && searchParameters.isFamilyCleared() && (searchParameters.getFamily() == null || searchParameters.getFamily().trim().isEmpty())) {
+			if (sb.length() > 0) sb.append(separator);
+			sb.append("Any family");
+		}
 		addToSearch(sb, "subfamily", searchParameters.getSubfamily(), searchParameters.getSubfamilySearchType());
 		if (!wholeSearch) addNames(sb, searchParameters.getName(), searchParameters.getSearchType());
 		else if (!Utility.isBlank(allName)) addNames(sb, allName, allSearchType);   // a view of ticked names: the whole search's names
