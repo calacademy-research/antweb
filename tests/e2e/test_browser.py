@@ -5349,6 +5349,30 @@ def test_audit_indet_does_not_count_toward_the_ten_species_of_compare_images(des
         page.close()
 
 
+AUDIT_CODES = ["indetfx-a-lioponera-longitarsus-001", "indetfx-a-lioponera-vespula-001", "indetfx-a-lioponera-mg001-001",
+               "indetfx-c-ooceraea-biroi-001", "indetfx-e-lioponera-e01-001", "indetfx-a-lioponera-indet-001"]
+
+
+def test_audit_a_pasted_code_list_counts_species_only_and_says_indet_apart(desktop):
+    """Item 2: six codes pasted, five species and one "(indet)" specimen, all imaged: "6 codes pasted. 6 specimens
+    with images · 5 species · 1 specimen identified only to genus."; the "(indet)" specimen stays in the list."""
+    page = desktop.new_page()
+    page.errors = []
+    page.on("pageerror", lambda err: page.errors.append(str(err)))
+    try:
+        _goto(page, CODES_SEARCH + "%0D%0A".join(AUDIT_CODES) + "&output=viewImages")
+        page.wait_for_timeout(SETTLE_MS)
+        if page.locator(LIST_ROWS).count() == 0 or _list_codes(page) != AUDIT_CODES:
+            pytest.skip("the specimens of tools/localsite/indet-fixture.sql are not on this server")
+        assert _indet_text(page, "#result_count") == ("6 codes pasted. 6 specimens with images · 5 species · 1 specimen identified only to genus."
+                                                      " In the order of your list.")
+        shown = page.locator(LIST_ROWS).all_inner_texts()
+        assert len(shown) == 6 and "(indet)" in shown[-1], [t[:40] for t in shown]
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
 def test_audit_non_ants_are_said_apart_and_never_called_unrecognized_names(desktop):
     """Item 4: Teleogryllus and Pristocera are not ants and are stored with the status "unrecognized". A search with
     the Family box cleared says them apart ("N specimens in other families (not ants)"), lists them with their

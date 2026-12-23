@@ -60,6 +60,48 @@ public class AuditRowsTest extends TestCase {
         assertTrue(CompareImages.imagedSpeciesCountSql(" from specimen as sp", " where 1 = 1").endsWith(IdentificationLevel.speciesSql("sp")));
     }
 
+    // ---- item 2: "Pasted code list: "(5 species)" counts species only. The "(indet)" specimens stay in the list and
+    //      get their own part of the line."
+
+    @SuppressWarnings("unchecked")
+    private static java.util.Map<String, Object> pastedList(String[][] specimens) {
+        List<String> codes = new ArrayList<>();
+        for (String[] s : specimens) codes.add(s[0]);
+        CompareImages list = new CompareImages(null);
+        list.setSpecimenOrder(codes);
+        // {code, genus, species, status, family}
+        for (String[] s : specimens)
+            list.add(s[0], s[1], s[2], null, "worker", null, null, "Madagascar", "h", 1, "x" + s[1] + " " + s[2], s[3], s[4]);
+        return new com.google.gson.Gson().fromJson(list.toJson(), java.util.Map.class);
+    }
+
+    @SuppressWarnings("unchecked")
+    public void testAPastedCodeListCountsSpeciesOnlyAndSaysTheOthersApart() {
+        java.util.Map<String, Object> data = pastedList(new String[][] {
+            {"c1", "lioponera", "longitarsus", "valid", "formicidae"}, {"c2", "lioponera", "vespula", "valid", "formicidae"},
+            {"c3", "lioponera", "mg001", "morphotaxon", "formicidae"}, {"c4", "ooceraea", "biroi", "valid", "formicidae"},
+            {"c5", "lioponera", "e01", "valid", "formicidae"}, {"c6", "lioponera", "(indet)", "indetermined", "formicidae"}});
+        java.util.Map<String, Object> report = (java.util.Map<String, Object>) data.get("report");
+        assertEquals("six specimens with images", 6, ((Number) report.get("imaged")).intValue());
+        assertEquals("\"(indet)\" is not a species", 5, ((Number) report.get("species")).intValue());
+        assertEquals(java.util.Arrays.asList("1 specimen identified only to genus"), report.get("others"));
+        // it stays in the list
+        assertEquals(6, ((List<Object>) data.get("rows")).size());
+        // each kind of specimen that is not of a species has its own part, in the words of the Species list's count line
+        report = (java.util.Map<String, Object>) pastedList(new String[][] {
+            {"c1", "lioponera", "longitarsus", "valid", "formicidae"},
+            {"c2", "lioponera", "(indet)", "indetermined", "formicidae"}, {"c3", "(dorylinae)", "(indet)", "indetermined", "formicidae"},
+            {"c4", "ooceraea", "notinantcat", "unrecognized", "formicidae"}, {"c5", "ooceraea", "notinantcat", "unrecognized", "formicidae"},
+            {"c6", "teleogryllus", "(indet)", "unrecognized", "gryllidae"}}).get("report");
+        assertEquals(1, ((Number) report.get("species")).intValue());
+        assertEquals(java.util.Arrays.asList("2 specimens identified to genus or higher", "1 unrecognized name (2 specimens)", "1 specimen in another family (not an ant)"),
+            report.get("others"));
+        // only species: no part
+        report = (java.util.Map<String, Object>) pastedList(new String[][] {{"c1", "lioponera", "longitarsus", "valid", "formicidae"}}).get("report");
+        assertEquals(1, ((Number) report.get("species")).intValue());
+        assertTrue(((List<Object>) report.get("others")).isEmpty());
+    }
+
     // ---- item 4: "A search that finds non-ants must say they are not ants, not call them unrecognized names, and
     //      must still show them (21 October)."
 

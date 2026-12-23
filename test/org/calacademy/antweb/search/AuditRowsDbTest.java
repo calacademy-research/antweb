@@ -146,6 +146,28 @@ public class AuditRowsDbTest extends TestCase {
         assertEquals(11, ((List<Object>) data(eleven).get("chooser")).size());
     }
 
+    // ---- item 2: "Pasted code list: "(5 species)" counts species only. The "(indet)" specimens stay in the list and
+    //      get their own part of the line."
+
+    @SuppressWarnings("unchecked")
+    public void testAPastedListOfSixCodesOfFiveSpeciesAndAnIndetSaysFiveSpecies() throws Exception {
+        List<String> codes = new ArrayList<>(speciesE.subList(0, 5));
+        codes.add(indetE.get(0));
+        AdvancedSearch search = new AdvancedSearch();
+        search.setFamily("formicidae");
+        search.setConnection(connection);
+        search.setSpecimenCode(String.join(" ", codes));
+        search.setSpecimenCodeSearchType("equals");
+        CompareImages list = search.viewImages(1, null, null);
+        Map<String, Object> report = (Map<String, Object>) data(list).get("report");
+        assertEquals(6, ((Number) report.get("pasted")).intValue());
+        assertEquals(6, ((Number) report.get("imaged")).intValue());
+        assertEquals("6 codes pasted. 6 specimens with images \u00b7 5 species", 5, ((Number) report.get("species")).intValue());
+        assertEquals(java.util.Arrays.asList("1 specimen identified only to genus"), report.get("others"));
+        assertEquals("the \"(indet)\" specimen stays in the list", codes, new ArrayList<>(rows(list).keySet()));
+        assertEquals("Lioponera (indet)", rows(list).get(indetE.get(0)));
+    }
+
     // ---- item 4: non-ant genera stored with the status "unrecognized" (Teleogryllus, Pristocera): "A search that
     //      finds non-ants must say they are not ants, not call them unrecognized names, and must still show them."
 
