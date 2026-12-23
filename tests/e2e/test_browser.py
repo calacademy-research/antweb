@@ -1062,7 +1062,9 @@ def test_compare_images_from_all_antweb_switch(desktop):
 # Brian Fisher, 23 Dec 2026: six codes of five species pasted into View images, "how can you switch from viewing all
 # specimens to just viewing species ... I don't see the option".
 SIX_CODES = ["CASENT0005966", "CASENT0101240", "CASENT0101670", "CASENT0104561", "CASENT0103190", "CASENT0101609"]
-CODE_LIST = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&familySearchType=equals&resultRank=specimen"
+# CODES_SEARCH: the search without its codes. Its own name: as a second CODE_LIST it replaced the address of the 14
+# codes above for every test of this file (the full run of 23 Dec 2026; tests/unit/test_code_list_one_per_species.py).
+CODES_SEARCH = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&familySearchType=equals&resultRank=specimen"
              "&specimenCodeSearchType=equals&specimenCode=")
 LIST_ROWS = "#compare_images .ci_srow:not(.ci_shead)"
 
@@ -1079,7 +1081,7 @@ def test_a_code_list_of_fewer_species_than_specimens_has_the_show_switch(desktop
     errors = []
     page.on("pageerror", lambda err: errors.append(str(err)))
     try:
-        resp = _goto(page, CODE_LIST + "%0D%0A".join(SIX_CODES) + "&output=viewImages")
+        resp = _goto(page, CODES_SEARCH + "%0D%0A".join(SIX_CODES) + "&output=viewImages")
         assert resp and resp.status == 200
         page.wait_for_selector(LIST_ROWS)
         pasted = [c.lower() for c in SIX_CODES]
@@ -1123,7 +1125,7 @@ def test_a_code_list_of_different_species_has_no_show_switch(desktop):
     """Five of the six codes, each of another species: nothing to switch between, also with one=1 in the address."""
     page = desktop.new_page()
     try:
-        resp = _goto(page, CODE_LIST + "%0D%0A".join(SIX_CODES) + "&output=viewImages")
+        resp = _goto(page, CODES_SEARCH + "%0D%0A".join(SIX_CODES) + "&output=viewImages")
         assert resp and resp.status == 200
         page.wait_for_selector(LIST_ROWS)
         names = page.locator(LIST_ROWS + " .ci_sname a:first-child").all_inner_texts()
@@ -1133,7 +1135,7 @@ def test_a_code_list_of_different_species_has_no_show_switch(desktop):
         second = [i for i, n in enumerate(names) if names.count(n) == 2][1]
         five = [c for i, c in enumerate(SIX_CODES) if i != second]
         for extra in ("", "&one=1"):
-            _goto(page, CODE_LIST + "%0D%0A".join(five) + "&output=viewImages" + extra)
+            _goto(page, CODES_SEARCH + "%0D%0A".join(five) + "&output=viewImages" + extra)
             page.wait_for_selector(LIST_ROWS)
             assert page.locator(LIST_ROWS).count() == 5
             assert not page.locator("#ci_show").is_visible(), "every specimen of another species, and a Show switch" + extra
