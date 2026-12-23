@@ -204,9 +204,14 @@ def test_curate_page_layout_as_admin():
     cards = _cards(page)
     for card in ("curate-uploads", "curate-names", "curate-account") + tuple(ADMIN_CARDS):
         assert card in cards, f"{card} missing: {cards}"
-    # The Daily update page: first line of the admins' Reports (2026-11-11: it had no link on this page), and it opens.
+    # The Daily update page: a line of the admins' Reports (2026-11-11: it had no link on this page), and it opens.
+    # The Reports are in alphabetical order (Brian Fisher, 2026-12-22: Feedback could not be found), so the line
+    # comes after the Curator activity log and before Feedback.
     reports = r.text.split('id="curate-reports"', 1)[1].split("</div>", 1)[0]
-    assert re.match(r'<a href="[^"]*/dailyUpdate\.do">Daily update</a>', reports.split("<li>", 2)[1]), reports[:300]
+    assert re.search(r'<li><a href="[^"]*/dailyUpdate\.do">Daily update</a>', reports), reports[:300]
+    names = re.findall(r'<li><a href="[^"]*">([^<]*)</a>', reports)
+    assert names == sorted(names, key=str.casefold), names
+    assert names.index("Curator activity log") < names.index("Daily update") < names.index("Feedback"), names
     daily = s.get(BASE_URL + "/dailyUpdate.do", timeout=TIMEOUT)
     assert daily.status_code == 200 and "<h1>Daily update</h1>" in daily.text, classify(daily)
     # The Login Manager links the password reset campaign (it had no link anywhere).

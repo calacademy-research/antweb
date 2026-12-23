@@ -79,11 +79,11 @@ def test_every_curator_and_admin_page_has_a_way_in():
 
 def test_the_daily_update_page_is_an_admin_report():
     """Brian Fisher, 2026-11-11: the daily update is an admin matter; its link is in the admins' Reports section of
-    the Curator Tools page (first line), not in a section every curator sees, and on the Technical page."""
+    the Curator Tools page (in its alphabetical place since 2026-12-22: tests/unit/test_curate_links_alphabetical.py),
+    not in a section every curator sees, and on the Technical page."""
     links = read("web/curate/curatorLinks.jsp")
     card = links.split('id="curate-reports"', 1)[1].split("</div>", 1)[0]
-    first = card.split("<li>", 2)[1]
-    assert first.startswith('<a href="<%= domainApp %>/dailyUpdate.do">Daily update</a>'), first[:120]
+    assert '<li><a href="<%= domainApp %>/dailyUpdate.do">Daily update</a>' in card, card[:300]
     assert links.lstrip().startswith("<% if (accessLogin.isAdmin()) {") or "isAdmin" in links.split('id="curate-reports"', 1)[0], \
         "curatorLinks.jsp is no longer for admins only"
     assert "dailyUpdate.do" not in read("web/curate/curate-body.jsp"), "the link is in a section curators see"

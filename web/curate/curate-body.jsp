@@ -210,8 +210,8 @@
 <div class="aw-card curate-group" id="curate-uploads">
   <h2>Your uploads</h2>
   <ul class="aw-links">
-    <li><a href="<%= domainApp %>/listSpecimenUploads.do?groupId=<%= accessGroup.getId() %>">Specimen upload reports</a>: one report per specimen upload of your group, newest first.</li>
     <li><a href="<%= domainApp %>/listImageUploads.do?groupId=<%= accessGroup.getId() %>">Image upload reports</a>: one report per batch of uploaded images.</li>
+    <li><a href="<%= domainApp %>/listSpecimenUploads.do?groupId=<%= accessGroup.getId() %>">Specimen upload reports</a>: one report per specimen upload of your group, newest first.</li>
     <li><a href="<%= domainApp %>/jobStatus.do">Uploads and data jobs</a>: Follow an upload or data job and read its result.</li>
   </ul>
 </div>
@@ -219,19 +219,19 @@
 <div class="aw-card curate-group" id="curate-names">
   <h2>Names and checks</h2>
   <ul class="aw-links">
-<% if (accessLogin.isAdmin()) { %>
-    <li><a href="<%= domainApp %>/query.do?name=worldantsUploads">World (AntCat) upload reports</a>: the nightly import of AntCat names (names added, changed and removed each night).</li>
-<% } %>
-    <li><a href="<%= domainApp %>/nameUpdates.do">Name update report</a>: specimens moved to the current valid name after a name changed in AntCat.</li>
-    <li><a href="<%= domainApp %>/redFlags.do">Red-flagged specimens</a>: specimens AntWeb red-flagged at upload and why (coordinates outside the country or adm1, a genus outside its native bioregion), with a download; fix them in your source data.</li>
 <% if (LoginMgr.isAdmin(accessLogin)) { %>
-    <li><a href="<%= domainApp %>/genusConceptRules.do">Old genus concepts</a>: genera whose species AntCat moved, by bioregion; approve a rule and the nightly run moves that bioregion's morphospecies and indets of the old genus.</li>
+    <li><a href="<%= domainApp %>/countCheck.do">Check the counts</a>: recounts, from the specimen records, the numbers shown on a few sample country, project, museum and bioregion pages (specimens, species, genera, images) and lists any that differ from what the site shows. Usually nothing to do: the nightly run corrects them.</li>
 <% } %>
 <% if (LoginMgr.isAdmin(accessLogin)) { %>
     <li><a href="<%= domainApp %>/distributionOutliers.do">Distribution outliers: the counts</a>: how many specimens lie far outside their species' other records (far for the species' own range, or the only specimen of a bioregion), by reason, subfamily and upload group. Counts only, before the curators' page is built.</li>
 <% } %>
+    <li><a href="<%= domainApp %>/nameUpdates.do">Name update report</a>: specimens moved to the current valid name after a name changed in AntCat.</li>
 <% if (LoginMgr.isAdmin(accessLogin)) { %>
-    <li><a href="<%= domainApp %>/countCheck.do">Check the counts</a>: recounts, from the specimen records, the numbers shown on a few sample country, project, museum and bioregion pages (specimens, species, genera, images) and lists any that differ from what the site shows. Usually nothing to do: the nightly run corrects them.</li>
+    <li><a href="<%= domainApp %>/genusConceptRules.do">Old genus concepts</a>: genera whose species AntCat moved, by bioregion; approve a rule and the nightly run moves that bioregion's morphospecies and indets of the old genus.</li>
+<% } %>
+    <li><a href="<%= domainApp %>/redFlags.do">Red-flagged specimens</a>: specimens AntWeb red-flagged at upload and why (coordinates outside the country or adm1, a genus outside its native bioregion), with a download; fix them in your source data.</li>
+<% if (accessLogin.isAdmin()) { %>
+    <li><a href="<%= domainApp %>/query.do?name=worldantsUploads">World (AntCat) upload reports</a>: the nightly import of AntCat names (names added, changed and removed each night).</li>
 <% } %>
   </ul>
 </div>
@@ -250,9 +250,9 @@
 <div class="aw-card curate-group" id="curate-account">
   <h2>Your account</h2>
   <ul class="aw-links">
+    <li><a href="<%= domainApp %>/curatorFiles.do">Images you uploaded for taxon page text</a>: the image files in your curator folder, for use in taxon page text.</li>
     <li><a href="<%= secureDomainApp %>/curator.do?id=<%= (accessLogin.getId()) %>">Your curator page</a>: your public page on AntWeb (your uploads, images and page-text edits).</li>
     <li><a href="<%= secureDomainApp %>/viewLogin.do?id=<%= (accessLogin.getId()) %>">Your login information</a>: change your name, email address or password.</li>
-    <li><a href="<%= domainApp %>/curatorFiles.do">Images you uploaded for taxon page text</a>: the image files in your curator folder, for use in taxon page text.</li>
   </ul>
 </div>
 
