@@ -80,17 +80,42 @@ public class OutlierAnswerDb {
 
     /** The table exists in today's shape (key taxon_name, place). What every read asks. */
     public boolean usable() throws SQLException {
-        return tableExists();
+        return tableExists() && hasPlace();
     }
 
-    /** The table exists in the shape of part 1 (key code, no place column). */
+    /**
+     * The table exists in the shape of part 1 (2026-12-16: key code, no place column; no code used it, but its SQL
+     * file may have been run by hand). Reads take such a table as no answers: every proposal is open.
+     */
     public boolean oldShape() throws SQLException {
-        return false;
+        return tableExists() && !hasPlace();
     }
 
-    /** Creates the table when missing (only then: CREATE TABLE commits the caller's transaction), in taxon_name's collation. */
+    /** An old-shape table that holds rows: nothing converts it, an administrator must look (the page says so). */
+    public boolean oldShapeWithRows() throws SQLException {
+        if (!oldShape()) return false;
+        try (Statement stmt = connection.createStatement(); ResultSet r = stmt.executeQuery("select 1 from " + TABLE + " limit 1")) {
+            return r.next();
+        }
+    }
+
+    private boolean hasPlace() throws SQLException {
+        try (Statement stmt = connection.createStatement(); ResultSet r = stmt.executeQuery("select count(*) from information_schema.columns"
+                + " where table_schema = database() and table_name = '" + TABLE + "' and column_name = 'place'")) {
+            return r.next() && r.getInt(1) > 0;
+        }
+    }
+
+    /**
+     * Creates the table when missing (only then: CREATE TABLE commits the caller's transaction), in taxon_name's
+     * collation. A table in the old shape is dropped and made anew only when it is empty (as OutlierDb.ensureSchema
+     * does for the candidates); one that holds rows is left as it is, and save then stores nothing.
+     */
     public void ensureSchema() throws SQLException {
-        if (tableExists()) return;
+        if (tableExists()) {
+            if (hasPlace() || oldShapeWithRows()) return;
+            try (Statement stmt = connection.createStatement()) { stmt.executeUpdate("drop table " + TABLE); }
+        }
         String charset = null;
         String collation = null;
         try (Statement stmt = connection.createStatement()) {
@@ -120,11 +145,13 @@ public class OutlierAnswerDb {
      * Stores the answer for the species at the place, replacing an earlier one.
      * @param place the place as distribution_outlier.place has it (OutlierDb.placeKey)
      * @throws IllegalArgumentException when the answer is not one of the three; nothing is stored
+     * @throws SQLException also when the table has the old shape and holds rows (oldShapeWithRows); nothing is stored
      */
     public void save(String taxonName, String place, String answer, String note, int loginId) throws SQLException {
         if (!isAnswer(answer)) throw new IllegalArgumentException("not an answer: " + answer);
         if (taxonName == null || taxonName.isEmpty() || place == null || place.isEmpty()) throw new IllegalArgumentException("no place");
         ensureSchema();
+        if (oldShape()) throw new SQLException(TABLE + " has an old shape and holds rows: the answer was not saved");
         // the row alias (MySQL 8.0.19 and later), not VALUES(), which is deprecated in this place
         try (PreparedStatement stmt = connection.prepareStatement("insert into " + TABLE
                 + " (taxon_name, place, answer, note, login_id, answered) values (?, ?, ?, ?, ?, now()) as new"
@@ -141,7 +168,7 @@ public class OutlierAnswerDb {
 
     /** The last answer for the species at the place, or null. */
     public Answer get(String taxonName, String place) throws SQLException {
-        if (!tableExists()) return null;
+        if (!usable()) return null;
         try (PreparedStatement stmt = connection.prepareStatement(
                 "select taxon_name, place, answer, note, login_id, answered from " + TABLE + " where taxon_name = ? and place = ?")) {
             stmt.setString(1, taxonName);
@@ -155,7 +182,7 @@ public class OutlierAnswerDb {
 
     /** Deletes the answer of the species at the place (Reopen). Returns whether there was one. No table is made. */
     public boolean delete(String taxonName, String place) throws SQLException {
-        if (taxonName == null || place == null || !tableExists()) return false;
+        if (taxonName == null || place == null || !usable()) return false;
         try (PreparedStatement stmt = connection.prepareStatement("delete from " + TABLE + " where taxon_name = ? and place = ?")) {
             stmt.setString(1, taxonName);
             stmt.setString(2, place);
@@ -169,9 +196,9 @@ public class OutlierAnswerDb {
     /** The same before the first answer, when there is no answer table: every proposal is open (alias o). */
     public static final String ALL_OPEN_FROM = " from " + OutlierDb.TABLE + " o where 1 = 1";
 
-    /** OPEN_FROM, or ALL_OPEN_FROM while the answer table is missing. Reads only: a count creates no table. */
+    /** OPEN_FROM, or ALL_OPEN_FROM while the answer table is missing or has the old shape. Reads only: a count creates no table. */
     public String openFrom() throws SQLException {
-        return tableExists() ? OPEN_FROM : ALL_OPEN_FROM;
+        return usable() ? OPEN_FROM : ALL_OPEN_FROM;
     }
 
     private boolean ready() throws SQLException {

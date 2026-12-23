@@ -14,6 +14,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
 
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
+
 /**
  * The data of the curators' page "Possible distribution outliers" (possibleOutliers.do, curate/OutlierReviewAction;
  * Brian Fisher, proposal of 2026-12-11, https://claude.ai/artifact/W3xNigJ7QtYHFFfwE1NQ4F): the proposed outliers
@@ -47,10 +50,14 @@ import java.util.TreeSet;
  * Reopen (administrators, reopen): the answer is deleted, the place is open again, and for an answer "wrong" the red
  * flags that answer set (issue starting with ISSUE) are taken away; a flag with another reason stays.
  *
- * Reads create no table: while the answer table is missing every proposal is open. Docs: docs/data-model.md.
+ * Reads create no table: while the answer table is missing every proposal is open. The same while it has the shape
+ * of part 1 (OutlierAnswerDb.oldShape): an empty one is made anew at the first answer, one with rows is left alone
+ * (answer() refuses with OLD_SHAPE, reapplyWrong skips with one log line, the page says an administrator must look). Docs: docs/data-model.md.
  * Tests: test/.../home/OutlierReviewDbTest.java.
  */
 public class OutlierReviewDb {
+
+    private static final Log s_log = LogFactory.getLog(OutlierReviewDb.class);
 
     /**
      * A far record is listed from this distance to the species' other records on (km), while no administrator has
@@ -153,7 +160,7 @@ public class OutlierReviewDb {
     }
 
     private boolean answers() throws SQLException {
-        return LicenseUpdateDb.tableExists(connection, A);
+        return new OutlierAnswerDb(connection).usable();
     }
 
     /** The outliers were counted on this server (the table exists, with the place columns of 2026-12-17). Reads only. */
@@ -427,11 +434,16 @@ public class OutlierReviewDb {
 
     /**
      * After an upload of the group (0: every group): every answer "wrong" red-flags again the specimens of that species
-     * at that place, with the reason and the day of the answer. Nothing without the answer table (no table is made).
+     * at that place, with the reason and the day of the answer. Nothing without the answer table (no table is made);
+     * nothing, with one log line, while that table has the old shape and holds rows.
      * Returns how many were flagged. Called by SpecimenUpload.importSpecimens, which never lets it stop an upload.
      */
     public int reapplyWrong(int groupId) throws SQLException {
-        if (!LicenseUpdateDb.tableExists(connection, A)) return 0;
+        OutlierAnswerDb answers = new OutlierAnswerDb(connection);
+        if (!answers.usable()) {
+            if (answers.oldShapeWithRows()) s_log.warn("reapplyWrong() skipped: table " + A + " has an old shape and holds rows");
+            return 0;
+        }
         List<String[]> wrong = new ArrayList<>();
         try (PreparedStatement stmt = connection.prepareStatement("select taxon_name, place, answered from " + A + " where answer = ?")) {
             stmt.setString(1, OutlierAnswerDb.WRONG);
@@ -497,9 +509,12 @@ public class OutlierReviewDb {
                          int loginId, String loginName) throws SQLException {
         Result result = new Result();
         int group = isAdmin ? 0 : groupId;
-        if (!isAdmin && group <= 0) return result;
-        if (!OutlierAnswerDb.isAnswer(answer) || !isListed(taxonName, place, group)) return result;
-        new OutlierAnswerDb(connection).save(taxonName, place, answer, note, loginId);
+        if (!isAdmin && group <= 0) { result.refused = NOT_LISTED; return result; }
+        if (!OutlierAnswerDb.isAnswer(answer) || !isListed(taxonName, place, group)) { result.refused = NOT_LISTED; return result; }
+        OutlierAnswerDb answers = new OutlierAnswerDb(connection);
+        answers.ensureSchema();     // makes the table, or converts an empty one of the old shape
+        if (answers.oldShape()) { result.refused = OLD_SHAPE; return result; }
+        answers.save(taxonName, place, answer, note, loginId);
         result.saved = true;
         // every specimen of the species at the place, of every group (Brian, 2026-12-17)
         if (OutlierAnswerDb.WRONG.equals(answer)) result.flagged = flagWrong(taxonName, place, 0, issue(loginName, new Date()));

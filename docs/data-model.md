@@ -1341,7 +1341,11 @@ without the flag, so each upload sets it again for every answer `wrong` (`Specim
 unflagged. Reopen (administrators; `OutlierReviewDb.reopen`) deletes the answer and takes away the flags it set.
 Created by the application when the first answer is saved
 (`OutlierAnswerDb.ensureSchema`, called by `save` only; a read creates nothing, and while the table is missing every
-proposal is open); record and undo in `db/upgrade/9.6.0/2026-12-17-distribution-outlier-answer.sql`.
+proposal is open); record and undo in `db/upgrade/9.6.0/2026-12-17-distribution-outlier-answer.sql`. A table in the
+shape of 2026-12-16 (key `code`, no `place` column; no code used it, but its SQL file may have been run by hand) is
+dropped and made anew by `ensureSchema` only when it is empty; one that holds rows is left alone: reads take it as
+no answers, an answer is refused, the upload step skips with one log line, and the page says that an administrator
+must look (`OutlierAnswerDb.oldShapeWithRows`).
 
 **Read by.** `OutlierAnswerDb.get`, `open`, `openPlaces` and `openByGroup` (proposals whose species and place have no
 answer, or "not sure"); `OutlierReviewDb` (the answer of each row, and the choice open / answered / all on

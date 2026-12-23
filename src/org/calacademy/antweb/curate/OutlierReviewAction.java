@@ -167,6 +167,7 @@ public final class OutlierReviewAction extends AntwebAction {
                 html.append("<p class=\"aw-warn\" id=\"possible-outliers-flash\"><b>").append(Html.esc(flash.toString())).append("</b></p>");
             }
             html.append(HELP);
+            if (new OutlierAnswerDb(connection).oldShapeWithRows()) html.append(oldShapeHtml());
             if (groupId < 0) {
                 html.append("<div class=\"aw-card\" id=\"possible-outliers-report\"><p>Your login has no upload group, so there are no records to list.</p></div>");
             } else if (!db.ready()) {
@@ -317,6 +318,9 @@ public final class OutlierReviewAction extends AntwebAction {
 
     /** The sentence shown after an answer. */
     public static String resultSentence(OutlierReviewDb.Result result, String taxonName, String answer) {
+        if (result != null && !result.saved && OutlierReviewDb.OLD_SHAPE.equals(result.refused)) {
+            return "Nothing changed: the answers table on this server has an old shape. An administrator must look at it.";
+        }
         if (result == null || !result.saved) return "Nothing changed: that record is not on your list any more.";
         String species = OutlierCountsAction.speciesName(taxonName);
         if (OutlierAnswerDb.WRONG.equals(answer)) {
@@ -332,7 +336,8 @@ public final class OutlierReviewAction extends AntwebAction {
 
     /** Shown while the answers table has the shape of part 1 and holds rows (OutlierAnswerDb.oldShape). */
     public static String oldShapeHtml() {
-        return "";
+        return "<p class=\"aw-warn\" id=\"possible-outliers-old-answers\"><b>The answers table on this server has an old shape, so answers "
+            + "cannot be saved or shown here yet. An administrator must look at it.</b></p>";
     }
 
     /** The sentence of the shown limit (everyone reads it) and how many places wait below it. */

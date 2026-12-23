@@ -18,6 +18,8 @@
 -- none, so the table would get the server default, and the joins on the text columns (taxon_name, place) with
 -- distribution_outlier and taxon would then fail or be slow ("Illegal mix of collations"). Once the table exists
 -- the statement changes nothing (safe to run twice).
+-- A table made from this file as it was on 2026-12-16 (key code, no place column) is dropped and made anew by the
+-- application only when it is empty; one that holds rows is left alone and the page says an administrator must look.
 -- Undo: drop table distribution_outlier_answer;
 
 CREATE TABLE IF NOT EXISTS distribution_outlier_answer (
