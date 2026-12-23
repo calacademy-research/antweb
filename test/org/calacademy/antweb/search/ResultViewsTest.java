@@ -79,6 +79,49 @@ public class ResultViewsTest extends TestCase {
         assertEquals("Genus is <i>Mystrium</i> a b", SearchLinks.titleLine("Genus is <i>Mystrium</i>\n a   b"));
     }
 
+    /** The classic form sends its empty choices with every search: genus=none, subfamily=none (the first, blank option
+     *  of each list) and redFlagOption=exclude (the default). A search of specimen codes from that form read
+     *  "Searched: Genus is None · Subfamily is None · ... · Red flag is exclude", also in the page title (a tester,
+     *  23 Dec 2026). Only what the person set is said; the whole value is compared, so a genus is never mistaken. */
+    public void testTheFormsEmptyChoicesAreNotSaid() {
+        SearchParameters p = new SearchParameters();
+        p.setFamily("formicidae");
+        p.setFamilySearchType("equals");
+        p.setStatusSet("all");
+        p.setGenus("none");
+        p.setGenusSearchType("equals");
+        p.setSubfamily("none");
+        p.setSubfamilySearchType("equals");
+        p.setSpecimenCode("casent0172015");
+        p.setSpecimenCodeSearchType("equals");
+        p.setRedFlagOption("exclude");
+        assertEquals("Specimen code is casent0172015", AdvancedSearchAction.getSearchLine(p));
+        String title = new AdvancedSearchAction().getSearchTitle(p);
+        assertFalse(title, title.contains("None") || title.toLowerCase().contains("exclude") || title.toLowerCase().contains("redflag"));
+        assertTrue(title, title.contains("Specimen Code is Casent0172015"));
+        // whatever the case, and with spaces
+        p.setGenus(" None ");
+        p.setSubfamily("NONE");
+        assertEquals("Specimen code is casent0172015", AdvancedSearchAction.getSearchLine(p));
+        // a red flag choice that is not the default is said
+        p.setRedFlagOption("only");
+        assertEquals("Specimen code is casent0172015 · Red flag is only", AdvancedSearchAction.getSearchLine(p));
+        p.setRedFlagOption("include");
+        assertEquals("Specimen code is casent0172015 · Red flag is include", AdvancedSearchAction.getSearchLine(p));
+        // real names that begin or end like the empty choice are said as ever
+        p.setRedFlagOption(null);
+        p.setGenus("Nothomyrmecia");
+        p.setSubfamily("nonexistinae");
+        assertEquals("Genus is Nothomyrmecia · Subfamily is Nonexistinae · Specimen code is casent0172015", AdvancedSearchAction.getSearchLine(p));
+        assertTrue(AdvancedSearchAction.isEmptyChoice("genus", "none") && AdvancedSearchAction.isEmptyChoice("subfamily", "None"));
+        assertTrue(AdvancedSearchAction.isEmptyChoice("redFlagOption", "exclude"));
+        assertFalse(AdvancedSearchAction.isEmptyChoice("genus", "Nothomyrmecia") || AdvancedSearchAction.isEmptyChoice("species", "none")
+            || AdvancedSearchAction.isEmptyChoice("genus", "exclude") || AdvancedSearchAction.isEmptyChoice("redFlagOption", "only"));
+        // the query leaves the empty choice out whatever its case (it compared "none" exactly)
+        assertTrue(AdvancedSearch.isNoChoice("none") && AdvancedSearch.isNoChoice("None") && AdvancedSearch.isNoChoice(" NONE "));
+        assertFalse(AdvancedSearch.isNoChoice("Nothomyrmecia") || AdvancedSearch.isNoChoice("") || AdvancedSearch.isNoChoice(null));
+    }
+
     /** What was searched, in one line: the title's wording with a middle dot, without what every search has. */
     public void testSearchLine() {
         SearchParameters p = new SearchParameters();
