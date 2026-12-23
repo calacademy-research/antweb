@@ -7,7 +7,8 @@ Runs the real web/maps/sdk/drawMap.js under Node with a small stand-in for Leafl
     in the order of the legend; places of one species are drawn as before;
   - the segments are equal and start at the top; the marker paints them on the canvas with the white outline;
   - the popup of a split dot lists every species there with its colour, name and specimen link;
-  - the legend says "Split dots: species found at the same locality." only when the map has one;
+  - the legend says "Split dots: localities that species share." only when the map has one, and not where the
+    page's count line says it already ("One dot per locality, split where species share it.");
   - the small maps beside a page (under 300 px) and maps of one species draw no split dot.
 
 Run: python3 tests/unit/test_map_split_dots.py   (also in .github/workflows/tests.yaml; needs node)
@@ -131,10 +132,10 @@ def test_split_dot_popup_lists_every_species_there():
 
 def test_legend_line_only_with_a_split_dot():
     r = run()
-    line = "Split dots: species found at the same locality."
+    line = "Split dots: localities that species share."
     assert line in r["big"]["legend"], r["big"]["legend"]
     assert "Mystrium" in r["apart"]["legend"] and "Split dots" not in r["apart"]["legend"]
-    assert "Split dots: genera found at the same locality." in r["genus"]["legend"]
+    assert "Split dots: localities that genera share." in r["genus"]["legend"]
 
 
 NEW_SENTENCE = "One dot per locality, split where species share it."

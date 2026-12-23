@@ -375,7 +375,16 @@
     }).join("") + `</div>`;
   }
   // markers: the split dots drawn on this page (they are painted on a canvas, so a browser test finds them here)
-  global.antwebMapSplit = { placeKey, splitPlaces, pieSegments, drawPie, splitPopupHtml, markers: [] };
+  // The legend's line about split dots. The count line over the map of a search says it already ("One dot per
+  // locality, split where species share it.", Map.DOT_PER_LOCALITY; a reviewer on staging, 23 Dec 2026: the two lines
+  // contradicted each other): there the legend does not repeat it. A map without that line (a taxon's map, a map
+  // by genus) keeps the legend's line, in the same words.
+  function splitNote(byGenus, countLine) {
+    if (!byGenus && /split where species share it/.test(countLine || "")) return "";
+    return "Split dots: localities that " + (byGenus ? "genera" : "species") + " share.";
+  }
+
+  global.antwebMapSplit = { placeKey, splitPlaces, pieSegments, drawPie, splitPopupHtml, splitNote, markers: [] };
 
   function addLegend(bucket, legend, splitNote) {
     if (!bucket || !legend.length || !L.control) return;
@@ -437,8 +446,8 @@
       bucket.dots.push(marker);
       global.antwebMapSplit.markers.push(marker);
     }
-    addLegend(bucket, species.legend, split.shared.length
-      ? "Split dots: " + (byGenus ? "genera" : "species") + " found at the same locality." : "");
+    const summary = document.getElementById("map_summary");
+    addLegend(bucket, species.legend, split.shared.length ? splitNote(byGenus, summary && summary.textContent) : "");
     fitToDots(bucket);
   };
 

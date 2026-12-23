@@ -14,7 +14,7 @@ import java.util.Map;
  *   Specimens       463 specimens · 1–200 shown · 5 of these with images
  *   Species list    27 species (10 named, 16 morphospecies, 1 not identified) · 4,565 specimens · 13 with images · 10 with type specimens
  *   View images     13 species with images · 184 specimens with images      (one per species: ", one specimen each")
- *   Map             4 species: 2,078 specimens at 333 localities; 297 on the map, 36 without coordinates. One dot per species at each locality.
+ *   Map             4 species: 2,078 specimens at 333 localities; 297 on the map, 36 without coordinates. One dot per locality, split where species share it.
  *                   27 species: 4,565 specimens at 403 localities; 375 on the map, 28 without coordinates. One dot per locality: 27 species are too many to colour; ...
  *   Compare images  463 specimens · 21 workers with images
  *   Field guide     10 valid species of 27 names   Choose All names to see the others.   (All names: 27 species)
@@ -355,7 +355,7 @@ public final class ResultCounts {
     }
 
     /**
-     * Map: "3 names: 463 specimens at 106 localities. One dot per species at each locality." for a map of specimens;
+     * Map: "3 names: 463 specimens at 106 localities. One dot per locality, split where species share it." for a map of specimens;
      * for a map of localities (over 1,000 specimens, byLocality) the specimens and the localities are said once and
      * the line says why: "27 species: 4,565 specimens at 403 localities; 375 on the map, 28 without coordinates. One
      * dot per locality." (it was a second, yellow line: "4,565 specimens are more than 1,000, so the map shows one
@@ -389,13 +389,13 @@ public final class ResultCounts {
         return line + " One dot per locality" + (why == null || why.trim().isEmpty() ? "." : ": " + why.trim());
     }
 
-    /** What the dots of a map of specimens are. */
-    static final String DOT_PER_SPECIES = "One dot per species at each locality.";
+    /** What the dots of a map of specimens are (the one place of the words: Map.DOT_PER_LOCALITY). */
+    static final String DOT_PER_SPECIES = org.calacademy.antweb.Map.DOT_PER_LOCALITY;
 
     /**
      * A map of more than 1,000 specimens that colours its species (MapMode.Mode.COLOURED; Brian Fisher, 22 Dec 2026):
      * it reads like the small map's line with the localities of a big one: "4 names: 2,078 specimens at 333
-     * localities; 297 on the map, 36 without coordinates. One dot per species at each locality." localities: the
+     * localities; 297 on the map, 36 without coordinates. One dot per locality, split where species share it." localities: the
      * localities of the specimens; onMap: those with coordinates (none: "None of these N specimens has coordinates.").
      */
     public static String mapColoured(int names, boolean ticked, int specimens, int localities, int onMap) {

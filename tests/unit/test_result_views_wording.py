@@ -49,7 +49,7 @@ def test_3_the_ticked_notice_leads_back_with_show_all_species():
 def test_4_the_map_says_localities():
     java = read("src", "org", "calacademy", "antweb", "Map.java")
     assert '%s on the map' not in java and "drawn once at each place" not in java
-    assert "One dot per species at each locality." in java
+    assert "One dot per locality, split where species share it." in java
     js = read("web", "maps", "sdk", "drawMap.js")
     assert '"locality" : "localities"' in js and '"site" : "sites"' not in js
 

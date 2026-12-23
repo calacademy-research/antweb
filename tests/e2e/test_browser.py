@@ -1910,7 +1910,7 @@ def test_map_of_few_species_is_coloured_whatever_the_specimens(desktop):
     try:
         line = page.locator("#map_summary").inner_text().strip()
         m = re.fullmatch(r"4 (?:names|species): ([\d,]+) specimens at [\d,]+ localities; [\d,]+ on the map"
-                         r"(?:, [\d,]+ without coordinates)?\. One dot per species at each locality\.", line)
+                         r"(?:, [\d,]+ without coordinates)?\. One dot per locality, split where species share it\.", line)
         assert m, line
         assert int(m.group(1).replace(",", "")) > 1000, "this search no longer has over 1,000 specimens: " + line
         page.wait_for_selector(".antweb_map_legend", timeout=30000)
@@ -3996,13 +3996,15 @@ def test_map_species_sharing_a_locality_get_a_split_dot(desktop):
     """On the map of four Mystrium names the commonest species lay completely under another's dots wherever both
     were found: three colours on the map, four in the legend. A locality that species share is one split dot (painted
     on the map's canvas: the script lists them in antwebMapSplit.markers), its popup lists every species there, and
-    the legend says what a split dot is."""
+    the count line says what a split dot is; the legend does not say it a second time (a reviewer, 23 Dec 2026: the
+    count line said "one dot per species at each locality" directly above the legend's line about split dots)."""
     page = _open_settled(desktop, FOUR_MYSTRIUM + "&output=mapSpecimen")
     try:
         page.wait_for_selector(".antweb_map_legend", timeout=30000)
         assert page.locator(".antweb_map_legend > div:not(.antweb_map_legend_split)").count() == 4
-        note = page.locator(".antweb_map_legend .antweb_map_legend_split")
-        assert note.count() == 1 and note.inner_text().strip() == "Split dots: species found at the same locality."
+        line = page.locator("#map_summary").inner_text().strip()
+        assert line.endswith("One dot per locality, split where species share it."), line
+        assert page.locator(".antweb_map_legend .antweb_map_legend_split").count() == 0, "the legend repeats the count line"
         colours = page.evaluate("() => antwebMapSplit.markers.map(m => m.options.splitColours.length)")
         assert colours and min(colours) >= 2, "no split dot on a map whose species share localities: %s" % colours[:5]
         # painted as segments, not as a plain dot: the marker draws itself on the map's canvas

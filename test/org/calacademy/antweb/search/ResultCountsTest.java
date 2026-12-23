@@ -98,9 +98,9 @@ public class ResultCountsTest extends TestCase {
      *  (Brian Fisher, 22 Dec 2026: four species, 2,078 specimens, all dots red and no legend). */
     public void testMapOfManySpecimens() {
         // coloured: it reads like the small map, with the localities of a big one
-        assertEquals("4 names: 2,078 specimens at 333 localities; 297 on the map, 36 without coordinates. One dot per species at each locality.",
+        assertEquals("4 names: 2,078 specimens at 333 localities; 297 on the map, 36 without coordinates. One dot per locality, split where species share it.",
             ResultCounts.mapColoured(4, true, 2078, 333, 297));
-        assertEquals("4 species: 2,078 specimens at 333 localities; 333 on the map. One dot per species at each locality.",
+        assertEquals("4 species: 2,078 specimens at 333 localities; 333 on the map. One dot per locality, split where species share it.",
             ResultCounts.mapColoured(4, false, 2078, 333, 333));
         assertEquals("None of these 2,078 specimens has coordinates.", ResultCounts.mapColoured(4, false, 2078, 333, 0));
         // not coloured: the line says why, and what to do
@@ -121,27 +121,27 @@ public class ResultCountsTest extends TestCase {
         assertEquals("1 name: 1,200 specimens at 90 localities; 90 on the map. One dot per locality.",
             ResultCounts.map(1, true, 1200, 90, 90, 90, true, null));
         // the reason never stands on a map of specimens or on one without a point
-        assertEquals("3 names: 463 specimens at 106 localities. One dot per species at each locality.",
+        assertEquals("3 names: 463 specimens at 106 localities. One dot per locality, split where species share it.",
             ResultCounts.map(3, true, 463, 0, 106, 106, false, "x"));
         assertEquals("None of these 12 specimens has coordinates.", ResultCounts.map(2, false, 12, 3, 0, 0, true, "x"));
     }
 
     /** Map: specimens and localities said once; a map of localities says why it is one dot per locality. */
     public void testMap() {
-        assertEquals("3 names: 463 specimens at 106 localities. One dot per species at each locality.",
+        assertEquals("3 names: 463 specimens at 106 localities. One dot per locality, split where species share it.",
             ResultCounts.map(3, true, 463, 0, 106, 106, false));
         assertEquals("27 species: 4,565 specimens at 403 localities; 375 on the map, 28 without coordinates. One dot per locality.",
             ResultCounts.map(27, false, 4565, 403, 375, 375, true));
         assertEquals("1 name: 1,200 specimens at 90 localities; 90 on the map. One dot per locality.",
             ResultCounts.map(1, true, 1200, 90, 90, 90, true));
-        assertEquals("1 species: 1 specimen at 1 locality. One dot per species at each locality.",
+        assertEquals("1 species: 1 specimen at 1 locality. One dot per locality, split where species share it.",
             ResultCounts.map(1, false, 1, 0, 1, 1, false));
         // the map's cap
         String cut = ResultCounts.map(300, false, 90000, 9500, 8000, 9000, true);
         assertEquals("300 species: 90,000 specimens at 9,500 localities; the map shows 8,000 of the 9,000 localities with coordinates"
             + " (the first 8,000 by species name; narrow the search to see the others). One dot per locality.", cut);
         // nothing counted as a species (specimens not identified to genus): no lead
-        assertEquals("12 specimens at 3 localities. One dot per species at each locality.", ResultCounts.map(0, false, 12, 0, 3, 3, false));
+        assertEquals("12 specimens at 3 localities. One dot per locality, split where species share it.", ResultCounts.map(0, false, 12, 0, 3, 3, false));
         // no coordinates
         assertEquals("None of these 12 specimens has coordinates.", ResultCounts.map(2, false, 12, 0, 0, 0, false));
         assertEquals("The 1 specimen of this search has no coordinates.", ResultCounts.map(1, false, 1, 0, 0, 0, false));
