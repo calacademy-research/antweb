@@ -136,6 +136,66 @@ class Tasks(unittest.TestCase):
         for path in ("/login.do", "/logout.do", "/feedback.do", "/curate.do", "/upload.do", "/util.do?action=x", "/editGeolocale.do"):
             self.assertIsNotNone(sr.may_send("GET", "https://www.antweb.org" + path, site), path)
 
+    def test_public_files_under_web_are_loaded(self):
+        # first real run, 2026-12-23: a curator's uploaded picture on the genus page was stopped as a "curator page"
+        site = {"www.antweb.org"}
+        for path in ("/web/curator/67/Mystrium11-L.jpg", "/web/curator/67/style.css", "/common/admin_style.css",
+                     "/web/curator/1/a.PNG", "/web/upload/x.js", "/fonts/login.woff2"):
+            self.assertIsNone(sr.may_send("GET", "https://www.antweb.org" + path, site), path)
+            self.assertIsNotNone(sr.may_send("POST", "https://www.antweb.org" + path, site), path)
+        for path in ("/curate.do", "/web/curator/67/", "/login.do?target=x.jpg", "/upload.do", "/curatorFiles.do", "/adminAlert.do"):
+            self.assertIsNotNone(sr.may_send("GET", "https://www.antweb.org" + path, site), path)
+
+    def test_map_hosts_are_named_and_allowed(self):
+        pre = open(os.path.join(ROOT, "web/maps/googleMapPreInclude.jsp"), encoding="utf-8").read()
+        draw = open(os.path.join(ROOT, "web/maps/sdk/drawMap.js"), encoding="utf-8").read()
+        import re
+        hosts = set(re.findall(r"https://(?:\{s\}\.)?([a-z0-9.-]+)/", pre + draw))
+        for h in hosts:
+            self.assertTrue(any(h == m or h.endswith("." + m) for m in sr.MAP_HOSTS), h + " is not in MAP_HOSTS")
+            self.assertIsNone(sr.may_send("GET", "https://%s/x.png" % h, {"www.antweb.org"}))
+        self.assertTrue(hosts)
+
+    def test_a_map_is_waited_for_before_its_picture(self):
+        for k in ("genus", "species", "specimen", "search_map", "map_four_names", "big_map"):
+            self.assertIn(k, sr.MAP_KEYS)
+        self.assertIn("leaflet-tile-loaded", sr.MAP_DRAWN_JS)
+        self.assertIn("canvas", sr.MAP_DRAWN_JS)
+        self.assertIn("MAP NOT DRAWN", SRC)
+        steps = dict((k, st) for k, _, st in sr.TASKS)["task_genus_map"]
+        self.assertEqual([s["do"] for s in steps], ["goto", "wait_map", "scroll_to", "click", "wait_map"])
+
+    def test_the_picture_of_a_step_comes_after_its_waits(self):
+        g = sr.groups([{"do": "goto", "path": "/"}, {"do": "wait_map"}, {"do": "wait_for", "ms": 5}, {"do": "click", "sel": "#a"}])
+        self.assertEqual([(s["do"], [w["do"] for w in ws]) for s, ws in g], [("goto", ["wait_map", "wait_for"]), ("click", [])])
+
+    def test_a_missing_control_is_a_note_when_optional_or_before_the_release(self):
+        self.assertTrue(sr.missing_is_a_note({"do": "click", "sel": "#x", "optional": True}, "after"))
+        self.assertTrue(sr.missing_is_a_note({"do": "click", "sel": "#x"}, "before"))
+        self.assertFalse(sr.missing_is_a_note({"do": "click", "sel": "#x"}, "after"))
+        show = dict((k, st) for k, _, st in sr.TASKS)["task_view_images_show"]
+        self.assertTrue(all(s.get("optional") for s in show if s["do"] == "click"))
+        self.assertIn("CONTROL NOT PRESENT", SRC)
+        # notes alone leave the run green: only failures set the exit code
+        self.assertIn("return 1 if s.failed else 0", SRC)
+        self.assertNotIn("self.failed.append", SRC.split("if missing_is_a_note(step, self.a.label):", 1)[1].split("else:", 1)[0])
+        with self.assertRaises(ValueError):
+            sr.check_step({"do": "click", "sel": "#x", "optional": "yes"})
+
+    def test_no_step_clicks_a_pick_list_open(self):
+        # a native list opens outside the page and the picture hung (first real run): its choices are listed instead
+        for key, _, steps in sr.TASKS:
+            for s in steps:
+                self.assertFalse(s["do"] == "click" and "select" in s.get("sel", ""), key)
+        adm1 = dict((k, st) for k, _, st in sr.TASKS)["task_country_adm1"]
+        self.assertEqual([s["do"] for s in adm1], ["goto", "select", "list_options"])
+
+    def test_a_search_on_its_way_is_waited_for_and_the_tunnel_is_named_as_the_site(self):
+        self.assertIn('getattr(pg, "_going", False)', SRC)
+        self.assertIn("context was destroyed", SRC)
+        self.assertIn('headers["Host"] = urlsplit(self.base).netloc', SRC)
+        self.assertIn("parts.netloc == urlsplit(origin).netloc", SRC)
+
     def test_extra_takes_addresses_and_steps(self):
         pages, tasks = sr.parse_extra('["/about.do", [{"do": "goto", "path": "/filters.do"}, {"do": "click", "sel": "#af_submit"}],'
                                       ' {"key": "adm1", "steps": [{"do": "goto", "path": "/adm1.do?name=Diana"}]}]')
