@@ -304,14 +304,15 @@ Examples of species with images that don't have h1 images:
                     }
                   }               
                   
-				 if (!isSpecimen) { %>
-						<span id="next_in_taxon"><%= thisChild.getTaxonSet().getNextSubtaxon(1) %></span>
-			  <% }
-                 // A name: the Images column's numbers (ant images, in AntWeb and of the place; 2026-10-27).
-                 // A specimen: its images of the ant + label images (ImageCounts, 2026-10-27).
-                 String imageCountStr = isSpecimen ? org.calacademy.antweb.ImageCounts.text(thisChild.getImages()) : org.calacademy.antweb.ImagesAnywhere.childImages(thisChild, overview);
-                 // was: thisChild.getTaxonSet().getImageCountStr()%>   
-            <span style="float:right; text-align:right;"><%= imageCountStr %></span>
+				 if (!isSpecimen) {
+                 // A name: its row of the page's list (specimens, species or genera of the place) and its images of the
+                 // ant in all AntWeb, each saying what it counts: "1 specimen here · 70 images in AntWeb" (2026-12-22;
+                 // was "1 Specimen" and "70 Images", two scopes unlabelled). ImagesAnywhere.tileCounts, no query. %>
+            <span class="tile_counts" title="<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.ImagesAnywhere.tileCountsText(thisChild, overview)) %>"><%= org.calacademy.antweb.ImagesAnywhere.tileCounts(thisChild, overview) %></span>
+			  <% } else {
+                 // A specimen: its images of the ant + label images (ImageCounts, 2026-10-27). %>
+            <span style="float:right; text-align:right;"><%= org.calacademy.antweb.ImageCounts.text(thisChild.getImages()) %></span>
+			  <% } %>
 
         </div>
 

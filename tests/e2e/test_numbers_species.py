@@ -2,7 +2,7 @@
 
 description.do of a species shows, under "Specimen Habitat Summary", up to 10 entries each of:
 
-  row 50  "N times found in <habitat>"
+  row 50  "found N times in <habitat>" ("found once in"; until 2026-12-22 "N times found in")
   row 51  "N times <microhabitat>"
   row 52  "N times <method>"
 
@@ -37,9 +37,10 @@ MAX_SPECIMENS = int(os.environ.get("ANTWEB_SAMPLE_MAX_RECORDS", "1500"))
 SHOWN = 10
 
 KINDS = (
-    ("habitat", "Found most commonly in these habitats: ", r"(\d+) times? found in ", "habitat"),
-    ("microhabitat", "Found most commonly in these microhabitats: ", r"(\d+) times? ", "microhabitat"),
-    ("method", "Collected most commonly using these methods: ", r"(\d+) times? ", "samplingMethod"),
+    # since 2026-12-22 "found once in", "found 12 times in", "1 time"; before, "12 times found in", "1 times"
+    ("habitat", "Found most commonly in these habitats: ", r"(?:found (once|[\d,]+ times) in |(\d+) times found in )", "habitat"),
+    ("microhabitat", "Found most commonly in these microhabitats: ", r"([\d,]+) times? ", "microhabitat"),
+    ("method", "Collected most commonly using these methods: ", r"([\d,]+) times? ", "samplingMethod"),
 )
 
 
@@ -59,10 +60,14 @@ def summaries(html):
         text = ns.text_of(m.group(1)).strip()
         more = text.endswith(", ...")
         body = text[:-5] if more else text.rstrip(". ").rstrip(".")
+        groups = re.compile(count_re).groups
         parts = re.split(r"(?:^|, )" + count_re, body)
-        # parts: ['', count1, desc1, count2, desc2, ...]
-        counts = [ns.n(c) for c in parts[1::2]]
-        descs = [d.strip() for d in parts[2::2]]
+        # parts: ['', count1 (one of `groups` alternatives, the others None), desc1, count2, desc2, ...]
+        counts, descs = [], []
+        for i in range(1, len(parts), groups + 1):
+            c = next(g for g in parts[i:i + groups] if g is not None)
+            counts.append(1 if c == "once" else ns.n(c.replace(" times", "")))
+            descs.append(parts[i + groups].strip())
         out[kind] = (counts, descs, more)
     return out
 

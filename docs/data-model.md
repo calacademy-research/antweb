@@ -1337,7 +1337,10 @@ right away what works). One row an answer.
 **Key.** `id` (auto).
 
 **Key columns.** `created`, `verdict` (`yes` or `no`: was the page useful), `comment` (up to 2000 characters, may be
-empty), `email` (for a reply, may be empty), `page` (the path of the page, no query), `login_id` (0 when not signed in).
+empty), `email` (for a reply, may be empty), `page` (the path of the page, no query; for a search with its view,
+"/advancedSearch.do (Compare images)"; since 2026-12-23 for a taxon page with rank, name and tab,
+"/description.do (species: Mystrium rogeri, tab Images)", and for a specimen page with its code,
+"/specimen.do (CASENT0172015)": `Feedback.pageText`, fixed patterns only), `login_id` (0 when not signed in).
 
 **Written by.** `FeedbackAction` (POST `/feedback.do`, after the human check, at most 10 an hour per network) through
 `Feedback.save`. Created by the application (`Feedback.ensureSchema`); record and undo in

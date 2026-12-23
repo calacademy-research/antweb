@@ -128,7 +128,7 @@ Login Manager, click a login. The page has plain sections, each with a one-line 
 - **Server Status**: what the server is doing now: database connections, the running job and the last finished job (each linked to its page under **Uploads and data jobs**), whether an image upload is in progress, the switch that pauses uploads ("down time") and the pages being served. Restarts and deploys wait automatically while an upload or data job runs. It links Database Status (connection pools) and Restart Status (whether the application has asked for a restart).
 - **Technical page**: see below.
 - **Site Warning**: the banner shown at the top of every page (for example before maintenance). Type the text in the box and click **Save**; **Clear the warning** removes it. Simple formatting (bold, colour, line breaks, links) is kept; anything else, such as scripts, is removed.
-- **Restart server now**: asks for a restart of the AntWeb application. It happens within 5 minutes (never during an upload), and the site shows an error page for 2 to 4 minutes while it starts again. You are asked to confirm first. The link appears only when the server has been up for at least 10 minutes.
+- **Restart server now** (always the last item, under a line of its own, the one item that is not in alphabetical order, so that it is not clicked by mistake between two ordinary links; 23 Dec 2026): asks for a restart of the AntWeb application. It happens within 5 minutes (never during an upload), and the site shows an error page for 2 to 4 minutes while it starts again. You are asked to confirm first. The link appears only when the server has been up for at least 10 minutes.
 
 ### Reports
 

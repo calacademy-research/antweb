@@ -1,0 +1,235 @@
+"""The Curate page's lists of links are in alphabetical order within each section.
+
+Brian Fisher (administrator), 22 Dec 2026: he could not find "Feedback" among the Reports of the Curate page,
+because the lists were in no order: "should we alphabetize each section? then I would have found it".
+
+Each section is a card (a heading with its own <ul class="aw-links">) in web/curate/curate-body.jsp or
+web/curate/curatorLinks.jsp. Within a section the top-level items are ordered by the visible text of their link
+(for an item without a link, such as the Site Warning form, by its bold label), ignoring case and a leading "The ".
+The order is checked in the source, over all items whatever condition is around them, so what any one kind of
+user sees is in order too. No link may be lost: the addresses are those of the files at commit 54d8e538.
+
+One deliberate exception (Brian Fisher, 23 Dec 2026): "Restart server now" is the LAST item of "Administrator
+functions", set apart from the alphabetical list: a restart control between two ordinary links invites a slip.
+The rest of that section stays alphabetical.
+"""
+import os
+import re
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+FILES = ("web/curate/curate-body.jsp", "web/curate/curatorLinks.jsp")
+
+# Sections whose order carries meaning (numbered steps, a workflow) are named here by the card's id and are not
+# checked. There is none: the numbered notes of the upload form are an <ol> without links of their own, not a
+# list of links.
+DELIBERATE_SEQUENCES = ()
+
+# The one item that is not in its alphabetical place: by the card's id, the label that goes last in that card
+# (Brian Fisher, 23 Dec 2026). Every other item of the card, and every other card, is alphabetical.
+LAST_BY_DESIGN = {"curate-admin-functions": "Restart server now"}
+
+# The cards with a list of links, in the order of the page.
+SECTIONS = {
+    "web/curate/curate-body.jsp": ["curate-image-upload", "curate-uploads", "curate-names", "curate-readonly",
+                                   "curate-account"],
+    "web/curate/curatorLinks.jsp": ["curate-manager-tools", "curate-admin-functions", "curate-reports"],
+}
+
+# Every href of the two files as they were at commit 54d8e538 (git show 54d8e538:<file>), sorted.
+HREFS_BEFORE = {
+    "web/curate/curate-body.jsp": [  # 17
+        '<%= AntwebProps.getDomainApp() %>/imageUploader.do',
+        '<%= AntwebProps.getDomainApp() %>/specimenListLookup.do',
+        '<%= AntwebProps.getDomainApp() %>/validateSpeciesList.do',
+        '<%= domainApp %>/countCheck.do',
+        '<%= domainApp %>/curatorFiles.do',
+        '<%= domainApp %>/distributionOutliers.do',
+        '<%= domainApp %>/documentation.do',
+        '<%= domainApp %>/genusConceptRules.do',
+        '<%= domainApp %>/jobStatus.do',
+        '<%= domainApp %>/jobStatus.do',
+        '<%= domainApp %>/listImageUploads.do?groupId=<%= accessGroup.getId() %>',
+        '<%= domainApp %>/listSpecimenUploads.do?groupId=<%= accessGroup.getId() %>',
+        '<%= domainApp %>/nameUpdates.do',
+        '<%= domainApp %>/query.do?name=worldantsUploads',
+        '<%= domainApp %>/redFlags.do',
+        '<%= secureDomainApp %>/curator.do?id=<%= (accessLogin.getId()) %>',
+        '<%= secureDomainApp %>/viewLogin.do?id=<%= (accessLogin.getId()) %>',
+    ],
+    "web/curate/curatorLinks.jsp": [  # 30
+        '<%= domainApp %>/addUploader.do',
+        '<%= domainApp %>/adminAlert.do',
+        '<%= domainApp %>/apiKeys.do',
+        '<%= domainApp %>/artists.do',
+        '<%= domainApp %>/bioregionMapMgr.do',
+        '<%= domainApp %>/dailyUpdate.do',
+        '<%= domainApp %>/dataExtract.do',
+        '<%= domainApp %>/feedback.do',
+        '<%= domainApp %>/geolocaleMgr.do',
+        '<%= domainApp %>/introducedMapMgr.do',
+        '<%= domainApp %>/list.do?action=casentDAnomalies',
+        '<%= domainApp %>/list.do?action=codesHeldElsewhere',
+        '<%= domainApp %>/logMgr.do?action=list',
+        '<%= domainApp %>/manageMuseum.do',
+        '<%= domainApp %>/orphanedImages.do',
+        '<%= domainApp %>/projectMgr.do',
+        '<%= domainApp %>/query.do',
+        '<%= domainApp %>/query.do?action=checkIntegrity',
+        '<%= domainApp %>/query.do?action=events',
+        '<%= domainApp %>/query.do?action=homonyms',
+        '<%= domainApp %>/query.do?action=taxaOutsideOfNativeBioregion',
+        '<%= domainApp %>/recentDescEdits.do?action=recentDescEdits',
+        '<%= domainApp %>/serverStatus.do',
+        '<%= domainApp %>/statistics.do',
+        '<%= domainApp %>/taxonomicPage.do?rank=species&project=worldants&isImaged=false',
+        '<%= domainApp %>/technical.do',
+        '<%= domainApp %>/toolUse.do',
+        '<%= domainApp %>/utilData.do?action=setIsRestart&param=true',
+        '<%= domainApp %>/viewGroups.do',
+        '<%= domainApp %>/viewLogins.do',
+    ],
+}
+LINKS_BEFORE = 47
+
+
+def _code(path):
+    with open(os.path.join(ROOT, *path.split("/")), encoding="utf-8") as f:
+        return re.sub(r"<%--.*?--%>|<!--.*?-->", "", f.read(), flags=re.S)
+
+
+def _hrefs(text):
+    return sorted(re.findall(r'href="((?:<%=.*?%>|[^"])*)"', text))
+
+
+def _top_level_items(ul):
+    """The <li> blocks directly in this list (the text after its <ul ...> tag); items of a nested list stay
+    inside their parent item."""
+    items, depth, start = [], 0, None
+    for m in re.finditer(r"<(/?)(ul|ol|li)\b[^>]*>", ul):
+        closing, tag = m.group(1), m.group(2)
+        if tag == "li":
+            if not closing and depth == 0:
+                start = m.end()
+            elif closing and depth == 0 and start is not None:
+                items.append(ul[start:m.start()])
+                start = None
+        elif not closing:
+            depth += 1
+        else:
+            if depth == 0:
+                break
+            depth -= 1
+    return items
+
+
+def _label(item):
+    """The visible text an item is found by: its first link's text, else its bold label; None for a plain note."""
+    own = re.sub(r"<%.*?%>", "", re.split(r"<(?:ul|ol)\b", item, maxsplit=1)[0], flags=re.S)
+    m = re.search(r"<a\b[^>]*>(.*?)</a>", own, flags=re.S) or re.search(r"<b>(.*?)</b>", own, flags=re.S)
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", m.group(1))).strip() if m else None
+
+
+def sort_key(label):
+    return re.sub(r"^the\s+", "", label.casefold())
+
+
+def sections():
+    """[(file, card id, heading, [labels])] for every card of the Curate page with a list of links."""
+    out = []
+    for path in FILES:
+        text = _code(path)
+        for part in re.split(r'(?=<div class="aw-card)', text)[1:]:
+            ul = re.search(r'<ul class="aw-links">', part)
+            if not ul:
+                continue
+            card = re.search(r'id="([^"]+)"', part).group(1)
+            heading = re.sub(r"<span.*?</span>|<[^>]+>", "", re.search(r"<h2>(.*?)</h2>", part, flags=re.S).group(1))
+            labels = [x for x in (_label(i) for i in _top_level_items(part[ul.end():])) if x]
+            out.append((path, card, heading.strip(), labels))
+    return out
+
+
+def expected_order(card, labels):
+    """The order a card's labels should be in: alphabetical, with the card's one deliberate last item (if it has
+    one, LAST_BY_DESIGN) taken out of the alphabet and put at the end."""
+    last = LAST_BY_DESIGN.get(card)
+    rest = sorted((x for x in labels if x != last), key=sort_key)
+    return rest + [x for x in labels if x == last]
+
+
+def test_the_sections_are_the_ones_listed_here():
+    found = {}
+    for path, card, _heading, labels in sections():
+        found.setdefault(path, []).append(card)
+        assert labels, card + " has no links"
+    assert found == SECTIONS, found
+    for card in DELIBERATE_SEQUENCES:
+        assert any(card in cards for cards in SECTIONS.values()), card + " is not a section of the Curate page"
+    print("ok   test_the_sections_are_the_ones_listed_here")
+
+
+def test_each_section_is_in_alphabetical_order():
+    wrong = []
+    for _path, card, heading, labels in sections():
+        if card in DELIBERATE_SEQUENCES:
+            continue
+        want = expected_order(card, labels)
+        if labels != want:
+            wrong.append("%s (%s):\n   is     %s\n   should %s" % (heading, card, " | ".join(labels), " | ".join(want)))
+    assert not wrong, "not in alphabetical order:\n" + "\n".join(wrong)
+    print("ok   test_each_section_is_in_alphabetical_order")
+
+
+def test_the_reports_list_feedback_between_daily_update_and_homonym_report():
+    reports = [labels for _p, card, _h, labels in sections() if card == "curate-reports"][0]
+    i = reports.index("Feedback")
+    assert reports[i - 1] == "Daily update" and reports[i + 1] == "Homonym Report", reports
+    print("ok   test_the_reports_list_feedback_between_daily_update_and_homonym_report")
+
+
+def test_restart_server_now_is_last_in_administrator_functions_and_the_only_exception():
+    assert LAST_BY_DESIGN == {"curate-admin-functions": "Restart server now"}, LAST_BY_DESIGN
+    admin = [labels for _p, card, _h, labels in sections() if card == "curate-admin-functions"][0]
+    assert admin.count("Restart server now") == 1, admin
+    assert admin[-1] == "Restart server now", "Restart server now is not last: " + " | ".join(admin)
+    assert admin[:-1] == sorted(admin[:-1], key=sort_key), "the rest is not alphabetical: " + " | ".join(admin)
+    assert admin[:-1] == ["AntWeb Statistics", "Server Status", "Site Warning", "Technical page"], admin
+    # set apart: the item says why it is not in its alphabetical place
+    text = _code("web/curate/curatorLinks.jsp")
+    item = re.search(r'<li id="curate-restart"[^>]*>.*?</li>', text, flags=re.S)
+    assert item and "Restart server now" in item.group(0), "the restart item has no id curate-restart"
+    assert "border-top" in item.group(0), "the restart item is not set apart by a line"
+    # the rule holds its own: any other item out of order fails, and so does Restart anywhere but last
+    assert expected_order("curate-admin-functions", ["B", "Restart server now", "A"]) == ["A", "B", "Restart server now"]
+    assert expected_order("curate-reports", ["B", "Restart server now", "A"]) == ["A", "B", "Restart server now"]
+    assert expected_order("curate-reports", ["Tool use", "Restart server now"]) == ["Restart server now", "Tool use"]
+    print("ok   test_restart_server_now_is_last_in_administrator_functions_and_the_only_exception")
+
+
+def test_no_link_was_lost():
+    total = 0
+    for path in FILES:
+        now = _hrefs(_code(path))
+        before = HREFS_BEFORE[path]
+        assert now == before, "%s: lost %s, new %s" % (path, sorted(set(before) - set(now)), sorted(set(now) - set(before)))
+        total += len(now)
+    assert total == LINKS_BEFORE, total
+    print("ok   test_no_link_was_lost")
+
+
+def test_the_sort_key_ignores_case_and_a_leading_the():
+    assert sorted(["Upload groups", "API keys", "The Daily update", "Add an uploader", "Admin Alert Manager"],
+                  key=sort_key) == ["Add an uploader", "Admin Alert Manager", "API keys", "The Daily update",
+                                    "Upload groups"]
+    assert _top_level_items("<li>a<ul><li>x</li></ul></li><li>b</li></ul><li>not in the list</li>") == \
+        ["a<ul><li>x</li></ul>", "b"]
+    print("ok   test_the_sort_key_ignores_case_and_a_leading_the")
+
+
+if __name__ == "__main__":
+    test_the_sections_are_the_ones_listed_here()
+    test_no_link_was_lost()
+    test_the_sort_key_ignores_case_and_a_leading_the()
+    test_each_section_is_in_alphabetical_order()
+    test_restart_server_now_is_last_in_administrator_functions_and_the_only_exception()
+    test_the_reports_list_feedback_between_daily_update_and_homonym_report()

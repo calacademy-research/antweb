@@ -54,6 +54,7 @@ tests = [
   "test_actions.py",
   "test_api.py",
   "test_browser.py",
+  "test_browser_next_batch.py",        # anonymous, read-only: the specimen page's link back to the search (2026-12-22)
   "test_search_code_lists.py",
   "test_search_name_lists.py",
   "test_compare_images.py",
@@ -588,6 +589,7 @@ paths = [
   "web/specimenImages*",
   "web/specimenReport*",
   "web/common/taxonTitle.jsp",
+  "web/common/backToSearch.*",
   "web/common/pageToolLinks.jsp",
   "web/common/viewInAntCat.jsp",
   "tests/e2e/public_pages.py",
@@ -601,6 +603,7 @@ tests = [
   "test_upload_report_links.py",
   "test_specimen_name_history.py",     # added by #212
   "test_specimen_page_image.py",       # the image beside a specimen page's details (2026-12-10)
+  "test_browser_next_batch.py",        # in a browser: the specimen page's link back to the search (2026-12-22)
   "test_genus_indet_places.py",        # genus pages: indet line, not-recorded notice; genus rows of indet specimens (2026-10-29)
 ]
 

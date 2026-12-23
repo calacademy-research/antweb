@@ -204,9 +204,25 @@ def test_curate_page_layout_as_admin():
     cards = _cards(page)
     for card in ("curate-uploads", "curate-names", "curate-account") + tuple(ADMIN_CARDS):
         assert card in cards, f"{card} missing: {cards}"
-    # The Daily update page: first line of the admins' Reports (2026-11-11: it had no link on this page), and it opens.
+    # The Daily update page: a line of the admins' Reports (2026-11-11: it had no link on this page), and it opens.
+    # The Reports are in alphabetical order (Brian Fisher, 2026-12-22: Feedback could not be found), so the line
+    # comes after the Curator activity log and before Feedback.
     reports = r.text.split('id="curate-reports"', 1)[1].split("</div>", 1)[0]
-    assert re.match(r'<a href="[^"]*/dailyUpdate\.do">Daily update</a>', reports.split("<li>", 2)[1]), reports[:300]
+    assert re.search(r'<li><a href="[^"]*/dailyUpdate\.do">Daily update</a>', reports), reports[:300]
+    names = re.findall(r'<li><a href="[^"]*">([^<]*)</a>', reports)
+    assert names == sorted(names, key=str.casefold), names
+    assert names.index("Curator activity log") < names.index("Daily update") < names.index("Feedback"), names
+    # Administrator functions: alphabetical, except "Restart server now", which is last and set apart (Brian Fisher,
+    # 23 Dec 2026: a restart control between two ordinary links invites a slip). The link is shown only once the
+    # application has been up for 10 minutes.
+    admin = r.text.split('id="curate-admin-functions"', 1)[1].split('id="curate-reports"', 1)[0]
+    admin_names = re.findall(r'<li[^>]*><a href="[^"]*">([^<]*)</a>', admin)
+    if "Restart server now" in admin_names:
+        assert admin_names[-1] == "Restart server now", admin_names
+        assert 'id="curate-restart"' in admin, admin[:300]
+        assert admin.index('id="curate-site-warning"') < admin.index('id="curate-restart"'), "Restart is not after the Site Warning"
+        admin_names = admin_names[:-1]
+    assert admin_names == sorted(admin_names, key=str.casefold), admin_names
     daily = s.get(BASE_URL + "/dailyUpdate.do", timeout=TIMEOUT)
     assert daily.status_code == 200 and "<h1>Daily update</h1>" in daily.text, classify(daily)
     # The Login Manager links the password reset campaign (it had no link anywhere).

@@ -113,9 +113,10 @@ def images_cell(cell):
     the name in AntWeb): 'No Images' -> 0, 'N Images' -> N; None for anything else, such as the two-number form
     'T Images (P from Comoros)' of 10-27 (it wrapped, and the number script blanked a 0: "( from Comoros)")."""
     t = ns.text_of(cell)
-    if t.startswith("No "):
+    if t.startswith("No ") or t.startswith("no images"):
         return 0
-    m = re.fullmatch(r"([\d,]+) Images", t)
+    # a name's tile since 2026-12-22: "70 images in AntWeb", "1 image" (ImagesAnywhere.tileCounts)
+    m = re.fullmatch(r"([\d,]+) Images", t) or re.fullmatch(r"([\d,]+) images?(?: in AntWeb)?", t)
     return ns.n(m.group(1)) if m else None
 
 
@@ -272,7 +273,9 @@ def default_view_children(html):
         name = re.search(r'<div class="name">.*?<a href="[^"]*images\.do\?([^"]+)">(.*?)</a>', chunk, re.S)
         if not name:
             continue
-        cnt = re.search(r'float:right; text-align:right;">\s*' + _CHILD_IMAGES, chunk)
+        # a name's tile since 2026-12-22: <span class="tile_images">70 images in AntWeb</span>; a specimen's as before
+        cnt = (re.search(r'<span class="tile_images">((?:no images|(?:<span[^>]*>)?[\d,]+(?:</span>)? images?)(?: in AntWeb)?)</span>', chunk)
+               or re.search(r'float:right; text-align:right;">\s*' + _CHILD_IMAGES, chunk))
         out.append((_key(unescape(name.group(1))), ns.text_of(name.group(2)), images_cell(cnt.group(1)) if cnt else None))
     return out
 
