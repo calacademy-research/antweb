@@ -277,7 +277,8 @@ $(function() {
 
 <div class="clear"></div>
 
-<%  if ((request.getRequestURI().indexOf("index.jsp") != -1) || (request.getRequestURI().indexOf(".jsp") == -1)) { %>
+<%  boolean awHomePage = (request.getRequestURI().indexOf("index.jsp") != -1) || (request.getRequestURI().indexOf(".jsp") == -1);
+    if (awHomePage) { %>
 </div>
 <% } %>
 
@@ -286,7 +287,9 @@ $(function() {
      page is short (antweb.css). Link columns (the release number and deployed commit after the GitHub icon), the Academy and AntCat logos,
      then the small print (copyright.jsp). --%>
 <% String antwebRelease = "0"; %><%@include file="/documentation/releaseNum.jsp" %>
-<footer id="site_footer">
+<%-- On the home page the footer has no space above it (antweb.css #site_footer.home): the space is see-through and
+     showed as a white band under the dark page. --%>
+<footer id="site_footer"<%= awHomePage ? " class=\"home\"" : "" %>>
 <div class="site_footer_inner">
     <div class="footer_top">
         <nav id="site_links" aria-label="AntWeb">

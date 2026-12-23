@@ -1,14 +1,16 @@
 {
  "/": {
   "headings": [
-   "h3:AntWeb Community"
+   "h2:Contribute",
+   "h2:Community",
+   "h2:More"
   ],
   "images": 14,
   "specimen_links": 0,
   "status": 200,
   "table_rows": 0,
   "taxon_links": 7,
-  "text_length": 9593,
+  "text_length": 8467,
   "title": "AntWeb"
  },
  "/adm1.do?name=Antananarivo&country=Madagascar": {

@@ -17,8 +17,9 @@ browsers kept an old autocomplete.js) passed them. These tests open pages in Chr
      shadow shows more columns to the right, and the name column stays in view after scrolling.
      At 1280 px the lists keep their fixed 1000 px desktop layout;
   f. on the home page (desktop and phone width), every text link looks like a link (underlined or a
-     colour other than the body text) with at least 4.5:1 contrast, and the World Ant Collections box
-     has its button and the six museum links.
+     colour other than the body text) with at least 4.5:1 contrast; the band under the subfamily strip
+     (Contribute, Community, More; 2026-12-23) is three equal columns at 1280 px and one column at 768 and
+     390 px, has its own solid background and touches the footer (no white band).
 
 Read-only: pages are opened and the search boxes typed into, nothing is submitted.
 Skipped when Playwright is not installed (pip install -r requirements.txt;
@@ -613,8 +614,8 @@ def test_desktop_species_list_unchanged(desktop):
 # f. home page links (2026-10-19) ---------------------------------------------------------
 # The home page text is white on a dark photo and black. Every text link in the page body and the
 # footer must look like a link: underlined, or a colour different from the body text, and its colour
-# must have at least 4.5:1 contrast against black (WCAG AA). The World Ant Collections box has a
-# button-style link and links to the six museum pages. The slideshow (image links) is left out.
+# must have at least 4.5:1 contrast against black (WCAG AA). The band under the subfamily strip (2026-12-23) has a
+# button-style link, How to participate. The slideshow (image links) is left out.
 HOME_LINKS_JS = """() => {
   const rgb = s => (s.match(/[\\d.]+/g) || []).slice(0, 3).map(Number);
   const lum = c => { const v = c.map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
@@ -634,7 +635,6 @@ HOME_LINKS_JS = """() => {
   });
   return out;
 }"""
-MUSEUMS = ("basel", "berlin", "copenhagen", "geneva", "genoa", "oxford")
 
 
 @pytest.mark.parametrize("where", ["desktop", "phone"])
@@ -643,7 +643,7 @@ def test_home_page_links_look_like_links(request, where):
     page = _open_settled(ctx, "/")
     try:
         links = page.evaluate(HOME_LINKS_JS)
-        assert len(links) >= 15, f"only {len(links)} text links found on the home page"
+        assert len(links) >= 10, f"only {len(links)} text links found on the home page"
         plain = [l["text"] for l in links if not l["button"] and not (l["underlined"] or l["distinct"])]
         assert not plain, f"{where}: home page links that look like body text: {plain}"
         low = [(l["text"], round(l["contrast"], 1)) for l in links if l["contrast"] < 4.5]
@@ -663,12 +663,12 @@ def test_home_page_links_look_like_links(request, where):
         }""")
         assert len(footer) >= 6, f"{where}: only {len(footer)} text links in the site footer"
         assert not [f for f in footer if f[1] < 4.5], f"{where}: footer links below 4.5:1 on black: {footer}"
-        button = page.locator("#home_lower a.home_button", has_text="See the World Ant Collections")
-        assert button.is_visible(), f"{where}: no World Ant Collections button"
-        assert button.get_attribute("href").endswith("/worldants.do")
-        for m in MUSEUMS:
-            link = page.locator(f"#promo_container a[href$='/{m}.do']")
-            assert link.count() == 1 and link.first.is_visible(), f"{where}: no visible link to /{m}.do"
+        button = page.locator("#home_band a.home_button", has_text="How to participate")
+        assert button.is_visible(), f"{where}: no How to participate button"
+        assert button.get_attribute("href").endswith("/documentation.do")
+        # the six collections are no longer on the home page (2026-12-23); World Ant Collections lists them
+        world = page.locator("#home_more a[href$='/worldants.do']")
+        assert world.count() == 1 and world.first.is_visible(), f"{where}: no visible link to /worldants.do"
         if where == "phone":
             _assert_fits(page, "/", "at 390 px")
         assert not _unexpected(page.errors), page.errors
@@ -702,6 +702,94 @@ def test_home_page_at_900px(tablet):
         assert not _unexpected(page.errors), page.errors
     finally:
         page.close()
+
+
+# g2. home page: one band of three columns under the subfamily strip (2026-12-23) -----------------
+# Brian: "the boxy layout at the bottom could be improved, maybe we have too much text". The lower section was 525 px
+# tall, four blocks styled four ways, see-through over the photograph, and a white band showed above the footer.
+HOME_BAND_JS = """() => {
+  const box = e => { const b = e.getBoundingClientRect(); return {top: b.top, bottom: b.bottom, left: b.left, right: b.right, height: b.height}; };
+  const band = document.querySelector('#home_band');
+  const inner = document.querySelector('#site_footer .site_footer_inner');
+  const cs = getComputedStyle(band);
+  return {
+    band: box(band),
+    cols: [...band.querySelectorAll('.home_band_col')].map(box),
+    heads: [...band.querySelectorAll('h2')].map(h => h.textContent.trim()),
+    background: cs.backgroundColor, image: cs.backgroundImage,
+    footerTop: inner.getBoundingClientRect().top,
+    links: [...band.querySelectorAll('a')].map(a => ({text: a.textContent.trim(), href: a.href, height: a.getBoundingClientRect().height})),
+  };
+}"""
+
+
+def _home_band(page, where):
+    b = page.evaluate(HOME_BAND_JS)
+    assert b["heads"] == ["Contribute", "Community", "More"], f"{where}: {b['heads']}"
+    assert len(b["cols"]) == 3, f"{where}: {len(b['cols'])} columns"
+    # its own solid background: a colour with no transparency and no picture
+    assert b["image"] == "none" and re.fullmatch(r"rgb\(\d+, \d+, \d+\)", b["background"]), \
+        f"{where}: the band's background is {b['background']} {b['image']}"
+    # no white band above the footer: the band ends where the footer's black begins
+    assert abs(b["footerTop"] - b["band"]["bottom"]) <= 1, \
+        f"{where}: {b['footerTop'] - b['band']['bottom']} px between the band and the footer"
+    assert [l["text"] for l in b["links"]] == ["How to participate", "Specimen contributors", "Curators",
+                                               "Photographers", "Staff", "World Ant Collections", "Ant Course"], b["links"]
+    return b
+
+
+def test_home_page_band_at_1280px(desktop):
+    page = _open_settled(desktop, "/")
+    try:
+        b = _home_band(page, "1280 px")
+        c1, c2, c3 = b["cols"]
+        assert abs(c1["top"] - c2["top"]) <= 1 and abs(c2["top"] - c3["top"]) <= 1, f"columns not in one row: {b['cols']}"
+        assert c1["right"] <= c2["left"] + 1 and c2["right"] <= c3["left"] + 1, f"columns overlap: {b['cols']}"
+        assert max(abs(c1["height"] - c2["height"]), abs(c2["height"] - c3["height"])) <= 1, f"columns differ in height: {b['cols']}"
+        widths = [c["right"] - c["left"] for c in b["cols"]]
+        assert max(widths) - min(widths) <= 2, f"columns differ in width: {widths}"
+        assert b["band"]["height"] < 220, f"the band is {b['band']['height']} px tall at 1280 px (it was 525)"
+        upper = page.evaluate("() => { const b = document.querySelector('#home_upper').getBoundingClientRect(); return [b.left, b.right]; }")
+        assert abs(upper[0] - b["band"]["left"]) <= 1 and abs(upper[1] - b["band"]["right"]) <= 1, \
+            f"the band is not as wide as the rest of the page: {upper} {b['band']}"
+        # every link of the band to an AntWeb page answers
+        for link in b["links"]:
+            if urlsplit(link["href"]).hostname != urlsplit(BASE_URL).hostname:
+                continue
+            r = page.request.get(link["href"])
+            assert r.status == 200, f"{link['text']}: {link['href']} answered {r.status}"
+        _assert_fits(page, "/", "at 1280 px")
+        assert not _unexpected(page.errors), page.errors
+    finally:
+        page.close()
+
+
+def test_home_page_band_at_390px(phone):
+    page = _open_settled(phone, "/")
+    try:
+        b = _home_band(page, "390 px")
+        c1, c2, c3 = b["cols"]
+        assert c1["bottom"] <= c2["top"] + 1 and c2["bottom"] <= c3["top"] + 1, f"columns not one under the other: {b['cols']}"
+        assert abs(c1["left"] - c2["left"]) <= 1 and abs(c2["left"] - c3["left"]) <= 1, f"columns not in one column: {b['cols']}"
+        short = [(l["text"], l["height"]) for l in b["links"] if l["height"] < 44]
+        assert not short, f"links less than 44 px tall to tap: {short}"
+        _assert_fits(page, "/", "at 390 px")
+        assert not _unexpected(page.errors), page.errors
+    finally:
+        page.close()
+
+
+def test_home_page_band_at_768px(browser):
+    """One column from 768 px down (a tablet held upright)."""
+    ctx = _context(browser, viewport={"width": 768, "height": 1024})
+    try:
+        page = _open_settled(ctx, "/")
+        b = _home_band(page, "768 px")
+        c1, c2, c3 = b["cols"]
+        assert c1["bottom"] <= c2["top"] + 1 and c2["bottom"] <= c3["top"] + 1, f"columns not one under the other: {b['cols']}"
+        _assert_fits(page, "/", "at 768 px")
+    finally:
+        ctx.close()
 
 
 # h. sorting a search result keeps the search (2026-10-26) ------------------------------------
