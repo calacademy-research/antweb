@@ -769,6 +769,24 @@ sed -i '/^v4Open=/d' /root/antweb-next/etc/api-db.properties && docker restart a
 
 **Production** (after staging is clean, with Brian's yes): steps 1 and 4 with `ssh root@165.232.137.86`, `/root/antweb/` in place of `/root/antweb-next/` and `www.antweb.org` in place of `staging.antweb.org`; no steps 2 and 3. Before step 4, in the Cloudflare console for antweb.org (a settings change: Brian's yes first): the rule that keeps `/v3.1/` out of Under Attack Mode and the API rate rule must also cover the path `/v4/` (add `or starts_with(http.request.uri.path, "/v4/")` to each rule's expression; keep `/v3.1/` in both, its front door and its 410 answers are still read). Check from outside afterwards: `https://www.antweb.org/v4/` answers JSON with `"status": "open"`, not a challenge page. The production smoke run and morning check accept both states.
 
+### The API needs a key: the way back
+
+Since 23 December 2026 (Brian Fisher) a v4 data request without a key answers HTTP 401 with where to register (`docs/flows/api.md`, "A key is needed"). If that must be undone quickly (for example a partner's program that cannot get a key in time), one line on the server brings back the small no-key level (5 requests a minute, 25 records an answer, 1,250 records a day per address); no deploy. The file holds passwords: never `cat` it.
+
+```
+# ssh root@165.232.137.86   (production; on staging /root/antweb-next/)
+printf '\nv4KeyRequired=false\n' >> /root/antweb/etc/api-db.properties && docker restart antweb_api_1 && sleep 20 && docker logs antweb_api_1 --since 1m 2>&1 | grep "API v4 needs a key"
+```
+
+Expected: `API v4 needs a key: False`. To require the key again, remove the line:
+
+```
+# ssh root@165.232.137.86   (production)
+sed -i '/^v4KeyRequired=/d' /root/antweb/etc/api-db.properties && docker restart antweb_api_1 && sleep 20 && docker logs antweb_api_1 --since 1m 2>&1 | grep "API v4 needs a key"
+```
+
+Expected: `API v4 needs a key: True`. How many requests still come without a key: apiKeys.do, first row, Refused.
+
 ## One-off data repairs
 
 ### Locality codes stored URL-encoded
