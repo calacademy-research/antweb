@@ -126,11 +126,12 @@ def test_04_the_links_and_where_they_go():
     assert "/museums.do" in read("web", "layouts", "layout.jsp"), "Museums is not in the footer"
 
 
-def test_05_the_mission_is_two_sentences():
+def test_05_the_mission_is_three_sentences():
     page = home()
     mission = page[page.index('<div id="mission">'):page.index('<div id="recent_activity">')]
     assert text(mission) == ("AntWeb is the world's largest online database of ant images and specimen records, run "
-                             "from the California Academy of Sciences. Names follow AntCat. About AntWeb"), text(mission)
+                             "from the California Academy of Sciences. Our mission is to publish high quality images "
+                             "of all the world's ant species. Names follow AntCat. About AntWeb"), text(mission)
     assert links(mission) == [("AntCat", "https://www.antcat.org"), ("About AntWeb", "/about.do")], links(mission)
     css = read("web", "common", "antweb.css")
     m = rule(css, "#mission")
