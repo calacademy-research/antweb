@@ -78,6 +78,8 @@ jobs:
         run: python3 tests/unit/test_feedback_form.py
       - name: The Feedback list names who sent each answer, in the site's layout (tests/unit/test_feedback_list.py)
         run: python3 tests/unit/test_feedback_list.py
+      - name: The Curate page's lists of links are in alphabetical order (tests/unit/test_curate_links_alphabetical.py)
+        run: python3 tests/unit/test_curate_links_alphabetical.py
       - name: A species' summary says "found once in", no empty Type specimens line (tests/unit/test_specimen_summary_words.py)
         run: python3 tests/unit/test_specimen_summary_words.py
       - name: Logo, italics in name lists, Compare images line (tests/unit/test_waiting_items_2026_12_11.py)
