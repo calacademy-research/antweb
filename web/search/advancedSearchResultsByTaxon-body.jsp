@@ -142,8 +142,10 @@ Select All
     java.util.List<TaxonTable.Row> ttRows = TaxonTable.rows(ttSpecimens, ttTaxa, resultRank);
     // what the specimens of the search add up to by the one rule (a list by species of a search; not the old
     // Compare and Map preparations, whose list is a part of the search's)
-    SearchTally ttTally = "species".equals(resultRank) && request.getAttribute("resultSetPrepared") == null ? SearchTally.of(ttSpecimens) : null;
-    boolean ttNoSpecies = ttTally != null && (ttTaxa == null || ttTaxa.isEmpty());
+    // (a list by genus reads it too, for what is not a genus of ants: the audit rows of 23 Dec 2026, items 3 and 4)
+    SearchTally ttAll = ("species".equals(resultRank) || "genus".equals(resultRank)) && request.getAttribute("resultSetPrepared") == null ? SearchTally.of(ttSpecimens) : null;
+    SearchTally ttTally = "species".equals(resultRank) ? ttAll : null;
+    boolean ttNoSpecies = ttAll != null && (ttTaxa == null || ttTaxa.isEmpty());
     java.util.List<String> ttCountries = TaxonTable.countries(ttSpecimens);
     // The list of ticked names (ticked=1, "Only the 3 ticked names: ..."): its rows ARE the ticked names, so they
     // are shown ticked (22 Dec 2026: they came with empty boxes) and the line says what a tick does there.
@@ -172,7 +174,15 @@ Select All
         // morphospecies) · 220 specimens · 14 imaged specimens" and under it "3 species with images · 50 specimens
         // identified only to genus (4 imaged): show them". "(indet)" is never among the species.
         ResultCounts.SpeciesLines ttLines = ttTally == null ? null : ResultCounts.speciesLines(ttTally, ttTruncatedAt);
-        if (ttLines != null) ttCountLine = ttLines.first; %>
+        if (ttLines != null) ttCountLine = ttLines.first;
+        // A list by genus (the audit rows, items 3 and 4): what is not a genus of ants is said on a second line and
+        // listed under the genera; a result with only specimens of other families says so.
+        boolean ttGenusList = "genus".equals(resultRank) && ttAll != null;
+        String ttOtherFamilies = !ttGenusList ? null : ResultCounts.otherFamilies(ttAll.otherFamilySpecimens(), ttAll.otherFamilyImaged(), ttAll.otherFamilyCount());
+        if (ttGenusList && ttAll.specimens > 0 && ttAll.otherFamilySpecimens() == ttAll.specimens) {
+            ttCountLine = ResultCounts.onlyOtherFamilies(ttAll.specimens, ttAll.imaged, ttAll.otherFamilyCount(), null, "genera");
+            ttOtherFamilies = null;
+        } %>
 <div class="result_count_row">
   <p id="result_count" class="result_count" data-taxa="<%= ttTaxa == null ? 0 : ttTaxa.size() %>" data-specimens="<%= ttSpecimens.size() %>"><%= Html.esc(ttCountLine) %></p>
   <span class="result_count_end"><a id="tb_download_table" rel="nofollow" href="<%= Html.escAttr(AntwebProps.getDomainApp() + "/advancedSearch.do?" + ttTableQuery + "&resultRank=" + Html.url(resultRank) + "&output=download") %>" title="This table as a tab-delimited file.">Download this table</a></span>
@@ -187,7 +197,13 @@ Select All
 <p id="result_count_more" class="result_count_more"><%
             if (ttLines.withImages != null) { ttFirstPart = false; %><span id="species_with_images"><%= Html.esc(ttLines.withImages) %></span><% }
             if (ttLines.unidentified != null) { %><%= ttFirstPart ? "" : Html.esc(ResultCounts.DOT) %><span id="unidentified_count"><%= Html.esc(ttLines.unidentified) %></span>: <a id="unidentified_show" rel="nofollow" href="<%= Html.escAttr(ttShowHref) %>"><%= ttAllCriteria == null ? ResultCounts.LISTED_BELOW : ResultCounts.showThem(ttTally.unidentifiedSpecimens()) %></a><% ttFirstPart = false; }
-            if (ttLines.notRecognized != null) { %><%= ttFirstPart ? "" : Html.esc(ResultCounts.DOT) %><span id="not_recognized_count"><%= Html.esc(ttLines.notRecognized) %></span>: <a id="not_recognized_show" href="#names_not_recognized"><%= ResultCounts.LISTED_BELOW %></a><% } %></p>
+            if (ttLines.notRecognized != null) { %><%= ttFirstPart ? "" : Html.esc(ResultCounts.DOT) %><span id="not_recognized_count"><%= Html.esc(ttLines.notRecognized) %></span>: <a id="not_recognized_show" href="#names_not_recognized"><%= ResultCounts.LISTED_BELOW %></a><% ttFirstPart = false; }
+            if (ttLines.otherFamilies != null) { %><%= ttFirstPart ? "" : Html.esc(ResultCounts.DOT) %><span id="other_families_count"><%= Html.esc(ttLines.otherFamilies) %></span>: <a id="other_families_show" href="#other_families"><%= ResultCounts.LISTED_BELOW %></a><% } %></p>
+<%      }
+        if (ttGenusList && ttOtherFamilies != null) {
+            boolean ttFirstPart = true; %>
+<p id="result_count_more" class="result_count_more"><%
+            if (ttOtherFamilies != null) { %><%= ttFirstPart ? "" : Html.esc(ResultCounts.DOT) %><span id="other_families_count"><%= Html.esc(ttOtherFamilies) %></span>: <a id="other_families_show" href="#other_families"><%= ResultCounts.LISTED_BELOW %></a><% } %></p>
 <%      }
     } %>
 <%@ include file="/search/listNotFound.jsp" %>
@@ -438,6 +454,32 @@ table.tt th.tt_place { color: #556b83; }
       <td><%= Html.esc(ttGroup.status == null ? "" : ttGroup.status) %></td>
       <td class="tt_n"><a class="tt_not_recognized_specimens" rel="nofollow" href="<%= Html.escAttr(ttGroupHref) %>"><%= Formatter.commaFormat(ttGroup.specimens) %></a></td>
       <td class="tt_n<%= ttGroup.imaged == 0 ? " tt_zero" : "" %>"><% if (ttGroup.imaged > 0) { %><a class="tt_not_recognized_imaged" rel="nofollow" href="<%= Html.escAttr(ttGroupImagedHref) %>"><%= Formatter.commaFormat(ttGroup.imaged) %></a><% } else { %>0<% } %></td>
+    </tr>
+<%      } %>
+  </tbody>
+</table></div>
+</div>
+<%  }
+    // The specimens of other families (Brian Fisher, 21 October and 23 December 2026, the audit rows, item 4: "A
+    // search that finds non-ants must say they are not ants, not call them unrecognized names, and must still show
+    // them"): each name with its family, its specimens and imaged specimens of this search, every number a link.
+    // Under a list by species and a list by genus. Never among the species, the genera or the unrecognized names.
+    if (ttAll != null && ttOfSearch && !ttAll.otherFamilies.isEmpty()) { %>
+<div id="other_families" class="tt_apart">
+<h2>Other families (not ants)</h2>
+<p class="tt_apart_note">Specimens of this search that are not ants: their family is not Formicidae. They are specimens of this search, and are not counted as species or genera of ants.</p>
+<div class="tt_wrap"><table class="tt" id="other_families_table">
+  <thead><tr><th>Name</th><th>Family</th><th class="tt_n">Specimens</th><th class="tt_n">Imaged</th></tr></thead>
+  <tbody>
+<%      for (SearchTally.Group ttGroup : ttAll.otherFamilies) {
+            java.util.Map<String, String> ttCriteria = ttGroup.criteria();
+            String ttGroupHref = ttCriteria == null ? null : AntwebProps.getDomainApp() + "/advancedSearch.do?" + SearchLinks.narrowed(ttQuery, ttCriteria, false);
+            String ttGroupImagedHref = ttCriteria == null ? null : AntwebProps.getDomainApp() + "/advancedSearch.do?" + SearchLinks.narrowed(ttQuery, ttCriteria, true); %>
+    <tr class="tt_other_family_row">
+      <td class="tt_name"><% if (ttGroupHref != null) { %><a rel="nofollow" href="<%= Html.escAttr(ttGroupHref) %>"><%= Html.esc(ttGroup.name) %></a><% } else { %><%= Html.esc(ttGroup.name) %><% } %></td>
+      <td><%= Html.esc(ttGroup.family == null ? "" : ttGroup.family) %></td>
+      <td class="tt_n"><% if (ttGroupHref != null) { %><a class="tt_other_family_specimens" rel="nofollow" href="<%= Html.escAttr(ttGroupHref) %>"><%= Formatter.commaFormat(ttGroup.specimens) %></a><% } else { %><%= Formatter.commaFormat(ttGroup.specimens) %><% } %></td>
+      <td class="tt_n<%= ttGroup.imaged == 0 ? " tt_zero" : "" %>"><% if (ttGroupImagedHref != null && ttGroup.imaged > 0) { %><a class="tt_other_family_imaged" rel="nofollow" href="<%= Html.escAttr(ttGroupImagedHref) %>"><%= Formatter.commaFormat(ttGroup.imaged) %></a><% } else { %><%= Formatter.commaFormat(ttGroup.imaged) %><% } %></td>
     </tr>
 <%      } %>
   </tbody>

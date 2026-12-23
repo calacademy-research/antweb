@@ -140,7 +140,7 @@ public final class CompareImages {
      * species, "(indet)": TaxonTable.isIndet), with at least one imaged specimen: the N of the Species list's "N with
      * images" and of One per species too ("the same number shown on two pages or two views must match", Brian
      * Fisher, 23 Dec 2026). rows: {genus, species, subspecies, imaged specimens, taxon name (may be left out), status
-     * (may be left out)}; returned: the rows that count, each name once, in their order.
+     * (may be left out), family (may be left out)}; returned: the rows that count, each name once, in their order.
      */
     public static List<String[]> speciesWithImages(List<String[]> rows) {
         Map<String, String[]> byName = new LinkedHashMap<>();
@@ -150,7 +150,8 @@ public final class CompareImages {
             if (g.isEmpty() || sp.isEmpty() || count(r) == 0) continue;
             // a name not identified to species is never listed or counted as a species (the Species list's rule)
             // (the one rule, IdentificationLevel: nor is a name AntCat calls unidentifiable or unrecognized)
-            if (!IdentificationLevel.of(null, r[0], r[1], r.length > 5 ? r[5] : null).countsAsSpecies()) continue;
+            // (nor a name of another family: its specimens are not ants)
+            if (!IdentificationLevel.of(r.length > 6 ? r[6] : null, null, r[0], r[1], r.length > 5 ? r[5] : null).countsAsSpecies()) continue;
             String name = r.length > 4 ? low(r[4]) : "";
             byName.putIfAbsent(name.isEmpty() ? g + " " + sp + (ss.isEmpty() ? "" : " " + ss) : name, r);
         }
@@ -188,12 +189,12 @@ public final class CompareImages {
      * of AntWeb, "(indet)" too, which the rows page reads from the search only; and the rows page had counted a
      * specimen with a label image only, the chooser head, profile and dorsal images only). One row a taxon name with at
      * least one specimen that the view shows (shownWhere) and that has an image of the ant: {genus, species,
-     * subspecies, those specimens, taxon name}; read with speciesWithImages. from: the search's " from specimen as
+     * subspecies, those specimens, taxon name, status, family}; read with speciesWithImages. from: the search's " from specimen as
      * sp ...". The Species list counts the same in the rows of the search it holds (ANT_IMAGES_OF_ROW, TaxonTable).
      * Test: ImagedSpeciesAgreeDbTest.
      */
     public static String imagedByNameSql(String from, String where, String flagOk, java.util.Collection<String> names) {
-        return "select min(sp.genus), min(sp.species), min(sp.subspecies), count(distinct sp.code), sp.taxon_name, min(sp.status)" + from + ANT_IMAGE_JOIN
+        return "select min(sp.genus), min(sp.species), min(sp.subspecies), count(distinct sp.code), sp.taxon_name, min(sp.status), min(sp.family)" + from + ANT_IMAGE_JOIN
             + shownWhere(where, flagOk, names) + " group by sp.taxon_name";
     }
 
@@ -510,6 +511,10 @@ public final class CompareImages {
         // 12 imaged specimens. All 37 are identified only to genus."; the specimens and their images are shown
         if (tally != null && tally.specimens > 0 && tally.unidentifiedSpecimens() == tally.specimens && !shownInstead)
             return ResultCounts.onlyUnidentified(tally.specimens, tally.imaged, tally.unidentifiedRank(), onePerSpecies ? null : ResultCounts.shown(total, first, last));
+        // a result with only specimens of other families (the audit rows, item 4): "0 species · 3 specimens · 1 imaged
+        // specimen. All 3 are in another family (not ants)."; they are shown
+        if (tally != null && tally.specimens > 0 && tally.otherFamilySpecimens() == tally.specimens && !shownInstead)
+            return ResultCounts.onlyOtherFamilies(tally.specimens, tally.imaged, tally.otherFamilyCount(), onePerSpecies ? null : ResultCounts.shown(total, first, last));
         boolean fromAll = "all".equals(imagesFrom);   // One per species too (23 Dec 2026: its line did not say so)
         String line = ResultCounts.viewImages(onePerSpecies ? total : speciesTotal, total, onePerSpecies, first, last, searchSpecimens, fromAll && !shownInstead);
         if (shownInstead && total > 0) return ResultCounts.viewImagesInstead(searchSpecimens, line);

@@ -25,6 +25,12 @@ import org.calacademy.antweb.home.PlaceTotals;
  * December): NOT_RECOGNIZED. Their specimens still count as specimens, and their genus field, when it holds a genus,
  * says the genus and subfamily they are filed under.
  *
+ * A specimen of another family is not an ant (Brian Fisher, 21 October and 23 December 2026: non-ant specimens stay
+ * findable by search; some non-ant genera, Teleogryllus and Pristocera for example, are stored with the status
+ * "unrecognized"; "a search that finds non-ants must say they are not ants, not call them unrecognized names, and
+ * must still show them"): OTHER_FAMILY, whatever the status of its name. It is a specimen, and is in no count of ant
+ * subfamilies, genera or species; the views say it apart, with its family. The family is read first (isAnt).
+ *
  * Every count of a search's result views reads this class (SearchTally, TaxonTable, AdvancedSearchResults,
  * CompareImages.speciesWithImages, MapResultsAction.namesMapped). Place pages count from the taxon tables with the
  * same rule in SQL (PlaceTotals.rankCondition) and keep their one exception (D-LST-1: a genus known in a place only
@@ -32,16 +38,16 @@ import org.calacademy.antweb.home.PlaceTotals;
  */
 public enum IdentificationLevel {
 
-    NAMED_SPECIES, MORPHOSPECIES, GENUS, SUBFAMILY, FAMILY, NOT_RECOGNIZED;
+    NAMED_SPECIES, MORPHOSPECIES, GENUS, SUBFAMILY, FAMILY, NOT_RECOGNIZED, OTHER_FAMILY;
 
     /** Every specimen is a specimen, whatever it is identified to. */
     public boolean countsAsSpecimen() { return true; }
 
     /** Counts toward a subfamily. */
-    public boolean countsAsSubfamily() { return this != FAMILY; }
+    public boolean countsAsSubfamily() { return this != FAMILY && this != OTHER_FAMILY; }
 
     /** Counts toward a genus. */
-    public boolean countsAsGenus() { return this != FAMILY && this != SUBFAMILY; }
+    public boolean countsAsGenus() { return this != FAMILY && this != SUBFAMILY && this != OTHER_FAMILY; }
 
     /** Counts as a species (named or morphospecies). */
     public boolean countsAsSpecies() { return this == NAMED_SPECIES || this == MORPHOSPECIES; }
@@ -97,21 +103,40 @@ public enum IdentificationLevel {
         return Status.MORPHOTAXON.equals(status) ? MORPHOSPECIES : NAMED_SPECIES;
     }
 
+    /** The family field says an ant: Formicidae, or nothing (a row read without its family is not called "not an
+     *  ant"). Any other family is another family. */
+    public static boolean isAnt(String family) {
+        String f = low(family);
+        return f.isEmpty() || f.equals("formicidae");
+    }
+
+    /** The same in SQL for a specimen (alias). Starts with " and ". */
+    public static String antSql(String alias) {
+        return " and lower(trim(coalesce(" + alias + ".family, ''))) in ('', 'formicidae')";
+    }
+
+    /** The level of a specimen with its family: OTHER_FAMILY when the family is not Formicidae, whatever the status
+     *  of its name; else as of(subfamily, genus, species, status). */
+    public static IdentificationLevel of(String family, String subfamily, String genus, String species, String status) {
+        return isAnt(family) ? of(subfamily, genus, species, status) : OTHER_FAMILY;
+    }
+
     /**
      * SQL: the specimen (alias) counts as a species, the same rule for a query (the field guide of a search): its
-     * genus field holds a genus, it has an epithet that is not "(indet)" or "indet", and its name's status is not
-     * indetermined, unidentifiable or unrecognized. Starts with " and ".
+     * genus field holds a genus, it has an epithet that is not "(indet)" or "indet", its name's status is not
+     * indetermined, unidentifiable or unrecognized, and it is an ant (antSql). Starts with " and ".
      */
     public static String speciesSql(String alias) {
         String g = "trim(coalesce(" + alias + ".genus, ''))", sp = "lower(trim(coalesce(" + alias + ".species, '')))";
         return " and " + g + " != '' and " + g + " not like '(%' and " + g + " not like '%)%' and lower(" + g + ") not in ('indet', 'undet')"
             + " and " + sp + " not in ('', '(indet)', 'indet')"
-            + " and coalesce(" + alias + ".status, '') not in ('" + Status.INDETERMINED + "', '" + Status.UNIDENTIFIABLE + "', '" + Status.UNRECOGNIZED + "')";
+            + " and coalesce(" + alias + ".status, '') not in ('" + Status.INDETERMINED + "', '" + Status.UNIDENTIFIABLE + "', '" + Status.UNRECOGNIZED + "')"
+            + antSql(alias);
     }
 
     /** The level of a row of a search (a specimen, or a name of its lists). */
     public static IdentificationLevel of(ResultItem item) {
-        return of(item.getSubfamily(), item.getGenus(), item.getSpecies(), item.getStatus());
+        return of(item.getFamily(), item.getSubfamily(), item.getGenus(), item.getSpecies(), item.getStatus());
     }
 
     private static String capital(String value) {

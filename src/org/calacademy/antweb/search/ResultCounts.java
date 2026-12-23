@@ -126,6 +126,9 @@ public final class ResultCounts {
          *  "2 with type specimens"; unidentified: "50 specimens identified only to genus (4 imaged)", followed on
          *  the page by ": show them" (a link); notRecognized: "2 unrecognized names (5 specimens, 1 imaged)". */
         public final String withImages, unidentified, notRecognized;
+        /** "6 specimens in other families (not ants; 1 imaged)": the specimens that are not ants, followed on the
+         *  page by ": listed below"; null when the search finds none, or nothing else. */
+        public final String otherFamilies;
 
         /** The specimens of the unidentified part (for "show them", one: "show it"). */
         public final int unidentifiedSpecimens;
@@ -135,6 +138,11 @@ public final class ResultCounts {
         }
 
         SpeciesLines(String first, String withImages, String unidentified, String notRecognized, int unidentifiedSpecimens) {
+            this(first, withImages, unidentified, notRecognized, unidentifiedSpecimens, null);
+        }
+
+        SpeciesLines(String first, String withImages, String unidentified, String notRecognized, int unidentifiedSpecimens, String otherFamilies) {
+            this.otherFamilies = otherFamilies;
             this.unidentifiedSpecimens = unidentifiedSpecimens;
             this.first = first;
             this.withImages = withImages;
@@ -148,6 +156,7 @@ public final class ResultCounts {
             parts.add(withImages);
             if (unidentified != null) parts.add(unidentified + ": " + showThem(unidentifiedSpecimens));
             if (notRecognized != null) parts.add(notRecognized + ": " + LISTED_BELOW);
+            if (otherFamilies != null) parts.add(otherFamilies + ": " + LISTED_BELOW);
             return join(parts);
         }
     }
@@ -217,11 +226,56 @@ public final class ResultCounts {
             + (imaged > 0 ? ", " + n(imaged) + " imaged" : "") + ")";
     }
 
+    /**
+     * The specimens of a search that are not ants (Brian Fisher, 23 Dec 2026, the audit rows, item 4: "A search that
+     * finds non-ants must say they are not ants, not call them unrecognized names, and must still show them"): "6
+     * specimens in other families (not ants; 1 imaged)"; all of one family: "3 specimens in another family (not
+     * ants)"; one: "1 specimen in another family (not an ant)". The words of the search's own sentence for them
+     * (OtherFamilies.words: "12 specimens in other families match"). None: null.
+     */
+    public static String otherFamilies(int specimens, int imaged, int families) {
+        if (specimens <= 0) return null;
+        return count(specimens, "specimen", "specimens") + " " + inOtherFamilies(families) + " (" + notAnts(specimens) + (imaged > 0 ? "; " + n(imaged) + " imaged" : "") + ")";
+    }
+
+    static String inOtherFamilies(int families) {
+        return families > 1 ? "in other families" : "in another family";
+    }
+
+    static String notAnts(int specimens) {
+        return specimens == 1 ? "not an ant" : "not ants";
+    }
+
+    /** "All 3 are in another family (not ants)."; one: "It is in another family (not an ant)." */
+    static String allOtherFamilies(int specimens, int families) {
+        return (specimens == 1 ? "It is " : "All " + n(specimens) + " are ") + inOtherFamilies(families) + " (" + notAnts(specimens) + ").";
+    }
+
+    /**
+     * A result with only specimens of other families, on every view that counts species: "0 species · 3 specimens ·
+     * 1 imaged specimen. All 3 are in another family (not ants)." The specimens and images are shown. shown: "1–300
+     * shown" on a view of more than one page, else null.
+     */
+    public static String onlyOtherFamilies(int specimens, int imaged, int families, String shown) {
+        return onlyOtherFamilies(specimens, imaged, families, shown, "species");
+    }
+
+    /** taxa: what the view counts, "species", or "genera" on a list by genus ("0 genera · 3 specimens ..."). */
+    public static String onlyOtherFamilies(int specimens, int imaged, int families, String shown, String taxa) {
+        List<String> parts = new ArrayList<>();
+        parts.add("0 " + taxa);
+        parts.add(count(specimens, "specimen", "specimens"));
+        if (imaged > 0) parts.add(count(imaged, "imaged specimen", "imaged specimens"));
+        parts.add(shown);
+        return join(parts) + ". " + allOtherFamilies(specimens, families);
+    }
+
     /** The two count lines of a search from its tally; truncatedAt: where the search stopped (0 or less: not cut). */
     public static SpeciesLines speciesLines(SearchTally t, int truncatedAt) {
         if (t == null || t.specimens <= 0) return new SpeciesLines(NO_SPECIMENS, null, null, null);
         String rank = t.unidentifiedRank();
         boolean only = t.unidentifiedSpecimens() == t.specimens;
+        boolean onlyOthers = t.otherFamilySpecimens() == t.specimens;   // every specimen is of another family
         List<String> parts = new ArrayList<>();
         String head = n(t.species()) + " species";
         if (t.morpho > 0) {
@@ -235,6 +289,7 @@ public final class ResultCounts {
         if (t.imaged > 0) parts.add(count(t.imaged, "imaged specimen", "imaged specimens"));
         String first = truncated(join(parts), truncatedAt);
         if (only) first += ". " + allUnidentified(t.specimens, rank);
+        if (onlyOthers) first += ". " + allOtherFamilies(t.specimens, t.otherFamilyCount());
         List<String> have = new ArrayList<>();
         if (t.speciesImaged > 0) have.add(n(t.speciesImaged) + " species with images");
         if (t.speciesTyped > 0) have.add(n(t.speciesTyped) + (have.isEmpty() ? " species" : "") + " with type specimens");
@@ -245,7 +300,8 @@ public final class ResultCounts {
         return new SpeciesLines(first, have.isEmpty() ? null : join(have),
             only ? null : unidentified(t.unidentifiedSpecimens(), t.unidentifiedImaged(), rank),
             notRecognized(t.notRecognized.size(), t.notRecognizedSpecimens(), t.notRecognizedImaged(), unidentifiable, unrecognized),
-            t.unidentifiedSpecimens());
+            t.unidentifiedSpecimens(),
+            onlyOthers ? null : otherFamilies(t.otherFamilySpecimens(), t.otherFamilyImaged(), t.otherFamilyCount()));
     }
 
     /** The species list from its rows (TaxonTable): the kinds, and the rows with images and with types. */

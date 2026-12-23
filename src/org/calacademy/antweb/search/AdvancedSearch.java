@@ -669,12 +669,12 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
     /** The tally of the search's specimens, counted by the database (SearchTally.ofCounts): one row a name. */
     private SearchTally tally(Statement stmt, String where) throws SQLException {
         List<String[]> rows = new ArrayList<>();
-        String query = "select " + SearchTally.COUNT_COLUMNS + ", count(distinct sp.code), count(distinct image.image_of_id)" + pagedFrom(where)
-            + " left join image on image.image_of_id = sp.code and " + CompareImages.ANT_IMAGE + " " + where + " group by " + SearchTally.COUNT_COLUMNS;
+        String query = "select " + SearchTally.COUNT_COLUMNS + ", count(distinct sp.code), count(distinct image.image_of_id), " + SearchTally.COUNT_SQL_FAMILY + pagedFrom(where)
+            + " left join image on image.image_of_id = sp.code and " + CompareImages.ANT_IMAGE + " " + where + " group by " + SearchTally.COUNT_COLUMNS + ", " + SearchTally.COUNT_SQL_FAMILY;
         Date startTime = new Date();
         try (ResultSet r = stmt.executeQuery(query)) {
             DBUtil.profileQuery("AdvancedSearch.tally", startTime, query);
-            while (r.next()) rows.add(new String[] {r.getString(1), r.getString(2), r.getString(3), r.getString(4), r.getString(5), r.getString(6), r.getString(7)});
+            while (r.next()) rows.add(new String[] {r.getString(1), r.getString(2), r.getString(3), r.getString(4), r.getString(5), r.getString(6), r.getString(7), r.getString(8)});
         }
         return SearchTally.ofCounts(rows);
     }
@@ -685,7 +685,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         Date startTime = new Date();
         try (ResultSet r = stmt.executeQuery(query)) {
             DBUtil.profileQuery("AdvancedSearch.imagedByName", startTime, query);
-            while (r.next()) rows.add(new String[] {r.getString(1), r.getString(2), r.getString(3), r.getString(4), r.getString(5), r.getString(6)});
+            while (r.next()) rows.add(new String[] {r.getString(1), r.getString(2), r.getString(3), r.getString(4), r.getString(5), r.getString(6), r.getString(7)});
         }
         return rows;
     }

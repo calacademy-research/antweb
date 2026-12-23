@@ -509,6 +509,8 @@ public final class SearchAction extends DispatchAction {
         if (tally != null && compare.imageCount() == 0 && tally.imaged > 0 && !compare.isChooser() && !compare.isPastedList()) {
             request.setAttribute("resultEmptyLine", tally.unidentifiedSpecimens() == tally.specimens
                 ? ResultCounts.onlyUnidentified(tally.specimens, tally.imaged, tally.unidentifiedRank())
+                : tally.otherFamilySpecimens() == tally.specimens
+                ? ResultCounts.onlyOtherFamilies(tally.specimens, tally.imaged, tally.otherFamilyCount(), null)
                 : ResultCounts.noSpeciesImaged(tally.species(), tally.imaged));
             request.setAttribute("resultEmptyShowAll", Boolean.TRUE);
         } else
@@ -521,6 +523,10 @@ public final class SearchAction extends DispatchAction {
             String query = HttpUtil.getQueryStringNoQuestionMark(request);
             if (criteria != null && query != null) request.setAttribute("unidentifiedHref", AntwebProps.getDomainApp() + "/advancedSearch.do?" + SearchLinks.narrowed(query, criteria, false));
         }
+        // The specimens of other families of a search that has ants too, said apart under the count line of View
+        // images (the audit rows, item 4): "4 specimens in other families (not ants; 1 imaged)"
+        if (tally != null && tally.otherFamilySpecimens() > 0 && tally.otherFamilySpecimens() < tally.specimens)
+            request.setAttribute("otherFamiliesLine", ResultCounts.otherFamilies(tally.otherFamilySpecimens(), tally.otherFamilyImaged(), tally.otherFamilyCount()));
         if (request.getAttribute("resultEmptyShowAll") == null && compare.imageCount() == 0 && !compare.isChooser() && !compare.isPastedList()) {
             request.setAttribute("resultEmptyLine", compare.getSearchSpecimens() < 0 ? "No specimen of this search has images."
                 : ResultCounts.noImages(compare.getSearchSpecimens()));

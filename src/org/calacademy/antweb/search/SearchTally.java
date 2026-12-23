@@ -14,7 +14,9 @@ import java.util.TreeMap;
  * 23 Dec 2026): the species (named and morphospecies, each distinct name once), the specimens and the imaged
  * specimens of the whole search, and, said apart so the numbers add up, the unidentified material (specimens
  * identified only to genus, subfamily or family, one group a name such as "Pheidole (indet)") and the names AntCat
- * calls unidentifiable or unrecognized. Red-flagged specimens the search left out are not among its rows, so they
+ * calls unidentifiable or unrecognized, and the specimens of other families, which are not ants (otherFamilies; 21
+ * October and 23 December 2026: a search that finds non-ants says so, never calls them unrecognized names, and
+ * shows them). Red-flagged specimens the search left out are not among its rows, so they
  * are in none of this. Read by the count lines (ResultCounts.speciesLines) and the Species list's sections
  * (web/search/advancedSearchResultsByTaxon-body.jsp). No database. Tests: IndetCountsTest, IndetSearchDbTest.
  */
@@ -26,11 +28,13 @@ public final class SearchTally {
         public final IdentificationLevel level;
         public String status;                     // of a name not recognized: unidentifiable or unrecognized
         public String pageParams;                 // of a name not recognized: the parameters of its page
+        public String family;                     // of a name of another family: the family, "Gryllidae"
         public int specimens;
         public int imaged;
         final Set<String> genusValues = new LinkedHashSet<>();
         final Set<String> speciesValues = new LinkedHashSet<>();
         final Set<String> subfamilyValues = new LinkedHashSet<>();
+        final Set<String> familyValues = new LinkedHashSet<>();
 
         Group(String name, IdentificationLevel level) {
             this.name = name;
@@ -41,10 +45,22 @@ public final class SearchTally {
          * The criteria that find exactly this group's specimens within the search (parameter, value), or null when
          * the search form has no criterion that can say it (the group's specimens differ in the field searched).
          * Genus: genus equals and species equals "(indet)"; subfamily or family: the genus field's placeholder; a name
-         * not recognized: the taxon name equals it.
+         * not recognized: the taxon name equals it; a name of another family: its family, genus and epithet.
          */
         public Map<String, String> criteria() {
             Map<String, String> c = new LinkedHashMap<>();
+            if (level == IdentificationLevel.OTHER_FAMILY) {   // its family, genus and epithet, each as it is stored
+                if (familyValues.size() != 1 || genusValues.size() != 1 || speciesValues.size() != 1) return null;
+                String f = familyValues.iterator().next(), g = genusValues.iterator().next(), sp = speciesValues.iterator().next();
+                if (f.isEmpty() || g.isEmpty() || sp.isEmpty()) return null;
+                c.put("family", f);
+                c.put("familySearchType", "equals");
+                c.put("genus", g);
+                c.put("genusSearchType", "equals");
+                c.put("species", sp);
+                c.put("speciesSearchType", "equals");
+                return c;
+            }
             if (level == IdentificationLevel.NOT_RECOGNIZED) {   // the name itself, whole (a subspecies under its own name)
                 c.put("name", name.toLowerCase(Locale.ROOT));
                 c.put("searchType", "equals");
@@ -76,6 +92,8 @@ public final class SearchTally {
     public int speciesTyped;
     public final List<Group> unidentified = new ArrayList<>();
     public final List<Group> notRecognized = new ArrayList<>();
+    /** The names of the specimens of other families (not ants), by name; each with its family. */
+    public final List<Group> otherFamilies = new ArrayList<>();
     private final Set<String> unidentifiedEpithets = new LinkedHashSet<>();
 
     private SearchTally() { }
@@ -92,6 +110,15 @@ public final class SearchTally {
     public int unidentifiedImaged() { return sum(unidentified, true); }
     public int notRecognizedSpecimens() { return sum(notRecognized, false); }
     public int notRecognizedImaged() { return sum(notRecognized, true); }
+    public int otherFamilySpecimens() { return sum(otherFamilies, false); }
+    public int otherFamilyImaged() { return sum(otherFamilies, true); }
+
+    /** How many other families the search's non-ant specimens are in. */
+    public int otherFamilyCount() {
+        Set<String> families = new LinkedHashSet<>();
+        for (Group g : otherFamilies) families.add(low(g.family));
+        return families.size();
+    }
 
     /** "genus", "subfamily" or "family" when all unidentified material is identified to that rank; "mixed" when the
      *  ranks differ; null when there is none. */
@@ -129,13 +156,13 @@ public final class SearchTally {
     }
 
     private final Map<String, int[]> speciesRows = new TreeMap<>();          // name -> {morpho, imaged specimens, type specimens}
-    private final Map<String, Group> unidentifiedRows = new TreeMap<>(), notRecognizedRows = new TreeMap<>();
+    private final Map<String, Group> unidentifiedRows = new TreeMap<>(), notRecognizedRows = new TreeMap<>(), otherFamilyRows = new TreeMap<>();
 
     /** Adds n specimens of one name (imaged, typed: how many of them are imaged, are types). */
-    private void add(String subfamily, String genus, String species, String status, String fullName, String pageParams, int n, int imagedN, int typedN) {
+    private void add(String family, String subfamily, String genus, String species, String status, String fullName, String pageParams, int n, int imagedN, int typedN) {
         specimens += n;
         imaged += imagedN;
-        IdentificationLevel level = IdentificationLevel.of(subfamily, genus, species, status);
+        IdentificationLevel level = IdentificationLevel.of(family, subfamily, genus, species, status);
         if (level.countsAsSpecies()) {
             int[] row = speciesRows.computeIfAbsent(low(fullName), k -> new int[3]);
             if (level == IdentificationLevel.MORPHOSPECIES) row[0] = 1;
@@ -144,7 +171,11 @@ public final class SearchTally {
             return;
         }
         Group g;
-        if (level.isUnidentified()) {
+        if (level == IdentificationLevel.OTHER_FAMILY) {   // not an ant: under its name, with its family
+            g = otherFamilyRows.computeIfAbsent(low(fullName) + " " + low(family), k -> new Group(capital(fullName), level));
+            g.family = capital(low(family));
+            if (g.pageParams == null) g.pageParams = pageParams;
+        } else if (level.isUnidentified()) {
             String name = IdentificationLevel.unidentifiedName(subfamily, genus, species, status);
             // genus first, then subfamily, then family, each by name
             g = unidentifiedRows.computeIfAbsent(level.ordinal() + " " + name.toLowerCase(Locale.ROOT), k -> new Group(name, level));
@@ -159,6 +190,7 @@ public final class SearchTally {
         g.genusValues.add(low(genus));
         g.speciesValues.add(low(species));
         g.subfamilyValues.add(low(subfamily));
+        g.familyValues.add(low(family));
     }
 
     private SearchTally done() {
@@ -169,6 +201,7 @@ public final class SearchTally {
         }
         unidentified.addAll(unidentifiedRows.values());
         notRecognized.addAll(notRecognizedRows.values());
+        otherFamilies.addAll(otherFamilyRows.values());
         return this;
     }
 
@@ -178,7 +211,7 @@ public final class SearchTally {
         if (specimens != null) for (ResultItem s : specimens) {
             if (s == null) continue;
             boolean type = s.getType() != null && !s.getType().trim().isEmpty();
-            t.add(s.getSubfamily(), s.getGenus(), s.getSpecies(), s.getStatus(), s.getFullName(), s.getPageParams(), 1, TaxonTable.antImaged(s) ? 1 : 0, type ? 1 : 0);
+            t.add(s.getFamily(), s.getSubfamily(), s.getGenus(), s.getSpecies(), s.getStatus(), s.getFullName(), s.getPageParams(), 1, TaxonTable.antImaged(s) ? 1 : 0, type ? 1 : 0);
         }
         return t.done();
     }
@@ -186,17 +219,21 @@ public final class SearchTally {
     /** The columns of countsSql, in their order. */
     public static final String COUNT_COLUMNS = "sp.subfamily, sp.genus, sp.species, sp.subspecies, sp.status";
 
+    /** The family, read after the two counts (the eighth column) and grouped by with COUNT_COLUMNS. */
+    public static final String COUNT_SQL_FAMILY = "sp.family";
+
     /**
      * The same tally counted by the database, for a view that does not hold the search's rows (View images): one row
-     * a name, {subfamily, genus, species, subspecies, status, specimens, specimens with an image of the ant}; the
-     * query: "select " + COUNT_COLUMNS + ", count(distinct sp.code), count(distinct image.image_of_id)" over the
-     * search's specimens left joined to their images of the ant, grouped by COUNT_COLUMNS (AdvancedSearch.tally).
+     * a name, {subfamily, genus, species, subspecies, status, specimens, specimens with an image of the ant, family};
+     * the query: "select " + COUNT_COLUMNS + ", count(distinct sp.code), count(distinct image.image_of_id), " +
+     * COUNT_SQL_FAMILY over the search's specimens left joined to their images of the ant, grouped by COUNT_COLUMNS
+     * and COUNT_SQL_FAMILY (AdvancedSearch.tally). A row without the family is an ant's.
      */
     public static SearchTally ofCounts(List<String[]> rows) {
         SearchTally t = new SearchTally();
         if (rows != null) for (String[] r : rows) {
             String name = (low(r[1]) + " " + low(r[2]) + " " + low(r[3])).trim();
-            t.add(r[0], r[1], r[2], r[4], name, null, Integer.parseInt(r[5]), Integer.parseInt(r[6]), 0);
+            t.add(r.length > 7 ? r[7] : null, r[0], r[1], r[2], r[4], name, null, Integer.parseInt(r[5]), Integer.parseInt(r[6]), 0);
         }
         return t.done();
     }
