@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """View images of a search: "One per species" (Brian Fisher, 2026-12-22: "what if I just want one of each species?").
 
-The same button, with the same words, as Compare images has (#ci_one). On View images it is the address parameter
-one=1: each species then shows one specimen (the curator's pick, else the one AntWeb suggests; a minor worker where
-there is one) instead of every imaged specimen of the search; default off, on from a place page's View images link.
+Each species shows one specimen (the curator's pick, else the one AntWeb suggests; a minor worker where there is one)
+instead of every imaged specimen of the search. Since later the same day it is the default of View images, with the
+switch "Show: One per species | All specimens" (#ci_show; address one=0 for all specimens, one=1 still one per
+species: tests/unit/test_view_images_default.py); Compare images has the same switch since 22 Dec 2026 (was #ci_one).
 The summary says which ("One specimen per species" or "N specimens"), the list stays paged, and with a place among
 the criteria the one specimen is the best of all AntWeb (the Images from switch). This reads the sources; the
 selection is in CompareImagesTest, the pages in tests/e2e/test_compare_images.py and test_browser.py.
@@ -24,44 +25,46 @@ PAGE = ("web", "search", "compareImages-body.jsp")
 
 
 def by_specimen(page):
-    return page[page.index("function bySpecimenPage()"):page.index("// The line under the title names the species compared")]
+    return page[page.index("function bySpecimenPage()"):page.index("// The species compared are named by the notice")]
 
 
-def test_one_button_with_the_same_words_on_both_pages():
+def test_the_same_words_on_both_pages():
     page = read(*PAGE)
-    assert page.count('id="ci_one"') == 1, "one button serves Compare images and View images"
-    assert re.search(r'<button type="button" id="ci_one"[^>]*>One per species</button>', page)
+    # one switch for both pages since 22 Dec 2026: Compare images' lone button #ci_one is gone
+    assert 'id="ci_one"' not in page and page.count(">One per species</button>") == 1
+    # View images says the same words in its switch (2026-12-22: a two-choice switch, one per species the default)
+    assert re.search(r'<button type="button" id="ci_show_one"[^>]*>One per species</button>', page)
     view = by_specimen(page)
-    # View images hid the button with the other controls of a comparison; a search (not a pasted list) now keeps it
-    assert "['ci_views', 'ci_castes', 'ci_zoom']" in view
-    assert "data.fromList === false" in view and "getElementById('ci_one')" in view
+    assert "data.fromList === false" in view and "getElementById('ci_show')" in view
 
 
-def test_the_choice_is_the_address_parameter_one_default_off():
+def test_the_choice_is_the_address_parameter_one():
     view = by_specimen(read(*PAGE))
-    assert "'one=1'" in view
     assert re.search(r"replace\(/\(\[\?&\]\)\(one\|page\)=\[\^&\]\*/g", view), "a new choice starts at the first page"
-    assert "data.onePerSpecies ? 'true' : 'false'" in view
     action = read("src", "org", "calacademy", "antweb", "search", "SearchAction.java")
-    assert "CompareImages.isOne(request.getParameter(CompareImages.ONE))" in action
+    assert "request.getParameter(CompareImages.ONE)" in action
     java = read("src", "org", "calacademy", "antweb", "search", "CompareImages.java")
     assert 'ONE = "one"' in java
     assert 'return "1".equals(' in java[java.index("public static boolean isOne("):][:200]
+    assert 'return "0".equals(' in java[java.index("public static boolean isAll("):][:200]
 
 
 def test_the_summary_says_which():
     view = by_specimen(read(*PAGE))
-    assert "'One specimen per species: '" in view
-    assert "' species with images'" in view
-    assert "(data.total === 1 ? ' specimen' : ' specimens') + ' with images'" in view, "every specimen: N specimens, as before"
+    # the count line of the page's data (ResultCounts.viewImages, 22 Dec 2026)
+    assert "line.textContent = data.countLine || '';" in view
+    counts = read("src", "org", "calacademy", "antweb", "search", "ResultCounts.java")
+    assert '" species with images, one specimen each"' in counts
+    assert '"specimen with images", "specimens with images"' in counts, "every specimen: N specimens, as before"
 
 
 def test_place_pages_open_view_images_one_per_species():
     heading = read("web", "common", "overviewHeading.jsp")
-    assert re.search(r'id="place_view_images"[^>]*ohSearch \+ "&output=viewImages&one=1"', heading)
-    # a search from the search page names no one=: the tool bar's View images does not add it
+    # one per species is the default of View images since 2026-12-22: the link names no one=
+    assert re.search(r'id="place_view_images"[^>]*ohSearch \+ "&output=viewImages"\)', heading)
+    # the tool bar adds one= only when the address carries a choice (SearchLinks.keptOne)
     bar = read("web", "search", "compareImagesLink.jsp")
-    assert "one=1" not in bar
+    assert "&amp;one=" not in bar and "SearchLinks.keptOne(" in bar
     links = read("src", "org", "calacademy", "antweb", "search", "SearchLinks.java")
     view_params = re.search(r"VIEW_PARAMS = Set\.of\(([^)]*)\)", links).group(1)
     assert '"one"' in view_params, "one belongs to View images, not to the search: the other views' links leave it out"
@@ -84,14 +87,14 @@ def test_a_large_search_stays_paged():
 def test_rows_show_how_the_specimen_was_chosen():
     view = by_specimen(read(*PAGE))
     assert "'ci_picked', 'picked'" in view and "'ci_suggested', 'suggested'" in view
-    assert "'ci_insearch', 'this search'" in view
+    assert "'ci_insearch', 'in this search'" in view
 
 
 def test_flow_doc_describes_it():
     doc = read("docs", "flows", "search.md")
     assert "one=1" in doc and "One per species" in doc
     places = read("docs", "flows", "places.md")
-    assert "one=1" in places
+    assert "one specimen per species" in places
 
 
 if __name__ == "__main__":

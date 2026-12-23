@@ -143,6 +143,51 @@ public final class ImageRowMaps {
         return placeCondition(searchCriteria, org.calacademy.antweb.util.GeolocaleMgr::isIsland);
     }
 
+    /** A place is small when its stored box spans no more than this many degrees either way (Mayotte 0.4, Reunion
+     *  0.6, Mauritius 0.7; Madagascar 13.7): the one threshold of the shared view. */
+    public static final double SMALL_PLACE_MAX_DEGREES = 8;
+
+    /** The place's stored box ("west lon, south lat, east lon, north lat"; the one typed on Edit Geolocale first):
+     *  a country, adm1, region or subregion has one, read with the place when the site loads its places, so this
+     *  costs no query. null for a bioregion, a project or a museum, and for a place without a box. */
+    public static String placeBox(Object overview) {
+        if (!(overview instanceof org.calacademy.antweb.geolocale.Geolocale)) return null;
+        String box = ((org.calacademy.antweb.geolocale.Geolocale) overview).useBoundingBox();
+        return box == null || box.trim().isEmpty() ? null : box;
+    }
+
+    /**
+     * The view every small map of a small place's page takes (Brian Fisher, 2026-12-22: Mayotte was tiny in open sea,
+     * its places one cluster): {south, west, north, east} of the place's box. null, and so the fit of each row's own
+     * places as before, for a place whose box spans more than SMALL_PLACE_MAX_DEGREES either way (one view of
+     * Madagascar or of a region would make every map look alike), for a box across longitude 180 (Fiji) and for a
+     * missing or unusable box. No database.
+     */
+    public static double[] placeView(String boundingBox) {
+        if (boundingBox == null) return null;
+        String[] parts = boundingBox.replace("(", " ").replace(")", " ").trim().split("[,\\s]+");
+        if (parts.length != 4) return null;
+        double[] n = new double[4];
+        try {
+            for (int i = 0; i < 4; i++) n[i] = Double.parseDouble(parts[i]);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+        double west = n[0], south = n[1], east = n[2], north = n[3];
+        for (double d : n) if (Double.isNaN(d) || Double.isInfinite(d)) return null;
+        if (south < -90 || north > 90 || west < -180 || east > 180) return null;
+        if (!(south < north) || !(west < east)) return null;
+        if (north - south > SMALL_PLACE_MAX_DEGREES || east - west > SMALL_PLACE_MAX_DEGREES) return null;
+        return new double[] { south, west, north, east };
+    }
+
+    /** The view as the page's script takes it, Leaflet's order: [[south, west], [north, east]]; null when there is
+     *  none. Numbers only, so it is safe in a script. */
+    public static String placeViewJson(String boundingBox) {
+        double[] v = placeView(boundingBox);
+        return v == null ? null : "[[" + v[0] + "," + v[1] + "],[" + v[2] + "," + v[3] + "]]";
+    }
+
     /** The key of a row in the page's map data: a species row its taxon name, a genus row its genus, lower case. */
     public static String key(String rank, String taxonName, String genus) {
         String k = Rank.GENUS.equals(rank) ? genus : taxonName;

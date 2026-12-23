@@ -63,7 +63,7 @@ def run_maps(calls):
 def legend_names(legend_html):
     """The names of a legend, in order, without their tags and site counts."""
     rows = re.findall(r"<div>(.*?)</div>", legend_html)
-    return [re.sub(r"\s*\(\d[\d,]* sites?\)$", "", re.sub(r"<[^>]+>", "", row)).strip() for row in rows]
+    return [re.sub(r"\s*\(\d[\d,]* localit(?:y|ies)\)$", "", re.sub(r"<[^>]+>", "", row)).strip() for row in rows]
 
 
 DOMAIN = "'https://www.antweb.org/'"
@@ -238,7 +238,7 @@ def test_tool_names_are_one_set():
     # the page the button opens says the same
     # the tab title names the view and the search since the same day (SearchLinks.viewTitle); this one is the fallback
     assert '"Compare images - AntWeb"' in read("web/search/compareImages.jsp")
-    assert '"View images" : "Compare images" %>' in read("web/search/compareImages-body.jsp")
+    assert '? "View images" : "Compare images";' in read("web/search/compareImages-body.jsp")   # the heading, through resultTop.jsp
     # "Image Search" opens a specimen list, not images: for administrators only
     assert tools.index("LoginMgr.isAdmin(request)") < tools.index(">Image Search<")
 

@@ -12,7 +12,8 @@ from public_pages import assert_message, assert_ok, fetch, h1, links, params, ti
 
 SEARCH = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&country=Comoros"
 SHOWING = re.compile(r"Showing\s+([\d,]+)(?:&ndash;|–)([\d,]+)\s+of\s+([\d,]+)")
-BY_TAXON = re.compile(r'<h2 class="display_count">\s*([\d,]+) (\w+) \(from ([\d,]+) specimens?\)', re.I)
+# the count line of a list by taxon: "12 genera · 1,204 specimens · 7 with images" (22 Dec 2026, ResultCounts.speciesList)
+BY_TAXON = re.compile(r'<p id="result_count"[^>]*>\s*([\d,]+) (\w+)(?: \([^)]*\))? · ([\d,]+) specimens?', re.I)
 
 
 def _num(s):
@@ -55,7 +56,7 @@ def test_search_by_genus_rank_lists_genera():
     assert title(r) == "Genus list: Country is Comoros - AntWeb", title(r)
     assert "Genus list" in h1(r.text), h1(r.text)
     m = BY_TAXON.search(r.text)
-    assert m, "no 'N genera (from M specimens)' line"
+    assert m, "no 'N genera · M specimens' line"
     n, word, specimens = _num(m.group(1)), m.group(2), _num(m.group(3))
     assert word.lower() == ("genus" if n == 1 else "genera") and 0 < n <= specimens, m.group(0)   # "1 Genus" since 2026-12-21
     genera = {params(p).get("genus") or params(p).get("name") for p in links(r.text, "description")

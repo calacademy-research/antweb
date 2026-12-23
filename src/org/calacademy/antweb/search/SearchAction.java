@@ -154,13 +154,36 @@ public final class SearchAction extends DispatchAction {
         }
 */
         // What was searched, said under the heading of every result view (web/search/searchSummary.jsp, 2026-12-21).
-        request.setAttribute("searchSummaryLine", AdvancedSearchAction.getSearchLine(searchParameters));
+        // A view of ticked names (ticked=1) shows the search as typed: the name criterion of the whole search (allName),
+        // not the ticked names, which the notice under the line lists (22 Dec 2026).
+        request.setAttribute("searchSummaryLine", "1".equals(request.getParameter("ticked"))
+            ? AdvancedSearchAction.getSearchLineOfAll(searchParameters, request.getParameter("allName"), request.getParameter("allSearchType"))
+            : AdvancedSearchAction.getSearchLine(searchParameters));
         // Hints for a search that finds nothing (web/search/searchNoResults.jsp): a year as a date, a collector's initials.
         java.util.List<String> searchHints = SearchHints.of(searchParameters);
         // an old name in the taxon name box: its specimens are filed under the current valid name (a user, 2026-12-21)
         searchHints.addAll(SearchHints.oldNames(searchParameters.getName(), org.calacademy.antweb.util.TaxonMgr::getOldName));
         request.setAttribute("searchHints", searchHints);
         return doAdvancedSearch(searchParameters, resultRank, output, request, response, mapping);
+    }
+
+    /** What a visitor is told when too many searches that are not paged run at once. */
+    public static final String BUSY = "Too many searches of this kind are running. Please try again in a minute, or log in.";
+
+    /**
+     * The answer to a visitor's search that has to wait (a visitor, 22 Dec 2026: it was a bare message page): the
+     * page of an empty result with the top part of every result view (web/search/resultTop.jsp): the heading of the
+     * view asked for, the Searched line with Edit search (set by advancedSearch before the search runs), the tools,
+     * the sentence as the count line and a Try again link to the same address (search/searchNoResults.jsp). The
+     * page gets an empty result of its own with the request, so it shows no rows an earlier search left in the
+     * session, and the session is not changed. The HTTP status is as before (200).
+     */
+    private ActionForward busy(HttpServletRequest request, ActionMapping mapping) {
+        request.setAttribute("advancedSearchResults", new AdvancedSearchResults());
+        request.setAttribute("resultEmptyLine", BUSY);
+        request.setAttribute("resultBusy", Boolean.TRUE);
+        request.setAttribute("isSearchPage", "true");
+        return mapping.findForward("advanced");
     }
 
 /*
@@ -199,8 +222,7 @@ public final class SearchAction extends DispatchAction {
                 boolean acquired = false;
                 if (LoginMgr.getAccessLogin(request) == null) {
                     acquired = s_fullSearchLimiter.tryAcquire();
-                    if (!acquired) return HttpUtil.sendMessage(request, mapping,
-                        "Too many searches of this kind are running. Please try again in a minute, or log in.");
+                    if (!acquired) return busy(request, mapping);
                 }
                 try {
                     return doDownloadSpecimens(searchParameters, request, response, mapping);
@@ -216,8 +238,7 @@ public final class SearchAction extends DispatchAction {
             boolean acquired = false;
             if (LoginMgr.getAccessLogin(request) == null) {
                 acquired = s_fullSearchLimiter.tryAcquire();
-                if (!acquired) return HttpUtil.sendMessage(request, mapping,
-                    "Too many searches of this kind are running. Please try again in a minute, or log in.");
+                if (!acquired) return busy(request, mapping);
             }
             try {
                 return doCompareImages(searchParameters, request, mapping, Output.VIEW_IMAGES.equals(output));
@@ -229,8 +250,7 @@ public final class SearchAction extends DispatchAction {
 
         if (LoginMgr.getAccessLogin(request) == null) {
           fullSearchSlot = s_fullSearchLimiter.tryAcquire();
-          if (!fullSearchSlot) return HttpUtil.sendMessage(request, mapping,
-              "Too many searches of this kind are running. Please try again in a minute, or log in.");
+          if (!fullSearchSlot) return busy(request, mapping);
         }
 
 		Date startTime = new Date();
@@ -294,6 +314,8 @@ public final class SearchAction extends DispatchAction {
 
         SearchState.keep(request, "advancedSearchResults", results);
         SearchState.keep(request, "fullAdvancedSearchResults", results.getResults());
+        // the specimens of this search, for the wording of the Download (ResultCounts.downloadTitle)
+        request.setAttribute("resultSpecimenTotal", results.getResults().size());
         session.removeAttribute("searchResults");
         SearchState.keep(request, "searchTitle", title);
         request.setAttribute("searchListNotFound", searchAction.listsNotFound(request, searchParameters));   // 2026-12-09
@@ -310,8 +332,11 @@ public final class SearchAction extends DispatchAction {
           if (ResultRank.SPECIMEN.equals(resultRank)) {
             int resultSetSize = results.getResults().size();
 
-            if (queryRowCount >= SearchAction.getSpecimenSearchLimit()) 
-                greaterThanModifier = " (Search Results truncated due to result set size).";  
+            if (queryRowCount >= SearchAction.getSpecimenSearchLimit()) {
+                greaterThanModifier = " (Search Results truncated due to result set size).";
+                // the count line of the page says so plainly at its end (ResultCounts.truncated, 22 Dec 2026)
+                request.setAttribute("resultTruncatedAt", SearchAction.getSpecimenSearchLimit());
+            }
 
             String resultSetModifier = org.calacademy.antweb.Formatter.commaFormat(resultSetSize) + (resultSetSize == 1 ? " specimen" : " specimens") + greaterThanModifier;
             SearchState.keep(request, "resultSetModifier", resultSetModifier);          
@@ -325,15 +350,17 @@ public final class SearchAction extends DispatchAction {
 
             int resultSetSize = results.getResults().size();
 
-            if (queryRowCount >= SearchAction.getSpecimenSearchLimit()) 
-                greaterThanModifier = "  (Search Results truncated due to result set size).";  
+            if (queryRowCount >= SearchAction.getSpecimenSearchLimit()) {
+                greaterThanModifier = "  (Search Results truncated due to result set size).";
+                // the count line of the page says so plainly at its end (ResultCounts.truncated, 22 Dec 2026)
+                request.setAttribute("resultTruncatedAt", SearchAction.getSpecimenSearchLimit());
+            }
 
             if (taxonList == null || resultRank == null) AntwebUtil.log("SearchAction.doAdvancedSearch() taxonList:" + taxonList + " resultRank:" + resultRank);
 
-            String resultSetModifier = "";
-            // "158 Species (from 5,007 specimens)": separators, "1 Genus (from 1 specimen)", no full stop (2026-12-21)
-            if (taxonList != null) resultSetModifier += org.calacademy.antweb.Formatter.commaFormat(taxonList.size()) + " " + Rank.getRankLabel(resultRank, taxonList.size());
-            resultSetModifier += " (from " + org.calacademy.antweb.Formatter.commaFormat(resultSetSize) + (resultSetSize == 1 ? " specimen)" : " specimens)") + greaterThanModifier;
+            // "158 species (from 5,007 specimens)": separators, "1 genus (from 1 specimen)", no full stop (2026-12-21;
+            // lower case nouns since the wording review of 22 Dec 2026)
+            String resultSetModifier = SearchLinks.listHeading(resultRank, taxonList == null ? null : taxonList.size(), resultSetSize) + greaterThanModifier;
             SearchState.keep(request, "resultSetModifier", resultSetModifier);
 
             // B54, 2026-10-27: names not identified to genus are not in the species list; their specimens are
@@ -367,7 +394,8 @@ public final class SearchAction extends DispatchAction {
 				DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "conPool");
 				connection = DBUtil.getConnection(dataSource, dbMethodName);
 				title = SearchLinks.viewHeading("map", null);   // "Map" (2026-12-21: the view name)
-				map = new MapResultsAction().getMap(results.getResults(), null, null, resultRank, output, title, connection); // nulls are taxonList, chosenList
+				map = new MapResultsAction().getMap(results.getResults(), null, null, resultRank, output, title, true,
+				    "1".equals(request.getParameter("ticked")), connection); // nulls are taxonList, chosenList; ticked: "3 names:"
 			} catch (IndexOutOfBoundsException e2) {
 			  String message = "Case#:" + AntwebUtil.getCaseNumber() + " e:" + Html.esc(e2) + " target:" + Html.esc(HttpUtil.getTarget(request));
 			  s_log.warn("execute() message:" + message);
@@ -440,18 +468,23 @@ public final class SearchAction extends DispatchAction {
             // Images from (2026-12-22): all of AntWeb for the species of a search with a place, or imagesFrom=search
             String imagesFrom = request.getParameter(CompareImages.IMAGES_FROM);
             int imagesPage = SearchPaging.pageFromParam(request.getParameter("page"));
-            // One per species (View images, 2026-12-22): one=1 in the address; off when it names none
-            boolean one = view && CompareImages.isOne(request.getParameter(CompareImages.ONE));
-            compare = view ? search.viewImages(imagesPage, one, imagesFrom) : search.compareImages(imagesPage, imagesFrom);
+            // View images (2026-12-22): one specimen per species unless the address says one=0 (all specimens), the
+            // search has one species or it is a pasted list of codes (CompareImages.showsOne)
+            compare = view ? search.viewImages(imagesPage, request.getParameter(CompareImages.ONE), imagesFrom) : search.compareImages(imagesPage, imagesFrom);
             notFound = searchAction.listsNotFound(search);
         } finally {
             DBUtil.close(connection, this, dbMethodName);
         }
         request.setAttribute("compareImagesJson", compare.toJson(AntwebProps.getImgDomainApp(), AntwebProps.getDomainApp()));
         // nothing to show (not the chooser, not a pasted list of codes, whose rows say what became of each code)
+        // Its count line then says so and nothing follows (22 Dec 2026): "No specimens match this search." or "None of
+        // these 4,565 specimens has images." (it read "Sorry, nothing matches your request. No specimen of this
+        // search has an image of the ant (head, profile or dorsal).")
         if (compare.imageCount() == 0 && !compare.isChooser() && !compare.isPastedList())
-            request.setAttribute("searchEmptyNote", "No specimen of this search has an image of the ant (head, profile or dorsal).");
+            request.setAttribute("resultEmptyLine", compare.getSearchSpecimens() < 0 ? "No specimen of this search has images."
+                : ResultCounts.noImages(compare.getSearchSpecimens()));
         request.setAttribute("compareImagesTitle", title);
+        if (compare.getSearchSpecimens() >= 0) request.setAttribute("resultSpecimenTotal", compare.getSearchSpecimens());   // for the wording of the Download
         request.setAttribute("viewImages", view ? "true" : null);
         request.setAttribute("searchListNotFound", notFound);
         request.setAttribute("isSearchPage", "true");
@@ -537,9 +570,7 @@ public final class SearchAction extends DispatchAction {
 
     /** The line of a field guide that does not hold every species of its search; null when it does. */
     public static String fieldGuideNote(int speciesOfSearch) {
-        if (speciesOfSearch <= FIELD_GUIDE_MAX_SPECIES) return null;
-        return String.format("This search has %,d species; the field guide shows the first %,d by name. Add criteria to the search, or tick species on the Species list, to choose which.",
-            speciesOfSearch, FIELD_GUIDE_MAX_SPECIES);
+        return FieldGuideOptions.note(speciesOfSearch, speciesOfSearch, false, false, FIELD_GUIDE_MAX_SPECIES);
     }
 
     /**
@@ -548,7 +579,7 @@ public final class SearchAction extends DispatchAction {
      * the page shown (the species of 200 specimens) to fieldGuideResults.do, which reads the last result list of the
      * visit and answered "Request Error" from any other view. At most FIELD_GUIDE_MAX_SPECIES species, by name; the
      * page says when the search has more. Ticked species of the Species list arrive as a list of names (ticked=1: the
-     * page's title says so). Open to every visitor since 21 Dec 2026 (it was for logged-in users). The images are of the caste searched for,
+     * notice over the tool bar says so; the heading is "Field guide" either way). Open to every visitor since 21 Dec 2026 (it was for logged-in users). The images are of the caste searched for,
      * else workers. Nothing is read from or kept for the next request.
      */
     private ActionForward doFieldGuide(SearchParameters searchParameters, HttpServletRequest request, ActionMapping mapping)
@@ -558,17 +589,41 @@ public final class SearchAction extends DispatchAction {
         AdvancedSearchAction searchAction = new AdvancedSearchAction();
         searchAction.setServlet(servlet);
         String title = searchAction.getSearchTitle(searchParameters);
-        String caste = FieldGuideResultsAction.fieldGuideCaste(null, searchParameters.getCaste());
+        // The guide's own choices, from the address (2026-12-22): Names, Only species with images, Caste; a default
+        // writes nothing and runs the queries the guide ran before.
+        FieldGuideOptions options = FieldGuideOptions.of(request.getParameter(FieldGuideOptions.NAMES),
+            request.getParameter(FieldGuideOptions.IMAGED), request.getParameter(FieldGuideOptions.CASTE), searchParameters.getCaste());
+        String caste = options.caste;
         java.util.List<String[]> species = null;
         int speciesOfSearch = 0;
+        int namesOfSearch = 0;
+        int imagedOfSearch = -1;   // known only when Only species with images read it (no query of its own)
+        int validOfSearch = -1;    // the valid species among the names, when Names: Valid read them
         Connection connection = null;
         String dbMethodName = DBUtil.getDbMethodName("SearchAction.doFieldGuide()");
         try {
             DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "mediumConPool");
             connection = DBUtil.getConnection(dataSource, dbMethodName);
             AdvancedSearch search = searchAction.buildSearch(connection, searchParameters);
-            species = search.speciesOfSearch(FIELD_GUIDE_MAX_SPECIES);
-            speciesOfSearch = species.size() < FIELD_GUIDE_MAX_SPECIES ? species.size() : search.countSpeciesOfSearch();
+            if (!options.filtered()) {
+                species = search.speciesOfSearch(FIELD_GUIDE_MAX_SPECIES);
+                speciesOfSearch = species.size() < FIELD_GUIDE_MAX_SPECIES ? species.size() : search.countSpeciesOfSearch();
+                namesOfSearch = speciesOfSearch;
+            } else {
+                // With a filter: every name of the search (the one query, without its limit; no count query), then ONE
+                // query for the status and the images of the species of their genera; the limit comes after the filters.
+                species = search.speciesOfSearch(Integer.MAX_VALUE);
+                namesOfSearch = species.size();
+                java.util.Set<String> genera = new java.util.TreeSet<>();
+                for (String[] row : species) if (row[1] != null) genera.add(row[1]);
+                java.util.Set<String> valid = new java.util.HashSet<>(), imaged = new java.util.HashSet<>();
+                FieldGuideResultsAction.speciesInfo(connection, genera, options.imagedOnly, valid, imaged);
+                if (options.imagedOnly) imagedOfSearch = options.names(false).filter(species, valid, imaged).size();
+                validOfSearch = options.validOnly ? options.imaged(false).filter(species, valid, imaged).size() : species.size();
+                species = options.filter(species, valid, imaged);
+                speciesOfSearch = species.size();
+                if (species.size() > FIELD_GUIDE_MAX_SPECIES) species = new ArrayList<>(species.subList(0, FIELD_GUIDE_MAX_SPECIES));
+            }
             request.setAttribute("searchListNotFound", searchAction.listsNotFound(search));
         } finally {
             DBUtil.close(connection, this, dbMethodName);
@@ -581,12 +636,15 @@ public final class SearchAction extends DispatchAction {
         fieldGuide.setExtent(overview.getExtent());
         fieldGuide.setTitle(title);
         ArrayList<Taxon> taxa = new ArrayList<>();
+        java.util.Map<String, String> casteNotes = new java.util.HashMap<>();   // taxon name -> "No image of a queen: a worker is shown."
         connection = null;
         dbMethodName = DBUtil.getDbMethodName("SearchAction.doFieldGuide() taxa");
         try {
             DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "conPool");
             connection = DBUtil.getConnection(dataSource, dbMethodName);
-            taxa = FieldGuideResultsAction.speciesTaxa(species, caste, overview, connection);
+            taxa = FieldGuideResultsAction.speciesTaxa(species, caste, overview, connection, casteNotes);
+            // Only species with images: an entry whose picture could not be read after all is left out too
+            if (options.imagedOnly) taxa.removeIf(t -> !FieldGuideResultsAction.hasPhotograph(t));
         } catch (AntwebException e) {
             s_log.error("doFieldGuide() e:" + e + " " + HttpUtil.getRequestInfo(request));
             // the field guide page with the reason: it keeps the tool bar, the Searched line and Edit search
@@ -596,14 +654,23 @@ public final class SearchAction extends DispatchAction {
             DBUtil.close(connection, this, dbMethodName);
         }
         fieldGuide.setTaxa(taxa);
-        if (taxa.isEmpty() && request.getAttribute("fieldGuideFailed") == null) request.setAttribute("searchEmptyNote", "No species of this search has a page to show in a field guide.");
+        boolean filteredAway = options.filtered() && speciesOfSearch == 0 && namesOfSearch > 0;   // the note says so
+        if (taxa.isEmpty() && !filteredAway && request.getAttribute("fieldGuideFailed") == null) request.setAttribute("searchEmptyNote", "No species of this search has a page to show in a field guide.");
+        request.setAttribute("fieldGuideOptions", options);
+        // The count line under the tools (22 Dec 2026): what the guide SHOWS, from what was read above: "10 valid
+        // species of 27 names" and, on the same line, how to see the names a choice leaves out (it was a yellow bar
+        // under a line that said "27 species"); All names: "27 species". The specimens would need a query.
+        if (validOfSearch < 0) validOfSearch = namesOfSearch;
+        request.setAttribute("fieldGuideCounts", ResultCounts.fieldGuide(namesOfSearch, validOfSearch, speciesOfSearch, options.validOnly, options.imagedOnly));
+        request.setAttribute("fieldGuideHint", ResultCounts.fieldGuideHint(namesOfSearch, validOfSearch, speciesOfSearch, options.validOnly, options.imagedOnly));
+        request.setAttribute("fieldGuideCasteNotes", casteNotes);
 
         request.setAttribute("fieldGuide", fieldGuide);
         request.setAttribute("title", "Species Field Guide");
         request.setAttribute("chosenTaxa", taxa);
         request.setAttribute("fieldGuideOfSearch", Boolean.TRUE);
         if ("1".equals(request.getParameter("ticked"))) request.setAttribute("fieldGuideTicked", Boolean.TRUE);
-        request.setAttribute("fieldGuideNote", fieldGuideNote(speciesOfSearch));
+        request.setAttribute("fieldGuideNote", FieldGuideOptions.note(speciesOfSearch, namesOfSearch, options.validOnly, options.imagedOnly, FIELD_GUIDE_MAX_SPECIES));
         request.setAttribute("isSearchPage", "true");
         String execTime = HttpUtil.finish(request, startTime);
         searchLog("doFieldGuide() time:" + execTime + " species:" + taxa.size() + " of:" + speciesOfSearch + " title:" + title);

@@ -1,5 +1,6 @@
 <%-- The Feedback button of the tool pages (Brian Fisher, 2026-12-19): statically included by
-     search/compareImagesLink.jsp, the tool bar of every result view of a search (lists, View images, Compare images, map, field guide).
+     search/searchSummary.jsp, at the right end of the Searched line of every result view of a search (lists, View
+     images, Compare images, map, field guide; since 22 Dec 2026, before under the tool bar, search/compareImagesLink.jsp).
      A small link opens a form: useful (yes, no), an optional comment and email, the human check (Turnstile, loaded
      only when the form opens); it posts to feedback.do (FeedbackAction) and says thank you. Signed-in users send
      the CSRF token (SessionRequestFilter); visitors get no session from this page. Uses Html, Turnstile, Csrf,

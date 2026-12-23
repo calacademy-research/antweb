@@ -167,7 +167,7 @@ def test_bigger_map_is_a_pill_over_the_map():
 
 def test_zoom_is_capped_so_the_surroundings_show():
     js = read("web", "common", "smallMap.js")
-    assert re.search(r"maxZoom:\s*o\.zoomMax \|\| 8", js), "several places close together are not fitted closer than zoom 8"
+    assert re.search(r"maxZoom:\s*o\.zoomMax \|\| POINTS_ZOOM_MAX", js) and "var POINTS_ZOOM_MAX = 8;" in js, "several places close together are not fitted closer than zoom 8"
     place = read("web", "taxonomicPageImages-body.jsp")
     assert "zoomOne: 8" in place, "one place of a species: zoom 8, as the small maps of taxon pages (drawMap.js ONE_PLACE_ZOOM)"
     assert "zoomOne: 6" in place, "the specimen's place: zoom 6, as View images' map of the specimen"
@@ -202,6 +202,50 @@ def test_specimen_points_cost_one_query_a_page():
 def test_flow_doc_describes_the_specimen_map():
     doc = read("docs", "flows", "places.md")
     assert "fourth=specimen" in doc and "Map of specimen" in doc
+
+
+def test_small_place_is_the_view_of_every_map_of_the_page():
+    # 2026-12-22 (Mayotte: the island tiny in open sea at zoom 8): a small place's stored box is the view of every map
+    java = read("src", "org", "calacademy", "antweb", "ImageRowMaps.java")
+    assert "public static final double SMALL_PLACE_MAX_DEGREES = 8;" in java, "the threshold is one named constant"
+    assert java.count("SMALL_PLACE_MAX_DEGREES") >= 2
+    action = read("src", "org", "calacademy", "antweb", "TaxaPageAction.java")
+    assert action.count("ImageRowMaps.placeViewJson(ImageRowMaps.placeBox(overview))") == 1
+    assert '"rowMapsView"' in action
+    # only for the map of the species or genus, never for the map of the specimen
+    block = action.split('"rowMapsView"')[0].rsplit("if (", 1)[1]
+    assert "ImageRowMaps.MAP.equals(rowMapsKind)" in block, block
+    # no query: the box is the one stored with the place, which the site keeps in memory
+    for fn in ("placeBox", "placeView", "placeViewJson"):
+        body = java.split("public static ", 1)[1]
+        body = [b for b in java.split("    public static ") if re.match(r"\S+ " + fn + r"\(", b)][0]
+        assert "executeQuery" not in body and "Connection" not in body and "Db." not in body, fn
+
+
+def test_page_passes_one_view_and_the_script_uses_it_only_when_given():
+    page = read("web", "taxonomicPageImages-body.jsp")
+    assert page.count('request.getAttribute("rowMapsView")') == 1, "the view is read once for the page"
+    assert "var placeView = " in page
+    assert re.search(r"AntwebSmallMap\.draw\(box, \{ points: pts, zoomOne: 8, view: placeView \}\)", page), "every species or genus map gets the same view"
+    assert re.search(r"if \(pts && pts\.length && ofSpecimen\) \{ AntwebSmallMap\.draw\(box, \{ points: \[\], marker: pts\[0\], markerTip: key\.toUpperCase\(\), zoomOne: 6 \}\)", page), \
+        "the map of the specimen is as before: no view"
+    # View images does not pass a view: its maps are as before
+    assert "view:" not in read("web", "search", "compareImages-body.jsp").split("AntwebSmallMap.draw(")[1].split("\n")[0]
+    js = read("web", "common", "smallMap.js")
+    assert "var PLACE_ZOOM_MAX = 11;" in js and "var POINTS_ZOOM_MAX = 8;" in js, "the caps are named"
+    assert "maxZoom: o.zoomMax || POINTS_ZOOM_MAX" in js, "without a view: the fit of the points, not closer than zoom 8"
+    fit = js.split("function fit()")[1].split("\n      }\n")[0]
+    assert re.search(r"if \(o\.view\) \{[^}]*maxZoom: PLACE_ZOOM_MAX", fit), "with a view: the place, not closer than zoom 11"
+    assert fit.index("if (o.view)") < fit.index("b.length === 1"), "the view comes before the rules of the points"
+    # a point outside the box is in the view too
+    assert re.search(r"L\.latLngBounds\(o\.view\)", js) and ".extend(" in js
+    # the map object is on its box, for tests and the console
+    assert "box._antwebMap = map" in js
+
+
+def test_flow_doc_describes_the_place_view():
+    doc = read("docs", "flows", "places.md")
+    assert "SMALL_PLACE_MAX_DEGREES" in doc and "PLACE_ZOOM_MAX" in doc
 
 
 if __name__ == "__main__":

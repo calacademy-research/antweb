@@ -421,6 +421,8 @@ public class Map {
                   + " chosenListSize:" + chosenListSize + " pointCount:" + pointCount + " localityCount:" + localityCount + " keyCount:" + keyCount); // + " theQuery:" + theQuery);
 
                 // in plain words (2026-12-21; it read "Specimens:1033 Localities:239 Unique Mappable:228")
+                // the numbers of the line, for the count line of a search's map (search.ResultCounts.map, 22 Dec 2026)
+                listStats = new int[] {specimenCount, localityCount, pointCount, totalPointCount};
                 if (specimenCount > 1)  // Looks silly to report 1 specimen, 1 point
                     setSubtitle(statsLine(specimenCount, localityCount, pointCount, totalPointCount, maxPoints));
 				addToInfo(" chosenListSize:" + chosenListSize);
@@ -864,8 +866,8 @@ public class Map {
     /**
      * The line over the map of a list of specimens (a search, a museum, a group), in plain words (2026-12-21, Brian
      * Fisher): "1,033 specimens at 239 localities; 228 localities have coordinates" for a map of localities
-     * (localityCount above 0), "412 specimens; 97 points on the map (a species is drawn once at each place)" for a map
-     * of specimens. When the map holds fewer points than there are (its cap), it says how many of how many.
+     * (localityCount above 0), "412 specimens at 97 localities. One dot per species at each locality." for a map
+     * of specimens (wording review, 22 Dec 2026: one word, "localities", where it said points and places). When the map holds fewer than there are (its cap), it says how many of how many.
      */
     public static String statsLine(int specimenCount, int localityCount, int pointCount, int totalPointCount, int maxPoints) {
         String specimens = String.format(java.util.Locale.US, "%,d %s", specimenCount, specimenCount == 1 ? "specimen" : "specimens");
@@ -876,11 +878,23 @@ public class Map {
                 + String.format(java.util.Locale.US, " (the first %,d by species name; narrow the search to see the others)", pointCount);
             return at + String.format(java.util.Locale.US, "%,d %s", pointCount, pointCount == 1 ? "locality has coordinates" : "localities have coordinates");
         }
-        String once = " (a species is drawn once at each place)";
+        String once = " One dot per species at each locality.";
         // how the points shown were chosen (2026-12-21): the rows come by species name and the map stops at its cap
-        if (cut) return specimens + String.format(java.util.Locale.US, "; the map shows %,d of %,d points (the first %,d by species name; a species is drawn once at each place)",
-            pointCount, totalPointCount, pointCount);
-        return specimens + String.format(java.util.Locale.US, "; %,d %s on the map", pointCount, pointCount == 1 ? "point" : "points") + once;
+        if (cut) return specimens + String.format(java.util.Locale.US, "; the map shows %,d of %,d localities (the first %,d by species name).",
+            pointCount, totalPointCount, pointCount) + once;
+        return specimens + String.format(java.util.Locale.US, " at %,d %s.", pointCount, pointCount == 1 ? "locality" : "localities") + once;
+    }
+
+    /**
+     * The line of a search's map leads with the number of species mapped (2026-12-22, Brian Fisher): "26 species:
+     * 4,524 specimens at 401 localities; 373 localities have coordinates". "species" for a count; "names" only for
+     * what the visitor ticked (ticked: "3 names: ...", wording review of 22 Dec 2026). Nothing counted, or no line:
+     * the line as it is.
+     */
+    public static String namesLine(int count, boolean ticked, String line) {
+        if (line == null || count <= 0) return line;
+        String noun = !ticked ? "species" : count == 1 ? "name" : "names";
+        return String.format(java.util.Locale.US, "%,d %s: ", count, noun) + line;
     }
 
     // A map of localities made from a search: per locality, the specimens and species of the search there, keyed by
@@ -1066,6 +1080,15 @@ public class Map {
         } catch (NumberFormatException e) {
             return subtitle;
         }
+    }
+
+    // A map of a list of specimens: {specimens, localities (0: a map of specimens), points drawn, points without the cap}.
+    private int[] listStats = null;
+
+    /** The numbers of a map of a list of specimens: {specimens, localities, points drawn, points without the cap};
+     *  null when the map is of something else or its points could not be read. */
+    public int[] getListStats() {
+        return listStats == null ? null : listStats.clone();
     }
 
     public void setSubtitle(String subtitle) {

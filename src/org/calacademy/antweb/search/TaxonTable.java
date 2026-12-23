@@ -131,8 +131,9 @@ public final class TaxonTable {
         return v.equals("(indet)") || v.equals("indet");
     }
 
-    /** "N species: X named, Y morphospecies[, Z not identified to species]. I with images, T with type specimens."
-     *  (genus, subfamily: no split). */
+    /** "X named, Y morphospecies, Z not identified to species. I with images, T with type specimens." (genus,
+     *  subfamily: no split). The count itself is in the heading above ("27 species (from 4,565 specimens)") and is
+     *  not said again; a part with zero is left out (wording review, 22 Dec 2026). Nothing to say: "". */
     public static String summary(List<ResultItem> taxa, List<Row> rows, String rank) {
         int n = taxa == null ? 0 : taxa.size();
         int morpho = 0, indet = 0, imaged = 0, typed = 0;
@@ -142,14 +143,17 @@ public final class TaxonTable {
             if (i < rows.size() && rows.get(i).imaged > 0) imaged++;
             if (i < rows.size() && rows.get(i).types > 0) typed++;
         }
-        String noun = "genus".equals(rank) ? (n == 1 ? "genus" : "genera")
-                    : "subfamily".equals(rank) ? (n == 1 ? "subfamily" : "subfamilies") : "species";
-        StringBuilder b = new StringBuilder().append(n).append(' ').append(noun);
+        List<String> kinds = new ArrayList<>(), have = new ArrayList<>();
         if ("species".equals(rank)) {
-            b.append(": ").append(n - morpho - indet).append(" named, ").append(morpho).append(" morphospecies");
-            if (indet > 0) b.append(", ").append(indet).append(" not identified to species");
+            if (n - morpho - indet > 0) kinds.add(String.format(Locale.US, "%,d named", n - morpho - indet));
+            if (morpho > 0) kinds.add(String.format(Locale.US, "%,d morphospecies", morpho));
+            if (indet > 0) kinds.add(String.format(Locale.US, "%,d not identified to species", indet));
         }
-        b.append(". ").append(imaged).append(" with images, ").append(typed).append(" with type specimens.");
+        if (imaged > 0) have.add(String.format(Locale.US, "%,d with images", imaged));
+        if (typed > 0) have.add(String.format(Locale.US, "%,d with type specimens", typed));
+        StringBuilder b = new StringBuilder();
+        if (!kinds.isEmpty()) b.append(String.join(", ", kinds)).append('.');
+        if (!have.isEmpty()) b.append(b.length() > 0 ? " " : "").append(String.join(", ", have)).append('.');
         return b.toString();
     }
 }

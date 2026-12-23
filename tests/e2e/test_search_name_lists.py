@@ -63,7 +63,7 @@ def test_a_list_of_names_finds_what_its_names_find_one_by_one():
         assert _found(r) == sum(each), "%r, %r: the list finds %s, its names %s" % (sep, cell, _found(r), each)
     # the search is described in words on the Compare images page of the same search
     page = _get("&output=compareImages&searchType=equals&name=" + quote_plus(text + sep + "Zzgenus zzspecies")).text
-    assert "is one of 4 names" in unescape(re.sub(r"<[^>]+>", " ", page)), "the page does not say how many names were searched"
+    assert "4 names: " in unescape(re.sub(r"<[^>]+>", " ", page)), "the page does not say how many names were searched"
 
 
 def test_a_name_of_the_list_is_that_species_without_its_subspecies():

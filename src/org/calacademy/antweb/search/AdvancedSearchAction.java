@@ -45,6 +45,28 @@ public class AdvancedSearchAction extends AntwebAction {
 		return action.getSearchTitle(searchParameters);
 	}
 
+	/**
+	 * The line of a view narrowed by ticks (address parameter ticked=1; one top part for all result views, Brian
+	 * Fisher, 22 Dec 2026): the search AS TYPED, not changed by ticking. The view's own name criterion is the ticked
+	 * names; the line shows the name criterion of the whole search instead (allName, allSearchType: what the tool
+	 * bar's script kept in the address, and what "Show all species of the search" returns to), or none when the
+	 * search had none. The ticked names are said by the notice under the line (ResultCounts.notice). Before, the line
+	 * read "3 ticked names: A, B, C".
+	 */
+	public static String getSearchLineOfAll(SearchParameters searchParameters, String allName, String allSearchType) {
+		AdvancedSearchAction action = new AdvancedSearchAction();
+		action.separator = " \u00b7 ";
+		action.line = true;
+		action.wholeSearch = true;
+		action.allName = allName;
+		action.allSearchType = allSearchType == null || allSearchType.trim().isEmpty() ? "contains" : allSearchType.trim();
+		return action.getSearchTitle(searchParameters);
+	}
+
+	private boolean wholeSearch = false;
+	private String allName = null;
+	private String allSearchType = null;
+
 	private static final java.util.Map<String, String> LINE_LABELS = java.util.Map.ofEntries(
 		java.util.Map.entry("lifeStage", "life stage"), java.util.Map.entry("specimennotes", "specimen notes"),
 		java.util.Map.entry("dnaExtractionNotes", "DNA notes"), java.util.Map.entry("dateCollected", "date collected"),
@@ -60,18 +82,19 @@ public class AdvancedSearchAction extends AntwebAction {
 		addToSearch(sb, "genus", searchParameters.getGenus(), searchParameters.getGenusSearchType());
 		addToSearch(sb, "family", searchParameters.getFamily(), searchParameters.getFamilySearchType());
 		addToSearch(sb, "subfamily", searchParameters.getSubfamily(), searchParameters.getSubfamilySearchType());
-		addNames(sb, searchParameters.getName(), searchParameters.getSearchType());
+		if (!wholeSearch) addNames(sb, searchParameters.getName(), searchParameters.getSearchType());
+		else if (!Utility.isBlank(allName)) addNames(sb, allName, allSearchType);   // a view of ticked names: the whole search's names
 		addToSearch(sb, "species", searchParameters.getSpecies(), searchParameters.getSpeciesSearchType());
 		addToSearch(sb, "subspecies", searchParameters.getSubspecies(), searchParameters.getSubspeciesSearchType());
 		addToSearch(sb, "locality name", searchParameters.getLocalityName(), searchParameters.getLocalityNameSearchType());
 		addToSearch(sb, "adm2", searchParameters.getAdm2(), searchParameters.getAdm2SearchType());
-		// the box of place names (2026-12-11): "Place is one of 3 places (Marin, Sonoma, Napa)"
+		// the box of place names (2026-12-11; worded so since 2026-12-22): "3 places: Marin, Sonoma, Napa"
 		java.util.List<String> placeList = new java.util.ArrayList<>();
 		for (String place : AdvancedSearch.placeNames(searchParameters.getPlaces())) placeList.add(AdvancedSearch.placeLabel(place));   // "country:Georgia" reads "Georgia (country)"
 		if (!placeList.isEmpty()) {
 			if (sb.length() > 0) sb.append(separator);
 			sb.append(placeList.size() == 1 ? "Place is " + placeList.get(0)
-				: "Place is one of " + placeList.size() + " places (" + String.join(", ", placeList) + ")");
+				: placeList.size() + " places: " + String.join(", ", placeList));
 		}
 
 		// a list of codes is matched exactly whatever was chosen (GenericSearch.codeSearchType, 2026-11-17): the title says so
@@ -159,8 +182,9 @@ public class AdvancedSearchAction extends AntwebAction {
 		sb.append(codeListTitle(field, entries, GenericSearch.isNegative(searchType)));
 	}
 
-	/** The taxon name box: one name reads like any field; a list (2026-12-09) reads "Name is one of 40 names
-	 *  (Camponotus hova, Mystrium rogeri, Mystrium mysticum, ...)" instead of the whole list. */
+	/** The taxon name box: one name reads like any field; a list (2026-12-09) reads "40 names: Camponotus hova,
+	 *  Mystrium rogeri, Mystrium mysticum, ..." instead of the whole list (2026-12-22, Brian Fisher: "Name is one of
+	 *  3 names (...)" was not understood). A view of ticked names shows the names of the whole search (getSearchLineOfAll). */
 	private void addNames(StringBuffer sb, String value, String searchType) {
 		java.util.List<String> entries = GenericSearch.searchEntries("sp.taxon_name", value);
 		if (entries.size() == 1 && GenericSearch.isNameList(value) && ("equals".equals(searchType) || "contains".equals(searchType))) {   // one name with its author: searched as that name
@@ -180,10 +204,11 @@ public class AdvancedSearchAction extends AntwebAction {
 		boolean contains = "contains".equals(searchType);
 		boolean oneWordEntry = false;
 		for (String entry : entries) if (GenericSearch.nameWords(entry).length == 1) oneWordEntry = true;
-		String how = contains && !GenericSearch.isNameList(value) ? "contains one of "
-			: contains && oneWordEntry ? "is or contains one of "
-			: GenericSearch.isNegative(searchType) ? "is none of " : "is one of ";
-		sb.append("Name " + how + entries.size() + " names (" + shown + ")");
+		String count = entries.size() + " names";
+		String how = contains && !GenericSearch.isNameList(value) ? count + " (contains): "
+			: contains && oneWordEntry ? count + " (is or contains): "
+			: GenericSearch.isNegative(searchType) ? "None of " + count + ": " : count + ": ";
+		sb.append(how + shown);
 	}
 
 	static String codeListTitle(String field, java.util.List<String> entries, boolean negative) {

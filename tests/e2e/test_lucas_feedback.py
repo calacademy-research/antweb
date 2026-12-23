@@ -25,13 +25,13 @@ def _data(html):
 def test_a_former_province_searches_its_regions():
     """"Antsiranana, Mahajanga" with Pheidole found nothing: the specimens carry the regions (Diana, Sava ...)."""
     html = _get(SEARCH + "&output=list&genus=Pheidole&genusSearchType=equals&places=" + quote_plus("Antsiranana, Mahajanga")).text
-    assert "nothing matches your request" not in html, "a former province name finds nothing"
+    assert "No specimens match this search." not in html, "a former province name finds nothing"
     assert re.search(r"Antsiranana is a former province of Madagascar.*Diana", html, re.S), "the page does not say which regions it searched"
 
 
 def test_an_empty_map_search_says_nothing_matches():
     html = _get(SEARCH + "&output=mapSpecimen&genus=Pheidole&genusSearchType=equals&places=Nowhereland").text
-    assert "nothing matches your request" in html, "an empty map search shows an empty map page with no message"
+    assert "No specimens match this search." in html, "an empty map search shows an empty map page with no message"
 
 
 def test_results_have_one_compare_images_button():
@@ -44,7 +44,8 @@ def test_results_have_one_compare_images_button():
 
 def test_compare_images_page_has_one_per_species_and_shot_labels():
     html = _get(COMPARE).text
-    assert 'id="ci_one"' in html, "no One per species button"
+    # the Show switch "One per species | All specimens" since 22 Dec 2026 (was the lone button #ci_one)
+    assert 'id="ci_show_one"' in html and 'id="ci_one"' not in html, "no One per species choice"
     assert " of " in html and "ci_shot_of" in html, "no label for several shots of a view"
 
 
@@ -52,7 +53,9 @@ def test_a_search_without_results_says_what_was_searched_and_gives_hints():
     """2026-12-21: an empty result said only "Sorry, nothing matches your request." It says what was searched, links
     Edit search, and explains a collector written with initials; a date that is only a year is read as that year."""
     html = _get(SEARCH + "&output=list&genus=Mystrium&genusSearchType=equals&collectedBy=Z.Q.Nobodyatall&collectedBySearchType=equals").text
-    assert "nothing matches your request" in html
+    # the count line of an empty result since 22 Dec 2026, with Edit search beside it
+    assert "No specimens match this search." in html and 'id="edit_search_none"' in html
+    assert 'id="results_tool_bar"' not in html, "a search without results has tools"
     assert 'id="search_summary_text"' in html and "Collected by is " in html, "the empty page does not say what was searched"
     assert 'id="edit_search"' in html and "/filters.do?" in html
     assert 'id="search_hints"' in html and "Collectors are stored by full name" in html and "Nobodyatall" in html
@@ -60,4 +63,4 @@ def test_a_search_without_results_says_what_was_searched_and_gives_hints():
     year = _get(SEARCH + "&output=list&genus=Mystrium&genusSearchType=equals&country=Madagascar&dateCollected=2007&dateCollectedSearchType=equals").text
     assert "Date collected is in 2007" in year
     since = _get(SEARCH + "&output=list&genus=Mystrium&genusSearchType=equals&country=Madagascar&dateCollected=2007&dateCollectedSearchType=greaterThanOrEqual").text
-    assert "Date collected is on or after 1 January 2007" in since and "Showing" in since, "a year alone finds nothing with on or after"
+    assert "Date collected is on or after 1 January 2007" in since and 'id="result_count"' in since and "No specimens match" not in since, "a year alone finds nothing with on or after"
