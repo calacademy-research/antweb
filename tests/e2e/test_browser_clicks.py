@@ -13,7 +13,12 @@ button sent what browsers send, an Origin header, and was refused).
   d. On the large image page the right and left arrow keys open the specimen's next and previous image, as its Next
      and Previous links do; typing in a search box does not (2026-12-21).
 
-Skipped without Playwright, and (a) without the test login or outside staging.
+  e. A visitor who clicks Download (Brian Fisher, 23 Dec 2026: "Downloads need a login again ... A visitor who clicks
+     Download gets the login page with one sentence saying why, then returns to the same page"): on a result view of
+     a search and on a species page the click opens the log-in page with the sentence; after logging in the person is
+     on the same view or page again, logged in, and no file was sent on the way.
+
+Skipped without Playwright, and (a) and (e) without the test login or outside staging.
 """
 from urllib.parse import urlsplit
 
@@ -63,6 +68,81 @@ def test_login_from_a_species_page(browser):  # noqa: F811
         assert info.get("loggedIn"), info
         assert pg.locator("a", has_text="Logout").count() >= 1, "the header shows Logout once logged in"
         assert not pg.errors, pg.errors
+    finally:
+        ctx.close()
+
+
+DOWNLOAD_SENTENCE = ("Please log in to download specimen records. It is free; the login keeps AntWeb's servers from being "
+                     "overloaded by automated downloads.")
+MAP_VIEW = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
+            "&genus=Mystrium&genusSearchType=equals&country=Madagascar&output=mapSpecimen")
+
+
+def _click_download_log_in_and_come_back(browser, start, button, back):  # noqa: F811
+    """Opens start as a visitor, clicks the Download control, logs in on the page that follows; back: what the address
+    must hold afterwards."""
+    assert_staging()
+    user, password = ACCOUNTS["uploader"]
+    ctx, pg = _page(browser)
+    downloads = []
+    pg.on("download", lambda d: downloads.append(d.suggested_filename))
+    try:
+        pg.goto(BASE_URL + start)
+        control = pg.locator(button)
+        assert control.count() == 1, f"a visitor sees no Download ({button})"
+        assert control.inner_text().strip() == "Download"
+        assert "You need to log in first; it is free." in (control.get_attribute("title") or ""), control.get_attribute("title")
+        with pg.expect_navigation():
+            control.click()
+        pg.wait_for_load_state("load")
+        assert "/login.do" in pg.url and "why=download" in pg.url, pg.url
+        said = pg.locator("p.login_needed")
+        assert said.count() == 1 and said.inner_text().strip() == DOWNLOAD_SENTENCE, pg.inner_text("body")[:400]
+        assert "Invalid query string" not in pg.content() and "Unallowed characters" not in pg.content()
+        pg.fill('input[name="userName"]', user)
+        pg.fill('input[name="password"]', password)
+        antweb.login_slot()   # the site allows 10 logins a minute; the suite keeps under it
+        with pg.expect_navigation():
+            pg.click('input[type="submit"][value="Login"]')
+        pg.wait_for_load_state("load")
+        for part in back:
+            assert part in pg.url, f"not back on the page ({part}): {pg.url}"
+        assert "output=download" not in pg.url and "getSpecimenList" not in pg.url, f"landed on a download: {pg.url}"
+        assert not downloads, f"a file was sent on the way: {downloads}"
+        info = pg.request.get(BASE_URL + "/editSession.do").json()
+        assert info.get("loggedIn"), info
+        return ctx, pg
+    except Exception:
+        ctx.close()
+        raise
+
+
+@pytest.mark.skipif(IS_PRODUCTION or not IS_STAGING, reason="logs in: staging only")
+@needs("uploader")
+def test_download_on_a_result_view_leads_a_visitor_to_the_login_and_back(browser):  # noqa: F811
+    ctx, pg = _click_download_log_in_and_come_back(browser, MAP_VIEW, "#tb_download", ("advancedSearch.do", "genus=Mystrium", "output=mapSpecimen"))
+    try:
+        assert pg.locator("#results_tool_bar").count() == 1, "not a result view"
+        # logged in, the button gives the file and no longer names a login
+        title = pg.locator("#tb_download").get_attribute("title") or ""
+        assert "log in" not in title.lower(), title
+        with pg.expect_download() as got:
+            pg.locator("#tb_download").click()
+        assert got.value.suggested_filename.startswith("antweb-search-specimens-"), got.value.suggested_filename
+    finally:
+        ctx.close()
+
+
+@pytest.mark.skipif(IS_PRODUCTION or not IS_STAGING, reason="logs in: staging only")
+@needs("uploader")
+def test_download_on_a_species_page_leads_a_visitor_to_the_login_and_back(browser):  # noqa: F811
+    ctx, pg = _click_download_log_in_and_come_back(browser, SPECIES, "#download_data_login", ("description.do", "clavipilis"))
+    try:
+        # logged in, the page has the box of the download
+        assert pg.locator("#download_data_login").count() == 0
+        assert pg.locator("#download_data").count() == 1 and pg.locator("#download_data_overlay").count() == 1
+        pg.locator("#download_data").click()
+        assert pg.locator("#download_data_overlay").is_visible()
     finally:
         ctx.close()
 

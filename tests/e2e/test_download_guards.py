@@ -5,8 +5,9 @@ through the API with registered tokens.
   "See all" link; the Madagascar specimen search answers within 5 seconds; sorting applies before paging.
 - getSpecimenList.do (Download Data of a taxon page): a genus or species only; a family is refused with a
   plain message, also for a logged-in curator (zztest uploader); a genus download of a country holds only
-  specimens collected in that country. Open to visitors without a login since 2026-12-22, at the same cap
-  (5,000 specimens), a few at a time; the page says so when the taxon has more specimens than the file holds.
+  specimens collected in that country. For logged-in users only (again since 23 Dec 2026, after one day open to
+  visitors; a visitor gets the log-in page: test_downloads_need_login.py), at most 5,000 specimens; the page says so
+  when the taxon has more specimens than the file holds.
 - Show Specimen Taxa of Madagascar lists no non-ant names (Orthoptera uploaded with ant data).
 - robots.txt disallows the search and download actions.
 
@@ -117,46 +118,13 @@ def test_genus_download_of_a_country_holds_only_its_specimens():
     assert not others, f"specimens from other countries in the Comoros file: {sorted(others)[:5]}"
 
 
-BUSY = "Too many downloads are running"
-
-
-def test_a_visitor_downloads_a_genus_of_a_country():
-    """No login (2026-12-22): the same file as a logged-in user gets, the same first line, at most 5,000 specimens."""
-    _deployed()
-    s = new_session()
-    r = s.get(BASE_URL + "/getSpecimenList.do?countryName=Comoros&taxonName=formicinaecamponotus", timeout=max(TIMEOUT, 300))
-    if BUSY in r.text or "Too many downloads were made today" in r.text:
-        pytest.skip("a few downloads at a time for visitors, and a bound on the day's visitor files")
-    assert r.status_code == 200 and "log in" not in r.text.lower(), r.text[:500]
-    link = re.search(r'href="([^"]+\.txt)"', r.text)
-    assert link, r.text[:500]
-    # one file a day for the page and the taxon, served again to every visitor (DownloadLimits.visitorFileName)
-    assert re.search(r"/\d{8}-visitor-countryName_Comoros-formicinaecamponotus\.txt$", unescape(link.group(1))), link.group(1)
-    again = new_session().get(BASE_URL + "/getSpecimenList.do?countryName=Comoros&taxonName=formicinaecamponotus", timeout=max(TIMEOUT, 300))
-    link2 = re.search(r'href="([^"]+\.txt)"', again.text)
-    assert link2 and link2.group(1) == link.group(1), "a second visitor did not get the file already made today"
-    data = s.get(unescape(link.group(1)), timeout=max(TIMEOUT, 120)).text.splitlines()
-    assert data[0].startswith("SpecimenCode\tSubfamily\tGenus\tSpecies"), data[0][:80]
-    names = [h.strip().lower() for h in data[0].split("\t")]
-    country = names.index("country")
-    rows = [line.split("\t") for line in data[1:] if line.strip()]
-    assert rows, "no Camponotus specimens from the Comoros on this server"
-    assert len(rows) <= 5000
-    others = {row[country] for row in rows if len(row) > country and row[country] != "Comoros"}
-    assert not others, f"specimens from other countries in the Comoros file: {sorted(others)[:5]}"
-
-
-def test_a_visitor_is_refused_a_family_with_the_plain_message():
-    _deployed()
-    r = new_session().get(BASE_URL + "/getSpecimenList.do?countryName=Madagascar&taxonName=formicidae", timeout=max(TIMEOUT, 120))
-    assert REFUSED in unescape(r.text), r.text[:500]
-    assert "Download the tab-delimited file" not in r.text
-
-
+@needs("uploader")
 def test_a_big_genus_page_says_the_download_gives_the_first_5000():
-    """Camponotus has far more than 5,000 specimens: the box of its page says so before the file is asked for."""
+    """Camponotus has far more than 5,000 specimens: the box of its page says so before the file is asked for (to a
+    logged-in user; a visitor's page has no box, the Download leads to the log-in page)."""
     _deployed()
-    r = new_session().get(BASE_URL + "/description.do?genus=camponotus&rank=genus&project=allantwebants", timeout=max(TIMEOUT, 180))
+    s, _token, _id = login("uploader")
+    r = s.get(BASE_URL + "/description.do?genus=camponotus&rank=genus&project=allantwebants", timeout=max(TIMEOUT, 180))
     assert r.status_code == 200
     assert "You must log in to access this functionality" not in r.text
     assert r.text.count('id="download_data_overlay"') == 1
@@ -166,7 +134,7 @@ def test_a_big_genus_page_says_the_download_gives_the_first_5000():
     assert re.fullmatch(r"This taxon has [\d,]+ specimens; the download gives the first 5,000\. "
                         r"For larger data sets, contact antweb@antweb\.org about API access\.", line), line
     # a small taxon has no such line
-    r = new_session().get(BASE_URL + "/description.do?genus=nesomyrmex&species=clavipilis&rank=species", timeout=max(TIMEOUT, 120))
+    r = s.get(BASE_URL + "/description.do?genus=nesomyrmex&species=clavipilis&rank=species", timeout=max(TIMEOUT, 120))
     assert 'id="download_cap_note"' not in r.text and 'id="download_data"' in r.text
 
 
@@ -182,21 +150,10 @@ def test_madagascar_specimen_taxa_has_no_non_ants():
 
 # The Download button of a search's result views (2026-12-21): a direct link, the tab-delimited file of THIS search
 # from its parameters (advancedSearch.do?...&output=download); before, a popup whose frame read the session's last
-# search (getSearchList.do). The cap of 5,000 specimens stays; no login since 2026-12-22.
+# search (getSearchList.do). The cap of 5,000 specimens stays; a login is needed (again since 23 Dec 2026: a visitor
+# gets the log-in page, test_downloads_need_login.py).
 DOWNLOAD_SEARCH = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
                    "&genus=Mystrium&genusSearchType=equals&country=Madagascar")
-
-
-def test_search_download_is_open_to_a_visitor():
-    """Open to every visitor since 2026-12-22 (Brian Fisher, 21 Dec 2026: a login only where a tool is costly), at the
-    cap every user has (5,000 specimens); visitors a few at a time."""
-    _deployed()
-    r = new_session().get(BASE_URL + DOWNLOAD_SEARCH + "&output=download", timeout=max(TIMEOUT, 120))
-    if "Too many searches of this kind are running" in r.text:
-        pytest.skip("a few downloads at a time for visitors")
-    assert "attachment" in r.headers.get("Content-Disposition", ""), "a visitor who is not logged in got no file"
-    assert r.text.startswith("SpecimenCode\t"), r.text[:80]
-    assert len(r.text.splitlines()) <= 5000 + 200
 
 
 @needs("uploader")

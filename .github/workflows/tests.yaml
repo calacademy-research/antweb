@@ -66,8 +66,8 @@ jobs:
         run: python3 tests/unit/test_smart_box_enter.py
       - name: Specimen page links back to the search it was opened from (tests/unit/test_back_to_search.py, runs backToSearch.js in node)
         run: python3 tests/unit/test_back_to_search.py
-      - name: The Download of a taxon page is open to visitors, capped, a few at a time (tests/unit/test_taxon_download_open.py)
-        run: python3 tests/unit/test_taxon_download_open.py
+      - name: Every download of specimen records needs a login, 5,000 for users, all for administrators (tests/unit/test_downloads_need_login.py)
+        run: python3 tests/unit/test_downloads_need_login.py
       - name: Small maps draw their places as red dots that can be seen (tests/unit/test_small_map_dots.py, runs smallMap.js in node)
         run: python3 tests/unit/test_small_map_dots.py
       - name: Rows whose small map is not shown say so, and the page says it once (tests/unit/test_small_map_not_shown.py, runs smallMap.js in node)
@@ -2300,11 +2300,17 @@ jobs:
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.VisitorLimitsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (5 tests)" /tmp/out.txt
-            # TaxonDownloadTest (2026-12-22): the Download of a taxon page for visitors (cap, file name, a few at a time)
+            # TaxonDownloadTest (2026-12-23): the Download of a taxon page needs a login (cap, line of the page, file name)
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/util/TaxonDownloadTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.TaxonDownloadTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (8 tests)" /tmp/out.txt
+            grep -q "^OK (4 tests)" /tmp/out.txt
+            # DownloadLoginTest (2026-12-23): downloads of specimen records need a login (visitor refused, user 5,000,
+            # administrator all; the sentence of the log-in page; the page to return to)
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/util/DownloadLoginTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.DownloadLoginTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (7 tests)" /tmp/out.txt
             # PlaceListSearchTest (2026-12-11): the box of place names (country, island country, adm1, adm2)
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/PlaceListSearchTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.PlaceListSearchTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
