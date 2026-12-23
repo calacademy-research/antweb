@@ -4441,6 +4441,44 @@ def test_an_ant_search_that_finds_nothing_says_nothing_of_other_families(desktop
         page.close()
 
 
+# ---- The map of a taxon on a phone (review of #520, 23 Dec 2026): the Feedback pill pushed "View in AntCat" onto a
+# line of its own, tight against "Classification:". The link keeps a line of its own there, with room above and below.
+GENUS_MAP = "/bigMap.do?taxonName=amblyoponinaemystrium"
+ANTCAT_GAPS_JS = """() => { const a = document.querySelector('#antcat_view a'), c = document.querySelector('#classification'),
+    tabs = a && a.closest('#page_contents').querySelector('.links');
+    if (!a || !c || !tabs) return null;
+    const r = a.getBoundingClientRect(), t = {bottom: Math.max(...[...tabs.querySelectorAll('a, li')].map(e => e.getBoundingClientRect().bottom))};
+    const first = [...c.querySelectorAll('*')].map(e => e.getBoundingClientRect()).filter(b => b.height > 0)[0] || c.getBoundingClientRect();
+    return {above: r.top - t.bottom, below: first.top - r.bottom, left: r.left, right: document.documentElement.clientWidth - r.right,
+            float: getComputedStyle(document.getElementById('antcat_view')).float}; }"""
+
+
+def test_view_in_antcat_on_a_taxon_map_has_room_on_a_phone(phone):
+    page = _open_settled(phone, GENUS_MAP)
+    try:
+        g = page.evaluate(ANTCAT_GAPS_JS)
+        if g is None:
+            pytest.skip("no View in AntCat link in the body of this map page")
+        assert g["float"] == "none" and g["left"] < 30, g
+        assert g["above"] >= 4, f"View in AntCat is tight under the tabs: {g}"
+        assert g["below"] >= 8, f"View in AntCat is tight against Classification: {g}"
+        _assert_fits(page, GENUS_MAP, "at 390 px")
+    finally:
+        page.close()
+
+
+def test_view_in_antcat_on_a_taxon_map_is_unchanged_on_a_desktop(desktop):
+    page = _open_settled(desktop, GENUS_MAP)
+    try:
+        box = page.locator("#antcat_view")
+        if box.count() == 0:
+            pytest.skip("no View in AntCat link in the body of this map page")
+        style = box.evaluate("e => { const s = getComputedStyle(e); return [s.float, s.textAlign, s.paddingTop, s.paddingBottom, s.marginBottom]; }")
+        assert style == ["right", "right", "6px", "0px", "0px"], style
+    finally:
+        page.close()
+
+
 # ---- Country = Port of Entry (Brian Fisher, 23 Dec 2026, 09:54: it stays in the Country list; "If it finds nothing,
 # tell me where interceptions are recorded and make the choice search there.") No specimen has that country:
 # interceptions are the species list of the project Port of Entry (search.PortOfEntry).
