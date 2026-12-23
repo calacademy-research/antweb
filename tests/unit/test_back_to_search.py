@@ -115,6 +115,18 @@ def test_the_specimen_pages_include_the_line_above_the_title():
         assert inc < body.find('<%@ include file="/common/taxonTitle.jsp" %>'), page + ": the line belongs above the title"
 
 
+def test_the_link_reads_as_a_link_at_the_top_of_the_page():
+    # review of #515, 23 Dec 2026: the link was very small (13 px, 6 px under it). 14 px in the site's link colour
+    # (antweb_style.css: a { color: #448ccb }), 8 px above and below.
+    part = read("web/common/backToSearch.jsp")
+    line = re.search(r'<p id="back_to_search" style="([^"]*)">', part).group(1)
+    link = re.search(r'<a id="back_to_search_link" style="([^"]*)">', part)
+    assert "margin:8px 0;" in line and "font-size:14px;" in line, line
+    assert "13px" not in part
+    assert link and "font-size:14px;" in link.group(1) and "color:#448ccb;" in link.group(1), "the link has no size and colour of its own"
+    assert re.search(r"\ba\s*\{[^}]*color:\s*#448ccb", read("web/common/antweb_style.css")), "#448ccb is no longer the site's link colour"
+
+
 def test_no_result_view_was_needed():
     # the views of the search are being changed elsewhere; this fix must not depend on them
     for page in ("web/search/compareImages-body.jsp", "web/search/advancedSearchResults-body.jsp"):
