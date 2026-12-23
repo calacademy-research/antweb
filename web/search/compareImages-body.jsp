@@ -239,7 +239,7 @@
     var help = document.querySelector('#compare_images_page .ci_help'); if (help) help.style.display = 'none';
     if (!data.imagesFrom) { var tips = document.getElementById('ci_tips'); if (tips) tips.style.display = 'none'; }   // nothing to say
     var line = document.querySelector('#compare_images_page .ci_search');
-    line.textContent = data.countLine || '';   // "4,565 specimens · 27 species with images"
+    line.textContent = data.countLine || '';   // "4,565 specimens \u00b7 27 species with images"
     var box = document.createElement('div');
     box.id = 'ci_chooser';
     var p = document.createElement('p');
