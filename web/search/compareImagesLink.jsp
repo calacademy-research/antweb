@@ -122,7 +122,7 @@ function tbWithTicked(link) {
   // The view of the ticked names says so (ticked=1: a line with the way back to the whole search, and the field
   // guide's title) and keeps the name criterion the search had before the ticks (allName=, allSearchType=), once.
   var raw = link.getAttribute('href'), before = '';
-  if (!/[?&]allName=/.test(raw)) {
+  if (!/[?&]allName=/.test(raw) && !/[?&]ticked=1(&|$)/.test(raw)) {
     var n = raw.match(/[?&]name=([^&]*)/), t = raw.match(/[?&]searchType=([^&]*)/);
     if (n && n[1]) before = '&allName=' + n[1] + (t && t[1] ? '&allSearchType=' + t[1] : '');
   }
