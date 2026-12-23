@@ -77,6 +77,8 @@ def _part(label, meta, more):
         out.append("- **%s**" % meta["doubt"])
     if meta.get("failed"):
         out.append("- **Failed (%d):** %s" % (len(meta["failed"]), "; ".join(meta["failed"][:40])))
+    if meta.get("notes"):
+        out.append("- Controls not present, a note and not a failure (%d): %s" % (len(meta["notes"]), "; ".join(meta["notes"][:40])))
     if meta.get("stopped_requests"):
         out.append("- Requests stopped because they were not GET or named a forbidden address: %d (meta.json)." % len(meta["stopped_requests"]))
     for m in more:

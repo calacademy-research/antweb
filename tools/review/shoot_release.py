@@ -93,6 +93,22 @@ PAGES = FIXED + OTHER
 
 HEADER_BOX = ".smart_box .smart_box_input"
 
+# Pages whose map must be drawn before the picture (a page of another key with a map is waited for too, but an
+# undrawn map there is a note, not a failure).
+MAP_KEYS = {"genus", "species", "specimen", "search_map", "map_four_names", "big_map"}
+# The hosts a map needs besides AntWeb: the Leaflet library (web/maps/googleMapPreInclude.jsp) and the tiles
+# (web/maps/sdk/drawMap.js). Only GET requests go there, as anywhere.
+MAP_HOSTS = ("unpkg.com", "tile.openstreetmap.org", "server.arcgisonline.com")
+# Drawn: Leaflet made the map, at least one tile arrived, and the dots are there (a canvas, or markers).
+MAP_DRAWN_JS = """() => {
+  const maps = [...document.querySelectorAll('.leaflet-container')].filter(m => m.getBoundingClientRect().width > 0);
+  return maps.length > 0 && maps.every(m => m.querySelector('.leaflet-tile-loaded')
+      && m.querySelector('canvas, .leaflet-marker-icon, .leaflet-interactive'));
+}"""
+HAS_MAP_JS = "() => !!document.querySelector('.leaflet-container') || !!document.querySelector('script[src*=\"drawMap.js\"]')"
+# Files any visitor's page loads (a curator's uploaded picture is /web/curator/67/x.jpg): never an action.
+STATIC_FILE = re.compile(r"(?i)\.(jpe?g|png|gif|svg|webp|ico|css|js|map|woff2?|ttf|eot|otf|json|txt|pdf)$")
+
 
 def _box(text):
     """Type into the header box, then Enter: a picture of the suggestions and one of where Enter leads."""
@@ -118,8 +134,9 @@ TASKS = [
     ("task_country_adm1", "All filters: choose country Madagascar, then open the Adm1 list", [
         {"do": "goto", "path": "/filters.do"},
         {"do": "select", "sel": "#af_form select[name='country']", "value": "Madagascar", "name": "country"},
-        {"do": "click", "sel": "#af_form select[name='adm1']", "name": "adm1_open"},
-        {"do": "list_options", "sel": "#af_form select[name='adm1']", "name": "adm1_options", "shot": False},
+        # a pick list opens outside the page, where no picture reaches (a click on it made the picture hang,
+        # 2026-12-23): its choices are written into index.tsv, next to a picture of the form
+        {"do": "list_options", "sel": "#af_form select[name='adm1']", "name": "adm1_choices"},
     ]),
     ("task_specimens_to_species", "From a specimen result to the species list of the same search", [
         {"do": "goto", "path": MYSTRIUM_MG + "&resultRank=specimen&output=list"},
@@ -137,9 +154,10 @@ TASKS = [
     ]),
     ("task_genus_map", "Genus page Adetomyrma: the small map, then Enlarge Map", [
         {"do": "goto", "path": "/description.do?genus=adetomyrma&rank=genus"},
-        {"do": "wait_for", "sel": ".leaflet-container"},
+        {"do": "wait_map"},
         {"do": "scroll_to", "sel": ".leaflet-container", "name": "small_map", "viewport": True},
         {"do": "click", "sel": "a:has-text('Enlarge Map') >> nth=0", "name": "enlarge_map"},
+        {"do": "wait_map"},
     ]),
     ("task_compare_zoom", "Compare images: Zoom all to one part, then drag a box on the first image", [
         {"do": "goto", "path": _SEARCH + "&resultRank=specimen&output=compareImages&searchType=equals"
@@ -150,22 +168,25 @@ TASKS = [
     ]),
     ("task_view_images_show", "View images: the Show switch, All specimens and back", [
         {"do": "goto", "path": _SEARCH + "&resultRank=specimen&places=Comoros%0D%0AMayotte&output=viewImages"},
-        {"do": "click", "sel": "#ci_show_all", "name": "all_specimens"},
-        {"do": "click", "sel": "#ci_show_one", "name": "one_per_species"},
+        {"do": "click", "sel": "#ci_show_all", "name": "all_specimens", "optional": True},
+        {"do": "click", "sel": "#ci_show_one", "name": "one_per_species", "optional": True},
     ]),
 ]
 
 VERBS = {
     "goto": ("path",), "fill": ("sel", "text"), "type": ("sel", "text"), "click": ("sel",), "press": ("key",),
     "select": ("sel", "value"), "drag": ("sel", "from", "to"), "wait_for": (), "scroll_to": ("sel",),
-    "hover": ("sel",), "list_options": ("sel",),
+    "hover": ("sel",), "list_options": ("sel",), "wait_map": (),
 }
-STEP_KEYS = {"do", "path", "sel", "text", "key", "value", "from", "to", "ms", "name", "shot", "viewport"}
+WAITS = ("wait_for", "wait_map")      # no picture of their own: the picture of the step before is taken after them
+# "optional": the control may be missing (a feature not live everywhere): a note and a picture, not a failure.
+STEP_KEYS = {"do", "path", "sel", "text", "key", "value", "from", "to", "ms", "name", "shot", "viewport", "optional"}
 
 # Addresses a review run never opens: they sign in or out, write, upload, or belong to curators and admins.
 FORBIDDEN_PATH = re.compile(
     r"(?i)/(log(in|out)|loginAs|editLogin|curat|admin|upload|feedback|save|delete|remove|edit|create|update|register"
     r"|apiKey|forgot|changePassword|password|util\.do|query\.do|descEdit|recalc|compute|schedule|manager|logMgr)")
+# (may_send lets a GET of a public file through whatever its folder: STATIC_FILE)
 # Words no selector or typed text of a step may hold: the Feedback dialog and its Send, sign-in fields, a CAPTCHA.
 FORBIDDEN_STEP = re.compile(r"(?i)feedback|fb_|password|passwd|login|log_in|sign.?in|turnstile|captcha|type=.?file|upload")
 
@@ -174,7 +195,7 @@ def check_path(path):
     """A site path a visitor may open: starts with one slash, names no sign-in or writing address."""
     if not isinstance(path, str) or not path.startswith("/") or path.startswith("//") or re.search(r"[\s\\]", path):
         raise ValueError("not a site path (must start with /): %r" % (path,))
-    if FORBIDDEN_PATH.search(urlsplit(path).path):
+    if FORBIDDEN_PATH.search(urlsplit(path).path) and not STATIC_FILE.search(urlsplit(path).path):
         raise ValueError("a review run never opens this address (sign-in, curator or writing page): %r" % path)
     return path
 
@@ -189,6 +210,8 @@ def check_step(step):
     missing = [f for f in VERBS[step["do"]] if f not in step]
     if missing:
         raise ValueError("step %r lacks %s" % (step, ", ".join(missing)))
+    if "optional" in step and not isinstance(step["optional"], bool):
+        raise ValueError("optional is true or false: %r" % (step,))
     if step["do"] == "wait_for" and "sel" not in step and "ms" not in step:
         raise ValueError("wait_for needs sel or ms: %r" % (step,))
     if "path" in step:
@@ -477,7 +500,7 @@ def may_send(method, url, site_hosts):
     on_site = (parts.hostname or "").lower() in site_hosts
     if method.upper() != "GET":
         return "%s request stopped (a review run only reads)" % method.upper()
-    if on_site and FORBIDDEN_PATH.search(parts.path):
+    if on_site and FORBIDDEN_PATH.search(parts.path) and not STATIC_FILE.search(parts.path):
         return "address not opened (sign-in, curator or writing page)"
     return None
 
@@ -486,13 +509,38 @@ HEADER_COMMIT_JS = "() => { const a = document.querySelector('.aw-commit a'); re
 OPTIONS_JS = "(e) => [...e.options].slice(0, 400).map(o => o.textContent.trim()).join(' | ')"
 
 
+class Missing(Exception):
+    """The control a step needs is not on the page."""
+
+
+class MapNotDrawn(Exception):
+    pass
+
+
+def missing_is_a_note(step, label):
+    """A control that is not there: a note when the step is optional, or on "before" pictures (the release may be
+    what adds it); otherwise the task failed."""
+    return bool(step.get("optional")) or label == "before"
+
+
+def groups(steps):
+    """[(step, [the waits right after it])]: the picture of a step is taken after its waits."""
+    out = []
+    for step in steps:
+        if step["do"] in WAITS and out:
+            out[-1][1].append(step)
+        else:
+            out.append((step, []))
+    return out
+
+
 class Shooter:
     def __init__(self, a, out):
         self.a, self.out = a, out
         self.base = a.base.rstrip("/")
         self.site_hosts = {urlsplit(self.base).hostname, "www.antweb.org", "antweb.org", "127.0.0.1", "localhost"}
         self.rows = ["key\twidth\tlabel\tpath\tstatus\tjs_errors\tfile\tstep\tnote\twhat_to_see"]
-        self.failed, self.blocked = [], []
+        self.failed, self.blocked, self.unanswered, self.notes = [], [], [], []
 
     # every request of the page passes here
     def guard(self, route):
@@ -503,20 +551,36 @@ class Shooter:
             return route.abort()
         origin = self.a.origin
         parts = urlsplit(req.url)
-        if origin and (parts.hostname or "").lower() in ("www.antweb.org", "antweb.org"):
+        # AntWeb also writes addresses from the request's own host ("https://" + server name: the Show switch,
+        # Compare images' links): through the tunnel that is the tunnel's address, which the browser must not
+        # open as https. So Tomcat is told the public name (as Caddy tells it), and the tunnel's own address,
+        # should a page still name it, is answered the same way.
+        if origin and ((parts.hostname or "").lower() in ("www.antweb.org", "antweb.org") or parts.netloc == urlsplit(origin).netloc):
             # --origin: the site's own addresses are answered by Tomcat's local port through the tunnel (the pages
             # name https://www.antweb.org for their styles, scripts, links and forms; Cloudflare would challenge)
             try:
                 target = origin.rstrip("/") + parts.path + ("?" + parts.query if parts.query else "")
                 headers = {k: v for k, v in req.headers.items() if k.lower() in ("accept", "accept-language", "cookie", "user-agent")}
+                headers["Host"] = urlsplit(self.base).netloc
+                headers["X-Forwarded-Proto"] = urlsplit(self.base).scheme
+                headers["X-Forwarded-Host"] = urlsplit(self.base).netloc
                 resp = route.request.frame.page.context.request.get(target, headers=headers, max_redirects=0, timeout=120000)
                 return route.fulfill(response=resp)
             except Exception as e:
-                self.blocked.append("GET %s: no answer from %s (%s)" % (req.url[:160], origin, str(e).splitlines()[0][:80]))
-                return route.abort()
+                if "has been closed" not in str(e):       # a picture still loading when its page was closed is no fault
+                    self.unanswered.append("GET %s: no answer from %s (%s)" % (req.url[:160], origin, str(e).splitlines()[0][:80]))
+                try:
+                    return route.abort()
+                except Exception:
+                    return None
         return route.continue_()
 
     def settle(self, pg, ms=12000):
+        # A click that sends a search: the next page is on its way but not there yet (the old one still counts as
+        # loaded; a picture taken now failed with "context was destroyed", 2026-12-23). Wait for it first.
+        end = time.time() + 90
+        while getattr(pg, "_going", False) and time.time() < end:
+            pg.wait_for_timeout(250)
         try:
             pg.wait_for_load_state("load", timeout=60000)
         except Exception:
@@ -528,6 +592,15 @@ class Shooter:
 
     def shot(self, pg, name, viewport=False):
         """A full-page JPEG, cut at MAX_HEIGHT. Returns a note for the index ('' or 'cut at ...')."""
+        for attempt in (1, 2, 3):
+            try:
+                return self._shot(pg, name, viewport)
+            except Exception as e:
+                if attempt == 3 or not re.search(r"(?i)navigat|context was destroyed", str(e)):
+                    raise
+                self.settle(pg)       # the page changed under the camera: wait for the new one
+
+    def _shot(self, pg, name, viewport):
         path = os.path.join(self.out, name)
         if viewport:
             pg.screenshot(path=path, type="jpeg", quality=JPEG_QUALITY)
@@ -556,6 +629,19 @@ class Shooter:
         """The first element of the selector that a visitor sees (a page may hold a hidden twin, e.g. a second box)."""
         return pg.locator(sel).locator("visible=true").first
 
+    def wait_map(self, pg, required):
+        """Wait until the page's maps are drawn (tiles and dots). Not drawn: MapNotDrawn when required, else a note."""
+        try:
+            if not required and not pg.evaluate(HAS_MAP_JS):
+                return ""
+            pg.wait_for_function(MAP_DRAWN_JS, timeout=30000)
+            pg.wait_for_timeout(1200)        # the last tiles fade in
+            return ""
+        except Exception:
+            if required:
+                raise MapNotDrawn()
+            return "a map on this page was not drawn after 30 s"
+
     def do_step(self, pg, step):
         """One step. Returns (HTTP status or '', note)."""
         do, sel, timeout = step["do"], step.get("sel"), 30000
@@ -564,6 +650,13 @@ class Shooter:
             self.settle(pg)
             return (str(r.status) if r else ""), ""
         el = self.el(pg, sel) if sel and do != "wait_for" else None
+        if el is not None:
+            try:
+                el.wait_for(state="visible", timeout=10000)
+            except Exception:
+                raise Missing(sel)
+        if do == "wait_map":
+            return "", self.wait_map(pg, required=True)
         if do == "fill":
             el.fill(step["text"], timeout=timeout)
         elif do == "type":
@@ -610,45 +703,75 @@ class Shooter:
 
     def run_steps(self, ctx, width_name, key, what, steps):
         pg = ctx.new_page()
-        errors = []
+        errors, trouble = [], []
         pg.on("pageerror", lambda e: errors.append(str(e)[:160]))
-        single = len(steps) == 1
-        n = 0
-        for step in steps:
-            if step["do"] != "wait_for":
-                n += 1
+        # what a reader of a broken picture needs: the console's errors and the files that did not arrive
+        pg.on("console", lambda m: trouble.append("console: " + m.text[:140]) if m.type == "error" else None)
+        pg.on("requestfailed", lambda r: trouble.append("not loaded: " + r.url[:120]) if not r.url.startswith("data:") else None)
+
+        def going(r):
+            if r.is_navigation_request() and r.frame == pg.main_frame:
+                pg._going = True
+
+        def arrived(frame):
+            if frame == pg.main_frame:
+                pg._going = False
+        pg.on("request", going)
+        pg.on("framenavigated", arrived)
+        pg.on("requestfailed", lambda r: setattr(pg, "_going", False) if r.is_navigation_request() and r.frame == pg.main_frame else None)
+
+        todo = groups(steps)
+        single = len(todo) == 1
+        for n, (step, waits) in enumerate(todo, 1):
             label = step.get("name") or step["do"]
             said = json.dumps({k: v for k, v in step.items() if k not in ("name", "shot")}, ensure_ascii=False)
             name = file_name(key, width_name) if single else file_name(key, width_name, n, label)
-            seen, stopped = len(errors), len(self.blocked)
+            seen, stopped, heard = len(errors), len(self.blocked), len(trouble)
+            status, notes, stop, fault = "", [], False, ""
             try:
+                pg._going = False
                 status, note = self.do_step(pg, step)
-                if len(self.blocked) > stopped:
-                    note = "; ".join(x for x in (note, "REQUEST STOPPED: " + " | ".join(self.blocked[stopped:stopped + 3])) if x)
+                notes.append(note)
+                for w in waits:
+                    notes.append(self.do_step(pg, w)[1])
+                if step["do"] == "goto" and key in MAP_KEYS and not any(w["do"] == "wait_map" for w in waits):
+                    notes.append(self.wait_map(pg, required=True))
+                elif step["do"] in ("goto", "click", "press"):
+                    notes.append(self.wait_map(pg, required=False))
+            except Missing as e:
+                stop = True                 # the later steps of this task need this one
+                if missing_is_a_note(step, self.a.label):
+                    notes.append("CONTROL NOT PRESENT: %s is not on this page (%s); the task's later steps were not done"
+                                 % (e, "an optional step" if step.get("optional") else "before the release"))
+                    self.notes.append("%s %s step %d (%s): control not present" % (key, width_name, n, label))
+                else:
+                    fault = "STEP FAILED: %s is not on this page" % e
+            except MapNotDrawn:
+                fault = "MAP NOT DRAWN after 30 s (no tiles or no dots)"      # the later steps can still be tried
             except Exception as e:
-                msg = "STEP FAILED: " + str(e).splitlines()[0][:200]
-                try:
-                    msg += "; " + self.shot(pg, name) + " (picture: the page as it was when the step failed)"
-                except Exception:
-                    name = ""
-                self.failed.append("%s %s step %d (%s)" % (key, width_name, n, label))
-                self.row(key, width_name, pg, "", errors[seen:], name, said, msg, what)
-                break                       # the later steps of this task need this one
-            if step["do"] == "wait_for":
-                continue
-            if step["do"] == "goto" and not status.startswith("2"):
+                stop = True
+                fault = "STEP FAILED: " + str(e).splitlines()[0][:200]
+            if fault:
+                notes.append(fault + " (the picture shows the page as it was)")
+                self.failed.append("%s %s step %d (%s): %s" % (key, width_name, n, label, fault[:60]))
+            if step["do"] == "goto" and not status.startswith("2") and not fault:
                 self.failed.append("%s %s: HTTP %s" % (key, width_name, status or "none"))
-            if step.get("shot") is False:
+            if len(self.blocked) > stopped:
+                notes.append("REQUEST STOPPED: " + " | ".join(self.blocked[stopped:stopped + 3]))
+            if step.get("shot") is False and not fault:
                 name = ""
             else:
                 try:
-                    more = self.shot(pg, name, viewport=bool(step.get("viewport")))
-                    note = "; ".join(x for x in (note, more) if x)
+                    notes.append(self.shot(pg, name, viewport=bool(step.get("viewport")) and not fault))
                 except Exception as e:
-                    note = "; ".join(x for x in (note, "NO PICTURE: " + str(e).splitlines()[0][:160]) if x)
-                    self.failed.append("%s %s: no picture" % (key, width_name))
+                    notes.append("NO PICTURE: " + str(e).splitlines()[0][:160])
+                    self.failed.append("%s %s step %d (%s): no picture" % (key, width_name, n, label))
                     name = ""
-            self.row(key, width_name, pg, status, errors[seen:], name, said, note, what)
+            if fault and trouble[heard:]:
+                notes.append("page said: " + " | ".join(trouble[heard:heard + 6]))
+            self.row(key, width_name, pg, status, errors[seen:], name, said, "; ".join(x for x in notes if x), what)
+            if stop:
+                break
         pg.close()
 
     def header_commit(self, ctx):
@@ -767,7 +890,9 @@ def main(argv=None):
         doubt = "The header shows %s, not the release %s: a later release is live, or the deploy has not arrived." % (end_ or "no commit", a.sha[:7])
     meta["doubt"] = doubt
     meta["failed"] = s.failed
+    meta["notes"] = s.notes
     meta["stopped_requests"] = s.blocked[:200]
+    meta["unanswered_requests"] = s.unanswered[:200]
     meta["pictures"] = len([n for n in os.listdir(a.out) if n.endswith(".jpg")])
     with open(os.path.join(a.out, "index.tsv"), "w", encoding="utf-8") as f:
         f.write("\n".join(s.rows) + "\n")
@@ -780,6 +905,8 @@ def main(argv=None):
         print("::warning::%d request(s) stopped (not GET, or a forbidden address); see meta.json" % len(s.blocked), flush=True)
     if s.failed:
         print("::error::%d page(s) or step(s) failed: %s" % (len(s.failed), "; ".join(s.failed[:30])), flush=True)
+    if s.notes:
+        print("::notice::%d control(s) not present (a note, not a failure): %s" % (len(s.notes), "; ".join(s.notes[:30])), flush=True)
     return 1 if s.failed else 0
 
 
