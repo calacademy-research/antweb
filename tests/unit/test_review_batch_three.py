@@ -98,11 +98,12 @@ def test_d_view_all_keeps_the_choosers_from():
 
 
 def test_e_one_time_found():
+    """The singular is written by the next-batch change's own helpers (Taxon.foundTimes, Taxon.times: "found once
+    in", "1 time ", "14 times "), which this batch took at the merge instead of its own."""
     java = read("src", "org", "calacademy", "antweb", "Taxon.java")
-    assert '" times' not in java, "a count written before \" times\": 1 times"
-    assert java.count("SpecimenShow.times(") == 3, "habitats, microhabitats and methods"
-    show = read("src", "org", "calacademy", "antweb", "util", "SpecimenShow.java")
-    assert "public static String times(String count)" in show
+    assert 'n == 1 ? "found once in "' in java and '(n == 1 ? " time " : " times ")' in java
+    assert java.count("foundTimes(count)") >= 1 and java.count("+ times(count") == 2, "habitats, microhabitats and methods"
+    assert java.count('" times') == 2, "only the two helpers write ' times'; anything else can say '1 times'"
 
 
 def test_f_adm2_that_repeats_adm1_is_said_once():
