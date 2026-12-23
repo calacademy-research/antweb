@@ -314,6 +314,22 @@ public class OutlierReviewActionTest extends TestCase {
         assertTrue(OutlierReviewAction.resultSentence(r, "myrmicinaepheidole a", "wrong").endsWith("1 specimen was red-flagged."));
     }
 
+    /** "Wrong" says how many specimens it flagged and how many it left because they had a flag or an issue already. */
+    public void testWrongSaysWhatItLeftAsItIs() {
+        OutlierReviewDb.Result r = new OutlierReviewDb.Result();
+        r.saved = true;
+        r.flagged = 1234;
+        r.leftAsIs = 2;
+        assertEquals("Saved for Pheidole a: wrong identification or place. 1,234 specimens were red-flagged."
+            + " 2 specimens already had a flag or an issue and were left as they are.",
+            OutlierReviewAction.resultSentence(r, "myrmicinaepheidole a", "wrong"));
+        r.flagged = 0;
+        r.leftAsIs = 1;
+        assertEquals("Saved for Pheidole a: wrong identification or place. 0 specimens were red-flagged."
+            + " 1 specimen already had a flag or an issue and was left as it is.",
+            OutlierReviewAction.resultSentence(r, "myrmicinaepheidole a", "wrong"));
+    }
+
     /** A refused answer says why in plain words (the same line goes to admin.log). */
     public void testARefusedAnswerSaysWhy() {
         OutlierReviewDb.Result r = new OutlierReviewDb.Result();

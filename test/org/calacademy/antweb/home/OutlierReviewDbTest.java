@@ -73,6 +73,7 @@ public class OutlierReviewDbTest extends TestCase {
         connection = NumbersTestDb.connect();
         NumbersTestDb.fill(connection);
         exec(connection, "drop table if exists " + OutlierAnswerDb.TABLE);
+        exec(connection, "drop table if exists " + OutlierReviewDb.FLAGGED);
         exec(connection, "drop table if exists " + OutlierDb.TABLE);
         exec(connection, "alter table specimen add column issue varchar(128), add column decimal_longitude double");
         new OutlierDb(connection).ensureSchema();
@@ -97,6 +98,7 @@ public class OutlierReviewDbTest extends TestCase {
     protected void tearDown() throws Exception {
         if (connection != null) {
             exec(connection, "drop table if exists " + OutlierAnswerDb.TABLE);
+            exec(connection, "drop table if exists " + OutlierReviewDb.FLAGGED);
             exec(connection, "drop table if exists " + OutlierDb.TABLE);
             connection.close();
         }
@@ -449,6 +451,90 @@ public class OutlierReviewDbTest extends TestCase {
         db.answer(true, 0, OCC, TEXAS, OutlierAnswerDb.CORRECT, null, 1, "admin");
         assertTrue(db.reopen(true, OCC, TEXAS));
         assertNull(answers.get(OCC, TEXAS));
+    }
+
+    private void atFlorida(String code, int group) throws Exception {
+        specimen(code, OCC, "Nearctic", group);
+        exec(connection, "update specimen set decimal_latitude = 25.76, decimal_longitude = -80.68, country = 'United States' where code = '" + code + "'");
+    }
+
+    /**
+     * Brian Fisher, 2026-12-23: an earlier flag or issue is kept. "Wrong" flags only a specimen that has no flag and
+     * no issue text, says how many it left as they are, and records each specimen it flagged
+     * (distribution_outlier_flagged), so Reopen clears exactly those.
+     */
+    public void testWrongLeavesAnEarlierFlagOrIssueAndRecordsWhatItFlagged() throws Exception {
+        exec(connection, "update specimen set flag = 'yellow', issue = 'elevation out of range' where code = 'c1'");
+        exec(connection, "update specimen set issue = 'curator: label checked' where code = 'c2'");
+        OutlierReviewDb.Result r = db.answer(true, 0, OCC, FLORIDA, OutlierAnswerDb.WRONG, null, 1, "admin");
+        assertTrue(r.saved);
+        assertEquals("only c7 had neither flag nor issue", 1, r.flagged);
+        assertEquals("c1 and c2", 2, r.leftAsIs);
+        assertEquals("yellow", one("select flag from specimen where code = 'c1'"));
+        assertEquals("elevation out of range", one("select issue from specimen where code = 'c1'"));
+        assertNull(one("select flag from specimen where code = 'c2'"));
+        assertEquals("curator: label checked", one("select issue from specimen where code = 'c2'"));
+        assertEquals("red", one("select flag from specimen where code = 'c7'"));
+        assertEquals("c7", one("select group_concat(code order by code) from " + OutlierReviewDb.FLAGGED
+            + " where taxon_name = '" + OCC + "' and place = '" + FLORIDA + "'"));
+        assertEquals(one("select issue from specimen where code = 'c7'"), one("select issue from " + OutlierReviewDb.FLAGGED + " where code = 'c7'"));
+        assertNotNull(one("select flagged from " + OutlierReviewDb.FLAGGED + " where code = 'c7'"));
+
+        assertTrue(db.reopen(true, OCC, FLORIDA));
+        assertNull(one("select flag from specimen where code = 'c7'"));
+        assertNull(one("select issue from specimen where code = 'c7'"));
+        assertEquals("the earlier flag is kept", "yellow", one("select flag from specimen where code = 'c1'"));
+        assertEquals("elevation out of range", one("select issue from specimen where code = 'c1'"));
+        assertEquals("the earlier issue is kept", "curator: label checked", one("select issue from specimen where code = 'c2'"));
+        assertEquals("the record of the answer is gone with it", "0", one("select count(*) from " + OutlierReviewDb.FLAGGED));
+    }
+
+    /** Reopen clears the specimens the answer recorded, where the reason still is the one it wrote, and nothing else. */
+    public void testReopenClearsExactlyTheRecordedSpecimens() throws Exception {
+        assertEquals(3, db.answer(true, 0, OCC, FLORIDA, OutlierAnswerDb.WRONG, null, 1, "admin").flagged);
+        assertEquals(1, db.answer(true, 0, OCC, TEXAS, OutlierAnswerDb.WRONG, null, 1, "admin").flagged);
+        // a specimen there red-flagged by someone else with a reason that begins like this tool's: not recorded
+        atFlorida("c8", 3);
+        exec(connection, "update specimen set flag = 'red', issue = '" + OutlierReviewDb.ISSUE + " (by hand)' where code = 'c8'");
+        // a recorded specimen whose reason was rewritten since
+        exec(connection, "update specimen set issue = 'latLonNotInCountryBounds' where code = 'c2'");
+        assertTrue(db.reopen(true, OCC, FLORIDA));
+        assertNull(one("select flag from specimen where code = 'c1'"));
+        assertNull(one("select flag from specimen where code = 'c7'"));
+        assertEquals("not recorded: not this answer's", "red", one("select flag from specimen where code = 'c8'"));
+        assertEquals("another reason now", "red", one("select flag from specimen where code = 'c2'"));
+        assertEquals("latLonNotInCountryBounds", one("select issue from specimen where code = 'c2'"));
+        assertEquals("the other answer's flag stays", "red", one("select flag from specimen where code = 'c3'"));
+        assertEquals("c3", one("select group_concat(code order by code) from " + OutlierReviewDb.FLAGGED));
+    }
+
+    /** The upload step records what it flags the same way and leaves a specimen with another flag or issue alone. */
+    public void testTheUploadStepKeepsAnEarlierFlagAndRecordsWhatItFlags() throws Exception {
+        db.answer(true, 0, OCC, FLORIDA, OutlierAnswerDb.WRONG, null, 1, "admin");
+        // group 1 uploads: c1 as before, c2 comes with a flag of the upload's own checks, c9 is new there
+        exec(connection, "delete from specimen where access_group = 1 and code in ('c1', 'c2')");
+        atFlorida("c1", 1);
+        atFlorida("c2", 1);
+        atFlorida("c9", 1);
+        exec(connection, "update specimen set flag = 'yellow', issue = 'upload check' where code = 'c2'");
+        assertEquals("c1 and c9", 2, db.reapplyWrong(1));
+        assertEquals("yellow", one("select flag from specimen where code = 'c2'"));
+        assertEquals("upload check", one("select issue from specimen where code = 'c2'"));
+        assertEquals("red", one("select flag from specimen where code = 'c9'"));
+        assertEquals(one("select issue from specimen where code = 'c9'"), one("select issue from " + OutlierReviewDb.FLAGGED + " where code = 'c9'"));
+        assertEquals(one("select issue from specimen where code = 'c1'"), one("select issue from " + OutlierReviewDb.FLAGGED + " where code = 'c1'"));
+        assertTrue(db.reopen(true, OCC, FLORIDA));
+        assertEquals("only the upload's own flag is left", "c2", one("select group_concat(code order by code) from specimen where flag is not null"));
+        assertEquals("upload check", one("select issue from specimen where code = 'c2'"));
+    }
+
+    /** An upload runs in a transaction: the step makes no table there (CREATE TABLE would commit the upload). */
+    public void testTheUploadStepMakesNoTable() throws Exception {
+        answers.save(OCC, FLORIDA, OutlierAnswerDb.WRONG, null, 1);
+        assertEquals("0", one("select count(*) from information_schema.tables where table_schema = database() and table_name = '" + OutlierReviewDb.FLAGGED + "'"));
+        assertEquals("nothing can be recorded, so nothing is flagged", 0, db.reapplyWrong(1));
+        assertEquals("0", one("select count(*) from specimen where flag = 'red'"));
+        assertEquals("0", one("select count(*) from information_schema.tables where table_schema = database() and table_name = '" + OutlierReviewDb.FLAGGED + "'"));
     }
 
     /** A specimen filed under another name since the count, or red-flagged already for its own reason, is left alone. */

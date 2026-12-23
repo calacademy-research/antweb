@@ -74,6 +74,9 @@ public class OutlierReviewDb {
     /** specimen.issue is varchar(128). */
     public static final int ISSUE_MAX = 128;
 
+    /** Which specimens an answer "wrong" red-flagged, so that Reopen clears exactly those. */
+    public static final String FLAGGED = "distribution_outlier_flagged";
+
     private static final String O = OutlierDb.TABLE;
     private static final String A = OutlierAnswerDb.TABLE;
 
@@ -501,6 +504,8 @@ public class OutlierReviewDb {
         public boolean saved;
         /** For "wrong": how many specimens were red-flagged. */
         public int flagged;
+        /** For "wrong": how many specimens there already had a flag or an issue of their own and were left as they are. */
+        public int leftAsIs;
         /** Why nothing was saved (NOT_LISTED, ANSWERED, OLD_SHAPE), else null. */
         public String refused;
     }
