@@ -240,8 +240,13 @@ Select All
 #tt_select { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 0 0 6px; font-size: 13px; }
 #tt_select button { padding: 3px 10px; font-size: 13px; border: 1px solid #8a9aa8; border-radius: 4px; background: #fff; cursor: pointer; }
 #tt_select button:hover { background: #eef2f6; }
-/* a phone: room for two lines whether or not species are ticked, so the table does not move with the first tick */
-@media (max-width: 760px) { #tt_select { min-height: 3.4em; align-content: flex-start; } }
+/* a phone: one layout whether or not species are ticked, so the table does not move with the first tick (staging,
+   22 Dec 2026: at 400 px it moved 21 px, the shorter hint of a ticked list took one line less). Select all and
+   Clear ticks share the first line; the hint has the line under them, with room for two lines of text. */
+@media (max-width: 760px) {
+  #tt_select #tt_clear { margin-left: auto; }
+  #tt_select #tt_hint { order: 3; flex: 0 0 100%; line-height: 1.4; min-height: 2.8em; }
+}
 .tt_wrap { overflow-x: auto; }
 table.tt { border-collapse: collapse; font-size: 13px; min-width: 420px; }
 table.tt th { text-align: left; font-weight: bold; color: #333; border-bottom: 2px solid #b8c0c4; padding: 4px 10px 4px 4px; white-space: nowrap; position: sticky; top: 0; background: #fff; }
