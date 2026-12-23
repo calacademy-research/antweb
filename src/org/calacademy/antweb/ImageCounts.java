@@ -58,13 +58,14 @@ public final class ImageCounts {
     }
 
     /**
-     * A specimen's (or a set of images') numbers: "No Images", "Label only" (label images only), "N Images",
-     * "N Images + label", "N Images + 2 labels". N in a span of class "numbers" (the pages' tests read it).
+     * A specimen's (or a set of images') numbers: "No Images", "Label only" (label images only), "1 Image",
+     * "N Images", "N Images + label", "N Images + 2 labels" ("1 Image + label"). N in a span of class "numbers"
+     * (the pages' tests read it).
      */
     public static String text(int antImages, int labelImages) {
         if (antImages <= 0 && labelImages <= 0) return "No Images";
         if (antImages <= 0) return "Label only" + (labelImages > 1 ? " (" + labelImages + " labels)" : "");
-        return "<span class='numbers'>" + antImages + "</span> Images" + labels(labelImages);
+        return "<span class='numbers'>" + antImages + "</span> Image" + (antImages == 1 ? "" : "s") + labels(labelImages);
     }
 
     /** " + label", " + N labels" or "". */

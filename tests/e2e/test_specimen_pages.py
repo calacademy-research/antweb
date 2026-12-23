@@ -135,7 +135,7 @@ def test_specimen_images_page_and_image_page():
     assert_ok(r)
     assert title(r).endswith(f" {code.upper()}: Images - AntWeb"), title(r)
     # "N Images", "N Images + label" (images of the ant, labels apart; 2026-10-27)
-    assert re.search(r'<h2 class="display_count" data-images="\d+" data-labels="\d+">.*?(?:Images|Label only)', r.text, re.S), "no 'N Images' heading"
+    assert re.search(r'<h2 class="display_count" data-images="\d+" data-labels="\d+">.*?(?:Images?\b|Label only)', r.text, re.S), "no 'N Images' heading"
     shots = BIG_PICTURE.findall(r.text)
     assert shots, f"{code}: no image links"
     name, shot, number = shots[0]
