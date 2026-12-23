@@ -81,6 +81,8 @@
 #compare_images .ci_picked { background:#2e7d32; color:#fff; border-radius:3px; padding:1px 6px; margin-right:4px; font-size:12px; }
 #compare_images .ci_suggested { border:1px solid #2e7d32; color:#2e7d32; border-radius:3px; padding:0 5px; margin-right:4px; font-size:12px; }
 #compare_images .ci_insearch { border:1px solid #556b83; color:#556b83; border-radius:3px; padding:0 5px; margin-right:4px; font-size:12px; white-space:nowrap; }
+/* a red-flagged specimen a search shows (23 Dec 2026): the word, outlined in the red of the specimen page's Red Flag */
+#compare_images .ci_red_flag { border:1px solid #b00020; color:#b00020; background:#fff; border-radius:3px; padding:0 5px; margin-right:4px; font-size:12px; white-space:nowrap; }
 #compare_images .ci_type { background:#b00020; color:#fff; border-radius:3px; padding:1px 6px; margin-right:4px; font-size:12px; text-transform:capitalize; }
 #compare_images .ci_none { color:#767676; background:#f3f3f3; padding:24px 8px; text-align:center; }
 #compare_images .ci_other_caste { color:#555; background:#fff8dc; border-left:4px solid #c8a200; padding:4px 8px; margin:0 0 4px; font-size:12px; }
@@ -226,6 +228,7 @@
 <script>
 (function () {
   var data = JSON.parse(document.getElementById('compare_images_data').textContent);
+  var RED_FLAGGED = 'Red-flagged';   // the mark of a red-flagged specimen a search shows (search.ResultCounts.RED_FLAGGED)
   if (data.imagesFrom) fromSwitch();
   // From: This search | All of AntWeb (Brian Fisher, 2026-12-22: "if you are trying to ID a species known
   // from Mayotte you would want to see all images for those species ... that should be the default"). The server
@@ -836,6 +839,8 @@
         c.href = data.app + '/specimen.do?code=' + encodeURIComponent(r.code);
         name.appendChild(c);
         if (r.type) { name.appendChild(document.createTextNode(' ')); name.appendChild(el('span', 'ci_type', r.type)); }
+        // a red-flagged specimen the search shows is marked (Brian Fisher, 23 Dec 2026; the word: ResultCounts.RED_FLAGGED)
+        if (r.redFlagged) { name.appendChild(document.createTextNode(' ')); name.appendChild(el('span', 'ci_red_flag', RED_FLAGGED)); }
         name.appendChild(document.createElement('br'));
         if (data.onePerSpecies) {   // how the one specimen was chosen, and whether the search itself finds it
           var marks = 0;
@@ -1297,6 +1302,7 @@
         });
         if (all) fig.appendChild(holder);
         var cap = document.createElement('figcaption');
+        if (t.sp.redFlagged) cap.appendChild(text('span', 'ci_red_flag', RED_FLAGGED));
         if (t.sp.picked) cap.appendChild(text('span', 'ci_picked', 'picked'));
         else if (t.sp.suggested) cap.appendChild(text('span', 'ci_suggested', 'suggested'));
         // images from all of AntWeb: the specimens the search itself finds are marked
@@ -1460,7 +1466,7 @@
     var link = text('a', null, t.sp.code.toUpperCase());
     link.href = data.app + '/specimen.do?code=' + encodeURIComponent(t.sp.code);
     cap.appendChild(link);
-    cap.appendChild(document.createTextNode((t.sp.picked ? ' \u00b7 picked' : t.sp.suggested ? ' \u00b7 suggested' : '') + (t.sp.type ? ' \u00b7 ' + t.sp.type : '') + ' \u00b7 ' + casteName(t.sp.caste) + (t.sp.country ? ' \u00b7 ' + t.sp.country : '')
+    cap.appendChild(document.createTextNode((t.sp.redFlagged ? ' \u00b7 ' + RED_FLAGGED : '') + (t.sp.picked ? ' \u00b7 picked' : t.sp.suggested ? ' \u00b7 suggested' : '') + (t.sp.type ? ' \u00b7 ' + t.sp.type : '') + ' \u00b7 ' + casteName(t.sp.caste) + (t.sp.country ? ' \u00b7 ' + t.sp.country : '')
       + ' \u00b7 ' + viewName(view) + ' \u00b7 ' + (t.row + 1) + ' of ' + tiles.length));
   }
   // closing cancels a photo still loading (it would open the view again when it arrives)

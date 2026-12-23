@@ -590,6 +590,7 @@ public final class CompareImages {
         String type;
         int typeRank;
         boolean picked;
+        boolean redFlagged;   // marked "Red-flagged" where a search shows it (23 Dec 2026)
         boolean suggested;
         String country;
         final Map<String, TreeSet<Integer>> shots = new TreeMap<>();
@@ -808,6 +809,14 @@ public final class CompareImages {
         return codes;
     }
 
+    /** The red-flagged specimens among those read (AdvancedSearch.redFlaggedAmong): the page marks them "Red-flagged"
+     *  (Brian Fisher, 23 Dec 2026: "When shown, each row is marked as red-flagged"). */
+    public void setRedFlagged(java.util.Set<String> redFlaggedCodes) {
+        if (redFlaggedCodes == null || redFlaggedCodes.isEmpty()) return;
+        for (Column col : columns.values())
+            for (Specimen s : col.specimens.values()) s.redFlagged = redFlaggedCodes.contains(s.code);
+    }
+
     /** The specimens a curator picked to stand for a species (any caste); they come first in their column. */
     public void setPicked(java.util.Set<String> pickedCodes) {
         if (pickedCodes == null) return;
@@ -967,6 +976,7 @@ public final class CompareImages {
             boolean ofList = one && stands != null;
             boolean standsForSpecies = ofList && toSpecies(col) && antViews(s) && s.code.equals(stands.get(s.code));
             m.put("picked", ofList ? s.picked && standsForSpecies : s.picked);
+            if (s.redFlagged) m.put("redFlagged", true);
             if (onePerSpecies || one) m.put("suggested", !ofList && s.suggested);
             if (stands != null) m.put("stand", stands.get(s.code));
             if (inSearch != null) m.put("inSearch", inSearch.contains(low(s.code)));
@@ -1008,6 +1018,7 @@ public final class CompareImages {
                 m.put("caste", s.caste);
                 m.put("type", s.type);
                 m.put("picked", s.picked);
+                if (s.redFlagged) m.put("redFlagged", true);
                 m.put("suggested", s.suggested);
                 if (inSearch != null) m.put("inSearch", inSearch.contains(low(s.code)));
                 m.put("country", s.country);

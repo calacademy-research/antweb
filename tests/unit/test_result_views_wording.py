@@ -58,7 +58,8 @@ def test_4b_the_map_heading_says_species_or_names_when_ticked():
     java = read("src", "org", "calacademy", "antweb", "Map.java")
     assert "public static String namesLine(int count, boolean ticked, String line)" in java
     action = read("src", "org", "calacademy", "antweb", "search", "SearchAction.java")
-    assert '"1".equals(request.getParameter("ticked")), connection)' in action, "the map of a search does not say whether its names were ticked"
+    # (since 23 Dec 2026 the search's red flag option follows the ticked mark in the call)
+    assert '"1".equals(request.getParameter("ticked")), AdvancedSearch.redFlagOptionUsed(' in action, "the map of a search does not say whether its names were ticked"
 
 
 def test_5_the_from_switch():

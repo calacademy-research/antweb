@@ -41,7 +41,12 @@ public class RedFlagDefaultDbTest extends TestCase {
     protected void setUp() throws Exception {
         connection = NumbersTestDb.connect();
         NumbersTestDb.create(connection);
-        exec(connection, "alter table specimen add column collectedby varchar(128), add column method varchar(128), add column habitat varchar(128)");
+        // the columns the rows of the specimen list read (AdvancedSearch.FIELD_LIST), as ImagedSpeciesAgreeDbTest adds them
+        exec(connection, "alter table specimen add column type_status varchar(64), add column toc varchar(64), add column adm2 varchar(64),"
+            + " add column localityname varchar(64), add column life_stage varchar(64), add column subcaste varchar(64), add column medium varchar(64),"
+            + " add column specimennotes varchar(64), add column created datetime, add column habitat varchar(64), add column microhabitat varchar(64),"
+            + " add column collectedby varchar(64), add column datecollectedstart date, add column determinedby varchar(64), add column method varchar(64),"
+            + " add column dnaextractionnotes varchar(64), add column locatedat varchar(64), add column elevation varchar(20), add column decimal_longitude decimal(10, 6)");
         for (int i = 1; i <= 4; i++) specimen("rf" + i, null, "R. Flagg");
         specimen("rf5", "red", "R. Flagg");
         specimen("rf6", "RED", "R. Flagg");     // MySQL compares without case, as SpecimenDb.notRedFlagged does

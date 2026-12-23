@@ -79,9 +79,10 @@ def test_4_shown_rows_are_marked_with_one_word():
     counts = read(*SEARCH, "ResultCounts.java")
     assert 'public static final String RED_FLAGGED = "Red-flagged";' in counts
     rows = read("web", "specimenReport.jsp")
-    assert 'class="red_flagged_mark"' in rows and "ResultCounts.RED_FLAGGED" in rows
+    assert "class='red_flagged_mark'" in rows and "ResultCounts.RED_FLAGGED" in rows
+    assert ".red_flagged_mark {" in read("web", "search", "resultTop.jsp")
     # the taxon pages' rows keep their star: the word is for the rows of a search
-    assert "isAdvancedSearchPage" in rows[rows.index("String redFlagged ="):rows.index('class="red_flagged_mark"')]
+    assert "isAdvancedSearchPage" in rows[rows.index("String redFlagged ="):rows.index("class='red_flagged_mark'")]
     images = read("web", "search", "compareImages-body.jsp")
     assert "ci_red_flag" in images and images.count("redFlagged") >= 3, "View images or Compare images does not mark the specimens"
     assert 'm.put("redFlagged"' in read(*SEARCH, "CompareImages.java")

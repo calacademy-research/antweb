@@ -85,6 +85,11 @@ public final class FieldValues {
     public static final String FORM_FAMILY = "formicidae";
     /** How the form matches these boxes unless the visitor chooses "is exactly". */
     public static final String FORM_MATCH = "contains";
+    /** The red flag option the form sends in a hidden field: the classic form's own default, "exclude" (Brian Fisher,
+     *  23 Dec 2026, 09:54: "the new search page leaves out red-flagged specimens by default, in every view, count,
+     *  suggestion number, map and download"). The result views offer the same search with them shown
+     *  (search/resultTop.jsp). Tests: RedFlagDefaultDbTest, tests/unit/test_red_flag_default.py. */
+    public static final String FORM_RED_FLAG = org.calacademy.antweb.home.SpecimenDb.FLAG_EXCLUDE;
 
     /** The search the All filters form starts for a family ("" or null: the Family box cleared, every family) when
      *  nothing else is filled in: its conditions are built in one place, the search itself (AdvancedSearch.buildWhere). */
@@ -95,6 +100,7 @@ public final class FieldValues {
             search.setFamilySearchType("equals");
         }
         search.setIsIgnoreInsufficientCriteria(true);
+        search.setRedFlagOption(FORM_RED_FLAG);
         return search;
     }
 
@@ -107,8 +113,8 @@ public final class FieldValues {
      * most first, AMONG THE SPECIMENS THE FORM'S SEARCH FINDS (Brian Fisher, 23 Dec 2026: "the number beside a
      * suggestion must equal the number of results the search returns when it's clicked ... if the search returns
      * non-ants or red-flagged specimens, the count includes them; if it leaves them out, the count does too").
-     * The conditions are the search's own " where ..." for a form with no family (formSearch: today no red flag
-     * condition, the form sends none); the family the visitor has in the Family box is applied to the numbers in
+     * The conditions are the search's own " where ..." for a form with no family (formSearch: red-flagged specimens
+     * are left out since 23 Dec 2026, 09:54, as the form's search leaves them out: FORM_RED_FLAG); the family the visitor has in the Family box is applied to the numbers in
      * memory (containsCount), as the search applies it: equal, capitals apart. Until then every specimen of any
      * family was counted under every suggestion.
      */

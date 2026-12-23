@@ -4632,3 +4632,43 @@ def test_red_flagged_specimens_are_not_in_a_suggestion_number(desktop):
         assert _unexpected(page.errors) == [], page.errors
     finally:
         page.close()
+
+
+def test_red_flagged_line_and_marks_from_the_classic_form(desktop):
+    """The classic form (production review of 23 Dec 2026: since "Red flag is exclude" left the Searched line nothing
+    on a result said red-flagged specimens are left out): its default search has the same line with the same link as
+    the search page's; with Red Flag set to Include the rows are marked the same way and the count is larger by the
+    number the line gave."""
+    case = _red_flagged_case(desktop)
+    page = _open_settled(desktop, "/advSearch.do")
+    try:
+        page.wait_for_selector("#adv_list_name")
+        assert page.locator("select[name='redFlagOption']").input_value() == "exclude"
+        page.fill("#adv_list_name", case["name"])
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=120000):
+            page.click("#adv_search_button")
+        assert "redFlagOption=exclude" in page.url, page.url
+        default = _red_total(page)
+        left_out, href = _red_line(page)
+        assert left_out > 0, "the classic form's search left red-flagged specimens out and no line says so"
+        assert "redFlagOption=include" in href and "redFlagOption=exclude" not in href, href
+        assert "flag" not in page.locator("#search_summary_line").inner_text().lower()
+        assert page.locator(".red_flagged_mark").count() == 0
+        # the same search with the form set to Include
+        _goto(page, "/advSearch.do")
+        page.wait_for_selector("#adv_list_name")
+        page.fill("#adv_list_name", case["name"])
+        page.select_option("select[name='redFlagOption']", "include")
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=120000):
+            page.click("#adv_search_button")
+        assert "redFlagOption=include" in page.url, page.url
+        shown = _red_total(page)
+        assert shown - default == left_out, f"the line said {left_out}; with Include {shown}, by default {default}"
+        assert _red_line(page) == (0, None)
+        assert "Red-flagged specimens shown" in page.locator("#search_summary_line").inner_text()
+        if shown <= 200:
+            marks = page.locator("div.specimen_layout[data-red-flag] .red_flagged_mark")
+            assert marks.count() == left_out and set(marks.all_inner_texts()) == {"Red-flagged"}
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()

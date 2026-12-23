@@ -197,8 +197,7 @@ public class AdvancedSearch extends GenericSearch implements Serializable {
         //  We expect to receive status and family so have 2 already by default. If family
         // is removed, or a special status is selected, we might lower the sufficientCriteria.        	
 
-            String redFlagOption = getRedFlagOption();  //SpecimenDb.FLAG_EXCLUDE; //
-            String theQuery = " where " + SpecimenDb.getFlagCriteria(redFlagOption);
+            String theQuery = " where " + redFlagCriteria();
 
 /* 
   if you want synoynms, which doesn't seem to make sense here
@@ -649,7 +648,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
     // name of the outer row t.
     private String imagedAnywhere() {
         return " from specimen s2 join image i2 on i2.image_of_id = s2.code and " + org.calacademy.antweb.ImageCounts.antImageSql("i2")
-            + " where s2.taxon_name = t.taxon_name and " + SpecimenDb.getFlagCriteria(getRedFlagOption()).replace("flag", "s2.flag");
+            + " where s2.taxon_name = t.taxon_name and " + redFlagCriteria().replace("flag", "s2.flag");
     }
 
     // The search's names, named to species, with an image of the ant somewhere in AntWeb: the names a view reads
@@ -669,7 +668,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
     // for the search's own specimens, else the names read from all of AntWeb.
     private List<String[]> imagedByName(Statement stmt, String where, List<String> names) throws SQLException {
         List<String[]> rows = new ArrayList<>();
-        String query = CompareImages.imagedByNameSql(pagedFrom(where), where, SpecimenDb.getFlagCriteria(getRedFlagOption()), names);
+        String query = CompareImages.imagedByNameSql(pagedFrom(where), where, redFlagCriteria(), names);
         Date startTime = new Date();
         try (ResultSet r = stmt.executeQuery(query)) {
             DBUtil.profileQuery("AdvancedSearch.imagedByName", startTime, query);
@@ -756,7 +755,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
             // the definition of the place pages, everywhere; head, profile and dorsal alone left out a specimen
             // with only a ventral or a field image)
             String antImage = CompareImages.ANT_IMAGE_JOIN;
-            String flagOk = SpecimenDb.getFlagCriteria(getRedFlagOption());
+            String flagOk = redFlagCriteria();
             List<String> names = new ArrayList<>();
             List<String> anywhere = new ArrayList<>();   // the search's names, named to species, with an image anywhere in AntWeb
             if (view && one) {   // One per species: the names it would show
@@ -966,7 +965,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 if (!widenNames.isEmpty()) {
                     query = "select sp.code, sp.genus, sp.species, sp.subspecies, sp.caste, sp.subcaste, sp.type_status, sp.country, image.shot_type, image.shot_number, sp.taxon_name"
                         + " from specimen as sp" + CompareImages.ANT_IMAGE_JOIN
-                        + " where " + SpecimenDb.getFlagCriteria(getRedFlagOption()) + " and sp.taxon_name in (" + CompareImages.quotedNames(widenNames) + ")"
+                        + " where " + redFlagCriteria() + " and sp.taxon_name in (" + CompareImages.quotedNames(widenNames) + ")"
                         + " order by (sp.code in (select tp.value from taxon_prop tp where tp.prop in ('workerSpecimen', 'queenSpecimen', 'maleSpecimen'))) desc,"
                         + " (sp.type_status is null or sp.type_status = ''), sp.code, image.shot_type, image.shot_number limit " + (CompareImages.MAX_IMAGES + 1);
                     startTime = new Date();
@@ -989,6 +988,9 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 points(stmt, compare, pagedFrom(pageWhere), pageWhere);
             }
             compare.setPicked(pickedSpecimens(compare.codes()));
+            // red-flagged specimens are marked where the search shows them (23 Dec 2026); a search that leaves them
+            // out has none to mark and is not asked
+            if (!SpecimenDb.FLAG_EXCLUDE.equals(redFlagOptionUsed())) compare.setRedFlagged(redFlaggedAmong(compare.codes()));
             try {
                 compare.setSuggested(Suggestion.photographerRates(connection, compare.codes()));
             } catch (SQLException e) {   // without rates the suggestion still prefers full sets and non-types
@@ -1094,6 +1096,92 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
     }
 
     // The ant_group join only when the query uses it (the left join on its key never changes the rows).
+    // ------------------------------------------------------------------------------------ red-flagged specimens
+    // Brian Fisher, 30 Oct 2026: "A red-flagged specimen never counts, in any view, on any list." 23 Dec 2026, 09:54:
+    // "the new search page leaves out red-flagged specimens by default, in every view, count, suggestion number, map
+    // and download ... When some are left out, say so in one line with a link ... When shown, each row is marked as
+    // red-flagged. A pasted list of specimen codes always shows every code, with red-flagged ones marked."
+    // One rule for every query of the search: redFlagCriteria(), the condition of SpecimenDb.getFlagCriteria for the
+    // option the search runs with (redFlagOptionUsed). The forms send the option (the classic form's list; the search
+    // page's hidden field, FieldValues.FORM_RED_FLAG); a link without one (a place's or an upload report's) runs as
+    // it did. Tests: RedFlagDefaultDbTest, tests/unit/test_red_flag_default.py.
+
+    /** The specimen code box holds a list of codes to show: two or more entries, not "is none of" (the list the
+     *  Searched line calls "Specimen code is one of N codes", AdvancedSearchAction.addCodes). */
+    public static boolean isSpecimenCodeList(String specimenCode, String specimenCodeSearchType) {
+        if (specimenCode == null || isNegative(specimenCodeSearchType)) return false;
+        return searchEntries("sp.code", specimenCode).size() >= 2;
+    }
+
+    public boolean isSpecimenCodeList() {
+        return isSpecimenCodeList(specimenCode, specimenCodeSearchType);
+    }
+
+    /**
+     * The red flag option a search runs with: the one asked for (exclude, include, only; none: as include), except
+     * that a list of specimen codes always shows every code, so "exclude" is not applied to it ("only" still is).
+     */
+    public static String redFlagOptionUsed(String option, String specimenCode, String specimenCodeSearchType) {
+        if (SpecimenDb.FLAG_ONLY.equals(option)) return option;
+        if (isSpecimenCodeList(specimenCode, specimenCodeSearchType)) return SpecimenDb.FLAG_INCLUDE;
+        return option;
+    }
+
+    public String redFlagOptionUsed() {
+        return redFlagOptionUsed(getRedFlagOption(), specimenCode, specimenCodeSearchType);
+    }
+
+    /** The red flag condition of every query of this search (the specimen's flag column, no alias). */
+    String redFlagCriteria() {
+        return SpecimenDb.getFlagCriteria(redFlagOptionUsed());
+    }
+
+    /**
+     * The red-flagged specimens this search leaves out: those that meet every other criterion (Images only and
+     * ticked names too), counted exactly with one more query, the search's own with "is red-flagged"
+     * (SpecimenDb.redFlagged) in place of "is not". 0, without a query, when the search leaves none out (they are
+     * shown, or it is a list of specimen codes). Costs about what the search's own count costs.
+     */
+    public int countRedFlaggedNotShown() throws SearchException, SQLException {
+        if (!SpecimenDb.FLAG_EXCLUDE.equals(redFlagOptionUsed())) return 0;
+        String where = getPagedWhere();
+        String leftOut = " where " + redFlagCriteria();
+        if (!where.startsWith(leftOut)) return 0;   // never: buildWhere starts with the condition
+        where = " where (" + SpecimenDb.redFlagged(null) + ")" + where.substring(leftOut.length());
+        String query = "select count(*)" + pagedFrom(where) + where;
+        Statement stmt = null;
+        ResultSet rset = null;
+        try {
+            stmt = connection.createStatement();
+            Date startTime = new Date();
+            rset = stmt.executeQuery(query);
+            DBUtil.profileQuery("AdvancedSearch.countRedFlaggedNotShown", startTime, query);
+            return rset.next() ? rset.getInt(1) : 0;
+        } catch (SQLException e) {
+            s_log.error("countRedFlaggedNotShown() e:" + e + " query:" + query);
+            throw e;
+        } finally {
+            DBUtil.close(stmt, rset, this, "countRedFlaggedNotShown()");
+        }
+    }
+
+    /** Of these codes, the red-flagged specimens (SpecimenDb.redFlagged): the ones a view marks. */
+    public java.util.Set<String> redFlaggedAmong(java.util.Collection<String> codes) throws SQLException {
+        java.util.Set<String> red = new java.util.HashSet<>();
+        if (codes == null || codes.isEmpty()) return red;
+        StringBuilder in = new StringBuilder();
+        for (int i = 0; i < codes.size(); i++) in.append(i == 0 ? "?" : ", ?");
+        String query = "select code from specimen where " + SpecimenDb.redFlagged(null) + " and code in (" + in + ")";
+        try (java.sql.PreparedStatement ps = connection.prepareStatement(query)) {
+            int i = 0;
+            for (String code : codes) ps.setString(++i, code);
+            try (ResultSet rset = ps.executeQuery()) {
+                while (rset.next()) red.add(rset.getString(1));
+            }
+        }
+        return red;
+    }
+
     private static String pagedFrom(String uses) {
         return uses.contains("ant_group") ? PAGED_FROM : " from specimen as sp ";
     }
@@ -1133,6 +1221,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 in.append("'").append(code.replace("\\", "\\\\").replace("'", "''")).append("'");
             }
             query = "select " + FIELD_LIST + ", " + IMAGE_COUNT + " as imagecount, " + LABEL_COUNT + " as labelcount"
+                + ", (" + SpecimenDb.redFlagged("sp") + ") as redflagged"   // the row is marked when a search shows it (23 Dec 2026)
                 + PAGED_FROM + " where sp.code in (" + in + ")";
             s_query = codeQuery;
             stmt = connection.createStatement();

@@ -92,6 +92,15 @@ class Item {
 
 	// 2026-10-27: the specimen's label images (query column labelcount), -1 when the query has none; the rows show
 	// "N Images + label" (ImageCounts).
+	// the specimen has a red flag (read by the paged specimen list, " as redflagged"; 23 Dec 2026): its row is marked
+	boolean redFlagged = false;
+	public boolean isRedFlagged() {
+	    return redFlagged;
+	}
+	public void setRedFlagged(boolean redFlagged) {
+	    this.redFlagged = redFlagged;
+	}
+
 	int labelCount = -1;
 	public int getLabelCount() {
 	    return labelCount;
