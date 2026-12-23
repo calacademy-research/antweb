@@ -1592,8 +1592,18 @@ def test_view_images_scrolls_with_the_page_and_fits_the_window(browser):
         assert "leaflet-bottom leaflet-right" in page.evaluate(VIEW_FIT_JS)["zoomCorner"], "the zoom control is not bottom right"
         fit = page.evaluate(VIEW_FIT_JS)
         assert fit["right"] <= fit["width"] + 1 and fit["pageScroll"] <= 1, f"with a map column the table leaves the window: {fit}"
+        # the link stands in Tips, closed at first (one top part, 22 Dec 2026); with the choice on, Tips stays open,
+        # also on a page opened from a link that carries the choice, so "Show every row" is in view
+        assert not page.locator("#ci_only_missing").is_visible(), "Tips is open at first"
+        page.click("#ci_tips > summary")
         page.click("#ci_only_missing")
         assert "m=1" in page.evaluate("location.hash") and "x=ms" in page.evaluate("location.hash")
+        assert "something missing" in page.locator("#compare_images_page .ci_search").first.inner_text()
+        assert page.locator("#ci_only_missing").inner_text().strip() == "Show every row"
+        page.reload(wait_until="domcontentloaded")
+        page.wait_for_selector("#compare_images .ci_srow")
+        assert page.locator("#ci_tips").evaluate("e => e.open") is True, "a link with m=1 opens with Tips closed: no way back in view"
+        assert page.locator("#ci_only_missing").is_visible() and page.locator("#ci_only_missing").inner_text().strip() == "Show every row"
         assert "something missing" in page.locator("#compare_images_page .ci_search").first.inner_text()
         assert _unexpected(errors) == [], errors
     finally:

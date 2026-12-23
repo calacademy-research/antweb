@@ -435,6 +435,9 @@
       var showMissing = function (shownRows) {
         tg.setAttribute('aria-pressed', onlyMissing ? 'true' : 'false');
         tg.textContent = onlyMissing ? 'Show every row' : 'Checking an upload? Show only rows with something missing';
+        // the link stands in Tips, closed at first: with the choice on (also from a link with m=1), Tips is open,
+        // so the way back is in view
+        if (onlyMissing) { var missingTips = document.getElementById('ci_tips'); if (missingTips) missingTips.open = true; }
         line.textContent = !onlyMissing ? baseLine
           : f(shownRows) + ' of ' + f(entries.length) + (entries.length === 1 ? ' specimen' : ' specimens') + (data.pages > 1 ? ' on this page' : '')
             + ' have something missing: a head, profile or dorsal image' + (showLabel ? ', or the label' : '') + '.';
