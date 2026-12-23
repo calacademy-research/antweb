@@ -283,7 +283,22 @@ class Widened(unittest.TestCase):
         self.assertIn("genus=Mystrium", steps[0]["path"])
         self.assertIn("country=Madagascar", steps[0]["path"])
         self.assertIn("output=compareImages", steps[0]["path"])
-        self.assertEqual([s["name"] for s in steps if s["do"] == "click"], ["head", "profile", "dorsal"])
+        # more than 10 species: the page opens a chooser first (first real run, 23 Dec 2026: the columns never came).
+        # The task ticks species with the page's own boxes and presses Compare the chosen species.
+        waits = [s.get("sel") for s in steps if s["do"] == "wait_for"]
+        self.assertEqual(waits[0], "#ci_chooser input[type=checkbox]")
+        clicks = [s for s in steps if s["do"] == "click"]
+        ticks = [s for s in clicks if "#ci_chooser .ci_chooser_list input" in s["sel"]]
+        self.assertTrue(3 <= len(ticks) <= 10)
+        self.assertTrue(all(s.get("shot") is False for s in ticks))
+        self.assertEqual(clicks[len(ticks)]["sel"], "#ci_compare_chosen")
+        self.assertEqual([s["name"] for s in clicks[len(ticks) + 1:]], ["head", "profile", "dorsal"])
+        self.assertLess(steps.index(clicks[len(ticks)]), [s.get("sel") for s in steps].index("#ci_views button"))
+
+    def test_a_split_dot_out_of_view_is_brought_into_view(self):
+        # a phone's map showed none of its 38 split dots away from the edge (first real run): the map moves to one
+        self.assertIn("setView", sr.SPLIT_DOT_JS)
+        self.assertIn("getLatLng", sr.SPLIT_DOT_JS.split("setView", 1)[1])
 
     def test_the_advanced_search_links_and_a_small_place(self):
         for key in ("task_link_header", "task_link_footer", "task_link_tools"):
