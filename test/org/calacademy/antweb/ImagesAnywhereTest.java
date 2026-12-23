@@ -217,6 +217,11 @@ public class ImagesAnywhereTest extends TestCase {
         assertEquals("<span class='numbers'>5</span> Images", org.calacademy.antweb.ImageCounts.text(5, 0));
         assertEquals("<span class='numbers'>5</span> Images + label", org.calacademy.antweb.ImageCounts.text(5, 1));
         assertEquals("<span class='numbers'>5</span> Images + 2 labels", org.calacademy.antweb.ImageCounts.text(5, 2));
+        // one image is "1 Image", not "1 Images" (23 Dec 2026); the plural and the labels are unchanged
+        assertEquals("<span class='numbers'>1</span> Image", org.calacademy.antweb.ImageCounts.text(1, 0));
+        assertEquals("<span class='numbers'>1</span> Image + label", org.calacademy.antweb.ImageCounts.text(1, 1));
+        assertEquals("<span class='numbers'>1</span> Image + 2 labels", org.calacademy.antweb.ImageCounts.text(1, 2));
+        assertEquals("<span class='numbers'>2</span> Images", org.calacademy.antweb.ImageCounts.text(2, 0));
         assertTrue(org.calacademy.antweb.ImageCounts.isLabel(" L "));
         assertFalse(org.calacademy.antweb.ImageCounts.isLabel("h"));
     }
