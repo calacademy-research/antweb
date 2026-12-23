@@ -19,8 +19,9 @@
 --      "Teleogryllus (indet)" (Gryllidae, 1 imaged) and 1 "Pristocera sp1" (Bethylidae). With the Family box cleared:
 --      "1 species · 8 specimens · 3 imaged specimens" and "1 species with images · 1 unrecognized name (2 specimens,
 --      1 imaged): listed below · 4 specimens in other families (not ants; 1 imaged): listed below"
---   E  collection code AUDITFX-E: ten species of Lioponera (e01 to e10), one imaged specimen each, one imaged
---      "Lioponera (indet)" and one imaged specimen of an unrecognized name: Compare images compares the ten species
+--   E  collection code AUDITFX-E: ten species of Eusphinctus (e01 to e10; a genus of its own, so the searches
+--      by genus above find what they found), one imaged specimen each, one imaged
+--      "Eusphinctus (indet)" and one imaged specimen of an unrecognized name: Compare images compares the ten species
 --      without its chooser ("(indet)" does not count toward the 10)
 -- The genus rows of the fixture's genera (taxon; the genus list counts valid genera and morphogenera) are added too:
 -- restart the site after loading (run.sh refresh), so the names kept in memory include them.
@@ -46,13 +47,13 @@ insert into indet_fx_names (fx, subfamily, genus, species, status, n, imaged) va
   ('c', 'dorylinae', 'ooceraea', 'dubia', 'unidentifiable', 1, 1),
   ('d', 'dorylinae', 'ooceraea', 'biroi', 'valid', 2, 1),
   ('d', 'myrmicinae', 'notagenus', 'xyz', 'unrecognized', 2, 1),
-  ('e', 'dorylinae', 'lioponera', 'e01', 'valid', 1, 1), ('e', 'dorylinae', 'lioponera', 'e02', 'valid', 1, 1),
-  ('e', 'dorylinae', 'lioponera', 'e03', 'valid', 1, 1), ('e', 'dorylinae', 'lioponera', 'e04', 'valid', 1, 1),
-  ('e', 'dorylinae', 'lioponera', 'e05', 'valid', 1, 1), ('e', 'dorylinae', 'lioponera', 'e06', 'valid', 1, 1),
-  ('e', 'dorylinae', 'lioponera', 'e07', 'valid', 1, 1), ('e', 'dorylinae', 'lioponera', 'e08', 'valid', 1, 1),
-  ('e', 'dorylinae', 'lioponera', 'e09', 'valid', 1, 1), ('e', 'dorylinae', 'lioponera', 'e10', 'valid', 1, 1),
-  ('e', 'dorylinae', 'lioponera', '(indet)', 'indetermined', 1, 1),
-  ('e', 'dorylinae', 'lioponera', 'notinantcat', 'unrecognized', 1, 1);
+  ('e', 'dorylinae', 'eusphinctus', 'e01', 'valid', 1, 1), ('e', 'dorylinae', 'eusphinctus', 'e02', 'valid', 1, 1),
+  ('e', 'dorylinae', 'eusphinctus', 'e03', 'valid', 1, 1), ('e', 'dorylinae', 'eusphinctus', 'e04', 'valid', 1, 1),
+  ('e', 'dorylinae', 'eusphinctus', 'e05', 'valid', 1, 1), ('e', 'dorylinae', 'eusphinctus', 'e06', 'valid', 1, 1),
+  ('e', 'dorylinae', 'eusphinctus', 'e07', 'valid', 1, 1), ('e', 'dorylinae', 'eusphinctus', 'e08', 'valid', 1, 1),
+  ('e', 'dorylinae', 'eusphinctus', 'e09', 'valid', 1, 1), ('e', 'dorylinae', 'eusphinctus', 'e10', 'valid', 1, 1),
+  ('e', 'dorylinae', 'eusphinctus', '(indet)', 'indetermined', 1, 1),
+  ('e', 'dorylinae', 'eusphinctus', 'notinantcat', 'unrecognized', 1, 1);
 insert into indet_fx_names (fx, subfamily, genus, species, status, n, imaged, family) values
   ('d', 'gryllinae', 'teleogryllus', '(indet)', 'unrecognized', 3, 1, 'gryllidae'),
   ('d', 'pristocerinae', 'pristocera', 'sp1', 'unrecognized', 1, 0, 'bethylidae');
@@ -86,12 +87,12 @@ select m.id + row_number() over (order by r.code, n.shot), n.shot, 'specimen', r
   from (select max(id) id from image) m, indet_fx_rows r, (select 'h' shot union all select 'p' union all select 'd') n
  where r.imaged;
 -- the genus rows: valid genera of ants; a genus name AntCat does not know; the non-ant genera as they are stored
-delete from taxon where taxon_name in ('dorylinaelioponera', 'dorylinaeparasyscia', 'dorylinaeooceraea', 'myrmicinaenotagenus', 'gryllinaeteleogryllus', 'pristocerinaepristocera');
+delete from taxon where taxon_name in ('dorylinaeeusphinctus', 'dorylinaelioponera', 'dorylinaeparasyscia', 'dorylinaeooceraea', 'myrmicinaenotagenus', 'gryllinaeteleogryllus', 'pristocerinaepristocera');
 drop temporary table if exists indet_fx_genus;
 create temporary table indet_fx_genus as select * from taxon where taxon_name = 'formicinaecamponotus';
 drop temporary table if exists indet_fx_genera;
 create temporary table indet_fx_genera (family varchar(64), subfamily varchar(64), genus varchar(64), status varchar(30));
-insert into indet_fx_genera values ('formicidae', 'dorylinae', 'lioponera', 'valid'), ('formicidae', 'dorylinae', 'parasyscia', 'valid'),
+insert into indet_fx_genera values ('formicidae', 'dorylinae', 'eusphinctus', 'valid'), ('formicidae', 'dorylinae', 'lioponera', 'valid'), ('formicidae', 'dorylinae', 'parasyscia', 'valid'),
   ('formicidae', 'dorylinae', 'ooceraea', 'valid'), ('formicidae', 'myrmicinae', 'notagenus', 'unrecognized'),
   ('gryllidae', 'gryllinae', 'teleogryllus', 'unrecognized'), ('bethylidae', 'pristocerinae', 'pristocera', 'unrecognized');
 drop temporary table if exists indet_fx_genus_rows;

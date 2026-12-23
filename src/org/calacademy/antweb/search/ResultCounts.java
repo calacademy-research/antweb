@@ -270,6 +270,24 @@ public final class ResultCounts {
         return join(parts) + ". " + allOtherFamilies(specimens, families);
     }
 
+    /**
+     * A list by genus: the genus names that are not genera, said apart (Brian Fisher, 23 Dec 2026, the audit rows,
+     * item 3: "count valid genera and morphogenera only. Unrecognized genera are shown apart, never hidden."): "1
+     * unrecognized genus name (2 specimens, 1 imaged)"; when one of them has another status (a synonym): "2 genus
+     * names that are not valid genera (5 specimens)". None: null. The page adds ": listed below".
+     */
+    public static String generaApart(int names, int specimens, int imaged, boolean allUnrecognized) {
+        if (names <= 0) return null;
+        String what = allUnrecognized ? (names == 1 ? "unrecognized genus name" : "unrecognized genus names")
+            : names == 1 ? "genus name that is not a valid genus" : "genus names that are not valid genera";
+        return n(names) + " " + what + " (" + count(specimens, "specimen", "specimens") + (imaged > 0 ? ", " + n(imaged) + " imaged" : "") + ")";
+    }
+
+    /** The heading of their section under the genera. */
+    public static String generaApartHeading(boolean allUnrecognized) {
+        return allUnrecognized ? "Unrecognized genus names" : "Genus names that are not valid genera";
+    }
+
     /** The two count lines of a search from its tally; truncatedAt: where the search stopped (0 or less: not cut). */
     public static SpeciesLines speciesLines(SearchTally t, int truncatedAt) {
         if (t == null || t.specimens <= 0) return new SpeciesLines(NO_SPECIMENS, null, null, null);

@@ -182,7 +182,14 @@ Select All
         if (ttGenusList && ttAll.specimens > 0 && ttAll.otherFamilySpecimens() == ttAll.specimens) {
             ttCountLine = ResultCounts.onlyOtherFamilies(ttAll.specimens, ttAll.imaged, ttAll.otherFamilyCount(), null, "genera");
             ttOtherFamilies = null;
-        } %>
+        }
+        // the genus names that are not genera (AntCat does not know them): not in the list above or its count
+        java.util.List<ResultItem> ttGeneraApart = ttGenusList ? advancedSearchResults.getGenusListApart() : new java.util.ArrayList<ResultItem>();
+        java.util.List<TaxonTable.Row> ttApartRows = TaxonTable.rows(ttSpecimens, ttGeneraApart, "genus");
+        boolean ttApartUnrecognized = ttGenusList && advancedSearchResults.allGeneraApartUnrecognized();
+        int ttApartSpecimens = 0, ttApartImaged = 0;
+        for (TaxonTable.Row ttApartRow : ttApartRows) { ttApartSpecimens += ttApartRow.specimens; ttApartImaged += ttApartRow.imaged; }
+        String ttGeneraApartPart = ResultCounts.generaApart(ttGeneraApart.size(), ttApartSpecimens, ttApartImaged, ttApartUnrecognized); %>
 <div class="result_count_row">
   <p id="result_count" class="result_count" data-taxa="<%= ttTaxa == null ? 0 : ttTaxa.size() %>" data-specimens="<%= ttSpecimens.size() %>"><%= Html.esc(ttCountLine) %></p>
   <span class="result_count_end"><a id="tb_download_table" rel="nofollow" href="<%= Html.escAttr(AntwebProps.getDomainApp() + "/advancedSearch.do?" + ttTableQuery + "&resultRank=" + Html.url(resultRank) + "&output=download") %>" title="This table as a tab-delimited file.">Download this table</a></span>
@@ -200,9 +207,10 @@ Select All
             if (ttLines.notRecognized != null) { %><%= ttFirstPart ? "" : Html.esc(ResultCounts.DOT) %><span id="not_recognized_count"><%= Html.esc(ttLines.notRecognized) %></span>: <a id="not_recognized_show" href="#names_not_recognized"><%= ResultCounts.LISTED_BELOW %></a><% ttFirstPart = false; }
             if (ttLines.otherFamilies != null) { %><%= ttFirstPart ? "" : Html.esc(ResultCounts.DOT) %><span id="other_families_count"><%= Html.esc(ttLines.otherFamilies) %></span>: <a id="other_families_show" href="#other_families"><%= ResultCounts.LISTED_BELOW %></a><% } %></p>
 <%      }
-        if (ttGenusList && ttOtherFamilies != null) {
+        if (ttGenusList && (ttOtherFamilies != null || ttGeneraApartPart != null)) {
             boolean ttFirstPart = true; %>
 <p id="result_count_more" class="result_count_more"><%
+            if (ttGeneraApartPart != null) { ttFirstPart = false; %><span id="genera_apart_count"><%= Html.esc(ttGeneraApartPart) %></span>: <a id="genera_apart_show" href="#genera_apart"><%= ResultCounts.LISTED_BELOW %></a><% }
             if (ttOtherFamilies != null) { %><%= ttFirstPart ? "" : Html.esc(ResultCounts.DOT) %><span id="other_families_count"><%= Html.esc(ttOtherFamilies) %></span>: <a id="other_families_show" href="#other_families"><%= ResultCounts.LISTED_BELOW %></a><% } %></p>
 <%      }
     } %>
@@ -460,6 +468,39 @@ table.tt th.tt_place { color: #556b83; }
 </table></div>
 </div>
 <%  }
+    // A list by genus: the genus names that are not genera (Brian Fisher, 23 Dec 2026, the audit rows, item 3: "count
+    // valid genera and morphogenera only. Unrecognized genera are shown apart, never hidden."), each with its
+    // status, its specimens and imaged specimens of this search, the numbers links to those specimens.
+    if ("genus".equals(resultRank) && ttAll != null && ttOfSearch) {
+        java.util.List<ResultItem> ttApart = advancedSearchResults.getGenusListApart();
+        java.util.List<TaxonTable.Row> ttApartCounts = TaxonTable.rows(ttSpecimens, ttApart, "genus");
+        if (!ttApart.isEmpty()) { %>
+<div id="genera_apart" class="tt_apart">
+<h2><%= ResultCounts.generaApartHeading(advancedSearchResults.allGeneraApartUnrecognized()) %></h2>
+<p class="tt_apart_note">Genus names that AntCat does not recognize as a valid genus. Their specimens are specimens of this search; the names are not counted as genera.</p>
+<div class="tt_wrap"><table class="tt" id="genera_apart_table">
+  <thead><tr><th>Genus name</th><th>Status</th><th class="tt_n">Specimens</th><th class="tt_n">Imaged</th></tr></thead>
+  <tbody>
+<%          for (int ttI = 0; ttI < ttApart.size(); ttI++) {
+                ResultItem ttGenus = ttApart.get(ttI);
+                TaxonTable.Row ttCount = ttApartCounts.get(ttI);
+                java.util.Map<String, String> ttCriteria = new java.util.LinkedHashMap<String, String>();
+                ttCriteria.put("genus", ttGenus.getGenus());
+                ttCriteria.put("genusSearchType", "equals");
+                String ttGroupHref = AntwebProps.getDomainApp() + "/advancedSearch.do?" + SearchLinks.narrowed(ttQuery, ttCriteria, false);
+                String ttGroupImagedHref = AntwebProps.getDomainApp() + "/advancedSearch.do?" + SearchLinks.narrowed(ttQuery, ttCriteria, true); %>
+    <tr class="tt_genus_apart_row">
+      <td class="tt_name"><a rel="nofollow" href="<%= Html.escAttr(ttGroupHref) %>"><%= Html.esc(new Formatter().capitalizeFirstLetter(ttGenus.getGenus())) %></a></td>
+      <td><%= Html.esc(advancedSearchResults.genusStatusShown(ttGenus)) %></td>
+      <td class="tt_n"><a class="tt_genus_apart_specimens" rel="nofollow" href="<%= Html.escAttr(ttGroupHref) %>"><%= Formatter.commaFormat(ttCount.specimens) %></a></td>
+      <td class="tt_n<%= ttCount.imaged == 0 ? " tt_zero" : "" %>"><% if (ttCount.imaged > 0) { %><a class="tt_genus_apart_imaged" rel="nofollow" href="<%= Html.escAttr(ttGroupImagedHref) %>"><%= Formatter.commaFormat(ttCount.imaged) %></a><% } else { %>0<% } %></td>
+    </tr>
+<%          } %>
+  </tbody>
+</table></div>
+</div>
+<%      }
+    }
     // The specimens of other families (Brian Fisher, 21 October and 23 December 2026, the audit rows, item 4: "A
     // search that finds non-ants must say they are not ants, not call them unrecognized names, and must still show
     // them"): each name with its family, its specimens and imaged specimens of this search, every number a link.

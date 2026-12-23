@@ -5350,7 +5350,7 @@ def test_audit_indet_does_not_count_toward_the_ten_species_of_compare_images(des
 
 
 AUDIT_CODES = ["indetfx-a-lioponera-longitarsus-001", "indetfx-a-lioponera-vespula-001", "indetfx-a-lioponera-mg001-001",
-               "indetfx-c-ooceraea-biroi-001", "indetfx-e-lioponera-e01-001", "indetfx-a-lioponera-indet-001"]
+               "indetfx-c-ooceraea-biroi-001", "indetfx-e-eusphinctus-e01-001", "indetfx-a-lioponera-indet-001"]
 
 
 def test_audit_a_pasted_code_list_counts_species_only_and_says_indet_apart(desktop):

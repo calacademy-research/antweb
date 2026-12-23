@@ -29,7 +29,7 @@ import static test.org.calacademy.antweb.util.NumbersTestDb.exec;
  *   D  2 specimens of Ooceraea biroi (1 imaged); 2 of "Notagenus xyz", an unrecognized name in a genus AntCat does
  *      not know (1 imaged); and, not ants: 3 "Teleogryllus (indet)" (Gryllidae, 1 imaged) and 1 "Pristocera sp1"
  *      (Bethylidae), both stored with the status "unrecognized" (the May clean-up)
- *   E  ten species of Lioponera, one imaged specimen each, one "Lioponera (indet)" and one unrecognized name, imaged
+ *   E  ten species of Eusphinctus, one imaged specimen each, one "Eusphinctus (indet)" and one unrecognized name, imaged
  */
 public class AuditRowsDbTest extends TestCase {
 
@@ -75,9 +75,9 @@ public class AuditRowsDbTest extends TestCase {
         cricket = specimens("AUDITFX-D", "gryllidae", "gryllinae", "teleogryllus", "(indet)", "unrecognized", 3, 1);
         specimens("AUDITFX-D", "bethylidae", "pristocerinae", "pristocera", "sp1", "unrecognized", 1, 0);
         // E
-        for (int i = 1; i <= 10; i++) speciesE.addAll(specimens("AUDITFX-E", "formicidae", "dorylinae", "lioponera", String.format("e%02d", i), "valid", 1, 1));
-        indetE = specimens("AUDITFX-E", "formicidae", "dorylinae", "lioponera", "(indet)", "indetermined", 1, 1);
-        specimens("AUDITFX-E", "formicidae", "dorylinae", "lioponera", "notinantcat", "unrecognized", 1, 1);
+        for (int i = 1; i <= 10; i++) speciesE.addAll(specimens("AUDITFX-E", "formicidae", "dorylinae", "eusphinctus", String.format("e%02d", i), "valid", 1, 1));
+        indetE = specimens("AUDITFX-E", "formicidae", "dorylinae", "eusphinctus", "(indet)", "indetermined", 1, 1);
+        specimens("AUDITFX-E", "formicidae", "dorylinae", "eusphinctus", "notinantcat", "unrecognized", 1, 1);
         exec(connection, "insert into specimen (code, taxon_name, status, country, family, subfamily, genus, species, caste, access_group, collectioncode) values " + specimenRows);
         exec(connection, "insert into image (id, image_of_id, shot_type, shot_number, artist) values " + imageRows);
     }
@@ -134,12 +134,12 @@ public class AuditRowsDbTest extends TestCase {
         Set<String> columns = new TreeSet<>();
         for (Map<String, Object> col : (List<Map<String, Object>>) data(compare).get("columns")) columns.add(String.valueOf(col.get("name")));
         assertEquals("the ten species, and the \"(indet)\" and unrecognized specimens, which stay in Compare images", 12, columns.size());
-        assertTrue(String.valueOf(columns), columns.contains("Lioponera (indet)") && columns.contains("Lioponera e10") && columns.contains("Lioponera notinantcat"));
+        assertTrue(String.valueOf(columns), columns.contains("Eusphinctus (indet)") && columns.contains("Eusphinctus e10") && columns.contains("Eusphinctus notinantcat"));
         assertEquals("12 specimens" + DOT + "10 species with images, one worker each" + DOT + "2 names not identified to species",
             ((Map<String, String>) data(compare).get("countLinesOne")).get("h|worker"));
         // an eleventh species: the chooser, with the species only
         exec(connection, "insert into specimen (code, taxon_name, status, country, family, subfamily, genus, species, caste, access_group, collectioncode)"
-            + " values ('ax-e11', 'dorylinaelioponera e11', 'valid', 'Madagascar', 'formicidae', 'dorylinae', 'lioponera', 'e11', 'worker', 1, 'AUDITFX-E')");
+            + " values ('ax-e11', 'dorylinaeeusphinctus e11', 'valid', 'Madagascar', 'formicidae', 'dorylinae', 'eusphinctus', 'e11', 'worker', 1, 'AUDITFX-E')");
         exec(connection, "insert into image (id, image_of_id, shot_type, shot_number, artist) values (9901, 'ax-e11', 'h', 1, 1)");
         CompareImages eleven = collection("AUDITFX-E", "formicidae").compareImages(1, null, null);
         assertTrue(eleven.isChooser());
@@ -165,7 +165,7 @@ public class AuditRowsDbTest extends TestCase {
         assertEquals("6 codes pasted. 6 specimens with images \u00b7 5 species", 5, ((Number) report.get("species")).intValue());
         assertEquals(java.util.Arrays.asList("1 specimen identified only to genus"), report.get("others"));
         assertEquals("the \"(indet)\" specimen stays in the list", codes, new ArrayList<>(rows(list).keySet()));
-        assertEquals("Lioponera (indet)", rows(list).get(indetE.get(0)));
+        assertEquals("Eusphinctus (indet)", rows(list).get(indetE.get(0)));
     }
 
     // ---- item 3: "Search, list by genus: count valid genera and morphogenera only. Unrecognized genera are shown
