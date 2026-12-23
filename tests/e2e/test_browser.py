@@ -2526,6 +2526,22 @@ def test_taxon_tabs_are_the_same_on_every_tab(desktop, params):
     assert all(row == first for row in rows.values()), rows
 
 
+def test_enlarged_genus_map_legend_does_not_count_localities(desktop):
+    """A reviewer on staging, 23 Dec 2026: the enlarged map of a genus said "Mystrium rogeri (78 localities)", the
+    map of the search of the same genus 149. A taxon's map has one dot per locality whatever the species, so its
+    legend lists the names and says what a dot is."""
+    page = _open_settled(desktop, "/bigMap.do?taxonName=amblyoponinaemystrium&project=allantwebants")
+    try:
+        page.wait_for_selector(".antweb_map_legend", timeout=30000)
+        legend = page.inner_text(".antweb_map_legend")
+        assert not re.search(r"\(\d[\d,]* localit(?:y|ies)\)", legend), legend
+        assert "One dot per locality; where several species share a locality the dot shows one of them." in legend, legend
+        assert page.locator(LEGEND_ENTRIES).count() >= 2, legend
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
 def test_enlarged_map_says_how_much_it_shows(desktop):
     """"466130 Specimens, 5167 Localities, 5000 Mappable (maximum)" is now a sentence with separators; the legend of a
     subfamily's map lists genera (one word each), and the world is drawn once."""
