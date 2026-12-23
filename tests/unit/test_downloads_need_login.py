@@ -255,7 +255,7 @@ def test_the_two_folders_are_behind_a_filter_that_asks_who_fetches():
     assert who < redirect < refused < passed, "the file is served before the login and the maker are checked"
     assert f.count("chain.doFilter(") == 1, "a second way through the filter"
     assert "DownloadLogin.fileLoginPath(request)" in f, "a visitor does not get the log-in page of a download"
-    assert "DownloadFiles.mayFetch(DownloadFiles.makerOf(" in f
+    assert "DownloadFiles.mayFetch(dir, name, login.getId()" in f
     assert '"private, no-store"' in f, "a served file may be kept by a cache between the server and the user"
     files = code_only(read(SRC + "util/DownloadFiles.java"))
     may = files[files.index("public static boolean mayFetch("):]
@@ -312,8 +312,11 @@ def test_what_the_nightly_cleanup_deletes():
     assert cd.deletesDownloadFile(t, "tmp-" + hexa + "-" + user, True) and not cd.deletesDownloadFile(t, "tmp-" + hexa + "-" + user, False)
     for name in (visitor, "20261223-visitor-project_allantwebants-myrmicinaepheidole.txt", "20261223-visitor--x.txt", "tmp-" + hexa + "-" + visitor):
         assert cd.deletesDownloadFile(t, name, False) and cd.deletesDownloadFile(t, name, True), name
-    for other in ("Comoros-formicinaecamponotus.txt", "allantwebants-myrmicinae.txt", "readme.txt", "20261222-visitor-x.tmp",
-                  "visitor.txt", "20261223-081500-22-Comoros-x.csv", ".htaccess", "search.txt.bak"):
+    # any other .txt of the taxon folder (a cached page): after a day, as the cleanup of the folder always did
+    for cached in ("Comoros-formicinaecamponotus.txt", "allantwebants-myrmicinae.txt", "readme.txt", "visitor.txt"):
+        assert cd.deletesDownloadFile(t, cached, True) and not cd.deletesDownloadFile(t, cached, False), cached
+    assert cd.deletesDownloadFile(s, "oldsearch.txt", True) and not cd.deletesDownloadFile(s, "oldsearch.txt", False)
+    for other in ("20261222-visitor-x.tmp", "20261223-081500-22-Comoros-x.csv", ".htaccess", "search.txt.bak"):
         assert not cd.deletesDownloadFile(t, other, True) and not cd.deletesDownloadFile(t, other, False), other
     assert not cd.deletesDownloadFile(s, "notes.txt", True) and not cd.deletesDownloadFile(s, visitor, True)
     assert not cd.deletesDownloadFile("fieldGuide", visitor, True) and not cd.deletesDownloadFile("", user, True)
@@ -323,7 +326,8 @@ def test_what_the_nightly_cleanup_deletes():
             os.makedirs(d)
         now = time.time()
         files = [(taxon, user, 1, True), (taxon, "20261221-081500-22-Comoros-x-" + hexa + ".txt", 30, False),
-                 (taxon, visitor, 1, False), (taxon, "Comoros-formicinaecamponotus.txt", 300, True),
+                 (taxon, visitor, 1, False), (taxon, "Comoros-formicinaecamponotus.txt", 300, False),
+                 (taxon, "Madagascar-formicinaecamponotus.txt", 3, True), (taxon, "notes.csv", 300, True),
                  (os.path.join(taxon, "sub"), visitor, 300, True), (found, search, 2, True),
                  (found, "2026-12-20 08:15:02-22-" + hexa + "search.txt", 70, False), (found, "notes.txt", 300, True),
                  (other, visitor, 300, True)]
@@ -332,7 +336,7 @@ def test_what_the_nightly_cleanup_deletes():
                 f.write("x")
             os.utime(os.path.join(d, name), (now - hours * 3600, now - hours * 3600))
         os.symlink(os.path.join(other, visitor), os.path.join(taxon, "20261222-visitor-link-x.txt"))
-        assert cd.cleanDownloadFiles([taxon, found]) == 3
+        assert cd.cleanDownloadFiles([taxon, found]) == 4
         for d, name, _hours, kept in files:
             assert os.path.exists(os.path.join(d, name)) == kept, name
         assert os.path.islink(os.path.join(taxon, "20261222-visitor-link-x.txt")), "a link was deleted"

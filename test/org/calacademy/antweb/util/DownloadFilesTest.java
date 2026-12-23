@@ -38,6 +38,26 @@ public class DownloadFilesTest extends TestCase {
         assertEquals(0, DownloadFiles.makerOf(DownloadFiles.TAXON_DIR, "20261223-081500-99999999999999999999-a-b-" + HEX + ".txt"));
     }
 
+    /** A file of the taxon folder that no login made (a cached page of a taxon in a place): any logged-in user, as it
+     *  is not personal; never a visitor (the filter asks for a login first), and never a visitor's or half-written file. */
+    public void testWhoFetchesAFileByItsName() {
+        String t = DownloadFiles.TAXON_DIR, s = DownloadFiles.SEARCH_DIR;
+        assertTrue(DownloadFiles.mayFetch(t, USER, 22, false));
+        assertFalse(DownloadFiles.mayFetch(t, USER, 23, false));
+        assertTrue(DownloadFiles.mayFetch(t, USER, 1, true));
+        assertTrue(DownloadFiles.mayFetch(s, SEARCH, 22, false));
+        assertFalse(DownloadFiles.mayFetch(s, SEARCH, 23, false));
+        assertTrue("a cached page: any logged-in user", DownloadFiles.mayFetch(t, "Comoros-formicinaecamponotus.txt", 23, false));
+        assertFalse("without a login id: nobody", DownloadFiles.mayFetch(t, "Comoros-formicinaecamponotus.txt", 0, false));
+        assertFalse(DownloadFiles.mayFetch(t, VISITOR, 23, false));
+        assertTrue(DownloadFiles.mayFetch(t, VISITOR, 1, true));
+        assertFalse(DownloadFiles.mayFetch(t, "tmp-" + HEX + "-" + USER, 22, false));
+        assertFalse(DownloadFiles.mayFetch(t, "sub/" + USER, 22, false));
+        assertFalse(DownloadFiles.mayFetch(t, "x.jsp", 22, false));
+        assertFalse(DownloadFiles.mayFetch(s, "notes.txt", 22, false));
+        assertFalse(DownloadFiles.mayFetch(null, null, 22, false));
+    }
+
     public void testOnlyTheMakerOrAnAdministratorFetchesAFile() {
         assertTrue("the maker", DownloadFiles.mayFetch(22, 22, false));
         assertFalse("another user", DownloadFiles.mayFetch(22, 23, false));
@@ -67,9 +87,17 @@ public class DownloadFilesTest extends TestCase {
         assertTrue(DownloadFiles.deletes(t, "20261223-visitor-project_allantwebants-myrmicinaepheidole.txt", fresh, cutoff));
         assertTrue(DownloadFiles.deletes(t, "20261223-visitor--x.txt", fresh, cutoff));
         assertTrue(DownloadFiles.deletes(t, "tmp-" + HEX + "-" + VISITOR, fresh, cutoff));
-        // not a generated download file: never, whatever its age
-        for (String other : new String[] {"Comoros-formicinaecamponotus.txt", "allantwebants-myrmicinae.txt", "readme.txt",
-                "20261222-visitor-x.tmp", "visitor.txt", "20261223-081500-22-Comoros-x.csv", ".htaccess", "search.txt.bak",
+        // any other .txt of the taxon folder (a cached page "<place>-<taxon>.txt", a file of an older name form): after a
+        // day, as the cleanup of the folder always did (it removed every .txt older than a day), never before
+        for (String other : new String[] {"Comoros-formicinaecamponotus.txt", "allantwebants-myrmicinae.txt", "readme.txt", "visitor.txt"}) {
+            assertTrue(other, DownloadFiles.deletes(t, other, old, cutoff));
+            assertFalse(other, DownloadFiles.deletes(t, other, fresh, cutoff));
+        }
+        // and in the search folder what ends in search.txt, as before
+        assertTrue(DownloadFiles.deletes(s, "oldsearch.txt", old, cutoff));
+        assertFalse(DownloadFiles.deletes(s, "oldsearch.txt", fresh, cutoff));
+        // nothing else: never, whatever its age
+        for (String other : new String[] {"20261222-visitor-x.tmp", "20261223-081500-22-Comoros-x.csv", ".htaccess", "search.txt.bak",
                 "sub/" + USER, "../specimenData/" + VISITOR}) {
             assertFalse(other, DownloadFiles.deletes(t, other, old, cutoff));
             assertFalse(other, DownloadFiles.deletes(t, other, fresh, cutoff));
@@ -92,7 +120,8 @@ public class DownloadFilesTest extends TestCase {
             String[][] files = {   // folder, name, age in hours, "gone" or "kept"
                 {"t", USER, "1", "kept"}, {"t", "20261221-081500-22-Comoros-x-" + HEX + ".txt", "30", "gone"},
                 {"t", VISITOR, "1", "gone"}, {"t", "20261223-visitor-a-b.txt", "0", "gone"},
-                {"t", "Comoros-formicinaecamponotus.txt", "300", "kept"}, {"t", "sub/" + VISITOR, "300", "kept"},
+                {"t", "Comoros-formicinaecamponotus.txt", "300", "gone"}, {"t", "Madagascar-formicinaecamponotus.txt", "3", "kept"},
+                {"t", "notes.csv", "300", "kept"}, {"t", "sub/" + VISITOR, "300", "kept"},
                 {"s", SEARCH, "2", "kept"}, {"s", "2026-12-20 08:15:02-22-" + HEX + "search.txt", "70", "gone"},
                 {"s", "notes.txt", "300", "kept"},
                 {"o", VISITOR, "300", "kept"}, {"o", USER, "300", "kept"},
@@ -102,7 +131,7 @@ public class DownloadFilesTest extends TestCase {
                 Files.write(file.toPath(), "x".getBytes());
                 assertTrue(file.setLastModified(now - Long.parseLong(f[2]) * 60 * 60 * 1000));
             }
-            assertEquals(4, DownloadFiles.cleanUp(root, now));
+            assertEquals(5, DownloadFiles.cleanUp(root, now));
             for (String[] f : files) {
                 File file = new File(f[0].equals("t") ? taxon : f[0].equals("s") ? search : other, f[1]);
                 assertEquals(f[0] + " " + f[1], f[3].equals("kept"), file.exists());

@@ -305,7 +305,8 @@ def test_a_generated_file_is_fetched_only_by_its_maker_or_an_administrator():
     theirs = someone.get(address, timeout=SLOW, allow_redirects=False)
     assert theirs.status_code == 403, f"another user fetching the file: HTTP {theirs.status_code}"
     assert "SpecimenCode" not in theirs.text and "made by another login" in theirs.text, theirs.text[:200]
-    # a name that is not a generated file of anyone: refused too, not "not found" by another road
+    # a visitor's file of 22 and 23 Dec: refused too (a cached page of a taxon, no login's file, would be served to any
+    # logged-in user; never to a visitor)
     assert someone.get(BASE_URL + "/web/data/specimenData/20261222-visitor-countryName_Comoros-formicinaecamponotus.txt",
                        timeout=SLOW, allow_redirects=False).status_code == 403
 
