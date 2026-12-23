@@ -250,5 +250,94 @@ class Plan(unittest.TestCase):
         self.assertIn("NOT BEFORE PICTURES", src)
 
 
+def _wf(name):
+    with open(os.path.join(ROOT, ".github/workflows", name), encoding="utf-8") as f:
+        return f.read()
+
+
+class Workflow(unittest.TestCase):
+
+    def test_it_runs_after_a_successful_deploy_and_cannot_delay_one(self):
+        import yaml
+        text = _wf("prod-review-shots.yaml")
+        wf = yaml.safe_load(text)
+        on = wf[True]
+        self.assertEqual(on["workflow_run"]["workflows"], ["Deploy"])
+        self.assertEqual(on["workflow_run"]["types"], ["completed"])
+        self.assertEqual(on["workflow_run"]["branches"], ["master"])
+        self.assertIn("workflow_run.conclusion == 'success'", wf["jobs"]["shoot"]["if"])
+        for job in wf["jobs"].values():
+            self.assertNotEqual(job["concurrency"]["group"], "deploy-production")
+            self.assertFalse(job["concurrency"]["cancel-in-progress"])
+        # the Deploy workflow itself knows nothing of the pictures: nothing of them can fail or slow a deploy
+        self.assertNotIn("review", _wf("deploy.yaml").lower())
+        self.assertNotIn("shoot_release", open(os.path.join(ROOT, ".github/scripts/deploy.sh")).read())
+
+    def test_a_reviewer_can_ask_for_one_more_page_or_click(self):
+        import yaml
+        wf = yaml.safe_load(_wf("prod-review-shots.yaml"))
+        for trigger in ("workflow_dispatch", "workflow_call"):
+            self.assertEqual(sorted(wf[True][trigger]["inputs"]), ["extra", "label", "only", "route", "scope", "sha"], trigger)
+        text = _wf("prod-review-shots.yaml")
+        for arg in ('--only "$ONLY"', '--extra "$EXTRA"', '--label "$REVIEW_LABEL"', '--sha "$REVIEW_SHA"', "--changed-file changed.txt"):
+            self.assertIn(arg, text)
+        # the inputs reach the shell through env, never pasted into the script
+        for job in wf["jobs"].values():
+            for step in job["steps"]:
+                self.assertNotIn("${{ inputs.", step.get("run", ""), step.get("name"))
+                self.assertNotIn("${{ github.event.", step.get("run", ""), step.get("name"))
+
+    def test_only_the_publish_job_may_write_and_it_has_no_ssh_secrets(self):
+        import yaml
+        text = _wf("prod-review-shots.yaml")
+        wf = yaml.safe_load(text)
+        self.assertEqual(wf["permissions"], {"contents": "read"})
+        self.assertNotIn("permissions", wf["jobs"]["shoot"])
+        self.assertEqual(wf["jobs"]["publish"]["permissions"], {"contents": "write"})
+        shoot, publish = text.split("\n  publish:", 1)
+        self.assertNotIn("secrets.", publish)
+        self.assertIn("secrets.SSH_PRIVATE_KEY", shoot)
+        self.assertIn("rm -f ~/.ssh/id_rsa", shoot)
+        self.assertLess(shoot.index("rm -f ~/.ssh/id_rsa"), shoot.index("shoot_release.py --base"))
+        self.assertIn("StrictHostKeyChecking=yes", shoot)
+        self.assertIn(".github/known_hosts", shoot)
+        self.assertIn("x-access-token:${GH_TOKEN}@github.com/${REPO}.git", publish)     # as eyetest.yaml pushes
+        self.assertIn("tools/review/publish_release.py", publish)
+        self.assertIn("!cancelled()", publish)
+        self.assertNotIn("persist-credentials: true", text)
+
+    def test_it_waits_for_antweb_as_the_smoke_run_does(self):
+        text = _wf("prod-review-shots.yaml")
+        self.assertIn("python3 tests/smoke/prod_smoke.py wait --max-seconds 420", text)
+        self.assertIn("-L 18081:127.0.0.1:8081", text)
+        self.assertIn("--wait-commit", text)
+        self.assertLess(text.index("prod_smoke.py wait"), text.index("shoot_release.py --base"))
+
+    def test_a_branch_can_be_tried_through_the_eyetest_workflow(self):
+        import yaml
+        wf = yaml.safe_load(_wf("eyetest.yaml"))
+        inputs = wf[True]["workflow_dispatch"]["inputs"]
+        self.assertEqual(inputs["target"]["options"], ["staging", "production"])
+        self.assertEqual(inputs["target"]["default"], "staging")
+        for name in ("label", "sha", "scope", "extra", "route", "only"):
+            self.assertIn(name, inputs)
+        job = wf["jobs"]["production-review"]
+        self.assertEqual(job["uses"], "./.github/workflows/prod-review-shots.yaml")
+        self.assertEqual(job["if"], "${{ inputs.target == 'production' }}")
+        self.assertEqual(job["secrets"], "inherit")
+        self.assertEqual(wf["jobs"]["eyetest"]["if"], "${{ inputs.target != 'production' }}")
+        self.assertIn("needs.eyetest.result != 'skipped'", wf["jobs"]["publish"]["if"])
+
+    def test_the_runbook_says_where_the_pictures_are_and_how_to_ask_for_more(self):
+        with open(os.path.join(ROOT, "docs/runbook.md"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn("## Production review pictures", text)
+        section = text.split("## Production review pictures", 1)[1].split("\n## ", 1)[0]
+        for part in ("git fetch origin release-shots", "prod-review-shots.yaml", "inputs[extra]", "inputs[label]=before",
+                     "newest 10", "index.tsv", "README.md"):
+            self.assertIn(part, section, part)
+        self.assertNotIn("\u2014", section)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

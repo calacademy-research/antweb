@@ -105,10 +105,10 @@ def problems():
             out.append(f"{wf} is missing")
             continue
         s = read(wf)
-        if "tools/review/shoot_release.py" not in s:
+        if "tools/review/shoot_release.py --base" not in s and "uses: ./.github/workflows/prod-review-shots.yaml" not in s:
             out.append(f"{wf}: does not run tools/review/shoot_release.py")
-        if "pytest" in s or "tests/e2e/test_" in s:
-            out.append(f"{wf}: runs the e2e suite")
+        if wf.endswith("prod-review-shots.yaml") and ("pytest" in s or "tests/e2e/test_" in s or "requirements.txt\n" in s):
+            out.append(f"{wf}: runs or installs the e2e suite")
         for secret in re.findall(r"secrets\.([A-Z0-9_]+)", s):
             if secret not in ("SSH_PRIVATE_KEY", "SSH_HOST", "SSH_USER", "STAGING_SSH_PRIVATE_KEY", "STAGING_SSH_HOST", "STAGING_SSH_USER"):
                 out.append(f"{wf}: uses the secret {secret} (only the tunnel's SSH secrets are needed)")
