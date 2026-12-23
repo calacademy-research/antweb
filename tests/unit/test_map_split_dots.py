@@ -22,7 +22,7 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 JS = r"""
 const fs = require("fs"), vm = require("vm"), path = require("path");
 const chain = () => { const o = new Proxy(function () {}, { get: (t, k) => (k === "then" ? undefined : (...a) => o), apply: () => o }); return o; };
-let width = 900, legends = [], drawn = [];
+let width = 900, legends = [], drawn = [], summary = "";
 const element = () => ({ style: {}, appendChild() {}, set textContent(v) {}, id: "", className: "", innerHTML: "" });
 const marker = (ll, style, split) => { const m = { ll, fill: style.fillColor, split: split ? style.splitColours : null, popup: "",
   bindPopup(html) { m.popup = html; return m; }, on() { return m; } }; drawn.push(m); return m; };
@@ -37,7 +37,7 @@ const L = { control, CircleMarker,
   circleMarker: (ll, style) => marker(ll, style, false) };
 L.control.layers = () => chain(); L.control.zoom = () => chain(); L.control.attribution = () => chain();
 const sandbox = { L, console, setTimeout: () => 0,
-  document: { createElement: element, head: { appendChild() {} }, body: { appendChild() {} }, getElementById: () => element(), addEventListener() {} } };
+  document: { createElement: element, head: { appendChild() {} }, body: { appendChild() {} }, getElementById: id => (id === "map_summary" && summary ? { textContent: summary } : element()), addEventListener() {} } };
 sandbox.window = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(path.join(process.argv[1], "web/maps/sdk/drawMap.js"), "utf8"), sandbox);
@@ -59,6 +59,10 @@ out.small = map("small", 232, lats, lons, names, codes);
 out.one = map("one", 900, ["1", "1"], ["2", "2"], ["Mystrium rogeri", "Mystrium rogeri"], ["a", "b"]);
 out.apart = map("apart", 900, ["1", "1.001"], ["2", "2"], ["Mystrium rogeri", "Mystrium mysticum"], ["a", "b"]);
 out.genus = map("genus", 900, ["1", "1", "1"], ["2", "2", "2"], ["Mystrium rogeri", "Mystrium mysticum", "Stigmatomma besucheti"], ["a", "b", "c"], ["d1", "d2", "d3"], "genus");
+// the page's count line (#map_summary) already says what a split dot is: the legend does not say it again
+summary = "4 species: 6 specimens at 3 localities. One dot per locality, split where species share it.";
+out.told = map("told", 900, lats, lons, names, codes);
+summary = "";
 if (S.pieSegments) {
   out.segments = [2, 3, 10].map(n => S.pieSegments(Array.from({ length: n }, (_, i) => "c" + i)).map(s => [s.colour, s.from, s.to]));
   const calls = [];
@@ -131,6 +135,37 @@ def test_legend_line_only_with_a_split_dot():
     assert line in r["big"]["legend"], r["big"]["legend"]
     assert "Mystrium" in r["apart"]["legend"] and "Split dots" not in r["apart"]["legend"]
     assert "Split dots: genera found at the same locality." in r["genus"]["legend"]
+
+
+NEW_SENTENCE = "One dot per locality, split where species share it."
+
+
+def read(*parts):
+    with open(os.path.join(ROOT, *parts), encoding="utf-8") as f:
+        return f.read()
+
+
+def test_count_line_does_not_contradict_split_dots():
+    """A reviewer on staging, 23 Dec 2026: the count line ended "One dot per species at each locality." directly
+    above the legend's "Split dots: species found at the same locality."; since split dots, species that share a
+    locality share one dot. The count line says so, in one place of each class."""
+    for path in (("src", "org", "calacademy", "antweb", "Map.java"), ("src", "org", "calacademy", "antweb", "search", "ResultCounts.java")):
+        java = read(*path)
+        assert "One dot per species at each locality" not in java, path[-1] + " still says one dot per species at each locality"
+    assert NEW_SENTENCE in read("src", "org", "calacademy", "antweb", "Map.java")
+    assert "One dot per species at each locality" not in read("web", "maps", "sdk", "drawMap.js")
+
+
+def test_legend_does_not_repeat_the_count_line():
+    """Where the page's count line (#map_summary) says it, the legend has no line about split dots; a map without
+    that line (a taxon's map, a map by genus) keeps the legend's line, in the same words."""
+    r = run()
+    told = r["told"]
+    assert not told["error"], told["error"]
+    assert any(d["split"] for d in told["dots"]), "the split dots are still drawn"
+    assert "Mystrium" in told["legend"] and "Split dots" not in told["legend"], told["legend"]
+    assert "Split dots: localities that species share." in r["big"]["legend"], r["big"]["legend"]
+    assert "Split dots: localities that genera share." in r["genus"]["legend"], r["genus"]["legend"]
 
 
 def test_small_maps_one_species_and_places_apart_are_untouched():
