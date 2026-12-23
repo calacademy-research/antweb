@@ -314,6 +314,17 @@ public class OutlierReviewActionTest extends TestCase {
         assertTrue(OutlierReviewAction.resultSentence(r, "myrmicinaepheidole a", "wrong").endsWith("1 specimen was red-flagged."));
     }
 
+    /** A refused answer says why in plain words (the same line goes to admin.log). */
+    public void testARefusedAnswerSaysWhy() {
+        OutlierReviewDb.Result r = new OutlierReviewDb.Result();
+        r.refused = OutlierReviewDb.ANSWERED_ALREADY;
+        assertEquals("Nothing changed: that place has an answer already. An administrator can reopen it.",
+            OutlierReviewAction.resultSentence(r, "myrmicinaepheidole a", "correct"));
+        r.refused = OutlierReviewDb.NOT_LISTED;
+        assertEquals("Nothing changed: that record is not on your list any more.",
+            OutlierReviewAction.resultSentence(r, "myrmicinaepheidole a", "correct"));
+    }
+
     /** The answers table in an old shape: plain words for the page and for a refused answer, no stack trace. */
     public void testAnOldAnswersTableIsSaidInPlainWords() {
         OutlierReviewDb.Result refused = new OutlierReviewDb.Result();

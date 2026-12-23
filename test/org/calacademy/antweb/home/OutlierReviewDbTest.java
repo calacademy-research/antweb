@@ -326,6 +326,47 @@ public class OutlierReviewDbTest extends TestCase {
         assertEquals("correct and not sure flag nothing", "0", one("select count(*) from specimen where flag = 'red'"));
     }
 
+    /**
+     * A hand-made POST (Brian Fisher, 2026-12-23): a curator's answer is accepted only for an open place of the
+     * curator's group within the shown limit; an administrator answers any listed place. A place that has an answer
+     * (correct or wrong) takes no other answer from anyone until an administrator reopens it, which clears the flags.
+     */
+    public void testAnAnswerIsAcceptedOnlyForAnOpenPlaceWithinTheLimit() throws Exception {
+        OutlierReviewDb.Result r = db.answer(false, 1, FULVA, KANSAS, OutlierAnswerDb.CORRECT, null, 7, "ana");
+        assertFalse("700 km: below the shown limit, not on the curator's list", r.saved);
+        assertEquals(OutlierReviewDb.NOT_LISTED, r.refused);
+        assertFalse("nothing was stored", answers.tableExists());
+        assertEquals(OutlierReviewDb.NOT_LISTED, db.answer(false, 1, OCC, TEXAS, OutlierAnswerDb.CORRECT, null, 7, "ana").refused);
+        OutlierReviewDb limit1500 = new OutlierReviewDb(connection, 1500);
+        assertFalse("1,200 km under a limit of 1,500", limit1500.answer(false, 1, FULVA, MEXICO, OutlierAnswerDb.CORRECT, null, 7, "ana").saved);
+        assertTrue("the only specimen of a bioregion is always listed", limit1500.answer(false, 2, PONX, KENYA, OutlierAnswerDb.UNSURE, null, 8, "ben").saved);
+        assertTrue("an administrator answers any listed place", db.answer(true, 0, FULVA, KANSAS, OutlierAnswerDb.CORRECT, null, 1, "admin").saved);
+
+        r = db.answer(false, 1, OCC, FLORIDA, OutlierAnswerDb.WRONG, null, 7, "ana");
+        assertTrue(r.saved);
+        assertNull(r.refused);
+        assertEquals(3, r.flagged);
+        r = db.answer(false, 2, OCC, FLORIDA, OutlierAnswerDb.CORRECT, "it is fine", 8, "ben");
+        assertFalse("an answered place takes no other answer", r.saved);
+        assertEquals(OutlierReviewDb.ANSWERED_ALREADY, r.refused);
+        r = db.answer(true, 0, OCC, FLORIDA, OutlierAnswerDb.CORRECT, null, 1, "admin");
+        assertFalse("nor from an administrator, before Reopen", r.saved);
+        assertEquals(OutlierReviewDb.ANSWERED_ALREADY, r.refused);
+        assertEquals(OutlierAnswerDb.WRONG, answers.get(OCC, FLORIDA).answer);
+        assertEquals(7, answers.get(OCC, FLORIDA).loginId);
+        assertNull(answers.get(OCC, FLORIDA).note);
+        assertEquals("the flags stay", "3", one("select count(*) from specimen where flag = 'red'"));
+        assertFalse("wrong again flags nothing twice", db.answer(false, 1, OCC, FLORIDA, OutlierAnswerDb.WRONG, null, 7, "ana").saved);
+
+        assertTrue(db.reopen(true, OCC, FLORIDA));
+        assertEquals("Reopen cleared the flags first", "0", one("select count(*) from specimen where flag = 'red'"));
+        assertTrue(db.answer(false, 2, OCC, FLORIDA, OutlierAnswerDb.CORRECT, null, 8, "ben").saved);
+
+        assertTrue("not sure leaves the place open", db.answer(false, 2, OCC, TEXAS, OutlierAnswerDb.UNSURE, null, 8, "ben").saved);
+        assertTrue("so it takes an answer", db.answer(false, 2, OCC, TEXAS, OutlierAnswerDb.CORRECT, null, 8, "ben").saved);
+        assertEquals(OutlierAnswerDb.CORRECT, answers.get(OCC, TEXAS).answer);
+    }
+
     /** "Wrong" red-flags exactly the specimens of that species at that place, with the reason, who and when. */
     public void testWrongRedFlagsTheSpecimensOfThatSpeciesAndPlace() throws Exception {
         OutlierReviewDb.Result r = db.answer(true, 0, OCC, FLORIDA, OutlierAnswerDb.WRONG, "a Florida label on a California ant", 1, "admin");
