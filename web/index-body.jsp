@@ -47,7 +47,7 @@
         <span class="right"><a href="<%= domainApp %>/statsPage.do">More &#187;</a></span> 
     </div>
     <div id="mission">
-        <p>AntWeb is the world's largest online database of ant images and specimen records, run from the California Academy of Sciences. Names follow <a href="https://www.antcat.org">AntCat</a>.</p>
+        <p>AntWeb is the world's largest online database of ant images and specimen records, run from the California Academy of Sciences. Our mission is to publish high quality images of all the world's ant species. Names follow <a href="https://www.antcat.org">AntCat</a>.</p>
         <p><a href="<%= domainApp %>/about.do">About AntWeb</a></p>
     </div>
     <div id="recent_activity">
