@@ -92,6 +92,8 @@ jobs:
         run: python3 tests/unit/test_view_images_one_per_species.py
       - name: View images opens with one specimen per species, with a switch to all specimens (tests/unit/test_view_images_default.py)
         run: python3 tests/unit/test_view_images_default.py
+      - name: Zoom all to one part on a pasted list of codes, and a shot number changes its image in place (tests/unit/test_compare_images_feedback.py)
+        run: python3 tests/unit/test_compare_images_feedback.py
       - name: The words at the top of a search's result views, wording review of 22 Dec 2026 (tests/unit/test_result_views_wording.py)
         run: python3 tests/unit/test_result_views_wording.py
       - name: One top part for the seven result views of a search, 22 Dec 2026 (tests/unit/test_result_top.py)
