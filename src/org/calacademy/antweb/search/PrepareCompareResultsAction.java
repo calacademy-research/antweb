@@ -64,7 +64,8 @@ public final class PrepareCompareResultsAction extends PrepareAction {
 			if (results != null && session.getAttribute("fullAdvancedSearchResults") != null) results.setResults((ArrayList)session.getAttribute("fullAdvancedSearchResults")); // added to fix session
             request.setAttribute("resultRank", resultRank);            
             resultSetModifier = "";
-            request.setAttribute("resultSetModifier", resultSetModifier);			
+            request.setAttribute("resultSetModifier", resultSetModifier);
+            request.setAttribute("resultSetPrepared", Boolean.TRUE);   // the species list keeps this heading (22 Dec 2026)			
             forwardString = "advancedSearchByTaxon";
         }
 		/*  else if (resultRank.equals("speciesSpecific")) {
@@ -115,6 +116,7 @@ public final class PrepareCompareResultsAction extends PrepareAction {
 		}
 
         request.setAttribute("resultSetModifier", resultSetModifier);
+        request.setAttribute("resultSetPrepared", Boolean.TRUE);   // the species list keeps this heading (22 Dec 2026)
 
         if (ResultRank.SPECIES_SPECIFIC.equals(resultRank)) {
             session.setAttribute("taxonList", ((AdvancedSearchResults) results).getSpeciesList());		

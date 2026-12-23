@@ -64,7 +64,8 @@ def test_c1_the_comparison_tool_has_one_name():
     assert 'id="taxon_compare_species"' in tools and ">Compare images</a>" in tools and ">Compare side by side<" not in tools
     assert '"Compare images - AntWeb"' in read("web/search/compareImages.jsp")
     body = read("web/search/compareImages-body.jsp")
-    assert '"View images" : "Compare images" %></h1>' in body
+    # the heading is the view's name alone, written by the shared top part (resultTop.jsp, 22 Dec 2026)
+    assert 'String rtHeading = request.getAttribute("viewImages") != null ? "View images" : "Compare images";' in body
     for page in ("web/common/pageToolLinks.jsp", "web/search/compareImages.jsp"):
         assert "Compare images side by side" not in read(page), page
     assert "<h1>" not in [l for l in body.split("\n") if "side by side" in l and "<h1>" in l], "the heading still says side by side"
@@ -216,7 +217,7 @@ def test_c11_the_search_page_has_a_clear_form_control_and_an_example_shows_its_f
 
 def test_c13_a_view_of_ticked_names_says_so_and_links_back_to_the_whole_search():
     """C13: after ticking 3 species and opening Map (3), Species list showed the 3 and the way back to all 158 was
-    the browser's Back. Every view of ticked names says "Showing only the N ticked names" with a link to the species
+    the browser's Back. Every view of ticked names says "Only the N ticked names: A, B, C." (22 Dec 2026) with a link to the species
     list of the whole search (the tool bar; SearchLinks.allQuery, ResultViewsTest)."""
     bar = read("web/search/compareImagesLink.jsp")
     assert 'id="ticked_note"' in bar and 'id="back_to_all"' in bar and "SearchLinks.allQuery(" in bar
@@ -309,7 +310,8 @@ def test_c20_the_result_views_share_one_header_block():
     this page" lines. The bar follows the heading on every view, and the map of a search has no Current View bar."""
     for page in ("web/search/advancedSearchResults-body.jsp", "web/search/advancedSearchResultsByTaxon-body.jsp"):
         src = read(page)
-        bar = src.index('<%@ include file="/search/compareImagesLink.jsp" %>')
+        bar = src.index('<%@ include file="/search/resultTop.jsp" %>')   # heading and tool bar in one include since 22 Dec 2026
+        assert "page_divider" not in src[bar:src.index("/search/listNotFound.jsp", bar)], page + ": a divider between the tool bar and the count line"
         assert '<div class="page_divider project"></div>' not in src[bar - 200:bar], page + ": a divider between the heading and the tool bar"
     nav = read("web/common/siteNav.jsp")
     assert 'uri.contains("dynamicMap.jsp") && request.getParameter("searchMethod") != null' in nav

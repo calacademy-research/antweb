@@ -78,7 +78,8 @@ public final class MapResultsAction extends ResultsAction {
             DataSource dataSource = getDataSource(request,"conPool");
             connection = DBUtil.getConnection(dataSource, dbMethodName);
             String title = SearchLinks.viewHeading("map", null);   // "Map"
-            map = getMap(searchResults, taxonList, chosenList, resultRank, output, title, connection);
+            // the rows ticked on the result list: names the visitor chose
+            map = getMap(searchResults, taxonList, chosenList, resultRank, output, title, true, chosenList != null && !chosenList.isEmpty(), connection);
         } catch (IndexOutOfBoundsException e2) {
 		  String message = "Case#:" + AntwebUtil.getCaseNumber() + " e:" + Html.esc(e2) + " target:" + Html.esc(HttpUtil.getTarget(request));
 		  s_log.warn("execute() message:" + message);
@@ -118,6 +119,16 @@ public final class MapResultsAction extends ResultsAction {
 
     public Map getMap(ArrayList<ResultItem> searchResults, ArrayList<ResultItem> taxonList, ArrayList<String> chosenList, String resultRank
       , String output, String title, Connection connection) {
+        return getMap(searchResults, taxonList, chosenList, resultRank, output, title, false, false, connection);
+    }
+
+    /**
+     * withNames: the map's line leads with the number of species mapped ("26 species: ...", the maps of a search and
+     * of ticked rows; the stored maps of museums and places keep their line). ticked: the map is of names the visitor
+     * ticked, and says "3 names: ..." (Map.namesLine).
+     */
+    public Map getMap(ArrayList<ResultItem> searchResults, ArrayList<ResultItem> taxonList, ArrayList<String> chosenList, String resultRank
+      , String output, String title, boolean withNames, boolean ticked, Connection connection) {
         Map map = null;
 		boolean mapLocalities = false;
         String titleAddendum = "";
@@ -127,6 +138,7 @@ public final class MapResultsAction extends ResultsAction {
         int localityCount = 0;
                 
         java.util.List<String> countedCodes = null;   // the specimens mapped, before they are cut to one per locality
+        java.util.List<String> mappedCodes = null;    // the same for every kind of map (the names of the line)
         String info = "searchResults:" + searchResults.size();
         if (taxonList != null) info += " taxonList:" + taxonList.size();
         if (chosenList != null) info += " chosenList:" + chosenList.size();
@@ -137,6 +149,7 @@ public final class MapResultsAction extends ResultsAction {
 			chosenList = getSpecimensFromResults(chosenList, searchResults);
             int beforeChosenListSize = chosenList.size();
             countedCodes = chosenList;
+            mappedCodes = chosenList;
 			mapLocalities = true; 
 			chosenList = getLocalitiesFromSpecimens(chosenList, searchResults);       
             localityCount = chosenList.size();
@@ -151,6 +164,7 @@ public final class MapResultsAction extends ResultsAction {
             }
 
             specimenCount = chosenList.size();
+            mappedCodes = chosenList;
             info += " chosenList(specimen):" + chosenList.size();
    		    // If too many results, then map one from each location.
 			int maxChosenListSize = 1000;
@@ -183,8 +197,20 @@ public final class MapResultsAction extends ResultsAction {
 		// each locality's popup says how many specimens and species of these results are there (2026-12-21)
 		if (mapLocalities) map.setLocalityCounts(localityCounts(countedCodes, chosenList, searchResults));
 
+		// "26 names: 4,524 specimens at 401 localities; ..." (2026-12-22): counted from the rows held here, no query
+		// The map of a search: the line is the view's count line (one form for every result view, 22 Dec 2026;
+		// ResultCounts.map). A map of localities says specimens and localities once and why it is one dot per locality
+		// (it was a second, yellow line), a map of one specimen has a line too, and one without a point says so.
+		boolean searchLine = false;
+		if (withNames && mappedCodes != null && map.getListStats() != null) {
+		    int[] stats = map.getListStats();
+		    map.setSubtitle(ResultCounts.map(namesMapped(mappedCodes, searchResults), ticked, stats[0], stats[1], stats[2], stats[3], mapLocalities));
+		    searchLine = true;
+		} else if (withNames && mappedCodes != null && map.getSubtitle() != null)
+		    map.setSubtitle(Map.namesLine(namesMapped(mappedCodes, searchResults), ticked, map.getSubtitle()));
+
 		map.setTitle(title);
-		if (titleEnd.length() > 0) map.setNote(titleEnd);
+		if (titleEnd.length() > 0 && !searchLine) map.setNote(titleEnd);   // a search's map says it in its count line
 		
 		//A.log("MapResultsAction.getMap() title:" + map.getTitle() + " resultRank:" + resultRank); //+ " chosenList:" + map.getChosenList() + " searchResults:" + searchResults);
         return map;
@@ -218,6 +244,22 @@ public final class MapResultsAction extends ResultsAction {
             counts.put(code.toLowerCase(), new int[] {specimens.get(key), species.get(key).size()});
         }
         return counts;
+    }
+
+    /**
+     * The names mapped: the distinct names of the specimens, counted as the species list of the same search counts
+     * them (AdvancedSearchResults.getSpeciesList: the full name, morphospecies and "(indet)" names included, names not
+     * identified to genus left out). specimenCodes: the specimens mapped; null for every result.
+     */
+    public static int namesMapped(java.util.Collection<String> specimenCodes, java.util.List<ResultItem> searchResults) {
+        java.util.Set<String> counted = specimenCodes == null ? null : new HashSet<>(specimenCodes);
+        java.util.Set<String> names = new HashSet<>();
+        if (searchResults != null) for (ResultItem item : searchResults) {
+            if (item == null || !AdvancedSearchResults.countsAsSpecies(item)) continue;
+            if (counted != null && !counted.contains(item.getCode())) continue;
+            names.add(item.getFullName());
+        }
+        return names.size();
     }
 
     private ArrayList<String> getSpecimensCodesForTaxaFromResults(ArrayList<String> chosenList

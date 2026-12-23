@@ -74,7 +74,7 @@ public class TaxonTableTest extends TestCase {
         List<ResultItem> taxa = Arrays.asList(taxon("pheidole", "megacephala"), taxon("tetramorium", "simillimum"),
                                               taxon("pheidole", "mg01"));
         List<TaxonTable.Row> rows = TaxonTable.rows(specimens, taxa, "species");
-        assertEquals("3 species: 2 named, 1 morphospecies. 1 with images, 1 with type specimens.",
+        assertEquals("2 named, 1 morphospecies. 1 with images, 1 with type specimens.",
                      TaxonTable.summary(taxa, rows, "species"));
     }
 
@@ -83,7 +83,10 @@ public class TaxonTableTest extends TestCase {
         List<ResultItem> taxa = Arrays.asList(taxon("camponotus", "grandidieri"), taxon("camponotus", "(indet)"),
                                               taxon("hypoponera", "amd_indet"));
         List<TaxonTable.Row> rows = TaxonTable.rows(specimens, taxa, "species");
-        assertEquals("3 species: 1 named, 1 morphospecies, 1 not identified to species. 0 with images, 0 with type specimens.",
-                     TaxonTable.summary(taxa, rows, "species"));
+        // the count is in the heading above; a part with zero is left out (wording review, 22 Dec 2026)
+        assertEquals("1 named, 1 morphospecies, 1 not identified to species.", TaxonTable.summary(taxa, rows, "species"));
+        List<ResultItem> named = Arrays.asList(taxon("camponotus", "grandidieri"));
+        assertEquals("1 named.", TaxonTable.summary(named, TaxonTable.rows(specimens, named, "species"), "species"));
+        assertEquals("", TaxonTable.summary(named, TaxonTable.rows(specimens, named, "genus"), "genus"));
     }
 }

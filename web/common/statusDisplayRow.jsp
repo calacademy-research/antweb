@@ -9,7 +9,7 @@ if (true) {  // This allows multiple includes of statusDisplay on a single page 
   //if (AntwebProps.isDevMode()) AntwebUtil.log("statusDisplay.jsp status:" + thisChild.getStatus());
 
   String thisStatus = ((ResultItem) row).getStatus();
-  String statusNote = "Source = statusDisplayRow.jsp";
+  String statusNote = "";   // the title is the status alone: it named this file (wording review, 22 Dec 2026)
 %>
   
   <%@include file="/common/statusDisplayCore.jsp" %>

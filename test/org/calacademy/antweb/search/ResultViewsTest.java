@@ -3,6 +3,7 @@ package test.org.calacademy.antweb.search;
 import junit.framework.TestCase;
 
 import org.calacademy.antweb.search.AdvancedSearchAction;
+import org.calacademy.antweb.search.AdvancedSearchResults;
 import org.calacademy.antweb.search.MapResultsAction;
 import org.calacademy.antweb.search.ResultItem;
 import org.calacademy.antweb.search.SearchAction;
@@ -60,8 +61,8 @@ public class ResultViewsTest extends TestCase {
         assertEquals("Map", SearchLinks.viewName("map", null));
         assertEquals("Compare images", SearchLinks.viewName("compareImages", "species"));
         assertEquals("Field guide", SearchLinks.viewName("fieldGuide", null));
-        assertEquals("Species list: Place is one of 2 places (Comoros, Mayotte) - AntWeb",
-            SearchLinks.viewTitle("Species list", "Place is one of 2 places (Comoros, Mayotte)", "old"));
+        assertEquals("Species list: 2 places: Comoros, Mayotte - AntWeb",
+            SearchLinks.viewTitle("Species list", "2 places: Comoros, Mayotte", "old"));
         // a search of everything (no criterion in the line): the view alone
         assertEquals("Map - AntWeb", SearchLinks.viewTitle("Map", " ", "old"));
         // not a result view of a search (no line was made): the page's own title stays
@@ -110,7 +111,7 @@ public class ResultViewsTest extends TestCase {
         SearchParameters names = new SearchParameters();
         names.setName("Mystrium rogeri\nMystrium mysticum");
         names.setSearchType("equals");
-        assertEquals("Name is one of 2 names (Mystrium rogeri, Mystrium mysticum)", AdvancedSearchAction.getSearchLine(names));
+        assertEquals("2 names: Mystrium rogeri, Mystrium mysticum", AdvancedSearchAction.getSearchLine(names));
     }
 
     /** Edit search opens the form with the search and the view chosen, without the page and the marks of a click. */
@@ -172,6 +173,102 @@ public class ResultViewsTest extends TestCase {
         assertEquals("sp.code", SearchPaging.orderBy(null, null));   // elsewhere a list without a sort is by code, as before
     }
 
+    /** The names and places of a search read as a count and a list (2026-12-22, Brian Fisher: "we need to improve
+     *  'Name is one of 3 names': what does that mean"): "3 names: A, B, C" (a view of ticked names shows the whole search's
+     *  line), "2 places: Comoros, Mayotte". One name, one place and the other criteria read as before. */
+    public void testNameAndPlaceListsReadAsACountAndAList() {
+        SearchParameters p = new SearchParameters();
+        p.setGenus("Mystrium");
+        p.setGenusSearchType("equals");
+        p.setName("Mystrium barrybressleri\nMystrium eques\nMystrium janovitzi");
+        p.setSearchType("equals");
+        p.setPlaces("Madagascar");
+        assertEquals("Genus is Mystrium \u00b7 3 names: Mystrium barrybressleri, Mystrium eques, Mystrium janovitzi \u00b7 Place is Madagascar",
+            AdvancedSearchAction.getSearchLine(p));
+        // a view of ticked names shows the search as typed, without the ticked names (22 Dec 2026; ResultCountsTest)
+        assertEquals("Genus is Mystrium \u00b7 Place is Madagascar", AdvancedSearchAction.getSearchLineOfAll(p, null, null));
+        // a long list is cut as before, after three names; names stay as typed
+        SearchParameters many = new SearchParameters();
+        many.setName("mystrium rogeri\nMystrium mysticum\nMystrium eques\nMystrium janovitzi");
+        many.setSearchType("equals");
+        assertEquals("4 names: mystrium rogeri, Mystrium mysticum, Mystrium eques, ...", AdvancedSearchAction.getSearchLine(many));
+        // Contains with a genus alone among the names; every entry a part of a name; none of
+        SearchParameters mixed = new SearchParameters();
+        mixed.setName("Mystrium rogeri\nStigmatomma");
+        mixed.setSearchType("contains");
+        assertEquals("2 names (is or contains): Mystrium rogeri, Stigmatomma", AdvancedSearchAction.getSearchLine(mixed));
+        mixed.setSearchType("notEquals");
+        assertEquals("None of 2 names: Mystrium rogeri, Stigmatomma", AdvancedSearchAction.getSearchLine(mixed));
+        // one name stays "Name is X"
+        SearchParameters one = new SearchParameters();
+        one.setName("Mystrium rogeri");
+        one.setSearchType("equals");
+        assertEquals("Name is Mystrium rogeri", AdvancedSearchAction.getSearchLine(one));
+        // places
+        SearchParameters places = new SearchParameters();
+        places.setPlaces("Comoros\nMayotte");
+        assertEquals("2 places: Comoros, Mayotte", AdvancedSearchAction.getSearchLine(places));
+        assertEquals("Species list: 2 places: Comoros, Mayotte - AntWeb",
+            SearchLinks.viewTitle("Species list", AdvancedSearchAction.getSearchLine(places), "old"));
+        // a type search
+        assertEquals("Type of 2 names: Cataulacus regularis, Mystrium rogeri", org.calacademy.antweb.search.TypeOf.line("Cataulacus regularis\nMystrium rogeri"));
+        assertEquals("Type of 4 names: Aa bb, Cc dd, Ee ff, ...", org.calacademy.antweb.search.TypeOf.line("Aa bb, Cc dd, Ee ff, Gg hh"));
+        assertEquals("Type of Cataulacus regularis", org.calacademy.antweb.search.TypeOf.line("Cataulacus regularis"));
+    }
+
+    /** The tool bar keeps the choice of View images' Show switch (one=0 all specimens, one=1) between the views. */
+    public void testToolBarKeepsTheShowChoice() {
+        assertEquals("&one=0", SearchLinks.keptOne("0"));
+        assertEquals("&one=1", SearchLinks.keptOne(" 1 "));
+        assertEquals("", SearchLinks.keptOne(null));
+        assertEquals("", SearchLinks.keptOne(""));
+        assertEquals("", SearchLinks.keptOne("0&x=1"));
+        assertEquals("country=Mayotte", SearchLinks.baseQuery("country=Mayotte&output=viewImages&one=0"));
+    }
+
+    /** The map of a search leads with the number of names mapped (2026-12-22, Brian Fisher: "26 names mapped"). */
+    public void testMapNamesLine() {
+        // "species" for a count, "names" only for what was typed or ticked (wording review, 22 Dec 2026)
+        assertEquals("26 species: 4,524 specimens at 401 localities; 373 localities have coordinates",
+            org.calacademy.antweb.Map.namesLine(26, false, org.calacademy.antweb.Map.statsLine(4524, 401, 373, 373, 8000)));
+        assertEquals("1 species: 2 specimens at 1 locality; 1 locality has coordinates",
+            org.calacademy.antweb.Map.namesLine(1, false, org.calacademy.antweb.Map.statsLine(2, 1, 1, 1, 8000)));
+        assertEquals("3 names: 463 specimens at 106 localities. One dot per species at each locality.",
+            org.calacademy.antweb.Map.namesLine(3, true, org.calacademy.antweb.Map.statsLine(463, 0, 106, 106, 8000)));
+        assertEquals("1 name: 2 specimens at 1 locality. One dot per species at each locality.",
+            org.calacademy.antweb.Map.namesLine(1, true, org.calacademy.antweb.Map.statsLine(2, 0, 1, 1, 8000)));
+        assertEquals("1,204 species: 60,000 specimens", org.calacademy.antweb.Map.namesLine(1204, false, "60,000 specimens"));
+        // nothing counted (a stored map of a museum), or no line: as it was
+        assertEquals("2 specimens", org.calacademy.antweb.Map.namesLine(0, false, "2 specimens"));
+        assertNull(org.calacademy.antweb.Map.namesLine(3, true, null));
+        // the names are those of the species list of the same search: distinct names identified to genus, morphospecies
+        // and (indet) names included, among the specimens mapped
+        java.util.ArrayList<ResultItem> rows = new java.util.ArrayList<>();
+        rows.add(nameRow("a1", "mystrium", "Mystrium rogeri"));
+        rows.add(nameRow("a2", "mystrium", "Mystrium rogeri"));
+        rows.add(nameRow("a3", "mystrium", "Mystrium mg01"));
+        rows.add(nameRow("a4", "mystrium", "Mystrium (indet)"));
+        rows.add(nameRow("a5", "(formicidae)", "(formicidae) (indet)"));   // not identified to genus: not in the species list
+        assertEquals(3, MapResultsAction.namesMapped(null, rows));
+        assertEquals(new AdvancedSearchResultsProbe(rows).speciesCount(), MapResultsAction.namesMapped(null, rows));
+        assertEquals(2, MapResultsAction.namesMapped(java.util.List.of("a1", "a2", "a3"), rows));
+        assertEquals(0, MapResultsAction.namesMapped(java.util.List.of(), rows));
+    }
+
+    private static ResultItem nameRow(String code, String genus, String fullName) {
+        ResultItem item = new ResultItem();
+        item.setCode(code);
+        item.setGenus(genus);
+        item.setFullName(fullName);
+        return item;
+    }
+
+    private static final class AdvancedSearchResultsProbe {
+        private final AdvancedSearchResults results = new AdvancedSearchResults();
+        AdvancedSearchResultsProbe(java.util.ArrayList<ResultItem> rows) { results.setResults(rows); }
+        int speciesCount() { return results.getSpeciesList().size(); }
+    }
+
     /** The line over the map of a search, in plain words with thousands separators. */
     public void testMapStatsLine() {
         assertEquals("1,033 specimens at 239 localities; 228 localities have coordinates",
@@ -180,11 +277,17 @@ public class ResultViewsTest extends TestCase {
         // a map that cannot draw every point says how its points were chosen (2026-12-21, review of #508, C12)
         assertEquals("60,000 specimens at 9,120 localities; the map shows 8,000 of the 9,010 localities with coordinates (the first 8,000 by species name; narrow the search to see the others)",
             org.calacademy.antweb.Map.statsLine(60000, 9120, 8000, 9010, 8000));
-        // a map of specimens: a species is drawn once at each place
-        assertEquals("412 specimens; 97 points on the map (a species is drawn once at each place)",
+        // a map of specimens: one dot per species at each locality; one word, "localities" (wording review, 22 Dec 2026)
+        assertEquals("412 specimens at 97 localities. One dot per species at each locality.",
             org.calacademy.antweb.Map.statsLine(412, 0, 97, 97, 8000));
-        assertEquals("12,000 specimens; the map shows 8,000 of 9,500 points (the first 8,000 by species name; a species is drawn once at each place)",
+        assertEquals("1 specimen at 1 locality. One dot per species at each locality.", org.calacademy.antweb.Map.statsLine(1, 0, 1, 1, 8000));
+        assertEquals("12,000 specimens; the map shows 8,000 of 9,500 localities (the first 8,000 by species name). One dot per species at each locality.",
             org.calacademy.antweb.Map.statsLine(12000, 0, 8000, 9500, 8000));
+        // the headings of the lists: lower case nouns
+        assertEquals("27 species (from 4,565 specimens)", SearchLinks.listHeading("species", 27, 4565));
+        assertEquals("1 genus (from 1 specimen)", SearchLinks.listHeading("genus", 1, 1));
+        assertEquals("3 subfamilies (from 12 specimens)", SearchLinks.listHeading("subfamily", 3, 12));
+        assertEquals(" (from 12 specimens)", SearchLinks.listHeading("species", null, 12));   // as it was
     }
 
     private static ResultItem at(String code, String locality, String genus, String species) {
@@ -318,5 +421,16 @@ public class ResultViewsTest extends TestCase {
             assertEquals(known, org.calacademy.antweb.search.Output.known(known));
         assertNull(org.calacademy.antweb.search.Output.known(null));
         assertEquals("", org.calacademy.antweb.search.Output.known(""));
+    }
+
+    /** A visitor, 22 Dec 2026: after Show: One per species, Edit search opened the form with "This search also has:
+     *  one = 1" and the next search was forced to one per species. How a view shows things is never a criterion:
+     *  one, imagesFrom, fourth, imgView and the field guide's options do not go back to the form. */
+    public void testHowAViewShowsThingsDoesNotGoBackToTheForm() {
+        assertEquals(Q + "&output=viewImages",
+            SearchLinks.formQuery(Q + "&output=viewImages&one=1&imagesFrom=search&fourth=ms&imgView=p&fgNames=all&fgImaged=1&fgCaste=queen"));
+        assertEquals(Q, SearchLinks.formQuery("one=0&" + Q));
+        // the views themselves keep imagesFrom (Compare images and View images share it)
+        assertTrue(SearchLinks.baseQuery(Q + "&imagesFrom=search").contains("imagesFrom=search"));
     }
 }
