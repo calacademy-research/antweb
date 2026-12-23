@@ -161,7 +161,9 @@ def test_08_every_view_has_one_count_line_in_one_style():
     page = code(read(*COMPARE))
     assert '<div class="result_count_row"><p id="result_count" class="result_count ci_search"></p><div id="ci_count_end" class="result_count_end"></div></div>' in page
     assert "line.textContent = data.countLine || '';" in page
-    assert "countLine.textContent = data.countLines[state.view + '|' + state.caste] || '';" in page, "Compare images' line does not follow the Caste choice"
+    # it follows the Caste choice, and Show = One per species (countLinesOne)
+    assert "var lines = state.one && data.countLinesOne ? data.countLinesOne : data.countLines;" in page
+    assert "countLine.textContent = lines[state.view + '|' + state.caste] || '';" in page, "Compare images' line does not follow the Caste choice"
     java = read("src", "org", "calacademy", "antweb", "search", "CompareImages.java")
     assert 'data.put("countLine", countLine())' in java and 'data.put("countLines", countLines())' in java
     assert "ResultCounts.viewImages(" in java and "ResultCounts.compareImagesLines(" in java
@@ -208,7 +210,7 @@ def test_10_one_row_of_controls_in_a_fixed_order():
     assert '<div id="fg_options" class="result_controls">' in code(read(*GUIDE))
     taxon = code(read(*BY_TAXON))
     assert '<div id="tt_select" class="result_controls">' in taxon
-    assert '"Tick species to narrow further." : "Tick species, then use the buttons above to see only those."' in taxon
+    assert 'Clear ticks goes back to all species of the search."' in taxon and ': "Tick species, then use the buttons above to see only those."' in taxon
     assert 'id="tt_summary"' not in taxon, "the species list still has a second line of counts"
     for view in (COMPARE, GUIDE, BY_TAXON):
         text = code(read(*view))
@@ -283,7 +285,10 @@ def test_14_ids_that_scripts_and_tests_use_are_kept():
         assert needed in page, needed
     assert 'id="ci_mode"' not in page and "getElementById('ci_mode')" not in page, "View images' mode is still in the heading"
     taxon = read(*BY_TAXON)
-    for needed in ('id="tt_selectall"', 'id="tt_hint"', 'id="taxon_table"', '"tt_ticks:"', 'var SHOWN = ["imagesFrom", "fourth", "imgView"];'):
+    bar = read(*BAR)   # the key of the ticks is made by the tool bar's tbTicksKey
+    for needed in ('"tt_ticks:"', 'var SHOWN = ["imagesFrom", "fourth", "imgView"];'):
+        assert needed in bar, needed
+    for needed in ('id="tt_selectall"', 'id="tt_hint"', 'id="taxon_table"', 'tbTicksKey(location.search)'):
         assert needed in taxon, needed
     # the tool bar still keeps imagesFrom and a choice of Show between the views
     assert "SearchLinks.keptOne(request.getParameter(\"one\"))" in bar and "SearchLinks.baseQuery(ciQuery)" in bar

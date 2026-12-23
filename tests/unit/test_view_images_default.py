@@ -91,7 +91,8 @@ def test_tool_bar_and_tick_keys_keep_the_choice():
     links = read("src", "org", "calacademy", "antweb", "search", "SearchLinks.java")
     assert '"one"' in re.search(r"VIEW_PARAMS = Set\.of\(([^)]*)\)", links).group(1)
     species = read("web", "search", "advancedSearchResultsByTaxon-body.jsp")
-    assert '"one"' in re.search(r"var VIEW = \[([^\]]*)\]", species).group(1)
+    assert "var key = tbTicksKey(location.search);" in species   # the key of the ticks is the tool bar's rule
+    assert '"one"' in re.search(r"var VIEW = \[([^\]]*)\]", bar).group(1)
 
 
 def test_place_pages_link_view_images_without_a_parameter():

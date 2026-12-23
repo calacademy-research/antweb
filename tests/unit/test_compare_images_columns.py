@@ -234,9 +234,9 @@ def test_e_the_chooser_says_what_its_numbers_count():
 def test_b_clear_ticks_on_a_ticked_list_goes_back_to_the_whole_list_unticked():
     page = read("web", "search", "advancedSearchResultsByTaxon-body.jsp")
     clear = page[page.index("document.getElementById('tt_clear').addEventListener('click'"):]
-    clear = clear[:clear.index("});") + 3]
+    clear = clear[:clear.index('window.addEventListener("pageshow"')]
     assert "TICKED_VIEW" in clear and "back_to_all" in clear and "location.href = " in clear, clear
-    assert "tbTicksKey(" in clear and "sessionStorage.setItem(" in clear, "the whole search's ticks are cleared before going there"
+    assert "sessionStorage.setItem(wholeKey(href), '[]')" in clear, "the whole search's ticks are cleared before going there"
     assert '"Tick species to narrow further."' not in page
     assert "Clear ticks goes back to all species of the search" in page
 
@@ -248,6 +248,7 @@ def test_b_show_all_species_keeps_the_ticked_names_ticked():
     assert re.search(r'id="back_to_all"[^>]*data-ticked="<%= ', bar)
     fn = bar[bar.index("function tbKeepTicks("):]
     assert "sessionStorage.setItem(tbTicksKey(" in fn[:fn.index("\n}\n")]
+    assert bar.index("function tbTicksKey(") < bar.index("if (rtTools) {"), "the key is there on every view, ticked or not"
     # one rule for the key: the species list uses the tool bar's
     page = read("web", "search", "advancedSearchResultsByTaxon-body.jsp")
     assert "var key = tbTicksKey(location.search);" in page

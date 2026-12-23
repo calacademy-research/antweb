@@ -43,7 +43,7 @@ def test_3_the_ticked_notice_leads_back_with_show_all_species():
     bar = read(*BAR)
     assert "Back to all species of the search" not in bar
     # the number of species of the whole search is not known on a view of the ticked names without a query: no number
-    assert re.search(r'<a id="back_to_all" href="<%= [^\n]*? %>">Show all species of the search</a>', bar), "no Show all species of the search link"
+    assert re.search(r'<a id="back_to_all" [^\n]*?href="<%= [^\n]*? %>">Show all species of the search</a>', bar), "no Show all species of the search link"
 
 
 def test_4_the_map_says_localities():
@@ -141,13 +141,14 @@ def test_a_the_ticked_list_shows_its_rows_ticked():
     page = read(*BY_TAXON)
     assert 'boolean ttTicked = "1".equals(request.getParameter("ticked"));' in page
     assert 'name="chosen" value="<bean:write name="index"/>"<%= ttTicked ? " checked" : "" %>' in page
-    assert "Tick species to narrow further." in page
+    assert "Clear ticks goes back to all species of the search." in page   # what a tick does there, in words that are true
     assert "Tick species, then use the buttons above to see only those." in page
     # the ticked view has its own stored ticks (its names differ from the whole search's); with none stored yet its
     # rows stay ticked, and the stored ticks of the whole list are not touched
     assert "var TICKED_VIEW = <%= ttTicked %>;" in page
     assert "if (stored === null && TICKED_VIEW)" in page
-    assert '"ticked"' in page[page.index("var VIEW = ["):page.index("var SHOWN")]
+    bar = read("web", "search", "compareImagesLink.jsp")   # the key of the ticks: one rule, in the tool bar (tbTicksKey)
+    assert '"ticked"' in bar[bar.index("var VIEW = ["):bar.index("var SHOWN")] and "var key = tbTicksKey(location.search);" in page
 
 
 def test_b_the_field_guide_opens_on_valid_names_with_a_count_line():
