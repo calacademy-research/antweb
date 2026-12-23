@@ -52,7 +52,7 @@ public class DownloadLoginTest extends TestCase {
     }
 
     public void testTheSentence() {
-        assertEquals"Please log in to download specimen records. An AntWeb account is free.", DownloadLogin.SENTENCE);
+        assertEquals("Please log in to download specimen records. An AntWeb account is free.", DownloadLogin.SENTENCE);
         assertEquals(DownloadLogin.SENTENCE, DownloadLogin.sentenceFor("download"));
         assertNull(DownloadLogin.sentenceFor(null));
         assertNull(DownloadLogin.sentenceFor(""));
