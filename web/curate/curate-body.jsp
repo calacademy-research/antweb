@@ -220,18 +220,18 @@
   <h2>Names and checks</h2>
   <ul class="aw-links">
 <% if (accessLogin.isAdmin()) { %>
-    <li><a href="<%= domainApp %>/query.do?name=worldantsUploads">World (AntCat) upload reports</a>: the nightly import of AntCat names (names added, changed and removed each night).</li>
+    <li><a href="<%= domainApp %>/query.do?name=worldantsUploads">World (AntCat) upload reports</a>: the daily update's import of AntCat names (names added, changed and removed each day).</li>
 <% } %>
     <li><a href="<%= domainApp %>/nameUpdates.do">Name update report</a>: specimens moved to the current valid name after a name changed in AntCat.</li>
     <li><a href="<%= domainApp %>/redFlags.do">Red-flagged specimens</a>: specimens AntWeb red-flagged at upload and why (coordinates outside the country or adm1, a genus outside its native bioregion), with a download; fix them in your source data.</li>
 <% if (LoginMgr.isAdmin(accessLogin)) { %>
-    <li><a href="<%= domainApp %>/genusConceptRules.do">Old genus concepts</a>: genera whose species AntCat moved, by bioregion; approve a rule and the nightly run moves that bioregion's morphospecies and indets of the old genus.</li>
+    <li><a href="<%= domainApp %>/genusConceptRules.do">Old genus concepts</a>: genera whose species AntCat moved, by bioregion; approve a rule and the daily update moves that bioregion's morphospecies and indets of the old genus.</li>
 <% } %>
 <% if (LoginMgr.isAdmin(accessLogin)) { %>
     <li><a href="<%= domainApp %>/distributionOutliers.do">Distribution outliers: the counts</a>: how many specimens lie far outside their species' other records (far for the species' own range, or the only specimen of a bioregion), by reason, subfamily and upload group. Counts only, before the curators' page is built.</li>
 <% } %>
 <% if (LoginMgr.isAdmin(accessLogin)) { %>
-    <li><a href="<%= domainApp %>/countCheck.do">Check the counts</a>: recounts, from the specimen records, the numbers shown on a few sample country, project, museum and bioregion pages (specimens, species, genera, images) and lists any that differ from what the site shows. Usually nothing to do: the nightly run corrects them.</li>
+    <li><a href="<%= domainApp %>/countCheck.do">Check the counts</a>: recounts, from the specimen records, the numbers shown on a few sample country, project, museum and bioregion pages (specimens, species, genera, images) and lists any that differ from what the site shows. Usually nothing to do: the daily update corrects them.</li>
 <% } %>
   </ul>
 </div>
@@ -271,7 +271,7 @@
     <input type="hidden" name="successkey" value="null" />
     <div id="curate-antcat-import">
       <h3>Import AntCat names now</h3>
-      <p>Downloads the AntCat export and loads the names, as the nightly run does at 05:00 Pacific. Use it only when the nightly AntCat import failed (an admin alert or compute.log says so). Takes several minutes.</p>
+      <p>Downloads the AntCat export and loads the names, as the daily update does at 05:00 Pacific. Use it only when the daily update's AntCat import failed (an admin alert or compute.log says so). Takes several minutes.</p>
       <div class="aw-actions"><input class="aw-btn" type="submit" value="Import AntCat names now"></div>
     </div>
 </html:form>

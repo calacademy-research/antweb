@@ -52,7 +52,7 @@ String messageLogFile = uploadDetails.getMessageLogFile();
 <%
    if (uploadDetails.isOfferRunCountCrawlLink()) { %>
       <br><br><h2>Run Count Crawls: <a href="<%= domainApp %>/utilData.do?action=runCountCrawls">Crawls</a></h2>
-      * Optional step. These are calculated nightly.
+      * Optional step. These are calculated by the daily update.
 <% }
 %>
 

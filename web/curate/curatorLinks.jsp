@@ -16,7 +16,7 @@
       <li><a href="<%= domainApp %>/bioregionMapMgr.do">Bioregion Map Manager</a> (the bioregions where each genus is native)</li>
       <li><a href="<%= domainApp %>/introducedMapMgr.do">Introduced Map Manager</a> (where each introduced species is native; elsewhere it counts as introduced)</li>
       <li><a href="<%= domainApp %>/query.do">Query Manager</a> (ready-made database checks; they only read data)</li>
-      <li><a href="<%= domainApp %>/logMgr.do?action=list">Log Manager</a> (compute.log is the nightly run, admin.log the AntCat imports and scheduler runs; also the profiler log)</li>
+      <li><a href="<%= domainApp %>/logMgr.do?action=list">Log Manager</a> (compute.log is the daily update, admin.log the AntCat imports and scheduler runs; also the profiler log)</li>
     </ul>
 </div>
 
@@ -25,7 +25,7 @@
     <ul class="aw-links">
       <li><a href="<%= domainApp %>/statistics.do">AntWeb Statistics</a> (statistics tables by project, museum, bioregion and upload)</li>
       <li><a href="<%= domainApp %>/serverStatus.do">Server Status</a> (connections, running jobs, upload down time, pages being served; links to database status and restart status)</li>
-      <li><a href="<%= domainApp %>/technical.do">Technical page</a> (reload in-memory lists, regenerate content and statistics, run a nightly set, debugging)</li>
+      <li><a href="<%= domainApp %>/technical.do">Technical page</a> (reload in-memory lists, regenerate content and statistics, run a set of the daily update, debugging)</li>
 <%
       String content = AntwebUtil.readFile("/data/antweb/web/siteWarning.txt");
       if (content == null || "null".equals(content)) content = "";
