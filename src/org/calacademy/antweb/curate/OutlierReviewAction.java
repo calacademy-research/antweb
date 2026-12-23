@@ -643,6 +643,18 @@ public final class OutlierReviewAction extends AntwebAction {
 
     // ------------------------------------------------------------------------------------------- the download
 
+    /** The administrators' download of specimen records (format=specimens). */
+    public static final String SPECIMENS_HEADER = "";
+
+    public static String specimensTsv(List<OutlierReviewDb.Record> records, IntFunction<String> groupName, String domainApp) {
+        return "";
+    }
+
+    /** Is the download of specimen records asked for, by an administrator? */
+    public static boolean specimensAsked(boolean isAdmin, String format) {
+        return false;
+    }
+
     public static final String TSV_HEADER = "taxon_name\tspecies\tcountry\tbioregion\tlatitude\tlongitude\tspecimens\tcodes\treason\tkm"
         + "\tnearest_code\tgroup_id\tanswer\tanswered_by\tanswered\tnote\n";
 

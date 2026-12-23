@@ -453,6 +453,71 @@ public class OutlierReviewDbTest extends TestCase {
         assertNull(answers.get(OCC, TEXAS));
     }
 
+    /**
+     * The administrators' download of specimen records (Brian Fisher, 2026-12-23: a file of the listed specimens for a
+     * working group, the Nearctic ants first): one record for each specimen of the filter's places, with the
+     * specimen's own data and the nearest other record's place.
+     */
+    public void testTheSpecimenRecordsOfTheListedPlaces() throws Exception {
+        exec(connection, "alter table specimen add column localityname varchar(255), add column collectedby varchar(128),"
+            + " add column datecollectedstart varchar(32)");
+        exec(connection, "update specimen set adm1 = 'Florida', localityname = 'Pinecrest', collectedby = 'B. Fisher', datecollectedstart = '1990-05-12',"
+            + " ownedBy = 'CAS, San Francisco', museum = 'CASC' where code = 'c1'");
+        specimen("near1", OCC, "Nearctic", 1);
+        exec(connection, "update specimen set decimal_latitude = 38.5, decimal_longitude = -121.7, country = 'United States', adm1 = 'California',"
+            + " localityname = 'Davis' where code = 'near1'");
+        Filter f = new Filter();
+        f.bioregion = "Nearctic";
+        List<OutlierReviewDb.Record> records = db.specimens(f);
+        List<String> codes = new ArrayList<>();
+        for (OutlierReviewDb.Record r : records) codes.add(r.code);
+        assertEquals("Florida's three, then Texas; Kansas waits below the limit, Mexico is Neotropical", Arrays.asList("c1", "c2", "c7", "c3"), codes);
+        OutlierReviewDb.Record c1 = records.get(0);
+        assertEquals(OCC, c1.taxonName);
+        assertEquals("far", c1.reason);
+        assertEquals(Integer.valueOf(3900), c1.km);
+        assertEquals("near1", c1.nearestCode);
+        assertNull(c1.answer);
+        assertEquals("United States", c1.specimen.country);
+        assertEquals("Florida", c1.specimen.adm1);
+        assertEquals("Pinecrest", c1.specimen.locality);
+        assertEquals(25.76, c1.specimen.lat, 0.0001);
+        assertEquals(-80.68, c1.specimen.lon, 0.0001);
+        assertEquals("B. Fisher", c1.specimen.collectedBy);
+        assertEquals("1990-05-12", c1.specimen.dateCollected);
+        assertEquals("CAS, San Francisco", c1.specimen.ownedBy);
+        assertEquals("CASC", c1.specimen.museum);
+        assertEquals("Nearctic", c1.specimen.bioregion);
+        assertEquals(1, c1.specimen.groupId);
+        assertEquals("United States", c1.nearest.country);
+        assertEquals("California", c1.nearest.adm1);
+        assertEquals("Davis", c1.nearest.locality);
+        assertEquals(38.5, c1.nearest.lat, 0.0001);
+        assertEquals(-121.7, c1.nearest.lon, 0.0001);
+        assertEquals("each specimen has its own group", 2, records.get(2).specimen.groupId);
+
+        // the other filters hold, and the answer of the place is on each of its specimens
+        answers.save(OCC, TEXAS, OutlierAnswerDb.UNSURE, null, 8);
+        f.groupId = 2;
+        records = db.specimens(f);
+        assertEquals(2, records.size());
+        assertEquals("c7", records.get(0).code);
+        assertEquals("c3", records.get(1).code);
+        assertEquals(OutlierAnswerDb.UNSURE, records.get(1).answer);
+        // the only specimen of a bioregion has no nearest record; a specimen deleted since the count keeps its row's place
+        exec(connection, "delete from specimen where code = 'c6'");
+        f = new Filter();
+        f.bioregion = "Afrotropical";
+        records = db.specimens(f);
+        assertEquals(1, records.size());
+        assertEquals("c6", records.get(0).code);
+        assertNull(records.get(0).km);
+        assertNull(records.get(0).nearest);
+        assertEquals("Kenya", records.get(0).specimen.country);
+        assertEquals(2, records.get(0).specimen.groupId);
+        assertNull(records.get(0).specimen.locality);
+    }
+
     private static OutlierReviewDb.Answered at(List<OutlierReviewDb.Answered> answered, String place) {
         for (OutlierReviewDb.Answered a : answered) if (a.place.equals(place)) return a;
         return null;

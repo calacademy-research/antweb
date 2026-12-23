@@ -397,6 +397,30 @@ public class OutlierReviewDb {
         return head + name + tail;
     }
 
+    // ------------------------------------------------------------------------------------------- the specimen records
+
+    /** A specimen as its record reads, for the administrators' download of specimen records. */
+    public static final class Detail {
+        public String country, adm1, locality, collectedBy, dateCollected, ownedBy, museum, bioregion;
+        public Double lat, lon;
+        public int groupId;
+    }
+
+    /** One listed specimen: why it is listed, its own record and the record of the nearest other specimen of the species. */
+    public static final class Record {
+        public String code, taxonName, reason, nearestCode, answer;
+        public Integer km;
+        /** The specimen's record; never null (a specimen deleted since the count has the place of its outlier row). */
+        public Detail specimen;
+        /** The nearest record's; null without a nearest record or when that specimen is gone. */
+        public Detail nearest;
+    }
+
+    /** The specimens of the filter's places, one for each specimen, in the order of the list. */
+    public List<Record> specimens(Filter f) throws SQLException {
+        return new ArrayList<>();
+    }
+
     // ------------------------------------------------------------------------------------------- the answered places
 
     /** A place that has an answer "correct" or "wrong", whether or not it still is a row of distribution_outlier. */

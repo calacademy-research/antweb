@@ -115,6 +115,50 @@ def test_download_is_tab_separated():
         assert km and int(km) >= 5000, "the minimum distance holds in the download: " + line
 
 
+SPECIMENS_HEADER = ("Specimen code\tSpecies\tCountry\tAdm1 (state or province)\tLocality\tLatitude\tLongitude\tBioregion\tCollected by"
+                    "\tDate collected\tUpload group\tOwned by\tMuseum\tWhy listed\tDistance to the nearest other record of the species (km)"
+                    "\tNearest other record (specimen code)\tNearest other record: country\tNearest other record: adm1"
+                    "\tNearest other record: locality\tNearest other record: latitude\tNearest other record: longitude\tCurator's answer"
+                    "\tSpecimen page")
+
+
+@pytest.mark.skipif(not IS_STAGING, reason="test logins: staging only")
+@needs("admin")
+def test_specimen_records_download_is_for_administrators():
+    """format=specimens (2026-12-23): one line for each listed specimen with its own record, for a working group to
+    check. Administrators only, no limit on the lines; the filters hold (here: bioregion of the record, where the
+    page offers Nearctic). Anonymous: the login page. A curator: the page, not the file."""
+    assert get(new_session(), PATH + "?format=specimens").category == "login"
+    s, _token, _id = login("admin")
+    text = _page(s)
+    if not _counted(text):
+        pytest.skip("the distribution outliers are not counted on this server yet")
+    query = "?format=specimens"
+    nearctic = '<option value="Nearctic"' in text
+    if nearctic:
+        query += "&bioregion=Nearctic"
+    if 'id="possible-outliers-list"' in text:
+        assert 'id="possible-outliers-download-specimens"' in text, "administrators have the link under the list"
+    r = s.get(BASE_URL + PATH + query, timeout=300)
+    assert r.status_code == 200, r.status_code
+    assert "tab-separated" in r.headers.get("Content-Type", ""), r.headers.get("Content-Type")
+    assert "antweb-outlier-specimens" in r.headers.get("Content-Disposition", "")
+    lines = [line for line in r.text.split("\n") if line]
+    assert lines and lines[0] == SPECIMENS_HEADER, lines[:1]
+    width = SPECIMENS_HEADER.count("\t")
+    assert all(line.count("\t") == width for line in lines[1:]), "every line has every column"
+    codes = [line.split("\t")[0] for line in lines[1:]]
+    assert len(codes) == len(set(codes)), "one line for each specimen"
+    if nearctic:
+        assert all(line.split("\t")[7] in ("Nearctic", "") for line in lines[1:]), "only records of the bioregion asked for"
+    if has("uploader"):
+        c, _t, _i = login("uploader")
+        r = c.get(BASE_URL + PATH + "?format=specimens", timeout=120)
+        assert "text/html" in r.headers.get("Content-Type", "") and "<h1>Possible distribution outliers</h1>" in r.text, \
+            "a curator gets the page, not the specimen records"
+        assert 'id="possible-outliers-download-specimens"' not in r.text
+
+
 @pytest.mark.skipif(not IS_STAGING, reason="test logins: staging only")
 @needs("uploader")
 def test_curator_sees_own_group_only():

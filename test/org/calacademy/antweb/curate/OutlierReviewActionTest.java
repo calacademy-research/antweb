@@ -190,6 +190,78 @@ public class OutlierReviewActionTest extends TestCase {
             "ponerinaeponera x\tPonera x\tKenya\tNearctic\t\t\t1\tk1\tonly in bioregion\t\t\t1\t\t\t\t", lines[2]);
     }
 
+    /**
+     * The administrators' download of specimen records (2026-12-23): one line for each specimen, the first line the
+     * column names in plain words, no comment lines; every value as a cell (tabs and formula starts made harmless).
+     */
+    public void testTheSpecimenRecordsDownload() {
+        OutlierReviewDb.Record r = new OutlierReviewDb.Record();
+        r.code = "casent8364515";
+        r.taxonName = "myrmicinaeaphaenogaster occidentalis";
+        r.reason = "far";
+        r.km = 3912;
+        r.nearestCode = "casent0000001";
+        r.answer = OutlierAnswerDb.UNSURE;
+        r.specimen = new OutlierReviewDb.Detail();
+        r.specimen.country = "United States";
+        r.specimen.adm1 = "Florida";
+        r.specimen.locality = "=Pinecrest,\tEverglades";
+        r.specimen.lat = 25.76;
+        r.specimen.lon = -80.68;
+        r.specimen.bioregion = "Nearctic";
+        r.specimen.collectedBy = "B. Fisher";
+        r.specimen.dateCollected = "1990-05-12";
+        r.specimen.ownedBy = "CAS, San Francisco";
+        r.specimen.museum = "CASC";
+        r.specimen.groupId = 1;
+        r.nearest = new OutlierReviewDb.Detail();
+        r.nearest.country = "United States";
+        r.nearest.adm1 = "California";
+        r.nearest.locality = "Davis";
+        r.nearest.lat = 38.5;
+        r.nearest.lon = -121.7;
+        OutlierReviewDb.Record only = new OutlierReviewDb.Record();
+        only.code = "k1";
+        only.taxonName = "ponerinaeponera x";
+        only.reason = "only in bioregion";
+        only.specimen = new OutlierReviewDb.Detail();
+        only.specimen.country = "Kenya";
+        String tsv = OutlierReviewAction.specimensTsv(List.of(r, only), id -> "Group " + id, "https://www.antweb.org");
+        String[] lines = tsv.split("\n");
+        assertEquals(3, lines.length);
+        assertEquals("Specimen code\tSpecies\tCountry\tAdm1 (state or province)\tLocality\tLatitude\tLongitude\tBioregion\tCollected by"
+            + "\tDate collected\tUpload group\tOwned by\tMuseum\tWhy listed\tDistance to the nearest other record of the species (km)"
+            + "\tNearest other record (specimen code)\tNearest other record: country\tNearest other record: adm1"
+            + "\tNearest other record: locality\tNearest other record: latitude\tNearest other record: longitude\tCurator's answer\tSpecimen page",
+            lines[0]);
+        assertEquals(OutlierReviewAction.SPECIMENS_HEADER.trim(), lines[0]);
+        assertFalse("no comment line", tsv.startsWith("#"));
+        int width = lines[0].split("\t", -1).length;
+        for (String line : lines) assertEquals(line, width, line.split("\t", -1).length);
+        assertEquals("casent8364515\tAphaenogaster occidentalis\tUnited States\tFlorida\t'=Pinecrest, Everglades\t25.76\t-80.68\tNearctic\tB. Fisher"
+            + "\t1990-05-12\tGroup 1\tCAS, San Francisco\tCASC\tFar from the species' other records\t3912\tcasent0000001\tUnited States\tCalifornia"
+            + "\tDavis\t38.5\t-121.7\tNot sure\thttps://www.antweb.org/specimen.do?code=casent8364515", lines[1]);
+        assertEquals("k1\tPonera x\tKenya\t\t\t\t\t\t\t\t\t\t\tThe species' only specimen of its bioregion\t\t\t\t\t\t\t\t"
+            + "\thttps://www.antweb.org/specimen.do?code=k1", lines[2]);
+
+        assertTrue("administrators only", OutlierReviewAction.specimensAsked(true, "specimens"));
+        assertFalse("a curator gets the page", OutlierReviewAction.specimensAsked(false, "specimens"));
+        assertFalse(OutlierReviewAction.specimensAsked(true, "tsv"));
+        assertFalse(OutlierReviewAction.specimensAsked(true, null));
+    }
+
+    /** Administrators have the link to the specimen records under the list; a curator has not. */
+    public void testTheSpecimenRecordsLinkIsForAdministrators() {
+        Row open = row("myrmicinaepheidole c", "5.00000,6.00000", 1200, "c3");
+        Filter f = new Filter();
+        f.bioregion = "Nearctic";
+        String html = OutlierReviewAction.rowsHtml(List.of(open), 1, true, f, CSRF, WHO);
+        assertTrue(html, html.contains("/possibleOutliers.do?format=specimens&amp;bioregion=Nearctic\" id=\"possible-outliers-download-specimens\">"
+            + "Download the specimen records</a>"));
+        html = OutlierReviewAction.rowsHtml(List.of(open), 1, false, f, CSRF, WHO);
+        assertFalse(html, html.contains("format=specimens"));
+    }
+
     public void testWhatARequestMayAskFor() {
         assertEquals("open", OutlierReviewAction.cleanShow(null));
         assertEquals("open", OutlierReviewAction.cleanShow("x' or '1'='1"));
