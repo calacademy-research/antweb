@@ -212,6 +212,17 @@ def test_curate_page_layout_as_admin():
     names = re.findall(r'<li><a href="[^"]*">([^<]*)</a>', reports)
     assert names == sorted(names, key=str.casefold), names
     assert names.index("Curator activity log") < names.index("Daily update") < names.index("Feedback"), names
+    # Administrator functions: alphabetical, except "Restart server now", which is last and set apart (Brian Fisher,
+    # 23 Dec 2026: a restart control between two ordinary links invites a slip). The link is shown only once the
+    # application has been up for 10 minutes.
+    admin = r.text.split('id="curate-admin-functions"', 1)[1].split('id="curate-reports"', 1)[0]
+    admin_names = re.findall(r'<li[^>]*><a href="[^"]*">([^<]*)</a>', admin)
+    if "Restart server now" in admin_names:
+        assert admin_names[-1] == "Restart server now", admin_names
+        assert 'id="curate-restart"' in admin, admin[:300]
+        assert admin.index('id="curate-site-warning"') < admin.index('id="curate-restart"'), "Restart is not after the Site Warning"
+        admin_names = admin_names[:-1]
+    assert admin_names == sorted(admin_names, key=str.casefold), admin_names
     daily = s.get(BASE_URL + "/dailyUpdate.do", timeout=TIMEOUT)
     assert daily.status_code == 200 and "<h1>Daily update</h1>" in daily.text, classify(daily)
     # The Login Manager links the password reset campaign (it had no link anywhere).
