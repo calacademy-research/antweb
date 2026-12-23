@@ -2435,6 +2435,9 @@ jobs:
       - name: Small text and label fixes found on the live site (tests/unit/test_small_text_fixes.py)
         run: python3 tests/unit/test_small_text_fixes.py
 
+      - name: Settled wording and links, audit of 2026-12-23 (tests/unit/test_decisions_wording.py)
+        run: python3 tests/unit/test_decisions_wording.py
+
       - name: Second round of the review of 2026-12-21, B1 to C12 (tests/unit/test_review_round_two.py)
         run: python3 tests/unit/test_review_round_two.py
 

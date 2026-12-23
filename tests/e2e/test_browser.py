@@ -3828,3 +3828,56 @@ def test_compare_images_and_the_map_fit_a_phone(phone):
         assert page.locator(".antweb_map_legend").first.is_visible()
     finally:
         page.close()
+
+
+# ---- Wording and links settled by Brian Fisher (audit of 2026-12-23, rows 9, 10, 18, 19) ----
+
+def test_advanced_search_links_open_the_new_search_page(desktop):
+    """Row 9: the footer's "Advanced search" and /search.do opened the classic form while the header opened the new
+    search page. Every "Advanced search" link opens the new page; the classic form is behind "Use the classic form"."""
+    page = _open_settled(desktop, "/tools.do")
+    try:
+        hrefs = page.evaluate("""() => Array.from(document.querySelectorAll('a'))
+            .filter(a => /^advanced search$/i.test(a.textContent.trim())).map(a => a.getAttribute('href'))""")
+        assert len(hrefs) >= 3, f"header, footer and the Tools page link Advanced search: {hrefs}"
+        assert all(h.endswith("/filters.do") for h in hrefs), hrefs
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.locator('a[href$="/filters.do"]', has_text="Advanced search").last.click()
+        assert urlsplit(page.url).path.endswith("/filters.do"), page.url
+        assert page.locator("#af_views").count() == 1, "not the new search page"
+        assert page.locator('#af_views input[name="output"][value="list"]').locator("xpath=..").inner_text().strip() == "Specimens"
+        _goto(page, "/search.do")
+        assert urlsplit(page.url).path.endswith("/filters.do"), page.url
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.click("#af_classic")
+        assert urlsplit(page.url).path.endswith("/advSearch.do"), page.url
+        assert page.locator("form[action*='advancedSearch']").count() >= 1, "the classic form is gone"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_place_page_names_the_tool_compare_images(desktop):
+    """Row 10: a place page with few species named the tool "Compare species"; it is "Compare images" everywhere."""
+    page = _open_settled(desktop, "/country.do?name=Comoros")
+    try:
+        link = page.locator("#place_compare_species")
+        if link.count() == 0:
+            pytest.skip("Comoros has more than 10 species here: no Compare images on its page")
+        assert link.inner_text().strip() == "Compare images"
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            link.click()
+        assert "output=compareImages" in page.url, page.url
+        assert page.locator("#view_heading").inner_text().strip() == "Compare images"
+    finally:
+        page.close()
+
+
+def test_favorite_images_page_is_named_as_in_the_footer(desktop):
+    """Row 19: the page was titled "AntWeb Curator's Favorite Images"; the footer and the header say "Favorite images"."""
+    page = _open_settled(desktop, "/favs.do")
+    try:
+        assert page.title().startswith("Favorite images"), page.title()
+        assert page.locator("h1").first.inner_text().strip() == "Favorite images"
+    finally:
+        page.close()
