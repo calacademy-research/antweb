@@ -92,4 +92,33 @@ public class FieldValuesTest extends TestCase {
         assertEquals(54, any.get(0).count);
         assertEquals(4, any.get(1).count);
     }
+    /** 23 Dec 2026: every stored value is kept for the numbers (containsCount), and production has fields with
+     *  100,000 and more distinct values. They are kept compact (one string and one number for a value and family, no
+     *  map for each value) and bounded: at most ALL_MAX pairs and ALL_CHARS characters for a field, the most frequent
+     *  first; what is left out are the rarest values. */
+    public void testTheValuesKeptForTheNumbersAreBounded() {
+        List<FieldValues.Value> many = new ArrayList<>();
+        StringBuilder pad = new StringBuilder();
+        while (pad.length() < 90) pad.append('x');
+        for (int i = 0; i < 2000; i++) many.add(new FieldValues.Value(String.format("habitat %04d %s", i, pad).substring(0, 100), 5000 - i));
+        FieldValues.set("habitat", many, FieldValues.ALL_MAX, 50000);
+        assertEquals("50,000 characters: the 500 most frequent values of 100", 500, FieldValues.keptPairs("habitat"));
+        assertTrue(FieldValues.isCut("habitat"));
+        assertEquals(5000, FieldValues.containsCount("habitat", many.get(0).value, FieldValues.FORM_FAMILY));
+        assertEquals(4501, FieldValues.containsCount("habitat", many.get(499).value, FieldValues.FORM_FAMILY));
+        assertEquals("left out", 0, FieldValues.containsCount("habitat", many.get(1999).value, FieldValues.FORM_FAMILY));
+        FieldValues.set("habitat", many, 100, Long.MAX_VALUE);
+        assertEquals(100, FieldValues.keptPairs("habitat"));
+        assertTrue(FieldValues.isCut("habitat"));
+        assertTrue("no more than 56 bytes and its characters twice for a pair: " + FieldValues.heldBytes("habitat"),
+            FieldValues.heldBytes("habitat") <= 100 * (56L + 2 * 100));
+        FieldValues.set("habitat", many);
+        assertEquals(2000, FieldValues.keptPairs("habitat"));
+        assertFalse(FieldValues.isCut("habitat"));
+        assertEquals(FieldValues.SHOW, FieldValues.find("habitat", "habitat").size());
+        // the bounds of a field on the server: all four fields at their bounds hold less than 200 MB
+        assertEquals(300000, FieldValues.ALL_MAX);
+        assertEquals(16000000L, FieldValues.ALL_CHARS);
+        assertTrue(4 * (56L * FieldValues.ALL_MAX + 2 * FieldValues.ALL_CHARS) < 200L * 1024 * 1024);
+    }
 }
