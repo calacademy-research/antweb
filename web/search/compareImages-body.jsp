@@ -488,7 +488,9 @@
           : 'Every specimen of your list, in its order';
         b.addEventListener('click', function () {
           if (mine === shown) return;
-          var q = location.search.replace(ofList ? /([?&])one=[^&]*/g : /([?&])(one|page)=[^&]*/g, '$1').replace(/&&+/g, '&').replace(/\?&/, '?').replace(/[?&]$/, '');
+          // a new choice starts at the first page; a pasted list keeps its page (the choice is made within it)
+          var q = ofList ? location.search.replace(/([?&])one=[^&]*/g, '$1') : location.search.replace(/([?&])(one|page)=[^&]*/g, '$1');
+          q = q.replace(/&&+/g, '&').replace(/\?&/, '?').replace(/[?&]$/, '');
           q += (q ? '&' : '?') + 'one=' + (mine === 'one' ? '1' : '0');
           location.href = location.pathname + q + location.hash;
         });
