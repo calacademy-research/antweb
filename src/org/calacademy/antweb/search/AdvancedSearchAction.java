@@ -218,10 +218,29 @@ public class AdvancedSearchAction extends AntwebAction {
 		return new Formatter().capitalizeEachWord(field) + (negative ? " is none of " : " is one of ") + entries.size() + " codes (" + shown + ")";
 	}
 
+	/**
+	 * The classic form (search/advancedSearch-body.jsp) sends its empty choices with every search: genus=none and
+	 * subfamily=none (the first, blank option of each list; AdvancedSearch leaves them out of the query) and
+	 * redFlagOption=exclude (the default, what every search does). They are not criteria the person set, so neither
+	 * the Searched line nor the title says them (a tester, 23 Dec 2026: "Genus is None · Subfamily is None · ...
+	 * · Red flag is exclude"). The whole value is compared, whatever its case: a genus such as Nothomyrmecia is
+	 * said as ever. The other lists of the form (bioregion, caste, museum, uploaded by) have "" as their empty choice,
+	 * which was never said.
+	 */
+	public static boolean isEmptyChoice(String field, String value) {
+		if (value == null) return true;
+		String v = value.trim();
+		if (v.isEmpty()) return true;
+		if ("genus".equals(field) || "subfamily".equals(field)) return AdvancedSearch.isNoChoice(v);
+		if ("redFlagOption".equals(field)) return org.calacademy.antweb.home.SpecimenDb.FLAG_EXCLUDE.equalsIgnoreCase(v);
+		return false;
+	}
+
 	private void addToSearch(StringBuffer sb, String field, String value, String searchModifier) {
         //s_log.warn("addToSearch()");		
 	
 		Formatter format = new Formatter();
+		if (isEmptyChoice(field, value) && value != null && value.length() > 0) return;   // a choice of the form that sets nothing
 		if (value != null && value.length() > 0) {
 			if (line) {   // the line of a result view: plain labels; what every search has is not said
 				if ("family".equals(field) && "formicidae".equalsIgnoreCase(value.trim())) return;

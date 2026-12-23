@@ -233,10 +233,11 @@ theQuery += " from taxon left outer join specimen as sp on taxon.taxon_name = sp
                 --sufficientCriteria;  // if Formicidae is removed, one less criteria but bar is just as high
             }
 
-            if (subfamily != null && subfamily.length() > 0 && !"none".equals(subfamily)) {
+            // "none": the blank first option of the classic form's lists (isNoChoice), not a name
+            if (subfamily != null && subfamily.length() > 0 && !isNoChoice(subfamily)) {
                 where.add(getSearchString("sp.subfamily", subfamilySearchType, subfamily));
             }
-            if (genus != null && genus.length() > 0 && !"none".equals(genus)) {
+            if (genus != null && genus.length() > 0 && !isNoChoice(genus)) {
                 where.add(getSearchString("sp.genus", genusSearchType, genus));
             }
             if (species != null && species.length() > 0) {
@@ -1152,6 +1153,12 @@ add status to specimen
         this.familySearchType = familySearchType;
     }
         
+    /** The blank first option of the classic form's subfamily and genus lists is sent as "none": no choice, whatever
+     *  its case ("None" was searched as a name until 23 Dec 2026). Also AdvancedSearchAction.isEmptyChoice. */
+    public static boolean isNoChoice(String value) {
+        return value != null && "none".equalsIgnoreCase(value.trim());
+    }
+
     public String getSubfamily() {
         return subfamily;
     }

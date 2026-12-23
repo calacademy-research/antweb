@@ -2,6 +2,7 @@ package test.org.calacademy.antweb.search;
 
 import junit.framework.TestCase;
 
+import org.calacademy.antweb.search.AdvancedSearch;
 import org.calacademy.antweb.search.AdvancedSearchAction;
 import org.calacademy.antweb.search.AdvancedSearchResults;
 import org.calacademy.antweb.search.MapResultsAction;
