@@ -1051,6 +1051,11 @@ public final class CompareImages {
             data.put("speciesPoints", speciesPoints);
             addReport(data, rows);
         }
+        // the names of the views, from the one place that has them (ImageShots): the page writes "field", not "view f"
+        Map<String, String> viewNames = new LinkedHashMap<>();
+        for (char shot : org.calacademy.antweb.ImageShots.ORDER.toCharArray())
+            viewNames.put(String.valueOf(shot), org.calacademy.antweb.ImageShots.name(String.valueOf(shot)).toLowerCase(Locale.ROOT));
+        data.put("viewNames", viewNames);
         if (searchSpecimens >= 0) data.put("searchSpecimens", searchSpecimens);
         if (countLine() != null) data.put("countLine", countLine());
         if (countLines() != null) data.put("countLines", countLines());

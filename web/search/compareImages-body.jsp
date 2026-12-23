@@ -437,13 +437,15 @@
     var showLabel = extra === 'l';
     // other views any specimen of the list has (ventral, and any other shot type), after head, profile, dorsal; the
     // label last, on request. Every shot is shown, as in the old comparison this replaces (Brian Fisher 18 Dec).
-    var OTHER_NAMES = { v: 'ventral' };
+    // their names come with the page's data (CompareImages.toJson viewNames, from ImageShots; 23 Dec 2026: a field
+    // image was "view f"); a letter AntWeb has no name for is "other view"
+    var OTHER_NAMES = data.viewNames || {};
     var others = [];
     rows.forEach(function (r) { Object.keys(r.shots).forEach(function (k) {
       if ('hpdl'.indexOf(k) < 0 && others.indexOf(k) < 0) others.push(k);
     }); });
     others.sort();
-    var BASE = VIEWS3.concat(others.map(function (k) { return [k, OTHER_NAMES[k] || ('view ' + k)]; }));
+    var BASE = VIEWS3.concat(others.map(function (k) { return [k, OTHER_NAMES[k] || 'other view']; }));
     function setViews() { SH = showLabel ? BASE.concat([['l', 'label']]) : BASE; }
     setViews();
     var box = document.getElementById('compare_images');
