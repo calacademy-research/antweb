@@ -2083,6 +2083,7 @@ jobs:
               /t/org/calacademy/antweb/home/ParentRowsDbTest.java \
               /t/org/calacademy/antweb/home/ListRemovalDbTest.java \
               /t/org/calacademy/antweb/home/PlaceViewTotalDbTest.java \
+              /t/org/calacademy/antweb/home/PlaceUnresolvedNamesDbTest.java \
               /t/org/calacademy/antweb/home/ApiKeyDbTest.java \
               /t/org/calacademy/antweb/home/ImagingProgressDbTest.java \
               /t/org/calacademy/antweb/util/OnePlaceJobDbTest.java \
@@ -2109,6 +2110,14 @@ jobs:
               grep -v "LogMgr" /tmp/out.txt | tail -3
               grep -qE "^OK \($n tests?\)" /tmp/out.txt || { cat /tmp/out.txt; echo "::error::$cls"; exit 1; }
             done
+            # PlaceUnresolvedNamesDbTest (2026-12-23, Brian Fisher 15:10, part B; after the others: it adds columns to the
+            # tables of the fixture): on the lists of a place the names AntCat calls unidentifiable or does not know are said apart
+            # from the specimens identified only to genus (the header of Not curated, the lines under a species list);
+            # the header of All specimen names counts species only and its parts add up to the rows; a cricket stored
+            # as unrecognized is on no list; a genus known in a place only from an unidentifiable name is out of Genera
+            # and of the Valid and Curated lists and under All specimen names.
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.home.PlaceUnresolvedNamesDbTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; echo "::error::home.PlaceUnresolvedNamesDbTest"; exit 1; }
+            grep -qE "^OK \(4 tests\)" /tmp/out.txt || { cat /tmp/out.txt; echo "::error::home.PlaceUnresolvedNamesDbTest"; exit 1; }
           '
           docker rm -f mysql
 
@@ -2446,6 +2455,25 @@ jobs:
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.PlaceTaxonNotesTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (16 tests)" /tmp/out.txt
+          '
+
+      - name: Java unit tests of the names of a place's lists that are not species (PlaceNameGroupsTest, 2026-12-23)
+        # Brian Fisher, 23 Dec 2026 (15:10), part B: what a row of a species list is (species, identified only to
+        # genus, only to subfamily or family, unidentifiable or unrecognized); the header of All specimen names
+        # ("120 species · 14 names identified only to genus · 2 unidentifiable or unrecognized names", parts left out
+        # when none, mixed ranks "identified to genus or higher"); the header of Not curated and the two lines under
+        # a species list say unidentifiable and unrecognized names apart from "identified only to genus".
+        run: |
+          docker run --rm --entrypoint sh -v "$PWD/test:/t:ro" antweb/antweb:dev -c '
+            set -e
+            C=/usr/local/antweb/WEB-INF/classes
+            test -f $C/org/calacademy/antweb/home/PlaceNameGroups.class
+            CP="$C:/usr/local/antweb/WEB-INF/lib/*:/usr/local/tomcat/lib/*:/t/lib/junit-4.12.jar"
+            mkdir -p /tmp/tc
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/home/PlaceNameGroupsTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.home.PlaceNameGroupsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (6 tests)" /tmp/out.txt
           '
 
       - name: Page decisions of 2026-10-27 (upload lists, curator emails, museum Recalculate, legacy images, Native, search order, help text, field guide caste, bot blocking, menu label, no Universal Analytics) (tests/unit/test_decided_pages.py)
