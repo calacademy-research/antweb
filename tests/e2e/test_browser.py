@@ -3628,8 +3628,17 @@ def test_feedback_pill_on_taxon_and_specimen_pages(desktop, name):
         column = page.locator("#page_contents").bounding_box()
         assert abs(h1["x"] - column["x"]) < 3, f"{path}: the title moved from the left edge"
         assert tab_box["x"] >= h1["x"] + h1["width"] - 1 and abs(tab_box["y"] - h1["y"]) < h1["height"], f"{path}: the tabs left the title's row"
-        assert box["x"] >= tab_box["x"] + tab_box["width"], f"{path}: the pill is not right of the tabs"
-        assert box["y"] < h1["y"] + h1["height"] and box["y"] + box["height"] > h1["y"], f"{path}: the pill is not on the heading row"
+        # On the heading row, right of the tabs, when the title, the tabs and the pill fit the column. A specimen's
+        # title is long ("Specimen: CASENT0103190 Polyrhachis amana" was 782 of 976 px on staging, 23 Dec 2026, the
+        # tabs 178): then the pill wraps under the row, as on a narrow screen, still at the column's right end.
+        fits = h1["width"] + tab_box["width"] + box["width"] + 12 <= column["width"]
+        on_row = box["y"] < h1["y"] + h1["height"] and box["y"] + box["height"] > h1["y"]
+        if fits:
+            assert box["x"] >= tab_box["x"] + tab_box["width"], f"{path}: the pill is not right of the tabs"
+            assert on_row, f"{path}: the pill is not on the heading row though there is room"
+        else:
+            assert not on_row and box["y"] < h1["y"] + h1["height"] + box["height"] + 8, f"{path}: the pill is not just under the heading row: {box}"
+            assert abs(box["x"] + box["width"] - (column["x"] + column["width"])) < 3, f"{path}: the wrapped pill is not at the right end"
         assert box["x"] + box["width"] <= column["x"] + column["width"] + 1
         assert box["height"] <= 32, f"{path}: the pill is {box['height']} px high"
         # it opens the dialog, with what the page showed (never the query), and Cancel closes it
