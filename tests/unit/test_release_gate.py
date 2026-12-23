@@ -576,6 +576,453 @@ def test_the_workflow_starts_only_on_events_that_start_it():
     assert "github.event.workflow_run.head_repository.full_name == github.repository" in job, job
 
 
+# ---- the three classes (Brian Fisher's merge rule, 2026-12-23): checks 12 to 14 and what check 2 asks for ----
+
+SRC = "src/org/calacademy/antweb/"
+
+
+def _cls(*files, content=None):
+    return gate.pr_class(list(files), (lambda path: (content or {}).get(path)))[0]
+
+
+def test_class_3_rules_one_per_rule():
+    for f in ["db/upgrade/9.6.0/2026-12-01.sql", "db/upgrade/8.85/notes.txt", "db/lookup/countries.csv", "tools/imagepick/candidates.sql",
+              SRC + "upload/SpecimenUpload.java", SRC + "home/SpecimenUploadDb.java", SRC + "imageUploader/ImageUploaderAction.java",
+              "src/imageUploader/processImages.pl", SRC + "util/UploadMgr.java",
+              SRC + "curate/geolocale/EditGeolocaleAction.java", SRC + "curate/login/SaveLoginAction.java",
+              SRC + "LoginAction.java", SRC + "util/LoginMgr.java", SRC + "ForgotPasswordAction.java", SRC + "util/PasswordHash.java",
+              SRC + "CuratorAction.java", SRC + "util/ApiKeyMgr.java", SRC + "home/RememberTokenDb.java", SRC + "util/Csrf.java",
+              SRC + "util/Turnstile.java", SRC + "util/SecurityHeaders.java", SRC + "util/PermissionCheck.java",
+              SRC + "util/SpeciesListAccess.java", SRC + "util/SessionRequestFilter.java", SRC + "EditSessionAction.java",
+              SRC + "util/RememberMeFilter.java",
+              "WEB-INF/struts-config.xml", "WEB-INF/struts-configDbAnt.xml", "WEB-INF/web.xml",
+              "docker/antweb/Dockerfile", "docker/caddy/Caddyfile.staging", "docker/mysql/mysql.cnf", "docker/antweb/crontab.txt",
+              "docker-compose.yml", "docker-compose.prod.yml", "tools/imagepick/Dockerfile", ".dockerignore",
+              ".github/workflows/deploy.yaml", ".github/workflows/deploy-staging.yaml", ".github/scripts/deploy.sh", ".github/known_hosts",
+              "bin/reboot_checker.sh", "bin/db-daily-dump.sh", "etc/AppResProdDocker.properties",
+              "tools/place/antweb-place-daily.cron", "tools/staging/staging-refresh.cron",
+              "api/v3.1/api_keys.py", "api/v3.1/load_measurements.py", "api/v3.1/deploy.sh",
+              "tools/place/place_fix.py", "tools/data/indet_form.py", "tools/staging/scrub.sql", "tools/api/create-test-key.py",
+              "tools/imagepick/image_score_nightly.py"]:
+        assert gate.file_class(f)[0] == 3, f
+        assert _cls(f) == 3, f
+
+
+def test_class_2_rules_one_per_rule():
+    for f in gate.NIGHTLY_PATHS:
+        sample = f.replace("*", "X")
+        if "/upload/" in f or "struts-config" in f:
+            assert gate.file_class(sample)[0] == 3, f   # upload code and the struts files: the higher class
+        else:
+            assert gate.file_class(sample)[0] == 2, f
+    for f in [SRC + "util/UtilDataAction.java", SRC + "util/Scheduler.java", SRC + "ListView.java",
+              SRC + "search/AdvancedSearch.java", SRC + "search/SearchAction.java", SRC + "util/CountReport.java",
+              SRC + "Map.java", SRC + "BigMapAction.java", "web/maps/sdk/drawMap.js", "web/maps/map.jsp",
+              "api/v3.1/api.py", "api/v3.1/api_v4.py", SRC + "Taxon.java", SRC + "util/AntwebUtil.java", "src/sh/x.sh",
+              "WEB-INF/lib/struts-core.jar", "WEB-INF/classes/ApplicationResources.properties", "META-INF/MANIFEST.MF", "build.xml",
+              "tools/release/gate.py", "tools/release/test_first.py", "tools/eyetest/shoot.py", "tools/ci/jsp_to_compile.py",
+              ".github/workflows/e2e.yaml", ".github/workflows/release-gate.yaml", ".github/workflows/tests.yaml",
+              ".github/scripts/claude_review.py"]:
+        assert gate.file_class(f)[0] == 2, f
+        assert _cls(f) == 2, f
+
+
+def test_class_1_rules_one_per_rule():
+    for f in ["web/taxonPage-body.jsp", "web/common/antweb.css", "web/common/smartBox.js", "web/image/logo.png",
+              "web/curate/curate-body.jsp", "web/documentation/releaseNum.jsp", "web/web/data/x.pdf",
+              "docs/runbook.md", "docs/flows/upload.md", "doc/cron.txt", "tests/unit/test_release_gate.py",
+              "tests/e2e/test_browser.py", "tests/e2e/areas.toml", "tests/smoke/prod_smoke.py",
+              "test/org/calacademy/antweb/FooTest.java", "release-notes/9.6.0.md", "README.md", "CHANGELOG.md",
+              "tools/release/README.md", "tools/imagepick/README.md", ".version", ".gitignore"]:
+        assert gate.file_class(f)[0] == 1, f
+        assert _cls(f) == 1, f
+
+
+def test_every_file_of_the_repository_has_a_rule():
+    """A file no rule matches makes its PR class 3: the table is kept complete for the tree as it is."""
+    out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True)
+    if out.returncode != 0:
+        return   # not a git checkout
+    unknown = [f for f in out.stdout.split("\0") if f and gate.file_class(f)[1] is None]
+    assert unknown == [], unknown[:20]
+
+
+def test_the_highest_class_of_a_mixed_list_wins_and_its_files_are_named():
+    jsp, css, search, mapjs, struts = ("web/taxonPage-body.jsp", "web/common/antweb.css", SRC + "search/AdvancedSearch.java",
+                                       "web/maps/sdk/drawMap.js", "WEB-INF/struts-config.xml")
+    assert gate.pr_class([jsp, css]) == (1, [jsp, css], [])
+    cls, deciding, notes = gate.pr_class([jsp, search, css, mapjs, "tests/unit/test_x.py"])
+    assert (cls, deciding, notes) == (2, [search, mapjs], [])
+    line = gate.class_line(cls, deciding, notes)
+    assert line == f"Class 2 (RESULTS): {search}, {mapjs}", line
+    cls, deciding, notes = gate.pr_class([jsp, search, struts, "docs/runbook.md"])
+    assert (cls, deciding, notes) == (3, [struts], [])
+    assert gate.class_line(cls, deciding, notes) == "Class 3 (DATA): WEB-INF/struts-config.xml"
+    assert gate.class_line(1, [jsp], []) == f"Class 1 (DISPLAY): {jsp}"
+    many = [f"web/p{i}.jsp" for i in range(9)]
+    assert gate.class_line(1, many, []).endswith("web/p5.jsp and 3 more")
+
+
+def test_an_unknown_kind_of_file_is_the_higher_class_and_the_line_says_why():
+    cls, deciding, notes = gate.pr_class(["web/taxonPage-body.jsp", "newthing/data.bin"])
+    assert cls == 3 and deciding == ["newthing/data.bin"]
+    assert notes == ["newthing/data.bin: no rule for this kind of file, so the higher class"]
+    line = gate.class_line(cls, deciding, notes)
+    assert line.startswith("Class 3 (DATA): newthing/data.bin") and "no rule for this kind of file" in line, line
+    assert gate.pr_class(["Makefile"])[0] == 3
+
+
+def test_sql_write_detection():
+    writes = ['String dml = "insert into specimen (code) values (?)";',
+              'stmt.executeUpdate(dml);',
+              '"INSERT IGNORE INTO geolocale_taxon (geolocale_id) values (" + id + ")"',
+              'String q = "update taxon set status = \'valid\' where taxon_name = ?";',
+              '"update " + table + " set image_count = " + n',
+              '"update specimen s " +\n  " set s.country = ? where code = ?"',
+              '"delete from proj_taxon where project_name = \'" + name + "\'"',
+              "DELETE s FROM specimen s JOIN x ON s.code = x.code",
+              "replace into object_map (name) values (?)",
+              "ALTER TABLE specimen ADD COLUMN adm2 varchar(64)",
+              "create table if not exists image_score (id int)", "CREATE UNIQUE INDEX i ON t (a)",
+              "drop table if exists tmp_counts", "truncate table statistics", "rename table a to b"]
+    for sample in writes:
+        assert gate.sql_writes(sample), sample
+    reads = ['String q = "select count(*) from specimen where country = ?";',
+             "ResultSet rset = stmt.executeQuery(query);",
+             "// the page shows when the last update of the list ran",
+             'String updated = rset.getString("last_updated"); int created = 0;',
+             "select s.code, s.created from specimen s where s.deleted = 0 order by s.updated",
+             "/* update the caches, then set the flag */ cache.setFlag(true);",
+             "list.insert(0, x); map.delete(key); table.drop()", "", None]
+    for sample in reads:
+        assert not gate.sql_writes(sample), sample
+
+
+def test_a_db_class_is_class_3_only_with_sql_writes_at_the_head():
+    db = SRC + "home/SearchDb.java"
+    assert gate.file_class(db)[0] == 2
+    read_only = 'String q = "select code from specimen where genus = ?"; stmt.executeQuery(q);'
+    assert gate.pr_class([db], lambda p: read_only) == (2, [db], [])
+    cls, deciding, notes = gate.pr_class(["web/x.jsp", db], lambda p: 'String q = "delete from specimen where code = ?";')
+    assert (cls, deciding, notes) == (3, [db], [db + ": has SQL write statements"])
+    # removed, or GitHub did not answer: the higher class, and the line says why
+    cls, deciding, notes = gate.pr_class([db], lambda p: None)
+    assert cls == 3 and "could not be read" in notes[0]
+    assert gate.pr_class([db])[0] == 3
+    # only *Db.java files are read, and none once a file is class 3 by its path
+    asked = []
+    gate.pr_class([SRC + "Taxon.java", "web/x.jsp", "api/v3.1/api.py"], lambda p: asked.append(p) or "")
+    gate.pr_class([db, "WEB-INF/web.xml"], lambda p: asked.append(p) or "")
+    assert asked == [], asked
+    # a daily-update count class with writes is class 3 too (the highest class wins), and still nightly code (check 4)
+    count = SRC + "home/TaxonCountDb.java"
+    assert gate.pr_class([count], lambda p: "update taxon set specimen_count = 0")[0] == 3
+    assert gate.pr_class([count], lambda p: "select 1")[0] == 2 and gate.nightly_files([count]) == [count]
+
+
+FEEDBACK_STATUS_SQL = """-- Managing the Feedback answers (Brian Fisher, 2026-12-23): each answer has a status.
+--   feedback   new columns
+-- Undo: alter table feedback drop key status, drop column status, drop column status_note, drop column status_by,
+--       drop column status_at;
+
+ALTER TABLE feedback
+  ADD COLUMN status varchar(10) NOT NULL DEFAULT 'new',
+  ADD COLUMN status_note varchar(500) NOT NULL DEFAULT '',
+  ADD COLUMN status_by int NOT NULL DEFAULT 0,
+  ADD COLUMN status_at datetime NULL,
+  ADD KEY status (status);
+"""
+FEEDBACK_TABLE_SQL = """-- the Feedback button's answers; delete from specimen is only named in this comment
+CREATE TABLE IF NOT EXISTS feedback (
+  id int NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  created datetime NOT NULL,
+  verdict varchar(3) NOT NULL,
+  comment varchar(2000) NOT NULL DEFAULT 'update taxon; drop it',
+  page varchar(300) NOT NULL,
+  login_id int NOT NULL DEFAULT 0,
+  KEY (created)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+"""
+
+
+def test_an_upgrade_that_only_adds_new_empty_columns_or_tables_is_class_2():
+    """Brian Fisher, 2026-12-23 07:40: adding new empty columns or tables that hold no specimen, taxon, image or place
+    records (such as feedback) is class 2, not class 3."""
+    for sql in (FEEDBACK_STATUS_SQL, FEEDBACK_TABLE_SQL, FEEDBACK_TABLE_SQL + FEEDBACK_STATUS_SQL,
+                "alter table feedback add status_seen tinyint not null default 0;",
+                "ALTER TABLE `feedback` ADD INDEX page_idx (page), ADD UNIQUE KEY one (id, page)",
+                "create table api_rate (minute int not null, calls int not null, primary key (minute));\n"
+                "alter table ant.long_request add column note varchar(100) null;"):
+        cls, why = gate.upgrade_class(sql)
+        assert cls == 2 and "only adds new empty tables or columns" in why, (sql[:50], why)
+    assert "(feedback)" in gate.upgrade_class(FEEDBACK_STATUS_SQL)[1]
+    f = "db/upgrade/9.6.0/2026-12-23-feedback-status.sql"
+    cls, deciding, notes = gate.pr_class(["web/feedback-body.jsp", f], lambda p: FEEDBACK_STATUS_SQL)
+    assert (cls, deciding) == (2, [f]) and notes[0].startswith(f + ": only adds new empty tables or columns"), notes
+    assert "Class 2 (RESULTS): " + f in gate.class_line(cls, deciding, notes)
+    # only *.sql files of db/upgrade are read this way
+    assert gate.pr_class(["db/upgrade/9.6.0/notes.txt"], lambda p: FEEDBACK_STATUS_SQL)[0] == 3
+    assert gate.pr_class(["tools/staging/scrub.sql"], lambda p: FEEDBACK_STATUS_SQL)[0] == 3
+
+
+def test_an_upgrade_that_changes_removes_or_touches_records_stays_class_3():
+    three = {
+        "alter table feedback drop column status": "changes or removes",
+        "ALTER TABLE feedback ADD COLUMN a int, DROP KEY status": "changes or removes",
+        "alter table feedback modify column status varchar(20) not null": "changes or removes",
+        "alter table feedback change status state varchar(10)": "changes or removes",
+        "alter table feedback rename to feedback_old": "changes or removes",
+        "alter table feedback rename column status to state": "changes or removes",
+        "alter table feedback add constraint fk foreign key (login_id) references login (id)": "changes or removes",
+        "alter table feedback add primary key (id)": "changes or removes",
+        "alter table feedback engine = MyISAM": "changes or removes",
+        "drop table feedback": "not only new",
+        "drop table if exists feedback; " + FEEDBACK_TABLE_SQL: "not only new",
+        "rename table feedback to feedback_old": "not only new",
+        "truncate table feedback": "not only new",
+        "update feedback set status = 'done'": "not only new",
+        FEEDBACK_STATUS_SQL + "update feedback set status = 'done' where id < 10;": "not only new",
+        "delete from feedback where id = 3": "not only new",
+        "insert into feedback (id) values (1)": "not only new",
+        "insert into specimen (code) values ('x')": "not only new",
+        "create index feedback_page on feedback (page)": "not only new",
+        "create table feedback_copy as select * from feedback": "not only new",
+        "create table feedback_copy (id int) select id from feedback": "filled from a select",
+        "create table feedback_copy like feedback": "not only new",
+        "grant all on ant.* to someone": "not only new",
+        # a statement on a table that holds records, or with a foreign key to one
+        "ALTER TABLE specimen ADD COLUMN adm2 varchar(64) NULL": "holds records (specimen)",
+        "alter table `taxon` add key status_idx (status)": "holds records",
+        "alter table ant.geolocale add column note varchar(10)": "holds records",
+        "alter table image add column score double null": "holds records (image)",
+        "alter table login add column last_seen datetime null": "holds records (login)",
+        "create table image_score (image_id int not null primary key)": "holds records (image_score)",
+        "create table specimen_backup_20261223 (code varchar(64))": "holds records",
+        "create table place_note (id int)": "holds records",
+        "create table note (id int, code varchar(64), foreign key (code) references specimen (code))": "foreign key",
+        "": "no SQL statement",
+        "-- nothing but a comment\n": "no SQL statement",
+        "call some_procedure()": "not only new",
+    }
+    for sql, why in three.items():
+        cls, text = gate.upgrade_class(sql)
+        assert cls == 3 and why in text, (sql[:60], text)
+    cls, text = gate.upgrade_class(None)
+    assert cls == 3 and "could not be read" in text
+    f = "db/upgrade/9.6.0/2026-12-23-specimen-adm2.sql"
+    cls, deciding, notes = gate.pr_class(["web/x.jsp", f], lambda p: "ALTER TABLE specimen ADD COLUMN adm2 varchar(64);")
+    assert (cls, deciding) == (3, [f]) and "holds records (specimen)" in notes[0], notes
+    assert "holds records (specimen)" in gate.class_line(cls, deciding, notes)
+    assert gate.pr_class([f])[0] == 3 and "could not be read" in gate.pr_class([f])[2][0]
+    for name in ("specimen", "taxon", "image", "geolocale", "proj_taxon", "museum", "bioregion_taxon", "login", "upload_line",
+                 "description_edit", "`ant`.`specimen`", "adm1", "country", "favorite_images", "dwc_specimen"):
+        assert gate.record_table(name), name
+    for name in ("feedback", "api_rate", "long_request", "server", "admin_alerts", "daily_update_step", "background_job"):
+        assert not gate.record_table(name), name
+
+
+def test_check_12_declared_class_lower_equal_higher_missing():
+    assert gate.declared_class("Fixes the header.\n\nClass: 1, because only CSS changes\nRollback: revert") == 1
+    assert gate.declared_class("**Class:** 2, because the search changes") == 2
+    assert gate.declared_class("- Class: 3 (db/upgrade)\r\n") == 3
+    assert gate.declared_class("class:2") == 2
+    for body in (None, "", "Rollback: revert the merge", "First class: work", "Class: display", "Class: 4, because",
+                 "Class: 1, 2 or 3, because ..."):   # the last is the unfilled template
+        assert gate.declared_class(body) is None, body
+    ok, text = gate.class_check(2, 1)
+    assert not ok and "class 1" in text and "class 2" in text and "lower" in text, text
+    assert not gate.class_check(3, 2)[0] and not gate.class_check(3, 1)[0]
+    for computed, declared in ((1, 1), (2, 2), (3, 3), (1, 2), (1, 3), (2, 3)):
+        assert gate.class_check(computed, declared)[0], (computed, declared)
+    assert "class 3 applies" in gate.class_check(1, 3)[1]
+    ok, text = gate.class_check(2, None)
+    assert not ok and "no 'Class:" in text and "class 2" in text, text
+
+
+def test_check_13_agreed_by_brian_line():
+    assert gate.agreed_by_brian("Class: 1\nAgreed by Brian: 2026-12-23, \"yes, go ahead\"\n") == '2026-12-23, "yes, go ahead"'
+    assert gate.agreed_by_brian("**Agreed by Brian:** 23 Dec, approved") == "23 Dec, approved"
+    for body in (None, "", "Class: 1\nRollback: revert", "Agreed by Brian:", "Agreed by Brian:   \nmore text",
+                 "Agreed by Brian: <date>, <his words>", "Not yet agreed by Brian: no", "Agreed: yes"):
+        assert gate.agreed_by_brian(body) is None, body
+
+
+def test_check_14_class_3_needs_brians_yes():
+    body = "Class: 3, because db/upgrade\nAgreed by Brian: 2026-12-23, yes\nRollback: restore the dated table"
+    assert gate.brians_yes(body) is None
+    ok, text = gate.yes_check(3, gate.brians_yes(body))
+    assert not ok and "what changes" in text and "how many records" in text and "how to undo" in text, text
+    assert "Brian's yes:" in text
+    with_yes = body + "\nBrian's yes: 2026-12-23, \"yes, drop the 41 rows\""
+    words = gate.brians_yes(with_yes)
+    assert words == '2026-12-23, "yes, drop the 41 rows"'
+    assert gate.yes_check(3, words) == (True, "Brian's yes: " + words)
+    assert gate.brians_yes(body.replace("Rollback", "Brian\u2019s yes: 23 Dec, yes\nRollback")) == "23 Dec, yes"
+    assert gate.brians_yes(body + "\nBrian's yes:") is None
+    assert gate.brians_yes(body + "\nBrian's yes: <date>, <his words>") is None
+    # a comment counts only from a member or collaborator
+    comment = lambda who: [{"author_association": who, "body": "Brian's yes: 2026-12-23, go"}]
+    assert gate.brians_yes(body, comment("MEMBER")) == "2026-12-23, go"
+    assert gate.brians_yes(body, comment("NONE")) is None and gate.brians_yes(body, comment("CONTRIBUTOR")) is None
+    # classes 1 and 2 do not need it
+    assert gate.yes_check(1, None)[0] and gate.yes_check(2, None)[0]
+
+
+def test_class_1_takes_a_quick_staged_run_class_2_and_3_refuse_it():
+    quick = [{"title": "e2e timing", "message": "quick run: 6.1 min wall clock; tests' own time 14.0 min"}]
+    full = [{"title": "e2e timing", "message": "full run: 21.3 min wall clock"}]
+    assert gate.run_kind(quick) == "quick" and gate.run_kind(full) == "full"
+    assert gate.run_kind([{"title": "e2e timing", "message": "6.1 min wall clock"}]) is None and gate.run_kind([]) is None
+    pr_run = {"id": 1, "event": "pull_request", "conclusion": "success"}
+    files = ["web/taxonPage-body.jsp", "web/common/antweb.css"]
+    assert gate.e2e_run_accepted(1, files, pr_run, quick)
+    assert not gate.e2e_run_accepted(2, files, pr_run, quick)
+    assert not gate.e2e_run_accepted(3, files, pr_run, quick)
+    for cls in (1, 2, 3):   # the full run counts for every class, as before
+        assert gate.e2e_run_accepted(cls, files, pr_run, full)
+        assert gate.e2e_run_accepted(cls, files, {"id": 2, "event": "workflow_dispatch"}, full)
+    # a quick run started by hand (the API does not say which site or changes), a run that says neither quick nor full
+    assert not gate.e2e_run_accepted(1, files, {"id": 3, "event": "workflow_dispatch"}, quick)
+    assert not gate.e2e_run_accepted(1, files, pr_run, [])
+    # a class 1 PR that changes how the quick run chooses its tests needs the full run
+    for f in ("tests/e2e/areas.toml", "tests/e2e/select_tests.py", "tests/e2e/areas.py", "tests/e2e/conftest.py"):
+        assert gate.file_class(f)[0] == 1
+        assert not gate.e2e_run_accepted(1, files + [f], pr_run, quick), f
+        assert gate.e2e_run_accepted(1, files + [f], pr_run, full), f
+
+
+def test_class_1_quick_run_counts_only_while_staged():
+    """The quick run of a push starts before the head is staged: it counts once it is started again after staging
+    (the run keeps created_at; run_started_at is the latest attempt's start)."""
+    head_tree = "T1"
+    tree = {"s1": "T1"}.get
+    staging = [{"head_sha": "s1", "status": "completed", "conclusion": "success",
+                "created_at": "2026-12-23T18:00:00Z", "updated_at": "2026-12-23T18:06:00Z"}]
+    run = {"created_at": "2026-12-23T17:50:00Z", "run_started_at": "2026-12-23T17:50:05Z", "updated_at": "2026-12-23T17:58:00Z"}
+    assert not gate.e2e_while_staged(gate.latest_start(run), run["updated_at"], staging, tree, head_tree)
+    again = dict(run, run_started_at="2026-12-23T18:10:00Z", updated_at="2026-12-23T18:17:00Z")
+    assert gate.latest_start(again) == "2026-12-23T18:10:00Z"
+    assert gate.e2e_while_staged(gate.latest_start(again), again["updated_at"], staging, tree, head_tree)
+    assert gate.latest_start({"created_at": "2026-12-23T17:50:00Z"}) == "2026-12-23T17:50:00Z"
+
+    # class1_e2e_run: the newest run that can be taken AND ran while staged; runs that cannot be taken are passed over
+    quick = [{"title": "e2e timing", "message": "quick run: 6 min"}]
+    full = [{"title": "e2e timing", "message": "full run: 21 min"}]
+    runs = [dict(id=1, event="pull_request", status="completed", conclusion="success", created_at="1", notes=quick),
+            dict(id=2, event="pull_request", status="completed", conclusion="success", created_at="2", notes=full),
+            dict(id=3, event="workflow_dispatch", status="completed", conclusion="success", created_at="3", notes=quick),
+            dict(id=4, event="pull_request", status="completed", conclusion="cancelled", created_at="4", notes=quick),
+            dict(id=5, event="pull_request", status="in_progress", conclusion=None, created_at="5", notes=[])]
+    saved = gate.runs_for, gate.annotations_of
+    gate.runs_for = lambda sha, name: list(runs)
+    gate.annotations_of = lambda run_id: next(r for r in runs if r["id"] == run_id)["notes"]
+    try:
+        files = ["web/x.jsp"]
+        run, notes, kind, state = gate.class1_e2e_run("h", files, lambda r, start: r["id"] == 1)
+        assert (run["id"], kind, state) == (1, "quick", "staged")
+        run, notes, kind, state = gate.class1_e2e_run("h", files, lambda r, start: True)
+        assert (run["id"], kind, state) == (2, "full", "staged")     # 3 by hand, 4 cancelled, 5 not finished
+        assert gate.class1_e2e_run("h", files, lambda r, start: False) == (None, [], None, "not staged")
+        assert gate.class1_e2e_run("h", files, lambda r, start: r["id"] == 3) == (None, [], None, "not staged")
+        runs[:] = runs[2:]
+        assert gate.class1_e2e_run("h", files, lambda r, start: True) == (None, [], None, "none")
+    finally:
+        gate.runs_for, gate.annotations_of = saved
+
+
+def test_the_gate_prints_the_class_and_the_new_checks():
+    """main() with GitHub replaced: the class line, checks 12 to 14, and GATE OPEN only when every check passes."""
+    import contextlib
+    import io
+
+    def run_gate(body, files, e2e_note, sql="select 1"):
+        head = "a" * 40
+        e2e = dict(id=7, name="End-to-end tests", event="pull_request", status="completed", conclusion="success",
+                   created_at="2026-12-23T18:10:00Z", run_started_at="2026-12-23T18:10:00Z", updated_at="2026-12-23T18:20:00Z")
+        okrun = lambda name: dict(id=8, name=name, event="pull_request", status="completed", conclusion="success",
+                                  created_at="2026-12-23T18:00:00Z", path=gate.test_first.CHECK_FILES[1])
+        review = {"body": gate.REVIEW_MARKER + "\n### Claude review\nNo blocking issues. Automatic review of " + head[:7],
+                  "user": {"login": gate.REVIEW_BOT}}
+
+        def gh(path):
+            if "/pulls/" in path:
+                return {"title": "t", "body": body, "head": {"sha": head}, "user": {"login": "bpescador"}}
+            if "deploy-staging.yaml" in path:
+                return {"workflow_runs": [dict(head_sha=head, status="completed", conclusion="success",
+                                               created_at="2026-12-23T18:00:00Z", updated_at="2026-12-23T18:05:00Z")]}
+            raise AssertionError(path)
+
+        def gh_all(path, key=None):
+            if "/files" in path:
+                return [{"filename": f, "status": "modified", "patch": ""} for f in files]
+            if "/comments" in path:
+                return [review]
+            raise AssertionError(path)
+        names = ("gh", "gh_all", "runs_for", "annotations_of", "tree_of", "raw_file", "fetch_daily_update", "read_known_failures", "window_closed")
+        saved = {n: getattr(gate, n) for n in names}
+        gate.gh, gate.gh_all = gh, gh_all
+        gate.runs_for = lambda sha, name: [e2e] if name == "End-to-end tests" else [okrun(name)]
+        gate.annotations_of = lambda run_id: [{"title": "e2e timing", "message": e2e_note}]
+        gate.tree_of = lambda sha: "T"
+        gate.raw_file = lambda path, ref: sql
+        gate.fetch_daily_update = lambda: (200, {}, json.dumps({"runs": [{"started": "2026-12-22T05:00:00", "ended": "2026-12-22T06:00:00", "state": "ok"}]}))
+        gate.read_known_failures = lambda: []
+        gate.window_closed = lambda now: False
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out):
+                code = gate.main(["517"])
+        finally:
+            for n, v in saved.items():
+                setattr(gate, n, v)
+        return code, out.getvalue()
+
+    lines = "Rollback: revert the merge\nAgreed by Brian: 2026-12-23, \"yes\"\n"
+    display = ["web/taxonPage-body.jsp", "tests/unit/test_x.py"]
+    search = display + [SRC + "search/AdvancedSearch.java"]
+
+    code, out = run_gate(lines + "Class: 1, because only the page changes", display, "quick run: 6 min")
+    assert "Class 1 (DISPLAY): web/taxonPage-body.jsp, tests/unit/test_x.py" in out, out
+    assert "2 staging   PASS  class 1: quick e2e success" in out, out
+    assert "12 class     PASS" in out and "13 agreed    PASS" in out and "14 yes       PASS" in out, out
+    assert code == 0 and out.rstrip().endswith("GATE OPEN"), out
+
+    # class 2 with the same quick run: check 2 stays closed, as before
+    code, out = run_gate(lines + "Class: 2, because the search changes", search, "quick run: 6 min")
+    assert "Class 2 (RESULTS): " + SRC + "search/AdvancedSearch.java" in out, out
+    assert "2 staging   FAIL  no finished full e2e run for the head" in out and code == 1 and "GATE CLOSED" in out, out
+    code, out = run_gate(lines + "Class: 2, because the search changes", search, "full run: 21 min")
+    assert code == 0 and "2 staging   PASS  full e2e success" in out, out
+
+    # a lower declared class, a missing Class line, a missing Agreed line: closed
+    code, out = run_gate(lines + "Class: 1, because", search, "full run: 21 min")
+    assert code == 1 and "12 class     FAIL" in out and "lower" in out, out
+    code, out = run_gate(lines, display, "full run: 21 min")
+    assert code == 1 and "12 class     FAIL  no 'Class:" in out, out
+    code, out = run_gate("Rollback: revert\nClass: 1, because", display, "full run: 21 min")
+    assert code == 1 and "13 agreed    FAIL" in out and "12 class     PASS" in out, out
+
+    # declared higher than computed: the higher class's checks apply (no quick run for a declared class 2)
+    code, out = run_gate(lines + "Class: 2, because unsure", display, "quick run: 6 min")
+    assert code == 1 and "Class 1 (DISPLAY)" in out and "12 class     PASS" in out and "2 staging   FAIL" in out, out
+
+    # class 3: closed without Brian's yes, open with it
+    data = search + ["db/upgrade/9.6.0/2026-12-23-specimen-adm2.sql"]
+    adm2 = "alter table specimen add column adm2 varchar(64) null;"
+    code, out = run_gate(lines + "Class: 3, because db/upgrade", data, "full run: 21 min", adm2)
+    assert "Class 3 (DATA): db/upgrade/9.6.0/2026-12-23-specimen-adm2.sql" in out and "holds records (specimen)" in out, out
+    assert code == 1 and "14 yes       FAIL  class 3 (DATA) needs Brian's yes" in out and "how many records" in out, out
+    assert "2 staging   PASS" in out and "12 class     PASS" in out, out
+    code, out = run_gate(lines + "Class: 3, because db/upgrade\nBrian's yes: 2026-12-23, \"yes, add the column\"", data, "full run: 21 min", adm2)
+    assert code == 0 and "14 yes       PASS  Brian's yes: 2026-12-23" in out, out
+
+    # new empty columns on feedback: class 2, no "Brian's yes" needed (Brian Fisher, 2026-12-23 07:40)
+    feedback = search + ["db/upgrade/9.6.0/2026-12-23-feedback-status.sql"]
+    code, out = run_gate(lines + "Class: 2, because new feedback columns", feedback, "full run: 21 min", FEEDBACK_STATUS_SQL)
+    assert "Class 2 (RESULTS): " in out and "only adds new empty tables or columns" in out, out
+    assert code == 0 and "14 yes       PASS  class 2: not needed" in out, out
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_") and callable(fn):
