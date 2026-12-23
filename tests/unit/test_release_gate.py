@@ -723,9 +723,14 @@ def test_java_is_judged_by_the_sql_writes_of_its_changed_lines():
     ]
     for patch in two:
         assert gate.java_sql_class(patch, lambda: FEEDBACK_JAVA) == (2, None), patch
-    # no patch from GitHub (a file too large): the whole file counts, the higher class
-    cls, text = gate.java_sql_class(None, lambda: FEEDBACK_JAVA)
-    assert cls == 3 and "no patch" in text, text
+    # no patch from GitHub (too large a diff: #517 changed every line ending of Taxon.java): the whole file at the head counts
+    cls, text = gate.java_sql_class(None, lambda: 'class T { String q = "update specimen set flag = 1"; }')
+    assert cls == 3 and "no patch" in text and "whole file" in text and "holds records (specimen)" in text, text
+    cls, text = gate.java_sql_class(None, lambda: 'class T { String q = "select code from specimen"; }\n' + FEEDBACK_JAVA)
+    assert cls == 2 and "no patch" in text and "whole file" in text, text
+    for content in (None, lambda: None):   # and it cannot be read: the higher class
+        cls, text = gate.java_sql_class(None, content)
+        assert cls == 3 and "no patch" in text and "could not be read" in text, text
 
 
 def test_java_that_only_adds_empty_columns_or_writes_tables_without_records_is_class_2():
@@ -786,6 +791,8 @@ def test_pr_class_reads_the_patches_of_java_files():
     cls, deciding, notes = gate.pr_class([db], None, lambda p: None)
     assert cls == 3 and "no patch" in notes[0], notes
     assert gate.pr_class([db])[0] == 3
+    cls, deciding, notes = gate.pr_class([db], lambda p: 'String q = "select 1";', lambda p: None)
+    assert cls == 2 and "whole file" in notes[0], notes
     # the amendment: the file's constants are read at the head
     feedback = SRC + "util/Feedback.java"
     patch = _patch('+                s.executeUpdate("alter table " + TABLE + " add column " + col[1]);')
