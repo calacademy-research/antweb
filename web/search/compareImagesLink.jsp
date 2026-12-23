@@ -41,9 +41,35 @@
             java.util.List<String> ciTickedNames = org.calacademy.antweb.search.GenericSearch.searchEntries("sp.taxon_name", request.getParameter("name"));
             String ciAllNames = ciTickedNames.size() > org.calacademy.antweb.search.ResultCounts.NOTICE_MAX_NAMES
                 ? " title=\"" + org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.search.ResultCounts.noticeAll(ciTickedNames)) + "\"" : ""; %>
-<p id="ticked_note" class="result_notice"<%= ciAllNames %>><span id="ticked_names"><%= org.calacademy.antweb.search.ResultCounts.noticeHtml(ciTickedNames) %></span> &nbsp;<a id="back_to_all" href="<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.AntwebProps.getDomainApp() + "/advancedSearch.do?" + ciAllQuery + "&resultRank=species&output=list") %>">Show all species of the search</a></p>
-<%      }
-        if (rtTools) { %>
+<%-- Show all species of the search keeps these names ticked on the whole list (22 Dec 2026: so a fourth can be
+     added; after a choice made in Compare images' chooser nothing was ticked there): tbKeepTicks stores them. --%>
+<p id="ticked_note" class="result_notice"<%= ciAllNames %>><span id="ticked_names"><%= org.calacademy.antweb.search.ResultCounts.noticeHtml(ciTickedNames) %></span> &nbsp;<a id="back_to_all" onclick="return tbKeepTicks(this);" data-ticked="<%= org.calacademy.antweb.util.Html.escAttr(new com.google.gson.Gson().toJson(ciTickedNames)) %>" href="<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.AntwebProps.getDomainApp() + "/advancedSearch.do?" + ciAllQuery + "&resultRank=species&output=list") %>">Show all species of the search</a></p>
+<%      } %>
+<script>
+// The key under which the Species list keeps the ticks of a search (sessionStorage): the search, not the address
+// (2026-12-21): the parameters without the view's own (SearchLinks.VIEW_PARAMS), without those that only say how a
+// view shows things, and without empty ones, sorted. One rule, used by the Species list and by the two ways back
+// to the whole list from a view of ticked names (Show all species of the search, Clear ticks).
+function tbTicksKey(search) {
+  var VIEW = ["output", "resultRank", "page", "sorted", "t", "x", "y", "ticked", "ciBack", "mode", "chosen", "one"];
+  var SHOWN = ["imagesFrom", "fourth", "imgView"];
+  var parts = [];
+  try {
+    new URLSearchParams(search).forEach(function (v, k) { if (v !== "" && VIEW.indexOf(k) < 0 && SHOWN.indexOf(k) < 0) parts.push(k + "=" + v); });
+  } catch (e) { parts = [search]; }
+  parts.sort();
+  return "tt_ticks:" + parts.join("&");
+}
+// Show all species of the search: the ticked names stay ticked on the whole list.
+function tbKeepTicks(link) {
+  try {
+    var href = link.getAttribute('href'), at = href.indexOf('?');
+    sessionStorage.setItem(tbTicksKey(at < 0 ? '' : href.slice(at)), link.getAttribute('data-ticked') || '[]');
+  } catch (e) {}
+  return true;
+}
+</script>
+<%      if (rtTools) { %>
 <style>
 .compare_images_bar { clear: both; margin: 10px 0 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .compare_images_button { display: inline-block; background: #556b83; color: #fff !important; padding: 10px 18px; border-radius: 6px; font-weight: bold; font-size: 15px; text-decoration: none !important; }
@@ -137,7 +163,8 @@ function tbWithTicked(link) {
 function tbTickedChanged() {
   var n = tbTicked().length, hint = document.getElementById('tt_hint'), clear = document.getElementById('tt_clear');
   if (hint) hint.textContent = n ? n.toLocaleString('en-US') + ' ticked: the buttons above now show only these.' : hint.getAttribute('data-hint');
-  if (clear) clear.style.visibility = n ? 'visible' : 'hidden';
+  // on the list of ticked names Clear ticks is always there: it leads back to all species of the search
+  if (clear) clear.style.visibility = n || <%= ciTicked %> ? 'visible' : 'hidden';
 }
 </script>
 <%      }   // rtTools

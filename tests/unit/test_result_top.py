@@ -161,7 +161,9 @@ def test_08_every_view_has_one_count_line_in_one_style():
     page = code(read(*COMPARE))
     assert '<div class="result_count_row"><p id="result_count" class="result_count ci_search"></p><div id="ci_count_end" class="result_count_end"></div></div>' in page
     assert "line.textContent = data.countLine || '';" in page
-    assert "countLine.textContent = data.countLines[state.view + '|' + state.caste] || '';" in page, "Compare images' line does not follow the Caste choice"
+    # it follows the Caste choice, and Show = One per species (countLinesOne)
+    assert "var lines = state.one && data.countLinesOne ? data.countLinesOne : data.countLines;" in page
+    assert "countLine.textContent = lines[state.view + '|' + state.caste] || '';" in page, "Compare images' line does not follow the Caste choice"
     java = read("src", "org", "calacademy", "antweb", "search", "CompareImages.java")
     assert 'data.put("countLine", countLine())' in java and 'data.put("countLines", countLines())' in java
     assert "ResultCounts.viewImages(" in java and "ResultCounts.compareImagesLines(" in java
@@ -208,7 +210,7 @@ def test_10_one_row_of_controls_in_a_fixed_order():
     assert '<div id="fg_options" class="result_controls">' in code(read(*GUIDE))
     taxon = code(read(*BY_TAXON))
     assert '<div id="tt_select" class="result_controls">' in taxon
-    assert '"Tick species to narrow further." : "Tick species, then use the buttons above to see only those."' in taxon
+    assert 'Clear ticks goes back to all species of the search."' in taxon and ': "Tick species, then use the buttons above to see only those."' in taxon
     assert 'id="tt_summary"' not in taxon, "the species list still has a second line of counts"
     for view in (COMPARE, GUIDE, BY_TAXON):
         text = code(read(*view))
@@ -263,7 +265,10 @@ def test_12_a_view_with_nothing_to_show_says_so_in_its_count_line():
 
 def test_13_the_map_of_many_specimens_says_it_once():
     action = read("src", "org", "calacademy", "antweb", "search", "MapResultsAction.java")
-    assert "ResultCounts.map(namesMapped(mappedCodes, searchResults), ticked, stats[0], stats[1], stats[2], stats[3], mapLocalities)" in action
+    # (later on 22 Dec 2026: the line also says why a map of many specimens is not coloured by species, or reads like
+    # the small map's when it is: tests/unit/test_map_mode.py)
+    assert "int names = namesMapped(mappedCodes, searchResults);" in action
+    assert "map.setSubtitle(ResultCounts.map(names, ticked, stats[0], stats[1], stats[2], stats[3], mapLocalities," in action
     assert "if (titleEnd.length() > 0 && !searchLine) map.setNote(titleEnd);" in action, "the yellow bar still repeats the line"
     page = code(read(*MAP))
     assert 'id="map_note"' in page, "no place left for a real warning"
@@ -280,7 +285,10 @@ def test_14_ids_that_scripts_and_tests_use_are_kept():
         assert needed in page, needed
     assert 'id="ci_mode"' not in page and "getElementById('ci_mode')" not in page, "View images' mode is still in the heading"
     taxon = read(*BY_TAXON)
-    for needed in ('id="tt_selectall"', 'id="tt_hint"', 'id="taxon_table"', '"tt_ticks:"', 'var SHOWN = ["imagesFrom", "fourth", "imgView"];'):
+    bar = read(*BAR)   # the key of the ticks is made by the tool bar's tbTicksKey
+    for needed in ('"tt_ticks:"', 'var SHOWN = ["imagesFrom", "fourth", "imgView"];'):
+        assert needed in bar, needed
+    for needed in ('id="tt_selectall"', 'id="tt_hint"', 'id="taxon_table"', 'tbTicksKey(location.search)'):
         assert needed in taxon, needed
     # the tool bar still keeps imagesFrom and a choice of Show between the views
     assert "SearchLinks.keptOne(request.getParameter(\"one\"))" in bar and "SearchLinks.baseQuery(ciQuery)" in bar
@@ -338,6 +346,25 @@ def test_18_ticks_on_a_list_of_ticked_names_are_not_taken_for_the_search():
     bar = read("web", "search", "compareImagesLink.jsp")
     assert "if (!/[?&]allName=/.test(raw) && !/[?&]ticked=1(&|$)/.test(raw)) {" in bar
     assert "if (!/[?&]allName=/.test(raw)) {" not in bar
+
+
+def test_19_view_images_keeps_its_controls_on_one_row_with_zoom():
+    """Run of #514, 23 Dec 2026: Zoom all to one part, new on View images, made its controls 1,091 px wide in a
+    column of 976 px; "Sorted by name" went to a row of its own and the first result started 23 px lower (394 px,
+    limit 380). On the pages of rows (View images, a pasted list of codes) the controls stand closer: Show, From,
+    Zoom all to one part, Image size and the order are about 944 px in the site's font. Not on a phone, and not on
+    Compare images, whose controls take more rows by design."""
+    page = code(read(*COMPARE))
+    style = page[page.index("<style>"):page.index("</style>")]
+    rule = style[style.index("@media (min-width: 701px) {\n  #ci_controls.ci_one_row"):]
+    rule = rule[:rule.index("\n}") + 2]
+    for piece in ("#ci_controls.ci_one_row { gap:8px 12px; }", "#ci_controls.ci_one_row .ci_label { min-width:0; }",
+                  "#ci_controls.ci_one_row button { padding:5px 8px; }", "#ci_controls.ci_one_row #ci_size { width:110px; }"):
+        assert piece in rule, piece
+    # set by the script of the pages of rows only, before anything is drawn
+    rows = page[page.index("box.classList.add('ci_view');"):page.index("function showShot(c, n)")]
+    assert "document.getElementById('ci_controls').classList.add('ci_one_row');" in rows
+    assert page.count("classList.add('ci_one_row')") == 1
 
 
 if __name__ == "__main__":

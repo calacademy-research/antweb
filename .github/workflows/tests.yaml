@@ -92,14 +92,22 @@ jobs:
         run: python3 tests/unit/test_view_images_one_per_species.py
       - name: View images opens with one specimen per species, with a switch to all specimens (tests/unit/test_view_images_default.py)
         run: python3 tests/unit/test_view_images_default.py
+      - name: Zoom all to one part on a pasted list of codes, and a shot number changes its image in place (tests/unit/test_compare_images_feedback.py)
+        run: python3 tests/unit/test_compare_images_feedback.py
+      - name: Compare images, the line under a column's name and the chooser's button to View images (tests/unit/test_compare_images_columns.py)
+        run: python3 tests/unit/test_compare_images_columns.py
       - name: The words at the top of a search's result views, wording review of 22 Dec 2026 (tests/unit/test_result_views_wording.py)
         run: python3 tests/unit/test_result_views_wording.py
       - name: One top part for the seven result views of a search, 22 Dec 2026 (tests/unit/test_result_top.py)
         run: python3 tests/unit/test_result_top.py
       - name: A visitor review of the result views, fixed with the one top part (tests/unit/test_result_top_review.py)
         run: python3 tests/unit/test_result_top_review.py
+      - name: Feedback button on the search forms, Collection code in the Collecting box (tests/unit/test_search_form_feedback.py)
+        run: python3 tests/unit/test_search_form_feedback.py
       - name: What the first full end-to-end run of the one top part found (tests/unit/test_result_top_e2e_fixes.py)
         run: python3 tests/unit/test_result_top_e2e_fixes.py
+      - name: The map of a search colours its species when it can show them, 22 Dec 2026 (tests/unit/test_map_mode.py)
+        run: python3 tests/unit/test_map_mode.py
       - name: Type search has Type of (protonym) on both forms and a type line in its rows (tests/unit/test_type_of_search.py)
         run: python3 tests/unit/test_type_of_search.py
       - name: Every page body closes its divs, so the site footer is full width on every page (tests/unit/test_search_page_closes_its_divs.py)
@@ -2270,12 +2278,27 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/ResultCountsTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.ResultCountsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (11 tests)" /tmp/out.txt
+            grep -q "^OK (14 tests)" /tmp/out.txt
             # CompareImagesQueriesTest (2026-12-22): Compare images counts the imaged species, not the specimens, before its chooser
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/CompareImagesQueriesTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.CompareImagesQueriesTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (1 test)" /tmp/out.txt
+            # TickedCodeListTest (2026-12-22): a pasted list of codes narrowed by ticks reports only codes the whole search does not find
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/TickedCodeListTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.TickedCodeListTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (5 tests)" /tmp/out.txt
+            # ViewImagesFromAllTest (2026-12-22): View images of a search with a place reads its species from all of AntWeb and offers From
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/ViewImagesFromAllTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.ViewImagesFromAllTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (6 tests)" /tmp/out.txt
+            # MapModeTest (2026-12-22): a map of many specimens colours its species when they and their dots are few enough
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/MapModeTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.MapModeTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (3 tests)" /tmp/out.txt
             # FieldGuideOptionsTest (2026-12-22): the options of the field guide of a search (names, images, caste)
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/FieldGuideOptionsTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.FieldGuideOptionsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }

@@ -44,8 +44,9 @@ def test_the_switch_has_two_choices_in_the_style_of_images_from():
 def test_view_images_shows_the_switch_not_the_button():
     view = by_specimen(read(*PAGE))
     assert "data.oneOffered" in view and "getElementById('ci_show')" in view
-    # the switches of a comparison are not shown on View images
-    assert "['ci_views', 'ci_castes', 'ci_zoom']" in view
+    # the View and Caste switches of a comparison are not shown on View images; Zoom all to one part is (a curator
+    # through Feedback, 22 Dec 2026: tests/unit/test_compare_images_feedback.py)
+    assert "['ci_views', 'ci_castes'].forEach" in view
     assert "data.onePerSpecies ? 'one' : 'all'" in view, "the choice shown is the one the server made"
 
 
@@ -73,12 +74,16 @@ def test_the_heading_and_the_line_say_which():
     assert '" species with images, one specimen each"' in counts and '"specimen with images", "specimens with images"' in counts
 
 
-def test_images_from_is_shown_only_with_one_per_species():
+def test_images_from_is_shown_whenever_the_search_has_a_place():
     search = read("src", "org", "calacademy", "antweb", "search", "AdvancedSearch.java")
     images = search[search.index("private CompareImages images("):search.index("/** Of these codes, the specimens a curator picked")]
-    # decided after the default is known: a search that opens with all specimens has no Images from switch
     assert images.index("CompareImages.showsOne(") < images.index("compare.setImagesFrom(")
-    assert "offersFrom = hasPlaceCriteria() && !listMode && (!view || one)" in images
+    # 22 Dec 2026 (a tester: one ticked species in Mayotte, no From and "0 specimens with images"): a search that
+    # opens with all specimens has the switch too; before, only One per species had it
+    assert "boolean offersFrom = hasPlaceCriteria() && !listMode;" in images
+    # all specimens stay those of the search by default; All of AntWeb when chosen there or when the search has no
+    # imaged specimen, for a number of names one query can list (ViewImagesFromAllTest)
+    assert "widen = widen && one;" in images and "CompareImages.MAX_WIDEN_NAMES" in images
 
 
 def test_tool_bar_and_tick_keys_keep_the_choice():
@@ -87,7 +92,8 @@ def test_tool_bar_and_tick_keys_keep_the_choice():
     links = read("src", "org", "calacademy", "antweb", "search", "SearchLinks.java")
     assert '"one"' in re.search(r"VIEW_PARAMS = Set\.of\(([^)]*)\)", links).group(1)
     species = read("web", "search", "advancedSearchResultsByTaxon-body.jsp")
-    assert '"one"' in re.search(r"var VIEW = \[([^\]]*)\]", species).group(1)
+    assert "var key = tbTicksKey(location.search);" in species   # the key of the ticks is the tool bar's rule
+    assert '"one"' in re.search(r"var VIEW = \[([^\]]*)\]", bar).group(1)
 
 
 def test_place_pages_link_view_images_without_a_parameter():

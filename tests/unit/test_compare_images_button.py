@@ -83,7 +83,7 @@ class CompareImagesButtonTest(unittest.TestCase):
         restored once when the script runs, and on pageshow only for a page that came back from the back/forward
         cache (event.persisted)."""
         taxon = read("web/search/advancedSearchResultsByTaxon-body.jsp")
-        script = taxon[taxon.index('var key = "tt_ticks:"'):]
+        script = taxon[taxon.index('var key = tbTicksKey(location.search);'):]
         script = script[:script.index("</script>")]
         self.assertNotIn('window.addEventListener("pageshow", restore);', script)
         self.assertRegex(script, r'window\.addEventListener\("pageshow", function \((\w+)\) \{ if \(\1 && \1\.persisted\) restore\(\); \}\);')
@@ -97,13 +97,18 @@ class CompareImagesButtonTest(unittest.TestCase):
         taxon = read("web/search/advancedSearchResultsByTaxon-body.jsp")
         script = taxon[taxon.index("// Keep the ticked species"):]
         script = script[:script.index("</script>")]
-        self.assertNotIn('"tt_ticks:" + location.pathname + location.search', script)
-        self.assertIn("URLSearchParams(location.search)", script)
-        self.assertRegex(script, r"\.sort\(\)")
+        # the key is made by the tool bar's tbTicksKey (22 Dec 2026: one rule for the Species list and the ways back to it)
+        bar = read("web/search/compareImagesLink.jsp")
+        key = bar[bar.index("function tbTicksKey("):]
+        key = key[:key.index("\n}\n")]
+        self.assertIn("var key = tbTicksKey(location.search);", script)
+        self.assertNotIn('"tt_ticks:" + location.pathname + location.search', script + key)
+        self.assertIn("URLSearchParams(search)", key)
+        self.assertRegex(key, r"\.sort\(\)")
         links = read("src/org/calacademy/antweb/search/SearchLinks.java")
         view = re.search(r"VIEW_PARAMS = Set\.of\(([^)]*)\)", links).group(1)
         for name in re.findall(r'"(\w+)"', view):
-            self.assertIn('"%s"' % name, script, "view parameter %s is part of the key" % name)
+            self.assertIn('"%s"' % name, key, "view parameter %s is part of the key" % name)
 
     def test_ticks_survive_the_images_from_switch(self):
         """2026-12-22 (visitor on staging): tick three species, Compare images, "This search only", "Back to all
@@ -113,6 +118,12 @@ class CompareImagesButtonTest(unittest.TestCase):
         taxon = read("web/search/advancedSearchResultsByTaxon-body.jsp")
         script = taxon[taxon.index("// Keep the ticked species"):]
         script = script[:script.index("</script>")]
+        # the key is made by the tool bar's tbTicksKey (22 Dec 2026: one rule for the Species list and the ways back to it)
+        bar = read("web/search/compareImagesLink.jsp")
+        key = bar[bar.index("function tbTicksKey("):]
+        key = key[:key.index("\n}\n")]
+        self.assertIn("var key = tbTicksKey(location.search);", script)
+        script = key
         shown = re.search(r"var SHOWN = \[([^\]]*)\]", script)
         self.assertIsNotNone(shown, "the key has a list of parameters that only say how a view shows things")
         names = re.findall(r'"(\w+)"', shown.group(1))

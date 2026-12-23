@@ -388,7 +388,17 @@ def test_view_images_from_the_mayotte_place_page_is_one_per_species():
     # every specimen of the place (the button turned off): more rows, counted as specimens
     every = _data(_get(href + "&one=0").text)
     assert "onePerSpecies" not in every and every["total"] >= 1, every.get("total")
-    assert "imagesFrom" not in every, "View images of every specimen stays the specimens of the search"
+    # View images of every specimen stays the specimens of the search; From is offered since 22 Dec 2026 (it was
+    # not: "imagesFrom" not in the data), This search by default, all of AntWeb when the address says so
+    assert every.get("imagesFrom") == "search" and every.get("imagesFromExplicit") is True, (every.get("imagesFrom"), every.get("imagesFromExplicit"))
+    assert all(row["country"] == "Mayotte" for row in every["rows"]), "View images of every specimen stays the specimens of the search"
+    assert not any("inSearch" in row for row in every["rows"]) and "all of AntWeb" not in every["countLine"], every["countLine"]
+    chosen = _data(_get(href + "&one=0&imagesFrom=search").text)
+    assert chosen["imagesFrom"] == "search" and chosen["total"] == every["total"] and chosen["countLine"] == every["countLine"]
+    wide = _data(_get(href + "&one=0&imagesFrom=all").text)
+    assert "onePerSpecies" not in wide and wide["imagesFrom"] == "all" and wide.get("imagesFromExplicit") is True, sorted(wide)
+    assert wide["total"] >= every["total"] and "from all of AntWeb" in wide["countLine"], (wide["total"], every["total"], wide["countLine"])
+    assert all("inSearch" in row for row in wide["rows"]), "all of AntWeb: the rows do not say which the search finds"
     # the best of this search only: no specimen from elsewhere
     here = _data(_get(href + "&imagesFrom=search").text)
     assert here["imagesFrom"] == "search" and here["total"] <= data["total"] and here["total"] <= every["total"], \
@@ -429,7 +439,11 @@ def test_view_images_opens_with_one_specimen_per_species():
     assert old.get("onePerSpecies") is True and old["total"] == one["total"]
     every = _data(_get(COMOROS_AND_MAYOTTE_IMAGES + "&one=0").text)
     assert "onePerSpecies" not in every and every.get("oneOffered") is True, sorted(every)
-    assert "imagesFrom" not in every, "all specimens are the specimens of the search: no Images from switch"
+    # all specimens are the specimens of the search; the From switch is offered with This search chosen (22 Dec
+    # 2026; before, no switch). All of AntWeb by choice: test_view_images_from_the_mayotte_place_page_is_one_per_species
+    assert every.get("imagesFrom") == "search" and every.get("imagesFromExplicit") is True, (every.get("imagesFrom"), every.get("imagesFromExplicit"))
+    assert not any("inSearch" in row for row in every["rows"]), "all specimens: rows read from all of AntWeb"
+    assert "all of AntWeb" not in every["countLine"], every["countLine"]
     here = _data(_get(COMOROS_AND_MAYOTTE_IMAGES + "&imagesFrom=search").text)
     assert here.get("onePerSpecies") is True and here["imagesFrom"] == "search"
     assert every["total"] > here["total"], f"all specimens {every['total']} rows, one per species {here['total']}"

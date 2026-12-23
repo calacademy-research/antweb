@@ -266,13 +266,16 @@
     // No legend on the small maps beside a page (232 and 262 px): it covered the dots (Brian Fisher, 2026-12-20).
     // Enlarge Map and the search maps keep it.
     const box0 = bucket.map.getContainer ? bucket.map.getContainer() : null;
-    if (box0 && box0.offsetWidth && box0.offsetWidth < 400) return;
+    // (under 300 px; it was 400, which also took the legend off the map of a search on a phone, about 370 px wide:
+    // a visitor, 22 Dec 2026. There the legend is kept low, so the dots stay in view.)
+    if (box0 && box0.offsetWidth && box0.offsetWidth < 300) return;
+    const narrow = box0 && box0.offsetWidth && box0.offsetWidth < 500;
     const box = L.control({ position: "bottomright" });
     box.onAdd = function () {
       const div = document.createElement("div");
       div.className = "antweb_map_legend";
       div.style.cssText = "background:#fff;padding:6px 8px;border-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.3);"
-        + "font:12px/1.5 sans-serif;max-height:240px;overflow:auto";
+        + (narrow ? "font:11px/1.4 sans-serif;max-height:96px;max-width:70vw;overflow:auto" : "font:12px/1.5 sans-serif;max-height:240px;overflow:auto");
       div.innerHTML = legend.map(([name, c, k]) => `<div><span style="display:inline-block;width:10px;height:10px;`
         + `border-radius:50%;background:${c};margin-right:6px;vertical-align:-1px"></span>`
         + `${OTHER_LINE.test(name) ? esc(name) : sciNameHtml(name)} <span style="color:#666">(${k} ${k === 1 ? "locality" : "localities"})</span></div>`).join("");

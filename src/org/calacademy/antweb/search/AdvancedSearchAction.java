@@ -427,13 +427,23 @@ public class AdvancedSearchAction extends AntwebAction {
 		try {
 			DataSource dataSource = getDataSource(request, "mediumConPool");
 			connection = DBUtil.getConnection(dataSource, dbMethodName);
-			return listsNotFound(buildSearch(connection, searchParameters));
+			return listsNotFound(tickedView(buildSearch(connection, searchParameters), request));
 		} catch (Exception e) {
 			s_log.warn("listsNotFound() e:" + e);
 			return new ArrayList<>();
 		} finally {
 			DBUtil.close(connection, this, dbMethodName);
 		}
+	}
+
+	/**
+	 * A view narrowed by ticks on the Species list (address parameter ticked=1, with the name criterion the search
+	 * had before in allName and allSearchType): the search is told, so that a pasted list of codes reports as "not
+	 * found" only what the whole search does not find (22 Dec 2026). From the request's own parameters.
+	 */
+	public static AdvancedSearch tickedView(AdvancedSearch search, HttpServletRequest request) {
+		if ("1".equals(request.getParameter("ticked"))) search.setTickedView(request.getParameter("allName"), request.getParameter("allSearchType"));
+		return search;
 	}
 
 	/** The search of the form's parameters, on this connection (also used by the paged specimen list). */
