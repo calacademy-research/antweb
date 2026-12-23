@@ -2289,7 +2289,7 @@ jobs:
             grep -q "^OK (43 tests)" /tmp/out.txt
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.SmartSuggestTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (17 tests)" /tmp/out.txt
+            grep -q "^OK (20 tests)" /tmp/out.txt
             # NotFoundTest (2026-12-21): the not-found page says what was not found in plain words, with links
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/util/NotFoundTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.NotFoundTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
@@ -2324,7 +2324,7 @@ jobs:
             # DidYouMeanTest (2026-12-21): close names on the not-found page of the header search box
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.DidYouMeanTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (5 tests)" /tmp/out.txt
+            grep -q "^OK (6 tests)" /tmp/out.txt
             # TaxonTableTest (2026-12-19): the compact species table of the results by taxon (counts, country columns, summary)
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/TaxonTableTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.TaxonTableTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
