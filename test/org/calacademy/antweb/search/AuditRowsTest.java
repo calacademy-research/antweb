@@ -1,0 +1,135 @@
+package test.org.calacademy.antweb.search;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import junit.framework.TestCase;
+
+import org.calacademy.antweb.search.IdentificationLevel;
+import org.calacademy.antweb.search.ResultCounts;
+import org.calacademy.antweb.search.ResultItem;
+import org.calacademy.antweb.search.SearchTally;
+
+/**
+ * The audit rows of the general rule of taxonomic counts, in search (Brian Fisher, 23 Dec 2026, 15:10, part A: "Fix
+ * eight of the nine rows and leave one. Class 2, and this is my yes."), without a database. The same searches read
+ * from the database: AuditRowsDbTest. Every count here is IdentificationLevel's.
+ */
+public class AuditRowsTest extends TestCase {
+
+    private static final String DOT = " \u00b7 ";
+
+    static void add(List<ResultItem> rows, String family, String subfamily, String genus, String species, String status, int n, int imaged) {
+        for (int i = 0; i < n; i++) {
+            ResultItem r = new ResultItem();
+            r.setCode("c" + rows.size());
+            r.setFamily(family);
+            r.setSubfamily(subfamily);
+            r.setGenus(genus);
+            r.setSpecies(species);
+            r.setFullName(genus + " " + species);
+            r.setStatus(status);
+            r.setAntImageCount(i < imaged ? 3 : 0);
+            rows.add(r);
+        }
+    }
+
+    // ---- item 4: "A search that finds non-ants must say they are not ants, not call them unrecognized names, and
+    //      must still show them (21 October)."
+
+    public void testASpecimenOfAnotherFamilyIsNotAnAntWhateverTheStatusOfItsName() {
+        for (String status : new String[] {"unrecognized", "unidentifiable", "valid", "morphotaxon", "indetermined", null}) {
+            for (String species : new String[] {"(indet)", "commodus", ""}) {
+                IdentificationLevel level = IdentificationLevel.of("gryllidae", "gryllinae", "teleogryllus", species, status);
+                assertEquals("Teleogryllus " + species + ", " + status, IdentificationLevel.OTHER_FAMILY, level);
+                assertTrue("it is a specimen", level.countsAsSpecimen());
+                assertFalse("no ant subfamily", level.countsAsSubfamily());
+                assertFalse("no ant genus", level.countsAsGenus());
+                assertFalse("no species", level.countsAsSpecies());
+                assertFalse("not unidentified material of the ants", level.isUnidentified());
+            }
+        }
+        // the ants are as they were, whatever the letters of the family; a row read without its family is not called "not an ant"
+        assertEquals(IdentificationLevel.NAMED_SPECIES, IdentificationLevel.of("Formicidae", "myrmicinae", "pheidole", "megacephala", "valid"));
+        assertEquals(IdentificationLevel.NOT_RECOGNIZED, IdentificationLevel.of("formicidae", "myrmicinae", "pheidole", "xyz", "unrecognized"));
+        assertEquals(IdentificationLevel.GENUS, IdentificationLevel.of(null, "myrmicinae", "pheidole", "(indet)", "indetermined"));
+        assertTrue(IdentificationLevel.isAnt(" FORMICIDAE "));
+        assertTrue(IdentificationLevel.isAnt(""));
+        assertFalse(IdentificationLevel.isAnt("bethylidae"));
+        // the same rule for a query: an ant, and with it a species
+        assertTrue(IdentificationLevel.antSql("sp").contains("sp.family"));
+        assertTrue("the species of a query are ants", IdentificationLevel.speciesSql("sp").contains(IdentificationLevel.antSql("sp")));
+    }
+
+    private static List<ResultItem> antsAndOthers() {
+        List<ResultItem> rows = new ArrayList<>();
+        add(rows, "formicidae", "dorylinae", "ooceraea", "biroi", "valid", 2, 1);
+        add(rows, "gryllidae", "gryllinae", "teleogryllus", "(indet)", "unrecognized", 3, 1);
+        add(rows, "bethylidae", "pristocerinae", "pristocera", "sp1", "unrecognized", 1, 0);
+        add(rows, "apidae", "apinae", "apis", "mellifera", "valid", 2, 0);
+        return rows;
+    }
+
+    public void testTheCountLineSaysNonAntsApartAndNeverCallsThemUnrecognizedNames() {
+        SearchTally tally = SearchTally.of(antsAndOthers());
+        ResultCounts.SpeciesLines lines = ResultCounts.speciesLines(tally, 0);
+        assertEquals("the species are the ants'; every specimen is a specimen", "1 species" + DOT + "8 specimens" + DOT + "2 imaged specimens", lines.first);
+        assertEquals("1 species with images" + DOT + "6 specimens in other families (not ants; 1 imaged): listed below", lines.second());
+        assertEquals("6 specimens in other families (not ants; 1 imaged)", lines.otherFamilies);
+        assertNull("a non-ant name is not an unrecognized name", lines.notRecognized);
+        assertNull("nor unidentified material of the ants", lines.unidentified);
+        assertTrue(tally.notRecognized.isEmpty());
+        assertTrue(tally.unidentified.isEmpty());
+        // they are still shown: each name with its family, its specimens and imaged specimens, and the criteria that find them
+        List<String> shown = new ArrayList<>();
+        for (SearchTally.Group g : tally.otherFamilies) shown.add(g.name + "|" + g.family + "|" + g.specimens + "|" + g.imaged + "|" + g.criteria());
+        assertEquals(java.util.Arrays.asList(
+            "Apis mellifera|Apidae|2|0|{family=apidae, familySearchType=equals, genus=apis, genusSearchType=equals, species=mellifera, speciesSearchType=equals}",
+            "Pristocera sp1|Bethylidae|1|0|{family=bethylidae, familySearchType=equals, genus=pristocera, genusSearchType=equals, species=sp1, speciesSearchType=equals}",
+            "Teleogryllus (indet)|Gryllidae|3|1|{family=gryllidae, familySearchType=equals, genus=teleogryllus, genusSearchType=equals, species=(indet), speciesSearchType=equals}"),
+            shown);
+        // the numbers add up: 2 of the species + 6 in other families = 8
+        assertEquals(8, 2 + tally.otherFamilySpecimens());
+        assertEquals(1, tally.otherFamilyImaged());
+    }
+
+    public void testTheWordsOfThePartOfOtherFamilies() {
+        assertNull(ResultCounts.otherFamilies(0, 0, 0));
+        assertEquals("1 specimen in another family (not an ant)", ResultCounts.otherFamilies(1, 0, 1));
+        assertEquals("1 specimen in another family (not an ant; 1 imaged)", ResultCounts.otherFamilies(1, 1, 1));
+        assertEquals("3 specimens in another family (not ants)", ResultCounts.otherFamilies(3, 0, 1));
+        assertEquals("1,204 specimens in other families (not ants; 12 imaged)", ResultCounts.otherFamilies(1204, 12, 3));
+    }
+
+    public void testAResultWithOnlyNonAntsSaysSoAndShowsThem() {
+        List<ResultItem> rows = new ArrayList<>();
+        add(rows, "gryllidae", "gryllinae", "teleogryllus", "(indet)", "unrecognized", 3, 1);
+        SearchTally tally = SearchTally.of(rows);
+        ResultCounts.SpeciesLines lines = ResultCounts.speciesLines(tally, 0);
+        assertEquals("0 species" + DOT + "3 specimens" + DOT + "1 imaged specimen. All 3 are in another family (not ants).", lines.first);
+        assertEquals("the first line says it all", "", lines.second());
+        assertEquals(1, tally.otherFamilies.size());
+        add(rows, "apidae", "apinae", "apis", "mellifera", "valid", 2, 0);
+        assertEquals("0 species" + DOT + "5 specimens" + DOT + "1 imaged specimen. All 5 are in other families (not ants).",
+            ResultCounts.speciesLines(SearchTally.of(rows), 0).first);
+        rows = new ArrayList<>();
+        add(rows, "apidae", "apinae", "apis", "mellifera", "valid", 1, 0);
+        assertEquals("0 species" + DOT + "1 specimen. It is in another family (not an ant).", ResultCounts.speciesLines(SearchTally.of(rows), 0).first);
+    }
+
+    public void testTheTallyCountedByTheDatabaseReadsTheFamilyToo() {
+        // {subfamily, genus, species, subspecies, status, specimens, imaged, family}: AdvancedSearch.tally
+        List<String[]> counts = new ArrayList<>();
+        counts.add(new String[] {"dorylinae", "ooceraea", "biroi", null, "valid", "2", "1", "formicidae"});
+        counts.add(new String[] {"gryllinae", "teleogryllus", "(indet)", null, "unrecognized", "3", "1", "gryllidae"});
+        counts.add(new String[] {"myrmicinae", "pheidole", "xyz", null, "unrecognized", "1", "0", "formicidae"});
+        SearchTally tally = SearchTally.ofCounts(counts);
+        assertEquals(1, tally.species());
+        assertEquals(1, tally.notRecognized.size());
+        assertEquals("Pheidole xyz", tally.notRecognized.get(0).name);
+        assertEquals(1, tally.otherFamilies.size());
+        assertEquals("Teleogryllus (indet)", tally.otherFamilies.get(0).name);
+        assertEquals(3, tally.otherFamilySpecimens());
+        assertTrue(SearchTally.COUNT_SQL_FAMILY.contains("family"));
+    }
+}
