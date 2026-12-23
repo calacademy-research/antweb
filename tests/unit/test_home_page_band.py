@@ -174,7 +174,7 @@ def test_09_on_a_phone_no_dot_starts_a_line_and_more_has_even_lines():
     assert "display: none" in rule(phone, "#home_band .home_band_sep"), "a separator can start a line on a phone"
     more = rule(phone, "#home_more a")
     assert "display: inline" in more and "inline-flex" not in more and "min-height: 0" in more, more
-    assert "padding: 12px 0" in more, "the links of More are no longer 44 px tall to tap: " + more
+    assert "padding: 14px 0" in more, "the links of More are no longer 44 px tall to tap: " + more
     assert phone.index("#home_more a") > phone.index("#home_band a.home_button"), "the rule of More comes before the one it changes"
 
 
