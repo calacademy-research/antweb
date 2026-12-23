@@ -226,7 +226,7 @@ def test_e_the_caste_buttons_say_what_they_count():
 def test_e_the_chooser_says_what_its_numbers_count():
     """ "Mystrium eques · 19 specimens" beside the species list's "Imaged 20" (which counts a label image too)."""
     (start,), = play({"data": chooser()})
-    assert "head, profile or dorsal image" in start["chooserIntro"], start["chooserIntro"]
+    assert "its specimens with an image of the ant (label images do not count)" in start["chooserIntro"], start["chooserIntro"]
 
 
 # --- B: Clear ticks and Show all species of the search on a list of ticked names ---------------------------------------

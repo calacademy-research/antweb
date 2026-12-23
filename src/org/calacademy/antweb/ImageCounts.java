@@ -45,9 +45,12 @@ public final class ImageCounts {
         return "not (" + antImageSql(alias) + ")";
     }
 
-    /** A row of a list is imaged. */
+    /** A row of a list is imaged: a specimen with at least one image of the ant (a label image alone does not
+     *  count); a row whose label images are not known, or that is no specimen, as it says itself (getHasImages). */
     public static boolean isImaged(Taxon t) {
-        return t != null && t.getHasImages();
+        if (t == null) return false;
+        if (t instanceof Specimen && ((Specimen) t).getAntImageCount() >= 0) return ((Specimen) t).getAntImageCount() > 0;
+        return t.getHasImages();
     }
 
     public static boolean isLabel(String shot) {

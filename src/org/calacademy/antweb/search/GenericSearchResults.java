@@ -49,7 +49,8 @@ public class GenericSearchResults implements Serializable {
             for (ResultItem resultItem : dataset) {
                 thisItem = resultItem;
                 if ("images".equals(property)) {
-                    if (thisItem.isHasImages() || thisItem.getSynonym() != null && thisItem.getSynonym().isHasImages()) {
+                    // Images only: an image of the ant; a specimen with a label image only is not imaged (23 Dec 2026)
+                    if (TaxonTable.antImaged(thisItem) || thisItem.getSynonym() != null && thisItem.getSynonym().isHasImages()) {
                         newList.add(thisItem);
                     }
                 } else if ("types".equals(property) && thisItem.getType() != null && !thisItem.getType().equals("")) {
@@ -98,6 +99,9 @@ public class GenericSearchResults implements Serializable {
           dummySpecimen.setHasImages(thisItem.getHasImages());
           dummySpecimen.setImageCount(thisItem.getImageCount());
           dummySpecimen.setLabelImageCount(thisItem.getLabelCount());   // -1: not read (2026-10-27, ImageCounts)
+          // the full search reads the images of the ant (antimages): the labels are the other image files
+          if (thisItem.getLabelCount() < 0 && thisItem.getAntImageCount() >= 0)
+              dummySpecimen.setLabelImageCount(Math.max(0, thisItem.getImageCount() - thisItem.getAntImageCount()));
           // dummySpecimen.setHasImagesCount(thisItem.getImageCount());
           //A.log("getResultsAsTaxon() imageCount:" + dummySpecimen.getImageCount() + " hasImages:" + dummySpecimen.getHasImages() + " thisItem:" + thisItem.getImageCount());   
           
@@ -260,6 +264,7 @@ public class GenericSearchResults implements Serializable {
                 if (thisItem.getHasImages()) item.setHasImages(true);                
                 item.setImageCount(thisItem.getImageCount());                
                 item.setAntImageCount(thisItem.getAntImageCount());
+                item.setLabelCount(thisItem.getLabelCount());   // read by the paged list (labelcount); -1: not read
                 item.setStatus(thisItem.getStatus());
                 item.setType(thisItem.getType());
                 

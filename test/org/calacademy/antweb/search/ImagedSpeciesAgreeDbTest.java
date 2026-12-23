@@ -240,14 +240,19 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
         for (ResultItem item : results.getRset()) codes.add(item.getCode());
         assertEquals(expected, codes);
         // the rows of the Specimens list: "N with images" counts by ImageCounts.isImaged
+        java.lang.reflect.Field groups = org.calacademy.antweb.util.GroupMgr.class.getDeclaredField("s_groups");   // no upload groups here
+        groups.setAccessible(true);
+        if (groups.get(null) == null) groups.set(null, new java.util.ArrayList<org.calacademy.antweb.Group>());
         AdvancedSearchResults all = new AdvancedSearchResults();
-        all.setResults(search().getPage(" sp.code", 200, 0), null, null);
+        all.setRset(search().getPage(" sp.code", 200, 0));   // as SearchAction sets a page of the list
+        all.setResultsWithFilters(new java.util.ArrayList<>());
         codes.clear();
         for (org.calacademy.antweb.Taxon t : all.getResultsAsTaxon().getChildren())
             if (org.calacademy.antweb.ImageCounts.isImaged(t)) codes.add(((org.calacademy.antweb.Specimen) t).getCode());
         assertEquals(expected, codes);
         all = new AdvancedSearchResults();
-        all.setResults(search().getResults(), null, null);
+        all.setRset(search().getResults());                  // the full results (an older session list)
+        all.setResultsWithFilters(new java.util.ArrayList<>());
         codes.clear();
         for (org.calacademy.antweb.Taxon t : all.getResultsAsTaxon().getChildren())
             if (org.calacademy.antweb.ImageCounts.isImaged(t)) codes.add(((org.calacademy.antweb.Specimen) t).getCode());
