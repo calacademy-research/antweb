@@ -94,7 +94,10 @@ both dates. The last section lists only what that rule could not settle.
   ONE EXCEPTION, place pages (the rule of 2026-11-04 stays): "a genus known in a place only from "(indet)" specimens
   is left out of the place page's Genera number and out of the Valid and Curated genus lists. It appears under All
   specimen names. Reason: the default place list is the trusted one, and the number must equal the list it opens.
-  Search results follow the general rule."
+  Search results follow the general rule." WIDENED the same day (2026-12-23, 15:10): the exception holds for a genus
+  known in a place only from an "(indet)", unidentifiable or unrecognized name: "NO CHANGE to the Valid and Curated
+  genus lists. A genus known in a place only from an unidentifiable or unrecognized name stays out of Genera and out
+  of both lists, for the same reason as my 4 November rule. Check that it appears under All specimen names."
 
   What follows from it, in his words: "(indet)" is left out of "species, named species and morphospecies counts;
   species with images; imaging coverage (numerator and denominator); species richness; One per species; the Compare
@@ -107,7 +110,8 @@ both dates. The last section lists only what that rule could not settle.
 - **Settled:** 2026-12-23 (12:38, Brian Fisher: "This replaces any earlier prompt from me today about "(indet)"";
   "My 28 October rule applies across AntWeb"; it "supersedes my 20 October count line", see Superseded S-16). First
   settled 2026-10-28 in the words "A specimen counts at each rank it is identified to, and no further." (numbers.md
-  "Counting rules", which replaced the answer of 2026-10-21: Superseded S-1); the exception 2026-11-04 (D-LST-1).
+  "Counting rules", which replaced the answer of 2026-10-21: Superseded S-1); the exception 2026-11-04 (D-LST-1),
+  widened to unidentifiable and unrecognized names 2026-12-23 (15:10, part B of the audit rows of this rule).
 - **Shown:** Subfamilies, Genera, Species and Specimens of every place and list; every count line and list of a
   search's result views (D-LST-8); every other count of taxa on the site.
 - **Shared rule:** place pages and lists, in SQL: `PlaceTotals.rankCondition`
@@ -116,7 +120,11 @@ both dates. The last section lists only what that rule could not settle.
   placeholders, unidentifiable and unrecognized names), read by every count of those views.
 - **Test:** `junit:PlaceTotalsDbTest#testSpecimensCountAtEachRankTheyAreIdentifiedTo`; from the batch after pull
   request 521: IdentificationLevelTest (the table row by row), IndetSearchDbTest (the searches he asked for) and
-  PlaceIndetGenusDbTest (the exception).
+  PlaceIndetGenusDbTest (the exception). The widened exception, from the place pages change of 2026-12-23:
+  PlaceUnresolvedNamesDbTest pins the unidentifiable case. The unrecognized case is NOT so in the code yet: a genus
+  known in a place only from an unrecognized name is still shown in Valid and Curated and counted in Genera (the
+  rule of the genus rows, ListView.keepGenus, takes an unrecognized name as evidence of the genus; found
+  2026-12-23, reported, not changed without a decision because it changes stored Genera numbers).
 
 ### D-NUM-6 Red-flagged specimens
 
@@ -716,9 +724,11 @@ section 1). Label images still show on the specimen page and in View images when
   AntCat calls valid, extant), **Curated** (the default: Valid plus the curated morphospecies), **All specimen
   names** (Curated plus every other name of a specimen collected there), **Fossil** (valid fossil names; shown only
   when the list has fossil names). Shown as buttons, not a menu. The header count always follows the chosen view
-  ("89 Valid genera", "95 Genera (valid and curated)"). The same default, Curated, on places, bioregions, museums
-  and projects. A genus known in the place only from indet specimens appears only under All specimen names; a genus
-  known only from fossils only in Fossil. A link to a name that is not on the list opens it in All specimen names.
+  ("89 Valid genera", "95 Genera (valid and curated)"; a species list in All specimen names: D-LST-13). The same
+  default, Curated, on places, bioregions, museums
+  and projects. A genus known in the place only from an "(indet)", unidentifiable or unrecognized name appears only
+  under All specimen names (D-NUM-5, the exception as widened 2026-12-23); a genus known only from fossils only in
+  Fossil. A link to a name that is not on the list opens it in All specimen names.
   The view is in the address, never in the session. "Read this document before any change to lists, list views or
   place numbers ... never choose a view or a counting rule from the code alone."
 - **Settled:** 2026-11-02, 2026-11-04 (read first; links), 2026-11-05 (fossil-only genera); list design rules "The
@@ -835,12 +845,20 @@ section 1). Label images still show on the specimen page and in View images when
   red-flagged) whose name is not curated: not a valid species and not a curated morphospecies": uncurated
   morphospecies, "(indet)" specimens and names AntCat does not know. The same number in Valid and Curated; hidden
   in All specimen names. Hover "N specimens not curated". The click opens the view Not curated, whose header gives
-  the breakdown.
+  the breakdown. "Genus rows and Not curated: unidentifiable and unrecognized names get their own line, apart from
+  "identified to genus only"": the header says, for example, "3,392 specimens not curated: 298 morphospecies (2,820
+  specimens), 560 identified only to genus, 12 under unidentifiable or unrecognized names", and its parts add up to
+  the number. Under a species list in Valid or Curated the names left out are said in two lines: "N specimens
+  identified only to genus are not listed here: ..." and "N specimens under unidentifiable or unrecognized names are
+  not listed here: ...".
 - **Settled:** 2026-11-02 (19:44); list design rules "Not curated column". It replaced "Other specimens" of the
-  same afternoon.
+  same afternoon. The own line of unidentifiable and unrecognized names: 2026-12-23 (15:10).
 - **Shown:** genus lists of countries, adm1s, museums and bioregions; the view Not curated of a genus page.
 - **Shared rule:** `PlaceGenusCurationDb` (`src/org/calacademy/antweb/home/PlaceGenusCurationDb.java:288`), counted in the daily update.
-- **Test:** `junit:PlaceGenusCurationDbTest`; `e2e:test_list_sources.py`.
+  The stored parts are unchanged; from the place pages change of 2026-12-23 the page groups and words them in the
+  class PlaceNameGroups of the home package (the header) and GenusOnly (the two lines).
+- **Test:** `junit:PlaceGenusCurationDbTest`; `e2e:test_list_sources.py`; from the place pages change of 2026-12-23:
+  PlaceNameGroupsTest and PlaceUnresolvedNamesDbTest.
 
 ### D-LST-10 Transparency: removed names stay visible
 
@@ -875,6 +893,32 @@ section 1). Label images still show on the specimen page and in View images when
   the value, while the search it starts adds the conditions of `AdvancedSearch.buildWhere`
   (`src/org/calacademy/antweb/search/AdvancedSearch.java:198`). To be one condition shared with the search.
 - **Test:** no test yet (to add: a test that compares the two numbers).
+
+### D-LST-13 The header of All specimen names
+
+- **Definition:** "All specimen names: the header counts species only, then says what else is listed, for example
+  "120 species · 14 names identified only to genus · 2 unidentifiable or unrecognized names". The parts must add up
+  to the rows shown." Species are valid names and morphospecies (D-NUM-5); a name identified only to genus is
+  "(indet)" (D-NAM-4); unidentifiable and unrecognized names are "not "(indet)" and not species". A part is left
+  out when there is none; species are always said ("0 species · 3 names identified only to genus"); when names
+  identified only to subfamily or family are listed too the part says "identified to genus or higher". The header
+  of every other view, and of genus and subfamily lists, is unchanged (D-LST-1). Non-ants are on no place list
+  (D-NUM-5 "ants only" on place pages, 2026-10-21), so they are in none of the parts.
+- **Settled:** 2026-12-23 (15:10, Brian Fisher, part B of the audit rows of the general rule: "Class 2, and this is
+  my yes"). Until then "N Species (all specimen names)", N every row, "(indet)", unidentifiable and unrecognized
+  names counted as species.
+- **Shown:** the species list of a place, museum, bioregion, project or All AntWeb in the view All specimen names
+  (`taxonomicPage.do`), and the species of a genus there in the same view (`browse.do`). In the view Not curated of
+  a genus the rows are said the same way under its header ("Listed: 1 species · 1 name identified only to genus").
+- **Shared rule:** from the place pages change of 2026-12-23: the class PlaceNameGroups of the home package (what a
+  row is, and the header's words), written against the place rules `PlaceTotals.countsAsSpecies`
+  (`src/org/calacademy/antweb/home/PlaceTotals.java:132`) and `PlaceTotals.isIdentifiedToGenus`
+  (`src/org/calacademy/antweb/home/PlaceTotals.java:313`). To ask the search's class IdentificationLevel (D-NUM-5)
+  once both are on master, so that places and searches read one rule.
+- **Test:** `e2e:test_status_choice.py` (every header and the rows its page lists); from the place pages change of
+  2026-12-23: PlaceNameGroupsTest (the words), PlaceUnresolvedNamesDbTest
+  (the parts add up to the rows of a place's list; a cricket is on no list) and the browser tests named
+  test_all_specimen_names_header.
 
 ## 12. Also settled
 
