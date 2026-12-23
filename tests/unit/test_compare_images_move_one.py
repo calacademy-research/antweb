@@ -136,6 +136,24 @@ def test_one_image_can_be_zoomed_alone_about_the_middle_of_the_box():
         assert snaps[4]["hash"].endswith("&n=%s:0:0:80" % codes[1]), snaps[4]["hash"]
 
 
+def test_the_link_opens_every_image_exactly_where_it_was():
+    """The address keeps thousandths of the photo; the page shows what its address says, to the pixel (a drag of 2 px,
+    then + twice, stood 1 px away from where the same link opened it)."""
+    steps = [["click", "#ci_move_one"], ["drag", FRAME, 1, -2, 0], ["click", ".ci_zin", 1], ["click", ".ci_zin", 1], ["drag", FRAME, 0, -5, -3, True]]
+    for snaps, v, codes in both(steps):
+        last = snaps[-1]
+        tail = last["hash"][last["hash"].index("&n="):]
+        again = both([], tail, tail)[0 if v == "p" else 1][0][0]
+        assert places(again, v) == places(last, v) and widths(again, v) == widths(last, v), (places(last, v), places(again, v), last["hash"])
+    # All together: the box too is where its address says
+    for snaps, v, codes in both([["drag", FRAME, 0, -5, -7], ["click", "#ci_move_one"], ["click", ".ci_zin", 1], ["click", ".ci_zin", 1]]):
+        last = snaps[-1]
+        h = last["hash"][last["hash"].index("z="):]
+        sc = {"data": data(THREE), "hash": "#" + h, "steps": []} if v == "p" else {"data": COLS, "hash": "#view=h&caste=all&" + h, "steps": []}
+        again = play(sc)[0][0]
+        assert places(again, v) == places(last, v), (places(last, v), places(again, v), last["hash"])
+
+
 def test_a_new_box_or_whole_images_forgets_the_places():
     snaps = play({"data": COLS, "hash": COLS_HASH + "&n=casent0000002:100:0", "steps": [["click", "#ci_unzoom"]]})[0]
     assert "n=" not in snaps[1]["hash"] and "z=" not in snaps[1]["hash"], snaps[1]["hash"]
