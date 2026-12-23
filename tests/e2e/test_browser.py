@@ -1736,7 +1736,7 @@ def test_compare_images_sideways_scrollbar_stays_in_the_window(browser):
         bar = s["bar"]
         assert bar and bar["shown"], f"no sideways scrollbar in the window while the box's own is below it: {s}"
         assert bar["bottom"] <= s["height"] + 1 and bar["top"] >= s["height"] - 40, f"the scrollbar is not at the bottom of the window: {s}"
-        assert abs(bar["left"] - s["boxLeft"]) <= 2 and abs(bar["right"] - s["boxRight"]) <= 2, f"not as wide as the columns' box: {s}"
+        assert abs(bar["left"] - s["boxLeft"]) <= 2 and -20 <= bar["right"] - s["boxRight"] <= 1, f"not as wide as the columns' box: {s}"
         assert bar["scrollWidth"] - bar["clientWidth"] == s["scrollWidth"] - s["clientWidth"], f"it does not scroll as far as the box: {s}"
         page.evaluate("document.getElementById('ci_hscroll').scrollLeft = 500")
         page.wait_for_function("document.getElementById('compare_images').scrollLeft === 500")

@@ -143,6 +143,7 @@ function makeDom(hash, search) {
   const box = add(page, 'div', 'compare_images');
   box.clientWidth = 1380;
   add(box, 'div', null, 'ci_grid');
+  add(add(page, 'div', 'ci_hscroll'), 'div');
   const overlay = add(page, 'div', 'ci_enlarged'); overlay.hidden = true;
   add(overlay, 'button', 'ci_close');
   add(overlay, 'img');

@@ -48,6 +48,17 @@
 #compare_images { outline:none; position:relative; left:50%; width:99vw; margin-left:-49.5vw; box-sizing:border-box; overflow:auto;
     max-height:calc(100vh - 20px); border-top:1px solid #ccc; border-bottom:1px solid #ccc; background:#fff;
     scrollbar-gutter:stable; box-shadow:inset 0 -12px 12px -12px rgba(0,0,0,.25); }   /* the shadow says: more below */
+/* The box's own sideways scrollbar is at the bottom of the box: with large images that is below the window (a curator
+   through Feedback, 23 Dec 2026: "No horizontal scroll slider upon Image size increase. View images does have
+   scroll slider"). While it is out of view, a scrollbar at the bottom of the window, where View images has the
+   window's, moves the columns (the script keeps the two together). It is drawn by the page, so it is in view also
+   where the system hides scrollbars until something scrolls. Not on a phone: a finger moves the columns. */
+#ci_hscroll { position:fixed; bottom:0; z-index:5; height:15px; box-sizing:border-box; overflow-x:scroll; overflow-y:hidden; background:#fff; border-top:1px solid #ccc; }
+#ci_hscroll > div { height:1px; }
+#ci_hscroll::-webkit-scrollbar { height:14px; background:#f1f1f1; }
+#ci_hscroll::-webkit-scrollbar-thumb { background:#8a949e; border-radius:7px; border:3px solid #f1f1f1; }
+#ci_hscroll::-webkit-scrollbar-thumb:hover { background:#556b83; }
+#ci_hscroll[hidden] { display:none; }
 /* View images (one row a specimen; 2026-12-21): no box of its own to scroll in (the page had two scrollbars), and no
    wider than the window: the rows scroll with the page, the head row stays at the top of the window, and the table
    sits in the page's column, or centred in the window when its columns need more (the script sets width and left). */
@@ -210,6 +221,7 @@
 </div>
 
 <div id="compare_images" tabindex="0"><div class="ci_grid"></div></div>
+<div id="ci_hscroll" hidden aria-hidden="true"><div></div></div>
 <div id="ci_enlarged" hidden role="dialog" aria-label="Enlarged image">
   <button type="button" id="ci_close">Close</button>
   <img alt="">
@@ -1465,6 +1477,26 @@
     writeHash();
   });
   window.addEventListener('hashchange', function () { var before = JSON.stringify(state); readHash(); if (JSON.stringify(state) !== before) draw(); });
+  // The sideways scrollbar at the bottom of the window (the style block says why): shown while the columns are wider
+  // than their box and the box's own scrollbar is below the window; as wide as the box, and the two move together.
+  var hbar = document.getElementById('ci_hscroll');
+  function placeHbar() {
+    var r = box.getBoundingClientRect(), winH = window.innerHeight;
+    var show = box.scrollWidth > box.clientWidth + 1 && r.bottom > winH + 1 && r.top < winH - 60 && window.innerWidth > 700;
+    if (show) {
+      hbar.style.left = r.left + 'px';
+      hbar.style.width = box.clientWidth + 'px';
+      hbar.firstChild.style.width = box.scrollWidth + 'px';
+      hbar.hidden = false;
+      if (hbar.scrollLeft !== box.scrollLeft) hbar.scrollLeft = box.scrollLeft;
+    }
+    hbar.hidden = !show;
+  }
+  hbar.addEventListener('scroll', function () { if (!hbar.hidden && box.scrollLeft !== hbar.scrollLeft) box.scrollLeft = hbar.scrollLeft; });
+  box.addEventListener('scroll', function () { if (!hbar.hidden && hbar.scrollLeft !== box.scrollLeft) hbar.scrollLeft = box.scrollLeft; });
+  window.addEventListener('scroll', placeHbar, { passive: true });
+  window.addEventListener('resize', placeHbar);
+  if (window.ResizeObserver) new ResizeObserver(placeHbar).observe(grid);   // images load, the slider, another view
 
   readHash();
   if (!state.w) state.w = fitWidth(180, 500);
