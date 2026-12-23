@@ -261,14 +261,139 @@
   global.antwebMapColours = { speciesColours, sciNameHtml };
 
   const OTHER_LINE = /^other (species|genera) \(/;
-  function addLegend(bucket, legend) {
+
+  // --- Split dots: every species at a shared locality stays visible (a tester and the review of #514, 23 Dec 2026) ---
+  // On a map of four Mystrium names the commonest (149 localities, blue) was drawn first and lay completely under the
+  // dots of another species wherever the two were found together: three colours on the map, four in the legend.
+  // Where two or more of the legend's species (or genera) have a dot at the same coordinates, ONE marker is drawn,
+  // split into equal segments, one per colour, in the order of the legend, clockwise from the top: the same pair
+  // always looks the same. Same size and white outline as a plain dot. Its popup lists every species there.
+  // "The same coordinates" is to five decimals (about a metre). Dots at different coordinates that overlap at the
+  // zoom shown are NOT joined: there the rarest is still drawn last.
+  // The small maps beside a page (under 300 px, isSmallMap) and maps of one colour draw as they always did.
+  function isSmallMap(bucket) {
+    const box = bucket && bucket.map && bucket.map.getContainer ? bucket.map.getContainer() : null;
+    return !!(box && box.offsetWidth && box.offsetWidth < 300);
+  }
+  function placeKey(lat, lon) {
+    const y = parseFloat(lat), x = parseFloat(lon);
+    return isNaN(y) || isNaN(x) ? "" : y.toFixed(5) + "," + x.toFixed(5);
+  }
+  // groups[i]: the legend's name of dot i (a species, or a genus); colour: {name: colour}; legend: [[label, colour, n]].
+  // Returns { shared: [{ lat, lon, colours: [...], members: [{ i, group, colour }] }], joined: {i: true} }:
+  // shared lists the places with two or more names, each name once (its first dot there), in the order of the
+  // legend (the grey "other" names last, by name); joined marks every dot that a split marker stands for.
+  function splitPlaces(latArray, lonArray, groups, colour, legend) {
+    const rank = {};
+    (legend || []).forEach(([name], i) => { rank[name] = i; });
+    const last = (legend || []).length;
+    const places = new Map();
+    (latArray || []).forEach((lat, i) => {
+      const key = placeKey(lat, lonArray?.[i]);
+      if (!key) return;
+      let place = places.get(key);
+      if (!place) places.set(key, place = { lat: parseFloat(lat), lon: parseFloat(lonArray[i]), all: [], seen: {}, members: [] });
+      place.all.push(i);
+      const group = groups[i];
+      if (place.seen[group]) return;
+      place.seen[group] = true;
+      place.members.push({ i, group, colour: colour[group] });
+    });
+    const shared = [], joined = {};
+    places.forEach(place => {
+      if (place.members.length < 2) return;
+      place.members.sort((a, b) => (rank[a.group] ?? last) - (rank[b.group] ?? last) || (a.group < b.group ? -1 : a.group > b.group ? 1 : 0));
+      const colours = [];
+      place.members.forEach(m => { if (!colours.includes(m.colour)) colours.push(m.colour); });
+      place.all.forEach(i => { joined[i] = true; });
+      shared.push({ lat: place.lat, lon: place.lon, colours, members: place.members });
+    });
+    return { shared, joined };
+  }
+  // Equal segments, clockwise from 12 o'clock: [{ colour, from, to }] in radians as canvas arc() takes them.
+  function pieSegments(colours) {
+    const n = colours.length, top = -Math.PI / 2, step = 2 * Math.PI / n;
+    return colours.map((c, i) => ({ colour: c, from: top + i * step, to: top + (i + 1) * step }));
+  }
+  // Draws one split dot on a canvas: the segments, a thin line of the outline's colour between them, the outline.
+  function drawPie(ctx, x, y, r, colours, outline, weight) {
+    const segments = pieSegments(colours);
+    ctx.globalAlpha = 1;
+    if (ctx.setLineDash) ctx.setLineDash([]);
+    segments.forEach(s => {
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.arc(x, y, r, s.from, s.to, false);
+      ctx.closePath();
+      ctx.fillStyle = s.colour;
+      ctx.fill();
+    });
+    ctx.strokeStyle = outline;
+    if (segments.length > 1) {
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      segments.forEach(s => { ctx.moveTo(x, y); ctx.lineTo(x + r * Math.cos(s.from), y + r * Math.sin(s.from)); });
+      ctx.stroke();
+    }
+    ctx.lineWidth = weight;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, 2 * Math.PI, false);
+    ctx.stroke();
+  }
+  // The maps draw their dots on one canvas (preferCanvas): a split dot is a circle marker that paints itself as
+  // segments on that canvas, so 5,000 dots cost what they did (no element per dot, the same click area). Where the
+  // map is not drawn on a canvas, or Leaflet has no CircleMarker to extend, it is a plain dot of its first colour;
+  // the popup still lists every species.
+  let SplitMarker = null;
+  function splitMarker(latlng, colours) {
+    const style = Object.assign({}, DOT_STYLE, { fillColor: colours[0], splitColours: colours });
+    if (SplitMarker === null) {
+      SplitMarker = L.CircleMarker && L.CircleMarker.extend ? L.CircleMarker.extend({
+        _updatePath: function () {
+          const renderer = this._renderer, ctx = renderer && renderer._ctx;
+          if (!ctx || !this._point || typeof this._empty !== "function") {
+            return L.CircleMarker.prototype._updatePath.call(this);
+          }
+          if (!renderer._drawing || this._empty()) return;
+          drawPie(ctx, this._point.x, this._point.y, Math.max(Math.round(this._radius), 1),
+                  this.options.splitColours, this.options.color, this.options.weight);
+        }
+      }) : false;
+    }
+    return SplitMarker ? new SplitMarker(latlng, style) : L.circleMarker(latlng, style);
+  }
+  // The popup of a split dot: a line per species with its colour, its name and the specimen that stands for it there
+  // (the link a plain dot's popup has), and the line of detail where the map has one.
+  // entries: [{ name, colour, code, detail }]
+  function splitPopupHtml(entries) {
+    return `<div class="antweb_map_split">` + entries.map(e => {
+      const c = present(e.code);
+      return `<div style="margin:2px 0"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;`
+        + `background:${esc(e.colour)};margin-right:6px;vertical-align:-1px"></span><b>${sciNameHtml(present(e.name))}</b>`
+        + (c ? ` <a href="${esc(LINKS.specimen + encodeURIComponent(c))}" target="_blank">${esc(c)}</a>` : "")
+        + (present(e.detail) ? `<br><span class="antweb_map_detail">${esc(present(e.detail))}</span>` : "") + `</div>`;
+    }).join("") + `</div>`;
+  }
+  // markers: the split dots drawn on this page (they are painted on a canvas, so a browser test finds them here)
+  // The legend's line about split dots. The count line over the map of a search says it already ("One dot per
+  // locality, split where species share it.", Map.DOT_PER_LOCALITY; a reviewer on staging, 23 Dec 2026: the two lines
+  // contradicted each other): there the legend does not repeat it. A map without that line (a taxon's map, a map
+  // by genus) keeps the legend's line, in the same words.
+  function splitNote(byGenus, countLine) {
+    if (!byGenus && /split where species share it/.test(countLine || "")) return "";
+    return "Split dots: localities that " + (byGenus ? "genera" : "species") + " share.";
+  }
+
+  global.antwebMapSplit = { placeKey, splitPlaces, pieSegments, drawPie, splitPopupHtml, splitNote, markers: [] };
+
+  function addLegend(bucket, legend, splitNote) {
     if (!bucket || !legend.length || !L.control) return;
     // No legend on the small maps beside a page (232 and 262 px): it covered the dots (Brian Fisher, 2026-12-20).
     // Enlarge Map and the search maps keep it.
     const box0 = bucket.map.getContainer ? bucket.map.getContainer() : null;
-    // (under 300 px; it was 400, which also took the legend off the map of a search on a phone, about 370 px wide:
+    // (under 300 px: isSmallMap; it was 400, which also took the legend off the map of a search on a phone, about 370 px wide:
     // a visitor, 22 Dec 2026. There the legend is kept low, so the dots stay in view.)
-    if (box0 && box0.offsetWidth && box0.offsetWidth < 300) return;
+    if (isSmallMap(bucket)) return;
     const narrow = box0 && box0.offsetWidth && box0.offsetWidth < 500;
     const box = L.control({ position: "bottomright" });
     box.onAdd = function () {
@@ -278,7 +403,8 @@
         + (narrow ? "font:11px/1.4 sans-serif;max-height:96px;max-width:70vw;overflow:auto" : "font:12px/1.5 sans-serif;max-height:240px;overflow:auto");
       div.innerHTML = legend.map(([name, c, k]) => `<div><span style="display:inline-block;width:10px;height:10px;`
         + `border-radius:50%;background:${c};margin-right:6px;vertical-align:-1px"></span>`
-        + `${OTHER_LINE.test(name) ? esc(name) : sciNameHtml(name)} <span style="color:#666">(${k} ${k === 1 ? "locality" : "localities"})</span></div>`).join("");
+        + `${OTHER_LINE.test(name) ? esc(name) : sciNameHtml(name)} <span style="color:#666">(${k} ${k === 1 ? "locality" : "localities"})</span></div>`).join("")
+        + (splitNote ? `<div class="antweb_map_legend_split" style="margin-top:4px;color:#444">${esc(splitNote)}</div>` : "");
       return div;
     };
     box.addTo(bucket.map);
@@ -299,11 +425,29 @@
     const sitesOf = i => present(groupArray?.[i]) || "(no name)";
     const order = latArray.map((_, i) => i).sort((a, b) =>
       (rank[sitesOf(a)] ?? -1) - (rank[sitesOf(b)] ?? -1) || a - b);
+    // Places that two or more of the legend's names share get one split dot (see Split dots above); not on a map of
+    // one colour, nor on the small maps.
+    const split = species.legend.length > 1 && !isSmallMap(bucket)
+      ? splitPlaces(latArray, lonArray, latArray.map((_, i) => sitesOf(i)), species.colour, species.legend)
+      : { shared: [], joined: {} };
     for (const i of order) {
+      if (split.joined[i]) continue;
       addDot(bucket, latArray[i], lonArray[i], popupHtml("specimen", nameArray?.[i], codeArray?.[i], imageArray?.[i], detailArray?.[i]),
              species.colour[sitesOf(i)]);
     }
-    addLegend(bucket, species.legend);
+    // the split dots last, on top: each shows every colour of its place
+    for (const place of split.shared) {
+      const marker = splitMarker([place.lat, place.lon], place.colours);
+      marker.bindPopup(splitPopupHtml(place.members.map(m => ({
+        name: byGenus ? m.group : nameArray?.[m.i], colour: m.colour, code: codeArray?.[m.i], detail: detailArray?.[m.i] }))),
+        { autoClose: true, closeButton: true, maxHeight: 260 });
+      marker.on("click", () => marker.openPopup());
+      bucket.layer.addLayer(marker);
+      bucket.dots.push(marker);
+      global.antwebMapSplit.markers.push(marker);
+    }
+    const summary = document.getElementById("map_summary");
+    addLegend(bucket, species.legend, split.shared.length ? splitNote(byGenus, summary && summary.textContent) : "");
     fitToDots(bucket);
   };
 

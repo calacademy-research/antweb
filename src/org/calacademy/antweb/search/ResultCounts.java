@@ -14,7 +14,7 @@ import java.util.Map;
  *   Specimens       463 specimens · 1–200 shown · 5 of these with images
  *   Species list    27 species (10 named, 16 morphospecies, 1 not identified) · 4,565 specimens · 13 with images · 10 with type specimens
  *   View images     13 species with images · 184 specimens with images      (one per species: ", one specimen each")
- *   Map             4 species: 2,078 specimens at 333 localities; 297 on the map, 36 without coordinates. One dot per species at each locality.
+ *   Map             4 species: 2,078 specimens at 333 localities; 297 on the map, 36 without coordinates. One dot per locality, split where species share it.
  *                   27 species: 4,565 specimens at 403 localities; 375 on the map, 28 without coordinates. One dot per locality: 27 species are too many to colour; ...
  *   Compare images  463 specimens · 21 workers with images
  *   Field guide     10 valid species of 27 names   Choose All names to see the others.   (All names: 27 species)
@@ -194,6 +194,20 @@ public final class ResultCounts {
     }
 
     /**
+     * A pasted list of specimen codes with Show = One per species (Brian Fisher, 23 Dec 2026): the part of its count
+     * line that counts the rows, in the form of View images, "5 species with images, one specimen each"; specimens
+     * not identified to species each keep their row and are counted apart: "· 2 specimens not identified to species".
+     * The page's script puts the codes before it and the order after it: "6 codes pasted. 5 species with images, one
+     * specimen each. In the order of your list."
+     */
+    public static String listOne(int species, int unnamed) {
+        List<String> parts = new ArrayList<>();
+        parts.add(n(species) + " species with images, one specimen each");
+        if (unnamed > 0) parts.add(count(unnamed, "specimen not identified to species", "specimens not identified to species"));
+        return join(parts);
+    }
+
+    /**
      * View images of all specimens of a search with a place that has no imaged specimen (a tester, 22 Dec 2026: the
      * page was a dead end): the images of its species from all of AntWeb are shown instead, and the line says why:
      * "None of these 2 specimens has images; showing images of the same species from all of AntWeb. 1 species with
@@ -281,6 +295,10 @@ public final class ResultCounts {
     public static final String VIEW_ALL_IN_ROWS_TITLE = "One row per specimen, with Zoom; to compare species side by side in columns tick up to "
         + CompareImages.MAX_SPECIES + ".";
 
+    /** The same as a line under the chooser's buttons (23 Dec 2026: a touch screen shows no tooltip). */
+    public static final String VIEW_ALL_IN_ROWS_HINT = "One row per specimen, with Zoom. To compare species side by side in columns, tick up to "
+        + CompareImages.MAX_SPECIES + ".";
+
     /**
      * The chooser's button to View images with all specimens (a tester, 22 Dec 2026: "View all images (29
      * specimens)" did not say that it leaves Compare images): "View all images in rows (29 specimens)". specimens:
@@ -337,7 +355,7 @@ public final class ResultCounts {
     }
 
     /**
-     * Map: "3 names: 463 specimens at 106 localities. One dot per species at each locality." for a map of specimens;
+     * Map: "3 names: 463 specimens at 106 localities. One dot per locality, split where species share it." for a map of specimens;
      * for a map of localities (over 1,000 specimens, byLocality) the specimens and the localities are said once and
      * the line says why: "27 species: 4,565 specimens at 403 localities; 375 on the map, 28 without coordinates. One
      * dot per locality." (it was a second, yellow line: "4,565 specimens are more than 1,000, so the map shows one
@@ -371,13 +389,13 @@ public final class ResultCounts {
         return line + " One dot per locality" + (why == null || why.trim().isEmpty() ? "." : ": " + why.trim());
     }
 
-    /** What the dots of a map of specimens are. */
-    static final String DOT_PER_SPECIES = "One dot per species at each locality.";
+    /** What the dots of a map of specimens are (the one place of the words: Map.DOT_PER_LOCALITY). */
+    static final String DOT_PER_SPECIES = org.calacademy.antweb.Map.DOT_PER_LOCALITY;
 
     /**
      * A map of more than 1,000 specimens that colours its species (MapMode.Mode.COLOURED; Brian Fisher, 22 Dec 2026):
      * it reads like the small map's line with the localities of a big one: "4 names: 2,078 specimens at 333
-     * localities; 297 on the map, 36 without coordinates. One dot per species at each locality." localities: the
+     * localities; 297 on the map, 36 without coordinates. One dot per locality, split where species share it." localities: the
      * localities of the specimens; onMap: those with coordinates (none: "None of these N specimens has coordinates.").
      */
     public static String mapColoured(int names, boolean ticked, int specimens, int localities, int onMap) {

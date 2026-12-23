@@ -233,10 +233,11 @@ theQuery += " from taxon left outer join specimen as sp on taxon.taxon_name = sp
                 --sufficientCriteria;  // if Formicidae is removed, one less criteria but bar is just as high
             }
 
-            if (subfamily != null && subfamily.length() > 0 && !"none".equals(subfamily)) {
+            // "none": the blank first option of the classic form's lists (isNoChoice), not a name
+            if (subfamily != null && subfamily.length() > 0 && !isNoChoice(subfamily)) {
                 where.add(getSearchString("sp.subfamily", subfamilySearchType, subfamily));
             }
-            if (genus != null && genus.length() > 0 && !"none".equals(genus)) {
+            if (genus != null && genus.length() > 0 && !isNoChoice(genus)) {
                 where.add(getSearchString("sp.genus", genusSearchType, genus));
             }
             if (species != null && species.length() > 0) {
@@ -617,6 +618,12 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         return images(false, page, "0", imagesFrom);
     }
 
+    /** With the address's one (23 Dec 2026): a pasted list of specimen codes shows one specimen per species when it
+     *  is 1 (CompareImages.setListOne); a comparison of species keeps its own switch, after "#". */
+    public CompareImages compareImages(int page, String oneParam, String imagesFrom) throws SearchException, SQLException {
+        return images(false, page, oneParam, imagesFrom);
+    }
+
     /** A place among the criteria: country, adm1, adm2, the Places list, bioregion, region or subregion. */
     public boolean hasPlaceCriteria() {
         for (String v : new String[] {country, adm1, adm2, places, bioregion, region, subregion})
@@ -646,7 +653,8 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
      * specimen; a minor worker where there is one). With a place among the criteria the specimen is the best of all
      * AntWeb unless imagesFrom is "search". Queries: the search's names that have an image (one query: total and
      * pages), the imaged specimens of the page's names (one row a specimen, at most MAX_CANDIDATES) and their picks;
-     * then the rows of the chosen specimens as for any page of View images. Not for a pasted list of codes.
+     * then the rows of the chosen specimens as for any page of View images. A pasted list of codes shows all its
+     * specimens; with one=1 one per species among them, chosen from the rows of its page (CompareImages.setListOne).
      * oneParam: the address parameter one. One per species is the default (CompareImages.showsOne): "0" is all
      * specimens, and a search without the parameter whose names query finds fewer than two names shows all its
      * specimens (that one query is then the only extra cost).
@@ -669,6 +677,8 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         List<String> codeList = specimenCode != null && !isNegative(specimenCodeSearchType) ? searchEntries("sp.code", specimenCode) : null;
         boolean listMode = codeList != null && codeList.size() >= 2;
         if (listMode) compare.setSpecimenOrder(codeList);
+        // a pasted list: all its specimens unless the address says one=1 (one per species among them, 23 Dec 2026)
+        if (listMode) compare.setListOne(CompareImages.isOne(oneParam));
         else if (view) compare.setSpecimenOrder(new ArrayList<>());   // by specimen; the page's codes are set below
         // Images from all of AntWeb (2026-12-22): Compare images, and View images with One per species; never a pasted
         // list of codes. View images of every specimen stays the specimens of the search by default; From is offered
@@ -831,15 +841,25 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                         } else if (pass == 1) break;
                     }
                     if (pass == 1 && !widenAll) break;
-                    query = "select count(distinct sp.code), count(distinct sp.genus, sp.species)" + from + viewWhere;
+                    // one row a taxon name with its imaged specimens: the specimens are their sum (a specimen has
+                    // one name) and the species are counted by the code that counts the chooser's
+                    // (CompareImages.speciesWithImages; 23 Dec 2026: this was count(distinct sp.genus, sp.species),
+                    // which made a species and its subspecies one: "13 species" after the chooser's "14")
+                    query = "select min(sp.genus), min(sp.species), min(sp.subspecies), count(distinct sp.code), sp.taxon_name" + from + viewWhere
+                        + " group by sp.taxon_name";
                     rset = stmt.executeQuery(query);
-                    int found = 0, foundSpecies = 0;
-                    if (rset.next()) { found = rset.getInt(1); foundSpecies = rset.getInt(2); }
+                    int found = 0;
+                    List<String[]> foundNames = new ArrayList<>();
+                    while (rset.next()) {
+                        int specimensOfName = rset.getInt(4);
+                        found += specimensOfName;
+                        foundNames.add(new String[] {rset.getString(1), rset.getString(2), rset.getString(3), String.valueOf(specimensOfName), rset.getString(5)});
+                    }
                     rset.close();
                     if (pass == 1 && found == 0) { widenAll = false; viewWhere = where; break; }   // nothing anywhere either
                     if (pass == 1) compare.setShownInstead(true);   // the count line says why (ResultCounts.viewImagesInstead)
                     total = found;
-                    compare.setSpeciesTotal(foundSpecies);
+                    compare.setSpeciesWithImages(foundNames);
                 }
                 if (offersFrom) { compare.setImagesFrom(widenAll ? "all" : "search"); compare.setImagesFromExplicit(true); }
                 int p = CompareImages.clampPage(page, total);
@@ -881,11 +901,12 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 int found = rset.next() ? rset.getInt(1) : 0;
                 rset.close();
                 if (found > CompareImages.MAX_SPECIES) {   // a chooser, not a refusal (reviews of 18 Dec)
-                    query = "select sp.genus, sp.species, sp.subspecies, count(distinct sp.code)" + from + where
-                        + " group by sp.genus, sp.species, sp.subspecies";
+                    // by taxon name, as View images counts its species (CompareImages.speciesWithImages)
+                    query = "select min(sp.genus), min(sp.species), min(sp.subspecies), count(distinct sp.code), sp.taxon_name" + from + where
+                        + " group by sp.taxon_name";
                     rset = stmt.executeQuery(query);
                     List<String[]> species = new ArrayList<>();
-                    while (rset.next()) species.add(new String[] {rset.getString(1), rset.getString(2), rset.getString(3), rset.getString(4)});
+                    while (rset.next()) species.add(new String[] {rset.getString(1), rset.getString(2), rset.getString(3), rset.getString(4), rset.getString(5)});
                     compare.setChooser(species);
                     // what View images, all specimens, counts for this search (specimens with any image, a label
                     // too): the number on the chooser's button that leads there (22 Dec 2026)
@@ -1152,6 +1173,12 @@ add status to specimen
         this.familySearchType = familySearchType;
     }
         
+    /** The blank first option of the classic form's subfamily and genus lists is sent as "none": no choice, whatever
+     *  its case ("None" was searched as a name until 23 Dec 2026). Also AdvancedSearchAction.isEmptyChoice. */
+    public static boolean isNoChoice(String value) {
+        return value != null && "none".equalsIgnoreCase(value.trim());
+    }
+
     public String getSubfamily() {
         return subfamily;
     }

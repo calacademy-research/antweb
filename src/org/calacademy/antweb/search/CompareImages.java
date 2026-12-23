@@ -131,6 +131,27 @@ public final class CompareImages {
         return species.size();
     }
 
+    /**
+     * The species with images of a search: the ONE count of "N species with images" for the chooser of Compare
+     * images and for View images of all specimens (a reviewer on staging, 23 Dec 2026: Mystrium in Madagascar, the
+     * chooser said 14 and the view opened from it 13; the chooser counted taxon names, the view distinct genus and
+     * species, so a species and its subspecies were one there). A species here is a taxon name of the search, named
+     * to genus and species ("(indet)" and morphospecies included, a subspecies under its own name), with at least
+     * one imaged specimen: what the Species list and One per species count too. rows: {genus, species, subspecies,
+     * imaged specimens, taxon name (may be left out)}; returned: the rows that count, each name once, in their order.
+     */
+    public static List<String[]> speciesWithImages(List<String[]> rows) {
+        Map<String, String[]> byName = new LinkedHashMap<>();
+        if (rows != null) for (String[] r : rows) {
+            if (r == null || r.length < 4) continue;
+            String g = low(r[0]), sp = low(r[1]), ss = low(r[2]);
+            if (g.isEmpty() || sp.isEmpty() || count(r) == 0) continue;
+            String name = r.length > 4 ? low(r[4]) : "";
+            byName.putIfAbsent(name.isEmpty() ? g + " " + sp + (ss.isEmpty() ? "" : " " + ss) : name, r);
+        }
+        return new ArrayList<>(byName.values());
+    }
+
     /** The taxon names whose images are read from all of AntWeb: those with an image, named to species. "(indet)" is
      *  every unidentified specimen of a genus in AntWeb: its images stay those of the search. */
     public static List<String> widenNames(List<String[]> rows) {
@@ -166,7 +187,8 @@ public final class CompareImages {
     /**
      * Whether View images shows one specimen per species (2026-12-22, Brian Fisher: "should View images be one per
      * species, which I think is what most people want to see first, and then give the option for all specimens?").
-     * Never for a pasted list of codes; one=0 all specimens; one=1 one per species; without the parameter one per
+     * Never the default for a pasted list of codes (there one=1 chooses it among the list's own specimens, where the
+     * list has more imaged specimens than species: setListOne, 23 Dec 2026); one=0 all specimens; one=1 one per species; without the parameter one per
      * species when the search has more than one name with images (imagedNames: the rows there would be), else all
      * the specimens (one row would be useless).
      */
@@ -205,6 +227,17 @@ public final class CompareImages {
             this.type = typeRank(typeStatus) != 9;
             this.fullSet = fullSet;
             this.picked = picked;
+            this.rate = rate;
+        }
+
+        // a specimen of a pasted list of codes, of the species key (listStands)
+        private Candidate(String key, Specimen s, boolean fullSet, double rate) {
+            this.taxonName = key;
+            this.code = s.code;
+            this.caste = s.caste;
+            this.type = s.typeRank != 9;
+            this.fullSet = fullSet;
+            this.picked = s.picked;
             this.rate = rate;
         }
     }
@@ -256,6 +289,72 @@ public final class CompareImages {
     /** View images offers the switch "Show: One per species | All specimens". */
     public void setOneOffered(boolean offered) {
         oneOffered = offered;
+    }
+
+    // ---------------------------------- a pasted list of codes: One per species among its specimens (23 Dec 2026)
+
+    private boolean listOne = false;
+    private Map<String, Double> rates = null;   // specimen code to the pick rate of its photographer (setSuggested)
+
+    /**
+     * A pasted list of specimen codes with one=1 in the address (Brian Fisher, 23 Dec 2026: six codes of five species,
+     * "how can you switch from viewing all specimens to just viewing species ... I don't see the option"). The list
+     * still opens with all its specimens in the pasted order; the switch "Show: One per species | All specimens" is
+     * offered when One per species would show fewer rows (listOneOffered), and one=1 then shows, for each species,
+     * the specimen of the LIST that stands for it (listStands). The page's data keeps every row and names for each
+     * the specimen that stands for it (stand); the page's script leaves the others out, so the report of the codes
+     * (no match, no images) is the same in both states.
+     */
+    public void setListOne(boolean one) {
+        listOne = one;
+    }
+
+    private static boolean antViews(Specimen s) {   // any view of the ant itself; a label alone is not one
+        for (String k : s.shots.keySet()) if (!"l".equals(k)) return true;
+        return false;
+    }
+
+    private static boolean toSpecies(Column col) {   // named to species: "(indet)" and the like are not one species
+        return !col.name.contains("(");
+    }
+
+    /**
+     * For each specimen of a pasted list (its code), the code of the specimen shown for it with One per species. Of
+     * the list's specimens of a species (a taxon name: a subspecies is its own) with an image of the ant, the one
+     * View images chooses everywhere (onePerSpecies: of the first caste the species has in the list, minor worker,
+     * major, queen, male, then no caste, the curator's pick, else a full head, profile and dorsal set, a non-type
+     * before a type, the photographer's pick rate, the code). A specimen not identified to species, or with a label
+     * image only, stands for itself: it stays.
+     */
+    Map<String, String> listStands() {
+        Map<String, String> stands = new java.util.HashMap<>();
+        List<Candidate> candidates = new ArrayList<>();
+        Map<String, String> keyOf = new java.util.HashMap<>();
+        for (Map.Entry<String, Column> e : columns.entrySet()) {
+            for (Specimen s : e.getValue().specimens.values()) {
+                stands.put(s.code, s.code);
+                if (!toSpecies(e.getValue()) || !antViews(s)) continue;
+                keyOf.put(s.code, e.getKey());
+                candidates.add(new Candidate(e.getKey(), s, fullSet(s), rates == null ? 0.0 : rates.getOrDefault(s.code, 0.0)));
+            }
+        }
+        Map<String, String> chosen = onePerSpecies(candidates);
+        for (Map.Entry<String, String> e : keyOf.entrySet()) stands.put(e.getKey(), chosen.get(e.getValue()));
+        return stands;
+    }
+
+    // {rows with One per species that show a species, rows that stay as they are and show an ant (not identified to
+    // species), specimens with an image of the ant}
+    private int[] listOneCounts(Map<String, String> stands) {
+        int species = 0, unnamed = 0, imaged = 0;
+        for (Column col : columns.values())
+            for (Specimen s : col.specimens.values()) {
+                if (!antViews(s)) continue;
+                ++imaged;
+                if (!toSpecies(col)) ++unnamed;
+                else if (s.code.equals(stands.get(s.code))) ++species;
+            }
+        return new int[] {species, unnamed, imaged};
     }
 
     private String imagesFrom = null;
@@ -317,9 +416,10 @@ public final class CompareImages {
         return searchSpecimens;
     }
 
-    /** View images of all specimens: the number of species of the search that have an imaged specimen. */
-    public void setSpeciesTotal(int species) {
-        speciesTotal = species;
+    /** View images of all specimens: the species with images of what it shows, counted as the chooser of Compare
+     *  images counts its own (speciesWithImages). rows: {genus, species, subspecies, imaged specimens, taxon name}. */
+    public void setSpeciesWithImages(List<String[]> rows) {
+        speciesTotal = speciesWithImages(rows).size();
     }
 
     /** Imaged specimens of the columns for a choice of Compare images' switches: a view (h, p, d; all: any) and a
@@ -381,11 +481,11 @@ public final class CompareImages {
         {genus, species, subspecies, count}; the page lets the visitor choose up to MAX_SPECIES, most specimens first. */
     public void setChooser(List<String[]> species) {
         chooser = new ArrayList<>();
-        for (String[] r : species) {
-            String g = low(r[0]), sp = low(r[1]), ss = r.length > 2 ? low(r[2]) : "";
-            if (g.isEmpty() || sp.isEmpty()) continue;
+        // what it lists is what its line counts (speciesWithImages, shared with View images): a name without an
+        // image is not offered (the species of a search with images counted in all of AntWeb)
+        for (String[] r : speciesWithImages(species)) {
+            String g = low(r[0]), sp = low(r[1]), ss = low(r[2]);
             int n = count(r);
-            if (n == 0) continue;   // the species of a search with images counted in all of AntWeb: one without any is not offered
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("name", g.substring(0, 1).toUpperCase(Locale.ROOT) + g.substring(1) + " " + sp + (ss.isEmpty() ? "" : " " + ss));
             m.put("specimens", n);
@@ -634,7 +734,7 @@ public final class CompareImages {
         return caste;
     }
 
-    private boolean fullSet(Specimen s) {
+    private static boolean fullSet(Specimen s) {
         return s.shots.containsKey("h") && s.shots.containsKey("p") && s.shots.containsKey("d");
     }
 
@@ -647,6 +747,7 @@ public final class CompareImages {
      */
     public void setSuggested(Map<String, Double> rate) {
         Map<String, Double> r = rate == null ? new java.util.HashMap<>() : rate;
+        rates = r;
         for (Column col : columns.values()) {
             java.util.Set<String> pickedCastes = new java.util.HashSet<>();
             for (Specimen s : col.specimens.values()) if (s.picked) pickedCastes.add(pickCaste(s.caste));
@@ -747,7 +848,7 @@ public final class CompareImages {
 
     // The specimens of a pasted list of codes, in the pasted order (codes matched without regard to case; a code pasted
     // twice is shown once), each with its name.
-    private List<Map<String, Object>> specimenRows() {
+    private List<Map<String, Object>> specimenRows(Map<String, String> stands, boolean one) {
         Map<String, Object[]> byCode = new java.util.HashMap<>();
         for (Column col : columns.values())
             for (Specimen sp : col.specimens.values()) byCode.put(sp.code.toLowerCase(Locale.ROOT), new Object[] {col, sp});
@@ -773,7 +874,8 @@ public final class CompareImages {
             m.put("caste", s.caste);
             m.put("type", s.type);
             m.put("picked", s.picked);
-            if (onePerSpecies) m.put("suggested", s.suggested);
+            if (onePerSpecies || one) m.put("suggested", s.suggested);
+            if (stands != null) m.put("stand", stands.get(s.code));
             if (inSearch != null) m.put("inSearch", inSearch.contains(low(s.code)));
             m.put("country", s.country);
             m.put("shots", s.shots);
@@ -831,6 +933,7 @@ public final class CompareImages {
             data.put("chooserMax", MAX_SPECIES);
             data.put("viewAllLabel", ResultCounts.viewAllInRows(viewAllSpecimens));
             data.put("viewAllTitle", ResultCounts.VIEW_ALL_IN_ROWS_TITLE);
+            data.put("viewAllHint", ResultCounts.VIEW_ALL_IN_ROWS_HINT);
         }
         data.put("columns", specimenOrder != null ? new ArrayList<>() : cols);   // by specimen: rows carry it all
         if (specimenOrder != null) {
@@ -841,9 +944,14 @@ public final class CompareImages {
             data.put("total", total);
             data.put("pageSize", MAX_SPECIMENS);
             data.put("listed", specimenOrder.size());
-            if (onePerSpecies) data.put("onePerSpecies", true);
-            if (oneOffered) data.put("oneOffered", true);
-            List<Map<String, Object>> rows = specimenRows();
+            // a pasted list of codes: the switch when One per species would show fewer rows; all specimens unless asked
+            Map<String, String> stands = fromList ? listStands() : null;
+            int[] counts = fromList ? listOneCounts(stands) : null;
+            boolean listOffered = fromList && counts[0] + counts[1] < counts[2];
+            if (onePerSpecies || (listOffered && listOne)) data.put("onePerSpecies", true);
+            if (oneOffered || listOffered) data.put("oneOffered", true);
+            if (listOffered) data.put("oneLine", ResultCounts.listOne(counts[0], counts[1]));
+            List<Map<String, Object>> rows = specimenRows(stands, listOffered && listOne);
             data.put("rows", rows);
             data.put("speciesPoints", speciesPoints);
             addReport(data, rows);

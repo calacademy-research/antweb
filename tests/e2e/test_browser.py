@@ -407,6 +407,9 @@ def _open_settled(ctx, path):
     page = ctx.new_page()
     page.errors = []
     page.on("pageerror", lambda err: page.errors.append(str(err)))
+    # every address the page itself went to, for the message of a test that a navigation broke
+    page.went_to = []
+    page.on("framenavigated", lambda frame: page.went_to.append(frame.url) if frame == page.main_frame else None)
     _goto(page, path)
     page.wait_for_timeout(SETTLE_MS)
     return page
@@ -1056,6 +1059,90 @@ def test_compare_images_from_all_antweb_switch(desktop):
         page.close()
 
 
+# Brian Fisher, 23 Dec 2026: six codes of five species pasted into View images, "how can you switch from viewing all
+# specimens to just viewing species ... I don't see the option".
+SIX_CODES = ["CASENT0005966", "CASENT0101240", "CASENT0101670", "CASENT0104561", "CASENT0103190", "CASENT0101609"]
+# CODES_SEARCH: the search without its codes. Its own name: as a second CODE_LIST it replaced the address of the 14
+# codes above for every test of this file (the full run of 23 Dec 2026; tests/unit/test_code_list_one_per_species.py).
+CODES_SEARCH = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&familySearchType=equals&resultRank=specimen"
+             "&specimenCodeSearchType=equals&specimenCode=")
+LIST_ROWS = "#compare_images .ci_srow:not(.ci_shead)"
+
+
+def _list_codes(page):
+    return [t.strip().lower() for t in page.locator(LIST_ROWS + " .ci_sname a[href*='specimen.do']").all_inner_texts()]
+
+
+def test_a_code_list_of_fewer_species_than_specimens_has_the_show_switch(desktop):
+    """The six codes: Show is there with All specimens pressed and six rows in the pasted order; One per species
+    shows five rows (one=1 in the address, the count line in the one-per-species form); All specimens brings the six
+    back in the pasted order. The controls stay on one row. Skipped where the data is not that of the report."""
+    page = desktop.new_page()
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    try:
+        resp = _goto(page, CODES_SEARCH + "%0D%0A".join(SIX_CODES) + "&output=viewImages")
+        assert resp and resp.status == 200
+        page.wait_for_selector(LIST_ROWS)
+        pasted = [c.lower() for c in SIX_CODES]
+        codes = _list_codes(page)
+        species = set(page.locator(LIST_ROWS + " .ci_sname a:first-child").all_inner_texts())
+        if codes != pasted or len(species) != 5:
+            pytest.skip("on this server the six codes are not six imaged specimens of five species: %s, %d species" % (codes, len(species)))
+        assert page.locator("#ci_show").is_visible(), "six codes of five species: no Show switch"
+        assert page.locator("#ci_show_all").get_attribute("aria-pressed") == "true", "a list does not open on All specimens"
+        assert page.locator("#ci_show_one").get_attribute("aria-pressed") == "false"
+        assert page.locator(LIST_ROWS).count() == 6
+        line = page.locator("#result_count").inner_text()
+        assert line.startswith("6 codes pasted.") and "6 specimens with images" in line, line
+        mids = page.locator("#ci_controls > *:visible").evaluate_all("els => els.map(e => { const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2); })")
+        assert max(mids) - min(mids) <= 12, "the controls of a code list take more than one row (middles at %s px)" % mids
+        page.click("#ci_show_one")
+        page.wait_for_url("**one=1**", timeout=60000)
+        page.wait_for_selector(LIST_ROWS)
+        assert page.locator("#ci_show_one").get_attribute("aria-pressed") == "true"
+        assert page.locator(LIST_ROWS).count() == 5
+        line = page.locator("#result_count").inner_text()
+        assert "5 species with images, one specimen each" in line and line.startswith("6 codes pasted."), line
+        one = _list_codes(page)
+        assert len(one) == 5 and set(one) <= set(pasted), one
+        names = page.locator(LIST_ROWS + " .ci_sname a:first-child").all_inner_texts()
+        assert len(set(names)) == 5, names
+        assert page.locator("#ci_zoom").is_visible(), "Zoom all to one part is gone with One per species"
+        # the tool bar keeps the choice from view to view
+        assert "one=1" in page.locator("#tb_compare_images").get_attribute("href")
+        page.click("#ci_show_all")
+        page.wait_for_url("**one=0**", timeout=60000)
+        page.wait_for_selector(LIST_ROWS)
+        assert page.locator("#ci_show_all").get_attribute("aria-pressed") == "true"
+        assert _list_codes(page) == pasted, "back on All specimens the rows are not in the pasted order"
+        assert not _unexpected(errors), errors
+    finally:
+        page.close()
+
+
+def test_a_code_list_of_different_species_has_no_show_switch(desktop):
+    """Five of the six codes, each of another species: nothing to switch between, also with one=1 in the address."""
+    page = desktop.new_page()
+    try:
+        resp = _goto(page, CODES_SEARCH + "%0D%0A".join(SIX_CODES) + "&output=viewImages")
+        assert resp and resp.status == 200
+        page.wait_for_selector(LIST_ROWS)
+        names = page.locator(LIST_ROWS + " .ci_sname a:first-child").all_inner_texts()
+        if len(names) != 6 or len(set(names)) != 5:
+            pytest.skip("on this server the six codes are not six imaged specimens of five species")
+        # the list without the second specimen of the species that has two
+        second = [i for i, n in enumerate(names) if names.count(n) == 2][1]
+        five = [c for i, c in enumerate(SIX_CODES) if i != second]
+        for extra in ("", "&one=1"):
+            _goto(page, CODES_SEARCH + "%0D%0A".join(five) + "&output=viewImages" + extra)
+            page.wait_for_selector(LIST_ROWS)
+            assert page.locator(LIST_ROWS).count() == 5
+            assert not page.locator("#ci_show").is_visible(), "every specimen of another species, and a Show switch" + extra
+    finally:
+        page.close()
+
+
 def test_view_images_one_per_species_switch(desktop):
     page = desktop.new_page()
     errors = []
@@ -1145,7 +1232,7 @@ def test_view_images_opens_one_per_species_with_a_switch_to_all_specimens(deskto
         assert page.locator("#compare_images_page h1").inner_text().strip() == "View images"
         line = page.locator("#compare_images_page .ci_search").first.inner_text()
         assert re.match(r"^[\d,]+ species with images · [\d,]+ specimens with images", line), line
-        assert page.locator("#ci_sorted").inner_text().strip() == "Sorted by name, then specimen code"
+        assert page.locator("#ci_sorted").inner_text().strip() == "Sorted by name, then code"
         # all specimens are the search's own by default; From is offered with This search pressed (22 Dec 2026; the
         # switch was not shown here before). What a choice does: test_view_images_one_per_species_switch.
         assert page.locator("#ci_from").is_visible(), "all specimens of a search with a place: no From switch"
@@ -1820,6 +1907,25 @@ FOUR_MYSTRIUM = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&f
                  "&name=Mystrium+rogeri%0AMystrium+mysticum%0AMystrium+camillae%0AMystrium+voeltzkowi")
 
 
+# The legend's entries: one line per species (or genus), each with its dot of colour. The legend may also carry note
+# lines (the line about split dots, class antweb_map_legend_split, on maps whose count line does not say it): those
+# are not entries (the full run of 23 Dec 2026 counted "Split dots: ..." as a fifth species and as a genus).
+LEGEND_ENTRIES = ".antweb_map_legend > div:not(.antweb_map_legend_split)"
+
+
+def _split_dots(page, script):
+    """Evaluates script once the map has drawn its split dots (antwebMapSplit.markers). The full run of 23 Dec 2026
+    ended here with "Execution context was destroyed, most likely because of a navigation": the wait is repeated by
+    Playwright in the new document if the page navigates, and a failure names every address the page went to."""
+    try:
+        page.wait_for_load_state("domcontentloaded")
+        page.wait_for_function("() => document.readyState !== 'loading' && !!window.antwebMapSplit"
+                               " && antwebMapSplit.markers.length > 0 && !!antwebMapSplit.markers[0]._renderer", timeout=30000)
+        return page.evaluate(script)
+    except sync_api.Error as e:
+        raise AssertionError("%s; the page went to: %s" % (e, getattr(page, "went_to", "?"))) from e
+
+
 def test_map_of_few_species_is_coloured_whatever_the_specimens(desktop):
     """Brian Fisher, 22 Dec 2026: a typed list of four names (2,078 specimens) mapped as red dots without a legend,
     because the switch to one dot per locality was the number of specimens (over 1,000). Four species have a colour
@@ -1828,15 +1934,15 @@ def test_map_of_few_species_is_coloured_whatever_the_specimens(desktop):
     try:
         line = page.locator("#map_summary").inner_text().strip()
         m = re.fullmatch(r"4 (?:names|species): ([\d,]+) specimens at [\d,]+ localities; [\d,]+ on the map"
-                         r"(?:, [\d,]+ without coordinates)?\. One dot per species at each locality\.", line)
+                         r"(?:, [\d,]+ without coordinates)?\. One dot per locality, split where species share it\.", line)
         assert m, line
         assert int(m.group(1).replace(",", "")) > 1000, "this search no longer has over 1,000 specimens: " + line
         page.wait_for_selector(".antweb_map_legend", timeout=30000)
-        entries = page.locator(".antweb_map_legend > div")
+        entries = page.locator(LEGEND_ENTRIES)
         assert entries.count() == 4, entries.all_inner_texts()
         texts = entries.all_inner_texts()
         assert all(re.search(r"^Mystrium \w+ \([\d,]+ localit(?:y|ies)\)$", t.strip()) for t in texts), texts
-        colours = page.locator(".antweb_map_legend > div > span:first-child").evaluate_all(
+        colours = page.locator(LEGEND_ENTRIES + " > span:first-child").evaluate_all(
             "els => els.map(e => getComputedStyle(e).backgroundColor)")
         assert len(set(colours)) == 4, colours   # each species its own colour: the dots are of more than one colour
         # most localities first (the rarest is drawn last and listed last)
@@ -2433,7 +2539,8 @@ def test_enlarged_map_says_how_much_it_shows(desktop):
         assert "Mappable" not in summary and "(maximum)" not in summary
         if "The map shows" in summary:   # the cap is 5,000 in production (more on staging)
             assert re.search(r"The map shows [\d,]+ of them, an even sample \(the most it can draw\), so empty areas may still have records\.", summary), summary
-        names = page.locator(".antweb_map_legend div").evaluate_all(
+        # the entries only: the legend of a map by genus also has the line "Split dots: localities that genera share."
+        names = page.locator(LEGEND_ENTRIES).evaluate_all(
             "els => els.map(e => e.textContent.replace(/\\(\\d[\\d,]* localit(?:y|ies)\\)/, '').trim())")
         assert names and all(" " not in n or n.startswith("other genera") for n in names), names
         assert _unexpected(page.errors) == [], page.errors
@@ -3603,6 +3710,99 @@ def test_ticking_a_species_does_not_move_the_rows(browser):
         ctx.close()
 
 
+# The Feedback pill on taxon and specimen pages (Brian Fisher said yes, 23 Dec 2026): the pill of the result views,
+# once, at the right end of the heading row (web/common/pageFeedback.jsp). It opens the same dialog; Cancel closes
+# it. The title and the tabs stay where they were, and at phone width the pill wraps without a sideways scroll.
+PILL_PAGES = {
+    "species": ("/description.do?genus=mystrium&species=rogeri&rank=species", "#taxon_tabs", {"rank": "species", "taxon": "Mystrium rogeri", "code": ""}),
+    "species images": ("/images.do?genus=mystrium&species=rogeri&rank=species", "#taxon_tabs", {"rank": "species", "taxon": "Mystrium rogeri", "code": ""}),
+    "specimen": ("/specimen.do?name=casent0103190", "#specimen_tabs", {"rank": "", "taxon": "", "code": "casent0103190"}),
+}
+
+
+@pytest.mark.parametrize("name", list(PILL_PAGES))
+def test_feedback_pill_on_taxon_and_specimen_pages(desktop, name):
+    path, tabs, sent = PILL_PAGES[name]
+    page = _open_settled(desktop, path)
+    try:
+        assert page.locator("#fb_open").count() == 1, f"{path}: {page.locator('#fb_open').count()} Feedback pills"
+        assert page.locator("#fb_dialog").count() == 1 and page.locator("#page_feedback").count() == 1
+        pill = page.locator("#fb_open")
+        assert pill.is_visible() and pill.inner_text().strip() == "Feedback"
+        # the heading row: right of the title and the tabs, on their row, at the right end of the page column
+        h1 = page.locator("#page_contents h1").first.bounding_box()
+        tab_box, box = page.locator(tabs).bounding_box(), pill.bounding_box()
+        column = page.locator("#page_contents").bounding_box()
+        assert abs(h1["x"] - column["x"]) < 3, f"{path}: the title moved from the left edge"
+        assert tab_box["x"] >= h1["x"] + h1["width"] - 1 and abs(tab_box["y"] - h1["y"]) < h1["height"], f"{path}: the tabs left the title's row"
+        # On the heading row, right of the tabs, when the title, the tabs and the pill fit the column. A specimen's
+        # title is long ("Specimen: CASENT0103190 Polyrhachis amana" was 782 of 976 px on staging, 23 Dec 2026, the
+        # tabs 178): the pill (a right float with its margins) has no room beside the tabs and drops just under
+        # them, at the column's right end. That is still beside a title that is taller than the tabs, so "under"
+        # is measured from the tabs and the title, not from the title alone (the full run of 23 Dec 2026 failed on
+        # a pill at y 148, right under the tabs, because it was not under the bottom of the title).
+        # The room the pill needs and leaves is read from the page: the box of #page_feedback and its margins, and
+        # the margin under the tabs.
+        holder = page.locator("#page_feedback").bounding_box()
+        gaps = page.evaluate("""t => { const px = (e, p) => parseFloat(getComputedStyle(e)[p]) || 0;
+            const f = document.getElementById('page_feedback'), tabs = document.querySelector(t);
+            return { left: px(f, 'marginLeft'), top: px(f, 'marginTop'), tabs: px(tabs, 'marginBottom') }; }""", tabs)
+        measured = f"title {h1}, tabs {tab_box}, pill {box}, its box {holder}, column {column}, margins {gaps}"
+        fits = h1["width"] + tab_box["width"] + gaps["left"] + holder["width"] <= column["width"]
+        h1_bottom, tabs_bottom = h1["y"] + h1["height"], tab_box["y"] + tab_box["height"]
+        if fits:
+            assert box["x"] >= tab_box["x"] + tab_box["width"], f"{path}: the pill is not right of the tabs: {measured}"
+            assert box["y"] < h1_bottom and box["y"] + box["height"] > h1["y"], \
+                f"{path}: the pill is not on the heading row though there is room: {measured}"
+        else:
+            # under the tabs (never over them), and no lower than the bottom of the heading row (the lower of the
+            # title and the tabs) plus the margins between them
+            assert box["y"] >= tabs_bottom - 1, f"{path}: the pill has no room on the heading row but is not under the tabs: {measured}"
+            lowest = max(h1_bottom, tabs_bottom + gaps["tabs"]) + gaps["top"] + (box["y"] - holder["y"])
+            assert box["y"] <= lowest + 2, f"{path}: the pill is not just under the heading row (at most y {lowest}): {measured}"
+            assert abs(box["x"] + box["width"] - (column["x"] + column["width"])) < 3, f"{path}: the wrapped pill is not at the right end: {measured}"
+        assert box["x"] + box["width"] <= column["x"] + column["width"] + 1
+        assert box["height"] <= 32, f"{path}: the pill is {box['height']} px high"
+        # it opens the dialog, with what the page showed (never the query), and Cancel closes it
+        assert not page.locator("#fb_dialog").is_visible()
+        pill.click()
+        assert page.locator("#fb_dialog").is_visible()
+        assert page.locator("#fb_title").inner_text().strip() == "Was this page useful?"
+        assert page.locator("#fb_page").input_value() == path.split("?")[0]
+        assert page.locator("#fb_pageRank").input_value() == sent["rank"]
+        assert page.locator("#fb_pageTaxon").input_value() == sent["taxon"]
+        assert page.locator("#fb_pageCode").input_value() == sent["code"]
+        page.locator("#fb_cancel").click()
+        assert not page.locator("#fb_dialog").is_visible()
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+@pytest.mark.parametrize("name", list(PILL_PAGES))
+def test_feedback_pill_fits_a_phone(phone, name):
+    path = PILL_PAGES[name][0]
+    page = _open_settled(phone, path)
+    try:
+        assert page.locator("#fb_open").count() == 1
+        pill = page.locator("#fb_open")
+        assert pill.is_visible()
+        box = pill.bounding_box()
+        assert box["x"] >= 0 and box["x"] + box["width"] <= 390 + 1, f"{path}: the pill is off the screen at 390 px: {box}"
+        h1 = page.locator("#page_contents h1").first.bounding_box()
+        assert box["y"] >= h1["y"] - 1, f"{path}: the pill is above the title"
+        _assert_fits(page, path, "at 390 px")
+        pill.click()
+        assert page.locator("#fb_dialog").is_visible()
+        dlg = page.locator("#fb_dialog").bounding_box()
+        assert dlg["x"] >= 0 and dlg["x"] + dlg["width"] <= 390 + 1, f"{path}: the dialog is wider than the screen: {dlg}"
+        page.locator("#fb_cancel").click()
+        assert not page.locator("#fb_dialog").is_visible()
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
 # --- Faults found by a tester on the live site and a visitor on staging, 22 Dec 2026 -----------------------------------
 
 _SEARCH_22 = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
@@ -3826,5 +4026,87 @@ def test_compare_images_and_the_map_fit_a_phone(phone):
         _goto(page, query + "&output=mapSpecimen")
         page.wait_for_selector(".antweb_map_legend", timeout=60000)
         assert page.locator(".antweb_map_legend").first.is_visible()
+    finally:
+        page.close()
+
+
+# ---------------------------------------------------------------- refinements of 23 Dec 2026 (review of PR 514)
+
+def test_map_species_sharing_a_locality_get_a_split_dot(desktop):
+    """On the map of four Mystrium names the commonest species lay completely under another's dots wherever both
+    were found: three colours on the map, four in the legend. A locality that species share is one split dot (painted
+    on the map's canvas: the script lists them in antwebMapSplit.markers), its popup lists every species there, and
+    the count line says what a split dot is; the legend does not say it a second time (a reviewer, 23 Dec 2026: the
+    count line said "one dot per species at each locality" directly above the legend's line about split dots)."""
+    page = _open_settled(desktop, FOUR_MYSTRIUM + "&output=mapSpecimen")
+    try:
+        page.wait_for_selector(".antweb_map_legend", timeout=30000)
+        assert page.locator(LEGEND_ENTRIES).count() == 4
+        line = page.locator("#map_summary").inner_text().strip()
+        assert line.endswith("One dot per locality, split where species share it."), line
+        assert page.locator(".antweb_map_legend .antweb_map_legend_split").count() == 0, "the legend repeats the count line"
+        colours = _split_dots(page, "() => antwebMapSplit.markers.map(m => m.options.splitColours.length)")
+        assert colours and min(colours) >= 2, "no split dot on a map whose species share localities: %s" % colours[:5]
+        # painted as segments, not as a plain dot: the marker draws itself on the map's canvas
+        assert _split_dots(page, "() => { const m = antwebMapSplit.markers[0]; return !!(m._renderer && m._renderer._ctx); }")
+        _split_dots(page, "() => { antwebMapSplit.markers[0].openPopup(); }")
+        page.wait_for_selector(".leaflet-popup-content .antweb_map_split")
+        rows = page.locator(".leaflet-popup-content .antweb_map_split > div")
+        assert rows.count() >= 2, rows.all_inner_texts()
+        assert all(re.search(r"^Mystrium \w+", t.strip()) for t in rows.all_inner_texts()), rows.all_inner_texts()
+        links = page.locator(".leaflet-popup-content .antweb_map_split a")
+        assert links.count() == rows.count()
+        assert all("/specimen.do?name=" in (h or "") for h in links.evaluate_all("els => els.map(e => e.getAttribute('href'))"))
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_zoom_drag_moves_every_image_of_the_view(desktop):
+    """With Zoom all to one part on, a drag on one image moved that image only. Every image of the view moves, the
+    address follows, and Whole images is shown pressed."""
+    page = _open_settled(desktop, COMPARE_IMAGES + "#view=h&caste=all&z=h_300_300_300_300")
+    try:
+        page.wait_for_selector("#compare_images .ci_zoom img")
+        assert page.get_attribute("#ci_unzoom", "aria-pressed") == "true"
+        page.wait_for_function("() => Array.from(document.querySelectorAll('#compare_images .ci_zoom img')).filter(i => i.style.left).length > 1",
+                               timeout=60000)
+        read = "els => els.filter(e => e.style.left).map(e => e.style.left + ' ' + e.style.top)"
+        before = page.locator("#compare_images .ci_zoom img").evaluate_all(read)
+        frame = page.locator("#compare_images .ci_zoom").first
+        frame.scroll_into_view_if_needed()
+        b = frame.bounding_box()
+        page.mouse.move(b["x"] + b["width"] * 0.5, b["y"] + b["height"] * 0.5)
+        page.mouse.down()
+        page.mouse.move(b["x"] + b["width"] * 0.5 - 40, b["y"] + b["height"] * 0.5 - 30, steps=5)
+        page.mouse.up()
+        after = page.locator("#compare_images .ci_zoom img").evaluate_all(read)
+        assert len(after) == len(before) > 1 and all(x != y for x, y in zip(before, after)), (before, after)
+        moved = re.search(r"z=h_(\d+)_(\d+)_300_300", page.evaluate("location.hash"))
+        assert moved and (moved.group(1), moved.group(2)) != ("300", "300"), page.evaluate("location.hash")
+        assert page.locator("#ci_enlarged").is_hidden(), "a drag is not a click: nothing is enlarged"
+        page.click("#ci_unzoom")
+        assert page.get_attribute("#ci_unzoom", "aria-pressed") == "false"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_classic_form_search_does_not_say_its_empty_choices(desktop):
+    """A search from the classic form with only specimen codes read "Searched: Genus is None \u00b7 Subfamily is None \u00b7
+    ... \u00b7 Red flag is exclude", also in the title: the form's blank choices are not criteria."""
+    page = _open_settled(desktop, "/advSearch.do")
+    try:
+        page.wait_for_selector("#adv_list_specimenCode")
+        page.fill("#adv_list_specimenCode", "casent0172015\ncasent0172016")
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=120000):
+            page.click("#adv_search_button")
+        page.wait_for_selector("#search_summary_text")
+        line = page.locator("#search_summary_text").inner_text()
+        assert "Specimen Code" in line or "Specimen code" in line, line
+        for word in ("None", "Red flag", "exclude", "Exclude"):
+            assert word not in line, line
+            assert word not in page.title(), page.title()
+        assert _unexpected(page.errors) == [], page.errors
     finally:
         page.close()

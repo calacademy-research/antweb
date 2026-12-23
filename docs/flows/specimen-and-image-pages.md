@@ -63,3 +63,8 @@ Message page, HTTP 200: the not-found page (title "Not found - AntWeb") "No spec
 | `test_browser_clicks.py::test_arrow_keys_step_through_a_specimens_images` | arrow keys on bigPicture.do |
 | `test_page_content.py`, `test_site_links.py`, `test_browser.py` | fingerprints, links (with map popups), JavaScript |
 | `test_page_editor.py`, `test_field_history.py` | the specimen page text (agreed test record CASENT0922067) |
+| `test_browser_next_batch.py`, `tests/unit/test_back_to_search.py` | the link back to the search above the specimen's title (2026-12-22) |
+
+## Back to the search (2026-12-22)
+
+A specimen opened from a result of the search (the Specimens view, View images, a map popup, Compare images) shows "‹ Back to the specimens of the search" (or "View images", "the map", "Compare images", "the species list": named from the `output` and `resultRank` of the search's address) above its title, on the Overview and the Images tab. Nothing on the server takes part and the result views are not involved: `common/backToSearch.jsp` writes a hidden line, and `common/backToSearch.js` (`AntwebBackToSearch.decide`) shows it when `document.referrer` is `advancedSearch.do` with its criteria, or `advancedSearchResults.do`, on this site. The tab remembers the address (`sessionStorage`, key `antweb.backToSearch`, with the specimen's code) so that the link stays over the specimen's own pages (Overview, Images, Map, a large image); reached from any other page, or by a typed address, the link is not shown and what was remembered is dropped. The map of the ticked rows (`mapResults.do`) is a posted form and cannot be linked back to. The Map tab (`bigMap.do`) and the large image page do not show the link themselves.

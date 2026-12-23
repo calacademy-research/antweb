@@ -225,6 +225,82 @@ public final class ImagesAnywhere {
         return s;
     }
 
+    /** The number childImages shows: the Images column's, or the images of the ant of the specimen shown. */
+    public static int childImageCount(Taxon child) {
+        int n = shownImages(child.getTaxonSet());
+        return n > 0 ? n : antImagesShown(child.getImages());
+    }
+
+    /**
+     * What the first number of a tile counts on a page of this overview (2026-12-22): "here" for a place of collection
+     * (country, adm1, island, region, bioregion), "in CASC" for a museum, "in this list" for a project's list; null
+     * for all of AntWeb (allantwebants, or no overview), where both numbers of the tile are AntWeb-wide.
+     */
+    public static String tileScope(Overview overview) {
+        if (overview == null) return null;
+        if (overview instanceof Project) return Project.ALLANTWEBANTS.equals(overview.getName()) ? null : "in this list";
+        if (overview instanceof Museum) return "in " + ((Museum) overview).getCode();
+        return "here";
+    }
+
+    private static String tilePart(String number, String words, boolean html) {
+        return (html && number != null ? "<span class='numbers'>" + number + "</span>" : number == null ? "" : number)
+            + (number == null ? "" : " ") + words;
+    }
+
+    private static String[] tileParts(String things, int count, int images, String scope, boolean html) {
+        String thing = things == null ? "" : things.trim().toLowerCase(Locale.ROOT);
+        String left = "";
+        if (!thing.isEmpty() && count >= 0) {
+            left = (count == 0 ? "no " + thing : tilePart(String.format(Locale.US, "%,d", count), thing, html))
+                + (scope == null ? "" : " " + scope);
+        }
+        String inAntWeb = scope == null ? "" : " in AntWeb";
+        String right = images <= 0 ? "no images" + inAntWeb
+            : tilePart(String.format(Locale.US, "%,d", images), images == 1 ? "image" : "images", html) + inAntWeb;
+        return new String[] {left, right};
+    }
+
+    /**
+     * The line of a tile of the Images tab with Shot: Head (taxonChildImageSet.jsp), as HTML: the name's row of the
+     * page's list beside its images in all AntWeb, each saying what it counts (2026-12-22; was "1 Specimen" and
+     * "70 Images", the place's specimens beside AntWeb's images, unlabelled):
+     * "1 specimen here &middot; 70 images in AntWeb". things: "Specimen", "Specimens", "Species", "Genera"
+     * (Rank.getNextRankLabel), written in lower case; count: of the page's place or list (below 0: not known, left
+     * out); images: images of the ant of the name in AntWeb; scope: tileScope. No query.
+     */
+    public static String tileCounts(String things, int count, int images, String scope) {
+        String[] p = tileParts(things, count, images, scope, true);
+        return "<span id=\"next_in_taxon\">" + p[0] + "</span>" + (p[0].isEmpty() ? "" : " &middot; ")
+            + "<span class=\"tile_images\">" + p[1] + "</span>";
+    }
+
+    /** The same line as plain text, for the tile's tooltip: "1 specimen here · 70 images in AntWeb". */
+    public static String tileCountsText(String things, int count, int images, String scope) {
+        String[] p = tileParts(things, count, images, scope, false);
+        return p[0].isEmpty() ? p[1] : p[0] + " \u00b7 " + p[1];
+    }
+
+    private static int tileCount(TaxonSet ts) {
+        return ts == null || ts.getRank() == null ? -1 : ts.getSubtaxonCount(1);
+    }
+
+    private static String tileThings(TaxonSet ts) {
+        int count = tileCount(ts);
+        return count < 0 ? null : Rank.getNextRankLabel(ts.getRank(), 1, count);
+    }
+
+    /** tileCounts of a name on a page: its row of the page's list (TaxonSet) and its images in AntWeb. */
+    public static String tileCounts(Taxon child, Overview overview) {
+        TaxonSet ts = child.getTaxonSet();
+        return tileCounts(tileThings(ts), tileCount(ts), childImageCount(child), tileScope(overview));
+    }
+
+    public static String tileCountsText(Taxon child, Overview overview) {
+        TaxonSet ts = child.getTaxonSet();
+        return tileCountsText(tileThings(ts), tileCount(ts), childImageCount(child), tileScope(overview));
+    }
+
     /** The images of the ant among the images of a specimen shown (shot type not l, the label). */
     public static int antImagesShown(java.util.Map<String, SpecimenImage> images) {
         return ImageCounts.of(images)[0];

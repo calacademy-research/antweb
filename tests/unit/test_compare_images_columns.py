@@ -274,8 +274,11 @@ def test_f_the_map_of_a_search_has_its_legend_on_a_phone():
     262 px): the map of a search on a phone (about 370 px) lost it too."""
     js = read("web", "maps", "sdk", "drawMap.js")
     fn = js[js.index("function addLegend("):js.index("// --- Specimens ---")]
-    m = re.search(r"box0\.offsetWidth < (\d+)\) return;", fn)
+    # the width under which a map is a small one is in isSmallMap (23 Dec 2026: the split dots ask it too)
+    small = js[js.index("function isSmallMap("):js.index("function placeKey(")]
+    m = re.search(r"box\.offsetWidth < (\d+)\);", small)
     assert m and 262 < int(m.group(1)) <= 320, "the legend is left off maps as wide as a phone"
+    assert "if (isSmallMap(bucket)) return;" in fn
     assert "narrow" in fn and "max-height:" in fn, "on a narrow map the legend is kept low, so the dots stay in view"
 
 

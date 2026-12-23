@@ -2,7 +2,7 @@
 // tests/unit/test_compare_images_feedback.py: a small DOM, the page's own script run in it, a few clicks played.
 // usage: node compare_images_harness.js <repo root> <scenarios.json>   -> JSON: one list of snapshots per scenario
 // A scenario: { data: {...the page's data...}, hash: "#...", steps: [["click", selector, n], ["box", selector, n,
-// x0, y0, x1, y1], ["slider", value]] }. A snapshot is taken at the start and after every step.
+// x0, y0, x1, y1], ["drag", selector, n, dx, dy, shift], ["slider", value]] }. A snapshot is taken at the start and after every step.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -184,18 +184,26 @@ function run(root, sc) {
       rowsKept: rows.length === first.length && rows.every(function (r, i) { return r === first[i]; }),
       rows: rows.length,
       zoomShown: shown(zoom), zoomDisabled: !!zoom.disabled, zoomPressed: zoom.getAttribute('aria-pressed'), zoomText: zoom.textContent,
-      unzoomShown: shown(unzoom), picking: box.classList.contains('ci_picking'),
+      unzoomShown: shown(unzoom), unzoomPressed: unzoom.getAttribute('aria-pressed'), picking: box.classList.contains('ci_picking'),
       hash: dom.location.hash,
       help: (dom.document.querySelector('#compare_images_page .ci_help') || { textContent: '' }).textContent,
       // Compare images: the line under each column's name; the chooser's button to View images; the count line
       counts: box.querySelectorAll('.ci_count').map(function (n) { return n.textContent; }),
       viewAll: (function (b) { return b ? { text: b.textContent, href: b.href || '', title: b.title || '' } : null; })(dom.byId.ci_view_all && dom.document.getElementById('ci_view_all')),
+      viewAllHint: (function (n) { return n ? n.textContent : null; })(dom.document.getElementById('ci_view_all_hint')),
+      // Show: One per species | All specimens; the names and codes at the left of each row
+      showShown: dom.byId.ci_show.style.display !== 'none',
+      showPressed: dom.byId.ci_show.querySelectorAll('button').filter(function (b) { return b.getAttribute('aria-pressed') === 'true'; }).map(function (b) { return b.getAttribute('data-show'); }).join(','),
+      showTitles: dom.byId.ci_show.querySelectorAll('button').map(function (b) { return b.title || ''; }),
+      names: box.querySelectorAll('.ci_sname').map(function (n) { return n.textContent; }),
+      marks: box.querySelectorAll('.ci_picked, .ci_suggested').map(function (n) { return n.textContent; }),
+      sorted: dom.byId.ci_sorted.textContent, sortedTitle: dom.byId.ci_sorted.title || '',
       countLine: dom.byId.result_count.textContent,
       wentTo: dom.location.href,
       changeSpecies: (function (a) { return a ? a.href : null; })(dom.document.getElementById('ci_change_species')),
       casteTitles: dom.byId.ci_castes.querySelectorAll('button').map(function (b) { return b.title || ''; }),
       chooserIntro: (function (c) { const p = c && c.querySelector('p'); return p ? p.textContent : null; })(dom.document.getElementById('ci_chooser')),
-      imgs: box.querySelectorAll('img').map(function (i) { return { view: i.dataset.view || null, src: i.src, zoomed: !!i.closest('.ci_zoom'), title: i.title || '' }; }),
+      imgs: box.querySelectorAll('img').map(function (i) { return { view: i.dataset.view || null, src: i.src, zoomed: !!i.closest('.ci_zoom'), title: i.title || '', left: i.style.left || '', top: i.style.top || '' }; }),
       pressed: box.querySelectorAll('.ci_snav').map(function (n) {
         return n.querySelectorAll('button').filter(function (b) { return b.getAttribute('aria-pressed') === 'true'; }).map(function (b) { return b.textContent; }).join(',');
       })
@@ -210,6 +218,12 @@ function run(root, sc) {
       img.dispatch('pointerdown', { clientX: st[3], clientY: st[4], pointerId: 1 });
       dom.document.dispatch('pointermove', { clientX: st[5], clientY: st[6], pointerId: 1 });
       dom.document.dispatch('pointerup', { clientX: st[5], clientY: st[6], pointerId: 1 });
+    } else if (st[0] === 'drag') {   // press on a zoomed image's frame, move, release: ["drag", selector, n, dx, dy, shift]
+      const fr = dom.document.querySelectorAll(st[1])[st[2] || 0];
+      const key = { shiftKey: !!st[5], pointerId: 1 };
+      fr.dispatch('pointerdown', Object.assign({ clientX: 100, clientY: 100 }, key));
+      fr.dispatch('pointermove', Object.assign({ clientX: 100 + st[3], clientY: 100 + st[4] }, key));
+      fr.dispatch('pointerup', Object.assign({ clientX: 100 + st[3], clientY: 100 + st[4] }, key));
     } else if (st[0] === 'tick') {   // a checkbox: ticked, and its change heard
       const cb = dom.document.querySelectorAll(st[1])[st[2] || 0];
       cb.checked = true;

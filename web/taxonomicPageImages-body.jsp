@@ -131,6 +131,11 @@
 
 
 <div id="page_data">
+<%-- One line above the first row when the page has too many map points and some rows have no map (filled by the
+     script at the end of the page: AntwebSmallMap.notShownNotice). --%>
+<% if (request.getAttribute("rowMapsJson") != null) { %>
+<p id="row_maps_notice" style="display:none; clear:both; margin:8px 0; padding:6px 10px; border-left:4px solid #c8a200; background:#fff8dc;"></p>
+<% } %>
 
 <%
    if (childrenCount == 0) {
@@ -202,6 +207,14 @@
   var ofSpecimen = <%= ImageRowMaps.SPECIMEN.equals(request.getAttribute("rowMapsKind")) %>;
   // a small place: its box, the one view of every map of the page (ImageRowMaps.placeView); null for a large place
   var placeView = <%= rowMapsView == null ? "null" : rowMapsView %>;
+  // cut: the page has more map points than its maps hold; the rows left out say so, and one line above the first
+  // row counts them (a map of the specimen is never cut)
+  var rowKeys = [];
+  for (var k = 0; k < boxes.length; k++) rowKeys.push(boxes[k].getAttribute('data-key'));
+  var notShown = ofSpecimen ? [] : AntwebSmallMap.notShownKeys(data, rowKeys);
+  var notice = document.getElementById('row_maps_notice');
+  var noticeLine = AntwebSmallMap.notShownNotice(notShown.length, boxes.length);
+  if (notice && noticeLine) { notice.textContent = noticeLine; notice.style.display = ''; }
   for (var i = 0; i < boxes.length; i++) {
     var box = boxes[i], key = box.getAttribute('data-key'), pts = (data.points || {})[key];
     // one place: its surroundings stay in view (a species' place zoom 8, as the small maps of taxon pages; a
@@ -211,8 +224,21 @@
     var note = document.createElement('div');
     note.className = 'row_map_note';
     if (ofSpecimen) { note.textContent = 'No coordinates for this specimen'; box.appendChild(note); box.parentNode.className += ' row_map_none'; continue; }
-    // cut: the page has more places than its maps hold; the names after the last one read have no map here
-    note.textContent = data.cut ? 'Map not loaded: this page has too many places for its small maps. Open Bigger map.' : 'No georeferenced specimens here';
+    if (data.cut) {
+      // the words, then the row's own Bigger map link
+      var words = document.createElement('span');
+      words.textContent = AntwebSmallMap.NOT_SHOWN + ' ';
+      var rowBig = box.parentNode.querySelector('.row_map_link a');
+      if (rowBig) {
+        var big = document.createElement('a');
+        big.rel = 'nofollow';
+        big.href = rowBig.href;
+        big.textContent = 'Bigger map';
+        words.appendChild(big);
+      }
+      note.appendChild(words);
+      box.parentNode.className += ' row_map_cut';
+    } else note.textContent = 'No georeferenced specimens here';
     box.appendChild(note);
   }
 })();

@@ -12,8 +12,10 @@ import java.util.function.BiConsumer;
  *     and the Maps by species of a taxon (getComparison.do, mapComparison.do, BrowseAction): the first MAX_TAXA taxa
  *     for a visitor, with a line that says so and a link to log in (common/visitorLimitNote.jsp); logged-in users
  *     get them all;
- *   - the download of a search (advancedSearch.do?output=download, search.SearchAction): the cap every user has
- *     (DownloadLimits.MAX_RECORDS specimens; administrators none).
+ *   - the download of a search (advancedSearch.do?output=download, search.SearchAction) and of a taxon page
+ *     (getSpecimenList.do, SpecimenListAction, since 2026-12-22): the cap every user has
+ *     (DownloadLimits.MAX_RECORDS specimens; administrators none); the taxon page says so when the taxon has more
+ *     (downloadNote).
  *
  * The field guide of a search has its own limit for everyone (search.SearchAction.FIELD_GUIDE_MAX_SPECIES). Still for
  * logged-in users only: the old pages for ticked rows of a list (Check.loginForFeature). No servlet, no database.
@@ -37,6 +39,7 @@ public final class VisitorLimits {
     public static final String FIELD_GUIDE = "the field guide shows";
     public static final String OVERVIEW = "the overview shows";
     public static final String MAPS = "the maps page shows";
+    public static final String DOWNLOAD = "the download gives";
 
     /** After the line: a link with these words, then what logging in does. */
     public static final String LOGIN_LINK = "Log in";
@@ -86,5 +89,16 @@ public final class VisitorLimits {
      */
     public static int downloadCap(boolean loggedIn, boolean isAdmin) {
         return DownloadLimits.capFor(loggedIn && isAdmin);
+    }
+
+    /**
+     * The line of a page that offers a download of more specimens than the file holds (the Download of a taxon page,
+     * getSpecimenList.do): "This taxon has 66,393 specimens; the download gives the first 5,000. For larger data
+     * sets, contact antweb@antweb.org about API access." Null when the file holds them all (cap 0: no cap). Logging
+     * in does not lift this cap, so the line does not offer it.
+     */
+    public static String downloadNote(String subject, int total, int cap) {
+        String line = note(subject, total, "specimens", DOWNLOAD, cap);
+        return line == null ? null : line + " " + DownloadLimits.CONTACT;
     }
 }

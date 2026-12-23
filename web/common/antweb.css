@@ -2287,6 +2287,8 @@ padding:0;
     width:223px;
     float:left;
 }
+/* the two numbers of a name's tile, each with what it counts: one line, never wrapped under the tile (2026-12-22) */
+.tile_counts { display:block; font-size:11px; font-weight:normal; line-height:20px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .data_left a {
     color:#fff; 
 }

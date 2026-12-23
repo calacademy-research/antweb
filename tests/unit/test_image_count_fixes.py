@@ -35,7 +35,13 @@ def test_all_view_shows_the_list_images_of_a_name():
     assert "else if (thisChild.getHasImages() || (isSpecimen && org.calacademy.antweb.ImagesAnywhere.isLabelOnly(thisChild)))" in block, \
         "a label-only specimen's cell does not say Label only"
     # the default view shows the same number
-    assert "isSpecimen ? org.calacademy.antweb.ImageCounts.text(thisChild.getImages()) : org.calacademy.antweb.ImagesAnywhere.childImages(thisChild, overview)" in jsp
+    # (since 2026-12-22 through ImagesAnywhere.tileCounts, which labels it "in AntWeb": childImageCount is the number
+    # childImages shows; a specimen's tile is as before)
+    assert "org.calacademy.antweb.ImagesAnywhere.tileCounts(thisChild, overview)" in jsp
+    assert "org.calacademy.antweb.ImageCounts.text(thisChild.getImages())" in jsp
+    java = read("src/org/calacademy/antweb/ImagesAnywhere.java")
+    assert "tileCountsText(tileThings(ts), tileCount(ts), childImageCount(child), tileScope(overview))" in java
+    assert "int n = shownImages(child.getTaxonSet());" in java
 
 
 def test_recent_images_one_row_per_image():

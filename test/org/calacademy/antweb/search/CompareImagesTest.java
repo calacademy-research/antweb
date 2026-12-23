@@ -536,6 +536,32 @@ public class CompareImagesTest extends TestCase {
         assertFalse(s.containsKey("inSearch"));
     }
 
+    /** A reviewer on staging, 23 Dec 2026 (Mystrium in Madagascar): the chooser said "14 species with images" and
+     *  View images of all specimens, opened from it, "13 species with images". The chooser counted taxon names, the
+     *  view distinct genus and species (a species and its subspecies once). Both count the same thing with the same
+     *  code: the taxon names of the search, named to genus and species, with an image (speciesWithImages). */
+    @SuppressWarnings("unchecked")
+    public void testChooserAndViewImagesCountTheSameSpeciesWithImages() {
+        List<String[]> rows = new java.util.ArrayList<>(speciesRows());   // megacephala and megacephala scabrior: two names
+        rows.add(new String[] {"Pheidole", "megacephala", "scabrior", "2", "myrmicinaepheidole megacephala scabrior"});   // a name twice: once
+        rows.add(new String[] {"pheidole", "", null, "4", "myrmicinaepheidole"});   // not named to species: not a species
+        assertEquals(5, CompareImages.speciesWithImages(rows).size());
+        assertEquals(0, CompareImages.speciesWithImages(null).size());
+        CompareImages chooser = new CompareImages(null);
+        chooser.setSearchSpecimens(4565);
+        chooser.setChooser(rows);
+        Map<String, Object> data = new Gson().fromJson(chooser.toJson(), Map.class);
+        assertEquals("4,565 specimens \u00b7 5 species with images", data.get("countLine"));
+        assertEquals("the chooser lists what it counts", 5, ((List<Object>) data.get("chooser")).size());
+        CompareImages view = new CompareImages(null);
+        view.setSpecimenOrder(new java.util.ArrayList<>());
+        view.setSearchSpecimens(4565);
+        view.setSpeciesWithImages(rows);
+        view.setPaging(1, 1, 968, false);
+        data = new Gson().fromJson(view.toJson(), Map.class);
+        assertTrue(String.valueOf(data.get("countLine")), String.valueOf(data.get("countLine")).startsWith("5 species with images \u00b7 968 specimens with images"));
+    }
+
     @SuppressWarnings("unchecked")
     public void testTheChooserOfAllAntWebListsSpeciesWithImagesAnywhere() {
         CompareImages c = new CompareImages(null);
@@ -691,5 +717,129 @@ public class CompareImagesTest extends TestCase {
         CompareImages all = new CompareImages(null);
         all.setSpecimenOrder(Arrays.asList("casent0000001"));
         assertFalse(new Gson().fromJson(all.toJson(), Map.class).containsKey("onePerSpecies"));
+    }
+
+    // ---- a pasted list of codes: Show, One per species | All specimens (Brian Fisher, 23 Dec 2026) ----
+
+    private static CompareImages sixCodesOfFiveSpecies() {
+        CompareImages c = new CompareImages(null);
+        List<String> codes = Arrays.asList("CASENT0000011", "CASENT0000012", "CASENT0000013", "CASENT0000014", "CASENT0000015", "CASENT0000016");
+        c.setSpecimenOrder(codes);
+        c.setRawPasted(codes);
+        c.setPaging(1, 1, 6, true);
+        c.setFoundCodes(new java.util.HashSet<>(Arrays.asList("casent0000011", "casent0000012", "casent0000013", "casent0000014", "casent0000015", "casent0000016")));
+        add(c, "casent0000011", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 1);
+        add(c, "casent0000012", "camponotus", "hova", null, "worker", "", "", "Madagascar", "h", 1);
+        add(c, "casent0000013", "pheidole", "ala", null, "worker", "", "", "Madagascar", "h", 1);
+        add(c, "casent0000014", "tetramorium", "bicarinatum", null, "worker", "", "", "Madagascar", "h", 1);
+        add(c, "casent0000015", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 1);
+        add(c, "casent0000015", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "p", 1);
+        add(c, "casent0000015", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "d", 1);
+        add(c, "casent0000016", "strumigenys", "exiguaevitae", null, "worker", "", "", "Madagascar", "h", 1);
+        c.setPicked(new java.util.HashSet<>());
+        c.setSuggested(null);
+        return c;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, String> stands(Map<String, Object> data) {
+        Map<String, String> out = new java.util.LinkedHashMap<>();
+        for (Map<String, Object> r : (List<Map<String, Object>>) data.get("rows")) out.put((String) r.get("code"), (String) r.get("stand"));
+        return out;
+    }
+
+    /** Six codes of five species: the switch is offered, the page opens with all specimens in the pasted order, and
+        each row names the specimen of the list that stands for its species (here the one with a full set of views). */
+    @SuppressWarnings("unchecked")
+    public void testACodeListWithMoreSpecimensThanSpeciesOffersOnePerSpecies() {
+        Map<String, Object> data = new Gson().fromJson(sixCodesOfFiveSpecies().toJson(), Map.class);
+        assertEquals(Boolean.TRUE, data.get("oneOffered"));
+        assertNull("all specimens is the default", data.get("onePerSpecies"));
+        assertEquals(6, ((List<Object>) data.get("rows")).size());
+        assertEquals("casent0000011", ((List<Map<String, Object>>) data.get("rows")).get(0).get("code"));
+        Map<String, String> stands = stands(data);
+        assertEquals("casent0000015", stands.get("casent0000011"));
+        assertEquals("casent0000015", stands.get("casent0000015"));
+        assertEquals("casent0000012", stands.get("casent0000012"));
+        assertEquals("5 species with images, one specimen each", data.get("oneLine"));
+    }
+
+    /** The address says one=1: the page's data says so; the rows and the report of the codes are the same. */
+    @SuppressWarnings("unchecked")
+    public void testACodeListShowsOnePerSpeciesWhenAsked() {
+        CompareImages c = sixCodesOfFiveSpecies();
+        c.setListOne(true);
+        Map<String, Object> data = new Gson().fromJson(c.toJson(), Map.class);
+        assertEquals(Boolean.TRUE, data.get("onePerSpecies"));
+        assertEquals(Boolean.TRUE, data.get("oneOffered"));
+        assertEquals(6, ((List<Object>) data.get("rows")).size());
+        assertEquals(6, ((List<Object>) data.get("entries")).size());
+        assertEquals(6.0, ((Map<String, Object>) data.get("report")).get("pasted"));
+    }
+
+    /** Every specimen of another species: no switch, also when the address asks for one per species. */
+    public void testACodeListOfDifferentSpeciesHasNoSwitch() {
+        CompareImages c = new CompareImages(null);
+        c.setSpecimenOrder(Arrays.asList("casent0000001", "casent0000002"));
+        c.setPaging(1, 1, 2, true);
+        add(c, "casent0000001", "camponotus", "hova", null, "worker", "", "", "Madagascar", "h", 1);
+        add(c, "casent0000002", "pheidole", "ala", null, "queen", "", "", "Comoros", "p", 1);
+        c.setListOne(true);
+        Map<?, ?> data = new Gson().fromJson(c.toJson(), Map.class);
+        assertNull(data.get("oneOffered"));
+        assertNull(data.get("onePerSpecies"));
+        assertNull(data.get("oneLine"));
+    }
+
+    /** The specimen that stands for a species is chosen among the specimens of the list by the rule of View images:
+        the first caste the species has (a minor worker before a queen), there the curator's pick, else a full set of
+        views, a non-type before a type, the photographer's pick rate, the code. */
+    public void testTheStandingSpecimenIsChosenAmongTheSpecimensOfTheList() {
+        CompareImages c = new CompareImages(null);
+        c.setSpecimenOrder(Arrays.asList("casent0000021", "casent0000022", "casent0000023", "casent0000031", "casent0000032", "casent0000041", "casent0000042"));
+        c.setPaging(1, 1, 7, true);
+        // Mystrium rogeri: a picked queen, a worker, a picked worker: the picked worker
+        add(c, "casent0000021", "mystrium", "rogeri", null, "queen", "", "", "Madagascar", "h", 1);
+        add(c, "casent0000022", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 1);
+        add(c, "casent0000023", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 1);
+        // Camponotus hova: a type and a non-type, same views: the non-type
+        add(c, "casent0000031", "camponotus", "hova", null, "worker", "", "Holotype of Camponotus hova", "Madagascar", "h", 1);
+        add(c, "casent0000032", "camponotus", "hova", null, "worker", "", "", "Madagascar", "h", 1);
+        // Pheidole ala: the same but for the photographer's pick rate
+        add(c, "casent0000041", "pheidole", "ala", null, "worker", "", "", "Madagascar", "h", 1);
+        add(c, "casent0000042", "pheidole", "ala", null, "worker", "", "", "Madagascar", "h", 1);
+        c.setPicked(new java.util.HashSet<>(Arrays.asList("casent0000021", "casent0000023")));
+        Map<String, Double> rate = new java.util.HashMap<>();
+        rate.put("casent0000042", 0.5);
+        c.setSuggested(rate);
+        Map<String, String> stands = stands(new Gson().fromJson(c.toJson(), Map.class));
+        assertEquals("casent0000023", stands.get("casent0000021"));
+        assertEquals("casent0000023", stands.get("casent0000022"));
+        assertEquals("casent0000032", stands.get("casent0000031"));
+        assertEquals("casent0000042", stands.get("casent0000041"));
+    }
+
+    /** Specimens not identified to species are not one species: each stays (and stands for itself), and the line
+        counts them apart; a specimen with a label image only stays too. The switch is offered only when a row would go. */
+    public void testUnidentifiedAndLabelOnlySpecimensOfAListStay() {
+        CompareImages c = new CompareImages(null);
+        c.setSpecimenOrder(Arrays.asList("casent0000051", "casent0000052", "casent0000053", "casent0000054", "casent0000055"));
+        c.setPaging(1, 1, 5, true);
+        add(c, "casent0000051", "camponotus", "(indet)", null, "worker", "", "", "Madagascar", "h", 1);
+        add(c, "casent0000052", "camponotus", "(indet)", null, "worker", "", "", "Madagascar", "h", 1);
+        add(c, "casent0000053", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "l", 1);
+        Map<?, ?> data = new Gson().fromJson(c.toJson(), Map.class);
+        assertNull("no row would go: no switch", data.get("oneOffered"));
+        add(c, "casent0000054", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 1);
+        add(c, "casent0000055", "mystrium", "rogeri", null, "worker", "", "", "Madagascar", "h", 1);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> more = new Gson().fromJson(c.toJson(), Map.class);
+        assertEquals(Boolean.TRUE, more.get("oneOffered"));
+        Map<String, String> stands = stands(more);
+        assertEquals("casent0000051", stands.get("casent0000051"));
+        assertEquals("casent0000052", stands.get("casent0000052"));
+        assertEquals("casent0000053", stands.get("casent0000053"));
+        assertEquals("casent0000054", stands.get("casent0000055"));
+        assertEquals("1 species with images, one specimen each \u00b7 2 specimens not identified to species", more.get("oneLine"));
     }
 }

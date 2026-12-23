@@ -241,6 +241,19 @@ public final class SpecimenShow {
         return date.trim().replaceAll("(?<![0-9])0+(?=[0-9])", "");
     }
 
+    /** "1 time", "2 times": how often a habitat, microhabitat or method was recorded, in the field guide's
+     *  summaries (Taxon; 23 Dec 2026: "1 times found in ..."). count: the number as stored, a string. */
+    public static String times(String count) {
+        String n = count == null ? "" : count.trim();
+        return n + ("1".equals(n) ? " time" : " times");
+    }
+
+    /** Adm2 for a line that already says Adm1: null when it only repeats it (adm2Repeats), so that a specimen row
+     *  reads "Madagascar: Diana:" and not "Madagascar: Diana: Diana:" (23 Dec 2026). */
+    public static String adm2Once(String adm1, String adm2) {
+        return adm2Repeats(adm1, adm2) ? null : adm2;
+    }
+
     /** True when Adm2 only repeats Adm1 (capitals, spaces and hyphens aside): the row is then left out. */
     public static boolean adm2Repeats(String adm1, String adm2) {
         if (adm1 == null || adm2 == null) return false;

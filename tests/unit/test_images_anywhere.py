@@ -120,7 +120,10 @@ def test_list_images_are_ant_images_only():
     jsp = read("web/taxonReportBody.jsp")
     assert "Specimen label images are not counted." in jsp and 'id="images-definition"' in jsp
     cell = read("web/taxonChildImageSet.jsp")
-    assert cell.count("ImagesAnywhere.childImages(thisChild, overview)") == 2, "both views show the list's numbers"
+    # the All view writes it as before; the tile of the default view through tileCounts since 2026-12-22 (the same
+    # number, labelled "in AntWeb": tests/unit/test_tile_counts.py)
+    assert cell.count("ImagesAnywhere.childImages(thisChild, overview)") == 1, "the All view shows the list's numbers"
+    assert cell.count("ImagesAnywhere.tileCounts(thisChild, overview)") == 1, "the default view shows the list's numbers"
 
 
 def test_species_page_shows_imaged_castes():

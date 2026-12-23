@@ -475,7 +475,10 @@ public final class SearchAction extends DispatchAction {
             int imagesPage = SearchPaging.pageFromParam(request.getParameter("page"));
             // View images (2026-12-22): one specimen per species unless the address says one=0 (all specimens), the
             // search has one species or it is a pasted list of codes (CompareImages.showsOne)
-            compare = view ? search.viewImages(imagesPage, request.getParameter(CompareImages.ONE), imagesFrom) : search.compareImages(imagesPage, imagesFrom);
+            // A pasted list of codes, in either view: all its specimens, or with one=1 one per species among them
+            // (CompareImages.setListOne, 23 Dec 2026)
+            compare = view ? search.viewImages(imagesPage, request.getParameter(CompareImages.ONE), imagesFrom)
+                : search.compareImages(imagesPage, request.getParameter(CompareImages.ONE), imagesFrom);
             notFound = searchAction.listsNotFound(search);
         } finally {
             DBUtil.close(connection, this, dbMethodName);
