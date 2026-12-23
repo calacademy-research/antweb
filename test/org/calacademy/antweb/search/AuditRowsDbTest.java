@@ -125,6 +125,27 @@ public class AuditRowsDbTest extends TestCase {
         return names;
     }
 
+    // ---- item 1: "Compare images: "(indet)" does not count toward the 10 species."
+
+    @SuppressWarnings("unchecked")
+    public void testTenSpeciesAndAnIndetAreComparedWithoutTheChooser() throws Exception {
+        CompareImages compare = collection("AUDITFX-E", "formicidae").compareImages(1, null, null);
+        assertFalse("ten species, an \"(indet)\" and an unrecognized name were sent to the chooser", compare.isChooser());
+        Set<String> columns = new TreeSet<>();
+        for (Map<String, Object> col : (List<Map<String, Object>>) data(compare).get("columns")) columns.add(String.valueOf(col.get("name")));
+        assertEquals("the ten species, and the \"(indet)\" and unrecognized specimens, which stay in Compare images", 12, columns.size());
+        assertTrue(String.valueOf(columns), columns.contains("Lioponera (indet)") && columns.contains("Lioponera e10") && columns.contains("Lioponera notinantcat"));
+        assertEquals("12 specimens" + DOT + "10 species with images, one worker each" + DOT + "2 names not identified to species",
+            ((Map<String, String>) data(compare).get("countLinesOne")).get("h|worker"));
+        // an eleventh species: the chooser, with the species only
+        exec(connection, "insert into specimen (code, taxon_name, status, country, family, subfamily, genus, species, caste, access_group, collectioncode)"
+            + " values ('ax-e11', 'dorylinaelioponera e11', 'valid', 'Madagascar', 'formicidae', 'dorylinae', 'lioponera', 'e11', 'worker', 1, 'AUDITFX-E')");
+        exec(connection, "insert into image (id, image_of_id, shot_type, shot_number, artist) values (9901, 'ax-e11', 'h', 1, 1)");
+        CompareImages eleven = collection("AUDITFX-E", "formicidae").compareImages(1, null, null);
+        assertTrue(eleven.isChooser());
+        assertEquals(11, ((List<Object>) data(eleven).get("chooser")).size());
+    }
+
     // ---- item 4: non-ant genera stored with the status "unrecognized" (Teleogryllus, Pristocera): "A search that
     //      finds non-ants must say they are not ants, not call them unrecognized names, and must still show them."
 

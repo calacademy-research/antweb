@@ -5,6 +5,7 @@ import java.util.List;
 
 import junit.framework.TestCase;
 
+import org.calacademy.antweb.search.CompareImages;
 import org.calacademy.antweb.search.IdentificationLevel;
 import org.calacademy.antweb.search.ResultCounts;
 import org.calacademy.antweb.search.ResultItem;
@@ -32,6 +33,31 @@ public class AuditRowsTest extends TestCase {
             r.setAntImageCount(i < imaged ? 3 : 0);
             rows.add(r);
         }
+    }
+
+    // ---- item 1: "Compare images: "(indet)" does not count toward the 10 species."
+
+    public void testIndetAndNamesNotRecognizedDoNotCountTowardTheTenSpeciesOfCompareImages() {
+        // {genus, species, subspecies, imaged specimens, taxon name, status, family}: CompareImages.imagedByNameSql
+        List<String[]> rows = new ArrayList<>();
+        for (int i = 1; i <= 10; i++) rows.add(new String[] {"lioponera", "e" + i, null, "1", "dorylinaelioponera e" + i, i % 2 == 0 ? "morphotaxon" : "valid", "formicidae"});
+        assertEquals(10, CompareImages.imagedSpecies(rows));
+        rows.add(new String[] {"lioponera", "(indet)", null, "4", "dorylinaelioponera (indet)", "indetermined", "formicidae"});
+        rows.add(new String[] {"lioponera", "notinantcat", null, "1", "dorylinaelioponera notinantcat", "unrecognized", "formicidae"});
+        rows.add(new String[] {"lioponera", "dubia", null, "1", "dorylinaelioponera dubia", "unidentifiable", "formicidae"});
+        rows.add(new String[] {"(dorylinae)", "(indet)", null, "1", "dorylinae(dorylinae) (indet)", "indetermined", "formicidae"});
+        rows.add(new String[] {"teleogryllus", "commodus", null, "2", "gryllinaeteleogryllus commodus", "unrecognized", "gryllidae"});
+        assertEquals("only species count toward the " + CompareImages.MAX_SPECIES, 10, CompareImages.imagedSpecies(rows));
+        assertFalse("ten species and unidentified material need no chooser", CompareImages.imagedSpecies(rows) > CompareImages.MAX_SPECIES);
+        // a species and its subspecies are one species, as before; a species without an image is none
+        rows.add(new String[] {"lioponera", "e1", "minor", "1", "dorylinaelioponera e1 minor", "valid", "formicidae"});
+        rows.add(new String[] {"lioponera", "e99", null, "0", "dorylinaelioponera e99", "valid", "formicidae"});
+        assertEquals(10, CompareImages.imagedSpecies(rows));
+        rows.add(new String[] {"lioponera", "e11", null, "1", "dorylinaelioponera e11", "valid", "formicidae"});
+        assertEquals("an eleventh species does", 11, CompareImages.imagedSpecies(rows));
+        // the count the search makes in the database follows the same rule
+        assertTrue(CompareImages.imagedSpeciesCountSql(" from specimen as sp", " where 1 = 1").startsWith("select count(distinct sp.genus, sp.species)"));
+        assertTrue(CompareImages.imagedSpeciesCountSql(" from specimen as sp", " where 1 = 1").endsWith(IdentificationLevel.speciesSql("sp")));
     }
 
     // ---- item 4: "A search that finds non-ants must say they are not ants, not call them unrecognized names, and

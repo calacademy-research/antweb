@@ -5332,6 +5332,23 @@ OTHER_FAMILIES_PART = "4 specimens in other families (not ants; 1 imaged)"
 ONLY_CRICKETS_LINE = "0 species · 3 specimens · 1 imaged specimen. All 3 are in another family (not ants)."
 
 
+def test_audit_indet_does_not_count_toward_the_ten_species_of_compare_images(desktop):
+    """Item 1: ten species with images, an "(indet)" and an unrecognized name: Compare images compares them, twelve
+    columns, without its chooser ("Compare images shows up to 10 species": only species count toward the 10)."""
+    page = _indet_species_list(desktop, AUDIT_E, 12)
+    try:
+        assert _indet_text(page, "#result_count").startswith("10 species · 12 specimens")
+        _goto(page, AUDIT_E + "&output=compareImages")
+        page.wait_for_selector("#compare_images .ci_column")
+        page.wait_for_timeout(SETTLE_MS)
+        assert page.locator("#ci_chooser").count() == 0, "ten species and an \"(indet)\" are sent to the chooser"
+        names = [t.strip() for t in page.locator("#compare_images .ci_column .ci_head a").all_inner_texts()]
+        assert len(names) == 12 and any("(indet)" in n for n in names), names
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
 def test_audit_non_ants_are_said_apart_and_never_called_unrecognized_names(desktop):
     """Item 4: Teleogryllus and Pristocera are not ants and are stored with the status "unrecognized". A search with
     the Family box cleared says them apart ("N specimens in other families (not ants)"), lists them with their
