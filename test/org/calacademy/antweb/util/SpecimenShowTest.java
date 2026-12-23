@@ -259,4 +259,36 @@ public class SpecimenShowTest extends TestCase {
         assertEquals("", SpecimenShow.fromParam("<x>"));
         assertEquals("", SpecimenShow.fromParam(null));
     }
+
+    /** The field guide's summaries of habitat, microhabitat and method said "1 times found in ..." (23 Dec 2026). */
+    public void testOneTimeIsNotOneTimes() {
+        assertEquals("1 time", SpecimenShow.times("1"));
+        assertEquals("1 time", SpecimenShow.times(" 1 "));
+        assertEquals("2 times", SpecimenShow.times("2"));
+        assertEquals("11 times", SpecimenShow.times("11"));
+        assertEquals("0 times", SpecimenShow.times("0"));
+        assertEquals("1,204 times", SpecimenShow.times("1,204"));
+    }
+
+    /** A specimen row read "Madagascar: Diana: Diana:" where adm2 only repeats adm1 (23 Dec 2026): a name is said once. */
+    public void testAnAdm2ThatRepeatsAdm1IsSaidOnce() {
+        assertNull(SpecimenShow.adm2Once("Diana", "Diana"));
+        assertNull(SpecimenShow.adm2Once("Diana", " diana "));
+        assertNull(SpecimenShow.adm2Once("Nosy Be", "Nosy-Be"));
+        assertEquals("Ambilobe", SpecimenShow.adm2Once("Diana", "Ambilobe"));
+        assertEquals("Diana", SpecimenShow.adm2Once(null, "Diana"));
+        assertNull(SpecimenShow.adm2Once("Diana", null));
+        org.calacademy.antweb.Specimen s = new org.calacademy.antweb.Specimen();
+        s.setCountry("Madagascar");
+        s.setAdm1("Diana");
+        s.setAdm2("Diana");
+        s.setLocalityCode("loc1");
+        s.setLocalityName("Ambre");
+        String row = s.getLocalityInfoString(null);
+        assertTrue(row, row.contains("Madagascar:") && row.contains("Diana:"));
+        assertEquals(row, row.indexOf("Diana:"), row.lastIndexOf("Diana:"));
+        s.setAdm2("Ambilobe");
+        row = s.getLocalityInfoString(null);
+        assertTrue(row, row.contains("Diana:") && row.contains("Ambilobe:"));
+    }
 }

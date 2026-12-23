@@ -258,6 +258,8 @@ public class ResultCountsTest extends TestCase {
         assertEquals("View all images in rows (1 specimen)", ResultCounts.viewAllInRows(1));
         assertEquals("View all images in rows", ResultCounts.viewAllInRows(-1));   // the number is not known
         assertEquals("One row per specimen, with Zoom; to compare species side by side in columns tick up to 10.", ResultCounts.VIEW_ALL_IN_ROWS_TITLE);
+        // the same as a line under the buttons, for touch screens, which show no tooltip (23 Dec 2026)
+        assertEquals("One row per specimen, with Zoom. To compare species side by side in columns, tick up to 10.", ResultCounts.VIEW_ALL_IN_ROWS_HINT);
     }
 
     /** Compare images with Show = One per species: the line counts the species shown (a visitor, 22 Dec 2026: it

@@ -190,6 +190,8 @@ function run(root, sc) {
       // Compare images: the line under each column's name; the chooser's button to View images; the count line
       counts: box.querySelectorAll('.ci_count').map(function (n) { return n.textContent; }),
       viewAll: (function (b) { return b ? { text: b.textContent, href: b.href || '', title: b.title || '' } : null; })(dom.byId.ci_view_all && dom.document.getElementById('ci_view_all')),
+      viewAllHint: (function (n) { return n ? n.textContent : null; })(dom.document.getElementById('ci_view_all_hint')),
+      sorted: dom.byId.ci_sorted.textContent, sortedTitle: dom.byId.ci_sorted.title || '',
       countLine: dom.byId.result_count.textContent,
       wentTo: dom.location.href,
       changeSpecies: (function (a) { return a ? a.href : null; })(dom.document.getElementById('ci_change_species')),
