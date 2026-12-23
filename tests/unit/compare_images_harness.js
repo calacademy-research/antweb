@@ -67,16 +67,20 @@ function makeDom(hash) {
     getBoundingClientRect() { return { left: 0, top: 0, right: 200, bottom: 150, width: 200, height: 150 }; }
     setPointerCapture() { }
     matchesOne(sel) {   // a compound selector: tag, #id, .class, [attr], [attr="v"]
+      const checked = /:checked$/.test(sel);   // the chooser of Compare images: input:checked
+      if (checked) sel = sel.replace(/:checked$/, '');
       const m = /^([a-zA-Z]+)?((?:[#.][\w-]+|\[[\w-]+(?:=["']?[^\]"']*["']?)?\])*)$/.exec(sel);
       if (!m) throw new Error('selector not supported by the harness: ' + sel);
       if (this.tagName === '#TEXT') return false;
+      if (checked && !this.checked) return false;
       if (m[1] && m[1].toUpperCase() !== this.tagName) return false;
       const parts = m[2].match(/[#.][\w-]+|\[[^\]]+\]/g) || [];
       return parts.every((p) => {
         if (p[0] === '#') return this.id === p.slice(1);
         if (p[0] === '.') return this.classList.contains(p.slice(1));
         const a = /^\[([\w-]+)(?:=["']?([^\]"']*)["']?)?\]$/.exec(p);
-        const v = this.getAttribute(a[1]);
+        let v = this.getAttribute(a[1]);
+        if (v === null && a[1] === 'type' && this.type !== undefined) v = String(this.type);
         return a[2] === undefined ? v !== null : v === a[2];
       });
     }
@@ -181,6 +185,10 @@ function run(root, sc) {
       unzoomShown: shown(unzoom), picking: box.classList.contains('ci_picking'),
       hash: dom.location.hash,
       help: (dom.document.querySelector('#compare_images_page .ci_help') || { textContent: '' }).textContent,
+      // Compare images: the line under each column's name; the chooser's button to View images; the count line
+      counts: box.querySelectorAll('.ci_count').map(function (n) { return n.textContent; }),
+      viewAll: (function (b) { return b ? { text: b.textContent, href: b.href || '', title: b.title || '' } : null; })(dom.byId.ci_view_all && dom.document.getElementById('ci_view_all')),
+      countLine: dom.byId.result_count.textContent,
       imgs: box.querySelectorAll('img').map(function (i) { return { view: i.dataset.view || null, src: i.src, zoomed: !!i.closest('.ci_zoom'), title: i.title || '' }; }),
       pressed: box.querySelectorAll('.ci_snav').map(function (n) {
         return n.querySelectorAll('button').filter(function (b) { return b.getAttribute('aria-pressed') === 'true'; }).map(function (b) { return b.textContent; }).join(',');

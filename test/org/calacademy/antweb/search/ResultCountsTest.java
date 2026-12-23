@@ -249,4 +249,13 @@ public class ResultCountsTest extends TestCase {
         assertNull(ResultCounts.firstOf(5007, 0));
         assertNull(ResultCounts.firstOf(-1, 5000));
     }
+
+    /** The chooser of Compare images: its button to View images says where it goes (a tester, 22 Dec 2026). */
+    public void testTheChooserButtonToViewImages() {
+        assertEquals("View all images in rows (29 specimens)", ResultCounts.viewAllInRows(29));
+        assertEquals("View all images in rows (1,204 specimens)", ResultCounts.viewAllInRows(1204));
+        assertEquals("View all images in rows (1 specimen)", ResultCounts.viewAllInRows(1));
+        assertEquals("View all images in rows", ResultCounts.viewAllInRows(-1));   // the number is not known
+        assertEquals("One row per specimen, with Zoom; to compare species side by side in columns tick up to 10.", ResultCounts.VIEW_ALL_IN_ROWS_TITLE);
+    }
 }
