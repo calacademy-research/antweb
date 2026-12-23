@@ -66,11 +66,13 @@
 #compare_images .ci_other_caste { color:#555; background:#fff8dc; border-left:4px solid #c8a200; padding:4px 8px; margin:0 0 4px; font-size:12px; }
 /* Zoom to an area (2026-12-15, two students of the Madagascar ant team): a box drawn on one image; every image of
    that view shows the same part of its frame, from the high JPEG; each can be dragged to adjust. */
-#compare_images.ci_picking .ci_tile img { cursor:crosshair; }
+#compare_images.ci_picking .ci_tile img, #compare_images.ci_picking .ci_srow img[data-view] { cursor:crosshair; }
 .ci_zoombox { position:fixed; border:2px solid #e6194b; background:rgba(230,25,75,.12); pointer-events:none; z-index:900; }
 #compare_images .ci_zoom { position:relative; overflow:hidden; background:#eee; cursor:grab; touch-action:none; min-height:60px; }
 #compare_images .ci_zoom:active { cursor:grabbing; }
 #compare_images .ci_tile .ci_zoom img { position:absolute; display:block; width:auto; height:auto; max-width:none; min-height:0; cursor:inherit; }
+/* the same on a page of rows (a pasted list of codes, View images): the images of one column zoom together */
+#compare_images .ci_srow .ci_zoom img { position:absolute; display:block; width:auto; height:auto; max-width:none; min-height:0; cursor:inherit; }
 #ci_unzoom[hidden] { display:none; }
 #ci_enlarged { position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,.92); display:flex; flex-direction:column; align-items:center; justify-content:center; }
 #ci_enlarged[hidden] { display:none; }
@@ -333,9 +335,15 @@
   if (data.bySpecimen && data.truncated) document.getElementById('ci_truncated').hidden = false;   // review of #489
   if (data.bySpecimen) { bySpecimenPage(); return; }   // the title names the view already (compareImages.jsp)
   // A pasted list of specimen codes (Michele Esposito 2026-12-18): one row a specimen, in the pasted order; its first
-  // head, profile and dorsal image side by side. The caste, view and zoom switches are for comparing species and
-  // are not shown; the slider sets the image size; a click enlarges, the arrow keys then step (up, down: specimen;
+  // head, profile and dorsal image side by side. The caste and view switches are for comparing species and are not
+  // shown; the slider sets the image size; a click enlarges, the arrow keys then step (up, down: specimen;
   // left, right: view). Tests: CompareImagesTest, tests/e2e/test_compare_images.py.
+  // Zoom all to one part is offered here too (a curator through Feedback, 22 Dec 2026: "The Zoom tool in Compare
+  // images is not available with the list of specimen codes pasted in Advanced search"): a box drawn on one image
+  // zooms every image of that view, that is of that column. And nothing a visitor does to one image draws the rows
+  // again (the same curator: a click on shot 2 or 3 "takes you to top of page"): rows drawn again are for a moment
+  // short rows without images, the page is lower than the place it was scrolled to, and the browser puts the window
+  // back up. A shot number, the zoom and the slider change the images in place (tests/unit/test_compare_images_feedback.py).
   function bySpecimenPage() {
     var rows = data.rows || [];
     var byCode = {};
@@ -368,10 +376,25 @@
     var grid = box.querySelector('.ci_grid');
     var slider = document.getElementById('ci_size');
     box.classList.add('ci_view');
+    // Zoom all to one part: offered when some view has two or more images to compare. zoom: the box, in parts of
+    // the photo, of one view {v, x, y, w, h}, kept in the address (z=, in thousandths, as on a comparison of species).
+    var zoom = null, picking = false;
+    var nudge = {};    // a zoomed image moved by hand: {code_view_shot: {dx, dy}} in parts of its photo
+    var cells = [];    // the images drawn: {r, v, name, i, k, img, frame, nav}, so one can change without the others
+    var perView = {};
+    rows.forEach(function (r) { Object.keys(r.shots).forEach(function (k) { perView[k] = (perView[k] || 0) + 1; }); });
+    var zoomOffered = Object.keys(perView).some(function (k) { return perView[k] > 1; });
+    var zoomBtn = document.getElementById('ci_zoom'), unzoomBtn = document.getElementById('ci_unzoom');
+    if (!zoomOffered) document.getElementById('ci_zoom_group').style.display = 'none';
+    var zm = /(^|[#&])z=([a-z0-9]+)_(\d+)_(\d+)_(\d+)_(\d+)/.exec(location.hash);
+    if (zm && zoomOffered && perView[zm[2]]) {
+      var zf = [3, 4, 5, 6].map(function (n) { return Math.max(0, Math.min(1000, +zm[n])) / 1000; });
+      if (zf[2] > 0.01 && zf[3] > 0.01) zoom = { v: zm[2], x: zf[0], y: zf[1], w: zf[2], h: zf[3] };
+    }
     // The head row sticks to the top of the window while the page scrolls: the site's style makes body a scrolling
     // box of its own (overflow-x), which would hold the head row in place; this page lets the window scroll.
     document.body.style.overflowX = 'visible';
-    ['ci_views', 'ci_castes', 'ci_zoom'].forEach(function (id) {
+    ['ci_views', 'ci_castes'].forEach(function (id) {
       // the style hides it: #ci_controls .ci_group sets display, which outranks the hidden attribute (eye check 18 Dec)
       var e = document.getElementById(id); if (e) (e.closest('.ci_group') || e).style.display = 'none';
     });
@@ -471,7 +494,9 @@
     var help = document.querySelector('#compare_images_page .ci_help');
     if (help) {
       help.textContent = (data.onePerSpecies ? 'One row a species: the specimen picked to stand for it or, where none was picked, the one AntWeb suggests (a minor worker where there is one). Specimens not identified to species are left out. ' : 'One row per specimen. ')
-        + 'Click an image to enlarge it; the arrow keys then step to the next specimen (up, down) or view (left, right). The last column shows the label, a map of the specimen or a map of its species. ';
+        + 'Click an image to enlarge it; the arrow keys then step to the next specimen (up, down) or view (left, right). '
+        + (zoomOffered ? 'To compare one part (the eye, say), press Zoom all to one part and draw a box on any image: every image of that view zooms to the same part of its photo; drag an image to adjust it. ' : '')
+        + 'The last column shows the label, a map of the specimen or a map of its species. ';
       if (tg) help.appendChild(tg);
     }
     function hashW() { var m = /w=(\d+)/.exec(location.hash); return m && +m[1] >= 140 && +m[1] <= 1200 ? +m[1] : 0; }
@@ -504,13 +529,149 @@
     function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
     grid.className = 'ci_rows';
     function writeW() {
-      if (history.replaceState) history.replaceState(null, '', location.pathname + location.search + '#' + (chosenW ? 'w=' + w + '&' : '') + 'x=' + extra + (onlyMissing ? '&m=1' : ''));
+      var z = zoom;
+      if (history.replaceState) history.replaceState(null, '', location.pathname + location.search + '#' + (chosenW ? 'w=' + w + '&' : '') + 'x=' + extra + (onlyMissing ? '&m=1' : '')
+        + (z ? '&z=' + z.v + '_' + [z.x, z.y, z.w, z.h].map(function (f) { return Math.round(f * 1000); }).join('_') : ''));
     }
+    function sizeNow() { return w > 520 ? 'high' : 'med'; }
+    function credit(c) { return (c.r.credits || {})[c.v + '_' + shotOf(c.r, c.v)] || ''; }
+    function zoomKey(c) { return c.r.code + '_' + c.v + '_' + shotOf(c.r, c.v); }
+    // One image of a row: plain, or zoomed to the box of its view (from the high JPEG; dragged to adjust). The
+    // photographer and date are on hover and in the enlarged image, not under it (Brian Fisher 19 Dec: the space is
+    // for the images; the specimen page has them too).
+    function picture(c) {
+      var img = document.createElement('img');
+      img.loading = 'lazy';
+      img.alt = c.r.name + ' ' + c.r.code + ' ' + c.name;
+      img.dataset.view = c.v;
+      img.title = credit(c);
+      c.img = img;
+      c.frame = null;
+      if (!zoom || zoom.v !== c.v) {
+        img.src = src(c.r, c.v, sizeNow());
+        img.addEventListener('click', function () { if (!picking) enlarge(c.i, c.k); });
+        return img;
+      }
+      var frame = el('div', 'ci_zoom');
+      c.frame = frame;
+      img.style.width = '100%';   // a size until the photo is read (layoutZoom then sets the real one), so that
+      img.style.height = '60px';  // the browser sees the image in the window and reads it
+      img.addEventListener('load', function () { layoutZoom(c); });
+      img.src = src(c.r, c.v, 'high');
+      frame.appendChild(img);
+      var start = null;
+      frame.addEventListener('pointerdown', function (e) {
+        start = { x: e.clientX, y: e.clientY, n: nudge[zoomKey(c)] || { dx: 0, dy: 0 }, moved: false };
+        if (frame.setPointerCapture) frame.setPointerCapture(e.pointerId);
+        e.preventDefault();
+      });
+      frame.addEventListener('pointermove', function (e) {
+        if (!start || !img.clientWidth) return;
+        var dx = e.clientX - start.x, dy = e.clientY - start.y;
+        if (Math.abs(dx) + Math.abs(dy) > 4) start.moved = true;
+        if (!start.moved) return;
+        nudge[zoomKey(c)] = { dx: start.n.dx - dx / img.clientWidth, dy: start.n.dy - dy / img.clientHeight };
+        layoutZoom(c);
+      });
+      frame.addEventListener('pointerup', function () {
+        if (start && !start.moved) enlarge(c.i, c.k);
+        start = null;
+      });
+      return frame;
+    }
+    // The frame shows the box's part of the photo at the column's width.
+    function layoutZoom(c) {
+      var z = zoom, frame = c.frame, img = c.img;
+      if (!z || !frame) return;
+      var nw = img.naturalWidth, nh = img.naturalHeight, fw = frame.clientWidth;
+      if (!nw || !nh || !fw) return;
+      var sc = fw / (z.w * nw), n = nudge[zoomKey(c)] || { dx: 0, dy: 0 };
+      frame.style.height = Math.round(z.h * nh * sc) + 'px';
+      img.style.width = Math.round(nw * sc) + 'px';
+      img.style.height = Math.round(nh * sc) + 'px';
+      img.style.left = Math.round(-(z.x + n.dx) * nw * sc) + 'px';
+      img.style.top = Math.round(-(z.y + n.dy) * nh * sc) + 'px';
+    }
+    function relayoutZoom() { cells.forEach(layoutZoom); }
+    // The images of one view drawn again, each in its place: the rows and the other images stay as they are.
+    function redrawView(v) {
+      cells.forEach(function (c) {
+        if (c.v !== v) return;
+        var old = c.frame || c.img;
+        if (!old.parentNode) return;
+        var h = old.offsetHeight, neu = picture(c);
+        if (h) {   // the place keeps its height until the new photo is read, so nothing under it moves
+          neu.style.minHeight = h + 'px';
+          var free = function () { neu.style.minHeight = ''; };
+          c.img.addEventListener('load', free);
+          c.img.addEventListener('error', free);
+        }
+        old.parentNode.replaceChild(neu, old);
+      });
+    }
+    // Another shot of a view (the numbers under an image): that image changes, the page stays where it is.
+    function showShot(c, n) {
+      c.r.pick = c.r.pick || {};
+      c.r.pick[c.v] = n;
+      c.img.src = src(c.r, c.v, c.frame ? 'high' : sizeNow());
+      c.img.title = credit(c);
+      if (c.nav) Array.prototype.forEach.call(c.nav.querySelectorAll('button'), function (b) {
+        b.setAttribute('aria-pressed', b.getAttribute('data-shot') === String(n) ? 'true' : 'false');
+      });
+    }
+    function zoomButtons() {
+      zoomBtn.setAttribute('aria-pressed', picking ? 'true' : 'false');
+      zoomBtn.textContent = picking ? 'Draw a box on an image\u2026' : 'Zoom all to one part';
+      unzoomBtn.hidden = !zoom;
+      box.classList.toggle('ci_picking', picking);
+    }
+    function setZoom(z) {
+      var was = zoom ? zoom.v : null;
+      zoom = z;
+      picking = false;
+      nudge = {};
+      if (was) redrawView(was);
+      if (z && z.v !== was) redrawView(z.v);
+      zoomButtons();
+      writeW();
+    }
+    zoomBtn.addEventListener('click', function () { picking = !picking; zoomButtons(); });
+    unzoomBtn.addEventListener('click', function () { setZoom(null); });
+    // Drawing the box: press Zoom all to one part, then drag on any image (not on a map's tiles: data-view).
+    box.addEventListener('pointerdown', function (e) {
+      if (!picking) return;
+      var img = e.target.closest && e.target.closest('.ci_srow img[data-view]');
+      if (!img || img.closest('.ci_zoom')) return;
+      e.preventDefault();
+      var r = img.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY;
+      var mark = el('div', 'ci_zoombox');
+      document.body.appendChild(mark);
+      function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+      function rect(e2) {
+        var x1 = clamp(e2.clientX, r.left, r.right), y1 = clamp(e2.clientY, r.top, r.bottom);
+        return { l: Math.min(x0, x1), t: Math.min(y0, y1), w: Math.abs(x1 - x0), h: Math.abs(y1 - y0) };
+      }
+      function move(e2) {
+        var b = rect(e2);
+        mark.style.left = b.l + 'px'; mark.style.top = b.t + 'px'; mark.style.width = b.w + 'px'; mark.style.height = b.h + 'px';
+      }
+      function up(e2) {
+        document.removeEventListener('pointermove', move);
+        document.removeEventListener('pointerup', up);
+        mark.remove();
+        var b = rect(e2);
+        if (b.w < 8 || b.h < 8) return;   // a click, not a box: keep drawing
+        setZoom({ v: img.dataset.view, x: (b.l - r.left) / r.width, y: (b.t - r.top) / r.height, w: b.w / r.width, h: b.h / r.height });
+      }
+      document.addEventListener('pointermove', move);
+      document.addEventListener('pointerup', up);
+    });
     function draw() {
       box.style.setProperty('--ci-n', SH.length + (showLabel ? 0 : 1));
       box.style.setProperty('--ci-w', w + 'px');
       slider.value = w;
       grid.textContent = '';
+      cells = [];
       var head = el('div', 'ci_srow ci_shead');
       head.appendChild(el('div', null, 'Specimen'));
       (showLabel ? SH.slice(0, -1) : SH).forEach(function (v) { head.appendChild(el('div', null, v[1].charAt(0).toUpperCase() + v[1].slice(1))); });
@@ -540,7 +701,6 @@
       grid.appendChild(head);
       place();
       if (!entries.length) { grid.appendChild(el('div', 'ci_none', 'No specimen found.')); return; }
-      var size = w > 520 ? 'high' : 'med';
       var shownRows = 0;
       entries.forEach(function (e) {
         var r = byCode[String(e.code).toLowerCase()];
@@ -584,31 +744,25 @@
         row.appendChild(name);
         SH.forEach(function (v, k) {
           if (!r.shots[v[0]]) { row.appendChild(el('div', 'ci_missing', 'no ' + v[1])); return; }
-          var img = document.createElement('img');
-          img.loading = 'lazy';
-          img.alt = r.name + ' ' + r.code + ' ' + v[1];
-          img.src = src(r, v[0], size);
-          img.addEventListener('click', function () { enlarge(i, k); });
-          // the photographer and upload date under each image, and how many shots of this view the specimen has
-          // (Michele Esposito 18 Dec: checking an imaging upload)
+          // how many shots of this view the specimen has (Michele Esposito 18 Dec: checking an imaging upload)
           var cell = el('div', 'ci_scell');
-          cell.appendChild(img);
+          var c = { r: r, v: v[0], name: v[1], i: i, k: k, img: null, frame: null, nav: null };
+          cell.appendChild(picture(c));
+          cells.push(c);
           var shots = r.shots[v[0]];
           var cur = shotOf(r, v[0]);
-          var cr = (r.credits || {})[v[0] + '_' + cur];
-          // the photographer and date: on hover and in the enlarged image, not under it (Brian Fisher 19 Dec: the
-          // space is for the images; the specimen page has them too)
-          if (cr) img.title = cr;
           var cap = el('div', 'ci_scap', '');
           if (shots.length > 1) {   // every shot of the view: a button for each, the one on show pressed
             var nav = el('span', 'ci_snav');
+            c.nav = nav;
             nav.appendChild(document.createTextNode(v[1] + ' shot '));
             shots.forEach(function (n) {
               var b = el('button', null, String(n));
               b.type = 'button';
+              b.setAttribute('data-shot', n);
               b.setAttribute('aria-pressed', n === cur ? 'true' : 'false');
               b.title = v[1] + ' shot ' + n;
-              b.addEventListener('click', function () { r.pick = r.pick || {}; r.pick[v[0]] = n; draw(); });
+              b.addEventListener('click', function () { showShot(c, n); });
               nav.appendChild(b);
             });
             cap.appendChild(nav);
@@ -621,6 +775,7 @@
         ++shownRows;
       });
       if (typeof showMissing === 'function') showMissing(shownRows);
+      zoomButtons();
     }
     // The maps of the fourth column: Leaflet (as the site's other maps), loaded on the first map; each map is drawn
     // when its row scrolls into view, without wheel zoom (the page scrolls). A link under it opens the big map.
@@ -677,16 +832,21 @@
       e.preventDefault();
     });
     slider.addEventListener('input', function () {
-      var before = w > 520;
+      var before = sizeNow();
       w = +slider.value;
       chosenW = w;
-      if ((w > 520) !== before) draw(); else { box.style.setProperty('--ci-w', w + 'px'); place(); }
+      box.style.setProperty('--ci-w', w + 'px');
+      place();
+      // other files (the high resolution ones over 520 px): each image reads its new file in place; the rows stay
+      if (sizeNow() !== before) cells.forEach(function (c) { if (!c.frame) c.img.src = src(c.r, c.v, sizeNow()); });
+      relayoutZoom();
       writeW();
     });
     window.addEventListener('resize', function () {
-      if (chosenW) { place(); return; }
+      if (chosenW) { place(); relayoutZoom(); return; }
       var fitted = fitW();
       if (fitted !== w) { w = fitted; draw(); } else place();
+      relayoutZoom();
     });
     draw();
   }

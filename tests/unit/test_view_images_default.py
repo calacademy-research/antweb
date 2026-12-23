@@ -44,8 +44,9 @@ def test_the_switch_has_two_choices_in_the_style_of_images_from():
 def test_view_images_shows_the_switch_not_the_button():
     view = by_specimen(read(*PAGE))
     assert "data.oneOffered" in view and "getElementById('ci_show')" in view
-    # the switches of a comparison are not shown on View images
-    assert "['ci_views', 'ci_castes', 'ci_zoom']" in view
+    # the View and Caste switches of a comparison are not shown on View images; Zoom all to one part is (a curator
+    # through Feedback, 22 Dec 2026: tests/unit/test_compare_images_feedback.py)
+    assert "['ci_views', 'ci_castes'].forEach" in view
     assert "data.onePerSpecies ? 'one' : 'all'" in view, "the choice shown is the one the server made"
 
 

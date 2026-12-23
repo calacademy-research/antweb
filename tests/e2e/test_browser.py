@@ -881,6 +881,106 @@ def test_view_images_fourth_column(desktop):
         page.close()
 
 
+# Two reports from a curator through the Feedback button, 22 Dec 2026 (unit: tests/unit/test_compare_images_feedback.py).
+# 1. "The Zoom tool in Compare images is not available with the list of specimen codes pasted in Advanced search":
+#    a pasted list of codes is shown one row a specimen, and that layout hid "Zoom all to one part".
+# 2. "If multiple images (1, 2, 3) ... clicking 2 or 3 takes you to top of page": a shot number drew every row again.
+FEEDBACK_CODES = ["CASENT01720%d" % n for n in range(15, 29)]   # the curator's list: CASENT0172015 to CASENT0172028
+CODE_LIST = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen"
+             "&specimenCodeSearchType=equals&specimenCode=" + "%0D%0A".join(FEEDBACK_CODES))
+ROW_IMAGES = "#compare_images .ci_srow img[data-view]"
+
+
+def test_compare_images_of_pasted_codes_offers_the_zoom(desktop):
+    page = desktop.new_page()
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    try:
+        resp = _goto(page, CODE_LIST + "&output=compareImages")
+        assert resp and resp.status == 200
+        page.wait_for_selector("#compare_images .ci_srow")
+        views = page.locator(ROW_IMAGES).evaluate_all("els => els.map(e => e.dataset.view)")
+        view = next((v for v in "hpd" if views.count(v) >= 2), None)
+        if not view:
+            pytest.skip("the pasted codes have no two images of one view on this server")
+        zoom = page.locator("#ci_zoom")
+        assert zoom.is_visible(), "Zoom all to one part is not offered for a pasted list of specimen codes"
+        assert zoom.is_enabled() and zoom.inner_text().strip() == "Zoom all to one part"
+        assert not page.locator("#ci_unzoom").is_visible()
+        zoom.click()
+        assert zoom.get_attribute("aria-pressed") == "true"
+        first = page.locator(ROW_IMAGES + "[data-view='%s']" % view).first
+        first.scroll_into_view_if_needed()
+        page.wait_for_function("e => e.complete && e.naturalWidth > 0", arg=first.element_handle(), timeout=60000)
+        rows_before = page.locator("#compare_images .ci_srow").count()
+        b = first.bounding_box()
+        page.mouse.move(b["x"] + b["width"] * 0.3, b["y"] + b["height"] * 0.3)
+        page.mouse.down()
+        page.mouse.move(b["x"] + b["width"] * 0.6, b["y"] + b["height"] * 0.6, steps=5)
+        page.mouse.up()
+        page.wait_for_selector("#compare_images .ci_srow .ci_zoom img")
+        zoomed = page.locator("#compare_images .ci_srow .ci_zoom img").evaluate_all("els => els.map(e => e.dataset.view)")
+        assert zoomed == [view] * views.count(view), f"not every {view} image zoomed, or another view did: {zoomed}"
+        assert page.locator("#compare_images .ci_srow").count() == rows_before
+        assert ("z=%s_" % view) in page.evaluate("location.hash")
+        assert page.locator("#ci_unzoom").is_visible()
+        page.click("#ci_unzoom")
+        assert page.locator("#compare_images .ci_srow .ci_zoom").count() == 0
+        assert "z=" not in page.evaluate("location.hash")
+        assert _unexpected(errors) == [], errors
+    finally:
+        page.close()
+
+
+def _another_shot_keeps_the_page_in_place(ctx, paths, size):
+    """On the first of paths that has a specimen with several shots of a view: scroll down to the last such image,
+    click a shot number that is not on show, and return (path, scrollY before, scrollY after, src before, src after);
+    None when no page has one. size: "" for the size the page opens with, or a width in px (address w=)."""
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    try:
+        for path in paths:
+            _goto(page, path + ("#w=%s&x=l" % size if size else ""))
+            page.wait_for_selector("#compare_images .ci_srow")
+            other = page.locator("#compare_images .ci_snav button[aria-pressed='false']")
+            if other.count() == 0:
+                continue
+            button = other.last
+            button.scroll_into_view_if_needed()
+            page.wait_for_timeout(2500)   # the images that came into view are read, the page has its height
+            button.scroll_into_view_if_needed()
+            page.wait_for_timeout(500)
+            img = button.locator("xpath=ancestor::div[contains(@class,'ci_scell')][1]").locator("img[data-view]")
+            src = img.get_attribute("src")
+            before = page.evaluate("window.scrollY")
+            button.click()
+            page.wait_for_function("([e, old]) => e.getAttribute('src') !== old && e.complete", arg=[img.element_handle(), src], timeout=60000)
+            page.wait_for_timeout(700)
+            assert button.get_attribute("aria-pressed") == "true"
+            assert _unexpected(errors) == [], errors
+            return path, before, page.evaluate("window.scrollY"), src, img.get_attribute("src")
+        return None
+    finally:
+        page.close()
+
+
+@pytest.mark.parametrize("output", ["viewImages", "compareImages"])
+@pytest.mark.parametrize("size", ["", "800"])
+def test_another_shot_of_a_view_does_not_scroll_the_page(desktop, output, size):
+    paths = [CODE_LIST + "&output=" + output]
+    if output == "viewImages":   # also a search: every specimen of one species
+        paths.append(VIEW_IMAGES + "&one=0")
+    got = _another_shot_keeps_the_page_in_place(desktop, paths, size)
+    if got is None:
+        pytest.skip("no specimen with several shots of one view among the rows of %s on this server" % " or ".join(paths))
+    path, before, after, src, new_src = got
+    if before < 50:
+        pytest.skip(f"{path}: the page is too short to scroll down to the specimen with several shots")
+    assert new_src != src, "the image did not change"
+    assert abs(after - before) <= 4, f"{path}: the page moved from {before:.0f} to {after:.0f} px when another shot was chosen"
+
+
 # 2026-12-22, Brian Fisher, from the place page of Mayotte: "Images from: All AntWeb | This search only" on Compare
 # images of a search with a place (default All AntWeb, kept in the address as imagesFrom=search), "One per species" on
 # View images (one=1; on from a place page), and "Fourth image: Label | Map of species" on a place's Images tab.
