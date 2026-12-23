@@ -111,8 +111,10 @@ def test_more_filters_group_with_the_classic_names():
     for value in ("equals", "greaterThanOrEqual", "lessThanOrEqual"):
         assert value in more[more.index('name="createdSearchType"'):more.index('name="created"')], value
     assert "more.open = true" in jsp, "the group does not open when one of its fields is filled"
-    # statuses and Red Flag stay on the classic form
-    assert 'name="statusSet"' not in jsp and 'name="redFlagOption"' not in jsp
+    # statuses and the Red Flag choice stay on the classic form; this page sends the classic form's default in a
+    # hidden field (red-flagged specimens left out, 23 Dec 2026; tests/unit/test_red_flag_default.py)
+    assert 'name="statusSet"' not in jsp
+    assert jsp.count('name="redFlagOption"') == 1 and '<input type="hidden" name="redFlagOption"' in jsp
 
 
 def test_genus_list_output():

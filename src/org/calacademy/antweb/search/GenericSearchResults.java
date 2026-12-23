@@ -99,6 +99,7 @@ public class GenericSearchResults implements Serializable {
           dummySpecimen.setHasImages(thisItem.getHasImages());
           dummySpecimen.setImageCount(thisItem.getImageCount());
           dummySpecimen.setLabelImageCount(thisItem.getLabelCount());   // -1: not read (2026-10-27, ImageCounts)
+          if (thisItem.isRedFlagged()) dummySpecimen.setFlag("red");   // the row is marked (specimenReport.jsp; 23 Dec 2026)
           // the full search reads the images of the ant (antimages): the labels are the other image files
           if (thisItem.getLabelCount() < 0 && thisItem.getAntImageCount() >= 0)
               dummySpecimen.setLabelImageCount(Math.max(0, thisItem.getImageCount() - thisItem.getAntImageCount()));
@@ -265,6 +266,7 @@ public class GenericSearchResults implements Serializable {
                 item.setImageCount(thisItem.getImageCount());                
                 item.setAntImageCount(thisItem.getAntImageCount());
                 item.setLabelCount(thisItem.getLabelCount());   // read by the paged list (labelcount); -1: not read
+                item.setRedFlagged(thisItem.isRedFlagged());
                 item.setStatus(thisItem.getStatus());
                 item.setType(thisItem.getType());
                 

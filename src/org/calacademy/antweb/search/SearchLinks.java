@@ -56,6 +56,11 @@ public final class SearchLinks {
     }
 
     private static String without(String query, Set<String> names) {
+        return without(query, names, true);
+    }
+
+    /** fieldGuideToo: also without the field guide's own choices (false for a link that stays on the same view). */
+    private static String without(String query, Set<String> names, boolean fieldGuideToo) {
         StringBuilder q = new StringBuilder();
         if (query == null) return "";
         for (String part : query.split("&")) {
@@ -64,7 +69,7 @@ public final class SearchLinks {
             String name = eq < 0 ? part : part.substring(0, eq);
             if (names.contains(name)) continue;
             // the field guide's own choices (fgNames, fgImaged, fgCaste, 2026-12-22) go to no other view and not to the form
-            if (FieldGuideOptions.PARAMS.contains(name)) continue;
+            if (fieldGuideToo && FieldGuideOptions.PARAMS.contains(name)) continue;
             if (q.length() > 0) q.append('&');
             q.append(part);
         }
@@ -74,6 +79,16 @@ public final class SearchLinks {
     /** The search of a query string, for a link to any of its views: every parameter but those of one view. */
     public static String baseQuery(String query) {
         return without(query, VIEW_PARAMS);
+    }
+
+    /**
+     * The same search and view with red-flagged specimens shown (the link of "12 red-flagged specimens not shown:
+     * show them.", search/resultTop.jsp; Brian Fisher, 23 Dec 2026): the request's own query string with the red
+     * flag option "include", from the first page; every other parameter stays (the view, the sort, ticked names).
+     */
+    public static String withRedFlagged(String query) {
+        String rest = without(query, Set.of("redFlagOption", "page"), false);
+        return rest + (rest.isEmpty() ? "" : "&") + "redFlagOption=" + org.calacademy.antweb.home.SpecimenDb.FLAG_INCLUDE;
     }
 
     /** The search of a query string for the search form (filters.do): the view chosen (output, resultRank) is kept. */

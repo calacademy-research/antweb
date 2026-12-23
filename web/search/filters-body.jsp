@@ -92,6 +92,11 @@
     <input type="hidden" name="searchMethod" value="advancedSearch">
     <input type="hidden" name="advanced" value="true">
     <input type="hidden" name="resultRank" value="specimen">
+    <%-- Red-flagged specimens are left out (Brian Fisher, 23 Dec 2026, 09:54: "the new search page leaves out
+         red-flagged specimens by default, in every view, count, suggestion number, map and download"): the classic
+         form's own option and default. A result view says when some were left out and links to the same search with
+         them shown (search/resultTop.jsp); the suggestion numbers are counted the same way (FieldValues.formSearch). --%>
+    <input type="hidden" name="redFlagOption" value="<%= org.calacademy.antweb.search.FieldValues.FORM_RED_FLAG %>" data-default="<%= org.calacademy.antweb.search.FieldValues.FORM_RED_FLAG %>">
 
     <%-- How to enter (Brian 2026-12-20 04:49: "without guidance the user does not know what to do"): the rules of
          GenericSearch, as search/instruct.jsp says them for the classic form. --%>
@@ -354,6 +359,13 @@ function afPrefill(form, search, noteBox) {
             return;
         }
         if (name === "familySearchType" && v === "equals") return;
+        // Red-flagged specimens (23 Dec 2026): a search edited here starts from the page's default again (left out;
+        // its result offers "show them" once more). "Only red-flagged" (the classic form's choice) is kept and named
+        // in the note, as a criterion this page has no field for; Remove puts the default back.
+        if (el && name === "redFlagOption") {
+            if (v === "only") { el.value = v; kept.push(["red flag", "only red-flagged specimens"]); }
+            return;
+        }
         if (el && el.type === "text" && oneLineLists[name]) v = v.trim().split(/\s*[\r\n]+\s*/).join(", ");
         if (el && el.type === "checkbox") { el.checked = v === "on"; if (el.checked) filled++; return; }
         if (el && el.tagName === "SELECT") {
@@ -384,6 +396,8 @@ function afPrefill(form, search, noteBox) {
         drop.type = "button"; drop.id = "af_drop_kept"; drop.textContent = "Remove";
         drop.addEventListener("click", function () {
             [].forEach.call(form.querySelectorAll("input.af_kept"), function (h) { h.parentNode.removeChild(h); });
+            var redFlag = form.querySelector("input[name='redFlagOption']");
+            if (redFlag) redFlag.value = redFlag.getAttribute("data-default");
             noteBox.hidden = true;
         });
         noteBox.appendChild(document.createTextNode(". They stay part of the search. "));

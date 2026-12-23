@@ -4436,3 +4436,248 @@ def test_compare_images_shows_another_view_for_a_species_without_head_profile_or
         assert _unexpected(page.errors) == [], page.errors
     finally:
         page.close()
+
+
+# Red-flagged specimens on the search page (Brian Fisher, 23 Dec 2026, 09:54): "the new search page leaves out
+# red-flagged specimens by default, in every view, count, suggestion number, map and download ... When some are left
+# out, say so in one line with a link, for example '12 red-flagged specimens not shown: show them.' When shown, each
+# row is marked as red-flagged. A pasted list of specimen codes always shows every code, with red-flagged ones marked."
+# The tests find a red-flagged ant of Madagascar on the server with the classic form's own option (Red Flag: only);
+# the local test site gets two from tools/localsite/red-flag-fixture.sql. Without one they are skipped.
+RED_SEARCH = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&familySearchType=equals"
+RED_LINE = re.compile(r"^([\d,]+) red-flagged specimens? not shown: show (them|it)\.$")
+RED_VIEWS = [("Specimens", "&resultRank=specimen&output=list"), ("Species list", "&resultRank=species&output=list"),
+             ("View images", "&resultRank=specimen&output=viewImages&one=0"), ("Map", "&resultRank=specimen&output=mapSpecimen"),
+             ("Compare images", "&resultRank=specimen&output=compareImages"), ("Field guide", "&resultRank=specimen&output=fieldGuide")]
+
+
+def _red_flagged_case(desktop):
+    """A red-flagged ant of Madagascar: its code, genus and name, one with images first; and a specimen of the same
+    genus that is not red-flagged."""
+    page = _open_settled(desktop, RED_SEARCH + "&country=Madagascar&redFlagOption=only&resultRank=specimen&output=list&sortBy=images&sortOrder=down")
+    try:
+        rows = page.evaluate("""() => [...document.querySelectorAll('div.specimen_layout')].map(r => ({
+            code: ((r.querySelector('.sd_specimen_code a[href*="specimen.do"]') || {}).textContent || '').trim().toLowerCase(),
+            name: ((r.querySelector('.sd_specimen_name a[href*="description.do"]') || {}).textContent || '').trim(),
+            imaged: !r.classList.contains('no_photos')})).filter(r => r.code && /^[A-Z][a-z]+ [a-z]/.test(r.name))""")
+    finally:
+        page.close()
+    if not rows:
+        pytest.skip("no red-flagged ant of Madagascar on this server (local test site: tools/localsite/red-flag-fixture.sql)")
+    case = sorted(rows, key=lambda r: not r["imaged"])[0]
+    case["genus"] = case["name"].split()[0]
+    return case
+
+
+def _red_total(page):
+    """The specimens a Specimens view counts (0 for a search that finds none)."""
+    line = page.locator("#result_count[data-total]")
+    return int(line.get_attribute("data-total")) if line.count() else 0
+
+
+def _red_line(page):
+    """(specimens not shown, the link's address) of the line, or (0, None) when the page has no line."""
+    line = page.locator("#red_flags_not_shown")
+    if line.count() == 0:
+        return 0, None
+    assert line.count() == 1 and line.is_visible(), "the line is there twice or hidden"
+    text = re.sub(r"\s+", " ", line.inner_text()).strip()
+    m = RED_LINE.match(text)
+    assert m, text
+    n = int(m.group(1).replace(",", ""))
+    assert n > 0 and (m.group(2) == "it") == (n == 1), text
+    assert page.locator("#red_flags_show").inner_text().strip() == "show " + m.group(2)
+    return n, page.locator("#red_flags_show").get_attribute("href")
+
+
+def test_red_flagged_specimens_are_left_out_by_default_and_one_line_shows_them(desktop):
+    """The search page's search of a genus with a red-flagged specimen: the address carries the classic form's
+    option, the line says how many are not shown, its link opens the same view with them, the count grows by exactly
+    that number, the rows are marked "Red-flagged", the Searched line says "Red-flagged specimens shown", and Edit
+    search goes back to the page's default."""
+    case = _red_flagged_case(desktop)
+    page = _filters_page(desktop)
+    try:
+        page.fill("#af_genus", case["genus"])
+        page.keyboard.press("Escape")
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+            page.click("#af_submit")
+        q = parse_qs(urlsplit(page.url).query)
+        assert q.get("redFlagOption") == ["exclude"], page.url
+        default = _red_total(page)
+        left_out, href = _red_line(page)
+        assert left_out > 0, "a genus with a red-flagged specimen: no line says some are not shown"
+        assert "redFlagOption=include" in href and "redFlagOption=exclude" not in href and "page=" not in href, href
+        assert page.locator(".red_flagged_mark").count() == 0 and page.locator("div.specimen_layout[data-red-flag]").count() == 0
+        summary = page.locator("#search_summary_line").inner_text()
+        assert "flag" not in summary.lower(), summary
+        if default:   # the line stands with the count line, under the tools
+            assert _top_y(page, "#results_tool_bar") < _top_y(page, "#red_flags_not_shown") < _top_y(page, "div.specimen_layout")
+            assert abs(_top_y(page, "#red_flags_not_shown") - _top_y(page, "#result_count")) < 60
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+            page.click("#red_flags_show")
+        q = parse_qs(urlsplit(page.url).query)
+        assert q.get("redFlagOption") == ["include"] and q.get("genus") == [case["genus"]] and q.get("output") == ["list"], page.url
+        shown = _red_total(page)
+        assert shown - default == left_out, f"the line said {left_out}; shown {shown}, by default {default}"
+        assert _red_line(page) == (0, None), "the line stays when they are shown"
+        assert "Red-flagged specimens shown" in page.locator("#search_summary_line").inner_text()
+        if shown <= 200:
+            marks = page.locator("div.specimen_layout[data-red-flag] .red_flagged_mark")
+            assert marks.count() == left_out == page.locator(".red_flagged_mark").count(), "not every red-flagged row is marked, or another row is"
+            assert set(marks.all_inner_texts()) == {"Red-flagged"}
+            row = page.locator("div.specimen_layout[data-red-flag]", has=page.locator(f"a[href*='specimen.do?code={case['code']}']"))
+            assert row.count() == 1, case["code"] + " is not among the marked rows"
+        # Edit search: the page's own default again (the form never says more than it shows)
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+            page.click("#search_summary a[href*='filters.do']")
+        page.wait_for_selector("#af_submit")
+        assert page.locator("#af_form input[name='redFlagOption']").evaluate_all("els => els.map(e => e.value)") == ["exclude"]
+        assert page.locator("#af_genus").input_value() == case["genus"]
+        assert not page.locator("#af_kept_note").is_visible()
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_red_flagged_line_is_the_same_on_every_view_and_shown_specimens_are_marked(desktop):
+    """The six views of one search: by default each has the same line (the number of the Specimens view) and no
+    mark; with them shown no view has the line, the map counts no fewer specimens, and View images and Compare
+    images mark the red-flagged specimen."""
+    case = _red_flagged_case(desktop)
+    search = RED_SEARCH + "&searchType=equals&name=" + quote_plus(case["name"])
+    counts = {}
+    for option in ("exclude", "include"):
+        for view, params in RED_VIEWS:
+            page = _open_settled(desktop, search + "&redFlagOption=" + option + params)
+            try:
+                n, href = _red_line(page)
+                counts[(option, view)] = n
+                if option == "exclude":
+                    assert n > 0, f"{view}: no line"
+                    assert n == counts[("exclude", "Specimens")], f"{view}: {n} not shown, the Specimens view says {counts[('exclude', 'Specimens')]}"
+                    for part in params.split("&")[1:]:
+                        assert part in href, f"{view}: the link leaves the view ({part} is not in {href})"
+                    assert page.locator(".red_flagged_mark, .ci_red_flag").count() == 0, f"{view}: a mark although none is shown"
+                else:
+                    assert n == 0, f"{view}: the line stays when they are shown"
+                    assert "Red-flagged specimens shown" in page.locator("#search_summary_line").inner_text(), view
+                if view == "Specimens":
+                    counts[(option, "total")] = _red_total(page)
+                if view == "Map" and page.locator("#map_summary").count():
+                    m = re.search(r"([\d,]+) specimens?", page.locator("#map_summary").inner_text())
+                    counts[(option, "mapped")] = int(m.group(1).replace(",", "")) if m else 0
+                if option == "include" and view in ("View images", "Compare images") and case["imaged"]:
+                    page.wait_for_selector("#compare_images .ci_srow, #compare_images .ci_column")
+                    marks = page.locator("#compare_images .ci_red_flag")
+                    assert marks.count() >= 1, f"{view}: the red-flagged specimen {case['code']} is not marked"
+                    assert set(t.strip() for t in marks.all_inner_texts()) == {"Red-flagged"}
+                if option == "include" and view == "Map" and counts[("include", "total")] <= 1000:
+                    assert "Red-flagged" in page.content(), "the map's popups do not mark the red-flagged specimens"
+                assert _unexpected(page.errors) == [], (view, page.errors)
+            finally:
+                page.close()
+    assert counts[("include", "total")] - counts[("exclude", "total")] == counts[("exclude", "Specimens")]
+    if ("include", "mapped") in counts and ("exclude", "mapped") in counts:
+        assert 0 <= counts[("include", "mapped")] - counts[("exclude", "mapped")] <= counts[("exclude", "Specimens")], counts
+
+
+def test_red_flagged_code_in_a_pasted_list_is_shown_and_marked(desktop):
+    """A pasted list of specimen codes from the search page: every code is shown, the red-flagged one marked, and no
+    line says a specimen is not shown; the same list as Specimens rows."""
+    case = _red_flagged_case(desktop)
+    other = _open_settled(desktop, RED_SEARCH + "&genusSearchType=equals&genus=" + case["genus"] + "&redFlagOption=exclude&images=on&resultRank=specimen&output=list")
+    try:
+        plain = other.evaluate("""() => [...document.querySelectorAll('div.specimen_layout .sd_specimen_code a[href*="specimen.do"]')]
+            .map(a => a.textContent.trim().toLowerCase())""")
+    finally:
+        other.close()
+    if not plain or not case["imaged"]:
+        pytest.skip("no imaged red-flagged specimen with an imaged specimen of its genus on this server")
+    codes = [plain[0], case["code"]]
+    page = _filters_page(desktop)
+    try:
+        page.fill("#af_codes", "\n".join(codes))
+        page.locator("input[name='output'][value='viewImages']").check()
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+            page.click("#af_submit")
+        assert "redFlagOption=exclude" in page.url, page.url
+        page.wait_for_selector(LIST_ROWS)
+        assert sorted(_list_codes(page)) == sorted(codes), "a code of the pasted list is not shown"
+        assert _red_line(page) == (0, None), "a pasted list of codes says a specimen is not shown"
+        marked = page.locator(LIST_ROWS, has=page.locator(".ci_red_flag"))
+        assert marked.count() == 1 and case["code"] in marked.first.inner_text().lower(), "the red-flagged code is not the one marked"
+        assert "flag" not in page.locator("#search_summary_line").inner_text().lower()
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+            page.click("#tb_list")
+        assert _red_total(page) == 2 and _red_line(page) == (0, None)
+        marks = page.locator("div.specimen_layout[data-red-flag] .red_flagged_mark")
+        assert marks.count() == 1 and marks.first.inner_text().strip() == "Red-flagged"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_red_flagged_specimens_are_not_in_a_suggestion_number(desktop):
+    """The number beside a suggestion is the number of results of the search it opens (rule of 23 Dec 2026, 09:06):
+    the collector of a red-flagged specimen, chosen from the suggestions with the specimen's genus, finds as many
+    specimens as the same search counted by hand without red-flagged ones, and the address leaves them out."""
+    _red_flagged_case(desktop)   # skipped on a server without red-flagged specimens
+    page = _filters_page(desktop)
+    try:
+        box = page.locator("#af_coll")
+        box.click()
+        box.press_sequentially("fisher", delay=80)
+        item = page.locator("#af_coll_suggest .af_suggest_item").first
+        item.wait_for(state="visible", timeout=SUGGEST_TIMEOUT_MS)
+        m = re.search(r"([\d,]+) specimens?", item.inner_text())
+        assert m, item.inner_text()
+        beside = int(m.group(1).replace(",", ""))
+        item.click()
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+            page.click("#af_submit")
+        assert "redFlagOption=exclude" in page.url, page.url
+        assert _red_total(page) == beside, f"{beside} beside the suggestion, {_red_total(page)} results"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_red_flagged_line_and_marks_from_the_classic_form(desktop):
+    """The classic form (production review of 23 Dec 2026: since "Red flag is exclude" left the Searched line nothing
+    on a result said red-flagged specimens are left out): its default search has the same line with the same link as
+    the search page's; with Red Flag set to Include the rows are marked the same way and the count is larger by the
+    number the line gave."""
+    case = _red_flagged_case(desktop)
+    page = _open_settled(desktop, "/advSearch.do")
+    try:
+        page.wait_for_selector("#adv_list_name")
+        assert page.locator("select[name='redFlagOption']").input_value() == "exclude"
+        page.fill("#adv_list_name", case["name"])
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=120000):
+            page.click("#adv_search_button")
+        assert "redFlagOption=exclude" in page.url, page.url
+        default = _red_total(page)
+        left_out, href = _red_line(page)
+        assert left_out > 0, "the classic form's search left red-flagged specimens out and no line says so"
+        assert "redFlagOption=include" in href and "redFlagOption=exclude" not in href, href
+        assert "flag" not in page.locator("#search_summary_line").inner_text().lower()
+        assert page.locator(".red_flagged_mark").count() == 0
+        # the same search with the form set to Include
+        _goto(page, "/advSearch.do")
+        page.wait_for_selector("#adv_list_name")
+        page.fill("#adv_list_name", case["name"])
+        page.select_option("select[name='redFlagOption']", "include")
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=120000):
+            page.click("#adv_search_button")
+        assert "redFlagOption=include" in page.url, page.url
+        shown = _red_total(page)
+        assert shown - default == left_out, f"the line said {left_out}; with Include {shown}, by default {default}"
+        assert _red_line(page) == (0, None)
+        assert "Red-flagged specimens shown" in page.locator("#search_summary_line").inner_text()
+        if shown <= 200:
+            marks = page.locator("div.specimen_layout[data-red-flag] .red_flagged_mark")
+            assert marks.count() == left_out and set(marks.all_inner_texts()) == {"Red-flagged"}
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()

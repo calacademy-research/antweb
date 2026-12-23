@@ -243,7 +243,9 @@ public final class SmartSuggest {
     }
 
     private static String comboUrl(String name, String place) {
-        String base = "advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen";
+        // red-flagged specimens are left out, as by the search page's own search (FieldValues.FORM_RED_FLAG; 23 Dec 2026)
+        String base = "advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen"
+            + "&redFlagOption=" + FieldValues.FORM_RED_FLAG;
         String[] parts = name.trim().split(" ");
         String taxon = parts.length == 1 ? "&genusSearchType=equals&genus=" + enc(name) : "&searchType=equals&name=" + enc(name);
         return base + taxon + (place == null ? "" : "&places=" + enc(place));

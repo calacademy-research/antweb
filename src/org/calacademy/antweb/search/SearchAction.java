@@ -171,6 +171,13 @@ public final class SearchAction extends DispatchAction {
         // an old name in the taxon name box: its specimens are filed under the current valid name (a user, 2026-12-21)
         searchHints.addAll(SearchHints.oldNames(searchParameters.getName(), org.calacademy.antweb.util.TaxonMgr::getOldName));
         request.setAttribute("searchHints", searchHints);
+        // Red-flagged specimens the search leaves out (Brian Fisher, 23 Dec 2026): counted once here for every view,
+        // said in one line with a link by the top part (search/resultTop.jsp). Not for a download (a file has no line).
+        if (!Output.DOWNLOAD.equals(output)) {
+            AdvancedSearchAction redFlagCount = new AdvancedSearchAction();
+            redFlagCount.setServlet(servlet);
+            request.setAttribute("redFlaggedNotShown", redFlagCount.redFlaggedNotShown(request, searchParameters));
+        }
         return doAdvancedSearch(searchParameters, resultRank, output, request, response, mapping);
     }
 
@@ -396,8 +403,11 @@ public final class SearchAction extends DispatchAction {
 				DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "conPool");
 				connection = DBUtil.getConnection(dataSource, dbMethodName);
 				title = SearchLinks.viewHeading("map", null);   // "Map" (2026-12-21: the view name)
+				// the dots follow the search's red flag option: red-flagged specimens the search shows are on the
+				// map, marked in their popups (23 Dec 2026; the map always left them out)
 				map = new MapResultsAction().getMap(results.getResults(), null, null, resultRank, output, title, true,
-				    "1".equals(request.getParameter("ticked")), connection); // nulls are taxonList, chosenList; ticked: "3 names:"
+				    "1".equals(request.getParameter("ticked")), AdvancedSearch.redFlagOptionUsed(searchParameters.getRedFlagOption(),
+				        searchParameters.getSpecimenCode(), searchParameters.getSpecimenCodeSearchType()), connection); // nulls are taxonList, chosenList; ticked: "3 names:"
 				// a search cut at its limit says so on the map's count line too (a visitor, 22 Dec 2026: the map gave
 				// 50,000 specimens as the total of a search of 66,393), as the Species list does
 				if (map != null && map.getSubtitle() != null && request.getAttribute("resultTruncatedAt") instanceof Integer)
@@ -534,6 +544,9 @@ public final class SearchAction extends DispatchAction {
      * (administrators all; DownloadLogin.cap), in the order of the list (sortBy, sortOrder; the list's own when none is given), the
      * columns of Specimen.getDataHeader(). Nothing is read from or kept for the next request.
      */
+    /** The last column of the download of a search that shows red-flagged specimens: "Red-flagged" or empty. */
+    public static final String RED_FLAG_DOWNLOAD_HEADER = "\tRedFlagged";
+
     private ActionForward doDownloadSpecimens(SearchParameters searchParameters, HttpServletRequest request,
                                               HttpServletResponse response, ActionMapping mapping) throws SearchException, SQLException, IOException {
         Date startTime = new Date();
@@ -559,11 +572,15 @@ public final class SearchAction extends DispatchAction {
             java.io.PrintWriter writer = response.getWriter();
             // a type search (2026-12-21): two more columns at the end, as its rows show them (TypeOf)
             boolean typeSearch = TypeOf.isTypeSearch(searchParameters.getTypes(), searchParameters.getTypeDesignation(), searchParameters.getTypeOf());
-            writer.write(Specimen.getDataHeader() + (typeSearch ? TypeOf.DOWNLOAD_HEADER : "") + "\n");
+            // a search that shows red-flagged specimens (23 Dec 2026): a last column says which they are; the file of a
+            // search that leaves them out (the default) has the columns it always had
+            boolean redFlagColumn = !org.calacademy.antweb.home.SpecimenDb.FLAG_EXCLUDE.equals(search.redFlagOptionUsed());
+            writer.write(Specimen.getDataHeader() + (typeSearch ? TypeOf.DOWNLOAD_HEADER : "") + (redFlagColumn ? RED_FLAG_DOWNLOAD_HEADER : "") + "\n");
             for (String code : codes) {
                 Specimen specimen = new Specimen(code, null, connection, false);   // without its images
                 writer.write(specimen.getData(connection)
-                    + (typeSearch ? TypeOf.downloadColumns(specimen.getTypeStatus(), searchParameters.getTypeOf(), specimen.getTaxonName(), specimen.getStatus()) : "") + "\n");
+                    + (typeSearch ? TypeOf.downloadColumns(specimen.getTypeStatus(), searchParameters.getTypeOf(), specimen.getTaxonName(), specimen.getStatus()) : "")
+                    + (redFlagColumn ? "\t" + (specimen.isRedFlagged() ? ResultCounts.RED_FLAGGED : "") : "") + "\n");
                 ++written;
             }
         } finally {
