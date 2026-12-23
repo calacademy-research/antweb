@@ -3696,7 +3696,10 @@ def test_every_result_view_has_the_same_top_part(desktop):
             # Bringing these two down (Tips on the controls row, controls on two rows) is a design task, not this test's.
             # (Run of #514, 23 Dec 2026: Zoom all to one part, new on View images, pushed "Sorted by name" to a row of
             # its own: 394 px. The controls of View images stand closer and stay one row; the limit stays.)
-            limit = {"View images": 380, "Compare images": 410}.get(heading, TOP_FIRST_RESULT_MAX)
+            # Species list (23 Dec 2026, Brian Fisher: its count line has a second line, "3 species with images · 50
+            # specimens identified only to genus (4 imaged): show them"): measured 352 px on the local test site with
+            # that line, 332 without it. Limit: the measurement plus 8.
+            limit = {"View images": 380, "Compare images": 410, "Species list": 360}.get(heading, TOP_FIRST_RESULT_MAX)
             if heading == "View images":
                 if not page.locator("#ci_zoom").is_visible():
                     wrong.append("View images of three species: no Zoom all to one part")
@@ -3719,7 +3722,16 @@ def test_count_lines_of_the_result_views(desktop):
     page = _open_settled(desktop, TOP_SEARCH + "&resultRank=species&output=list")
     try:
         line = page.locator("#result_count").inner_text().strip()
-        assert re.fullmatch(r"[\d,]+ species( \([^)]+\))? · [\d,]+ specimens( · [\d,]+ with images)?( · [\d,]+ with type specimens)?", line), line
+        # two lines since 23 Dec 2026 (the general rule of taxonomic counts): "4 species (2 named, 2 morphospecies) ·
+        # 220 specimens · 14 imaged specimens", and under it what has images and types and what is not a species:
+        # "3 species with images · 50 specimens identified only to genus (4 imaged): show them"
+        assert re.fullmatch(r"[\d,]+ species( \([^)]+\))? · [\d,]+ specimens?( · [\d,]+ imaged specimens?)?", line), line
+        assert "not identified" not in line, "\"(indet)\" is counted among the species again: " + line
+        if page.locator("#result_count_more").count():
+            more = re.sub(r"\s+", " ", page.locator("#result_count_more").inner_text()).strip()
+            assert re.fullmatch(r"([\d,]+ species with images)?( · )?([\d,]+ (species )?with type specimens)?( · )?"
+                                r"([\d,]+ specimens? identified (only to (genus|subfamily|family)|to genus or higher)( \([\d,]+ imaged\))?: (show (them|it)|listed below))?"
+                                r"( · )?([\d,]+ (unidentifiable or unrecognized|unidentifiable|unrecognized) names? \([^)]+\): listed below)?", more), more
         assert page.locator("#tb_download_table").inner_text().strip() == "Download this table"
         assert "resultRank=species" in page.locator("#tb_download_table").get_attribute("href")
         assert page.locator("#tt_summary").count() == 0 and page.locator("h2.display_count").count() == 0
@@ -4527,8 +4539,10 @@ def test_species_with_images_is_one_number_on_three_views(desktop):
     try:
         if page.locator("#search_nothing").count():
             pytest.skip("no Mystrium of Madagascar on this server")
-        m = re.search(r"([\d,]+) with images", page.locator("#result_count").inner_text())
-        assert m, page.locator("#result_count").inner_text()
+        # "N species with images" is on the second count line since 23 Dec 2026 (the first counts imaged specimens)
+        more = page.locator("#species_with_images").inner_text() if page.locator("#species_with_images").count() else ""
+        m = re.fullmatch(r"([\d,]+) species with images(?: · [\d,]+ with type specimens)?", more.strip())
+        assert m, more or page.locator("#result_count").inner_text()
         listed = int(m.group(1).replace(",", ""))
         _goto(page, MYSTRIUM_MADAGASCAR + "&output=viewImages&one=0&imagesFrom=search")
         page.wait_for_selector(LIST_ROWS, timeout=60000)
@@ -5073,3 +5087,177 @@ def test_own_zoom_buttons_are_unchanged_on_a_desktop(desktop):
         assert (out["w"], out["h"], zin["w"], zin["h"]) == (26, 26, 26, 26) and (zin["right"], out["right"], zin["top"]) == (4, 34, 4), f
     finally:
         page.close()
+
+
+# The general rule of taxonomic counts in the result views of a search (Brian Fisher, 23 Dec 2026, site-wide): "a
+# specimen contributes to taxonomic counts up to the finest rank at which it has been identified, and no further. Each
+# distinct taxon is counted once." "(indet)" is never a species; its specimens are specimens and imaged specimens, and
+# are shown apart under the species ("Unidentified material"). The searches he asked for are the specimens of
+# tools/localsite/indet-fixture.sql (codes indetfx-*); on a server without them the tests are skipped.
+INDET_A = RED_SEARCH + "&genusSearchType=equals&genus=Lioponera"                       # 4 species, and 50 "(indet)"
+INDET_B = RED_SEARCH + "&genusSearchType=equals&genus=Parasyscia"                      # only "(indet)" specimens
+INDET_C = RED_SEARCH + "&collectionCodeSearchType=equals&collectionCode=INDETFX-C"     # subfamily only, family only, names not recognized
+INDET_LIST = "&resultRank=species&output=list"
+
+
+def _indet_text(page, selector):
+    return re.sub(r"\s+", " ", page.locator(selector).inner_text()).strip()
+
+
+def _indet_species_list(desktop, search, specimens):
+    """The Species list of a fixture search; skipped when the server does not have the fixture's specimens."""
+    page = _open_settled(desktop, search + INDET_LIST)
+    line = page.locator("#result_count[data-specimens]")
+    if line.count() == 0 or line.get_attribute("data-specimens") != str(specimens):
+        page.close()
+        pytest.skip("the specimens of tools/localsite/indet-fixture.sql are not on this server")
+    return page
+
+
+def _indet_rows(page, table):
+    """The rows of a table under the species: [name, rank or status, specimens, imaged]."""
+    return page.evaluate("""(id) => [...document.querySelectorAll('#' + id + ' tbody tr')].map(tr =>
+        [...tr.querySelectorAll('td')].map(td => td.textContent.replace(/\\s+/g, ' ').trim()))""", table)
+
+
+def _indet_follow(page, selector):
+    with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+        page.locator(selector).first.click()
+    return _red_total(page)
+
+
+def test_indet_is_never_a_species_and_its_specimens_are_shown_apart(desktop):
+    """2 named species, 2 morphospecies and one "(indet)" (170 specimens of the four species, 10 imaged; 50 "(indet)",
+    4 imaged): the two count lines of item 3, four rows of species, the section Unidentified material under them
+    with every number a link to those specimens, and "show them" opens the 50 by specimen."""
+    page = _indet_species_list(desktop, INDET_A, 220)
+    try:
+        assert _indet_text(page, "#result_count") == "4 species (2 named, 2 morphospecies) · 220 specimens · 14 imaged specimens"
+        assert _indet_text(page, "#result_count_more") == "3 species with images · 50 specimens identified only to genus (4 imaged): show them"
+        names = [t.strip() for t in page.locator("#taxon_table tbody td.tt_name").all_inner_texts()]
+        assert names == ["Lioponera longitarsus", "Lioponera mg001", "Lioponera mg002", "Lioponera vespula"], names
+        assert _indet_rows(page, "unidentified_table") == [["Lioponera (indet)", "genus", "50", "4"]]
+        assert page.locator("#unidentified_material h2").inner_text().strip() == "Unidentified material"
+        assert page.locator("#names_not_recognized").count() == 0
+        # under the species, apart from them
+        assert _top_y(page, "#unidentified_material") > _top_y(page, "#taxon_table tbody tr:last-child") + 20
+        assert page.locator("#unidentified_table input[type=checkbox]").count() == 0, "unidentified material can be ticked as a species"
+        assert _unexpected(page.errors) == [], page.errors
+        assert _indet_follow(page, "#unidentified_show") == 50
+        q = parse_qs(urlsplit(page.url).query)
+        assert q.get("species") == ["(indet)"] and q.get("genus") == ["Lioponera"] and q.get("resultRank") == ["specimen"], page.url
+        _goto(page, INDET_A + INDET_LIST)
+        assert _indet_follow(page, "#unidentified_table a.tt_unidentified_specimens") == 50
+        _goto(page, INDET_A + INDET_LIST)
+        assert _indet_follow(page, "#unidentified_table a.tt_unidentified_imaged") == 4
+        # item 2: the specimens of the search are all its specimens
+        _goto(page, INDET_A + "&resultRank=specimen&output=list")
+        assert _red_total(page) == 220
+    finally:
+        page.close()
+
+
+def test_indet_is_out_of_one_per_species_and_in_all_specimens(desktop):
+    """View images of the same search: One per species has the three species with images and no "(indet)" row; All
+    specimens has the 14 imaged specimens, the 4 "(indet)" among them; both say the unidentified material apart."""
+    page = _indet_species_list(desktop, INDET_A, 220)
+    try:
+        _goto(page, INDET_A + "&output=viewImages&one=1")
+        page.wait_for_selector(LIST_ROWS)
+        page.wait_for_timeout(SETTLE_MS)
+        assert _indet_text(page, "#result_count") == "3 species with images, one specimen each"
+        assert _indet_text(page, "#result_count_more") == "50 specimens identified only to genus (4 imaged): show them"
+        shown = page.locator(LIST_ROWS).all_inner_texts()
+        assert len(shown) == 3 and not any("(indet)" in t for t in shown), shown
+        _goto(page, INDET_A + "&output=viewImages&one=0")
+        page.wait_for_selector(LIST_ROWS)
+        page.wait_for_timeout(SETTLE_MS)
+        assert _indet_text(page, "#result_count").startswith("3 species with images · 14 specimens with images")
+        shown = page.locator(LIST_ROWS).all_inner_texts()
+        assert len(shown) == 14 and sum(1 for t in shown if "(indet)" in t) == 4, [t[:40] for t in shown]
+        assert _unexpected(page.errors) == [], page.errors
+        assert _indet_follow(page, "#unidentified_show") == 50
+    finally:
+        page.close()
+
+
+def test_a_result_with_only_indet_specimens_shows_them_and_says_so(desktop):
+    """37 specimens, all "(indet)", 12 imaged: the Species list says "0 species ... All 37 are identified only to
+    genus." and lists the name; View images opens with the 12 imaged specimens; One per species, asked for, says the
+    same sentence with a link to All specimens, never "no results" or an empty gallery; Compare images shows them."""
+    line = "0 species · 37 specimens · 12 imaged specimens. All 37 are identified only to genus."
+    page = _indet_species_list(desktop, INDET_B, 37)
+    try:
+        assert _indet_text(page, "#result_count") == line
+        assert page.locator("#result_count_more").count() == 0
+        assert not page.locator("#taxon_table").is_visible(), "an empty table of species is shown"
+        assert _indet_rows(page, "unidentified_table") == [["Parasyscia (indet)", "genus", "37", "12"]]
+        assert page.locator("#search_no_results").count() == 0
+        assert _unexpected(page.errors) == [], page.errors
+        assert _indet_follow(page, "#unidentified_table a.tt_unidentified_imaged") == 12
+        # View images, as the tool bar opens it: the 12 imaged specimens
+        _goto(page, INDET_B + "&output=viewImages")
+        page.wait_for_selector(LIST_ROWS)
+        page.wait_for_timeout(SETTLE_MS)
+        assert page.locator(LIST_ROWS).count() == 12
+        assert _indet_text(page, "#result_count") == line
+        # One per species, chosen: the sentence and the way to the specimens
+        _goto(page, INDET_B + "&output=viewImages&one=1")
+        page.wait_for_timeout(SETTLE_MS)
+        assert _indet_text(page, "#search_nothing") == line
+        assert "No specimens match" not in page.content() and "has images." not in _indet_text(page, "#search_nothing")
+        assert page.locator("#ci_show_all_link").inner_text().strip() == "Show all specimens"
+        assert not page.locator("#compare_images").is_visible(), "an empty gallery is shown under the sentence"
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+            page.click("#ci_show_all_link")
+        assert parse_qs(urlsplit(page.url).query).get("one") == ["0"], page.url
+        page.wait_for_selector(LIST_ROWS)
+        assert page.locator(LIST_ROWS).count() == 12
+        # Compare images: the specimens are compared
+        _goto(page, INDET_B + "&output=compareImages")
+        page.wait_for_selector("#compare_images .ci_column")
+        page.wait_for_timeout(SETTLE_MS)
+        assert _indet_text(page, "#result_count").startswith("37 specimens · 12 ")
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_subfamily_only_family_only_and_names_not_recognized_have_their_own_rows(desktop):
+    """A search with a species, an "(indet)", a specimen identified only to subfamily, one only to family, an
+    unrecognized and an unidentifiable name: one species; "identified to genus or higher" for the mixed ranks; the
+    names not recognized on their own part of the line and in their own section; every row's link finds its
+    specimens; a list by genus counts no placeholder as a genus."""
+    page = _indet_species_list(desktop, INDET_C, 7)
+    try:
+        assert _indet_text(page, "#result_count") == "1 species · 7 specimens · 3 imaged specimens"
+        assert _indet_text(page, "#result_count_more") == ("1 species with images · 3 specimens identified to genus or higher (1 imaged): show them"
+                                                          " · 2 unidentifiable or unrecognized names (2 specimens, 1 imaged): listed below")
+        assert [t.strip() for t in page.locator("#taxon_table tbody td.tt_name").all_inner_texts()] == ["Ooceraea biroi"]
+        assert _indet_rows(page, "unidentified_table") == [["Ooceraea (indet)", "genus", "1", "0"], ["Dorylinae (indet)", "subfamily", "1", "1"],
+                                                           ["Formicidae (indet)", "family", "1", "0"]]
+        assert _indet_rows(page, "not_recognized_table") == [["Ooceraea dubia", "unidentifiable", "1", "1"], ["Ooceraea notinantcat", "unrecognized", "1", "0"]]
+        assert _top_y(page, "#names_not_recognized") > _top_y(page, "#unidentified_material") > _top_y(page, "#taxon_table")
+        assert page.locator("#not_recognized_show").get_attribute("href") == "#names_not_recognized"
+        hrefs = page.locator("#unidentified_table a.tt_unidentified_specimens, #not_recognized_table a.tt_not_recognized_specimens").evaluate_all("els => els.map(e => e.href)")
+        assert len(hrefs) == 5, hrefs
+        assert _indet_follow(page, "#unidentified_show") == 3
+        for href in hrefs:
+            _goto(page, href[len(BASE_URL):] if href.startswith(BASE_URL) else href)
+            assert _red_total(page) == 1, href
+        _goto(page, INDET_C + "&resultRank=genus&output=list")
+        assert _indet_text(page, "#result_count").startswith("1 genus · 7 specimens"), _indet_text(page, "#result_count")
+        assert [t.strip() for t in page.locator("#taxon_table tbody td.tt_name").all_inner_texts()] == ["Ooceraea"]
+    finally:
+        page.close()
+
+
+def test_indet_species_list_fits_a_phone(phone):
+    """The two count lines and the sections under the species fit a phone's screen."""
+    for search, specimens in ((INDET_A, 220), (INDET_C, 7)):
+        page = _indet_species_list(phone, search, specimens)
+        try:
+            _assert_fits(page, search + INDET_LIST, "the Species list with unidentified material")
+            assert page.locator("#unidentified_material").is_visible()
+        finally:
+            page.close()

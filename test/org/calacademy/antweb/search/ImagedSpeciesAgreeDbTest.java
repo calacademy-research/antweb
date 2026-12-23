@@ -342,7 +342,7 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
     /** A specimen not identified to species is never listed or counted as a species (settled; the staging run of 23
      *  Dec 2026: One per species listed "(indet)" names). An imaged "(indet)" specimen of the search raises none of
      *  the three numbers: the Species list's "N with images", One per species, All specimens and the chooser. Its
-     *  row is still on the rows page of all specimens and its Imaged number in the Species list. */
+     *  row is still on the rows page of all specimens and its Imaged number in the Unidentified material. */
     public void testIndetImagedInTheSearchIsNotASpeciesWithImages() throws Exception {
         specimen("in4", "(indet)", null, "Madagascar", "p");
         for (String from : new String[] {null, "search"}) {
@@ -357,8 +357,17 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
             assertTrue(rowsLine(f), rowsLine(f).startsWith("13 species with images \u00b7 "));
             assertTrue(chooserLine(from), chooserLine(from).endsWith(" \u00b7 13 species with images"));
         }
+        // the Species list (Brian Fisher, 23 Dec 2026, the general rule of taxonomic counts): "(indet)" is not a row of
+        // its species; its imaged specimen is in the Unidentified material under them (SearchTally)
         String[] list = new String[1];
-        assertEquals(Integer.valueOf(1), speciesList(list).get("mystrium (indet)"));
+        assertNull(speciesList(list).get("mystrium (indet)"));
         assertTrue(list[0], list[0].contains(" \u00b7 13 with images"));
+        AdvancedSearchResults results = new AdvancedSearchResults();
+        results.setResults(search().getResults(), null, null);
+        org.calacademy.antweb.search.SearchTally tally = org.calacademy.antweb.search.SearchTally.of(results.getResults());
+        assertEquals(13, tally.speciesImaged);
+        assertEquals("Mystrium (indet)", tally.unidentified.get(0).name);
+        assertEquals(1, tally.unidentified.get(0).imaged);
+        assertEquals(3, tally.unidentified.get(0).specimens);
     }
 }
