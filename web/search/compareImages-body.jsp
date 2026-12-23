@@ -258,12 +258,15 @@
       + '. Tick up to ' + max + ' to compare side by side, or view every image of the search.';
     box.appendChild(p);
     var all = document.createElement('a');
-    var q = location.search.replace(/([?&])output=[^&]*/, '$1output=viewImages');
-    all.href = location.pathname + q;
+    // To View images, Show = All specimens (one=0): the button promises all images, and its number is what that
+    // page counts (a tester, 22 Dec 2026: it opened one specimen per species). The words say where it goes
+    // (ResultCounts.viewAllInRows): rows, one a specimen, with Zoom all to one part; columns are for up to 10.
+    var q = location.search.replace(/([?&])(output|one|page)=[^&]*/g, '$1').replace(/&&+/g, '&').replace(/\?&/, '?').replace(/[?&]$/, '');
+    all.href = location.pathname + q + (q ? '&' : '?') + 'output=viewImages&one=0';
     all.className = 'compare_images_button';
     all.id = 'ci_view_all';
-    all.textContent = fromAll ? 'View all images of this search'
-      : 'View all images (' + list.reduce(function (n, c) { return n + c.specimens; }, 0).toLocaleString('en-US') + ' specimens)';
+    all.textContent = data.viewAllLabel || 'View all images in rows';
+    all.title = data.viewAllTitle || '';
     box.appendChild(all);
     var counter = document.createElement('p');
     counter.id = 'ci_chosen_count';
@@ -960,6 +963,22 @@
       .sort(function (a, b) { return casteRank(a[0].caste) - casteRank(b[0].caste) || a[1] - b[1]; });
     return list.length ? list[0][0] : null;
   }
+  // The line under a column's name. shown: its specimens shown for the caste and view chosen (0 when a specimen of
+  // another caste stands in); imagedAll: its imaged specimens. A tester, 22 Dec 2026: with Caste = Worker a species
+  // whose only imaged specimen is a male said "no image". Now "no worker of 1 imaged specimen" ("no queen of 3
+  // imaged specimens"); where it has workers, but none with an image of the view chosen, "no head image of 2
+  // workers"; "no image" only for a species without any imaged specimen.
+  function columnLine(c, shown, imagedAll, shownText, imagedText) {
+    if (!imagedAll) return 'no image';
+    if (shown === 0) {
+      if (state.caste === 'all') return 'no ' + viewName(state.view) + ' image of ' + imagedText;
+      var ofCaste = c.specimens.filter(function (sp) { return sp.caste === state.caste; }).length;
+      if (!ofCaste) return 'no ' + casteName(state.caste) + ' of ' + imagedText;
+      return 'no ' + (state.view === 'all' ? '' : viewName(state.view) + ' ') + 'image of ' + ofCaste.toLocaleString('en-US') + ' ' + castePlural(state.caste, ofCaste);
+    }
+    if (state.caste !== 'all') return shownText + ' ' + castePlural(state.caste, shown) + ' of ' + imagedText;
+    return shown < imagedAll ? shownText + ' of ' + imagedText : imagedText;
+  }
   // With "One per species" under "All": the castes any column shows, so every column has a row for each.
   function oneRows() {
     var present = {};
@@ -1121,11 +1140,7 @@
       // and under caste All "13 imaged specimens", wording review of 22 Dec 2026)
       var all13 = c.specimens.length, n13 = ns.toLocaleString('en-US');
       var imaged13 = all13.toLocaleString('en-US') + (all13 === 1 ? ' imaged specimen' : ' imaged specimens');
-      head.appendChild(text('span', 'ci_count', ns === 0 ? 'no image'
-        : other ? 'no ' + casteName(state.caste) + ' image'
-        : state.caste !== 'all' ? n13 + ' ' + castePlural(state.caste, ns) + ' of ' + imaged13
-        : ns < all13 ? n13 + ' of ' + imaged13
-        : imaged13));
+      head.appendChild(text('span', 'ci_count', columnLine(c, other ? 0 : ns, all13, n13, imaged13)));
       col.appendChild(head);
       if (other) {
         col.appendChild(text('div', 'ci_other_caste', 'No ' + (all ? '' : viewName(state.view) + ' ') + 'image of a ' + casteName(state.caste)

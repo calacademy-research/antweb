@@ -345,6 +345,14 @@ public final class CompareImages {
         chooser.sort((a, b) -> Integer.compare((Integer) b.get("specimens"), (Integer) a.get("specimens")));
     }
 
+    private int viewAllSpecimens = -1;
+
+    /** The chooser: the specimens View images (all specimens) would show for this search, named on the button that
+     *  leads there (ResultCounts.viewAllInRows); below 0: not counted. */
+    public void setViewAllSpecimens(int specimens) {
+        viewAllSpecimens = specimens;
+    }
+
     /** A search by a pasted list of specimen codes: the page lists every code, also those without images. */
     public boolean isPastedList() {
         return rawPasted != null;
@@ -772,6 +780,8 @@ public final class CompareImages {
         if (chooser != null) {
             data.put("chooser", chooser);
             data.put("chooserMax", MAX_SPECIES);
+            data.put("viewAllLabel", ResultCounts.viewAllInRows(viewAllSpecimens));
+            data.put("viewAllTitle", ResultCounts.VIEW_ALL_IN_ROWS_TITLE);
         }
         data.put("columns", specimenOrder != null ? new ArrayList<>() : cols);   // by specimen: rows carry it all
         if (specimenOrder != null) {

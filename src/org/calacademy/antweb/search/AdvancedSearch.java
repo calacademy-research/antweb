@@ -855,6 +855,12 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                     List<String[]> species = new ArrayList<>();
                     while (rset.next()) species.add(new String[] {rset.getString(1), rset.getString(2), rset.getString(3), rset.getString(4)});
                     compare.setChooser(species);
+                    // what View images, all specimens, counts for this search (specimens with any image, a label
+                    // too): the number on the chooser's button that leads there (22 Dec 2026)
+                    rset.close();
+                    query = "select count(distinct sp.code)" + pagedFrom(where) + " join image on image.image_of_id = sp.code " + where;
+                    rset = stmt.executeQuery(query);
+                    if (rset.next()) compare.setViewAllSpecimens(rset.getInt(1));
                     return compare;
                 }
             }

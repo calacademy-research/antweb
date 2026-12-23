@@ -79,9 +79,9 @@ def test_6_no_worker_of_the_imaged_specimens():
 
 
 def test_6_queen_and_male_likewise():
-    got = counts([WORKERS, MALE_ONLY], "#view=h&caste=male")
+    got = counts([WORKERS, MALE_WITH_HEAD], "#view=h&caste=male")
     assert got[0] == "no male of 3 imaged specimens", got
-    got = counts([WORKERS, MALE_ONLY], "#view=p&caste=queen")
+    got = counts([WORKERS, MALE_ONLY], "#view=h&caste=queen")
     assert got[1] == "no queen of 1 imaged specimen", got
 
 

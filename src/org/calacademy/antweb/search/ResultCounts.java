@@ -232,6 +232,19 @@ public final class ResultCounts {
         return lines;
     }
 
+    /** The hint of the chooser's button to View images: what that view is, and what the chooser is for. */
+    public static final String VIEW_ALL_IN_ROWS_TITLE = "One row per specimen, with Zoom; to compare species side by side in columns tick up to "
+        + CompareImages.MAX_SPECIES + ".";
+
+    /**
+     * The chooser's button to View images with all specimens (a tester, 22 Dec 2026: "View all images (29
+     * specimens)" did not say that it leaves Compare images): "View all images in rows (29 specimens)". specimens:
+     * what View images then counts as specimens with images; below 0: not known, no number.
+     */
+    public static String viewAllInRows(int specimens) {
+        return "View all images in rows" + (specimens < 0 ? "" : " (" + count(specimens, "specimen", "specimens") + ")");
+    }
+
     /** Compare images over its limit of species, where the species are chosen first: "4,565 specimens · 27 species with images". */
     public static String compareChooser(int searchSpecimens, int species) {
         List<String> parts = new ArrayList<>();
