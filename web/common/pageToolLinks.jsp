@@ -3,7 +3,7 @@
      side (the new tools: an Advanced Search of the taxon in the page's place; Compare from genus rank down), Overview
      of all species / genera (the old Compare Images, getComparison.do), Maps by species / genus (the old
      mapComparison.do; not for species and not for the family), Field guide (fieldGuide.do, genus and subfamily),
-     Download (getSpecimenList.do, when the taxon has a genus) and, for administrators on a genus images.do page,
+     Download (getSpecimenList.do, when the taxon has a genus; a visitor: a link to the log-in page) and, for administrators on a genus images.do page,
      Image Search. No tools for an old name with no specimens. Docs: docs/flows/taxon-pages.md,
      docs/guides/downloads.md. --%> <!-- pageToolLinks.jsp -->
 <%
@@ -27,7 +27,7 @@
    boolean ptNoTools = org.calacademy.antweb.TaxonPages.hidesImageTools(org.calacademy.antweb.TaxonPages.nameKind(taxon),
        taxon.getTaxonSet() == null ? 0 : taxon.getTaxonSet().getSpecimenCount());
    if (!ptNoTools) {
-   // View images and Compare species (results tools plan, 18 Dec): the taxon as an Advanced Search within the page's
+   // View images and Compare images (results tools plan, 18 Dec): the taxon as an Advanced Search within the page's
    // place or project. Each criterion value is URL-encoded; the whole href is attribute-escaped.
   // Only the place fields Advanced Search has (CompareImages.placeSearch): a region, subregion or museum page shows no
   // link rather than a world-wide search under its name.
@@ -82,8 +82,23 @@
             <div class="tool_label"><a id="taxon_field_guide" href="<%= fieldGuideUrl %>?<%= fieldGuideParams %><%= overview.getParams() %>&rank=<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.url(ptRank)) %><%= coming_from %>">Field guide</a></div>
 <% } %>
 <% if (Utility.notBlank(taxon.getGenus())) { %>
-            <div class="tool_label"><span id="download_data" onclick="loadTabData('<%= util.getDomainApp() %>', 'getSpecimenList.do?<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.js(overview.getParams())) %>&taxonName=<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.js(taxon.getTaxonName())) %>'); return false;">Download</span></div>
-<% }
+<%   // The file needs a login (Brian Fisher, 23 Dec 2026; DownloadLogin). A visitor sees Download too: its title says
+     // that a login is needed, and it leads to the log-in page, which says why and returns to this page (as the
+     // header's Login link, common/loginPanel.jsp). A logged-in user: the box (data_download_overlay.jsp); when the
+     // taxon has more specimens here than the file holds, the tool says so before the click
+     // (VisitorLimits.downloadNote; the same line is in the box).
+     Login ptDownloadLogin = LoginMgr.getAccessLogin(request);
+     int ptDownloadCap = org.calacademy.antweb.util.DownloadLogin.cap(ptDownloadLogin);
+     if (org.calacademy.antweb.util.DownloadLimits.needsLogin(ptDownloadCap)) {
+       String ptLoginHref = org.calacademy.antweb.util.DownloadLogin.loginHref(util.getDomainApp(), HttpUtil.getTarget(request)); %>
+            <div class="tool_label"><a id="download_data_login" rel="nofollow" href="<%= org.calacademy.antweb.util.Html.escAttr(ptLoginHref) %>" title="<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.DownloadLogin.TAXON_TITLE) %>">Download</a></div>
+<%   } else {
+     String ptDownloadNote = org.calacademy.antweb.util.VisitorLimits.downloadNote(org.calacademy.antweb.util.VisitorLimits.TAXON,
+         taxon.getTaxonSet() == null ? 0 : taxon.getTaxonSet().getSpecimenCount(), ptDownloadCap);
+     if (ptDownloadNote == null) ptDownloadNote = "A tab-delimited file of the specimens of this taxon"; %>
+            <div class="tool_label"><span id="download_data" title="<%= org.calacademy.antweb.util.Html.escAttr(ptDownloadNote) %>" onclick="loadTabData('<%= util.getDomainApp() %>', 'getSpecimenList.do?<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.js(overview.getParams())) %>&taxonName=<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.js(taxon.getTaxonName())) %>'); return false;">Download</span></div>
+<%   }
+   }
 
   if (LoginMgr.isAdmin(request)) {
     //A.log("pageToolLinks.jsp target:" + HttpUtil.getTarget(request));

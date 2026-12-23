@@ -85,8 +85,9 @@ def test_edit_search_from_a_genus_list_reopens_as_genus_list():
 
 def test_download_title_gives_the_cap_of_this_visitor():
     src = read("web/search/compareImagesLink.jsp")
-    # 2026-12-22: the cap of this visitor from the one place the download itself reads it (VisitorLimits.downloadCap)
-    assert "int ciCap = org.calacademy.antweb.util.VisitorLimits.downloadCap(org.calacademy.antweb.util.LoginMgr.isLoggedIn(request), org.calacademy.antweb.util.LoginMgr.isAdmin(request));" in src
+    # the cap of this login from the one place the download itself reads it (DownloadLogin.cap; 23 Dec 2026: a
+    # visitor has none, the download needs a login)
+    assert "int ciCap = org.calacademy.antweb.util.DownloadLogin.cap(org.calacademy.antweb.util.LoginMgr.getAccessLogin(request));" in src
     assert "int ciCap = org.calacademy.antweb.util.DownloadLimits.MAX_RECORDS;" not in src
     # one Download link since 22 Dec 2026 (the specimen records on every view): its title has the phrase
     assert "ResultCounts.downloadTitle(ciTotal, ciCap)" in src, "the link title is not written from the cap of this visitor"

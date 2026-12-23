@@ -5,7 +5,9 @@ through the API with registered tokens.
   "See all" link; the Madagascar specimen search answers within 5 seconds; sorting applies before paging.
 - getSpecimenList.do (Download Data of a taxon page): a genus or species only; a family is refused with a
   plain message, also for a logged-in curator (zztest uploader); a genus download of a country holds only
-  specimens collected in that country.
+  specimens collected in that country. For logged-in users only (again since 23 Dec 2026, after one day open to
+  visitors; a visitor gets the log-in page: test_downloads_need_login.py), at most 5,000 specimens; the page says so
+  when the taxon has more specimens than the file holds.
 - Show Specimen Taxa of Madagascar lists no non-ant names (Orthoptera uploaded with ant data).
 - robots.txt disallows the search and download actions.
 
@@ -116,6 +118,26 @@ def test_genus_download_of_a_country_holds_only_its_specimens():
     assert not others, f"specimens from other countries in the Comoros file: {sorted(others)[:5]}"
 
 
+@needs("uploader")
+def test_a_big_genus_page_says_the_download_gives_the_first_5000():
+    """Camponotus has far more than 5,000 specimens: the box of its page says so before the file is asked for (to a
+    logged-in user; a visitor's page has no box, the Download leads to the log-in page)."""
+    _deployed()
+    s, _token, _id = login("uploader")
+    r = s.get(BASE_URL + "/description.do?genus=camponotus&rank=genus&project=allantwebants", timeout=max(TIMEOUT, 180))
+    assert r.status_code == 200
+    assert "You must log in to access this functionality" not in r.text
+    assert r.text.count('id="download_data_overlay"') == 1
+    m = re.search(r'<p id="download_cap_note">(.*?)</p>', r.text, re.S)
+    assert m, "no line about the cap on a genus with more than 5,000 specimens"
+    line = re.sub(r"\s+", " ", unescape(m.group(1))).strip()
+    assert re.fullmatch(r"This taxon has [\d,]+ specimens; the download gives the first 5,000\. "
+                        r"For larger data sets, contact antweb@antweb\.org about API access\.", line), line
+    # a small taxon has no such line
+    r = s.get(BASE_URL + "/description.do?genus=nesomyrmex&species=clavipilis&rank=species", timeout=max(TIMEOUT, 120))
+    assert 'id="download_cap_note"' not in r.text and 'id="download_data"' in r.text
+
+
 def test_madagascar_specimen_taxa_has_no_non_ants():
     _deployed()
     r = new_session().get(BASE_URL + "/taxonomicPage.do?rank=species&countryName=Madagascar&specimen=true",
@@ -128,21 +150,10 @@ def test_madagascar_specimen_taxa_has_no_non_ants():
 
 # The Download button of a search's result views (2026-12-21): a direct link, the tab-delimited file of THIS search
 # from its parameters (advancedSearch.do?...&output=download); before, a popup whose frame read the session's last
-# search (getSearchList.do). The cap of 5,000 specimens stays; no login since 2026-12-22.
+# search (getSearchList.do). The cap of 5,000 specimens stays; a login is needed (again since 23 Dec 2026: a visitor
+# gets the log-in page, test_downloads_need_login.py).
 DOWNLOAD_SEARCH = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
                    "&genus=Mystrium&genusSearchType=equals&country=Madagascar")
-
-
-def test_search_download_is_open_to_a_visitor():
-    """Open to every visitor since 2026-12-22 (Brian Fisher, 21 Dec 2026: a login only where a tool is costly), at the
-    cap every user has (5,000 specimens); visitors a few at a time."""
-    _deployed()
-    r = new_session().get(BASE_URL + DOWNLOAD_SEARCH + "&output=download", timeout=max(TIMEOUT, 120))
-    if "Too many searches of this kind are running" in r.text:
-        pytest.skip("a few downloads at a time for visitors")
-    assert "attachment" in r.headers.get("Content-Disposition", ""), "a visitor who is not logged in got no file"
-    assert r.text.startswith("SpecimenCode\t"), r.text[:80]
-    assert len(r.text.splitlines()) <= 5000 + 200
 
 
 @needs("uploader")

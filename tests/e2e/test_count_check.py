@@ -140,7 +140,7 @@ def run_count_check(s):
         step = unescape(sp.group(1)) if sp else ""
         if status not in ("queued", "running"):
             break
-        if status == "queued" and "nightly" in step and time.time() - started > 60:
+        if status == "queued" and "daily update" in step and time.time() - started > 60:
             pytest.skip(f"count check job {job} waits for the nightly run: {step}")
         assert time.time() - started < JOB_LIMIT_SECONDS, (
             f"count check job {job} did not finish in {JOB_LIMIT_SECONDS} s (status {status}: {step})")

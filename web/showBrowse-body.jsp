@@ -82,6 +82,7 @@
 <%  String taxonTab = "list";
     String taxonTabParams = taxon.getBrowserParams(); %>
 <%@ include file="/common/taxonTabs.jsp" %>
+<%@ include file="/common/pageFeedback.jsp" %>
 
 	<%@ include file="/common/viewInAntCat.jsp" %>
 	
@@ -98,7 +99,7 @@
 <logic:present name="taxon" property="nextRank">
 <bean:define id="taxonChildCount" name="taxon" property="childrenCount" />
 <%
-int totalImaged = taxon.getUniqueChildImagesCount("p", "h", "d");
+int totalImaged = taxon.getImagedChildrenCount();
 
 //A.log("totalImaged:" + totalImaged + " taxonChildCount:" + taxonChildCount);
 String recordCountString = taxonChildCount + " specimens"; 

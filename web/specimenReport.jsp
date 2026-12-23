@@ -280,6 +280,14 @@ if (sortedBy == null) {
       String redFlagged = "";
       // Will not happen. Not yet implemented in GenericSearch resultItem.
       if ("red".equals(thisChild.getFlag())) redFlagged = "<a title='Red Flag: " + org.calacademy.antweb.util.Html.escAttr(thisChild.getIssue()) + "'><font color=red>*</font></a>";
+      // A row of a search that shows red-flagged specimens (Brian Fisher, 23 Dec 2026: "When shown, each row is marked
+      // as red-flagged"): the word, written under the code (the rows of the taxon pages keep the star).
+      String redFlaggedWord = "";
+      if (isAdvancedSearchPage && thisChild.isRedFlagged()) {
+          redFlagged = "";
+          // (styled by search/resultTop.jsp, as Compare images' .ci_red_flag)
+          redFlaggedWord = "<span class='red_flagged_mark'>" + org.calacademy.antweb.search.ResultCounts.RED_FLAGGED + "</span><br />";
+      }
 	  //A.log("specimenReport.jsp redFlagged:" + thisChild.getFlag());
 
       if (!thisChild.getName().equals("\"\"")) { 
@@ -318,7 +326,7 @@ if (sortedBy == null) {
                         <%= specimenDagger %><%= specimenIntroduced %><%= redFlagged %>
                         <a href="<%= AntwebProps.getDomainApp() %>/specimen.do?code=<%= Html.escAttr(Html.url(thisChild.getName())) %>"><span class="
                           <%= ("code".equals(sortedBy) ? "sorted_by" : "") %>"><%= Html.esc(thisChild.getPrettyName()) %></span></a><br />
-                            <span class="<%= ("images".equals(sortedBy) ? "sorted_by" : "") %>">
+                            <%= redFlaggedWord %><span class="<%= ("images".equals(sortedBy) ? "sorted_by" : "") %>">
 
                    <% if (thisChild instanceof Specimen) {
                         // 2026-10-27 (Brian Fisher): images of the ant + label images, "5 Images + label" (ImageCounts). %>

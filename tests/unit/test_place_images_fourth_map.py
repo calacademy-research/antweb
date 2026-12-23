@@ -111,7 +111,8 @@ def test_switch_looks_the_same_on_both_pages():
 def test_page_says_when_a_map_is_missing_and_why():
     place = read("web", "taxonomicPageImages-body.jsp")
     assert "No georeferenced specimens here" in place
-    assert "Map not loaded" in place
+    # the words of a row left out are in smallMap.js since 2026-12-22 (tests/unit/test_small_map_not_shown.py)
+    assert "AntwebSmallMap.NOT_SHOWN" in place and "Map not shown here" in read("web", "common", "smallMap.js")
 
 
 def test_flow_doc_describes_it():

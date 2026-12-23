@@ -23,7 +23,7 @@
 
 <ul>
 <li>(Engineer) Curate the geolocale data (regions, subregions, countries, adm1) in the <a href="<%= domainApp %>/geolocaleMgr.do">Geolocale Mgr</a>.
-<li>Country and adm1 species lists are built each night from specimen records (nightly set 2).
+<li>Country and adm1 species lists are built each day from specimen records (set 2 of the daily update).
 <br>The AntWiki Regional Taxon List import and the older country import tools were retired (cleanup batch 3, 2026-10).
 </ul>
 

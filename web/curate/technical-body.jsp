@@ -13,7 +13,7 @@
 <p class="aw-crumbs"><a href="<%= domainApp %>/curate.do">Curator Tools</a></p>
 <h1>Technical page</h1>
 <div class="aw-intro">
-<p>Tools for administrators: reload what AntWeb keeps in memory, rebuild generated content, run the nightly run by hand, and debugging.
+<p>Tools for administrators: reload what AntWeb keeps in memory, rebuild generated content, run the daily update by hand, and debugging.
 Every link that runs a job first shows a confirmation page with a <b>Run it</b> button; nothing runs on the first click.</p>
 </div>
 
@@ -47,14 +47,14 @@ Every link that runs a job first shows a confirmation page with a <b>Run it</b> 
 <ul class="aw-links">
   <li><a href="<%= domainApp %>/utilData.do?action=genRecentContent">Recent content on the home page</a> (also done at every start-up)</li>
   <li><a href="<%= domainApp %>/upload.do?action=runStatistics">Statistics</a> (the AntWeb Statistics panel and page)</li>
-  <li><a href="<%= domainApp %>/utilData.do?action=regenerateAllAntweb">The all-AntWeb ants project list</a> (a repair tool; not part of the nightly run)</li>
+  <li><a href="<%= domainApp %>/utilData.do?action=regenerateAllAntweb">The all-AntWeb ants project list</a> (a repair tool; not part of the daily update)</li>
   <li><a href="<%= domainApp %>/util.do?action=logQueryStats">Database query timings</a>, written to queryStats.log (see the Log Manager)</li>
 </ul>
 </div>
 
 <div class="aw-card" id="technical-nightly">
-<h2>Run the nightly run now</h2>
-<p class="aw-lead">The nightly run starts at 05:00 Pacific by itself. Running it by hand puts a heavy load on the server for a long time: use it only when a set failed in the night (see compute.log in the <a href="<%= domainApp %>/logMgr.do?action=list">Log Manager</a>).</p>
+<h2>Run the daily update now</h2>
+<p class="aw-lead">The daily update starts at 05:00 Pacific by itself. Running it by hand puts a heavy load on the server for a long time: use it only when a set failed in the night (see compute.log in the <a href="<%= domainApp %>/logMgr.do?action=list">Log Manager</a>).</p>
 <ul class="aw-links">
   <li><a href="<%= domainApp %>/schedule.do?action=run&num=1">Set 1</a>: AntCat names, then the CAS specimens from TaxonWorks (up to about 2 hours)</li>
   <li><a href="<%= domainApp %>/schedule.do?action=run&num=2">Set 2</a>: countries and adm1s: clean-up, species lists from specimens, counts (about 45 minutes)</li>

@@ -1,8 +1,10 @@
 <%-- Body of the home page (index.jsp): the generated statistics box "AntWeb in numbers" (web/genInc/statistics.jsp, StatisticsDb.homeBoxHtml, 2026-11-06), Recent Images
-     and Recent Edits (genInc/*.html) pasted in by FileUtil.getContent(), the mission text, the subfamily slideshow
-     (common/slideshow_homepage.jsp), the AntWeb Community links (groups, curators, museums, artists, staff), and the
-     World Ant Collections box. No database work at request time. Docs: docs/flows/home-and-statistics.md,
-     docs/numbers.md rows 1 to 5. Tests: tests/e2e/test_home_and_stats.py, test_home_page_links.py. --%><%@ page language="java" %>
+     and Recent Edits (genInc/*.html) pasted in by FileUtil.getContent(), the mission text (two sentences), the subfamily
+     slideshow (common/slideshow_homepage.jsp), and one band of three columns (div#home_band, 2026-12-23): Contribute
+     (How to participate), Community (specimen contributors, curators, photographers, staff) and More (World Ant
+     Collections, Ant Course). All of the text is written here; none is stored in the database. No database work at
+     request time. Docs: docs/flows/home-and-statistics.md, docs/numbers.md rows 1 to 5. Tests:
+     tests/unit/test_home_page_band.py, tests/e2e/test_home_and_stats.py, test_home_page_links.py, test_browser.py. --%><%@ page language="java" %>
 <%@ page errorPage = "/error.jsp" %>
 <%@ taglib uri="/WEB-INF/struts-bean.tld" prefix="bean" %>
 <%@ taglib uri="/WEB-INF/struts-html.tld" prefix="html" %>
@@ -45,13 +47,8 @@
         <span class="right"><a href="<%= domainApp %>/statsPage.do">More &#187;</a></span> 
     </div>
     <div id="mission">
-        <p>AntWeb is the world's largest online database of images, 
-specimen records, and natural history information on ants. It is community driven and open to contribution from anyone with specimen records, natural history comments, or images. </p>
-<p> </p>
-<p>Our mission is to publish for the scientific community 
-high quality images of all the world&#39;s ant species.  AntWeb 
-provides tools for submitting images, specimen records, annotating species 
-pages, and managing regional species lists. <a href="<%= domainApp %>/about.do">More...</a></p>
+        <p>AntWeb is the world's largest online database of ant images and specimen records, run from the California Academy of Sciences. Our mission is to publish high quality images of all the world's ant species. Names follow <a href="https://www.antcat.org">AntCat</a>.</p>
+        <p><a href="<%= domainApp %>/about.do">About AntWeb</a></p>
     </div>
     <div id="recent_activity">
         <b>Recent Images:</b><br />
@@ -83,51 +80,30 @@ window.api = root.data("scrollable");
     <div class="clear"></div>
 </div>
 
+<%-- One band under the subfamily strip (2026-12-23, Brian: "the boxy layout at the bottom could be improved, maybe we
+     have too much text"): its own solid background at every width, three equal columns, one column at 768 px and
+     below (antweb.css #home_band, responsive.css). It replaces four blocks with 180 words and 18 links. Museums is in
+     the menu and the footer; the six collections (Basel ... Oxford) are listed on worldants.do. --%>
 <div id="home_lower">
-    <div class="lower_home_gradient">
-
-<div id="contributor_container">
-    <div id="contributors">
-<h3>AntWeb Community</h3>
-       <br>&nbsp;&nbsp;&nbsp;<b><a href="<%= AntwebProps.getDomainApp() %>/groups.do?orderBy=specimens">Specimen Contributors</a></b><br />
-       <br>&nbsp;&nbsp;&nbsp;<b><a href="<%= AntwebProps.getDomainApp() %>/curators.do?sortBy=specimenUploadCount">Curators</a></b><br />
-       <br>&nbsp;&nbsp;&nbsp;<b><a href="<%= AntwebProps.getDomainApp() %>/museums.do">Museums</a></b><br />
-       <br>&nbsp;&nbsp;&nbsp;<b><a href="<%= AntwebProps.getDomainApp() %>/artists.do">Artists (Photographers)</a></b><br />
+<div id="home_band">
+    <div class="home_band_col" id="home_contribute">
+        <h2>Contribute</h2>
+        <p>Curators upload specimen records and images and maintain species lists for their region or project.</p>
+        <p><a class="home_button" href="<%= domainApp %>/documentation.do">How to participate</a></p>
     </div>
-
-
-    <div id="get_involved">
-        <b><a href="/staff.do">Meet the rest of the team!</a></b><br />
-            <p>Many curators already contribute to AntWeb - would you like to join us?  Curators can edit the home page of the geographic section they curate, upload specimen data and authority files, and control a number of other aspects of their project. Learn how to <a href=https://www.antweb.org/documentation.do> submit data to AntWeb</a>.
-
-<p>If you would like to join us, contact us at - <a href="mailto:antweb@antweb.org">antweb@antweb.org</a>.
-       </div>
-   <div class="clear"></div>
-</div>
-
-<div id="promo_container">
-    <div class="promo">
-        <b><a href="https://www.antcourse.org/">Ant Course</a></b><br />
-        Ant Course is a 10-day workshop designed for systematists, ecologists, behaviorists, conservation biologists, whose research require a greater understanding of ant taxonomy and field research techniques. Emphasis is on the evolution, classification and identification of ant genera.  <a href="https://www.antcourse.org/">Read&nbsp;More&nbsp;&#187;</a>
-
+    <div class="home_band_col" id="home_community">
+        <h2>Community</h2>
+        <p>The people and institutions behind AntWeb's records and images.</p>
+        <p class="home_band_links"><a href="<%= domainApp %>/groups.do?orderBy=specimens">Specimen contributors</a> <span class="home_band_sep">&middot;</span>
+           <a href="<%= domainApp %>/curators.do?sortBy=specimenUploadCount">Curators</a> <span class="home_band_sep">&middot;</span>
+           <a href="<%= domainApp %>/artists.do">Photographers</a> <span class="home_band_sep">&middot;</span>
+           <a href="<%= domainApp %>/staff.do">Staff</a></p>
     </div>
-    <%-- Two columns (2026-12-08, design review): the museums and the button belong to World Ant Collections. --%>
-    <div class="promo right">
-        <b><a href="<%= domainApp %>/worldants.do">World Ant Collections</a></b><br />
-        We at AntWeb have been busy taking photos of many of the world's great ant collections.  Visit the AntWeb <a href="<%= domainApp %>/worldants.do">World Ant Collection</a> to see the collections and get information about where they are housed.
-        <ul class="home_museums">
-            <li><a href="<%= domainApp %>/basel.do">Basel</a> (Santschi collection)</li>
-            <li><a href="<%= domainApp %>/berlin.do">Berlin</a> (Roger collection)</li>
-            <li><a href="<%= domainApp %>/copenhagen.do">Copenhagen</a> (Fabricius collection)</li>
-            <li><a href="<%= domainApp %>/geneva.do">Geneva</a> (Forel collection)</li>
-            <li><a href="<%= domainApp %>/genoa.do">Genoa</a> (Emery collection)</li>
-            <li><a href="<%= domainApp %>/oxford.do">Oxford</a> (Hope, Crawley and Bingham collections)</li>
-        </ul>
-        <a class="home_button" href="<%= domainApp %>/worldants.do">See the World Ant Collections &rarr;</a>
+    <div class="home_band_col" id="home_more">
+        <h2>More</h2>
+        <p><a href="<%= domainApp %>/worldants.do">World Ant Collections</a>: photographs of six historical collections.</p>
+        <p><a href="https://www.antcourse.org/">Ant Course</a>: a yearly field course on ant taxonomy.</p>
     </div>
-    <div class="clear"></div>
-</div>
-
 </div>
 
 <logic:present name="mode">

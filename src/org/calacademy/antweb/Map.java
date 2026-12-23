@@ -183,7 +183,20 @@ public class Map {
     }
 
     public Map(ArrayList<String> specimens, boolean mapLocalities, int searchResultsSize, int localitySize, String info, Connection connection) {
+        this(specimens, mapLocalities, searchResultsSize, localitySize, info, SpecimenDb.FLAG_EXCLUDE, connection);
+    }
+
+    /**
+     * The red flag option of a map of chosen specimens: "exclude" for every stored map (places, museums, groups) and
+     * every list, so a red-flagged specimen is never a dot there. The map of a search follows the search's own
+     * option (Brian Fisher, 23 Dec 2026; search.AdvancedSearch.redFlagOptionUsed): a search that shows red-flagged
+     * specimens maps them, each popup marked "Red-flagged" (pointDetails).
+     */
+    private String redFlagOption = SpecimenDb.FLAG_EXCLUDE;
+
+    public Map(ArrayList<String> specimens, boolean mapLocalities, int searchResultsSize, int localitySize, String info, String redFlagOption, Connection connection) {
         super();
+        this.redFlagOption = redFlagOption;
         setChosenList(specimens);
         // This is not the same as a Map(Locality). These are specimen codes but one for each locality to be mapped.
         setIsMapLocalities(mapLocalities);
@@ -306,9 +319,13 @@ public class Map {
 
         this.points = new ArrayList<>();
         if (specimens.size() > 0) {
-            String firstClause = SpecimenDb.getFlagCriteria();
+            String firstClause = SpecimenDb.getFlagCriteria(redFlagOption);
             if (specimens.size() == 1) firstClause = " 1 = 1 ";
-            String theQuery = "select decimal_latitude, decimal_longitude, code, country, adm1, taxon_name, genus, species, subspecies, localityname, localitycode" 
+            // a map that shows red-flagged specimens marks their popups (one line of detail a dot)
+            boolean markRedFlagged = !SpecimenDb.FLAG_EXCLUDE.equals(redFlagOption) && !isMapLocalities();
+            ArrayList<String> redFlagDetails = new ArrayList<>();
+            boolean anyRedFlagged = false;
+            String theQuery = "select decimal_latitude, decimal_longitude, code, country, adm1, taxon_name, genus, species, subspecies, localityname, localitycode, flag" 
               + " from specimen where " + firstClause;
 
             if (AntwebProps.isDevMode()) {
@@ -372,6 +389,11 @@ public class Map {
                     
                     if (thisLon != 0.0 && thisLat != 0.0) {
                         key = taxonName + ":" + thisLon + ":" + thisLat;
+                        // a red-flagged specimen a search shows has a dot of its own, so its popup can say so even
+                        // where a specimen of the same name without a flag was collected at the same place
+                        String pointFlag = rset.getString("flag");
+                        boolean pointRedFlagged = pointFlag != null && "red".equalsIgnoreCase(pointFlag.trim());
+                        if (markRedFlagged && pointRedFlagged) key += ":red-flagged";
                         
 						String adm1 = rset.getString("adm1");
 						//if ("Minnesota".equals(adm1)) A.slog("setPoints() adm1:" + adm1);
@@ -407,12 +429,16 @@ public class Map {
                               ++pointCount;
                               ++totalPointCount;
                               mapSpecimens.add(specimen);
+                              redFlagDetails.add(pointRedFlagged ? org.calacademy.antweb.search.ResultCounts.RED_FLAGGED : "");
+                              if (pointRedFlagged) anyRedFlagged = true;
                             } else {
                               ++totalPointCount;
                             }
                         }
                     }
                 }
+
+                if (markRedFlagged && anyRedFlagged) pointDetails = redFlagDetails;
 
                 boolean debugMap = false;
                 //debugMap = (pointCount != localityCount) || tracker.size() > 0;
@@ -734,6 +760,9 @@ public class Map {
               // a taxon map: a line of detail for each popup, and what its legend lists (genera on a subfamily's map)
               if (pointDetails != null && legendBy != null && !isLocality && !isCollection && !isMapLocalities()) {
                   theString.append(", ").append(jsStringArray(pointDetails)).append(", ").append(jsString(legendBy));
+              } else if (pointDetails != null && !isLocality && !isCollection && !isMapLocalities()) {
+                  // the map of a search that shows red-flagged specimens: the detail line of each popup, no legend choice
+                  theString.append(", ").append(jsStringArray(pointDetails));
               }
 
               theString.append(");");
@@ -863,10 +892,16 @@ public class Map {
         }
     }
 
+    /** What the dots of a map of specimens are (a reviewer on staging, 23 Dec 2026: it said one dot per species at each
+     *  locality, directly above the legend's line about split dots; since those, species that share a
+     *  locality share one dot, split into their colours). maps/sdk/drawMap.js looks for these words in the count
+     *  line and then leaves its own line about split dots out of the legend. */
+    public static final String DOT_PER_LOCALITY = "One dot per locality, split where species share it.";
+
     /**
      * The line over the map of a list of specimens (a search, a museum, a group), in plain words (2026-12-21, Brian
      * Fisher): "1,033 specimens at 239 localities; 228 localities have coordinates" for a map of localities
-     * (localityCount above 0), "412 specimens at 97 localities. One dot per species at each locality." for a map
+     * (localityCount above 0), "412 specimens at 97 localities. One dot per locality, split where species share it." for a map
      * of specimens (wording review, 22 Dec 2026: one word, "localities", where it said points and places). When the map holds fewer than there are (its cap), it says how many of how many.
      */
     public static String statsLine(int specimenCount, int localityCount, int pointCount, int totalPointCount, int maxPoints) {
@@ -878,7 +913,7 @@ public class Map {
                 + String.format(java.util.Locale.US, " (the first %,d by species name; narrow the search to see the others)", pointCount);
             return at + String.format(java.util.Locale.US, "%,d %s", pointCount, pointCount == 1 ? "locality has coordinates" : "localities have coordinates");
         }
-        String once = " One dot per species at each locality.";
+        String once = " " + DOT_PER_LOCALITY;
         // how the points shown were chosen (2026-12-21): the rows come by species name and the map stops at its cap
         if (cut) return specimens + String.format(java.util.Locale.US, "; the map shows %,d of %,d localities (the first %,d by species name).",
             pointCount, totalPointCount, pointCount) + once;

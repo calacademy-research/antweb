@@ -22,11 +22,16 @@ import org.apache.commons.logging.LogFactory;
  * Writes a tab-delimited file of the specimens of the taxon on that page and returns a link to it
  * (shown in the download box, an iframe).
  *
- * Limits (Brian Fisher, 2026-10-21; DownloadLimits, docs/guides/downloads.md): login required; a
+ * Limits (Brian Fisher, 2026-10-21; DownloadLimits, docs/guides/downloads.md): a
  * genus, species or subspecies only (no family or subfamily files); at most 5,000 specimens
- * (administrators: no cap). A place page gives only the specimens collected in that place
- * (SpecimenDb.getDownloadFromWhere); before, it gave every specimen, worldwide, of the names on
- * the place's list.
+ * (administrators: no cap). A login is needed (Brian Fisher, 23 Dec 2026: "Downloads need a login again"; for one
+ * day, 2026-12-22, a visitor got the file): a visitor's request is answered with a redirect to the log-in page, which
+ * says why and returns to the taxon page (DownloadLogin.forTaxon), before anything is read or written. Files are
+ * written under a temporary name and moved into place when complete. Files older than a day are removed here, at
+ * each request, at start-up and every night (DownloadFiles.cleanUp, bin/clearDisk.py). The file is fetched by its
+ * address only by the login that made it or an administrator (DownloadFileFilter). A place page gives only the
+ * specimens collected in that place (SpecimenDb.getDownloadFromWhere); before, it gave every specimen, worldwide, of
+ * the names on the place's list.
  */
 public final class SpecimenListAction extends AntwebAction {
 
@@ -42,13 +47,12 @@ public final class SpecimenListAction extends AntwebAction {
             HttpServletRequest request, HttpServletResponse response)
             throws IOException, ServletException {
 
-        ActionForward a = Check.loginValid(request, mapping);
+        ActionForward a = Check.valid(request, mapping);
         if (a != null) return a;
+        // Specimen records: a login first (23 Dec 2026). A visitor gets the log-in page, never a file or a message of
+        // the action.
+        ActionForward loginFirst = DownloadLogin.forTaxon(request); if (loginFirst != null) return loginFirst;
         Login accessLogin = LoginMgr.getAccessLogin(request);
-        if (accessLogin == null) {
-            request.setAttribute("message", "Please log in to download data.");
-            return mapping.findForward("justMessage");
-        }
 
         Date startTime = new Date();
         DynaActionForm df = (DynaActionForm) form;
@@ -66,6 +70,11 @@ public final class SpecimenListAction extends AntwebAction {
             request.setAttribute("message", "Invalid taxon name.");
             return mapping.findForward("justMessage");
         }
+
+        File dir = new File(AntwebProps.getDocRoot() + DIR);
+        String fileName = DownloadLimits.taxonFileName(new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new Date()),
+            accessLogin.getId(), overview.getName(), taxonName,
+            randomToken());  // not guessable, and two requests in one second no longer share a file
 
         Connection connection = null;
         String dbMethodName = DBUtil.getDbMethodName("SpecimenListAction.execute()");
@@ -98,19 +107,32 @@ public final class SpecimenListAction extends AntwebAction {
                 request.setAttribute("message", "Downloads are not available on this page.");
                 return mapping.findForward("justMessage");
             }
-            int cap = DownloadLimits.capFor(LoginMgr.isAdmin(accessLogin));
+            int cap = DownloadLogin.cap(accessLogin);   // 5,000; administrators none (a visitor did not get here)
             ArrayList<String> codes = specimenDb.getDownloadSpecimenCodes(overview, taxon.getFamily(), taxon.getSubfamily(), taxon.getGenus(), species, subspecies, cap);
 
             new Utility().createDirectory(DIR);
-            DownloadLimits.removeOldFiles(new File(AntwebProps.getDocRoot() + DIR), ".txt", System.currentTimeMillis() - KEEP_MILLIS);
-            String fileName = "/" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new Date()) + "-" + accessLogin.getId() + "-"
-                + overview.getName().replaceAll("[^A-Za-z0-9._-]", "_") + "-" + taxonName.replaceAll("[^A-Za-z0-9._-]", "_")
-                + "-" + randomToken() + ".txt";  // not guessable, and two requests in one second no longer share a file
-            String fullPath = AntwebProps.getDocRoot() + DIR + fileName;
-            writeFile(codes, fullPath, connection);
+            // generated files older than a day, and any file a visitor's download left (DownloadFiles)
+            DownloadFiles.cleanUp(new File(AntwebProps.getDocRoot()), System.currentTimeMillis());
+            // Written under another name and moved into place when complete: no request serves half a file.
+            File temp = new File(dir, DownloadLimits.tempFileName(fileName, randomToken()).substring(1));
+            File target = new File(dir, fileName.substring(1));
+            try {
+                writeFile(codes, temp.getPath(), connection);
+                try {
+                    java.nio.file.Files.move(temp.toPath(), target.toPath(), java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                } catch (java.nio.file.AtomicMoveNotSupportedException e) {
+                    java.nio.file.Files.move(temp.toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                }
+            } catch (IOException e) {
+                s_log.error("execute() file not made:" + fileName + " e:" + e);
+                request.setAttribute("message", "The download could not be made.");
+                return mapping.findForward("justMessage");
+            } finally {
+                if (temp.exists()) temp.delete();   // a write that failed leaves nothing behind
+            }
 
-            String url = AntwebProps.getDomainApp() + DIR + fileName;
-            String message = "<li><a href=\"" + Html.escAttr(url) + "\" target=\"new\">Download the tab-delimited file</a></li>";
+            String message = linkMessage(fileName);
             if (DownloadLimits.isCapped(matching, cap)) {
                 message += "<p>" + Html.esc(DownloadLimits.capMessage(matching)) + "</p>";
             }
@@ -126,6 +148,12 @@ public final class SpecimenListAction extends AntwebAction {
             QueryProfiler.profile("specimenList", startTime);
             DBUtil.close(connection, this, dbMethodName);
         }
+    }
+
+    /** The answer of the box: the link to the file. */
+    private static String linkMessage(String fileName) {
+        String url = AntwebProps.getDomainApp() + DIR + fileName;
+        return "<li><a href=\"" + Html.escAttr(url) + "\" target=\"new\">Download the tab-delimited file</a></li>";
     }
 
     private static final java.security.SecureRandom RANDOM = new java.security.SecureRandom();

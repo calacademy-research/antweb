@@ -1417,11 +1417,19 @@ right away what works). One row an answer.
 **Key.** `id` (auto).
 
 **Key columns.** `created`, `verdict` (`yes` or `no`: was the page useful), `comment` (up to 2000 characters, may be
-empty), `email` (for a reply, may be empty), `page` (the path of the page, no query), `login_id` (0 when not signed in).
+empty), `email` (for a reply, may be empty), `page` (the path of the page, no query; for a search with its view,
+"/advancedSearch.do (Compare images)"; since 2026-12-23 for a taxon page with rank, name and tab,
+"/description.do (species: Mystrium rogeri, tab Images)", and for a specimen page with its code,
+"/specimen.do (CASENT0172015)": `Feedback.pageText`, fixed patterns only), `login_id` (0 when not signed in).
+Since 2026-12-23 the status of the answer, set by an administrator on `feedback.do`: `status` (`new` as it arrives,
+`progress`, `done`, `noaction`; keyed, the administrators' red badge counts `new`), `status_note` (what was done, up
+to 500 characters), `status_by` (`login.id`, 0 while nobody set one), `status_at` (null while nobody set one).
 
 **Written by.** `FeedbackAction` (POST `/feedback.do`, after the human check, at most 10 an hour per network) through
 `Feedback.save`. Created by the application (`Feedback.ensureSchema`); record and undo in
-`db/upgrade/9.6.0/2026-12-19-feedback.sql`.
+`db/upgrade/9.6.0/2026-12-19-feedback.sql`. The status: `Feedback.setStatus` (POST `/feedback.do` with `op=status`,
+administrators, form token); the four columns are added to an existing table by `Feedback.ensureSchema` when missing
+(its rows become `new`); record and undo in `db/upgrade/9.6.0/2026-12-23-feedback-status.sql`.
 
 **Read by.** `Feedback.recent` for the admin page `/feedback.do`.
 

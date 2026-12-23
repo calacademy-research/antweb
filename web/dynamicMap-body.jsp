@@ -219,6 +219,7 @@
 <%-- The same tabs as the Overview and Images views, Map current (SpecimenShow.tabs). Until 2026-12-21 this page
      left its own tab out: the specimen loaded here has no map of its own, so hasMap() was false. --%>
         <%= SpecimenShow.tabs(AntwebProps.getDomainApp(), specimen.getName(), "map", true) %>
+        <%@ include file="/common/pageFeedback.jsp" %>
         <div class="clear"></div>
         <%= SpecimenShow.typeBadge(AntwebProps.getDomainApp(), specimen.getIsType() ? specimen.getTypeStatus() : null, specimen.getTypeNameAntcatId()) %>
 <%
@@ -260,6 +261,7 @@
         <%  String taxonTab = "map";
             String taxonTabParams = taxon.getBrowserParams(); %>
         <%@ include file="/common/taxonTabs.jsp" %>
+        <%@ include file="/common/pageFeedback.jsp" %>
         <%@ include file="/common/viewInAntCat.jsp" %>
         <div class="clear"></div>
 

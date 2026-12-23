@@ -199,7 +199,8 @@ if (size < 1) { %>
     int imagedSpecimenCount = 0;
     int rowIndex = 0;
     for (Taxon t : taxonChildren) {
-      if (rowIndex >= listFirst && rowIndex <= limit && t.getHasImages()) ++imagedSpecimenCount;
+      // imaged: an image of the ant, a label image alone does not count (ImageCounts.isImaged; 23 Dec 2026)
+      if (rowIndex >= listFirst && rowIndex <= limit && org.calacademy.antweb.ImageCounts.isImaged(t)) ++imagedSpecimenCount;
       ++rowIndex;
     }
     // The count line (22 Dec 2026; one form on every result view, ResultCounts.specimens): "463 specimens · 1–200

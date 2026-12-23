@@ -18,6 +18,16 @@ public final class SearchParameters extends AdvancedSearchForm {
     String fromDate, toDate;
     //String group;
 
+    // The address had "family=" with nothing after it: the Family box of the search page cleared, every family
+    // (SearchAction.advancedSearch sets it; the Searched line then says "Any family").
+    private boolean familyCleared = false;
+    public boolean isFamilyCleared() {
+        return familyCleared;
+    }
+    public void setFamilyCleared(boolean familyCleared) {
+        this.familyCleared = familyCleared;
+    }
+
     public SearchParameters () {
         fromDate = null;
         toDate = null;

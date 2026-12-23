@@ -86,6 +86,7 @@
 <%  String taxonTab = "overview";
     String taxonTabParams = taxon.getBrowserParams(); %>
 <%@ include file="/common/taxonTabs.jsp" %>
+<%@ include file="/common/pageFeedback.jsp" %>
  
         <%@ include file="/common/viewInAntCat.jsp" %>
         <div class="clear"></div>

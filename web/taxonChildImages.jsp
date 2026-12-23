@@ -10,7 +10,7 @@
 	ArrayList<Taxon> childrenList = taxon.getChildren();
 
     //AntwebUtil.log(childrenList.toString());
-    int totalImaged = taxon.getUniqueChildImagesCount("p", "h", "d");
+    int totalImaged = taxon.getImagedChildrenCount();
     String optionalCaste = "";
     String tCaste = Caste.getDisplayCaste(request);
     if (!Caste.DEFAULT.equals(tCaste)) optionalCaste = " <font color=red>(" + Html.esc(Formatter.initCap(tCaste)) + " images)</font>";

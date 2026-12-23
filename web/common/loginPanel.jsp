@@ -76,7 +76,7 @@
           
           <!-- The redDot.png code was here -->
           
-          <a href="<%= domainApp %>/curate.do">Curate</a>
+          <a href="<%= domainApp %>/curate.do">Curate</a><%= org.calacademy.antweb.util.Feedback.adminBadge(tAccessLogin.isAdmin()) %><%-- administrators: the number of New Feedback answers (kept in memory, Feedback.adminBadge) --%>
        <% if (tAccessLogin.isCurator()) {
             // During the daily update: the running step (hover) and a link to the Daily update page (DailyUpdate).
             String dailyUpdateLink = AntwebMgr.getDailyUpdateLink(tAccessLogin.isAdmin());

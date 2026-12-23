@@ -41,9 +41,35 @@
             java.util.List<String> ciTickedNames = org.calacademy.antweb.search.GenericSearch.searchEntries("sp.taxon_name", request.getParameter("name"));
             String ciAllNames = ciTickedNames.size() > org.calacademy.antweb.search.ResultCounts.NOTICE_MAX_NAMES
                 ? " title=\"" + org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.search.ResultCounts.noticeAll(ciTickedNames)) + "\"" : ""; %>
-<p id="ticked_note" class="result_notice"<%= ciAllNames %>><span id="ticked_names"><%= org.calacademy.antweb.search.ResultCounts.noticeHtml(ciTickedNames) %></span> &nbsp;<a id="back_to_all" href="<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.AntwebProps.getDomainApp() + "/advancedSearch.do?" + ciAllQuery + "&resultRank=species&output=list") %>">Show all species of the search</a></p>
-<%      }
-        if (rtTools) { %>
+<%-- Show all species of the search keeps these names ticked on the whole list (22 Dec 2026: so a fourth can be
+     added; after a choice made in Compare images' chooser nothing was ticked there): tbKeepTicks stores them. --%>
+<p id="ticked_note" class="result_notice"<%= ciAllNames %>><span id="ticked_names"><%= org.calacademy.antweb.search.ResultCounts.noticeHtml(ciTickedNames) %></span> &nbsp;<a id="back_to_all" onclick="return tbKeepTicks(this);" data-ticked="<%= org.calacademy.antweb.util.Html.escAttr(new com.google.gson.Gson().toJson(ciTickedNames)) %>" href="<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.AntwebProps.getDomainApp() + "/advancedSearch.do?" + ciAllQuery + "&resultRank=species&output=list") %>">Show all species of the search</a></p>
+<%      } %>
+<script>
+// The key under which the Species list keeps the ticks of a search (sessionStorage): the search, not the address
+// (2026-12-21): the parameters without the view's own (SearchLinks.VIEW_PARAMS), without those that only say how a
+// view shows things, and without empty ones, sorted. One rule, used by the Species list and by the two ways back
+// to the whole list from a view of ticked names (Show all species of the search, Clear ticks).
+function tbTicksKey(search) {
+  var VIEW = ["output", "resultRank", "page", "sorted", "t", "x", "y", "ticked", "ciBack", "mode", "chosen", "one"];
+  var SHOWN = ["imagesFrom", "fourth", "imgView"];
+  var parts = [];
+  try {
+    new URLSearchParams(search).forEach(function (v, k) { if (v !== "" && VIEW.indexOf(k) < 0 && SHOWN.indexOf(k) < 0) parts.push(k + "=" + v); });
+  } catch (e) { parts = [search]; }
+  parts.sort();
+  return "tt_ticks:" + parts.join("&");
+}
+// Show all species of the search: the ticked names stay ticked on the whole list.
+function tbKeepTicks(link) {
+  try {
+    var href = link.getAttribute('href'), at = href.indexOf('?');
+    sessionStorage.setItem(tbTicksKey(at < 0 ? '' : href.slice(at)), link.getAttribute('data-ticked') || '[]');
+  } catch (e) {}
+  return true;
+}
+</script>
+<%      if (rtTools) { %>
 <style>
 .compare_images_bar { clear: both; margin: 10px 0 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .compare_images_button { display: inline-block; background: #556b83; color: #fff !important; padding: 10px 18px; border-radius: 6px; font-weight: bold; font-size: 15px; text-decoration: none !important; }
@@ -85,16 +111,19 @@
         // file of this search from its parameters. The species list offers its own table by a small link at the end
         // of its count line ("Download this table", advancedSearchResultsByTaxon-body.jsp); before, Download gave
         // the table there and a second link gave the records.
-        // the cap of this visitor (administrators: none), so the title does not name a cap that does not apply
-        // (VisitorLimits.downloadCap, as SearchAction; no login needed since 2026-12-22)
-        int ciCap = org.calacademy.antweb.util.VisitorLimits.downloadCap(org.calacademy.antweb.util.LoginMgr.isLoggedIn(request), org.calacademy.antweb.util.LoginMgr.isAdmin(request));
+        // the cap of this login (5,000; administrators: none), so the title does not name a cap that does not apply
+        // (DownloadLogin.cap, as SearchAction). The file needs a login (Brian Fisher, 23 Dec 2026): a visitor sees
+        // the same button, its title says that a login is needed, and the click leads to the log-in page, which
+        // says why and returns to this view (SearchAction, DownloadLogin.forSearch).
+        int ciCap = org.calacademy.antweb.util.DownloadLogin.cap(org.calacademy.antweb.util.LoginMgr.getAccessLogin(request));
+        boolean ciNeedsLogin = org.calacademy.antweb.util.DownloadLimits.needsLogin(ciCap);
         // What the file will hold, in one wording from one place (ResultCounts.downloadTitle; a visitor, 22 Dec 2026:
-        // the species list's link promised 5,007 specimen records, more than the 5,000 a visitor gets): the specimens of the
+        // the species list's link promised 5,007 specimen records, more than the 5,000 the file holds): the specimens of the
         // search where the view knows them (the page of the specimen list, or request attribute resultSpecimenTotal).
         int ciTotal = ciPaging instanceof org.calacademy.antweb.search.SearchPaging ? ((org.calacademy.antweb.search.SearchPaging) ciPaging).getTotal()
             : request.getAttribute("resultSpecimenTotal") instanceof Integer ? (Integer) request.getAttribute("resultSpecimenTotal") : -1;
-        String ciFileTitle = org.calacademy.antweb.search.ResultCounts.downloadTitle(ciTotal, ciCap);
-        String ciFirstOf = org.calacademy.antweb.search.ResultCounts.firstOf(ciTotal, ciCap); %>
+        String ciFileTitle = ciNeedsLogin ? org.calacademy.antweb.util.DownloadLogin.SEARCH_TITLE : org.calacademy.antweb.search.ResultCounts.downloadTitle(ciTotal, ciCap);
+        String ciFirstOf = ciNeedsLogin ? null : org.calacademy.antweb.search.ResultCounts.firstOf(ciTotal, ciCap); %>
     <a id="tb_download" class="tb_button" rel="nofollow" href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;resultRank=specimen&amp;output=download" title="<%= ciFileTitle %>" aria-label="Download">Download</a>
   </span>
 </nav>
@@ -137,7 +166,8 @@ function tbWithTicked(link) {
 function tbTickedChanged() {
   var n = tbTicked().length, hint = document.getElementById('tt_hint'), clear = document.getElementById('tt_clear');
   if (hint) hint.textContent = n ? n.toLocaleString('en-US') + ' ticked: the buttons above now show only these.' : hint.getAttribute('data-hint');
-  if (clear) clear.style.visibility = n ? 'visible' : 'hidden';
+  // on the list of ticked names Clear ticks is always there: it leads back to all species of the search
+  if (clear) clear.style.visibility = n || <%= ciTicked %> ? 'visible' : 'hidden';
 }
 </script>
 <%      }   // rtTools

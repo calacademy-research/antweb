@@ -138,6 +138,13 @@ public final class SearchAction extends DispatchAction {
         AdvancedSearchForm advancedSearchForm = (AdvancedSearchForm) form;
 
         SearchParameters searchParameters = new SearchParameters(advancedSearchForm);
+        // The Family box of the search page (23 Dec 2026): "Formicidae (ants)" is formicidae; sent empty, the box
+        // was cleared and every family is searched. A search for ants only that finds nothing says when other
+        // families match (OtherFamilies.html, written by search/searchNoResults.jsp).
+        searchParameters.setFamily(OtherFamilies.family(searchParameters.getFamily()));
+        String familyParam = request.getParameter("family");
+        searchParameters.setFamilyCleared(familyParam != null && familyParam.trim().isEmpty());
+        request.setAttribute("otherFamiliesSearch", searchParameters);
 
         String resultRank = advancedSearchForm.getResultRank();
         if (!Rank.isLegit(resultRank)) resultRank = "specimen";
@@ -164,6 +171,13 @@ public final class SearchAction extends DispatchAction {
         // an old name in the taxon name box: its specimens are filed under the current valid name (a user, 2026-12-21)
         searchHints.addAll(SearchHints.oldNames(searchParameters.getName(), org.calacademy.antweb.util.TaxonMgr::getOldName));
         request.setAttribute("searchHints", searchHints);
+        // Red-flagged specimens the search leaves out (Brian Fisher, 23 Dec 2026): counted once here for every view,
+        // said in one line with a link by the top part (search/resultTop.jsp). Not for a download (a file has no line).
+        if (!Output.DOWNLOAD.equals(output)) {
+            AdvancedSearchAction redFlagCount = new AdvancedSearchAction();
+            redFlagCount.setServlet(servlet);
+            request.setAttribute("redFlaggedNotShown", redFlagCount.redFlaggedNotShown(request, searchParameters));
+        }
         return doAdvancedSearch(searchParameters, resultRank, output, request, response, mapping);
     }
 
@@ -215,22 +229,17 @@ public final class SearchAction extends DispatchAction {
         }
         if (Output.FIELD_GUIDE.equals(output)) return doFieldGuide(searchParameters, request, mapping);
         if (Output.DOWNLOAD.equals(output)) {
-            // Open to every visitor since 2026-12-22 (Brian Fisher, 21 Dec 2026: a login only where a tool is costly), at
-            // the cap of VisitorLimits.downloadCap; visitors without a login a few at a time, as the other searches
-            // that are not paged.
+            // The specimen records of the search: a login first (Brian Fisher, 23 Dec 2026: "Downloads need a login
+            // again"; open to visitors for one day, 2026-12-22). A visitor gets a redirect to the log-in page, which
+            // says why and returns to the result view they were on (util.DownloadLogin). The cap of a logged-in user:
+            // DownloadLogin.cap.
             if (!ResultRank.isTaxonRank(resultRank)) {
-                boolean acquired = false;
-                if (LoginMgr.getAccessLogin(request) == null) {
-                    acquired = s_fullSearchLimiter.tryAcquire();
-                    if (!acquired) return busy(request, mapping);
-                }
-                try {
-                    return doDownloadSpecimens(searchParameters, request, response, mapping);
-                } finally {
-                    if (acquired) s_fullSearchLimiter.release();
-                }
+                ActionForward loginFirst = org.calacademy.antweb.util.DownloadLogin.forSearch(request);
+                if (loginFirst != null) return loginFirst;
+                return doDownloadSpecimens(searchParameters, request, response, mapping);
             }
-            // a list by species, genus or subfamily: its table, from the full search below
+            // a list by species, genus or subfamily: its table (names and counts, no specimen records; open to every
+            // visitor), from the full search below
         }
         if (Output.COMPARE_IMAGES.equals(output) || Output.VIEW_IMAGES.equals(output)) {
             // Its two queries read every matching specimen with an image: for visitors who are not logged in, a few
@@ -394,8 +403,15 @@ public final class SearchAction extends DispatchAction {
 				DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "conPool");
 				connection = DBUtil.getConnection(dataSource, dbMethodName);
 				title = SearchLinks.viewHeading("map", null);   // "Map" (2026-12-21: the view name)
+				// the dots follow the search's red flag option: red-flagged specimens the search shows are on the
+				// map, marked in their popups (23 Dec 2026; the map always left them out)
 				map = new MapResultsAction().getMap(results.getResults(), null, null, resultRank, output, title, true,
-				    "1".equals(request.getParameter("ticked")), connection); // nulls are taxonList, chosenList; ticked: "3 names:"
+				    "1".equals(request.getParameter("ticked")), AdvancedSearch.redFlagOptionUsed(searchParameters.getRedFlagOption(),
+				        searchParameters.getSpecimenCode(), searchParameters.getSpecimenCodeSearchType()), connection); // nulls are taxonList, chosenList; ticked: "3 names:"
+				// a search cut at its limit says so on the map's count line too (a visitor, 22 Dec 2026: the map gave
+				// 50,000 specimens as the total of a search of 66,393), as the Species list does
+				if (map != null && map.getSubtitle() != null && request.getAttribute("resultTruncatedAt") instanceof Integer)
+				    map.setSubtitle(ResultCounts.truncated(map.getSubtitle(), (Integer) request.getAttribute("resultTruncatedAt")));
 			} catch (IndexOutOfBoundsException e2) {
 			  String message = "Case#:" + AntwebUtil.getCaseNumber() + " e:" + Html.esc(e2) + " target:" + Html.esc(HttpUtil.getTarget(request));
 			  s_log.warn("execute() message:" + message);
@@ -460,17 +476,21 @@ public final class SearchAction extends DispatchAction {
         CompareImages compare = null;
         java.util.List<String> notFound = null;
         Connection connection = null;
+        String imagesFromParam = request.getParameter(CompareImages.IMAGES_FROM);
         String dbMethodName = DBUtil.getDbMethodName("SearchAction.doCompareImages()");
         try {
             DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "mediumConPool");
             connection = DBUtil.getConnection(dataSource, dbMethodName);
-            AdvancedSearch search = searchAction.buildSearch(connection, searchParameters);
+            AdvancedSearch search = AdvancedSearchAction.tickedView(searchAction.buildSearch(connection, searchParameters), request);
             // Images from (2026-12-22): all of AntWeb for the species of a search with a place, or imagesFrom=search
             String imagesFrom = request.getParameter(CompareImages.IMAGES_FROM);
             int imagesPage = SearchPaging.pageFromParam(request.getParameter("page"));
             // View images (2026-12-22): one specimen per species unless the address says one=0 (all specimens), the
             // search has one species or it is a pasted list of codes (CompareImages.showsOne)
-            compare = view ? search.viewImages(imagesPage, request.getParameter(CompareImages.ONE), imagesFrom) : search.compareImages(imagesPage, imagesFrom);
+            // A pasted list of codes, in either view: all its specimens, or with one=1 one per species among them
+            // (CompareImages.setListOne, 23 Dec 2026)
+            compare = view ? search.viewImages(imagesPage, request.getParameter(CompareImages.ONE), imagesFrom)
+                : search.compareImages(imagesPage, request.getParameter(CompareImages.ONE), imagesFrom);
             notFound = searchAction.listsNotFound(search);
         } finally {
             DBUtil.close(connection, this, dbMethodName);
@@ -480,9 +500,14 @@ public final class SearchAction extends DispatchAction {
         // Its count line then says so and nothing follows (22 Dec 2026): "No specimens match this search." or "None of
         // these 4,565 specimens has images." (it read "Sorry, nothing matches your request. No specimen of this
         // search has an image of the ant (head, profile or dorsal).")
-        if (compare.imageCount() == 0 && !compare.isChooser() && !compare.isPastedList())
+        if (compare.imageCount() == 0 && !compare.isChooser() && !compare.isPastedList()) {
             request.setAttribute("resultEmptyLine", compare.getSearchSpecimens() < 0 ? "No specimen of this search has images."
                 : ResultCounts.noImages(compare.getSearchSpecimens()));
+            // From: This search (imagesFrom=search) on a search with a place: the controls are not shown on an empty
+            // page, so a link leads back to the images of its species from all of AntWeb (compareImages-body.jsp)
+            // (only after that choice: without it a search with nothing imaged has tried all of AntWeb already)
+            if ("search".equals(compare.getImagesFrom()) && "search".equals(imagesFromParam) && compare.getSearchSpecimens() > 0) request.setAttribute("resultEmptyFromAll", Boolean.TRUE);
+        }
         request.setAttribute("compareImagesTitle", title);
         if (compare.getSearchSpecimens() >= 0) request.setAttribute("resultSpecimenTotal", compare.getSearchSpecimens());   // for the wording of the Download
         request.setAttribute("viewImages", view ? "true" : null);
@@ -514,15 +539,20 @@ public final class SearchAction extends DispatchAction {
      * Advanced search with Output "download" (2026-12-21, Brian Fisher): the specimen records of THIS search as a
      * tab-delimited file, sent as the answer of the link itself. Before, the Download button opened a popup whose
      * frame (getSearchList.do) read the last search of the visit and wrote a file under web/data/search/ to link. The
-     * rules of that download stay, but for the login (open to every visitor since 2026-12-22; the caller lets a few
-     * visitors in at a time): at most DownloadLimits.MAX_RECORDS specimens (administrators all; VisitorLimits.downloadCap), in the order of the list (sortBy, sortOrder; the list's own when none is given), the
+     * rules of that download stay: logged-in users only (the caller sends a visitor to the log-in page,
+     * DownloadLogin.forSearch; open to visitors for one day, 2026-12-22), at most DownloadLimits.MAX_RECORDS specimens
+     * (administrators all; DownloadLogin.cap), in the order of the list (sortBy, sortOrder; the list's own when none is given), the
      * columns of Specimen.getDataHeader(). Nothing is read from or kept for the next request.
      */
+    /** The last column of the download of a search that shows red-flagged specimens: "Red-flagged" or empty. */
+    public static final String RED_FLAG_DOWNLOAD_HEADER = "\tRedFlagged";
+
     private ActionForward doDownloadSpecimens(SearchParameters searchParameters, HttpServletRequest request,
                                               HttpServletResponse response, ActionMapping mapping) throws SearchException, SQLException, IOException {
         Date startTime = new Date();
-        Login downloadLogin = LoginMgr.getAccessLogin(request);
-        int cap = org.calacademy.antweb.util.VisitorLimits.downloadCap(downloadLogin != null, LoginMgr.isAdmin(downloadLogin));
+        int cap = org.calacademy.antweb.util.DownloadLogin.cap(LoginMgr.getAccessLogin(request));
+        // never a file without a login, whoever calls this
+        if (DownloadLimits.needsLogin(cap)) return org.calacademy.antweb.util.DownloadLogin.forSearch(request);
         AdvancedSearchAction searchAction = new AdvancedSearchAction();
         searchAction.setServlet(servlet);
         int matching = 0;
@@ -532,7 +562,7 @@ public final class SearchAction extends DispatchAction {
         try {
             DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "conPool");
             connection = DBUtil.getConnection(dataSource, dbMethodName);
-            AdvancedSearch search = searchAction.buildSearch(connection, searchParameters);
+            AdvancedSearch search = AdvancedSearchAction.tickedView(searchAction.buildSearch(connection, searchParameters), request);
             matching = search.countPaged();
             String orderBy = SearchPaging.orderBy(listSort(request.getParameter("sortBy")), request.getParameter("sortOrder"));
             ArrayList<String> codes = new ArrayList<>();
@@ -542,11 +572,15 @@ public final class SearchAction extends DispatchAction {
             java.io.PrintWriter writer = response.getWriter();
             // a type search (2026-12-21): two more columns at the end, as its rows show them (TypeOf)
             boolean typeSearch = TypeOf.isTypeSearch(searchParameters.getTypes(), searchParameters.getTypeDesignation(), searchParameters.getTypeOf());
-            writer.write(Specimen.getDataHeader() + (typeSearch ? TypeOf.DOWNLOAD_HEADER : "") + "\n");
+            // a search that shows red-flagged specimens (23 Dec 2026): a last column says which they are; the file of a
+            // search that leaves them out (the default) has the columns it always had
+            boolean redFlagColumn = !org.calacademy.antweb.home.SpecimenDb.FLAG_EXCLUDE.equals(search.redFlagOptionUsed());
+            writer.write(Specimen.getDataHeader() + (typeSearch ? TypeOf.DOWNLOAD_HEADER : "") + (redFlagColumn ? RED_FLAG_DOWNLOAD_HEADER : "") + "\n");
             for (String code : codes) {
                 Specimen specimen = new Specimen(code, null, connection, false);   // without its images
                 writer.write(specimen.getData(connection)
-                    + (typeSearch ? TypeOf.downloadColumns(specimen.getTypeStatus(), searchParameters.getTypeOf(), specimen.getTaxonName(), specimen.getStatus()) : "") + "\n");
+                    + (typeSearch ? TypeOf.downloadColumns(specimen.getTypeStatus(), searchParameters.getTypeOf(), specimen.getTaxonName(), specimen.getStatus()) : "")
+                    + (redFlagColumn ? "\t" + (specimen.isRedFlagged() ? ResultCounts.RED_FLAGGED : "") : "") + "\n");
                 ++written;
             }
         } finally {
@@ -604,7 +638,7 @@ public final class SearchAction extends DispatchAction {
         try {
             DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "mediumConPool");
             connection = DBUtil.getConnection(dataSource, dbMethodName);
-            AdvancedSearch search = searchAction.buildSearch(connection, searchParameters);
+            AdvancedSearch search = AdvancedSearchAction.tickedView(searchAction.buildSearch(connection, searchParameters), request);
             if (!options.filtered()) {
                 species = search.speciesOfSearch(FIELD_GUIDE_MAX_SPECIES);
                 speciesOfSearch = species.size() < FIELD_GUIDE_MAX_SPECIES ? species.size() : search.countSpeciesOfSearch();
@@ -704,7 +738,7 @@ public final class SearchAction extends DispatchAction {
         try {
             DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "mediumConPool");
             connection = DBUtil.getConnection(dataSource, dbMethodName);
-            AdvancedSearch search = searchAction.buildSearch(connection, searchParameters);
+            AdvancedSearch search = AdvancedSearchAction.tickedView(searchAction.buildSearch(connection, searchParameters), request);
             int total = search.countPaged();
             notFound = searchAction.listsNotFound(search);
             paging = new SearchPaging(total, page, sortBy, sortOrder, searchParameters);

@@ -184,8 +184,9 @@ public class Check {
       pages for selected rows of a list (compareResults.do, mapResults.do, fieldGuideResults.do and their prepare
       actions), which no page links to any more. Open to every visitor: the field guide of a search (2026-12-21); the
       field guides of a taxon or place (fieldGuide.do), the overview and maps by species of a taxon
-      (getComparison.do, mapComparison.do) and the download of a search (2026-12-22), with the limits of a visitor in
-      util.VisitorLimits. The guarded pages: only logged in
+      (getComparison.do, mapComparison.do), with the limits of a visitor in util.VisitorLimits. (The downloads of
+      specimen records need a login too, with a log-in page and a sentence of their own: util.DownloadLogin,
+      23 Dec 2026.) The guarded pages: only logged in
       visitors (any login) can use them. Anonymous visitors get the log-in page with a short
       explanation, and after logging in go back to the page they asked for (a GET) or to the page
       the form was posted from (a POST, e.g. the search results page). Only same-site relative

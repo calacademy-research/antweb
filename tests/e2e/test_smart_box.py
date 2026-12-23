@@ -224,3 +224,30 @@ def test_a_name_in_a_bioregion_becomes_a_search():
     assert "advancedSearch.do" in url and url.endswith("&bioregion=Malagasy"), url
     r = new_session().get(BASE_URL + "/" + bio[0]["url"], timeout=max(TIMEOUT, 120))
     assert r.status_code == 200 and "Mystrium" in r.text and 'id="search_nothing"' not in r.text, r.status_code
+
+
+# ---------- a place and then a name (Brian Fisher, 2026-12-23): "Tapinoma Malagasy" worked, "Malagasy Tapinoma" did not ----------
+
+def _searches_listed(text):
+    """The searches (label, address) on the page that Enter opens for a text typed in the box."""
+    r = _typed(text)
+    assert r.status_code == 200 and _title(r) == "Search: %s - AntWeb" % text, (text, r.status_code, _title(r))
+    m = re.search(r'<div class="wide_left aw-smart-results">(.*?)</div>', r.text, re.S)
+    assert m, "no list of matches for " + text
+    return [(re.sub(r"<[^>]+>", "", label).strip(), href.replace("&amp;", "&"))
+            for href, label in re.findall(r'<a[^>]*href="([^"]*advancedSearch\.do[^"]*)"[^>]*>(.*?)</a>', m.group(1), re.S)]
+
+
+def test_a_place_and_then_a_name_is_the_same_search_as_the_name_and_then_the_place():
+    for name_first, place_first, label in (("Tapinoma Malagasy", "Malagasy Tapinoma", "Tapinoma in Malagasy (bioregion)"),
+                                           ("Mystrium Madagascar", "Madagascar Mystrium", "Mystrium in Madagascar")):
+        old = _suggest(name_first).get("combo") or []
+        new = _suggest(place_first).get("combo") or []
+        assert label in [c["label"] for c in old], (name_first, old)
+        assert new == old, (place_first, new, old)
+        # Enter: the same page of matches with the same search, not the not-found page
+        listed_old, listed_new = _searches_listed(name_first), _searches_listed(place_first)
+        assert listed_new and listed_new == listed_old, (place_first, listed_new, listed_old)
+        assert label in [l for l, _ in listed_new], listed_new
+    r = new_session().get(BASE_URL + "/" + (_suggest("Malagasy Tapinoma").get("combo") or [{"url": "none"}])[0]["url"], timeout=max(TIMEOUT, 120))
+    assert r.status_code == 200 and "Tapinoma" in r.text and 'id="search_nothing"' not in r.text, r.status_code

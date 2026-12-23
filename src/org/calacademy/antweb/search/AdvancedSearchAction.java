@@ -81,6 +81,11 @@ public class AdvancedSearchAction extends AntwebAction {
 
 		addToSearch(sb, "genus", searchParameters.getGenus(), searchParameters.getGenusSearchType());
 		addToSearch(sb, "family", searchParameters.getFamily(), searchParameters.getFamilySearchType());
+		// the Family box cleared (sent empty): every family is searched, and the line says so (23 Dec 2026)
+		if (line && searchParameters.isFamilyCleared() && (searchParameters.getFamily() == null || searchParameters.getFamily().trim().isEmpty())) {
+			if (sb.length() > 0) sb.append(separator);
+			sb.append("Any family");
+		}
 		addToSearch(sb, "subfamily", searchParameters.getSubfamily(), searchParameters.getSubfamilySearchType());
 		if (!wholeSearch) addNames(sb, searchParameters.getName(), searchParameters.getSearchType());
 		else if (!Utility.isBlank(allName)) addNames(sb, allName, allSearchType);   // a view of ticked names: the whole search's names
@@ -149,7 +154,15 @@ public class AdvancedSearchAction extends AntwebAction {
         if (!TypeOf.isTypeSearch(searchParameters.getTypes(), searchParameters.getTypeDesignation(), searchParameters.getTypeOf()))
             addToSearch(sb, "statusSet", searchParameters.getStatusSet(), null);
 
-		addToSearch(sb, "redFlagOption", searchParameters.getRedFlagOption(), null);
+		// Red-flagged specimens (Brian Fisher, 23 Dec 2026): nothing when they are left out (the default); when a
+		// search shows them it says so in these words (it read "Red flag is include", "Red flag is only")
+		String redFlag = searchParameters.getRedFlagOption() == null ? "" : searchParameters.getRedFlagOption().trim();
+		String redFlagWords = org.calacademy.antweb.home.SpecimenDb.FLAG_INCLUDE.equals(redFlag) ? "Red-flagged specimens shown"
+			: org.calacademy.antweb.home.SpecimenDb.FLAG_ONLY.equals(redFlag) ? "Only red-flagged specimens" : null;
+		if (redFlagWords != null) {
+			if (sb.length() > 0) sb.append(separator);
+			sb.append(redFlagWords);
+		} else addToSearch(sb, "redFlagOption", searchParameters.getRedFlagOption(), null);
  		
 		String prefix = ""; //"Results from Searching AntWeb where: ";
 		return prefix + sb;
@@ -218,10 +231,29 @@ public class AdvancedSearchAction extends AntwebAction {
 		return new Formatter().capitalizeEachWord(field) + (negative ? " is none of " : " is one of ") + entries.size() + " codes (" + shown + ")";
 	}
 
+	/**
+	 * The classic form (search/advancedSearch-body.jsp) sends its empty choices with every search: genus=none and
+	 * subfamily=none (the first, blank option of each list; AdvancedSearch leaves them out of the query) and
+	 * redFlagOption=exclude (the default, what every search does). They are not criteria the person set, so neither
+	 * the Searched line nor the title says them (a tester, 23 Dec 2026: "Genus is None · Subfamily is None · ...
+	 * · Red flag is exclude"). The whole value is compared, whatever its case: a genus such as Nothomyrmecia is
+	 * said as ever. The other lists of the form (bioregion, caste, museum, uploaded by) have "" as their empty choice,
+	 * which was never said.
+	 */
+	public static boolean isEmptyChoice(String field, String value) {
+		if (value == null) return true;
+		String v = value.trim();
+		if (v.isEmpty()) return true;
+		if ("genus".equals(field) || "subfamily".equals(field)) return AdvancedSearch.isNoChoice(v);
+		if ("redFlagOption".equals(field)) return org.calacademy.antweb.home.SpecimenDb.FLAG_EXCLUDE.equalsIgnoreCase(v);
+		return false;
+	}
+
 	private void addToSearch(StringBuffer sb, String field, String value, String searchModifier) {
         //s_log.warn("addToSearch()");		
 	
 		Formatter format = new Formatter();
+		if (isEmptyChoice(field, value) && value != null && value.length() > 0) return;   // a choice of the form that sets nothing
 		if (value != null && value.length() > 0) {
 			if (line) {   // the line of a result view: plain labels; what every search has is not said
 				if ("family".equals(field) && "formicidae".equalsIgnoreCase(value.trim())) return;
@@ -427,13 +459,47 @@ public class AdvancedSearchAction extends AntwebAction {
 		try {
 			DataSource dataSource = getDataSource(request, "mediumConPool");
 			connection = DBUtil.getConnection(dataSource, dbMethodName);
-			return listsNotFound(buildSearch(connection, searchParameters));
+			return listsNotFound(tickedView(buildSearch(connection, searchParameters), request));
 		} catch (Exception e) {
 			s_log.warn("listsNotFound() e:" + e);
 			return new ArrayList<>();
 		} finally {
 			DBUtil.close(connection, this, dbMethodName);
 		}
+	}
+
+	/**
+	 * The red-flagged specimens the search of a request leaves out, for the line "12 red-flagged specimens not shown:
+	 * show them." of its result views (ResultCounts.redFlaggedNotShown, search/resultTop.jsp; Brian Fisher, 23 Dec
+	 * 2026): AdvancedSearch.countRedFlaggedNotShown on its own short connection, one count with the search's own
+	 * criteria. 0, without a connection, for a search that leaves none out (they are shown, a list of specimen codes,
+	 * a link without the option); 0 when the count fails: the page then has no line, never an error.
+	 */
+	public int redFlaggedNotShown(HttpServletRequest request, SearchParameters searchParameters) {
+		if (!org.calacademy.antweb.home.SpecimenDb.FLAG_EXCLUDE.equals(AdvancedSearch.redFlagOptionUsed(searchParameters.getRedFlagOption(),
+			searchParameters.getSpecimenCode(), searchParameters.getSpecimenCodeSearchType()))) return 0;
+		Connection connection = null;
+		String dbMethodName = DBUtil.getDbMethodName("AdvancedSearchAction.redFlaggedNotShown()");
+		try {
+			DataSource dataSource = getDataSource(request, "mediumConPool");
+			connection = DBUtil.getConnection(dataSource, dbMethodName);
+			return tickedView(buildSearch(connection, searchParameters), request).countRedFlaggedNotShown();
+		} catch (Exception e) {
+			s_log.warn("redFlaggedNotShown() e:" + e);
+			return 0;
+		} finally {
+			DBUtil.close(connection, this, dbMethodName);
+		}
+	}
+
+	/**
+	 * A view narrowed by ticks on the Species list (address parameter ticked=1, with the name criterion the search
+	 * had before in allName and allSearchType): the search is told, so that a pasted list of codes reports as "not
+	 * found" only what the whole search does not find (22 Dec 2026). From the request's own parameters.
+	 */
+	public static AdvancedSearch tickedView(AdvancedSearch search, HttpServletRequest request) {
+		if ("1".equals(request.getParameter("ticked"))) search.setTickedView(request.getParameter("allName"), request.getParameter("allSearchType"));
+		return search;
 	}
 
 	/** The search of the form's parameters, on this connection (also used by the paged specimen list). */

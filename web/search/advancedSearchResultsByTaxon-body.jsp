@@ -263,11 +263,14 @@ table.tt th.tt_place { color: #556b83; }
 <%-- the controls row of the species list: Select all and what a tick does --%>
 <div id="tt_select" class="result_controls">
   <label><input type="checkbox" name="selectall" id="tt_selectall"> Select all</label>
-<%  String ttHint = ttTicked ? "Tick species to narrow further." : "Tick species, then use the buttons above to see only those."; %>
+<%  // the list of ticked names with every box emptied by hand: the buttons still show its species (their links name
+    // them), which is what the line says (a visitor, 22 Dec 2026: the line said ticks narrow the list further, which was not true)
+    String ttHint = ttTicked ? "Nothing ticked here: the buttons above show the species of this list. Clear ticks goes back to all species of the search."
+        : "Tick species, then use the buttons above to see only those."; %>
   <%-- with ticks the script writes "3 ticked: the buttons above now show only these." here (compareImagesLink.jsp,
        tbTickedChanged) and shows Clear ticks, which keeps its room, so the row and the table under it do not move --%>
   <span id="tt_hint" aria-live="polite" data-hint="<%= Html.escAttr(ttHint) %>"><%= ttHint %></span>
-  <button type="button" id="tt_clear" style="visibility:hidden" title="Untick every species">Clear ticks</button>
+  <button type="button" id="tt_clear" style="visibility:hidden" title="<%= ttTicked ? "Untick every species and go back to all species of the search" : "Untick every species" %>">Clear ticks</button>
 </div>
 <div class="tt_wrap"><table class="tt" id="taxon_table">
   <thead><tr><th class="tt_cb"></th><th><%= ttNameHead %></th><th class="tt_n">Specimens</th><th class="tt_n">Imaged</th><th class="tt_n">Types</th><%
@@ -301,16 +304,11 @@ table.tt th.tt_place { color: #556b83; }
   // The key is the search, not the address (2026-12-21): the list opened from the form and the one "Show all
   // species of the search" opens are the same search with the parameters in another order. So: the parameters
   // without the view's own (SearchLinks.VIEW_PARAMS) and without empty ones, sorted.
-  var VIEW = ["output", "resultRank", "page", "sorted", "t", "x", "y", "ticked", "ciBack", "mode", "chosen", "one"];
   // Nor the parameters that only say how a view shows things (2026-12-22): the tool bar keeps imagesFrom between the
   // views, so the address coming back from Compare images after "This search only" carries imagesFrom=search.
-  var SHOWN = ["imagesFrom", "fourth", "imgView"];
-  var parts = [];
-  try {
-    new URLSearchParams(location.search).forEach(function (v, k) { if (v !== "" && VIEW.indexOf(k) < 0 && SHOWN.indexOf(k) < 0) parts.push(k + "=" + v); });
-  } catch (e) { parts = [location.search]; }
-  parts.sort();
-  var key = "tt_ticks:" + parts.join("&");
+  // The rule is the tool bar's (tbTicksKey, compareImagesLink.jsp: VIEW and SHOWN there).
+  var key = tbTicksKey(location.search);
+  function wholeKey(href) { var at = href.indexOf('?'); return tbTicksKey(at < 0 ? '' : href.slice(at)); }
   function boxes() { return document.querySelectorAll('#taxon_table input[name="chosen"]'); }
   function nameOf(cb) { var td = cb.closest("tr").querySelector("td.tt_name"); return td ? td.textContent.replace(/\s+/g, " ").trim() : ""; }
   function save() {
@@ -343,10 +341,19 @@ table.tt th.tt_place { color: #556b83; }
   });
   document.addEventListener("click", function (e) { if (e.target && e.target.name === "selectall") setTimeout(save, 0); });
   // Clear ticks: every row unticked, and that is what Back restores
+  // On the list of ticked names (a visitor, 22 Dec 2026: the boxes emptied, but the bar "Only the 3 ticked names"
+  // and the 3 rows stayed): Clear ticks ends with all species of the search and nothing ticked, so it clears the
+  // ticks kept for the whole search and goes where "Show all species of the search" goes.
   document.getElementById('tt_clear').addEventListener('click', function () {
     Array.prototype.forEach.call(boxes(), function (cb) { cb.checked = false; });
     var all = document.getElementById("tt_selectall"); if (all) all.checked = false;
     save();
+    var whole = TICKED_VIEW ? document.getElementById('back_to_all') : null;
+    if (whole) {
+      var href = whole.getAttribute('href');
+      try { sessionStorage.setItem(wholeKey(href), '[]'); sessionStorage.removeItem(key); } catch (e) {}
+      location.href = href;
+    }
   });
   // Only for a page that came back from the back/forward cache: pageshow also fires at the end of a normal load, and
   // restoring then cleared a tick made while the page was still loading (2026-12-21).

@@ -128,17 +128,17 @@ public final class CountInvariants {
      */
     static final int LIST_CAP = 300;
 
-    static final String RULES_PENDING = "this number's rule changed (2026-10-21, 2026-10-28, 2026-10-30, 2026-11-09); no nightly run has counted it that way yet";
+    static final String RULES_PENDING = "this number's rule changed (2026-10-21, 2026-10-28, 2026-10-30, 2026-11-09); no daily update has counted it that way yet";
     /** Upload groups' Genera (2026-10-30): counted by the rule before it until the nightly recount (set 3). */
-    static final String GENERA_RULE_PENDING = "counted by the rule before 2026-10-30 (every counted status); the next nightly run counts valid genera and morphogenera only";
+    static final String GENERA_RULE_PENDING = "counted by the rule before 2026-10-30 (every counted status); the next daily update counts valid genera and morphogenera only";
     /** The note of the report on the projects the check skips (Project.isSpeciesListOnly). */
     public static final String SPECIES_LIST_ONLY_NOTE = "Port of Entry (project " + org.calacademy.antweb.Project.PORT_OF_ENTRY + ") is not checked: it is a"
-        + " list of species intercepted at ports of entry, kept without specimen or image numbers (Brian Fisher, 2026-10-22), so no nightly"
-        + " step counts them.";
+        + " list of species intercepted at ports of entry, kept without specimen or image numbers (Brian Fisher, 2026-10-22), so no step"
+        + " of the daily update counts them.";
     /** A number whose rule changed on 2026-10-22 (docs/numbers.md Q7, Q8): it still equals the count by the old rule. */
-    static final String ANT_IMAGES_PENDING = "counted every image file, labels included, before 2026-10-27; the next nightly run counts images of the ant";
-    static final String SPECIES_RULE_PENDING = "counted by the rule before 2026-10-28 (the five counted statuses); the next nightly run counts valid names and morphospecies only";
-    static final String Q7_PENDING = "counted by the rule before 2026-10-22 (ants only, Q7); the next nightly run counts it by the new rule";
+    static final String ANT_IMAGES_PENDING = "counted every image file, labels included, before 2026-10-27; the next daily update counts images of the ant";
+    static final String SPECIES_RULE_PENDING = "counted by the rule before 2026-10-28 (the five counted statuses); the next daily update counts valid names and morphospecies only";
+    static final String Q7_PENDING = "counted by the rule before 2026-10-22 (ants only, Q7); the next daily update counts it by the new rule";
 
     public static boolean rulesCounted(List<String> lines) {
         if (lines.isEmpty()) return true;   // no compute.log (unreadable, emptied, rotated): not a reason to call differences pending
@@ -391,16 +391,16 @@ public final class CountInvariants {
         if (check.rule && !rulesCounted) return RULES_PENDING;
         if (key != null && isRegion(type, key) && !result.regionRuleCounted) return CountCheck.REGION_RULE_PENDING;
         if (check.list && key != null && listChanged.getOrDefault(type, new HashSet<>()).contains(key)) {
-            return "the list got a new row after the last nightly run";
+            return "the list got a new row after the last daily update";
         }
         // Brian Fisher, 2026-11-03 (audit of 2026-11-02): an upload or new images make a place's numbers pending only when
         // they touched that place (ChangedPlaces); numbers of the whole site (key null, type site) after any of them
         boolean place = key != null && result.changed != null && !"site".equals(type);
         if (check.upload && (place ? result.changed.specimens(type, key) : result.uploadSinceNightly)) {
-            return place ? ChangedPlaces.SPECIMENS_REASON : "specimens were uploaded after the last nightly run";
+            return place ? ChangedPlaces.SPECIMENS_REASON : "specimens were uploaded after the last daily update";
         }
         if (check.images && (place ? result.changed.images(type, key) : result.imagesSinceNightly)) {
-            return place ? ChangedPlaces.IMAGES_REASON : "images were added after the last nightly run";
+            return place ? ChangedPlaces.IMAGES_REASON : "images were added after the last daily update";
         }
         return null;
     }
@@ -724,7 +724,7 @@ public final class CountInvariants {
                                 String taxon = r.getString(2);
                                 String p = why(c, type, key);
                                 if (p == null && (r.getInt(r.getMetaData().getColumnCount()) == 1 || childAdded.contains(key + "\u0000" + taxon))) {
-                                    p = "a row was added to this list after the last nightly run";
+                                    p = "a row was added to this list after the last daily update";
                                 }
                                 compare(c, type, key, taxon + ": " + level[2] + " = its child rows", r.getLong(3), r.getLong(4), "=", p);
                                 for (int j = 0; j < sums.length; j++) {
@@ -779,7 +779,7 @@ public final class CountInvariants {
                         if (!inScope.containsKey(key)) continue;
                         String name = r.getString(2);
                         String p = why(c, type, key);
-                        if (p == null && changedNames.contains(name)) p = "specimens of this name uploaded or renamed after the last nightly run";
+                        if (p == null && changedNames.contains(name)) p = "specimens of this name uploaded or renamed after the last daily update";
                         compare(c, type, key, name + (syn ? ": specimens here <= Global (with its synonyms)" : ": specimens here <= Global"),
                             r.getLong(3), r.getLong(4), "<=", p);
                     }
@@ -809,9 +809,9 @@ public final class CountInvariants {
                     long recount = v(counted, name, 0);
                     java.sql.Timestamp created = r.getTimestamp(3);
                     String p = null;
-                    if (created != null && !created.before(result.countedUntil)) p = "list row added after the last nightly run";
-                    if (p == null && changedNames.contains(name)) p = "specimens of this name uploaded or renamed after the last nightly run";
-                    if (p == null && stored > recount && result.uploadSinceNightly) p = "an upload after the last nightly run may have removed specimens";
+                    if (created != null && !created.before(result.countedUntil)) p = "list row added after the last daily update";
+                    if (p == null && changedNames.contains(name)) p = "specimens of this name uploaded or renamed after the last daily update";
+                    if (p == null && stored > recount && result.uploadSinceNightly) p = "an upload after the last daily update may have removed specimens";
                     compare(c, "project", "allantwebants", name + ": Global specimens", stored, recount, "=", p);
                 }
             }

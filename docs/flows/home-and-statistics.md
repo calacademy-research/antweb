@@ -4,7 +4,7 @@ Read from the code on master at commit e81a8945 (2026-10-22). Paths are relative
 
 ## In plain words
 
-**The home page** (`/`, old address `index.do`) has: the header (search boxes, menus, version), a background image of a specimen with links to it and its species, the **Current Statistics** box (valid species and subspecies, specimen records, species and subspecies imaged, specimens imaged, total specimen images; "More" opens the statistics page), the mission text, **Recent Images** and **Recent Edits** ("More" opens the recent images search), a slideshow, the AntWeb Community links (specimen contributors, curators, museums, photographers, the team), Ant Course, and the World Ant Collections box (Basel, Berlin, Copenhagen, Geneva, Genoa, Oxford).
+**The home page** (`/`, old address `index.do`) has: the header (search boxes, menus, version), a background image of a specimen with links to it and its species, the **Current Statistics** box (valid species and subspecies, specimen records, species and subspecies imaged, specimens imaged, total specimen images; "More" opens the statistics page), the mission text (two sentences and a link to About AntWeb), **Recent Images** and **Recent Edits** ("More" opens the recent images search), a slideshow of the subfamilies, and under it one band of three columns (since 2026-12-23): **Contribute** (the button How to participate, to documentation.do), **Community** (specimen contributors, curators, photographers, staff) and **More** (World Ant Collections, Ant Course). The band has its own solid dark background at every width, is one column at 768 px and below, and touches the footer. Until 2026-12-23 the lower section was four blocks (AntWeb Community, "Meet the rest of the team!", Ant Course, World Ant Collections with its six museums) with 180 words and 18 links; Museums is in the menu and the footer, and the six collections (Basel, Berlin, Copenhagen, Geneva, Genoa, Oxford) are listed on worldants.do. All of this text is written in `web/index-body.jsp`; none of it is stored in the database.
 
 The home page itself does no database work. Its changing parts are files written by other code and pasted in by `FileUtil.getContent()`:
 
@@ -55,7 +55,9 @@ by `ensureHomeColumns`), recounted every morning by the count check (`inv:home`)
 
 | Test | What it pins |
 |---|---|
-| `tests/e2e/test_home_and_stats.py::test_home_page_sections` | title, the five statistics written into the page, the link to statsPage.do, Recent activity, Community, World Ant Collections |
+| `tests/e2e/test_home_and_stats.py::test_home_page_sections` | title, the five statistics written into the page, the link to statsPage.do, Recent activity, the band's three columns and their links |
+| `tests/unit/test_home_page_band.py` | the band's headings, words, links and styles; the mission's two sentences; no space above the footer on the home page |
+| `test_browser.py::test_home_page_band_at_1280px`, `_at_768px`, `_at_390px` | three equal columns side by side under 220 px tall; one column on a tablet and a phone, links 44 px tall; the band touches the footer |
 | `test_home_and_stats.py::test_old_home_address` | index.do |
 | `test_home_and_stats.py::test_statistics_page_sections`, `test_taxa_list_of_a_project` | the six sections of statsPage.do and its valid species number; taxaList.do |
 | `test_home_page_links.py` | every link on the home page |

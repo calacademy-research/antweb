@@ -123,15 +123,15 @@ def test_download_is_a_direct_link_of_this_search():
     action = read("src/org/calacademy/antweb/search/SearchAction.java")
     dl = action[action.index("private ActionForward doDownloadSpecimens("):]
     dl = dl[:dl.index("\n    }\n")]
-    assert "VisitorLimits.downloadCap(" in dl, "the specimen download lost its cap (5,000; administrators all)"
-    assert "DownloadLimits.capFor(" in read("src/org/calacademy/antweb/util/VisitorLimits.java")
+    assert "DownloadLogin.cap(" in dl, "the specimen download lost its cap (5,000; administrators all)"
+    assert "DownloadLimits.capFor(" in read("src/org/calacademy/antweb/util/DownloadLogin.java")
     assert "startFile(response" in dl and 'response.setHeader("Content-Disposition", "attachment;' in action
     assert "getSession" not in dl and "session." not in dl, "the download reads the session"
     assert "Specimen.getDataHeader()" in dl, "the file lost the columns of the old download"
-    # open to every visitor since 2026-12-22 (Brian Fisher, 21 Dec 2026: a login only where a tool is costly); visitors
-    # without a login a few at a time (tests/unit/test_login_only_where_costly.py)
+    # (open to every visitor for one day, 2026-12-22; tests/unit/test_downloads_need_login.py)
     gate = action[action.index("if (Output.DOWNLOAD.equals(output))"):][:900]
-    assert "Check.loginForFeature(request)" not in gate and "s_fullSearchLimiter.tryAcquire()" in gate
+    # 23 Dec 2026: the specimen records need a login again, with the log-in page of a download (util.DownloadLogin)
+    assert "Check.loginForFeature(request)" not in gate and "DownloadLogin.forSearch(request)" in gate
 
 
 def test_species_list_downloads_the_species_table():
@@ -246,7 +246,8 @@ def test_compare_images_chooser_and_change_species():
     assert "data.chooser.slice().sort(" in chooser and "a.name.toLowerCase()" in chooser, "the chooser is not sorted by name"
     assert "ci_filter" in chooser and "addEventListener('input'" in chooser, "no box to narrow the chooser"
     assert "ci_compare_chosen_bottom" in chooser, "the Compare button is only above a long list"
-    assert "ciBack=" in chooser and "pick=" in chooser, "the chooser cannot be reopened with the same species ticked"
+    # the chosen species are ticked names (ticked=1, 22 Dec 2026; before, the chooser's own mark ciBack)
+    assert "'&ticked=1' + before" in chooser and "pick=" in chooser, "the chooser cannot be reopened with the same species ticked"
     compare = src[src.index("  changeSpeciesLink(data.columns || []);"):]   # the link at the right end of the count line (22 Dec 2026)
     assert "ci_change_species" in src and "'#pick='" in src, "the comparison has no Change species link"
     assert "' specimens') + ' of ' +" in compare or "+ ' of ' + " in compare, "a column does not say how many specimens the caste filter leaves out"

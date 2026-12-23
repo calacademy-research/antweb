@@ -14,7 +14,8 @@ import java.util.Map;
  *   Specimens       463 specimens · 1–200 shown · 5 of these with images
  *   Species list    27 species (10 named, 16 morphospecies, 1 not identified) · 4,565 specimens · 13 with images · 10 with type specimens
  *   View images     13 species with images · 184 specimens with images      (one per species: ", one specimen each")
- *   Map             27 species: 4,565 specimens at 403 localities; 375 on the map, 28 without coordinates. One dot per locality.
+ *   Map             4 species: 2,078 specimens at 333 localities; 297 on the map, 36 without coordinates. One dot per locality, split where species share it.
+ *                   27 species: 4,565 specimens at 403 localities; 375 on the map, 28 without coordinates. One dot per locality: 27 species are too many to colour; ...
  *   Compare images  463 specimens · 21 workers with images
  *   Field guide     10 valid species of 27 names   Choose All names to see the others.   (All names: 27 species)
  * Pure functions: no database, no request. Written by web/search/*.jsp, dynamicMap-body.jsp and, for View images and
@@ -79,14 +80,15 @@ public final class ResultCounts {
     /**
      * Species list: "27 species (10 named, 16 morphospecies, 1 not identified) · 4,565 specimens · 13 with images ·
      * 10 with type specimens". The kinds are said when the species are not all named; a list by genus or subfamily
-     * has none ("5 genera · 1,204 specimens"). ticked: the notice above the tools says which names, so the count of
-     * species is left out: "463 specimens · 3 with images · 3 with type specimens". imaged, typed: rows (species)
+     * has none ("5 genera · 1,204 specimens"). A view of ticked names (ticked) has the same form: "3 species · 463
+     * specimens · 3 with images · 3 with type specimens". imaged, typed: rows (species)
      * with an imaged specimen, with a type specimen.
      */
     public static String speciesList(String rank, int taxa, int morpho, int indet, int specimens, int imaged, int typed, boolean ticked) {
         if (specimens <= 0 && taxa <= 0) return NO_SPECIMENS;
         List<String> parts = new ArrayList<>();
-        if (!ticked && taxa > 0) {
+        // (ticked: until 22 Dec 2026 a view of ticked names left the species out; a visitor missed them: one form)
+        if (taxa > 0) {
             String head = n(taxa) + " " + rankNoun(rank, taxa);
             boolean species = !"genus".equals(rank) && !"subfamily".equals(rank);
             if (species && (morpho > 0 || indet > 0)) {
@@ -113,7 +115,7 @@ public final class ResultCounts {
         for (int i = 0; i < size; i++) {
             if (species && TaxonTable.isIndet(taxa.get(i))) indet++;
             else if (species && TaxonTable.isMorpho(taxa.get(i))) morpho++;
-            if (rows != null && i < rows.size() && rows.get(i).imaged > 0) imaged++;
+            if (rows != null && i < rows.size() && TaxonTable.imagedSpecies(rank, taxa.get(i), rows.get(i))) imaged++;
             if (rows != null && i < rows.size() && rows.get(i).types > 0) typed++;
         }
         return speciesList(rank, size, morpho, indet, specimens, imaged, typed, ticked);
@@ -172,6 +174,12 @@ public final class ResultCounts {
      * searchSpecimens: the specimens of the search (for "None of these N specimens has images."; below 0: not known).
      */
     public static String viewImages(int species, int specimens, boolean onePerSpecies, int first, int last, int searchSpecimens) {
+        return viewImages(species, specimens, onePerSpecies, first, last, searchSpecimens, false);
+    }
+
+    /** fromAll: all specimens read from all of AntWeb's specimens of the search's species (22 Dec 2026), so their
+     *  number is not a part of the search's: "1 species with images · 9 specimens with images, from all of AntWeb". */
+    public static String viewImages(int species, int specimens, boolean onePerSpecies, int first, int last, int searchSpecimens, boolean fromAll) {
         int rows = onePerSpecies ? species : specimens;
         if (rows <= 0) return searchSpecimens < 0 ? "No specimen of this search has images." : noImages(searchSpecimens);
         List<String> parts = new ArrayList<>();
@@ -179,9 +187,43 @@ public final class ResultCounts {
             parts.add(n(species) + " species with images, one specimen each");
         } else {
             if (species > 0) parts.add(n(species) + " species with images");
-            parts.add(count(specimens, "specimen with images", "specimens with images"));
+            parts.add(count(specimens, "specimen with images", "specimens with images") + (fromAll ? ", from all of AntWeb" : ""));
         }
         parts.add(shown(rows, first, last));
+        return join(parts);
+    }
+
+    /**
+     * A pasted list of specimen codes with Show = One per species (Brian Fisher, 23 Dec 2026): the part of its count
+     * line that counts the rows, in the form of View images, "5 species with images, one specimen each"; specimens
+     * not identified to species each keep their row and are counted apart: "· 2 specimens not identified to species".
+     * The page's script puts the codes before it and the order after it: "6 codes pasted. 5 species with images, one
+     * specimen each. In the order of your list."
+     */
+    public static String listOne(int species, int unnamed) {
+        List<String> parts = new ArrayList<>();
+        parts.add(n(species) + " species with images, one specimen each");
+        if (unnamed > 0) parts.add(count(unnamed, "specimen not identified to species", "specimens not identified to species"));
+        return join(parts);
+    }
+
+    /**
+     * View images of all specimens of a search with a place that has no imaged specimen (a tester, 22 Dec 2026: the
+     * page was a dead end): the images of its species from all of AntWeb are shown instead, and the line says why:
+     * "None of these 2 specimens has images; showing images of the same species from all of AntWeb. 1 species with
+     * images · 9 specimens with images". line: the count line of what is shown.
+     */
+    public static String viewImagesInstead(int searchSpecimens, String line) {
+        String none = noImages(searchSpecimens);
+        return none.substring(0, none.length() - 1) + "; showing images of the same species from all of AntWeb." + (line == null || line.isEmpty() ? "" : " " + line);
+    }
+
+    /** All of AntWeb chosen on View images of all specimens for a search of more species than it is offered for
+     *  (cap): the search's own specimens are shown, and the line says so. */
+    public static String fromCapped(String line, int cap) {
+        List<String> parts = new ArrayList<>();
+        parts.add(line);
+        parts.add("All of AntWeb is not offered for more than " + n(cap) + " species: these are this search's own specimens");
         return join(parts);
     }
 
@@ -209,6 +251,30 @@ public final class ResultCounts {
         return join(parts);
     }
 
+    /**
+     * Compare images with Show = One per species (a visitor, 22 Dec 2026: the line stayed "8 queens with images" with
+     * 3 shown): "463 specimens · 3 species with images, one queen each", the form of View images' "13 species with
+     * images, one specimen each"; under caste All one specimen of each caste is shown: "... one specimen of each
+     * caste". species: the species with an image of the view and caste chosen.
+     */
+    public static String compareImagesOne(int searchSpecimens, String caste, int species, boolean fromAll) {
+        boolean all = "all".equals(caste) || caste == null;
+        if (species <= 0) return compareImages(searchSpecimens, caste, 0, fromAll);
+        List<String> parts = new ArrayList<>();
+        if (searchSpecimens > 0) parts.add(count(searchSpecimens, "specimen", "specimens"));
+        parts.add(n(species) + " species with images, one " + (all ? "specimen of each caste" : casteNoun(caste, 1) + " each") + (fromAll ? ", from all of AntWeb" : ""));
+        return join(parts);
+    }
+
+    /** The lines of One per species for each choice of View and Caste, keyed as compareImagesLines. */
+    public static Map<String, String> compareImagesLinesOne(int searchSpecimens, boolean fromAll, java.util.function.ToIntBiFunction<String, String> species) {
+        Map<String, String> lines = new LinkedHashMap<>();
+        for (String view : COMPARE_VIEWS)
+            for (String caste : COMPARE_CASTES)
+                lines.put(view + "|" + caste, compareImagesOne(searchSpecimens, caste, species.applyAsInt(view, caste), fromAll));
+        return lines;
+    }
+
     /** The views and castes of Compare images' switches, in their order. */
     static final String[] COMPARE_VIEWS = {"h", "p", "d", "all"};
     static final String[] COMPARE_CASTES = {"worker", "major", "queen", "male", "all"};
@@ -223,6 +289,23 @@ public final class ResultCounts {
             for (String caste : COMPARE_CASTES)
                 lines.put(view + "|" + caste, compareImages(searchSpecimens, caste, imaged.applyAsInt(view, caste), fromAll));
         return lines;
+    }
+
+    /** The hint of the chooser's button to View images: what that view is, and what the chooser is for. */
+    public static final String VIEW_ALL_IN_ROWS_TITLE = "One row per specimen, with Zoom; to compare species side by side in columns tick up to "
+        + CompareImages.MAX_SPECIES + ".";
+
+    /** The same as a line under the chooser's buttons (23 Dec 2026: a touch screen shows no tooltip). */
+    public static final String VIEW_ALL_IN_ROWS_HINT = "One row per specimen, with Zoom. To compare species side by side in columns, tick up to "
+        + CompareImages.MAX_SPECIES + ".";
+
+    /**
+     * The chooser's button to View images with all specimens (a tester, 22 Dec 2026: "View all images (29
+     * specimens)" did not say that it leaves Compare images): "View all images in rows (29 specimens)". specimens:
+     * what View images then counts as specimens with images; below 0: not known, no number.
+     */
+    public static String viewAllInRows(int specimens) {
+        return "View all images in rows" + (specimens < 0 ? "" : " (" + count(specimens, "specimen", "specimens") + ")");
     }
 
     /** Compare images over its limit of species, where the species are chosen first: "4,565 specimens · 27 species with images". */
@@ -272,7 +355,7 @@ public final class ResultCounts {
     }
 
     /**
-     * Map: "3 names: 463 specimens at 106 localities. One dot per species at each locality." for a map of specimens;
+     * Map: "3 names: 463 specimens at 106 localities. One dot per locality, split where species share it." for a map of specimens;
      * for a map of localities (over 1,000 specimens, byLocality) the specimens and the localities are said once and
      * the line says why: "27 species: 4,565 specimens at 403 localities; 375 on the map, 28 without coordinates. One
      * dot per locality." (it was a second, yellow line: "4,565 specimens are more than 1,000, so the map shows one
@@ -281,6 +364,15 @@ public final class ResultCounts {
      * dots there would be without the map's cap.
      */
     public static String map(int names, boolean ticked, int specimens, int localities, int points, int totalPoints, boolean byLocality) {
+        return map(names, ticked, specimens, localities, points, totalPoints, byLocality, null);
+    }
+
+    /**
+     * why: on a map of localities, why it is not one of species in their colours (mapWhy; null: no reason to give,
+     * the line ends "One dot per locality."): "... One dot per locality: 27 species are too many to colour; tick up
+     * to 10 on the species list to see each in its own colour."
+     */
+    public static String map(int names, boolean ticked, int specimens, int localities, int points, int totalPoints, boolean byLocality, String why) {
         if (specimens <= 0) return NO_SPECIMENS;
         if (points <= 0) return noCoordinates(specimens);
         String lead = mapLead(names, ticked);
@@ -294,7 +386,42 @@ public final class ResultCounts {
             int without = Math.max(0, localities - points);
             line += n(points) + " on the map" + (without > 0 ? ", " + n(without) + " without coordinates" : "") + ".";
         }
-        return line + " One dot per locality.";
+        return line + " One dot per locality" + (why == null || why.trim().isEmpty() ? "." : ": " + why.trim());
+    }
+
+    /** What the dots of a map of specimens are (the one place of the words: Map.DOT_PER_LOCALITY). */
+    static final String DOT_PER_SPECIES = org.calacademy.antweb.Map.DOT_PER_LOCALITY;
+
+    /**
+     * A map of more than 1,000 specimens that colours its species (MapMode.Mode.COLOURED; Brian Fisher, 22 Dec 2026):
+     * it reads like the small map's line with the localities of a big one: "4 names: 2,078 specimens at 333
+     * localities; 297 on the map, 36 without coordinates. One dot per locality, split where species share it." localities: the
+     * localities of the specimens; onMap: those with coordinates (none: "None of these N specimens has coordinates.").
+     */
+    public static String mapColoured(int names, boolean ticked, int specimens, int localities, int onMap) {
+        if (specimens <= 0) return NO_SPECIMENS;
+        if (onMap <= 0) return noCoordinates(specimens);
+        int without = Math.max(0, localities - onMap);
+        return mapLead(names, ticked) + count(specimens, "specimen", "specimens") + " at " + count(Math.max(localities, onMap), "locality", "localities")
+            + "; " + n(onMap) + " on the map" + (without > 0 ? ", " + n(without) + " without coordinates" : "") + ". " + DOT_PER_SPECIES;
+    }
+
+    /**
+     * Why a map of more than 1,000 specimens is one red dot per locality and not its species in their colours, and
+     * what to do: "27 species are too many to colour; tick up to 10 on the species list to see each in its own
+     * colour." (more names than the legend has colours, MapMode.MAX_COLOURED_SPECIES; "27 names" of ticked names);
+     * "8 species at their localities would be 6,214 dots, more than the 5,000 the map colours; narrow the search, or
+     * tick fewer on the species list, to see each in its own colour." (MapMode.MAX_COLOURED_DOTS). No reason to give
+     * (one species, nothing with coordinates, a coloured map): null.
+     */
+    public static String mapWhy(MapMode.Mode mode, int names, boolean ticked, int dots) {
+        String noun = !ticked ? "species" : names == 1 ? "name" : "names";
+        if (mode == MapMode.Mode.TOO_MANY_SPECIES)
+            return n(names) + " " + noun + " are too many to colour; tick up to " + n(MapMode.MAX_COLOURED_SPECIES) + " on the species list to see each in its own colour.";
+        if (mode == MapMode.Mode.TOO_MANY_DOTS)
+            return n(names) + " " + noun + " at their localities would be " + n(dots) + " dots, more than the " + n(MapMode.MAX_COLOURED_DOTS)
+                + " the map colours; narrow the search, or tick fewer on the species list, to see each in its own colour.";
+        return null;
     }
 
     // --------------------------------------------------------------------------- the notice of a view of ticked names
@@ -355,5 +482,27 @@ public final class ResultCounts {
         for (String name : noticeNames(names))
             html.add(org.calacademy.antweb.util.SciName.html("species", org.calacademy.antweb.util.Html.esc(name)));
         return noticeLead(size) + String.join(", ", html) + noticeMore(size) + ".";
+    }
+
+    // ------------------------------------------------------------------------------------ red-flagged specimens
+
+    /** The word that marks a red-flagged specimen where a search shows it: the rows of the Specimens view, View
+     *  images, Compare images, the map's popups and the RedFlagged column of the download. */
+    public static final String RED_FLAGGED = "Red-flagged";
+
+    /**
+     * The line of a search that left red-flagged specimens out (Brian Fisher, 23 Dec 2026: "When some are left out,
+     * say so in one line with a link, for example '12 red-flagged specimens not shown: show them.'"): the words
+     * before the link, "12 red-flagged specimens not shown:"; null when none was left out (no line). The link's
+     * words: redFlaggedShowLink. Written once for every view by search/resultTop.jsp.
+     */
+    public static String redFlaggedNotShown(int n) {
+        if (n <= 0) return null;
+        return org.calacademy.antweb.Formatter.commaFormat(n) + (n == 1 ? " red-flagged specimen" : " red-flagged specimens") + " not shown:";
+    }
+
+    /** The words of the line's link: "show them", or "show it" for one specimen. */
+    public static String redFlaggedShowLink(int n) {
+        return n == 1 ? "show it" : "show them";
     }
 }

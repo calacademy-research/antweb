@@ -99,6 +99,11 @@
     font-size: 22px;
     margin: 4px 0 8px;
 }
+/* as wide as its word, so the Feedback button, floated right before the list, is at the right end of the heading's
+   row and not inside the heading's box (search/smartResults-body.jsp) */
+.aw-smart-results h1 {
+    width: fit-content;
+}
 .aw-smart-results p,
 .aw-not-found p {
     font-size: 14px;

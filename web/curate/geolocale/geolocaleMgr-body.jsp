@@ -54,7 +54,7 @@ its settings (Edit Geolocale). <b>Valid</b>: an accepted name, with its own page
 an invalid name, the valid place that specimen data with this name are moved to at upload.
 <b>C</b> and <b>BB</b>: a map centre and a bounding box are set. The green arrow saves that row's
 Valid, Live and Valid Name at once (administrators only; curators can look). The change is live
-immediately; the counts follow in the nightly run.
+immediately; the counts follow in the daily update.
 </div>
 <% String mgrMessage = (String) request.getAttribute("message");
    if (mgrMessage != null) { %><p style="margin-left:16px"><font color=green><%= mgrMessage %></font></p><% } %>

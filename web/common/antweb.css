@@ -108,6 +108,10 @@ body > .container {   /* margin:auto would also share out the free height */
     margin-top:auto;
     padding-top:32px;
 }
+/* The space above the footer is see-through: under the home page's dark band it was a white band (2026-12-23). */
+#site_footer.home {
+    padding-top:0;
+}
 #site_footer .site_footer_inner {
     background-color:#000;
     color:#b9b9b9;
@@ -1454,9 +1458,7 @@ input[type="checkbox"] {
    background photo. */
 #stats,
 #mission,
-#recent_activity,
-#contributors,
-#get_involved {
+#recent_activity {
     box-sizing:border-box;
     padding:10px 14px;
     background-color:rgba(0,0,0,0.55);
@@ -1476,7 +1478,7 @@ input[type="checkbox"] {
     background-color:transparent;
     padding:0;
 }
-/* World Ant Collections: a button-style link and the six museum pages. */
+/* A button-style link (How to participate, in the band under the subfamily strip). */
 #home_lower a.home_button,
 #home_lower a.home_button:visited {
     display:inline-block;
@@ -1496,14 +1498,6 @@ input[type="checkbox"] {
     background-color:rgba(255,255,255,0.15);
     text-decoration:none;
 }
-.home_museums {
-    margin:6px 0 8px;
-    padding-left:0;          /* same left edge, type size and line spacing as the paragraph above it */
-    list-style:none;
-    font-size:inherit;
-    line-height:inherit;
-}
-
 #home_upper {
     padding:12px;
     background:transparent;
@@ -1515,19 +1509,38 @@ input[type="checkbox"] {
     background:transparent;
 }
 
-.lower_home_gradient {
-    background: url(data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiA/Pgo8c3ZnIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgdmlld0JveD0iMCAwIDEgMSIgcHJlc2VydmVBc3BlY3RSYXRpbz0ibm9uZSI+CiAgPGxpbmVhckdyYWRpZW50IGlkPSJncmFkLXVjZ2ctZ2VuZXJhdGVkIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgeDE9IjAlIiB5MT0iMCUiIHgyPSIwJSIgeTI9IjEwMCUiPgogICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzAwMDAwMCIgc3RvcC1vcGFjaXR5PSIwLjY1Ii8+CiAgICA8c3RvcCBvZmZzZXQ9Ijk2JSIgc3RvcC1jb2xvcj0iIzAwMDAwMCIgc3RvcC1vcGFjaXR5PSIwLjY1Ii8+CiAgICA8c3RvcCBvZmZzZXQ9Ijk5JSIgc3RvcC1jb2xvcj0iIzAwMDAwMCIgc3RvcC1vcGFjaXR5PSIwLjY1Ii8+CiAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiMwMDAwMDAiIHN0b3Atb3BhY2l0eT0iMCIvPgogIDwvbGluZWFyR3JhZGllbnQ+CiAgPHJlY3QgeD0iMCIgeT0iMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0idXJsKCNncmFkLXVjZ2ctZ2VuZXJhdGVkKSIgLz4KPC9zdmc+);
-    background: -moz-linear-gradient(top, rgba(0,0,0,0.50) 100%, rgba(0,0,0,0.50) 100%, rgba(0,0,0,0.50) 100%, rgba(0,0,0,0) 100%); /* FF3.6+ */
-    background: -webkit-gradient(linear, left top, left bottom, color-stop(0%,rgba(0,0,0,0.50)), color-stop(96%,rgba(0,0,0,0.50)), color-stop(100%,rgba(0,0,0,0.50)), color-stop(100%,rgba(0,0,0,0))); /* Chrome,Safari4+ */
-    background: -webkit-linear-gradient(top, rgba(0,0,0,0.50) 0%,rgba(0,0,0,0.50) 96%,rgba(0,0,0,0.50) 100%,rgba(0,0,0,0) 100%); /* Chrome10+,Safari5.1+ */
-    background: -o-linear-gradient(top, rgba(0,0,0,0.50) 0%,rgba(0,0,0,0.50) 96%,rgba(0,0,0,0.50) 100%,rgba(0,0,0,0) 100%); /* Opera 11.10+ */
-    background: -ms-linear-gradient(top, rgba(0,0,0,0.35) 0%,rgba(0,0,0,0.35) 96%,rgba(0,0,0,0.35) 100%,rgba(0,0,0,0) 100%); /* IE10+ */
-    background: linear-gradient(to bottom, rgba(0,0,0,0.35) 0%,rgba(0,0,0,0.35) 96%,rgba(0,0,0,0.35) 100%,rgba(0,0,0,0) 100%); /* W3C */
-    filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#00000000', endColorstr='#00000000',GradientType=0 ); /* IE6-8 */
-    position:relative; 
-    z-index:4; 
+/* One band under the subfamily strip (index-body.jsp, 2026-12-23): Contribute, Community, More. Its own solid
+   background at every width (the dark of AntWeb's headings), not the photograph: the old boxes were see-through, so
+   they were invisible on the black below the 1000 px photo and grey over it on a phone. Three equal columns; one
+   column at 768 px and below (responsive.css). 16 px regular text, a 16 px bold heading. */
+#home_band {
+    display:grid;
+    grid-template-columns:repeat(3, minmax(0, 1fr));
+    column-gap:32px;
+    box-sizing:border-box;
+    padding:16px 26px 14px;
+    background-color:#253035;
+    color:#fff;
+    font-size:16px;
+    font-weight:normal;
+    line-height:1.4;
 }
-
+#home_band h2 {
+    margin:0 0 4px;
+    color:#fff;
+    font-size:16px;
+    font-weight:bold;
+    line-height:1.4;
+}
+#home_band p {
+    margin:0 0 8px;
+}
+#home_band p:last-child {
+    margin-bottom:0;
+}
+#home_band .home_band_sep {
+    padding:0 2px;
+}
 #stats {
     float:left;
     margin-top:48px;
@@ -1555,9 +1568,9 @@ input[type="checkbox"] {
     float:left;
     margin-top:12px;
     width:484px;
-    font-size:18px;
-    font-weight:bold;
-    line-height:1.2;
+    font-size:16px;      /* regular 16 px like the band below (2026-12-23; was 18 px bold) */
+    font-weight:normal;
+    line-height:1.4;
 }
 
 #recent_activity {
@@ -1647,16 +1660,6 @@ input[type="checkbox"] {
     right:0;
 }
 
-#contributor_container {
-    position:relative;
-    padding:20px;
-}
-
-#contributors {
-    float:left;
-    width:48%;
-}
-
 .curator_container {
     border-right:1px dotted #fff;
 }
@@ -1693,50 +1696,6 @@ input[type="checkbox"] {
 .curator.corrie {
     background: url("../image/corrie_moreau_sm.jpg") no-repeat scroll 0 0 transparent;
     margin-bottom:10px;
-}
-
-#get_involved {
-    float:right;
-    width:48%;
-}
-
-#promo_container {
-    position:relative;
-    padding:20px;
-}
-
-.promo {
-    float:left;
-    width:277px;
-}
-
-.promo.middle {
-    margin-left:60px;
-    margin-right:60px;
-}
-
-/* Three promos (2026-10-20): Ant Course left, World Ant Collections text in the middle, its
-   button and the six museum links on the right, so the black area is filled. */
-.promo.right {
-    float:right;
-}
-/* The three sit in one row and start at the same height at any window width or zoom (2026-12-08: as floats of a
-   fixed width the third dropped below the second when the row was a few pixels short). Phones: responsive.css. */
-#promo_container {
-    display:flex;
-    align-items:flex-start;
-    gap:40px;
-}
-#promo_container > .promo,
-#promo_container > .promo.middle,
-#promo_container > .promo.right {
-    float:none;
-    flex:1 1 0;
-    width:auto;
-    margin:0;
-}
-#promo_container > .clear {
-    display:none;
 }
 
 
@@ -2287,6 +2246,8 @@ padding:0;
     width:223px;
     float:left;
 }
+/* the two numbers of a name's tile, each with what it counts: one line, never wrapped under the tile (2026-12-22) */
+.tile_counts { display:block; font-size:11px; font-weight:normal; line-height:20px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .data_left a {
     color:#fff; 
 }

@@ -143,7 +143,8 @@ def test_search_list_needs_login():
     r = new_session().get(BASE_URL + "/getSearchList.do", timeout=TIMEOUT)
     assert r.status_code < 500, r.status_code
     assert "search.txt" not in r.text
-    assert "Please log in to download search results." in r.text, r.text[:300]
+    # the log-in page with the sentence of every specimen download (23 Dec 2026; it was a one-line message)
+    assert "Please log in to download specimen records." in r.text and 'name="userName"' in r.text, r.text[:300]
 
 
 @staging_only

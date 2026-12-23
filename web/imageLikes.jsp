@@ -1,9 +1,8 @@
-<%-- Tiles wrapper of imageLikes-body.jsp, the curators' favourite images (title "AntWeb Curator's Favorite
-     Images"): forward likes of /list.do?action=likes (ListAction; also /favs.do). --%>
+<%-- Tiles wrapper of imageLikes-body.jsp, the curators' favourite images (title "Favorite images"): forward likes of /list.do?action=likes (ListAction; also /favs.do). --%>
 <%@include file="common/antweb-defs.jsp" %>
 
 <%
-  String titleString =  "AntWeb Curator's Favorite Images";
+  String titleString =  "Favorite images - AntWeb";
 %>  
   
 <tiles:insert beanName="antweb.default" beanScope="request" flush="true">

@@ -96,6 +96,7 @@ is called which displays a short stacktrace.  Remove session variables.  Mark, F
 <%-- The tabs of the specimen's other views (SpecimenShow.tabs). Map whenever the specimen has coordinates
      (2026-12-21: this page loads the specimen without its map, so the Map tab was missing here). --%>
         <%= org.calacademy.antweb.util.SpecimenShow.tabs(AntwebProps.getDomainApp(), theImage.getCode(), "", theImageTaxon.hasMap() || org.calacademy.antweb.util.SpecimenShow.hasPoint(theImageTaxon.getDecimalLatitude(), theImageTaxon.getDecimalLongitude())) %>
+        <%@ include file="/common/pageFeedback.jsp" %>
         <div id="antcat_view"></div>
         <div class="clear"></div>
 

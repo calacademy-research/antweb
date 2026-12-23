@@ -49,7 +49,8 @@ def test_the_switch_is_shown_only_when_the_page_says_where_images_come_from():
 def test_the_choice_is_kept_in_the_address_default_all():
     page = read(*PAGE)
     fn = page[page.index("function fromSwitch()"):page.index("function fromSwitch()") + 2500]
-    assert "imagesFrom=search" in fn
+    # (View images of all specimens, where This search is the default, writes either choice: imagesFromExplicit)
+    assert "if (mine === 'search' || data.imagesFromExplicit) q += (q ? '&' : '?') + 'imagesFrom=' + mine;" in fn
     # All AntWeb is the default: its address names no imagesFrom
     assert re.search(r"replace\(/\(\[\?&\]\)\(imagesFrom\|page\)=\[\^&\]\*/g", fn), "the old choice and the page are taken out of the address"
     assert "location.hash" in fn, "the view, caste and size after # are kept"
@@ -81,7 +82,8 @@ def test_the_chooser_does_not_count_all_antweb_as_the_search():
     page = read(*PAGE)
     chooser = page[page.index("function chooserPage()"):page.index("if (data.bySpecimen && data.truncated)")]
     assert "data.imagesFrom === 'all'" in chooser
-    assert "'View all images of this search'" in chooser
+    # the button to View images names no number of its own count (ResultCounts.viewAllInRows, from the page's data)
+    assert "data.viewAllLabel || 'View all images in rows'" in chooser
 
 
 def test_images_are_widened_by_one_more_query_and_maps_are_not():
@@ -91,6 +93,8 @@ def test_images_are_widened_by_one_more_query_and_maps_are_not():
     assert "CompareImages.widenNames(" in images and "compare.setInSearch(" in images
     # View images without One per species stays the specimens of the search
     assert "boolean widen = " in images and "(!view || one)" in images
+    # (unless All of AntWeb is chosen there, imagesFrom=all, or the search has no imaged specimen: ViewImagesFromAllTest)
+    assert "boolean widenAll = false;" in images and "if (widenAll) {" in images
     # the maps of View images read the page's own specimens and species, as before
     assert "points(stmt, compare, pagedFrom(pageWhere), pageWhere);" in images
 

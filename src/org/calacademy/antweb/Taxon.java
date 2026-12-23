@@ -1487,6 +1487,24 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
       return false;
     }
 
+    /**
+     * The children that are imaged: with at least one image of the ant, any image that is not a label (head,
+     * profile, dorsal, ventral, field, any other view: ImageCounts), a red-flagged specimen left out (2026-11-09).
+     * The header of images.do ("N ... imaged (out of M ...)") and browse.do's "(M imaged)" (Brian Fisher, 23 Dec
+     * 2026: they counted head, profile and dorsal only, getUniqueChildImagesCount("p", "h", "d")).
+     */
+    public int getImagedChildrenCount() {
+        if (getChildren() == null) return 0;
+        int n = 0;
+        for (Taxon child : new ArrayList<>(getChildren())) {   // a copy: the list may change under a reader
+            if (child == null || (child instanceof Specimen && ((Specimen) child).isRedFlagged())) continue;
+            // (or, as before, a head, profile or dorsal image under any of the keys hasImage knows: never fewer than before)
+            if ((child.getImages() != null && ImageCounts.of(child.getImages())[0] > 0)
+                || child.hasImage("p") || child.hasImage("h") || child.hasImage("d")) ++n;
+        }
+        return n;
+    }
+
     public int getUniqueChildImagesCount(String shot, String shot2, String shot3) {
         int theCount = 0;
 
@@ -3073,6 +3091,29 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
       return new String[] {valueCount.substring(0, i), valueCount.substring(i + 1)};
     }
 
+    /** "14" as a number with separators ("1,234"); -1 when it is not a count. */
+    private static int summaryCount(String count) {
+      try {
+        return count == null ? -1 : Integer.parseInt(count.trim());
+      } catch (NumberFormatException e) {
+        return -1;
+      }
+    }
+
+    /** Before a habitat: "found once in ", "found 12 times in " (was "1 times found in ", 2026-12-22). */
+    public static String foundTimes(String count) {
+      int n = summaryCount(count);
+      if (n < 0) return "found in ";
+      return n == 1 ? "found once in " : "found " + String.format(Locale.US, "%,d", n) + " times in ";
+    }
+
+    /** Before a microhabitat or a method: "1 time ", "14 times " (was "1 times "). */
+    public static String times(String count) {
+      int n = summaryCount(count);
+      if (n < 0) return "";
+      return String.format(Locale.US, "%,d", n) + (n == 1 ? " time " : " times ");
+    }
+
     public String getSpecimenDataSummary(int maxCount) {
       String summary = "";
       if (getHabitats() != null && getHabitats().size() > 0) { 
@@ -3090,7 +3131,7 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
           String habitatDesc = habitatCountArray[0];
           habitatDesc = habitatDesc.trim();
           String count = habitatCountArray[1];
-          habitatString.append(comma + count + " times found in " + Html.esc(habitatDesc));
+          habitatString.append(comma + foundTimes(count) + Html.esc(habitatDesc));
           if (habitatI >= maxCount) break;
         }
         if (getHabitats().size() > maxCount) { 
@@ -3112,7 +3153,7 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
           String desc = countStrArray[0];
           desc = desc.trim();
           String count2 = countStrArray[1];
-          microhabitatString.append(comma + count2 + " times " + Html.esc(desc));
+          microhabitatString.append(comma + times(count2) + Html.esc(desc));
           if (i >= maxCount) break;   // maxCount entries, as habitats (2026-10-21: one more)
         }
         if (getMicrohabitats().size() > maxCount) { 
@@ -3134,7 +3175,7 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
           String methodDesc = methodCountArray[0];
           methodDesc = methodDesc.trim();
           String count = methodCountArray[1];
-          methodString.append(comma + count + " times " + Html.esc(methodDesc));
+          methodString.append(comma + times(count) + Html.esc(methodDesc));
           if (i >= maxCount) break;   // maxCount entries, as habitats (2026-10-21: one more)
         }
         if (getMethods().size() > maxCount) { 
@@ -3155,7 +3196,8 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
       
       //if (AntwebProps.isDevMode()) {
         //s_log.warn("getSpecimenDataSummary() types:" + getTypes());
-      if (getTypes() != null && !"null".equals(getTypes())) {
+      // an entry without type specimens has no line (it showed an empty "Type specimens:", 2026-12-22)
+      if (getTypes() != null && !getTypes().trim().isEmpty() && !"null".equals(getTypes().trim())) {
         summary += "<p><b>Type specimens: </b>" + getTypes();
       }
       
@@ -3538,4 +3580,4 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
 
   
   
-  
+  

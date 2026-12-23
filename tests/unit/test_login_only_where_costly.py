@@ -3,8 +3,9 @@ may be given an override on limits").
 
 Open to visitors since 2026-12-22, with the first 200 taxa and a line that says so (util.VisitorLimits, one place;
 logged-in users get them all): the field guide of a taxon and of a place (fieldGuide.do), the Overview of all species
-and the Maps by species of a taxon (getComparison.do, mapComparison.do). The download of a search is open at the cap
-every user has (DownloadLimits, 5,000 specimens; administrators none). Still for logged-in users: the old follow-up
+and the Maps by species of a taxon (getComparison.do, mapComparison.do). The download of a search was opened with
+them and needs a login again since 23 Dec 2026 (Brian Fisher: "My 'only if it is costly' of 21 Dec was about server
+load, not about giving away data"; tests/unit/test_downloads_need_login.py). Still for logged-in users: the old follow-up
 pages of ticked rows (compareResults.do, mapResults.do, fieldGuideResults.do and the two prepare actions), which no
 page links to any more. Reads the sources; the Java rules are in VisitorLimitsTest.
 
@@ -67,22 +68,23 @@ def test_the_line_is_one_include_with_a_link_to_log_in():
 def test_the_cap_is_in_one_place():
     limits = read(SRC + "util/VisitorLimits.java")
     assert "MAX_TAXA = 200" in limits
-    assert "DownloadLimits.capFor(" in limits, "the download's cap is defined twice"
+    assert "downloadCap" not in code_only(limits) and "5000" not in limits, "the download's cap is defined twice"
+    assert "MAX_RECORDS = 5000" in read(SRC + "util/DownloadLimits.java")
     for rel in ("BrowseAction.java", "search/FieldGuideAction.java"):
         assert not re.search(r"\b200\b", code_only(read(SRC + rel))), rel + " has a cap of its own"
 
 
-def test_the_download_of_a_search_is_open_at_its_cap():
+def test_the_download_of_a_search_needs_a_login_again():
+    """Opened to visitors on 2026-12-22, closed again on 23 Dec 2026 (Brian Fisher: "Downloads need a login again").
+    Its own log-in page (util.DownloadLogin), not the one of the old follow-up pages."""
     action = code_only(read(SRC + "search/SearchAction.java"))
     block = action[action.index("if (Output.DOWNLOAD.equals(output)) {"):][:700]
-    assert "loginForFeature" not in block, "the download of a search still asks for a login"
+    assert "DownloadLogin.forSearch(request)" in block, "the download of a search is open to visitors"
     assert "loginForFeature" not in action
-    assert "VisitorLimits.downloadCap(" in action, "the download's cap is not the one of this visitor"
-    # visitors: a few at a time, as the other searches that are not paged
-    assert "s_fullSearchLimiter.tryAcquire()" in block, "a visitor's download is not limited to a few at a time"
+    assert "DownloadLogin.cap(" in action, "the download's cap is not the one of this login"
     link = read("web/search/compareImagesLink.jsp")
-    assert "You need to be logged in" not in link, "the Download titles still ask for a login"
-    assert "VisitorLimits.downloadCap(" in link, "the titles do not give the cap of this visitor"
+    assert "DownloadLogin.cap(" in link, "the titles do not give the cap of this login"
+    assert "DownloadLogin.SEARCH_TITLE" in link, "the Download does not tell a visitor that a login is needed"
 
 
 def test_the_old_follow_up_pages_keep_their_login_and_nothing_links_to_them():
@@ -115,7 +117,7 @@ def test_the_live_tests_open_the_tools_as_a_visitor():
     e2e = read("tests/e2e/test_login_needed.py")
     for name in ("test_a_visitor_opens_a_taxon_field_guide", "test_a_visitor_opens_a_place_field_guide",
                  "test_a_visitor_opens_the_overview_of_all_species", "test_a_visitor_opens_the_maps_by_species",
-                 "test_a_visitor_downloads_a_search"):
+                 "test_a_visitor_gets_no_download_of_a_search"):
         assert "def " + name + "(" in e2e, name
     urls = e2e[e2e.index("FEATURE_URLS = ["):e2e.index("]", e2e.index("FEATURE_URLS = ["))]
     for opened in ("fieldGuide.do", "fieldguide.do", "getComparison.do", "mapComparison.do", "mapcomparison.do"):

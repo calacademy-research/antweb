@@ -24,8 +24,9 @@ import org.apache.commons.logging.LogFactory;
  * /mapResults.do: a map (dynamicMap.jsp) of the rows chosen on a search's or a collection page's results, logged-in
  * users only (Check.loginForFeature). getMap is also used by SearchAction (output=mapSpecimen or mapLocality) and
  * AdvancedSearchAction.getGoogleMap: chosen specimens, or the specimens of chosen species (taxonList); with
- * output=mapLocality or more than 1,000 specimens, one point per locality. Puts map, chosenList and title in the
- * session. Reads table specimen (org.calacademy.antweb.Map). Docs: docs/flows/search.md. Tests:
+ * output=mapLocality, one point per locality; with more than 1,000 specimens, a colour per species when the map can
+ * show them (MapMode: up to 10 species and 5,000 dots), else one point per locality. Puts map, chosenList and title in
+ * the session. Reads table specimen (org.calacademy.antweb.Map). Docs: docs/flows/search.md. Tests:
  * tests/e2e/test_login_needed.py.
  */
 public final class MapResultsAction extends ResultsAction {
@@ -129,6 +130,16 @@ public final class MapResultsAction extends ResultsAction {
      */
     public Map getMap(ArrayList<ResultItem> searchResults, ArrayList<ResultItem> taxonList, ArrayList<String> chosenList, String resultRank
       , String output, String title, boolean withNames, boolean ticked, Connection connection) {
+        return getMap(searchResults, taxonList, chosenList, resultRank, output, title, withNames, ticked, org.calacademy.antweb.home.SpecimenDb.FLAG_EXCLUDE, connection);
+    }
+
+    /**
+     * redFlagOption: the red flag option of the search whose rows are mapped (AdvancedSearch.redFlagOptionUsed; 23 Dec
+     * 2026): the map of a search that shows red-flagged specimens shows their dots too and marks their popups. Every
+     * other map leaves them out ("exclude"), as before.
+     */
+    public Map getMap(ArrayList<ResultItem> searchResults, ArrayList<ResultItem> taxonList, ArrayList<String> chosenList, String resultRank
+      , String output, String title, boolean withNames, boolean ticked, String redFlagOption, Connection connection) {
         Map map = null;
 		boolean mapLocalities = false;
         String titleAddendum = "";
@@ -139,6 +150,9 @@ public final class MapResultsAction extends ResultsAction {
                 
         java.util.List<String> countedCodes = null;   // the specimens mapped, before they are cut to one per locality
         java.util.List<String> mappedCodes = null;    // the same for every kind of map (the names of the line)
+        MapMode.Mode mode = null;     // a search's map of more than 1,000 specimens: coloured by species, or why not
+        MapMode.Dots dots = null;
+        int manySpecies = 0;
         String info = "searchResults:" + searchResults.size();
         if (taxonList != null) info += " taxonList:" + taxonList.size();
         if (chosenList != null) info += " chosenList:" + chosenList.size();
@@ -167,9 +181,23 @@ public final class MapResultsAction extends ResultsAction {
             mappedCodes = chosenList;
             info += " chosenList(specimen):" + chosenList.size();
    		    // If too many results, then map one from each location.
-			int maxChosenListSize = 1000;
+			int maxChosenListSize = MapMode.SMALL_MAP_SPECIMENS;
 			s_log.debug("getMap(searchResults... chosenListSize:" + chosenList.size());
-			if (chosenList.size() > maxChosenListSize) {
+			// More than 1,000 specimens (Brian Fisher, 22 Dec 2026: four names, 2,078 specimens, all dots red and no
+			// legend): the map of a search still colours its species when it can show them (MapMode.decide: the names
+			// are no more than the legend's colours and the dots no more than it draws well). The dots, one specimen per
+			// species at each locality, come from the rows held here, so the map reads one specimen per dot and never
+			// every specimen. The stored maps of museums and places (withNames false) are as they were.
+			if (withNames && chosenList.size() > maxChosenListSize) {
+				dots = MapMode.dots(chosenList, searchResults);
+				manySpecies = Math.max(namesMapped(chosenList, searchResults), dots.names);
+				mode = MapMode.decide(manySpecies, dots.dots);
+			}
+			if (mode != null && mode.coloured()) {
+				mapLocalities = false;
+				info += " chosenList(species at localities):" + dots.codes.size();
+				chosenList = new ArrayList<>(dots.codes);
+			} else if (chosenList.size() > maxChosenListSize) {
 				mapLocalities = true; 
 				int beforeChosenListSize = chosenList.size();
 				countedCodes = chosenList;
@@ -193,7 +221,7 @@ public final class MapResultsAction extends ResultsAction {
 
         //if (title.contains("CASC")) s_log.warn("getMap() chosenList.size:" + chosenList.size() + " mapLocalities:" + mapLocalities + " specimenCount:" + specimenCount + " localityCount:" + localityCount + " info:" + info);
 
-		map = new Map(chosenList, mapLocalities, specimenCount, localityCount, info, connection);	
+		map = new Map(chosenList, mapLocalities, specimenCount, localityCount, info, redFlagOption, connection);	
 		// each locality's popup says how many specimens and species of these results are there (2026-12-21)
 		if (mapLocalities) map.setLocalityCounts(localityCounts(countedCodes, chosenList, searchResults));
 
@@ -204,7 +232,12 @@ public final class MapResultsAction extends ResultsAction {
 		boolean searchLine = false;
 		if (withNames && mappedCodes != null && map.getListStats() != null) {
 		    int[] stats = map.getListStats();
-		    map.setSubtitle(ResultCounts.map(namesMapped(mappedCodes, searchResults), ticked, stats[0], stats[1], stats[2], stats[3], mapLocalities));
+		    int names = namesMapped(mappedCodes, searchResults);
+		    if (mode != null && mode.coloured())   // "4 names: 2,078 specimens at 333 localities; 297 on the map, ..."
+		        map.setSubtitle(ResultCounts.mapColoured(names, ticked, stats[0], dots.localities, stats[2] > 0 ? dots.localitiesOnMap : 0));
+		    else   // one dot per locality, and why when the reason is the number of species or of dots
+		        map.setSubtitle(ResultCounts.map(names, ticked, stats[0], stats[1], stats[2], stats[3], mapLocalities,
+		            mode == null ? null : ResultCounts.mapWhy(mode, manySpecies, ticked, dots.dots)));
 		    searchLine = true;
 		} else if (withNames && mappedCodes != null && map.getSubtitle() != null)
 		    map.setSubtitle(Map.namesLine(namesMapped(mappedCodes, searchResults), ticked, map.getSubtitle()));

@@ -96,6 +96,15 @@ public final class AppContextListener
         LogMgr.startup();
 
         String message = LogMgr.archiveLogs();
+
+        // Generated download files older than a day, and every file a visitor's download left on 22 and 23 Dec 2026
+        // (DownloadFiles). Never stops the start-up.
+        try {
+            int removed = DownloadFiles.cleanUp(new java.io.File(AntwebProps.getDocRoot()), System.currentTimeMillis());
+            s_log.info("contextInitialized() generated download files removed:" + removed);
+        } catch (RuntimeException e) {
+            s_log.warn("contextInitialized() download files not cleaned e:" + e);
+        }
     }
         
 

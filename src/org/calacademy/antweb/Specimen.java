@@ -1059,7 +1059,8 @@ For a locality name without code (this name has special characters:
         String localityCode = getLocalityCode();
         String countryColon = formatter.appendToNonNull(Html.esc(getCountry()),":");
         String adm1Colon = formatter.appendToNonNull(Html.esc(getAdm1()),":");
-        String adm2Semicolon = formatter.appendToNonNull(Html.esc(getAdm2()),":");
+        // an adm2 that only repeats the adm1 is not said again ("Madagascar: Diana: Diana:", 23 Dec 2026)
+        String adm2Semicolon = formatter.appendToNonNull(Html.esc(org.calacademy.antweb.util.SpecimenShow.adm2Once(getAdm1(), getAdm2())),":");
         String latLonMaxError = formatter.clearNull(getLatLonMaxError()); 
         // <!-- was:specimen.getLocXYAccuracy()  was: desc.get("locxyaccuracy") -->
 
