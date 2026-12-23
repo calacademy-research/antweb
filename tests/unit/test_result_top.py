@@ -348,6 +348,25 @@ def test_18_ticks_on_a_list_of_ticked_names_are_not_taken_for_the_search():
     assert "if (!/[?&]allName=/.test(raw)) {" not in bar
 
 
+def test_19_view_images_keeps_its_controls_on_one_row_with_zoom():
+    """Run of #514, 23 Dec 2026: Zoom all to one part, new on View images, made its controls 1,091 px wide in a
+    column of 976 px; "Sorted by name" went to a row of its own and the first result started 23 px lower (394 px,
+    limit 380). On the pages of rows (View images, a pasted list of codes) the controls stand closer: Show, From,
+    Zoom all to one part, Image size and the order are about 944 px in the site's font. Not on a phone, and not on
+    Compare images, whose controls take more rows by design."""
+    page = code(read(*COMPARE))
+    style = page[page.index("<style>"):page.index("</style>")]
+    rule = style[style.index("@media (min-width: 701px) {\n  #ci_controls.ci_one_row"):]
+    rule = rule[:rule.index("\n}") + 2]
+    for piece in ("#ci_controls.ci_one_row { gap:8px 12px; }", "#ci_controls.ci_one_row .ci_label { min-width:0; }",
+                  "#ci_controls.ci_one_row button { padding:5px 8px; }", "#ci_controls.ci_one_row #ci_size { width:110px; }"):
+        assert piece in rule, piece
+    # set by the script of the pages of rows only, before anything is drawn
+    rows = page[page.index("box.classList.add('ci_view');"):page.index("function showShot(c, n)")]
+    assert "document.getElementById('ci_controls').classList.add('ci_one_row');" in rows
+    assert page.count("classList.add('ci_one_row')") == 1
+
+
 if __name__ == "__main__":
     failed = 0
     for name, fn in sorted(globals().items()):

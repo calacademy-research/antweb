@@ -63,6 +63,16 @@ def test_03_the_matches_of_the_search_box_have_it_once():
     assert PILL in row and row.index(PILL) < row.index('<div class="wide_left aw-smart-results">') < row.index("<h1>Search</h1>")
 
 
+def test_03b_the_heading_of_the_matches_is_as_wide_as_its_word():
+    """Run of #514, 23 Dec 2026: the heading "Search" was a box as wide as the page (976 px), so the button stood in
+    the heading's box, not to the right of it as on the other two pages. The heading is as wide as its word; the
+    button, floated right before the list, is then at the right end of the heading's row."""
+    css = read("web", "search", "smartBox.css")
+    assert re.search(r"\.aw-smart-results h1 \{\s*width: fit-content;\s*\}", css), "the heading of the matches page spans the row"
+    # the page of a name not found keeps its heading as it is (it has no button)
+    assert not re.search(r"\.aw-not-found h1 \{\s*width", css)
+
+
 def test_04_no_page_gets_the_button_twice():
     """The form pages include nothing that brings the button itself (the Searched line of the result views), and the
     result views and the "no results" part include no form page."""
