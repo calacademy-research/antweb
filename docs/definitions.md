@@ -463,7 +463,9 @@ section 1). Label images still show on the specimen page and in View images when
 - **Settled:** 2026-12-12 (picked before types), 2026-12-14 and 2026-12-15 (suggested), 2026-12-22 (View images
   default); data-model.md; flows/search.md.
 - **Shown:** species pages, place image lists, Compare images, View images, field guides.
-- **Shared rule:** `CompareImages.onePerSpecies` (`src/org/calacademy/antweb/search/CompareImages.java:229`).
+- **Shared rule:** `Suggestion.BETTER` (`src/org/calacademy/antweb/search/Suggestion.java:38`): a full head, profile
+  and dorsal set, a non-type before a type, the photographer's pick rate, the code. Not one rule yet: the search
+  views repeat the order in `CompareImages.onePerSpecies` (`src/org/calacademy/antweb/search/CompareImages.java:229`).
 - **Test:** `junit:CompareImagesTest`; `unit:test_view_images_one_per_species.py`.
 
 ### D-IMG-9 Label-only specimens are shown, never counted
