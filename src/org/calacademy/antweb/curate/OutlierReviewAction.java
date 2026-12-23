@@ -64,7 +64,9 @@ import org.calacademy.antweb.util.*;
  * corrected in the upload no longer matches and stays unflagged. An answered place has no answer form; the row says
  * the specimens stay red-flagged, also after later uploads, until their name or place is corrected or the answer is
  * reopened. Reopen (administrators, on an answered row) deletes the answer, so the place is open again, and takes
- * away the red flags that answer set (OutlierReviewDb.reopen).
+ * away the red flags that answer set (OutlierReviewDb.reopen). "Count again" reads no red-flagged specimen, so a
+ * place answered "wrong" leaves the list at the next count; the list "Answered places" under it (answeredHtml) reads
+ * the answers table itself and keeps every answered place with its Reopen (Brian Fisher, 2026-12-23).
  *
  * Tests: OutlierReviewActionTest and OutlierReviewDbTest (unit), tests/e2e/test_possible_outliers.py.
  */
@@ -191,6 +193,10 @@ public final class OutlierReviewAction extends AntwebAction {
                 if (isAdmin) html.append(groupsHtml(openByGroup));
                 html.append(rowsHtml(db.rows(filter, MAX_ROWS), listed.places, isAdmin, filter, Csrf.field(request), OutlierReviewAction::loginName));
                 html.append("</div>");
+            }
+            // every answered place, also one that left the list at a recount: Reopen stays reachable (also before a count)
+            if (groupId >= 0) {
+                html.append(answeredHtml(db.answered(filter.groupId), isAdmin, filter, Csrf.field(request), OutlierReviewAction::loginName));
             }
             request.setAttribute("html", html.toString());
         } catch (SQLException | java.io.IOException e) {
@@ -578,9 +584,61 @@ public final class OutlierReviewAction extends AntwebAction {
         return b.append("</table>").toString();
     }
 
-    /** The list "Answered places". */
+    /** A place key as a person reads it: "25.76000, -80.68000", or "No coordinates: kenya". */
+    static String placeWords(String place) {
+        if (place == null) return "";
+        if (place.startsWith("none:")) return "No coordinates: " + place.substring(5);
+        return place.replace(",", ", ");
+    }
+
+    /**
+     * The list "Answered places" (Brian Fisher, 2026-12-23), under the list of candidates: every place with an answer
+     * "correct" or "wrong", read from the answers table (OutlierReviewDb.answered), also one that is no candidate any
+     * more: after "Count again" a place answered "wrong" leaves the list above, because its specimens are red-flagged.
+     * Each line has the answer, who, when, how many specimens the answer red-flags now and whether the place is on
+     * the list above; administrators have Reopen on every line. The last answered first, at most MAX_ROWS lines.
+     * "" when nothing is answered.
+     */
     public static String answeredHtml(List<OutlierReviewDb.Answered> answered, boolean isAdmin, Filter f, String csrfField, IntFunction<String> loginName) {
-        return "";
+        if (answered == null || answered.isEmpty()) return "";
+        String domainApp = AntwebProps.getDomainApp();
+        String filterFields = filterFields(f, isAdmin);
+        StringBuilder b = new StringBuilder("<div class=\"aw-card\" id=\"possible-outliers-answered-card\">"
+            + "<h2 id=\"possible-outliers-answered-title\">Answered places</h2>"
+            + "<p>Every place with the answer \"Correct record\" or \"Wrong identification or place\", also one that is not on the list above "
+            + "any more: after the outliers are counted again, a place answered \"wrong\" leaves that list, because its specimens are "
+            + "red-flagged. Its answer stays and flags the specimens again after each upload, until the answer is reopened. "
+            + "Reopen deletes the answer and takes away the red flags that answer set. ");
+        b.append(isAdmin ? "" : "Only an administrator can reopen an answer.");
+        if (answered.size() > MAX_ROWS) {
+            b.append(" The last ").append(Formatter.commaFormat(MAX_ROWS)).append(" of ").append(Formatter.commaFormat(answered.size()))
+             .append(" answered places are shown.");
+        }
+        b.append("</p><table class=\"aw-table\" id=\"possible-outliers-answered\"><tr><th>Species</th><th>Place</th><th>Answer</th>"
+            + "<th>Answered by</th><th>When</th><th class=\"aw-num\">Specimens red-flagged by this answer now</th><th>On the list above</th>")
+         .append(isAdmin ? "<th>Reopen</th>" : "").append("</tr>");
+        int n = 0;
+        for (OutlierReviewDb.Answered a : answered) {
+            if (++n > MAX_ROWS) break;
+            b.append("<tr class=\"outlier-answered-row\" data-taxon=\"").append(Html.escAttr(a.taxonName)).append("\" data-place=\"")
+             .append(Html.escAttr(a.place)).append("\"><td>").append(speciesHtml(a.taxonName)).append(" <a href=\"")
+             .append(Html.escAttr(mapHref(domainApp, a.taxonName))).append("\">Map</a></td>")
+             .append("<td>").append(Html.esc(placeWords(a.place))).append("</td>")
+             .append("<td><b>").append(Html.esc(answerWords(a.answer))).append("</b>");
+            if (a.note != null && !a.note.isEmpty()) b.append(": ").append(Html.esc(a.note));
+            b.append("</td><td>").append(Html.esc(loginName.apply(a.loginId))).append("</td><td>")
+             .append(a.answered == null ? "" : new SimpleDateFormat("yyyy-MM-dd").format(a.answered)).append("</td>")
+             .append("<td class=\"aw-num\">").append(Formatter.commaFormat(a.flaggedNow)).append("</td><td>").append(a.listed ? "Yes" : "No").append("</td>");
+            if (isAdmin) {
+                b.append("<td><form method=\"post\" action=\"").append(domainApp).append(PATH).append("\" class=\"aw-form outlier-reopen-answered\">")
+                 .append(csrfField)
+                 .append("<input type=\"hidden\" name=\"taxonName\" value=\"").append(Html.escAttr(a.taxonName)).append("\">")
+                 .append("<input type=\"hidden\" name=\"place\" value=\"").append(Html.escAttr(a.place)).append("\">").append(filterFields)
+                 .append("<button type=\"submit\" name=\"answer\" value=\"").append(REOPEN).append("\">Reopen</button></form></td>");
+            }
+            b.append("</tr>");
+        }
+        return b.append("</table></div>").toString();
     }
 
     // ------------------------------------------------------------------------------------------- the download

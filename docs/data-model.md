@@ -1355,7 +1355,10 @@ must look (`OutlierAnswerDb.oldShapeWithRows`).
 
 **Read by.** `OutlierAnswerDb.get`, `open`, `openPlaces` and `openByGroup` (proposals whose species and place have no
 answer, or "not sure"); `OutlierReviewDb` (the answer of each row, and the choice open / answered / all on
-`possibleOutliers.do`).
+`possibleOutliers.do`). The recount (`OutlierDb.fill`) reads no red-flagged specimen, so a place answered `wrong`
+is no row of `distribution_outlier` after the next count; it deletes no answer. The page's list "Answered places"
+(`OutlierReviewDb.answered`) reads this table itself: every answer `correct` or `wrong`, with how many specimens it
+flags now and whether the place still is a candidate, and Reopen for administrators.
 
 **Status.** In use (2026-12-17).
 

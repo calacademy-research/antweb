@@ -52,6 +52,12 @@ import org.apache.commons.logging.LogFactory;
  * flags that answer set are taken away: exactly the specimens recorded in table distribution_outlier_flagged (one row
  * for each specimen flagged at the answer or again after an upload), where the reason still is the one written.
  *
+ * The answered places (answered): "Count again" reads no red-flagged specimen (OutlierDb.SPECIMENS_SQL), so a place
+ * answered "wrong" is no row of distribution_outlier after the next count, while its answer stays and flags again at
+ * each upload. The recount is left as it is and deletes no answer; the page lists every answer "correct" or "wrong"
+ * from the answers table itself ("Answered places"), whether or not the place still is a candidate, with how many
+ * specimens the answer flags now, so Reopen is always reachable (Brian Fisher, 2026-12-23).
+ *
  * Reads create no table: while the answer table is missing every proposal is open. The same while it has the shape
  * of part 1 (OutlierAnswerDb.oldShape): an empty one is made anew at the first answer, one with rows is left alone
  * (answer() refuses with OLD_SHAPE, reapplyWrong skips with one log line, the page says an administrator must look). Docs: docs/data-model.md.
@@ -404,9 +410,88 @@ public class OutlierReviewDb {
         public boolean listed;
     }
 
-    /** The answered places, the last answered first. */
+    /**
+     * The answered places, the last answered first, read from the answers table itself, so a place that left
+     * distribution_outlier at a recount (a place answered "wrong": its specimens are red-flagged, and the count reads
+     * no red-flagged specimen) keeps its line and its Reopen. Reads only; works before the first count.
+     * @param groupId 0: every answer (administrators); a group: the answers for places where the group has a row of
+     *                distribution_outlier or a specimen the answer flags now
+     */
     public List<Answered> answered(int groupId) throws SQLException {
-        return new ArrayList<>();
+        List<Answered> list = new ArrayList<>();
+        if (!answers()) return list;
+        try (PreparedStatement stmt = connection.prepareStatement("select taxon_name, place, answer, note, login_id, answered from " + A
+                + " where answer <> ? order by answered desc, taxon_name, place")) {
+            stmt.setString(1, OutlierAnswerDb.UNSURE);
+            try (ResultSet r = stmt.executeQuery()) {
+                while (r.next()) {
+                    Answered a = new Answered();
+                    a.taxonName = r.getString(1);
+                    a.place = r.getString(2);
+                    a.answer = r.getString(3);
+                    a.note = r.getString(4);
+                    a.loginId = r.getInt(5);
+                    a.answered = r.getTimestamp(6);
+                    list.add(a);
+                }
+            }
+        }
+        if (list.isEmpty()) return list;
+        java.util.Set<String> listed = new java.util.HashSet<>();
+        if (ready()) {
+            try (PreparedStatement stmt = connection.prepareStatement("select distinct o.taxon_name, o.place from " + O + " o"
+                    + (groupId > 0 ? " where o.group_id = ?" : ""))) {
+                if (groupId > 0) stmt.setInt(1, groupId);
+                try (ResultSet r = stmt.executeQuery()) {
+                    while (r.next()) listed.add(r.getString(1) + "\n" + r.getString(2));
+                }
+            }
+        }
+        Map<String, Integer> flaggedNow = flaggedNow(groupId);
+        List<Answered> kept = new ArrayList<>();
+        for (Answered a : list) {
+            String key = a.taxonName + "\n" + a.place;
+            a.listed = listed.contains(key);
+            Integer n = flaggedNow.get(key);
+            a.flaggedNow = n == null ? 0 : n;
+            if (groupId <= 0 || a.listed || a.flaggedNow > 0) kept.add(a);
+        }
+        return kept;
+    }
+
+    /**
+     * How many specimens (of the group; 0: every group) carry the red flag of each answer now, by species and place:
+     * the recorded specimens (distribution_outlier_flagged) whose flag is red and whose reason still is the recorded
+     * text. The specimens are read by code, 500 at a time: no join between tables whose text columns may differ in collation.
+     */
+    private Map<String, Integer> flaggedNow(int groupId) throws SQLException {
+        Map<String, Integer> counts = new java.util.HashMap<>();
+        if (!flaggedTableExists()) return counts;
+        Map<String, String[]> recorded = new LinkedHashMap<>();   // code in lower case -> {species and place, reason}
+        try (Statement stmt = connection.createStatement(); ResultSet r = stmt.executeQuery("select code, taxon_name, place, issue from " + FLAGGED)) {
+            while (r.next()) {
+                recorded.put(r.getString(1).toLowerCase(java.util.Locale.ROOT), new String[] {r.getString(2) + "\n" + r.getString(3), r.getString(4)});
+            }
+        }
+        List<String> codes = new ArrayList<>(recorded.keySet());
+        for (int from = 0; from < codes.size(); from += 500) {
+            List<String> part = codes.subList(from, Math.min(from + 500, codes.size()));
+            StringBuilder marks = new StringBuilder();
+            for (int i = 0; i < part.size(); i++) marks.append(i == 0 ? "?" : ", ?");
+            try (PreparedStatement stmt = connection.prepareStatement("select code, issue from specimen where flag = 'red'"
+                    + (groupId > 0 ? " and access_group = ?" : "") + " and code in (" + marks + ")")) {
+                int i = 1;
+                if (groupId > 0) stmt.setInt(i++, groupId);
+                for (String code : part) stmt.setString(i++, code);
+                try (ResultSet r = stmt.executeQuery()) {
+                    while (r.next()) {
+                        String[] rec = recorded.get(r.getString(1).toLowerCase(java.util.Locale.ROOT));
+                        if (rec != null && rec[1].equals(r.getString(2))) counts.merge(rec[0], 1, Integer::sum);
+                    }
+                }
+            }
+        }
+        return counts;
     }
 
     // ------------------------------------------------------------------------------------------- the flags of "wrong"

@@ -22,6 +22,8 @@ What is checked (Brian Fisher's rules of 2026-12-17):
     species at that place carries the red flag with the reason; Reopen (an administrator) opens the row again and
     lifts those flags; a curator has no Reopen;
   - a second answer for an answered place changes nothing, from a curator or an administrator, until Reopen;
+  - an answered place is on the list "Answered places" (read from the answers, so it stays after a recount), with
+    Reopen for administrators only;
   - an answer given by another login settles the row for the group's curators: they see it answered, without a form.
     Staging has one test group, so "a curator of another group" is here another login than the one who answered
     (the administrator answers, the test group's curators look). That one group's answer covers the specimens of
@@ -270,6 +272,41 @@ def test_wrong_flags_every_specimen_there_and_reopen_lifts_the_flags(place):
         row = _row(place.up, place.taxon, place.key)
         assert row and row["state"] == "open" and 'name="answer" value="wrong"' in row["html"], "the row is open again, with its form"
         assert all(flag == "" for flag in place.flags().values()), "Reopen lifts the flags of that answer: %r" % place.flags()
+    finally:
+        place.reopen()
+
+
+ANSWERED_ROW = re.compile(r'<tr class="outlier-answered-row" data-taxon="([^"]*)" data-place="([^"]*)">(.*?)</tr>', re.S)
+
+
+def _answered_line(session, taxon, place_key, query=""):
+    """The line of the species at the place in the list "Answered places" as this login sees it; None when not there."""
+    for t, k, inner in ANSWERED_ROW.findall(_page(session, query)):
+        if unescape(t) == taxon and unescape(k) == place_key:
+            return inner
+    return None
+
+
+@needs("uploader")
+def test_an_answered_place_is_on_the_answered_list_with_reopen_for_administrators(place):
+    """The list "Answered places" (2026-12-23) is read from the answers, not from the candidates, so Reopen stays
+    reachable after "Count again" has taken a place answered wrong off the list above. Here: the line is there on the
+    plain page (no filter), with how many specimens the answer flags now; Reopen for the administrator only."""
+    try:
+        assert _answered_line(place.admin, place.taxon, place.key) is None, "an open place is not on the answered list"
+        r = _post(place.up, place.up_token, place.taxon, place.key, "wrong")
+        assert r.status_code == 200 and "red-flagged." in r.text, _text(r.text)[:400]
+        line = _answered_line(place.admin, place.taxon, place.key)
+        assert line, "the administrator's page lists the answered place under Answered places"
+        assert "<b>Wrong identification or place</b>" in line
+        cells = [_text(c).strip() for c in line.split("<td")[1:]]
+        assert int(cells[5].split(">")[-1].strip().replace(",", "")) >= len(place.codes), cells
+        assert 'value="reopen"' in line, "an administrator has Reopen on the line"
+        mine = _answered_line(place.up, place.taxon, place.key)
+        assert mine and "<form" not in mine, "the group's curator sees the line, without Reopen"
+        r = place.reopen()
+        assert r.status_code == 200 and "Reopened for" in r.text
+        assert _answered_line(place.admin, place.taxon, place.key) is None, "a reopened place leaves the answered list"
     finally:
         place.reopen()
 

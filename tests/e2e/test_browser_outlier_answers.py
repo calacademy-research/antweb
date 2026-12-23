@@ -7,7 +7,8 @@ clean-up these tests share.
      still open and its form holds the note. The answer is reopened afterwards.
   b. An administrator presses Save on the form "Show records farther than ... km" with the limit unchanged: the page
      says the limit was saved and shows the same limit.
-No JavaScript error on the page in either. Skipped without Playwright, without the test logins and outside staging.
+  c. An administrator presses Reopen on a line of "Answered places": the place is open again and leaves that list.
+No JavaScript error on the page in any. Skipped without Playwright, without the test logins and outside staging.
 """
 import re
 from urllib.parse import quote
@@ -65,6 +66,30 @@ def test_curator_clicks_not_sure_with_a_note(browser, place):  # noqa: F811
         assert "Not sure" in row.inner_text() and NOTE in row.inner_text()
         assert row.locator('input[name="note"]').input_value() == NOTE, "the form keeps the note"
         assert row.locator('button[name="answer"]').count() == 3, "the three answers are still offered"
+        assert not pg.errors, pg.errors
+    finally:
+        ctx.close()
+        place.reopen()
+
+
+@needs("admin")
+def test_admin_reopens_from_the_answered_places(browser, place):  # noqa: F811
+    """The curator answers "Correct record" (no flags); the administrator opens the plain page, finds the place under
+    "Answered places" and presses Reopen there: the page says it was reopened and the line is gone."""
+    r = place.up.post(BASE_URL + PATH, data={"taxonName": place.taxon, "place": place.key, "answer": "correct",
+                                              "_csrf": place.up_token}, timeout=120)
+    assert r.status_code == 200 and ": correct record." in r.text
+    ctx, pg = _logged_in_page(browser, "admin")
+    try:
+        pg.goto(BASE_URL + PATH)
+        line = pg.locator(f'tr.outlier-answered-row[data-place="{place.key}"][data-taxon="{place.taxon}"]')
+        assert line.count() == 1, "the answered place is under Answered places"
+        assert "Correct record" in line.inner_text()
+        with pg.expect_navigation():
+            line.locator('button[name="answer"][value="reopen"]').click()
+        flash = pg.locator("#possible-outliers-flash")
+        assert flash.count() == 1 and "Reopened for" in flash.inner_text(), pg.inner_text("body")[:400]
+        assert pg.locator(f'tr.outlier-answered-row[data-place="{place.key}"][data-taxon="{place.taxon}"]').count() == 0
         assert not pg.errors, pg.errors
     finally:
         ctx.close()
