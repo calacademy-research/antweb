@@ -279,6 +279,14 @@ def test_f_the_map_of_a_search_has_its_legend_on_a_phone():
     assert "narrow" in fn and "max-height:" in fn, "on a narrow map the legend is kept low, so the dots stay in view"
 
 
+
+def test_the_map_of_a_search_cut_at_its_limit_says_so():
+    """Camponotus alone: the map gave "50,000 specimens" as if that were the search (66,393)."""
+    java = read("src", "org", "calacademy", "antweb", "search", "SearchAction.java")
+    assert 'map.setSubtitle(ResultCounts.truncated(map.getSubtitle(), (Integer) request.getAttribute("resultTruncatedAt")));' in java
+    assert java.index('request.setAttribute("resultTruncatedAt"') < java.index("map.setSubtitle(ResultCounts.truncated(")
+
+
 if __name__ == "__main__":
     failed = 0
     for name, fn in sorted(globals().items()):

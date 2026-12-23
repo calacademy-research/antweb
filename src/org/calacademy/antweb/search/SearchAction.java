@@ -396,6 +396,10 @@ public final class SearchAction extends DispatchAction {
 				title = SearchLinks.viewHeading("map", null);   // "Map" (2026-12-21: the view name)
 				map = new MapResultsAction().getMap(results.getResults(), null, null, resultRank, output, title, true,
 				    "1".equals(request.getParameter("ticked")), connection); // nulls are taxonList, chosenList; ticked: "3 names:"
+				// a search cut at its limit says so on the map's count line too (a visitor, 22 Dec 2026: the map gave
+				// 50,000 specimens as the total of a search of 66,393), as the Species list does
+				if (map != null && map.getSubtitle() != null && request.getAttribute("resultTruncatedAt") instanceof Integer)
+				    map.setSubtitle(ResultCounts.truncated(map.getSubtitle(), (Integer) request.getAttribute("resultTruncatedAt")));
 			} catch (IndexOutOfBoundsException e2) {
 			  String message = "Case#:" + AntwebUtil.getCaseNumber() + " e:" + Html.esc(e2) + " target:" + Html.esc(HttpUtil.getTarget(request));
 			  s_log.warn("execute() message:" + message);

@@ -29,10 +29,11 @@ Environment (set by the workflow's staging tunnel step):
   ANTWEB_BROWSER_IGNORE_HTTPS_ERRORS 1 = accept the staging origin certificate (Chromium does not read
                                      REQUESTS_CA_BUNDLE); never honoured for production.
 """
+import json
 import os
 import re
 from dataclasses import dataclass, field
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, quote_plus, urlsplit
 
 import pytest
 
@@ -1844,7 +1845,7 @@ def test_searched_line_reads_names_and_places_as_a_count_and_a_list(desktop):
 def test_species_list_of_ticked_names_shows_its_rows_ticked(desktop):
     """Wording review, 22 Dec 2026 (decision A): the Species list opened from a view of ticked names said "Showing
     only the 3 ticked names" over three empty tick boxes. Its rows are the ticked names: they are shown ticked, the
-    line says "Tick species to narrow further.", and the ticks of the whole list are still there on the way back."""
+    line says what the ticks do, and the ticks of the whole list are still there on the way back."""
     search = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
               "&places=Comoros%0D%0AMayotte")
     page = _open_settled(desktop, search + "&resultRank=species&output=list")
@@ -1866,7 +1867,7 @@ def test_species_list_of_ticked_names_shows_its_rows_ticked(desktop):
         assert boxes.count() == 3, boxes.count()
         assert page.locator('#taxon_table input[name="chosen"]:checked').count() == 3, "the ticked names are not shown ticked"
         assert page.locator("#tt_hint").inner_text().strip() == "3 ticked: the buttons above now show only these."
-        assert page.locator("#tt_hint").get_attribute("data-hint") == "Tick species to narrow further."
+        assert "Clear ticks goes back to all species of the search." in page.locator("#tt_hint").get_attribute("data-hint")
         assert page.locator("#tb_map").inner_text().strip() == "Map"
         back = page.locator("#back_to_all")
         assert back.inner_text().strip().startswith("Show all "), back.inner_text()
@@ -3531,3 +3532,208 @@ def test_ticking_a_species_does_not_move_the_rows(browser):
     finally:
         page.close()
         ctx.close()
+
+
+# --- Faults found by a tester on the live site and a visitor on staging, 22 Dec 2026 -----------------------------------
+
+_SEARCH_22 = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
+_CODES_22 = ["CASENT%07d" % n for n in range(172015, 172029)]   # 14 specimens of 8 species
+
+
+def _tick_two_species_and_open(page, button):
+    """On a Species list: tick the first two rows, press a tool; returns the two names."""
+    page.wait_for_selector("#taxon_table tr.tt_row")
+    names = []
+    for i in range(2):
+        row = page.locator("#taxon_table tr.tt_row").nth(i)
+        row.locator("input[name='chosen']").check()
+        names.append(re.sub(r"\s+", " ", row.locator("td.tt_name").inner_text()).strip())
+    with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+        page.click(button)
+    return names
+
+
+def test_code_list_narrowed_by_ticks_reports_no_code_as_missing(desktop):
+    """Fault 1: 14 pasted codes of 8 species, 2 species ticked, Compare images: the codes of the species not ticked
+    were listed as "found no specimens in this search" and shown as "No match in this search"."""
+    page = _open_settled(desktop, _SEARCH_22 + "&specimenCode=" + "%0D%0A".join(_CODES_22) + "&resultRank=species&output=list")
+    try:
+        if page.locator("#taxon_table tr.tt_row").count() < 3:
+            pytest.skip("the 14 codes are of fewer than 3 species on this server")
+        names = _tick_two_species_and_open(page, "#tb_compare_images")
+        assert "ticked=1" in page.url, page.url
+        page.wait_for_selector("#compare_images .ci_srow")
+        assert page.locator(".search_list_not_found:visible").count() == 0, page.locator(".search_list_not_found").first.inner_text()
+        body = page.inner_text("#compare_images")
+        assert "No match in this search" not in body
+        data = json.loads(page.locator("#compare_images_data").text_content())
+        assert {r["name"] for r in data["rows"]} <= set(names), ({r["name"] for r in data["rows"]}, names)
+        shown = [e["code"].upper() for e in data["entries"]]
+        assert shown and shown == [c for c in _CODES_22 if c in shown], "the rows are not in the order of the pasted list: %s" % shown
+        assert len(shown) < len(_CODES_22)
+        assert page.locator("#ticked_note").inner_text().startswith("Only the 2 ticked names: ")
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_code_list_narrowed_by_ticks_still_reports_a_made_up_code(desktop):
+    """Fault 1: a code that matches nothing in the whole search is reported as before, also on a ticked view."""
+    codes = _CODES_22 + ["CASENT9999999X"]
+    page = _open_settled(desktop, _SEARCH_22 + "&specimenCode=" + "%0D%0A".join(codes) + "&resultRank=species&output=list")
+    try:
+        if page.locator("#taxon_table tr.tt_row").count() < 3:
+            pytest.skip("the 14 codes are of fewer than 3 species on this server")
+        _tick_two_species_and_open(page, "#tb_compare_images")
+        page.wait_for_selector("#compare_images .ci_srow")
+        note = page.locator(".search_list_not_found:visible").first.inner_text()
+        assert re.search(r"^1 of 15 specimen codes found no specimens in this search: CASENT9999999X$", note.strip()), note
+        data = json.loads(page.locator("#compare_images_data").text_content())
+        assert [e["code"].upper() for e in data["entries"] if e["status"] == "noMatch"] == ["CASENT9999999X"]
+    finally:
+        page.close()
+
+
+def test_view_images_of_a_ticked_species_without_images_here_shows_antweb_s(desktop):
+    """Fault 3: Mystrium in Mayotte, Mystrium voeltzkowi_complex ticked (no image among Mayotte's specimens): View
+    images said "0 specimens with images" without a From switch; Compare images showed its images from all of AntWeb."""
+    page = _open_settled(desktop, _SEARCH_22 + "&genus=Mystrium&genusSearchType=equals&country=Mayotte&resultRank=species&output=list")
+    try:
+        row = page.locator("#taxon_table tr.tt_row", has_text="voeltzkowi_complex")
+        if row.count() == 0:
+            pytest.skip("no Mystrium voeltzkowi_complex in Mayotte on this server")
+        row.first.locator("input[name='chosen']").check()
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+            page.click("#tb_view_images")
+        assert "Sorry, nothing matches" not in page.inner_text("body")
+        page.wait_for_selector("#compare_images .ci_srow", timeout=30000)
+        assert page.locator("#compare_images .ci_srow img").count() > 0, "no image of the ticked species from all of AntWeb"
+        assert page.locator("#ci_from").is_visible(), "no From switch on View images of a search with a place"
+        assert page.locator("#ci_from_all").get_attribute("aria-pressed") == "true"
+        assert "from all of AntWeb" in page.locator("#result_count").inner_text()
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+            page.click("#ci_from_search")
+        # From: This search: nothing here, said by the count line under the normal top part, with the way back
+        assert page.locator("#view_heading").inner_text().strip() == "View images"
+        assert re.search(r"has no images\.|has images\.", page.locator("#search_nothing").inner_text())
+        assert page.locator("#ci_empty_from_all a").count() == 1
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_chooser_button_says_it_opens_rows_of_all_specimens(desktop):
+    """Fault 4: "View all images (29 specimens)" on the chooser opened View images with one specimen per species."""
+    page = _open_settled(desktop, _SEARCH_22 + "&genus=Cataulacus&genusSearchType=equals&types=on&output=compareImages")
+    try:
+        if page.locator("#ci_chooser").count() == 0:
+            pytest.skip("no chooser: 10 or fewer Cataulacus species with imaged types on this server")
+        button = page.locator("#ci_view_all")
+        label = button.inner_text().strip()
+        m = re.fullmatch(r"View all images in rows \(([\d,]+) specimens?\)", label)
+        assert m, label
+        assert button.get_attribute("title").startswith("One row per specimen, with Zoom")
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+            button.click()
+        assert "output=viewImages" in page.url and "one=0" in page.url, page.url
+        assert page.locator("#view_heading").inner_text().strip() == "View images"
+        page.wait_for_selector("#compare_images .ci_srow")
+        assert page.locator("#ci_show_all").get_attribute("aria-pressed") == "true", "Show is not All specimens"
+        line = page.locator("#result_count").inner_text()
+        assert re.search(r"(^|\D)%s specimens? with images" % re.escape(m.group(1)), line), (label, line)
+        assert page.locator("#ci_zoom").is_visible(), "no Zoom all to one part on the rows"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_a_column_without_a_worker_says_so(desktop):
+    """Fault 6: Mystrium mgm09 (its only imaged specimen is a male) under Caste = Worker said "no image"."""
+    names = ["Mystrium mgm09", "Mystrium rogeri", "Mystrium mysticum"]
+    page = _open_settled(desktop, _SEARCH_22 + "&genus=Mystrium&genusSearchType=equals&country=Madagascar&output=compareImages"
+                         "&searchType=equals&name=" + quote_plus("\n".join(names)) + "&ticked=1#view=h&caste=worker")
+    try:
+        page.wait_for_selector("#compare_images .ci_column")
+        column = page.locator("#compare_images .ci_column", has_text="mgm09")
+        if column.count() == 0:
+            pytest.skip("Mystrium mgm09 has no imaged specimen on this server")
+        line = column.first.locator(".ci_count").inner_text().strip()
+        if not line.startswith("no "):
+            pytest.skip("Mystrium mgm09 has an imaged worker on this server: " + line)
+        assert re.fullmatch(r"no worker of \d+ imaged specimens?", line), line
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_species_chosen_in_the_chooser_are_ticked_names(desktop):
+    """A: the chosen names stood in the Searched line with no bar of ticked names; C: the count line follows Show."""
+    page = _open_settled(desktop, _SEARCH_22 + "&genus=Mystrium&genusSearchType=equals&country=Madagascar&output=compareImages")
+    try:
+        if page.locator("#ci_chooser").count() == 0:
+            pytest.skip("no chooser: 10 or fewer Mystrium species with images in Madagascar on this server")
+        boxes = page.locator("#ci_chooser .ci_chooser_list input")
+        for i in range(3):
+            boxes.nth(i).check()
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+            page.click("#ci_compare_chosen")
+        assert "ticked=1" in page.url, page.url
+        page.wait_for_selector("#compare_images .ci_column")
+        assert page.locator("#ticked_note").inner_text().startswith("Only the 3 ticked names: ")
+        assert "3 names" not in page.locator("#search_summary_text").inner_text(), "the chosen names are in the Searched line"
+        assert page.locator("#ci_change_species").count() == 1
+        all_line = page.locator("#result_count").inner_text()
+        page.click("#ci_show_one")
+        one_line = page.locator("#result_count").inner_text()
+        assert re.search(r"[\d,]+ species with images, one ", one_line), (all_line, one_line)
+        # by way of the Species list and back: Change species is still there
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+            page.click("#tb_species")
+        assert page.locator('#taxon_table input[name="chosen"]:checked').count() == 3
+        assert re.match(r"3 species", page.locator(".result_count_row .result_count").first.inner_text().strip()), "D: the ticked list does not count its species"
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+            page.click("#tb_compare_images")
+        page.wait_for_selector("#compare_images .ci_column")
+        assert page.locator("#ci_change_species").count() == 1, "Change species is gone after a visit to the Species list"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_clear_ticks_on_a_ticked_list_returns_to_the_whole_list(desktop):
+    """B: on the list of ticked names Clear ticks emptied the boxes, but the bar and its rows stayed."""
+    search = _SEARCH_22 + "&places=Comoros%0D%0AMayotte"
+    page = _open_settled(desktop, search + "&resultRank=species&output=list")
+    try:
+        whole = page.locator('#taxon_table input[name="chosen"]').count()
+        _tick_two_species_and_open(page, "#tb_map")
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.click("#tb_species")
+        assert page.locator('#taxon_table input[name="chosen"]').count() == 2
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.click("#tt_clear")
+        assert "ticked=1" not in page.url, page.url
+        assert page.locator("#ticked_note").count() == 0
+        assert page.locator('#taxon_table input[name="chosen"]').count() == whole
+        assert page.locator('#taxon_table input[name="chosen"]:checked').count() == 0, "Clear ticks left species ticked on the whole list"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_compare_images_and_the_map_fit_a_phone(phone):
+    """F: at 390 px Compare images of ticked species scrolled sideways by 5 px, and the map had no legend."""
+    page = phone.new_page()
+    try:
+        names = ["Mystrium rogeri", "Mystrium mysticum", "Mystrium voeltzkowi"]
+        query = (_SEARCH_22 + "&genus=Mystrium&genusSearchType=equals&country=Madagascar&searchType=equals&name="
+                 + quote_plus("\n".join(names)) + "&ticked=1")
+        _goto(page, query + "&output=compareImages")
+        page.wait_for_selector("#compare_images .ci_column")
+        wide = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+        assert wide[0] <= wide[1], "Compare images scrolls sideways on a phone: %s" % wide
+        _goto(page, query + "&output=mapSpecimen")
+        page.wait_for_selector(".antweb_map_legend", timeout=60000)
+        assert page.locator(".antweb_map_legend").first.is_visible()
+    finally:
+        page.close()
