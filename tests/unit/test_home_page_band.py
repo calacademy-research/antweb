@@ -39,6 +39,7 @@ def band():
 
 
 def text(html):
+    html = re.sub(r"<%=.*?%>", "", html)   # the site address in a link
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", html)).strip()
 
 
@@ -52,7 +53,7 @@ def links(html):
 
 def rule(css, selector):
     """The declarations of the first rule whose selector is exactly this."""
-    m = re.search(r"(?:^|\})\s*" + re.escape(selector) + r"\s*\{([^}]*)\}", css)
+    m = re.search(r"(?m)^\s*" + re.escape(selector) + r"\s*\{([^}]*)\}", css)
     assert m, f"no CSS rule {selector}"
     return re.sub(r"/\*.*?\*/", "", m.group(1), flags=re.S)
 
@@ -157,7 +158,7 @@ def test_07_one_column_at_768_px_and_links_tall_enough_to_tap():
     phone = media(read("web", "common", "responsive.css"), "(max-width: 768px)")
     b = rule(phone, "#home_band")
     assert "grid-template-columns: 1fr" in b, b
-    a = rule(phone, "#home_band a")
+    a = rule(phone, "#home_band a,\n    #home_band a.home_button")   # the button too: as tall, its words centred
     assert "min-height: 44px" in a and "display: inline-flex" in a, a
     for gone in ("#contributors", "#get_involved", "#promo_container"):
         assert gone not in read("web", "common", "responsive.css"), f"responsive.css still styles {gone}"
