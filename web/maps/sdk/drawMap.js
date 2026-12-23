@@ -374,7 +374,8 @@
         + (present(e.detail) ? `<br><span class="antweb_map_detail">${esc(present(e.detail))}</span>` : "") + `</div>`;
     }).join("") + `</div>`;
   }
-  global.antwebMapSplit = { placeKey, splitPlaces, pieSegments, drawPie, splitPopupHtml };
+  // markers: the split dots drawn on this page (they are painted on a canvas, so a browser test finds them here)
+  global.antwebMapSplit = { placeKey, splitPlaces, pieSegments, drawPie, splitPopupHtml, markers: [] };
 
   function addLegend(bucket, legend, splitNote) {
     if (!bucket || !legend.length || !L.control) return;
@@ -434,6 +435,7 @@
       marker.on("click", () => marker.openPopup());
       bucket.layer.addLayer(marker);
       bucket.dots.push(marker);
+      global.antwebMapSplit.markers.push(marker);
     }
     addLegend(bucket, species.legend, split.shared.length
       ? "Split dots: " + (byGenus ? "genera" : "species") + " found at the same locality." : "");

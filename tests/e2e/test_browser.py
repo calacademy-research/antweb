@@ -3828,3 +3828,83 @@ def test_compare_images_and_the_map_fit_a_phone(phone):
         assert page.locator(".antweb_map_legend").first.is_visible()
     finally:
         page.close()
+
+
+# ---------------------------------------------------------------- refinements of 23 Dec 2026 (review of PR 514)
+
+def test_map_species_sharing_a_locality_get_a_split_dot(desktop):
+    """On the map of four Mystrium names the commonest species lay completely under another's dots wherever both
+    were found: three colours on the map, four in the legend. A locality that species share is one split dot (painted
+    on the map's canvas: the script lists them in antwebMapSplit.markers), its popup lists every species there, and
+    the legend says what a split dot is."""
+    page = _open_settled(desktop, FOUR_MYSTRIUM + "&output=mapSpecimen")
+    try:
+        page.wait_for_selector(".antweb_map_legend", timeout=30000)
+        assert page.locator(".antweb_map_legend > div:not(.antweb_map_legend_split)").count() == 4
+        note = page.locator(".antweb_map_legend .antweb_map_legend_split")
+        assert note.count() == 1 and note.inner_text().strip() == "Split dots: species found at the same locality."
+        colours = page.evaluate("() => antwebMapSplit.markers.map(m => m.options.splitColours.length)")
+        assert colours and min(colours) >= 2, "no split dot on a map whose species share localities: %s" % colours[:5]
+        # painted as segments, not as a plain dot: the marker draws itself on the map's canvas
+        assert page.evaluate("() => { const m = antwebMapSplit.markers[0]; return !!(m._renderer && m._renderer._ctx); }")
+        page.evaluate("() => antwebMapSplit.markers[0].openPopup()")
+        page.wait_for_selector(".leaflet-popup-content .antweb_map_split")
+        rows = page.locator(".leaflet-popup-content .antweb_map_split > div")
+        assert rows.count() >= 2, rows.all_inner_texts()
+        assert all(re.search(r"^Mystrium \w+", t.strip()) for t in rows.all_inner_texts()), rows.all_inner_texts()
+        links = page.locator(".leaflet-popup-content .antweb_map_split a")
+        assert links.count() == rows.count()
+        assert all("/specimen.do?name=" in (h or "") for h in links.evaluate_all("els => els.map(e => e.getAttribute('href'))"))
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_zoom_drag_moves_every_image_of_the_view(desktop):
+    """With Zoom all to one part on, a drag on one image moved that image only. Every image of the view moves, the
+    address follows, and Whole images is shown pressed."""
+    page = _open_settled(desktop, COMPARE_IMAGES + "#view=h&caste=all&z=h_300_300_300_300")
+    try:
+        page.wait_for_selector("#compare_images .ci_zoom img")
+        assert page.get_attribute("#ci_unzoom", "aria-pressed") == "true"
+        page.wait_for_function("() => Array.from(document.querySelectorAll('#compare_images .ci_zoom img')).filter(i => i.style.left).length > 1",
+                               timeout=60000)
+        read = "els => els.filter(e => e.style.left).map(e => e.style.left + ' ' + e.style.top)"
+        before = page.locator("#compare_images .ci_zoom img").evaluate_all(read)
+        frame = page.locator("#compare_images .ci_zoom").first
+        frame.scroll_into_view_if_needed()
+        b = frame.bounding_box()
+        page.mouse.move(b["x"] + b["width"] * 0.5, b["y"] + b["height"] * 0.5)
+        page.mouse.down()
+        page.mouse.move(b["x"] + b["width"] * 0.5 - 40, b["y"] + b["height"] * 0.5 - 30, steps=5)
+        page.mouse.up()
+        after = page.locator("#compare_images .ci_zoom img").evaluate_all(read)
+        assert len(after) == len(before) > 1 and all(x != y for x, y in zip(before, after)), (before, after)
+        moved = re.search(r"z=h_(\d+)_(\d+)_300_300", page.evaluate("location.hash"))
+        assert moved and (moved.group(1), moved.group(2)) != ("300", "300"), page.evaluate("location.hash")
+        assert page.locator("#ci_enlarged").is_hidden(), "a drag is not a click: nothing is enlarged"
+        page.click("#ci_unzoom")
+        assert page.get_attribute("#ci_unzoom", "aria-pressed") == "false"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_classic_form_search_does_not_say_its_empty_choices(desktop):
+    """A search from the classic form with only specimen codes read "Searched: Genus is None \u00b7 Subfamily is None \u00b7
+    ... \u00b7 Red flag is exclude", also in the title: the form's blank choices are not criteria."""
+    page = _open_settled(desktop, "/advSearch.do")
+    try:
+        page.wait_for_selector("#adv_list_specimenCode")
+        page.fill("#adv_list_specimenCode", "casent0172015\ncasent0172016")
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=120000):
+            page.click("#adv_search_button")
+        page.wait_for_selector("#search_summary_text")
+        line = page.locator("#search_summary_text").inner_text()
+        assert "Specimen Code" in line or "Specimen code" in line, line
+        for word in ("None", "Red flag", "exclude", "Exclude"):
+            assert word not in line, line
+            assert word not in page.title(), page.title()
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
