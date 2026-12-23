@@ -141,6 +141,15 @@ public final class DownloadLogin {
         return redirect(taxonReturn(before(request), request.getContextPath(), request.getQueryString()));
     }
 
+    /**
+     * For a visitor who asked for a generated download file by its address (DownloadFileFilter): the path of the
+     * log-in page, which returns to the page the link was on (none: the home page). Without the context path.
+     */
+    public static String fileLoginPath(HttpServletRequest request) {
+        String before = before(request);
+        return loginPath(isPage(before) ? before : null);
+    }
+
     /** The old download of the last search (getSearchList.do): null for a login with an account, else the redirect. */
     public static ActionForward forSearchList(HttpServletRequest request) {
         if (hasAccount(LoginMgr.getAccessLogin(request))) return null;

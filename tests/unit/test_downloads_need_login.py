@@ -270,7 +270,8 @@ def test_the_actions_still_name_their_files_by_login_and_a_random_part():
     assert 'accessLogin.getId() + "-" + randomPart() + "search.txt"' in search
     # one cleanup for both folders, in place of each action's own
     for action in (taxon, search):
-        assert "DownloadFiles.cleanUp(" in action and "removeOldFiles(" not in action
+        assert "DownloadFiles.cleanUp(" in action
+        assert "removeOldFiles(dir" not in action and "removeOldFiles(new" not in action, "a second cleanup with a rule of its own"
 
 
 def test_the_cleanup_runs_at_start_up_and_with_the_nightly_cleanup_by_the_same_rule():

@@ -2312,7 +2312,7 @@ jobs:
             cat /tmp/out.txt
             grep -q "^OK (7 tests)" /tmp/out.txt
             # DownloadFilesTest (2026-12-23): a generated download file is fetched by its maker or an administrator;
-            # what the cleanup deletes (older than a day, and every file a visitor's download left)
+            # what the cleanup deletes (older than a day, and every file left by the download of a visitor)
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/util/DownloadFilesTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.DownloadFilesTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt

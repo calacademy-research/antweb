@@ -28,7 +28,8 @@ import org.apache.commons.logging.LogFactory;
  * day, 2026-12-22, a visitor got the file): a visitor's request is answered with a redirect to the log-in page, which
  * says why and returns to the taxon page (DownloadLogin.forTaxon), before anything is read or written. Files are
  * written under a temporary name and moved into place when complete. Files older than a day are removed here, at
- * each request (removeOldFiles: every .txt of the folder); no scheduled job does it. A place page gives only the
+ * each request, at start-up and every night (DownloadFiles.cleanUp, bin/clearDisk.py). The file is fetched by its
+ * address only by the login that made it or an administrator (DownloadFileFilter). A place page gives only the
  * specimens collected in that place (SpecimenDb.getDownloadFromWhere); before, it gave every specimen, worldwide, of
  * the names on the place's list.
  */
@@ -110,7 +111,8 @@ public final class SpecimenListAction extends AntwebAction {
             ArrayList<String> codes = specimenDb.getDownloadSpecimenCodes(overview, taxon.getFamily(), taxon.getSubfamily(), taxon.getGenus(), species, subspecies, cap);
 
             new Utility().createDirectory(DIR);
-            DownloadLimits.removeOldFiles(dir, ".txt", System.currentTimeMillis() - KEEP_MILLIS);
+            // generated files older than a day, and any file a visitor's download left (DownloadFiles)
+            DownloadFiles.cleanUp(new File(AntwebProps.getDocRoot()), System.currentTimeMillis());
             // Written under another name and moved into place when complete: no request serves half a file.
             File temp = new File(dir, DownloadLimits.tempFileName(fileName, randomToken()).substring(1));
             File target = new File(dir, fileName.substring(1));

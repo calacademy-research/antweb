@@ -4,7 +4,7 @@
 
 """Deletes old Tomcat log files inside the antweb container: dated logs 7 to 14 days old and numbered copies
 (log.3 to log.9) under /usr/local/tomcat/logs/. Run every night at 21:00 by bin/admin.sh (container cron, as root).
-Never walks the app's own web/log (managed by logrotate, docker/antweb/logrotate.conf) or extracts/ (the data
+Also deletes generated download files (cleanDownloadFiles, below). Never walks the app's own web/log (managed by logrotate, docker/antweb/logrotate.conf) or extracts/ (the data
 extracts of dataExtract.do, removed by the application), and never follows or deletes symbolic links. Docs: docs/architecture-overview.md (logs). Test: tests/unit/test_clear_disk.py.
 """
 
@@ -138,9 +138,54 @@ def purgeOldBakDir():
         print ("not deleted:" + oldDir + " " + str(e))
 # -----------------------------          
 
+# Generated download files (2026-12-23, Brian Fisher: "delete the leftover generated files that visitors made on 22
+# and 23 December"): the files the Download of a taxon page and the old Download Data box of a search write and link
+# by address. Deleted here every night, as the application does at start-up and at each download
+# (src/.../util/DownloadFiles.java, the same four patterns; tests/unit/test_downloads_need_login.py compares them):
+# a generated file older than a day, and a file a visitor's download left, whatever its age. Only names of these
+# forms, only in these two folders, never a link, never a subfolder; cached pages and anything else stay.
+DOWNLOAD_DIRS = ['/usr/local/antweb/web/data/specimenData', '/usr/local/antweb/web/data/search']
+USER_FILE = r'^\d{8}-\d{6}-(\d{1,9})-.*-[0-9a-f]{32}\.txt$'
+SEARCH_FILE = r'^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d-(\d{1,9})-?(?:[0-9a-f]{32})?search\.txt$'
+VISITOR_FILE = r'^(?:tmp-[0-9a-f]{32}-)?\d{8}-visitor-.*\.txt$'
+TEMP_FILE = r'^tmp-[0-9a-f]{32}-.*\.txt$'
+
+def deletesDownloadFile(folder, name, olderThanADay):
+    """folder: 'specimenData' or 'search' (the last part of the folder's path)."""
+    import re
+    if '/' in name or '\\' in name or '..' in name: return False
+    if folder == 'specimenData':
+        if re.match(VISITOR_FILE, name): return True
+        return bool(re.match(USER_FILE, name) or re.match(TEMP_FILE, name)) and olderThanADay
+    if folder == 'search':
+        return bool(re.match(SEARCH_FILE, name)) and olderThanADay
+    return False
+
+def cleanDownloadFiles(dirs=None):
+    import time
+    removed = 0
+    cutoff = time.time() - 24 * 60 * 60
+    for directory in (DOWNLOAD_DIRS if dirs is None else dirs):
+        folder = os.path.basename(os.path.normpath(directory))
+        try:
+            names = os.listdir(directory)
+        except OSError:
+            continue
+        for name in names:
+            path = os.path.join(directory, name)
+            if os.path.islink(path) or not os.path.isfile(path): continue
+            try:
+                if deletesDownloadFile(folder, name, os.path.getmtime(path) < cutoff):
+                    os.remove(path)
+                    removed += 1
+            except OSError as e:
+                print('Not deleted:' + name + ' ' + str(e))
+    return removed
+
 def main():
   print('Running clearDisk.py.' + "\n")
   purgeOldBakDir()
+  print('Generated download files removed: ' + str(cleanDownloadFiles()))
 
   for inDir in inDirs:
     beforeBytes = getSize(inDir)

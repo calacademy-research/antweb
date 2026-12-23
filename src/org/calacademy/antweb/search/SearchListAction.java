@@ -133,7 +133,8 @@ public final class SearchListAction extends AntwebAction {
         }
 
         String dir = "/web/data/search/";
-        removeOldFiles(new java.io.File(AntwebProps.getDocRoot() + dir), System.currentTimeMillis() - KEEP_MILLIS);
+        // generated files older than a day (DownloadFiles; both download folders)
+        DownloadFiles.cleanUp(new java.io.File(AntwebProps.getDocRoot()), System.currentTimeMillis());
         // A random part (2026-10-28): the file is served from the web directory, and date, time and login id
         // alone could be guessed.
         String fileName = DateUtil.getFormatDateTimeStr(new Date()) + "-" + accessLogin.getId() + "-" + randomPart() + "search.txt";

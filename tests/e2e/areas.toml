@@ -502,6 +502,8 @@ paths = [
   "src/org/calacademy/antweb/util/SpecimenListAction.java",
   "src/org/calacademy/antweb/util/DownloadLimits.java",
   "src/org/calacademy/antweb/util/DownloadLogin.java",
+  "src/org/calacademy/antweb/util/DownloadFile*.java",
+  "bin/clearDisk.py",
   "web/common/pageToolLinks.jsp",
   "web/common/data_download_overlay.jsp",
   "web/login-body.jsp",
