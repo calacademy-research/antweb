@@ -89,6 +89,7 @@ class World:
         self.api = api or FakeAPI()
         self.full_chars = full_chars
         self.summary = ""
+        self.definitions, self.definitions_asked = None, None
 
     def run(self):
         pull = {"title": "t", "body": "b", "head": {"sha": SHA, "repo": {"full_name": "o/r"}}}
@@ -97,7 +98,14 @@ class World:
         saved_send, saved_hex = cb.send, cr.secrets.token_hex
         cr.gh = lambda method, path, token, body=None, accept=None: (pull, "")
         cr.gh_paged = lambda path, token: self.files
-        cr.gh_raw = lambda path, token: ("f" * self.full_chars if self.full_chars else "class A {}", None)
+        def raw(path, token):
+            if "/contents/docs/definitions.md?" in path:   # the settled definitions, when the repository has them
+                self.definitions_asked = path
+                if self.definitions is None:
+                    raise OSError("HTTP 404")
+                return self.definitions, None
+            return ("f" * self.full_chars if self.full_chars else "class A {}", None)
+        cr.gh_raw = raw
         cr.find_comment = lambda repo, pr, token: self.comment
         cr.write_comment = lambda repo, pr, token, body, existing: self.posted.append(body)
         cr.set_banner = lambda repo, pr, token, text: self.banners.append(text)
@@ -383,6 +391,41 @@ def test_a_batch_split_differently_by_an_earlier_run_is_still_read():
              for i, n, names, r in got]
     text = cr.combine_parts(infos, [], 1, 2, "$0.001")
     assert text.startswith("Blocking issues in part 2 of 2.") and text.count("Files: not known here") == 2
+
+
+def test_the_reviewer_checks_counts_labels_lists_and_filters_against_the_settled_definitions():
+    """Brian Fisher, 2026-12-23 08:46: "the code review checks the change against the file. A mismatch is a blocker."
+    The reviewer sees only what it is sent, so the workflow sends docs/definitions.md of the head with every part."""
+    system = " ".join(cr.SYSTEM.split())
+    assert "docs/definitions.md" in system and "definitions" in system
+    assert "count, label, list or filter" in system
+    assert "Blocking" in system and "quote the definition" in system
+    assert '"Definitions: none"' in system and "is itself blocking" in system
+    assert "read it first" in system.lower()
+    files = [{"filename": "web/a.jsp", "status": "modified", "additions": 1, "deletions": 0, "changes": 1,
+              "patch": "@@ -1 +1 @@\n-x\n+y"}]
+    w = World(files)
+    w.definitions = "# Definitions\n\n### Imaged specimen\nA specimen with an image of the ant.\n"
+    assert w.run() == 0
+    content = w.api.requests[0]["params"]["messages"][0]["content"]
+    assert f"<definitions_{SFX}>\n# Definitions\n\n### Imaged specimen\nA specimen with an image of the ant.\n</definitions_{SFX}>" in content, content
+    assert content.index(f"<definitions_{SFX}>") < content.index(f"<diff_{SFX}>")
+    assert w.definitions_asked.endswith("?ref=" + SHA), w.definitions_asked
+    # every part of a large pull request gets it
+    small_caps()
+    try:
+        w = World(three_part_files())
+        w.definitions = "### Imaged specimen\n"
+        assert w.run() == 0 and len(w.api.requests) == 3
+        assert all(f"<definitions_{SFX}>" in r["params"]["messages"][0]["content"] for r in w.api.requests)
+    finally:
+        real_caps()
+    # the repository has no docs/definitions.md yet: the review still runs, the prompt has no such section, and the
+    # reviewer is told what that means
+    w = World(files)
+    assert w.run() == 0 and w.definitions_asked
+    assert "definitions_" not in w.api.requests[0]["params"]["messages"][0]["content"]
+    assert "no definitions section" in system
 
 
 def test_nothing_is_sent_when_there_is_no_text():

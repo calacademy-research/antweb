@@ -1019,6 +1019,79 @@ def test_class_1_quick_run_counts_only_while_staged():
         gate.runs_for, gate.annotations_of = saved
 
 
+DEFINITIONS_MD = """# AntWeb definitions
+
+Settled by Brian Fisher. New code follows them.
+
+## Images
+
+### Image files
+All files. Settled 2026-10-12.
+
+### Images (settled 2026-10-12)
+Images showing the ant: head, profile, dorsal, ventral, field.
+
+### Imaged specimen
+A specimen with at least one image of the ant.
+
+## Names
+
+### Valid species: what counts
+Status valid, rank species.
+
+#### a deeper heading is not a definition
+"""
+
+
+def test_check_15_a_pull_request_that_changes_pages_or_code_names_its_definitions():
+    """Brian Fisher, 2026-12-23 08:46: a pull request that changes a count, label, list or filter names the
+    definitions it uses (the "### " headings of docs/definitions.md)."""
+    assert gate.definition_names(DEFINITIONS_MD) == ["Image files", "Images (settled 2026-10-12)", "Imaged specimen",
+                                                     "Valid species: what counts"]
+    code = ["web/taxonPage-body.jsp", "tests/unit/test_x.py"]
+    lines = "Class: 1, because\nRollback: revert\n"
+    # present: one name, several, any case, a heading's name without its date or its part after the colon
+    for line in ("Definitions: Imaged specimen", "Definitions: imaged specimen, IMAGE FILES", "**Definitions:** Images; Valid species",
+                 "- Definitions: Images (settled 2026-10-12), Valid species: what counts", "definitions: `Imaged specimen`."):
+        ok, text = gate.definitions_check(code, lines + line + "\nmore", DEFINITIONS_MD)
+        assert ok and "docs/definitions.md" in text, (line, text)
+    # none, in Brian's words or short
+    for line in ("Definitions: none (no count, label, list or filter changes)", "Definitions: None", "Definitions: none."):
+        ok, text = gate.definitions_check(code, lines + line, DEFINITIONS_MD)
+        assert ok and "none" in text, (line, text)
+        assert gate.definitions_check(code, lines + line, None)[0]          # needs no file
+    # missing or empty: closed, and the message says what to write
+    for body in (None, "", lines, lines + "Definitions:", lines + "Definitions:   \nImaged specimen", lines + "The definitions: see below"):
+        ok, text = gate.definitions_check(code, body, DEFINITIONS_MD)
+        assert not ok and "Definitions:" in text and "docs/definitions.md" in text and "none (no count, label, list or filter changes)" in text, (body, text)
+    # an unknown name: closed, with the valid names
+    ok, text = gate.definitions_check(code, lines + "Definitions: Imaged specimen, Pictured specimen", DEFINITIONS_MD)
+    assert not ok and "Pictured specimen" in text and "Imaged specimen, " in text and "Valid species: what counts" in text, text
+    assert not gate.definitions_check(code, lines + "Definitions: nonesuch", DEFINITIONS_MD)[0]
+    assert not gate.definitions_check(code, lines + "Definitions: Image", DEFINITIONS_MD)[0]      # not a whole name
+    # the file is not in the repository yet: the names cannot be checked, the line says so, the gate is not closed for it
+    ok, text = gate.definitions_check(code, lines + "Definitions: Imaged specimen", None)
+    assert ok and "docs/definitions.md" in text and "not checked" in text, text
+    assert not gate.definitions_check(code, lines, None)[0]                  # the line is still asked for
+    # a file with no definitions in it is not a list to check against either
+    ok, text = gate.definitions_check(code, lines + "Definitions: Imaged specimen", "# Definitions\n\nnothing yet\n")
+    assert ok and "not checked" in text, text
+
+
+def test_check_15_which_pull_requests_need_the_definitions_line():
+    for files in (["src/org/calacademy/antweb/Taxon.java"], ["web/taxonPage-body.jsp"], ["web/common/smartBox.js"],
+                  ["web/maps/sdk/drawMap.js"], ["api/v3.1/api_v4.py"], ["docs/runbook.md", "src/sh/x.sh"]):
+        assert gate.needs_definitions(files), files
+        assert not gate.definitions_check(files, "Rollback: revert", DEFINITIONS_MD)[0], files
+    # docs, tests, tools, styles, images, workflows and settings alone need no line
+    for files in (["docs/runbook.md", "docs/definitions.md"], ["tests/unit/test_x.py", "tests/e2e/test_browser.py"],
+                  ["tools/release/gate.py", ".github/workflows/tests.yaml"], ["web/common/antweb.css", "web/image/logo.png"],
+                  ["db/upgrade/9.6.0/x.sql", "docker/antweb/Dockerfile", "README.md"], []):
+        assert not gate.needs_definitions(files), files
+        ok, text = gate.definitions_check(files, "Rollback: revert", None)
+        assert ok and "no line needed" in text, (files, text)
+
+
 def test_the_gate_prints_the_class_and_the_new_checks():
     """main() with GitHub replaced: the class line, checks 12 to 14, and GATE OPEN only when every check passes."""
     import contextlib
@@ -1053,7 +1126,7 @@ def test_the_gate_prints_the_class_and_the_new_checks():
         gate.runs_for = lambda sha, name: [e2e] if name == "End-to-end tests" else [okrun(name)]
         gate.annotations_of = lambda run_id: [{"title": "e2e timing", "message": e2e_note}]
         gate.tree_of = lambda sha: "T"
-        gate.raw_file = lambda path, ref: sql
+        gate.raw_file = lambda path, ref: DEFINITIONS_MD if path == "docs/definitions.md" else sql
         gate.fetch_daily_update = lambda: (200, {}, json.dumps({"runs": [{"started": "2026-12-22T05:00:00", "ended": "2026-12-22T06:00:00", "state": "ok"}]}))
         gate.read_known_failures = lambda: []
         gate.window_closed = lambda now: False
@@ -1066,7 +1139,7 @@ def test_the_gate_prints_the_class_and_the_new_checks():
                 setattr(gate, n, v)
         return code, out.getvalue()
 
-    lines = "Rollback: revert the merge\nAgreed by Brian: 2026-12-23, \"yes\"\n"
+    lines = "Rollback: revert the merge\nAgreed by Brian: 2026-12-23, \"yes\"\nDefinitions: Imaged specimen\n"
     display = ["web/taxonPage-body.jsp", "tests/unit/test_x.py"]
     search = display + [SRC + "search/AdvancedSearch.java"]
 
@@ -1074,7 +1147,13 @@ def test_the_gate_prints_the_class_and_the_new_checks():
     assert "Class 1 (DISPLAY): web/taxonPage-body.jsp, tests/unit/test_x.py" in out, out
     assert "2 staging   PASS  class 1: quick e2e success" in out, out
     assert "12 class     PASS" in out and "13 agreed    PASS" in out and "14 yes       PASS" in out, out
+    assert "15 defs      PASS  Imaged specimen (docs/definitions.md)" in out, out
     assert code == 0 and out.rstrip().endswith("GATE OPEN"), out
+    # no Definitions line, or a name the file does not have: closed
+    code, out = run_gate(lines.replace("Definitions: Imaged specimen\n", "") + "Class: 1, because", display, "quick run: 6 min")
+    assert code == 1 and "15 defs      FAIL  no 'Definitions:' line" in out, out
+    code, out = run_gate(lines.replace("Imaged specimen", "Pictured specimen") + "Class: 1, because", display, "quick run: 6 min")
+    assert code == 1 and "15 defs      FAIL" in out and "Pictured specimen" in out and "Image files" in out, out
 
     # class 2 with the same quick run: check 2 stays closed, as before
     code, out = run_gate(lines + "Class: 2, because the search changes", search, "quick run: 6 min")
@@ -1088,7 +1167,7 @@ def test_the_gate_prints_the_class_and_the_new_checks():
     assert code == 1 and "12 class     FAIL" in out and "lower" in out, out
     code, out = run_gate(lines, display, "full run: 21 min")
     assert code == 1 and "12 class     FAIL  no 'Class:" in out, out
-    code, out = run_gate("Rollback: revert\nClass: 1, because", display, "full run: 21 min")
+    code, out = run_gate("Rollback: revert\nDefinitions: none\nClass: 1, because", display, "full run: 21 min")
     assert code == 1 and "13 agreed    FAIL" in out and "12 class     PASS" in out, out
 
     # declared higher than computed: the higher class's checks apply (no quick run for a declared class 2)
