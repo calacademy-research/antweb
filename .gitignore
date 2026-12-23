@@ -42,3 +42,4 @@ antweb-docs.zip
 /etc/name-update.properties
 /etc/cleanup.properties
 /${sys:catalina.home}/
+/localsite-shots/

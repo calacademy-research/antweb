@@ -1522,3 +1522,47 @@ The daily box check (`BoxCheck`, since 2026-11-18) lists states whose stored box
 
 When the box is right and the flagged specimens are misfiled records (North Dakota 2026-11-19: 25 UTEP specimens near Logan, Utah, and 2 Field Museum specimens in Colorado; Arno, Marshall Islands: 11 specimens of Steve Shattuck's group at one point near Majuro), add the words **box checked** to the state's admin note in the Geolocale Manager, with the date and why. The box check then names the state after "box checked (specimens to correct, no warning)" with its numbers, and the step stays green for it. Remove the words once the records are corrected, so a later wrong box is seen again.
 
+
+## Local test site for helpers
+
+A helper (an agent writing page changes or browser tests) must look at its pages and run its tests before
+handing over. Staging is reachable only from GitHub's test runs, so the workspace gets its own small AntWeb:
+no Docker (the workspace cannot pull images), a local MySQL, Tomcat from Ubuntu's jars, a small data set.
+Never on a server (the script refuses).
+
+```
+tools/localsite/run.sh start        # build, MySQL, small data set (first time), Tomcat; prints http://127.0.0.1:18080
+tools/localsite/run.sh refresh      # after an edit: copies web/, recompiles src/ when it changed, restarts if needed
+tools/localsite/run.sh shoot "/description.do?genus=mystrium&rank=genus"   # screenshots at 1440 and 390 px
+tools/localsite/run.sh shoot --as admin --out shots /curate.do             # logged in (admin, uploader, noupload)
+tools/localsite/run.sh e2e tests/e2e/test_browser.py -k "pasted_code"      # chosen end-to-end tests against it
+tools/localsite/run.sh logs | status | seed | mysql -e "select ..." | stop
+```
+
+First start: about 1 minute (compile 50 s), later starts about 11 s; a JSP edit needs no restart.
+State is in /var/tmp/antweb-localsite (ANTWEB_LOCAL_HOME), outside the repository. The test logins
+(zztest_admin, zztest_uploader, zztest_noupload, as on staging) get random local passwords in accounts.env
+there; `run.sh e2e` and `shoot --as` read them, nothing prints them.
+
+The data (tools/localsite/seed.py): 6 genera, 18 species and subspecies (Mystrium rogeri, mysticum, camillae,
+voeltzkowi, oberthueri, an indet, a morphospecies), 74 specimens (CASENT0172015 to 28, the six CASENT0005966,
+0101240, 0101670, 0104561, 0103190, 0101609), Madagascar with four adm1 (Diana ...), Comoros, Mayotte,
+Mauritius, bioregion Malagasy, museum CASC, images of every shot type with a label-only, a ventral-only and a
+field-only specimen. Add rows there when a test needs them; keep it small.
+
+What is different from staging, and what does not work:
+- Image files: none. Pictures are grey boxes in the browser helpers (plain broken images otherwise).
+- The API container (/v3.1/, /v4/), Caddy (redirects, allow-list of paths, headers, static.antweb.org),
+  Cloudflare, email, Turnstile, the image bucket and uploads that need ImageMagick or /mnt/antweb.
+- Other sites are not reachable. jQuery, jQuery UI and Leaflet are fetched once from the npm registry and
+  served to the browser by tools/localsite/localsite_browser.py; map tiles stay grey; a test using plain
+  `requests` is not affected.
+- The schema is rebuilt from the repository (tools/datamodel/list_tables.py): column names and types are
+  right, keys, indexes and defaults are guessed. Do not judge query speed or duplicate-key behaviour here.
+- The stored counts are computed by seed.py, not by the daily update; the daily update is not run. Tests
+  that expect production-size numbers or named real specimens skip or fail: that is the data, not your change.
+- MySQL 8.0 (production 8.4), Tomcat 10.1 (production 11), plain http, isStageMode=true.
+- The field shot type is seeded as "f", which the pages show as "View f": check the real code before
+  relying on it.
+A page that works here can still fail on staging; a page or test that fails here for a reason other than
+the above is broken.

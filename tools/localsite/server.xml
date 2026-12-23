@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Local test site (tools/localsite/run.sh): one plain HTTP connector on this computer only.
+     @PORT@ is replaced by run.sh. The web app is the same folder the container uses. -->
+<Server port="-1" shutdown="SHUTDOWN">
+  <Service name="Catalina">
+    <Connector port="@PORT@" address="127.0.0.1" protocol="HTTP/1.1" connectionTimeout="20000"
+               URIEncoding="UTF-8" maxParameterCount="10000" />
+    <!-- AntWeb calls itself on http://localhost:8080 (AntwebProps.getThisDomainApp), as inside the container. -->
+    <Connector port="8080" address="127.0.0.1" protocol="HTTP/1.1" connectionTimeout="20000" URIEncoding="UTF-8" />
+    <Engine name="Catalina" defaultHost="localhost">
+      <Host name="localhost" appBase="webapps" unpackWARs="false" autoDeploy="false">
+        <Context path="" docBase="/usr/local/antweb" reloadable="false"/>
+      </Host>
+    </Engine>
+  </Service>
+</Server>
