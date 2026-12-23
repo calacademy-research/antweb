@@ -453,6 +453,63 @@ public class OutlierReviewDbTest extends TestCase {
         assertNull(answers.get(OCC, TEXAS));
     }
 
+    private static OutlierReviewDb.Answered at(List<OutlierReviewDb.Answered> answered, String place) {
+        for (OutlierReviewDb.Answered a : answered) if (a.place.equals(place)) return a;
+        return null;
+    }
+
+    /**
+     * Brian Fisher, 2026-12-23: Reopen must stay reachable. "Count again" leaves red-flagged specimens out, so a place
+     * answered "wrong" is no row of distribution_outlier afterwards; the answer stays (and flags again at each upload),
+     * and the page's list "Answered places" reads the answers table itself: every answered place, with how many
+     * specimens its answer flags now, listed or not, for Reopen.
+     */
+    public void testAnAnsweredPlaceStaysReachableAfterARecount() throws Exception {
+        assertEquals("no answers table, no error", 0, db.answered(0).size());
+        db.answer(false, 1, OCC, FLORIDA, OutlierAnswerDb.WRONG, "label of another vial", 7, "ana");
+        db.answer(false, 2, OCC, TEXAS, OutlierAnswerDb.CORRECT, null, 8, "ben");
+        db.answer(false, 1, FULVA, MEXICO, OutlierAnswerDb.UNSURE, null, 7, "ana");
+        List<OutlierReviewDb.Answered> all = db.answered(0);
+        assertEquals("not sure is open, not answered", 2, all.size());
+        OutlierReviewDb.Answered florida = at(all, FLORIDA);
+        assertEquals(OCC, florida.taxonName);
+        assertEquals(OutlierAnswerDb.WRONG, florida.answer);
+        assertEquals("label of another vial", florida.note);
+        assertEquals(7, florida.loginId);
+        assertNotNull(florida.answered);
+        assertEquals(3, florida.flaggedNow);
+        assertTrue(florida.listed);
+        assertEquals(0, at(all, TEXAS).flaggedNow);
+        assertTrue(at(all, TEXAS).listed);
+        // a curator: the answers for places of the curator's group, with the group's own specimens
+        assertEquals(1, db.answered(1).size());
+        assertEquals("c1 and c2", 2, at(db.answered(1), FLORIDA).flaggedNow);
+        assertEquals(2, db.answered(2).size());
+        assertEquals("c7", 1, at(db.answered(2), FLORIDA).flaggedNow);
+        assertEquals(0, db.answered(99).size());
+
+        // "Count again": the real recount (OutlierDb.fill) reads no red-flagged specimen
+        exec(connection, "alter table specimen add column is_introduced tinyint default 0");
+        new OutlierDb(connection).fill();
+        assertFalse("Florida is no candidate any more", db.isListed(OCC, FLORIDA, 0));
+        Filter f = new Filter();
+        f.show = OutlierReviewDb.ALL;
+        assertFalse("so the list above has no row for it", places(f).contains(FLORIDA));
+        assertEquals("the recount keeps the answer", OutlierAnswerDb.WRONG, answers.get(OCC, FLORIDA).answer);
+        assertEquals("and the flags", "3", one("select count(*) from specimen where flag = 'red'"));
+        florida = at(db.answered(0), FLORIDA);
+        assertNotNull("the answered list still has it", florida);
+        assertFalse(florida.listed);
+        assertEquals(3, florida.flaggedNow);
+        assertEquals("the group's curators still see it, by their flagged specimens", 2, at(db.answered(1), FLORIDA).flaggedNow);
+        assertNotNull(at(db.answered(2), FLORIDA));
+
+        assertTrue("and Reopen works for a place that is not listed", db.reopen(true, OCC, FLORIDA));
+        assertEquals("0", one("select count(*) from specimen where flag = 'red'"));
+        assertNull(at(db.answered(0), FLORIDA));
+        assertNull(answers.get(OCC, FLORIDA));
+    }
+
     private void atFlorida(String code, int group) throws Exception {
         specimen(code, OCC, "Nearctic", group);
         exec(connection, "update specimen set decimal_latitude = 25.76, decimal_longitude = -80.68, country = 'United States' where code = '" + code + "'");

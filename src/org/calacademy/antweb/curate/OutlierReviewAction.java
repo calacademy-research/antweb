@@ -578,6 +578,11 @@ public final class OutlierReviewAction extends AntwebAction {
         return b.append("</table>").toString();
     }
 
+    /** The list "Answered places". */
+    public static String answeredHtml(List<OutlierReviewDb.Answered> answered, boolean isAdmin, Filter f, String csrfField, IntFunction<String> loginName) {
+        return "";
+    }
+
     // ------------------------------------------------------------------------------------------- the download
 
     public static final String TSV_HEADER = "taxon_name\tspecies\tcountry\tbioregion\tlatitude\tlongitude\tspecimens\tcodes\treason\tkm"

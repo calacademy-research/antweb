@@ -314,6 +314,56 @@ public class OutlierReviewActionTest extends TestCase {
         assertTrue(OutlierReviewAction.resultSentence(r, "myrmicinaepheidole a", "wrong").endsWith("1 specimen was red-flagged."));
     }
 
+    private static OutlierReviewDb.Answered answered(String taxonName, String place, String answer, int flaggedNow, boolean listed) {
+        OutlierReviewDb.Answered a = new OutlierReviewDb.Answered();
+        a.taxonName = taxonName; a.place = place; a.answer = answer; a.flaggedNow = flaggedNow; a.listed = listed;
+        a.loginId = 7;
+        a.answered = Timestamp.valueOf("2026-12-17 09:00:00");
+        return a;
+    }
+
+    /**
+     * The list "Answered places" (2026-12-23): every answered place, also one that left the list above after "Count
+     * again", with the answer, who, when and how many specimens it flags now; Reopen for administrators only.
+     */
+    public void testTheAnsweredPlacesAndTheirReopen() {
+        OutlierReviewDb.Answered wrong = answered("myrmicinaepheidole megacephala", "25.76000,-80.68000", OutlierAnswerDb.WRONG, 1234, false);
+        wrong.note = "a <b>note";
+        OutlierReviewDb.Answered correct = answered("myrmicinaepheidole a", "none:kenya", OutlierAnswerDb.CORRECT, 0, true);
+        Filter f = new Filter();
+        f.bioregion = "Nearctic";
+        String html = OutlierReviewAction.answeredHtml(List.of(wrong, correct), true, f, CSRF, WHO);
+        assertTrue(html, html.contains("<h2 id=\"possible-outliers-answered-title\">Answered places</h2>"));
+        assertTrue(html, html.contains("<table class=\"aw-table\" id=\"possible-outliers-answered\">"));
+        assertTrue(html, html.contains("<tr class=\"outlier-answered-row\" data-taxon=\"myrmicinaepheidole megacephala\" data-place=\"25.76000,-80.68000\">"));
+        assertTrue(html, html.contains("<i>Pheidole megacephala</i>"));
+        assertTrue(html, html.contains("<td>25.76000, -80.68000</td>"));
+        assertTrue(html, html.contains("<td>No coordinates: kenya</td>"));
+        assertTrue(html, html.contains("<b>Wrong identification or place</b>: a &lt;b&gt;note"));
+        assertTrue(html, html.contains("<b>Correct record</b>"));
+        assertTrue("who is escaped", html.contains("<td>ana &lt;b&gt;</td><td>2026-12-17</td>"));
+        assertTrue(html, html.contains("<td class=\"aw-num\">1,234</td><td>No</td>"));
+        assertTrue(html, html.contains("<td class=\"aw-num\">0</td><td>Yes</td>"));
+        assertEquals("a Reopen form on every row", 2, count(html, "<button type=\"submit\" name=\"answer\" value=\"reopen\">Reopen</button>"));
+        assertEquals(2, count(html, CSRF));
+        assertTrue(html, html.contains("<input type=\"hidden\" name=\"place\" value=\"25.76000,-80.68000\">"));
+        assertTrue("the filter to come back to", html.contains("<input type=\"hidden\" name=\"bioregion\" value=\"Nearctic\">"));
+        assertFalse(html, html.contains("\u2014"));
+
+        html = OutlierReviewAction.answeredHtml(List.of(wrong, correct), false, f, CSRF, WHO);
+        assertEquals("a curator cannot reopen", 0, count(html, "<form"));
+        assertFalse(html, html.contains("_csrf"));
+        assertTrue(html, html.contains("Only an administrator can reopen an answer."));
+        assertEquals(2, count(html, "<tr class=\"outlier-answered-row\""));
+
+        assertEquals("nothing answered: no section", "", OutlierReviewAction.answeredHtml(List.of(), true, f, CSRF, WHO));
+        List<OutlierReviewDb.Answered> many = new java.util.ArrayList<>();
+        for (int i = 0; i < OutlierReviewAction.MAX_ROWS + 3; i++) many.add(answered("myrmicinaepheidole a", i + ".00000,1.00000", OutlierAnswerDb.CORRECT, 0, true));
+        html = OutlierReviewAction.answeredHtml(many, true, f, CSRF, WHO);
+        assertEquals(OutlierReviewAction.MAX_ROWS, count(html, "<tr class=\"outlier-answered-row\""));
+        assertTrue(html, html.contains("The last 500 of 503 answered places are shown."));
+    }
+
     /** "Wrong" says how many specimens it flagged and how many it left because they had a flag or an issue already. */
     public void testWrongSaysWhatItLeftAsItIs() {
         OutlierReviewDb.Result r = new OutlierReviewDb.Result();

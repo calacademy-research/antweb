@@ -391,6 +391,24 @@ public class OutlierReviewDb {
         return head + name + tail;
     }
 
+    // ------------------------------------------------------------------------------------------- the answered places
+
+    /** A place that has an answer "correct" or "wrong", whether or not it still is a row of distribution_outlier. */
+    public static final class Answered {
+        public String taxonName, place, answer, note;
+        public int loginId;
+        public Timestamp answered;
+        /** How many specimens carry the red flag of this answer now (of the group asked for). */
+        public int flaggedNow;
+        /** The place is a row of distribution_outlier now (of the group asked for). */
+        public boolean listed;
+    }
+
+    /** The answered places, the last answered first. */
+    public List<Answered> answered(int groupId) throws SQLException {
+        return new ArrayList<>();
+    }
+
     // ------------------------------------------------------------------------------------------- the flags of "wrong"
 
     /**
