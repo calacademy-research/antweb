@@ -122,6 +122,8 @@ jobs:
         run: python3 tests/unit/test_compare_images_columns.py
       - name: Zoom all to one part, a drag moves every image of the view (tests/unit/test_compare_images_pan.py, runs the page's script in node)
         run: python3 tests/unit/test_compare_images_pan.py
+      - name: Zoom all to one part, one image moved or zoomed alone, Reset, the address keeps it (tests/unit/test_compare_images_move_one.py, runs the page's script in node)
+        run: python3 tests/unit/test_compare_images_move_one.py
       - name: Small findings of 23 Dec 2026, count line of a ticked code list, Sorted by name then code, the chooser's hint and From, 1 time, adm2 once (tests/unit/test_review_batch_three.py)
         run: python3 tests/unit/test_review_batch_three.py
       - name: Definitions audit of 23 Dec 2026, morphospecies by status, one rule of the suggested specimen, imaged on place pages, another view in a Compare images column (tests/unit/test_definitions_batch.py)

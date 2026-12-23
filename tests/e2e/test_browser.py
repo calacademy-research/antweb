@@ -1805,6 +1805,73 @@ def test_compare_images_zoom_to_an_area(desktop):
 # The result views of one search (2026-12-21, Brian Fisher and the reviewers): the same tool bar on every view, each
 # button the same search in another view, so nobody needs the browser's Back. tests/unit/test_result_views.py reads
 # the sources; these click.
+HSCROLL_JS = """() => { const box = document.getElementById('compare_images'), d = document.documentElement,
+    bar = document.getElementById('ci_hscroll'), r = box.getBoundingClientRect(), b = bar && bar.getBoundingClientRect();
+    return {scrollWidth: box.scrollWidth, clientWidth: box.clientWidth, overflowX: getComputedStyle(box).overflowX,
+            boxBottom: r.bottom, boxLeft: r.left, boxRight: r.right, boxScroll: box.scrollLeft,
+            page: d.scrollWidth, window: innerWidth, height: innerHeight,
+            bar: bar ? {top: b.top, bottom: b.bottom, left: b.left, right: b.right,
+                 scrollWidth: bar.scrollWidth, clientWidth: bar.clientWidth, shown: !bar.hidden && b.height > 0} : null}; }"""
+
+
+def test_compare_images_sideways_scrollbar_stays_in_the_window(browser):
+    """A curator through Feedback (23 Dec 2026): "Compare images: No horizontal scroll slider upon Image size increase.
+    View images does have scroll slider." The columns scroll sideways inside their box, whose own scrollbar is at the
+    bottom of the box: with large images that is below the window. While it is, a scrollbar at the bottom of the
+    window (where View images has the window's) moves the columns; the page itself never scrolls sideways."""
+    ctx = _context(browser, viewport={"width": 1280, "height": 420})   # low: the box ends below the window
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    try:
+        _goto(page, COMPARE_IMAGES + "#w=1200")   # the Image size slider at its maximum
+        page.wait_for_selector("#compare_images .ci_column")
+        assert page.locator("#ci_size").input_value() == "1200"
+        page.wait_for_timeout(400)
+        s = page.evaluate(HSCROLL_JS)
+        assert s["scrollWidth"] > s["clientWidth"] and s["overflowX"] in ("auto", "scroll"), f"the columns do not scroll sideways: {s}"
+        assert s["page"] <= s["window"], f"the page scrolls sideways: {s}"
+        assert s["boxBottom"] > s["height"], f"the box ends inside the window, nothing to test: {s}"
+        bar = s["bar"]
+        assert bar and bar["shown"], f"no sideways scrollbar in the window while the box's own is below it: {s}"
+        assert bar["bottom"] <= s["height"] + 1 and bar["top"] >= s["height"] - 40, f"the scrollbar is not at the bottom of the window: {s}"
+        assert abs(bar["left"] - s["boxLeft"]) <= 2 and -20 <= bar["right"] - s["boxRight"] <= 1, f"not as wide as the columns' box: {s}"
+        assert bar["scrollWidth"] - bar["clientWidth"] == s["scrollWidth"] - s["clientWidth"], f"it does not scroll as far as the box: {s}"
+        page.evaluate("document.getElementById('ci_hscroll').scrollLeft = 500")
+        page.wait_for_function("document.getElementById('compare_images').scrollLeft === 500")
+        page.evaluate("document.getElementById('compare_images').scrollLeft = 900")   # and the other way round
+        page.wait_for_function("document.getElementById('ci_hscroll').scrollLeft === 900")
+        # the box's own scrollbar in view: no second one
+        page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
+        page.wait_for_function("document.getElementById('ci_hscroll').hidden === true")
+        page.evaluate("window.scrollTo(0, 0)")
+        page.wait_for_function("document.getElementById('ci_hscroll').hidden === false")
+        # columns that fit the window: nothing to scroll, no scrollbar
+        page.evaluate("""() => { const sl = document.getElementById('ci_size'); sl.value = 140; sl.dispatchEvent(new Event('input', {bubbles: true})); }""")
+        page.wait_for_function("document.getElementById('ci_hscroll').hidden === true")
+        assert _unexpected(errors) == [], errors
+    finally:
+        ctx.close()
+
+
+def test_view_images_at_the_largest_size_scrolls_the_window_sideways(browser):
+    """View images has no box of its own: at the largest Image size the window scrolls sideways (its scrollbar is
+    always at the bottom of the window) and the specimen column is still wide enough to read."""
+    ctx = _context(browser, viewport={"width": 1280, "height": 800})
+    page = ctx.new_page()
+    try:
+        _goto(page, RESULT_VIEWS + "&output=viewImages#w=1200")
+        page.wait_for_selector("#compare_images .ci_srow:not(.ci_shead)")
+        page.wait_for_timeout(400)
+        s = page.evaluate("""() => { const d = document.documentElement, box = document.getElementById('compare_images');
+            return {page: d.scrollWidth, window: innerWidth, boxOverflow: getComputedStyle(box).overflowX,
+                    name: box.querySelector('.ci_sname').getBoundingClientRect().width}; }""")
+        assert s["page"] > s["window"] and s["boxOverflow"] == "visible", f"View images does not scroll the window sideways: {s}"
+        assert s["name"] >= 150, f"the specimen column is too narrow to read: {s}"
+    finally:
+        ctx.close()
+
+
 RESULT_VIEWS = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
                 "&genus=Mystrium&genusSearchType=equals&country=Madagascar")
 TOOL_BAR_IDS_JS = "() => [...document.querySelectorAll('#results_tool_bar a.tb_button')].map(a => a.id)"
@@ -4180,11 +4247,11 @@ def test_map_species_sharing_a_locality_get_a_split_dot(desktop):
 
 def test_zoom_drag_moves_every_image_of_the_view(desktop):
     """With Zoom all to one part on, a drag on one image moved that image only. Every image of the view moves, the
-    address follows, and Whole images is shown pressed."""
+    address follows. Whole images is a plain button (not shown pressed: a reviewer, 23 Dec 2026)."""
     page = _open_settled(desktop, COMPARE_IMAGES + "#view=h&caste=all&z=h_300_300_300_300")
     try:
         page.wait_for_selector("#compare_images .ci_zoom img")
-        assert page.get_attribute("#ci_unzoom", "aria-pressed") == "true"
+        assert page.get_attribute("#ci_unzoom", "aria-pressed") is None
         page.wait_for_function("() => Array.from(document.querySelectorAll('#compare_images .ci_zoom img')).filter(i => i.style.left).length > 1",
                                timeout=60000)
         read = "els => els.filter(e => e.style.left).map(e => e.style.left + ' ' + e.style.top)"
@@ -4202,7 +4269,7 @@ def test_zoom_drag_moves_every_image_of_the_view(desktop):
         assert moved and (moved.group(1), moved.group(2)) != ("300", "300"), page.evaluate("location.hash")
         assert page.locator("#ci_enlarged").is_hidden(), "a drag is not a click: nothing is enlarged"
         page.click("#ci_unzoom")
-        assert page.get_attribute("#ci_unzoom", "aria-pressed") == "false"
+        assert page.locator("#ci_unzoom").is_hidden()
         assert _unexpected(page.errors) == [], page.errors
     finally:
         page.close()
@@ -4226,8 +4293,6 @@ def test_classic_form_search_does_not_say_its_empty_choices(desktop):
         assert _unexpected(page.errors) == [], page.errors
     finally:
         page.close()
-
-
 
 
 # ---- Wording and links settled by Brian Fisher (audit of 2026-12-23, rows 9, 10, 18, 19) ----
@@ -4678,6 +4743,168 @@ def test_red_flagged_line_and_marks_from_the_classic_form(desktop):
         if shown <= 200:
             marks = page.locator("div.specimen_layout[data-red-flag] .red_flagged_mark")
             assert marks.count() == left_out and set(marks.all_inner_texts()) == {"Red-flagged"}
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+# ---------------------------------------------------------------- Zoom all to one part: one image moved alone (23 Dec 2026)
+
+def _photo_png(width=400, height=300):
+    """A grey photo, so a zoomed image is laid out the same on every site (the local test site has no image files)."""
+    import struct
+    import zlib
+
+    def chunk(kind, body):
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body) & 0xFFFFFFFF)
+    rows = b"".join(b"\x00" + bytes([90 + (x * 120 // width) for x in range(width)]) for _ in range(height))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 0, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+
+
+ZOOMED_JS = "() => [...document.querySelectorAll('#compare_images .ci_zoom img')].map(i => i.style.left + ' ' + i.style.top + ' ' + i.style.width)"
+ZOOMED_READY_JS = ("() => { const i = [...document.querySelectorAll('#compare_images .ci_zoom img')];"
+                   " return i.length > 1 && i.every(e => e.style.left); }")
+# the box away from the photo's edges, so an image can move either way
+MOVE_ONE_PAGES = {"compare": COMPARE_IMAGES + "#view=h&caste=all&z=h_300_300_300_300",
+                  "view": RESULT_VIEWS + "&output=viewImages#z=h_300_300_300_300"}
+
+
+def _open_zoomed(ctx, path):
+    page = ctx.new_page()
+    page.errors = []
+    page.on("pageerror", lambda err: page.errors.append(str(err)))
+    photo = _photo_png()
+    page.route("**/*.jpg", lambda route: route.fulfill(status=200, content_type="image/png", body=photo))
+    _goto(page, path)
+    page.wait_for_function(ZOOMED_READY_JS, timeout=60000)
+    return page
+
+
+def _drag_frame(page, n, dx, dy, shift=False):
+    frame = page.locator("#compare_images .ci_zoom").nth(n)
+    frame.scroll_into_view_if_needed()
+    b = frame.bounding_box()
+    x, y = b["x"] + b["width"] * 0.5, b["y"] + b["height"] * 0.6
+    if shift:
+        page.keyboard.down("Shift")
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x + dx, y + dy, steps=5)
+    page.mouse.up()
+    if shift:
+        page.keyboard.up("Shift")
+
+
+@pytest.mark.parametrize("layout", ["compare", "view"])
+def test_zoomed_images_move_together_or_one_alone(desktop, layout):
+    """A curator through Feedback, 23 Dec 2026: Zoom all to one part "zooms to same parts of image based on image ratio
+    but not same characters within image". While images are zoomed: Move: All together | One image, Reset, Whole
+    images. All together (the default) moves every image; One image, or Shift and drag, moves that image alone; + and -
+    on an image zoom it alone; Reset puts them back in line; the address keeps each image's place (n=)."""
+    page = _open_zoomed(desktop, MOVE_ONE_PAGES[layout])
+    try:
+        assert page.locator("#ci_zoom_bar").is_visible()
+        assert page.locator("#ci_zoom_bar .ci_label").inner_text().strip() == "Move"
+        assert [b.strip() for b in page.locator("#ci_zoom_bar button").all_inner_texts()] == ["All together", "One image", "Reset", "Whole images"]
+        assert page.get_attribute("#ci_move_all", "aria-pressed") == "true" and page.get_attribute("#ci_move_one", "aria-pressed") == "false"
+        assert page.get_attribute("#ci_unzoom", "aria-pressed") is None, "Whole images looks pressed"
+        assert page.locator("#ci_reset").is_disabled()
+        assert page.locator("#compare_images .ci_zbtn:visible").count() == 0
+        start = page.evaluate(ZOOMED_JS)
+        assert len(set(start)) == 1, start
+        # All together: every image moves, the address has no place of one image
+        _drag_frame(page, 0, -30, -20)
+        together = page.evaluate(ZOOMED_JS)
+        assert len(set(together)) == 1 and together[0] != start[0], (start, together)
+        assert "n=" not in page.evaluate("location.hash")
+        # Shift and drag: that image alone, kept in the address
+        _drag_frame(page, 1, 25, 0, shift=True)
+        shifted = page.evaluate(ZOOMED_JS)
+        assert shifted[1] != together[1] and shifted[:1] + shifted[2:] == together[:1] + together[2:], (together, shifted)
+        assert re.search(r"&n=[^&:,]+:-?\d+:-?\d+$", page.evaluate("location.hash")), page.evaluate("location.hash")
+        assert page.locator("#ci_enlarged").is_hidden(), "a drag is not a click: nothing is enlarged"
+        # Reset: back in line, the address without places
+        page.click("#ci_reset")
+        assert page.evaluate(ZOOMED_JS) == together
+        assert "n=" not in page.evaluate("location.hash") and page.locator("#ci_reset").is_disabled()
+        # One image: a plain drag moves that image alone
+        page.click("#ci_move_one")
+        assert page.get_attribute("#ci_move_one", "aria-pressed") == "true" and page.get_attribute("#ci_move_all", "aria-pressed") == "false"
+        _drag_frame(page, 0, 20, 15)
+        one = page.evaluate(ZOOMED_JS)
+        assert one[0] != together[0] and one[1:] == together[1:], (together, one)
+        # + on an image zooms that image alone, in a frame that keeps its size
+        frame = page.locator("#compare_images .ci_zoom").nth(1)
+        height = frame.bounding_box()["height"]
+        frame.locator(".ci_zin").click()
+        zoomed = page.evaluate(ZOOMED_JS)
+        width = lambda s: float(s.split(" ")[2].replace("px", ""))   # noqa: E731
+        assert width(zoomed[1]) > width(one[1]) * 1.2 and zoomed[0] == one[0] and zoomed[2:] == one[2:], (one, zoomed)
+        assert abs(frame.bounding_box()["height"] - height) <= 1
+        assert page.locator("#ci_enlarged").is_hidden(), "+ opened the enlarged image"
+        link = page.evaluate("location.hash")
+        assert re.search(r"&n=[^&:,]+:-?\d+:-?\d+,[^&:,]+:0:0:125$", link), link
+        # the link opens with every image where it was
+        page.reload(wait_until="domcontentloaded")
+        page.wait_for_function(ZOOMED_READY_JS, timeout=60000)
+        assert page.evaluate(ZOOMED_JS) == zoomed
+        assert page.locator("#ci_reset").is_enabled() and page.get_attribute("#ci_move_all", "aria-pressed") == "true"
+        # Tips say what the tool does, in one line
+        page.click("#ci_tips > summary")
+        assert ("Zoom all to one part zooms to the same place in each picture; to line up a part, choose Move: One image and drag that image."
+                in page.locator("#ci_tips").inner_text())
+        # Whole images: the row of the zoom goes, and the places with it
+        page.click("#ci_unzoom")
+        assert page.locator("#ci_zoom_bar").is_hidden() and page.locator("#compare_images .ci_zoom").count() == 0
+        assert "z=" not in page.evaluate("location.hash") and "n=" not in page.evaluate("location.hash")
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def _touch_drag(page, n, dx, dy):
+    """A finger pressed on a zoomed image, moved and lifted (touch events of the browser, as on a phone)."""
+    frame = page.locator("#compare_images .ci_zoom").nth(n)
+    frame.scroll_into_view_if_needed()
+    b = frame.bounding_box()
+    x, y = b["x"] + b["width"] * 0.5, b["y"] + b["height"] * 0.6
+    cdp = page.context.new_cdp_session(page)
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
+    for step in range(1, 6):
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x + dx * step / 5, "y": y + dy * step / 5}]})
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    cdp.detach()
+    page.wait_for_timeout(150)
+
+
+@pytest.mark.parametrize("layout", ["compare", "view"])
+def test_zoomed_images_move_under_a_finger(phone, layout):
+    """On a phone or tablet: a finger on a zoomed image moves every image (All together) or that image (One image),
+    and the page does not scroll while it does. The row of the zoom does not make the page scroll sideways."""
+    if phone.browser.browser_type.name != "chromium":
+        pytest.skip("touch events are sent through Chromium's own protocol")
+    page = _open_zoomed(phone, MOVE_ONE_PAGES[layout])
+    try:
+        assert page.locator("#ci_zoom_bar").is_visible()
+        wide = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+        assert wide[0] <= wide[1] + 1, "the page scrolls sideways with the row of the zoom: %s" % wide
+        start = page.evaluate(ZOOMED_JS)
+        _touch_drag(page, 0, -30, -40)
+        top = page.evaluate("window.scrollY")
+        together = page.evaluate(ZOOMED_JS)
+        assert len(set(together)) == 1 and together[0] != start[0], (start, together)
+        page.locator("#ci_move_one").scroll_into_view_if_needed()
+        page.locator("#ci_move_one").tap()
+        assert page.get_attribute("#ci_move_one", "aria-pressed") == "true"
+        _touch_drag(page, 1, 20, 40)
+        top = page.evaluate("window.scrollY")
+        _touch_drag(page, 1, 10, 40)
+        assert page.evaluate("window.scrollY") == top, "the page scrolled under the finger"
+        one = page.evaluate(ZOOMED_JS)
+        assert one[1] != together[1] and one[:1] + one[2:] == together[:1] + together[2:], (together, one)
+        assert "n=" in page.evaluate("location.hash")
+        assert page.locator("#ci_enlarged").is_hidden()
         assert _unexpected(page.errors) == [], page.errors
     finally:
         page.close()

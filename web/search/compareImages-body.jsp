@@ -48,6 +48,17 @@
 #compare_images { outline:none; position:relative; left:50%; width:99vw; margin-left:-49.5vw; box-sizing:border-box; overflow:auto;
     max-height:calc(100vh - 20px); border-top:1px solid #ccc; border-bottom:1px solid #ccc; background:#fff;
     scrollbar-gutter:stable; box-shadow:inset 0 -12px 12px -12px rgba(0,0,0,.25); }   /* the shadow says: more below */
+/* The box's own sideways scrollbar is at the bottom of the box: with large images that is below the window (a curator
+   through Feedback, 23 Dec 2026: "No horizontal scroll slider upon Image size increase. View images does have
+   scroll slider"). While it is out of view, a scrollbar at the bottom of the window, where View images has the
+   window's, moves the columns (the script keeps the two together). It is drawn by the page, so it is in view also
+   where the system hides scrollbars until something scrolls. Not on a phone: a finger moves the columns. */
+#ci_hscroll { position:fixed; bottom:0; z-index:5; height:15px; box-sizing:border-box; overflow-x:scroll; overflow-y:hidden; background:#fff; border-top:1px solid #ccc; }
+#ci_hscroll > div { height:1px; }
+#ci_hscroll::-webkit-scrollbar { height:14px; background:#f1f1f1; }
+#ci_hscroll::-webkit-scrollbar-thumb { background:#8a949e; border-radius:7px; border:3px solid #f1f1f1; }
+#ci_hscroll::-webkit-scrollbar-thumb:hover { background:#556b83; }
+#ci_hscroll[hidden] { display:none; }
 /* View images (one row a specimen; 2026-12-21): no box of its own to scroll in (the page had two scrollbars), and no
    wider than the window: the rows scroll with the page, the head row stays at the top of the window, and the table
    sits in the page's column, or centred in the window when its columns need more (the script sets width and left). */
@@ -96,6 +107,21 @@
 /* the same on a page of rows (a pasted list of codes, View images): the images of one column zoom together */
 #compare_images .ci_srow .ci_zoom img { position:absolute; display:block; width:auto; height:auto; max-width:none; min-height:0; cursor:inherit; }
 #ci_unzoom[hidden] { display:none; }
+/* While images are zoomed (23 Dec 2026): a row of its own under the controls, so the row above stays as it is:
+   Move: All together | One image, Reset, Whole images. With One image, + and - on each zoomed image zoom that
+   image alone (the ants differ in size in the photos); the frame keeps its size. */
+#ci_controls #ci_zoom_bar { flex:0 0 100%; }
+#ci_controls #ci_zoom_bar[hidden] { display:none; }
+#ci_controls #ci_reset { margin-left:12px; }
+#compare_images .ci_zoom .ci_zbtn { position:absolute; top:4px; z-index:1; width:26px; height:26px; padding:0; font:bold 17px/1 Arial, sans-serif; color:#222;
+    background:rgba(255,255,255,.9); border:1px solid #777; border-radius:4px; cursor:pointer; touch-action:manipulation; }
+#compare_images .ci_zoom .ci_zin { right:4px; }
+#compare_images .ci_zoom .ci_zout { right:34px; }
+#compare_images .ci_zoom .ci_zbtn[hidden] { display:none; }
+/* a narrow image (the rows on a phone): small, in the two top corners, so the middle is left to move the image */
+#compare_images .ci_zoom.ci_zsmall .ci_zbtn { top:2px; width:22px; height:22px; font-size:15px; }
+#compare_images .ci_zoom.ci_zsmall .ci_zin { right:2px; }
+#compare_images .ci_zoom.ci_zsmall .ci_zout { right:auto; left:2px; }
 #ci_enlarged { position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,.92); display:flex; flex-direction:column; align-items:center; justify-content:center; }
 #ci_enlarged[hidden] { display:none; }
 #ci_enlarged img { max-width:96vw; max-height:86vh; }
@@ -149,6 +175,8 @@
   #compare_images .ci_column + .ci_column { margin-left:3px; padding-left:3px; }
   #compare_images .ci_tile figcaption a { display:inline-block; padding:8px 0; }
   #ci_enlarged button { min-height:40px; }
+  #compare_images .ci_zoom:not(.ci_zsmall) .ci_zbtn { width:36px; height:36px; }
+  #compare_images .ci_zoom:not(.ci_zsmall) .ci_zout { right:46px; }
 }
 </style>
 <%-- the switch of the fourth column and its small maps, shared with the Images tab of a place (2026-12-22) --%>
@@ -202,21 +230,26 @@
        review, 22 Dec 2026; before "Images from: All AntWeb | This search only"). What "All of AntWeb" means is said
        by the tooltips and in Tips; it had a line of its own under the heading. --%>
   <div class="ci_group" id="ci_from" role="group" aria-label="Images from" style="display:none"><span class="ci_label">From</span><button type="button" id="ci_from_search" data-from="search" aria-pressed="false" title="Images of the specimens this search finds.">This search</button><button type="button" id="ci_from_all" data-from="all" aria-pressed="false" title="Images from all of AntWeb; a specimen this search finds is marked &quot;in this search&quot;.">All of AntWeb</button></div>
-  <div class="ci_group" id="ci_zoom_group"><button type="button" id="ci_zoom" aria-pressed="false" title="Draw a box on one image (around the eye, say): every image of that view zooms to the same part">Zoom all to one part</button><button type="button" id="ci_unzoom" aria-pressed="false" hidden title="Zoom is on. Press to show the whole images again">Whole images</button></div>
+  <div class="ci_group" id="ci_zoom_group"><button type="button" id="ci_zoom" aria-pressed="false" title="Draw a box on one image (around the eye, say): every image of that view zooms to the same part">Zoom all to one part</button></div>
   <div class="ci_group" id="ci_size_group"><label class="ci_label" for="ci_size">Image size</label><input type="range" id="ci_size" min="140" max="1200" step="20"></div>
   <span id="ci_sorted" class="result_controls_end"></span>
+  <%-- The row of the zoom, shown while images are zoomed (Brian Fisher, 23 Dec 2026: "moving one image alone is part
+       of getting the search tools right"). All together is the default; Shift and drag is the shortcut for One image.
+       Whole images is a plain button here (a reviewer the same day: shown pressed it read as a switch that was on). --%>
+  <div class="ci_group" id="ci_zoom_bar" role="group" aria-label="Zoomed images" hidden><span class="ci_label">Move</span><button type="button" id="ci_move_all" data-move="all" aria-pressed="true" title="A drag on a zoomed image moves every image of that view. Hold Shift to move only that image.">All together</button><button type="button" id="ci_move_one" data-move="one" aria-pressed="false" title="A drag moves only that image, and + and - on it zoom only that image: to line up a part in a photo that is framed differently.">One image</button><button type="button" id="ci_reset" disabled title="Put every image back in line">Reset</button><button type="button" id="ci_unzoom" title="Show the whole images again">Whole images</button></div>
 </div>
 
 <%-- The help, closed behind "Tips" (the pattern of "How to search" on the search form); the script writes View
      images' paragraph in place of this one, and the sentence on where the images come from. --%>
 <details id="ci_tips" class="result_tips">
 <summary>Tips</summary>
-<p class="ci_help">Click an image to enlarge it<span class="ci_keys">; the arrow keys then step to the next species or specimen</span>. To compare one part (the eye, say), press Zoom all to one part and draw a box on any image: every image of that view zooms to the same part of its photo; drag an image to move them all; hold Shift to move only that one. The specimens picked to stand for each species come first in each column; where none was picked, AntWeb suggests one (a full set of views, not a type where possible). Then type specimens.</p>
+<p class="ci_help">Click an image to enlarge it<span class="ci_keys">; the arrow keys then step to the next species or specimen</span>. To compare one part (the eye, say), press Zoom all to one part and draw a box on any image: every image of that view zooms. Zoom all to one part zooms to the same place in each picture; to line up a part, choose Move: One image and drag that image. The specimens picked to stand for each species come first in each column; where none was picked, AntWeb suggests one (a full set of views, not a type where possible). Then type specimens.</p>
 <p id="ci_from_line" class="ci_help" hidden></p>
 </details>
 </div>
 
 <div id="compare_images" tabindex="0"><div class="ci_grid"></div></div>
+<div id="ci_hscroll" hidden aria-hidden="true"><div></div></div>
 <div id="ci_enlarged" hidden role="dialog" aria-label="Enlarged image">
   <button type="button" id="ci_close">Close</button>
   <img alt="">
@@ -229,6 +262,127 @@
 (function () {
   var data = JSON.parse(document.getElementById('compare_images_data').textContent);
   var RED_FLAGGED = 'Red-flagged';   // the mark of a red-flagged specimen a search shows (search.ResultCounts.RED_FLAGGED)
+  // --- Zoom all to one part: what the rows (View images, a pasted list) and the columns (Compare images) share.
+  // The box of the zoom is the same part of every photo. An image framed differently can be moved alone (Move: One
+  // image, or Shift and drag) and zoomed alone (+ and - on it): move.nudge[code] = {dx, dy, s}, dx and dy in parts of
+  // its photo from the box's place, s its own zoom (1: as the others; the part shown is the box's divided by s,
+  // about the box's middle). The address keeps them after z=:  &n=code:dx:dy[:s],code:dx:dy  (dx, dy in thousandths
+  // as z=, s in percent, left out at 100); a link without n= is as before. tests/unit/test_compare_images_move_one.py
+  var ZOOM_STEP = 1.25;
+  var move = { one: false, nudge: {} };
+  function held(v, most) { return Math.max(0, Math.min(Math.max(0, most), v)); }
+  function within(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function nudgeOf(code) { return move.nudge[code] || { dx: 0, dy: 0, s: 1 }; }
+  function nudgeRead(hash) {
+    var out = {}, m = /(^|[#&])n=([^&]*)/.exec(hash || '');
+    if (!m) return out;
+    m[2].split(',').forEach(function (part) {
+      var f = part.split(':'), code;
+      if (f.length < 3 || f.length > 4 || !f[0] || !/^-?\d+$/.test(f[1]) || !/^-?\d+$/.test(f[2]) || (f.length === 4 && !/^\d+$/.test(f[3]))) return;
+      try { code = decodeURIComponent(f[0]); } catch (e) { return; }
+      var n = { dx: within(+f[1], -1000, 1000) / 1000, dy: within(+f[2], -1000, 1000) / 1000, s: f.length === 4 ? within(+f[3], 25, 800) / 100 : 1 };
+      if (n.dx || n.dy || n.s !== 1) out[code] = n;
+    });
+    return out;
+  }
+  function nudgeWrite() {
+    var parts = [];
+    Object.keys(move.nudge).forEach(function (code) {
+      var n = move.nudge[code], dx = Math.round(n.dx * 1000), dy = Math.round(n.dy * 1000), s = Math.round(n.s * 100);
+      if (dx || dy || s !== 100) parts.push(encodeURIComponent(code) + ':' + (dx || 0) + ':' + (dy || 0) + (s !== 100 ? ':' + s : ''));
+    });
+    return parts.length ? '&n=' + parts.join(',') : '';
+  }
+  // The part of the photo an image shows: the box z, moved and zoomed by the image's own nudge, held on the photo.
+  function zoomPart(z, n) {
+    var s = Math.max(n.s, z.w, z.h), vw = z.w / s, vh = z.h / s, ox = (z.w - vw) / 2, oy = (z.h - vh) / 2;
+    return { w: vw, h: vh, ox: ox, oy: oy, x: held(z.x + n.dx + ox, 1 - vw), y: held(z.y + n.dy + oy, 1 - vh) };
+  }
+  // The frame shows that part at the column's width; the frame's height is the box's, whatever the image's own zoom.
+  function zoomPlace(frame, img, z, code) {
+    var nw = img.naturalWidth, nh = img.naturalHeight, fw = frame.clientWidth;
+    if (!z || !nw || !nh || !fw) return;
+    var p = zoomPart(z, nudgeOf(code)), sc = fw / (p.w * nw);
+    frame.classList.toggle('ci_zsmall', fw < 130);
+    frame.style.height = Math.round(z.h * nh * fw / (z.w * nw)) + 'px';
+    img.style.width = Math.round(nw * sc) + 'px';
+    img.style.height = Math.round(nh * sc) + 'px';
+    img.style.left = Math.round(-p.x * nw * sc) + 'px';
+    img.style.top = Math.round(-p.y * nh * sc) + 'px';
+  }
+  // A zoomed image's frame: a drag moves the box (every image of the view), or this image alone with Move: One image
+  // or Shift; a press without a drag enlarges; + and - zoom this image alone. Mouse, pen and finger alike (pointer
+  // events; the style's touch-action keeps the page from scrolling under a finger on the frame).
+  // o: { zoom(): the box, code, all(): every image laid out again, click(), changed(): the address and the buttons }
+  function zoomFrame(frame, img, o) {
+    var start = null;
+    function lay() { zoomPlace(frame, img, o.zoom(), o.code); }
+    [['ci_zout', '\u2212', 'Zoom this image out', 1 / ZOOM_STEP], ['ci_zin', '+', 'Zoom this image in', ZOOM_STEP]].forEach(function (b) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ci_zbtn ' + b[0];
+      btn.textContent = b[1];
+      btn.title = b[2];
+      btn.setAttribute('aria-label', b[2]);
+      btn.hidden = !move.one;
+      btn.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var z = o.zoom(), n = nudgeOf(o.code);
+        var s = within(Math.round(Math.max(n.s, z.w, z.h) * b[3] * 100) / 100, Math.max(z.w, z.h, 0.25), 8);
+        var p = zoomPart(z, { dx: n.dx, dy: n.dy, s: s });   // held on the photo at its new size
+        move.nudge[o.code] = { dx: p.x - z.x - p.ox, dy: p.y - z.y - p.oy, s: s };
+        lay();
+        o.changed();
+      });
+      frame.appendChild(btn);
+    });
+    frame.addEventListener('pointerdown', function (e) {
+      var z = o.zoom();
+      start = { x: e.clientX, y: e.clientY, n: nudgeOf(o.code), zx: z.x, zy: z.y, one: move.one || !!e.shiftKey, moved: false };
+      if (frame.setPointerCapture) frame.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    frame.addEventListener('pointermove', function (e) {
+      if (!start || !img.clientWidth) return;
+      var dx = e.clientX - start.x, dy = e.clientY - start.y, z = o.zoom();
+      if (Math.abs(dx) + Math.abs(dy) > 4) start.moved = true;
+      if (!start.moved) return;
+      if (start.one) {
+        var p = zoomPart(z, { dx: start.n.dx - dx / img.clientWidth, dy: start.n.dy - dy / img.clientHeight, s: start.n.s });
+        move.nudge[o.code] = { dx: p.x - z.x - p.ox, dy: p.y - z.y - p.oy, s: start.n.s };
+        lay();
+      } else {
+        z.x = held(start.zx - dx / img.clientWidth, 1 - z.w);
+        z.y = held(start.zy - dy / img.clientHeight, 1 - z.h);
+        o.all();
+      }
+    });
+    frame.addEventListener('pointerup', function () {
+      if (start && !start.moved) o.click();
+      else if (start) o.changed();   // the address follows: a reload or a shared link shows the same
+      start = null;
+    });
+    frame.addEventListener('pointercancel', function () { if (start && start.moved) o.changed(); start = null; });
+    return lay;
+  }
+  // The row of the zoom. o: { all(): every image laid out again, write(): the address }. Returns what shows its state.
+  function zoomBar(o) {
+    var bar = document.getElementById('ci_zoom_bar'), allBtn = document.getElementById('ci_move_all'),
+      oneBtn = document.getElementById('ci_move_one'), resetBtn = document.getElementById('ci_reset');
+    var grid = document.getElementById('compare_images');
+    function show(zoomed) {
+      bar.hidden = !zoomed;
+      allBtn.setAttribute('aria-pressed', move.one ? 'false' : 'true');
+      oneBtn.setAttribute('aria-pressed', move.one ? 'true' : 'false');
+      resetBtn.disabled = nudgeWrite() === '';
+      Array.prototype.forEach.call(grid.querySelectorAll('.ci_zbtn'), function (b) { b.hidden = !move.one; });
+    }
+    allBtn.addEventListener('click', function () { move.one = false; show(true); });
+    oneBtn.addEventListener('click', function () { move.one = true; show(true); });
+    resetBtn.addEventListener('click', function () { move.nudge = {}; o.all(); o.write(); show(true); });
+    return show;
+  }
   if (data.imagesFrom) fromSwitch();
   // From: This search | All of AntWeb (Brian Fisher, 2026-12-22: "if you are trying to ID a species known
   // from Mayotte you would want to see all images for those species ... that should be the default"). The server
@@ -459,7 +613,6 @@
     // Zoom all to one part: offered when some view has two or more images to compare. zoom: the box, in parts of
     // the photo, of one view {v, x, y, w, h}, kept in the address (z=, in thousandths, as on a comparison of species).
     var zoom = null, picking = false;
-    var nudge = {};    // a zoomed image moved by hand: {code_view_shot: {dx, dy}} in parts of its photo
     var cells = [];    // the images drawn: {r, v, name, i, k, img, frame, nav}, so one can change without the others
     var perView = {};
     rows.forEach(function (r) { Object.keys(r.shots).forEach(function (k) { perView[k] = (perView[k] || 0) + 1; }); });
@@ -470,6 +623,7 @@
     if (zm && zoomOffered && perView[zm[2]]) {
       var zf = [3, 4, 5, 6].map(function (n) { return Math.max(0, Math.min(1000, +zm[n])) / 1000; });
       if (zf[2] > 0.01 && zf[3] > 0.01) zoom = { v: zm[2], x: zf[0], y: zf[1], w: zf[2], h: zf[3] };
+      if (zoom) move.nudge = nudgeRead(location.hash);   // images moved or zoomed alone
     }
     // The head row sticks to the top of the window while the page scrolls: the site's style makes body a scrolling
     // box of its own (overflow-x), which would hold the head row in place; this page lets the window scroll.
@@ -591,7 +745,7 @@
       help.textContent = (listOne ? 'One row a species: of the specimens of your list, the one a curator picked to stand for it or, where none was picked, the one with the fullest set of views (a minor worker where there is one). Specimens not identified to species each keep their row. '
         : data.onePerSpecies ? 'One row a species: the specimen picked to stand for it or, where none was picked, the one AntWeb suggests (a minor worker where there is one). A name not identified to species (indet) has one row too, a specimen of this search. ' : 'One row per specimen. ')
         + 'Click an image to enlarge it; the arrow keys then step to the next specimen (up, down) or view (left, right). '
-        + (zoomOffered ? 'To compare one part (the eye, say), press Zoom all to one part and draw a box on any image: every image of that view zooms to the same part of its photo; drag an image to move them all; hold Shift to move only that one. ' : '')
+        + (zoomOffered ? 'To compare one part (the eye, say), press Zoom all to one part and draw a box on any image: every image of that view zooms. Zoom all to one part zooms to the same place in each picture; to line up a part, choose Move: One image and drag that image. ' : '')
         + 'The last column shows the label, a map of the specimen or a map of its species. ';
       if (tg) help.appendChild(tg);
     }
@@ -627,11 +781,10 @@
     function writeW() {
       var z = zoom;
       if (history.replaceState) history.replaceState(null, '', location.pathname + location.search + '#' + (chosenW ? 'w=' + w + '&' : '') + 'x=' + extra + (onlyMissing ? '&m=1' : '')
-        + (z ? '&z=' + z.v + '_' + [z.x, z.y, z.w, z.h].map(function (f) { return Math.round(f * 1000); }).join('_') : ''));
+        + (z ? '&z=' + z.v + '_' + [z.x, z.y, z.w, z.h].map(function (f) { return Math.round(f * 1000); }).join('_') + nudgeWrite() : ''));
     }
     function sizeNow() { return w > 520 ? 'high' : 'med'; }
     function credit(c) { return (c.r.credits || {})[c.v + '_' + shotOf(c.r, c.v)] || ''; }
-    function zoomKey(c) { return c.r.code + '_' + c.v + '_' + shotOf(c.r, c.v); }
     // One image of a row: plain, or zoomed to the box of its view (from the high JPEG; dragged to adjust). The
     // photographer and date are on hover and in the enlarged image, not under it (Brian Fisher 19 Dec: the space is
     // for the images; the specimen page has them too).
@@ -655,50 +808,13 @@
       img.addEventListener('load', function () { layoutZoom(c); });
       img.src = src(c.r, c.v, 'high');
       frame.appendChild(img);
-      var start = null;
-      frame.addEventListener('pointerdown', function (e) {
-        start = { x: e.clientX, y: e.clientY, n: nudge[zoomKey(c)] || { dx: 0, dy: 0 }, zx: zoom.x, zy: zoom.y, one: !!e.shiftKey, moved: false };
-        if (frame.setPointerCapture) frame.setPointerCapture(e.pointerId);
-        e.preventDefault();
-      });
-      frame.addEventListener('pointermove', function (e) {
-        if (!start || !img.clientWidth) return;
-        var dx = e.clientX - start.x, dy = e.clientY - start.y;
-        if (Math.abs(dx) + Math.abs(dy) > 4) start.moved = true;
-        if (!start.moved) return;
-        // A drag moves the box itself, so every image of the view moves with this one (review of #514, 23 Dec
-        // 2026: only the image under the pointer moved); Shift and drag moves this image alone.
-        if (start.one) {
-          nudge[zoomKey(c)] = { dx: start.n.dx - dx / img.clientWidth, dy: start.n.dy - dy / img.clientHeight };
-          layoutZoom(c);
-        } else {
-          zoom.x = held(start.zx - dx / img.clientWidth, 1 - zoom.w);
-          zoom.y = held(start.zy - dy / img.clientHeight, 1 - zoom.h);
-          relayoutZoom();
-        }
-      });
-      frame.addEventListener('pointerup', function () {
-        if (start && !start.moved) enlarge(c.i, c.k);
-        else if (start && !start.one) writeW();   // the address follows the box: a reload shows the same part
-        start = null;
-      });
+      zoomFrame(frame, img, { zoom: function () { return zoom; }, code: c.r.code, all: relayoutZoom,
+        click: function () { enlarge(c.i, c.k); }, changed: function () { writeW(); zoomButtons(); } });
       return frame;
     }
-    // The frame shows the box's part of the photo at the column's width.
-    function layoutZoom(c) {
-      var z = zoom, frame = c.frame, img = c.img;
-      if (!z || !frame) return;
-      var nw = img.naturalWidth, nh = img.naturalHeight, fw = frame.clientWidth;
-      if (!nw || !nh || !fw) return;
-      var sc = fw / (z.w * nw), n = nudge[zoomKey(c)] || { dx: 0, dy: 0 };
-      frame.style.height = Math.round(z.h * nh * sc) + 'px';
-      img.style.width = Math.round(nw * sc) + 'px';
-      img.style.height = Math.round(nh * sc) + 'px';
-      img.style.left = Math.round(-held(z.x + n.dx, 1 - z.w) * nw * sc) + 'px';   // held at the photo's edges
-      img.style.top = Math.round(-held(z.y + n.dy, 1 - z.h) * nh * sc) + 'px';
-    }
-    function held(v, most) { return Math.max(0, Math.min(Math.max(0, most), v)); }
+    function layoutZoom(c) { if (zoom && c.frame) zoomPlace(c.frame, c.img, zoom, c.r.code); }
     function relayoutZoom() { cells.forEach(layoutZoom); }
+    var showZoomBar = zoomBar({ all: relayoutZoom, write: writeW });
     // The images of one view drawn again, each in its place: the rows and the other images stay as they are.
     function redrawView(v) {
       cells.forEach(function (c) {
@@ -729,14 +845,14 @@
       zoomBtn.setAttribute('aria-pressed', picking ? 'true' : 'false');
       zoomBtn.textContent = picking ? 'Draw a box on an image\u2026' : 'Zoom all to one part';
       unzoomBtn.hidden = !zoom;
-      unzoomBtn.setAttribute('aria-pressed', zoom ? 'true' : 'false');   // zoom is on: shown pressed, as the switches
+      showZoomBar(!!zoom);
       box.classList.toggle('ci_picking', picking);
     }
     function setZoom(z) {
       var was = zoom ? zoom.v : null;
       zoom = z;
       picking = false;
-      nudge = {};
+      move.nudge = {};
       if (was) redrawView(was);
       if (z && z.v !== was) redrawView(z.v);
       zoomButtons();
@@ -1017,7 +1133,6 @@
   var slider = document.getElementById('ci_size');
   var GAP = 9;           // between two columns: margin, line, padding (the style block)
   var state = { view: 'h', caste: null, w: 0, fit: true, one: false, zoom: null, picking: false };
-  var nudge = {};        // a zoomed image moved by hand: {key: {dx, dy}} in parts of its photo (not kept in the link)
   var zoomFrames = [];   // [frame, img, zoom, key] of the zoomed images drawn   // one: one specimen per species and caste (2026-12-14)   // fit: the columns fill the window until the slider is moved
   var shown = [];        // per column, the tiles shown: {col, row, code, n, sp, name}
   var open = null;       // the enlarged tile: {col, row}
@@ -1109,11 +1224,12 @@
         }
       }
     }
+    move.nudge = state.zoom ? nudgeRead(h) : {};   // images moved or zoomed alone
   }
   function writeHash() {
     var z = state.zoom;
     var h = '#view=' + state.view + '&caste=' + state.caste + (state.fit ? '' : '&w=' + state.w) + (state.one ? '&one=1' : '')
-      + (z ? '&z=' + z.v + '_' + [z.x, z.y, z.w, z.h].map(function (f) { return Math.round(f * 1000); }).join('_') : '');
+      + (z ? '&z=' + z.v + '_' + [z.x, z.y, z.w, z.h].map(function (f) { return Math.round(f * 1000); }).join('_') + nudgeWrite() : '');
     // The site's pages have a <base>: a bare "#..." would replace the address of the search with the base's.
     if (history.replaceState) history.replaceState(null, '', location.pathname + location.search + h); else location.hash = h;
   }
@@ -1338,54 +1454,20 @@
       img.addEventListener('click', function () { if (!state.picking) enlarge(t.col, t.row, v); });
       return img;
     }
-    var key = t.sp.code + '_' + v + '_' + t.views[v];
+    var key = t.sp.code;
     var frame = text('div', 'ci_zoom');
     img.addEventListener('load', function () { layoutZoom(frame, img, z, key); });
     img.src = src(t.sp.code, v, t.views[v], 'high');
     frame.appendChild(img);
-    var start = null;
-    frame.addEventListener('pointerdown', function (e) {
-      start = { x: e.clientX, y: e.clientY, n: nudge[key] || { dx: 0, dy: 0 }, zx: z.x, zy: z.y, one: !!e.shiftKey, moved: false };
-      if (frame.setPointerCapture) frame.setPointerCapture(e.pointerId);
-      e.preventDefault();
-    });
-    frame.addEventListener('pointermove', function (e) {
-      if (!start || !img.clientWidth) return;
-      var dx = e.clientX - start.x, dy = e.clientY - start.y;
-      if (Math.abs(dx) + Math.abs(dy) > 4) start.moved = true;
-      if (!start.moved) return;
-      // A drag moves the box itself (z is state.zoom), so every image of the view moves with this one (review of
-      // #514, 23 Dec 2026: only the image under the pointer moved); Shift and drag moves this image alone.
-      if (start.one) {
-        nudge[key] = { dx: start.n.dx - dx / img.clientWidth, dy: start.n.dy - dy / img.clientHeight };
-        layoutZoom(frame, img, z, key);
-      } else {
-        z.x = held(start.zx - dx / img.clientWidth, 1 - z.w);
-        z.y = held(start.zy - dy / img.clientHeight, 1 - z.h);
-        relayoutZoom();
-      }
-    });
-    frame.addEventListener('pointerup', function () {
-      if (start && !start.moved) enlarge(t.col, t.row, v);
-      else if (start && !start.one) writeHash();   // the address follows the box: a reload shows the same part
-      start = null;
-    });
+    // z is state.zoom itself: a drag that moves the box moves every image of the view
+    zoomFrame(frame, img, { zoom: function () { return z; }, code: key, all: relayoutZoom,
+      click: function () { enlarge(t.col, t.row, v); }, changed: function () { writeHash(); zoomButtons(); } });
     zoomFrames.push([frame, img, z, key]);
     return frame;
   }
-  // The frame shows the box's part of the photo at the column's width.
-  function layoutZoom(frame, img, z, key) {
-    var nw = img.naturalWidth, nh = img.naturalHeight, fw = frame.clientWidth;
-    if (!nw || !nh || !fw) return;
-    var sc = fw / (z.w * nw), n = nudge[key] || { dx: 0, dy: 0 };
-    frame.style.height = Math.round(z.h * nh * sc) + 'px';
-    img.style.width = Math.round(nw * sc) + 'px';
-    img.style.height = Math.round(nh * sc) + 'px';
-    img.style.left = Math.round(-held(z.x + n.dx, 1 - z.w) * nw * sc) + 'px';   // held at the photo's edges
-    img.style.top = Math.round(-held(z.y + n.dy, 1 - z.h) * nh * sc) + 'px';
-  }
-  function held(v, most) { return Math.max(0, Math.min(Math.max(0, most), v)); }
+  function layoutZoom(frame, img, z, key) { zoomPlace(frame, img, z, key); }
   function relayoutZoom() { zoomFrames.forEach(function (f) { layoutZoom(f[0], f[1], f[2], f[3]); }); }
+  var showZoomBar = zoomBar({ all: relayoutZoom, write: writeHash });
 
   // Drawing the box: press Zoom all to one part, then drag on any image.
   var zoomBtn = document.getElementById('ci_zoom'), unzoomBtn = document.getElementById('ci_unzoom');
@@ -1393,11 +1475,11 @@
     zoomBtn.setAttribute('aria-pressed', state.picking ? 'true' : 'false');
     zoomBtn.textContent = state.picking ? 'Draw a box on an image\u2026' : 'Zoom all to one part';
     unzoomBtn.hidden = !state.zoom;
-    unzoomBtn.setAttribute('aria-pressed', state.zoom ? 'true' : 'false');   // zoom is on: shown pressed, as the switches
+    showZoomBar(!!state.zoom);
     box.classList.toggle('ci_picking', state.picking);
   }
   zoomBtn.addEventListener('click', function () { state.picking = !state.picking; zoomButtons(); });
-  unzoomBtn.addEventListener('click', function () { state.zoom = null; state.picking = false; nudge = {}; draw(); });
+  unzoomBtn.addEventListener('click', function () { state.zoom = null; state.picking = false; move.nudge = {}; draw(); });
   box.addEventListener('pointerdown', function (e) {
     if (!state.picking) return;
     var img = e.target.closest && e.target.closest('.ci_tile img');
@@ -1423,7 +1505,7 @@
       if (b.w < 8 || b.h < 8) return;   // a click, not a box: keep drawing
       state.zoom = { v: img.dataset.view, x: (b.l - r.left) / r.width, y: (b.t - r.top) / r.height, w: b.w / r.width, h: b.h / r.height };
       state.picking = false;
-      nudge = {};
+      move.nudge = {};
       draw();
     }
     document.addEventListener('pointermove', move);
@@ -1504,7 +1586,27 @@
     relayoutZoom();
     writeHash();
   });
-  window.addEventListener('hashchange', function () { var before = JSON.stringify(state); readHash(); if (JSON.stringify(state) !== before) draw(); });
+  window.addEventListener('hashchange', function () { var before = JSON.stringify(state); readHash(); if (JSON.stringify(state) !== before) draw(); else { relayoutZoom(); zoomButtons(); } });
+  // The sideways scrollbar at the bottom of the window (the style block says why): shown while the columns are wider
+  // than their box and the box's own scrollbar is below the window; as wide as the box, and the two move together.
+  var hbar = document.getElementById('ci_hscroll');
+  function placeHbar() {
+    var r = box.getBoundingClientRect(), winH = window.innerHeight;
+    var show = box.scrollWidth > box.clientWidth + 1 && r.bottom > winH + 1 && r.top < winH - 60 && window.innerWidth > 700;
+    if (show) {
+      hbar.style.left = r.left + 'px';
+      hbar.style.width = box.clientWidth + 'px';
+      hbar.firstChild.style.width = box.scrollWidth + 'px';
+      hbar.hidden = false;
+      if (hbar.scrollLeft !== box.scrollLeft) hbar.scrollLeft = box.scrollLeft;
+    }
+    hbar.hidden = !show;
+  }
+  hbar.addEventListener('scroll', function () { if (!hbar.hidden && box.scrollLeft !== hbar.scrollLeft) box.scrollLeft = hbar.scrollLeft; });
+  box.addEventListener('scroll', function () { if (!hbar.hidden && hbar.scrollLeft !== box.scrollLeft) hbar.scrollLeft = box.scrollLeft; });
+  window.addEventListener('scroll', placeHbar, { passive: true });
+  window.addEventListener('resize', placeHbar);
+  if (window.ResizeObserver) new ResizeObserver(placeHbar).observe(grid);   // images load, the slider, another view
 
   readHash();
   if (!state.w) state.w = fitWidth(180, 500);
