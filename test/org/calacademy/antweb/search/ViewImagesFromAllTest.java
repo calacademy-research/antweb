@@ -57,9 +57,7 @@ public class ViewImagesFromAllTest extends TestCase {
             switch (m.getName()) {
                 case "next": return byName != null ? at[0]++ < byName.size() : (names || count) && at[0]++ == 0;
                 case "getInt": return byName != null ? (Object) Integer.parseInt(byName.get(at[0] - 1)[(Integer) a[0] - 1])
-                    : q.startsWith("select count(distinct sp.code) from") ? 2
-                    : !q.startsWith("select count(distinct sp.code), count(distinct sp.genus, sp.species)") ? 0
-                    : q.contains("sp.taxon_name in (") ? 9 : imagedHere;
+                    : q.startsWith("select count(distinct sp.code) from") ? 2 : 0;
                 case "getDouble": return 0.0;
                 case "getString": return byName != null ? byName.get(at[0] - 1)[(Integer) a[0] - 1] : names ? NAME : null;
                 case "wasNull": return false;

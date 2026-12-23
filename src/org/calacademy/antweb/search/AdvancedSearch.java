@@ -841,15 +841,25 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                         } else if (pass == 1) break;
                     }
                     if (pass == 1 && !widenAll) break;
-                    query = "select count(distinct sp.code), count(distinct sp.genus, sp.species)" + from + viewWhere;
+                    // one row a taxon name with its imaged specimens: the specimens are their sum (a specimen has
+                    // one name) and the species are counted by the code that counts the chooser's
+                    // (CompareImages.speciesWithImages; 23 Dec 2026: this was count(distinct sp.genus, sp.species),
+                    // which made a species and its subspecies one: "13 species" after the chooser's "14")
+                    query = "select min(sp.genus), min(sp.species), min(sp.subspecies), count(distinct sp.code), sp.taxon_name" + from + viewWhere
+                        + " group by sp.taxon_name";
                     rset = stmt.executeQuery(query);
-                    int found = 0, foundSpecies = 0;
-                    if (rset.next()) { found = rset.getInt(1); foundSpecies = rset.getInt(2); }
+                    int found = 0;
+                    List<String[]> foundNames = new ArrayList<>();
+                    while (rset.next()) {
+                        int specimensOfName = rset.getInt(4);
+                        found += specimensOfName;
+                        foundNames.add(new String[] {rset.getString(1), rset.getString(2), rset.getString(3), String.valueOf(specimensOfName), rset.getString(5)});
+                    }
                     rset.close();
                     if (pass == 1 && found == 0) { widenAll = false; viewWhere = where; break; }   // nothing anywhere either
                     if (pass == 1) compare.setShownInstead(true);   // the count line says why (ResultCounts.viewImagesInstead)
                     total = found;
-                    compare.setSpeciesTotal(foundSpecies);
+                    compare.setSpeciesWithImages(foundNames);
                 }
                 if (offersFrom) { compare.setImagesFrom(widenAll ? "all" : "search"); compare.setImagesFromExplicit(true); }
                 int p = CompareImages.clampPage(page, total);
@@ -891,11 +901,12 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 int found = rset.next() ? rset.getInt(1) : 0;
                 rset.close();
                 if (found > CompareImages.MAX_SPECIES) {   // a chooser, not a refusal (reviews of 18 Dec)
-                    query = "select sp.genus, sp.species, sp.subspecies, count(distinct sp.code)" + from + where
-                        + " group by sp.genus, sp.species, sp.subspecies";
+                    // by taxon name, as View images counts its species (CompareImages.speciesWithImages)
+                    query = "select min(sp.genus), min(sp.species), min(sp.subspecies), count(distinct sp.code), sp.taxon_name" + from + where
+                        + " group by sp.taxon_name";
                     rset = stmt.executeQuery(query);
                     List<String[]> species = new ArrayList<>();
-                    while (rset.next()) species.add(new String[] {rset.getString(1), rset.getString(2), rset.getString(3), rset.getString(4)});
+                    while (rset.next()) species.add(new String[] {rset.getString(1), rset.getString(2), rset.getString(3), rset.getString(4), rset.getString(5)});
                     compare.setChooser(species);
                     // what View images, all specimens, counts for this search (specimens with any image, a label
                     // too): the number on the chooser's button that leads there (22 Dec 2026)

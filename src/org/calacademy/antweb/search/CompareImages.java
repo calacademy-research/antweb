@@ -131,6 +131,27 @@ public final class CompareImages {
         return species.size();
     }
 
+    /**
+     * The species with images of a search: the ONE count of "N species with images" for the chooser of Compare
+     * images and for View images of all specimens (a reviewer on staging, 23 Dec 2026: Mystrium in Madagascar, the
+     * chooser said 14 and the view opened from it 13; the chooser counted taxon names, the view distinct genus and
+     * species, so a species and its subspecies were one there). A species here is a taxon name of the search, named
+     * to genus and species ("(indet)" and morphospecies included, a subspecies under its own name), with at least
+     * one imaged specimen: what the Species list and One per species count too. rows: {genus, species, subspecies,
+     * imaged specimens, taxon name (may be left out)}; returned: the rows that count, each name once, in their order.
+     */
+    public static List<String[]> speciesWithImages(List<String[]> rows) {
+        Map<String, String[]> byName = new LinkedHashMap<>();
+        if (rows != null) for (String[] r : rows) {
+            if (r == null || r.length < 4) continue;
+            String g = low(r[0]), sp = low(r[1]), ss = low(r[2]);
+            if (g.isEmpty() || sp.isEmpty() || count(r) == 0) continue;
+            String name = r.length > 4 ? low(r[4]) : "";
+            byName.putIfAbsent(name.isEmpty() ? g + " " + sp + (ss.isEmpty() ? "" : " " + ss) : name, r);
+        }
+        return new ArrayList<>(byName.values());
+    }
+
     /** The taxon names whose images are read from all of AntWeb: those with an image, named to species. "(indet)" is
      *  every unidentified specimen of a genus in AntWeb: its images stay those of the search. */
     public static List<String> widenNames(List<String[]> rows) {
@@ -395,9 +416,10 @@ public final class CompareImages {
         return searchSpecimens;
     }
 
-    /** View images of all specimens: the number of species of the search that have an imaged specimen. */
-    public void setSpeciesTotal(int species) {
-        speciesTotal = species;
+    /** View images of all specimens: the species with images of what it shows, counted as the chooser of Compare
+     *  images counts its own (speciesWithImages). rows: {genus, species, subspecies, imaged specimens, taxon name}. */
+    public void setSpeciesWithImages(List<String[]> rows) {
+        speciesTotal = speciesWithImages(rows).size();
     }
 
     /** Imaged specimens of the columns for a choice of Compare images' switches: a view (h, p, d; all: any) and a
@@ -459,11 +481,11 @@ public final class CompareImages {
         {genus, species, subspecies, count}; the page lets the visitor choose up to MAX_SPECIES, most specimens first. */
     public void setChooser(List<String[]> species) {
         chooser = new ArrayList<>();
-        for (String[] r : species) {
-            String g = low(r[0]), sp = low(r[1]), ss = r.length > 2 ? low(r[2]) : "";
-            if (g.isEmpty() || sp.isEmpty()) continue;
+        // what it lists is what its line counts (speciesWithImages, shared with View images): a name without an
+        // image is not offered (the species of a search with images counted in all of AntWeb)
+        for (String[] r : speciesWithImages(species)) {
+            String g = low(r[0]), sp = low(r[1]), ss = low(r[2]);
             int n = count(r);
-            if (n == 0) continue;   // the species of a search with images counted in all of AntWeb: one without any is not offered
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("name", g.substring(0, 1).toUpperCase(Locale.ROOT) + g.substring(1) + " " + sp + (ss.isEmpty() ? "" : " " + ss));
             m.put("specimens", n);
