@@ -649,8 +649,9 @@ section 1). Label images still show on the specimen page and in View images when
 ### D-LST-4 The tools of a result, and Compare images
 
 - **Definition:** every kind of entry (specimen, name, code, place) gets the same set of tools (list, View images,
-  map, download). Compare images is for a few species: at most 10; more are chosen from. View images and Compare
-  images are different tools. A tool with a different function is not removed until its replacement is live.
+  map, download). Compare images is for a few species: "only when the results have fewer than 10 species" (the
+  record of 2026-12-18; the page compares up to 10 and offers a choice above that). View images and Compare images
+  are different tools. A tool with a different function is not removed until its replacement is live.
 - **Settled:** 2026-12-18; flows/search.md; project record of that day.
 - **Shown:** the tool bar of every result view; the tool row of taxon and place pages.
 - **Shared rule:** `web/search/compareImagesLink.jsp` (`web/search/compareImagesLink.jsp:1`) for the tool bar;
