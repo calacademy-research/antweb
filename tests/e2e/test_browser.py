@@ -5397,6 +5397,28 @@ def test_audit_list_by_genus_counts_valid_genera_and_shows_unrecognized_genera_a
         page.close()
 
 
+def test_audit_field_guide_says_of_n_species_with_the_number_of_the_species_list(desktop):
+    """Item 5: the field guide of a search says "N valid species of M species" (it said "of M names"), M the number
+    of species of the Species list; All names: "M species"."""
+    for search, specimens in ((INDET_A, 220), (AUDIT_E, 12)):
+        page = _indet_species_list(desktop, search, specimens)
+        try:
+            species = _first_number(_indet_text(page, "#result_count"), r"^([\d,]+) species")
+            _goto(page, search + "&output=fieldGuide")
+            line = _indet_text(page, "#fg_counts")
+            assert "names" not in line.split("Choose")[0], line
+            m = re.match(r"[\d,]+ valid species( of ([\d,]+) species)?", line)
+            assert m, line
+            if m.group(2):
+                assert int(m.group(2).replace(",", "")) == species, f"Field guide: {line!r}; the Species list has {species} species"
+            _goto(page, search + "&output=fieldGuide&fgNames=all")
+            line = _indet_text(page, "#fg_counts")
+            assert _first_number(line, r"^([\d,]+) species") == species, f"Field guide, All names: {line!r}; the Species list has {species} species"
+            assert _unexpected(page.errors) == [], page.errors
+        finally:
+            page.close()
+
+
 def test_audit_non_ants_are_said_apart_and_never_called_unrecognized_names(desktop):
     """Item 4: Teleogryllus and Pristocera are not ants and are stored with the status "unrecognized". A search with
     the Family box cleared says them apart ("N specimens in other families (not ants)"), lists them with their
