@@ -582,7 +582,7 @@ SRC = "src/org/calacademy/antweb/"
 
 
 def _cls(*files, content=None):
-    return gate.pr_class(list(files), (lambda path: (content or {}).get(path)))[0]
+    return gate.pr_class(list(files), (lambda path: (content or {}).get(path)), lambda path: "")[0]
 
 
 def test_class_3_rules_one_per_rule():
@@ -621,7 +621,8 @@ def test_class_2_rules_one_per_rule():
               "api/v3.1/api.py", "api/v3.1/api_v4.py", SRC + "Taxon.java", SRC + "util/AntwebUtil.java", "src/sh/x.sh",
               "WEB-INF/lib/struts-core.jar", "WEB-INF/classes/ApplicationResources.properties", "META-INF/MANIFEST.MF", "build.xml",
               "tools/release/gate.py", "tools/release/test_first.py", "tools/eyetest/shoot.py", "tools/ci/jsp_to_compile.py",
-              ".github/workflows/e2e.yaml", ".github/workflows/release-gate.yaml", ".github/workflows/tests.yaml",
+              ".github/workflows/e2e.yaml", ".github/workflows/release-gate.yaml", ".github/workflows/prod-smoke.yaml",
+              ".github/workflows/eyetest.yaml", ".github/workflows/release.yaml", ".github/workflows/claude-review.yml",
               ".github/scripts/claude_review.py"]:
         assert gate.file_class(f)[0] == 2, f
         assert _cls(f) == 2, f
@@ -629,7 +630,10 @@ def test_class_2_rules_one_per_rule():
 
 def test_class_1_rules_one_per_rule():
     for f in ["web/taxonPage-body.jsp", "web/common/antweb.css", "web/common/smartBox.js", "web/image/logo.png",
-              "web/curate/curate-body.jsp", "web/documentation/releaseNum.jsp", "web/web/data/x.pdf",
+              "web/curate/curate-body.jsp", "web/upload/upload-body.jsp", "web/login/login-body.jsp", "web/login.jsp",
+              "web/documentation/releaseNum.jsp", "web/web/data/x.pdf",
+              # the workflows that only run tests: nearly every display pull request adds a unit-test step there
+              ".github/workflows/tests.yaml", ".github/workflows/test-first.yaml",
               "docs/runbook.md", "docs/flows/upload.md", "doc/cron.txt", "tests/unit/test_release_gate.py",
               "tests/e2e/test_browser.py", "tests/e2e/areas.toml", "tests/smoke/prod_smoke.py",
               "test/org/calacademy/antweb/FooTest.java", "release-notes/9.6.0.md", "README.md", "CHANGELOG.md",
@@ -651,11 +655,13 @@ def test_the_highest_class_of_a_mixed_list_wins_and_its_files_are_named():
     jsp, css, search, mapjs, struts = ("web/taxonPage-body.jsp", "web/common/antweb.css", SRC + "search/AdvancedSearch.java",
                                        "web/maps/sdk/drawMap.js", "WEB-INF/struts-config.xml")
     assert gate.pr_class([jsp, css]) == (1, [jsp, css], [])
-    cls, deciding, notes = gate.pr_class([jsp, search, css, mapjs, "tests/unit/test_x.py"])
+    assert gate.pr_class([jsp, css, ".github/workflows/tests.yaml", "tests/unit/test_x.py"])[0] == 1
+    assert gate.pr_class([jsp, ".github/workflows/e2e.yaml"])[0] == 2
+    cls, deciding, notes = gate.pr_class([jsp, search, css, mapjs, "tests/unit/test_x.py"], None, lambda p: "")
     assert (cls, deciding, notes) == (2, [search, mapjs], [])
     line = gate.class_line(cls, deciding, notes)
     assert line == f"Class 2 (RESULTS): {search}, {mapjs}", line
-    cls, deciding, notes = gate.pr_class([jsp, search, struts, "docs/runbook.md"])
+    cls, deciding, notes = gate.pr_class([jsp, search, struts, "docs/runbook.md"], None, lambda p: "")
     assert (cls, deciding, notes) == (3, [struts], [])
     assert gate.class_line(cls, deciding, notes) == "Class 3 (DATA): WEB-INF/struts-config.xml"
     assert gate.class_line(1, [jsp], []) == f"Class 1 (DISPLAY): {jsp}"
@@ -672,52 +678,128 @@ def test_an_unknown_kind_of_file_is_the_higher_class_and_the_line_says_why():
     assert gate.pr_class(["Makefile"])[0] == 3
 
 
-def test_sql_write_detection():
-    writes = ['String dml = "insert into specimen (code) values (?)";',
-              'stmt.executeUpdate(dml);',
-              '"INSERT IGNORE INTO geolocale_taxon (geolocale_id) values (" + id + ")"',
-              'String q = "update taxon set status = \'valid\' where taxon_name = ?";',
-              '"update " + table + " set image_count = " + n',
-              '"update specimen s " +\n  " set s.country = ? where code = ?"',
-              '"delete from proj_taxon where project_name = \'" + name + "\'"',
-              "DELETE s FROM specimen s JOIN x ON s.code = x.code",
-              "replace into object_map (name) values (?)",
-              "ALTER TABLE specimen ADD COLUMN adm2 varchar(64)",
-              "create table if not exists image_score (id int)", "CREATE UNIQUE INDEX i ON t (a)",
-              "drop table if exists tmp_counts", "truncate table statistics", "rename table a to b"]
-    for sample in writes:
-        assert gate.sql_writes(sample), sample
-    reads = ['String q = "select count(*) from specimen where country = ?";',
-             "ResultSet rset = stmt.executeQuery(query);",
-             "// the page shows when the last update of the list ran",
-             'String updated = rset.getString("last_updated"); int created = 0;',
-             "select s.code, s.created from specimen s where s.deleted = 0 order by s.updated",
-             "/* update the caches, then set the flag */ cache.setFlag(true);",
-             "list.insert(0, x); map.delete(key); table.drop()", "", None]
-    for sample in reads:
-        assert not gate.sql_writes(sample), sample
+def _patch(*lines):
+    return "@@ -10,6 +10,8 @@ public class X {\n" + "\n".join(lines)
 
 
-def test_a_db_class_is_class_3_only_with_sql_writes_at_the_head():
-    db = SRC + "home/SearchDb.java"
-    assert gate.file_class(db)[0] == 2
-    read_only = 'String q = "select code from specimen where genus = ?"; stmt.executeQuery(q);'
-    assert gate.pr_class([db], lambda p: read_only) == (2, [db], [])
-    cls, deciding, notes = gate.pr_class(["web/x.jsp", db], lambda p: 'String q = "delete from specimen where code = ?";')
-    assert (cls, deciding, notes) == (3, [db], [db + ": has SQL write statements"])
-    # removed, or GitHub did not answer: the higher class, and the line says why
-    cls, deciding, notes = gate.pr_class([db], lambda p: None)
-    assert cls == 3 and "could not be read" in notes[0]
-    assert gate.pr_class([db])[0] == 3
-    # only *Db.java files are read, and none once a file is class 3 by its path
+FEEDBACK_JAVA = 'public final class Feedback {\n    public static final String TABLE = "feedback";\n    static final String RECORDS = "specimen";\n}\n'
+
+
+def test_java_is_judged_by_the_sql_writes_of_its_changed_lines():
+    """Class 3 only when an added or removed line of the diff writes to a table that holds records, changes or removes
+    structure, or writes to a table the gate cannot name; the unchanged rest of the file does not count."""
+    three = [
+        (_patch('+        stmt.executeUpdate("update specimen set flag = \'red\', issue = ? where code = ?");'), "holds records (specimen)"),
+        (_patch('-        String dml = "delete from proj_taxon where project_name = \'" + name + "\'";'), "holds records (proj_taxon)"),
+        (_patch('+    String q = "INSERT IGNORE INTO geolocale_taxon (geolocale_id) values (" + id + ")";'), "holds records (geolocale_taxon)"),
+        (_patch('+    String q = "replace into object_map (name) values (?)";'), "holds records (object_map)"),
+        (_patch('+    String q = "update specimen s "', '+        + " set s.country = ? where code = ?";'), "holds records (specimen)"),
+        (_patch('+    String q = "update feedback f join specimen s on f.code = s.code set s.flag = 1";'), "holds records (specimen)"),
+        (_patch('+    String q = "DELETE s FROM specimen s JOIN x ON s.code = x.code";'), "holds records (specimen)"),
+        (_patch('+    s.executeUpdate("ALTER TABLE specimen ADD COLUMN adm2 varchar(64)");'), "holds records (specimen)"),
+        (_patch('+    s.executeUpdate("create table if not exists image_score (id int)");'), "holds records (image_score)"),
+        (_patch('+    s.executeUpdate("alter table feedback drop column status");'), "changes or removes"),
+        (_patch('+    s.executeUpdate("alter table feedback modify status varchar(20)");'), "changes or removes"),
+        (_patch('+    s.executeUpdate("drop table feedback");'), "changes or removes"),
+        (_patch('+    s.executeUpdate("truncate table feedback");'), "changes or removes"),
+        (_patch('+    s.executeUpdate("create table feedback_copy (id int) select id from feedback");'), "select"),
+        # a table the changed lines do not name: a variable, or a constant the file does not declare
+        (_patch('+    String q = "insert into " + table + " (a) values (?)";'), "table not known (table)"),
+        (_patch('+    s.executeUpdate("alter table " + OTHER + " add column a int");'), "table not known (OTHER)"),
+        (_patch('+    s.executeUpdate("update " + RECORDS + " set flag = null");'), "holds records (specimen)"),
+    ]
+    for patch, why in three:
+        cls, text = gate.java_sql_class(patch, lambda: FEEDBACK_JAVA)
+        assert cls == 3 and why in text, (patch, text)
+    two = [
+        _patch('+    String q = "select count(*) from specimen where country = ?";', '+    ResultSet r = stmt.executeQuery(q);'),
+        _patch('+    p.executeUpdate();'),                                    # no SQL in a string
+        _patch('+     *  missing (each "alter table ... add column" with its default; "delete from specimen")'),   # a comment
+        _patch('+    // "delete from specimen where code = ?"'),
+        _patch('+    String label = "Update the list and set the flag";', '+    list.insert(0, x); map.delete(key);'),
+        _patch('+    String updated = rset.getString("last_updated"); int created = 0;'),
+        _patch(' int a;', '+int b;'),
+        "",
+    ]
+    for patch in two:
+        assert gate.java_sql_class(patch, lambda: FEEDBACK_JAVA) == (2, None), patch
+    # no patch from GitHub (a file too large): the whole file counts, the higher class
+    cls, text = gate.java_sql_class(None, lambda: FEEDBACK_JAVA)
+    assert cls == 3 and "no patch" in text, text
+
+
+def test_java_that_only_adds_empty_columns_or_writes_tables_without_records_is_class_2():
+    """Brian Fisher's amendment, in Java: Feedback.ensureSchema adds its columns itself. The table is a constant of the
+    file, read at the head. Rows written to a table that holds no records (feedback) are not class 3 either."""
+    ensure = _patch('             s.executeUpdate("create table if not exists " + TABLE + " (id int not null auto_increment primary key,"',
+                    '-                + " login_id int not null default 0, key (created)) engine=InnoDB default charset=utf8mb4");',
+                    '+                + " login_id int not null default 0, " + STATUS_COLUMNS[0][1] + ", key (created), key (status))"',
+                    '+                + " engine=InnoDB default charset=utf8mb4");',
+                    '+                s.executeUpdate("alter table " + TABLE + " add column " + col[1]);',
+                    '+            if (added && !have.contains("status")) s.executeUpdate("alter table " + TABLE + " add key (status)");',
+                    '             p.executeUpdate();')
+    cls, why = gate.java_sql_class(ensure, lambda: FEEDBACK_JAVA)
+    assert cls == 2 and "feedback" in why and "without records" in why, why
+    save = _patch('+        try (PreparedStatement p = c.prepareStatement("update " + TABLE',
+                  '+                + " set status = ?, status_note = ?, status_by = ?, status_at = now() where id = ?")) {',
+                  '+            p.executeUpdate();',
+                  '+        String q = "insert into " + TABLE + " (created, verdict) values (now(), ?)";',
+                  '+        String d = "delete from api_rate where minute < ?";')
+    cls, why = gate.java_sql_class(save, lambda: FEEDBACK_JAVA)
+    assert cls == 2 and "feedback" in why and "api_rate" in why, why
+    # the constant cannot be read (GitHub did not answer, no file): the table is not known, the higher class
+    for content in (None, lambda: None, lambda: "class X {}"):
+        cls, why = gate.java_sql_class(ensure, content)
+        assert cls == 3 and "table not known (TABLE)" in why, why
+    # the file's text is asked for only when a changed line needs a constant
     asked = []
-    gate.pr_class([SRC + "Taxon.java", "web/x.jsp", "api/v3.1/api.py"], lambda p: asked.append(p) or "")
-    gate.pr_class([db, "WEB-INF/web.xml"], lambda p: asked.append(p) or "")
+    gate.java_sql_class(_patch('+    String q = "update feedback set status = ?";', '+ int b;'), lambda: asked.append(1) or "")
+    assert asked == []
+
+
+def test_java_changed_next_to_a_write_on_records_is_class_3():
+    """The cheap form of "the diff touches a method that writes": the unchanged lines GitHub shows around a change."""
+    near = _patch('         String dml = "update specimen set country = ? where code = ?";',
+                  '-        stmt.setString(1, country);',
+                  '+        stmt.setString(1, country.trim());',
+                  '         stmt.executeUpdate();')
+    cls, why = gate.java_sql_class(near, lambda: "")
+    assert cls == 3 and "next to" in why and "holds records (specimen)" in why, why
+    far = _patch('         String q = "select code from specimen where genus = ?";',
+                 '-        int limit = 100;',
+                 '+        int limit = 200;')
+    assert gate.java_sql_class(far, lambda: "") == (2, None)
+
+
+def test_pr_class_reads_the_patches_of_java_files():
+    db, action, jsp = SRC + "home/SearchDb.java", SRC + "util/FeedbackAction.java", "web/x.jsp"
+    write = _patch('+    String q = "delete from specimen where code = ?";')
+    read = _patch('+    String q = "select code from specimen where genus = ?";')
+    assert gate.file_class(db)[0] == 2
+    assert gate.pr_class([jsp, db], None, lambda p: read) == (2, [db], [])
+    cls, deciding, notes = gate.pr_class([jsp, db, action], None, {db: write, action: read}.get)
+    assert (cls, deciding) == (3, [db]) and notes == [db + ": a changed line writes to a table that holds records (specimen)"], notes
+    # a Java file that is not a *Db class is judged the same way
+    cls, deciding, notes = gate.pr_class([db, action], None, {db: read, action: write}.get)
+    assert (cls, deciding) == (3, [action]), notes
+    # no patch (too large), or no patches at all: the higher class, and the line says why
+    cls, deciding, notes = gate.pr_class([db], None, lambda p: None)
+    assert cls == 3 and "no patch" in notes[0], notes
+    assert gate.pr_class([db])[0] == 3
+    # the amendment: the file's constants are read at the head
+    feedback = SRC + "util/Feedback.java"
+    patch = _patch('+                s.executeUpdate("alter table " + TABLE + " add column " + col[1]);')
+    cls, deciding, notes = gate.pr_class([jsp, feedback], lambda p: FEEDBACK_JAVA, lambda p: patch)
+    assert (cls, deciding) == (2, [feedback]) and "feedback" in notes[0], notes
+    assert gate.pr_class([jsp, feedback], lambda p: None, lambda p: patch)[0] == 3
+    # only Java under src is read this way; a JSP, a test or the API keep the class of their path
+    asked = []
+    gate.pr_class([jsp, "api/v3.1/api.py", "tests/unit/test_x.py", "test/org/XTest.java"], None, lambda p: asked.append(p) or write)
     assert asked == [], asked
-    # a daily-update count class with writes is class 3 too (the highest class wins), and still nightly code (check 4)
+    # a daily-update count class is class 2 for a changed select, class 3 for a changed write on records, and nightly code
     count = SRC + "home/TaxonCountDb.java"
-    assert gate.pr_class([count], lambda p: "update taxon set specimen_count = 0")[0] == 3
-    assert gate.pr_class([count], lambda p: "select 1")[0] == 2 and gate.nightly_files([count]) == [count]
+    assert gate.pr_class([count], None, lambda p: read)[0] == 2 and gate.nightly_files([count]) == [count]
+    assert gate.pr_class([count], None, lambda p: _patch('+ String q = "update taxon set specimen_count = 0";'))[0] == 3
 
 
 FEEDBACK_STATUS_SQL = """-- Managing the Feedback answers (Brian Fisher, 2026-12-23): each answer has a status.
