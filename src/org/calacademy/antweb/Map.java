@@ -80,6 +80,34 @@ public class Map {
     // a taxon map (2026-12-21): one line per point for its popup (locality, country, date), and what the legend lists
     private ArrayList<String> pointDetails;
     private String legendBy;
+    private LegendCounts legendCounts;
+
+    /**
+     * The localities of each name on a taxon's map, for its legend (production review of 9.5.0, 23 Dec 2026: the
+     * legend had lost "(N localities)"). The map has ONE dot per pair of coordinates, of the first specimen read
+     * there, so the dots of a name are not its localities (a reviewer, the same day: "Mystrium rogeri (78
+     * localities)" where the map of the search said 149). Here every specimen with coordinates adds its place to its
+     * own name, so a name counts each of its places once, whoever has the dot. Names as the map's points carry them
+     * ("Mystrium rogeri", a subspecies with its third word); by genus: the genus alone, each place once.
+     */
+    public static final class LegendCounts {
+        private final java.util.Map<String, java.util.Set<String>> species = new java.util.LinkedHashMap<>(), genera = new java.util.LinkedHashMap<>();
+
+        public void add(String genus, String speciesName, String subspecies, float lon, float lat) {
+            String g = new Formatter().capitalizeFirstLetter(genus);
+            String name = g + " " + speciesName + (subspecies != null ? " " + subspecies : "");
+            String place = lon + "," + lat;
+            species.computeIfAbsent(name, k -> new java.util.HashSet<>()).add(place);
+            genera.computeIfAbsent(String.valueOf(g), k -> new java.util.HashSet<>()).add(place);
+        }
+
+        /** Name to its localities with coordinates, in the order first read; legendBy "genus": by genus. */
+        public java.util.Map<String, Integer> counts(String legendBy) {
+            java.util.Map<String, Integer> out = new java.util.LinkedHashMap<>();
+            for (java.util.Map.Entry<String, java.util.Set<String>> e : ("genus".equals(legendBy) ? genera : species).entrySet()) out.put(e.getKey(), e.getValue().size());
+            return out;
+        }
+    }
     public static final int SPECIMEN_LIST_MAX_POINTS = 8000;   // maps of a list of specimens (search results)
     public static int MAXMAPPOINTS = 5000;  // was safely 1000, but we miss some results from madagasy.  Then was 5000
 
@@ -510,12 +538,17 @@ public class Map {
             rset = stmt.executeQuery(query);
             MapSample<String[]> sample = new MapSample<>(cap);
             java.util.HashSet<String> unmappableLocalities = new java.util.HashSet<>();
+            LegendCounts counted = new LegendCounts();
+            legendCounts = counted;
             int counter = 0;
             while (rset.next()) {
                 ++counter;
                 float lon = rset.getFloat("decimal_longitude");
                 float lat = rset.getFloat("decimal_latitude");
                 if (lon != 0.0 && lat != 0.0) {
+                    // the legend's numbers: every name counts its own places, also where another name's specimen
+                    // was read first and is the dot (LegendCounts)
+                    if (!existenceOnly) counted.add(rset.getString("genus"), rset.getString("species"), rset.getString("subspecies"), lon, lat);
                     if (sample.contains(lon, lat)) continue;
                     // one point per pair of coordinates; the row kept is the first one read there
                     String[] row = new String[] { String.valueOf(lon), String.valueOf(lat), rset.getString("code"), rset.getString("genus")
@@ -760,6 +793,14 @@ public class Map {
               // a taxon map: a line of detail for each popup, and what its legend lists (genera on a subfamily's map)
               if (pointDetails != null && legendBy != null && !isLocality && !isCollection && !isMapLocalities()) {
                   theString.append(", ").append(jsStringArray(pointDetails)).append(", ").append(jsString(legendBy));
+                  // the localities of each name of the legend, counted from every specimen (LegendCounts): the page
+                  // has one dot per locality and cannot count them from its dots
+                  if (legendCounts != null) {
+                      java.util.Map<String, Integer> byName = legendCounts.counts(legendBy);
+                      java.util.List<String> numbers = new ArrayList<>();
+                      for (Integer n : byName.values()) numbers.add(String.valueOf(n));
+                      theString.append(", ").append(jsStringArray(new ArrayList<>(byName.keySet()))).append(", new Array(").append(String.join(",", numbers)).append(")");
+                  }
               } else if (pointDetails != null && !isLocality && !isCollection && !isMapLocalities()) {
                   // the map of a search that shows red-flagged specimens: the detail line of each popup, no legend choice
                   theString.append(", ").append(jsStringArray(pointDetails));

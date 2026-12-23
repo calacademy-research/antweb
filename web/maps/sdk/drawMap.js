@@ -396,8 +396,12 @@
 
   global.antwebMapSplit = { placeKey, splitPlaces, pieSegments, drawPie, splitPopupHtml, splitNote, onePerPlaceNote, markers: [] };
 
-  // note: the legend's last line; counts false: the names without "(N localities)" (a taxon's map, see above)
-  function addLegend(bucket, legend, splitNote, counts) {
+  // note: the legend's last line; counts false: the names without "(N localities)" (a taxon's map whose page sent
+  // no counts). what: "species" or "genera", for the heading of a narrow map's legend.
+  // The box keeps a width (production review of 9.5.0, 23 Dec 2026: a long line stretched it over the dots). On a
+  // narrow map (a phone) it is closed behind its heading, "Legend (10 species)", and open its list scrolls inside:
+  // it was 96 px tall and looked cut off after 7 of 10 names.
+  function addLegend(bucket, legend, splitNote, counts, what) {
     if (!bucket || !legend.length || !L.control) return;
     // No legend on the small maps beside a page (232 and 262 px): it covered the dots (Brian Fisher, 2026-12-20).
     // Enlarge Map and the search maps keep it.
@@ -411,21 +415,47 @@
       const div = document.createElement("div");
       div.className = "antweb_map_legend";
       div.style.cssText = "background:#fff;padding:6px 8px;border-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.3);"
-        + (narrow ? "font:11px/1.4 sans-serif;max-height:96px;max-width:70vw;overflow:auto" : "font:12px/1.5 sans-serif;max-height:240px;overflow:auto");
-      div.innerHTML = legend.map(([name, c, k]) => `<div><span style="display:inline-block;width:10px;height:10px;`
+        + (narrow ? "font:12px/1.5 sans-serif;max-width:70vw" : "font:12px/1.5 sans-serif;max-width:260px;max-height:240px;overflow:auto");
+      const rows = legend.map(([name, c, k]) => `<div><span style="display:inline-block;width:10px;height:10px;`
         + `border-radius:50%;background:${c};margin-right:6px;vertical-align:-1px"></span>`
         + `${OTHER_LINE.test(name) ? esc(name) : sciNameHtml(name)}`
         + (counts === false ? "" : ` <span style="color:#666">(${k} ${k === 1 ? "locality" : "localities"})</span>`) + `</div>`).join("")
         + (splitNote ? `<div class="antweb_map_legend_split" style="margin-top:4px;color:#444">${esc(splitNote)}</div>` : "");
+      const names = legend.filter(([name]) => !OTHER_LINE.test(name)).length + (legend.length && OTHER_LINE.test(legend[legend.length - 1][0])
+        ? Number((/\((\d+)\)/.exec(legend[legend.length - 1][0]) || [0, 0])[1]) : 0);
+      const tall = box0 && box0.offsetHeight ? Math.max(96, Math.round(box0.offsetHeight * 0.45)) : 200;
+      div.innerHTML = narrow
+        ? `<details><summary style="cursor:pointer;font-weight:bold;padding:4px 2px">Legend (${names} ${what || "species"})</summary>`
+          + `<div class="antweb_map_legend_list" style="max-height:${tall}px;overflow:auto">${rows}</div></details>`
+        : rows;
+      // a tap or a scroll in the legend is not one on the map
+      if (L.DomEvent && L.DomEvent.disableClickPropagation) { L.DomEvent.disableClickPropagation(div); L.DomEvent.disableScrollPropagation(div); }
       return div;
     };
     box.addTo(bucket.map);
   }
 
+  // What a dot of a taxon's map is, said under the map (it stood in the legend and stretched it, 23 Dec 2026).
+  function noteUnderMap(bucket, text) {
+    global.antwebMapSplit.note = text;
+    const box = bucket && bucket.map.getContainer ? bucket.map.getContainer() : null;
+    if (!box || !box.insertAdjacentElement) return;
+    let p = document.getElementById("map_dot_note");
+    if (!p || !p.parentNode) {
+      p = document.createElement("p");
+      p.id = "map_dot_note";
+      p.style.cssText = "margin:4px 0 0;font-size:13px;color:#444";
+      box.insertAdjacentElement("afterend", p);
+    }
+    p.textContent = text;
+  }
+
   // --- Specimens ---
   // detailArray and legendBy: taxon maps only (2026-12-21). legendBy "genus": the colours and the legend go by genus
   // (the first word of each name), as on a subfamily's map; else by species.
-  global.drawMapSpecimens = function (divName, latArray, lonArray, nameArray, codeArray, imageArray, detailArray, legendBy) {
+  // countNames, countValues: a taxon's map, the localities of each name of its legend as the server counted them
+  // (Map.LegendCounts); without them a taxon's legend has no numbers.
+  global.drawMapSpecimens = function (divName, latArray, lonArray, nameArray, codeArray, imageArray, detailArray, legendBy, countNames, countValues) {
     const bucket = initMap(divName, latArray?.[0] || 0, lonArray?.[0] || 0, 5);
     const byGenus = legendBy === "genus";
     const groupArray = byGenus ? (nameArray || []).map(n => present(n).split(" ")[0]) : nameArray;
@@ -462,8 +492,20 @@
     // a taxon's map (it alone passes legendBy) with several names and no dot that names share: one dot per
     // locality, of one of its species; no count per name
     const onePerPlace = !!legendBy && species.legend.length > 1 && !split.shared.length;
-    addLegend(bucket, species.legend, onePerPlace ? onePerPlaceNote(byGenus)
-      : split.shared.length ? splitNote(byGenus, summary && summary.textContent) : "", !onePerPlace);
+    let legend = species.legend, counted = !onePerPlace;
+    if (onePerPlace && countNames && countValues && countNames.length) {
+      // the server's count of each name's localities in place of the number of its dots; "other species (N)": the
+      // localities of the names without a colour of their own, added up
+      const sent = {};
+      countNames.forEach((n, i) => { sent[present(n)] = Number(countValues[i]) || 0; });
+      const own = legend.filter(([name]) => !OTHER_LINE.test(name)).map(([name]) => name);
+      const rest = Object.keys(sent).filter(n => !own.includes(n)).reduce((t, n) => t + sent[n], 0);
+      legend = legend.map(([name, c, k]) => [name, c, OTHER_LINE.test(name) ? rest : (name in sent ? sent[name] : k)]);
+      counted = true;
+    }
+    addLegend(bucket, legend, !onePerPlace && split.shared.length ? splitNote(byGenus, summary && summary.textContent) : "",
+              counted, byGenus ? "genera" : "species");
+    if (onePerPlace) noteUnderMap(bucket, onePerPlaceNote(byGenus));
     fitToDots(bucket);
   };
 
