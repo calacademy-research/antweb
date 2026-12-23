@@ -128,10 +128,10 @@ def test_download_is_a_direct_link_of_this_search():
     assert "startFile(response" in dl and 'response.setHeader("Content-Disposition", "attachment;' in action
     assert "getSession" not in dl and "session." not in dl, "the download reads the session"
     assert "Specimen.getDataHeader()" in dl, "the file lost the columns of the old download"
-    # open to every visitor since 2026-12-22 (Brian Fisher, 21 Dec 2026: a login only where a tool is costly); visitors
-    # without a login a few at a time (tests/unit/test_login_only_where_costly.py)
+    # (open to every visitor for one day, 2026-12-22; tests/unit/test_downloads_need_login.py)
     gate = action[action.index("if (Output.DOWNLOAD.equals(output))"):][:900]
-    assert "Check.loginForFeature(request)" not in gate and "s_fullSearchLimiter.tryAcquire()" in gate
+    # 23 Dec 2026: the specimen records need a login again, with the log-in page of a download (util.DownloadLogin)
+    assert "Check.loginForFeature(request)" not in gate and "DownloadLogin.forSearch(request)" in gate
 
 
 def test_species_list_downloads_the_species_table():

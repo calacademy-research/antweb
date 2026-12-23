@@ -117,7 +117,7 @@ def test_the_live_tests_open_the_tools_as_a_visitor():
     e2e = read("tests/e2e/test_login_needed.py")
     for name in ("test_a_visitor_opens_a_taxon_field_guide", "test_a_visitor_opens_a_place_field_guide",
                  "test_a_visitor_opens_the_overview_of_all_species", "test_a_visitor_opens_the_maps_by_species",
-                 "test_a_visitor_downloads_a_search"):
+                 "test_a_visitor_gets_no_download_of_a_search"):
         assert "def " + name + "(" in e2e, name
     urls = e2e[e2e.index("FEATURE_URLS = ["):e2e.index("]", e2e.index("FEATURE_URLS = ["))]
     for opened in ("fieldGuide.do", "fieldguide.do", "getComparison.do", "mapComparison.do", "mapcomparison.do"):

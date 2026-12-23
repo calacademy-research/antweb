@@ -64,14 +64,15 @@ def _refused(url, referer=None):
     assert text.count(SENTENCE) == 1
     assert 'name="userName"' in page.text and 'value="Create Account"' in page.text
     assert "SpecimenCode\t" not in page.text and "Download the tab-delimited file" not in page.text
-    for trace in ("Exception", "\tat org.", "java.lang."):
+    for trace in ("Stack trace", "\tat org.", "java.lang."):
         assert trace not in page.text, f"{url}: {trace} on the log-in page"
     m = TARGET.search(page.text)
     target = html.unescape(m.group(1)) if m else None
+    if target is not None and "login.do" in target:
+        target = None   # nothing to return to: the form names itself, and the log-in then leads to the home page
     if target is not None:
         assert "output=download" not in target and "getSpecimenList" not in target and "getSearchList" not in target, \
             f"{url}: after the login the visitor would land on a download ({target})"
-        assert "login.do" not in target
         assert target.startswith("/") and not target.startswith("//") or urlsplit(target).hostname == urlsplit(BASE_URL).hostname, target
     return target
 

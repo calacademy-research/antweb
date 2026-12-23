@@ -15,8 +15,8 @@ import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 
 /**
- * /getSearchList.do: the Download Data box of the advanced search results (common/antweb.jquery.js), logged-in
- * users only. Reruns the paged search kept in the session (advancedSearchPaging), else uses the session's result
+ * /getSearchList.do: the old Download Data box of the advanced search results (no page links to it since
+ * 2026-12-21), logged-in users only (a visitor: the log-in page, DownloadLogin.forSearchList). Reruns the paged search kept in the session (advancedSearchPaging), else uses the session's result
  * list, and writes up to 5,000 specimens (admins all; DownloadLimits) from table specimen to a tab-delimited file
  * web/data/search/<date>-<login id>-<random>search.txt, deleting such files older than a day; answers with the
  * link. Docs: docs/flows/search.md. Tests: tests/e2e/test_download_guards.py, test_hardening_2026_10_18.py,
@@ -70,12 +70,11 @@ public final class SearchListAction extends AntwebAction {
         HttpServletResponse response)
         throws IOException, ServletException {
 
-        // The download is written to a file under web/data/search/: logged-in users only.
+        // Specimen records, written to a file under web/data/search/: logged-in users only. A visitor (also the login
+        // without an account of "Browse") gets the log-in page of every specimen download (23 Dec 2026; it was a
+        // one-line message).
+        ActionForward loginFirst = DownloadLogin.forSearchList(request); if (loginFirst != null) return loginFirst;
         Login accessLogin = LoginMgr.getAccessLogin(request);
-        if (accessLogin == null) {
-          request.setAttribute("message", "Please log in to download search results.");
-          return mapping.findForward("message");
-        }
 
         StringBuffer data = new StringBuffer();
         data.append(Specimen.getDataHeader() + "\n");
@@ -83,7 +82,7 @@ public final class SearchListAction extends AntwebAction {
         HttpSession session = request.getSession();
 
         // At most 5,000 specimens (administrators: all). DownloadLimits, 2026-10-21.
-        int cap = DownloadLimits.capFor(LoginMgr.isAdmin(accessLogin));
+        int cap = DownloadLogin.cap(accessLogin);
         int matching = 0;
         ArrayList<String> codes = new ArrayList<>();
 

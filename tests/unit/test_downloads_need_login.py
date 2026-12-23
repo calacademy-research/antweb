@@ -26,7 +26,7 @@ SENTENCE = ("Please log in to download specimen records. It is free; the login k
 
 def read(rel):
     with open(os.path.join(ROOT, rel), encoding="utf-8", errors="replace", newline="") as f:
-        return f.read()
+        return f.read().replace("\r\n", "\n")
 
 
 def code_only(java):
@@ -43,7 +43,9 @@ def test_the_rule_is_in_one_place():
     assert "downloadCap" not in code_only(read(SRC + "util/VisitorLimits.java")), "VisitorLimits still has a cap for a visitor's download"
     for rel in ("util/SpecimenListAction.java", "search/SearchAction.java", "search/SearchListAction.java"):
         action = code_only(read(SRC + rel))
-        assert "5000" not in action, rel + " has a cap of its own"
+        if "SearchAction" not in rel:   # (SearchAction has the limit of a search that is not paged, 50,000)
+            assert "5000" not in action, rel + " has a cap of its own"
+        assert "MAX_RECORDS" not in action or "DownloadLimits.MAX_RECORDS" in action, rel
         assert "VisitorLimits.downloadCap(" not in action, rel
         assert "DownloadLogin.cap(" in action, rel + " does not take the cap of this login from the one rule"
     login = code_only(read(SRC + "util/DownloadLogin.java"))
@@ -186,7 +188,9 @@ def test_what_stays_open_to_visitors_is_not_touched():
         action = code_only(read(SRC + rel))
         assert "DownloadLogin" not in action and "loginForFeature" not in action, rel
     search = code_only(read(SRC + "search/SearchAction.java"))
-    assert search.count("DownloadLogin.for") == 1, "more than the download of a search asks for a login"
+    # (twice: where the download is chosen, and in the method that writes the file)
+    assert search.count("DownloadLogin.forSearch(request)") == 2 and search.count("DownloadLogin.for") == 2, \
+        "more than the download of a search asks for a login"
     bar = read("web/search/compareImagesLink.jsp")
     for button in ("tb_list", "tb_species", "tb_view_images", "tb_map", "tb_compare_images", "tb_field_guide"):
         line = re.search(r'<a id="' + button + r'"[^\n]*', bar).group(0)

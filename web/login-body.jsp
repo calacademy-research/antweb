@@ -1,4 +1,5 @@
-<%-- Body of login.jsp: the struts messages, the request attribute loginMessage (Check.loginForFeature), and the form
+<%-- Body of login.jsp: the struts messages, the request attribute loginMessage (Check.loginForFeature) or, for
+     why=download, the sentence of a specimen download (util.DownloadLogin, 23 Dec 2026), and the form
      posted to login.do on the secure domain (form token, hidden target from the LoginForm, the request attribute
      loginTarget or this page; userName, password, Keep me logged in; Login, Create Account with the Turnstile check
      when enabled, and anonymous access), then Forgot your password? (forgotPassword.do). Docs:
@@ -40,6 +41,10 @@
 <%
 // Set by Check.loginForFeature() (the old compare, map and field guide of selected rows).
 String loginMessage = (String) request.getAttribute("loginMessage");
+// A visitor who asked for a download of specimen records (login.do?why=download, util.DownloadLogin): one sentence
+// that says why. The page knows this one reason; no text of the address is shown.
+String loginWhy = DownloadLogin.sentenceFor(request.getParameter(DownloadLogin.WHY_PARAM));
+if (loginMessage == null) loginMessage = loginWhy;
 if (loginMessage != null) {
 %>
 <p class="login_needed" style="font-size:1.1em; margin:10px 0 16px 0;"><b><%= Html.esc(loginMessage) %></b></p>
@@ -57,6 +62,10 @@ if (target == null && !HttpUtil.isPost(request)) target = HttpUtil.getTarget(req
 if (target != null) {
   out.println("<input type=\"hidden\" name=\"target\" value=\"" + Html.escAttr(target) + "\">");
 }
+%>
+<%
+// kept through a wrong password, so the page still says why
+if (loginWhy != null) out.println("<input type=\"hidden\" name=\"" + DownloadLogin.WHY_PARAM + "\" value=\"" + DownloadLogin.WHY + "\">");
 %>
 <input type="hidden" name="isSubmit" value="true">
 

@@ -100,7 +100,7 @@ See [public-pages-findings.md](public-pages-findings.md): the place filter carri
 | Test | What it pins |
 |---|---|
 | `tests/e2e/test_taxon_pages.py::test_taxon_page_at_each_rank` | subfamily, genus (found on the Formicinae browse page), species and subspecies (found through the API): title, heading, Overview / child list / Images links, View in AntCat |
-| `test_taxon_pages.py::test_genus_page_has_taxonomic_history_and_tools` | Taxonomic History, Compare, Map, Field Guide and Download Data tools |
+| `test_taxon_pages.py::test_genus_page_has_taxonomic_history_and_tools` | Taxonomic History, Compare, Map, Field Guide and Download tools (a visitor's Download leads to the log-in page, 23 Dec 2026: `docs/guides/downloads.md`) |
 | `test_taxon_pages.py::test_species_page_links_its_map`, `test_species_browse_lists_specimens`, `test_genus_browse_lists_species`, `test_images_page` | map link, specimen list, species list, images page |
 | `test_taxon_pages.py::test_place_filter_selects_the_list`, `test_bioregion_filter`, `test_last_place_does_not_stay_for_the_session`, `test_taxon_name_link_keeps_the_place_of_its_address`, `test_scope_from_address.py`, `test_unknown_place_filter` | the place filter (from the address only, no session carry-over), unknown places |
 | `test_taxon_pages.py::test_taxon_name_redirects_to_the_taxon_page`, `test_taxon_name_keeps_the_page_type`, `test_taxon_name_of_a_specimen_code_opens_the_specimen`, `test_antcat_id_opens_the_taxon_page`, `test_autocomplete_suggests_names` | the header Taxa box and old links |
