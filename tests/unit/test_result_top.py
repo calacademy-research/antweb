@@ -132,8 +132,9 @@ def test_07_download_gives_the_specimen_records_on_every_view():
     assert "&amp;resultRank=specimen&amp;output=download" in button, "Download of the species list still gives its table"
     assert "ResultCounts.downloadTitle(ciTotal, ciCap)" in bar   # one wording, with the cap of the visitor (review, R7)
     assert "ciByTaxon ?" not in bar and 'id="tb_download_specimens"' not in bar and "Download the " not in bar
-    # the cap of a visitor is still said: in the tooltip and, when the search has more, under the tools
-    assert "VisitorLimits.downloadCap(" in bar and 'id="tb_download_cap"' in bar
+    # the cap of a logged-in user is still said: in the tooltip and, when the search has more, under the tools
+    # (a visitor is told that a login is needed: 23 Dec 2026, tests/unit/test_downloads_need_login.py)
+    assert "DownloadLogin.cap(" in bar and 'id="tb_download_cap"' in bar
     # the table itself: a small link at the right end of the species list's count line
     page = code(read(*BY_TAXON))
     row = page[page.index('<div class="result_count_row">'):]

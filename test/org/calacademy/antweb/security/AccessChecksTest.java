@@ -20,9 +20,30 @@ public class AccessChecksTest extends TestCase {
     }
 
     public void testAnonymousAndSelfRegisteredAreNotCurators() {
-        assertFalse(LoginMgr.isCurator(LoginMgr.getAnonLogin()));
+        assertFalse(LoginMgr.isCurator(login(0, -1, false, null)));
         assertFalse(LoginMgr.isCurator(login(500, -1, false, null)));
         assertTrue(LoginMgr.isCurator(login(501, 16, false, null)));
+    }
+
+    /**
+     * There is no login without an account any more (Brian Fisher, 23 Dec 2026: "'Browse': yes, remove the button and
+     * the Anonymous login ... End any open Anonymous sessions when it goes live."). A session that still holds one
+     * (kept through a restart) is a visitor's at its next request: LoginMgr.sessionLogin is what every check reads.
+     */
+    public void testALoginWithoutAnAccountIsAVisitor() {
+        Login anonymous = login(0, -1, false, null);
+        anonymous.setName("Anonymous");
+        assertFalse(LoginMgr.hasAccount(null));
+        assertFalse(LoginMgr.hasAccount(anonymous));
+        assertFalse(LoginMgr.hasAccount(login(-1, -1, false, null)));
+        assertFalse("not even one that claims to be an administrator", LoginMgr.hasAccount(login(0, 1, true, null)));
+        assertTrue(LoginMgr.hasAccount(login(500, -1, false, null)));
+        assertTrue(LoginMgr.hasAccount(login(1, 1, true, null)));
+        assertNull(LoginMgr.sessionLogin(null));
+        assertNull("an open Anonymous session", LoginMgr.sessionLogin(anonymous));
+        assertNull(LoginMgr.sessionLogin(login(0, 1, true, null)));
+        Login user = login(500, -1, false, null);
+        assertSame(user, LoginMgr.sessionLogin(user));
     }
 
     public void testUploadAs() {

@@ -11,11 +11,12 @@ import java.util.function.BiConsumer;
  *   - the field guide of a taxon or of a place (fieldGuide.do, search.FieldGuideAction), the Overview of all species
  *     and the Maps by species of a taxon (getComparison.do, mapComparison.do, BrowseAction): the first MAX_TAXA taxa
  *     for a visitor, with a line that says so and a link to log in (common/visitorLimitNote.jsp); logged-in users
- *     get them all;
- *   - the download of a search (advancedSearch.do?output=download, search.SearchAction) and of a taxon page
- *     (getSpecimenList.do, SpecimenListAction, since 2026-12-22): the cap every user has
- *     (DownloadLimits.MAX_RECORDS specimens; administrators none); the taxon page says so when the taxon has more
- *     (downloadNote).
+ *     get them all.
+ *
+ * Not among them: the downloads of specimen records (of a search and of a taxon page). They were opened with these
+ * tools on 2026-12-22 and need a login again (Brian Fisher, 23 Dec 2026: "My 'only if it is costly' of 21 Dec was
+ * about server load, not about giving away data"): DownloadLimits.capFor and DownloadLogin. A logged-in user's page
+ * says when the taxon has more specimens than the file holds (downloadNote).
  *
  * The field guide of a search has its own limit for everyone (search.SearchAction.FIELD_GUIDE_MAX_SPECIES). Still for
  * logged-in users only: the old pages for ticked rows of a list (Check.loginForFeature). No servlet, no database.
@@ -84,18 +85,10 @@ public final class VisitorLimits {
     }
 
     /**
-     * Most specimens in the download of a search for this user (0: no cap): the cap of DownloadLimits for a visitor
-     * and for a logged-in user alike; administrators have none.
-     */
-    public static int downloadCap(boolean loggedIn, boolean isAdmin) {
-        return DownloadLimits.capFor(loggedIn && isAdmin);
-    }
-
-    /**
      * The line of a page that offers a download of more specimens than the file holds (the Download of a taxon page,
      * getSpecimenList.do): "This taxon has 66,393 specimens; the download gives the first 5,000. For larger data
-     * sets, contact antweb@antweb.org about API access." Null when the file holds them all (cap 0: no cap). Logging
-     * in does not lift this cap, so the line does not offer it.
+     * sets, contact antweb@antweb.org about API access." Null when the file holds them all (cap 0: no cap) and for
+     * someone who gets no file (DownloadLimits.REFUSED). For a logged-in user: logging in does not lift this cap.
      */
     public static String downloadNote(String subject, int total, int cap) {
         String line = note(subject, total, "specimens", DOWNLOAD, cap);

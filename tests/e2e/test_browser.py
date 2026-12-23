@@ -3584,7 +3584,8 @@ def test_every_result_view_has_the_same_top_part(desktop):
             assert page.locator(button).get_attribute("aria-current") == "page", f"{heading}: its button is not marked"
             download = page.locator("#tb_download").get_attribute("href") or ""
             assert "resultRank=specimen" in download and "output=download" in download, f"{heading}: {download}"
-            assert (page.locator("#tb_download").get_attribute("title") or "").startswith("The specimen records of this search as a tab-delimited file")
+            # a visitor: the file needs a login, and the button says so (23 Dec 2026)
+            assert (page.locator("#tb_download").get_attribute("title") or "") == "The specimen records of this search as a tab-delimited file. You need to log in first; it is free."
             # one count line, in one size, with something to say
             text = page.locator(count_line).inner_text().strip()
             assert re.search(r"\d", text) and not text.endswith("·"), f"{heading}: count line {text!r}"

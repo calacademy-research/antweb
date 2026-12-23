@@ -84,11 +84,11 @@ public class VisitorLimitsTest extends TestCase {
         }
     }
 
-    /** The download of a search: open to visitors at the cap every user has; administrators have none (DownloadLimits). */
-    public void testTheDownloadOfASearchKeepsItsCapForAVisitor() {
-        assertEquals(DownloadLimits.MAX_RECORDS, VisitorLimits.downloadCap(false, false));   // a visitor
-        assertEquals(DownloadLimits.MAX_RECORDS, VisitorLimits.downloadCap(true, false));    // logged in
-        assertEquals(0, VisitorLimits.downloadCap(true, true));                              // an administrator
-        assertEquals(DownloadLimits.capFor(false), VisitorLimits.downloadCap(false, false));
+    /** The download of a search is not among a visitor's tools (Brian Fisher, 23 Dec 2026): refused without a login. */
+    public void testTheDownloadOfASearchIsNotOpenToAVisitor() {
+        assertEquals(DownloadLimits.REFUSED, DownloadLimits.capFor(false, false));          // a visitor
+        assertEquals(DownloadLimits.MAX_RECORDS, DownloadLimits.capFor(true, false));       // logged in
+        assertEquals(0, DownloadLimits.capFor(true, true));                                 // an administrator
+        assertNull(VisitorLimits.downloadNote(VisitorLimits.TAXON, 66393, DownloadLimits.capFor(false, false)));
     }
 }
