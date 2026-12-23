@@ -28,6 +28,16 @@
 #ci_controls button[disabled] { color:#aaa; border-color:#ddd; background:#f6f6f6; cursor:default; }
 #ci_controls button .ci_n { opacity:.8; margin-left:4px; }
 #ci_size { width:160px; vertical-align:middle; accent-color:#556b83; }
+/* The pages of rows (View images, a pasted list of codes; the script sets ci_one_row): Show, From, Zoom all to one
+   part, Image size and "Sorted by name" stand on ONE row of the page's column (976 px). With Zoom all to one part,
+   new there on 22 Dec 2026, they were 1,091 px and "Sorted by name" took a row of its own (first result 23 px
+   lower); closer together they are about 944 px. Not on a phone, whose controls are sized for a finger below. */
+@media (min-width: 701px) {
+  #ci_controls.ci_one_row { gap:8px 12px; }
+  #ci_controls.ci_one_row .ci_label { min-width:0; }
+  #ci_controls.ci_one_row button { padding:5px 8px; }
+  #ci_controls.ci_one_row #ci_size { width:110px; }
+}
 /* The table is as wide as the window, not as the page column: with 4 or 5 species every pixel counts. It scrolls
    inside its own box, in both directions, so the species names stay in view at the top while the images scroll. */
 #compare_images { outline:none; position:relative; left:50%; width:99vw; margin-left:-49.5vw; box-sizing:border-box; overflow:auto;
@@ -400,6 +410,7 @@
     var grid = box.querySelector('.ci_grid');
     var slider = document.getElementById('ci_size');
     box.classList.add('ci_view');
+    document.getElementById('ci_controls').classList.add('ci_one_row');   // its controls on one row (the style above)
     // Zoom all to one part: offered when some view has two or more images to compare. zoom: the box, in parts of
     // the photo, of one view {v, x, y, w, h}, kept in the address (z=, in thousandths, as on a comparison of species).
     var zoom = null, picking = false;

@@ -3404,7 +3404,16 @@ def test_every_result_view_has_the_same_top_part(desktop):
             # Compare images: its controls (Show, View, Caste, From, Zoom, Image size) take three rows in the page's
             # column, then Tips: measured 394 px with the ticked-names bar, same day. Limit: the measurement plus 16.
             # Bringing these two down (Tips on the controls row, controls on two rows) is a design task, not this test's.
+            # (Run of #514, 23 Dec 2026: Zoom all to one part, new on View images, pushed "Sorted by name" to a row of
+            # its own: 394 px. The controls of View images stand closer and stay one row; the limit stays.)
             limit = {"View images": 380, "Compare images": 410}.get(heading, TOP_FIRST_RESULT_MAX)
+            if heading == "View images":
+                if not page.locator("#ci_zoom").is_visible():
+                    wrong.append("View images of three species: no Zoom all to one part")
+                shown = page.locator("#ci_controls > *:visible")
+                mids = [round(b["y"] + b["height"] / 2) for b in (shown.nth(i).bounding_box() for i in range(shown.count()))]
+                if not mids or max(mids) - min(mids) > 12:
+                    wrong.append(f"View images: the controls take more than one row (middles at {mids} px)")
             tops.append(f"{heading} {top:.0f}")
             if top > limit:
                 wrong.append(f"{heading}: the first result starts at {top:.0f} px (limit {limit})")
