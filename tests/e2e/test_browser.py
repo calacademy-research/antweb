@@ -3102,8 +3102,12 @@ def test_every_result_view_has_the_same_top_part(desktop):
                 wrong.append(f"{heading}: the count line is {size}")
             # the first result
             top = _top_y(page, first_result)
-            if top > TOP_FIRST_RESULT_MAX:
-                wrong.append(f"{heading}: the first result starts at {top:.0f} px")
+            # View images has one row more than the others above its first result (the column heads Specimen, Head,
+            # Profile, Dorsal with the Label / Map switch): measured 371 px with the ticked-names bar on staging,
+            # 22 Dec 2026. The limit for the other views was a guess they all met; this one is the measurement plus 9.
+            limit = 380 if heading == "View images" else TOP_FIRST_RESULT_MAX
+            if top > limit:
+                wrong.append(f"{heading}: the first result starts at {top:.0f} px (limit {limit})")
             assert _unexpected(page.errors) == [], f"{heading}: {page.errors}"
         assert not wrong, "\n".join(wrong)
     finally:
