@@ -193,6 +193,28 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
         assertTrue(line[0], line[0].contains(" \u00b7 13 with images"));
     }
 
+    /**
+     * Brian Fisher, 23 Dec 2026 ("Imaged" was settled on 20 October, the definitions of the place pages hold
+     * everywhere): an imaged specimen has at least one image of the ant, and an image of the ant is any image that
+     * is not a label: head, profile, dorsal, ventral (v), field (f) and any other view. A specimen with only a
+     * ventral image and one with only a field image are imaged on all three views, in both modes; a specimen with
+     * only a label image (l) on none.
+     */
+    public void testVentralOnlyAndFieldOnlyAreImagedLabelOnlyIsNot() throws Exception {
+        specimen("vt1", "ventralonly", null, "Madagascar", "v");
+        specimen("fd1", "fieldonly", null, "Madagascar", "f", "l");
+        specimen("lb1", "labelonly", null, "Madagascar", "l");
+        specimen("eq6", "eques", null, "Madagascar", "v");           // a third imaged eques of the search
+        Map<String, Integer> here = expected(3), all = expected(4);
+        for (Map<String, Integer> m : new Map[] {here, all}) { m.put("mystrium ventralonly", 1); m.put("mystrium fieldonly", 1); }
+        assertEquals("the chooser, this search", here, chooser("search"));
+        assertEquals("the rows page, this search", here, rows("search"));
+        assertEquals("the Species list", here, speciesList(new String[1]));
+        assertEquals("the chooser, all of AntWeb", all, chooser(null));
+        assertEquals("the rows page, all of AntWeb", all, rows("all"));
+        assertEquals("15 species with images \u00b7 17 specimens with images", rowsLine("search"));
+    }
+
     /** A species whose only image is a label is "with images" on none of the views. */
     public void testALabelAloneIsNotAnImageOfTheAnt() throws Exception {
         specimen("lb1", "labelonly", null, "Madagascar", "l");
