@@ -44,8 +44,9 @@ public class ResultCountsTest extends TestCase {
         // every species named: no brackets; zero parts left out
         assertEquals("3 species" + DOT + "463 specimens", ResultCounts.speciesList("species", 3, 0, 0, 463, 0, 0, false));
         assertEquals("5 species (5 morphospecies)" + DOT + "9 specimens" + DOT + "2 with images", ResultCounts.speciesList("species", 5, 5, 0, 9, 2, 0, false));
-        // a view of ticked names: the notice says the names, the line starts at the specimens
-        assertEquals("463 specimens" + DOT + "3 with images" + DOT + "3 with type specimens", ResultCounts.speciesList("species", 3, 0, 0, 463, 3, 3, true));
+        // a view of ticked names has the same form as the whole list (a visitor, 22 Dec 2026: the species were not counted)
+        assertEquals("3 species" + DOT + "463 specimens" + DOT + "3 with images" + DOT + "3 with type specimens", ResultCounts.speciesList("species", 3, 0, 0, 463, 3, 3, true));
+        assertEquals("3 species (2 named, 1 morphospecies)" + DOT + "463 specimens", ResultCounts.speciesList("species", 3, 1, 0, 463, 0, 0, true));
         // by genus and by subfamily: no kinds
         assertEquals("1 genus" + DOT + "1 specimen", ResultCounts.speciesList("genus", 1, 0, 0, 1, 0, 0, false));
         assertEquals("12 genera" + DOT + "1,204 specimens" + DOT + "7 with images", ResultCounts.speciesList("genus", 12, 3, 1, 1204, 7, 0, false));
@@ -257,5 +258,19 @@ public class ResultCountsTest extends TestCase {
         assertEquals("View all images in rows (1 specimen)", ResultCounts.viewAllInRows(1));
         assertEquals("View all images in rows", ResultCounts.viewAllInRows(-1));   // the number is not known
         assertEquals("One row per specimen, with Zoom; to compare species side by side in columns tick up to 10.", ResultCounts.VIEW_ALL_IN_ROWS_TITLE);
+    }
+
+    /** Compare images with Show = One per species: the line counts the species shown (a visitor, 22 Dec 2026: it
+     *  stayed "463 specimens · 8 queens with images" with 3 shown), in the form of View images' one per species. */
+    public void testCompareImagesOnePerSpecies() {
+        assertEquals("463 specimens" + DOT + "3 species with images, one queen each", ResultCounts.compareImagesOne(463, "queen", 3, false));
+        assertEquals("463 specimens" + DOT + "1 species with images, one worker each", ResultCounts.compareImagesOne(463, "worker", 1, false));
+        assertEquals("463 specimens" + DOT + "3 species with images, one major / soldier each", ResultCounts.compareImagesOne(463, "major", 3, false));
+        assertEquals("463 specimens" + DOT + "3 species with images, one specimen of each caste", ResultCounts.compareImagesOne(463, "all", 3, false));
+        assertEquals("12 specimens" + DOT + "3 species with images, one queen each, from all of AntWeb", ResultCounts.compareImagesOne(12, "queen", 3, true));
+        assertEquals("463 specimens" + DOT + "no queen with images", ResultCounts.compareImagesOne(463, "queen", 0, false));
+        assertEquals("None of these 463 specimens has images.", ResultCounts.compareImagesOne(463, "all", 0, false));
+        assertEquals(ResultCounts.compareImagesOne(463, "queen", 2, false),
+            ResultCounts.compareImagesLinesOne(463, false, (view, caste) -> 2).get("h|queen"));
     }
 }

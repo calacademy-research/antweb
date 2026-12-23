@@ -8,7 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-function makeDom(hash) {
+function makeDom(hash, search) {
   const byId = {};
   class Node {
     constructor(tag) {
@@ -146,7 +146,7 @@ function makeDom(hash) {
   add(overlay, 'img');
   add(overlay, 'div', null, 'ci_caption');
   add(overlay, 'div', null, 'ci_keys');
-  const location = { pathname: '/advancedSearch.do', search: '?output=compareImages', hash: hash || '' };
+  const location = { pathname: '/advancedSearch.do', search: search || '?output=compareImages', hash: hash || '', href: '' };   // href: where the script went
   const history = { replaceState(a, b, url) { const i = url.indexOf('#'); location.hash = i < 0 ? '' : url.slice(i); } };
   const winListeners = {};
   const window = { addEventListener(t, fn) { (winListeners[t] = winListeners[t] || []).push(fn); }, location: location, history: history };
@@ -162,7 +162,7 @@ function script(root) {
 }
 
 function run(root, sc) {
-  const dom = makeDom(sc.hash);
+  const dom = makeDom(sc.hash, sc.search);
   const data = dom.document.createElement('script');
   data.id = 'compare_images_data';
   data.textContent = JSON.stringify(sc.data);
@@ -189,6 +189,10 @@ function run(root, sc) {
       counts: box.querySelectorAll('.ci_count').map(function (n) { return n.textContent; }),
       viewAll: (function (b) { return b ? { text: b.textContent, href: b.href || '', title: b.title || '' } : null; })(dom.byId.ci_view_all && dom.document.getElementById('ci_view_all')),
       countLine: dom.byId.result_count.textContent,
+      wentTo: dom.location.href,
+      changeSpecies: (function (a) { return a ? a.href : null; })(dom.document.getElementById('ci_change_species')),
+      casteTitles: dom.byId.ci_castes.querySelectorAll('button').map(function (b) { return b.title || ''; }),
+      chooserIntro: (function (c) { const p = c && c.querySelector('p'); return p ? p.textContent : null; })(dom.document.getElementById('ci_chooser')),
       imgs: box.querySelectorAll('img').map(function (i) { return { view: i.dataset.view || null, src: i.src, zoomed: !!i.closest('.ci_zoom'), title: i.title || '' }; }),
       pressed: box.querySelectorAll('.ci_snav').map(function (n) {
         return n.querySelectorAll('button').filter(function (b) { return b.getAttribute('aria-pressed') === 'true'; }).map(function (b) { return b.textContent; }).join(',');
@@ -204,6 +208,10 @@ function run(root, sc) {
       img.dispatch('pointerdown', { clientX: st[3], clientY: st[4], pointerId: 1 });
       dom.document.dispatch('pointermove', { clientX: st[5], clientY: st[6], pointerId: 1 });
       dom.document.dispatch('pointerup', { clientX: st[5], clientY: st[6], pointerId: 1 });
+    } else if (st[0] === 'tick') {   // a checkbox: ticked, and its change heard
+      const cb = dom.document.querySelectorAll(st[1])[st[2] || 0];
+      cb.checked = true;
+      cb.dispatch('change');
     } else if (st[0] === 'slider') {
       dom.byId.ci_size.value = String(st[1]);
       dom.byId.ci_size.dispatch('input');

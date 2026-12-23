@@ -143,6 +143,116 @@ def test_4_zoom_is_offered_on_the_rows_it_opens():
     assert start["zoomShown"], "Zoom all to one part is not offered on View images, All specimens"
 
 
+
+# --- A (a visitor on staging, 22 Dec 2026): choosing species in the chooser is ticking them ----------------------------
+
+SEARCH = "?searchMethod=advancedSearch&genus=Mystrium&country=Madagascar&output=compareImages"
+
+
+def params(href):
+    from urllib.parse import parse_qs, urlsplit
+    return {k: v[0] for k, v in parse_qs(urlsplit(href).query, keep_blank_values=True).items()}
+
+
+def test_a_the_chosen_species_are_ticked_names():
+    snaps, = play({"data": chooser(), "search": SEARCH,
+                   "steps": [["tick", "#ci_chooser input[type=checkbox]", 1], ["tick", "#ci_chooser input[type=checkbox]", 3], ["click", "#ci_compare_chosen"]]})
+    q = params(snaps[-1]["wentTo"])
+    assert q.get("ticked") == "1", snaps[-1]["wentTo"]
+    assert q.get("searchType") == "equals" and q.get("name") == "Cataulacus sp01\nCataulacus sp03", q
+    assert "allName" not in q, "the search had no name criterion of its own"
+    assert q.get("genus") == "Mystrium" and q.get("country") == "Madagascar" and q.get("output") == "compareImages", q
+
+
+def test_a_the_search_s_own_name_criterion_is_kept_as_all_name():
+    snaps, = play({"data": chooser(), "search": SEARCH + "&searchType=contains&name=Cataulacus",
+                   "steps": [["tick", "#ci_chooser input[type=checkbox]", 0], ["click", "#ci_compare_chosen"]]})
+    q = params(snaps[-1]["wentTo"])
+    assert q.get("ticked") == "1" and q.get("name") == "Cataulacus sp00", q
+    assert q.get("allName") == "Cataulacus" and q.get("allSearchType") == "contains", q
+    # on a page of ticked names the names in the address are ticks, not the search's own criterion
+    snaps, = play({"data": chooser(), "search": SEARCH + "&searchType=equals&name=A%20b%0AC%20d&ticked=1&allName=Cataulacus&allSearchType=contains",
+                   "steps": [["tick", "#ci_chooser input[type=checkbox]", 0], ["click", "#ci_compare_chosen"]]})
+    q = params(snaps[-1]["wentTo"])
+    assert q.get("name") == "Cataulacus sp00" and q.get("allName") == "Cataulacus" and q.get("allSearchType") == "contains", q
+    snaps, = play({"data": chooser(), "search": SEARCH + "&searchType=equals&name=A%20b%0AC%20d&ticked=1",
+                   "steps": [["tick", "#ci_chooser input[type=checkbox]", 0], ["click", "#ci_compare_chosen"]]})
+    assert "allName" not in params(snaps[-1]["wentTo"]), snaps[-1]["wentTo"]
+
+
+def test_a_change_species_on_any_comparison_of_ticked_names():
+    """Not only straight from the chooser (ciBack, which the tool bar does not keep): wherever the visitor came from."""
+    ticked = SEARCH + "&searchType=equals&name=Mystrium%20rogeri%0AMystrium%20mgm09&ticked=1"
+    (start,), = play({"data": columns(WORKERS, MALE_ONLY), "search": ticked + "&allName=Mystrium&allSearchType=contains", "hash": "#view=h&caste=all"})
+    href = start["changeSpecies"]
+    assert href, "no Change species on a comparison of ticked names"
+    q = params(href)
+    assert q.get("name") == "Mystrium" and q.get("searchType") == "contains", href
+    assert "ticked" not in q and "allName" not in q and q.get("output") == "compareImages", href
+    assert href.endswith("#pick=" + "Mystrium%20rogeri%7CMystrium%20mgm09"), href
+    (start,), = play({"data": columns(WORKERS, MALE_ONLY), "search": ticked, "hash": "#view=h&caste=all"})
+    q = params(start["changeSpecies"])
+    assert "name" not in q and "ticked" not in q and q.get("genus") == "Mystrium", start["changeSpecies"]
+    # a search as typed (nothing ticked or chosen) has no species to change
+    (start,), = play({"data": columns(WORKERS, MALE_ONLY), "search": SEARCH, "hash": "#view=h&caste=all"})
+    assert start["changeSpecies"] is None, start["changeSpecies"]
+
+
+# --- C: the count line follows Show = One per species -----------------------------------------------------------------
+
+def test_c_the_count_line_follows_one_per_species():
+    d = columns(WORKERS, MALE_WITH_HEAD)
+    d["countLines"] = {"h|queen": "463 specimens \u00b7 8 queens with images"}
+    d["countLinesOne"] = {"h|queen": "463 specimens \u00b7 3 species with images, one queen each"}
+    snaps, = play({"data": d, "hash": "#view=h&caste=queen", "steps": [["click", "#ci_show_one"], ["click", "#ci_show_all"]]})
+    assert snaps[0]["countLine"] == "463 specimens \u00b7 8 queens with images", snaps[0]["countLine"]
+    assert snaps[1]["countLine"] == "463 specimens \u00b7 3 species with images, one queen each", snaps[1]["countLine"]
+    assert snaps[2]["countLine"] == snaps[0]["countLine"]
+    java = read("src", "org", "calacademy", "antweb", "search", "CompareImages.java")
+    assert 'data.put("countLinesOne", countLinesOne())' in java
+
+
+# --- E: numbers that sat side by side and counted different things ----------------------------------------------------
+
+def test_e_the_caste_buttons_say_what_they_count():
+    """ "All 40" beside "41 imaged specimens": with View = Head the button counts the specimens with a head image."""
+    (start,), = play({"data": columns(WORKERS, WORKER_NO_HEAD), "hash": "#view=h&caste=worker"})
+    assert "2 worker specimens with a head image" in start["casteTitles"], start["casteTitles"]
+    assert "3 specimens with a head image" in start["casteTitles"], start["casteTitles"]
+    (start,), = play({"data": columns(WORKERS, WORKER_NO_HEAD), "hash": "#view=all&caste=worker"})
+    assert "4 worker specimens with images" in start["casteTitles"], start["casteTitles"]
+
+
+def test_e_the_chooser_says_what_its_numbers_count():
+    """ "Mystrium eques · 19 specimens" beside the species list's "Imaged 20" (which counts a label image too)."""
+    (start,), = play({"data": chooser()})
+    assert "head, profile or dorsal image" in start["chooserIntro"], start["chooserIntro"]
+
+
+# --- B: Clear ticks and Show all species of the search on a list of ticked names ---------------------------------------
+
+def test_b_clear_ticks_on_a_ticked_list_goes_back_to_the_whole_list_unticked():
+    page = read("web", "search", "advancedSearchResultsByTaxon-body.jsp")
+    clear = page[page.index("document.getElementById('tt_clear').addEventListener('click'"):]
+    clear = clear[:clear.index("});") + 3]
+    assert "TICKED_VIEW" in clear and "back_to_all" in clear and "location.href = " in clear, clear
+    assert "tbTicksKey(" in clear and "sessionStorage.setItem(" in clear, "the whole search's ticks are cleared before going there"
+    assert '"Tick species to narrow further."' not in page
+    assert "Clear ticks goes back to all species of the search" in page
+
+
+def test_b_show_all_species_keeps_the_ticked_names_ticked():
+    bar = read("web", "search", "compareImagesLink.jsp")
+    assert "function tbTicksKey(" in bar
+    assert re.search(r'id="back_to_all"[^>]*onclick="return tbKeepTicks\(this\);"', bar), "Show all species of the search does not store the ticked names"
+    assert re.search(r'id="back_to_all"[^>]*data-ticked="<%= ', bar)
+    fn = bar[bar.index("function tbKeepTicks("):]
+    assert "sessionStorage.setItem(tbTicksKey(" in fn[:fn.index("\n}\n")]
+    # one rule for the key: the species list uses the tool bar's
+    page = read("web", "search", "advancedSearchResultsByTaxon-body.jsp")
+    assert "var key = tbTicksKey(location.search);" in page
+
+
 if __name__ == "__main__":
     failed = 0
     for name, fn in sorted(globals().items()):
