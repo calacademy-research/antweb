@@ -257,6 +257,17 @@ public class ResultCountsTest extends TestCase {
         assertEquals("View all images in rows (1,204 specimens)", ResultCounts.viewAllInRows(1204));
         assertEquals("View all images in rows (1 specimen)", ResultCounts.viewAllInRows(1));
         assertEquals("View all images in rows", ResultCounts.viewAllInRows(-1));   // the number is not known
+        // Production review of 9.5.0 (23 Dec 2026): a number counted in all of AntWeb says so wherever it stands, so it
+        // is not read as the same thing as the search's own number ("140 species with images" under One per species,
+        // "122" under All specimens; the chooser's "194 specimens" beside the Species list's 183)
+        assertEquals("View all images in rows (194 specimens, from all of AntWeb)", ResultCounts.viewAllInRows(194, true));
+        assertEquals("View all images in rows (194 specimens)", ResultCounts.viewAllInRows(194, false));
+        assertEquals("4,565 specimens" + DOT + "13 species with images, from all of AntWeb", ResultCounts.compareChooser(4565, 13, true));
+        assertEquals("4,565 specimens" + DOT + "13 species with images", ResultCounts.compareChooser(4565, 13, false));
+        assertEquals("140 species with images, one specimen each, from all of AntWeb", ResultCounts.viewImages(140, 140, true, 1, 140, 4565, true));
+        assertEquals("140 species with images" + DOT + "900 specimens with images, from all of AntWeb" + DOT + "1\u2013300 shown",
+            ResultCounts.viewImages(140, 900, false, 1, 300, 4565, true));
+        assertEquals("122 species with images, one specimen each", ResultCounts.viewImages(122, 122, true, 1, 122, 4565, false));
         assertEquals("One row per specimen, with Zoom; to compare species side by side in columns tick up to 10.", ResultCounts.VIEW_ALL_IN_ROWS_TITLE);
         // the same as a line under the buttons, for touch screens, which show no tooltip (23 Dec 2026)
         assertEquals("One row per specimen, with Zoom. To compare species side by side in columns, tick up to 10.", ResultCounts.VIEW_ALL_IN_ROWS_HINT);

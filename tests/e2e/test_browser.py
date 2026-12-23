@@ -5317,3 +5317,120 @@ def test_indet_species_list_fits_a_phone(phone):
             assert page.locator("#unidentified_material").is_visible()
         finally:
             page.close()
+
+
+# Numbers that must agree between the views of one search (production review of 9.5.0, 23 Dec 2026; Brian Fisher: "The
+# same number shown on two pages or two views must match").
+
+def _first_number(text, pattern):
+    m = re.search(pattern, text)
+    assert m, text
+    return int(m.group(1).replace(",", ""))
+
+
+def test_species_of_a_search_is_one_number_on_every_view(desktop):
+    """The species of one search (named and morphospecies; "(indet)" never): the Species list, the Map and the Field
+    guide (All names) say the same number; the species with images are one number on the Species list, View images
+    (both Show settings) and Compare images' One per species. A reviewer, 23 Dec 2026: "27 species (... 1 not
+    identified)", Map "27 species", Field guide "10 valid species of 27 names", with one "(indet)" among the 27."""
+    search = MYSTRIUM_MADAGASCAR + "&imagesFrom=search"
+    page = _open_settled(desktop, search + "&resultRank=species&output=list")
+    try:
+        if page.locator("#search_nothing").count():
+            pytest.skip("no Mystrium of Madagascar on this server")
+        species = _first_number(page.locator("#result_count").inner_text(), r"^([\d,]+) species")
+        rows = [t.strip() for t in page.locator("#taxon_table tbody td.tt_name").all_inner_texts()]
+        assert len(rows) == species and not any("(indet)" in r for r in rows), rows
+        imaged = _first_number(page.locator("#species_with_images").inner_text(), r"^([\d,]+) species with images") if page.locator("#species_with_images").count() else 0
+        _goto(page, search + "&output=mapSpecimen")
+        page.wait_for_timeout(SETTLE_MS)
+        line = page.locator("#map_summary").inner_text()
+        if re.match(r"[\d,]+ species", line):   # a search with no coordinates has no such line
+            assert _first_number(line, r"^([\d,]+) species") == species, f"Map: {line!r}; the Species list has {species} species"
+        _goto(page, search + "&output=fieldGuide&fgNames=all")
+        line = page.locator("#fg_counts").inner_text()
+        assert _first_number(line, r"^([\d,]+) species") == species, f"Field guide, All names: {line!r}; the Species list has {species} species"
+        _goto(page, search + "&output=fieldGuide")
+        line = page.locator("#fg_counts").inner_text()
+        m = re.search(r"of ([\d,]+) names?", line)
+        if m:
+            assert int(m.group(1).replace(",", "")) == species, f"Field guide: {line!r}; the Species list has {species} species"
+        for one in ("1", "0"):
+            _goto(page, search + "&output=viewImages&one=" + one)
+            page.wait_for_selector(LIST_ROWS, timeout=60000)
+            line = page.locator("#result_count").inner_text()
+            assert _first_number(line, r"^([\d,]+) species with images") == imaged, f"View images one={one}: {line!r}; the Species list has {imaged} species with images"
+        _goto(page, search + "&output=compareImages#view=all&caste=all&one=1")
+        page.reload(wait_until="domcontentloaded")
+        page.wait_for_timeout(SETTLE_MS)
+        line = page.locator("#result_count").inner_text()
+        assert _first_number(line, r"([\d,]+) species with images") == imaged, f"Compare images: {line!r}; the Species list has {imaged} species with images"
+    finally:
+        page.close()
+
+
+def test_view_images_show_switch_keeps_from_and_both_count_the_same_species(desktop):
+    """Production review of 9.5.0: View images of one search said "140 species with images" under One per species and
+    "122" under All specimens, and the click on All specimens silently moved From from All of AntWeb to This search.
+    The Show switch keeps From; a number counted in all of AntWeb says so; with the same From the two N are equal."""
+    page = _open_settled(desktop, MYSTRIUM_MADAGASCAR + "&output=viewImages")
+    try:
+        if page.locator("#search_nothing").count():
+            pytest.skip("no Mystrium of Madagascar on this server")
+        page.wait_for_selector(LIST_ROWS, timeout=60000)
+        if not page.locator("#ci_show").is_visible() or not page.locator("#ci_from").is_visible():
+            pytest.skip("this search has no Show switch or no From switch on this server")
+        numbers = {}
+        for start in ("all", "search"):
+            _goto(page, MYSTRIUM_MADAGASCAR + "&output=viewImages&one=1&imagesFrom=" + start)
+            page.wait_for_selector(LIST_ROWS, timeout=60000)
+            page.wait_for_timeout(SETTLE_MS)
+            pressed = page.locator("#ci_from button[aria-pressed='true']").get_attribute("data-from")
+            line = page.locator("#result_count").inner_text().strip()
+            assert ("from all of AntWeb" in line) == (pressed == "all"), f"From is {pressed}; the line: {line!r}"
+            one = _first_number(line, r"^([\d,]+) species with images")
+            with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+                page.click("#ci_show_all")
+            page.wait_for_selector(LIST_ROWS, timeout=60000)
+            page.wait_for_timeout(SETTLE_MS)
+            after = page.locator("#ci_from button[aria-pressed='true']").get_attribute("data-from")
+            assert after == pressed, f"Show: All specimens moved From from {pressed} to {after}: {page.url}"
+            line2 = page.locator("#result_count").inner_text().strip()
+            assert ("from all of AntWeb" in line2) == (after == "all"), f"From is {after}; the line: {line2!r}"
+            every = _first_number(line2, r"^([\d,]+) species with images")
+            assert one == every, f"From {pressed}: One per species {one} ({line!r}), All specimens {every} ({line2!r})"
+            numbers[pressed] = one
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_compare_images_column_heads_are_the_species_lists_imaged_numbers(desktop):
+    """Production review of 9.5.0: Compare images gave rogeri 34, mysticum 29, voeltzkowi 24 imaged specimens, the
+    Species list of the same search 33, 25, 22: the first counted in all of AntWeb, the second in the search. With
+    From = This search every column head (and every number of the chooser) is the Species list's Imaged number."""
+    for search in (INDET_A, MYSTRIUM_MADAGASCAR):
+        page = _open_settled(desktop, search + "&imagesFrom=search&resultRank=species&output=list")
+        try:
+            if page.locator("#taxon_table").count() == 0:
+                continue
+            listed = dict(page.evaluate("""() => [...document.querySelectorAll('#taxon_table tbody tr.tt_row')].map(tr => [
+                tr.querySelector('td.tt_name').textContent.replace(/\\s+/g, ' ').trim(), +tr.querySelectorAll('td.tt_n')[1].textContent.replace(/,/g, '')])"""))
+            _goto(page, search + "&imagesFrom=search&output=compareImages#view=all&caste=all&one=0")
+            page.reload(wait_until="domcontentloaded")
+            page.wait_for_timeout(SETTLE_MS)
+            if page.locator("#ci_chooser").count():
+                shown = dict(page.evaluate("""() => [...document.querySelectorAll('#ci_chooser .ci_chooser_list li')].map(li => {
+                    const t = li.textContent.replace(/\\s+/g, ' ').trim(), m = /^(.*) · ([\\d,]+) specimens?$/.exec(t);
+                    return m ? [m[1], +m[2].replace(/,/g, '')] : [t, -1]; })"""))
+            else:
+                page.wait_for_selector("#compare_images .ci_column")
+                shown = dict(page.evaluate("""() => [...document.querySelectorAll('#compare_images .ci_head')].map(h => {
+                    const a = h.querySelector('a'), c = h.querySelector('.ci_count'), m = /([\\d,]+) imaged specimens?$/.exec(c ? c.textContent.trim() : '');
+                    return [a ? a.textContent.replace(/\\s+/g, ' ').trim() : '', m ? +m[1].replace(/,/g, '') : -1]; })"""))
+            assert shown, "Compare images shows no species"
+            wrong = {n: (k, listed.get(n)) for n, k in shown.items() if "(indet)" not in n and listed.get(n) != k}
+            assert not wrong, f"{search}: Compare images (From: This search) and the Species list's Imaged differ: {wrong}"
+            assert "from all of AntWeb" not in page.locator("#result_count").inner_text()
+        finally:
+            page.close()
