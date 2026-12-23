@@ -89,8 +89,10 @@ def test_images_are_widened_by_one_more_query_and_maps_are_not():
     images = src[src.index("private CompareImages images("):src.index("/** Of these codes, the specimens a curator picked")]
     assert "CompareImages.imagesFromAll(imagesFrom, hasPlaceCriteria())" in images
     assert "CompareImages.widenNames(" in images and "compare.setInSearch(" in images
-    # View images without One per species stays the specimens of the search
-    assert "boolean widen = " in images and "(!view || one)" in images
+    # View images of all specimens reads them from all of AntWeb too (22 Dec 2026; before, it stayed the specimens
+    # of the search and had no From switch), with the search's own specimens marked
+    assert "boolean widen = " in images and "(!view || one)" not in images
+    assert "boolean widenAll = false;" in images and "if (widenAll) {" in images
     # the maps of View images read the page's own specimens and species, as before
     assert "points(stmt, compare, pagedFrom(pageWhere), pageWhere);" in images
 

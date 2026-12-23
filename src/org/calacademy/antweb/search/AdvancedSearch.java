@@ -670,12 +670,15 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         boolean listMode = codeList != null && codeList.size() >= 2;
         if (listMode) compare.setSpecimenOrder(codeList);
         else if (view) compare.setSpecimenOrder(new ArrayList<>());   // by specimen; the page's codes are set below
-        // Images from all of AntWeb (2026-12-22): Compare images, and View images with One per species; never a pasted
-        // list of codes, and never View images of every specimen, which stays the specimens of the search.
+        // Images from all of AntWeb (2026-12-22): Compare images and View images of a search with a place; never a
+        // pasted list of codes. View images of every specimen too (a tester, 22 Dec 2026: one ticked species without
+        // an image among the search's specimens said "0 specimens with images" and had no From, while Compare images
+        // showed its images from all of AntWeb), unless the search has more names than CompareImages.MAX_WIDEN_NAMES.
         // View images: one per species unless the address says all (one=0); settled below, once the names are known
         boolean one = view && !listMode && !CompareImages.isAll(oneParam);
-        boolean offersFrom = hasPlaceCriteria() && !listMode && (!view || one);
-        boolean widen = CompareImages.imagesFromAll(imagesFrom, hasPlaceCriteria()) && !listMode && (!view || one);
+        boolean offersFrom = hasPlaceCriteria() && !listMode;
+        boolean widen = CompareImages.imagesFromAll(imagesFrom, hasPlaceCriteria()) && !listMode;
+        boolean widenAll = false;   // View images, all specimens, from all of AntWeb
         List<String> widenNames = null;
         // a pasted list of codes reads every shot (Brian Fisher 18 Dec: what the old comparison showed, and more)
         String from = pagedFrom(where) + " join image on image.image_of_id = sp.code"
@@ -696,7 +699,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
             String antImage = " join image on image.image_of_id = sp.code and image.shot_type in ('h', 'p', 'd') ";
             String flagOk = SpecimenDb.getFlagCriteria(getRedFlagOption());
             List<String> names = new ArrayList<>();
-            if (view && one) {   // One per species: the names it would show
+            if (view && !listMode && (one || widen)) {   // the names: those One per species would show, or whose images all of AntWeb has
                 String named = NAMED_TO_SPECIES + " and sp.species not like '(%'";
                 // the names of the search with an image of the ant: anywhere in AntWeb, or among the search's specimens
                 query = widen
@@ -709,9 +712,11 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 while (rset.next()) names.add(rset.getString(1));
                 rset.close();
                 // the default (2026-12-22): a search with one species opens with all its imaged specimens
-                one = CompareImages.showsOne(oneParam, listMode, names.size());
-                offersFrom = hasPlaceCriteria() && !listMode && (!view || one);
-                widen = widen && one;
+                one = one && CompareImages.showsOne(oneParam, listMode, names.size());
+                // all specimens: those of the search's names in all of AntWeb, for a number of names one query can
+                // list; a search with more keeps its own specimens and offers no From
+                widenAll = !one && widen && names.size() <= CompareImages.MAX_WIDEN_NAMES;
+                if (!one && widen && !widenAll) { widen = false; offersFrom = false; }
             }
             if (view) compare.setOneOffered(CompareImages.oneOffered(oneParam, listMode, names.size()));
             // The specimens of the search, for the count line of the view ("463 specimens · 21 workers with images",
@@ -796,7 +801,11 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 }
             } else if (view) {   // pages over the search's specimens with an image, by taxon name and code
                 // with the species they belong to, for the count line ("13 species with images · 184 specimens with images")
-                query = "select count(distinct sp.code), count(distinct sp.genus, sp.species)" + from + where;
+                // From all of AntWeb: every imaged specimen of the search's names, and the search's own imaged
+                // specimens (its "(indet)" ones are not read from elsewhere)
+                String viewWhere = !widenAll ? where : " where " + flagOk + " and (sp.taxon_name in (" + CompareImages.quotedNames(names) + ") or ("
+                    + where.trim().replaceFirst("^where\\s+", "") + "))";
+                query = "select count(distinct sp.code), count(distinct sp.genus, sp.species)" + from + viewWhere;
                 rset = stmt.executeQuery(query);
                 int total = 0;
                 if (rset.next()) { total = rset.getInt(1); compare.setSpeciesTotal(rset.getInt(2)); }
@@ -804,7 +813,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 int p = CompareImages.clampPage(page, total);
                 // by name, then code, as the page's line says (2026-12-21: taxon_name starts with the subfamily, so the
                 // pages ran by subfamily); "(indet)" after the named species of its genus, as in the specimen list
-                query = "select sp.code" + from + where + " group by sp.code order by min(sp.genus), min(sp.species like '(%'), min(sp.species), min(sp.subspecies), sp.code limit "
+                query = "select sp.code" + from + viewWhere + " group by sp.code order by min(sp.genus), min(sp.species like '(%'), min(sp.species), min(sp.subspecies), sp.code limit "
                     + CompareImages.MAX_SPECIMENS + " offset " + ((p - 1) * CompareImages.MAX_SPECIMENS);
                 rset = stmt.executeQuery(query);
                 List<String> slice = new ArrayList<>();
@@ -812,7 +821,11 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 rset.close();
                 compare.setSpecimenOrder(slice);
                 compare.setPaging(p, CompareImages.pages(total), total, false);
-                pageWhere = where + " and sp.code in (" + quoted(slice) + ")";
+                pageWhere = viewWhere + " and sp.code in (" + quoted(slice) + ")";
+                if (widenAll) {   // which of them the search itself finds
+                    oneInSearch = new java.util.HashSet<>();
+                    for (String[] row : distinct("sp.code", 1, where + " and sp.code in (" + quoted(slice) + ")")) oneInSearch.add(row[0]);
+                }
             } else if (widen) {   // Compare images, images from all of AntWeb: the species of the search, each with
                 // its imaged specimens anywhere (no image needed among the search's own specimens)
                 query = "select t.genus, t.species, t.subspecies, (select count(distinct s2.code)" + imagedAnywhere() + "), t.taxon_name"

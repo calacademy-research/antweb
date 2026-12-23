@@ -173,6 +173,12 @@ public final class ResultCounts {
      * searchSpecimens: the specimens of the search (for "None of these N specimens has images."; below 0: not known).
      */
     public static String viewImages(int species, int specimens, boolean onePerSpecies, int first, int last, int searchSpecimens) {
+        return viewImages(species, specimens, onePerSpecies, first, last, searchSpecimens, false);
+    }
+
+    /** fromAll: all specimens read from all of AntWeb's specimens of the search's species (22 Dec 2026), so their
+     *  number is not a part of the search's: "1 species with images · 9 specimens with images, from all of AntWeb". */
+    public static String viewImages(int species, int specimens, boolean onePerSpecies, int first, int last, int searchSpecimens, boolean fromAll) {
         int rows = onePerSpecies ? species : specimens;
         if (rows <= 0) return searchSpecimens < 0 ? "No specimen of this search has images." : noImages(searchSpecimens);
         List<String> parts = new ArrayList<>();
@@ -180,7 +186,7 @@ public final class ResultCounts {
             parts.add(n(species) + " species with images, one specimen each");
         } else {
             if (species > 0) parts.add(n(species) + " species with images");
-            parts.add(count(specimens, "specimen with images", "specimens with images"));
+            parts.add(count(specimens, "specimen with images", "specimens with images") + (fromAll ? ", from all of AntWeb" : ""));
         }
         parts.add(shown(rows, first, last));
         return join(parts);

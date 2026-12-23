@@ -145,7 +145,14 @@
 <%@ include file="/search/resultTop.jsp" %>
 <% if (ciEmpty) { %>
 <%@ include file="/search/searchNoResults.jsp" %>
-<% } %>
+<%   // From: This search with nothing to show (22 Dec 2026): the way back to the images from all of AntWeb, since
+     // the row of controls with the From switch is not shown on an empty page
+     if (request.getAttribute("resultEmptyFromAll") != null) {
+       String ciAllFrom = org.calacademy.antweb.util.HttpUtil.getQueryStringNoQuestionMark(request);
+       ciAllFrom = ciAllFrom == null ? "" : ciAllFrom.replaceAll("(^|&)(imagesFrom|page)=[^&]*", ""); %>
+<p id="ci_empty_from_all" style="clear:both; margin:6px 0;"><a href="<%= org.calacademy.antweb.util.Html.escAttr(AntwebProps.getDomainApp() + "/advancedSearch.do?" + ciAllFrom.replaceFirst("^&", "")) %>">Show images of these species from all of AntWeb</a></p>
+<%   }
+   } %>
 <div id="ci_top_rows"<%= ciEmpty ? " hidden style=\"display:none\"" : "" %>>
 <%-- The count line, written by the script from the page's data (countLine, countLines: search.ResultCounts through
      CompareImages.toJson): View images "13 species with images · 184 specimens with images · 1–300 shown" with the

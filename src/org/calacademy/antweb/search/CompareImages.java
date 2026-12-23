@@ -141,6 +141,10 @@ public final class CompareImages {
         return names;
     }
 
+    /** View images of all specimens reads them from all of AntWeb for a search of at most this many names (one query
+     *  lists them); a search with more shows its own specimens. */
+    public static final int MAX_WIDEN_NAMES = 300;
+
     /** A list of names for SQL "in (...)": each quoted; "''" for none. */
     public static String quotedNames(java.util.Collection<String> names) {
         StringBuilder b = new StringBuilder();
@@ -262,6 +266,10 @@ public final class CompareImages {
         imagesFrom = from;
     }
 
+    public String getImagesFrom() {
+        return imagesFrom;
+    }
+
     /** With images from all of AntWeb: the codes the search itself found, marked on the page. */
     public void setInSearch(java.util.Collection<String> codes) {
         inSearch = new java.util.HashSet<>();
@@ -306,7 +314,7 @@ public final class CompareImages {
         if (chooser != null) return ResultCounts.compareChooser(searchSpecimens, chooser.size());
         if (specimenOrder == null || fromList) return null;
         int first = (page - 1) * MAX_SPECIMENS + 1, last = Math.min(page * MAX_SPECIMENS, total);
-        return ResultCounts.viewImages(onePerSpecies ? total : speciesTotal, total, onePerSpecies, first, last, searchSpecimens);
+        return ResultCounts.viewImages(onePerSpecies ? total : speciesTotal, total, onePerSpecies, first, last, searchSpecimens, "all".equals(imagesFrom));
     }
 
     /** Compare images: the count line for each choice of View and Caste ("h|worker": "463 specimens · 21 workers

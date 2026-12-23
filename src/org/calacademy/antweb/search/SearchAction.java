@@ -480,9 +480,13 @@ public final class SearchAction extends DispatchAction {
         // Its count line then says so and nothing follows (22 Dec 2026): "No specimens match this search." or "None of
         // these 4,565 specimens has images." (it read "Sorry, nothing matches your request. No specimen of this
         // search has an image of the ant (head, profile or dorsal).")
-        if (compare.imageCount() == 0 && !compare.isChooser() && !compare.isPastedList())
+        if (compare.imageCount() == 0 && !compare.isChooser() && !compare.isPastedList()) {
             request.setAttribute("resultEmptyLine", compare.getSearchSpecimens() < 0 ? "No specimen of this search has images."
                 : ResultCounts.noImages(compare.getSearchSpecimens()));
+            // From: This search (imagesFrom=search) on a search with a place: the controls are not shown on an empty
+            // page, so a link leads back to the images of its species from all of AntWeb (compareImages-body.jsp)
+            if ("search".equals(compare.getImagesFrom()) && compare.getSearchSpecimens() > 0) request.setAttribute("resultEmptyFromAll", Boolean.TRUE);
+        }
         request.setAttribute("compareImagesTitle", title);
         if (compare.getSearchSpecimens() >= 0) request.setAttribute("resultSpecimenTotal", compare.getSearchSpecimens());   // for the wording of the Download
         request.setAttribute("viewImages", view ? "true" : null);
