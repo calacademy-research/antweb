@@ -115,7 +115,7 @@ public final class ResultCounts {
         for (int i = 0; i < size; i++) {
             if (species && TaxonTable.isIndet(taxa.get(i))) indet++;
             else if (species && TaxonTable.isMorpho(taxa.get(i))) morpho++;
-            if (rows != null && i < rows.size() && rows.get(i).imaged > 0) imaged++;
+            if (rows != null && i < rows.size() && TaxonTable.imagedSpecies(rank, taxa.get(i), rows.get(i))) imaged++;
             if (rows != null && i < rows.size() && rows.get(i).types > 0) typed++;
         }
         return speciesList(rank, size, morpho, indet, specimens, imaged, typed, ticked);

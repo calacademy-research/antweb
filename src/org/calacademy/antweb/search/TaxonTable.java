@@ -132,10 +132,25 @@ public final class TaxonTable {
 
     /** A genus not identified to species: species "(indet)" or "indet" (eye check 19 Dec: was counted as named). */
     static boolean isIndet(ResultItem t) {
-        String sp = t == null ? null : t.getSpecies();
-        if (sp == null) return false;
-        String v = sp.trim().toLowerCase(Locale.ROOT);
-        return v.equals("(indet)") || v.equals("indet") || org.calacademy.antweb.Status.INDETERMINED.equals(t.getStatus());
+        return t != null && isIndet(t.getSpecies(), t.getStatus());
+    }
+
+    /** The same rule for an epithet and a status read from the database (CompareImages.speciesWithImages): a name
+     *  not identified to species is never listed or counted as a species with images (settled; the Mayotte test of
+     *  View images). */
+    public static boolean isIndet(String species, String status) {
+        if (species == null) return false;
+        String v = species.trim().toLowerCase(Locale.ROOT);
+        return v.equals("(indet)") || v.equals("indet") || org.calacademy.antweb.Status.INDETERMINED.equals(status);
+    }
+
+    /** A row of the Species list that counts in "N with images": a species (named or morphospecies; "(indet)" is
+     *  not a species) with an imaged specimen. The N of View images and Compare images ("N species with images",
+     *  CompareImages.speciesWithImages) by the same rule. Genus and subfamily lists: every row with images. */
+    static boolean imagedSpecies(String rank, ResultItem t, Row row) {
+        if (row == null || row.imaged <= 0) return false;
+        boolean species = !"genus".equals(rank) && !"subfamily".equals(rank);
+        return !(species && isIndet(t));
     }
 
     /** "X named, Y morphospecies, Z not identified to species. I with images, T with type specimens." (genus,
@@ -147,7 +162,7 @@ public final class TaxonTable {
         for (int i = 0; i < n; i++) {
             if ("species".equals(rank) && isIndet(taxa.get(i))) indet++;
             else if ("species".equals(rank) && isMorpho(taxa.get(i))) morpho++;
-            if (i < rows.size() && rows.get(i).imaged > 0) imaged++;
+            if (i < rows.size() && imagedSpecies(rank, taxa.get(i), rows.get(i))) imaged++;
             if (i < rows.size() && rows.get(i).types > 0) typed++;
         }
         List<String> kinds = new ArrayList<>(), have = new ArrayList<>();

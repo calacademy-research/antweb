@@ -136,9 +136,11 @@ public final class CompareImages {
      * images and for View images of all specimens (a reviewer on staging, 23 Dec 2026: Mystrium in Madagascar, the
      * chooser said 14 and the view opened from it 13; the chooser counted taxon names, the view distinct genus and
      * species, so a species and its subspecies were one there). A species here is a taxon name of the search, named
-     * to genus and species ("(indet)" and morphospecies included, a subspecies under its own name), with at least
-     * one imaged specimen: what the Species list and One per species count too. rows: {genus, species, subspecies,
-     * imaged specimens, taxon name (may be left out)}; returned: the rows that count, each name once, in their order.
+     * to genus and species (named or morphospecies, a subspecies under its own name; never a name not identified to
+     * species, "(indet)": TaxonTable.isIndet), with at least one imaged specimen: the N of the Species list's "N with
+     * images" and of One per species too ("the same number shown on two pages or two views must match", Brian
+     * Fisher, 23 Dec 2026). rows: {genus, species, subspecies, imaged specimens, taxon name (may be left out), status
+     * (may be left out)}; returned: the rows that count, each name once, in their order.
      */
     public static List<String[]> speciesWithImages(List<String[]> rows) {
         Map<String, String[]> byName = new LinkedHashMap<>();
@@ -146,6 +148,8 @@ public final class CompareImages {
             if (r == null || r.length < 4) continue;
             String g = low(r[0]), sp = low(r[1]), ss = low(r[2]);
             if (g.isEmpty() || sp.isEmpty() || count(r) == 0) continue;
+            // a name not identified to species is never listed or counted as a species (the Species list's rule)
+            if (TaxonTable.isIndet(sp, r.length > 5 ? r[5] : null)) continue;
             String name = r.length > 4 ? low(r[4]) : "";
             byName.putIfAbsent(name.isEmpty() ? g + " " + sp + (ss.isEmpty() ? "" : " " + ss) : name, r);
         }
@@ -188,7 +192,7 @@ public final class CompareImages {
      * Test: ImagedSpeciesAgreeDbTest.
      */
     public static String imagedByNameSql(String from, String where, String flagOk, java.util.Collection<String> names) {
-        return "select min(sp.genus), min(sp.species), min(sp.subspecies), count(distinct sp.code), sp.taxon_name" + from + ANT_IMAGE_JOIN
+        return "select min(sp.genus), min(sp.species), min(sp.subspecies), count(distinct sp.code), sp.taxon_name, min(sp.status)" + from + ANT_IMAGE_JOIN
             + shownWhere(where, flagOk, names) + " group by sp.taxon_name";
     }
 
@@ -815,6 +819,17 @@ public final class CompareImages {
         if (redFlaggedCodes == null || redFlaggedCodes.isEmpty()) return;
         for (Column col : columns.values())
             for (Specimen s : col.specimens.values()) s.redFlagged = redFlaggedCodes.contains(s.code);
+        redFlaggedOthers = redFlaggedCodes;
+    }
+
+    private java.util.Set<String> redFlaggedOthers = java.util.Collections.emptySet();
+
+    /** The specimens whose only image of the ant is another view (ventral, field): one of them may stand in a column
+     *  (otherView), so the search asks whether they are red-flagged too. */
+    public java.util.SortedSet<String> otherCodes() {
+        java.util.SortedSet<String> codes = new TreeSet<>();
+        for (Column col : columns.values()) codes.addAll(col.others.keySet());
+        return codes;
     }
 
     /** The specimens a curator picked to stand for a species (any caste); they come first in their column. */
@@ -1030,6 +1045,7 @@ public final class CompareImages {
             c.put("url", col.url);
             c.put("specimens", list);
             Map<String, Object> other = otherView(col);
+            if (other != null && redFlaggedOthers.contains(String.valueOf(other.get("code")))) other.put("redFlagged", true);
             if (other != null) c.put("other", other);
             cols.add(c);
         }

@@ -759,7 +759,7 @@
     var help = document.querySelector('#compare_images_page .ci_help');
     if (help) {
       help.textContent = (listOne ? 'One row a species: of the specimens of your list, the one a curator picked to stand for it or, where none was picked, the one with the fullest set of views (a minor worker where there is one). Specimens not identified to species each keep their row. '
-        : data.onePerSpecies ? 'One row a species: the specimen picked to stand for it or, where none was picked, the one AntWeb suggests (a minor worker where there is one). A name not identified to species (indet) has one row too, a specimen of this search. ' : 'One row per specimen. ')
+        : data.onePerSpecies ? 'One row a species: the specimen picked to stand for it or, where none was picked, the one AntWeb suggests (a minor worker where there is one). Specimens not identified to species are left out. ' : 'One row per specimen. ')
         + 'Click an image to enlarge it; the arrow keys then step to the next specimen (up, down) or view (left, right). '
         + (zoomOffered ? 'To compare one part (the eye, say), press Zoom all to one part and draw a box on any image: every image of that view zooms. Zoom all to one part zooms to the same place in each picture; to line up a part, choose Move: One image and drag that image. ' : '')
         + 'The last column shows the label, a map of the specimen or a map of its species. ';
@@ -1409,6 +1409,7 @@
         var ocode = text('a', null, String(otherView.code).toUpperCase());
         ocode.href = olink.href;
         var obit = text('span', 'ci_bit');
+        if (otherView.redFlagged) obit.appendChild(text('span', 'ci_red_flag', RED_FLAGGED));   // when shown, marked
         obit.appendChild(ocode);
         ocap.appendChild(obit);
         ocap.appendChild(text('span', 'ci_bit', (otherView.caste ? casteName(otherView.caste) : '') + (otherView.country ? ' \u00b7 ' + otherView.country : '')));

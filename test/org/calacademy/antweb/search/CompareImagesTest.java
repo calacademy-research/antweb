@@ -546,6 +546,10 @@ public class CompareImagesTest extends TestCase {
         List<String[]> rows = new java.util.ArrayList<>(speciesRows());   // megacephala and megacephala scabrior: two names
         rows.add(new String[] {"Pheidole", "megacephala", "scabrior", "2", "myrmicinaepheidole megacephala scabrior"});   // a name twice: once
         rows.add(new String[] {"pheidole", "", null, "4", "myrmicinaepheidole"});   // not named to species: not a species
+        // "Pheidole (indet)" with 900 imaged specimens: a name not identified to species is never a species
+        assertEquals(4, CompareImages.speciesWithImages(rows).size());
+        rows.add(new String[] {"pheidole", "mg01", null, "3", "myrmicinaepheidole mg01", "indetermined"});   // by its status too
+        rows.add(new String[] {"pheidole", "mg02", null, "3", "myrmicinaepheidole mg02", "morphotaxon"});     // a morphospecies counts
         assertEquals(5, CompareImages.speciesWithImages(rows).size());
         assertEquals(0, CompareImages.speciesWithImages(null).size());
         CompareImages chooser = new CompareImages(null);

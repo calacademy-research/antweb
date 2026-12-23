@@ -59,7 +59,8 @@ public class ViewImagesFromAllTest extends TestCase {
                 case "getInt": return byName != null ? (Object) Integer.parseInt(byName.get(at[0] - 1)[(Integer) a[0] - 1])
                     : q.startsWith("select count(distinct sp.code) from") ? 2 : 0;
                 case "getDouble": return 0.0;
-                case "getString": return byName != null ? byName.get(at[0] - 1)[(Integer) a[0] - 1] : names ? NAME : null;
+                case "getString": return byName != null ? ((Integer) a[0] <= byName.get(at[0] - 1).length ? byName.get(at[0] - 1)[(Integer) a[0] - 1] : null)   // the status: not given
+                    : names ? NAME : null;
                 case "wasNull": return false;
                 case "isClosed": return false;
                 default: return null;

@@ -339,23 +339,26 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
         assertEquals(expected(2), rows("search"));
     }
 
-    /** "(indet)" imaged in the search is shown by the rows page, so it counts: its own specimens only, in both modes. */
-    public void testIndetImagedInTheSearchCounts() throws Exception {
+    /** A specimen not identified to species is never listed or counted as a species (settled; the staging run of 23
+     *  Dec 2026: One per species listed "(indet)" names). An imaged "(indet)" specimen of the search raises none of
+     *  the three numbers: the Species list's "N with images", One per species, All specimens and the chooser. Its
+     *  row is still on the rows page of all specimens and its Imaged number in the Species list. */
+    public void testIndetImagedInTheSearchIsNotASpeciesWithImages() throws Exception {
         specimen("in4", "(indet)", null, "Madagascar", "p");
         for (String from : new String[] {null, "search"}) {
-            Map<String, Integer> chooser = chooser(from), rows = rows(from == null ? "all" : from);
-            assertEquals(Integer.valueOf(1), chooser.get("mystrium (indet)"));
-            assertEquals(chooser, rows);
-            assertEquals(14, chooser.size());
-            // One per species counts the same names (the decisions audit, 23 Dec 2026: it alone left "(indet)"
-            // out: Species list "9 with images", All specimens 9 species, One per species 8)
+            String f = from == null ? "all" : from;
+            Map<String, Integer> chooser = chooser(from), rows = rows(f);
+            assertFalse("the chooser offers a name not identified to species", chooser.containsKey("mystrium (indet)"));
+            assertEquals(13, chooser.size());
+            assertEquals("the rows page still shows the imaged specimen", Integer.valueOf(1), rows.get("mystrium (indet)"));
             String[] line = new String[1];
-            assertEquals("One per species, images from " + from, chooser.keySet(), onePerSpecies(from == null ? "all" : from, line));
-            assertEquals("14 species with images, one specimen each", line[0]);
+            assertEquals("One per species, images from " + from, chooser.keySet(), onePerSpecies(f, line));
+            assertEquals("13 species with images, one specimen each", line[0]);
+            assertTrue(rowsLine(f), rowsLine(f).startsWith("13 species with images \u00b7 "));
+            assertTrue(chooserLine(from), chooserLine(from).endsWith(" \u00b7 13 species with images"));
         }
         String[] list = new String[1];
-        speciesList(list);
-        assertTrue(list[0], list[0].contains(" \u00b7 14 with images"));
-        assertEquals(Integer.valueOf(1), speciesList(new String[1]).get("mystrium (indet)"));
+        assertEquals(Integer.valueOf(1), speciesList(list).get("mystrium (indet)"));
+        assertTrue(list[0], list[0].contains(" \u00b7 13 with images"));
     }
 }

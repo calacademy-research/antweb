@@ -56,7 +56,11 @@ public class FieldValuesTest extends TestCase {
         FieldValues.set("habitat", many);
         assertTrue(FieldValues.isLoaded("habitat"));
         assertEquals(FieldValues.SHOW, FieldValues.find("habitat", "rainforest").size());
-        assertEquals("rainforest 0", FieldValues.find("habitat", "RAIN").get(0).value);
+        // the SHOW most frequent values that match (rainforest 0 to 11), the largest number shown first: a search
+        // for "rainforest 1" also returns rainforest 10 to 19
+        assertEquals("rainforest 1", FieldValues.find("habitat", "RAIN").get(0).value);
+        List<FieldValues.Value> shown = FieldValues.find("habitat", "RAIN");
+        for (int i = 1; i < shown.size(); i++) assertTrue(shown.get(i - 1).count >= shown.get(i).count);
     }
     /** Brian Fisher, 23 Dec 2026: "the number beside a suggestion must equal the number of results the search
      *  returns when it's clicked". A click searches the box as "contains", so the number of a value is the sum of
@@ -66,9 +70,11 @@ public class FieldValuesTest extends TestCase {
         FieldValues.set("collectedBy", Arrays.asList(new FieldValues.Value("B. Fisher et al.", 90), new FieldValues.Value("B. Fisher", 50),
             new FieldValues.Value("b. fisher; P. Ward", 7), new FieldValues.Value("J. Longino", 5), new FieldValues.Value("Fr\u00E8re B. Fisher", 2)));
         List<FieldValues.Value> found = FieldValues.find("collectedBy", "fisher");
-        assertEquals(Arrays.asList("B. Fisher et al.", "B. Fisher", "b. fisher; P. Ward", "Fr\u00E8re B. Fisher"), names(found));
-        assertEquals(90, found.get(0).count);
-        assertEquals("B. Fisher: itself and the three values that contain it", 149, found.get(1).count);
+        // most frequent first by the number shown (the staging run of 23 Dec 2026: 53,568 stood above 138,186, the
+        // order of the exact values): "B. Fisher" is stored 50 times and its search returns 149
+        assertEquals(Arrays.asList("B. Fisher", "B. Fisher et al.", "b. fisher; P. Ward", "Fr\u00E8re B. Fisher"), names(found));
+        assertEquals("B. Fisher: itself and the three values that contain it", 149, found.get(0).count);
+        assertEquals(90, found.get(1).count);
         assertEquals(7, found.get(2).count);
         assertEquals(149, FieldValues.containsCount("collectedBy", "b.  FISHER", FieldValues.FORM_FAMILY));
         String sql = FieldValues.countsSql("collectedby");
