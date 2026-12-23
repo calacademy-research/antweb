@@ -222,7 +222,19 @@ TASKS = [
     ]),
     ("task_compare_views", "Compare images of Mystrium in Madagascar, view by view; where a species lacks the view, "
                            "its column says which view stands in (\"Ventral view\", \"Field view\", \"Other view\")", [
-        {"do": "goto", "path": MYSTRIUM_MG + "&resultRank=specimen&output=compareImages", "shot": False},
+        # more than 10 species with images: the page opens a chooser first, not the columns
+        {"do": "goto", "path": MYSTRIUM_MG + "&resultRank=specimen&output=compareImages", "name": "chooser",
+         "see": "the chooser: tick up to 10 species"},
+        {"do": "wait_for", "sel": "#ci_chooser input[type=checkbox]"},
+        {"do": "click", "sel": "#ci_chooser .ci_chooser_list input[type=checkbox] >> nth=0", "name": "tick_1", "shot": False},
+        {"do": "click", "sel": "#ci_chooser .ci_chooser_list input[type=checkbox] >> nth=1", "name": "tick_2", "shot": False},
+        {"do": "click", "sel": "#ci_chooser .ci_chooser_list input[type=checkbox] >> nth=2", "name": "tick_3", "shot": False},
+        {"do": "click", "sel": "#ci_chooser .ci_chooser_list input[type=checkbox] >> nth=3", "name": "tick_4", "shot": False},
+        {"do": "click", "sel": "#ci_chooser .ci_chooser_list input[type=checkbox] >> nth=4", "name": "tick_5", "shot": False},
+        {"do": "click", "sel": "#ci_chooser .ci_chooser_list input[type=checkbox] >> nth=5", "name": "tick_6", "shot": False},
+        {"do": "click", "sel": "#ci_chooser .ci_chooser_list input[type=checkbox] >> nth=6", "name": "tick_7", "shot": False},
+        {"do": "click", "sel": "#ci_chooser .ci_chooser_list input[type=checkbox] >> nth=7", "name": "tick_8", "shot": False},
+        {"do": "click", "sel": "#ci_compare_chosen", "name": "compare_chosen", "shot": False},
         {"do": "wait_for", "sel": "#ci_views button"},
         {"do": "click", "sel": "#ci_views button:text-is('Head')", "name": "head", "see": "view Head"},
         {"do": "click", "sel": "#ci_views button:text-is('Profile')", "name": "profile", "see": "view Profile"},
@@ -628,7 +640,13 @@ SPLIT_DOT_JS = """() => {
     if (r.top + p.y < 0 || r.top + p.y > window.innerHeight) continue;
     return {x: r.left + p.x, y: r.top + p.y, n: all.length};
   }
-  return {n: all.length};
+  // none away from the edge (a phone's small map): the map moves to the first one, which is then in its middle
+  if (!all.length) return {n: 0};
+  const m = all[0], map = m._map;
+  map.setView(m.getLatLng(), map.getZoom(), {animate: false});
+  map.getContainer().scrollIntoView({block: 'center'});
+  const p = map.latLngToContainerPoint(m.getLatLng()), r = map.getContainer().getBoundingClientRect();
+  return {x: r.left + p.x, y: r.top + p.y, n: all.length, moved: true};
 }"""
 MAP_VIEW_JS = """([lat, lon, zoom]) => {
   const m = ((window.antwebMapSplit || {}).markers || []).find(m => m._map);
@@ -896,7 +914,7 @@ class Shooter:
             at = pg.evaluate(SPLIT_DOT_JS)
             if "x" not in at:
                 raise Missing("a split dot in view (the map has %d)" % at["n"])
-            pg.wait_for_timeout(300)
+            pg.wait_for_timeout(1500 if at.get("moved") else 300)
             pg.mouse.click(at["x"], at["y"])
             pg.wait_for_timeout(900)
             return "", "" if pg.locator(".leaflet-popup .antweb_map_split").count() else "the click opened no popup of a split dot"
