@@ -1062,7 +1062,7 @@ def test_compare_images_from_all_antweb_switch(desktop):
 # Brian Fisher, 23 Dec 2026: six codes of five species pasted into View images, "how can you switch from viewing all
 # specimens to just viewing species ... I don't see the option".
 SIX_CODES = ["CASENT0005966", "CASENT0101240", "CASENT0101670", "CASENT0104561", "CASENT0103190", "CASENT0101609"]
-CODE_LIST = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&familySearchType=equals&resultRank=specimen"
+SIX_CODE_LIST = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&familySearchType=equals&resultRank=specimen"
              "&specimenCodeSearchType=equals&specimenCode=")
 LIST_ROWS = "#compare_images .ci_srow:not(.ci_shead)"
 
@@ -1079,7 +1079,7 @@ def test_a_code_list_of_fewer_species_than_specimens_has_the_show_switch(desktop
     errors = []
     page.on("pageerror", lambda err: errors.append(str(err)))
     try:
-        resp = _goto(page, CODE_LIST + "%0D%0A".join(SIX_CODES) + "&output=viewImages")
+        resp = _goto(page, SIX_CODE_LIST + "%0D%0A".join(SIX_CODES) + "&output=viewImages")
         assert resp and resp.status == 200
         page.wait_for_selector(LIST_ROWS)
         pasted = [c.lower() for c in SIX_CODES]
@@ -1125,7 +1125,7 @@ def test_a_code_list_of_different_species_has_no_show_switch(desktop):
     """Five of the six codes, each of another species: nothing to switch between, also with one=1 in the address."""
     page = desktop.new_page()
     try:
-        resp = _goto(page, CODE_LIST + "%0D%0A".join(SIX_CODES) + "&output=viewImages")
+        resp = _goto(page, SIX_CODE_LIST + "%0D%0A".join(SIX_CODES) + "&output=viewImages")
         assert resp and resp.status == 200
         page.wait_for_selector(LIST_ROWS)
         names = page.locator(LIST_ROWS + " .ci_sname a:first-child").all_inner_texts()
@@ -1135,7 +1135,7 @@ def test_a_code_list_of_different_species_has_no_show_switch(desktop):
         second = [i for i, n in enumerate(names) if names.count(n) == 2][1]
         five = [c for i, c in enumerate(SIX_CODES) if i != second]
         for extra in ("", "&one=1"):
-            _goto(page, CODE_LIST + "%0D%0A".join(five) + "&output=viewImages" + extra)
+            _goto(page, SIX_CODE_LIST + "%0D%0A".join(five) + "&output=viewImages" + extra)
             page.wait_for_selector(LIST_ROWS)
             assert page.locator(LIST_ROWS).count() == 5
             assert not page.locator("#ci_show").is_visible(), "every specimen of another species, and a Show switch" + extra
@@ -4217,5 +4217,67 @@ def test_an_ant_search_that_finds_nothing_says_nothing_of_other_families(desktop
     try:
         assert "No specimens match this search." in page.locator("#search_nothing").inner_text()
         assert page.locator("#other_families").count() == 0
+    finally:
+        page.close()
+
+
+# ---- One number on three views (the decisions audit, 23 Dec 2026: "the same number shown on two pages must match") ----
+MYSTRIUM_MADAGASCAR = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&familySearchType=equals"
+                       "&genus=Mystrium&genusSearchType=equals&country=Madagascar")
+
+
+def test_species_with_images_is_one_number_on_three_views(desktop):
+    """Mystrium in Madagascar: the Species list said "9 with images", View images of all specimens 9 species, One
+    per species 8 (it alone left "(indet)" out). The three count the names of the search with an imaged specimen
+    (an image of the ant, not a label), with the images of this search."""
+    page = _open_settled(desktop, MYSTRIUM_MADAGASCAR + "&resultRank=species")
+    try:
+        if page.locator("#search_nothing").count():
+            pytest.skip("no Mystrium of Madagascar on this server")
+        m = re.search(r"([\d,]+) with images", page.locator("#result_count").inner_text())
+        assert m, page.locator("#result_count").inner_text()
+        listed = int(m.group(1).replace(",", ""))
+        _goto(page, MYSTRIUM_MADAGASCAR + "&output=viewImages&one=0&imagesFrom=search")
+        page.wait_for_selector(LIST_ROWS, timeout=60000)
+        line = page.locator("#result_count").inner_text()
+        rows = int(re.match(r"([\d,]+) species with images", line).group(1).replace(",", ""))
+        _goto(page, MYSTRIUM_MADAGASCAR + "&output=viewImages&one=1&imagesFrom=search")
+        page.wait_for_selector(LIST_ROWS, timeout=60000)
+        line1 = page.locator("#result_count").inner_text()
+        one = int(re.match(r"([\d,]+) species with images, one specimen each", line1).group(1).replace(",", ""))
+        assert listed == rows == one, f"Species list {listed}, View images all specimens {rows} ({line!r}), one per species {one} ({line1!r})"
+        if one <= 300:
+            assert page.locator(LIST_ROWS).count() == one
+        # the chooser of Compare images, when the search has over 10 species with images
+        _goto(page, MYSTRIUM_MADAGASCAR + "&output=compareImages&imagesFrom=search")
+        page.wait_for_timeout(SETTLE_MS)
+        if page.locator("#ci_chooser").count():
+            chooser = int(re.search(r"([\d,]+) species with images", page.locator("#compare_images_page .ci_search").first.inner_text()).group(1).replace(",", ""))
+            assert chooser == listed, f"the chooser {chooser}, the Species list {listed}"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_compare_images_shows_another_view_for_a_species_without_head_profile_or_dorsal(desktop):
+    """A column of a species with only a ventral or field image shows that image with the view named, and Zoom all
+    to one part leaves it alone. Needs such a species on the server (the local test site has two): skipped without."""
+    page = _open_settled(desktop, MYSTRIUM_MADAGASCAR.replace("&country=Madagascar", "") + "&output=compareImages&species=zzventral,zzfield,rogeri&speciesSearchType=equals")
+    try:
+        other = page.locator("#compare_images .ci_other_view")
+        if other.count() == 0:
+            pytest.skip("no species with only another view of the ant on this server")
+        texts = [re.sub(r"\s+", " ", t) for t in other.all_inner_texts()]
+        assert any(t.startswith("Field view") for t in texts) and any(t.startswith("Ventral view") for t in texts), texts
+        assert other.locator("img[data-view]").count() == 0, "the other view takes part in the view switches and the zoom"
+        assert "_l_" not in " ".join(other.locator("img").evaluate_all("els => els.map(e => e.src)")), "a label is shown as an image of the ant"
+        page.click("#ci_zoom")
+        box = other.first.locator("img").bounding_box()
+        page.mouse.move(box["x"] + 20, box["y"] + 20)
+        page.mouse.down()
+        page.mouse.move(box["x"] + 80, box["y"] + 80, steps=4)
+        page.mouse.up()
+        assert page.locator("#compare_images .ci_zoom").count() == 0, "a box drawn on the other view zoomed the columns"
+        assert _unexpected(page.errors) == [], page.errors
     finally:
         page.close()

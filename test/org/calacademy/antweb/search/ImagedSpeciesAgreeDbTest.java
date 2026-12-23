@@ -134,6 +134,18 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
         return byName;
     }
 
+    /** View images, One per species: the names of its rows, and its count line in line[0]. */
+    @SuppressWarnings("unchecked")
+    private java.util.Set<String> onePerSpecies(String imagesFrom, String[] line) throws Exception {
+        Map<String, Object> data = data(search().viewImages(1, "1", imagesFrom));
+        assertEquals(Boolean.TRUE, data.get("onePerSpecies"));
+        java.util.Set<String> names = new java.util.TreeSet<>();
+        for (Map<String, Object> row : (List<Map<String, Object>>) data.get("rows")) names.add(String.valueOf(row.get("name")).toLowerCase(Locale.ROOT));
+        assertEquals("one row a name", names.size(), ((List<Object>) data.get("rows")).size());
+        line[0] = String.valueOf(data.get("countLine"));
+        return names;
+    }
+
     private String rowsLine(String imagesFrom) throws Exception {
         return String.valueOf(data(search().viewImages(1, "0", imagesFrom)).get("countLine"));
     }
@@ -187,6 +199,10 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
         Map<String, Integer> list = speciesList(line);
         assertEquals("the chooser and the rows page", chooser, rows);
         assertEquals("the chooser and the Imaged column of the Species list (a label image alone is not an image of the ant)", chooser, list);
+        String[] one = new String[1];
+        assertEquals("One per species shows the names the other views count", chooser.keySet(), onePerSpecies("search", one));
+        assertEquals("13 species with images, one specimen each", one[0]);
+        assertEquals(chooser(null).keySet(), onePerSpecies("all", one));
         assertEquals(expected(2), chooser);
         assertEquals("28 specimens \u00b7 13 species with images", chooserLine("search"));
         assertEquals("13 species with images \u00b7 14 specimens with images", rowsLine("search"));
@@ -331,7 +347,15 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
             assertEquals(Integer.valueOf(1), chooser.get("mystrium (indet)"));
             assertEquals(chooser, rows);
             assertEquals(14, chooser.size());
+            // One per species counts the same names (the decisions audit, 23 Dec 2026: it alone left "(indet)"
+            // out: Species list "9 with images", All specimens 9 species, One per species 8)
+            String[] line = new String[1];
+            assertEquals("One per species, images from " + from, chooser.keySet(), onePerSpecies(from == null ? "all" : from, line));
+            assertEquals("14 species with images, one specimen each", line[0]);
         }
+        String[] list = new String[1];
+        speciesList(list);
+        assertTrue(list[0], list[0].contains(" \u00b7 14 with images"));
         assertEquals(Integer.valueOf(1), speciesList(new String[1]).get("mystrium (indet)"));
     }
 }

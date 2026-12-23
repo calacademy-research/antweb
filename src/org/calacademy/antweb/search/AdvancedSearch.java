@@ -758,18 +758,19 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
             String antImage = CompareImages.ANT_IMAGE_JOIN;
             String flagOk = SpecimenDb.getFlagCriteria(getRedFlagOption());
             List<String> names = new ArrayList<>();
+            List<String> anywhere = new ArrayList<>();   // the search's names, named to species, with an image anywhere in AntWeb
             if (view && one) {   // One per species: the names it would show
-                String named = NAMED_TO_SPECIES + " and sp.species not like '(%'";
-                // the names of the search with an image of the ant: anywhere in AntWeb, or among the search's specimens
-                query = widen
-                    ? "select t.taxon_name from (select sp.taxon_name, min(sp.genus) g, min(sp.species) s, min(sp.subspecies) ss" + pagedFrom(where) + where + named
-                        + " group by sp.taxon_name) t where exists (select 1" + imagedAnywhere() + ") order by t.g, t.s, t.ss, t.taxon_name"
-                    : "select sp.taxon_name" + pagedFrom(where) + antImage + where + named
-                        + " group by sp.taxon_name order by min(sp.genus), min(sp.species), min(sp.subspecies), sp.taxon_name";
-                rset = stmt.executeQuery(query);
-                DBUtil.profileQuery("AdvancedSearch.viewImages one per species names", startTime, query);
-                while (rset.next()) names.add(rset.getString(1));
-                rset.close();
+                // The names View images of all specimens and the chooser count, by their query (imagedByName; the
+                // decisions audit, 23 Dec 2026: Mystrium in Madagascar, the Species list "9 with images", All
+                // specimens 9 species, One per species 8: it alone left "(indet)" out). With images from all of
+                // AntWeb: the names named to species with an image of the ant anywhere, and the search's other
+                // names ("(indet)") with one among the search's own specimens.
+                if (widen) anywhere = namesImagedAnywhere(stmt, where);
+                List<String[]> shown = CompareImages.speciesWithImages(imagedByName(stmt, where, widen ? anywhere : null));
+                // by name; "(indet)" after the named species of its genus, as in the lists
+                shown.sort(java.util.Comparator.comparing((String[] r) -> String.valueOf(r[0])).thenComparing(r -> String.valueOf(r[1]).startsWith("(") ? 1 : 0)
+                    .thenComparing(r -> String.valueOf(r[1])).thenComparing(r -> r[2] == null ? "" : r[2]).thenComparing(r -> String.valueOf(r[4])));
+                for (String[] r : shown) names.add(r[4]);
                 // the default (2026-12-22): a search with one species opens with all its imaged specimens
                 namesAnywhere = widen;
                 one = CompareImages.showsOne(oneParam, listMode, names.size());
@@ -825,7 +826,8 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 // one row an imaged specimen of the page's names: its caste, type status, views and head photographer
                 query = "select sp.taxon_name, sp.code, sp.caste, sp.subcaste, sp.type_status, max(image.shot_type = 'h'), max(image.shot_type = 'p'), max(image.shot_type = 'd'),"
                     + " substring_index(group_concat(image.artist order by (image.shot_type = 'h') desc, image.shot_number), ',', 1)"
-                    + (widen ? " from specimen as sp" + antImage + " where " + flagOk : pagedFrom(where) + antImage + where) + inNames
+                    // the specimens the view shows (CompareImages.shownWhere): of "(indet)" the search's own only
+                    + pagedFrom(where) + antImage + CompareImages.shownWhere(where, flagOk, widen ? anywhere : null) + inNames
                     + " group by sp.code, sp.taxon_name, sp.caste, sp.subcaste, sp.type_status limit " + (CompareImages.MAX_CANDIDATES + 1);
                 startTime = new Date();
                 rset = stmt.executeQuery(query);
@@ -871,14 +873,13 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                     if (pass == 1 && !wantAll) break;
                     if (wantAll) {
                         if (!namesAnywhere) {   // the search's names with an image of the ant anywhere in AntWeb
-                            names.clear();
-                            names.addAll(namesImagedAnywhere(stmt, where));
+                            anywhere = namesImagedAnywhere(stmt, where);
                             namesAnywhere = true;
                         }
-                        if (names.size() > CompareImages.MAX_WIDEN_NAMES) compare.setFromCapped(chosenAll);   // the page says so
-                        else if (!names.isEmpty()) {
+                        if (anywhere.size() > CompareImages.MAX_WIDEN_NAMES) compare.setFromCapped(chosenAll);   // the page says so
+                        else if (!anywhere.isEmpty()) {
                             widenAll = true;
-                            viewWhere = CompareImages.shownWhere(where, flagOk, names);
+                            viewWhere = CompareImages.shownWhere(where, flagOk, anywhere);
                         } else if (pass == 1) break;
                     }
                     if (pass == 1 && !widenAll) break;
@@ -886,7 +887,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                     // of the chooser of Compare images (CompareImages.imagedByNameSql, speciesWithImages; 23 Dec
                     // 2026: this page counted specimens with any image, a label alone too, and said "20" where the
                     // chooser said "19"). The specimens are the sum (a specimen has one name).
-                    List<String[]> foundNames = imagedByName(stmt, where, widenAll ? names : null);
+                    List<String[]> foundNames = imagedByName(stmt, where, widenAll ? anywhere : null);
                     int found = CompareImages.imagedSpecimens(foundNames);
                     if (pass == 1 && found == 0) { widenAll = false; viewWhere = where; break; }   // nothing anywhere either
                     if (pass == 1) compare.setShownInstead(true);   // the count line says why (ResultCounts.viewImagesInstead)
