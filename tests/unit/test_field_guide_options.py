@@ -47,7 +47,7 @@ def test_the_row_of_switches_is_on_the_field_guide_of_a_search_only():
     assert before.rindex("if (fgOptions != null") > before.rindex("fgOfSearch"), "the options are not tied to the field guide of a search"
     assert 'request.getAttribute("fieldGuideOptions")' in body
     # under the tool bar, above the notes
-    assert body.index('include file="/search/compareImagesLink.jsp"') < body.index('id="fg_options"') < body.index('id="field_guide_note"')
+    assert body.index('include file="/search/resultTop.jsp"') < body.index('id="fg_options"') < body.index('id="field_guide_note"')
 
 
 def test_the_switches_look_like_the_other_switches_and_wrap():
@@ -56,7 +56,9 @@ def test_the_switches_look_like_the_other_switches_and_wrap():
     row = row[:row.index("</div>")]
     assert row.count('class="fourth_switch"') == 3, "each option is a switch in the look of the place Images tab and View images"
     assert "view-switch-label" in row
-    assert "flex-wrap:wrap" in row.replace(" ", ""), "the row does not wrap at phone width"
+    # the row of controls of every result view (resultTop.jsp, 22 Dec 2026): it wraps, each group whole
+    assert 'id="fg_options" class="result_controls"' in row
+    assert ".result_controls { clear:both; display:flex; flex-wrap:wrap;" in read("web/search/resultTop.jsp"), "the row does not wrap at phone width"
     assert "/common/smallMap.css" in body, "the page does not load the switch's style"
     assert 'aria-current=\\"true\\"' in body or "aria-current=\"true\"" in body
     assert "<style" not in row, "no new visual style for the options"

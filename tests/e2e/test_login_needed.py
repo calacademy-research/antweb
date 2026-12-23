@@ -43,7 +43,7 @@ def test_field_guide_of_a_search_needs_no_login():
            "&genus=Mystrium&genusSearchType=equals&country=Madagascar&output=fieldGuide")
     r = new_session().get(BASE_URL + url, timeout=TIMEOUT, allow_redirects=True)
     assert classify(r).category != "login", f"{url}: {classify(r)}"
-    assert "<h1>Field guide</h1>" in r.text and 'id="results_tool_bar"' in r.text
+    assert '<h1 id="view_heading">Field guide</h1>' in r.text and 'id="results_tool_bar"' in r.text
 
 
 def _visitor(url):

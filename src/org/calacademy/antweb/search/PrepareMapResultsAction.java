@@ -117,6 +117,7 @@ Request objects:
         }
 
         request.setAttribute("resultSetModifier", resultSetModifier);
+        request.setAttribute("resultSetPrepared", Boolean.TRUE);   // the species list keeps this heading (22 Dec 2026)
 
         return mapping.findForward(forwardString);
     }

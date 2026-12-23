@@ -180,14 +180,25 @@
       //if (AntwebProps.isDevOrStageMode()) AntwebUtil.log("dynamicMap-body.jsp from search");
 %>
 	<div id="page_contents">
-	<h1><%= title %></h1>
-	<%-- the tool bar of the search (2026-12-21): the map had only a Back link --%>
-<%@ include file="/search/compareImagesLink.jsp" %>
-<%    if (map != null && map.getNote() != null) { %>
+	<%-- The top part every result view shares (search/resultTop.jsp, 22 Dec 2026): heading, Searched line with
+	     Feedback, the notice of ticked names, the tools (the map had only a Back link until 2026-12-21). Then the
+	     count line, in the same place and size as on the other views: the map's own line ("27 species: 4,565
+	     specimens at 403 localities; 375 on the map, 28 without coordinates. One dot per locality.",
+	     search.ResultCounts.map); it stood as a heading over the map (maps/googleMapInclude.jsp, which leaves it
+	     out when it is shown here). A yellow bar only for a real warning (Map.getNote). No divider line. --%>
+<%
+      String rtHeading = title;
+      boolean rtTools = true;
+%>
+<%@ include file="/search/resultTop.jsp" %>
+<%    if (map != null && map.getSubtitle() != null) {
+        request.setAttribute("mapSummaryShown", Boolean.TRUE); %>
+	<div class="result_count_row"><p id="map_summary" class="result_count"><%= Map.subtitleHtml(map.getSubtitle()) %></p></div>
+<%    }
+      if (map != null && map.getNote() != null) { %>
 	<p id="map_note" class="search_list_not_found" style="clear:both; margin:8px 0; padding:6px 10px; border-left:4px solid #c8a200; background:#fff8dc;"><%= Html.esc(map.getNote()) %></p>
 <%    } %>
 		<div class="clear"></div>
-		<div class="page_divider"></div>
 	</div>
 	<div id="page_data">
 		<div id="map">

@@ -1,5 +1,5 @@
 <%-- A search that finds nothing (2026-12-21, Brian Fisher and the reviewers): the page said only "Sorry, nothing
-     matches your request." It now says what was searched and links Edit search (search/searchSummary.jsp, unless the
+     matches your request." It now says "No specimens match this search." with Edit search (22 Dec 2026), what was searched and links Edit search (search/searchSummary.jsp, unless the
      including page has shown that line already: request attribute searchSummaryShown), and gives the hints that
      apply (request attribute searchHints, from SearchHints.of: a date that is only a year, a collector written with
      initials). searchEmptyNote (SearchAction) says more when the search has specimens but the view has nothing to
@@ -9,12 +9,27 @@
 <% if (request.getAttribute("searchSummaryShown") == null) { %>
 <%@ include file="/search/searchSummary.jsp" %>
 <% } %>
-<div id="search_nothing">
-    Sorry, nothing matches your request.<% if (request.getAttribute("searchEmptyNote") != null) { %> <%= org.calacademy.antweb.util.Html.esc((String) request.getAttribute("searchEmptyNote")) %><% } %>
-</div>
+<%-- The count line of a view with nothing to show (22 Dec 2026; it read "Sorry, nothing matches your request."): "No
+     specimens match this search.  Edit search", or what the view lacks when the search has specimens (request
+     attribute resultEmptyLine: "None of these 4,565 specimens has images."; searchEmptyNote for the field guide).
+     Nothing follows it but the hints. --%>
 <%
   {
-    Object snrHints = request.getAttribute("searchHints");
+    Object snrLine = request.getAttribute("resultEmptyLine");
+    if (!(snrLine instanceof String)) snrLine = request.getAttribute("searchEmptyNote");
+    boolean snrNone = !(snrLine instanceof String) || org.calacademy.antweb.search.ResultCounts.NO_SPECIMENS.equals(snrLine);
+    String snrQuery = org.calacademy.antweb.util.HttpUtil.getQueryStringNoQuestionMark(request);
+%>
+<div id="search_nothing" class="result_count_row"><p class="result_count" style="margin:0; font-size:15px; font-weight:bold;"><%= snrNone ? org.calacademy.antweb.search.ResultCounts.NO_SPECIMENS : org.calacademy.antweb.util.Html.esc((String) snrLine) %><%
+    if (snrNone && snrQuery != null && snrQuery.contains("searchMethod=")) { %> &nbsp;<a id="edit_search_none" style="font-weight:normal;" href="<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.AntwebProps.getDomainApp() + "/filters.do?" + org.calacademy.antweb.search.SearchLinks.formQuery(snrQuery)) %>">Edit search</a><% }
+    // a visitor's search that has to wait (SearchAction.busy): the same address again
+    if (request.getAttribute("resultBusy") != null && snrQuery != null) { %> &nbsp;<a id="try_again" rel="nofollow" style="font-weight:normal;" href="<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.AntwebProps.getDomainApp() + "/advancedSearch.do?" + snrQuery) %>">Try again</a><% } %></p></div>
+<%
+  } %>
+<%
+  {
+    // the hints are for a search that finds nothing, not for one that has to wait
+    Object snrHints = request.getAttribute("resultBusy") != null ? null : request.getAttribute("searchHints");
     if (snrHints instanceof java.util.List && !((java.util.List) snrHints).isEmpty()) { %>
 <ul id="search_hints" style="margin:10px 0; padding:8px 12px 8px 28px; border-left:4px solid #c8a200; background:#fff8dc; list-style:disc;">
 <%    for (Object snrHint : (java.util.List) snrHints) { %>

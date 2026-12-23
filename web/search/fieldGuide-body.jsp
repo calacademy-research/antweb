@@ -69,8 +69,13 @@
    if (from_search) {
 %>
 <div id="page_contents">
-  <h1><%= search_title %></h1>
-<%@ include file="/search/compareImagesLink.jsp" %>
+<%-- The top part every result view shares (search/resultTop.jsp, 22 Dec 2026): heading, Searched line with Feedback,
+     the notice of ticked names, the tools. Then the count line and the guide's options, its row of controls. --%>
+<%
+   String rtHeading = search_title;
+   boolean rtTools = true;
+%>
+<%@ include file="/search/resultTop.jsp" %>
 <%-- The guide's options (Brian Fisher, 2026-12-22), one row under the tool bar: Names, Only species with images,
      Caste. Links: the choice is a parameter of the address (FieldGuideOptions: fgNames, fgImaged, fgCaste; a default
      writes nothing: Valid names since 22 Dec 2026, All names writes fgNames=all) and each link keeps the other choices; the tool bar's other views drop them (SearchLinks). The
@@ -84,11 +89,12 @@
        String fgOn = " aria-current=\"true\"";
 %>
 <link rel="stylesheet" type="text/css" href="<%= AntwebProps.getDomainApp() %><%= org.calacademy.antweb.util.Asset.url(application, "/common/smallMap.css") %>">
-<%-- the count line (22 Dec 2026): the species of the search, before the guide's own choices (FieldGuideOptions.countLine) --%>
+<%-- the count line (22 Dec 2026): what the guide shows after its own choices, "10 valid species of 27 names", and as
+     plain text on the same line how to see the names left out (ResultCounts.fieldGuide, fieldGuideHint) --%>
 <%     if (request.getAttribute("fieldGuideCounts") != null) { %>
-<p id="fg_counts" style="clear:both; margin:6px 0 0; color:#444; font-size:13px;"><%= Html.esc((String) request.getAttribute("fieldGuideCounts")) %></p>
+<div class="result_count_row"><p id="fg_counts" class="result_count"><%= Html.esc((String) request.getAttribute("fieldGuideCounts")) %><% if (request.getAttribute("fieldGuideHint") != null) { %> &nbsp; <span id="fg_hint" style="font-weight:normal;"><%= Html.esc((String) request.getAttribute("fieldGuideHint")) %></span><% } %></p></div>
 <%     } %>
-<div id="fg_options" style="clear:both; display:flex; flex-wrap:wrap; align-items:center; gap:8px 24px; margin:8px 0;">
+<div id="fg_options" class="result_controls">
   <span id="fg_names" role="group" aria-label="<%= FieldGuideOptions.NAMES_LABEL %>"><span class="view-switch-label"><%= FieldGuideOptions.NAMES_LABEL %> <a id="fg_names_help" href="<%= AntwebProps.getDomainApp() %>/statusDisplayPage.do" target="new" title="What the name statuses (valid, morphospecies, indet ...) mean">?</a>:</span><span class="fourth_switch"><a id="fg_names_valid" rel="nofollow"<%= fgOptions.validOnly ? fgOn : "" %> title="<%= Html.escAttr(FieldGuideOptions.VALID_TITLE) %>" href="<%= Html.escAttr(fgHere + fgOptions.names(true).query(fgQuery)) %>"><%= FieldGuideOptions.VALID_LABEL %></a><a id="fg_names_all" rel="nofollow"<%= fgOptions.validOnly ? "" : fgOn %> title="<%= Html.escAttr(FieldGuideOptions.ALL_NAMES_TITLE) %>" href="<%= Html.escAttr(fgHere + fgOptions.names(false).query(fgQuery)) %>"><%= FieldGuideOptions.ALL_NAMES_LABEL %></a></span></span>
   <span id="fg_images"><span class="fourth_switch"><a id="fg_imaged" rel="nofollow" role="button" aria-pressed="<%= fgOptions.imagedOnly %>"<%= fgOptions.imagedOnly ? fgOn : "" %> title="<%= Html.escAttr(FieldGuideOptions.IMAGED_TITLE) %>" href="<%= Html.escAttr(fgHere + fgOptions.imaged(!fgOptions.imagedOnly).query(fgQuery)) %>"><%= FieldGuideOptions.IMAGED_LABEL %></a></span></span>
   <span id="fg_caste" role="group" aria-label="<%= FieldGuideOptions.CASTE_LABEL %>"><span class="view-switch-label"><%= FieldGuideOptions.CASTE_LABEL %>:</span><span class="fourth_switch"><% for (String fgCaste : FieldGuideOptions.CASTES) { %><a id="fg_caste_<%= fgCaste %>" rel="nofollow"<%= fgCaste.equals(fgOptions.caste) ? fgOn : "" %> title="The picture of each species: its <%= fgCaste %> (the specimen a curator picked, else the one AntWeb suggests)" href="<%= Html.escAttr(fgHere + fgOptions.caste(fgCaste).query(fgQuery)) %>"><%= FieldGuideOptions.casteLabel(fgCaste) %></a><% } %></span></span>
@@ -105,7 +111,9 @@
   <p id="field_guide_note" class="search_list_not_found" style="clear:both; margin:8px 0; padding:6px 10px; border-left:4px solid #c8a200; background:#fff8dc;"><%= Html.esc((String) request.getAttribute("fieldGuideNote")) %></p>
 <% } %>
   <div class="clear"></div>
-  <div class="page_divider"></div>
+<%-- the divider line only where the page has no top part of a search (rows posted to fieldGuideResults.do) --%>
+<% if (!fgOfSearch) { %>  <div class="page_divider"></div>
+<% } %>
 </div>
 <!-- /div -->
 <%

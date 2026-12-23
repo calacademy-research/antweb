@@ -34,9 +34,10 @@ def test_the_switch_and_its_words():
     assert re.search(r'<button type="button" id="ci_from_search" data-from="search"[^>]*>This search</button>', group)
     assert group.index('id="ci_from_search"') < group.index('id="ci_from_all"')
     # inside the controls, which wrap at phone width
-    controls = page[page.index('<div id="ci_controls">'):page.index('<p class="ci_help">')]
+    controls = page[page.index('<div id="ci_controls" class="result_controls">'):page.index('<p class="ci_help">')]
     assert 'id="ci_from"' in controls
-    assert re.search(r"#ci_controls \{[^}]*flex-wrap:wrap", page)
+    # the row of controls of every result view wraps (resultTop.jsp, 22 Dec 2026)
+    assert re.search(r"\.result_controls \{[^}]*flex-wrap:wrap", read("web", "search", "resultTop.jsp"))
 
 
 def test_the_switch_is_shown_only_when_the_page_says_where_images_come_from():
@@ -59,8 +60,12 @@ def test_the_choice_is_kept_in_the_address_default_all():
 
 
 def test_a_line_under_the_heading_says_which():
+    """Since 22 Dec 2026 not a line of its own: in the tooltips of the switch and in Tips."""
     page = read(*PAGE)
-    assert '<p id="ci_from_line" class="ci_search" hidden></p>' in page
+    assert '<p id="ci_from_line" class="ci_help" hidden></p>' in page
+    tips = page[page.index('<details id="ci_tips"'):page.index("</details>")]
+    assert 'id="ci_from_line"' in tips
+    assert 'title="Images from all of AntWeb; a specimen this search finds is marked &quot;in this search&quot;."' in page
     # wording review, 22 Dec 2026 (was "Species of this search; images from all of AntWeb.")
     assert "'Images from all of AntWeb; a specimen this search finds is marked \"in this search\".'" in page
     assert "'Images of the specimens this search finds.'" in page

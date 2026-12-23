@@ -259,15 +259,15 @@ def test_search_counts_agree():
     # ("Showing 1–200 of 141,728" was shown as "1,200,141,728" until 2026-10-23).
     garbled = [v for v in re.findall(r'<span class="numbers">(.*?)</span>', html, re.S) if not re.fullmatch(r"\s*[\d,]+\s*", v)]
     assert not garbled, "a numbers span holds more than a number (the browser would show only its digits): " + repr(garbled[:5])
-    imaged = re.search(r'\(<span class="numbers">(\d+)</span> imaged on this page\)', html)
+    imaged = re.search(r'id="result_count"[^>]*data-imaged="(\d+)"', html)   # "N of these with images" (22 Dec 2026)
     if imaged:
         assert int(imaged.group(1)) <= last - first + 1, imaged.group(0)
     by_taxon = _get(SEARCH + "&resultRank=species", s)
-    t = re.search(r"([\d,]+) [Ss]pecies \(from ([\d,]+) specimens?\)", _text(by_taxon))
+    t = re.search(r"([\d,]+) species(?: \([^)]*\))? · ([\d,]+) specimens?", _text(by_taxon))   # the count line (22 Dec 2026)
     if t:
         species, specimens = _n(t.group(1)), _n(t.group(2))
         assert species <= specimens, t.group(0)
-        if "truncated" not in by_taxon:
+        if "the search stopped at" not in by_taxon:
             assert specimens == total, f"search by species: from {specimens} specimens; specimen search: {total}"
     # Compare preparation of the same search (row 69): "M imaged specimens (from N total specimens)": M <= N, N = the
     # search's N.

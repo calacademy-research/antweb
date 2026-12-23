@@ -238,7 +238,7 @@ def test_tool_names_are_one_set():
     # the page the button opens says the same
     # the tab title names the view and the search since the same day (SearchLinks.viewTitle); this one is the fallback
     assert '"Compare images - AntWeb"' in read("web/search/compareImages.jsp")
-    assert '"View images" : "Compare images" %>' in read("web/search/compareImages-body.jsp")
+    assert '? "View images" : "Compare images";' in read("web/search/compareImages-body.jsp")   # the heading, through resultTop.jsp
     # "Image Search" opens a specimen list, not images: for administrators only
     assert tools.index("LoginMgr.isAdmin(request)") < tools.index(">Image Search<")
 

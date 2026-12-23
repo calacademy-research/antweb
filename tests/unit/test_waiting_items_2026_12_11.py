@@ -35,8 +35,11 @@ class WaitingItems(unittest.TestCase):
 
     def test_compare_line_names_the_species(self):
         body = (ROOT / "web/search/compareImages-body.jsp").read_text(encoding="utf-8")
-        self.assertIn("function speciesLine(", body)
-        self.assertIn("' species: '", body)
+        # 22 Dec 2026 (one top part for all result views): the line "3 species: A, B, C" is gone; the species are
+        # named, in italics, by the heads of the columns and by the notice of the ticked names
+        self.assertNotIn("function speciesLine(", body)
+        self.assertNotIn("' species: '", body)
+        self.assertIn("sciNameInto(a, c.name);", body)
         self.assertIn("document.createElement('i')", body)
 
     def test_ghana_off_the_daily_place_skip_list(self):

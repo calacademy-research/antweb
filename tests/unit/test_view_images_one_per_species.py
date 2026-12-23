@@ -4,7 +4,7 @@
 Each species shows one specimen (the curator's pick, else the one AntWeb suggests; a minor worker where there is one)
 instead of every imaged specimen of the search. Since later the same day it is the default of View images, with the
 switch "Show: One per species | All specimens" (#ci_show; address one=0 for all specimens, one=1 still one per
-species: tests/unit/test_view_images_default.py); Compare images keeps its button #ci_one.
+species: tests/unit/test_view_images_default.py); Compare images has the same switch since 22 Dec 2026 (was #ci_one).
 The summary says which ("One specimen per species" or "N specimens"), the list stays paged, and with a place among
 the criteria the one specimen is the best of all AntWeb (the Images from switch). This reads the sources; the
 selection is in CompareImagesTest, the pages in tests/e2e/test_compare_images.py and test_browser.py.
@@ -25,13 +25,13 @@ PAGE = ("web", "search", "compareImages-body.jsp")
 
 
 def by_specimen(page):
-    return page[page.index("function bySpecimenPage()"):page.index("// The line under the title names the species compared")]
+    return page[page.index("function bySpecimenPage()"):page.index("// The species compared are named by the notice")]
 
 
 def test_the_same_words_on_both_pages():
     page = read(*PAGE)
-    assert page.count('id="ci_one"') == 1, "Compare images keeps its one button"
-    assert re.search(r'<button type="button" id="ci_one"[^>]*>One per species</button>', page)
+    # one switch for both pages since 22 Dec 2026: Compare images' lone button #ci_one is gone
+    assert 'id="ci_one"' not in page and page.count(">One per species</button>") == 1
     # View images says the same words in its switch (2026-12-22: a two-choice switch, one per species the default)
     assert re.search(r'<button type="button" id="ci_show_one"[^>]*>One per species</button>', page)
     view = by_specimen(page)
@@ -51,9 +51,11 @@ def test_the_choice_is_the_address_parameter_one():
 
 def test_the_summary_says_which():
     view = by_specimen(read(*PAGE))
-    assert "'One specimen per species: '" in view
-    assert "' species with images'" in view
-    assert "(data.total === 1 ? ' specimen' : ' specimens') + ' with images'" in view, "every specimen: N specimens, as before"
+    # the count line of the page's data (ResultCounts.viewImages, 22 Dec 2026)
+    assert "line.textContent = data.countLine || '';" in view
+    counts = read("src", "org", "calacademy", "antweb", "search", "ResultCounts.java")
+    assert '" species with images, one specimen each"' in counts
+    assert '"specimen with images", "specimens with images"' in counts, "every specimen: N specimens, as before"
 
 
 def test_place_pages_open_view_images_one_per_species():

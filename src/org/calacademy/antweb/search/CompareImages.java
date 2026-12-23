@@ -252,6 +252,54 @@ public final class CompareImages {
         if (codes != null) for (String c : codes) inSearch.add(low(c));
     }
 
+    private int searchSpecimens = -1;   // the specimens of the search, imaged or not; -1: not counted
+    private int speciesTotal = 0;       // View images of all specimens: the species its imaged specimens belong to
+
+    /** The specimens the search finds, imaged or not: the first part of the count line (ResultCounts). */
+    public void setSearchSpecimens(int specimens) {
+        searchSpecimens = specimens;
+    }
+
+    /** The specimens the search finds, imaged or not; -1 when they were not counted (a pasted list of codes). */
+    public int getSearchSpecimens() {
+        return searchSpecimens;
+    }
+
+    /** View images of all specimens: the number of species of the search that have an imaged specimen. */
+    public void setSpeciesTotal(int species) {
+        speciesTotal = species;
+    }
+
+    /** Imaged specimens of the columns for a choice of Compare images' switches: a view (h, p, d; all: any) and a
+     *  caste (worker, major, queen, male; all: any), as the page's script counts them for its buttons. */
+    int imagedSpecimens(String view, String caste) {
+        int n = 0;
+        for (Column col : columns.values())
+            for (Specimen s : col.specimens.values())
+                if (("all".equals(view) || s.shots.containsKey(view)) && ("all".equals(caste) || caste.equals(s.caste))) ++n;
+        return n;
+    }
+
+    /**
+     * The count line of the page (one form for every result view, 22 Dec 2026; ResultCounts): View images
+     * "13 species with images · 184 specimens with images · 1–300 shown"; the chooser of Compare images "4,565
+     * specimens · 27 species with images"; null for a pasted list of codes (its line reports the codes) and for a
+     * comparison, whose line follows the Caste switch (countLines).
+     */
+    String countLine() {
+        if (chooser != null) return ResultCounts.compareChooser(searchSpecimens, chooser.size());
+        if (specimenOrder == null || fromList) return null;
+        int first = (page - 1) * MAX_SPECIMENS + 1, last = Math.min(page * MAX_SPECIMENS, total);
+        return ResultCounts.viewImages(onePerSpecies ? total : speciesTotal, total, onePerSpecies, first, last, searchSpecimens);
+    }
+
+    /** Compare images: the count line for each choice of View and Caste ("h|worker": "463 specimens · 21 workers
+     *  with images"); null on the other pages. */
+    Map<String, String> countLines() {
+        if (chooser != null || specimenOrder != null) return null;
+        return ResultCounts.compareImagesLines(searchSpecimens, "all".equals(imagesFrom), this::imagedSpecimens);
+    }
+
     private int page = 1, pageCount = 1, total = 0;
     private List<String> rawPasted = null;
     private List<Map<String, Object>> chooser = null;   // over MAX_SPECIES: the species to choose from
@@ -717,6 +765,9 @@ public final class CompareImages {
             data.put("speciesPoints", speciesPoints);
             addReport(data, rows);
         }
+        if (searchSpecimens >= 0) data.put("searchSpecimens", searchSpecimens);
+        if (countLine() != null) data.put("countLine", countLine());
+        if (countLines() != null) data.put("countLines", countLines());
         data.put("truncated", truncated);
         if (imagesFrom != null) data.put("imagesFrom", imagesFrom);
         if (imgRoot != null) data.put("imgRoot", imgRoot);

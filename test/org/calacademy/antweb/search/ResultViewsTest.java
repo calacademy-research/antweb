@@ -174,8 +174,8 @@ public class ResultViewsTest extends TestCase {
     }
 
     /** The names and places of a search read as a count and a list (2026-12-22, Brian Fisher: "we need to improve
-     *  'Name is one of 3 names': what does that mean"): "3 names: A, B, C", "3 ticked names: ..." on a view of ticked
-     *  names, "2 places: Comoros, Mayotte". One name, one place and the other criteria read as before. */
+     *  'Name is one of 3 names': what does that mean"): "3 names: A, B, C" (a view of ticked names shows the whole search's
+     *  line), "2 places: Comoros, Mayotte". One name, one place and the other criteria read as before. */
     public void testNameAndPlaceListsReadAsACountAndAList() {
         SearchParameters p = new SearchParameters();
         p.setGenus("Mystrium");
@@ -185,8 +185,8 @@ public class ResultViewsTest extends TestCase {
         p.setPlaces("Madagascar");
         assertEquals("Genus is Mystrium \u00b7 3 names: Mystrium barrybressleri, Mystrium eques, Mystrium janovitzi \u00b7 Place is Madagascar",
             AdvancedSearchAction.getSearchLine(p));
-        assertEquals("Genus is Mystrium \u00b7 3 ticked names: Mystrium barrybressleri, Mystrium eques, Mystrium janovitzi \u00b7 Place is Madagascar",
-            AdvancedSearchAction.getSearchLine(p, true));
+        // a view of ticked names shows the search as typed, without the ticked names (22 Dec 2026; ResultCountsTest)
+        assertEquals("Genus is Mystrium \u00b7 Place is Madagascar", AdvancedSearchAction.getSearchLineOfAll(p, null, null));
         // a long list is cut as before, after three names; names stay as typed
         SearchParameters many = new SearchParameters();
         many.setName("mystrium rogeri\nMystrium mysticum\nMystrium eques\nMystrium janovitzi");
@@ -199,11 +199,11 @@ public class ResultViewsTest extends TestCase {
         assertEquals("2 names (is or contains): Mystrium rogeri, Stigmatomma", AdvancedSearchAction.getSearchLine(mixed));
         mixed.setSearchType("notEquals");
         assertEquals("None of 2 names: Mystrium rogeri, Stigmatomma", AdvancedSearchAction.getSearchLine(mixed));
-        // one name stays "Name is X", ticked or not
+        // one name stays "Name is X"
         SearchParameters one = new SearchParameters();
         one.setName("Mystrium rogeri");
         one.setSearchType("equals");
-        assertEquals("Name is Mystrium rogeri", AdvancedSearchAction.getSearchLine(one, true));
+        assertEquals("Name is Mystrium rogeri", AdvancedSearchAction.getSearchLine(one));
         // places
         SearchParameters places = new SearchParameters();
         places.setPlaces("Comoros\nMayotte");
@@ -421,5 +421,16 @@ public class ResultViewsTest extends TestCase {
             assertEquals(known, org.calacademy.antweb.search.Output.known(known));
         assertNull(org.calacademy.antweb.search.Output.known(null));
         assertEquals("", org.calacademy.antweb.search.Output.known(""));
+    }
+
+    /** A visitor, 22 Dec 2026: after Show: One per species, Edit search opened the form with "This search also has:
+     *  one = 1" and the next search was forced to one per species. How a view shows things is never a criterion:
+     *  one, imagesFrom, fourth, imgView and the field guide's options do not go back to the form. */
+    public void testHowAViewShowsThingsDoesNotGoBackToTheForm() {
+        assertEquals(Q + "&output=viewImages",
+            SearchLinks.formQuery(Q + "&output=viewImages&one=1&imagesFrom=search&fourth=ms&imgView=p&fgNames=all&fgImaged=1&fgCaste=queen"));
+        assertEquals(Q, SearchLinks.formQuery("one=0&" + Q));
+        // the views themselves keep imagesFrom (Compare images and View images share it)
+        assertTrue(SearchLinks.baseQuery(Q + "&imagesFrom=search").contains("imagesFrom=search"));
     }
 }

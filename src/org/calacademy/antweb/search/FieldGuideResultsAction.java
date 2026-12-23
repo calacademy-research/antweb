@@ -185,7 +185,6 @@ public final class FieldGuideResultsAction extends ResultsAction {
      */
     public static ArrayList<Taxon> speciesTaxa(List<String[]> species, String caste, LocalityOverview overview, Connection connection,
             java.util.Map<String, String> casteNotes) throws SQLException, AntwebException {
-        java.util.Map<String, String> otherCaste = new java.util.LinkedHashMap<>();   // taxon name -> the specimen shown
         ArrayList<Taxon> taxa = new ArrayList<>();
         TaxonDb taxonDb = new TaxonDb(connection);
         for (String[] row : species) {
@@ -201,19 +200,48 @@ public final class FieldGuideResultsAction extends ResultsAction {
             if (taxon == null) continue;
             taxon.setMap(new Map(taxon, overview, connection));
             taxon.setImages(connection, overview, caste);
-            if (casteNotes != null && !hasPhotograph(taxon)) {
-                taxon.setImages(connection, overview, Caste.DEFAULT);
-                String code = shownSpecimen(taxon);
-                if (code != null) otherCaste.put(taxon.getTaxonName(), code);
-            }
+            if (casteNotes != null && !hasPhotograph(taxon)) taxon.setImages(connection, overview, Caste.DEFAULT);
             taxa.add(taxon);
         }
-        if (casteNotes != null && !otherCaste.isEmpty()) {
-            java.util.Map<String, String[]> castes = castesOf(connection, otherCaste.values());
-            for (java.util.Map.Entry<String, String> shown : otherCaste.entrySet()) {
-                String[] c = castes.get(shown.getValue().toLowerCase());
-                String note = FieldGuideOptions.casteNote(caste, c == null ? null : c[0], c == null ? null : c[1]);
-                if (note != null) casteNotes.put(shown.getKey(), note);
+        // The caste pictured (a visitor, 22 Dec 2026: "Mystrium (indet)" with a worker and a male imaged said "No
+        // image of a worker: a male is shown." and "No image of a male: a worker is shown."). The caste of every
+        // specimen shown is read (one query); for the names whose picture is of another caste than asked for, or
+        // without a picture, the imaged specimens of the name are read (one query for the page): a specimen of the
+        // caste asked for is pictured when the name has one, else the note names the caste of the specimen pictured
+        // (FieldGuideOptions.pictured).
+        if (casteNotes != null && !taxa.isEmpty()) {
+            java.util.Map<String, String> shownCodes = new java.util.LinkedHashMap<>();   // taxon name -> the specimen shown
+            for (Taxon taxon : taxa) {
+                String code = shownSpecimen(taxon);
+                if (code != null) shownCodes.put(taxon.getTaxonName(), code);
+            }
+            java.util.Map<String, String[]> castes = castesOf(connection, shownCodes.values());
+            String want = CompareImages.casteKey(caste, null);
+            List<String> toCheck = new ArrayList<>();
+            for (Taxon taxon : taxa) {
+                String code = shownCodes.get(taxon.getTaxonName());
+                String[] c = code == null ? null : castes.get(code.toLowerCase());
+                if (c == null || !want.equals(CompareImages.casteKey(c[0], c[1]))) toCheck.add(taxon.getTaxonName());
+            }
+            java.util.Map<String, List<String[]>> imaged = imagedSpecimens(connection, toCheck);
+            ImageDb imageDb = new ImageDb(connection);
+            for (Taxon taxon : taxa) {
+                String name = taxon.getTaxonName();
+                if (!toCheck.contains(name)) continue;
+                String shown = shownCodes.get(name);
+                List<String[]> rows = new ArrayList<>(imaged.getOrDefault(name, new ArrayList<>()));
+                // a specimen shown that is filed under another name (a subspecies): its caste is known too
+                String[] c = shown == null ? null : castes.get(shown.toLowerCase());
+                boolean listed = false;
+                for (String[] row : rows) if (shown != null && shown.equalsIgnoreCase(row[0])) listed = true;
+                if (shown != null && !listed && c != null) rows.add(new String[] {shown, c[0], c[1]});
+                String[] pictured = FieldGuideOptions.pictured(caste, shown, rows);
+                if (pictured[0] != null && (shown == null || !pictured[0].equalsIgnoreCase(shown))) {
+                    java.util.Hashtable<String, SpecimenImage> images = new java.util.Hashtable<>();
+                    for (SpecimenImage image : imageDb.getSpecimenImages(pictured[0])) images.put(image.getShotType(), image);
+                    if (!images.isEmpty()) taxon.setImages(images);
+                }
+                if (pictured[1] != null && hasPhotograph(taxon)) casteNotes.put(name, pictured[1]);
             }
         }
         Collections.sort(taxa);
@@ -279,6 +307,31 @@ public final class FieldGuideResultsAction extends ResultsAction {
                 }
             }
         }
+    }
+
+    /**
+     * The imaged specimens of these names (taxon_name), by name: {code, caste, subcaste} each, those with a head image
+     * first, then by code. An image is a first head, profile, dorsal or ventral shot, as the entry shows. One query.
+     */
+    public static java.util.Map<String, List<String[]>> imagedSpecimens(Connection connection, java.util.Collection<String> taxonNames) throws SQLException {
+        java.util.Map<String, List<String[]>> imaged = new java.util.HashMap<>();
+        if (taxonNames == null || taxonNames.isEmpty()) return imaged;
+        StringBuilder in = new StringBuilder();
+        for (int i = 0; i < taxonNames.size(); i++) in.append(i == 0 ? "?" : ", ?");
+        String query = "select s.taxon_name, s.code, s.caste, s.subcaste, max(i.shot_type = 'h') as head from specimen s"
+            + " join image i on i.image_of_id = s.code and i.shot_number = 1 and i.shot_type in ('h', 'p', 'd', 'v')"
+            + " where s.taxon_name in (" + in + ") group by s.taxon_name, s.code, s.caste, s.subcaste order by s.taxon_name, head desc, s.code";
+        try (PreparedStatement ps = connection.prepareStatement(query)) {
+            int i = 0;
+            for (String name : taxonNames) ps.setString(++i, name);
+            java.util.Date startTime = new java.util.Date();
+            try (ResultSet rset = ps.executeQuery()) {
+                DBUtil.profileQuery("FieldGuideResultsAction.imagedSpecimens", startTime, query);
+                while (rset.next())
+                    imaged.computeIfAbsent(rset.getString(1), k -> new ArrayList<>()).add(new String[] {rset.getString(2), rset.getString(3), rset.getString(4)});
+            }
+        }
+        return imaged;
     }
 
     /** The caste and subcaste of these specimens, by code in lower case: one query. */

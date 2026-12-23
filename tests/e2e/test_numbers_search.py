@@ -54,9 +54,12 @@ MAX_SEARCH = int(os.environ.get("ANTWEB_SAMPLE_MAX_SEARCH", "1500"))
 COUNTED = {"valid", "unrecognized", "morphotaxon", "indetermined", "unidentifiable"}   # StatusSet "all"
 UNIDENTIFIED_GENERA = {"indet", "undet"}                                                 # PlaceTotals
 SEARCH = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true"
+# The specimen list's count line reads "463 specimens · 1–200 shown · 5 of these with images" since 22 Dec 2026; its
+# element keeps the old wording in data-showing ("Showing 1–200 of 463"), which this reads, as on the prepare pages.
 SHOWING = re.compile(r"Showing\s+([\d,]+)(?:&ndash;|–)([\d,]+)\s+of\s+([\d,]+)")
-BY_TAXON = re.compile(r"([\d,]+) [Ss]pecies \(from ([\d,]+) specimens?\)")   # lower case since 22 Dec 2026
-IMAGED_ON_PAGE = re.compile(r'\(<span class="numbers">(\d+)</span> imaged on this page\)')
+# "27 species (10 named, 16 morphospecies, 1 not identified) · 4,565 specimens · ..." since 22 Dec 2026 (ResultCounts)
+BY_TAXON = re.compile(r"([\d,]+) species(?: \([^)]*\))? · ([\d,]+) specimens?")
+IMAGED_ON_PAGE = re.compile(r'id="result_count"[^>]*data-imaged="(\d+)"')   # the count line's "N of these with images" (22 Dec 2026)
 PENDING = "image counts and coordinates of the API are the specimen table's; after an upload they can be pending"
 
 
@@ -80,7 +83,7 @@ def search_total(html):
     s = showing(html)
     if s:
         return s[2]
-    return 0 if html and "nothing matches your request" in html else None
+    return 0 if html and "No specimens match this search." in html else None
 
 
 def collection_codes_of_rows(html):
@@ -198,7 +201,7 @@ def test_search_by_species_counts_the_names_of_its_specimens():
     country, genus, _html, total, api = sample()
     html, species, specimens = by_species(country, genus)
     wrong = []
-    if "truncated" not in html and specimens != total:
+    if "the search stopped at" not in html and specimens != total:
         wrong.append(f"from {specimens} specimens, specimen search N {total}")
     listed = len(ns.list_rows(html))
     if listed != species:
@@ -281,7 +284,7 @@ def test_search_by_species_note_and_listed_species_add_up_to_the_specimens():
         if total is None:
             wrong.append(f"{country}: the line's link does not give a specimen list")
             continue
-        if "truncated" not in html and total != specimens:
+        if "the search stopped at" not in html and total != specimens:
             wrong.append(f"{country}: specimen view N {total}, the search by species '{m.group(0)}'")
         if total > 200:
             continue
@@ -356,7 +359,7 @@ def test_compare_and_map_preparations_count_what_they_list():
             title = re.search(r"<title>(.*?)</title>", html, re.S)
             wrong.append(f"{tool} species: header {ns.text_of(h.group(1)) if h else None!r}, {listed} rows listed (B50, B75);"
                          f" page title {ns.text_of(title.group(1)) if title else None!r}"
-                         + ("; 'Sorry, nothing matches'" if "Sorry, nothing matches" in html else ""))
+                         + ("; 'No specimens match'" if "No specimens match this search." in html else ""))
             continue
         if ns.n(m.group(1)) != listed:
             wrong.append(f"{tool} species: {m.group(0)}, {listed} rows listed")

@@ -116,15 +116,23 @@ if (advancedSearchResults == null) {
   String resultSetModifier = Utility.notBlankValue((String) org.calacademy.antweb.search.SearchState.get(request, "resultSetModifier"));
 %>    
 
+<%-- The top part every result view shares (search/resultTop.jsp, 22 Dec 2026): heading, Searched line with Feedback,
+     the notice of ticked names, the tools; a search without results has no tools. The count line follows below. --%>
 <div id="page_contents">
-<h1 id="view_heading"><%= org.calacademy.antweb.search.SearchLinks.viewHeading("list", null) %></h1>
+<%
+  // A visitor's search that has to wait (SearchAction.busy): this page with the heading of the view asked for and the
+  // tools; the sentence is the count line, with Try again (searchNoResults.jsp).
+  boolean rtBusy = request.getAttribute("resultBusy") != null;
+  String rtHeading = !rtBusy ? SearchLinks.viewHeading("list", null)
+      : SearchLinks.viewHeading(SearchLinks.current(request.getParameter("output"), request.getParameter("resultRank")), request.getParameter("resultRank"));
+  boolean rtTools = listSize > 0 || rtBusy;
+%>
+<%@ include file="/search/resultTop.jsp" %>
 <% 
   String note = "";
   if (!HttpUtil.isOnline()) note = "<h2>&nbsp;&nbsp;&nbsp;<font color=red>Warning.</font>  Offline.  Javascript features will not work.</h2>";
 %>
 <%= note %>
-    <div class="links"></div>
-    <div id="antcat_view"></div>
     <div class="clear"></div>
 </div>
 
@@ -167,11 +175,10 @@ Select All
 
 int size = advancedSearchResults.getResults().size();
 if (size < 1) { %>
-    <div class="page_divider"></div>
-    <div class="clear"></div>
-    <%@ include file="/search/listNotFound.jsp" %>
-    <%-- what was searched, Edit search and hints (2026-12-21) --%>
+    <%-- no specimens: the count line "No specimens match this search.  Edit search", the hints, and nothing below
+         (searchNoResults.jsp; the heading and the Searched line stand above, without tools) --%>
 <%@ include file="/search/searchNoResults.jsp" %>
+    <%@ include file="/search/listNotFound.jsp" %>
 <% } else if (size > 0) { %> 
 
 <%
@@ -185,37 +192,52 @@ if (size < 1) { %>
     session.setAttribute("taxon", taxon);
     //A.log("advancedSearchResults-body.jsp taxon.class:" + taxon.getClass());
     java.util.ArrayList<Taxon> taxonChildren = taxon.getChildren();
+    // Rows listFirst .. listFirst + 199 of the session list (specimenReport.jsp: index <= limit).
+    int limit = listFirst + SearchPaging.PAGE_SIZE - 1;
+    // the rows of this page with an image ("5 of these with images"): a paged search holds one page; an older
+    // session list holds every row, of which this page shows listFirst .. limit
     int imagedSpecimenCount = 0;
+    int rowIndex = 0;
     for (Taxon t : taxonChildren) {
-      if (t.getHasImages()) {
-        //A.log("advancedSearchResults-body.jsp code:" + ((Specimen)t).getCode() + " groupName:" + ((Specimen)t).getGroupName());
-        ++imagedSpecimenCount;
-      }
+      if (rowIndex >= listFirst && rowIndex <= limit && t.getHasImages()) ++imagedSpecimenCount;
+      ++rowIndex;
     }
+    // The count line (22 Dec 2026; one form on every result view, ResultCounts.specimens): "463 specimens · 1–200
+    // shown · 5 of these with images", the pager at the right end of the same line. It read "Showing 1–200 of 463
+    // specimens (5 imaged on this page)" in a heading.
+    int countTotal = searchPaging != null ? searchPaging.getTotal() : listSize;
+    int countFirst = (searchPaging != null ? numberOffset : listFirst) + 1;
+    int countLast = searchPaging != null ? numberOffset + listSize : Math.min(listFirst + SearchPaging.PAGE_SIZE, listSize);
+    String countLine = ResultCounts.specimens(countTotal, countFirst, countLast, imagedSpecimenCount);
+    // a search cut at its limit says so at the end of the line (it was "(Search Results truncated due to result set size).")
+    if (request.getAttribute("resultTruncatedAt") instanceof Integer) countLine = ResultCounts.truncated(countLine, (Integer) request.getAttribute("resultTruncatedAt"));
+    boolean oldToolPage = "map".equals(mode) || "compare".equals(mode);   // the old prepare pages keep their heading
 %>
 <!-- 3 -->
 
-<%-- No divider line here (2026-12-21): it put the tool bar 7 px lower than on the other result views. --%>
-<%@ include file="/search/listNotFound.jsp" %>
-<%@ include file="/search/compareImagesLink.jsp" %>
-<%
-   // Rows listFirst .. listFirst + 199 of the session list (specimenReport.jsp: index <= limit).
-   int limit = listFirst + SearchPaging.PAGE_SIZE - 1;
-%>
+<%-- The count once, with First, Previous, Next and Last at the right end of the same line (they are repeated under
+     the list). No divider line and no heading here: the count line sits directly under the tools, in the same place
+     and size as on the other result views. Not a class="numbers" span: antweb.jquery.js keeps only the digits of one. --%>
+<% if (oldToolPage) { %>
 <div id="totals_and_tools_container">
     <div id="totals_and_tools">
-        <%-- The count once, with Previous and Next beside it (2026-12-21: it was printed again in the pager); Previous
-             and Next are repeated under the list. --%>
         <style>#search_count_row { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 20px; } #search_count_row h2, #search_count_row .search_pager { margin:0 !important; float:none; }</style>
         <div id="search_count_row">
-        <h2 class="display_count"><%= showingHtml %> specimens<% if (searchPaging != null) { %> (<span class="numbers"><%= imagedSpecimenCount %></span> imaged on this page)<% } else if (imagedSpecimenCount > 0) { %> (<span class="numbers"><%= imagedSpecimenCount %></span> imaged)<% } %></h2>
+        <h2 class="display_count"><%= showingHtml %> specimens<% if (imagedSpecimenCount > 0) { %> (<span class="numbers"><%= imagedSpecimenCount %></span> imaged)<% } %></h2>
 <%@ include file="/search/searchPager.jsp" %>
         </div>
-    <%-- The old second row (Compare Images, Map Results, Create Field Guide, Download Data and their "select rows"
-         panels) was removed 2026-12-21 (Brian Fisher): the tool bar above does each from
-         the search's address. --%>
     </div>
 </div>
+<% } else { %>
+<div id="search_count_row" class="result_count_row">
+  <%-- the numbers of the line for scripts and tests: data-showing is the old wording ("Showing 1–200 of 463") --%>
+  <p id="result_count" class="result_count" data-showing="<%= Html.escAttr(showingText) %>" data-first="<%= countFirst %>" data-last="<%= countLast %>" data-total="<%= countTotal %>" data-imaged="<%= imagedSpecimenCount %>"><%= Html.esc(countLine).replace("\u2013", "&ndash;") %></p>
+  <div class="result_count_end">
+<%@ include file="/search/searchPager.jsp" %>
+  </div>
+</div>
+<% } %>
+<%@ include file="/search/listNotFound.jsp" %>
     <%@include file="/specimenReport.jsp" %> 
 <%@ include file="/search/searchPager.jsp" %>
 <% } %> 

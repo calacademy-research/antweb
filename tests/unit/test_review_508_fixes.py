@@ -88,7 +88,8 @@ def test_download_title_gives_the_cap_of_this_visitor():
     # 2026-12-22: the cap of this visitor from the one place the download itself reads it (VisitorLimits.downloadCap)
     assert "int ciCap = org.calacademy.antweb.util.VisitorLimits.downloadCap(org.calacademy.antweb.util.LoginMgr.isLoggedIn(request), org.calacademy.antweb.util.LoginMgr.isAdmin(request));" in src
     assert "int ciCap = org.calacademy.antweb.util.DownloadLimits.MAX_RECORDS;" not in src
-    assert src.count("ciUpTo") >= 3, "both link titles use the one phrase"
+    # one Download link since 22 Dec 2026 (the specimen records on every view): its title has the phrase
+    assert "ResultCounts.downloadTitle(ciTotal, ciCap)" in src, "the link title is not written from the cap of this visitor"
     assert "ciOnList" not in src
 
 
