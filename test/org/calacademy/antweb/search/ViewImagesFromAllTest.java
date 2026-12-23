@@ -33,19 +33,35 @@ public class ViewImagesFromAllTest extends TestCase {
     /** The search's own specimens with an image (0: the case of Mayotte); 9 in all of AntWeb. */
     private int imagedHere = 0;
 
+    /** The search's own imaged specimens by taxon name, when a test sets them: {genus, species, subspecies, specimens, taxon name}. */
+    private List<String[]> namesHere = null;
+
+    /** What the view reads to count: one row a taxon name with its imaged specimens (CompareImages.speciesWithImages). */
+    static final String BY_NAME = "select min(sp.genus), min(sp.species), min(sp.subspecies), count(distinct sp.code), sp.taxon_name";
+
+    private List<String[]> byName(String q) {
+        List<String[]> rows = new ArrayList<>();
+        if (q.contains("sp.taxon_name in (")) rows.add(new String[] {"mystrium", "voeltzkowi_complex", null, "9", NAME});
+        else if (namesHere != null) rows.addAll(namesHere);
+        else if (imagedHere > 0) rows.add(new String[] {"mystrium", "voeltzkowi_complex", null, String.valueOf(imagedHere), NAME});
+        return rows;
+    }
+
     private ResultSet rows(String query) {
         final String q = query == null ? "" : query;
         final boolean names = q.startsWith("select t.taxon_name from");
         final boolean count = q.startsWith("select count(");
+        final List<String[]> byName = q.startsWith(BY_NAME) ? byName(q) : null;
         final int[] at = {0};
         return (ResultSet) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {ResultSet.class}, (p, m, a) -> {
             switch (m.getName()) {
-                case "next": return (names || count) && at[0]++ == 0;
-                case "getInt": return q.startsWith("select count(distinct sp.code) from") ? 2
+                case "next": return byName != null ? at[0]++ < byName.size() : (names || count) && at[0]++ == 0;
+                case "getInt": return byName != null ? (Object) Integer.parseInt(byName.get(at[0] - 1)[(Integer) a[0] - 1])
+                    : q.startsWith("select count(distinct sp.code) from") ? 2
                     : !q.startsWith("select count(distinct sp.code), count(distinct sp.genus, sp.species)") ? 0
                     : q.contains("sp.taxon_name in (") ? 9 : imagedHere;
                 case "getDouble": return 0.0;
-                case "getString": return names ? NAME : null;
+                case "getString": return byName != null ? byName.get(at[0] - 1)[(Integer) a[0] - 1] : names ? NAME : null;
                 case "wasNull": return false;
                 case "isClosed": return false;
                 default: return null;
@@ -149,6 +165,18 @@ public class ViewImagesFromAllTest extends TestCase {
         Map<String, Object> data = data(search().viewImages(1, null, "search"));
         assertEquals("search", data.get("imagesFrom"));
         assertNull(pageCodesQuery() == null ? null : pageCodesQuery().contains("sp.taxon_name in (") ? "widened" : null);
+    }
+
+    /** A reviewer on staging, 23 Dec 2026: the chooser of Compare images said "14 species with images", View images
+     *  of all specimens opened from it "13". The view counted distinct genus and species, so a species and its
+     *  subspecies were one; it counts the taxon names with an image, as the chooser and One per species do. */
+    public void testSpeciesWithImagesAreTheTaxonNames() throws Exception {
+        imagedHere = 5;
+        namesHere = new ArrayList<>();
+        namesHere.add(new String[] {"mystrium", "mysticum", null, "3", "amblyoponinaemystrium mysticum"});
+        namesHere.add(new String[] {"mystrium", "mysticum", "minor", "2", "amblyoponinaemystrium mysticum minor"});
+        Map<String, Object> data = data(search().viewImages(1, "0", "search"));
+        assertEquals("2 species with images \u00b7 5 specimens with images", data.get("countLine"));
     }
 
     /** A search without a place has no From, as before. */

@@ -536,6 +536,32 @@ public class CompareImagesTest extends TestCase {
         assertFalse(s.containsKey("inSearch"));
     }
 
+    /** A reviewer on staging, 23 Dec 2026 (Mystrium in Madagascar): the chooser said "14 species with images" and
+     *  View images of all specimens, opened from it, "13 species with images". The chooser counted taxon names, the
+     *  view distinct genus and species (a species and its subspecies once). Both count the same thing with the same
+     *  code: the taxon names of the search, named to genus and species, with an image (speciesWithImages). */
+    @SuppressWarnings("unchecked")
+    public void testChooserAndViewImagesCountTheSameSpeciesWithImages() {
+        List<String[]> rows = new java.util.ArrayList<>(speciesRows());   // megacephala and megacephala scabrior: two names
+        rows.add(new String[] {"Pheidole", "megacephala", "scabrior", "2", "myrmicinaepheidole megacephala scabrior"});   // a name twice: once
+        rows.add(new String[] {"pheidole", "", null, "4", "myrmicinaepheidole"});   // not named to species: not a species
+        assertEquals(5, CompareImages.speciesWithImages(rows).size());
+        assertEquals(0, CompareImages.speciesWithImages(null).size());
+        CompareImages chooser = new CompareImages(null);
+        chooser.setSearchSpecimens(4565);
+        chooser.setChooser(rows);
+        Map<String, Object> data = new Gson().fromJson(chooser.toJson(), Map.class);
+        assertEquals("4,565 specimens \u00b7 5 species with images", data.get("countLine"));
+        assertEquals("the chooser lists what it counts", 5, ((List<Object>) data.get("chooser")).size());
+        CompareImages view = new CompareImages(null);
+        view.setSpecimenOrder(new java.util.ArrayList<>());
+        view.setSearchSpecimens(4565);
+        view.setSpeciesWithImages(rows);
+        view.setPaging(1, 1, 968, false);
+        data = new Gson().fromJson(view.toJson(), Map.class);
+        assertTrue(String.valueOf(data.get("countLine")), String.valueOf(data.get("countLine")).startsWith("5 species with images \u00b7 968 specimens with images"));
+    }
+
     @SuppressWarnings("unchecked")
     public void testTheChooserOfAllAntWebListsSpeciesWithImagesAnywhere() {
         CompareImages c = new CompareImages(null);
