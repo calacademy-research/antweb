@@ -9,7 +9,7 @@
      LoginMgr (org.calacademy.antweb.util.*). Tests: tests/e2e/test_feedback.py. --%>
 <style>
 #fb_open { font: inherit; font-size: 13px; background: none; border: 1px solid #556b83; color: #253035; border-radius: 14px; padding: 3px 12px; cursor: pointer; }
-#fb_dialog { max-width: 440px; width: calc(100% - 32px); border: 1px solid #9aa6b2; border-radius: 8px; padding: 18px 20px; }
+#fb_dialog { box-sizing: border-box; max-width: 440px; width: calc(100% - 32px); border: 1px solid #9aa6b2; border-radius: 8px; padding: 18px 20px; }
 #fb_dialog::backdrop { background: rgba(0,0,0,.35); }
 #fb_dialog h2 { margin: 0 0 10px; font-size: 18px; }
 #fb_dialog fieldset { border: 0; padding: 0; margin: 0 0 10px; display: flex; gap: 16px; }
