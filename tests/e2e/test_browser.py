@@ -1056,6 +1056,88 @@ def test_compare_images_from_all_antweb_switch(desktop):
         page.close()
 
 
+# Brian Fisher, 23 Dec 2026: six codes of five species pasted into View images, "how can you switch from viewing all
+# specimens to just viewing species ... I don't see the option".
+SIX_CODES = ["CASENT0005966", "CASENT0101240", "CASENT0101670", "CASENT0104561", "CASENT0103190", "CASENT0101609"]
+CODE_LIST = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&familySearchType=equals&resultRank=specimen"
+             "&specimenCodeSearchType=equals&specimenCode=")
+LIST_ROWS = "#compare_images .ci_srow:not(.ci_shead)"
+
+
+def _list_codes(page):
+    return [t.strip().lower() for t in page.locator(LIST_ROWS + " .ci_sname a[href*='specimen.do']").all_inner_texts()]
+
+
+def test_a_code_list_of_fewer_species_than_specimens_has_the_show_switch(desktop):
+    """The six codes: Show is there with All specimens pressed and six rows in the pasted order; One per species
+    shows five rows (one=1 in the address, the count line in the one-per-species form); All specimens brings the six
+    back in the pasted order. The controls stay on one row. Skipped where the data is not that of the report."""
+    page = desktop.new_page()
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    try:
+        resp = _goto(page, CODE_LIST + "%0D%0A".join(SIX_CODES) + "&output=viewImages")
+        assert resp and resp.status == 200
+        page.wait_for_selector(LIST_ROWS)
+        pasted = [c.lower() for c in SIX_CODES]
+        codes = _list_codes(page)
+        species = set(page.locator(LIST_ROWS + " .ci_sname a:first-child").all_inner_texts())
+        if codes != pasted or len(species) != 5:
+            pytest.skip("on this server the six codes are not six imaged specimens of five species: %s, %d species" % (codes, len(species)))
+        assert page.locator("#ci_show").is_visible(), "six codes of five species: no Show switch"
+        assert page.locator("#ci_show_all").get_attribute("aria-pressed") == "true", "a list does not open on All specimens"
+        assert page.locator("#ci_show_one").get_attribute("aria-pressed") == "false"
+        assert page.locator(LIST_ROWS).count() == 6
+        line = page.locator("#result_count").inner_text()
+        assert line.startswith("6 codes pasted.") and "6 specimens with images" in line, line
+        mids = page.locator("#ci_controls > *:visible").evaluate_all("els => els.map(e => { const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2); })")
+        assert max(mids) - min(mids) <= 12, "the controls of a code list take more than one row (middles at %s px)" % mids
+        page.click("#ci_show_one")
+        page.wait_for_url("**one=1**", timeout=60000)
+        page.wait_for_selector(LIST_ROWS)
+        assert page.locator("#ci_show_one").get_attribute("aria-pressed") == "true"
+        assert page.locator(LIST_ROWS).count() == 5
+        line = page.locator("#result_count").inner_text()
+        assert "5 species with images, one specimen each" in line and line.startswith("6 codes pasted."), line
+        one = _list_codes(page)
+        assert len(one) == 5 and set(one) <= set(pasted), one
+        names = page.locator(LIST_ROWS + " .ci_sname a:first-child").all_inner_texts()
+        assert len(set(names)) == 5, names
+        assert page.locator("#ci_zoom").is_visible(), "Zoom all to one part is gone with One per species"
+        # the tool bar keeps the choice from view to view
+        assert "one=1" in page.locator("#tb_compare_images").get_attribute("href")
+        page.click("#ci_show_all")
+        page.wait_for_url("**one=0**", timeout=60000)
+        page.wait_for_selector(LIST_ROWS)
+        assert page.locator("#ci_show_all").get_attribute("aria-pressed") == "true"
+        assert _list_codes(page) == pasted, "back on All specimens the rows are not in the pasted order"
+        assert not _unexpected(errors), errors
+    finally:
+        page.close()
+
+
+def test_a_code_list_of_different_species_has_no_show_switch(desktop):
+    """Five of the six codes, each of another species: nothing to switch between, also with one=1 in the address."""
+    page = desktop.new_page()
+    try:
+        resp = _goto(page, CODE_LIST + "%0D%0A".join(SIX_CODES) + "&output=viewImages")
+        assert resp and resp.status == 200
+        page.wait_for_selector(LIST_ROWS)
+        names = page.locator(LIST_ROWS + " .ci_sname a:first-child").all_inner_texts()
+        if len(names) != 6 or len(set(names)) != 5:
+            pytest.skip("on this server the six codes are not six imaged specimens of five species")
+        # the list without the second specimen of the species that has two
+        second = [i for i, n in enumerate(names) if names.count(n) == 2][1]
+        five = [c for i, c in enumerate(SIX_CODES) if i != second]
+        for extra in ("", "&one=1"):
+            _goto(page, CODE_LIST + "%0D%0A".join(five) + "&output=viewImages" + extra)
+            page.wait_for_selector(LIST_ROWS)
+            assert page.locator(LIST_ROWS).count() == 5
+            assert not page.locator("#ci_show").is_visible(), "every specimen of another species, and a Show switch" + extra
+    finally:
+        page.close()
+
+
 def test_view_images_one_per_species_switch(desktop):
     page = desktop.new_page()
     errors = []

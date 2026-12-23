@@ -194,6 +194,20 @@ public final class ResultCounts {
     }
 
     /**
+     * A pasted list of specimen codes with Show = One per species (Brian Fisher, 23 Dec 2026): the part of its count
+     * line that counts the rows, in the form of View images, "5 species with images, one specimen each"; specimens
+     * not identified to species each keep their row and are counted apart: "· 2 specimens not identified to species".
+     * The page's script puts the codes before it and the order after it: "6 codes pasted. 5 species with images, one
+     * specimen each. In the order of your list."
+     */
+    public static String listOne(int species, int unnamed) {
+        List<String> parts = new ArrayList<>();
+        parts.add(n(species) + " species with images, one specimen each");
+        if (unnamed > 0) parts.add(count(unnamed, "specimen not identified to species", "specimens not identified to species"));
+        return join(parts);
+    }
+
+    /**
      * View images of all specimens of a search with a place that has no imaged specimen (a tester, 22 Dec 2026: the
      * page was a dead end): the images of its species from all of AntWeb are shown instead, and the line says why:
      * "None of these 2 specimens has images; showing images of the same species from all of AntWeb. 1 species with

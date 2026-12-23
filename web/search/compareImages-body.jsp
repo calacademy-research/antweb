@@ -182,7 +182,8 @@
 <%-- One row of controls, in the order every view keeps: Show, View, Caste, From, Zoom all to one part, Image size. --%>
 <div id="ci_controls" class="result_controls">
   <%-- Show: One per species | All specimens. View images (Brian Fisher 2026-12-22): one specimen per species is the
-       default; the choice is the address parameter one (0 all specimens, 1 one per species), so the page is read
+       default (a pasted list of codes: all specimens, and the switch when it has more imaged specimens than species,
+       23 Dec 2026); the choice is the address parameter one (0 all specimens, 1 one per species), so the page is read
        again; shown when data.oneOffered. Compare images (22 Dec 2026: the same switch in place of its lone "One per
        species" button): all specimens is the default, the choice redraws the page and is kept after "#" (one=1). --%>
   <div class="ci_group" id="ci_show" role="group" aria-label="Show" style="display:none"><span class="ci_label">Show</span><button type="button" id="ci_show_one" data-show="one" aria-pressed="false" title="One specimen of each species: the one picked to stand for it, or the one AntWeb suggests (a minor worker where there is one)">One per species</button><button type="button" id="ci_show_all" data-show="all" aria-pressed="false" title="Every imaged specimen: of this search, or of all of AntWeb, as chosen under From">All specimens</button></div>
@@ -400,6 +401,24 @@
     // every pasted code once, in pasted order (review of 18 Dec): imaged, without images, or no match
     var entries = data.entries || rows.map(function (r) { return { code: r.code, status: 'imaged' }; });
     var report = data.report || null;
+    // A pasted list of codes with Show = One per species (Brian Fisher, 23 Dec 2026; one=1 in the address, offered
+    // when the list has more imaged specimens than species): each species keeps one row, the specimen of the list
+    // that stands for it (the row's stand: CompareImages.listStands), at the place where the species first appears
+    // in the list. A code without images or without a match keeps its row, so the list can still be checked.
+    var listOne = data.fromList !== false && !!data.oneOffered && !!data.onePerSpecies;
+    if (listOne) {
+      var kept = {}, keptEntries = [];
+      entries.forEach(function (e) {
+        var r = byCode[String(e.code).toLowerCase()];
+        if (!r) { keptEntries.push(e); return; }
+        var code = String(r.stand || r.code).toLowerCase();
+        if (kept[code] || !byCode[code]) return;
+        kept[code] = 1;
+        keptEntries.push({ code: byCode[code].code, status: e.status });
+      });
+      entries = keptEntries;
+      rows = rows.filter(function (r) { return kept[r.code.toLowerCase()]; });
+    }
     // only the codes without images, or missing a view (or the label, when labels are shown); kept in the address (m=1)
     var onlyMissing = /(^|[#&])m=1\b/.test(location.hash);
     var VIEWS3 = [['h', 'head'], ['p', 'profile'], ['d', 'dorsal']];
@@ -452,18 +471,24 @@
     // I think is what most people want to see first, and then give the option for all specimens?"). One per species
     // is the default; the server chooses the specimens (the curator's pick, else the one AntWeb suggests; a minor
     // worker where there is one), so a choice is the address parameter one (1, or 0 for all specimens) and the page
-    // is read again, from its first page. Not for a pasted list of codes, nor for a search of one species, which
-    // open with all their specimens (data.oneOffered). The switch and the count line say which.
-    if (data.fromList === false && data.oneOffered) {
+    // is read again, from its first page. Not for a search of one species, which opens with all its specimens
+    // (data.oneOffered). The switch and the count line say which.
+    // A pasted list of codes (23 Dec 2026) opens with all its specimens, as before, and has the switch when it has
+    // more imaged specimens than species (data.oneOffered); its page is kept, since the choice is made within it.
+    if (data.oneOffered) {
       var shown = data.onePerSpecies ? 'one' : 'all';
+      var ofList = data.fromList !== false;
       var showGroup = document.getElementById('ci_show');
       showGroup.style.display = '';
       Array.prototype.forEach.call(showGroup.querySelectorAll('button'), function (b) {
         var mine = b.getAttribute('data-show');
         b.setAttribute('aria-pressed', mine === shown ? 'true' : 'false');
+        if (ofList) b.title = mine === 'one'
+          ? 'One specimen of each species of your list: the one picked to stand for it, or the one AntWeb suggests among them (a minor worker where there is one)'
+          : 'Every specimen of your list, in its order';
         b.addEventListener('click', function () {
           if (mine === shown) return;
-          var q = location.search.replace(/([?&])(one|page)=[^&]*/g, '$1').replace(/&&+/g, '&').replace(/\?&/, '?').replace(/[?&]$/, '');
+          var q = location.search.replace(ofList ? /([?&])one=[^&]*/g : /([?&])(one|page)=[^&]*/g, '$1').replace(/&&+/g, '&').replace(/\?&/, '?').replace(/[?&]$/, '');
           q += (q ? '&' : '?') + 'one=' + (mine === 'one' ? '1' : '0');
           location.href = location.pathname + q + location.hash;
         });
@@ -492,7 +517,9 @@
         if (report.noImages) bits.push(f(report.noImages) + ' found without images');
         // pasted and repeated count the whole list; the others this page's codes (review of #489: say so)
         var head = [f(report.pasted) + (report.pasted === 1 ? ' code pasted' : ' codes pasted')].concat(bits.slice(1, report.repeated ? 2 : 1));
-        var pageBits = [f(report.imaged) + (report.imaged === 1 ? ' specimen' : ' specimens') + ' with images', f(report.species) + ' species']
+        // One per species (23 Dec 2026): "6 codes pasted. 5 species with images, one specimen each. In the order of
+        // your list." (data.oneLine: ResultCounts.listOne)
+        var pageBits = (listOne ? [data.oneLine] : [f(report.imaged) + (report.imaged === 1 ? ' specimen' : ' specimens') + ' with images', f(report.species) + ' species'])
           .concat(bits.slice(report.repeated ? 2 : 1));
         // A list narrowed by ticks (ticked=1) shows some of the pasted codes: its line starts with what is shown,
         // "4 specimens with images \u00b7 2 species, of the 14 codes pasted." (23 Dec 2026: it started "14 codes pasted.")
@@ -548,7 +575,8 @@
     }
     var help = document.querySelector('#compare_images_page .ci_help');
     if (help) {
-      help.textContent = (data.onePerSpecies ? 'One row a species: the specimen picked to stand for it or, where none was picked, the one AntWeb suggests (a minor worker where there is one). Specimens not identified to species are left out. ' : 'One row per specimen. ')
+      help.textContent = (listOne ? 'One row a species: of the specimens of your list, the one picked to stand for it or, where none was picked, the one AntWeb suggests among them (a minor worker where there is one). Specimens not identified to species each keep their row. '
+        : data.onePerSpecies ? 'One row a species: the specimen picked to stand for it or, where none was picked, the one AntWeb suggests (a minor worker where there is one). Specimens not identified to species are left out. ' : 'One row per specimen. ')
         + 'Click an image to enlarge it; the arrow keys then step to the next specimen (up, down) or view (left, right). '
         + (zoomOffered ? 'To compare one part (the eye, say), press Zoom all to one part and draw a box on any image: every image of that view zooms to the same part of its photo; drag an image to move them all; hold Shift to move only that one. ' : '')
         + 'The last column shows the label, a map of the specimen or a map of its species. ';

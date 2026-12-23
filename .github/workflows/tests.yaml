@@ -116,6 +116,8 @@ jobs:
         run: python3 tests/unit/test_view_images_default.py
       - name: Zoom all to one part on a pasted list of codes, and a shot number changes its image in place (tests/unit/test_compare_images_feedback.py)
         run: python3 tests/unit/test_compare_images_feedback.py
+      - name: A pasted list of codes of fewer species than specimens has the Show switch (tests/unit/test_code_list_one_per_species.py)
+        run: python3 tests/unit/test_code_list_one_per_species.py
       - name: Compare images, the line under a column's name and the chooser's button to View images (tests/unit/test_compare_images_columns.py)
         run: python3 tests/unit/test_compare_images_columns.py
       - name: Zoom all to one part, a drag moves every image of the view (tests/unit/test_compare_images_pan.py, runs the page's script in node)

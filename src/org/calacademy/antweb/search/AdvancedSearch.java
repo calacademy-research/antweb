@@ -618,6 +618,12 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         return images(false, page, "0", imagesFrom);
     }
 
+    /** With the address's one (23 Dec 2026): a pasted list of specimen codes shows one specimen per species when it
+     *  is 1 (CompareImages.setListOne); a comparison of species keeps its own switch, after "#". */
+    public CompareImages compareImages(int page, String oneParam, String imagesFrom) throws SearchException, SQLException {
+        return images(false, page, oneParam, imagesFrom);
+    }
+
     /** A place among the criteria: country, adm1, adm2, the Places list, bioregion, region or subregion. */
     public boolean hasPlaceCriteria() {
         for (String v : new String[] {country, adm1, adm2, places, bioregion, region, subregion})
@@ -647,7 +653,8 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
      * specimen; a minor worker where there is one). With a place among the criteria the specimen is the best of all
      * AntWeb unless imagesFrom is "search". Queries: the search's names that have an image (one query: total and
      * pages), the imaged specimens of the page's names (one row a specimen, at most MAX_CANDIDATES) and their picks;
-     * then the rows of the chosen specimens as for any page of View images. Not for a pasted list of codes.
+     * then the rows of the chosen specimens as for any page of View images. A pasted list of codes shows all its
+     * specimens; with one=1 one per species among them, chosen from the rows of its page (CompareImages.setListOne).
      * oneParam: the address parameter one. One per species is the default (CompareImages.showsOne): "0" is all
      * specimens, and a search without the parameter whose names query finds fewer than two names shows all its
      * specimens (that one query is then the only extra cost).
@@ -670,6 +677,8 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         List<String> codeList = specimenCode != null && !isNegative(specimenCodeSearchType) ? searchEntries("sp.code", specimenCode) : null;
         boolean listMode = codeList != null && codeList.size() >= 2;
         if (listMode) compare.setSpecimenOrder(codeList);
+        // a pasted list: all its specimens unless the address says one=1 (one per species among them, 23 Dec 2026)
+        if (listMode) compare.setListOne(CompareImages.isOne(oneParam));
         else if (view) compare.setSpecimenOrder(new ArrayList<>());   // by specimen; the page's codes are set below
         // Images from all of AntWeb (2026-12-22): Compare images, and View images with One per species; never a pasted
         // list of codes. View images of every specimen stays the specimens of the search by default; From is offered
