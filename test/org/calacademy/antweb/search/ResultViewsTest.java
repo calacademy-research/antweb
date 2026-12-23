@@ -106,9 +106,10 @@ public class ResultViewsTest extends TestCase {
         assertEquals("Specimen code is casent0172015", AdvancedSearchAction.getSearchLine(p));
         // a red flag choice that is not the default is said
         p.setRedFlagOption("only");
-        assertEquals("Specimen code is casent0172015 · Red flag is only", AdvancedSearchAction.getSearchLine(p));
+        assertEquals("Specimen code is casent0172015 · Only red-flagged specimens", AdvancedSearchAction.getSearchLine(p));
         p.setRedFlagOption("include");
-        assertEquals("Specimen code is casent0172015 · Red flag is include", AdvancedSearchAction.getSearchLine(p));
+        // Brian Fisher, 23 Dec 2026: the line says nothing by default; when they are shown it says so
+        assertEquals("Specimen code is casent0172015 · Red-flagged specimens shown", AdvancedSearchAction.getSearchLine(p));
         // real names that begin or end like the empty choice are said as ever
         p.setRedFlagOption(null);
         p.setGenus("Nothomyrmecia");
@@ -476,5 +477,18 @@ public class ResultViewsTest extends TestCase {
         assertEquals(Q, SearchLinks.formQuery("one=0&" + Q));
         // the views themselves keep imagesFrom (Compare images and View images share it)
         assertTrue(SearchLinks.baseQuery(Q + "&imagesFrom=search").contains("imagesFrom=search"));
+    }
+
+    /** "N red-flagged specimens not shown: show them." (Brian Fisher, 23 Dec 2026): the link is the same search and
+     *  view with red-flagged specimens included, from its first page; every other parameter stays. */
+    public void testTheLinkThatShowsRedFlaggedSpecimensIsTheSameSearchAndView() {
+        assertEquals("searchMethod=advancedSearch&genus=Mystrium&output=mapSpecimen&resultRank=specimen&sortBy=code&redFlagOption=include",
+            SearchLinks.withRedFlagged("searchMethod=advancedSearch&genus=Mystrium&redFlagOption=exclude&output=mapSpecimen&resultRank=specimen&page=3&sortBy=code"));
+        assertEquals("genus=Mystrium&redFlagOption=include", SearchLinks.withRedFlagged("genus=Mystrium"));
+        assertEquals("redFlagOption=include", SearchLinks.withRedFlagged(""));
+        assertEquals("redFlagOption=include", SearchLinks.withRedFlagged(null));
+        // a view of ticked names keeps its names and the search it came from
+        assertEquals("name=A%20b&ticked=1&allName=Mystrium&one=0&redFlagOption=include",
+            SearchLinks.withRedFlagged("name=A%20b&ticked=1&allName=Mystrium&one=0&redFlagOption=exclude"));
     }
 }

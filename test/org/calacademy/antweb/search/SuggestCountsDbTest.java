@@ -24,10 +24,12 @@ import static test.org.calacademy.antweb.util.NumbersTestDb.exec;
  * number beside it is the number of specimens the search finds with the value in the box as the click puts it
  * there (a value with a comma in double quotes), the form's family and "contains".
  *
- * What the search returns today, and this test holds: the form sends family = formicidae, so a specimen of another
- * family is not found; it sends no red flag option, so a red-flagged specimen IS found (the classic form sends
- * "exclude"). Before, the number was the specimens of the exact value in every family: 5 beside "B. Fisher" (3 ants,
- * the red-flagged one and the bee), whose search finds 7.
+ * What the search returns, and this test holds: the form sends family = formicidae, so a specimen of another
+ * family is not found; it sends the red flag option "exclude", as the classic form does (Brian Fisher, 23 Dec 2026,
+ * 09:54: "the new search page leaves out red-flagged specimens by default, in every view, count, suggestion number,
+ * map and download"; until then it sent none and a red-flagged specimen was found), so a red-flagged specimen is
+ * not found and not counted. Before, the number was the specimens of the exact value in every family: 5 beside
+ * "B. Fisher" (3 ants, the red-flagged one and the bee), whose search finds 6.
  */
 public class SuggestCountsDbTest extends TestCase {
 
@@ -78,6 +80,7 @@ public class SuggestCountsDbTest extends TestCase {
             search.setFamily(family);
             search.setFamilySearchType("equals");
         } else search.setIsIgnoreInsufficientCriteria(true);
+        search.setRedFlagOption("exclude");   // the form's hidden field (FieldValues.FORM_RED_FLAG; RedFlagDefaultDbTest)
         String box = value.indexOf(',') >= 0 ? '"' + value.replace("\"", "") + '"' : value;   // searchForm.js withChosen
         switch (field) {
             case "collectedBy": search.setCollectedBy(box); search.setCollectedBySearchType(FieldValues.FORM_MATCH); break;
@@ -147,14 +150,14 @@ public class SuggestCountsDbTest extends TestCase {
             }
         }
         assertEquals("the bee", 1, FieldValues.find("collectedBy", "fisher", "Apidae").get(0).count);
-        assertEquals("3 + 2 + 1 ants, the red-flagged ant and the bee", 8, FieldValues.containsCount("collectedBy", "B. Fisher", ""));
+        assertEquals("3 + 2 + 1 ants and the bee; not the red-flagged ant", 7, FieldValues.containsCount("collectedBy", "B. Fisher", ""));
     }
 
-    /** What the search returns today, in numbers: "B. Fisher" finds the 3 + 2 + 1 ants whose collector contains it,
-     *  the red-flagged ant and the two of "Fisher, Griswold et al." not; the specimen of another family is not found. */
+    /** What the search returns, in numbers: "B. Fisher" finds the 3 + 2 + 1 ants whose collector contains it, not
+     *  the red-flagged ant nor the two of "Fisher, Griswold et al."; the specimen of another family is not found. */
     public void testWhatTheSearchReturnsForNonAntsAndRedFlags() throws Exception {
-        assertEquals("3 B. Fisher + 2 et al. + 1 b. fisher + 1 red-flagged; not the specimen of another family", 7, searchCount("collectedBy", "B. Fisher"));
-        assertEquals(7, FieldValues.containsCount("collectedBy", "B. Fisher", FieldValues.FORM_FAMILY));
+        assertEquals("3 B. Fisher + 2 et al. + 1 b. fisher; not the red-flagged ant, not the specimen of another family", 6, searchCount("collectedBy", "B. Fisher"));
+        assertEquals(6, FieldValues.containsCount("collectedBy", "B. Fisher", FieldValues.FORM_FAMILY));
         assertEquals(2, searchCount("collectedBy", "Fisher, Griswold et al."));
         assertEquals(2, FieldValues.containsCount("collectedBy", "Fisher, Griswold et al.", FieldValues.FORM_FAMILY));
         // another family is found when the search asks for it: nothing here changes that

@@ -91,7 +91,10 @@ def test_2_suggestion_numbers_follow_the_forms_own_search():
     form's defaults change, so the two cannot drift (with a database: SuggestCountsDbTest)."""
     form = read("web", "search", "filters-body.jsp")
     java = read("src", "org", "calacademy", "antweb", "search", "FieldValues.java")
-    assert 'name="redFlagOption"' not in form, "the form now sends a red flag option: FieldValues.formSearch must send it too"
+    # the form sends the classic form's red flag option since 23 Dec 2026 (09:54), and formSearch sends it too
+    assert ('name="redFlagOption"' in form) == ("search.setRedFlagOption(FORM_RED_FLAG);" in java), \
+        "the form and FieldValues.formSearch do not send the same red flag option"
+    assert 'name="redFlagOption"' in form, "the search page does not leave out red-flagged specimens"
     match = re.search(r'FORM_MATCH = "([a-z]+)"', java).group(1)
     for box in ("collectedBy", "habitat", "method", "ownedBy"):
         m = re.search(r'<select name="%sSearchType"[^>]*><option value="(\w+)">' % box, form)
