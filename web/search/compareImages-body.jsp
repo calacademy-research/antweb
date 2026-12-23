@@ -293,6 +293,15 @@
     });
     return parts.length ? '&n=' + parts.join(',') : '';
   }
+  // What is shown is what the address keeps (thousandths of the photo, percent of zoom): the box and every image's
+  // own place are rounded as nudgeWrite and z= write them, so a link opens each image exactly where it was.
+  function zoomSnap(z) {
+    ['x', 'y', 'w', 'h'].forEach(function (k) { z[k] = Math.round(z[k] * 1000) / 1000; });
+    Object.keys(move.nudge).forEach(function (code) {
+      var n = move.nudge[code];
+      move.nudge[code] = { dx: Math.round(n.dx * 1000) / 1000, dy: Math.round(n.dy * 1000) / 1000, s: Math.round(n.s * 100) / 100 };
+    });
+  }
   // The part of the photo an image shows: the box z, moved and zoomed by the image's own nudge, held on the photo.
   function zoomPart(z, n) {
     var s = Math.max(n.s, z.w, z.h), vw = z.w / s, vh = z.h / s, ox = (z.w - vw) / 2, oy = (z.h - vh) / 2;
@@ -332,7 +341,8 @@
         var s = within(Math.round(Math.max(n.s, z.w, z.h) * b[3] * 100) / 100, Math.max(z.w, z.h, 0.25), 8);
         var p = zoomPart(z, { dx: n.dx, dy: n.dy, s: s });   // held on the photo at its new size
         move.nudge[o.code] = { dx: p.x - z.x - p.ox, dy: p.y - z.y - p.oy, s: s };
-        lay();
+        zoomSnap(z);
+        o.all();
         o.changed();
       });
       frame.appendChild(btn);
@@ -360,10 +370,10 @@
     });
     frame.addEventListener('pointerup', function () {
       if (start && !start.moved) o.click();
-      else if (start) o.changed();   // the address follows: a reload or a shared link shows the same
+      else if (start) { zoomSnap(o.zoom()); o.all(); o.changed(); }   // the address follows: a reload or a shared link shows the same
       start = null;
     });
-    frame.addEventListener('pointercancel', function () { if (start && start.moved) o.changed(); start = null; });
+    frame.addEventListener('pointercancel', function () { if (start && start.moved) { zoomSnap(o.zoom()); o.all(); o.changed(); } start = null; });
     return lay;
   }
   // The row of the zoom. o: { all(): every image laid out again, write(): the address }. Returns what shows its state.
