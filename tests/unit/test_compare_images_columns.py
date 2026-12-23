@@ -254,6 +254,31 @@ def test_b_show_all_species_keeps_the_ticked_names_ticked():
     assert "var key = tbTicksKey(location.search);" in page
 
 
+
+# --- F: a phone (390 px) ----------------------------------------------------------------------------------------------
+
+def test_f_compare_images_is_not_wider_than_a_phone():
+    """The table is as wide as the window by an offset from the middle of its column (left 50%, width 99vw); on a
+    phone that put it past the right edge (the page scrolled sideways by 5 px, the left column was cut). There it
+    keeps the width of its column and scrolls inside its own box."""
+    page = read("web", "search", "compareImages-body.jsp")
+    phone = page[page.index("@media (max-width: 700px) {\n  #ci_size"):]
+    phone = phone[:phone.index("\n}\n")]
+    rule = re.search(r"#compare_images \{([^}]*)\}", phone).group(1)
+    for needed in ("left:0", "width:auto", "margin-left:0", "max-width:100%"):
+        assert needed in rule, (needed, rule)
+
+
+def test_f_the_map_of_a_search_has_its_legend_on_a_phone():
+    """The legend was left off every map under 400 px wide, a rule made for the small maps beside a page (232 and
+    262 px): the map of a search on a phone (about 370 px) lost it too."""
+    js = read("web", "maps", "sdk", "drawMap.js")
+    fn = js[js.index("function addLegend("):js.index("// --- Specimens ---")]
+    m = re.search(r"box0\.offsetWidth < (\d+)\) return;", fn)
+    assert m and 262 < int(m.group(1)) <= 320, "the legend is left off maps as wide as a phone"
+    assert "narrow" in fn and "max-height:" in fn, "on a narrow map the legend is kept low, so the dots stay in view"
+
+
 if __name__ == "__main__":
     failed = 0
     for name, fn in sorted(globals().items()):
