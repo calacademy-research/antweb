@@ -1052,7 +1052,9 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
      */
     public List<String[]> speciesOfSearch(int limit) throws SearchException, SQLException {
         String where = getPagedWhere();
-        String query = "select sp.subfamily, sp.genus, sp.species" + pagedFrom(where) + where + NAMED_TO_SPECIES
+        // the species of the search by the one rule of taxonomic counts (IdentificationLevel, 23 Dec 2026): "(indet)"
+        // names and names AntCat calls unidentifiable or unrecognized are not species and have no page in the guide
+        String query = "select sp.subfamily, sp.genus, sp.species" + pagedFrom(where) + where + NAMED_TO_SPECIES + IdentificationLevel.speciesSql("sp")
             + " group by sp.subfamily, sp.genus, sp.species order by sp.genus, (sp.species like '(%'), sp.species, sp.subfamily"
             + " limit " + Math.max(0, limit);
         List<String[]> rows = new ArrayList<>();
@@ -1078,7 +1080,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         String where = getPagedWhere();
         // counted as speciesOfSearch lists them (the same groups): a count of distinct values leaves out a species whose
         // specimens have no subfamily, which the list shows
-        String query = "select count(*) from (select sp.subfamily, sp.genus, sp.species" + pagedFrom(where) + where + NAMED_TO_SPECIES
+        String query = "select count(*) from (select sp.subfamily, sp.genus, sp.species" + pagedFrom(where) + where + NAMED_TO_SPECIES + IdentificationLevel.speciesSql("sp")
             + " group by sp.subfamily, sp.genus, sp.species) species_of_search";
         Statement stmt = null;
         ResultSet rset = null;

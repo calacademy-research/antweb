@@ -325,7 +325,9 @@ public final class ResultCounts {
         if (rows <= 0) return searchSpecimens < 0 ? "No specimen of this search has images." : noImages(searchSpecimens);
         List<String> parts = new ArrayList<>();
         if (onePerSpecies) {
-            parts.add(n(species) + " species with images, one specimen each");
+            // counted in all of AntWeb: said here too (production review of 9.5.0, 23 Dec 2026: "140 species with
+            // images" under One per species, "122" under All specimens, which had moved to This search)
+            parts.add(n(species) + " species with images, one specimen each" + (fromAll ? ", from all of AntWeb" : ""));
         } else {
             if (species > 0) parts.add(n(species) + " species with images");
             parts.add(count(specimens, "specimen with images", "specimens with images") + (fromAll ? ", from all of AntWeb" : ""));
@@ -470,14 +472,25 @@ public final class ResultCounts {
      * what View images then counts as specimens with images; below 0: not known, no number.
      */
     public static String viewAllInRows(int specimens) {
-        return "View all images in rows" + (specimens < 0 ? "" : " (" + count(specimens, "specimen", "specimens") + ")");
+        return viewAllInRows(specimens, false);
+    }
+
+    /** fromAll: the number is counted in all of AntWeb (the chooser's From): "(194 specimens, from all of AntWeb)",
+     *  so it is not read as the search's own imaged specimens (the Species list's Imaged column adds up to those). */
+    public static String viewAllInRows(int specimens, boolean fromAll) {
+        return "View all images in rows" + (specimens < 0 ? "" : " (" + count(specimens, "specimen", "specimens") + (fromAll ? ", from all of AntWeb" : "") + ")");
     }
 
     /** Compare images over its limit of species, where the species are chosen first: "4,565 specimens · 27 species with images". */
     public static String compareChooser(int searchSpecimens, int species) {
+        return compareChooser(searchSpecimens, species, false);
+    }
+
+    /** fromAll: the species are those with an image anywhere in AntWeb: "13 species with images, from all of AntWeb". */
+    public static String compareChooser(int searchSpecimens, int species, boolean fromAll) {
         List<String> parts = new ArrayList<>();
         if (searchSpecimens > 0) parts.add(count(searchSpecimens, "specimen", "specimens"));
-        parts.add(n(species) + " species with images");
+        parts.add(n(species) + " species with images" + (fromAll ? ", from all of AntWeb" : ""));
         return join(parts);
     }
 

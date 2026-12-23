@@ -5429,7 +5429,8 @@ def test_compare_images_column_heads_are_the_species_lists_imaged_numbers(deskto
                     const a = h.querySelector('a'), c = h.querySelector('.ci_count'), m = /([\\d,]+) imaged specimens?$/.exec(c ? c.textContent.trim() : '');
                     return [a ? a.textContent.replace(/\\s+/g, ' ').trim() : '', m ? +m[1].replace(/,/g, '') : -1]; })"""))
             assert shown, "Compare images shows no species"
-            wrong = {n: (k, listed.get(n)) for n, k in shown.items() if "(indet)" not in n and listed.get(n) != k}
+            # (a head without a number: "no head, profile or dorsal image", a species shown by another view)
+            wrong = {n: (k, listed.get(n)) for n, k in shown.items() if "(indet)" not in n and k >= 0 and listed.get(n) != k}
             assert not wrong, f"{search}: Compare images (From: This search) and the Species list's Imaged differ: {wrong}"
             assert "from all of AntWeb" not in page.locator("#result_count").inner_text()
         finally:

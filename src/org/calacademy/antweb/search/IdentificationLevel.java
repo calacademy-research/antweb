@@ -97,6 +97,18 @@ public enum IdentificationLevel {
         return Status.MORPHOTAXON.equals(status) ? MORPHOSPECIES : NAMED_SPECIES;
     }
 
+    /**
+     * SQL: the specimen (alias) counts as a species, the same rule for a query (the field guide of a search): its
+     * genus field holds a genus, it has an epithet that is not "(indet)" or "indet", and its name's status is not
+     * indetermined, unidentifiable or unrecognized. Starts with " and ".
+     */
+    public static String speciesSql(String alias) {
+        String g = "trim(coalesce(" + alias + ".genus, ''))", sp = "lower(trim(coalesce(" + alias + ".species, '')))";
+        return " and " + g + " != '' and " + g + " not like '(%' and " + g + " not like '%)%' and lower(" + g + ") not in ('indet', 'undet')"
+            + " and " + sp + " not in ('', '(indet)', 'indet')"
+            + " and coalesce(" + alias + ".status, '') not in ('" + Status.INDETERMINED + "', '" + Status.UNIDENTIFIABLE + "', '" + Status.UNRECOGNIZED + "')";
+    }
+
     /** The level of a row of a search (a specimen, or a name of its lists). */
     public static IdentificationLevel of(ResultItem item) {
         return of(item.getSubfamily(), item.getGenus(), item.getSpecies(), item.getStatus());

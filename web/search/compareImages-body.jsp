@@ -690,6 +690,10 @@
           // a new choice starts at the first page; a pasted list keeps its page (the choice is made within it)
           var q = ofList ? location.search.replace(/([?&])one=[^&]*/g, '$1') : location.search.replace(/([?&])(one|page)=[^&]*/g, '$1');
           q = q.replace(/&&+/g, '&').replace(/\?&/, '?').replace(/[?&]$/, '');
+          // The choice of Show never changes From (production review of 9.5.0, 23 Dec 2026: All specimens, whose
+          // default is This search, silently left All of AntWeb, and the species with images fell from 140 to 122):
+          // the From the page shows goes with the new address
+          if (!ofList && data.imagesFrom && !/[?&]imagesFrom=/.test(q)) q += (q ? '&' : '?') + 'imagesFrom=' + data.imagesFrom;
           q += (q ? '&' : '?') + 'one=' + (mine === 'one' ? '1' : '0');
           location.href = location.pathname + q + location.hash;
         });
@@ -1400,10 +1404,14 @@
       // ("7 worker specimens of 13", 2026-12-21; "7 workers of 13 imaged specimens", "1 worker of 1 imaged specimen",
       // and under caste All "13 imaged specimens", wording review of 22 Dec 2026)
       var all13 = c.specimens.length, n13 = ns.toLocaleString('en-US');
-      var imaged13 = all13.toLocaleString('en-US') + (all13 === 1 ? ' imaged specimen' : ' imaged specimens');
+      // the imaged specimens of the column: every specimen with an image of the ant (c.imaged, the Species list's
+      // Imaged number), also one with only a ventral or field image, which has no tile here (23 Dec 2026: the head
+      // said 1 where the Species list said 2)
+      var imagedN = Math.max(all13, c.imaged || 0);
+      var imaged13 = imagedN.toLocaleString('en-US') + (imagedN === 1 ? ' imaged specimen' : ' imaged specimens');
       // a species with only another view of the ant (ventral, field): that image is shown below, the view named
       var otherView = !all13 && c.other ? c.other : null;
-      head.appendChild(text('span', 'ci_count', otherView ? 'no head, profile or dorsal image' : columnLine(c, other ? 0 : ns, all13, n13, imaged13)));
+      head.appendChild(text('span', 'ci_count', otherView ? 'no head, profile or dorsal image' : columnLine(c, other ? 0 : ns, imagedN, n13, imaged13)));
       col.appendChild(head);
       if (other) {
         col.appendChild(text('div', 'ci_other_caste', 'No ' + (all ? '' : viewName(state.view) + ' ') + 'image of a ' + casteName(state.caste)

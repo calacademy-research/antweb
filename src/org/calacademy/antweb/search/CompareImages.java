@@ -503,14 +503,14 @@ public final class CompareImages {
     }
 
     String countLine() {
-        if (chooser != null) return ResultCounts.compareChooser(searchSpecimens, chooser.size());
+        if (chooser != null) return ResultCounts.compareChooser(searchSpecimens, chooser.size(), "all".equals(imagesFrom));
         if (specimenOrder == null || fromList) return null;
         int first = (page - 1) * MAX_SPECIMENS + 1, last = Math.min(page * MAX_SPECIMENS, total);
         // a result with only unidentified specimens (Brian Fisher, 23 Dec 2026, item 5): "0 species · 37 specimens ·
         // 12 imaged specimens. All 37 are identified only to genus."; the specimens and their images are shown
         if (tally != null && tally.specimens > 0 && tally.unidentifiedSpecimens() == tally.specimens && !shownInstead)
             return ResultCounts.onlyUnidentified(tally.specimens, tally.imaged, tally.unidentifiedRank(), onePerSpecies ? null : ResultCounts.shown(total, first, last));
-        boolean fromAll = "all".equals(imagesFrom) && !onePerSpecies;
+        boolean fromAll = "all".equals(imagesFrom);   // One per species too (23 Dec 2026: its line did not say so)
         String line = ResultCounts.viewImages(onePerSpecies ? total : speciesTotal, total, onePerSpecies, first, last, searchSpecimens, fromAll && !shownInstead);
         if (shownInstead && total > 0) return ResultCounts.viewImagesInstead(searchSpecimens, line);
         return fromCapped && total > 0 ? ResultCounts.fromCapped(line, MAX_WIDEN_NAMES) : line;
@@ -541,6 +541,10 @@ public final class CompareImages {
             boolean any = false;
             for (Specimen s : col.specimens.values())
                 if (("all".equals(view) || s.shots.containsKey(view)) && ("all".equals(caste) || caste.equals(s.caste))) { any = true; break; }
+            // every view: a species with only another view of the ant (ventral, field) is shown by that image, and
+            // has images by the one rule (23 Dec 2026: the line said 6 species where the Species list said 8)
+            if (!any && "all".equals(view))
+                for (String[] of : col.otherOf.values()) if ("all".equals(caste) || caste.equals(of[0])) { any = true; break; }
             if (any) ++n;
         }
         return n;
@@ -1073,6 +1077,12 @@ public final class CompareImages {
             c.put("name", col.name);
             c.put("url", col.url);
             c.put("specimens", list);
+            // the column's imaged specimens by the one rule (an image of the ant, any view): those above and those
+            // with only another view; the number of the column's head, and the Species list's Imaged (23 Dec 2026:
+            // the head counted the specimens with a head, profile or dorsal image)
+            java.util.Set<String> imagedCodes = new java.util.HashSet<>(col.specimens.keySet());
+            imagedCodes.addAll(col.others.keySet());
+            c.put("imaged", imagedCodes.size());
             Map<String, Object> other = otherView(col);
             if (other != null && redFlaggedOthers.contains(String.valueOf(other.get("code")))) other.put("redFlagged", true);
             if (other != null) c.put("other", other);
@@ -1082,7 +1092,7 @@ public final class CompareImages {
         if (chooser != null) {
             data.put("chooser", chooser);
             data.put("chooserMax", MAX_SPECIES);
-            data.put("viewAllLabel", ResultCounts.viewAllInRows(viewAllSpecimens));
+            data.put("viewAllLabel", ResultCounts.viewAllInRows(viewAllSpecimens, "all".equals(imagesFrom)));
             data.put("viewAllTitle", ResultCounts.VIEW_ALL_IN_ROWS_TITLE);
             data.put("viewAllHint", ResultCounts.VIEW_ALL_IN_ROWS_HINT);
         }
