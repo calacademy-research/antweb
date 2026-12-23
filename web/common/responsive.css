@@ -218,8 +218,29 @@
     #home_band p {
         margin-bottom: 0;
     }
+    /* Community: the links wrap whole and no separating dot is shown, so none starts a line (production review of
+       9.5.0, 23 Dec 2026: "· Staff" stood alone on a line at 390 px) */
     #home_band .home_band_links {
+        display: flex;
+        flex-wrap: wrap;
+        column-gap: 20px;
         overflow-wrap: anywhere;
+    }
+    #home_band .home_band_sep {
+        display: none;
+    }
+    /* More: a link inside a sentence stays part of its line (44 px tall to tap by its padding, which does not make
+       the line taller), so the lines are evenly spaced; the two entries stand apart */
+    #home_more a {
+        display: inline;
+        min-height: 0;
+        padding: 12px 0;
+    }
+    #home_more p {
+        margin-bottom: 12px;
+    }
+    #home_more p:last-child {
+        margin-bottom: 0;
     }
 }
 
