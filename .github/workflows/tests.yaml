@@ -519,6 +519,11 @@ jobs:
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.maps.MapPopupDataTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (2 tests)" /tmp/out.txt
+            # MapLegendCountsTest (2026-12-23): the legend of a map of a taxon counts the localities of each name
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/maps/MapLegendCountsTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.maps.MapLegendCountsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (2 tests)" /tmp/out.txt
           '
 
       - name: Java unit tests of the limits on simultaneous maps, comparisons and field guides (ConcurrencyLimiter)

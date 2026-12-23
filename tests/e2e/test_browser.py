@@ -2704,17 +2704,63 @@ def test_taxon_tabs_are_the_same_on_every_tab(desktop, params):
     assert all(row == first for row in rows.values()), rows
 
 
-def test_enlarged_genus_map_legend_does_not_count_localities(desktop):
+def test_enlarged_genus_map_legend_counts_localities_and_stays_narrow(desktop):
     """A reviewer on staging, 23 Dec 2026: the enlarged map of a genus said "Mystrium rogeri (78 localities)", the
-    map of the search of the same genus 149. A taxon's map has one dot per locality whatever the species, so its
-    legend lists the names and says what a dot is."""
+    map of the search of the same genus 149 (the legend counted its dots, one per locality whatever the species).
+    Production review of 9.5.0, the same day: the counts were gone and the sentence about the dots stretched the
+    legend over the dots. The legend lists each name with its localities, counted by the server (as the map of the
+    search of the same name counts them), stays narrow, and the sentence stands under the map."""
     page = _open_settled(desktop, "/bigMap.do?taxonName=amblyoponinaemystrium&project=allantwebants")
     try:
         page.wait_for_selector(".antweb_map_legend", timeout=30000)
         legend = page.inner_text(".antweb_map_legend")
-        assert not re.search(r"\(\d[\d,]* localit(?:y|ies)\)", legend), legend
-        assert "One dot per locality; where several species share a locality the dot shows one of them." in legend, legend
-        assert page.locator(LEGEND_ENTRIES).count() >= 2, legend
+        entries = page.locator(LEGEND_ENTRIES).all_inner_texts()
+        assert len(entries) >= 2, legend
+        assert all(re.search(r"\(\d[\d,]* localit(?:y|ies)\)$", e.strip()) for e in entries), entries
+        sentence = "One dot per locality; where several species share a locality the dot shows one of them."
+        assert "the dot shows one of them" not in legend, legend
+        assert page.locator("#map_dot_note").inner_text().strip() == sentence
+        box = page.locator(".antweb_map_legend").bounding_box()
+        assert box["width"] <= 280, f"the legend is {box['width']} px wide"
+        # under the map, not on it
+        assert _top_y(page, "#map_dot_note") >= _top_y(page, ".leaflet-container") + page.locator(".leaflet-container").bounding_box()["height"] - 1
+        # the number of a name is its localities with coordinates: the map of the search of that name draws as many dots
+        counts = {re.sub(r" \(.*", "", e.strip()): int(re.search(r"\((\d[\d,]*) ", e).group(1).replace(",", "")) for e in entries
+                  if not e.strip().startswith("other ")}
+        name, n = sorted(counts.items(), key=lambda kv: -kv[1])[0]
+        genus, species = name.split()[0], name.split()[1]
+        _goto(page, RED_SEARCH + "&genusSearchType=equals&genus=" + genus + "&speciesSearchType=equals&species=" + quote_plus(species)
+              + "&subspeciesSearchType=equals&subspecies=&output=mapSpecimen")
+        page.wait_for_timeout(SETTLE_MS)
+        m = re.search(r"([\d,]+) (?:on the map|localit(?:y has|ies have) coordinates)", page.locator("#map_summary").inner_text())
+        if m and len(name.split()) == 2:
+            assert abs(int(m.group(1).replace(",", "")) - n) <= max(1, n // 20), f"{name}: the legend says {n} localities, the map of its search {m.group(0)}"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_enlarged_genus_map_legend_on_a_phone_is_never_cut(phone):
+    """Production review of 9.5.0: at phone width the legend was cut off after 7 of 10 names. It is closed behind
+    its heading, and open it lists every name inside the map, scrolling inside when the names are many."""
+    page = _open_settled(phone, "/bigMap.do?taxonName=amblyoponinaemystrium&project=allantwebants")
+    try:
+        page.wait_for_selector(".antweb_map_legend details", timeout=30000)
+        assert page.locator(".antweb_map_legend details").get_attribute("open") is None, "the legend opens by itself on a phone"
+        heading = page.locator(".antweb_map_legend summary").inner_text().strip()
+        assert re.fullmatch(r"Legend \(\d+ species\)", heading), heading
+        page.locator(".antweb_map_legend summary").click()
+        page.wait_for_timeout(300)
+        names = page.locator(".antweb_map_legend details div.antweb_map_legend_list > div").count()
+        assert str(names) in heading or "other" in page.inner_text(".antweb_map_legend"), (heading, names)
+        fit = page.evaluate("""() => { const l = document.querySelector('.antweb_map_legend').getBoundingClientRect(),
+            m = document.querySelector('.leaflet-container').getBoundingClientRect(),
+            list = document.querySelector('.antweb_map_legend_list');
+            return {inside: l.top >= m.top - 1 && l.bottom <= m.bottom + 1 && l.left >= m.left - 1 && l.right <= m.right + 1,
+                    scrolls: getComputedStyle(list).overflowY, cut: list.scrollHeight > list.clientHeight + 1}; }""")
+        assert fit["inside"], "the open legend leaves the map"
+        assert not fit["cut"] or fit["scrolls"] in ("auto", "scroll"), f"names are cut off and the list does not scroll: {fit}"
+        _assert_fits(page, "/bigMap.do", "with the legend open")
         assert _unexpected(page.errors) == [], page.errors
     finally:
         page.close()
