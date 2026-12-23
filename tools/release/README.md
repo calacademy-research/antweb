@@ -19,6 +19,7 @@ production daily update status (checks 6 and 8, one request).
 | 12 | class | the PR text has a line "Class: N, because ..." and N is the class the gate works out from the changed files (`CLASS_RULES` in gate.py), or higher; the checks of the higher of the two apply |
 | 13 | agreed | the PR text has a line "Agreed by Brian: <date>, <his words>" |
 | 14 | yes | class 3 only: a line "Brian's yes: <date>, <his words>" in the PR text or in a comment of a member or collaborator |
+| 15 | defs | a PR that changes `src/**`, `web/**/*.jsp`, `web/**/*.js` or `api/**` has a line "Definitions:" naming "### " headings of `docs/definitions.md` (at the head), or "Definitions: none (no count, label, list or filter changes)"; an unknown name fails with the valid names; while the file does not exist the names are not checked |
 
 The classes (Brian Fisher, 2026-12-23; `docs/runbook.md`, "Release gate and the three classes"): 1 DISPLAY, 2 RESULTS,
 3 DATA; the highest class of any changed file. The gate prints the class and the files that decided it before the

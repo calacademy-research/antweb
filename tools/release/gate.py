@@ -48,6 +48,11 @@ tools/release/README.md):
 14. yes       Class 3 only: a line "Brian's yes: <date>, <his words>" in the PR text, or in a comment of a member or
               collaborator, after he was shown in plain words what changes, how many records, and how to undo it.
 
+15. defs      A PR that changes source, pages (JSP), scripts or the API (DEFINITION_PATHS) has a line "Definitions:"
+              in its text that names the settled definitions it uses (the "### " headings of docs/definitions.md at
+              the head; an unknown name fails), or "Definitions: none (no count, label, list or filter changes)"
+              (Brian Fisher, 2026-12-23 08:46). The Claude review checks the change against the file (check 5).
+
 The three classes (Brian Fisher's merge rule of 2026-12-23; the highest class of any changed file is the PR's):
  Class 1 DISPLAY  layout, CSS, wording, links, how existing records are shown. Check 2 takes, besides a full run, the
                   pull request's own quick run (the tests of the changed areas, tests/e2e/areas.toml) when it ran
@@ -224,6 +229,13 @@ RECORD_ROOTS = ("specimen", "taxon", "homonym", "image", "imaging", "geolocale",
 # A class 1 pull request that changes how the quick run chooses its tests needs the full run (check 2).
 E2E_SELECTION_FILES = ["tests/e2e/areas.toml", "tests/e2e/areas.py", "tests/e2e/select_tests.py", "tests/e2e/conftest.py",
                        ".github/workflows/e2e.yaml"]
+# Check 15 (Brian Fisher, 2026-12-23 08:46: "a pull request that changes a count, label, list or filter names the
+# definitions it uses"). The settled definitions are the "### " headings of DEFINITIONS_FILE; a pull request that
+# changes one of DEFINITION_PATHS (what can show a count, label, list or filter) needs the "Definitions:" line.
+DEFINITIONS_FILE = "docs/definitions.md"
+DEFINITION_PATHS = ["src/*", "web/*.jsp", "web/*.js", "api/*"]
+DEFINITIONS_LINE = re.compile(r"(?im)^\W*definitions\W*:(.*)$")
+DEFINITIONS_NONE = "Definitions: none (no count, label, list or filter changes)"
 CLASS_LINE = re.compile(r"(?im)^\W*class\W*:\W*([0-9]+)(.*)$")
 AGREED_LINE = re.compile(r"(?im)^\W*agreed by brian\W*:(.*)$")
 YES_LINE = re.compile(r"(?im)^\W*brian['\u2019`]s yes\W*:(.*)$")
@@ -827,6 +839,50 @@ def yes_check(cls, words):
     return False, "class 3 (DATA) needs Brian's yes: " + YES_NEEDS
 
 
+def needs_definitions(files):
+    """True when the PR changes source, a page, a script or the API: what can show a count, label, list or filter."""
+    return any(fnmatch.fnmatchcase(f, p) for f in files for p in DEFINITION_PATHS)
+
+
+def definition_names(text):
+    """The names of the settled definitions: the "### " headings of docs/definitions.md."""
+    return [m.strip().rstrip("#").strip() for m in re.findall(r"(?m)^###[ \t]+(\S.*)$", text or "")]
+
+
+def _same_definition(name, heading):
+    """A name of the PR text against a heading: the heading itself, or the heading without its part in brackets
+    ("Images (settled 2026-10-12)") or after a colon; letter case and spaces do not count."""
+    norm = lambda t: " ".join(t.lower().split())
+    forms = {norm(heading), norm(re.sub(r"\s*\([^)]*\)\s*$", "", heading)), norm(heading.split(":", 1)[0])}
+    return norm(name) in forms
+
+
+def definitions_check(files, body, definitions):
+    """(ok, text) for check 15. definitions: the text of docs/definitions.md at the head, or None when the file is not
+    there (yet) or could not be read: the names are then not checked, and the line says so."""
+    if not needs_definitions(files):
+        return True, "no source, page (JSP), script or API file changed: no line needed"
+    lines = [w for w in map(_words, DEFINITIONS_LINE.findall(body or "")) if w]
+    if not lines:
+        return False, (f"no 'Definitions:' line in the PR text: name the definitions of {DEFINITIONS_FILE} the change "
+                       f"uses, or write \"{DEFINITIONS_NONE}\"")
+    line = lines[0].rstrip(".").strip()
+    if re.match(r"(?i)none\b", line):
+        return True, "none (no count, label, list or filter changes, says the PR text; the review checks that)"
+    valid = definition_names(definitions)
+    if not valid:
+        return True, (f"{line[:100]}: not checked, {DEFINITIONS_FILE} " +
+                      ("is not in the repository at the head yet (or could not be read)" if definitions is None
+                       else "has no '### ' headings"))
+    named = [line] if any(_same_definition(line, h) for h in valid) else \
+        [n.strip().strip("`*_\"' ").rstrip(".").strip() for n in re.split(r"[,;]", line) if n.strip().strip("`*_\"' .")]
+    unknown = [n for n in named if not any(_same_definition(n, h) for h in valid)]
+    if unknown:
+        return False, (f"not a definition of {DEFINITIONS_FILE}: {', '.join(unknown)[:120]}. The definitions: "
+                       + ", ".join(valid))
+    return True, f"{', '.join(named)[:120]} ({DEFINITIONS_FILE})"
+
+
 def run_kind(notes):
     """"full" or "quick": what the run's "e2e timing" annotation says (tests/e2e/conftest.py, E2E_RUN); None without."""
     for a in notes:
@@ -1166,6 +1222,11 @@ def main(argv=None):
     check(13, "agreed", bool(agreed), f"Agreed by Brian: {agreed[:120]}" if agreed
           else "no 'Agreed by Brian: <date>, <his words>' line in the PR text")
     check(14, "yes", *yes_check(cls, brians_yes(pr.get("body"), comments)))
+
+    definitions = None
+    if needs_definitions(files):   # None: not in the repository at the head (yet), or GitHub did not answer
+        definitions = safe_gh(lambda: raw_file(DEFINITIONS_FILE, head))[0]
+    check(15, "defs", *definitions_check(files, pr.get("body"), definitions))
 
     ok = all(results)
     print("GATE OPEN" if ok else "GATE CLOSED")

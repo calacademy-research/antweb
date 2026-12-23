@@ -67,6 +67,8 @@ Brian's yes: 2026-12-23, "yes, drop the 41 rows"      (class 3 only; a comment o
 
 A "Class:" number lower than the computed class closes the gate; a higher one is accepted and its checks apply.
 
+Definitions (check 15; Brian Fisher, 2026-12-23): the settled definitions of numbers, images, specimens, species, places, types and names are in `docs/definitions.md`, one "### " heading each. A pull request that changes source, a page (JSP), a script or the API also has a line `Definitions: Imaged specimen, Valid species` naming the ones it uses, or `Definitions: none (no count, label, list or filter changes)`; a name that is not a heading of the file closes the gate, and so does a missing line. The Claude review gets the file with every pull request, checks each changed count, label, list or filter against it, and reports a mismatch (or a wrong "none") as blocking, which closes check 5. Until the file is in the repository the gate asks for the line but does not check the names, and says so.
+
 ## Production smoke run and morning check
 
 Release gate checks 9 and 10 (added 2026-11-07). Both are **read-only**: GET requests only, never a sign-in, no form data. The write tests (the end-to-end suite) never run against production; `tests/unit/test_smoke_read_only.py` fails a pull request that adds a write, a sign-in or the e2e helpers to `tests/smoke/`. Code: `tests/smoke/prod_smoke.py` (standard library only); its own test with a stand-in server: `tests/unit/test_prod_smoke_logic.py`.
