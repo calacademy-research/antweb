@@ -56,6 +56,10 @@ public class SuggestCountsDbTest extends TestCase {
         for (int i = 0; i < 2; i++) specimen("formicidae", null, "Fisher, Griswold et al.", "pitfall", "for\u00EAt humide", "CAS");
         specimen("formicidae", null, "Fr\u00E8re Apollinaire", "pitfall trap", "foret humide", "MNHN");
         specimen("formicidae", null, null, null, null, null);
+        // genus Apis, family Apidae: three specimens (Brian Fisher's test of the Family box, 23 Dec 2026)
+        for (int i = 0; i < 3; i++)
+            exec(connection, "insert into specimen (code, taxon_name, status, country, family, subfamily, genus, species, collectedby)"
+                + " values ('apis" + i + "', 'apinaeapis mellifera', 'valid', 'Madagascar', 'apidae', 'apinae', 'apis', 'mellifera', 'A. Beekeeper')");
         FieldValues.populate(connection);
     }
 
@@ -98,6 +102,38 @@ public class SuggestCountsDbTest extends TestCase {
             }
         }
         assertTrue(checked >= 14);
+    }
+
+    private AdvancedSearch apis(String family) {
+        AdvancedSearch search = new AdvancedSearch();
+        if (family != null) {
+            search.setFamily(family);
+            search.setFamilySearchType("equals");
+        }
+        search.setGenus("Apis");
+        search.setGenusSearchType("equals");
+        search.setConnection(connection);
+        return search;
+    }
+
+    /** Genus Apis: with the form's default (ants) nothing, and the sentence counts the three bees; with Family
+     *  Apidae and with the Family box cleared the three are found. */
+    public void testGenusApisWithTheDefaultWithApidaeAndWithTheFamilyCleared() throws Exception {
+        assertEquals("the default: ants only", 0, apis(FieldValues.FORM_FAMILY).countPaged());
+        assertEquals(3, org.calacademy.antweb.search.OtherFamilies.count(apis(FieldValues.FORM_FAMILY)));
+        assertEquals("No ants found. 3 specimens in other families match:", org.calacademy.antweb.search.OtherFamilies.words(3));
+        assertEquals("Family Apidae", 3, apis("Apidae").countPaged());
+        assertEquals("Family cleared: a genus alone is enough to search", 3, apis("").countPaged());
+        assertEquals(3, apis(null).countPaged());
+        // an ant genus: its search finds ants, and no other family has it
+        AdvancedSearch pheidole = apis(FieldValues.FORM_FAMILY);
+        pheidole.setGenus("Pheidole");
+        assertTrue(pheidole.countPaged() > 0);
+        assertEquals(0, org.calacademy.antweb.search.OtherFamilies.count(pheidole) - pheidole.countPaged());
+        // suggestions: the beekeeper is suggested for Apidae and for every family, not for ants
+        assertTrue(FieldValues.find("collectedBy", "beek").isEmpty());
+        assertEquals(3, FieldValues.find("collectedBy", "beek", "Apidae").get(0).count);
+        assertEquals(3, FieldValues.find("collectedBy", "beek", "").get(0).count);
     }
 
     /** The numbers follow the family in the form's Family box: another family, and the box cleared (every family). */
