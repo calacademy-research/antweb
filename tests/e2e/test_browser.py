@@ -4456,9 +4456,10 @@ def test_country_port_of_entry_says_where_interceptions_are_listed(desktop, form
     try:
         country = page.locator("select[name='country']").first
         assert country.locator("option[value='Port of Entry']").count() == 1, f"{form}: Port of Entry is not in the Country list"
-        country.select_option("Port of Entry")
+        # the classic form keeps the list in a folded section: the choice is made on the element itself
         with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
-            country.evaluate("s => (s.form.requestSubmit ? s.form.requestSubmit() : s.form.submit())")
+            country.evaluate("s => { s.value = 'Port of Entry'; s.dispatchEvent(new Event('change', {bubbles: true}));"
+                             " if (s.form.requestSubmit) s.form.requestSubmit(); else s.form.submit(); }")
         assert "country=Port" in page.url, page.url
         if page.locator("#search_nothing").count() == 0:
             pytest.skip("this server has specimens with the country Port of Entry")
