@@ -56,4 +56,102 @@ public class FeedbackTest extends TestCase {
         assertTrue(text, text.contains("a@b.org"));
         assertNull(Feedback.digest(new java.util.ArrayList<>()));
     }
+
+    // Who sent it (Brian Fisher, 2026-12-22: "why give me 23 instead of looking up the real name"): the list and
+    // the digest name the person (rows of Feedback.recent and lastWeek carry the login's columns of one left join).
+    private static java.util.Map<String, String> row(String email, String loginId, String found, String first, String last,
+                                                      String name, String loginEmail) {
+        java.util.Map<String, String> m = new java.util.HashMap<>();
+        m.put("created", "2026-12-22 10:00:00"); m.put("verdict", "no"); m.put("comment", "x"); m.put("page", "/advancedSearch.do");
+        m.put("email", email); m.put("login_id", loginId); m.put("login_found", found);
+        m.put("login_first_name", first); m.put("login_last_name", last); m.put("login_name", name); m.put("login_email", loginEmail);
+        return m;
+    }
+
+    public void testFromIsThePersonsNameAndTheirLoginsEmail() {
+        java.util.Map<String, String> r = row("", "23", "1", "Jane", "Doe", "jdoe", "jane@example.org");
+        assertEquals("Jane Doe", Feedback.fromName(r));
+        assertEquals("jane@example.org", Feedback.fromEmail(r));
+        assertEquals("Jane Doe <jane@example.org>", Feedback.fromText(r));
+        String html = Feedback.fromHtml(r, "https://www.antweb.org");
+        assertTrue(html, html.contains("<a href=\"https://www.antweb.org/viewLogin.do?id=23\">Jane Doe</a>"));
+        assertTrue(html, html.contains("jane@example.org"));
+        // the email typed with the answer comes first
+        r = row("other@example.org", "23", "1", "Jane", "Doe", "jdoe", "jane@example.org");
+        assertEquals("other@example.org", Feedback.fromEmail(r));
+    }
+
+    public void testFromIsTheUserNameWhenTheLoginHasNoNames() {
+        java.util.Map<String, String> r = row("", "23", "1", "", null, "jdoe", "");
+        assertEquals("jdoe", Feedback.fromName(r));
+        assertEquals("", Feedback.fromEmail(r));
+        assertEquals("jdoe", Feedback.fromText(r));
+        assertEquals("login 23", Feedback.fromName(row("", "23", "1", " ", "", "", "")));
+    }
+
+    public void testFromAVisitorAndFromADeletedLogin() {
+        java.util.Map<String, String> r = row("", "0", "0", null, null, null, null);
+        assertEquals("visitor", Feedback.fromName(r));
+        assertEquals("visitor", Feedback.fromText(r));
+        assertEquals("visitor", Feedback.fromHtml(r, ""));
+        r = row("v@example.org", "0", "0", null, null, null, null);
+        assertEquals("visitor <v@example.org>", Feedback.fromText(r));
+        assertTrue(Feedback.fromHtml(r, "").contains("v@example.org"));
+        assertFalse(Feedback.fromHtml(r, "").contains("<a "));
+        r = row("", "23", "0", null, null, null, null);
+        assertEquals("login 23 (deleted)", Feedback.fromName(r));
+        assertEquals("login 23 (deleted)", Feedback.fromHtml(r, ""));
+        // rows without the login's columns (an old caller): never a bare number without a word
+        assertEquals("login 12 (deleted)", Feedback.fromName(java.util.Map.of("login_id", "12", "email", "")));
+    }
+
+    public void testFromEscapesWhatPeopleTyped() {
+        java.util.Map<String, String> r = row("", "23", "1", "<script>alert(1)</script>", "O\"Neil & co", "x", "a\"b<c@example.org");
+        String html = Feedback.fromHtml(r, "");
+        assertFalse(html, html.contains("<script>"));
+        assertTrue(html, html.contains("&lt;script&gt;"));
+        assertFalse(html, html.contains("a\"b<c"));
+        assertFalse(html, html.contains("& co"));
+        // the id in the link is a number whatever the row holds
+        r = row("", "23\"><b>", "1", "Jane", "Doe", "jdoe", "");
+        assertFalse(Feedback.fromHtml(r, ""), Feedback.fromHtml(r, "").contains("<b>"));
+    }
+
+    public void testTheDigestSaysWhoSentEachAnswer() {
+        java.util.List<java.util.Map<String, String>> rows = new java.util.ArrayList<>();
+        rows.add(row("", "23", "1", "Jane", "Doe", "jdoe", "jane@example.org"));
+        rows.add(row("v@example.org", "0", "0", null, null, null, null));
+        rows.add(row("", "0", "0", null, null, null, null));
+        rows.add(row("", "41", "0", null, null, null, null));
+        String text = Feedback.digest(rows);
+        assertTrue(text, text.contains("from Jane Doe <jane@example.org>"));
+        assertTrue(text, text.contains("from visitor <v@example.org>"));
+        assertTrue(text, text.contains("from visitor\n"));
+        assertTrue(text, text.contains("from login 41 (deleted)"));
+    }
+
+    // The view of a search the person was on (2026-12-22): part of the page text, from the fixed names of the
+    // views only; the query itself (it can hold names a person typed) is still not kept.
+    public void testThePageTextSaysWhichViewOfASearch() {
+        assertEquals("/advancedSearch.do (Compare images)", Feedback.pageText("/advancedSearch.do?name=secret", "compareImages", "specimen"));
+        assertEquals("/advancedSearch.do (View images)", Feedback.pageText("/advancedSearch.do", "viewImages", ""));
+        assertEquals("/advancedSearch.do (Map)", Feedback.pageText("/advancedSearch.do", "mapSpecimen", null));
+        assertEquals("/advancedSearch.do (Field guide)", Feedback.pageText("/advancedSearch.do", "fieldGuide", null));
+        assertEquals("/advancedSearch.do (Species list)", Feedback.pageText("/advancedSearch.do", "list", "species"));
+        assertEquals("/advancedSearch.do (Specimens)", Feedback.pageText("/advancedSearch.do", "list", "specimen"));
+        assertEquals("/advancedSearch.do (Specimens)", Feedback.pageText("/advancedSearch.do", "", "specimen"));
+        // nothing known about the view, an unknown value or another page: the path alone
+        assertEquals("/advancedSearch.do", Feedback.pageText("/advancedSearch.do", null, null));
+        assertEquals("/advancedSearch.do", Feedback.pageText("/advancedSearch.do", "<script>", "species"));
+        assertEquals("/advancedSearch.do", Feedback.pageText("/advancedSearch.do", "list", "Mystrium rogeri"));
+        assertEquals("/description.do", Feedback.pageText("/description.do", "viewImages", null));
+        assertEquals("", Feedback.pageText("javascript:alert(1)", "viewImages", null));
+        assertEquals("/advancedSearch.do (View images)",
+            new Feedback.Entry("yes", "", "", "/advancedSearch.do?x=1", "viewImages", "specimen").page);
+        assertEquals("/advancedSearch.do", new Feedback.Entry("yes", "", "", "/advancedSearch.do?output=viewImages").page);
+        // a very long path keeps within the column
+        char[] longPath = new char[Feedback.PAGE_MAX + 50];
+        java.util.Arrays.fill(longPath, 'a');
+        assertTrue(Feedback.pageText("/" + new String(longPath), "viewImages", null).length() <= Feedback.PAGE_MAX);
+    }
 }

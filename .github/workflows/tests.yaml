@@ -76,6 +76,8 @@ jobs:
         run: python3 tests/unit/test_tile_counts.py
       - name: The Feedback form shows its fields (tests/unit/test_feedback_form.py)
         run: python3 tests/unit/test_feedback_form.py
+      - name: The Feedback list names who sent each answer, in the site's layout (tests/unit/test_feedback_list.py)
+        run: python3 tests/unit/test_feedback_list.py
       - name: A species' summary says "found once in", no empty Type specimens line (tests/unit/test_specimen_summary_words.py)
         run: python3 tests/unit/test_specimen_summary_words.py
       - name: Logo, italics in name lists, Compare images line (tests/unit/test_waiting_items_2026_12_11.py)
@@ -698,7 +700,7 @@ jobs:
             grep -q "^OK (4 tests)" /tmp/out.txt
           '
 
-      - name: Feedback on the tools, answers checked, rate-limited, page path only (FeedbackTest)
+      - name: Feedback on the tools, answers checked, rate-limited, page path and view, who sent it (FeedbackTest)
         # 2026-12-18 (Brian Fisher): which tools people use, without the crawlers the request logs cannot tell apart.
         run: |
           docker run --rm --entrypoint sh -v "$PWD/test:/t:ro" antweb/antweb:dev -c '
@@ -710,7 +712,7 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/util/FeedbackTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.FeedbackTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (5 tests)" /tmp/out.txt
+            grep -q "^OK (11 tests)" /tmp/out.txt
           '
 
       - name: Java unit tests of small admin and data fixes (count check rotation, LatLon range, https in page text, corrected species list)
