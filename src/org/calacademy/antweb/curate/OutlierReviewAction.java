@@ -40,7 +40,9 @@ import org.calacademy.antweb.util.*;
  * Who: curators see and answer for the records of their own upload group (a groupId parameter is ignored for them);
  * administrators see every group, with a group filter and the open places by group. The data and the shown limit
  * (far records under the limit are held back: Brian, 2026-12-17, "start with the extreme"): home/OutlierReviewDb.
- * The list shows the first MAX_ROWS places; format=tsv downloads every one.
+ * The list shows the first MAX_ROWS places; format=tsv downloads every one. Administrators also have
+ * format=specimens: the specimen records of the filter's places, one line for each specimen (specimensTsv), to send
+ * to a working group (Brian Fisher, 2026-12-23); no limit on the lines; a curator who asks for it gets the page.
  *
  * The limit is a setting (home/OutlierSettingDb, table outlier_setting; 1,000 km while nothing is stored). The page
  * says it to everyone; administrators change it with the form under that sentence (POST shownKm with the form token,
@@ -155,6 +157,16 @@ public final class OutlierReviewAction extends AntwebAction {
                     + ") for " + oneLine(taxonName) + " at " + oneLine(place) + ": " + sentence, true);
                 request.getSession().setAttribute(FLASH, sentence);
                 return new ActionForward(PATH + query(filter, isAdmin, null), true);
+            }
+
+            if (specimensAsked(isAdmin, request.getParameter("format"))) {
+                // administrators: every specimen of the filter's places, no limit on the lines
+                response.setContentType("text/tab-separated-values;charset=UTF-8");
+                response.setHeader("Content-disposition", "attachment; filename=antweb-outlier-specimens"
+                    + (filter.bioregion != null && filter.bioregion.matches("[A-Za-z]{1,40}") ? "-" + filter.bioregion : "")
+                    + (filter.groupId > 0 ? "-group" + filter.groupId : "") + ".tsv");
+                response.getWriter().write(specimensTsv(db.specimens(filter), NameUpdatesAction::groupName, AntwebProps.getDomainApp()));
+                return null;
             }
 
             if (tsv) {
@@ -540,6 +552,11 @@ public final class OutlierReviewAction extends AntwebAction {
         String domainApp = AntwebProps.getDomainApp();
         StringBuilder b = new StringBuilder("<p><a href=\"").append(Html.escAttr(domainApp + PATH + query(f, showGroup, "format=tsv")))
             .append("\" id=\"possible-outliers-download\">Download</a> (every place of this list, tab-separated)");
+        if (showGroup) {
+            b.append("; <a href=\"").append(Html.escAttr(domainApp + PATH + query(f, true, "format=specimens")))
+             .append("\" id=\"possible-outliers-download-specimens\">Download the specimen records</a> (one line for each specimen of this list, "
+                 + "with locality, collector, owner and the nearest other record; administrators only)");
+        }
         if (total > MAX_ROWS) {
             b.append(". The first ").append(Formatter.commaFormat(MAX_ROWS)).append(" of ").append(Formatter.commaFormat(total))
              .append(" places are shown below; answer them or narrow the filters to see the others.");
@@ -643,16 +660,53 @@ public final class OutlierReviewAction extends AntwebAction {
 
     // ------------------------------------------------------------------------------------------- the download
 
-    /** The administrators' download of specimen records (format=specimens). */
-    public static final String SPECIMENS_HEADER = "";
+    /**
+     * The administrators' download of specimen records (format=specimens; Brian Fisher, 2026-12-23: "a way to send the
+     * group the specimen records", the Nearctic ants working group first): the first line names the columns in plain
+     * words, no comment lines.
+     */
+    public static final String SPECIMENS_HEADER = "Specimen code\tSpecies\tCountry\tAdm1 (state or province)\tLocality\tLatitude\tLongitude"
+        + "\tBioregion\tCollected by\tDate collected\tUpload group\tOwned by\tMuseum\tWhy listed"
+        + "\tDistance to the nearest other record of the species (km)\tNearest other record (specimen code)\tNearest other record: country"
+        + "\tNearest other record: adm1\tNearest other record: locality\tNearest other record: latitude\tNearest other record: longitude"
+        + "\tCurator's answer\tSpecimen page\n";
 
-    public static String specimensTsv(List<OutlierReviewDb.Record> records, IntFunction<String> groupName, String domainApp) {
-        return "";
+    private static String number(Double d) {
+        return d == null ? "" : String.valueOf(d);
     }
 
-    /** Is the download of specimen records asked for, by an administrator? */
+    /**
+     * One line for each listed specimen: its own record (country, adm1, locality, coordinates, collector, date, upload
+     * group, owner, museum), why it is listed, the distance to the nearest other record of the species and that
+     * record's code and place, the curator's answer when there is one, and the address of the specimen page.
+     * @param groupName the name of an upload group
+     * @param domainApp the site's address, for the specimen page
+     */
+    public static String specimensTsv(List<OutlierReviewDb.Record> records, IntFunction<String> groupName, String domainApp) {
+        StringBuilder b = new StringBuilder(SPECIMENS_HEADER);
+        for (OutlierReviewDb.Record r : records) {
+            OutlierReviewDb.Detail s = r.specimen == null ? new OutlierReviewDb.Detail() : r.specimen;
+            OutlierReviewDb.Detail n = r.nearest == null ? new OutlierReviewDb.Detail() : r.nearest;
+            b.append(RedFlagsAction.cell(r.code)).append('\t').append(RedFlagsAction.cell(OutlierCountsAction.speciesName(r.taxonName))).append('\t')
+             .append(RedFlagsAction.cell(s.country)).append('\t').append(RedFlagsAction.cell(s.adm1)).append('\t')
+             .append(RedFlagsAction.cell(s.locality)).append('\t').append(number(s.lat)).append('\t').append(number(s.lon)).append('\t')
+             .append(RedFlagsAction.cell(s.bioregion)).append('\t').append(RedFlagsAction.cell(s.collectedBy)).append('\t')
+             .append(RedFlagsAction.cell(s.dateCollected)).append('\t')
+             .append(s.groupId > 0 ? RedFlagsAction.cell(groupName.apply(s.groupId)) : "").append('\t')
+             .append(RedFlagsAction.cell(s.ownedBy)).append('\t').append(RedFlagsAction.cell(s.museum)).append('\t')
+             .append(RedFlagsAction.cell(OutlierCountsAction.reason(r.reason))).append('\t').append(r.km == null ? "" : r.km).append('\t')
+             .append(RedFlagsAction.cell(r.nearestCode)).append('\t').append(RedFlagsAction.cell(n.country)).append('\t')
+             .append(RedFlagsAction.cell(n.adm1)).append('\t').append(RedFlagsAction.cell(n.locality)).append('\t')
+             .append(number(n.lat)).append('\t').append(number(n.lon)).append('\t')
+             .append(RedFlagsAction.cell(answerWords(r.answer))).append('\t')
+             .append(r.code == null ? "" : RedFlagsAction.cell(domainApp + "/specimen.do?code=" + Html.url(r.code))).append('\n');
+        }
+        return b.toString();
+    }
+
+    /** Is the download of specimen records asked for, by an administrator? A curator who asks gets the page. */
     public static boolean specimensAsked(boolean isAdmin, String format) {
-        return false;
+        return isAdmin && "specimens".equals(format);
     }
 
     public static final String TSV_HEADER = "taxon_name\tspecies\tcountry\tbioregion\tlatitude\tlongitude\tspecimens\tcodes\treason\tkm"

@@ -416,9 +416,77 @@ public class OutlierReviewDb {
         public Detail nearest;
     }
 
-    /** The specimens of the filter's places, one for each specimen, in the order of the list. */
+    /**
+     * The specimens of the filter's places (every place, no limit), one for each specimen, in the order of the list:
+     * the farthest place first. The specimens' own records and those of the nearest records are read by code, 500 at
+     * a time (no join between tables whose text columns may differ in collation). Reads only.
+     */
     public List<Record> specimens(Filter f) throws SQLException {
-        return new ArrayList<>();
+        List<Record> records = new ArrayList<>();
+        List<Row> rows = rows(f, 0);
+        java.util.Set<String> codes = new java.util.LinkedHashSet<>();
+        for (Row row : rows) {
+            for (String code : row.codes) if (code != null) codes.add(code.toLowerCase(java.util.Locale.ROOT));
+            if (row.nearestCode != null && !row.nearestCode.isEmpty()) codes.add(row.nearestCode.toLowerCase(java.util.Locale.ROOT));
+        }
+        Map<String, Detail> details = details(new ArrayList<>(codes));
+        for (Row row : rows) {
+            for (String code : row.codes) {
+                Record r = new Record();
+                r.code = code;
+                r.taxonName = row.taxonName;
+                r.reason = row.reason;
+                r.km = row.km;
+                r.nearestCode = row.nearestCode;
+                r.answer = row.answer;
+                r.specimen = code == null ? null : details.get(code.toLowerCase(java.util.Locale.ROOT));
+                if (r.specimen == null) {     // deleted since the count: what the outlier row knows
+                    r.specimen = new Detail();
+                    r.specimen.country = row.country;
+                    r.specimen.lat = row.lat;
+                    r.specimen.lon = row.lon;
+                    r.specimen.groupId = row.groups.size() == 1 ? row.groups.first() : 0;
+                }
+                r.specimen.bioregion = row.bioregion;
+                r.nearest = row.nearestCode == null ? null : details.get(row.nearestCode.toLowerCase(java.util.Locale.ROOT));
+                records.add(r);
+            }
+        }
+        return records;
+    }
+
+    /** The records of the specimens of these codes (lower case), by code in lower case. */
+    private Map<String, Detail> details(List<String> codes) throws SQLException {
+        Map<String, Detail> details = new java.util.HashMap<>();
+        for (int from = 0; from < codes.size(); from += 500) {
+            List<String> part = codes.subList(from, Math.min(from + 500, codes.size()));
+            StringBuilder marks = new StringBuilder();
+            for (int i = 0; i < part.size(); i++) marks.append(i == 0 ? "?" : ", ?");
+            try (PreparedStatement stmt = connection.prepareStatement("select code, country, adm1, localityname, decimal_latitude,"
+                    + " decimal_longitude, collectedby, datecollectedstart, access_group, ownedby, museum from specimen where code in (" + marks + ")")) {
+                int i = 1;
+                for (String code : part) stmt.setString(i++, code);
+                try (ResultSet r = stmt.executeQuery()) {
+                    while (r.next()) {
+                        Detail d = new Detail();
+                        d.country = r.getString(2);
+                        d.adm1 = r.getString(3);
+                        d.locality = r.getString(4);
+                        d.lat = number(r, 5);
+                        d.lon = number(r, 6);
+                        if (d.lat == null || d.lon == null || (d.lat == 0 && d.lon == 0)) { d.lat = null; d.lon = null; }
+                        d.collectedBy = r.getString(7);
+                        String date = r.getString(8);
+                        d.dateCollected = date != null && date.matches("\\d{4}-\\d\\d-\\d\\d.+") ? date.substring(0, 10) : date;
+                        d.groupId = r.getInt(9);
+                        d.ownedBy = r.getString(10);
+                        d.museum = r.getString(11);
+                        details.put(r.getString(1).toLowerCase(java.util.Locale.ROOT), d);
+                    }
+                }
+            }
+        }
+        return details;
     }
 
     // ------------------------------------------------------------------------------------------- the answered places
