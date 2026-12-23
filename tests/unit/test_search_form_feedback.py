@@ -58,8 +58,9 @@ def test_02_the_classic_form_has_it_once_and_outside_the_search_form():
 def test_03_the_matches_of_the_search_box_have_it_once():
     page = code(*SMART)
     assert page.count(PILL) == 1
-    row = page[page.index('<div id="smart_heading_row"'):page.index('<p class="aw-smart-typed">')]
-    assert "<h1>Search</h1>" in row and PILL in row
+    # floated to the right of the heading, just before the list (tests read the list up to its first closing div)
+    row = page[page.index('<div id="smart_feedback" style="float:right;'):page.index('<p class="aw-smart-typed">')]
+    assert PILL in row and row.index(PILL) < row.index('<div class="wide_left aw-smart-results">') < row.index("<h1>Search</h1>")
 
 
 def test_04_no_page_gets_the_button_twice():

@@ -107,6 +107,9 @@ function setSectionOpens() {
 	<%@ include file="/search/searchBox3.jsp" %>
 </div>
 
+<%-- The Feedback button at the right end of the heading row "Advanced Search" (a curator, 22 Dec 2026: the form had
+     none). Before the search form, not in it: the button's dialog has a form of its own. --%>
+<div id="adv_feedback" style="float:right; margin:6px 0 0 16px;"><%@ include file="/common/feedbackButton.jsp" %></div>
 	<html:form method="GET" action="advancedSearch">
 	<input type="hidden" name="searchMethod" value="advancedSearch">
 	<input type="hidden" name="advanced" value="true">
@@ -498,6 +501,18 @@ textarea.adv_list { display:block; width:100%; max-width:420px; box-sizing:borde
 			</div>
 			<div class=adv_right_col>
 			<html:text styleClass="input_150" property="collectedBy"/>
+			</div>
+
+			<br clear=all>
+
+			<%-- A curator looked here for the collection code (22 Dec 2026); its box is with the list boxes at the top. One
+			     field only, so this row leads to it. --%>
+			<div class=adv_left_col>
+			Collection code:
+			</div>
+			<div class=adv_mid_col>&nbsp;</div>
+			<div class=adv_right_col>
+			<a id="adv_coll_code_link" href="#adv_list_collectionCode" onclick="var b = document.getElementById('adv_list_collectionCode'); if (b) { b.scrollIntoView({block: 'center'}); b.focus(); return false; }">In the box Collection code</a>, under Names and codes at the top of this form (one code or a list).
 			</div>
 
 			<br clear=all>

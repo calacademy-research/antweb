@@ -20,6 +20,9 @@
         for (SmartSuggest.Item i : found.places) placeLabels.add(i.label);
     }
 %>
+<%-- The Feedback button of the search and tool pages, at the right end of the heading row (22 Dec 2026). Before the
+     list, not in it: tests read the list up to its first closing div. --%>
+<div id="smart_feedback" style="float:right; margin:4px 0 0 16px;"><%@ include file="/common/feedbackButton.jsp" %></div>
 <div class="wide_left aw-smart-results">
 <h1>Search</h1>
 <p class="aw-smart-typed">Matches for <b>&ldquo;<%= Html.esc(typed) %>&rdquo;</b>. Choose one, or type more in the search box.</p>
