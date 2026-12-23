@@ -662,6 +662,7 @@ public final class CompareImages {
         // what the column's name is identified to, by the one rule (IdentificationLevel), from the genus, epithet,
         // status and family of its first specimen read: a species, or not (toSpecies)
         IdentificationLevel level;
+        String status, family;   // of that specimen: the status of its name, its family
         final Map<String, Specimen> specimens = new LinkedHashMap<>();
         // Compare images: the other views of the ant (ventral, field, ...) of the species' specimens, by code then
         // shot type; shown only when the column has no head, profile or dorsal image at all (otherView)
@@ -806,10 +807,16 @@ public final class CompareImages {
         String key = g + " " + s + (ss.isEmpty() ? "" : " " + ss);
         Column col = columns.get(key);
         boolean known = status != null || family != null;
-        if (col != null && col.level == null && known) col.level = IdentificationLevel.of(family, null, genus, species, status);
+        if (col != null && col.level == null && known) {
+            col.level = IdentificationLevel.of(family, null, genus, species, status);
+            col.status = status;
+            col.family = family;
+        }
         if (col == null) {
             col = new Column();
             col.level = known ? IdentificationLevel.of(family, null, genus, species, status) : null;
+            col.status = status;
+            col.family = family;
             col.name = (g.isEmpty() ? "" : g.substring(0, 1).toUpperCase(Locale.ROOT) + g.substring(1)) + " " + s + (ss.isEmpty() ? "" : " " + ss);
             col.url = "description.do?genus=" + enc(g) + "&species=" + enc(s) + (ss.isEmpty() ? "&rank=species" : "&subspecies=" + enc(ss) + "&rank=subspecies");
             columns.put(key, col);
@@ -977,17 +984,45 @@ public final class CompareImages {
 
     // Every pasted code once, in the pasted order, with what became of it (review of 18 Dec: a visitor checking which
     // specimens still need imaging wants exactly the ones without images); and the counts of the input report.
+    // "species": species only, by the one rule of taxonomic counts (Brian Fisher, 23 Dec 2026, the audit rows, item 2:
+    // "Pasted code list: "(5 species)" counts species only. The "(indet)" specimens stay in the list and get their
+    // own part of the line."); "others": those parts, in the words of the Species list's count line (ResultCounts):
+    // "1 specimen identified only to genus", "1 unrecognized name (2 specimens)", "1 specimen in another family (not
+    // an ant)". It counted every name of the rows, "Lioponera (indet)" too.
     private void addReport(Map<String, Object> data, List<Map<String, Object>> rows) {
         java.util.Set<String> imaged = new java.util.HashSet<>();
         java.util.Set<String> species = new java.util.HashSet<>();
         java.util.Set<String> labelOnly = new java.util.HashSet<>();
+        Map<String, Column> columnOf = new java.util.HashMap<>();
+        for (Column col : columns.values()) for (String code : col.specimens.keySet()) columnOf.put(low(code), col);
+        int unidentified = 0, notRecognized = 0, otherFamily = 0;
+        java.util.Set<String> ranks = new java.util.HashSet<>(), namesNotRecognized = new java.util.HashSet<>(), families = new java.util.HashSet<>();
+        boolean unidentifiable = false, unrecognized = false;
         for (Map<String, Object> r : rows) {
             Map<?, ?> shots = (Map<?, ?>) r.get("shots");
             boolean views = false;   // any view of the ant itself; a label alone is "labelOnly"
             for (Object k : shots.keySet()) if (!"l".equals(k)) views = true;
             (views ? imaged : labelOnly).add(low((String) r.get("code")));
-            if (views) species.add((String) r.get("name"));
+            if (!views) continue;
+            Column col = columnOf.get(low((String) r.get("code")));
+            if (col == null || toSpecies(col)) { species.add((String) r.get("name")); continue; }
+            IdentificationLevel level = col.level != null ? col.level : IdentificationLevel.GENUS;   // by its name alone: "(indet)"
+            if (level == IdentificationLevel.OTHER_FAMILY) {
+                ++otherFamily;
+                families.add(low(col.family));
+            } else if (level == IdentificationLevel.NOT_RECOGNIZED) {
+                ++notRecognized;
+                namesNotRecognized.add(col.name);
+                if (org.calacademy.antweb.Status.UNIDENTIFIABLE.equals(col.status)) unidentifiable = true; else unrecognized = true;
+            } else {
+                ++unidentified;
+                ranks.add(String.valueOf(level.onlyTo()));
+            }
         }
+        List<String> others = new ArrayList<>();
+        if (unidentified > 0) others.add(ResultCounts.unidentified(unidentified, 0, ranks.size() == 1 ? ranks.iterator().next() : "mixed"));
+        if (notRecognized > 0) others.add(ResultCounts.notRecognized(namesNotRecognized.size(), notRecognized, 0, unidentifiable, unrecognized));
+        if (otherFamily > 0) others.add(ResultCounts.otherFamilies(otherFamily, 0, families.size()));
         List<Map<String, Object>> entries = new ArrayList<>();
         java.util.Set<String> seen = new java.util.HashSet<>();
         int pasted = 0, repeated = 0, unmatched = 0, noImages = 0, labels = 0;
@@ -1023,6 +1058,7 @@ public final class CompareImages {
         report.put("labelOnly", labels);
         report.put("imaged", imaged.size());
         report.put("species", species.size());
+        report.put("others", others);
         data.put("report", report);
         data.put("entries", entries);
     }
@@ -1051,6 +1087,7 @@ public final class CompareImages {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("code", s.code);
             m.put("name", col.name);
+            if (!toSpecies(col)) m.put("notSpecies", true);   // "(indet)", a name not recognized, another family
             m.put("url", col.url);
             m.put("caste", s.caste);
             m.put("type", s.type);

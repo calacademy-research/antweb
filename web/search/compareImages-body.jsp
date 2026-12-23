@@ -704,8 +704,10 @@
         });
       });
     }
+    // species only (23 Dec 2026, the audit rows): a row that is not of a species ("(indet)", a name AntCat does not
+    // recognize, another family: notSpecies, CompareImages.specimenRows) stays in the list and is no species
     var species = {};
-    rows.forEach(function (r) { species[r.name] = 1; });
+    rows.forEach(function (r) { if (!r.notSpecies) species[r.name] = 1; });
     var line = document.querySelector('#compare_images_page .ci_search');
     if (line) {
       line.title = line.textContent;
@@ -729,7 +731,10 @@
         var head = [f(report.pasted) + (report.pasted === 1 ? ' code pasted' : ' codes pasted')].concat(bits.slice(1, report.repeated ? 2 : 1));
         // One per species (23 Dec 2026): "6 codes pasted. 5 species with images, one specimen each. In the order of
         // your list." (data.oneLine: ResultCounts.listOne)
-        var pageBits = (listOne ? [data.oneLine] : [f(report.imaged) + (report.imaged === 1 ? ' specimen' : ' specimens') + ' with images', f(report.species) + ' species'])
+        // "· 5 species · 1 specimen identified only to genus" (23 Dec 2026, the audit rows): species only, counted by
+        // the server; the specimens that are not of a species have their own parts (report.others, ResultCounts)
+        var pageBits = (listOne ? [data.oneLine] : [f(report.imaged) + (report.imaged === 1 ? ' specimen' : ' specimens') + ' with images', f(report.species) + ' species']
+          .concat(report.others || []))
           .concat(bits.slice(report.repeated ? 2 : 1));
         // A list narrowed by ticks (ticked=1) shows some of the pasted codes: its line starts with what is shown,
         // "4 specimens with images \u00b7 2 species, of the 14 codes pasted." (23 Dec 2026: it started "14 codes pasted.")
@@ -739,7 +744,9 @@
         var ps = data.pageSize || 300;
         if (data.pages > 1) line.textContent += ' Codes ' + f((data.page - 1) * ps + 1) + ' to ' + f(Math.min(data.page * ps, data.total)) + ' of ' + f(data.total) + '.';
       } else {
-        line.textContent = f(rows.length) + ' specimens with images (' + f(nsp) + ' species), in the order of the list.';
+        var notSp = rows.filter(function (r) { return r.notSpecies; }).length;
+        line.textContent = f(rows.length) + ' specimens with images \u00b7 ' + f(nsp) + ' species'
+          + (notSp ? ' \u00b7 ' + f(notSp) + (notSp === 1 ? ' specimen' : ' specimens') + ' not identified to species' : '') + ', in the order of the list.';
       }
       // Michele Esposito 18 Dec: after an imaging upload, look only at what is still missing. A quiet link, not a
       // big button (Brian Fisher 19 Dec: few use it), at the end of the help line.
