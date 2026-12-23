@@ -4498,6 +4498,27 @@ def test_compare_images_shows_another_view_for_a_species_without_head_profile_or
         page.mouse.move(box["x"] + 80, box["y"] + 80, steps=4)
         page.mouse.up()
         assert page.locator("#compare_images .ci_zoom").count() == 0, "a box drawn on the other view zoomed the columns"
+        # zoomed by a box on a head image, with Move: One image: the other view has no - / + and does not move
+        head = page.locator("#compare_images .ci_tile img[data-view='h']").first
+        if head.count():
+            hb = head.bounding_box()
+            page.mouse.move(hb["x"] + 10, hb["y"] + 10)
+            page.mouse.down()
+            page.mouse.move(hb["x"] + hb["width"] * 0.6, hb["y"] + hb["height"] * 0.6, steps=4)
+            page.mouse.up()
+            page.wait_for_selector("#compare_images .ci_zoom")
+            page.click("#ci_move_one")
+            assert page.locator("#compare_images .ci_zoom .ci_zbtn:visible").count() >= 2
+            other = page.locator("#compare_images .ci_other_view")
+            assert other.count() >= 1, "the other view went when the columns zoomed"
+            assert other.locator(".ci_zbtn").count() == 0 and other.locator(".ci_zoom").count() == 0, "the other view got - / +"
+            oimg = other.first.locator("img")
+            before = oimg.bounding_box()
+            page.mouse.move(before["x"] + 30, before["y"] + 30)
+            page.mouse.down()
+            page.mouse.move(before["x"] + 70, before["y"] + 60, steps=4)
+            page.mouse.up()
+            assert oimg.bounding_box() == before and "n=" not in page.evaluate("location.hash"), "the other view moved"
         assert _unexpected(page.errors) == [], page.errors
     finally:
         page.close()
