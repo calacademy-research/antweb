@@ -264,3 +264,70 @@ def test_an_administrators_file_is_not_capped():
     assert len(lines) >= total, f"{len(lines)} lines for {total} specimens of {genus}: an administrator's file was cut"
     page = s.get(BASE_URL + search + "&resultRank=specimen", timeout=SLOW).text
     assert 'id="tb_download_cap"' not in page
+
+
+# --- a generated file is fetched only by the login that made it, or by an administrator (Brian Fisher, 23 Dec 2026) --
+
+@needs("uploader")
+@needs("noupload")
+def test_a_generated_file_is_fetched_only_by_its_maker_or_an_administrator():
+    """The Download of a taxon page writes a file and links it (web/data/specimenData/). Its address is refused to
+    everyone but the login that made it and administrators (util.DownloadFileFilter): a visitor gets the log-in page
+    of a download, another user a plain refusal."""
+    _deployed()
+    maker, _token, _id = login("uploader")
+    r = maker.get(BASE_URL + TAXON_FILE, timeout=max(TIMEOUT, 300))
+    link = re.search(r'href="([^"]+\.txt)"', r.text)
+    assert link, r.text[:500]
+    address = html.unescape(link.group(1))
+    assert "/web/data/specimenData/" in address and re.search(r"-[0-9a-f]{32}\.txt$", address), address
+    # the maker: the file, as the link of the page always gave it, and not to be kept by a cache on the way
+    mine = maker.get(address, timeout=SLOW)
+    assert mine.status_code == 200 and mine.text.startswith("SpecimenCode\t"), (mine.status_code, mine.text[:80])
+    assert "no-store" in mine.headers.get("Cache-Control", ""), mine.headers
+    # a visitor: the redirect to the log-in page with the sentence, no data
+    visitor = new_session()
+    first = visitor.get(address, timeout=SLOW, allow_redirects=False)
+    assert first.status_code in (301, 302, 303), f"a visitor fetching a generated file: HTTP {first.status_code}"
+    location = first.headers.get("Location", "")
+    assert urlsplit(location).path.endswith("/login.do") and parse_qs(urlsplit(location).query).get("why") == ["download"], location
+    assert "SpecimenCode" not in first.text
+    page = visitor.get(address, timeout=SLOW, allow_redirects=True)
+    assert classify(page).category == "login" and SENTENCE in html.unescape(page.text) and "SpecimenCode\t" not in page.text
+    # the same for other spellings of the address
+    path = urlsplit(address).path
+    for spelled in (path.replace("/web/data/", "/web//data/"), path.replace("/specimenData/", "/specimenData/./"),
+                    path.replace("/specimenData/", "/search/../specimenData/"), path + "?x=1"):
+        other = new_session().get(BASE_URL + spelled, timeout=SLOW, allow_redirects=False)
+        assert other.status_code != 200 and "SpecimenCode" not in other.text, f"{spelled}: HTTP {other.status_code}"
+    # another logged-in user: refused in plain words
+    someone, _token, _id = login("noupload")
+    theirs = someone.get(address, timeout=SLOW, allow_redirects=False)
+    assert theirs.status_code == 403, f"another user fetching the file: HTTP {theirs.status_code}"
+    assert "SpecimenCode" not in theirs.text and "made by another login" in theirs.text, theirs.text[:200]
+    # a name that is not a generated file of anyone: refused too, not "not found" by another road
+    assert someone.get(BASE_URL + "/web/data/specimenData/20261222-visitor-countryName_Comoros-formicinaecamponotus.txt",
+                       timeout=SLOW, allow_redirects=False).status_code == 403
+
+
+@needs("uploader")
+@needs("admin")
+def test_an_administrator_fetches_a_file_another_login_made():
+    _deployed()
+    maker, _token, _id = login("uploader")
+    r = maker.get(BASE_URL + TAXON_FILE, timeout=max(TIMEOUT, 300))
+    address = html.unescape(re.search(r'href="([^"]+\.txt)"', r.text).group(1))
+    admin, _token, _id = login("admin")
+    got = admin.get(address, timeout=SLOW, allow_redirects=False)
+    assert got.status_code == 200 and got.text.startswith("SpecimenCode\t"), (got.status_code, got.text[:80])
+
+
+def test_no_visitor_file_of_22_and_23_december_is_served():
+    """The files a visitor's taxon download left (named <day>-visitor-<place>-<taxon>.txt, guessable): the log-in page,
+    whether or not the cleanup has removed the file."""
+    _deployed()
+    for day in ("20261222", "20261223"):
+        url = f"/web/data/specimenData/{day}-visitor-countryName_Comoros-formicinaecamponotus.txt"
+        r = new_session().get(BASE_URL + url, timeout=SLOW, allow_redirects=False)
+        assert r.status_code in (301, 302, 303) and "why=download" in r.headers.get("Location", ""), f"{url}: HTTP {r.status_code}"
+        assert "SpecimenCode" not in r.text

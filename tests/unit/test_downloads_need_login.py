@@ -231,6 +231,124 @@ def test_the_tests_and_documents_follow():
                 rel + " still says the download is " + old.lower()
 
 
+# --- a generated file is fetched only by the login that made it, or by an administrator (Brian Fisher, 23 Dec 2026,
+# 08:24: "a generated download file can only be fetched by the logged-in user who made it, or by an administrator.
+# When it goes live, also delete the leftover generated files that visitors made on 22 and 23 December.") ---------
+
+def test_the_two_folders_are_behind_a_filter_that_asks_who_fetches():
+    web = read("WEB-INF/web.xml")
+    assert "<filter-class>org.calacademy.antweb.util.DownloadFileFilter</filter-class>" in web
+    mapping = web[web.index("<filter-name>DownloadFileFilter</filter-name>", web.index("<filter-mapping>", web.index("DownloadFileFilter</filter-class>"))):]
+    mapping = mapping[:mapping.index("</filter-mapping>")]
+    assert "<url-pattern>/web/data/specimenData/*</url-pattern>" in mapping and "<url-pattern>/web/data/search/*</url-pattern>" in mapping
+    for dispatcher in ("REQUEST", "FORWARD", "INCLUDE"):
+        assert "<dispatcher>" + dispatcher + "</dispatcher>" in mapping, dispatcher
+    # Caddy sends *.txt on to Tomcat, where the filter is: nothing serves these folders before it
+    for caddy in ("docker/caddy/Caddyfile", "docker/caddy/Caddyfile.common"):
+        text = read(caddy)
+        assert "file_server" not in text and "/web/data" not in text, caddy + " serves or names web/data itself"
+    f = code_only(read(SRC + "util/DownloadFileFilter.java"))
+    who = f.index("DownloadLogin.hasAccount(login)")
+    redirect = f.index("response.sendRedirect(")
+    refused = f.index("HttpServletResponse.SC_FORBIDDEN")
+    passed = f.index("chain.doFilter(")
+    assert who < redirect < refused < passed, "the file is served before the login and the maker are checked"
+    assert f.count("chain.doFilter(") == 1, "a second way through the filter"
+    assert "DownloadLogin.fileLoginPath(request)" in f, "a visitor does not get the log-in page of a download"
+    assert "DownloadFiles.mayFetch(DownloadFiles.makerOf(" in f
+    assert '"private, no-store"' in f, "a served file may be kept by a cache between the server and the user"
+    files = code_only(read(SRC + "util/DownloadFiles.java"))
+    may = files[files.index("public static boolean mayFetch("):]
+    may = may[:may.index("\n    }")]
+    assert "isAdmin" in may and "makerId > 0" in may and "makerId == loginId" in may
+
+
+def test_the_actions_still_name_their_files_by_login_and_a_random_part():
+    taxon = code_only(read(SRC + "util/SpecimenListAction.java"))
+    assert "DownloadLimits.taxonFileName(" in taxon and "accessLogin.getId()" in taxon and "randomToken()" in taxon
+    search = code_only(read(SRC + "search/SearchListAction.java"))
+    assert 'accessLogin.getId() + "-" + randomPart() + "search.txt"' in search
+    # one cleanup for both folders, in place of each action's own
+    for action in (taxon, search):
+        assert "DownloadFiles.cleanUp(" in action and "removeOldFiles(" not in action
+
+
+def test_the_cleanup_runs_at_start_up_and_with_the_nightly_cleanup_by_the_same_rule():
+    listener = code_only(read(SRC + "util/AppContextListener.java"))
+    assert "DownloadFiles.cleanUp(" in listener, "no cleanup when the application starts"
+    files = read(SRC + "util/DownloadFiles.java")
+    script = read("bin/clearDisk.py")
+    # the same patterns in the application and in the 21:00 script
+    for name in ("USER_FILE", "SEARCH_FILE", "VISITOR_FILE", "TEMP_FILE"):
+        java = re.search(name + r' = "((?:[^"\\]|\\.)*)";', files).group(1).replace("\\\\", "\\")
+        py = re.search(name + r" = r'([^']*)'", script).group(1)
+        assert java == py, name + ": " + java + " / " + py
+    assert "'/usr/local/antweb/web/data/specimenData'" in script and "'/usr/local/antweb/web/data/search'" in script
+    assert "cleanDownloadFiles()" in script[script.index("def main():"):]
+
+
+def _clear_disk():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("clearDisk", os.path.join(ROOT, "bin", "clearDisk.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_what_the_nightly_cleanup_deletes():
+    """The table of DownloadFilesTest.testWhatTheCleanupDeletes, for bin/clearDisk.py."""
+    import tempfile
+    import time
+    cd = _clear_disk()
+    hexa = "0123456789abcdef0123456789abcdef"
+    user = "20261223-081500-22-Comoros-formicinaecamponotus-" + hexa + ".txt"
+    visitor = "20261222-visitor-countryName_Madagascar-formicinaecamponotus.txt"
+    search = "2026-12-23 08:15:02-22-" + hexa + "search.txt"
+    t, s = "specimenData", "search"
+    assert cd.deletesDownloadFile(t, user, True) and not cd.deletesDownloadFile(t, user, False)
+    assert cd.deletesDownloadFile(s, search, True) and not cd.deletesDownloadFile(s, search, False)
+    assert cd.deletesDownloadFile(s, "2026-10-20 08:15:02-7search.txt", True)
+    assert cd.deletesDownloadFile(t, "tmp-" + hexa + "-" + user, True) and not cd.deletesDownloadFile(t, "tmp-" + hexa + "-" + user, False)
+    for name in (visitor, "20261223-visitor-project_allantwebants-myrmicinaepheidole.txt", "20261223-visitor--x.txt", "tmp-" + hexa + "-" + visitor):
+        assert cd.deletesDownloadFile(t, name, False) and cd.deletesDownloadFile(t, name, True), name
+    for other in ("Comoros-formicinaecamponotus.txt", "allantwebants-myrmicinae.txt", "readme.txt", "20261222-visitor-x.tmp",
+                  "visitor.txt", "20261223-081500-22-Comoros-x.csv", ".htaccess", "search.txt.bak"):
+        assert not cd.deletesDownloadFile(t, other, True) and not cd.deletesDownloadFile(t, other, False), other
+    assert not cd.deletesDownloadFile(s, "notes.txt", True) and not cd.deletesDownloadFile(s, visitor, True)
+    assert not cd.deletesDownloadFile("fieldGuide", visitor, True) and not cd.deletesDownloadFile("", user, True)
+    with tempfile.TemporaryDirectory() as root:
+        taxon, found, other = (os.path.join(root, d) for d in ("specimenData", "search", "fieldGuide"))
+        for d in (taxon, found, other, os.path.join(taxon, "sub")):
+            os.makedirs(d)
+        now = time.time()
+        files = [(taxon, user, 1, True), (taxon, "20261221-081500-22-Comoros-x-" + hexa + ".txt", 30, False),
+                 (taxon, visitor, 1, False), (taxon, "Comoros-formicinaecamponotus.txt", 300, True),
+                 (os.path.join(taxon, "sub"), visitor, 300, True), (found, search, 2, True),
+                 (found, "2026-12-20 08:15:02-22-" + hexa + "search.txt", 70, False), (found, "notes.txt", 300, True),
+                 (other, visitor, 300, True)]
+        for d, name, hours, _kept in files:
+            with open(os.path.join(d, name), "w") as f:
+                f.write("x")
+            os.utime(os.path.join(d, name), (now - hours * 3600, now - hours * 3600))
+        os.symlink(os.path.join(other, visitor), os.path.join(taxon, "20261222-visitor-link-x.txt"))
+        assert cd.cleanDownloadFiles([taxon, found]) == 3
+        for d, name, _hours, kept in files:
+            assert os.path.exists(os.path.join(d, name)) == kept, name
+        assert os.path.islink(os.path.join(taxon, "20261222-visitor-link-x.txt")), "a link was deleted"
+        assert cd.cleanDownloadFiles([taxon, found, os.path.join(root, "none")]) == 0
+
+
+def test_the_documents_say_who_fetches_a_file_and_what_is_cleaned():
+    guide = read("docs/guides/downloads.md")
+    assert "only by the login that made it, or by an administrator" in guide
+    assert "DownloadFileFilter" in guide and "DownloadFiles.cleanUp" in guide and "clearDisk.py" in guide
+    assert "served from the web directory by their address" not in guide, "the guide still says the files are open by address"
+    work = read(".github/workflows/tests.yaml")
+    assert "DownloadFilesTest" in work
+    e2e = read("tests/e2e/test_downloads_need_login.py")
+    assert "def test_a_generated_file_is_fetched_only_by_its_maker_or_an_administrator(" in e2e
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_") and callable(fn):
