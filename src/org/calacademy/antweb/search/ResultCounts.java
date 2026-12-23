@@ -80,14 +80,15 @@ public final class ResultCounts {
     /**
      * Species list: "27 species (10 named, 16 morphospecies, 1 not identified) · 4,565 specimens · 13 with images ·
      * 10 with type specimens". The kinds are said when the species are not all named; a list by genus or subfamily
-     * has none ("5 genera · 1,204 specimens"). ticked: the notice above the tools says which names, so the count of
-     * species is left out: "463 specimens · 3 with images · 3 with type specimens". imaged, typed: rows (species)
+     * has none ("5 genera · 1,204 specimens"). A view of ticked names (ticked) has the same form: "3 species · 463
+     * specimens · 3 with images · 3 with type specimens". imaged, typed: rows (species)
      * with an imaged specimen, with a type specimen.
      */
     public static String speciesList(String rank, int taxa, int morpho, int indet, int specimens, int imaged, int typed, boolean ticked) {
         if (specimens <= 0 && taxa <= 0) return NO_SPECIMENS;
         List<String> parts = new ArrayList<>();
-        if (!ticked && taxa > 0) {
+        // (ticked: until 22 Dec 2026 a view of ticked names left the species out; a visitor missed them: one form)
+        if (taxa > 0) {
             String head = n(taxa) + " " + rankNoun(rank, taxa);
             boolean species = !"genus".equals(rank) && !"subfamily".equals(rank);
             if (species && (morpho > 0 || indet > 0)) {
@@ -214,6 +215,30 @@ public final class ResultCounts {
         else if ("all".equals(caste) || caste == null) return searchSpecimens < 0 ? "No specimen of this search has images." : noImages(searchSpecimens);
         else parts.add("no " + casteNoun(caste, 1) + " with images");
         return join(parts);
+    }
+
+    /**
+     * Compare images with Show = One per species (a visitor, 22 Dec 2026: the line stayed "8 queens with images" with
+     * 3 shown): "463 specimens · 3 species with images, one queen each", the form of View images' "13 species with
+     * images, one specimen each"; under caste All one specimen of each caste is shown: "... one specimen of each
+     * caste". species: the species with an image of the view and caste chosen.
+     */
+    public static String compareImagesOne(int searchSpecimens, String caste, int species, boolean fromAll) {
+        boolean all = "all".equals(caste) || caste == null;
+        if (species <= 0) return compareImages(searchSpecimens, caste, 0, fromAll);
+        List<String> parts = new ArrayList<>();
+        if (searchSpecimens > 0) parts.add(count(searchSpecimens, "specimen", "specimens"));
+        parts.add(n(species) + " species with images, one " + (all ? "specimen of each caste" : casteNoun(caste, 1) + " each") + (fromAll ? ", from all of AntWeb" : ""));
+        return join(parts);
+    }
+
+    /** The lines of One per species for each choice of View and Caste, keyed as compareImagesLines. */
+    public static Map<String, String> compareImagesLinesOne(int searchSpecimens, boolean fromAll, java.util.function.ToIntBiFunction<String, String> species) {
+        Map<String, String> lines = new LinkedHashMap<>();
+        for (String view : COMPARE_VIEWS)
+            for (String caste : COMPARE_CASTES)
+                lines.put(view + "|" + caste, compareImagesOne(searchSpecimens, caste, species.applyAsInt(view, caste), fromAll));
+        return lines;
     }
 
     /** The views and castes of Compare images' switches, in their order. */

@@ -324,6 +324,24 @@ public final class CompareImages {
         return ResultCounts.compareImagesLines(searchSpecimens, "all".equals(imagesFrom), this::imagedSpecimens);
     }
 
+    /** The columns (species) with an imaged specimen of a view and a caste: what One per species shows. */
+    int imagedSpecies(String view, String caste) {
+        int n = 0;
+        for (Column col : columns.values()) {
+            boolean any = false;
+            for (Specimen s : col.specimens.values())
+                if (("all".equals(view) || s.shots.containsKey(view)) && ("all".equals(caste) || caste.equals(s.caste))) { any = true; break; }
+            if (any) ++n;
+        }
+        return n;
+    }
+
+    /** Compare images with Show = One per species: the count line for each choice of View and Caste. */
+    Map<String, String> countLinesOne() {
+        if (chooser != null || specimenOrder != null) return null;
+        return ResultCounts.compareImagesLinesOne(searchSpecimens, "all".equals(imagesFrom), this::imagedSpecies);
+    }
+
     private int page = 1, pageCount = 1, total = 0;
     private List<String> rawPasted = null;
     private List<Map<String, Object>> chooser = null;   // over MAX_SPECIES: the species to choose from
@@ -802,6 +820,7 @@ public final class CompareImages {
         if (searchSpecimens >= 0) data.put("searchSpecimens", searchSpecimens);
         if (countLine() != null) data.put("countLine", countLine());
         if (countLines() != null) data.put("countLines", countLines());
+        if (countLinesOne() != null) data.put("countLinesOne", countLinesOne());
         data.put("truncated", truncated);
         if (imagesFrom != null) data.put("imagesFrom", imagesFrom);
         if (imgRoot != null) data.put("imgRoot", imgRoot);

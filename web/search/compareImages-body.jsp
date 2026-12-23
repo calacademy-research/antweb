@@ -254,8 +254,11 @@
     var p = document.createElement('p');
     // with images from all of AntWeb the counts are of AntWeb's specimens of each species, not of the search's
     var fromAll = data.imagesFrom === 'all';
+    // what the number beside each name counts (a visitor, 22 Dec 2026: "19 specimens" here, "Imaged 20" on the
+    // Species list, which counts a specimen with a label image only too)
     p.textContent = list.length.toLocaleString('en-US') + ' species have images' + (fromAll ? ' (counting images from all of AntWeb)' : '')
-      + '. Tick up to ' + max + ' to compare side by side, or view every image of the search.';
+      + '. Tick up to ' + max + ' to compare side by side, or view every image of the search.'
+      + ' The number beside each name: its specimens with a head, profile or dorsal image.';
     box.appendChild(p);
     var all = document.createElement('a');
     // To View images, Show = All specimens (one=0): the button promises all images, and its number is what that
@@ -309,9 +312,17 @@
     function compare() {
       // the chosen names replace the search's own name box; ciBack keeps what that box held, so that Change
       // species on the comparison can reopen this chooser
-      var own = (location.search.match(/[?&](name|searchType)=[^&]*/g) || []).map(function (p) { return p.slice(1); }).join('&');
-      var q = location.search.replace(/([?&])(name|searchType|ciBack)=[^&]*/g, '$1').replace(/&&+/g, '&').replace(/[?&]$/, '');
-      q += (q ? '&' : '?') + 'searchType=equals&name=' + encodeURIComponent(chosen().join('\n')) + '&ciBack=' + encodeURIComponent(own || '-');
+      // Choosing species here is ticking them on the Species list (a visitor, 22 Dec 2026: the chosen names stood in
+      // the Searched line, with no bar "Only the 3 ticked names" and no way back to all species): the address says
+      // ticked=1 and keeps the search's own name criterion as allName, allSearchType, as the tool bar does
+      // (tbWithTicked, compareImagesLink.jsp); on a page of ticked names the names in the address are ticks already.
+      var raw = location.search, before = '';
+      if (!/[?&]allName=/.test(raw) && !/[?&]ticked=1(&|$)/.test(raw)) {
+        var n0 = raw.match(/[?&]name=([^&]*)/), t0 = raw.match(/[?&]searchType=([^&]*)/);
+        if (n0 && n0[1]) before = '&allName=' + n0[1] + (t0 && t0[1] ? '&allSearchType=' + t0[1] : '');
+      }
+      var q = raw.replace(/([?&])(name|searchType|ticked|ciBack|page)=[^&]*/g, '$1').replace(/&&+/g, '&').replace(/\?&/, '?').replace(/[?&]$/, '');
+      q += (q ? '&' : '?') + 'searchType=equals&name=' + encodeURIComponent(chosen().join('\n')) + '&ticked=1' + before;
       location.href = location.pathname + q;
     }
     go.addEventListener('click', compare);
@@ -867,11 +878,17 @@
   function changeSpeciesLink(cols) {
     var end = document.getElementById('ci_count_end');
     if (!end || !cols.length) return;
-    var back = null;
+    // Any comparison of ticked names has it (ticked=1; a visitor, 22 Dec 2026: it was gone after a visit to the
+    // Species list, since only the chooser's own address carried ciBack): Compare images of the whole search, whose
+    // name criterion is allName, allSearchType. An older link from the chooser (ciBack) keeps its way back.
+    var back = null, ticked = /[?&]ticked=1(&|$)/.test(location.search);
     try { back = new URLSearchParams(location.search).get('ciBack'); } catch (e) { }
-    if (back) {
-      var q = location.search.replace(/([?&])(name|searchType|ciBack|page)=[^&]*/g, '$1').replace(/&&+/g, '&').replace(/[?&]$/, '');
-      if (back !== '-') q += (q ? '&' : '?') + back;
+    if (ticked || back) {
+      var q = location.search.replace(/([?&])(name|searchType|ciBack|page|ticked|allName|allSearchType)=[^&]*/g, '$1').replace(/&&+/g, '&').replace(/\?&/, '?').replace(/[?&]$/, '');
+      if (ticked) {
+        var an = location.search.match(/[?&]allName=([^&]*)/), at = location.search.match(/[?&]allSearchType=([^&]*)/);
+        if (an && an[1]) q += (q ? '&' : '?') + 'name=' + an[1] + (at && at[1] ? '&searchType=' + at[1] : '');
+      } else if (back !== '-') q += (q ? '&' : '?') + back;
       var a = document.createElement('a');
       a.id = 'ci_change_species';
       a.textContent = 'Change species';
@@ -1053,7 +1070,10 @@
   }
   // What the number on a Caste button counts: "21 worker specimens with images"; All: "40 specimens with images"
   function casteCountTitle(key, n) {
-    return n.toLocaleString('en-US') + (key === 'all' ? '' : ' ' + casteName(key)) + (n === 1 ? ' specimen' : ' specimens') + ' with images';
+    // with one view chosen the number is of the specimens with an image of that view (a visitor, 22 Dec 2026:
+    // "All 40" beside "41 imaged specimens" under the columns, which count a specimen with any view)
+    return n.toLocaleString('en-US') + (key === 'all' ? '' : ' ' + casteName(key)) + (n === 1 ? ' specimen' : ' specimens')
+      + (state.view === 'all' ? ' with images' : ' with a ' + viewName(state.view) + ' image');
   }
   // numbered: the button shows its count (Caste, with a tooltip that says what it counts); View shows the word alone
   // (wording review, 22 Dec 2026: "Head 21 Profile 21 Dorsal 21" said the same number three times)
@@ -1092,7 +1112,10 @@
     var all = state.view === 'all';
     var size = imageSize();
     // the count line follows the Caste (and View) chosen: "463 specimens \u00b7 21 workers with images" (ResultCounts)
-    if (countLine && data.countLines) countLine.textContent = data.countLines[state.view + '|' + state.caste] || '';
+    // the line follows Show too (a visitor, 22 Dec 2026: "8 queens with images" stayed with 3 shown): one per
+    // species "463 specimens \u00b7 3 species with images, one queen each" (ResultCounts.compareImagesOne)
+    var lines = state.one && data.countLinesOne ? data.countLinesOne : data.countLines;
+    if (countLine && lines) countLine.textContent = lines[state.view + '|' + state.caste] || '';
     showOne.setAttribute('aria-pressed', state.one ? 'true' : 'false');
     showAll.setAttribute('aria-pressed', state.one ? 'false' : 'true');
     var rows = state.one && state.caste === 'all' ? oneRows() : null;
