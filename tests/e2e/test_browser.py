@@ -5001,3 +5001,50 @@ def test_zoomed_images_move_under_a_finger(phone, layout):
         assert _unexpected(page.errors) == [], page.errors
     finally:
         page.close()
+
+
+ZBTN_JS = """() => [...document.querySelectorAll('#compare_images .ci_zoom')].map(f => {
+    const r = f.getBoundingClientRect(), out = {w: r.width, h: r.height, small: f.classList.contains('ci_zsmall'), btns: []};
+    for (const b of f.querySelectorAll('.ci_zbtn')) {
+        const q = b.getBoundingClientRect(), s = getComputedStyle(b), clip = s.backgroundClip === 'content-box';
+        const px = clip ? parseFloat(s.paddingLeft) + parseFloat(s.paddingRight) : 0, py = clip ? parseFloat(s.paddingTop) + parseFloat(s.paddingBottom) : 0;
+        out.btns.push({left: q.left - r.left, right: r.right - q.right, top: q.top - r.top, w: q.width, h: q.height, seen: (q.width - px) * (q.height - py), hidden: b.hidden});
+    }
+    return out; })"""
+
+
+@pytest.mark.parametrize("layout", ["compare", "view"])
+def test_own_zoom_buttons_are_a_touch_size_that_leaves_the_image_free(phone, layout):
+    """On a phone, Move: One image: - and + of a zoomed image are big enough for a finger (24 px or more each way),
+    stand in the two top corners, do not touch each other, and what is seen of them covers little of the image
+    (they were 36 px side by side: an eighth of a column's image; on the rows' small images over a quarter)."""
+    page = _open_zoomed(phone, MOVE_ONE_PAGES[layout])
+    try:
+        page.locator("#ci_move_one").scroll_into_view_if_needed()
+        page.locator("#ci_move_one").tap()
+        frames = page.evaluate(ZBTN_JS)
+        assert frames and all(len(f["btns"]) == 2 and not any(b["hidden"] for b in f["btns"]) for f in frames), frames[:2]
+        for f in frames:
+            out, zin = f["btns"]
+            for b in (out, zin):
+                assert b["w"] >= 24 and b["h"] >= 24, f"a button too small for a finger: {f}"
+                assert b["w"] <= 34 and b["h"] <= 34, f"a button larger than it needs to be: {f}"
+                assert b["top"] <= 2, f
+            assert out["left"] <= 2 and zin["right"] <= 2, f"- and + are not in the two top corners: {f}"
+            assert out["left"] + out["w"] + 4 <= f["w"] - zin["right"] - zin["w"], f"- and + touch: {f}"
+            share = (out["seen"] + zin["seen"]) / (f["w"] * f["h"])
+            assert share <= (0.18 if f["small"] else 0.08), f"- and + cover {share:.0%} of the image: {f}"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_own_zoom_buttons_are_unchanged_on_a_desktop(desktop):
+    page = _open_zoomed(desktop, MOVE_ONE_PAGES["compare"])
+    try:
+        page.click("#ci_move_one")
+        f = page.evaluate(ZBTN_JS)[0]
+        out, zin = f["btns"]
+        assert (out["w"], out["h"], zin["w"], zin["h"]) == (26, 26, 26, 26) and (zin["right"], out["right"], zin["top"]) == (4, 34, 4), f
+    finally:
+        page.close()
