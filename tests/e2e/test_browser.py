@@ -4441,6 +4441,39 @@ def test_an_ant_search_that_finds_nothing_says_nothing_of_other_families(desktop
         page.close()
 
 
+# ---- Country = Port of Entry (Brian Fisher, 23 Dec 2026, 09:54: it stays in the Country list; "If it finds nothing,
+# tell me where interceptions are recorded and make the choice search there.") No specimen has that country:
+# interceptions are the species list of the project Port of Entry (search.PortOfEntry).
+PORT_OF_ENTRY_NOTE = ("AntWeb has no specimen records with the country Port of Entry. Species intercepted at ports of entry"
+                      " are listed here: Port of Entry species list.")
+
+
+@pytest.mark.parametrize("form", ["/filters.do", "/advSearch.do"])
+def test_country_port_of_entry_says_where_interceptions_are_listed(desktop, form):
+    """Both forms: Port of Entry is in the Country list; chosen, a search that finds nothing says where the
+    interceptions are listed, with a link to the project's page. Another country without specimens does not."""
+    page = _open_settled(desktop, form)
+    try:
+        country = page.locator("select[name='country']").first
+        assert country.locator("option[value='Port of Entry']").count() == 1, f"{form}: Port of Entry is not in the Country list"
+        country.select_option("Port of Entry")
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            country.evaluate("s => (s.form.requestSubmit ? s.form.requestSubmit() : s.form.submit())")
+        assert "country=Port" in page.url, page.url
+        if page.locator("#search_nothing").count() == 0:
+            pytest.skip("this server has specimens with the country Port of Entry")
+        note = page.locator("#port_of_entry_note")
+        assert re.sub(r"\s+", " ", note.inner_text()).strip() == PORT_OF_ENTRY_NOTE
+        link = note.locator("#port_of_entry_link")
+        assert link.inner_text().strip() == "Port of Entry species list"
+        assert link.get_attribute("href").endswith("/project.do?name=poeants"), link.get_attribute("href")
+        assert _unexpected(page.errors) == [], page.errors
+        _goto(page, urlsplit(page.url).path + "?" + urlsplit(page.url).query.replace("country=Port+of+Entry", "country=Zzznotacountry").replace("country=Port%20of%20Entry", "country=Zzznotacountry"))
+        assert page.locator("#search_nothing").count() == 1 and page.locator("#port_of_entry_note").count() == 0
+    finally:
+        page.close()
+
+
 # ---- One number on three views (the decisions audit, 23 Dec 2026: "the same number shown on two pages must match") ----
 MYSTRIUM_MADAGASCAR = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&familySearchType=equals"
                        "&genus=Mystrium&genusSearchType=equals&country=Madagascar")
