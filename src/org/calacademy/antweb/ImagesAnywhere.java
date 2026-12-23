@@ -168,12 +168,11 @@ public final class ImagesAnywhere {
      *              (the two rows counted on different nights),
      *   fromPhrase "from Comoros", "in CASC": no longer shown (Brian Fisher 2026-10-28: one number, the cell never
      *              wraps; the name's images page says which images come from the place). Kept for the callers.
-     * "N Images" with N in class "numbers", or "No Images" when N is 0.
+     * "N Images" ("1 Image") with N in class "numbers", or "No Images" when N is 0: ImageCounts.text, the one rule.
      */
     public static String imagesColumn(int total, int place, String fromPhrase) {
         int n = Math.max(total, place);
-        if (n <= 0) return "No Images";
-        return "<span class='numbers'>" + n + "</span> Images";
+        return ImageCounts.text(n, 0);   // "No Images", "1 Image", "N Images": the one rule of the words
     }
 
     /**
@@ -220,7 +219,7 @@ public final class ImagesAnywhere {
         String s = imagesColumn(ts, fromPhrase(overview));
         if (s.startsWith("No ")) {
             int shown = antImagesShown(child.getImages());
-            if (shown > 0) return "<span class='numbers'>" + shown + "</span> Images";
+            if (shown > 0) return ImageCounts.text(shown, 0);
         }
         return s;
     }
