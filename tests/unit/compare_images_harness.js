@@ -191,6 +191,12 @@ function run(root, sc) {
       counts: box.querySelectorAll('.ci_count').map(function (n) { return n.textContent; }),
       viewAll: (function (b) { return b ? { text: b.textContent, href: b.href || '', title: b.title || '' } : null; })(dom.byId.ci_view_all && dom.document.getElementById('ci_view_all')),
       viewAllHint: (function (n) { return n ? n.textContent : null; })(dom.document.getElementById('ci_view_all_hint')),
+      // Show: One per species | All specimens; the names and codes at the left of each row
+      showShown: dom.byId.ci_show.style.display !== 'none',
+      showPressed: dom.byId.ci_show.querySelectorAll('button').filter(function (b) { return b.getAttribute('aria-pressed') === 'true'; }).map(function (b) { return b.getAttribute('data-show'); }).join(','),
+      showTitles: dom.byId.ci_show.querySelectorAll('button').map(function (b) { return b.title || ''; }),
+      names: box.querySelectorAll('.ci_sname').map(function (n) { return n.textContent; }),
+      marks: box.querySelectorAll('.ci_picked, .ci_suggested').map(function (n) { return n.textContent; }),
       sorted: dom.byId.ci_sorted.textContent, sortedTitle: dom.byId.ci_sorted.title || '',
       countLine: dom.byId.result_count.textContent,
       wentTo: dom.location.href,

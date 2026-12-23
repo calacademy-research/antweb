@@ -275,4 +275,11 @@ public class ResultCountsTest extends TestCase {
         assertEquals(ResultCounts.compareImagesOne(463, "queen", 2, false),
             ResultCounts.compareImagesLinesOne(463, false, (view, caste) -> 2).get("h|queen"));
     }
+
+    /** A pasted list of codes with Show = One per species (23 Dec 2026): the part of its line that counts the rows. */
+    public void testCodeListOnePerSpecies() {
+        assertEquals("5 species with images, one specimen each", ResultCounts.listOne(5, 0));
+        assertEquals("1,234 species with images, one specimen each" + DOT + "1 specimen not identified to species", ResultCounts.listOne(1234, 1));
+        assertEquals("2 species with images, one specimen each" + DOT + "3 specimens not identified to species", ResultCounts.listOne(2, 3));
+    }
 }
