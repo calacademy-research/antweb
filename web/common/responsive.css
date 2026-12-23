@@ -486,6 +486,12 @@
         float: none;
         text-align: left;
     }
+    /* after the Feedback pill (a right float beside the tabs, 23 Dec 2026) the link has a line of its own: room
+       under the tabs and above "Classification:" (the map of a taxon, where the link is not in the page tools) */
+    #page_feedback ~ #antcat_view:not(:empty) {
+        clear: left;   /* the tabs are floats: under them, not beside */
+        padding: 6px 0 10px;
+    }
     #classification ul li {
         padding-left: 0;
         padding-right: 10px;
