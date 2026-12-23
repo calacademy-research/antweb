@@ -119,7 +119,9 @@
   #ci_size { width:110px; min-height:40px; }
   #ci_controls { gap:8px 12px; }
   #ci_controls button { min-height:40px; padding:6px 12px; }
-  #compare_images { max-height:calc(100dvh - 72px); scroll-snap-type:x proximity; }
+  /* not the width of the window by an offset from the middle of its column (a visitor at 390 px, 22 Dec 2026: the
+     page scrolled sideways by 5 px and the left column was cut): the width of its column, scrolling in its own box */
+  #compare_images { max-height:calc(100dvh - 72px); scroll-snap-type:x proximity; left:0; width:auto; margin-left:0; max-width:100%; }
   #compare_images .ci_grid { padding:0 3px 6px; }
   #compare_images .ci_column { scroll-snap-align:start; }
   #compare_images .ci_column + .ci_column { margin-left:3px; padding-left:3px; }
