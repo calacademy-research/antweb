@@ -2425,7 +2425,7 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/ResultCountsTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.ResultCountsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (17 tests)" /tmp/out.txt
+            grep -q "^OK (18 tests)" /tmp/out.txt
             # IdentificationLevelTest, IndetCountsTest (2026-12-23): the one rule of taxonomic counts (the table of Brian Fisher,
             # row by row; placeholders; unidentifiable and unrecognized names) and the count lines of a search by it
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/IdentificationLevelTest.java /t/org/calacademy/antweb/search/IndetCountsTest.java

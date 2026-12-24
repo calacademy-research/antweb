@@ -535,6 +535,7 @@ tests = [
   "test_filters_page.py",             # the All filters search page (2026-12-19)
   "test_species_table.py",            # the compact species table of the results by taxon (2026-12-19)
   "test_place_tools.py",              # place pages: View images, Compare species when few (2026-12-19)
+  "test_layout_faults.py",            # layout faults of the review of 24 Dec 2026: chips, bars, maps on a phone
   "test_lucas_feedback.py",           # Lucas Ralambo's test of search and Compare images (2026-12-14)
   "test_numbers_search.py",           # search result counts against the API (2026-10-27)
   "test_data_extract.py",             # admin data extract for a collaborator: job, manifest, downloads, access (2026-11-10)
@@ -732,6 +733,7 @@ paths = [
 tests = [
   "test_public_pages_rest.py",         # the public pages no other test opened (2026-11-03)
   "test_site_links.py",                # links on every public page type, map popups included
+  "test_layout_faults.py",            # home strip, place and specimen maps on a phone (2026-12-24)
   "test_home_page_links.py",
   "test_documentation_links.py",
   "test_world_ant_collections.py",
