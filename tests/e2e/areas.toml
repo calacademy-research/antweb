@@ -55,6 +55,7 @@ tests = [
   "test_api.py",
   "test_browser.py",
   "test_browser_next_batch.py",        # anonymous, read-only: the specimen page's link back to the search (2026-12-22)
+  "test_search_seven_worst.py",        # anonymous, read-only: the worst faults of the search review (2026-12-24)
   "test_search_code_lists.py",
   "test_search_name_lists.py",
   "test_compare_images.py",
@@ -612,6 +613,7 @@ tests = [
   "test_specimen_name_history.py",     # added by #212
   "test_specimen_page_image.py",       # the image beside a specimen page's details (2026-12-10)
   "test_browser_next_batch.py",        # in a browser: the specimen page's link back to the search (2026-12-22)
+  "test_search_seven_worst.py",        # in a browser: Compare images columns, the lists on a phone (2026-12-24)
   "test_genus_indet_places.py",        # genus pages: indet line, not-recorded notice; genus rows of indet specimens (2026-10-29)
 ]
 
