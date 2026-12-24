@@ -10,6 +10,12 @@ See doc/releaseNotes.txt
 See doc/toDo.txt
 
 See doc/install.txt
+## Decisions and definitions
+
+- [docs/decisions.md](docs/decisions.md): every decision made about AntWeb since October 2026, numbered, with its
+  history. An old decision is never deleted; it is marked as replaced.
+- [docs/definitions.md](docs/definitions.md): what each number, label and term on AntWeb means today.
+
 ## 📚 Documentation
 
 Complete technical documentation is available in the [/docs](docs/) directory.
