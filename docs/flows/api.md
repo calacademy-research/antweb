@@ -91,6 +91,19 @@ Decisions by Brian Fisher, 2026-11-08. The keyed API is **v4** at `https://www.a
 - Caddy: `@api_v4 path /v4 /v4/*` with `handle` (not `handle_path`: the API sees `/v4/...`), in `docker/caddy/Caddyfile` and `Caddyfile.common`. Caddy writes request headers into its access log, so both files drop `X-Api-Key` from the log (`format filter`, `request>headers>X-Api-Key delete`; checked with Caddy 2.10: without the filter the header is logged). They also drop the `token` value from the logged address (`request>uri query { delete token }`), so the one-time links apiKeyConfirm.do?token=... of the registration emails never reach the log (checked with Caddy 2.10: the rest of the address is kept).
 - Cloudflare: not changed by code. `/v4/` must be excepted from Under Attack Mode and covered by the API rate rule in the Cloudflare console before v4 opens (Brian's yes first; the steps are in [runbook.md](../runbook.md), "Open API v4, end v3.1").
 
+### A key is needed (2026-12-23)
+
+Decided by Brian Fisher 2026-12-23, in one step: "A request without a key gets a clear answer instead of data: this needs a free key, here is where to register, it takes a minute. That message is the warning, and it reaches exactly the people affected. Two addresses stay open without a key: the ones the uptime monitors call, so monitoring does not raise false alarms. Key holders see no change."
+
+- **Without a key:** every v4 data route answers **HTTP 401** (`api_v4.key_required()`), no data:
+  `{"error": "api_key_required", "message": "The AntWeb API needs a free key. Register at https://www.antweb.org/apiKey.do; it takes a minute. Send the key in the X-API-Key header.", "getAKey": "https://www.antweb.org/apiKey.do", "keyHeader": "X-API-Key", "documentation": "https://www.antweb.org/api.do"}`. The check comes after the key check and the open/closed check and before the parameters are read, so a request without a key gets this answer whatever else it sends. A key in the web address is still 400 (it says where the key belongs); while v4 is closed everyone but admin keys still gets 503.
+- **Open without a key:** `api_v4.OPEN_WITHOUT_KEY`, one entry: the front door `/v4/` (HTTP 200; the uptime check and the smoke run after a deploy read it; it now says `"keyRequired": true` and that a free key is needed). The v4 application has two rules only, the front door and `/<name>` for every data route (no static files), and `tests/unit/test_api_key_required.py` walks the url map: a new rule is either on that list or behind the key. Outside v4: `/v3.1/` (the signpost, 200) and `/v3.1/site-check` (the website's uptime check; Caddy hands it to Tomcat, it never reaches the API). `OPTIONS` requests need no key.
+- **Key holders:** nothing changes: limits, levels, counting (`api_usage_daily`), the 401 of an unknown or revoked key ("This API key is not valid. Get a free key at ...").
+- **Counting:** a refused request without a key is not counted as a request; it adds 1 to `limited` on the row of all visitors without a key (`api_usage_daily`, `key_id` 0), so apiKeys.do shows in its first row's Refused column how many still come without a key. The 401 does not depend on that count.
+- **The way back, on the server, no code change:** the line `v4KeyRequired=false` in `etc/api-db.properties`, then `docker restart antweb_api_1` (`api.readV4KeyRequired()`; the log says `API v4 needs a key: False`). Visitors without a key then get the small no-key level of the table below again. Without the line, or with any other value: a key is needed. Steps: [runbook.md](../runbook.md), "The API needs a key: the way back".
+- **Our own callers:** none asks for data without a key. No page of the site and no Java code calls the API; the uptime checks read `/v4/` and `/v3.1/site-check`; the smoke run reads `/v3.1/`, `/v4/` and one v3.1 data route (expects 410); the end-to-end tests send the test key (`ANTWEB_TEST_API_KEY`).
+- **Tests:** `tests/unit/test_api_key_required.py` (API image), `tests/unit/test_api_key_required_docs.py` (the pages and docs), `tests/e2e/test_api.py::test_v4_front_door_and_refusals` (staging).
+
 ### The switch: v4 opens, v3.1 ends (2026-11-09)
 
 Decided by Brian Fisher 2026-11-09: when v4 opens, v3.1 ends. There is no period in which v3.1 still answers data, and no admin switch afterwards.
@@ -98,7 +111,7 @@ Decided by Brian Fisher 2026-11-09: when v4 opens, v3.1 ends. There is no period
 - **One switch, on the server, no code change:** the line `v4Open=true` in `etc/api-db.properties` (the API's own settings file, mounted in the api container), then `docker restart antweb_api_1`. `api.readV4Open()` reads it at start (`true`, `1`, `yes`, `on`, in any case; anything else or no line: closed). The container log says `API v4 open: True` or `False`. The environment variable `API_V4_OPEN`, when set, wins (development and tests; not set on the servers). Rollback: remove the line and restart; v3.1 is then closed as before (503, `up=1` works again). Staging first.
 - **Closed (the default):** exactly as before this change.
 - **Open:**
-  - v4 answers everyone at their level's limits (table below); `/v4/` says `"status": "open"`.
+  - v4 answers every key at its level's limits (table below; since 2026-12-23 a request without a key gets 401, section above); `/v4/` says `"status": "open"`.
   - Every v3.1 data route answers **HTTP 410 Gone** with a short JSON signpost (`apiEnded()`): `error` ("The AntWeb API v3.1 has ended. Please use the AntWeb API v4 at https://www.antweb.org/v4/ with a free API key from https://www.antweb.org/apiKey.do."), `status` "ended", `v4`, `getAKey`, `documentation`, `terms`, `guideForPrograms`, `citation`, `license`. With or without `up=1`, a key or other parameters; no `Retry-After` (it does not come back), `Cache-Control: no-store` (so no cache keeps the 410 after a rollback), the licence `Link` header as on every reply. No database is asked.
   - **`/v3.1/` itself stays HTTP 200** (uptime checks and old clients get a readable answer), with `status` "ended", the same message and the `v4` block (`status` "open"). An unknown route stays a JSON 404.
   - `up=1` is ignored (`down()`); the earlier plan of `up=1` with an admin key (`upSwitch()`) is removed.
@@ -114,7 +127,9 @@ Decided by Brian Fisher 2026-11-09: when v4 opens, v3.1 ends. There is no period
 
 ### Levels and limits
 
-| | No key (per visitor IP) | Registered key | Collaborator, admin |
+Since 2026-12-23 a data request without a key gets no data (401, section "A key is needed" below); the "No key" column is the level that answers only with the server setting `v4KeyRequired=false`.
+
+| | No key (per visitor IP; only with `v4KeyRequired=false`) | Registered key | Collaborator, admin |
 |---|---|---|---|
 | Requests a minute | 5 | 60 | per key (`api_key.per_minute`) |
 | Requests a day | 50 | 5,000 | per key (`per_day`) |
@@ -274,7 +289,7 @@ The other way to close the gap is at the source: a specimen without a taxon row 
 | `tests/e2e/test_api.py::test_v31_has_ended_when_v4_is_open`, `test_the_tests_can_reach_the_api` | on a server where v4 is open: every v3.1 data route 410 with the signpost, `/v3.1/` "ended", `/v4/` "open" with every route; the suite's own way in (up=1, or the test key) works |
 | `tests/unit/test_e2e_api_access.py`, `tests/unit/test_api_test_key_script.py` | the end-to-end session in both states (address rewritten only for `up=1` requests, key only in the header and only from the environment, skipped without it), the secret passed for staging only, no key in the repository; the test key script (staging only, only the hash kept, one admin key with its own limits, put back by the weekly refresh) |
 | `tests/unit/test_prod_smoke_logic.py` | the production smoke run passes in both states and fails when they disagree (v4 open but v3.1 not 410, or `/v4/` not answering) |
-| `tests/e2e/test_api.py::test_v4_front_door_and_refusals` | on staging: `/v4/` answers JSON, a data route without a key answers 503 (closed or not configured) or 429, a key in the address is refused; skipped when Cloudflare challenges `/v4/` |
+| `tests/e2e/test_api.py::test_v4_front_door_and_refusals` | on staging: `/v4/` answers JSON, a data route without a key answers 503 (closed or not configured) or, open, 401 with where to register (since 2026-12-23), a key in the address is refused; skipped when Cloudflare challenges `/v4/` |
 
 ## Free API keys: registration and the admin page (step 6, PRs 4 and 5, 2026-11-08)
 

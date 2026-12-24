@@ -30,7 +30,7 @@
 <p>If no email arrives within a few minutes, please check your spam folder. Questions: <a href="mailto:antweb@antweb.org">antweb@antweb.org</a>.</p>
 
 <% } else { %>
-<p>A free API key lets your program or research workflow use the <a href="<%= ApiKeys.DOCS_URL %>">AntWeb API</a> with higher limits than requests without a key. It is free and needs no AntWeb account. We will email you a link; the key is shown once when you open it.</p>
+<p>A program or research workflow that uses the <a href="<%= ApiKeys.DOCS_URL %>">AntWeb API</a> needs a free API key. Registering takes a minute and needs no AntWeb account. We will email you a link; the key is shown once when you open it.</p>
 
 <% if (apiKeyError != null) { %>
 <p id="api-key-error"><font color="red"><b><%= Html.esc(apiKeyError) %></b></font></p>
