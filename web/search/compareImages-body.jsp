@@ -88,7 +88,7 @@
 #compare_images .ci_other_view .ci_other_name { font-weight:bold; }
 /* a caption is two lines: the type label and the code; the caste and the country (no dot left dangling by a wrap) */
 /* the labels and the code of the first line wrap inside the column: they are written without a space between them,
-   so nothing could break and "suggested · in this search · CASENT0172026" ran under the next column where columns
+   so nothing could break and "suggested, in this search, CASENT0172026" ran under the next column where columns
    are narrow (final review, 24 Dec 2026: 8 species at 1440 px) */
 #compare_images .ci_bit { display:block; overflow-wrap:anywhere; }
 #compare_images .ci_bit.ci_marks { display:flex; flex-wrap:wrap; align-items:baseline; row-gap:2px; min-width:0; }
