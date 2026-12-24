@@ -47,3 +47,41 @@ def test_f_compare_images_keeps_each_code_in_its_column_and_every_column_in_view
         assert box[0] <= box[1] + 1, f"{n} columns at {width} px: the last column is cut (the table is {box[0]} px wide in {box[1]} px)"
     finally:
         page.close()
+
+
+# --- D: the lists on a phone -------------------------------------------------------------------------------------------
+
+LISTS = [("&resultRank=specimen", ".aw-list-scroll"), ("&resultRank=species", ".tt_wrap")]
+
+
+@pytest.mark.parametrize("view, box", LISTS)
+def test_d_a_list_wider_than_a_phone_says_that_it_scrolls_sideways(phone, view, box):  # noqa: F811
+    """The Specimens list was cut after "Collector" and the Species list lost Types and the place columns off the right
+    edge: both scroll sideways in their own box, and only a faint shadow said so. A line above the list says it."""
+    page = phone.new_page()
+    try:
+        _goto(page, MYSTRIUM.replace("&country=Madagascar", "") + view)
+        page.wait_for_timeout(SETTLE_MS)
+        state = page.evaluate("""(sel) => { const b = document.querySelector('.aw-say-scroll .aw-table-scroll, .aw-say-scroll .aw-list-scroll') ;
+            const hint = document.querySelector('.aw-scroll-hint');
+            return { found: !!b, wider: b ? b.scrollWidth > b.clientWidth + 1 : false,
+                     hint: hint && hint.offsetParent !== null ? hint.textContent.trim() : null,
+                     page: document.documentElement.scrollWidth - window.innerWidth }; }""", box)
+        assert state["found"], f"no scroll box around the list ({box})"
+        assert state["page"] <= 1, f"the page itself scrolls sideways by {state['page']} px"
+        if state["wider"]:
+            assert state["hint"] and "sideways" in state["hint"], f"a list wider than the phone does not say that it scrolls: {state}"
+        else:
+            assert state["hint"] is None, f"a hint to scroll a list that fits: {state}"
+    finally:
+        page.close()
+
+
+def test_d_a_list_that_fits_a_computer_has_no_hint(desktop):  # noqa: F811
+    page = desktop.new_page()
+    try:
+        _goto(page, MYSTRIUM + "&resultRank=species")
+        page.wait_for_timeout(SETTLE_MS)
+        assert page.locator(".aw-scroll-hint:visible").count() == 0
+    finally:
+        page.close()
