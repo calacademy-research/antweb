@@ -89,7 +89,7 @@
        String fgOn = " aria-current=\"true\"";
 %>
 <link rel="stylesheet" type="text/css" href="<%= AntwebProps.getDomainApp() %><%= org.calacademy.antweb.util.Asset.url(application, "/common/smallMap.css") %>">
-<%-- the count line (22 Dec 2026): what the guide shows after its own choices, "10 valid species of 27 names", and as
+<%-- the count line (22 Dec 2026): what the guide shows after its own choices, "10 valid species of 27 species", and as
      plain text on the same line how to see the names left out (ResultCounts.fieldGuide, fieldGuideHint) --%>
 <%     if (request.getAttribute("fieldGuideCounts") != null) { %>
 <div class="result_count_row"><p id="fg_counts" class="result_count"><%= Html.esc((String) request.getAttribute("fieldGuideCounts")) %><% if (request.getAttribute("fieldGuideHint") != null) { %> &nbsp; <span id="fg_hint" style="font-weight:normal;"><%= Html.esc((String) request.getAttribute("fieldGuideHint")) %></span><% } %></p></div>

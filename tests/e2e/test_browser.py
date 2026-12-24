@@ -2704,6 +2704,21 @@ def test_taxon_tabs_are_the_same_on_every_tab(desktop, params):
     assert all(row == first for row in rows.values()), rows
 
 
+@pytest.mark.parametrize("params", ["genus=mystrium&rank=genus", "subfamily=amblyoponinae&rank=subfamily"])
+def test_genus_page_keeps_its_image_and_small_map_beside_the_text(desktop, params):
+    """Production review of 24 Dec 2026: the line under the small map stretched its box from 232 to 500 px, and the
+    column with the head image and the map dropped below all the text, with the right side of the page empty."""
+    page = _open_settled(desktop, "/description.do?" + params + "&project=allantwebants")
+    try:
+        page.wait_for_selector("#map_dot_note", timeout=30000)
+        box, canvas = page.locator(".small_map").first.bounding_box(), page.locator(".small_map .leaflet-container").first.bounding_box()
+        assert box["width"] <= canvas["width"] + 4, f"the box of the small map is {box['width']} px wide, its map {canvas['width']}"
+        text = page.locator("#overview_data").first.bounding_box()
+        assert canvas["x"] >= text["x"] + 400, f"the small map is not in the right column: {canvas}"
+    finally:
+        page.close()
+
+
 def test_enlarged_genus_map_legend_counts_localities_and_stays_narrow(desktop):
     """A reviewer on staging, 23 Dec 2026: the enlarged map of a genus said "Mystrium rogeri (78 localities)", the
     map of the search of the same genus 149 (the legend counted its dots, one per locality whatever the species).
@@ -5319,6 +5334,221 @@ def test_indet_species_list_fits_a_phone(phone):
             page.close()
 
 
+# The audit rows of the general rule of taxonomic counts, part A: search (Brian Fisher, 23 Dec 2026, 15:10: "Fix eight
+# of the nine rows and leave one. Class 2, and this is my yes."). The searches are those of collections AUDITFX-D and
+# AUDITFX-E of tools/localsite/indet-fixture.sql; a server without them skips.
+
+AUDIT_SEARCH = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true"
+AUDIT_D = AUDIT_SEARCH + "&collectionCodeSearchType=equals&collectionCode=AUDITFX-D"   # ants, and specimens of two other families
+AUDIT_D_ANY = AUDIT_D + "&family="                                                     # the Family box cleared
+AUDIT_D_CRICKETS = AUDIT_D + "&family=gryllidae&familySearchType=equals"
+AUDIT_E = RED_SEARCH + "&collectionCodeSearchType=equals&collectionCode=AUDITFX-E"     # ten species, an "(indet)", an unrecognized name
+OTHER_FAMILIES_PART = "4 specimens in other families (not ants; 1 imaged)"
+ONLY_CRICKETS_LINE = "0 species · 3 specimens · 1 imaged specimen. All 3 are in another family (not ants)."
+
+
+def test_audit_indet_does_not_count_toward_the_ten_species_of_compare_images(desktop):
+    """Item 1: ten species with images, an "(indet)" and an unrecognized name: Compare images compares them, twelve
+    columns, without its chooser ("Compare images shows up to 10 species": only species count toward the 10)."""
+    page = _indet_species_list(desktop, AUDIT_E, 12)
+    try:
+        assert _indet_text(page, "#result_count").startswith("10 species · 12 specimens")
+        _goto(page, AUDIT_E + "&output=compareImages")
+        page.wait_for_selector("#compare_images .ci_column")
+        page.wait_for_timeout(SETTLE_MS)
+        assert page.locator("#ci_chooser").count() == 0, "ten species and an \"(indet)\" are sent to the chooser"
+        names = [t.strip() for t in page.locator("#compare_images .ci_column .ci_head a").all_inner_texts()]
+        assert len(names) == 12 and any("(indet)" in n for n in names), names
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+AUDIT_CODES = ["indetfx-a-lioponera-longitarsus-001", "indetfx-a-lioponera-vespula-001", "indetfx-a-lioponera-mg001-001",
+               "indetfx-c-ooceraea-biroi-001", "indetfx-e-eusphinctus-e01-001", "indetfx-a-lioponera-indet-001"]
+
+
+def test_audit_a_pasted_code_list_counts_species_only_and_says_indet_apart(desktop):
+    """Item 2: six codes pasted, five species and one "(indet)" specimen, all imaged: "6 codes pasted. 6 specimens
+    with images · 5 species · 1 specimen identified only to genus."; the "(indet)" specimen stays in the list."""
+    page = desktop.new_page()
+    page.errors = []
+    page.on("pageerror", lambda err: page.errors.append(str(err)))
+    try:
+        _goto(page, CODES_SEARCH + "%0D%0A".join(AUDIT_CODES) + "&output=viewImages")
+        page.wait_for_timeout(SETTLE_MS)
+        if page.locator(LIST_ROWS).count() == 0 or _list_codes(page) != AUDIT_CODES:
+            pytest.skip("the specimens of tools/localsite/indet-fixture.sql are not on this server")
+        assert _indet_text(page, "#result_count") == ("6 codes pasted. 6 specimens with images · 5 species · 1 specimen identified only to genus."
+                                                      " In the order of your list.")
+        shown = page.locator(LIST_ROWS).all_inner_texts()
+        assert len(shown) == 6 and "(indet)" in shown[-1], [t[:40] for t in shown]
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_audit_list_by_genus_counts_valid_genera_and_shows_unrecognized_genera_apart(desktop):
+    """Item 3: the list by genus of a search with a genus AntCat does not know ("Notagenus", 2 specimens, 1 imaged):
+    it is not among the genera or in their count, and is listed under them with its specimens, a link to them."""
+    page = _indet_species_list(desktop, AUDIT_D + "&family=formicidae&familySearchType=equals", 4)
+    try:
+        _goto(page, AUDIT_D + "&family=formicidae&familySearchType=equals&resultRank=genus&output=list")
+        assert _indet_text(page, "#result_count").startswith("1 genus · 4 specimens"), _indet_text(page, "#result_count")
+        assert [t.strip() for t in page.locator("#taxon_table tbody td.tt_name").all_inner_texts()] == ["Ooceraea"]
+        assert _indet_text(page, "#result_count_more") == "1 unrecognized genus name (2 specimens, 1 imaged): listed below"
+        assert page.locator("#genera_apart h2").inner_text().strip() == "Unrecognized genus names"
+        assert _indet_rows(page, "genera_apart_table") == [["Notagenus", "unrecognized", "2", "1"]]
+        assert page.locator("#genera_apart_show").get_attribute("href") == "#genera_apart"
+        assert _top_y(page, "#genera_apart") > _top_y(page, "#taxon_table tbody tr:last-child") + 20
+        assert _unexpected(page.errors) == [], page.errors
+        assert _indet_follow(page, "#genera_apart_table a.tt_genus_apart_specimens") == 2
+        # with the Family box cleared: both parts, each with its section
+        _goto(page, AUDIT_D_ANY + "&resultRank=genus&output=list")
+        assert _indet_text(page, "#result_count_more") == ("1 unrecognized genus name (2 specimens, 1 imaged): listed below · "
+                                                           + OTHER_FAMILIES_PART + ": listed below")
+        assert _top_y(page, "#other_families") > _top_y(page, "#genera_apart")
+    finally:
+        page.close()
+
+
+def test_audit_field_guide_says_of_n_species_with_the_number_of_the_species_list(desktop):
+    """Item 5: the field guide of a search says "N valid species of M species" (it said "of M names"), M the number
+    of species of the Species list; All names: "M species"."""
+    for search, specimens in ((INDET_A, 220), (AUDIT_E, 12)):
+        page = _indet_species_list(desktop, search, specimens)
+        try:
+            species = _first_number(_indet_text(page, "#result_count"), r"^([\d,]+) species")
+            _goto(page, search + "&output=fieldGuide")
+            line = _indet_text(page, "#fg_counts")
+            assert "names" not in line.split("Choose")[0], line
+            m = re.match(r"[\d,]+ valid species( of ([\d,]+) species)?", line)
+            assert m, line
+            if m.group(2):
+                assert int(m.group(2).replace(",", "")) == species, f"Field guide: {line!r}; the Species list has {species} species"
+            _goto(page, search + "&output=fieldGuide&fgNames=all")
+            line = _indet_text(page, "#fg_counts")
+            assert _first_number(line, r"^([\d,]+) species") == species, f"Field guide, All names: {line!r}; the Species list has {species} species"
+            assert _unexpected(page.errors) == [], page.errors
+        finally:
+            page.close()
+
+
+def test_audit_an_indet_row_leads_to_its_specimens_map_images_and_download(desktop):
+    """Item 7: an "(indet)" row is not ticked like a species (its name is not one name AntWeb can search for among
+    species, and it stays out of the Compare images chooser); its links do the job. The section says so; the number
+    of specimens opens those 50 specimens, where the tool bar's Map, View images and Download are of those 50 alone;
+    View images there shows the 4 imaged ones; the Imaged number opens those 4."""
+    page = _indet_species_list(desktop, INDET_A, 220)
+    try:
+        note = _indet_text(page, "#unidentified_material .tt_apart_note")
+        assert "A number opens those specimens, where Map, View images and Download work on them alone." in note, note
+        assert page.locator("#unidentified_table input[type=checkbox]").count() == 0
+        assert _indet_follow(page, "#unidentified_table a.tt_unidentified_specimens") == 50
+        for button, output in (("#tb_map", "mapSpecimen"), ("#tb_view_images", "viewImages"), ("#tb_download", "download"), ("#tb_list", "list")):
+            q = parse_qs(urlsplit(page.locator(button).get_attribute("href")).query)
+            assert q.get("output") == [output] and q.get("genus", [""])[0].lower() == "lioponera" and q.get("species") == ["(indet)"], (button, q)
+        _goto(page, page.locator("#tb_view_images").get_attribute("href").replace(BASE_URL, ""))
+        page.wait_for_selector(LIST_ROWS)
+        page.wait_for_timeout(SETTLE_MS)
+        shown = page.locator(LIST_ROWS).all_inner_texts()
+        assert len(shown) == 4 and all("(indet)" in t for t in shown), [t[:40] for t in shown]
+        _goto(page, INDET_A + INDET_LIST)
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+            page.locator("#unidentified_table a.tt_unidentified_specimens").first.click()
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+            page.click("#tb_map")
+        page.wait_for_timeout(SETTLE_MS)
+        assert "Lioponera" in _indet_text(page, "#page_contents") and page.locator("#search_no_results").count() == 0
+        assert _unexpected(page.errors) == [], page.errors
+        _goto(page, INDET_A + INDET_LIST)
+        assert _indet_follow(page, "#unidentified_table a.tt_unidentified_imaged") == 4
+        # the chooser of Compare images: species only
+        _goto(page, AUDIT_E + "&output=compareImages")
+        page.wait_for_selector("#compare_images .ci_column")
+        assert page.locator("#ci_chooser").count() == 0
+    finally:
+        page.close()
+
+
+def test_audit_non_ants_are_said_apart_and_never_called_unrecognized_names(desktop):
+    """Item 4: Teleogryllus and Pristocera are not ants and are stored with the status "unrecognized". A search with
+    the Family box cleared says them apart ("N specimens in other families (not ants)"), lists them with their
+    family under the species, every number a link to those specimens, and does not call them unrecognized names or
+    unidentified material; the unrecognized name of an ant stays where it was."""
+    page = _indet_species_list(desktop, AUDIT_D_ANY, 8)
+    try:
+        assert _indet_text(page, "#result_count") == "1 species · 8 specimens · 3 imaged specimens"
+        assert _indet_text(page, "#result_count_more") == ("1 species with images · 1 unrecognized name (2 specimens, 1 imaged): listed below · "
+                                                           + OTHER_FAMILIES_PART + ": listed below")
+        assert [t.strip() for t in page.locator("#taxon_table tbody td.tt_name").all_inner_texts()] == ["Ooceraea biroi"]
+        assert _indet_rows(page, "not_recognized_table") == [["Notagenus xyz", "unrecognized", "2", "1"]]
+        assert _indet_rows(page, "other_families_table") == [["Pristocera sp1", "Bethylidae", "1", "0"], ["Teleogryllus (indet)", "Gryllidae", "3", "1"]]
+        assert page.locator("#other_families h2").inner_text().strip() == "Other families (not ants)"
+        assert page.locator("#unidentified_material").count() == 0, "a cricket is listed as unidentified material of the ants"
+        assert page.locator("#other_families_show").get_attribute("href") == "#other_families"
+        assert _top_y(page, "#other_families") > _top_y(page, "#names_not_recognized") > _top_y(page, "#taxon_table")
+        assert _unexpected(page.errors) == [], page.errors
+        # still shown: every number leads to those specimens, by specimen
+        hrefs = page.locator("#other_families_table a.tt_other_family_specimens").evaluate_all("els => els.map(e => e.href)")
+        assert len(hrefs) == 2, hrefs
+        for href, specimens in zip(hrefs, (1, 3)):
+            _goto(page, href[len(BASE_URL):] if href.startswith(BASE_URL) else href)
+            assert _red_total(page) == specimens, href
+        _goto(page, AUDIT_D_ANY + INDET_LIST)
+        assert _indet_follow(page, "#other_families_table a.tt_other_family_imaged") == 1
+        # the list by genus: the genera are the ants'; the others are listed apart there too
+        _goto(page, AUDIT_D_ANY + "&resultRank=genus&output=list")
+        genera = [t.strip() for t in page.locator("#taxon_table tbody td.tt_name").all_inner_texts()]
+        assert "Teleogryllus" not in genera and "Pristocera" not in genera, genera
+        assert OTHER_FAMILIES_PART in _indet_text(page, "#result_count_more")
+        assert len(_indet_rows(page, "other_families_table")) == 2
+        # View images of all specimens: the imaged cricket is a row, and the line under the count says what it is
+        _goto(page, AUDIT_D_ANY + "&output=viewImages&one=0")
+        page.wait_for_selector(LIST_ROWS)
+        page.wait_for_timeout(SETTLE_MS)
+        shown = page.locator(LIST_ROWS).all_inner_texts()
+        assert len(shown) == 3 and sum(1 for t in shown if "Teleogryllus" in t) == 1, [t[:40] for t in shown]
+        assert _indet_text(page, "#other_families_count") == OTHER_FAMILIES_PART
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_audit_a_search_for_another_family_says_they_are_not_ants_and_shows_them(desktop):
+    """Item 4: Family = Gryllidae finds three crickets, one imaged: "0 species ... All 3 are in another family (not
+    ants)." on the Species list and on View images, the name listed with its family, the images shown; never
+    "unrecognized names", "identified only to genus" or "no results"."""
+    page = _indet_species_list(desktop, AUDIT_D_CRICKETS, 3)
+    try:
+        assert _indet_text(page, "#result_count") == ONLY_CRICKETS_LINE
+        assert page.locator("#result_count_more").count() == 0
+        assert _indet_rows(page, "other_families_table") == [["Teleogryllus (indet)", "Gryllidae", "3", "1"]]
+        assert page.locator("#unidentified_material").count() == 0 and page.locator("#names_not_recognized").count() == 0
+        assert page.locator("#search_no_results").count() == 0
+        assert not page.locator("#taxon_table").is_visible(), "an empty table of species is shown"
+        assert _unexpected(page.errors) == [], page.errors
+        _goto(page, AUDIT_D_CRICKETS + "&output=viewImages")
+        page.wait_for_selector(LIST_ROWS)
+        page.wait_for_timeout(SETTLE_MS)
+        assert page.locator(LIST_ROWS).count() == 1
+        assert _indet_text(page, "#result_count") == ONLY_CRICKETS_LINE
+        _goto(page, AUDIT_D_CRICKETS + "&resultRank=specimen&output=list")
+        assert _red_total(page) == 3
+    finally:
+        page.close()
+
+
+def test_audit_species_list_with_other_families_fits_a_phone(phone):
+    """The line and the section of other families fit a phone's screen."""
+    page = _indet_species_list(phone, AUDIT_D_ANY, 8)
+    try:
+        _assert_fits(page, AUDIT_D_ANY + INDET_LIST, "the Species list with specimens of other families")
+        assert page.locator("#other_families").is_visible()
+    finally:
+        page.close()
+
+
 # Numbers that must agree between the views of one search (production review of 9.5.0, 23 Dec 2026; Brian Fisher: "The
 # same number shown on two pages or two views must match").
 
@@ -5332,7 +5562,8 @@ def test_species_of_a_search_is_one_number_on_every_view(desktop):
     """The species of one search (named and morphospecies; "(indet)" never): the Species list, the Map and the Field
     guide (All names) say the same number; the species with images are one number on the Species list, View images
     (both Show settings) and Compare images' One per species. A reviewer, 23 Dec 2026: "27 species (... 1 not
-    identified)", Map "27 species", Field guide "10 valid species of 27 names", with one "(indet)" among the 27."""
+    identified)", Map "27 species", Field guide "10 valid species of 27 names", with one "(indet)" among the 27.
+    Since the audit rows of the same day the guide says "of 26 species"."""
     search = MYSTRIUM_MADAGASCAR + "&imagesFrom=search"
     page = _open_settled(desktop, search + "&resultRank=species&output=list")
     try:
@@ -5352,7 +5583,7 @@ def test_species_of_a_search_is_one_number_on_every_view(desktop):
         assert _first_number(line, r"^([\d,]+) species") == species, f"Field guide, All names: {line!r}; the Species list has {species} species"
         _goto(page, search + "&output=fieldGuide")
         line = page.locator("#fg_counts").inner_text()
-        m = re.search(r"of ([\d,]+) names?", line)
+        m = re.search(r"of ([\d,]+) species", line)
         if m:
             assert int(m.group(1).replace(",", "")) == species, f"Field guide: {line!r}; the Species list has {species} species"
         for one in ("1", "0"):

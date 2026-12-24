@@ -228,9 +228,14 @@
 <%-- View images: the unidentified material of the search, said apart under the count line (Brian Fisher, 23 Dec 2026:
      "50 specimens identified only to genus (4 imaged): show them"; it is never among the species with images). The
      link: the same search, that material only, by specimen; when no criterion can say it, no link. --%>
-<% if (request.getAttribute("unidentifiedLine") instanceof String) { %>
-<p id="result_count_more" class="result_count_more" style="clear:both; margin:-2px 0 8px; font-size:14px; color:#253035;"><span id="unidentified_count"><%= org.calacademy.antweb.util.Html.esc((String) request.getAttribute("unidentifiedLine")) %></span><%
-     if (request.getAttribute("unidentifiedHref") instanceof String) { %>: <a id="unidentified_show" rel="nofollow" href="<%= org.calacademy.antweb.util.Html.escAttr((String) request.getAttribute("unidentifiedHref")) %>"><%= org.calacademy.antweb.util.Html.esc(String.valueOf(request.getAttribute("unidentifiedShow"))) %></a><% } %></p>
+<%-- and (the audit rows, item 4) the specimens of other families, which are not ants: "4 specimens in other families
+     (not ants; 1 imaged)"; the Species list names them with their family. --%>
+<% if (request.getAttribute("unidentifiedLine") instanceof String || request.getAttribute("otherFamiliesLine") instanceof String) {
+     boolean ciMoreFirst = true; %>
+<p id="result_count_more" class="result_count_more" style="clear:both; margin:-2px 0 8px; font-size:14px; color:#253035;"><%
+     if (request.getAttribute("unidentifiedLine") instanceof String) { ciMoreFirst = false; %><span id="unidentified_count"><%= org.calacademy.antweb.util.Html.esc((String) request.getAttribute("unidentifiedLine")) %></span><%
+     if (request.getAttribute("unidentifiedHref") instanceof String) { %>: <a id="unidentified_show" rel="nofollow" href="<%= org.calacademy.antweb.util.Html.escAttr((String) request.getAttribute("unidentifiedHref")) %>"><%= org.calacademy.antweb.util.Html.esc(String.valueOf(request.getAttribute("unidentifiedShow"))) %></a><% } }
+     if (request.getAttribute("otherFamiliesLine") instanceof String) { %><%= ciMoreFirst ? "" : org.calacademy.antweb.util.Html.esc(org.calacademy.antweb.search.ResultCounts.DOT) %><span id="other_families_count"><%= org.calacademy.antweb.util.Html.esc((String) request.getAttribute("otherFamiliesLine")) %></span><% } %></p>
 <% } %>
 <%@ include file="/search/listNotFound.jsp" %>
 <p id="ci_truncated" class="search_list_not_found" hidden>This search has more images than one page shows (<%= org.calacademy.antweb.search.CompareImages.MAX_IMAGES %>); some specimens are left out. Add criteria to the search to see them all.</p>
@@ -701,8 +706,10 @@
         });
       });
     }
+    // species only (23 Dec 2026, the audit rows): a row that is not of a species ("(indet)", a name AntCat does not
+    // recognize, another family: notSpecies, CompareImages.specimenRows) stays in the list and is no species
     var species = {};
-    rows.forEach(function (r) { species[r.name] = 1; });
+    rows.forEach(function (r) { if (!r.notSpecies) species[r.name] = 1; });
     var line = document.querySelector('#compare_images_page .ci_search');
     if (line) {
       line.title = line.textContent;
@@ -726,7 +733,10 @@
         var head = [f(report.pasted) + (report.pasted === 1 ? ' code pasted' : ' codes pasted')].concat(bits.slice(1, report.repeated ? 2 : 1));
         // One per species (23 Dec 2026): "6 codes pasted. 5 species with images, one specimen each. In the order of
         // your list." (data.oneLine: ResultCounts.listOne)
-        var pageBits = (listOne ? [data.oneLine] : [f(report.imaged) + (report.imaged === 1 ? ' specimen' : ' specimens') + ' with images', f(report.species) + ' species'])
+        // "5 species, 1 specimen identified only to genus" (23 Dec 2026, the audit rows): species only, counted by
+        // the server; the specimens that are not of a species have their own parts (report.others, ResultCounts)
+        var pageBits = (listOne ? [data.oneLine] : [f(report.imaged) + (report.imaged === 1 ? ' specimen' : ' specimens') + ' with images', f(report.species) + ' species']
+          .concat(report.others || []))
           .concat(bits.slice(report.repeated ? 2 : 1));
         // A list narrowed by ticks (ticked=1) shows some of the pasted codes: its line starts with what is shown,
         // "4 specimens with images \u00b7 2 species, of the 14 codes pasted." (23 Dec 2026: it started "14 codes pasted.")
@@ -736,7 +746,9 @@
         var ps = data.pageSize || 300;
         if (data.pages > 1) line.textContent += ' Codes ' + f((data.page - 1) * ps + 1) + ' to ' + f(Math.min(data.page * ps, data.total)) + ' of ' + f(data.total) + '.';
       } else {
-        line.textContent = f(rows.length) + ' specimens with images (' + f(nsp) + ' species), in the order of the list.';
+        var notSp = rows.filter(function (r) { return r.notSpecies; }).length;
+        line.textContent = f(rows.length) + ' specimens with images \u00b7 ' + f(nsp) + ' species'
+          + (notSp ? ' \u00b7 ' + f(notSp) + (notSp === 1 ? ' specimen' : ' specimens') + ' not identified to species' : '') + ', in the order of the list.';
       }
       // Michele Esposito 18 Dec: after an imaging upload, look only at what is still missing. A quiet link, not a
       // big button (Brian Fisher 19 Dec: few use it), at the end of the help line.
