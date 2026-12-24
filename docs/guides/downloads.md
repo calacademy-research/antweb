@@ -57,7 +57,7 @@ Links that run a specimen search ("List all specimens collected in ...", museum 
 
 ## What is still open
 
-- The API is not covered by the login rule of 23 Dec 2026 and knows no AntWeb login. What it gives depends on the server's settings (`api/v3.1/api.py`, `docs/flows/api.md`): with `v4Open=true`, `/v4/` serves specimen records to anyone with a free registered API key and `/v3.1/` has ended (410); without it, `/v4/` answers administrators' keys only and `/v3.1/` data routes answer 503 unless the request carries `up=1`, then without a key, `maxLimit` records a request (default 500) with `offset`.
+- The API is not covered by the login rule of 23 Dec 2026 and knows no AntWeb login. What it gives depends on the server's settings (`api/v3.1/api.py`, `docs/flows/api.md`): with `v4Open=true`, `/v4/` serves specimen records to anyone with a free registered API key, a data request without a key gets 401 with where to register (since 23 Dec 2026; `v4KeyRequired=false` would bring back the small no-key level) and `/v3.1/` has ended (410); without it, `/v4/` answers administrators' keys only and `/v3.1/` data routes answer 503 unless the request carries `up=1`, then without a key, `maxLimit` records a request (default 500) with `offset`.
 - `speciesListDownload.do` gives the species list of a place (names, not specimen records), to logged-in users, and is not capped.
 - Files written before 2026-10-21 under `web/data/specimenData/` stay until the next download there removes files older than a day.
 

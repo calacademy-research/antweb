@@ -358,6 +358,23 @@ def readV4Open(props, env=None):
 V4_OPEN = readV4Open(_apiProps)
 print('API v4 open:', V4_OPEN, flush=True)
 V4_URL = "https://www.antweb.org/v4/"
+
+
+def readV4KeyRequired(props, env=None):
+    """Does v4 need a key? Yes (decided by Brian Fisher 2026-12-23: a request without a key gets a clear answer
+    instead of data, with where to register). The one way back, without a code change: v4KeyRequired=false in
+    etc/api-db.properties on the server, then docker restart antweb_api_1; visitors without a key then get the small
+    no-key level again (api_keys.NO_KEY). Without the line, or with any other value: a key is needed. The environment
+    variable API_V4_KEY_REQUIRED, when set, wins (development and tests)."""
+    env = os.environ if env is None else env
+    raw = env.get('API_V4_KEY_REQUIRED', '')
+    if not str(raw).strip():
+        raw = next((v for k, v in props.items() if k.strip() == 'v4KeyRequired'), '')
+    return str(raw).strip().lower() not in ('0', 'false', 'no', 'off')
+
+
+V4_KEY_REQUIRED = readV4KeyRequired(_apiProps)
+print('API v4 needs a key:', V4_KEY_REQUIRED, flush=True)
 GET_A_KEY_URL = "https://www.antweb.org/apiKey.do"
 API_CLOSED_MESSAGE = "The AntWeb API is closed while we add free registered API keys. It will reopen in the coming weeks; see antweb.org for news."
 API_ENDED_MESSAGE = ("The AntWeb API v3.1 has ended. Please use the AntWeb API v4 at " + V4_URL + " with a free API key"

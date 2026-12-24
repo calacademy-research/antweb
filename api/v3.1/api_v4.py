@@ -8,7 +8,10 @@ without stripping the path (docker/caddy/Caddyfile and Caddyfile.common). For ea
   2. answers 503 when the usage login is not configured (never open without limits);
   3. checks the key (401 if unknown, not active or malformed) and the level (api_keys.py);
   4. while api.V4_OPEN is False (v4Open= in etc/api-db.properties, api.readV4Open()), answers only admin keys (503
-     for everyone else); once it is True, everyone at their level's limits, and v3.1 itself answers 410 (api.apiEnded());
+     for everyone else); once it is True, every key at its level's limits, and v3.1 itself answers 410 (api.apiEnded());
+  4a. answers a request without a key with 401 and where to register, no data (key_required(); Brian Fisher
+     2026-12-23), unless the server's settings say v4KeyRequired=false (api.V4_KEY_REQUIRED). Open without a key:
+     only OPEN_WITHOUT_KEY, the front door /v4/ (the uptime check reads it);
   5. refuses unknown parameters (400, with the v4 names);
   6. counts the request and reserves its records in the database, or answers 429 with Retry-After;
   7. runs the v3.1 route itself in an inner request (let in by flask.g.apiV4Inner, not up=1, with the level's
@@ -190,6 +193,14 @@ NOT_CONFIGURED_MESSAGE = ('The AntWeb API v4 is not available: API keys are not 
                           ' again later or write to antweb@antweb.org.')
 NOT_OPEN_MESSAGE = ('The AntWeb API v4 is not open yet. It opens with free registered API keys in the coming weeks;'
                     ' see https://www.antweb.org/api.do for news.')
+# The addresses of v4 that answer without a key (endpoint names of this application): the front door /v4/, which the
+# uptime check and the smoke run after a deploy read. Everything else goes through data() and needs a key
+# (tests/unit/test_api_key_required.py walks the url map, so a new rule is either here or behind the key).
+OPEN_WITHOUT_KEY = ('front',)
+OPEN_MESSAGE = 'The AntWeb API v4 is open. Send your free key in the X-API-Key header.'
+OPEN_KEY_REQUIRED_MESSAGE = ('The AntWeb API v4 is open. It needs a free key: register at ' + api_keys.GET_A_KEY_URL
+                             + ' (it takes a minute) and send the key in the X-API-Key header.')
+NO_DATA_WITHOUT_KEY = 'No data without a key. Free keys: ' + api_keys.GET_A_KEY_URL
 STORE_ERROR_MESSAGE = 'The request could not be counted, so it was not answered. Please try again in a minute.'
 
 
@@ -216,7 +227,7 @@ def mount(apimod):
     """Create the v4 application and serve it under /v4 of the v3.1 application (api.application)."""
     global api, app, usage
     api = apimod
-    app = Flask('api_v4')
+    app = Flask('api_v4', static_folder=None)      # no static rule: the url map is the front door and data() only
     app.json = api.AntwebJSONProvider(app)
     app.after_request(api.addLicenseHeader)
     app.teardown_appcontext(lambda exc=None: api.session.remove())
@@ -276,14 +287,17 @@ def handle_uncaught(err):
 
 def front():
     """The v4 front door: status, how to get a key, the limits, the field names. Always 200."""
-    lim = {'withoutKey': _limits_dict(api_keys.NO_KEY), 'registeredKey': _limits_dict(api_keys.REGISTERED),
+    required = bool(api.V4_KEY_REQUIRED)
+    lim = {'withoutKey': NO_DATA_WITHOUT_KEY if required else _limits_dict(api_keys.NO_KEY),
+           'registeredKey': _limits_dict(api_keys.REGISTERED),
            'collaborator': 'set per key by the AntWeb team',
-           'note': 'Limits without a key are per visitor (IP address). Days and minutes are UTC.'}
-    messages = {'open': 'The AntWeb API v4 is open. Send your free key in the X-API-Key header.',
+           'note': ('Days and minutes are UTC.' if required else
+                    'Limits without a key are per visitor (IP address). Days and minutes are UTC.')}
+    messages = {'open': OPEN_KEY_REQUIRED_MESSAGE if required else OPEN_MESSAGE,
                 'closed': NOT_OPEN_MESSAGE, 'not configured': NOT_CONFIGURED_MESSAGE}
     st = status()
     return reply({
-        'name': 'Antweb API v4', 'status': st, 'message': messages[st],
+        'name': 'Antweb API v4', 'status': st, 'message': messages[st], 'keyRequired': required,
         'getAKey': api_keys.GET_A_KEY_URL, 'keyHeader': api_keys.KEY_HEADER, 'limits': lim,
         'routes': ['/v4/' + r for r in sorted(routes())], 'fieldNames': FIELDS, 'paging': PAGING,
         'countries': COUNTRY, 'families': FAMILIES,
@@ -323,6 +337,8 @@ def data(name):
     if not api.V4_OPEN and (row is None or (row.level or '').lower() != 'admin'):
         return error(NOT_OPEN_MESSAGE, 503, {'Retry-After': '86400'}, documentation=api.API_DOCS_URL,
                      terms=api.API_TERMS_URL)
+    if row is None and api.V4_KEY_REQUIRED:
+        return key_required(now)
     bad = (check_params(endpoint) or check_paging(endpoint) or check_families(endpoint)
            or check_total_needs_key(endpoint, row is not None))
     if bad is not None:
@@ -350,6 +366,21 @@ def data(name):
                 usage.touch(row.id, now)
         except Exception as err:  # noqa: BLE001
             print('API v4: could not settle the counts: ' + type(err).__name__, flush=True)
+
+
+def key_required(now):
+    """A data request without a key: HTTP 401 with where to get the free key and how to send it, no data (Brian
+    Fisher 2026-12-23: "A request without a key gets a clear answer instead of data ... That message is the warning,
+    and it reaches exactly the people affected."). Nothing is counted as a request; the refusal is counted on the row
+    of all visitors without a key (api_usage_daily, key_id 0, limited), so the admin page shows how many still come
+    without a key. The answer never depends on that count."""
+    try:
+        usage.note_limited(api_keys.Visitor(key_id=None, level=api_keys.NO_KEY_LEVEL, bucket=None), now)
+    except Exception as err:  # noqa: BLE001
+        print('API v4: could not count a refusal without a key: ' + type(err).__name__, flush=True)
+    return reply({'error': api_keys.KEY_REQUIRED_ERROR, 'message': api_keys.KEY_REQUIRED_MESSAGE,
+                  'getAKey': api_keys.GET_A_KEY_URL, 'keyHeader': api_keys.KEY_HEADER,
+                  'documentation': api.API_DOCS_URL}, 401)
 
 
 def store_error(err):

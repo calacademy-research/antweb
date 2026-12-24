@@ -8,8 +8,12 @@ Keys: "aw_" plus random characters (new_key()). The key itself is never stored, 
 holds only its SHA-256 (api_key.key_hash) and a short prefix for display. A key is accepted only from the
 X-API-Key header and only with status 'active'.
 
+Since 2026-12-23 (Brian Fisher) a data request needs a key: without one it gets HTTP 401 with where to register
+(KEY_REQUIRED_MESSAGE), no data. The no-key level below answers only when the server's settings say
+v4KeyRequired=false (api.readV4KeyRequired(), the way back without a code change).
+
 Limits (requests a minute, requests a day, records per answer, records a day):
-  no key (per visitor IP):  5, 50, 25, 1,250 (50 answers of 25)
+  no key (per visitor IP):  5, 50, 25, 1,250 (50 answers of 25); only with v4KeyRequired=false
   registered key:           60, 5,000, 500, 50,000
   collaborator and admin:   per key, from the api_key columns per_minute, per_day, max_records, records_per_day;
                             NULL = the registered value. The columns override the defaults for every level.
@@ -20,7 +24,8 @@ Where the counts live (MySQL, written only with the API's usage login antweb_api
 usagePassword= in etc/api-db.properties; the data login stays read-only):
   api_rate         requests in the current minute per key or per visitor, and requests and records per day per
                    visitor without a key (rows older than two days are deleted). db/upgrade/9.4.0/2026-11-08-api-rate.sql
-  api_usage_daily  requests, records and refusals (HTTP 429) per key and day; key_id 0 = all visitors without a key.
+  api_usage_daily  requests, records and refusals (HTTP 429) per key and day; key_id 0 = all visitors without a key
+                   (since 2026-12-23 they get no data: their refusals are the HTTP 401 "the API needs a free key").
   api_key          last_used (at most one update a minute per key).
 The usage connections use READ COMMITTED and retry a transaction after a deadlock (retried()).
 Visitors without a key are counted by a hash of their IP, for IPv6 of its /64 network (visitor_network(); SHA-256
@@ -169,6 +174,10 @@ def limit_message(has_key, reason, limit, wait, citation):
     return message
 
 
+# A v4 data request without a key (Brian Fisher 2026-12-23): HTTP 401 with this, instead of data.
+KEY_REQUIRED_ERROR = 'api_key_required'
+KEY_REQUIRED_MESSAGE = ('The AntWeb API needs a free key. Register at {}; it takes a minute. Send the key in the {}'
+                        ' header.'.format(GET_A_KEY_URL, KEY_HEADER))
 INVALID_KEY_MESSAGE = 'This API key is not valid. Get a free key at {}.'.format(GET_A_KEY_URL)
 KEY_IN_URL_MESSAGE = ('Send your API key in the X-API-Key header, never in the web address (addresses end up in logs'
                       ' and browser history). Get a free key at {}.'.format(GET_A_KEY_URL))

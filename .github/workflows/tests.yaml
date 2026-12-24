@@ -150,6 +150,8 @@ jobs:
         run: python3 tests/unit/test_phone_width_pages.py
       - name: API documentation says what to do with HTTP 403 and 429 (tests/unit/test_api_docs_refusals.py)
         run: python3 tests/unit/test_api_docs_refusals.py
+      - name: The API page, llms.txt, the registration and admin pages, the docs and the release notes say the API needs a free key (tests/unit/test_api_key_required_docs.py)
+        run: python3 tests/unit/test_api_key_required_docs.py
       - name: Upload group page opens while the curators list is still loading after a restart (tests/unit/test_group_page_curators_loading.py)
         run: python3 tests/unit/test_group_page_curators_loading.py
       - name: Eyetest screenshot tool (page list, file names; tests/unit/test_eyetest_shoot.py)
@@ -374,6 +376,11 @@ jobs:
         run: |
           docker run --rm --entrypoint python -v "$PWD/tests/unit:/t:ro" -v "$PWD/docker/caddy:/caddy:ro" \
             antweb/api:dev /t/test_api_v4.py
+
+      - name: The API needs a free key (a v4 data request without a key is 401 with where to register, on every route; /v4/ and the v3.1 front door stay 200, site-check never reaches the API; key holders unchanged and counted; refusals counted; v4KeyRequired=false is the rollback) (tests/unit/test_api_key_required.py)
+        run: |
+          docker run --rm --entrypoint python -v "$PWD/tests/unit:/t:ro" -v "$PWD/docker/caddy:/caddy:ro" \
+            antweb/api:dev /t/test_api_key_required.py
 
       - name: API v4 complete sets (metaData.total, returned and complete; afterCode paging that neither skips nor repeats when records change; afterCode with offset is 400; v3.1 unchanged while v4 is closed; ants only by default on every route that reads specimens by place, one definition (the data extract's) and one helper, allFamilies=true, metaData.families) (tests/unit/test_api_paging.py)
         run: |
@@ -2100,11 +2107,15 @@ jobs:
               /t/org/calacademy/antweb/curate/OutlierCountsActionTest.java \
               /t/org/calacademy/antweb/home/OutlierDbTest.java \
               /t/org/calacademy/antweb/home/OutlierAnswerDbTest.java \
+              /t/org/calacademy/antweb/home/OutlierReviewDbTest.java \
+              /t/org/calacademy/antweb/curate/OutlierReviewActionTest.java \
+              /t/org/calacademy/antweb/home/OutlierSettingDbTest.java \
+              /t/org/calacademy/antweb/curate/OutlierLimitTest.java \
               /t/org/calacademy/antweb/util/FeedbackStatusDbTest.java \
               /t/org/calacademy/antweb/search/ImagedSpeciesAgreeDbTest.java \
               /t/org/calacademy/antweb/search/SuggestCountsDbTest.java \
               /t/org/calacademy/antweb/search/RedFlagDefaultDbTest.java
-            for t in upload.SpecimenNameUpdateDbTest:17 util.CountCheckTest:9 home.PlaceImageCountDbTest:13 util.BackgroundJobDbTest:4 util.DailyUpdateDbTest:6 home.RegionCountDbTest:4 home.PageTextRenameDbTest:10 upload.SpecimenNameHistoryDbTest:5 util.CountInvariantsTest:14 util.NumberChecksTest:25 home.PlaceTotalsDbTest:17 home.DownloadGuardsDbTest:6 home.UploadRecordDbTest:6 home.NightlyCountOrderDbTest:4 home.TaxonTreeCountDbTest:11 home.ArtistMoveDbTest:2 home.NumberDecisionsDbTest:8 home.PlaceTaxonNotesDbTest:11 home.PlaceGenusCurationDbTest:5 home.GeneraRuleDbTest:12 home.ParentRowsDbTest:4 home.ListRemovalDbTest:4 home.PlaceViewTotalDbTest:19 home.BlankNameCleanupDbTest:5 home.LicenseUpdateDbTest:3 home.ApiKeyDbTest:5 home.ImagingProgressDbTest:11 util.OnePlaceJobDbTest:3 home.GroupSpecimenCountDbTest:8 home.IslandCountryDbTest:7 home.AntcatIslandRowsDbTest:2 home.ListCleanupOrderDbTest:20 util.DataExtractDbTest:21 home.ImagedNamesKeptDbTest:3 home.MuseumOwnerDbTest:4 util.PossibleDuplicateCodesDbTest:1 home.SpeciesOfGenusDbTest:2 home.TaxonBriefDbTest:1 curate.RedFlagsActionTest:6 curate.OutlierRulesTest:14 curate.OutlierCountsActionTest:2 home.OutlierDbTest:7 home.OutlierAnswerDbTest:7 util.FeedbackStatusDbTest:6 search.ImagedSpeciesAgreeDbTest:9 search.SuggestCountsDbTest:4 search.RedFlagDefaultDbTest:5; do
+            for t in upload.SpecimenNameUpdateDbTest:17 util.CountCheckTest:9 home.PlaceImageCountDbTest:13 util.BackgroundJobDbTest:4 util.DailyUpdateDbTest:6 home.RegionCountDbTest:4 home.PageTextRenameDbTest:10 upload.SpecimenNameHistoryDbTest:5 util.CountInvariantsTest:14 util.NumberChecksTest:25 home.PlaceTotalsDbTest:17 home.DownloadGuardsDbTest:6 home.UploadRecordDbTest:6 home.NightlyCountOrderDbTest:4 home.TaxonTreeCountDbTest:11 home.ArtistMoveDbTest:2 home.NumberDecisionsDbTest:8 home.PlaceTaxonNotesDbTest:11 home.PlaceGenusCurationDbTest:5 home.GeneraRuleDbTest:12 home.ParentRowsDbTest:4 home.ListRemovalDbTest:4 home.PlaceViewTotalDbTest:19 home.BlankNameCleanupDbTest:5 home.LicenseUpdateDbTest:3 home.ApiKeyDbTest:5 home.ImagingProgressDbTest:11 util.OnePlaceJobDbTest:3 home.GroupSpecimenCountDbTest:8 home.IslandCountryDbTest:7 home.AntcatIslandRowsDbTest:2 home.ListCleanupOrderDbTest:20 util.DataExtractDbTest:21 home.ImagedNamesKeptDbTest:3 home.MuseumOwnerDbTest:4 util.PossibleDuplicateCodesDbTest:1 home.SpeciesOfGenusDbTest:2 home.TaxonBriefDbTest:1 curate.RedFlagsActionTest:6 curate.OutlierRulesTest:16 curate.OutlierCountsActionTest:2 home.OutlierDbTest:9 home.OutlierAnswerDbTest:12 home.OutlierReviewDbTest:24 curate.OutlierReviewActionTest:17 home.OutlierSettingDbTest:3 curate.OutlierLimitTest:7 util.FeedbackStatusDbTest:6 search.ImagedSpeciesAgreeDbTest:9 search.SuggestCountsDbTest:4 search.RedFlagDefaultDbTest:5; do
               cls=${t%%:*}; n=${t##*:}
               java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.$cls > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; grep -E "^[0-9]+\) |^Caused by|Exception:" /tmp/out.txt | head -6 | sed "s/^/::error::$cls: /"; exit 1; }
               grep -v "LogMgr" /tmp/out.txt | tail -3
@@ -2516,6 +2527,15 @@ jobs:
 
       - name: deploy.sh no-restart list (tests/unit/test_deploy_paths.py)
         run: python3 tests/unit/test_deploy_paths.py
+
+      - name: An upload sets again the red flags of outliers answered wrong (tests/unit/test_outlier_flags_after_upload.py)
+        run: python3 tests/unit/test_outlier_flags_after_upload.py
+
+      - name: The texts about the red flag of an outlier answered wrong say what the code does (tests/unit/test_outlier_flag_texts.py)
+        run: python3 tests/unit/test_outlier_flag_texts.py
+
+      - name: The Map link of a possible outlier opens the species' map as bigMap.do reads it (tests/unit/test_outlier_map_link.py)
+        run: python3 tests/unit/test_outlier_map_link.py
 
       - name: AntCat's names file comes from antcat-prod, the same address on production and staging (tests/unit/test_antcat_export_address.py)
         run: python3 tests/unit/test_antcat_export_address.py

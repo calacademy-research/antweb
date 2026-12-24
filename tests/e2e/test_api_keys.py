@@ -141,7 +141,7 @@ def test_admin_page_lists_keys(admin):
     r = admin.get(BASE_URL + "/apiKeys.do", timeout=TIMEOUT)
     assert_ok(r)
     assert '<div class="aw-tools" id="api-keys-page">' in r.text
-    assert 'id="api-keys-help"' in r.text and "5 requests a minute, 50 a day and 25 records an answer" in r.text
+    assert 'id="api-keys-help"' in r.text and "5 requests a minute, 50 a day" not in r.text and "(HTTP 401)" in r.text
     assert 'id="api-keys-table"' in r.text and 'id="api-keys-no-key"' in r.text
     assert "/apiKeys.do?format=csv" in r.text
     r = admin.get(BASE_URL + "/apiKeys.do?status=revoked&level=admin&q=%25", timeout=TIMEOUT)

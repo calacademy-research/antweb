@@ -163,10 +163,17 @@ def opened():
 
 
 def get(url, key="collaborator", expect=200):
+    """key=None asks without a key at the no-key level. Since 2026-12-23 a data request needs a key (401 without
+    one, tests/unit/test_api_key_required.py); that level answers only with the server setting v4KeyRequired=false,
+    which is the state these requests are made in."""
     headers = {"CF-Connecting-IP": "198.51.100.7"}
     if key is not None:
         headers["X-API-Key"] = KEYS[key]
-    r = client.get(url, headers=headers)
+    api.V4_KEY_REQUIRED = key is not None
+    try:
+        r = client.get(url, headers=headers)
+    finally:
+        api.V4_KEY_REQUIRED = True
     assert r.status_code == expect, (url, r.status_code, r.get_data(as_text=True)[:300])
     return r
 
@@ -585,8 +592,12 @@ def test_a_total_is_not_a_record_and_the_daily_limit_cuts_a_page_cleanly():
         NOW[0] = datetime.datetime(2026, 11, 11, 0, 0, 5)
         got, pages = walk_after(kenya, 5, key="small")
         assert got == ["kenya%02d" % i for i in range(7)] and pages == 2, (pages, got)
-        # no key: 25 records an answer, as before, with the totals
-        m = client.get(MADAGASCAR, headers={"CF-Connecting-IP": "203.0.113.9"}).get_json()["metaData"]
+        # no key (the level of v4KeyRequired=false): 25 records an answer, as before, with the totals
+        api.V4_KEY_REQUIRED = False
+        try:
+            m = client.get(MADAGASCAR, headers={"CF-Connecting-IP": "203.0.113.9"}).get_json()["metaData"]
+        finally:
+            api.V4_KEY_REQUIRED = True
         assert (m["total"], m["returned"], m["complete"], m["nextAfterCode"]) == (N, 25, False, "casent0024"), m
     assert api_keys.ABSOLUTE_MAX_RECORDS == 10000 and api_keys.REGISTERED.max_records == 500
     assert api_keys.REGISTERED.records_per_day == 50000 and api_keys.NO_KEY.max_records == 25
