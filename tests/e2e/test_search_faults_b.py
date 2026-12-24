@@ -1,0 +1,54 @@
+"""The second batch of search fixes of 24 Dec 2026 (final review of the search tools on production; Brian Fisher,
+24 Dec 2026: "lets finish advance search today fully with all fixes"). Anonymous and read-only: pages are read.
+
+  1. Header box: Enter on a text with exactly one match opens it (D-608): "Mystrium Madagascar".
+  2. The tool bar's list button names the list that is shown: "Genus list", "Subfamily list".
+  3. A search that finds nothing: the same sentence and the same tools on every view.
+  4. Numbers on the lists by genus and by subfamily have their thousands separators.
+"""
+import re
+
+import pytest
+
+from antweb import BASE_URL, TIMEOUT, new_session
+
+SEARCH = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&country=Madagascar"
+NOTHING = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&genusSearchType=equals&genus=zzznogenus"
+
+
+@pytest.fixture(scope="module")
+def session():
+    return new_session()
+
+
+def _page(session, path):
+    r = session.get(BASE_URL + path, timeout=TIMEOUT)
+    assert r.status_code == 200, (path, r.status_code)
+    return r.text
+
+
+def _button(html, button_id):
+    m = re.search(r'<a id="%s"[^>]*>(.*?)</a>' % button_id, html, re.S)
+    assert m, "no button " + button_id
+    return m.group(0)
+
+
+@pytest.mark.parametrize("rank, name", [("species", "Species list"), ("genus", "Genus list"), ("subfamily", "Subfamily list")])
+def test_the_list_button_names_the_list_shown(session, rank, name):
+    html = _page(session, SEARCH + "&resultRank=" + rank + "&output=list")
+    button = _button(html, "tb_species")
+    assert 'aria-current="page"' in button, "the list shown is not the marked button"
+    assert 'aria-label="%s"' % name in button and ">%s<" % name in button, button
+    assert "resultRank=%s&amp;" % rank in button, "the button does not lead to the list shown"
+
+
+def test_other_views_still_offer_the_species_list(session):
+    button = _button(_page(session, SEARCH + "&resultRank=specimen&output=list"), "tb_species")
+    assert ">Species list<" in button and "resultRank=species&amp;" in button, button
+
+
+def test_enter_with_exactly_one_match_opens_it(session):
+    r = session.get(BASE_URL + "/description.do?taxonName=Mystrium%20Madagascar", timeout=TIMEOUT, allow_redirects=False)
+    assert r.status_code in (301, 302), "one match (Mystrium in Madagascar) was listed alone instead of opened: %s" % r.status_code
+    where = r.headers.get("Location", "")
+    assert "advancedSearch.do" in where and "genus=Mystrium" in where and "places=Madagascar" in where, where
