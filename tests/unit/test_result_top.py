@@ -108,7 +108,11 @@ def test_06_the_tools_keep_their_labels_and_shorten_on_a_phone():
     ids = ["tb_list", "tb_species", "tb_view_images", "tb_map", "tb_compare_images", "tb_field_guide", "tb_download"]
     places = [nav.index('id="%s"' % i) for i in ids]
     assert places == sorted(places), "the order of the tools changed"
-    for full, short in (("Species list", "Species"), ("View images", "Images"), ("Compare images", "Compare"), ("Field guide", "Guide")):
+    # the list button names the list that is shown (24 Dec 2026): Species list, Genus list or Subfamily list
+    assert '<span class="tb_full"><%= ciListName %></span><span class="tb_short" aria-hidden="true"><%= ciListShort %></span>' in nav
+    assert 'aria-label="<%= ciListName %>"' in nav and 'SearchLinks.viewName("species", ciListRank)' in nav
+    assert '"genus".equals(ciListRank) ? "Genera" : "subfamily".equals(ciListRank) ? "Subfamilies" : "Species"' in nav
+    for full, short in (("View images", "Images"), ("Compare images", "Compare"), ("Field guide", "Guide")):
         assert '<span class="tb_full">%s</span><span class="tb_short" aria-hidden="true">%s</span>' % (full, short) in nav, full
         assert 'aria-label="%s"' % full in nav, full + ": the full label is not kept for a screen reader"
     for same in ("Specimens", "Map", "Download"):
