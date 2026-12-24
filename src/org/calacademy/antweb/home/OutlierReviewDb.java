@@ -283,6 +283,17 @@ public class OutlierReviewDb {
         return c;
     }
 
+    /**
+     * When the outliers were last counted: the newest "computed" of the stored rows. Null before the first count, and
+     * when the last count found nothing (it leaves no row to carry the time). Reads only.
+     */
+    public Timestamp lastCounted() throws SQLException {
+        if (!ready()) return null;
+        try (Statement stmt = connection.createStatement(); ResultSet r = stmt.executeQuery("select max(computed) from " + O)) {
+            return r.next() ? r.getTimestamp(1) : null;
+        }
+    }
+
     /** Open places of far records below the shown limit, of a group (0: every group): held back for later. */
     public int heldBack(int groupId) throws SQLException {
         if (!ready()) return 0;

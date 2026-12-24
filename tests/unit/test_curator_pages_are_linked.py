@@ -34,6 +34,8 @@ REACHED_FROM = {
     "/disputeMgr": "web/curate/geolocale/geolocaleMgr-body.jsp",
     "/editGeolocale": "web/curate/geolocale/geolocaleMgr-body.jsp",
     "/fieldHistory": "src/org/calacademy/antweb/DescriptionAction.java",
+    # administrators, from the page Possible distribution outliers: one link on the Curate page (Brian Fisher, 2026-12-23)
+    "/distributionOutliers": "src/org/calacademy/antweb/curate/OutlierReviewAction.java",
     "/imageUploadReport": "web/imageUploader/listImageUploads-body.jsp",
     "/listUploads": "web/curate/viewGroup-body.jsp",
     "/speciesListHistory": "web/curate/speciesList/speciesListTool-body.jsp",

@@ -120,6 +120,17 @@ public class OutlierReviewDbTest extends TestCase {
         return places(db.rows(f, 0));
     }
 
+    /** When the list was last counted: the newest time of the rows; nothing before a count or when it found no row. */
+    public void testWhenTheListWasLastCounted() throws Exception {
+        exec(connection, "update " + OutlierDb.TABLE + " set computed = '2026-12-16 18:30:00'");
+        exec(connection, "update " + OutlierDb.TABLE + " set computed = '2026-12-20 07:05:00' where code = 'c6'");
+        assertEquals(java.sql.Timestamp.valueOf("2026-12-20 07:05:00"), db.lastCounted());
+        exec(connection, "delete from " + OutlierDb.TABLE);
+        assertNull("a count that found nothing leaves no time", db.lastCounted());
+        exec(connection, "drop table " + OutlierDb.TABLE);
+        assertNull("not counted on this server yet", db.lastCounted());
+    }
+
     /** The farthest first, a place without a distance last; a far record under 1,000 km is not listed and not counted. */
     public void testTheShownLimitAndTheOrder() throws Exception {
         assertEquals(1000, OutlierReviewDb.SHOWN_KM);

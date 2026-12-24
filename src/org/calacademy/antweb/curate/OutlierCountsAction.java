@@ -24,11 +24,13 @@ import org.calacademy.antweb.util.*;
  * 2026-12-11, https://claude.ai/artifact/W3xNigJ7QtYHFFfwE1NQ4F, "Before building: one count"). Read-only: how many
  * specimens the outlier rules propose for review (table distribution_outlier, OutlierDb.counts): the total, by
  * reason, by subfamily and by upload group, and when they were counted. If the list is in the thousands, the distance
- * or the 10-specimen rule is tightened. The curators' page is possibleOutliers.do (OutlierReviewAction).
+ * or the 10-specimen rule is tightened. The curators' page is possibleOutliers.do (OutlierReviewAction): the Curate
+ * page links to that page only, and administrators come here from its link "Counts by reason, subfamily and upload
+ * group" (Brian Fisher, 2026-12-23); this page links back to it.
  *
- * The count itself is a data job an administrator starts from this page: utilData.do?action=distributionOutliers
- * (OutlierDb.fill, in the background; not part of the daily update). Administrators only: nothing here is for
- * curators or visitors yet. Tests: OutlierCountsActionTest, OutlierDbTest (unit), tests/e2e/test_distribution_outliers.py.
+ * The count itself is a data job an administrator starts from this page or from possibleOutliers.do:
+ * utilData.do?action=distributionOutliers (OutlierDb.fill, in the background; not part of the daily update).
+ * Administrators only: nothing here is for curators or visitors yet. Tests: OutlierCountsActionTest, OutlierDbTest (unit), tests/e2e/test_distribution_outliers.py.
  */
 public final class OutlierCountsAction extends AntwebAction {
 
@@ -54,9 +56,7 @@ public final class OutlierCountsAction extends AntwebAction {
             connection = DBUtil.getConnection(dataSource, dbMethodName);
             OutlierDb.Counts counts = new OutlierDb(connection).counts();
             String domainApp = AntwebProps.getDomainApp();
-            request.setAttribute("html", HELP
-                + "<p><a class=\"aw-btn\" id=\"outliers-count-again\" href=\"" + domainApp
-                + "/utilData.do?action=distributionOutliers\">Count again</a></p>"
+            request.setAttribute("html", HELP + toolsHtml(domainApp)
                 + "<div class=\"aw-card\" id=\"outliers-counts\">" + countsHtml(counts) + "</div>");
         } catch (SQLException e) {
             s_log.error("execute() e:" + e);
@@ -66,6 +66,13 @@ public final class OutlierCountsAction extends AntwebAction {
             DBUtil.close(connection, this, dbMethodName);
         }
         return mapping.findForward("success");
+    }
+
+    /** "Count again" and the link back to the working list (the Curate page links to that list only). */
+    public static String toolsHtml(String domainApp) {
+        return "<div class=\"aw-actions\"><a class=\"aw-btn\" id=\"outliers-count-again\" href=\"" + domainApp
+            + "/utilData.do?action=distributionOutliers\">Count again</a> <a id=\"outliers-back-to-list\" href=\"" + domainApp
+            + "/possibleOutliers.do\">Possible distribution outliers</a> <span class=\"aw-note\" style=\"margin:0\">The list to work through.</span></div>";
     }
 
     /** A reason as a person reads it. */
