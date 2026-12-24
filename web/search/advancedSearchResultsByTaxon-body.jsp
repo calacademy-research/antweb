@@ -342,10 +342,10 @@ table.tt th.tt_place { color: #556b83; }
 				  } else {
 				    A.log("advancedSearchResultsByTaxon-body.jsp rank not found:" + resultRank);
 				  } %></td>
-				<td class="tt_n"><%= ttRow.specimens %></td>
-				<td class="tt_n<%= ttRow.imaged == 0 ? " tt_zero" : "" %>"><%= ttRow.imaged %></td>
-				<td class="tt_n<%= ttRow.types == 0 ? " tt_zero" : "" %>"><%= ttRow.types %></td><%
-				for (String c : ttCountries) { int ttIn = ttRow.in(c); %><td class="tt_n<%= ttIn == 0 ? " tt_zero" : "" %>"><%= ttIn == 0 ? "&ndash;" : String.valueOf(ttIn) %></td><% } %>
+				<td class="tt_n"><%= Formatter.commaFormat(ttRow.specimens) %></td>
+				<td class="tt_n<%= ttRow.imaged == 0 ? " tt_zero" : "" %>"><%= Formatter.commaFormat(ttRow.imaged) %></td>
+				<td class="tt_n<%= ttRow.types == 0 ? " tt_zero" : "" %>"><%= Formatter.commaFormat(ttRow.types) %></td><%
+				for (String c : ttCountries) { int ttIn = ttRow.in(c); %><td class="tt_n<%= ttIn == 0 ? " tt_zero" : "" %>"><%= ttIn == 0 ? "&ndash;" : Formatter.commaFormat(ttIn) %></td><% } %>
 			</tr>
 		</logic:notEmpty>
 	</logic:iterate>
