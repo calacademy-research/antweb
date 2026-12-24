@@ -334,6 +334,12 @@ jobs:
           docker run --rm --entrypoint python -v "$PWD/tests/unit:/t:ro" -v "$PWD/web/documentation/api:/docs:ro" \
             antweb/api:dev /t/test_api_params.py
 
+      - name: Every example of the API page is a version 4 request that is answered with a key and refused without one (tests/unit/test_api_page_examples.py)
+        run: |
+          docker run --rm --entrypoint python -e REPO_DIR=/repo -v "$PWD/tests/unit:/t:ro" \
+            -v "$PWD/web/documentation/api/apiV3_1-body.jsp:/repo/web/documentation/api/apiV3_1-body.jsp:ro" \
+            antweb/api:dev /t/test_api_page_examples.py
+
       - name: API counts (tests/unit/test_api_counts.py)
         run: |
           docker run --rm --entrypoint python -v "$PWD/tests/unit:/t:ro" antweb/api:dev /t/test_api_counts.py
