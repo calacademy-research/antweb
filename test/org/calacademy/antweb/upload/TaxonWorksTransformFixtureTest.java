@@ -154,13 +154,23 @@ public class TaxonWorksTransformFixtureTest extends TestCase {
     /** The TypeStatus the transform writes for one record with these typeStatus and verbatimTypeStatus values (null
      *  verbatim: an export without that column). */
     private static String typeStatusOf(String typeStatus, String verbatim) throws Exception {
+        return typeStatusOf(typeStatus, verbatim, "TW:DataAttribute:CollectionObject:verbatimTypeStatus");
+    }
+
+    /** The predicate's name is typed by people in TaxonWorks: its capitals do not matter; another predicate is not read. */
+    public void testTheColumnIsFoundWhateverItsCapitals() throws Exception {
+        assertEquals(LABEL, typeStatusOf("", LABEL, "TW:DataAttribute:CollectionObject:VerbatimTypeStatus"));
+        assertEquals("", typeStatusOf("", LABEL, "TW:DataAttribute:CollectionObject:VerbatimTypeStatusNotes"));
+    }
+
+    private static String typeStatusOf(String typeStatus, String verbatim, String column) throws Exception {
         List<String> src = Files.readAllLines(fixture(), StandardCharsets.UTF_8);
         List<String> header = Arrays.asList(src.get(0).split("\t", -1));
         String[] row = src.get(1).split("\t", -1);
         row[header.indexOf("typeStatus")] = typeStatus;
         String head = src.get(0), line = String.join("\t", row);
         if (verbatim != null) {
-            head += "\tTW:DataAttribute:CollectionObject:verbatimTypeStatus";
+            head += "\t" + column;
             line += "\t" + verbatim;
         }
         Path dir = Files.createTempDirectory("twtype");

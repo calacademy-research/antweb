@@ -108,6 +108,15 @@ public class TaxonWorksTransformer extends Transformer {
     static final String VERBATIM_TYPE_STATUS_IN = "TW:DataAttribute:CollectionObject:verbatimTypeStatus";
 
     /**
+     * The export's column of that predicate, whatever its capitals (the name is typed by people in TaxonWorks:
+     * verbatimTypeStatus, VerbatimTypeStatus), or null when the export has none.
+     */
+    static String verbatimTypeStatusColumn(java.util.List<String> headers) {
+        for (String h : headers) if (VERBATIM_TYPE_STATUS_IN.equalsIgnoreCase(h.trim())) return h;
+        return null;
+    }
+
+    /**
      * The type status of a record: TaxonWorks' typeStatus (its type material). Only when that is empty and
      * verbatimTypeStatus is exactly the agreed wording of a historical type label (TypeStatus.HISTORICAL_LABEL,
      * 2026-12-24; TaxonWorks has no kind of type material for it), that wording. Every other verbatimTypeStatus stays
@@ -282,8 +291,9 @@ public class TaxonWorksTransformer extends Transformer {
         }
 
         // a historical type label stands in verbatimTypeStatus (older exports may lack the column)
-        if (line.isMapped(VERBATIM_TYPE_STATUS_IN)) {
-            row.put("TypeStatus", typeStatus(row.get("TypeStatus"), line.get(VERBATIM_TYPE_STATUS_IN)));
+        String verbatimColumn = verbatimTypeStatusColumn(line.getParser().getHeaderNames());
+        if (verbatimColumn != null) {
+            row.put("TypeStatus", typeStatus(row.get("TypeStatus"), line.get(verbatimColumn)));
         }
 
         // copy otu_name into SpeciesName (SpeciesName will be blank if there's an OTU value)
