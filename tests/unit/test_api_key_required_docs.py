@@ -45,6 +45,32 @@ def test_the_api_page_tells_one_story():
     assert "A count that takes longer than 20 seconds is not reported" in text_
 
 
+def test_the_api_page_examples_and_tables_say_what_the_api_does():
+    """Production review of 24 Dec 2026: "&region=" was drawn as a registered sign and "&currentValidName=" as a
+    currency sign; the "all valid" examples of /bioregionTaxa asked for every status, one linked genera and read
+    species; the tables of the list routes did not name status and allNames; one paragraph filled a phone screen."""
+    page = read("web/documentation/api/apiV3_1-body.jsp")
+    assert not re.search(r"&(reg|curren|copy|not|para|sect|times)[A-Za-z]*=", page), "an ampersand the browser reads as a sign"
+
+    def section(name):
+        part = page[page.index('<a name="%s"></a>' % name):]
+        return part[:part.index("<a name=", 10)] if "<a name=" in part[10:] else part
+    for name in ("bioregionTaxa", "unimagedGeolocaleTaxa"):
+        assert "<td><b>Status</b></td>" in section(name), name
+    for name in ("taxa", "distinctTaxa", "geolocaleTaxa", "bioregionTaxa", "unimagedGeolocaleTaxa"):
+        assert "<td><b>All Names</b></td>" in section(name), name
+    examples = re.findall(r'All valid (species|genera) .*?href="([^"]*)">(.*?)</a>', section("bioregionTaxa"), re.S)
+    assert len(examples) == 2, examples
+    for what, href, shown in examples:
+        rank = "taxarank=" + ("species" if what == "species" else "genus")
+        for text_ in (href, shown):
+            assert rank in text_ and "status=valid" in text_ and "limit=100" in text_, (what, text_)
+    entry = page[page.index('<li id="v4-names">'):]
+    entry = entry[:entry.index("</li>")]
+    for label in ("Previous behavior:", "Status filters:", "Species richness:", "Totals:"):
+        assert "<br><b>" + label in entry, label + " starts a line of its own"
+
+
 def test_the_guide_for_programs_says_a_key_is_needed():
     text_ = read("web/llms.txt")
     assert "Without a key (per IP address)" not in text_ and "1,250" not in text_
