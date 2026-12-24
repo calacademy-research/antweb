@@ -66,6 +66,9 @@ def test_list_images_column_shows_the_antweb_number_only():
     body = body[:body.index("\n    }\n")]
     assert "images_total" not in body and "fromPhrase" not in body.split("{", 1)[1] and "(" not in body.split('"')[1::2][-1], body
     assert "Math.max(total, place)" in body
+    # "1 Image", not "1 Images" (23 Dec 2026): the words come from ImageCounts.text, the one rule
+    assert "return ImageCounts.text(n, 0);" in body and '" Images"' not in body, body
+    assert '</span> Images"' not in src, "ImagesAnywhere writes 'N Images' itself (use ImageCounts.text)"
     # the title and definition say what the number counts and where the place's own images are
     assert '"Images of the ant of the name in AntWeb, from any specimen (labels are not counted)."' in jsp
     # the Images note under the list (Brian Fisher 2026-10-28, list notes)

@@ -1,0 +1,131 @@
+package org.calacademy.antweb.search;
+
+import java.util.Locale;
+
+import org.calacademy.antweb.Status;
+import org.calacademy.antweb.home.PlaceTotals;
+
+/**
+ * The finest rank a specimen is identified to: the ONE rule of AntWeb's taxonomic counts (Brian Fisher, 23 Dec 2026,
+ * site-wide; docs/definitions.md D-NUM-5): "a specimen contributes to taxonomic counts up to the finest rank at which
+ * it has been identified, and no further. Each distinct taxon is counted once."
+ *
+ *   Identification          Specimen  Subfamily  Genus  Species
+ *   Pheidole megacephala    yes       yes        yes    yes      NAMED_SPECIES
+ *   Pheidole mg001          yes       yes        yes    yes      MORPHOSPECIES (status morphotaxon, D-NAM-3)
+ *   Pheidole (indet)        yes       yes        yes    no       GENUS
+ *   Myrmicinae (indet)      yes       yes        no     no       SUBFAMILY
+ *   Formicidae (indet)      yes       no         no     no       FAMILY
+ *
+ * "A placeholder such as "(myrmicinae)" in the genus field never counts as a genus." The placeholders are those of
+ * PlaceTotals.isIdentifiedToGenus (a value in parentheses, "indet", "undet"); "(formicidae)" in the subfamily field
+ * is no subfamily either.
+ *
+ * Names AntCat calls unidentifiable or unrecognized "are not "(indet)" and not species" (28 October, item 6 of 23
+ * December): NOT_RECOGNIZED. Their specimens still count as specimens, and their genus field, when it holds a genus,
+ * says the genus and subfamily they are filed under.
+ *
+ * Every count of a search's result views reads this class (SearchTally, TaxonTable, AdvancedSearchResults,
+ * CompareImages.speciesWithImages, MapResultsAction.namesMapped). Place pages count from the taxon tables with the
+ * same rule in SQL (PlaceTotals.rankCondition) and keep their one exception (D-LST-1: a genus known in a place only
+ * from "(indet)" specimens is not in its Genera). Test: IdentificationLevelTest.
+ */
+public enum IdentificationLevel {
+
+    NAMED_SPECIES, MORPHOSPECIES, GENUS, SUBFAMILY, FAMILY, NOT_RECOGNIZED;
+
+    /** Every specimen is a specimen, whatever it is identified to. */
+    public boolean countsAsSpecimen() { return true; }
+
+    /** Counts toward a subfamily. */
+    public boolean countsAsSubfamily() { return this != FAMILY; }
+
+    /** Counts toward a genus. */
+    public boolean countsAsGenus() { return this != FAMILY && this != SUBFAMILY; }
+
+    /** Counts as a species (named or morphospecies). */
+    public boolean countsAsSpecies() { return this == NAMED_SPECIES || this == MORPHOSPECIES; }
+
+    /** Unidentified material: identified only to genus, subfamily or family ("(indet)"). */
+    public boolean isUnidentified() { return this == GENUS || this == SUBFAMILY || this == FAMILY; }
+
+    /** "genus", "subfamily", "family": the rank unidentified material is identified to; else null. */
+    public String onlyTo() {
+        return this == GENUS ? "genus" : this == SUBFAMILY ? "subfamily" : this == FAMILY ? "family" : null;
+    }
+
+    private static String low(String value) {
+        return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
+    }
+
+    /** The genus field holds a genus: not empty and not a placeholder ("(myrmicinae)", "(formicidae)", "(indet)",
+     *  "indet", "undet", any value with a parenthesis). */
+    public static boolean isGenus(String genus) {
+        String g = low(genus);
+        return !g.isEmpty() && PlaceTotals.isIdentifiedToGenus(g) && !PlaceTotals.hasParenthesis(g);
+    }
+
+    /** The subfamily a specimen is identified to, in lower case, or "" when it is identified to family only: the
+     *  subfamily field, or the genus placeholder "(myrmicinae)" when that field is empty; never "(formicidae)",
+     *  "formicidae", "(indet)", "indet" or "undet". */
+    public static String subfamilyOf(String subfamily, String genus) {
+        String s = low(subfamily);
+        if (s.isEmpty()) {
+            String inner = low(genus);
+            if (inner.startsWith("(")) inner = inner.replace("(", "").replace(")", "").trim(); else inner = "";
+            if (inner.endsWith("inae")) s = inner;
+        }
+        if (s.contains("(") || s.equals("formicidae") || s.equals("indet") || s.equals("undet")) return "";
+        return s;
+    }
+
+    /** The epithet says "not identified to species": "(indet)" or "indet" (an upload's "_indet_" is "(indet)"). */
+    public static boolean isIndetEpithet(String species) {
+        String sp = low(species);
+        return sp.equals("(indet)") || sp.equals("indet");
+    }
+
+    /**
+     * The level of a specimen (or of a name) from its subfamily, genus and species fields and the status of its name
+     * (specimen.status is its name's status).
+     */
+    public static IdentificationLevel of(String subfamily, String genus, String species, String status) {
+        if (!isGenus(genus)) return subfamilyOf(subfamily, genus).isEmpty() ? FAMILY : SUBFAMILY;
+        String sp = low(species);
+        if (sp.isEmpty() || isIndetEpithet(sp) || Status.INDETERMINED.equals(status)) return GENUS;
+        if (Status.UNIDENTIFIABLE.equals(status) || Status.UNRECOGNIZED.equals(status)) return NOT_RECOGNIZED;
+        return Status.MORPHOTAXON.equals(status) ? MORPHOSPECIES : NAMED_SPECIES;
+    }
+
+    /**
+     * SQL: the specimen (alias) counts as a species, the same rule for a query (the field guide of a search): its
+     * genus field holds a genus, it has an epithet that is not "(indet)" or "indet", and its name's status is not
+     * indetermined, unidentifiable or unrecognized. Starts with " and ".
+     */
+    public static String speciesSql(String alias) {
+        String g = "trim(coalesce(" + alias + ".genus, ''))", sp = "lower(trim(coalesce(" + alias + ".species, '')))";
+        return " and " + g + " != '' and " + g + " not like '(%' and " + g + " not like '%)%' and lower(" + g + ") not in ('indet', 'undet')"
+            + " and " + sp + " not in ('', '(indet)', 'indet')"
+            + " and coalesce(" + alias + ".status, '') not in ('" + Status.INDETERMINED + "', '" + Status.UNIDENTIFIABLE + "', '" + Status.UNRECOGNIZED + "')";
+    }
+
+    /** The level of a row of a search (a specimen, or a name of its lists). */
+    public static IdentificationLevel of(ResultItem item) {
+        return of(item.getSubfamily(), item.getGenus(), item.getSpecies(), item.getStatus());
+    }
+
+    private static String capital(String value) {
+        return value.isEmpty() ? value : value.substring(0, 1).toUpperCase(Locale.ROOT) + value.substring(1);
+    }
+
+    /** The one name of unidentified material: "Pheidole (indet)", "Myrmicinae (indet)", "Formicidae (indet)" (the
+     *  three rows of the rule's table). Other levels: null. */
+    public static String unidentifiedName(String subfamily, String genus, String species, String status) {
+        switch (of(subfamily, genus, species, status)) {
+            case GENUS: return capital(low(genus)) + " (indet)";
+            case SUBFAMILY: return capital(subfamilyOf(subfamily, genus)) + " (indet)";
+            case FAMILY: return "Formicidae (indet)";
+            default: return null;
+        }
+    }
+}

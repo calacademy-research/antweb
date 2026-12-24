@@ -313,6 +313,22 @@ def test_3_the_from_switch_writes_its_choice_where_this_search_is_the_default():
     assert "imagesFrom" not in params(snaps[-1]["wentTo"]), snaps[-1]["wentTo"]
 
 
+def test_3_show_keeps_a_written_from_and_adds_none_of_its_own():
+    """The Show switch (One per species, All specimens) keeps a From the visitor chose (it stands in the address) and
+    writes none itself: All specimens opened without imagesFrom is This search, its default (22 Dec 2026)."""
+    where = "?searchMethod=advancedSearch&genus=Mystrium&country=Mayotte&output=viewImages"
+    one = dict(onePerSpecies=True, oneOffered=True)
+    snaps, = play({"data": view_rows(imagesFrom="all", **one), "search": where, "steps": [["click", "#ci_show_all"]]})
+    went = params(snaps[-1]["wentTo"])
+    assert went.get("one") == "0" and "imagesFrom" not in went, snaps[-1]["wentTo"]
+    snaps, = play({"data": view_rows(imagesFrom="search", **one), "search": where + "&imagesFrom=search", "steps": [["click", "#ci_show_all"]]})
+    went = params(snaps[-1]["wentTo"])
+    assert went.get("one") == "0" and went.get("imagesFrom") == "search", snaps[-1]["wentTo"]
+    snaps, = play({"data": view_rows(imagesFrom="all", imagesFromExplicit=True, oneOffered=True), "search": where + "&one=0&imagesFrom=all", "steps": [["click", "#ci_show_one"]]})
+    went = params(snaps[-1]["wentTo"])
+    assert went.get("one") == "1" and went.get("imagesFrom") == "all", snaps[-1]["wentTo"]
+
+
 def test_3_the_all_specimens_tooltip_is_true_under_both_from_choices():
     page = read("web", "search", "compareImages-body.jsp")
     assert 'title="Every imaged specimen: of this search, or of all of AntWeb, as chosen under From">All specimens</button>' in page
