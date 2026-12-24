@@ -218,7 +218,7 @@ public final class SearchAction extends DispatchAction {
         // No limit for an administrator, except on the lists by genus and subfamily: above the limit those are counted over
         // the whole search by one grouped query (wholeOfSearch below), complete and in seconds. Without a limit every specimen
         // was read (all ants by genus 62 s, by subfamily a timeout, on staging; 24 Dec 2026).
-        if (LoginMgr.isAdmin(request) && !isGroupedList(resultRank)) {
+        if (LoginMgr.isAdmin(request) && !isGroupedList(resultRank, output)) {
           SearchAction.setTempSpecimenSearchLimit(noSpecimenSearchLimit);   
           s_log.debug("doAdvancedSearch() use limit:" + noSpecimenSearchLimit);
         }
@@ -313,7 +313,7 @@ public final class SearchAction extends DispatchAction {
         // incomplete"): every number of the page is counted over the whole search by the database; if that fails or
         // takes too long the whole page is as before, and says so as before (wholeOfSearch).
         TaxonTable.Whole wholeCounts = null;
-        if (countsWholeSearch(resultRank, queryRowCount) && !"1".equals(request.getParameter("ticked"))) {
+        if (isGroupedList(resultRank, output) && countsWholeSearch(resultRank, queryRowCount) && !"1".equals(request.getParameter("ticked"))) {
             Connection wholeConnection = null;
             String wholeName = DBUtil.getDbMethodName("SearchAction.wholeCounts()");
             try {
@@ -914,12 +914,16 @@ public final class SearchAction extends DispatchAction {
     }
     /** A list by genus or subfamily of a search cut at its limit: its numbers are counted over the whole search. */
     static boolean countsWholeSearch(String resultRank, int queryRowCount) {
-        return queryRowCount >= getSpecimenSearchLimit() && isGroupedList(resultRank);
+        return queryRowCount >= getSpecimenSearchLimit() && (ResultRank.GENUS.equals(resultRank) || ResultRank.SUBFAMILY.equals(resultRank));
     }
 
-    /** The lists by genus and subfamily: above the limit they are counted by one grouped query. */
-    public static boolean isGroupedList(String resultRank) {
-        return ResultRank.GENUS.equals(resultRank) || ResultRank.SUBFAMILY.equals(resultRank);
+    /**
+     * A list by genus or subfamily, or its Download: above the limit it is counted by one grouped query. Not a map,
+     * which is drawn from the specimens held and must say that they are not all (code review of pull request 533).
+     */
+    public static boolean isGroupedList(String resultRank, String output) {
+        return (ResultRank.GENUS.equals(resultRank) || ResultRank.SUBFAMILY.equals(resultRank))
+            && (output == null || output.isEmpty() || Output.LIST.equals(output) || Output.DOWNLOAD.equals(output));
     }
 
     /**
