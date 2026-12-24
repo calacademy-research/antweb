@@ -979,7 +979,7 @@ To fix this proper would involve rewriting Species.sort()
                 " select code, type_status " 
               + " from specimen " 
               + " where taxon_name='" + taxonName + "'"
-              + " and type_status is not null and type_status != ''"
+              + " and " + TypeStatus.sqlCounted("specimen")   // one rule (D-603)
               + " order by type_status";
 
             stmt = DBUtil.getStatement(connection, "setTypes()");

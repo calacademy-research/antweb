@@ -473,7 +473,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         // Images only: specimens with an image of the ant (ImageCounts.antImageSql; a label image alone is no image
         // of the specimen: 23 Dec 2026, it was any image file)
         if ("on".equals(getImagesOnly())) w += " and exists (select 1 from image where image.image_of_id = sp.code and " + CompareImages.ANT_IMAGE + ")";
-        if ("on".equals(getTypes())) w += " and (sp.type_status is not null and sp.type_status != '')";
+        if ("on".equals(getTypes())) w += " and " + TypeStatus.sql("sp");   // one rule (D-603); red flags: the search's own option
         pagedWhere = w;
         return w;
     }

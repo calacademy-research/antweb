@@ -188,7 +188,7 @@ public class GenericSearch implements Serializable {
             preparedQuery += ", proj_taxon ";
         }
 
-        preparedQuery += " where type_status != '' ";
+        preparedQuery += " where " + org.calacademy.antweb.TypeStatus.sqlCounted("specimen") + " ";   // one rule (D-603)
 
         if (project != null
                 && project.length() > 0

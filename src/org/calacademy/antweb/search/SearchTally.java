@@ -177,7 +177,7 @@ public final class SearchTally {
         SearchTally t = new SearchTally();
         if (specimens != null) for (ResultItem s : specimens) {
             if (s == null) continue;
-            boolean type = s.getType() != null && !s.getType().trim().isEmpty();
+            boolean type = org.calacademy.antweb.TypeStatus.isType(s.getType());   // one rule (D-603)
             t.add(s.getSubfamily(), s.getGenus(), s.getSpecies(), s.getStatus(), s.getFullName(), s.getPageParams(), 1, TaxonTable.antImaged(s) ? 1 : 0, type ? 1 : 0);
         }
         return t.done();

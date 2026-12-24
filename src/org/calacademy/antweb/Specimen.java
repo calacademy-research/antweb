@@ -1134,14 +1134,9 @@ For a locality name without code (this name has special characters):
         this.typeStatus = typeStatus;
     }
     public boolean getIsType() {
-        String typeStatus = getTypeStatus();
-        boolean type = typeStatus != null && !"".equals(typeStatus);
-        //A.log("getIsType() typeStatus:" + typeStatus + " type:" + type + " status:" + getStatus());
-        if (Status.MORPHOTAXON.equals(getStatus())) {
-          type = false;
-
-        }
-        return type;
+        // One rule (TypeStatus, decision D-603, 2026-12-24): a type status makes a type whatever the specimen's
+        // current name, morphospecies included (it was: never under a morphospecies name); red-flagged never count.
+        return TypeStatus.isTypeSpecimen(getTypeStatus(), getFlag());
     }
     
     public String getPrettyName() {

@@ -2473,7 +2473,7 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
     /* Type is a denormalization indicating that there is taxonomic history for this 
     taxon.  It is populated at the end of the upload process in calculateTaxonIsValidNames()   */
     public boolean getIsType() {
-      if ("morphotaxon".equals(getStatus())) return false;
+      // D-603 (2026-12-24): a morphospecies whose specimens include a type carries the mark too (it was: never).
       //A.log("getIsType() getTaxonName(): " + getTaxonName() + " status:" + getStatus());
       return isType;
     }  
