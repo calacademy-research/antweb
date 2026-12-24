@@ -1427,7 +1427,7 @@ def getTaxa():
     # if (parent != '*'):
     #  query = query.filter(Taxon.parent == parent)
     if status != '*':
-        query = query.filter(Taxon.status == status)
+        query = api_v4.status_filter(query, Taxon.status, status)   # v4: also status=valid,morphotaxon (2026-12-23)
     query = api_v4.named_taxa(query, Taxon)      # v4 only: names identified to their rank unless allNames=true (2026-12-23)
 
     # limit and offset (from setGlobals) were ignored here, unlike the other endpoints.
@@ -1549,7 +1549,7 @@ def getDistinctTaxa():
         query = query.filter(Specimen.habitat.contains(habitat, autoescape=True))   # % and _ are plain characters (2026-11-02)
     query = boundsFilter(query, minDate, maxDate, minElevation, maxElevation)
     if status != '*':
-        query = query.filter(Specimen.status == status)
+        query = api_v4.status_filter(query, Specimen.status, status)   # v4: also status=valid,morphotaxon (2026-12-23)
     query = api_v4.ants_only(query, Specimen)          # v4 only: ants unless allFamilies=true (2026-11-12)
     # v4 only: the names of the rank asked for, no placeholders, unless allNames=true (2026-12-23)
     query = api_v4.named_specimens(query, Specimen, taxarank)
@@ -2453,7 +2453,7 @@ def getGeolocaleTaxa():
     if species != '*':
         query = query.filter(Taxon.species == species)
     if status != '*':
-        query = query.filter(Taxon.status == status)
+        query = api_v4.status_filter(query, Taxon.status, status)   # v4: also status=valid,morphotaxon (2026-12-23)
     query = api_v4.named_taxa(query, Taxon)      # v4 only: names identified to their rank unless allNames=true (2026-12-23)
 
     # print('id:' + id)
@@ -2662,7 +2662,7 @@ def getBioregionTaxa():
     if species != '*':
         query = query.filter(Taxon.species == species)
     if status != '*':
-        query = query.filter(Taxon.status == status)
+        query = api_v4.status_filter(query, Taxon.status, status)   # v4: also status=valid,morphotaxon (2026-12-23)
     query = api_v4.named_taxa(query, Taxon)      # v4 only: names identified to their rank unless allNames=true (2026-12-23)
     # A fixed order (the bioregion_taxon key) so paging with offset neither repeats nor skips (F8).
     query = query.order_by(BioregionTaxon.bioregionName, BioregionTaxon.taxonName)
@@ -2819,8 +2819,13 @@ def getUnimagedGeolocaleTaxa():
         rankClause = " and t.taxarank = :taxarank"
 
     statusClause = ""
+    statusParams = {"status": status}
     if status != '*':
         statusClause = " and t.status = :status"
+        statuses = api_v4.status_values(status)     # v4: also status=valid,morphotaxon (2026-12-23), bound values
+        if len(statuses) > 1:
+            statusParams = {"status%d" % i: v for i, v in enumerate(statuses)}
+            statusClause = " and t.status in (" + ", ".join(":" + k for k in statusParams) + ")"
     # v4 only: names identified to their rank unless allNames=true (2026-12-23); in v3.1 the text is as it was
     statusClause = api_v4.named_taxa(statusClause, 't')
 
@@ -2871,7 +2876,7 @@ def getUnimagedGeolocaleTaxa():
     # taxarank and status come from the URL: pass them as bound parameters, never pasted into the SQL.
     # The connection goes back to the pool when the block ends, also after an error.
     with engine.connect() as connection:
-        result = [row._mapping for row in connection.execute(text(query), {"taxarank": taxarank, "status": status})]
+        result = [row._mapping for row in connection.execute(text(query), dict(statusParams, taxarank=taxarank))]
 
     unimagedGeolocaleTaxaCount = 0
     unimagedGeolocaleTaxaCasteCount = 0

@@ -138,6 +138,24 @@ def test_item_4_totals_follow_the_list_returned():
     assert body["metaData"]["geolocaleCount"] == len(body["geolocaleTaxa"]), body["metaData"]
 
 
+def test_valid_alone_and_valid_plus_morphospecies_are_one_request_each():
+    """Brian Fisher, 2026-12-23 19:18: "valid, formally described species only" (status=valid, no morphospecies) and
+    "valid species plus recognized morphospecies" (status=valid,morphotaxon) are one request each; the total of the
+    second is the sum of the two statuses, counted across all pages."""
+    base = "taxarank=species&subfamily=myrmicinae&total=true&limit=50"
+    valid = v4("taxa", base + "&status=valid")
+    morpho = v4("taxa", base + "&status=morphotaxon")
+    both = v4("taxa", base + "&status=valid,morphotaxon")
+    assert valid["taxa"] and {t["status"] for t in valid["taxa"]} == {"valid"}, valid["taxa"][:2]
+    assert {t["status"] for t in both["taxa"]} <= {"valid", "morphotaxon"}, both["taxa"][:2]
+    assert both["metaData"]["total"] == valid["metaData"]["total"] + morpho["metaData"]["total"], (
+        both["metaData"], valid["metaData"]["total"], morpho["metaData"]["total"])
+    assert both["metaData"]["total"] > len(both["taxa"]) == 50, both["metaData"]     # the total is not the page
+    assert both["metaData"]["names"] == "identified", both["metaData"]
+    place = v4("geolocaleTaxa", f"geolocaleName=Madagascar&taxarank=species&status=valid,morphotaxon&limit={PAGE}")
+    assert {t["status"] for t in place["geolocaleTaxa"]} == {"valid", "morphotaxon"}, place["metaData"]
+
+
 @pytest.mark.parametrize("path, example", [
     ("/api.do", "/v4/taxa?taxarank=species&amp;genus=pheidole&amp;allNames=true"),
     ("/llms.txt", "/v4/taxa?taxarank=species&genus=pheidole&allNames=true"),
@@ -146,5 +164,5 @@ def test_item_5_the_api_page_and_llms_txt_name_the_option(path, example):
     r = new_session().get(BASE_URL + path, timeout=max(TIMEOUT, 60))
     assert r.status_code == 200, (path, r.status_code)
     for words in ("allNames=true", "metaData.names", example, "(indet)", "(myrmicinae)", "(formicidae)",
-                  "status=indetermined"):
+                  "status=indetermined", "status=valid,morphotaxon", "species richness"):
         assert words in r.text, (path, words)

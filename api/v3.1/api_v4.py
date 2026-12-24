@@ -176,6 +176,10 @@ FAMILIES_HEADER = 'X-AntWeb-Families'
 # PlaceTotals.identifiedToGenus in the Java code ({v}: the column).
 # v3.1 is not changed: it answers every name, as before.
 NOT_SPECIES_STATUSES = ('indetermined', 'unidentifiable', 'unrecognized')
+# The day this default went live, as the front door, the API page, llms.txt and docs/flows/api.md give it. SET AT MERGE
+# TIME: here and in those three texts, with tools/api/set-names-since.sh <date>; tests/unit/test_api_taxon_lists.py
+# fails while they differ.
+NAMES_SINCE = '2026-12-23'
 PLACEHOLDER = "(substr(trim(coalesce({v}, '')), 1, 1) = '(' or lower(trim(coalesce({v}, ''))) in ('indet', 'undet'))"
 # A row of the taxon table ({t}: the table or its alias) that is a name at its own rank: not one of the three statuses;
 # a species or subspecies identified to species in a genus identified to genus; a genus that is no placeholder; a
@@ -208,12 +212,24 @@ NAMES = {
                   ' them: no "(indet)" name (a specimen identified only to genus is not a species), no name in a'
                   ' genus that is not identified, and no name AntCat calls unidentifiable or unrecognized. A genus'
                   ' list holds no placeholder such as "(myrmicinae)", and a subfamily list never holds'
-                  ' "(formicidae)". metaData.total and the counts are of the list returned.',
-    'allNames': 'allNames=true gives every name, as before 2026-12-23: /v4/taxa?taxarank=species&genus=pheidole'
-                '&allNames=true. allNames=false is the default.',
+                  ' "(formicidae)". The totals and counts are of the names in the list returned.',
+    'since': NAMES_SINCE,
+    'allNames': 'allNames=true gives exactly the list as it was before ' + NAMES_SINCE + ', on every one of these'
+                ' routes: /v4/taxa?taxarank=species&genus=pheidole&allNames=true. That is every name, with one'
+                ' exception that is older than this change: the species list of /v4/distinctTaxa never held names'
+                ' not identified to genus, and does not with allNames=true either. allNames=false is the default.',
     'status': 'A status filter that asks for such names gives them without allNames: status=indetermined (the'
               ' "(indet)" names), status=unidentifiable, status=unrecognized. So does a name asked for by'
-              ' taxonName=.',
+              ' taxonName=. status=valid gives valid names only (no morphospecies); several statuses are'
+              ' separated by commas: status=valid,morphotaxon gives valid names and morphospecies.',
+    'namesNotSpecies': 'These are lists of names, not counts of distinct species. /v4/taxa also lists synonyms and'
+                       ' other names that are not current, each with its status and currentValidName, so the number'
+                       ' of names is not species richness: several names can be one species. The API does not'
+                       ' resolve synonyms; the lists of a place and the names read from specimen records hold the'
+                       ' names as AntWeb files them.',
+    'totals': 'metaData.total (every matching name, whatever the page) is given by /v4/taxa and by /v4/geoSpecimens'
+              ' with distinct=. The other four routes give the number of names in the answer only: page with'
+              ' offset until an answer holds fewer names than limit.',
     'metaData': 'metaData.names says which was used: identified or allNames. With ndjson=true it is in the header'
                 ' X-AntWeb-Names.',
     'specimens': 'Specimen records do not change: /v4/specimens and /v4/geoSpecimens return every specimen with the'
@@ -552,8 +568,8 @@ def names_rule(endpoint, args):
         return None
     if args.get('allNames') == 'true':
         return ALL_NAMES
-    if (args.get('status') or '').strip().lower() in NOT_SPECIES_STATUSES:
-        return ALL_NAMES
+    if any(v.strip().lower() in NOT_SPECIES_STATUSES for v in (args.get('status') or '').split(',')):
+        return ALL_NAMES        # also one of several: status=valid,indetermined
     if endpoint in NAMES_BY_NAME and (args.get('taxonName') or '').strip() not in ('', '*'):
         return ALL_NAMES
     return IDENTIFIED
@@ -942,6 +958,24 @@ def ants_only(query, specimen):
     if isinstance(query, str):
         return query + ' and ' + ANTS.format(s=specimen)
     return query.filter(text(ANTS.format(s=specimen.__tablename__)))
+
+
+def status_values(status):
+    """The statuses a status= filter of a list route names. v4 only (2026-12-23, Brian Fisher: both "valid, formally
+    described species only" and "valid species plus recognized morphospecies" must be one request each): several
+    statuses separated by commas, status=valid,morphotaxon; blanks around a name and empty parts are dropped. One
+    name is as before. Outside v4 the value is taken whole, as before (no status has a comma, so it matches nothing)."""
+    if not getattr(g, 'apiV4Inner', False):
+        return [status]
+    return [v.strip() for v in status.split(',') if v.strip()] or [status]
+
+
+def status_filter(query, column, status):
+    """The status= filter of a list route on its query: the one status as before, or any of several (status_values())."""
+    values = status_values(status)
+    if len(values) == 1:
+        return query.filter(column == values[0])
+    return query.filter(column.in_(values))
 
 
 def _identified_only():
