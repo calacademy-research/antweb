@@ -80,5 +80,5 @@ def test_a_search_that_finds_nothing_says_so_the_same_way_on_every_view(session,
     assert "No specimens match this search." in html, "the sentence is missing"
     assert html.count('id="search_nothing"') == 1, "the sentence is not said once"
     assert 'id="results_tool_bar"' not in html, "tools of a search that found nothing"
-    assert "0 species" not in html and "(from 0 specimens)" not in html, "a count heading over the sentence"
+    assert not re.search(r"(?<![\d,])0 species", html) and "(from 0 specimens)" not in html, "a count heading over the sentence"
     assert 'id="edit_search_none"' in html, "no Edit search beside the sentence"

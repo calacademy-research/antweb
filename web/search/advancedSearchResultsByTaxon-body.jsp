@@ -115,7 +115,9 @@ Select All
 <% if (advancedSearchResults.getResults().size() < 1) { %>
 <%-- A Compare or Map preparation that leaves nothing still says its count ("0 georeferenced species (from 0
      specimens)"), as when it leaves some (B50, B75; 2026-10-27). --%>
-<% if ("species".equals(resultRank) && preparedModifier != null && preparedModifier.trim().length() > 0) { %>
+<%-- only a preparation: a plain search that finds nothing says its one sentence, as every view (it read "0 species
+     (from 0 specimens)" over "No specimens match this search."; final review, 24 Dec 2026) --%>
+<% if ("species".equals(resultRank) && request.getAttribute("resultSetPrepared") != null && preparedModifier != null && preparedModifier.trim().length() > 0) { %>
 <h2 class="display_count"><%= preparedModifier.trim() %></h2>
 <% } %>
 <%@ include file="/search/listNotFound.jsp" %>
