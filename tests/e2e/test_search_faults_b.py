@@ -82,3 +82,16 @@ def test_a_search_that_finds_nothing_says_so_the_same_way_on_every_view(session,
     assert 'id="results_tool_bar"' not in html, "tools of a search that found nothing"
     assert not re.search(r"(?<![\d,])0 species", html) and "(from 0 specimens)" not in html, "a count heading over the sentence"
     assert 'id="edit_search_none"' in html, "no Edit search beside the sentence"
+
+
+def test_the_map_of_too_many_species_links_to_the_species_list(session):
+    """Final review, 24 Dec 2026: "26 species are too many to colour; tick up to 10 on the species list": the two
+    words lead to that list of the same search."""
+    search = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&country=Madagascar"
+    html = _page(session, search + "&output=mapSpecimen")
+    if "too many to colour" not in html:
+        pytest.skip("this search has few enough species to colour here")
+    m = re.search(r'<a id="map_to_species_list" href="([^"]+)">species list</a>', html)
+    assert m, "the map's sentence names the species list without a link to it"
+    href = m.group(1).replace("&amp;", "&")
+    assert "resultRank=species" in href and "output=list" in href and "country=Madagascar" in href and "mapSpecimen" not in href, href
