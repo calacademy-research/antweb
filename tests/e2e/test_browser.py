@@ -4485,7 +4485,11 @@ def test_genus_apis_with_the_default_with_apidae_and_with_the_family_cleared(des
         page.wait_for_timeout(SETTLE_MS)
         searched = page.locator("#search_summary, .search_summary").first.inner_text()
         assert "Genus is Apis" in searched and "amily" not in searched, searched
-        assert "No specimens match this search." in page.locator("#search_nothing").inner_text()
+        # one sentence (D-568), not "No specimens match this search." and then "12 specimens in other families match"
+        # (final review, 24 Dec 2026): the count line is that sentence, with Edit search
+        nothing = page.locator("#search_nothing").inner_text()
+        assert "No specimens match" not in nothing and "No ants found." in nothing and "Edit search" in nothing, nothing
+        assert page.locator("#search_nothing #other_families").count() == 1, "the sentence is not the count line"
         other = page.locator("#other_families")
         assert other.count() == 1, "a search for ants that finds nothing does not say that other families match"
         text = re.sub(r"\s+", " ", other.inner_text()).strip()
