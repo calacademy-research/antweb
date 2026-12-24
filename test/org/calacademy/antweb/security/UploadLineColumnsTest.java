@@ -91,7 +91,7 @@ public class UploadLineColumnsTest extends TestCase {
     public void testOwningGroupAndAdminSeeEveryColumnAndTheRawText() {
         String html = UploadLineColumns.table(HEADER, LINE, true, "https://x");
         for (String s : new String[] {"UnpublishedType", "Pheidole secretnamei", "OnLoan", "DNA prepared by", "dataGeneralizations",
-                 "coordinates rounded", "raw text", "<pre>"})
+                 "coordinates rounded", "<b>raw text:</b>", "<pre>"})
             assertTrue(s, html.contains(s));
         assertFalse(html.contains(UploadLineColumns.OTHER_GROUP_NOTE));
         assertTrue(html.contains("specimen.do?code=casent0000001"));
@@ -103,7 +103,7 @@ public class UploadLineColumnsTest extends TestCase {
                  "-18.9", "48.4", "950", "B.L.Fisher", "a note"})
             assertTrue(s, html.contains(s));
         for (String s : new String[] {"UnpublishedType", "secretnamei", "OnLoan", "loaned to X", "DNA prepared by", "A. Person",
-                 "dataGeneralizations", "coordinates rounded", "raw text", "<pre>", "123456", ">zz<"})
+                 "dataGeneralizations", "coordinates rounded", "<b>raw text:</b>", "<pre>", "123456", ">zz<"})
             assertFalse(s, html.contains(s));
         assertTrue(html.contains(UploadLineColumns.OTHER_GROUP_NOTE));
         assertTrue("says how many columns are left out", html.contains("6 columns"));

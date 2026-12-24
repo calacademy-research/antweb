@@ -294,6 +294,7 @@ paths = [
 ]
 tests = [
   "test_specimen_upload_roundtrip.py",
+  "test_upload_line_columns.py",       # the upload line of another group's specimen: AntWeb's columns only (2026-12-24)
   "test_numbers_uploads.py",
   "test_upload_list_views.py",
   "test_image_upload.py",

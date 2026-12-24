@@ -1218,6 +1218,11 @@ public abstract class SpecimenUploadParse extends SpecimenUploadProcess {
        return m_headerArrayList;
     }
 
+    /** Every specimen-file header the upload reads into a specimen field (lower case). UploadLineColumns builds on it. */
+    public static java.util.List<String> knownHeaders() {
+        return java.util.Collections.unmodifiableList(buildHeaderArrayList());
+    }
+
     private static ArrayList<String> buildHeaderArrayList() {
        ArrayList<String> m_headerArrayList = new ArrayList<>();
        m_headerArrayList.add("specimencode");
