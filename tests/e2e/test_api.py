@@ -373,7 +373,8 @@ def test_v4_specimens_are_ants_only_unless_asked():
         assert v4(query, route)["metaData"]["families"] == "antsOnly", route
         assert v4(query + "&allFamilies=true", route)["metaData"]["families"] == "allFamilies", route
     # the names of the specimens of the other record's country: its genus is named only with every family, unless ants
-    # of that genus name exist there too (then it is in both lists)
+    # of that genus name exist there too (then it is in both lists). allNames=true: the genus of such a record is often
+    # a placeholder, "(scolytinae)", which the lists of names leave out by default (Brian Fisher, 23 Dec 2026, D-595)
     genus = (other.get("genus") or "").lower()
     if country and genus:
         def genera(extra):
@@ -384,9 +385,11 @@ def test_v4_specimens_are_ants_only_unless_asked():
                 if len(page) < 500 or offset >= 5000:
                     return names
                 offset += 500
-        every, ants_only = genera("&allFamilies=true"), genera("")
+        every, ants_only = genera("&allFamilies=true&allNames=true"), genera("&allNames=true")
         assert ants_only <= every, sorted(ants_only - every)[:5]
         assert genus in every, f"{genus} of {code} is not among the genera of {country} with allFamilies=true"
+        if genus.startswith("("):
+            assert genus not in genera("&allFamilies=true"), f"the placeholder {genus} is in the default list of genera"
     # a route without the rule says nothing about families and does not take the parameter
     assert "families" not in v4("genus=camponotus&limit=1", "taxa")["metaData"]
     r = requests.get(BASE_URL + "/v4/taxa?allFamilies=true", timeout=max(TIMEOUT, 120), headers=headers, allow_redirects=False)
