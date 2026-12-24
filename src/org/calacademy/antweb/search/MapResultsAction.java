@@ -237,7 +237,7 @@ public final class MapResultsAction extends ResultsAction {
 		        map.setSubtitle(ResultCounts.mapColoured(names, ticked, stats[0], dots.localities, stats[2] > 0 ? dots.localitiesOnMap : 0));
 		    else   // one dot per locality, and why when the reason is the number of species or of dots
 		        map.setSubtitle(ResultCounts.map(names, ticked, stats[0], stats[1], stats[2], stats[3], mapLocalities,
-		            mode == null ? null : ResultCounts.mapWhy(mode, manySpecies, ticked, dots.dots)));
+		            mode == null ? null : ResultCounts.mapWhy(mode, names, manySpecies, ticked, dots.dots)));
 		    searchLine = true;
 		} else if (withNames && mappedCodes != null && map.getSubtitle() != null)
 		    map.setSubtitle(Map.namesLine(namesMapped(mappedCodes, searchResults), ticked, map.getSubtitle()));
