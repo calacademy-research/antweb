@@ -269,36 +269,36 @@
         <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/specimens?specimenCode=casent0922626</code></p>
            
         <p class="link">A query for all specimen of the genus Tetramorium that were identified in the 1970's:
-        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/specimens?minDate=1970-01-01&maxDate=1979-12-31&genus=Tetramorium</code></p>
+        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/specimens?minDate=1970-01-01&amp;maxDate=1979-12-31&amp;genus=Tetramorium</code></p>
 
         <p class="link">A query for all queens of the genus Tetramorium:
-        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/specimens?caste=queen&genus=Tetramorium</code></p>
+        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/specimens?caste=queen&amp;genus=Tetramorium</code></p>
 
         <p class="link">A query for all of the soldier ants of Camponotus:
-        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/specimens?caste=worker&subcaste=normal&genus=Camponotus</code></p>
+        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/specimens?caste=worker&amp;subcaste=normal&amp;genus=Camponotus</code></p>
         
         <p class="link">A query for all holotypes in the database that have geo data:
-        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/specimens?type=holotype&georeferenced=true</code></p>
+        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/specimens?type=holotype&amp;georeferenced=true</code></p>
                         
 		<p class="link">A query for all specimen of genus Acanthognathus with a limit of 100 records returned and an offset of 200 records (meaning records 201 &ndash; 300 were returned):
-        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/specimens?genus=acanthognathus&limit=100&offset=200</code></p>
+        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/specimens?genus=acanthognathus&amp;limit=100&amp;offset=200</code></p>
             
         <p class="link">A query for the specimens at 0 to 100 m elevation, in Australian rainforest, that are holotypes, are georeferenced and were collected in the 1970's:
-        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/specimens?minElevation=0&maxElevation=100&country=Australia&habitat=rainforest&type=holotype&georeferenced=true&minDate=1970-01-01&maxDate=1979-12-31</code></p>            
+        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/specimens?minElevation=0&amp;maxElevation=100&amp;country=Australia&amp;habitat=rainforest&amp;type=holotype&amp;georeferenced=true&amp;minDate=1970-01-01&amp;maxDate=1979-12-31</code></p>            
 
 		<p class="link">A query for the Technomyrmex within a bounding box (north,east,south,west):
-        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/specimens?bbox=37.77,-122.46,37.76,-122.47&genus=Technomyrmex</code></p>
+        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/specimens?bbox=37.77,-122.46,37.76,-122.47&amp;genus=Technomyrmex</code></p>
 
         <p class="link">A query for some queens of the genus Tetramorium in ndjson format (for use with Elasticsearch):
-        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/specimens?caste=queen&genus=Tetramorium&limit=10&ndjson=true</code></p>
+        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/specimens?caste=queen&amp;genus=Tetramorium&amp;limit=10&amp;ndjson=true</code></p>
 
         <p class="link">A query that returns the queens of the genus Cataulacus that are of species found in Madagascar:
-        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/specimens?genus=Cataulacus&caste=queen&geolocaleName=Madagascar</code></p>
+        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/specimens?genus=Cataulacus&amp;caste=queen&amp;geolocaleName=Madagascar</code></p>
 
 <% if (LoginMgr.isAdmin(accessLogin)) { %>
         <p class="link"><b>-- Admin Only --</b>
         <p class="link">A query for all non-fossil, valid genera ants in ndjson format (for use with Elasticsearch):
-        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/specimens?family=Formicidae&fossil=false&validGenus=true&limit=500&offset=0&ndjson=true</code> (500 per request: page with offset)</p>
+        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/specimens?family=Formicidae&amp;fossil=false&amp;validGenus=true&amp;limit=500&amp;offset=0&amp;ndjson=true</code> (500 per request: page with offset)</p>
 <% } %>
             
 <a name="geoSpecimens"></a><br><hr><br>
@@ -325,7 +325,7 @@
         <p><b>Examples:</b>
         
         <p class="link">Query for all specimen of genus Technomyrmex found within two kilometers of The California Academy of Sciences:
-        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/geoSpecimens?coords=37.77,-122.47&limit=500&radius=2</code></p>
+        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/geoSpecimens?coords=37.77,-122.47&amp;limit=500&amp;radius=2</code></p>
 
 
 <a name="taxa"></a><br><hr><br>
@@ -379,10 +379,10 @@
         </table>
             <p><b>Examples:</b>
             <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/taxa?taxonName=myrmicinaecrematogaster%20modiglianii</code>                  	
-            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/taxa?subfamily=myrmicinae&taxarank=subfamily</code>   	
-            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/taxa?genus=camponotus&taxarank=genus</code>
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/taxa?subfamily=myrmicinae&amp;taxarank=subfamily</code>   	
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/taxa?genus=camponotus&amp;taxarank=genus</code>
             <p class="link">This Query will return multiple species from different genera:
-              <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/taxa?species=aberrans&taxarank=species&status=valid</code>
+              <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/taxa?species=aberrans&amp;taxarank=species&amp;status=valid</code>
             </p>          
            
 
@@ -433,9 +433,9 @@
         </table>
             <p><b>Examples:</b>
 		<p class="link">Query for 20 genera in the set of all genera:
-        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/distinctTaxa?taxarank=genus&limit=20</code></P>
+        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/distinctTaxa?taxarank=genus&amp;limit=20</code></P>
 		<p class="link">Query for 20 species in the set of all valid species:
-        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/distinctTaxa?taxarank=species&status=valid&limit=20</code></P>
+        <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/distinctTaxa?taxarank=species&amp;status=valid&amp;limit=20</code></P>
 
 
 <a name="images"></a><br><hr><br>
@@ -469,8 +469,8 @@
         </table>
             <p><b>Examples:</b>  
             <p class="link">Query for all images uploaded in the last 60 days of shotType p, list only 400:
-            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/images?limit=400&since=60&shotType=p</code>
-            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/images?shotType=P&shotNumber=11&hasTiff=true</code>
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/images?limit=400&amp;since=60&amp;shotType=p</code>
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/images?shotType=P&amp;shotNumber=11&amp;hasTiff=true</code>
 
             </p>
             
@@ -532,12 +532,12 @@
             <p><b>Examples:</b>  
             
             <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/taxaImages?taxonName=myrmicinaecataulacus%20oberthueri</code>
-            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/taxaImages?subfamily=Myrmicinae&limit=500</code>
-            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/taxaImages?genus=Cataulacus&limit=50</code>
-            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/taxaImages?species=oberthueri&limit=50</code>
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/taxaImages?subfamily=Myrmicinae&amp;limit=500</code>
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/taxaImages?genus=Cataulacus&amp;limit=50</code>
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/taxaImages?species=oberthueri&amp;limit=50</code>
             <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/taxaImages?imageId=22777</code>
             <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/taxaImages?specimenCode=casent0435930</code>
-            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/taxaImages?shotType=P&shotNumber=11&hasTiff=true</code>
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/taxaImages?shotType=P&amp;shotNumber=11&amp;hasTiff=true</code>
             </p>
 
 
@@ -567,16 +567,16 @@
         </table>
             <p><b>Examples:</b>  
             <p class="link">Query for California:
-            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/geolocales?geolocaleName=California&parent=United%20States</code>                  	
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/geolocales?geolocaleName=California&amp;parent=United%20States</code>                  	
             <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/geolocales?geolocaleId=392</code>
             </p>                  	
 
             <p class="link">Query for all Adm1 of a particular country:
-            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/geolocales?georank=adm1&parent=United%20States</code>
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/geolocales?georank=adm1&amp;parent=United%20States</code>
             </p>                  	
 
             <p class="link">Query for all countries in a given subregion:
-            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/geolocales?parent=Central%20America&georank=country</code>
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/geolocales?parent=Central%20America&amp;georank=country</code>
             </p>                  	
         	
 
@@ -648,16 +648,16 @@
         </table>
             <p><b>Examples:</b>
             <p class="link">All valid species in the country of Comoros:
-            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/geolocaleTaxa?taxarank=species&country=Comoros&status=valid</code>   
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/geolocaleTaxa?taxarank=species&amp;country=Comoros&amp;status=valid</code>   
             </p>
             <p class="link">All countries that contain the species: Crematogaster modiglianii:
-            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/geolocaleTaxa?subfamily=myrmicinae&genus=crematogaster&species=modiglianii&georank=country</code>                  	
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/geolocaleTaxa?subfamily=myrmicinae&amp;genus=crematogaster&amp;species=modiglianii&amp;georank=country</code>                  	
             </p>
             <p class="link">All countries that have species in the Myrmicinae subfamily:
-            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/geolocaleTaxa?subfamily=myrmicinae&taxarank=subfamily&georank=country</code>   	
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/geolocaleTaxa?subfamily=myrmicinae&amp;taxarank=subfamily&amp;georank=country</code>   	
             </p>      
             <p class="link">All subregions that have species in the Myrmicinae subfamily:
-            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/geolocaleTaxa?subfamily=myrmicinae&taxarank=subfamily&georank=subregion</code>   	
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/geolocaleTaxa?subfamily=myrmicinae&amp;taxarank=subfamily&amp;georank=subregion</code>   	
             </p>              
                        
             </p>   
@@ -755,10 +755,10 @@
         </table>
             <p><b>Examples:</b>
             <p class="link">All valid species (the first 100) in the Nearctic bioregion:
-            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/bioregionTaxa?taxarank=species&bioregionName=nearctic&status=valid&limit=100</code>   
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/bioregionTaxa?taxarank=species&amp;bioregionName=nearctic&amp;status=valid&amp;limit=100</code>   
             </p>                       
             <p class="link">All valid genera (the first 100) in the Nearctic bioregion:
-            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/bioregionTaxa?taxarank=genus&bioregionName=nearctic&status=valid&limit=100</code>   
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/bioregionTaxa?taxarank=genus&amp;bioregionName=nearctic&amp;status=valid&amp;limit=100</code>   
             </p>                       
             </p>   
 
@@ -814,7 +814,7 @@
         </table>
             <p><b>Examples:</b>
             <p class="link">Reviewed WL measurements of Pheidole in release 1.0:
-            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/measurements?genus=pheidole&trait=WL&release=1.0&status=reviewed</code>
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/measurements?genus=pheidole&amp;trait=WL&amp;release=1.0&amp;status=reviewed</code>
             </p>
 
 <a name="unimagedGeolocaleTaxa"></a><br><hr><br>
@@ -848,13 +848,13 @@
         </table>
             <p><b>Examples:</b>
             <p class="link">Show all unimaged taxa (and which castes are unimaged) for species and subspecies in the California geolocale:
-            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/unimagedGeolocaleTaxa?geolocaleName=California&byCaste=1</code>   
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/unimagedGeolocaleTaxa?geolocaleName=California&amp;byCaste=1</code>   
             </p>                       
             <p class="link">Show all unimaged taxa (and which castes are unimaged) for subspecies in the California geolocale:
-            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/unimagedGeolocaleTaxa?geolocaleName=California&byCaste=1&taxarank=subspecies</code>   
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/unimagedGeolocaleTaxa?geolocaleName=California&amp;byCaste=1&amp;taxarank=subspecies</code>   
             </p>                       
             <p class="link">Show all unimaged taxa (and which castes are unimaged) for morphotaxa in the California geolocale:
-            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/unimagedGeolocaleTaxa?geolocaleName=California&byCaste=1&status=morphotaxon</code>   
+            <br>&nbsp;&nbsp;&nbsp;<code class="example"><%= apiDomainApp %>/unimagedGeolocaleTaxa?geolocaleName=California&amp;byCaste=1&amp;status=morphotaxon</code>   
             </p>                       
             </p>    
 

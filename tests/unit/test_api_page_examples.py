@@ -115,10 +115,18 @@ def test_every_example_is_answered_by_version_4_with_a_key():
 
 
 def test_every_example_needs_a_key():
-    for e in examples()[:6]:
+    for e in examples():
         with opened():
             r = client.get("/v4" + quote(e, safe="/?&=,%"), headers={"CF-Connecting-IP": "198.51.100.8"})
         assert r.status_code == 401 and r.get_json()["error"] == "api_key_required", (e, r.status_code)
+
+
+def test_no_example_has_a_bare_ampersand():
+    # In HTML text "&para", "&not", "&copy" and others are decoded even without a semicolon,
+    # so "&parent=" would show as a pilcrow followed by "nt=". Every "&" of an example is written "&amp;".
+    page = open(PAGE, encoding="utf-8").read()
+    bad = re.findall(r'<code class="example">[^<]*&(?!amp;)[^<]*</code>', page)
+    assert not bad, "examples with a bare & (write &amp;): %s" % bad[:3]
 
 
 if __name__ == "__main__":
