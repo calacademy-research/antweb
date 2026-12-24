@@ -660,6 +660,7 @@ public final class SearchAction extends DispatchAction {
         int namesOfSearch = 0;
         int imagedOfSearch = -1;   // known only when Only species with images read it (no query of its own)
         int validOfSearch = -1;    // the valid species among the names, when Names: Valid read them
+        int speciesOfViews = 0;    // the species of the search as the Species list counts them: the N of "of N species"
         Connection connection = null;
         String dbMethodName = DBUtil.getDbMethodName("SearchAction.doFieldGuide()");
         try {
@@ -685,6 +686,8 @@ public final class SearchAction extends DispatchAction {
                 speciesOfSearch = species.size();
                 if (species.size() > FIELD_GUIDE_MAX_SPECIES) species = new ArrayList<>(species.subList(0, FIELD_GUIDE_MAX_SPECIES));
             }
+            // the number the other views say (the audit rows, 23 Dec 2026): one count, by their rule
+            speciesOfViews = search.countSpeciesNamesOfSearch();
             request.setAttribute("searchListNotFound", searchAction.listsNotFound(search));
         } finally {
             DBUtil.close(connection, this, dbMethodName);
@@ -719,10 +722,10 @@ public final class SearchAction extends DispatchAction {
         if (taxa.isEmpty() && !filteredAway && request.getAttribute("fieldGuideFailed") == null) request.setAttribute("searchEmptyNote", "No species of this search has a page to show in a field guide.");
         request.setAttribute("fieldGuideOptions", options);
         // The count line under the tools (22 Dec 2026): what the guide SHOWS, from what was read above: "10 valid
-        // species of 27 names" and, on the same line, how to see the names a choice leaves out (it was a yellow bar
+        // species of 27 species" and, on the same line, how to see the names a choice leaves out (it was a yellow bar
         // under a line that said "27 species"); All names: "27 species". The specimens would need a query.
         if (validOfSearch < 0) validOfSearch = namesOfSearch;
-        request.setAttribute("fieldGuideCounts", ResultCounts.fieldGuide(namesOfSearch, validOfSearch, speciesOfSearch, options.validOnly, options.imagedOnly));
+        request.setAttribute("fieldGuideCounts", ResultCounts.fieldGuide(namesOfSearch, validOfSearch, speciesOfSearch, options.validOnly, options.imagedOnly, speciesOfViews));
         request.setAttribute("fieldGuideHint", ResultCounts.fieldGuideHint(namesOfSearch, validOfSearch, speciesOfSearch, options.validOnly, options.imagedOnly));
         request.setAttribute("fieldGuideCasteNotes", casteNotes);
 

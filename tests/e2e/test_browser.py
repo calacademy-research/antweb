@@ -5510,7 +5510,8 @@ def test_species_of_a_search_is_one_number_on_every_view(desktop):
     """The species of one search (named and morphospecies; "(indet)" never): the Species list, the Map and the Field
     guide (All names) say the same number; the species with images are one number on the Species list, View images
     (both Show settings) and Compare images' One per species. A reviewer, 23 Dec 2026: "27 species (... 1 not
-    identified)", Map "27 species", Field guide "10 valid species of 27 names", with one "(indet)" among the 27."""
+    identified)", Map "27 species", Field guide "10 valid species of 27 names", with one "(indet)" among the 27.
+    Since the audit rows of the same day the guide says "of 26 species"."""
     search = MYSTRIUM_MADAGASCAR + "&imagesFrom=search"
     page = _open_settled(desktop, search + "&resultRank=species&output=list")
     try:
@@ -5530,7 +5531,7 @@ def test_species_of_a_search_is_one_number_on_every_view(desktop):
         assert _first_number(line, r"^([\d,]+) species") == species, f"Field guide, All names: {line!r}; the Species list has {species} species"
         _goto(page, search + "&output=fieldGuide")
         line = page.locator("#fg_counts").inner_text()
-        m = re.search(r"of ([\d,]+) names?", line)
+        m = re.search(r"of ([\d,]+) species", line)
         if m:
             assert int(m.group(1).replace(",", "")) == species, f"Field guide: {line!r}; the Species list has {species} species"
         for one in ("1", "0"):

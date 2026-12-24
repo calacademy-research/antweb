@@ -1097,6 +1097,32 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         }
     }
 
+    /**
+     * The species of the search as the Species list, the Map and the count lines count them (SearchTally: each name
+     * once, a subspecies under its own name; named species and morphospecies only, IdentificationLevel.speciesSql):
+     * the N of the field guide's "of N species" (Brian Fisher, 23 Dec 2026, the audit rows, item 5: "with the same
+     * number as the other views"). The guide itself gives a species and its subspecies one page (countSpeciesOfSearch).
+     */
+    public int countSpeciesNamesOfSearch() throws SearchException, SQLException {
+        String where = getPagedWhere();
+        String query = "select count(distinct lower(trim(sp.genus)), lower(trim(sp.species)), lower(trim(coalesce(sp.subspecies, ''))))"
+            + pagedFrom(where) + where + NAMED_TO_SPECIES + IdentificationLevel.speciesSql("sp");
+        Statement stmt = null;
+        ResultSet rset = null;
+        try {
+            stmt = connection.createStatement();
+            Date startTime = new Date();
+            rset = stmt.executeQuery(query);
+            DBUtil.profileQuery("AdvancedSearch.countSpeciesNamesOfSearch", startTime, query);
+            return rset.next() ? rset.getInt(1) : 0;
+        } catch (SQLException e) {
+            s_log.error("countSpeciesNamesOfSearch() e:" + e + " query:" + query);
+            throw e;
+        } finally {
+            DBUtil.close(stmt, rset, this, "countSpeciesNamesOfSearch()");
+        }
+    }
+
     /** Number of specimens the search finds (the paged list's total). */
     public int countPaged() throws SearchException, SQLException {
         String where = getPagedWhere();

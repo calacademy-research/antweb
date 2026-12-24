@@ -17,7 +17,7 @@ import java.util.Map;
  *   Map             4 species: 2,078 specimens at 333 localities; 297 on the map, 36 without coordinates. One dot per locality, split where species share it.
  *                   27 species: 4,565 specimens at 403 localities; 375 on the map, 28 without coordinates. One dot per locality: 27 species are too many to colour; ...
  *   Compare images  463 specimens · 21 workers with images
- *   Field guide     10 valid species of 27 names   Choose All names to see the others.   (All names: 27 species)
+ *   Field guide     10 valid species of 27 species   Choose All names to see the others.   (All names: 27 species)
  * Pure functions: no database, no request. Written by web/search/*.jsp, dynamicMap-body.jsp and, for View images and
  * Compare images, into the page's data (CompareImages.toJson: countLine, countLines). Tests: ResultCountsTest,
  * tests/unit/test_result_top.py.
@@ -571,15 +571,28 @@ public final class ResultCounts {
     /**
      * Field guide: what the guide SHOWS (22 Dec 2026: the line said "27 species" and a yellow bar under the options
      * "10 valid species of 27 names", which read as a contradiction). Names: Valid, the default: "10 valid species of
-     * 27 names" ("27 valid species" when every name is one); All names: "27 species"; with Only species with images
+     * 27 species" ("27 valid species" when every name is one); All names: "27 species"; with Only species with images
      * the number left: "· 6 with images". all: the names of the search; valid: those that are valid species (not
      * read when validOnly is off); kept: the names left after the guide's choices. No name: null.
      */
     public static String fieldGuide(int all, int valid, int kept, boolean validOnly, boolean imagedOnly) {
+        return fieldGuide(all, valid, kept, validOnly, imagedOnly, all);
+    }
+
+    /**
+     * "10 valid species of 27 species" (Brian Fisher, 23 Dec 2026, the audit rows, item 5: "Field guide: "of N
+     * species", with the same number as the other views."; it said "of 27 names", though the names of a guide are
+     * the species of its search since "(indet)" left them). speciesOfSearch: the species of the search as the
+     * Species list and the Map count them (each name once, a subspecies under its own name:
+     * AdvancedSearch.countSpeciesNamesOfSearch); the guide gives a species and its subspecies one page, so its own
+     * number (all) can be smaller. 0 or less: not read, the guide's own number.
+     */
+    public static String fieldGuide(int all, int valid, int kept, boolean validOnly, boolean imagedOnly, int speciesOfSearch) {
         if (all <= 0) return null;
+        int species = speciesOfSearch > 0 ? speciesOfSearch : all;
         List<String> parts = new ArrayList<>();
-        if (!validOnly) parts.add(n(all) + " species");
-        else if (valid < all) parts.add(n(valid) + " valid species of " + count(all, "name", "names"));
+        if (!validOnly) parts.add(n(species) + " species");
+        else if (valid < all) parts.add(n(valid) + " valid species of " + n(species) + " species");
         else parts.add(n(valid) + " valid species");
         if (imagedOnly) parts.add(n(kept) + " with images");
         return join(parts);
