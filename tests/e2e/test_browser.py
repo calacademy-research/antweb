@@ -2747,7 +2747,7 @@ def test_enlarged_genus_map_legend_counts_localities_and_stays_narrow(desktop):
     map of the search of the same genus 149 (the legend counted its dots, one per locality whatever the species).
     Production review of 9.5.0, the same day: the counts were gone and the sentence about the dots stretched the
     legend over the dots. The legend lists each name with its localities, counted by the server (as the map of the
-    search of the same name counts them), stays narrow, and the sentence stands under the map."""
+    search of the same name counts them) and stays narrow."""
     page = _open_settled(desktop, "/bigMap.do?taxonName=amblyoponinaemystrium&project=allantwebants")
     try:
         page.wait_for_selector(".antweb_map_legend", timeout=30000)
@@ -2755,13 +2755,11 @@ def test_enlarged_genus_map_legend_counts_localities_and_stays_narrow(desktop):
         entries = page.locator(LEGEND_ENTRIES).all_inner_texts()
         assert len(entries) >= 2, legend
         assert all(re.search(r"\(\d[\d,]* localit(?:y|ies)\)$", e.strip()) for e in entries), entries
-        sentence = "One dot per locality; where several species share a locality the dot shows one of them."
+        # since 24 Dec 2026 (D-655) the dots are those of the map of a search, split where species share a locality
         assert "the dot shows one of them" not in legend, legend
-        assert page.locator("#map_dot_note").inner_text().strip() == sentence
+        assert page.locator("#map_dot_note").count() == 0, page.locator("#map_dot_note").inner_text()
         box = page.locator(".antweb_map_legend").bounding_box()
         assert box["width"] <= 280, f"the legend is {box['width']} px wide"
-        # under the map, not on it
-        assert _top_y(page, "#map_dot_note") >= _top_y(page, ".leaflet-container") + page.locator(".leaflet-container").bounding_box()["height"] - 1
         # the number of a name is its localities with coordinates: the map of the search of that name draws as many dots
         counts = {re.sub(r" \(.*", "", e.strip()): int(re.search(r"\((\d[\d,]*) ", e).group(1).replace(",", "")) for e in entries
                   if not e.strip().startswith("other ")}
@@ -2773,6 +2771,37 @@ def test_enlarged_genus_map_legend_counts_localities_and_stays_narrow(desktop):
         m = re.search(r"([\d,]+) (?:on the map|localit(?:y has|ies have) coordinates)", page.locator("#map_summary").inner_text())
         if m and len(name.split()) == 2:
             assert abs(int(m.group(1).replace(",", "")) - n) <= max(1, n // 20), f"{name}: the legend says {n} localities, the map of its search {m.group(0)}"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_enlarged_genus_map_splits_its_dots_as_the_map_of_the_search(desktop):
+    """Brian Fisher, 24 Dec 2026 (D-655): "Genus page map: use the same rule as the search map, the split dot." The
+    enlarged map of Mystrium has a dot per species at each locality, split where species share it: the places and the
+    names of its split dots are those of the map of the search of the genus. The small map beside the genus page keeps
+    one plain dot per locality."""
+    shared = """() => window.antwebMapSplit.markers.map(m => {
+        const p = document.createElement('div'); p.innerHTML = m.getPopup().getContent();
+        const ll = m.getLatLng();
+        return ll.lat.toFixed(5) + ',' + ll.lng.toFixed(5) + ' ' + [...p.querySelectorAll('b')].map(b => b.textContent).sort().join('; ');
+    }).sort()"""
+    page = _open_settled(desktop, "/bigMap.do?taxonName=amblyoponinaemystrium&project=allantwebants")
+    try:
+        page.wait_for_selector(".antweb_map_legend", timeout=30000)
+        genus = page.evaluate(shared)
+        assert genus, "the enlarged map of Mystrium has no split dot"
+        assert all(";" in s for s in genus), genus[:5]
+        assert "Split dots: localities that species share." in page.inner_text(".antweb_map_legend")
+        _goto(page, RED_SEARCH + "&genusSearchType=equals&genus=mystrium&subfamilySearchType=equals&subfamily=amblyoponinae&output=mapSpecimen")
+        page.wait_for_selector(".leaflet-container", timeout=30000)
+        page.wait_for_timeout(SETTLE_MS)
+        search = page.evaluate(shared)
+        if search:   # a search of more names than it colours is drawn with one red dot per locality
+            assert search == genus, (sorted(set(search) ^ set(genus)))[:6]
+        _goto(page, "/description.do?genus=mystrium&rank=genus&project=allantwebants")
+        page.wait_for_selector("#map_dot_note", timeout=30000)
+        assert page.evaluate("() => window.antwebMapSplit.markers.length") == 0, "the small map has split dots"
         assert _unexpected(page.errors) == [], page.errors
     finally:
         page.close()
