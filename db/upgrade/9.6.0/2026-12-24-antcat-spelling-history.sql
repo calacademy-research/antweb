@@ -9,7 +9,7 @@
 --   antcat_last_names        the names of the last complete AntCat file; the next file is compared with it.
 --
 -- Off again: remove the spelling line. The moves of one night are undone as in 8.113/2026-10-20-specimen-name-update.sql.
--- Remove: DROP TABLE antcat_spelling_history, antcat_last_names;
+-- Remove: DROP TABLE antcat_spelling_history, antcat_last_names, specimen_name_decision;
 
 CREATE TABLE IF NOT EXISTS antcat_spelling_history (
   id int NOT NULL AUTO_INCREMENT,
@@ -38,4 +38,16 @@ CREATE TABLE IF NOT EXISTS antcat_last_names (
   subspecies varchar(64) NOT NULL,
   status varchar(40) NOT NULL,
   PRIMARY KEY (antcat_id)
+) ENGINE=InnoDB;
+
+--   specimen_name_decision   a person's decision for one specimen under one uploaded name (homonyms and divided species):
+--                            it holds only while the specimen is uploaded under that name, and is no rule for the name.
+CREATE TABLE IF NOT EXISTS specimen_name_decision (
+  code varchar(128) NOT NULL,
+  old_name varchar(128) NOT NULL,
+  antcat_id int NOT NULL,
+  decided_by varchar(60) NULL,
+  decided_on date NULL,
+  note varchar(300) NULL,
+  PRIMARY KEY (code, old_name)
 ) ENGINE=InnoDB;

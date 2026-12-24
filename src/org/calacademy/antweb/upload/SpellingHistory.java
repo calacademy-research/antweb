@@ -126,6 +126,15 @@ public final class SpellingHistory {
         return null;
     }
 
+    /** More changes of name than this in one file are not believed (the largest night of 2021 to 2026 had about 430). */
+    static final int MAX_CHANGES = 1000;
+
+    /** Why the changes between two files that both look complete are not recorded, or null. */
+    public static String unexpected(List<Row> changes) {
+        if (changes.size() <= MAX_CHANGES) return null;
+        return changes.size() + " names changed in one file, more than " + MAX_CHANGES;
+    }
+
     /** The changes of name between two complete files, by AntCat ID. */
     public static List<Row> changes(Map<Integer, Name> last, Map<Integer, Name> now, String firstSeen) {
         List<Row> rows = new ArrayList<>();
@@ -173,6 +182,22 @@ public final class SpellingHistory {
 
         public boolean isEmpty() { return byOldName.isEmpty(); }
         public int size() { return byOldName.size(); }
+
+        /** A stored name without its subfamily ("myrmicinaemanica mutica" gives "manica mutica"), or null. */
+        public String withoutSubfamily(String taxonName) {
+            if (taxonName == null) return null;
+            String name = taxonName.toLowerCase(), found = null;
+            for (String subfamily : subfamilies) {
+                if (name.startsWith(subfamily) && name.length() > subfamily.length()) found = name.substring(subfamily.length());
+            }
+            return found;
+        }
+
+        /** Today's name of an AntCat ID a person gave, when it is valid; otherwise null. */
+        public Name valid(int antcatId) {
+            Name n = latest.get(antcatId);
+            return n != null && Status.VALID.equals(n.status) ? n : null;
+        }
 
         /** The answer for an old spelling without its subfamily, or null when AntCat never respelled this name. */
         public Answer resolve(String oldName) {

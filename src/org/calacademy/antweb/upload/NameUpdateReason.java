@@ -123,6 +123,11 @@ public final class NameUpdateReason {
         return new NameUpdateReason(how + ": " + capital(a.row.oldName) + " is now " + capital(a.target.key()) + since, a.target.antcatId);
     }
 
+    /** A person placed this one specimen (a homonym or a divided species); no rule for the name. */
+    public static NameUpdateReason decidedForSpecimen(String oldName, SpellingHistory.Name now) {
+        return new NameUpdateReason("confirmed for this specimen: " + capital(oldName) + " is " + capital(now.key()), now.antcatId);
+    }
+
     private static String capital(String name) {
         return name.isEmpty() ? name : Character.toUpperCase(name.charAt(0)) + name.substring(1);
     }

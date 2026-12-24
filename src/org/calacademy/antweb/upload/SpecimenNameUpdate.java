@@ -495,6 +495,8 @@ public class SpecimenNameUpdate {
          * row yet; apply mode makes it (createMovedTaxon). Null otherwise.
          */
         String newTaxonGenus;
+        /** A person's decision for one specimen: only this code. Null: every specimen of the group and names. */
+        String code;
         /** Third pass (GenusConceptRule): only the specimens of this bioregion. Null: any bioregion. */
         String bioregion;
         public Change(int groupId, String uploadedName, String oldName, String newName, String newOriginalName, String antcatStatus) {
@@ -530,6 +532,7 @@ public class SpecimenNameUpdate {
         public int spellingSpecimens;   // under an old spelling of the same AntCat taxon (of specimens, unless only reported)
         public boolean spellingReportOnly;
         public int spellingHeldSpecimens;
+        public String spellingStopped;  // why old spellings were left alone in this run (the AntCat file), or null
         public final Map<String, String> spellingHeld = new TreeMap<>();   // old spelling, why a person has to decide
         public int taxaCreated;         // taxon rows made for moved morphospecies and indets (apply only)
         public long millis;
@@ -566,6 +569,7 @@ public class SpecimenNameUpdate {
                 .append(taxaCreated > 0 ? " (" + taxaCreated + " morphospecies/indet taxa added)" : "");
             if (spellingSpecimens > 0) b.append(spellingReportOnly ? "; listed only, AntCat respelled the name: " : "; of these, AntCat respelled the name: ")
                 .append(String.format("%,d", spellingSpecimens));
+            if (spellingStopped != null) b.append("; OLD SPELLINGS NOT FOLLOWED in this run: ").append(spellingStopped);
             if (spellingHeldSpecimens > 0) b.append("; old spellings held for a person: ").append(spellingHeldSpecimens).append(" specimens, ")
                 .append(spellingHeld.size()).append(" names");
             if (conceptSpecimens > 0) b.append("; of these, by an approved old genus concept: ").append(String.format("%,d", conceptSpecimens));
@@ -677,6 +681,10 @@ public class SpecimenNameUpdate {
         Set<String> placeholders = SharedNameReport.placeholders(connection);   // as the upload reads them
 
         boolean spelling = REPORT.equals(spellingMode) || APPLY.equals(spellingMode);
+        if (spelling && SpellingHistoryDb.stopped() != null) {
+            summary.spellingStopped = SpellingHistoryDb.stopped();
+            spelling = false;
+        }
         SpellingHistory.Index spellings = spelling ? new SpellingHistoryDb(connection).index() : SpellingHistory.Index.EMPTY;
         CurrentValidNameRule.Lookup lookup = CurrentValidNameRule.plainLookup(connection, spellings);
         Map<String, CurrentValidNameRule.Result> ruleCache = new java.util.HashMap<>();
@@ -730,6 +738,10 @@ public class SpecimenNameUpdate {
             }
             // The same detection as the specimen upload (SharedNameReport.involved, 2026-10-20).
             Decision d = decide(uploaded, current, placeholders::contains, rule, uploadedHomonym, currentValid, shared);
+            // A name a person decided (a yes on its row) is not held again as a shared name or a homonym.
+            if (d.outcome == Outcome.SHARED_NAME && rule.respelling != null && "yes".equals(rule.respelling.row.decision)) {
+                d = decideMove(uploaded, current, rule, currentValid);
+            }
             if (d.outcome == Outcome.SHARED_NAME) {
                 summary.skipped.merge(d.outcome, 1, Integer::sum);
                 CurrentValidNameRule.TaxonRow row = lookup.getTaxon(current);
@@ -767,6 +779,35 @@ public class SpecimenNameUpdate {
             summary.specimens += change.specimens.size();
             summary.byGroup.merge(groupId, change.specimens.size(), Integer::sum);
             names.add(current + "\t" + d.newName);
+        }
+
+        // One specimen at a time, by a person's decision (homonyms, divided species; Brian Fisher, 2026-12-24): only while
+        // it is uploaded under the decided name, and only to a name that is valid today.
+        if (!spellings.isEmpty()) for (SpellingHistoryDb.SpecimenDecision s : new SpellingHistoryDb(connection).specimenDecisions()) {
+            if (!s.oldName.equals(spellings.withoutSubfamily(s.uploaded))) continue;   // another identification since
+            SpellingHistory.Name now = spellings.valid(s.antcatId);
+            String target = now == null ? null : now.taxonName();
+            CurrentValidNameRule.TaxonRow row = target == null ? null : lookup.getTaxon(target);
+            if (row == null || !Status.VALID.equals(row.status)) {
+                summary.spellingHeld.put(s.oldName + " (" + s.code + ")", "AntCat " + s.antcatId + " is not one valid name today");
+                summary.spellingHeldSpecimens++;
+                continue;
+            }
+            if (target.equals(s.filed)) continue;
+            CurrentValidNameRule.TaxonRow oldRow = lookup.getTaxon(s.filed);
+            Change change = new Change(s.groupId, s.uploaded, s.filed, target, target.equals(s.uploaded) ? null : s.uploaded,
+                oldRow == null ? null : oldRow.status, NameUpdateReason.decidedForSpecimen(s.oldName, now));
+            change.code = s.code;
+            change.specimens.add(new String[] {s.code, s.bioregion});
+            summary.spellingSpecimens++;
+            if (!APPLY.equals(spellingMode)) {
+                spellingOnly.add(change);
+                continue;
+            }
+            changes.add(change);
+            summary.specimens++;
+            summary.byGroup.merge(s.groupId, 1, Integer::sum);
+            names.add(s.filed + "\t" + target);
         }
 
         // Second pass (Brian Fisher, 2026-11-03): a morphospecies or indet in a synonym genus goes to the valid
@@ -1194,7 +1235,8 @@ public class SpecimenNameUpdate {
                 }
             }
         }
-        try (PreparedStatement stmt = connection.prepareStatement(UPDATE_SQL + (change.bioregion != null ? BIOREGION_SQL : ""))) {
+        try (PreparedStatement stmt = connection.prepareStatement(UPDATE_SQL + (change.bioregion != null ? BIOREGION_SQL : "")
+                + (change.code != null ? " and code = ?" : ""))) {
             stmt.setString(1, change.newName);
             stmt.setString(2, change.newOriginalName);
             stmt.setString(3, specimenStatus(targetStatus));
@@ -1203,6 +1245,7 @@ public class SpecimenNameUpdate {
             stmt.setString(12, change.oldName);
             stmt.setString(13, change.uploadedName);
             if (change.bioregion != null) stmt.setString(14, change.bioregion);
+            if (change.code != null) stmt.setString(change.bioregion != null ? 15 : 14, change.code);
             stmt.executeUpdate();
         }
         // As the upload does (processLine): introduced or not depends on the name and the bioregion.

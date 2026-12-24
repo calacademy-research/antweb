@@ -261,10 +261,18 @@ public class SpeciesListUpload extends AntwebUpload {
             line = db.record(SpellingHistoryDb.readFile(fileLoc, encoding), java.time.LocalDate.now().toString());
         } catch (Exception e) {
             s_log.error("recordSpellings() e:" + e);
-            line = "spelling history: FAILED, nothing recorded (" + e + ")";
+            line = SpellingHistoryDb.stop("the AntCat file could not be compared (" + e + ")");
             try { if (before != null) getConnection().rollback(before); } catch (SQLException e2) { s_log.error("recordSpellings() rollback e:" + e2); }
         }
         LogMgr.appendLog("compute.log", "  " + line, true);
+        if (SpellingHistoryDb.stopped() != null) {
+            try {
+                org.calacademy.antweb.util.AdminAlertMgr.add("Name reconciliation stopped: " + SpellingHistoryDb.stopped()
+                    + ". No specimen was moved to a new spelling; the next complete AntCat file starts it again.", getConnection());
+            } catch (Exception e) {
+                s_log.warn("recordSpellings() admin alert not added: " + e);
+            }
+        }
     }
 
     /** Written to compute.log after a successful nightly AntCat import; tests/e2e/numbers_sample.py reads it. */

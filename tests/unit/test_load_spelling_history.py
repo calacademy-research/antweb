@@ -61,3 +61,39 @@ def test_the_columns_are_those_of_the_table():
     head = tool.sql(["()"]).split("(", 1)[1].split(")", 1)[0]
     for column in [c.strip() for c in head.split(",")]:
         assert f"  {column} " in ddl and f'" {column} ' in java, column
+
+
+NAMES = ("name_on_antweb\toriginal_antcat_id\tdestination_antcat_id\tdestination_name_today\tcategory\tstatus\tscope\treason_and_evidence\tspecimens\n"
+         "Parasyscia nitidulus\t507505\t507505\tParasyscia nitidula, valid\tspelling\tapproved\tMay be reused for future uploads: follow the AntCat ID\tgender\t77\n"
+         "Lepisiota laevis\t512810\t439000\tLepisiota capensis laevis, valid subspecies (deleted ID > continuing ID)\tdeleted AntCat record\tapproved\tPermanent ID mapping: 512810 > 439000\tdeleted\t12\n"
+         "Manica mutica\t439768\t439765\tManica invidia, valid\thomonym, replacement name\tapproved\tExisting specimens only (codes in the specimen file); not a rule for future uploads\treplaced\t2\n"
+         "Camponotus abdominalis\t431893\t432628\tCamponotus floridanus, valid\thistorical concept, later divided\tHOLD: Brian decides\tExisting specimens only\t-\t1\n")
+CODES = ("specimen_code\tname_on_antweb\tdestination_antcat_id\tdestination_name_today\tstatus\n"
+         "FMNH1\tManica mutica\t439765\tManica invidia, valid\tapproved\nFMNH2\tManica mutica\t439765\tManica invidia, valid\tapproved\n"
+         "FMNH3\tCamponotus abdominalis\t432628\tCamponotus floridanus, valid\tHOLD\n")
+
+
+def _approved(tmp_path, names, codes):
+    (tmp_path / "n.tsv").write_text(names, encoding="utf-8")
+    (tmp_path / "c.tsv").write_text(codes, encoding="utf-8")
+    return subprocess.run([sys.executable, TOOL, "--approved", str(tmp_path / "n.tsv"), str(tmp_path / "c.tsv")], capture_output=True, text=True)
+
+
+def test_an_approved_list_gives_rules_for_spellings_and_decisions_for_specimens(tmp_path):
+    out = _approved(tmp_path, NAMES, CODES)
+    assert out.returncode == 0, out.stderr
+    rules, decisions = out.stdout.split("insert ignore into specimen_name_decision")
+    assert "(507505, 'parasyscia nitidulus', 'parasyscia nitidula', 'other', NULL, 'valid', '2026-12-24', now(), 'yes'" in rules
+    assert "(439000, 'lepisiota laevis', 'lepisiota capensis laevis'" in rules
+    assert "manica" not in rules and "('fmnh1', 'manica mutica', 439765," in decisions and "'fmnh2'" in decisions
+    assert "abdominalis" not in out.stdout and "fmnh3" not in out.stdout      # on hold
+
+
+@pytest.mark.parametrize("names, codes", [
+    (NAMES.replace("Existing specimens only (codes in the specimen file); not a rule for future uploads", "May be reused for future uploads"), CODES),
+    (NAMES.replace("\tapproved\tMay", "\topen\tMay"), CODES),
+    (NAMES, CODES.replace("FMNH2\tManica mutica\t439765\tManica invidia, valid\tapproved\n", "")),
+])
+def test_an_approved_list_that_does_not_fit_prints_no_sql(tmp_path, names, codes):
+    out = _approved(tmp_path, names, codes)
+    assert out.returncode != 0 and out.stdout == ""

@@ -163,6 +163,11 @@ public final class CurrentValidNameRule {
 
     /** The lookups of the specimen upload (unchanged from before 2026-10). */
     public static Lookup uploadLookup(Connection connection) {
+        return uploadLookup(connection, null);
+    }
+
+    /** code: the specimen of the line, for a person's decision about that one specimen (SpellingHistoryDb.BY_SPECIMEN). */
+    public static Lookup uploadLookup(Connection connection, String code) {
         return new Lookup() {
             public TaxonRow getTaxon(String taxonName) throws SQLException {
                 if (TaxonMgr.isUseRefreshing()) {
@@ -179,8 +184,11 @@ public final class CurrentValidNameRule {
             public boolean isHomonym(String currentValidName) {
                 return new HomonymDb(connection).getHomonym(currentValidName) != null;
             }
-            public SpellingHistory.Answer respelled(String taxonName) {
-                return SpellingHistoryDb.forUpload(connection).resolveTaxonName(taxonName);
+            public SpellingHistory.Answer respelled(String taxonName) throws SQLException {
+                SpellingHistory.Index index = SpellingHistoryDb.forUpload(connection);
+                if (index.isEmpty()) return null;
+                SpellingHistory.Answer decided = new SpellingHistoryDb(connection).decidedFor(code, taxonName, index);
+                return decided != null ? decided : index.resolveTaxonName(taxonName);
             }
         };
     }

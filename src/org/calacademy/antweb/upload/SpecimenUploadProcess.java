@@ -452,13 +452,16 @@ public class SpecimenUploadProcess extends AntwebUpload {   //extends SpecimenUp
       
       // The decision is CurrentValidNameRule.decide() (shared with the nightly name update,
       // SpecimenNameUpdate); the report lines, the homonym placeholder taxon and the name columns stay here.
-      CurrentValidNameRule.Result rule = CurrentValidNameRule.decide(taxonName, CurrentValidNameRule.uploadLookup(getConnection()));
+      CurrentValidNameRule.Result rule = CurrentValidNameRule.decide(taxonName,
+          CurrentValidNameRule.uploadLookup(getConnection(), (String) specimenItem.get("code")));
       status = rule.status;
 
       // A name of two or more AntCat taxa (Pachycondyla sauteri: now Cryptopone sauteri or Ectomomyrmex
       // sauteri) is not moved to the one the taxon table happens to hold: kept under the uploaded name and
       // listed for the curator, as the nightly name update does (SharedNameReport; Brian Fisher, 2026-10-20).
-      String keptLine = rule.replacesName()
+      // (a name or a specimen a person decided is not asked about again: SpellingHistory)
+      boolean decided = rule.respelling != null && "yes".equals(rule.respelling.row.decision);
+      String keptLine = rule.replacesName() && !decided
           ? SharedNameReport.uploadLine(taxonName, rule, isInHomonymTable(taxonName), placeholderTest(), getSharedNames()) : null;
       if (keptLine != null) {
         status = rule.uploadedStatus;

@@ -37,7 +37,7 @@ public class SpellingHistoryDbTest extends TestCase {
     protected void setUp() throws Exception {
         connection = SpecimenNameUpdateDbTest.connect();
         connection.setAutoCommit(true);
-        for (String t : new String[] {"specimen", "taxon", "homonym", "description_edit", "genus_concept_rule", SpellingHistoryDb.HISTORY, SpellingHistoryDb.LAST_NAMES}) exec("drop table if exists " + t);
+        for (String t : new String[] {"specimen", "taxon", "homonym", "description_edit", "genus_concept_rule", SpellingHistoryDb.HISTORY, SpellingHistoryDb.LAST_NAMES, SpellingHistoryDb.BY_SPECIMEN}) exec("drop table if exists " + t);
         org.calacademy.antweb.upload.GenusConceptRuleDb.resetSchemaCheck();
         exec("create table taxon (taxon_name varchar(128) not null primary key, taxarank varchar(20), status varchar(40),"
             + " current_valid_name varchar(128), insert_method varchar(30), family varchar(64), subfamily varchar(64), tribe varchar(64),"
@@ -132,7 +132,7 @@ public class SpellingHistoryDbTest extends TestCase {
     public void testAnIncompleteFileRecordsNothingAndTheNextOneFindsTheChange() throws Exception {
         SpellingHistoryDb db = new SpellingHistoryDb(connection);
         db.record(file("440651|Monomorium|mictilis||valid", "2|Pheidole|same||valid", "3|Strumigenys|tragaordhi||valid", "4|Philidris|cordata|fusca|valid"), "2026-11-20");
-        assertTrue(db.record(file("440651|Monomorium|mictile||valid"), "2026-11-21").startsWith("spelling history: nothing recorded"));
+        assertTrue(db.record(file("440651|Monomorium|mictile||valid"), "2026-11-21").startsWith("spelling history: STOPPED, nothing recorded"));
         assertEquals("0", one("select count(*) from antcat_spelling_history where antcat_id = 440651"));
         assertEquals("4", one("select count(*) from antcat_last_names"));
         db.record(tonight(), "2026-11-22");
@@ -208,5 +208,108 @@ public class SpellingHistoryDbTest extends TestCase {
         assertNotNull(r.respelling);
         assertEquals(CurrentValidNameRule.Kind.NOT_IN_ANTCAT, CurrentValidNameRule.decide(OLD, CurrentValidNameRule.plainLookup(connection)).kind);
         assertEquals(CurrentValidNameRule.Kind.NOT_IN_ANTCAT, CurrentValidNameRule.decide("myrmicinaestrumigenys traegaordhi", with).kind);
+    }
+
+    // ------------------------------------------------ Brian Fisher's six conditions of 24 Dec 2026, 15:38
+
+    private String filed(String code) throws SQLException {
+        return one("select concat_ws('>', taxon_name, coalesce(original_taxon_name, '')) from specimen where code = '" + code + "'");
+    }
+
+    private void apply() throws SQLException { run(SpecimenNameUpdate.APPLY, SpecimenNameUpdate.APPLY); }
+
+    /** 1. A reversal is followed: mictilis, then mictile, then mictilis again. */
+    public void testCondition1AReversalIsFollowed() throws Exception {
+        specimen("sam0001", OLD, null, 12, "valid");           // uploaded under the first spelling
+        importTonight();
+        specimen("sam0002", NEW, null, 12, "valid");           // uploaded under the second
+        apply();
+        assertEquals(NEW + ">" + OLD, filed("sam0001"));
+        new SpellingHistoryDb(connection).record(file("440651|Monomorium|mictilis||valid", "2|Pheidole|same||valid", "3|Strumigenys|tragaordhi||valid", "4|Philidris|cordatus|fuscus|valid"), "2027-01-10");
+        exec("delete from taxon where antcat_id = 440651");
+        taxon(440651, "monomorium", "mictilis", null, "valid");
+        apply();
+        assertEquals(OLD + ">", filed("sam0001"));             // back to its own uploaded name
+        assertEquals(OLD + ">" + NEW, filed("sam0002"));
+        assertEquals(0, run(SpecimenNameUpdate.APPLY, SpecimenNameUpdate.APPLY).specimens);
+    }
+
+    /** 2 and 3. A new upload under the old spelling does not undo it; another identification takes precedence. */
+    public void testConditions2And3AnUploadAfterTheReconciliation() throws Exception {
+        specimen("sam0001", OLD, null, 12, "valid");
+        importTonight();
+        apply();
+        // the curator uploads again, the same old spelling (the upload replaces the record): the upload's own rule
+        CurrentValidNameRule.Result again = CurrentValidNameRule.decide(OLD, CurrentValidNameRule.plainLookup(connection, new SpellingHistoryDb(connection).index()));
+        assertEquals("REPLACE " + NEW + " (valid) uploaded:" + OLD, again.toString());
+        exec("delete from specimen");
+        specimen("sam0001", OLD, null, 12, "unrecognized");    // and if the file was loaded without it, the night does it
+        apply();
+        assertEquals(NEW + ">" + OLD, filed("sam0001"));
+        // another identification
+        exec("delete from specimen");
+        specimen("sam0001", "myrmicinaepheidole same", null, 12, "valid");
+        assertEquals(0, run(SpecimenNameUpdate.APPLY, SpecimenNameUpdate.APPLY).specimens);
+        assertEquals("myrmicinaepheidole same>", filed("sam0001"));
+    }
+
+    /** 4. A homonym decided for one specimen is no rule for the name, and ends with another identification. */
+    public void testCondition4ADecisionForOneSpecimenIsNoRule() throws Exception {
+        importTonight();
+        String mutica = "myrmicinaepheidole mutica";
+        specimen("fmnh1", mutica, null, 9, "unrecognized");
+        specimen("fmnh2", mutica, null, 9, "unrecognized");    // the same name, not decided
+        exec("insert into specimen_name_decision (code, old_name, antcat_id, decided_by, decided_on) values ('fmnh1', 'pheidole mutica', 2, 'Brian Fisher', '2026-12-24')");
+        SpecimenNameUpdate.Summary report = run(SpecimenNameUpdate.APPLY, SpecimenNameUpdate.REPORT);
+        assertEquals(1, report.spellingSpecimens);
+        assertEquals(mutica + ">", filed("fmnh1"));
+        apply();
+        assertEquals("myrmicinaepheidole same>" + mutica, filed("fmnh1"));
+        assertEquals(mutica + ">", filed("fmnh2"));
+        assertEquals("changed>2>confirmed for this specimen: Pheidole mutica is Pheidole same", one("select concat_ws('>', mode, antcat_id, reason) from specimen_name_update where code = 'fmnh1'"));
+        assertEquals(0, run(SpecimenNameUpdate.APPLY, SpecimenNameUpdate.APPLY).specimens);
+        CurrentValidNameRule.Lookup lookup = CurrentValidNameRule.plainLookup(connection, new SpellingHistoryDb(connection).index());
+        assertEquals("no rule for an upload", CurrentValidNameRule.Kind.NOT_IN_ANTCAT, CurrentValidNameRule.decide(mutica, lookup).kind);
+        exec("update specimen set taxon_name = '" + NEW + "', original_taxon_name = null where code = 'fmnh1'");
+        assertEquals(0, run(SpecimenNameUpdate.APPLY, SpecimenNameUpdate.APPLY).specimens);
+        assertEquals(NEW + ">", filed("fmnh1"));
+    }
+
+    /** 5. A second run without new data changes nothing, and writes no line. */
+    public void testCondition5ASecondRunChangesNothing() throws Exception {
+        specimen("sam0001", OLD, null, 12, "valid");
+        specimen("jtl0001", "myrmicinaephilidris cordata fusca", null, 7, "valid");
+        importTonight();
+        apply();
+        assertEquals("2", one("select count(*) from specimen_name_update where mode = 'changed'"));
+        SpecimenNameUpdate.Summary s = run(SpecimenNameUpdate.APPLY, SpecimenNameUpdate.APPLY);
+        assertEquals(0, s.specimens);
+        assertEquals(0, s.spellingSpecimens);
+        assertEquals("2", one("select count(*) from specimen_name_update where mode = 'changed'"));
+    }
+
+    /** 6. An incomplete or unexpectedly changed file: nothing moves, the run says why, the next good file goes on. */
+    public void testCondition6ABadFileStopsAndReports() throws Exception {
+        specimen("sam0001", OLD, null, 12, "valid");
+        importTonight();
+        SpellingHistoryDb db = new SpellingHistoryDb(connection);
+        assertTrue(db.record(file("440651|Monomorium|mictile||valid"), "2026-11-24").contains("STOPPED"));
+        SpecimenNameUpdate.Summary s = run(SpecimenNameUpdate.APPLY, SpecimenNameUpdate.APPLY);
+        assertEquals(0, s.specimens);
+        assertTrue(s.line(), s.line().contains("OLD SPELLINGS NOT FOLLOWED in this run: the AntCat file looks incomplete"));
+        assertEquals(OLD + ">", filed("sam0001"));
+        db.record(tonight(), "2026-11-25");
+        assertNull(SpellingHistoryDb.stopped());
+        apply();
+        assertEquals(NEW + ">" + OLD, filed("sam0001"));
+        // more changes of name in one file than ever before
+        String[] a = new String[1200], b = new String[1200];
+        for (int i = 0; i < a.length; i++) { a[i] = (1000 + i) + "|Pheidole|alb" + i + "a||valid"; b[i] = (1000 + i) + "|Pheidole|alb" + i + "us||valid"; }
+        exec("delete from antcat_last_names");
+        exec("delete from taxon");
+        db.record(file(a), "2026-12-01");
+        assertTrue(db.record(file(b), "2026-12-02").contains("changed unexpectedly (1200 names changed in one file"));
+        assertEquals("0", one("select count(*) from antcat_spelling_history where first_seen = '2026-12-02'"));
+        db.record(file(a), "2026-12-03");
     }
 }

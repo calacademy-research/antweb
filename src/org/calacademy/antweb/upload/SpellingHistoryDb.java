@@ -28,6 +28,10 @@ import org.calacademy.antweb.home.LicenseUpdateDb;
  * The tables of SpellingHistory (db/upgrade/9.6.0/2026-12-24-antcat-spelling-history.sql is the record):
  *   antcat_spelling_history  one row per AntCat ID and change of name between two complete files; rows are only added
  *                            by the import, and a person's decision (yes, no) is written on a row;
+ *   specimen_name_decision   a person's decision for one specimen under one uploaded name (homonyms, divided species:
+ *                            "do not turn specimen-specific homonym decisions into unrestricted replacement rules",
+ *                            24 Dec 2026). It holds while the specimen is uploaded under that name; another
+ *                            identification by the curator is not touched.
  *   antcat_last_names        the species and subspecies names of the last complete AntCat file, by ID.
  *
  * Switch: spelling=off|report|apply in etc/name-update.properties, no line = off. Off reads nothing, creates no table
@@ -39,6 +43,8 @@ public class SpellingHistoryDb {
 
     public static final String HISTORY = "antcat_spelling_history";
     public static final String LAST_NAMES = "antcat_last_names";
+    /** What a person decided for one specimen (a homonym, a divided species): never a rule for the name. */
+    public static final String BY_SPECIMEN = "specimen_name_decision";
 
     private final Connection connection;
 
@@ -104,6 +110,15 @@ public class SpellingHistoryDb {
                 + " subspecies varchar(64) NOT NULL,"
                 + " status varchar(40) NOT NULL,"
                 + " PRIMARY KEY (antcat_id)"
+                + ") ENGINE=InnoDB" + defaults,
+            "CREATE TABLE IF NOT EXISTS " + BY_SPECIMEN + " ("
+                + " code varchar(128) NOT NULL,"
+                + " old_name varchar(128) NOT NULL,"
+                + " antcat_id int NOT NULL,"
+                + " decided_by varchar(60) NULL,"
+                + " decided_on date NULL,"
+                + " note varchar(300) NULL,"
+                + " PRIMARY KEY (code, old_name)"
                 + ") ENGINE=InnoDB" + defaults
         };
     }
@@ -127,7 +142,8 @@ public class SpellingHistoryDb {
     }
 
     public boolean tablesExist() throws SQLException {
-        return LicenseUpdateDb.tableExists(connection, HISTORY) && LicenseUpdateDb.tableExists(connection, LAST_NAMES);
+        return LicenseUpdateDb.tableExists(connection, HISTORY) && LicenseUpdateDb.tableExists(connection, LAST_NAMES)
+            && LicenseUpdateDb.tableExists(connection, BY_SPECIMEN);
     }
 
     // ---------------------------------------------------------------- reading
@@ -193,6 +209,54 @@ public class SpellingHistoryDb {
         return rows.isEmpty() ? SpellingHistory.Index.EMPTY : new SpellingHistory.Index(rows, lastNames());
     }
 
+    /** One specimen whose uploaded name a person placed: where it is filed and the AntCat ID it belongs under. */
+    public static final class SpecimenDecision {
+        public final String code, bioregion, uploaded, filed, oldName, note;
+        public final int groupId, antcatId;
+        SpecimenDecision(String code, int groupId, String bioregion, String uploaded, String filed, String oldName, int antcatId, String note) {
+            this.code = code;
+            this.groupId = groupId;
+            this.bioregion = bioregion;
+            this.uploaded = uploaded;
+            this.filed = filed;
+            this.oldName = oldName;
+            this.antcatId = antcatId;
+            this.note = note;
+        }
+    }
+
+    /** The decided specimens that are in AntWeb; the caller checks that they are still uploaded under the decided name. */
+    List<SpecimenDecision> specimenDecisions() throws SQLException {
+        List<SpecimenDecision> list = new ArrayList<>();
+        if (!tablesExist()) return list;
+        try (Statement stmt = connection.createStatement(); ResultSet r = stmt.executeQuery("select s.code, s.access_group, s.bioregion,"
+                + " coalesce(nullif(s.original_taxon_name, ''), s.taxon_name), s.taxon_name, d.old_name, d.antcat_id, d.note"
+                + " from " + BY_SPECIMEN + " d join specimen s on s.code = d.code where s.taxon_name is not null order by s.access_group, s.code")) {
+            while (r.next()) list.add(new SpecimenDecision(r.getString(1), r.getInt(2), r.getString(3), r.getString(4), r.getString(5), r.getString(6), r.getInt(7), r.getString(8)));
+        }
+        return list;
+    }
+
+    /** The answer for one uploaded specimen: a person's decision for this code and this name, or null. */
+    SpellingHistory.Answer decidedFor(String code, String taxonName, SpellingHistory.Index index) throws SQLException {
+        String name = code == null || index.isEmpty() ? null : index.withoutSubfamily(taxonName);
+        if (name == null) return null;
+        try (PreparedStatement stmt = connection.prepareStatement("select antcat_id from " + BY_SPECIMEN + " where code = ? and old_name = ?")) {
+            stmt.setString(1, code);
+            stmt.setString(2, name);
+            try (ResultSet r = stmt.executeQuery()) {
+                if (!r.next()) return null;
+                SpellingHistory.Name now = index.valid(r.getInt(1));
+                return now == null ? null : decided(name, now);
+            }
+        }
+    }
+
+    static SpellingHistory.Answer decided(String oldName, SpellingHistory.Name now) {
+        return new SpellingHistory.Answer(now, new SpellingHistory.Row(now.antcatId, oldName, now.key(), null, now.status,
+            SpellingHistory.Kind.OTHER, null, "yes"), null);
+    }
+
     // ---------------------------------------------------------------- recording
 
     /**
@@ -206,8 +270,11 @@ public class SpellingHistoryDb {
         boolean first = last.isEmpty();
         Map<Integer, SpellingHistory.Name> compare = first ? namesOfTaxonTable() : last;
         String why = SpellingHistory.incomplete(compare, now);
-        if (why != null) return "spelling history: nothing recorded, the AntCat file looks incomplete (" + why + ")";
+        if (why != null) return stop("the AntCat file looks incomplete (" + why + ")");
         List<SpellingHistory.Row> rows = SpellingHistory.changes(compare, now, fileDate);
+        why = SpellingHistory.unexpected(rows);
+        if (why != null) return stop("the AntCat file changed unexpectedly (" + why + ")");
+        s_stopped = null;
         int added = insert(rows);
         saveLastNames(last, now);
         clearCache();
@@ -216,6 +283,21 @@ public class SpellingHistoryDb {
         StringBuilder line = new StringBuilder("spelling history: ").append(added).append(" changes of name recorded");
         for (Map.Entry<SpellingHistory.Kind, Integer> k : kinds.entrySet()) line.append(", ").append(k.getValue()).append(" ").append(k.getKey().code);
         return line.append(first ? " (first file: compared with the names AntWeb held)" : "").toString();
+    }
+
+    /**
+     * Set when the last AntCat file could not be trusted: the nightly name update then leaves old spellings alone and
+     * says why ("must cause the reconciliation to stop safely and report the problem", Brian Fisher, 2026-12-24).
+     * Cleared by the next complete file.
+     */
+    private static volatile String s_stopped = null;
+
+    public static String stopped() { return s_stopped; }
+
+    /** Nothing is recorded, and old spellings stay where they are until a complete file comes. */
+    public static String stop(String why) {
+        s_stopped = why;
+        return "spelling history: STOPPED, nothing recorded: " + why;
     }
 
     int insert(List<SpellingHistory.Row> rows) throws SQLException {
