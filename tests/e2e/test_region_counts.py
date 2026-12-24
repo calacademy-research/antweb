@@ -27,7 +27,8 @@ from antweb import BASE_URL, TIMEOUT, new_session
 from staging_accounts import IS_STAGING, login, needs
 
 PAGE = "/subregion.do?name=Eastern+Africa"
-DEFINITION = "Ant specimens collected in this subregion's countries and identified to a name on their lists; each specimen counted once."
+DEFINITION = ("Ant specimens collected in this subregion's countries, under any name: species, morphospecies, names identified only"
+              " to genus or family, and names not in AntCat. Red-flagged specimens are not counted. Each specimen is counted once.")
 RULE_LOG = "specimens collected in their countries"   # GeolocaleDb.REGION_RULE_LOG
 
 # Rows of the statistics table carry data-stat and data-n (the number shown).
@@ -78,8 +79,9 @@ def test_images_not_fewer_than_imaged_specimens(page):
 
 
 COUNTRY_PAGE = "/country.do?name=Comoros"
-COUNTRY_DEFINITION = ("Ant specimens collected in this country and identified to a species, morphospecies, or unidentified taxon"
-                      " on this country's AntWeb list.")
+COUNTRY_DEFINITION = ("Ant specimens collected in this country, under any name: species, morphospecies, names identified only to genus"
+                      " or family, and names not in AntCat. Red-flagged specimens are not counted. The same number as a search"
+                      " for this country.")
 
 
 def test_country_specimens_row_points_to_specimen_taxa():

@@ -25,6 +25,7 @@ import numbers_sample as ns
 from antweb import BASE_URL, TIMEOUT, new_session
 from public_pages import attr_unescape
 from staging_accounts import login, needs
+from test_place_equals_search import check_page_equals_search
 
 COUNTRY = "Seychelles"
 BUTTON = "Update statistics"
@@ -110,6 +111,9 @@ def test_admin_updates_a_country_and_an_adm1():
     assert posted == "/country.do?action=recalc", posted
     _check(page, [COUNTRY], path)
     _check_list_totals(path, page)
+    # 2026-12-24 (Brian Fisher: the place page equals the search for the same place): the button counts Specimens and
+    # Imaged specimens by that rule at once, without waiting for a daily update
+    check_page_equals_search(new_session(), path, page, " after Update statistics")
     adm1 = re.search(r"""href=['"][^'"]*/adm1\.do\?([^'"]+)['"][^>]*>([^<]+)</a>""", page)
     if not adm1:
         pytest.skip(f"{COUNTRY}'s page links no adm1")
@@ -118,6 +122,7 @@ def test_admin_updates_a_country_and_an_adm1():
     assert posted == "/adm1.do?action=recalc", posted
     _check(page, [adm1.group(2).strip()], path)
     _check_list_totals(path, page)
+    check_page_equals_search(new_session(), path, page, " after Update statistics")
 
 
 @needs("admin")
@@ -182,3 +187,6 @@ def test_admin_updates_a_museum_a_project_a_bioregion_and_an_island(path, recalc
     for bad in ("not found", "Exception", "failed due to"):
         assert bad not in text, f"{path} after Update statistics: '{bad}': {text[:300]}"
     _check_list_totals(path, page)
+    if not path.startswith("/project.do"):
+        # 2026-12-24: the place page equals the search for the same place (a project is not a place)
+        check_page_equals_search(new_session(), path, page, " after Update statistics")

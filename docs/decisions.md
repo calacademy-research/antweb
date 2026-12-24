@@ -1,6 +1,6 @@
 # AntWeb's decisions
 
-Every decision Brian Fisher has made about AntWeb since October 2026, with its history. 670 decisions,
+Every decision Brian Fisher has made about AntWeb since October 2026, with its history. 674 decisions,
 2026-10-11 to 2026-12-24.
 
 Two files, one job each:
@@ -153,6 +153,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-632 · 2026-12-24 · current · Two lists of 12 names are kept apart in every note. List A: 12 of the 39 ending variants, 93...
 - D-636 · 2026-12-24 · current · The archived AntCat files (web/upload/<date>-worldants.txt, one for every AntCat file AntWeb...
 - D-667 · 2026-12-24 · current · The spelling result of Sunday 27 December: nothing is written before Brian's yes. He gets one...
+- D-674 · 2026-12-24 · current · The spelling table is checked against the AntCat file of the day before anything is written, not...
 - D-644 · 2026-12-24 · for later · For January 2027, first: the spelling reconciliation. It works on stored specimens and on future...
 
 ### places (117)
@@ -571,6 +572,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-610 · 2026-12-24 · current · Upload files: any curator can see the upload line behind a specimen, for any group (D-080). Whole...
 - D-637 · 2026-12-24 · current · The DNANotes field is shown to the public. The upload reads it into "DNA extraction notes", which...
 - D-661 · 2026-12-24 · current · A caste text "Female" is never turned into worker or queen by a rule. The request to the TaxonWorks...
+- D-673 · 2026-12-24 · current · The old type labels go live the same night on the two conditions of D-665. The staging update...
 - D-581 · 2026-12-23 · replaced by D-592 · A message to a working group about the outliers list may be drafted, but he addresses and sends it, and...
 
 
@@ -682,6 +684,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-544 · 2026-12-23 · current · Merge rule by class (1 display, 2 results, 3 data and permissions with his yes after a plain-words sheet);...
 - D-582 · 2026-12-23 · current · Three more releases, then no new review round before the counts are right; then one review with the wider...
 - D-651 · 2026-12-24 · current · The types change (branch fix/types-one-rule, pull request #532) is merged on 25 December 2026. This...
+- D-672 · 2026-12-24 · current · Code of the daily update may be merged after a clean run of staging's daily update that Claude...
 - D-570 · 2026-12-23 · for later · No new features until the new search tools are right: finish agreed work; audit pages since #483 against...
 
 
@@ -764,6 +767,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-662 · 2026-12-24 · current · The work recorded on 24 December "for January" is not left for January. One change that moves...
 - D-663 · 2026-12-24 · current · The closing note of 24 December is sent when #530 and #531 are live. It goes through everything...
 - D-670 · 2026-12-24 · current · Brian is written to only when something fails or needs his decision. Otherwise he gets one...
+- D-671 · 2026-12-24 · current · The docket of 24 December is cleared the same day and night, one change after the other: types...
 - D-021 · 2026-10-18 · replaced by D-544 · Working without Brian: docs and test-only changes Claude merges; approved code and fixes after a full e2e...
 - D-023 · 2026-10-18 · replaced by D-570 · New features wait during the documentation/cleanup phase; security fixes, bug fixes and removals of dead...
 - D-149 · 2026-10-30 · replaced by D-541 · UX changes go to staging first and stay there until Brian has evaluated them.
@@ -5978,6 +5982,38 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Brian's words:** "Write to me again only when something fails or needs my decision. Otherwise: one message after the types merge, with the before and after totals." and "#533 waits if time is short."
 - **Reason:** not recorded in the notes.
 - **Status:** current (adds to D-663: after the closing note)
+- **Applied:** recorded in: chat of 2026-12-24
+
+### D-671 · 2026-12-24 13:57 · how we work
+
+- **Decision:** The docket of 24 December is cleared the same day and night, one change after the other: types (#532), the search faults (#533), place counts, the old type labels, spelling (built and tested, no production write before Brian's yes), then the second search batch and the genus map dots. A change that fails is put aside with one line, and the next one goes on. Brian gets one line when something goes live, fails or needs his decision. Place counts must be live before 04:45, so that the 05:00 update of 25 December writes the new numbers.
+- **Brian's words:** "NEW ORDER: clear the docket today and tonight. This replaces the dates 25 to 28 December."
+- **Reason:** not recorded in the notes.
+- **Status:** current (replaces the dates of D-651, D-662, D-664, D-665 and D-670)
+- **Applied:** recorded in: chat of 2026-12-24
+
+### D-672 · 2026-12-24 13:57 · releases
+
+- **Decision:** Code of the daily update may be merged after a clean run of staging's daily update that Claude starts by hand; it need not wait for the 05:00 run. Every other test and the release gate stay as they are.
+- **Brian's words:** "Do not wait for the 05:00 staging update. Start it by hand (schedule.do?action=run, "Run it"), as you did on 18 November for #377 and #378, and count a clean run as the nightly check. All other tests and the gate stay as they are."
+- **Reason:** not recorded in the notes.
+- **Status:** current
+- **Applied:** recorded in: chat of 2026-12-24
+
+### D-673 · 2026-12-24 13:57 · uploads
+
+- **Decision:** The old type labels go live the same night on the two conditions of D-665. The staging update does not include the TaxonWorks upload, so that step is tested apart on staging. When the change is live, one specimen gets its label in TaxonWorks first, then the other 22.
+- **Brian's words:** "My two conditions stay. The update by hand on 18 November did not include the TaxonWorks upload, so test that step separately on staging."
+- **Reason:** not recorded in the notes.
+- **Status:** current (dates D-665)
+- **Applied:** recorded in: chat of 2026-12-24
+
+### D-674 · 2026-12-24 13:57 · names
+
+- **Decision:** The spelling table is checked against the AntCat file of the day before anything is written, not against the export of 15 August. Nothing is written in production before a separate yes from Brian.
+- **Brian's words:** "Check the table against today's AntCat file, not the one of 15 August. No production write before my yes, which I will send separately."
+- **Reason:** not recorded in the notes. An example of why it matters: Monomorium nuptialis of the August export is Monomorium nuptiale in the file of 21 December.
+- **Status:** current (adds to D-613)
 - **Applied:** recorded in: chat of 2026-12-24
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
