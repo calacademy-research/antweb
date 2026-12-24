@@ -690,10 +690,12 @@
           // a new choice starts at the first page; a pasted list keeps its page (the choice is made within it)
           var q = ofList ? location.search.replace(/([?&])one=[^&]*/g, '$1') : location.search.replace(/([?&])(one|page)=[^&]*/g, '$1');
           q = q.replace(/&&+/g, '&').replace(/\?&/, '?').replace(/[?&]$/, '');
-          // The choice of Show never changes From (production review of 9.5.0, 23 Dec 2026: All specimens, whose
-          // default is This search, silently left All of AntWeb, and the species with images fell from 140 to 122):
-          // the From the page shows goes with the new address
-          if (!ofList && data.imagesFrom && !/[?&]imagesFrom=/.test(q)) q += (q ? '&' : '?') + 'imagesFrom=' + data.imagesFrom;
+          // From across Show: a choice the visitor made stands in the address (imagesFrom=...) and goes with it, so
+          // Show does not change it. Without one each view opens with its own default: One per species with all of
+          // AntWeb (Brian Fisher, 22 Dec 2026), All specimens with This search (22 Dec 2026: the specimens of the
+          // search stay the specimens of the search). The count line says "from all of AntWeb" wherever a number
+          // is counted there, so two different numbers are never read as the same one (production review of
+          // 9.5.0, 23 Dec 2026: 140 species under One per species, 122 under All specimens, nothing said).
           q += (q ? '&' : '?') + 'one=' + (mine === 'one' ? '1' : '0');
           location.href = location.pathname + q + location.hash;
         });
