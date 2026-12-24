@@ -154,6 +154,8 @@ jobs:
         run: python3 tests/unit/test_phone_width_pages.py
       - name: API documentation says what to do with HTTP 403 and 429 (tests/unit/test_api_docs_refusals.py)
         run: python3 tests/unit/test_api_docs_refusals.py
+      - name: The API page, llms.txt, the registration and admin pages, the docs and the release notes say the API needs a free key (tests/unit/test_api_key_required_docs.py)
+        run: python3 tests/unit/test_api_key_required_docs.py
       - name: Upload group page opens while the curators list is still loading after a restart (tests/unit/test_group_page_curators_loading.py)
         run: python3 tests/unit/test_group_page_curators_loading.py
       - name: Eyetest screenshot tool (page list, file names; tests/unit/test_eyetest_shoot.py)
@@ -378,6 +380,11 @@ jobs:
         run: |
           docker run --rm --entrypoint python -v "$PWD/tests/unit:/t:ro" -v "$PWD/docker/caddy:/caddy:ro" \
             antweb/api:dev /t/test_api_v4.py
+
+      - name: The API needs a free key (a v4 data request without a key is 401 with where to register, on every route; /v4/ and the v3.1 front door stay 200, site-check never reaches the API; key holders unchanged and counted; refusals counted; v4KeyRequired=false is the rollback) (tests/unit/test_api_key_required.py)
+        run: |
+          docker run --rm --entrypoint python -v "$PWD/tests/unit:/t:ro" -v "$PWD/docker/caddy:/caddy:ro" \
+            antweb/api:dev /t/test_api_key_required.py
 
       - name: API v4 complete sets (metaData.total, returned and complete; afterCode paging that neither skips nor repeats when records change; afterCode with offset is 400; v3.1 unchanged while v4 is closed; ants only by default on every route that reads specimens by place, one definition (the data extract's) and one helper, allFamilies=true, metaData.families) (tests/unit/test_api_paging.py)
         run: |

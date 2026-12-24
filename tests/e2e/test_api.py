@@ -573,18 +573,36 @@ def test_v4_a_weak_filter_answers_within_the_count_limit():
 
 def test_v4_front_door_and_refusals():
     """Step 6, API keys PR 3 (2026-11-08): /v4/ answers JSON with its status and limits; a data route without a key
-    answers 503 while v4 is closed (or its keys are not configured) or 429, never data without limits; a key in the web
-    address is refused. Skipped while Cloudflare challenges /v4/ (only /v3.1/ is excepted so far)."""
+    answers 503 while v4 is closed (or its keys are not configured); a key in the web address is refused.
+    Since 2026-12-23 (Brian Fisher: "just direct them to the key request") an open v4 answers a data request without
+    a key with 401 and where to register, never data; /v4/ itself stays 200 without a key (the uptime check reads
+    it). Skipped while Cloudflare challenges /v4/ (only /v3.1/ is excepted so far)."""
     r = new_session().get(BASE_URL + "/v4/", timeout=max(TIMEOUT, 120))
     if not r.headers.get("Content-Type", "").startswith("application/json"):
         pytest.skip(f"/v4/ is not answered by the API here (HTTP {r.status_code}; Cloudflare challenge?)")
     j = r.json()
     assert r.status_code == 200 and j["name"] == "Antweb API v4", (r.status_code, j)
     assert j["status"] in ("open", "closed", "not configured") and j["keyHeader"] == "X-API-Key", j
-    assert j["limits"]["withoutKey"]["recordsPerAnswer"] == 25, j["limits"]
+    register = "https://www.antweb.org/apiKey.do"
+    assert j["getAKey"] == register, j
+    required = j["keyRequired"]     # False only with the server setting v4KeyRequired=false (the way back)
+    if required:
+        assert register in j["limits"]["withoutKey"], j["limits"]
+    else:
+        assert j["limits"]["withoutKey"]["recordsPerAnswer"] == 25, j["limits"]
     r = new_session().get(BASE_URL + "/v4/specimens?limit=1", timeout=max(TIMEOUT, 120))
     if j["status"] != "open":
         assert r.status_code == 503 and "error" in r.json(), (r.status_code, r.text[:200])
+    elif required:
+        body = r.json()
+        assert r.status_code == 401 and body["error"] == "api_key_required", (r.status_code, r.text[:200])
+        assert register in body["message"] and "X-API-Key" in body["message"] and "free key" in body["message"], body
+        assert body["getAKey"] == register and body["keyHeader"] == "X-API-Key", body
+        assert "specimens" not in body and "metaData" not in body, "no data without a key"
+        # other data routes the front door lists, not only /specimens
+        for route in j["routes"][:5]:      # a few here (Cloudflare limits requests); all of them in the unit test
+            q = new_session().get(BASE_URL + route, timeout=max(TIMEOUT, 120))
+            assert q.status_code == 401 and q.json()["error"] == "api_key_required", (route, q.status_code, q.text[:200])
     else:
         assert r.status_code in (200, 429), (r.status_code, r.text[:200])
     r = new_session().get(BASE_URL + "/v4/specimens?apiKey=aw_" + "x" * 40, timeout=max(TIMEOUT, 120))
