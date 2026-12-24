@@ -75,6 +75,10 @@ import org.calacademy.antweb.util.TaxonPropMgr;
  * Afrotropical and Malagasy regions is Xiphopelta), the code part kept, the uploaded name kept, the reason
  * naming the rule and who approved it. Only the specimens of the rule's bioregions move.
  *
+ * Old spellings (Brian Fisher, 2026-12-24; SpellingHistory): a specimen under a name AntCat has respelled since goes to
+ * today's spelling of the same AntCat ID, the uploaded name kept, unless the change is held for a person. Its own
+ * switch, spelling=off|report|apply in the same file; no line = off.
+ *
  * Switch: etc/name-update.properties (mode=off|report|apply, maxChanges); no file = off.
  * Docs: docs/flows/antcat-to-antweb.md, docs/flows/nightly.md. Table: db/upgrade/8.113/2026-10-20-specimen-name-update.sql.
  */
@@ -523,6 +527,10 @@ public class SpecimenNameUpdate {
         public int noGenusSpecimens;    // left: no subfamily and a genus AntCat does not have (listed on the page)
         public int noCombinationSpecimens;  // left: species not in AntCat under a synonym genus (listed for the AntCat editors)
         public int conceptSpecimens;    // of specimens: moved by an approved old genus concept (GenusConceptRule)
+        public int spellingSpecimens;   // under an old spelling of the same AntCat taxon (of specimens, unless only reported)
+        public boolean spellingReportOnly;
+        public int spellingHeldSpecimens;
+        public final Map<String, String> spellingHeld = new TreeMap<>();   // old spelling, why a person has to decide
         public int taxaCreated;         // taxon rows made for moved morphospecies and indets (apply only)
         public long millis;
         public String note;             // skipped / failed
@@ -556,6 +564,10 @@ public class SpecimenNameUpdate {
             if (skippedTotal > 0) b.append("; left alone (names): ").append(s);
             if (genusSpecimens > 0) b.append("; of these, by genus synonym or missing subfamily: ").append(String.format("%,d", genusSpecimens))
                 .append(taxaCreated > 0 ? " (" + taxaCreated + " morphospecies/indet taxa added)" : "");
+            if (spellingSpecimens > 0) b.append(spellingReportOnly ? "; listed only, AntCat respelled the name: " : "; of these, AntCat respelled the name: ")
+                .append(String.format("%,d", spellingSpecimens));
+            if (spellingHeldSpecimens > 0) b.append("; old spellings held for a person: ").append(spellingHeldSpecimens).append(" specimens, ")
+                .append(spellingHeld.size()).append(" names");
             if (conceptSpecimens > 0) b.append("; of these, by an approved old genus concept: ").append(String.format("%,d", conceptSpecimens));
             if (sharedSpecimens > 0) b.append("; for the curator to confirm (shared name): ").append(sharedSpecimens).append(" specimens");
             if (noGenusSpecimens > 0) b.append("; genus not in AntCat (no subfamily), for the curator: ").append(noGenusSpecimens).append(" specimens");
@@ -585,6 +597,10 @@ public class SpecimenNameUpdate {
      * The caller commits.
      */
     public static Summary runLocked(Connection connection, String mode, int maxChanges) throws SQLException {
+        return runLocked(connection, mode, maxChanges, SpellingHistoryDb.mode());
+    }
+
+    static Summary runLocked(Connection connection, String mode, int maxChanges, String spellingMode) throws SQLException {
         String lockName = "nightly name update";
         if (!UploadAction.claimUploadProcess(lockName)) {
             Summary s = new Summary();
@@ -593,7 +609,7 @@ public class SpecimenNameUpdate {
             return s;
         }
         try {
-            return run(connection, mode, maxChanges);
+            return run(connection, mode, maxChanges, null, spellingMode);
         } finally {
             UploadAction.releaseUploadProcess(lockName);   // only if still ours
         }
@@ -608,6 +624,16 @@ public class SpecimenNameUpdate {
             + "    or tu.status in " + Status.usesCurrentValidNameSqlList()
             + " group by s.access_group, uploaded, s.taxon_name"
             + " order by s.access_group, uploaded, s.taxon_name";
+    }
+
+    /** Specimens under their uploaded name when AntWeb has no recognized name for it: an old spelling, perhaps. */
+    static String unrecognizedSql() {
+        return "select s.access_group, s.taxon_name uploaded, s.taxon_name, count(*) n"
+            + " from specimen s left join taxon t on t.taxon_name = s.taxon_name"
+            + " where (s.original_taxon_name is null or s.original_taxon_name = '' or s.original_taxon_name = s.taxon_name)"
+            + "   and s.taxon_name is not null and (t.taxon_name is null or t.status = '" + Status.UNRECOGNIZED + "')"
+            + " group by s.access_group, s.taxon_name"
+            + " order by s.access_group, s.taxon_name";
     }
 
     static final String SPECIMENS_SQL = "select code, bioregion from specimen"
@@ -626,6 +652,11 @@ public class SpecimenNameUpdate {
 
     /** shared: the names shared by two or more AntCat taxa; null reads them (sharedNames). */
     public static Summary run(Connection connection, String mode, int maxChanges, SharedNames shared) throws SQLException {
+        return run(connection, mode, maxChanges, shared, OFF);
+    }
+
+    /** spellingMode: off, report (old spellings are listed, not moved) or apply (moved like every other change). */
+    public static Summary run(Connection connection, String mode, int maxChanges, SharedNames shared, String spellingMode) throws SQLException {
         long start = System.currentTimeMillis();
         Summary summary = new Summary();
         summary.requestedMode = mode;
@@ -645,13 +676,16 @@ public class SpecimenNameUpdate {
 
         Set<String> placeholders = SharedNameReport.placeholders(connection);   // as the upload reads them
 
-        CurrentValidNameRule.Lookup lookup = CurrentValidNameRule.plainLookup(connection);
+        boolean spelling = REPORT.equals(spellingMode) || APPLY.equals(spellingMode);
+        SpellingHistory.Index spellings = spelling ? new SpellingHistoryDb(connection).index() : SpellingHistory.Index.EMPTY;
+        CurrentValidNameRule.Lookup lookup = CurrentValidNameRule.plainLookup(connection, spellings);
         Map<String, CurrentValidNameRule.Result> ruleCache = new java.util.HashMap<>();
         Map<String, Boolean> homonymCache = new java.util.HashMap<>();
         Map<String, Boolean> currentValidCache = new java.util.HashMap<>();
         if (shared == null) shared = sharedNames(connection);
         Reasons reasons = new Reasons(connection);
         List<Change> changes = new ArrayList<>();
+        List<Change> spellingOnly = new ArrayList<>();   // spelling=report: listed as would_change, never moved
         List<Change> held = new ArrayList<>();
         List<Change> keptValid = new ArrayList<>();
         Set<String> names = new HashSet<>();
@@ -659,6 +693,19 @@ public class SpecimenNameUpdate {
         List<Object[]> candidates = new ArrayList<>();
         try (Statement stmt = connection.createStatement(); ResultSet r = stmt.executeQuery(candidatesSql())) {
             while (r.next()) candidates.add(new Object[] {r.getInt(1), r.getString(2), r.getString(3)});
+        }
+        // Old spellings: only the names AntCat respelled are added, so every other count of the run stays as it was.
+        if (!spellings.isEmpty()) try (Statement stmt = connection.createStatement(); ResultSet r = stmt.executeQuery(unrecognizedSql())) {
+            while (r.next()) {
+                SpellingHistory.Answer a = lookup.respelled(r.getString(2));
+                if (a == null) continue;
+                if (a.held != null) {
+                    summary.spellingHeld.put(r.getString(2), a.held);
+                    summary.spellingHeldSpecimens += r.getInt(4);
+                } else {
+                    candidates.add(new Object[] {r.getInt(1), r.getString(2), r.getString(3)});
+                }
+            }
         }
         for (Object[] c : candidates) {
             int groupId = (Integer) c[0];
@@ -706,9 +753,16 @@ public class SpecimenNameUpdate {
             }
             CurrentValidNameRule.TaxonRow oldRow = lookup.getTaxon(current);
             Change change = new Change(groupId, uploaded, current, d.newName, d.newOriginalName, oldRow == null ? null : oldRow.status,
-                reasons.get(uploaded, current, d.newName));
+                rule.respelling != null ? NameUpdateReason.respelled(rule.respelling) : reasons.get(uploaded, current, d.newName));
             addSpecimens(connection, change);
             if (change.specimens.isEmpty()) continue;
+            if (rule.respelling != null) {
+                summary.spellingSpecimens += change.specimens.size();
+                if (!APPLY.equals(spellingMode)) {
+                    spellingOnly.add(change);
+                    continue;
+                }
+            }
             changes.add(change);
             summary.specimens += change.specimens.size();
             summary.byGroup.merge(groupId, change.specimens.size(), Integer::sum);
@@ -871,6 +925,8 @@ public class SpecimenNameUpdate {
             }
         }
         db.insert(runDate, summary.rowMode, changes);
+        db.insert(runDate, WOULD_CHANGE, spellingOnly);
+        summary.spellingReportOnly = !spellingOnly.isEmpty();
         db.deleteShared();   // the list for the curators is the latest run's
         db.insert(runDate, SHARED, held);
         for (Change h : held) summary.sharedSpecimens += h.specimens.size();

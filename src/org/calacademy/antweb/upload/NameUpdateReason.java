@@ -116,6 +116,17 @@ public final class NameUpdateReason {
         return new NameUpdateReason(b.append(".").toString(), target.antcatId);
     }
 
+    /** AntCat changed the spelling of the same taxon (SpellingHistory). */
+    public static NameUpdateReason respelled(SpellingHistory.Answer a) {
+        String since = a.row.firstSeen == null ? "" : ", in the AntCat file of " + a.row.firstSeen;
+        String how = a.row.kind == SpellingHistory.Kind.RESPELLING ? SPELLING_AS_IN_ANTCAT : "same AntCat taxon, confirmed by a person";
+        return new NameUpdateReason(how + ": " + capital(a.row.oldName) + " is now " + capital(a.target.key()) + since, a.target.antcatId);
+    }
+
+    private static String capital(String name) {
+        return name.isEmpty() ? name : Character.toUpperCase(name.charAt(0)) + name.substring(1);
+    }
+
     /** Why a specimen filed under old now goes under target (not back to its uploaded name). */
     public static NameUpdateReason of(TaxonInfo old, TaxonInfo target) {
         String[] o = parts(old.name);

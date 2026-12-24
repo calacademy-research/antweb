@@ -186,6 +186,9 @@ public class SpeciesListUpload extends AntwebUpload {
             }
 		}
 
+        // What AntCat calls each name by its ID, before last night's names are deleted (SpellingHistory, 2026-12-24).
+        if (Project.WORLDANTS.equals(project)) recordSpellings(fileLoc, uploadFile.getEncoding());
+
         // The AntCat bioregion rows are removed only once the file has passed the check above (was before it).
         if (Project.WORLDANTS.equals(project)) { // always does
           new BioregionTaxonDb(getConnection()).deleteSource("antcat");
@@ -240,6 +243,28 @@ public class SpeciesListUpload extends AntwebUpload {
         }
         if (AntwebProps.isDevOrStageMode()) s_log.info("importSpeciesList() 2 uploadDetails:" + uploadDetails);
         return uploadDetails;
+    }
+
+    /**
+     * The changes of name in this file (SpellingHistoryDb.record), only with spelling=report or apply in
+     * etc/name-update.properties. A failure never stops the import: the next complete file is compared with the last
+     * recorded one, so the night's changes are found then.
+     */
+    private void recordSpellings(String fileLoc, String encoding) {
+        if (SpecimenNameUpdate.OFF.equals(SpellingHistoryDb.mode())) return;
+        String line;
+        java.sql.Savepoint before = null;
+        try {
+            SpellingHistoryDb db = new SpellingHistoryDb(getConnection());
+            db.ensureSchema();
+            if (!getConnection().getAutoCommit()) before = getConnection().setSavepoint();
+            line = db.record(SpellingHistoryDb.readFile(fileLoc, encoding), java.time.LocalDate.now().toString());
+        } catch (Exception e) {
+            s_log.error("recordSpellings() e:" + e);
+            line = "spelling history: FAILED, nothing recorded (" + e + ")";
+            try { if (before != null) getConnection().rollback(before); } catch (SQLException e2) { s_log.error("recordSpellings() rollback e:" + e2); }
+        }
+        LogMgr.appendLog("compute.log", "  " + line, true);
     }
 
     /** Written to compute.log after a successful nightly AntCat import; tests/e2e/numbers_sample.py reads it. */

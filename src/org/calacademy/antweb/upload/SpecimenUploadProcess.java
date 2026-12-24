@@ -557,6 +557,12 @@ public class SpecimenUploadProcess extends AntwebUpload {   //extends SpecimenUp
                 s_log.warn("setStatusAndCurrentValidTaxonName() currentValidName should be distinct from taxonName:" + originalTaxonName);
             } else if (rule.kind == CurrentValidNameRule.Kind.REPLACE) {
                 newTaxonStr = makeSpecimenUseTaxon(taxonDb, rule.validTaxonName, originalTaxonName, specimenItem, taxonItem);
+                if (rule.respelling != null) {
+                    // AntCat respelled the name (SpellingHistory): its own section, not "invalid".
+                    getUploadDetails().getMessageMgr().addToMessages(MessageMgr.respelledInAntcat,
+                        Html.esc(NameUpdateReason.respelled(rule.respelling).text));
+                    newTaxonStr = null;
+                }
                 // "old -> new: why", worded as on the Name updates page (2026-10-20); once per pair.
                 if (newTaxonStr != null) newTaxonStr = getNameReasons().line(newTaxonStr, originalTaxonName, rule.validTaxonName);
             }

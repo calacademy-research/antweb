@@ -1,0 +1,212 @@
+package test.org.calacademy.antweb.upload;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStreamWriter;
+import java.io.PrintWriter;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.Map;
+import java.util.Properties;
+
+import junit.framework.TestCase;
+
+import org.calacademy.antweb.upload.CurrentValidNameRule;
+import org.calacademy.antweb.upload.SpecimenNameUpdate;
+import org.calacademy.antweb.upload.SpecimenNameUpdateDb;
+import org.calacademy.antweb.upload.SpellingHistory;
+import org.calacademy.antweb.upload.SpellingHistoryDb;
+import org.calacademy.antweb.home.CuratorTaxonSetDb;
+
+/**
+ * The spelling history against a database (Brian Fisher, 2026-12-24, D-613): two AntCat files, the rows they give, and
+ * the nightly name update that files the specimens under today's spelling. Same MySQL as SpecimenNameUpdateDbTest.
+ */
+public class SpellingHistoryDbTest extends TestCase {
+
+    static final String OLD = "myrmicinaemonomorium mictilis";
+    static final String NEW = "myrmicinaemonomorium mictile";
+
+    private Connection connection;
+
+    @Override
+    protected void setUp() throws Exception {
+        connection = SpecimenNameUpdateDbTest.connect();
+        connection.setAutoCommit(true);
+        for (String t : new String[] {"specimen", "taxon", "homonym", "description_edit", "genus_concept_rule", SpellingHistoryDb.HISTORY, SpellingHistoryDb.LAST_NAMES}) exec("drop table if exists " + t);
+        org.calacademy.antweb.upload.GenusConceptRuleDb.resetSchemaCheck();
+        exec("create table taxon (taxon_name varchar(128) not null primary key, taxarank varchar(20), status varchar(40),"
+            + " current_valid_name varchar(128), insert_method varchar(30), family varchar(64), subfamily varchar(64), tribe varchar(64),"
+            + " genus varchar(64), subgenus varchar(64), species varchar(64), subspecies varchar(64), parent_taxon_name varchar(128),"
+            + " antcat_id int, antcat tinyint, author_date varchar(128), source varchar(64), access_group int)");
+        exec("create table description_edit (taxon_name varchar(128) not null, title varchar(128), content mediumtext, code varchar(128), is_manual_entry tinyint, author_date varchar(128))");
+        exec("create table homonym (taxon_name varchar(128) not null, author_date varchar(128))");
+        exec("create table specimen (code varchar(128) not null primary key, taxon_name varchar(128), original_taxon_name varchar(128),"
+            + " access_group int, status varchar(40), family varchar(64), subfamily varchar(64), tribe varchar(64), genus varchar(64),"
+            + " subgenus varchar(64), species varchar(64), subspecies varchar(64), bioregion varchar(64), is_introduced tinyint default 0,"
+            + " country varchar(64), adm1 varchar(64), island_country varchar(64), museum varchar(64), upload_id int, flag varchar(20))");
+        exec(SpecimenNameUpdateDb.createTable(null, null));
+        exec("delete from specimen_name_update");
+        exec(CuratorTaxonSetDb.createTable(null, null));
+        exec("delete from taxon_set_parked");
+        // last night's AntCat names
+        taxon(440651, "monomorium", "mictilis", null, "valid");
+        taxon(2, "pheidole", "same", null, "valid");
+        taxon(3, "strumigenys", "traegaordhi", null, "valid");
+        taxon(4, "philidris", "cordata", "fusca", "valid");
+    }
+
+    @Override
+    protected void tearDown() throws Exception {
+        if (connection != null) connection.close();
+    }
+
+    private void exec(String sql) throws SQLException {
+        try (Statement s = connection.createStatement()) { s.executeUpdate(sql); }
+    }
+
+    private String one(String sql) throws SQLException {
+        try (Statement s = connection.createStatement(); ResultSet r = s.executeQuery(sql)) { return r.next() ? r.getString(1) : null; }
+    }
+
+    private static String q(String v) { return v == null ? "null" : "'" + v + "'"; }
+
+    private void taxon(int id, String genus, String species, String subspecies, String status) throws SQLException {
+        String name = "myrmicinae" + genus + " " + species + (subspecies == null ? "" : " " + subspecies);
+        exec("insert into taxon (taxon_name, taxarank, status, family, subfamily, genus, species, subspecies, antcat_id, antcat) values ("
+            + q(name) + ", " + q(subspecies == null ? "species" : "subspecies") + ", " + q(status) + ", 'formicidae', 'myrmicinae', " + q(genus)
+            + ", " + q(species) + ", " + q(subspecies) + ", " + id + ", 1)");
+    }
+
+    private void specimen(String code, String name, String original, int group, String status) throws SQLException {
+        exec("insert into specimen (code, taxon_name, original_taxon_name, access_group, status, subfamily, genus, species, bioregion) values ("
+            + q(code) + ", " + q(name) + ", " + q(original) + ", " + group + ", " + q(status) + ", 'x', 'x', 'x', 'Afrotropical')");
+    }
+
+    private Map<Integer, SpellingHistory.Name> file(String... lines) throws Exception {
+        File f = File.createTempFile("worldants", ".txt");
+        try (Writer w = new OutputStreamWriter(new FileOutputStream(f), StandardCharsets.UTF_8); PrintWriter p = new PrintWriter(w)) {
+            p.print("antcat id\tsubfamily\ttribe\tgenus\tsubgenus\tspecies\tsubspecies\tauthor date\tstatus\ttaxonomic history html\n");
+            p.print("1\tMyrmicinae\t\tMonomorium\t\t\t\tMayr, 1855\tvalid\t\n");   // a genus: no species name
+            for (String l : lines) {
+                String[] a = l.split("[|]", -1);   // id|genus|species|subspecies|status
+                p.print(a[0] + "\tMyrmicinae\t\t" + a[1] + "\t\t" + a[2] + "\t" + a[3] + "\tX, 1900\t" + a[4] + "\t<p>text</p>\tmore\n");
+            }
+        }
+        try { return SpellingHistoryDb.readFile(f.getPath(), "UTF-8"); } finally { f.delete(); }
+    }
+
+    private Map<Integer, SpellingHistory.Name> tonight() throws Exception {
+        return file("440651|Monomorium|mictile||valid", "2|Pheidole|same||valid", "3|Strumigenys|tragaordhi||valid", "4|Philidris|cordatus|fuscus|valid");
+    }
+
+    /** The import: record, then the new names in place of the old. */
+    private void importTonight() throws Exception {
+        new SpellingHistoryDb(connection).record(tonight(), "2026-11-23");
+        exec("delete from taxon where antcat = 1");
+        taxon(440651, "monomorium", "mictile", null, "valid");
+        taxon(2, "pheidole", "same", null, "valid");
+        taxon(3, "strumigenys", "tragaordhi", null, "valid");
+        taxon(4, "philidris", "cordatus", "fuscus", "valid");
+    }
+
+    private SpecimenNameUpdate.Summary run(String mode, String spelling) throws SQLException {
+        return SpecimenNameUpdate.run(connection, mode, 1000, null, spelling);
+    }
+
+    public void testTheFirstFileIsComparedWithTheNamesAntWebHeld() throws Exception {
+        String line = new SpellingHistoryDb(connection).record(tonight(), "2026-11-23");
+        assertEquals("spelling history: 3 changes of name recorded, 2 respelling, 1 other (first file: compared with the names AntWeb held)", line);
+        assertEquals("monomorium mictilis>monomorium mictile>respelling>2026-11-23",
+            one("select concat_ws('>', old_name, new_name, kind, first_seen) from antcat_spelling_history where antcat_id = 440651"));
+        assertEquals("4", one("select count(*) from antcat_last_names"));
+        // The same file again adds nothing.
+        assertTrue(new SpellingHistoryDb(connection).record(tonight(), "2026-11-24").startsWith("spelling history: 0 changes"));
+        assertEquals("3", one("select count(*) from antcat_spelling_history"));
+    }
+
+    public void testAnIncompleteFileRecordsNothingAndTheNextOneFindsTheChange() throws Exception {
+        SpellingHistoryDb db = new SpellingHistoryDb(connection);
+        db.record(file("440651|Monomorium|mictilis||valid", "2|Pheidole|same||valid", "3|Strumigenys|tragaordhi||valid", "4|Philidris|cordata|fusca|valid"), "2026-11-20");
+        assertTrue(db.record(file("440651|Monomorium|mictile||valid"), "2026-11-21").startsWith("spelling history: nothing recorded"));
+        assertEquals("0", one("select count(*) from antcat_spelling_history where antcat_id = 440651"));
+        assertEquals("4", one("select count(*) from antcat_last_names"));
+        db.record(tonight(), "2026-11-22");
+        assertEquals("2026-11-22", one("select first_seen from antcat_spelling_history where antcat_id = 440651"));
+    }
+
+    public void testSpecimensFollowTheSpellingAndKeepTheUploadedName() throws Exception {
+        specimen("sam0001", OLD, null, 12, "valid");
+        specimen("sam0002", OLD, "myrmicinaemonomorium older", 12, "valid");
+        specimen("sam0003", "myrmicinaestrumigenys traegaordhi", null, 12, "valid");   // held: not an ending
+        specimen("sam0004", "myrmicinaepheidole same", null, 12, "valid");
+        specimen("sam0005", "myrmicinaepheidole nevernamed", null, 12, "unrecognized");
+        specimen("jtl0001", "myrmicinaephilidris cordata fusca", null, 7, "valid");
+        importTonight();
+        SpecimenNameUpdate.Summary s = run(SpecimenNameUpdate.APPLY, SpecimenNameUpdate.APPLY);
+        assertEquals(s.line(), 2, s.spellingSpecimens);
+        assertEquals(1, s.spellingHeldSpecimens);
+        assertEquals(NEW + ">" + OLD + ">valid>monomorium>mictile", one("select concat_ws('>', taxon_name, original_taxon_name, status, genus, species) from specimen where code = 'sam0001'"));
+        assertEquals("myrmicinaephilidris cordatus fuscus>myrmicinaephilidris cordata fusca", one("select concat_ws('>', taxon_name, original_taxon_name) from specimen where code = 'jtl0001'"));
+        assertEquals("myrmicinaestrumigenys traegaordhi", one("select taxon_name from specimen where code = 'sam0003'"));
+        assertEquals("myrmicinaepheidole nevernamed", one("select taxon_name from specimen where code = 'sam0005'"));
+        assertEquals("changed>440651>spelling as in AntCat: Monomorium mictilis is now Monomorium mictile, in the AntCat file of 2026-11-23",
+            one("select concat_ws('>', mode, antcat_id, reason) from specimen_name_update where code = 'sam0001'"));
+        // Another night: nothing moves again or back.
+        assertEquals(0, run(SpecimenNameUpdate.APPLY, SpecimenNameUpdate.APPLY).specimens);
+        // A person says yes to the held one: it follows the next night.
+        exec("update antcat_spelling_history set decision = 'yes' where antcat_id = 3");
+        run(SpecimenNameUpdate.APPLY, SpecimenNameUpdate.APPLY);
+        assertEquals("myrmicinaestrumigenys tragaordhi", one("select taxon_name from specimen where code = 'sam0003'"));
+    }
+
+    public void testASecondRespellingIsFollowedFromTheUploadedName() throws Exception {
+        specimen("sam0001", OLD, null, 12, "valid");
+        importTonight();
+        run(SpecimenNameUpdate.APPLY, SpecimenNameUpdate.APPLY);
+        new SpellingHistoryDb(connection).record(file("440651|Monomorium|mictila||valid", "2|Pheidole|same||valid", "3|Strumigenys|tragaordhi||valid", "4|Philidris|cordatus|fuscus|valid"), "2026-12-01");
+        exec("delete from taxon where antcat_id = 440651");
+        taxon(440651, "monomorium", "mictila", null, "valid");
+        run(SpecimenNameUpdate.APPLY, SpecimenNameUpdate.APPLY);
+        assertEquals("myrmicinaemonomorium mictila>" + OLD, one("select concat_ws('>', taxon_name, original_taxon_name) from specimen where code = 'sam0001'"));
+    }
+
+    public void testReportListsAndMovesNothingWhileOtherChangesAreApplied() throws Exception {
+        specimen("sam0001", OLD, null, 12, "valid");
+        importTonight();
+        SpecimenNameUpdate.Summary s = run(SpecimenNameUpdate.APPLY, SpecimenNameUpdate.REPORT);
+        assertEquals(0, s.specimens);
+        assertTrue(s.line(), s.line().contains("listed only, AntCat respelled the name: 1"));
+        assertEquals(OLD, one("select taxon_name from specimen where code = 'sam0001'"));
+        assertEquals("would_change>" + NEW, one("select concat_ws('>', mode, new_name) from specimen_name_update where code = 'sam0001'"));
+    }
+
+    public void testOffReadsNothingAndCreatesNoTable() throws Exception {
+        specimen("sam0001", OLD, null, 12, "valid");
+        exec("delete from taxon where antcat_id = 440651");
+        SpecimenNameUpdate.Summary s = run(SpecimenNameUpdate.APPLY, SpecimenNameUpdate.OFF);
+        assertEquals(0, s.specimens);
+        assertFalse(new SpellingHistoryDb(connection).tablesExist());
+        assertEquals(OLD, one("select taxon_name from specimen where code = 'sam0001'"));
+        Properties p = new Properties();
+        assertEquals(SpecimenNameUpdate.OFF, SpellingHistoryDb.mode(p));
+        p.setProperty("spelling", "report  # listed only");
+        assertEquals(SpecimenNameUpdate.REPORT, SpellingHistoryDb.mode(p));
+        p.setProperty("spelling", "on");
+        assertEquals(SpecimenNameUpdate.OFF, SpellingHistoryDb.mode(p));
+    }
+
+    public void testTheUploadRuleFilesAnOldSpellingUnderTodaysName() throws Exception {
+        importTonight();
+        CurrentValidNameRule.Lookup with = CurrentValidNameRule.plainLookup(connection, new SpellingHistoryDb(connection).index());
+        CurrentValidNameRule.Result r = CurrentValidNameRule.decide(OLD, with);
+        assertEquals("REPLACE " + NEW + " (valid) uploaded:" + OLD, r.toString());
+        assertNotNull(r.respelling);
+        assertEquals(CurrentValidNameRule.Kind.NOT_IN_ANTCAT, CurrentValidNameRule.decide(OLD, CurrentValidNameRule.plainLookup(connection)).kind);
+        assertEquals(CurrentValidNameRule.Kind.NOT_IN_ANTCAT, CurrentValidNameRule.decide("myrmicinaestrumigenys traegaordhi", with).kind);
+    }
+}

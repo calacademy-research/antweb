@@ -136,6 +136,8 @@ public class MessageMgr {
     public static final String unavailableQuadrinomial = "unavailableQuadrinomial";
     public static final String unrecognizedInvalidSpecies = "unrecognizedInvalidSpecies";
     public static final String recognizedInvalidSpecies = "recognizedInvalidSpecies";
+    /** 2026-12-24: AntCat changed the spelling of the name; filed under the new spelling, the uploaded name kept. */
+    public static final String respelledInAntcat = "respelledInAntcat";
     /** 2026-10-28: AntCat's current valid name has no taxon in AntWeb yet; the specimen keeps its uploaded name. */
     public static final String currentValidNameNotInAntweb = "currentValidNameNotInAntweb";
     public static final String taxonNameNotFoundInBolton = "taxonNameNotFoundInBolton";
@@ -368,6 +370,7 @@ public class MessageMgr {
       testList.add(new Test(unavailableQuadrinomial, SET, "<b>Unavailable quadrinomial. Submission <font color=green>(uploaded)</font></b>"));
       testList.add(new Test(unrecognizedInvalidSpecies, SET, "<b>Unrecognized Invalid species.  Names not found in AntCat.org. Submission <font color=green>(uploaded)</font></b>"));
       testList.add(new Test(recognizedInvalidSpecies, SET, "<b>Recognized invalid species.  Submission replaced with current valid name from AntCat.org <font color=green>(uploaded)</font></b>"));
+      testList.add(new Test(respelledInAntcat, SET, "<b>Spelling changed in AntCat.org. Submission filed under the new spelling <font color=green>(uploaded)</font></b>"));
       testList.add(new Test(currentValidNameNotInAntweb, SET, "<b>" + CURRENT_VALID_NAME_NOT_IN_ANTWEB_HEADING + " <font color=green>(uploaded)</font></b>"));
       testList.add(new Test(taxonNameNotFoundInBolton, SET, "<b>Taxon names not found in Bolton World Catalog <font color=green>(uploaded)</font></b>"));
       testList.add(new Test(taxonNameNotFoundInAntcatUpload, SET, "<b>Taxon names not found in Antcat upload <font color=red>(not uploaded)</font></b>"));
