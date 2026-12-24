@@ -116,6 +116,25 @@ def test_the_docs_and_the_release_notes():
     assert "a data request without a key" in downloads and "401" in downloads
 
 
+def test_the_api_page_examples_are_version_4_requests():
+    """Brian Fisher, 2026-12-24 (decision D-606): the examples were /v3.1/ links, which answer HTTP 410 since
+    12 November; administrators were told to add up=1, which version 4 refuses; the bounding box was explained as
+    "x1,y1,x2,y2" and "(w, s, e, n)" while the API reads north,east,south,west."""
+    page = read("web/documentation/api/apiV3_1-body.jsp")
+    text_ = plain(page)
+    assert 'String apiDomainApp = "https://www.antweb.org/v4";' in page, "the examples are version 4 addresses"
+    assert 'apiDomainApp = "https://antweb.org/v3.1"' not in page and 'localhost/v3.1' not in page
+    assert '<a href="<%= apiDomainApp %>' not in page, "an example is shown as an address, not as a link a browser opens without a key"
+    assert page.count('<code class="example"><%= apiDomainApp %>/') >= 40
+    assert "were written for version 3.1" not in text_
+    assert text_.count("Every example on this page is a version 4 request and needs your key") == 1, "said once"
+    for old in ("appendStr", "up=1", "Admin Note", "Admin only", "currently down by default"):
+        assert old not in page, "version 4 has no up or log parameter (api_v4.NOT_FOR_V4): " + old
+    assert "x1,y1,x2,y2" not in text_ and "(w, s, e, n)" not in text_
+    assert text_.count("north,east,south,west") >= 2, "the bounding box as the API reads it (api.py: bbox)"
+    assert "coords=37,%20-122" not in page and "coords=37.77,-122.47" in page
+
+
 if __name__ == "__main__":
     import sys
     failed = 0
