@@ -174,4 +174,27 @@ def test_search_download_is_the_file_of_this_search():
     table = r.text.splitlines()
     assert table[0].split("\t")[:4] == ["Species", "Specimens", "Imaged", "Types"], table[0]
     assert len(table) > 3 and all(t.startswith("Mystrium ") for t in table[1:]), table[:4]
-    assert sum(int(t.split("\t")[1]) for t in table[1:]) >= len(rows) or len(rows) == 5000
+    assert not any("(indet)" in t.split("\t")[0] for t in table[1:]), 'an "(indet)" name is a row of the species table'
+    in_table = sum(int(t.split("\t")[1]) for t in table[1:])
+    # The file of specimens is the whole search; the species table holds the species only (the one rule of taxonomic
+    # counts, Brian Fisher, 23 Dec 2026: "(indet)" is no species). So the numbers of the Species list of this search
+    # must add up to the file: the specimens of the table's species, those identified only to genus (or higher) and
+    # those of names AntCat calls unidentifiable or unrecognized, each said apart on the page, are the specimens of
+    # the search, and the file has a row for each of them (up to the cap of 5,000).
+    r = s.get(BASE_URL + DOWNLOAD_SEARCH + "&resultRank=species&output=list", timeout=max(TIMEOUT, 180))
+    assert r.status_code == 200
+    page = unescape(r.text)
+    line = re.search(r'<p id="result_count"[^>]*>([^<]*)</p>', page)
+    assert line, "the Species list has no count line"
+    m = re.search(r"· ([\d,]+) specimens?\b", line.group(1))
+    assert m, line.group(1)
+    searched = _num(m.group(1))
+    m = re.search(r'<span id="unidentified_count">([\d,]+) specimens? identified (?:only to \w+|to genus or higher)', page)
+    unidentified = _num(m.group(1)) if m else 0
+    m = re.search(r'<span id="not_recognized_count">[\d,]+ [a-z ]+ names? \(([\d,]+) specimens?', page)
+    not_recognized = _num(m.group(1)) if m else 0
+    assert in_table + unidentified + not_recognized == searched, (
+        f"the Species list does not add up: {in_table} specimens of its species + {unidentified} identified only to genus or higher"
+        f" + {not_recognized} of names not recognized != {searched} specimens of the search ({line.group(1)})")
+    whole = [row for row in rows if len(row) >= 10]
+    assert len(whole) == min(searched, 5000), f"the file has {len(whole)} specimens, the search {searched}"
