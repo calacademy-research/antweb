@@ -44,6 +44,8 @@ jobs:
 
       - name: Catalog tool rules (tests/unit/test_catalog_tool.py; version in a page name, status manual)
         run: python3 tests/unit/test_catalog_tool.py
+      - name: Archived AntCat files are outside every clean-up (tests/unit/test_antcat_archive_kept.py; docs/antcat-archive-retention.md)
+        run: python3 tests/unit/test_antcat_archive_kept.py
       - name: Species page header and citation (search bar does not cover Cite this page; citation is the name's own address; one slash in classification links) (tests/unit/test_cite_header.py)
         run: python3 tests/unit/test_cite_header.py
       - name: Place pages, museum wording and chart labels on phones (tests/unit/test_place_wording.py)
@@ -331,6 +333,12 @@ jobs:
         run: |
           docker run --rm --entrypoint python -v "$PWD/tests/unit:/t:ro" -v "$PWD/web/documentation/api:/docs:ro" \
             antweb/api:dev /t/test_api_params.py
+
+      - name: Every example of the API page is a version 4 request that is answered with a key and refused without one (tests/unit/test_api_page_examples.py)
+        run: |
+          docker run --rm --entrypoint python -e REPO_DIR=/repo -v "$PWD/tests/unit:/t:ro" \
+            -v "$PWD/web/documentation/api/apiV3_1-body.jsp:/repo/web/documentation/api/apiV3_1-body.jsp:ro" \
+            antweb/api:dev /t/test_api_page_examples.py
 
       - name: API counts (tests/unit/test_api_counts.py)
         run: |
