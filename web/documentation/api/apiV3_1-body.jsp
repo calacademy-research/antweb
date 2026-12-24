@@ -143,6 +143,8 @@
            <br>&nbsp;&nbsp;<a href="#bioregionTaxa">Bioregion Taxa</a>
 
            <br>&nbsp;&nbsp;<a href="#measurements">Measurements</a>
+
+           <br>&nbsp;&nbsp;<a href="#unimagedGeolocaleTaxa">Unimaged Geolocale Taxa</a>
            
 <br>
 <a name="specimens"></a><br><hr><br>
