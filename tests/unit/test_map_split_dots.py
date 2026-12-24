@@ -262,6 +262,18 @@ def test_small_maps_one_species_and_places_apart_are_untouched():
     assert len(r["apart"]["dots"]) == 2 and not any(d["split"] for d in r["apart"]["dots"]), "100 m apart: two dots"
 
 
+def test_the_line_under_a_small_map_does_not_widen_its_box():
+    """Production review of 24 Dec 2026: on the genus and subfamily pages the head image and the small map had dropped
+    below all the text. The line under the map ("One dot per locality; ...") had no width, so it stretched the floating
+    box round the 232 px map to 500 px and the column no longer fitted beside the text. The line takes the width of the
+    map and adds none of its own (width:0;min-width:100%). The page itself: tests/e2e/test_browser.py,
+    test_genus_page_keeps_its_image_and_small_map_beside_the_text."""
+    src = read("web", "maps", "sdk", "drawMap.js")
+    body = src[src.index("function noteUnderMap"):]
+    body = body[:body.index("box.insertAdjacentElement(\"afterend\", p)")].replace(" ", "")
+    assert "width:0;min-width:100%" in body, "the line under the map can stretch the box of a small map"
+
+
 def test_genus_map_splits_by_genus():
     genus = run()["genus"]
     split = [d for d in genus["dots"] if d["split"]]

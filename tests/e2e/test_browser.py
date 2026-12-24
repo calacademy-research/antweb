@@ -2704,6 +2704,21 @@ def test_taxon_tabs_are_the_same_on_every_tab(desktop, params):
     assert all(row == first for row in rows.values()), rows
 
 
+@pytest.mark.parametrize("params", ["genus=mystrium&rank=genus", "subfamily=amblyoponinae&rank=subfamily"])
+def test_genus_page_keeps_its_image_and_small_map_beside_the_text(desktop, params):
+    """Production review of 24 Dec 2026: the line under the small map stretched its box from 232 to 500 px, and the
+    column with the head image and the map dropped below all the text, with the right side of the page empty."""
+    page = _open_settled(desktop, "/description.do?" + params + "&project=allantwebants")
+    try:
+        page.wait_for_selector("#map_dot_note", timeout=30000)
+        box, canvas = page.locator(".small_map").first.bounding_box(), page.locator(".small_map .leaflet-container").first.bounding_box()
+        assert box["width"] <= canvas["width"] + 4, f"the box of the small map is {box['width']} px wide, its map {canvas['width']}"
+        text = page.locator("#overview_data").first.bounding_box()
+        assert canvas["x"] >= text["x"] + 400, f"the small map is not in the right column: {canvas}"
+    finally:
+        page.close()
+
+
 def test_enlarged_genus_map_legend_counts_localities_and_stays_narrow(desktop):
     """A reviewer on staging, 23 Dec 2026: the enlarged map of a genus said "Mystrium rogeri (78 localities)", the
     map of the search of the same genus 149 (the legend counted its dots, one per locality whatever the species).
