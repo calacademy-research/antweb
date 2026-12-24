@@ -20,7 +20,8 @@ import org.calacademy.antweb.util.NotFound;
 /**
  * The answer to text typed in the search box that is not a taxon name (reviewers, 2026-12-21). The box sends its text
  * to description.do?taxonName= (BrowseAction.taxonNameRedirect, which opens a taxon of that name); for anything else:
- * what was typed exactly (a place, a specimen code, a name in a place) is opened at once; otherwise the page that
+ * what was typed exactly (a place, a specimen code, a name in a place) is opened at once, and so is the one match
+ * when there is exactly one (D-608); otherwise the page that
  * lists the matching names, places and specimen codes with their links and the typed text (forward smartResults,
  * search/smartResults.jsp); when nothing matches, the not-found page (util.NotFound). Before, Enter in the box opened
  * the first suggestion silently. Tests: SmartSuggestTest, tests/unit/test_smart_box_enter.py, tests/e2e/test_smart_box.py.
@@ -55,6 +56,7 @@ public final class SmartSearch {
         SmartSuggest.Item direct = allNames ? null : s.direct();
         // Never back to the address that brought the text here (description.do?taxonName=<typed> found no taxon of
         // that name, so the same address again would come back forever): the matches are listed instead.
+        if (direct == null && !allNames) direct = s.only();   // D-608: exactly one match is opened, not listed alone
         if (direct != null && direct.url.equals("description.do?taxonName=" + java.net.URLEncoder.encode(q, java.nio.charset.StandardCharsets.UTF_8))) direct = null;
         if (direct != null) {
             HttpUtil.sendRedirect(AntwebProps.getDomainApp() + "/" + direct.url, request, response);

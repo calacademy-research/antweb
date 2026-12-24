@@ -93,6 +93,16 @@ public final class SmartSuggest {
         return null;
     }
 
+    /**
+     * The one match, when the text has exactly one in all (D-608, Brian Fisher, 2026-12-24: "Mystrium Madagascar" and
+     * Enter opened a page with one single choice): Enter opens it. Null when there are none, several, or more names
+     * than are listed here.
+     */
+    public Item only() {
+        if (moreNames != null || combos.size() + names.size() + places.size() + codes.size() != 1) return null;
+        return !combos.isEmpty() ? combos.get(0) : !names.isEmpty() ? names.get(0) : !places.isEmpty() ? places.get(0) : codes.get(0);
+    }
+
     public boolean isEmpty() {
         return combos.isEmpty() && names.isEmpty() && places.isEmpty() && codes.isEmpty();
     }
