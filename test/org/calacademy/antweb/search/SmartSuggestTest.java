@@ -398,8 +398,8 @@ public class SmartSuggestTest extends TestCase {
         assertEquals("Formica", names.get(0).label);                 // the genus typed exactly
         assertEquals("Camponotus formica", names.get(1).label);      // then the species whose epithet is the word
         assertEquals("Formica rufa", names.get(2).label);            // then the names that start with it
-        assertEquals("Formicoxenus", names.get(3).label);
-        assertEquals("Polyrhachis formicaria", names.get(4).label);  // then the rest
+        assertEquals("Polyrhachis formicaria", names.get(3).label);  // then the rest ("Formicoxenus" does not contain the word)
+        assertEquals(4, names.size());
         // and an old name never comes before a current one of the same kind: the direct match is the genus
         assertEquals("Formica", SmartSuggest.build("formica", lookup(ORDER), lookup(PLACES), List.of(), 50).direct().label);
     }
