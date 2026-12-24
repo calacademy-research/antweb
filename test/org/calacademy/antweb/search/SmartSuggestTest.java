@@ -360,4 +360,47 @@ public class SmartSuggestTest extends TestCase {
         assertEquals(Arrays.asList("Mali in Mystrium"), labels(place.combos));         // as before this change
         assertEquals(Arrays.asList("Mystrium in Mali"), labels(both("Mystrium Mali", names, places).combos));
     }
+
+    // ---------- the order of the names (Brian Fisher, 2026-12-24, D-607): the full name typed exactly, then the genus
+    // typed exactly, then a species whose epithet is the typed word, then the names that only contain it; the genus
+    // comes first when a word is both a genus and an epithet. One test for each case. ----------
+
+    private static final List<String> ORDER = Arrays.asList("Formica rufa", "Camponotus formica", "Formica", "Formicoxenus", "Polyrhachis formicaria",
+        "Mystrium rogeri", "Mystrium rogeri fusca", "Rogeria", "Rogeria belti", "Camponotus rogeri");
+
+    private static List<SmartSuggest.Item> ordered(String q) {
+        return SmartSuggest.build(q, lookup(ORDER), lookup(PLACES), List.of(), 50).names;
+    }
+
+    public void testOrderTheFullNameTypedExactlyIsFirst() {
+        List<SmartSuggest.Item> names = ordered("Mystrium rogeri");
+        assertEquals("Mystrium rogeri", names.get(0).label);
+        assertEquals("Mystrium rogeri fusca", names.get(1).label);
+    }
+
+    public void testOrderTheGenusTypedExactlyIsFirst() {
+        List<SmartSuggest.Item> names = ordered("rogeria");
+        assertEquals("Rogeria", names.get(0).label);
+        assertEquals("Rogeria belti", names.get(1).label);
+    }
+
+    public void testOrderAnExactEpithetComesBeforeNamesThatOnlyContainTheWord() {
+        List<SmartSuggest.Item> names = ordered("rogeri");
+        assertEquals("Mystrium rogeri", names.get(0).label);
+        assertEquals("Camponotus rogeri", names.get(1).label);
+        assertEquals("Rogeria", names.get(2).label);       // then what starts with the word, the genus before its species
+        assertEquals("Rogeria belti", names.get(3).label);
+        assertEquals("Mystrium rogeri fusca", names.get(4).label);
+    }
+
+    public void testOrderTheGenusComesFirstWhenAWordIsBothAGenusAndAnEpithet() {
+        List<SmartSuggest.Item> names = ordered("formica");
+        assertEquals("Formica", names.get(0).label);                 // the genus typed exactly
+        assertEquals("Camponotus formica", names.get(1).label);      // then the species whose epithet is the word
+        assertEquals("Formica rufa", names.get(2).label);            // then the names that start with it
+        assertEquals("Formicoxenus", names.get(3).label);
+        assertEquals("Polyrhachis formicaria", names.get(4).label);  // then the rest
+        // and an old name never comes before a current one of the same kind: the direct match is the genus
+        assertEquals("Formica", SmartSuggest.build("formica", lookup(ORDER), lookup(PLACES), List.of(), 50).direct().label);
+    }
 }
