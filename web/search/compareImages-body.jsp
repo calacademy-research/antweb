@@ -87,7 +87,11 @@
 #compare_images .ci_other_view figcaption { font-size:12px; padding:2px 0 0; color:#333; line-height:1.3; }
 #compare_images .ci_other_view .ci_other_name { font-weight:bold; }
 /* a caption is two lines: the type label and the code; the caste and the country (no dot left dangling by a wrap) */
-#compare_images .ci_bit { display:block; }
+/* the labels and the code of the first line wrap inside the column: they are written without a space between them,
+   so nothing could break and "suggested · in this search · CASENT0172026" ran under the next column where columns
+   are narrow (final review, 24 Dec 2026: 8 species at 1440 px) */
+#compare_images .ci_bit { display:block; overflow-wrap:anywhere; }
+#compare_images .ci_bit.ci_marks { display:flex; flex-wrap:wrap; align-items:baseline; row-gap:2px; min-width:0; }
 #compare_images .ci_bit + .ci_bit { color:#555; }
 #compare_images .ci_picked { background:#2e7d32; color:#fff; border-radius:3px; padding:1px 6px; margin-right:4px; font-size:12px; }
 #compare_images .ci_suggested { border:1px solid #2e7d32; color:#2e7d32; border-radius:3px; padding:0 5px; margin-right:4px; font-size:12px; }
@@ -1183,6 +1187,7 @@
   var box = document.getElementById('compare_images');
   var grid = box.querySelector('.ci_grid');
   var slider = document.getElementById('ci_size');
+  var FIT_LEAST = 150;   // the narrowest column the fit chooses by itself (the slider goes down to 140)
   var GAP = 9;           // between two columns: margin, line, padding (the style block)
   var state = { view: 'h', caste: null, w: 0, fit: true, one: false, zoom: null, picking: false };
   var zoomFrames = [];   // [frame, img, zoom, key] of the zoomed images drawn   // one: one specimen per species and caste (2026-12-14)   // fit: the columns fill the window until the slider is moved
@@ -1294,6 +1299,9 @@
     var n = Math.max(data.columns.length, 1);
     var gap = box.clientWidth < 700 ? 7 : GAP;
     var w = Math.floor((box.clientWidth - 10 - (n - 1) * gap) / n);
+    // on a wide window a column may be as narrow as FIT_LEAST when that brings every column in view (final review,
+    // 24 Dec 2026: eight species at 1440 px need 169 px each; at the smallest of 180 the last column was cut)
+    if (box.clientWidth >= 700 && w < smallest && w >= FIT_LEAST) return w;
     return Math.max(Math.min(smallest, Math.floor((box.clientWidth - 30) / 2)), Math.min(w, largest));
   }
   // "All three" shows head, profile and dorsal of a specimen side by side. While the columns fit the window they
@@ -1487,7 +1495,7 @@
         if (t.sp.type) cap.appendChild(text('span', 'ci_type', t.sp.type));
         var link = text('a', null, t.sp.code.toUpperCase());
         link.href = data.app + '/specimen.do?code=' + encodeURIComponent(t.sp.code);
-        var first = text('span', 'ci_bit');
+        var first = text('span', 'ci_bit ci_marks');
         while (cap.firstChild) first.appendChild(cap.firstChild);   // the type label, if any
         first.appendChild(link);
         cap.appendChild(first);
