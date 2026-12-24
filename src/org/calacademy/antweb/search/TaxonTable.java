@@ -108,7 +108,7 @@ public final class TaxonTable {
         List<Row> rows = rows(specimens, taxa, rank);
         List<String> countries = countries(specimens);
         StringBuilder b = new StringBuilder();
-        b.append("genus".equals(rank) ? "Genus" : "subfamily".equals(rank) ? "Subfamily" : "Species").append("\tSpecimens\tImaged\tTypes");
+        b.append("genus".equals(rank) ? "Genus" : "subfamily".equals(rank) ? "Subfamily" : "Species").append("\tSpecimens\tImaged\tType specimen records");
         for (String c : countries) b.append('\t').append(cell(c));
         b.append('\n');
         for (int i = 0; taxa != null && i < taxa.size(); i++) {

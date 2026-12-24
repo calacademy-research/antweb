@@ -1004,6 +1004,11 @@ To fix this proper would involve rewriting Species.sort()
             }
 
             //A.log("setTypes() recordCount:" + recordCount + " query:" + theQuery);
+
+            // group C (historical or uncertain designation), not red-flagged: the page's "Type status requires review" line
+            rset.close();
+            rset = stmt.executeQuery("select count(*) from specimen where taxon_name='" + taxonName + "' and " + TypeStatus.reviewSql("specimen"));
+            setTypeReviewCount(rset.next() ? rset.getInt(1) : 0);
             
         } catch (Exception e) {
             s_log.error("setTypes() for taxonName:" + taxonName + " exception:" + e);

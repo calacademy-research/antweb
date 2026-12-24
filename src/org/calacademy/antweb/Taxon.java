@@ -2726,6 +2726,12 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
     public String getTypes() {
         return types;
     }
+    /** Type specimen records of this name in group C (historical or uncertain designation), red-flagged ones left
+     *  out: the species page's line "Type status requires review" (TypeStatus.reviewSql; Species.setTypes fills it). */
+    private int typeReviewCount = 0;
+    public int getTypeReviewCount() { return typeReviewCount; }
+    public void setTypeReviewCount(int typeReviewCount) { this.typeReviewCount = typeReviewCount; }
+
     public void setTypes(String types) {
         this.types = types;
     }
@@ -3200,7 +3206,7 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
         //s_log.warn("getSpecimenDataSummary() types:" + getTypes());
       // an entry without type specimens has no line (it showed an empty "Type specimens:", 2026-12-22)
       if (getTypes() != null && !getTypes().trim().isEmpty() && !"null".equals(getTypes().trim())) {
-        summary += "<p><b>Type specimens: </b>" + getTypes();
+        summary += "<p><b>Type specimen records: </b>" + getTypes();
       }
       
       return summary;

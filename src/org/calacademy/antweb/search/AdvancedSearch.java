@@ -55,6 +55,7 @@ public class AdvancedSearch extends GenericSearch implements Serializable {
 
     private String typeDesignation;
     private String typeOf;   // "Type of (protonym)" (2026-12-21): the type specimens of a name as first described, TypeOf
+    private String typeCategory;   // "Type category" (2026-12-24): TypeStatus group A, B or C of the type status as written
 
     private String localityName;
     private String localityNameSearchType;
@@ -296,6 +297,8 @@ theQuery += " from taxon left outer join specimen as sp on taxon.taxon_name = sp
             }
             String typeOfSql = TypeOf.condition(typeOf);
             if (typeOfSql != null) where.add(typeOfSql);
+            String typeCategorySql = TypeStatus.categorySql("sp", typeCategory);   // name-bearing, other type material, or requires review
+            if (typeCategorySql != null) where.add(typeCategorySql);
             if (method != null && method.length() > 0) {
                 where.add(getSearchString("sp.method", methodSearchType, method));
             }
@@ -415,7 +418,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
             // A type search never filters by the status of the name (Brian Fisher, 2026-12-21): the classic form sends
             // statusSet=all for every visitor, and "all" is five statuses, so types under a homonym, an unavailable
             // name or any other status were left out. The criterion it was is not asked for in its place.
-            if (TypeOf.isTypeSearch(getTypes(), typeDesignation, typeOf)) {
+            if (TypeOf.isTypeSearch(TypeStatus.typesOrCategory(getTypes(), typeCategory), typeDesignation, typeOf)) {
                 if (getStatusSet() != null && getStatusSet().length() > 0) --sufficientCriteria;
             } else if (getStatusSet() != null && getStatusSet().length() > 0) {
                 String statusCriteria = new StatusSet(getStatusSet()).getCriteria("sp");
@@ -1801,6 +1804,12 @@ add status to specimen
     }
     public String getTypeOf() {
         return this.typeOf;
+    }
+    public String getTypeCategory() {
+        return this.typeCategory;
+    }
+    public void setTypeCategory(String typeCategory) {
+        this.typeCategory = typeCategory;
     }
     public void setTypeOf(String typeOf) {
         this.typeOf = typeOf;

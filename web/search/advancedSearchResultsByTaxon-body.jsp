@@ -327,7 +327,7 @@ table.tt th.tt_place { color: #556b83; }
   <button type="button" id="tt_clear" style="visibility:hidden" title="<%= ttTicked ? "Untick every species and go back to all species of the search" : "Untick every species" %>">Clear ticks</button>
 </div>
 <div class="tt_wrap"><table class="tt" id="taxon_table">
-  <thead><tr><th class="tt_cb"></th><th><%= ttNameHead %></th><th class="tt_n">Specimens</th><th class="tt_n">Imaged</th><th class="tt_n" title="Type specimen records in this search: name-bearing types and other type material. A record is one catalogued specimen or part, not always one individual.">Types</th><%
+  <thead><tr><th class="tt_cb"></th><th><%= ttNameHead %></th><th class="tt_n">Specimens</th><th class="tt_n">Imaged</th><th class="tt_n" title="Type specimen records in this search: name-bearing types and other type material. A record is one catalogued specimen or part, not always one individual.">Type specimen records</th><%
     for (String c : ttCountries) { %><th class="tt_n tt_place"><%= Html.esc(c) %></th><% } %></tr></thead>
   <tbody>
     <logic:iterate id="row" collection="<%=taxonList%>" indexId="index">

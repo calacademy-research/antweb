@@ -177,6 +177,56 @@ public final class TypeStatus {
 
     private static String a(String alias) { return alias == null ? "specimen" : alias; }
 
+    // Group C made visible (Brian, 2026-12-24 06:38: "Do not release this until group C is visible ... on the species
+    // page, a separate line, clearly different from the type mark, such as 'Type status requires review', with a
+    // link to those specimens; the same status in search. Then no name with historical type material loses every
+    // sign of it.")
+
+    /** The words for group C on pages and in search. */
+    public static final String REVIEW_LABEL = "Type status requires review";
+
+    /** The search's "Type category" (parameter typeCategory): A, B or C, any case; "review" is C. Null for anything else. */
+    public static Group category(String param) {
+        if (param == null) return null;
+        String v = param.trim().toLowerCase();
+        if ("a".equals(v)) return Group.NAME_BEARING;
+        if ("b".equals(v)) return Group.OTHER;
+        if ("c".equals(v) || "review".equals(v)) return Group.HISTORICAL;
+        return null;
+    }
+
+    /** SQL condition of a type category for the specimen table under this alias; null when the parameter names none. */
+    public static String categorySql(String alias, String param) {
+        Group g = category(param);
+        return g == null ? null : "(" + groupSql(a(alias) + ".type_status") + " = '" + g.letter() + "')";
+    }
+
+    /** How a search says its type category ("Type category: name-bearing type"; for C the review words). Null for none. */
+    public static String categoryLine(String param) {
+        Group g = category(param);
+        if (g == null) return null;
+        return g == Group.HISTORICAL ? REVIEW_LABEL + " (" + g.label() + ")" : "Type category: " + g.label();
+    }
+
+    /** The "types" value a type search is recognised by (TypeOf.isTypeSearch): "on" when Type specimens only is on or a
+     *  type category is chosen, else the value as it came. */
+    public static String typesOrCategory(String types, String typeCategory) {
+        return category(typeCategory) != null ? "on" : types;
+    }
+
+    /** What a row or a specimen page says beside the type status as written: the category of A and B, the review
+     *  words for C, nothing for a value that is no designation. */
+    public static String categoryWords(String typeStatus) {
+        Group g = groupOf(typeStatus);
+        if (g == Group.HISTORICAL) return REVIEW_LABEL;
+        return g.counted() ? g.label() : "";
+    }
+
+    /** SQL: group C and not red-flagged, the records behind a name's review line. */
+    public static String reviewSql(String alias) {
+        return "(" + groupSql(a(alias) + ".type_status") + " = 'C' and " + SpecimenDb.notRedFlagged(a(alias)) + ")";
+    }
+
     /** SQL of isType for the specimen table under this alias (null: the table's own name): group A or B. */
     public static String sql(String alias) {
         return "(" + groupSql(a(alias) + ".type_status") + " in ('A', 'B'))";

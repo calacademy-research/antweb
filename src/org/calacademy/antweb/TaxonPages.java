@@ -499,4 +499,27 @@ public final class TaxonPages {
         }
         return html.append("</p>").toString();
     }
+    /**
+     * The line "Type status requires review" of a species or subspecies page (Brian Fisher, 2026-12-24 06:38): the name
+     * has type specimen records whose designation is historical or uncertain (TypeStatus group C: "type" alone,
+     * cotype, "possibly syntype", two kinds in one value, ...). They are kept, shown and searchable but not counted,
+     * and they give the name no type mark, so this line, "clearly different from the type mark", keeps them in sight:
+     * the number of records and a link to a search that lists exactly them. "" when there are none, or above species
+     * rank. Returns escaped HTML. Tests: TaxonPagesTest, tests/e2e/test_type_review.py.
+     */
+    public static String typeReviewHtml(String domainApp, String rank, String genus, String species, String subspecies, int records) {
+        if (records <= 0 || !("species".equals(rank) || "subspecies".equals(rank))) return "";
+        if (genus == null || genus.trim().isEmpty() || species == null || species.trim().isEmpty()) return "";
+        String app = domainApp == null ? "" : domainApp;
+        StringBuilder href = new StringBuilder(app + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&typeCategory=C"
+            + "&genus=" + org.calacademy.antweb.util.Html.url(genus.trim()) + "&genusSearchType=equals"
+            + "&species=" + org.calacademy.antweb.util.Html.url(species.trim()) + "&speciesSearchType=equals");
+        if ("subspecies".equals(rank) && subspecies != null && !subspecies.trim().isEmpty())
+            href.append("&subspecies=").append(org.calacademy.antweb.util.Html.url(subspecies.trim())).append("&subspeciesSearchType=equals");
+        href.append("&resultRank=specimen&output=list");
+        return "<p id=\"type_review\" class=\"type_review\" style=\"margin:6px 0; padding:4px 8px; border-left:4px solid #b26a00; background:#fff8e6; display:inline-block;\">"
+            + "<b>" + TypeStatus.REVIEW_LABEL + ":</b> <a id=\"type_review_link\" rel=\"nofollow\" href=\"" + org.calacademy.antweb.util.Html.escAttr(href.toString()) + "\">"
+            + records + (records == 1 ? " type specimen record" : " type specimen records") + "</a>"
+            + " <span style=\"color:#555;\">(a historical or uncertain designation; not counted as a type)</span></p>";
+    }
 }

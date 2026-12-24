@@ -598,7 +598,7 @@ public final class SearchAction extends DispatchAction {
             startFile(response, downloadFileName("specimens"));
             java.io.PrintWriter writer = response.getWriter();
             // a type search (2026-12-21): two more columns at the end, as its rows show them (TypeOf)
-            boolean typeSearch = TypeOf.isTypeSearch(searchParameters.getTypes(), searchParameters.getTypeDesignation(), searchParameters.getTypeOf());
+            boolean typeSearch = TypeOf.isTypeSearch(org.calacademy.antweb.TypeStatus.typesOrCategory(searchParameters.getTypes(), searchParameters.getTypeCategory()), searchParameters.getTypeDesignation(), searchParameters.getTypeOf());
             // a search that shows red-flagged specimens (23 Dec 2026): a last column says which they are; the file of a
             // search that leaves them out (the default) has the columns it always had
             boolean redFlagColumn = !org.calacademy.antweb.home.SpecimenDb.FLAG_EXCLUDE.equals(search.redFlagOptionUsed());
