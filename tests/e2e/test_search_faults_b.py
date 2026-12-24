@@ -52,3 +52,16 @@ def test_enter_with_exactly_one_match_opens_it(session):
     assert r.status_code in (301, 302), "one match (Mystrium in Madagascar) was listed alone instead of opened: %s" % r.status_code
     where = r.headers.get("Location", "")
     assert "advancedSearch.do" in where and "genus=Mystrium" in where and "places=Madagascar" in where, where
+
+
+@pytest.mark.parametrize("rank", ["species", "genus", "subfamily"])
+def test_list_numbers_have_thousands_separators(session, rank):
+    """Final review, 24 Dec 2026: the lists by genus and by subfamily wrote 24455 and 1582 under a count line that
+    wrote 24,455. Every number of four digits or more in the table has its separators."""
+    html = _page(session, SEARCH + "&resultRank=" + rank + "&output=list")
+    table = html[html.index('id="taxon_table"'):]
+    table = table[:table.index("</table>")]
+    cells = re.findall(r'<td class="tt_n[^"]*">(.*?)</td>', table, re.S)
+    assert cells, "no numbers in the table"
+    bare = [c for c in cells if re.search(r"\d{4,}", re.sub(r"<[^>]+>", "", c))]
+    assert not bare, "numbers without separators: %s" % bare[:5]
