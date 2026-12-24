@@ -225,6 +225,23 @@ public class QueriesReviewTest extends TestCase {
         assertEquals(-1, NamedQuery.selectColumnCount("delete from t"));
     }
 
+    /**
+     * Brian Fisher, 23 Dec 2026 (15:45): the list of genus, place, unrecognized name, specimens and owner group "where
+     * curators can use it to correct names": a named query, read-only, of the names stored by the daily update.
+     */
+    public void testTheNamesThatAreAllACountryHasOfTheirGenus() {
+        NamedQuery q = null;
+        for (NamedQuery n : Queries.getNamedQueries()) if ("generaKnownOnlyFromUnrecognizedNames".equals(n.getName())) q = n;
+        assertNotNull("the query is in the Query Manager", q);
+        String sql = q.getQuery().toLowerCase();
+        assertTrue(sql.startsWith("select "));
+        assertTrue("from the stored names of each country", sql.contains("place_specimen_name"));
+        assertTrue("no valid species or morphospecies of the genus", sql.contains("having sum(t2.status in ('valid', 'morphotaxon')) = 0"));
+        assertTrue(sql.contains("t.status in ('unrecognized', 'unidentifiable')"));
+        assertTrue("the owner group and its name", sql.contains("s.access_group") && sql.contains("ant_group"));
+        assertEquals(6, q.getHeaderArray().length);
+    }
+
     public void testSummaryIsTheFirstSentence() {
         assertEquals("Names (one per row, e.g. a.b) here.", NamedQuery.summary("Names (one per row, e.g. a.b) here. Fix: x."));
         assertEquals("No full stop", NamedQuery.summary("No full stop"));

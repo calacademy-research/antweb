@@ -7,16 +7,22 @@
 --   Carebara uu          unidentifiable  2 specimens  casent0910004, casent0910005   (Carebara known there from this name only)
 --   Crematogaster qq     unrecognized    1 specimen   casent0910006                  (Crematogaster known there from this name only)
 --   Teleogryllus xx      unrecognized    1 specimen   casent0910007                  (a cricket: not an ant, on no place list)
+--   (myrmicinae) (indet) indetermined    1 specimen   casent0910008                  (identified only to subfamily: the placeholder genus row "(myrmicinae)")
+-- Brian Fisher, 23 Dec 2026 (15:45): Carebara and Crematogaster, known in Madagascar only from an unidentifiable or an
+-- unrecognized name, are out of the Valid and Curated genus lists and under All specimen names, whose genus header counts
+-- genera only ("8 genera · 2 genera known only from names not identified to species or not recognized · 1 name identified
+-- only to subfamily or family"); the placeholder never counts as a genus.
 -- Load after the seed (it can be loaded again):
 --   tools/localsite/run.sh --name NAME mysql < tools/localsite/place-names-fixture.sql
 -- The Not curated numbers of the genus rows are stored by the daily update (PlaceGenusCurationDb), which the local
 -- site does not run: the last part writes Madagascar's rows as that fill does (no morphospecies is curated here).
 -- Used by tests/e2e/test_browser.py (test_all_specimen_names_header_...), which also run on a server (its own data).
-delete from specimen where code between 'casent0910001' and 'casent0910007';
+delete from specimen where code between 'casent0910001' and 'casent0910008';
 delete from geolocale_taxon where taxon_name in ('myrmicinaepheidole yy', 'myrmicinaepheidole zz', 'myrmicinaecarebara', 'myrmicinaecarebara uu',
-    'myrmicinaecrematogaster', 'myrmicinaecrematogaster qq');
+    'myrmicinaecrematogaster', 'myrmicinaecrematogaster qq', 'myrmicinae(myrmicinae)', 'myrmicinae(myrmicinae) (indet)');
 delete from taxon where taxon_name in ('myrmicinaepheidole yy', 'myrmicinaepheidole zz', 'myrmicinaecarebara', 'myrmicinaecarebara uu',
-    'myrmicinaecrematogaster', 'myrmicinaecrematogaster qq', 'gryllinaeteleogryllus', 'gryllinaeteleogryllus xx');
+    'myrmicinaecrematogaster', 'myrmicinaecrematogaster qq', 'gryllinaeteleogryllus', 'gryllinaeteleogryllus xx',
+    'myrmicinae(myrmicinae)', 'myrmicinae(myrmicinae) (indet)');
 
 drop temporary table if exists place_names_taxon;
 create temporary table place_names_taxon as select * from taxon where taxon_name = 'myrmicinaepheidole longispinosa';
@@ -37,12 +43,18 @@ insert into taxon select * from place_names_taxon;
 update place_names_taxon set taxon_name = 'gryllinaeteleogryllus xx', family = 'gryllidae', subfamily = 'gryllinae', genus = 'teleogryllus', species = 'xx',
     order_name = 'orthoptera', parent_taxon_name = 'gryllinaeteleogryllus';
 insert into taxon select * from place_names_taxon;
+update place_names_taxon set taxon_name = 'myrmicinae(myrmicinae) (indet)', family = 'formicidae', subfamily = 'myrmicinae', genus = '(myrmicinae)', species = '(indet)',
+    order_name = 'hymenoptera', status = 'indetermined', parent_taxon_name = 'myrmicinae(myrmicinae)';
+insert into taxon select * from place_names_taxon;
 drop temporary table place_names_taxon;
 
 create temporary table place_names_taxon as select * from taxon where taxon_name = 'myrmicinaepheidole';
 update place_names_taxon set taxon_name = 'myrmicinaecarebara', genus = 'carebara', antcat_id = 990003, species_count = 0, specimen_count = 2, image_count = 0;
 insert into taxon select * from place_names_taxon;
 update place_names_taxon set taxon_name = 'myrmicinaecrematogaster', genus = 'crematogaster', antcat_id = 990004, author_date = 'Lund, 1831', specimen_count = 1;
+insert into taxon select * from place_names_taxon;
+update place_names_taxon set taxon_name = 'myrmicinae(myrmicinae)', genus = '(myrmicinae)', status = 'indetermined', antcat = 0, antcat_id = null, author_date = null,
+    source = 'specimen1.txt', insert_method = 'specimen', specimen_count = 1;
 insert into taxon select * from place_names_taxon;
 update place_names_taxon set taxon_name = 'gryllinaeteleogryllus', family = 'gryllidae', subfamily = 'gryllinae', genus = 'teleogryllus', order_name = 'orthoptera',
     status = 'unrecognized', antcat = 0, antcat_id = null, author_date = null, source = 'specimen1.txt', insert_method = 'specimen',
@@ -72,6 +84,9 @@ insert into specimen select * from place_names_specimen;
 update place_names_specimen set code = 'casent0910007', taxon_name = 'gryllinaeteleogryllus xx', original_taxon_name = 'gryllinaeteleogryllus xx',
     family = 'gryllidae', subfamily = 'gryllinae', genus = 'teleogryllus', species = 'xx', collectioncode = 'BLF91007';
 insert into specimen select * from place_names_specimen;
+update place_names_specimen set code = 'casent0910008', taxon_name = 'myrmicinae(myrmicinae) (indet)', original_taxon_name = 'myrmicinae(myrmicinae) (indet)',
+    family = 'formicidae', subfamily = 'myrmicinae', genus = '(myrmicinae)', species = '(indet)', status = 'indetermined', collectioncode = 'BLF91008';
+insert into specimen select * from place_names_specimen;
 drop temporary table place_names_specimen;
 
 -- Madagascar's list (geolocale 3), as the daily update writes rows from specimens
@@ -89,6 +104,10 @@ insert into geolocale_taxon select * from place_names_row;
 update place_names_row set taxon_name = 'myrmicinaecarebara uu', specimen_count = 2, specimen_local_count = 2;
 insert into geolocale_taxon select * from place_names_row;
 update place_names_row set taxon_name = 'myrmicinaecarebara';
+insert into geolocale_taxon select * from place_names_row;
+update place_names_row set taxon_name = 'myrmicinae(myrmicinae)', specimen_count = 1, specimen_local_count = 1;
+insert into geolocale_taxon select * from place_names_row;
+update place_names_row set taxon_name = 'myrmicinae(myrmicinae) (indet)';
 insert into geolocale_taxon select * from place_names_row;
 drop temporary table place_names_row;
 

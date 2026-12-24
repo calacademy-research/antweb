@@ -4782,6 +4782,81 @@ def test_all_specimen_names_header_species_are_at_least_the_curated_list(desktop
         page.close()
 
 
+# Genus lists (Brian Fisher, 23 Dec 2026, 15:45): "A genus known in a place only from an unrecognized name comes out of
+# Genera and of the Valid and Curated genus lists" (as one known only from "(indet)" or an unidentifiable name); "A genus
+# that comes out appears under All specimen names"; "the genus list's All specimen names header counts genera only, then
+# says what else is listed. A placeholder such as "(myrmicinae)" never counts as a genus." Until then the header was
+# "N Genera (all specimen names)", N every row. The genera the header counts are the Curated list, the list the place
+# page's Genera number opens. Local test site: tools/localsite/place-names-fixture.sql (Carebara, Crematogaster and the
+# placeholder "(myrmicinae)" in Madagascar); a server has its own data.
+GENUS_LIST = "/taxonomicPage.do?rank=genus&countryName=Madagascar&statusSet="
+ALL_GENERA_HEADER = re.compile(
+    r"^[\d,]+ (genus|genera)"
+    r"( · [\d,]+ (genus|genera) known only from names not identified to species or not recognized)?"
+    r"( · [\d,]+ names? identified only to subfamily or family)?"
+    r"( · [\d,]+ unidentifiable or unrecognized names?)?"
+    r"( · [\d,]+ (morphogenus|morphogenera) not curated)?"
+    r"( · [\d,]+ other names?)?$")
+
+
+def _genus_list(desktop, view):
+    """A genus list of Madagascar in a view: its header text, the header's parts and said rows, and the row names."""
+    page = _open_settled(desktop, GENUS_LIST + view)
+    try:
+        head = page.locator("#list-head h2.display_count")
+        assert head.count() == 1, "no list header"
+        text = " ".join(head.inner_text().split())
+        parts = head.evaluate("h => [...h.querySelectorAll('span[data-n]')].map(s => [s.id, Number(s.dataset.n), s.textContent.trim()])")
+        names = page.evaluate("() => [...document.querySelectorAll('div.specimen_layout .sd_name')].map(d => d.textContent.trim())")
+        assert _unexpected(page.errors) == [], page.errors
+        return text, parts, head.get_attribute("data-rows"), names
+    finally:
+        page.close()
+
+
+def test_genus_list_headers_all_specimen_names_counts_genera_only_and_its_parts_add_up(desktop):
+    """Madagascar's genus list: Valid and Curated keep their headers (N their rows); All specimen names says the
+    genera of the Curated list first, then what else it lists; its parts add up to its rows; a placeholder such as
+    "(myrmicinae)" is never one of the genera; every genus of All specimen names that is not on the Curated list is
+    in one of the other parts."""
+    valid_text, valid_parts, _, valid_names = _genus_list(desktop, "valid")
+    m = re.match(r"^([\d,]+) Valid (genus|genera)$", valid_text)
+    assert m and int(m.group(1).replace(",", "")) == len(valid_names) and valid_parts == [], valid_text
+    curated_text, curated_parts, _, curated_names = _genus_list(desktop, "curated")
+    m = re.match(r"^([\d,]+) (Genus|Genera) \(valid and curated\)$", curated_text)
+    assert m and curated_parts == [], curated_text
+    curated = int(m.group(1).replace(",", ""))
+    assert curated == len(curated_names), (curated_text, len(curated_names))
+    assert not [n for n in valid_names + curated_names if "(" in n], "a placeholder is on no Valid or Curated genus list"
+
+    text, parts, said_rows, names = _genus_list(desktop, "all")
+    assert ALL_GENERA_HEADER.match(text), text
+    assert "all specimen names" not in text.lower(), text
+    assert parts and parts[0][0] == "all-genera-genera", parts
+    ids = [p[0] for p in parts]
+    assert set(ids) <= {"all-genera-genera", "all-genera-known-only", "all-genera-higher", "all-genera-unresolved",
+                        "all-genera-not-curated", "all-genera-other"}, ids
+    for part_id, n, words in parts:
+        shown = re.match(r"([\d,]+) ", words)
+        assert shown and int(shown.group(1).replace(",", "")) == n, (part_id, n, words)
+        assert n > 0 or part_id == "all-genera-genera", f"a part with none is left out: {words!r}"
+    assert sum(p[1] for p in parts) == len(names), f"header {text!r}: its parts add up to {sum(p[1] for p in parts)}, {len(names)} rows listed"
+    assert said_rows is not None and int(said_rows) == len(names), (said_rows, len(names))
+    assert parts[0][1] == curated, f"All specimen names says {text!r}; the Curated list has {curated} genera ({curated_text!r})"
+    assert set(curated_names) <= set(names), sorted(set(curated_names) - set(names))
+    by_id = {p[0]: p[1] for p in parts}
+    placeholders = [n for n in names if "(" in n]
+    assert by_id.get("all-genera-higher", 0) == len(placeholders), (text, placeholders)
+    only_here = [n for n in names if n not in curated_names]
+    assert len(only_here) == sum(p[1] for p in parts[1:]), (text, only_here)
+    if not only_here:
+        pytest.skip("every genus of Madagascar is on its Curated list on this server (local test site: tools/localsite/place-names-fixture.sql)")
+    if "127.0.0.1" in BASE_URL:
+        # the fixture: Carebara (an unidentifiable name only) and Crematogaster (an unrecognized name only)
+        assert "Carebara" in only_here and "Crematogaster" in only_here, only_here
+        assert by_id.get("all-genera-known-only") == 2 and by_id.get("all-genera-higher") == 1, text
+
+
 def test_not_curated_view_says_what_its_rows_are_and_unidentifiable_names_apart(desktop):
     """The view Not curated of a genus in Madagascar, reached from the genus row's Not curated number: its header's
     parts are morphospecies, "identified only to genus" and "under (an) unidentifiable or unrecognized name(s)" (until

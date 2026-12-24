@@ -1312,7 +1312,7 @@ jobs:
                      upload.NameResolutionRuleTest:6 upload.SpecimenNameUpdateTest:19 upload.GenusSynonymRuleTest:16 upload.GenusConceptRuleTest:8 upload.GenusConceptProposalsTest:5 \
                      upload.AntcatHistoryTest:19 upload.SharedNamesTest:5 upload.SharedNameReportTest:6 security.PasswordHashCompatTest:2 \
                      util.BackgroundJobsTest:16 upload.UploadNameReasonsTest:6 curate.UploadAsOptionsTest:4 \
-                     upload.UploadReportExistsTest:3 upload.SpecimenNameHistoryTest:9 util.SpecimenCodesTest:6 util.RelevantQueriesTest:2 util.QueriesReviewTest:15 \
+                     upload.UploadReportExistsTest:3 upload.SpecimenNameHistoryTest:9 util.SpecimenCodesTest:6 util.RelevantQueriesTest:2 util.QueriesReviewTest:16 \
                      util.JobSummaryTest:8 util.AmissLinkTest:6 util.StaleFileTest:3 util.DownloadAgeTest:3 upload.SubfamilyFromGenusTest:9 upload.LocalityCodePlainTest:6 \
                      util.CountrySpellingTest:8 util.Adm1SpellingTest:14 util.Adm1NamesNoteTest:4 util.DuplicateStateTest:5 util.PlaceBioregionTest:10 upload.IslandCountryTest:10 upload.IslandParseLineTest:15 upload.AntcatLocalityTest:9 util.QuoteTrimTest:5 util.GeographyNamesTest:6 util.DataExtractTest:19 upload.AntcatStatusTest:3 util.PageScopeTest:10; do
               cls=${t%%:*}; n=${t##*:}
@@ -1829,7 +1829,7 @@ jobs:
             # AntwebProps ends the JVM with status 0 when a settings file is missing: require the summary line.
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.ListViewTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             grep -v "LogMgr" /tmp/out.txt | tail -3
-            grep -q "^OK (17 tests)" /tmp/out.txt || { cat /tmp/out.txt; exit 1; }
+            grep -q "^OK (18 tests)" /tmp/out.txt || { cat /tmp/out.txt; exit 1; }
           '
 
       - name: Java unit tests of who may edit species lists (2026-11-02; any curator any list, not the system lists; projects stay with their curators; SecurityBatch5Test)
@@ -2115,9 +2115,15 @@ jobs:
             # from the specimens identified only to genus (the header of Not curated, the lines under a species list);
             # the header of All specimen names counts species only and its parts add up to the rows; a cricket stored
             # as unrecognized is on no list; a genus known in a place only from an unidentifiable name is out of Genera
-            # and of the Valid and Curated lists and under All specimen names.
+            # and of the Valid and Curated lists and under All specimen names. Brian Fisher 15:45: so is a genus known
+            # only from an unrecognized name (the same when its genus row was made for a curator's or AntCat's entry of
+            # such a name); it stays with a valid species from any source or a curated morphospecies; it comes back at
+            # the next daily update when the name is valid; the same on a country, a museum, a bioregion and a project,
+            # where the stored Genera equals the Curated list; the genus header of All specimen names counts the genera
+            # of that list, never a placeholder, and its parts add up to the rows; a genus known only from morphospecies
+            # that are not curated is in Genera, Valid and Curated (reported, unchanged).
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.home.PlaceUnresolvedNamesDbTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; echo "::error::home.PlaceUnresolvedNamesDbTest"; exit 1; }
-            grep -qE "^OK \(4 tests\)" /tmp/out.txt || { cat /tmp/out.txt; echo "::error::home.PlaceUnresolvedNamesDbTest"; exit 1; }
+            grep -qE "^OK \(12 tests\)" /tmp/out.txt || { cat /tmp/out.txt; echo "::error::home.PlaceUnresolvedNamesDbTest"; exit 1; }
           '
           docker rm -f mysql
 
@@ -2473,7 +2479,7 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/home/PlaceNameGroupsTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.home.PlaceNameGroupsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (6 tests)" /tmp/out.txt
+            grep -q "^OK (9 tests)" /tmp/out.txt
           '
 
       - name: Page decisions of 2026-10-27 (upload lists, curator emails, museum Recalculate, legacy images, Native, search order, help text, field guide caste, bot blocking, menu label, no Universal Analytics) (tests/unit/test_decided_pages.py)

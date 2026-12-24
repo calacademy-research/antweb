@@ -42,6 +42,8 @@ public class CurateCleanupTest extends TestCase {
         assertEquals("public", QueryAction.namedQueryAccess("worldantsUploads"));
         assertEquals("public", QueryAction.namedQueryAccess("bioregionSpeciesListWithRangeData"));
         assertEquals("curator", QueryAction.namedQueryAccess("geolocaleSpeciesListWithRangeData"));
+        // 23 Dec 2026: the names that are all a country has of their genus, "where curators can use it to correct names"
+        assertEquals("curator", QueryAction.namedQueryAccess("generaKnownOnlyFromUnrecognizedNames"));
         for (String n : new String[]{"lastSpecimenUpload", "adminAlerts", "geolocaleListMorphotaxa",
                 "geolocaleTaxaWithoutTaxon", "specimenOfArtist", "noSuchQuery", null}) {
             assertEquals(String.valueOf(n), "admin", QueryAction.namedQueryAccess(n));

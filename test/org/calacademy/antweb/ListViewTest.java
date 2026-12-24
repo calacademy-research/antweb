@@ -169,6 +169,45 @@ public class ListViewTest extends TestCase {
         assertFalse(rows.hasSpecimens("formicinae", "lividopone"));
     }
 
+    /**
+     * Brian Fisher, 23 Dec 2026 (15:45): "A genus known in a place only from an unrecognized name comes out of Genera and
+     * of the Valid and Curated genus lists ... Curated is valid names plus curated morphospecies, and an unrecognized
+     * name is neither." The evidence of a genus is its valid names and morphospecies; a genus row made for the entries
+     * under it (source "proxy...") does not keep a genus known only from such names; a genus entry of its own does.
+     */
+    public void testAnUnrecognizedNameIsNoEvidenceOfAGenus() {
+        assertEquals(java.util.Arrays.asList("valid", "morphotaxon"), ListView.BEYOND_GENUS_STATUSES);
+        ListView.ViewNames all = new ListView.ViewNames();
+        all.add("myrmicinaecarebara uu", "myrmicinae", "carebara", "unrecognized");
+        all.add("myrmicinaecarebara yy", "myrmicinae", "carebara", "unidentifiable");
+        all.add("myrmicinaecarebara (indet)", "myrmicinae", "carebara", "indetermined");
+        assertNull(all.countByGenus(ListView.BEYOND_GENUS_STATUSES).get("myrmicinae|carebara"));
+        for (String choice : new String[] {"valid", "curated"}) {
+            ListView.GenusRows rows = new ListView.GenusRows(choice, null, all.countByGenus(ListView.BEYOND_GENUS_STATUSES))
+                .withLivingNames(all.countByGenus(null));
+            assertFalse(choice + ": from specimens", rows.keep("myrmicinae", "carebara", "valid", "specimen"));
+            assertFalse(choice + ": a museum list (no source)", rows.keep("myrmicinae", "carebara", "valid", null));
+            assertFalse(choice + ": made for a curator's entry of such a name", rows.keep("myrmicinae", "carebara", "valid", "proxyspeciesListTool"));
+            assertFalse(choice + ": made for an AntCat entry of such a name", rows.keep("myrmicinae", "carebara", "valid", "proxyantcat"));
+            assertTrue(choice + ": a curator's entry of the genus itself", rows.keep("myrmicinae", "carebara", "valid", "speciesListTool"));
+            assertTrue(choice + ": the literature records the genus", rows.keep("myrmicinae", "carebara", "valid", "literature"));
+            assertTrue(choice + ": a derived row of a genus with no names here stays as before", rows.keep("myrmicinae", "tetramorium", "valid", "proxyantcat"));
+        }
+        all.add("myrmicinaecarebara mg01", "myrmicinae", "carebara", "morphotaxon");
+        ListView.GenusRows rows = new ListView.GenusRows("curated", null, all.countByGenus(ListView.BEYOND_GENUS_STATUSES)).withLivingNames(all.countByGenus(null));
+        assertTrue("a morphospecies too: it stays (unchanged)", rows.keep("myrmicinae", "carebara", "valid", "specimen"));
+        assertTrue(rows.keep("myrmicinae", "carebara", "valid", "proxyspeciesListTool"));
+        ListView.GenusRows allRows = new ListView.GenusRows("all", all.countByGenus(null), null);
+        assertTrue("All specimen names shows it", allRows.keep("myrmicinae", "carebara", "valid", "specimen"));
+        assertTrue(ListView.isDerivedRow("proxyspecimen"));
+        assertFalse(ListView.isDerivedRow("specimen"));
+        assertFalse(ListView.isDerivedRow(null));
+        assertTrue(ListView.keepGenus("curated", "valid", ListView.SOURCE_CURATED, 0, 0, 0, false));
+        assertFalse(ListView.keepGenus("curated", "valid", ListView.SOURCE_CURATED, 0, 0, 0, true));
+        assertTrue("with a valid name or a morphospecies it stays", ListView.keepGenus("curated", "valid", ListView.SOURCE_CURATED, 0, 1, 0, true));
+        assertTrue(ListView.keepGenus("all", "valid", ListView.SOURCE_CURATED, 0, 0, 0, true));
+    }
+
     /** A genus known in the place only from fossils is in the view Fossil only (Brian Fisher, 2026-11-05: Ukraine). */
     public void testFossilOnlyGenusOnlyInFossil() {
         String lit = ListView.SOURCE_ANTCAT;

@@ -38,7 +38,7 @@ def read(name):
 
 OTHER_PAGES = {
     "subfamiliesDef": '"Subfamilies" + inDefaultView + ": valid subfamilies only. Specimens identified only to family and subfamily names not in AntCat are not counted."',
-    "generaDef": ': valid genera, and morphogenera with a curated morphospecies here. Genera known here only from specimens identified to genus are listed under All specimen names and not counted.")',
+    "generaDef": ': valid genera, and morphogenera with a curated morphospecies here. Genera known here only from specimens identified to genus or from unidentifiable or unrecognized names are listed under All specimen names and not counted.")',
     "validDef": '": its view Valid (the number opens it). Excludes morphospecies and unidentified taxa."',
     "speciesDef": ': valid names and curated morphospecies (morphospecies a curator has added to a list). Other morphospecies, names identified only to genus and names not in AntCat are listed under All specimen names and not counted here; their specimens are counted under Specimens.")',
 }

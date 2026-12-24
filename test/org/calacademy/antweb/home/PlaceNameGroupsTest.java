@@ -79,10 +79,76 @@ public class PlaceNameGroupsTest extends TestCase {
         assertTrue("an old address of the same view", PlaceNameGroups.headsAllNames(StatusSet.LIST_VALID_MORPHO, "Species", "Madagascar"));
         assertFalse(PlaceNameGroups.headsAllNames(StatusSet.LIST_VETTED, "species", "Madagascar"));
         assertFalse(PlaceNameGroups.headsAllNames(StatusSet.LIST_VALID, "species", "Madagascar"));
-        assertFalse("genus lists keep their header", PlaceNameGroups.headsAllNames(StatusSet.LIST_ALL, "genus", "Madagascar"));
-        assertFalse("genus lists keep their header", PlaceNameGroups.headsAllNames(StatusSet.LIST_ALL, "Genera", "Madagascar"));
+        assertFalse("genus lists have their own (headsAllGenera)", PlaceNameGroups.headsAllNames(StatusSet.LIST_ALL, "genus", "Madagascar"));
+        assertFalse("genus lists have their own (headsAllGenera)", PlaceNameGroups.headsAllNames(StatusSet.LIST_ALL, "Genera", "Madagascar"));
         assertFalse("the AntCat list has its own views", PlaceNameGroups.headsAllNames(StatusSet.LIST_ALL, "species", "worldants"));
         assertFalse(PlaceNameGroups.headsAllNames(null, "species", "Madagascar"));
+    }
+
+    private static PlaceNameGroups.GenusTally genera(int genera, int knownOnly, int higherOnly, int unresolved, int notCurated, int other) {
+        PlaceNameGroups.GenusTally t = new PlaceNameGroups.GenusTally();
+        for (int i = 0; i < genera; i++) t.add(PlaceNameGroups.GENUS);
+        for (int i = 0; i < knownOnly; i++) t.add(PlaceNameGroups.KNOWN_ONLY);
+        for (int i = 0; i < higherOnly; i++) t.add(PlaceNameGroups.HIGHER_ONLY);
+        for (int i = 0; i < unresolved; i++) t.add(PlaceNameGroups.UNRESOLVED);
+        for (int i = 0; i < notCurated; i++) t.add(PlaceNameGroups.NOT_CURATED);
+        for (int i = 0; i < other; i++) t.add(PlaceNameGroups.OTHER);
+        return t;
+    }
+
+    /**
+     * Brian Fisher, 23 Dec 2026 (15:45): "the genus list's All specimen names header counts genera only, then says what
+     * else is listed. A placeholder such as "(myrmicinae)" never counts as a genus."
+     */
+    public void testWhatAGenusRowOfAllSpecimenNamesIs() {
+        assertEquals("on the place's Curated list", PlaceNameGroups.GENUS, PlaceNameGroups.genusGroup("valid", "myrmicinaepheidole", "pheidole", true, true));
+        assertEquals("a curated morphogenus", PlaceNameGroups.GENUS, PlaceNameGroups.genusGroup("morphotaxon", "ponerinaeponerine_genus2", "ponerine_genus2", true, true));
+        assertEquals("a placeholder never counts as a genus", PlaceNameGroups.HIGHER_ONLY,
+            PlaceNameGroups.genusGroup("indetermined", "myrmicinae(myrmicinae)", "(myrmicinae)", false, false));
+        assertEquals("whatever else is said of it", PlaceNameGroups.HIGHER_ONLY,
+            PlaceNameGroups.genusGroup("valid", "myrmicinae(myrmicinae)", "(myrmicinae)", true, true));
+        assertEquals(PlaceNameGroups.HIGHER_ONLY, PlaceNameGroups.genusGroup("indetermined", "(formicidae)(formicidae)", "(formicidae)", false, false));
+        assertEquals("known only from \"(indet)\", unidentifiable or unrecognized names", PlaceNameGroups.KNOWN_ONLY,
+            PlaceNameGroups.genusGroup("valid", "myrmicinaecarebara", "carebara", false, false));
+        assertEquals("a genus name AntCat does not know", PlaceNameGroups.UNRESOLVED,
+            PlaceNameGroups.genusGroup("unrecognized", "myrmicinaepheidola", "pheidola", false, false));
+        assertEquals("a morphogenus without a curated morphospecies", PlaceNameGroups.NOT_CURATED,
+            PlaceNameGroups.genusGroup("morphotaxon", "ponerinaeponerine_genus2", "ponerine_genus2", false, true));
+        assertEquals("a valid genus with species that is off the Curated list for another reason: counted, so the parts add up",
+            PlaceNameGroups.OTHER, PlaceNameGroups.genusGroup("valid", "myrmicinaecarebara", "carebara", false, true));
+        assertEquals(PlaceNameGroups.OTHER, PlaceNameGroups.genusGroup("synonym", "myrmicinaeold", "old", false, false));
+    }
+
+    public void testTheHeaderOfAGenusListInAllSpecimenNames() {
+        assertEquals("89 genera \u00b7 2 genera known only from names not identified to species or not recognized"
+            + " \u00b7 3 names identified only to subfamily or family", genera(89, 2, 3, 0, 0, 0).text());
+        assertEquals(94, genera(89, 2, 3, 0, 0, 0).total());
+        assertEquals("a part is left out when there is none", "89 genera", genera(89, 0, 0, 0, 0, 0).text());
+        assertEquals("one of each", "1 genus \u00b7 1 genus known only from names not identified to species or not recognized"
+            + " \u00b7 1 name identified only to subfamily or family \u00b7 1 unidentifiable or unrecognized name"
+            + " \u00b7 1 morphogenus not curated \u00b7 1 other name", genera(1, 1, 1, 1, 1, 1).text());
+        assertEquals(6, genera(1, 1, 1, 1, 1, 1).total());
+        assertEquals("genera are always said", "0 genera \u00b7 2 names identified only to subfamily or family", genera(0, 0, 2, 0, 0, 0).text());
+        assertEquals("1,200 genera \u00b7 2 unidentifiable or unrecognized names \u00b7 3 morphogenera not curated \u00b7 2 other names",
+            genera(1200, 0, 0, 2, 3, 2).text());
+        assertEquals("<span id=\"all-genera-genera\" data-n=\"1200\">1,200 genera</span> &middot; "
+            + "<span id=\"all-genera-known-only\" data-n=\"1\">1 genus known only from names not identified to species or not recognized</span> &middot; "
+            + "<span id=\"all-genera-higher\" data-n=\"2\">2 names identified only to subfamily or family</span>", genera(1200, 1, 2, 0, 0, 0).html());
+        assertNull("the Curated list was not read: the page keeps its plain header", PlaceNameGroups.genusTally(null, null));
+        assertNull(PlaceNameGroups.genusTally(null, new org.calacademy.antweb.ListView.GenusRows("all", null, null)));
+    }
+
+    public void testWhichGenusHeadersAreWrittenSo() {
+        assertTrue(PlaceNameGroups.headsAllGenera(StatusSet.LIST_ALL, "genus", "Madagascar"));
+        assertTrue(PlaceNameGroups.headsAllGenera(StatusSet.LIST_ALL, "Genera", "Madagascar"));
+        assertTrue("an old address of the same view", PlaceNameGroups.headsAllGenera(StatusSet.LIST_VALID_MORPHO, "genus", "Madagascar"));
+        assertFalse(PlaceNameGroups.headsAllGenera(StatusSet.LIST_VETTED, "genus", "Madagascar"));
+        assertFalse(PlaceNameGroups.headsAllGenera(StatusSet.LIST_VALID, "genus", "Madagascar"));
+        assertFalse(PlaceNameGroups.headsAllGenera(StatusSet.LIST_FOSSIL, "genus", "Madagascar"));
+        assertFalse("species lists have their own", PlaceNameGroups.headsAllGenera(StatusSet.LIST_ALL, "species", "Madagascar"));
+        assertFalse(PlaceNameGroups.headsAllGenera(StatusSet.LIST_ALL, "subfamily", "Madagascar"));
+        assertFalse("the AntCat list has its own views", PlaceNameGroups.headsAllGenera(StatusSet.LIST_ALL, "genus", "worldants"));
+        assertFalse(PlaceNameGroups.headsAllGenera(null, "genus", "Madagascar"));
     }
 
     public void testTheHeaderOfNotCurated() {
