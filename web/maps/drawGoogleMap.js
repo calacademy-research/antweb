@@ -70,12 +70,14 @@
     // A taxon's map (Map.java, 2026-12-21) also sends, after the site address, one line of detail for each popup
     // (locality, country, date collected) and what the legend lists: "genus" on a subfamily's map, else "species".
     // and (23 Dec 2026) the localities of each name of the legend: the names and their numbers (Map.LegendCounts).
-    global.drawGoogleMapSpecimens = function (mapType, divName, latArray, lonArray, nameArray, codeArray, imageArray, domain, detailArray, legendBy, countNames, countValues) {
+    // otherCount (23 Dec 2026): the localities of the legend's grey line "other species (N)", each place once
+    // (Map.LegendCounts.otherLocalities); -1 or nothing: no such number.
+    global.drawGoogleMapSpecimens = function (mapType, divName, latArray, lonArray, nameArray, codeArray, imageArray, domain, detailArray, legendBy, countNames, countValues, otherCount) {
         var lats = toNumArray(latArray), lons = toNumArray(lonArray);
         var names = toArray(nameArray||[]), codes = toArray(codeArray||[]), imgs = toArray(imageArray||[]);
         var details = toArray(detailArray||[]);
         if (need("drawMapSpecimens"))       global.drawMapSpecimens(divName, lats, lons, names, codes, imgs, details, legendBy,
-                                                                    countNames ? toArray(countNames) : null, countValues ? toArray(countValues) : null);
+                                                                    countNames ? toArray(countNames) : null, countValues ? toArray(countValues) : null, otherCount);
         else if (need("drawMapLocalities")) global.drawMapLocalities(divName, lats, lons, names, codes);
         else if (need("drawMap"))           global.drawMap(divName, lats, lons);
     };
