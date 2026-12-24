@@ -71,6 +71,18 @@ def test_the_api_page_examples_and_tables_say_what_the_api_does():
         assert "<br><b>" + label in entry, label + " starts a line of its own"
 
 
+def test_the_api_page_contents_list_and_parameter_names():
+    """Production review of 24 Dec 2026: "Unimaged Geolocale Taxa" was missing from the list of contents, and on a phone
+    the parameter names broke in the middle of a word ("Dist / inct")."""
+    page = read("web/documentation/api/apiV3_1-body.jsp")
+    contents = page[page.index("There are the different ways to access the api"):page.index('<a name="specimens"></a>')]
+    for name in re.findall(r'<a name="(\w+)"></a>', page):
+        assert 'href="#%s"' % name in contents, name + " is not in the list of contents"
+    css = read("web/common/responsive.css")
+    rule = re.search(r"#api_doc table\.arguments td:first-child\s*\{([^}]*)\}", css)
+    assert rule and re.search(r"overflow-wrap:\s*normal", rule.group(1)), "a parameter name breaks between words only"
+
+
 def test_the_guide_for_programs_says_a_key_is_needed():
     text_ = read("web/llms.txt")
     assert "Without a key (per IP address)" not in text_ and "1,250" not in text_
