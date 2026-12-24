@@ -532,6 +532,18 @@ public final class ResultCounts {
         return lines;
     }
 
+    /**
+     * The map's line as HTML with the words "species list" of "tick up to 10 on the species list" made a link to that
+     * list of the same search (final review, 24 Dec 2026: the sentence named the list without a way to it). line: the
+     * line as text or HTML already made (Map.subtitleHtml); href: the address of the list, not escaped (null: no link).
+     */
+    public static String linkSpeciesList(String line, String href) {
+        if (line == null) return "";
+        String words = " on the species list to see each";
+        if (href == null || !line.contains(words)) return line;
+        return line.replace(words, " on the <a id=\"map_to_species_list\" href=\"" + org.calacademy.antweb.util.Html.escAttr(href) + "\">species list</a> to see each");
+    }
+
     /** The hint of the chooser's button to View images: what that view is, and what the chooser is for. */
     public static final String VIEW_ALL_IN_ROWS_TITLE = "One row per specimen, with Zoom; to compare species side by side in columns tick up to "
         + CompareImages.MAX_SPECIES + ".";
