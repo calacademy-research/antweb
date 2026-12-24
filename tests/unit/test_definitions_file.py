@@ -9,7 +9,8 @@ This test keeps the file's form, so a helper or a reviewer can rely on it:
   - every code reference `path:line` names a file that exists and a line inside it;
   - every test named (`junit:Class#method`, `e2e:file.py::function`, `unit:file.py::function`) exists;
   - the four image definitions (settled 20 October 2026, restated 23 December 2026) are there word for word;
-  - the sections Superseded and Not settled by the notes are there, and the docs index links the file.
+  - the section Not settled by the notes ends the file, the older answers are in docs/decisions.md, and the docs
+    index links the file.
 
 Run: python3 tests/unit/test_definitions_file.py   (also in .github/workflows/tests.yaml)
 """
@@ -129,16 +130,20 @@ def test_the_four_image_definitions_are_there_word_for_word():
     assert "20 October 2026" in images and "23 December 2026" in images
 
 
-def test_superseded_and_not_settled_end_the_file():
+def test_not_settled_ends_the_file_and_the_older_answers_are_in_the_decisions_file():
+    """Current rules only (Brian Fisher, 2026-12-23): the older answers (S-1 and on) are kept in docs/decisions.md."""
     t = text()
-    assert "\n## Superseded\n" in t and "\n## Not settled by the notes\n" in t
-    assert t.index("\n## Superseded\n") < t.index("\n## Not settled by the notes\n")
+    assert "\n## Superseded\n" not in t, "the older answers belong in docs/decisions.md"
+    assert "\n## Not settled by the notes\n" in t
     assert "\n## " not in t.split("\n## Not settled by the notes\n", 1)[1], "Not settled by the notes is the last section"
-    superseded = t.split("\n## Superseded\n", 1)[1].split("\n## ", 1)[0]
-    rows = [r for r in superseded.splitlines() if r.startswith("| S-")]
-    assert rows, "Superseded lists the older decisions"
+    assert "(decisions.md)" in t
+    decisions = open(os.path.join(ROOT, "docs", "decisions.md"), encoding="utf-8").read()
+    rows = [r for r in decisions.splitlines() if r.startswith("| S-")]
+    assert rows, "docs/decisions.md lists the older answers"
     for row in rows:
-        assert len(re.findall(r"2026-\d\d-\d\d", row)) >= 2, "a superseded row gives both dates: " + row[:60]
+        assert len(re.findall(r"2026-\d\d-\d\d", row)) >= 2, "an older answer gives both dates: " + row[:60]
+    for ref in set(re.findall(r"decisions\.md\), (S-\d+)", t)):
+        assert "| %s |" % ref in decisions, ref + " is named in definitions.md and missing from decisions.md"
 
 
 def test_the_docs_index_links_the_file():

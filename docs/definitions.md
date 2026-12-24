@@ -12,6 +12,14 @@ under their numbers, the count code and its tests, and the project's notes: the 
 definitions are fixed" of the working notes (2026-12-23), and the record of his later decisions. Where a
 definition is told at length elsewhere, the "Settled" line names the place; this file is the one that decides.
 
+**Current rules only.** This file says what each number, label and term means today. Every decision behind it, with
+its history and the older answers it replaced, is in [decisions.md](decisions.md). Where the two disagree, the later
+decision wins and both files are corrected.
+
+**Two kinds of number.** An id of the form D-NUM-5 or D-IMG-4 (letters for the section) is a definition in this
+file. A number of the form D-001 (three digits) is a decision in decisions.md. A line "Decisions:" under a heading
+names the decisions a definition rests on.
+
 ## Rules of use
 
 1. New code follows these definitions. It never makes its own.
@@ -29,8 +37,9 @@ pins it, or "no test yet"). `junit:` tests are under `test/`, `e2e:` under `test
 `tests/unit/`, `inv:` and `cc:` are checks of the count check (`countCheck.do`, numbers.md section 1).
 `tests/unit/test_definitions_file.py` checks this file's form.
 
-Where two decisions disagree, the later one of Brian Fisher's wins; the older one is kept under "Superseded" with
-both dates. The last section lists only what that rule could not settle.
+Where two decisions disagree, the later one of Brian Fisher's wins; the older one is kept in
+[decisions.md](decisions.md) (marked as replaced, and for the answers of October and November in its table S-1 to
+S-16). The last section lists only what that rule could not settle.
 
 ## 1. Numbers in general
 
@@ -78,6 +87,8 @@ both dates. The last section lists only what that rule could not settle.
 
 ### D-NUM-5 The general rule of taxonomic counts (site-wide), and its one exception
 
+Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widened), D-155 (red-flagged specimens) ([decisions.md](decisions.md)).
+
 - **Definition:** GENERAL RULE, site-wide: "a specimen contributes to taxonomic counts up to the finest rank at which
   it has been identified, and no further. Each distinct taxon is counted once."
 
@@ -121,9 +132,9 @@ both dates. The last section lists only what that rule could not settle.
   up". "Red-flagged specimens stay out of all of this (30 October)." Every new feature is checked against this rule
   ("so I don't have to revisit it").
 - **Settled:** 2026-12-23 (12:38, Brian Fisher: "This replaces any earlier prompt from me today about "(indet)"";
-  "My 28 October rule applies across AntWeb"; it "supersedes my 20 October count line", see Superseded S-16). First
+  "My 28 October rule applies across AntWeb"; it "supersedes my 20 October count line", see [decisions.md](decisions.md), S-16). First
   settled 2026-10-28 in the words "A specimen counts at each rank it is identified to, and no further." (numbers.md
-  "Counting rules", which replaced the answer of 2026-10-21: Superseded S-1); the exception 2026-11-04 (D-LST-1),
+  "Counting rules", which replaced the answer of 2026-10-21: [decisions.md](decisions.md), S-1); the exception 2026-11-04 (D-LST-1),
   widened to unidentifiable and unrecognized names 2026-12-23 (15:10, part B of the audit rows of this rule) and
   made so for unrecognized names, on places, bioregions, museums and projects, 2026-12-23 (15:45: "Class 2, and this
   is my yes").
@@ -207,7 +218,7 @@ both dates. The last section lists only what that rule could not settle.
   `specimen.museum`. A bioregion: `specimen.bioregion`. A region or subregion: the specimens of its countries. "The
   same rule for every number, list, view and download of the place."
 - **Settled:** adm1 by country and name 2026-11-09 (B26); islands 2026-11-11; flows/places.md "Which specimens are a
-  place's". See Superseded S-5.
+  place's". See [decisions.md](decisions.md), S-5.
 - **Shown:** every place page, list, map, download and the API's place filters.
 - **Shared rule:** `Geolocale.adm1Criteria` (`src/org/calacademy/antweb/geolocale/Geolocale.java:705`) and the
   criteria method above it for the other geolocales.
@@ -327,7 +338,7 @@ both dates. The last section lists only what that rule could not settle.
   lists); the home page counts species rank only and says so. In a pasted list of names a species name finds that
   species only; a subspecies must be in the list by its own name.
 - **Settled:** place lines 2026-11-11; home page 2026-11-06; pasted lists 2026-12-16; numbers.md rows 1, 22, 23 and
-  "The rule of the place page's list numbers". See Superseded S-2.
+  "The rule of the place page's list numbers". See [decisions.md](decisions.md), S-2.
 - **Shown:** place pages, lists, home page, Advanced Search.
 - **Shared rule:** `PlaceTotals.VALID_CONDITION` (`src/org/calacademy/antweb/home/PlaceTotals.java:378`) for
   "species / subspecies"; `StatisticsDb.LIVING_SPECIES_SQL` (`src/org/calacademy/antweb/home/StatisticsDb.java:578`)
@@ -361,7 +372,7 @@ both dates. The last section lists only what that rule could not settle.
 
 - **Definition:** "Subfamilies = valid subfamilies only", everywhere, curated projects too. The placeholder
   "(formicidae)" and unknown subfamily names stay on the lists but are not counted.
-- **Settled:** 2026-10-30; numbers.md "Genera and subfamilies rule". See Superseded S-3.
+- **Settled:** 2026-10-30; numbers.md "Genera and subfamilies rule". See [decisions.md](decisions.md), S-3.
 - **Shown:** Subfamilies of every place and the Formicidae row of every list.
 - **Shared rule:** `PlaceTotals.countsAsSubfamily` (`src/org/calacademy/antweb/home/PlaceTotals.java:205`).
 - **Test:** `junit:GeneraRuleDbTest#testSubfamiliesCountValidSubfamiliesOnly`.
@@ -384,7 +395,7 @@ both dates. The last section lists only what that rule could not settle.
 
 - **Definition:** names of rank species or subspecies with status valid or morphotaxon only, ants, identified to
   genus. Indetermined, unidentifiable and unrecognized names "never count as species".
-- **Settled:** 2026-10-28; numbers.md "Counting rules". See Superseded S-1.
+- **Settled:** 2026-10-28; numbers.md "Counting rules". See [decisions.md](decisions.md), S-1.
 - **Shown:** place pages, list headers, genus rows' Species, upload groups, the API's speciesCount.
 - **Shared rule:** `PlaceTotals.countsAsSpecies` (`src/org/calacademy/antweb/home/PlaceTotals.java:132`) with
   `PlaceTotals.SPECIES_STATUSES` (`src/org/calacademy/antweb/home/PlaceTotals.java:72`).
@@ -408,7 +419,7 @@ both dates. The last section lists only what that rule could not settle.
   links on every place page.
 - **Settled:** 2026-11-11; numbers.md "The rule of the place page's list numbers". The order of the groups of a
   place page is of 2026-10-20: Taxonomic diversity; Endemism and introduced species; Specimen holdings; Image
-  documentation. See Superseded S-13.
+  documentation. See [decisions.md](decisions.md), S-13.
 - **Shown:** every place page; Fossil Ants and the AntCat list.
 - **Shared rule:** `web/overview-body.jsp` (`web/overview-body.jsp:266`) for the lines; the numbers:
   `PlaceViewTotalDb` (`src/org/calacademy/antweb/home/PlaceViewTotalDb.java:95`).
@@ -447,6 +458,8 @@ both dates. The last section lists only what that rule could not settle.
 
 ### D-SP-7 Species richness of a place: subspecies roll up to their species (richness only)
 
+Decisions: D-600 (species richness, points 1 to 8) ([decisions.md](decisions.md)).
+
 - **Definition:** in a species-richness count each species counts once, whatever number of its subspecies is
   recorded. A place known only from a subspecies counts its species. The number of subspecies is given separately.
   This is the richness definition only: the place page's "Species / subspecies" number (D-SP-1) does not change,
@@ -474,7 +487,7 @@ The four definitions D-IMG-1 to D-IMG-4 were settled on 20 October 2026 and rest
 the ones on the place pages (working notes, "Settled definitions: images": "do not ask again"; "one shared rule in
 the code for all views"). "Images" means images of the ant only. The place page specification of 2026-10-20
 counted labels under "Images" and called images of the ant "Ant images"; Brian Fisher changed that on 2026-10-27
-and restated it on 2026-12-23 (Superseded S-9). The repository records the same decision as Q6 of 2026-10-21 ("a specimen is not
+and restated it on 2026-12-23 ([decisions.md](decisions.md), S-9). The repository records the same decision as Q6 of 2026-10-21 ("a specimen is not
 imaged, or a species is not imaged, if it has only label images") and as "Definitions" of 2026-10-27 (numbers.md
 section 1). Label images still show on the specimen page and in View images when someone asks for labels.
 
@@ -550,6 +563,8 @@ section 1). Label images still show on the specimen page and in View images when
 
 ### D-IMG-7 Images from anywhere
 
+Decisions: D-593 (View images: the default From of each view) ([decisions.md](decisions.md)).
+
 - **Definition:** "Keep the best pictures from anywhere (people looking at a list want a picture of the species)."
   Specimen counts stay per place; images help identification wherever the specimen came from. The Images number of a
   list row is the name's images in all of AntWeb; a species images page shows the place's specimens first. Compare
@@ -621,7 +636,7 @@ section 1). Label images still show on the specimen page and in View images when
   there. Red-flagged specimens never count.
 - **Settled:** 2026-10-20 (place page text), 2026-10-21 (Q3, Q4), 2026-10-22 (no morphospecies), 2026-10-28 (valid
   names only), 2026-11-12 (AntCat names count); list design rules "Endemic"; numbers.md
-  "Counting rules" and section 5.1. See Superseded S-4.
+  "Counting rules" and section 5.1. See [decisions.md](decisions.md), S-4.
 - **Shown:** country, adm1 and bioregion pages, lists of places, `endemic.do`, the lists' Endemic mark.
 - **Shared rule:** `PlaceTotals.endemicEligible` (`src/org/calacademy/antweb/home/PlaceTotals.java:101`) with
   `PlaceTotals.ENDEMIC_STATUSES` (`src/org/calacademy/antweb/home/PlaceTotals.java:92`) and
@@ -670,7 +685,7 @@ section 1). Label images still show on the specimen page and in View images when
   the coordinates decide. Pages say "adm1", not "State".
 - **Settled:** 2026-11-10 and 2026-11-16 (coordinates decide), 2026-11-20 (ISO 3166-2 names), 2026-11-21 ("adm1"),
   2026-12-05 (hierarchy), 2026-12-06 (GADM level 1); flows/places.md "Adm1 and adm2: a place hierarchy". See
-  Superseded S-6.
+  [decisions.md](decisions.md), S-6.
 - **Shown:** country pages' lists of adm1s, `adm1.do`, `bioregionCountryList.do`, upload reports, search.
 - **Shared rule:** `GeolocaleMgr` (`src/org/calacademy/antweb/util/GeolocaleMgr.java:1015`, the adm2 marker) and
   `Country.adm1NamesNote` (`src/org/calacademy/antweb/geolocale/Country.java:136`).
@@ -681,7 +696,7 @@ section 1). Label images still show on the specimen page and in View images when
 - **Definition:** "An oceanic island or archipelago with its own ant fauna is its own country in AntWeb. Its
   specimens never count toward the political parent. Test: would you put it in the same key as the parent?"
   Continental-shelf islands stay adm1s.
-- **Settled:** 2026-11-11; flows/places.md "Islands that are their own country". See Superseded S-7.
+- **Settled:** 2026-11-11; flows/places.md "Islands that are their own country". See [decisions.md](decisions.md), S-7.
 - **Shown:** `island.do`, country pages, lists, the API's `country=`, the data extract.
 - **Shared rule:** `RecordPlace` (`src/org/calacademy/antweb/upload/RecordPlace.java:48`).
 - **Test:** `junit:IslandCountryTest`; `e2e:test_island_countries.py`.
@@ -761,7 +776,7 @@ section 1). Label images still show on the specimen page and in View images when
   The view is in the address, never in the session. "Read this document before any change to lists, list views or
   place numbers ... never choose a view or a counting rule from the code alone."
 - **Settled:** 2026-11-02, 2026-11-04 (read first; links), 2026-11-05 (fossil-only genera); list design rules "The
-  four views"; numbers.md "Views of lists". See Superseded S-8.
+  four views"; numbers.md "Views of lists". See [decisions.md](decisions.md), S-8.
 - **Shown:** `taxonomicPage.do`, `browse.do`, `images.do`, on countries, adm1s, regions, subregions, bioregions,
   museums, projects and All AntWeb.
 - **Shared rule:** `StatusSet.LIST_CHOICES` (`src/org/calacademy/antweb/StatusSet.java:71`) and
@@ -773,7 +788,7 @@ section 1). Label images still show on the specimen page and in View images when
 - **Definition:** a genus row shows "N species imaged": "of the species of the genus in the view, how many have at
   least one image of the ant (labels never count)"; the link opens the genus's images page. A species row shows the
   images of the ant (D-IMG-2) of the name in all of AntWeb (D-IMG-7), "N Images" or "No Images", never a dash:
-  "we will go crazy if we are not consistent". See Superseded S-14.
+  "we will go crazy if we are not consistent". See [decisions.md](decisions.md), S-14.
 - **Settled:** 2026-10-27, 2026-10-28, 2026-11-02 (18:40, "N species imaged"), 2026-11-05 (rows added from
   specimens); list design rules "Images column"; numbers.md rows 41, 44.
 - **Shown:** every list with an Images column; the images view's header ("N Valid species imaged (out of M valid
@@ -861,7 +876,7 @@ section 1). Label images still show on the specimen page and in View images when
   are shown, never "no results" or an empty gallery." Unidentifiable and unrecognized names are shown "on their own
   line so the numbers add up". "N species with images" of a search counts the same species (those with an imaged
   specimen, D-IMG-4), on the Species list, View images and the Compare images chooser alike.
-  REPLACED (2026-12-23, see Superseded S-16): the wording of 2026-12-22 that counted "(indet)" names among the
+  REPLACED (2026-12-23, see [decisions.md](decisions.md), S-16): the wording of 2026-12-22 that counted "(indet)" names among the
   species of a search, "27 species (10 named, 16 morphospecies, 1 not identified)", after the "Species /
   subspecies" of 2026-10-20 ("including valid names, morphospecies, and unidentified taxa"). Do not bring it back.
 - **Settled:** 2026-12-23 (12:38, Brian Fisher, class 2); it replaces the wording of 2026-12-22 and the count line
@@ -957,6 +972,8 @@ section 1). Label images still show on the specimen page and in View images when
 
 ### D-LST-14 The genus header of All specimen names
 
+Decisions: D-590 ([decisions.md](decisions.md)).
+
 - **Definition:** "the genus list's All specimen names header counts genera only, then says what else is listed. A
   placeholder such as "(myrmicinae)" never counts as a genus." The genera it counts are the rows of the place's
   Curated genus list, so its first number is the place's Genera ("The Genera number always equals the list it
@@ -1026,29 +1043,6 @@ section 1). Label images still show on the specimen page and in View images when
 - **Shared rule:** `GenusConceptRule` (`src/org/calacademy/antweb/upload/GenusConceptRule.java:28`); non-ants:
   `SpecimenUploadParse` (`src/org/calacademy/antweb/upload/SpecimenUploadParse.java:1623`).
 - **Test:** `junit:GenusConceptRuleTest`.
-
-## Superseded
-
-Older decisions that a later decision of Brian Fisher's replaced. They are kept so nobody brings them back.
-
-| # | Older (date) | Replaced by (date) | Now |
-|---|---|---|---|
-| S-1 | 2026-10-21, Q2: morphospecies and indet names count as species ("yes but we should indicate when it does"); five statuses counted | 2026-10-28, counting rules | D-SP-1: valid names and morphospecies only; indet names never |
-| S-2 | 2026-10-21, Q1: "maybe we should split it always: how many species and how many subspecies" | 2026-11-06 (home page counts species only) and 2026-11-11 (place lines "Valid species / subspecies", "Species / subspecies / morphospecies") | D-NAM-6 |
-| S-3 | 2026-10-27, B67: a curated project counts its subfamily rows of every status | 2026-10-30 | D-NAM-9: valid subfamilies only, curated projects too |
-| S-4 | 2026-10-27, B70: Endemic counts flagged names of any counted status | 2026-10-28 | D-END-1: valid names only (Introduced keeps the counted statuses) |
-| S-5 | 2026-10-21, Q10: a specimen with an adm1 and no country counts for the state ("yes, but that is a data problem we need to fix") | 2026-11-09, B26 fixed | D-SPM-1: an adm1 takes the specimens with its country and its name; the others are reported to the curator |
-| S-6 | 2026-11-25: the United Kingdom's counties and districts are its adm1s; 2026-12-05 (same day, earlier): Wales and Northern Ireland as other names of the country | 2026-12-05 and 2026-12-06 | D-PL-2: the four nations are the adm1s, counties are adm2; GADM level 1 decides the level |
-| S-7 | 2026-11-10: an island filed under a country is part of it (Hawaii under United States) | 2026-11-11 | D-PL-3 |
-| S-8 | 2026-10-29: every counted status on every list; 2026-10-30: status choice of four (Valid species, Valid species + morphospecies, All names, Fossil species) and the "Names from" selector | 2026-11-02 | D-LST-1: the four views |
-| S-9 | 2026-10-20, place page statistics specification: "Images: Total images associated with specimens from this country, including ant and specimen-label images", with "Ant images" and "Label images" as subcategories of Images (display order line 4); Q6 text of 2026-10-21: image counts "keep counting every file, labels included, as labelled" | 2026-10-27 (Brian Fisher changed it), restated 2026-12-23 | D-IMG-1 to D-IMG-3: "Images" means images of the ant only; every file is "Image files"; label images are never counted under Images. Do not copy the old line |
-| S-10 | 2026-10-22: the images view's list "with no image from this place" | 2026-10-27 (option A, pictures from anywhere) | D-IMG-6, D-IMG-7: "with no image in AntWeb" |
-| S-11 | 2026-11-09: CAS place fixes are made in TaxonWorks first | 2026-11-10 | D-PL-2: coordinates decide and AntWeb fills the adm1 itself; the corrected data then goes to TaxonWorks |
-| S-12 | 2026-12-22 (first): View images' "One per species" is not offered for a pasted list of codes | 2026-12-23 | a pasted list has the Show switch too, and still opens with All specimens (D-IMG-8) |
-| S-13 | 2026-10-20, display order: "Species / subspecies", then "Valid species / subspecies"; "Species / subspecies" = all names on the list "including valid names, morphospecies, and unidentified taxa" | 2026-10-28 (unidentified taxa are not species), 2026-11-04 and 2026-11-11 (valid first; the second line is the Curated view) | D-SP-1, D-SP-3; the wide count lives on in All specimen names only (in the search's count lines until 2026-12-23: S-16) |
-| S-14 | 2026-10-28: the Images column of a genus row is "N Images", every image of the genus anywhere in AntWeb; 2026-11-02 (afternoon): the column "Other specimens" | 2026-11-02 (18:40 and 19:44) | D-LST-2: "N species imaged"; D-LST-9: Not curated |
-| S-15 | 2026-10-20: Endemic is "named species and subspecies ... Excludes morphospecies and fossils" (unrecognized names counted) | 2026-10-28 and 2026-11-12 | D-END-1: valid names only, AntCat names too |
-| S-16 | 2026-10-20, count line of a search: "Species / subspecies" = all names "including valid names, morphospecies, and unidentified taxa"; as worded 2026-12-22: "27 species (10 named, 16 morphospecies, 1 not identified)", "(indet)" names counted among the species of a search and among its "N with images" | 2026-12-23 (12:38): the general rule of taxonomic counts, site-wide ("This supersedes my 20 October count line. My 28 October rule applies across AntWeb.") | D-NUM-5, D-LST-8: "(indet)" is never a species, in a search either; its specimens are said apart ("50 specimens identified only to genus (4 imaged): show them") and listed as Unidentified material |
 
 ## Not settled by the notes
 

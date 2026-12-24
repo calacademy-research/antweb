@@ -1434,6 +1434,9 @@ jobs:
       - name: The settled definitions, one file with its five fields, code references and tests (tests/unit/test_definitions_file.py)
         run: python3 tests/unit/test_definitions_file.py
 
+      - name: The record of decisions, numbers, statuses and index in step (tests/unit/test_decisions_file.py)
+        run: python3 tests/unit/test_decisions_file.py
+
       - name: Orphan photos tool, plan, SQL and file steps without a database (tests/unit/test_orphan_photos.py)
         run: python3 tests/unit/test_orphan_photos.py
 
