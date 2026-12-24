@@ -14,6 +14,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.tuple.Pair;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.calacademy.antweb.TypeStatus;
 import org.calacademy.antweb.util.GeolocaleMgr;
 
 import java.io.*;
@@ -93,7 +94,7 @@ public class TaxonWorksTransformer extends Transformer {
             "country",
             "stateProvince",
             "county",
-            "TW:DataAttribute:CollectionObject:verbatimTypeStatus",
+            "TW:DataAttribute:CollectionObject:verbatimTypeStatus",   // one wording only: typeStatus()
             "TW:DataAttribute:CollectingEvent:VerbatimCollectionCode",  // maybe will use to validate fieldNumber?
             "TW:Internal:otu_name",
             "rank",
@@ -103,6 +104,19 @@ public class TaxonWorksTransformer extends Transformer {
     // stored as is in specimen.previous_determinations. Optional: older exports lack it.
     static final String PREVIOUS_IDENTIFICATIONS_IN = "previousIdentifications";
     static final String PREVIOUS_DETERMINATIONS_OUT = "previousDeterminations";
+
+    static final String VERBATIM_TYPE_STATUS_IN = "TW:DataAttribute:CollectionObject:verbatimTypeStatus";
+
+    /**
+     * The type status of a record: TaxonWorks' typeStatus (its type material). Only when that is empty and
+     * verbatimTypeStatus is exactly the agreed wording of a historical type label (TypeStatus.HISTORICAL_LABEL,
+     * 2026-12-24; TaxonWorks has no kind of type material for it), that wording. Every other verbatimTypeStatus stays
+     * unused (D-504).
+     */
+    static String typeStatus(String typeStatus, String verbatimTypeStatus) {
+        if (StringUtils.isBlank(typeStatus) && TypeStatus.isHistoricalLabel(verbatimTypeStatus)) return verbatimTypeStatus.trim();
+        return typeStatus;
+    }
 
     /** previousIdentifications value as stored: trimmed, blank becomes null. */
     public static String previousDeterminations(String previousIdentifications) {
@@ -265,6 +279,11 @@ public class TaxonWorksTransformer extends Transformer {
                 //A.log("transformLines() e for oldName:" + oldName + " right:" + pair.getRight() + " line:" + line);
                 if (!AntwebProps.isDevMode()) throw e;
             }
+        }
+
+        // a historical type label stands in verbatimTypeStatus (older exports may lack the column)
+        if (line.isMapped(VERBATIM_TYPE_STATUS_IN)) {
+            row.put("TypeStatus", typeStatus(row.get("TypeStatus"), line.get(VERBATIM_TYPE_STATUS_IN)));
         }
 
         // copy otu_name into SpeciesName (SpeciesName will be blank if there's an OTU value)
