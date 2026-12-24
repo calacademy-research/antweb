@@ -5739,7 +5739,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 
 ### D-641 · 2026-12-24 06:38 · counts
 
-- **Decision:** The types change is not released until group C is visible. In the same change: on the species page a separate line, clearly different from the type mark, "Type status requires review", with a link to those specimens; the same status in search. No name with historical type material may lose every sign of it. Brian is given the 91 names that lose the stored mark, by reason (only C records, not a type status, red-flagged), and the revised totals. If this is not ready on 24 December, the whole types change waits for January. Block 6 counted 71 names, not 91 (55 with only group C records, 13 with only red-flagged records, 1 mixed, 1 with a value that is no type status, 1 "(indet)"); the difference is explained to Brian before the merge (D-662).
+- **Decision:** The types change is not released until group C is visible. In the same change: on the species page a separate line, clearly different from the type mark, "Type status requires review", with a link to those specimens; the same status in search. No name with historical type material may lose every sign of it. Brian is given the 91 names that lose the stored mark, by reason (only C records, not a type status, red-flagged), and the revised totals. If this is not ready on 24 December, the whole types change waits for January. 91 is right (confirmed on production, 24 December 07:39). A second count gave 71 because it asked only for names with no counted record left (55 with only group C records, 13 with only red-flagged records, 1 mixed, 1 with a value that is no type status, 1 "(indet)"); it left out 20 "(indet)" names that do have counted type specimens filed under them. An "(indet)" name never carries the name mark, so these lose it too; their 55 type specimens stay counted.
 - **Brian's words:** "Do not release this until group C is visible. Add to the same change: on the species page, a separate line, clearly different from the type mark, such as \"Type status requires review\", with a link to those specimens; the same status in search. Then no name with historical type material loses every sign of it. Give me the 91 names by reason (only C records, not a type status, red-flagged) and the revised totals. If this is not ready today, the whole types change waits for January."
 - **Reason:** 91 names lose the type mark under the rule, most of them because their only records are "type" alone.
 - **Status:** current
@@ -5902,8 +5902,8 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** A caste text "Female" is never turned into worker or queen by a rule. The request to the TaxonWorks side about the CAS specimens whose caste AntWeb cannot read is drafted and shown to Brian first; it is not posted before he has seen it.
 - **Brian's words:** "TaxonWorks request on castes: draft it and show it to me. Do not post it. \"Female\" is never turned into worker or queen by rule."
 - **Reason:** "Female" does not say which caste the ant is; the caste has to come from the source of the record.
-- **Status:** current
-- **Applied:** the draft in the chat of 2026-12-24; definition D-NUM-10 is unchanged
+- **Status:** current; the draft was seen and corrected by Brian at 07:25 ("Count again, ants only, with each record in one group, so that the groups add up to the total. Leave non-ants out of the voucher question. Then post it without coming back to me. Questions only, no edits in TaxonWorks.")
+- **Applied:** posted 24 December 07:35: 7,567 ants with a text that gives no caste (7,033 "Female", 282 DNA vouchers, 252 others) and 118 vouchers without a text; definition D-NUM-10 is unchanged
 
 ### D-662 · 2026-12-24 07:21 · how we work
 
