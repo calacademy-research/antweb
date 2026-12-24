@@ -500,7 +500,28 @@ public final class SearchAction extends DispatchAction {
         // Its count line then says so and nothing follows (22 Dec 2026): "No specimens match this search." or "None of
         // these 4,565 specimens has images." (it read "Sorry, nothing matches your request. No specimen of this
         // search has an image of the ant (head, profile or dorsal).")
-        if (compare.imageCount() == 0 && !compare.isChooser() && !compare.isPastedList()) {
+        // View images, One per species, with no species to show while the search has imaged specimens that are not
+        // species (Brian Fisher, 23 Dec 2026, item 5: "The specimens and images are shown, never "no results" or an
+        // empty gallery"): the count line of a result with only unidentified specimens, or what the species lack,
+        // and a link to All specimens (compareImages-body.jsp). Without a choice in the address such a search opens
+        // with all its specimens (CompareImages.showsOne).
+        SearchTally tally = view ? compare.getTally() : null;
+        if (tally != null && compare.imageCount() == 0 && tally.imaged > 0 && !compare.isChooser() && !compare.isPastedList()) {
+            request.setAttribute("resultEmptyLine", tally.unidentifiedSpecimens() == tally.specimens
+                ? ResultCounts.onlyUnidentified(tally.specimens, tally.imaged, tally.unidentifiedRank())
+                : ResultCounts.noSpeciesImaged(tally.species(), tally.imaged));
+            request.setAttribute("resultEmptyShowAll", Boolean.TRUE);
+        } else
+        // The unidentified material of a search that has species too, said apart under the count line of View
+        // images: "50 specimens identified only to genus (4 imaged): show them" (the link: SearchLinks.narrowed)
+        if (tally != null && tally.unidentifiedSpecimens() > 0 && tally.unidentifiedSpecimens() < tally.specimens) {
+            request.setAttribute("unidentifiedLine", ResultCounts.unidentified(tally.unidentifiedSpecimens(), tally.unidentifiedImaged(), tally.unidentifiedRank()));
+            request.setAttribute("unidentifiedShow", ResultCounts.showThem(tally.unidentifiedSpecimens()));
+            java.util.Map<String, String> criteria = tally.unidentifiedCriteria();
+            String query = HttpUtil.getQueryStringNoQuestionMark(request);
+            if (criteria != null && query != null) request.setAttribute("unidentifiedHref", AntwebProps.getDomainApp() + "/advancedSearch.do?" + SearchLinks.narrowed(query, criteria, false));
+        }
+        if (request.getAttribute("resultEmptyShowAll") == null && compare.imageCount() == 0 && !compare.isChooser() && !compare.isPastedList()) {
             request.setAttribute("resultEmptyLine", compare.getSearchSpecimens() < 0 ? "No specimen of this search has images."
                 : ResultCounts.noImages(compare.getSearchSpecimens()));
             // From: This search (imagesFrom=search) on a search with a place: the controls are not shown on an empty

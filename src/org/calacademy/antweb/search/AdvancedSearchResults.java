@@ -70,6 +70,8 @@ public class AdvancedSearchResults extends GenericSearchResults
 		ResultItem thisItem;
 		while (resIter.hasNext()) {
 			thisItem = resIter.next();
+			// "A placeholder such as "(myrmicinae)" in the genus field never counts as a genus." (23 Dec 2026)
+			if (!IdentificationLevel.of(thisItem).countsAsGenus()) continue;
 			genusHash.put(thisItem.getGenus(), thisItem);
 		}
 		Set<String> keys = genusHash.keySet();
@@ -85,6 +87,19 @@ public class AdvancedSearchResults extends GenericSearchResults
 	}
 	 
 	public ArrayList<ResultItem> getSpeciesList() {
+		return names(true);
+	}
+
+	/**
+	 * Every name of the search's specimens that is identified to genus, "(indet)" names and names AntCat calls
+	 * unidentifiable or unrecognized included: the list as it was until 23 Dec 2026 (B54). Kept for the curators'
+	 * Species List Tool (SpeciesListToolAction), which is not a result view of a search and was not changed with them.
+	 */
+	public ArrayList<ResultItem> getNameList() {
+		return names(false);
+	}
+
+	private ArrayList<ResultItem> names(boolean speciesOnly) {
 		
 		ArrayList<ResultItem> specList = new ArrayList<>();
 		HashMap<String, ResultItem> specHash = new HashMap<>();
@@ -97,7 +112,7 @@ public class AdvancedSearchResults extends GenericSearchResults
 			thisItem = resIter.next();
             // B54 (Brian Fisher, 2026-10-22): a name not identified to genus is not a species; its specimens stay in
             // the search (and in its specimen total), they are counted by getSpecimensNotIdentifiedToGenus().
-            if (!countsAsSpecies(thisItem)) continue;
+            if (speciesOnly ? !countsAsSpecies(thisItem) : thisItem == null || !PlaceTotals.isIdentifiedToGenus(thisItem.getGenus())) continue;
             String fullName = thisItem.getFullName();	
 			specHash.put(fullName,thisItem);
 		}
@@ -123,9 +138,13 @@ public class AdvancedSearchResults extends GenericSearchResults
 	 * B54, 2026-10-27: the species list of a search by species (and of its Compare, Map and field guide, which keep
 	 * this list in the session as taxonList and choose from it by index) leaves out names not identified to genus,
 	 * the rule of the place pages (PlaceTotals.isIdentifiedToGenus).
+	 * Since 23 Dec 2026 (Brian Fisher, the general rule of taxonomic counts, site-wide): a species is a name
+	 * identified to species, named or morphospecies (IdentificationLevel). "(indet)" names, names identified only to
+	 * subfamily or family and names AntCat calls unidentifiable or unrecognized are not species: they are not in
+	 * the list or its count, and are shown apart under it (SearchTally: Unidentified material).
 	 */
 	public static boolean countsAsSpecies(ResultItem item) {
-		return item != null && PlaceTotals.isIdentifiedToGenus(item.getGenus());
+		return item != null && IdentificationLevel.of(item).countsAsSpecies();
 	}
 
 	/** The specimens of the search whose name is not identified to genus (not counted as species, B54). */

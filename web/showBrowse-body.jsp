@@ -136,7 +136,21 @@ if (childrenList != null) {
    // A genus in a place in the view Not curated (Brian Fisher, 2026-11-02): the stored breakdown of the genus row's Not
    // curated number ("3,392 specimens not curated: 298 morphospecies (2,820 specimens), 572 identified only to genus"),
    // then the rows listed (BrowseAction, home.PlaceGenusCurationDb).
+   // Brian Fisher, 23 Dec 2026 (15:10): the species of a genus in the view All specimen names: the header counts species
+   // only, then says what else is listed; its parts add up to the rows (home.PlaceNameGroups, as the place's species list).
+   String displayCountAttrs = "";
+   if (org.calacademy.antweb.home.PlaceNameGroups.headsAllNames(browseChoice, taxon.getNextRank(), overview == null ? null : overview.getName())) {
+     org.calacademy.antweb.home.PlaceNameGroups.Tally allNames = org.calacademy.antweb.home.PlaceNameGroups.tally(taxon.getChildren());
+     displayCount = allNames.html();
+     displayCountAttrs = " id=\"all-names-head\" data-rows=\"" + allNames.total() + "\"";
+   }
    String notCuratedHeader = StatusSet.LIST_NOT_CURATED.equals(browseChoice) ? (String) request.getAttribute(org.calacademy.antweb.PlaceTaxonNotes.NOT_CURATED_HEADER) : null;
+   // 2026-12-23: the rows listed under it are said as what they are ("Listed: 298 species · 1 name identified only to
+   // genus · 2 unidentifiable or unrecognized names"; until then "301 Species (not curated)"); the parts add up to the rows.
+   if (notCuratedHeader != null && org.calacademy.antweb.home.PlaceNameGroups.headsAllNames(StatusSet.LIST_ALL, taxon.getNextRank(), overview == null ? null : overview.getName())) {
+     org.calacademy.antweb.home.PlaceNameGroups.Tally notCuratedRows = org.calacademy.antweb.home.PlaceNameGroups.tally(taxon.getChildren());
+     displayCount = "<span id=\"not-curated-listed\" data-rows=\"" + notCuratedRows.total() + "\">Listed: " + notCuratedRows.html() + "</span>";
+   }
    if (notCuratedHeader != null) displayCount = Html.esc(notCuratedHeader) + "<br><span class=\"not-curated-rows\" style=\"font-size:smaller;font-weight:normal;\">" + displayCount + "</span>";
    if (taxon.getChildrenCount() > 1) {
 
@@ -162,7 +176,7 @@ if (childrenList != null) {
    // 346 Specimens (6 imaged)
 %>
 
-    <h2 class="display_count"><%= displayCount %><% if (imagedSpecimenCount > 0) { %> (<span class="numbers"><%= imagedSpecimenCount %></span> imaged)<% } %></h2>
+    <h2 class="display_count"<%= displayCountAttrs %>><%= displayCount %><% if (imagedSpecimenCount > 0) { %> (<span class="numbers"><%= imagedSpecimenCount %></span> imaged)<% } %></h2>
 
         <div id="totalcount" style="display:none;"><span class="numbers"><%= taxonChildCount %></span> <bean:write name="taxon" property="nextRank" /><% if (imagedSpecimenCount > 0) { %> (<span class="numbers"><%= imagedSpecimenCount %></span> imaged)<% } %></div>
         <div id="imagecount" style="display:none;"><span class="numbers"><%= imagedSpecimenCount %></span> Imaged <bean:write name="taxon" property="nextRank" /> (out of <span class="numbers"><%= taxonChildCount %></span> total)</div>

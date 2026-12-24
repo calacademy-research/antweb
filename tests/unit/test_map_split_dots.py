@@ -44,11 +44,12 @@ vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(path.join(process.argv[1], "web/maps/sdk/drawMap.js"), "utf8"), sandbox);
 const S = sandbox.antwebMapSplit || {};
 const out = { has: Object.keys(S) };
-function map(div, w, lats, lons, names, codes, details, by) {
+function map(div, w, lats, lons, names, codes, details, by, countNames, countValues) {
   width = w; legends = []; drawn = [];
   let error = "";
-  try { sandbox.drawMapSpecimens(div, lats, lons, names, codes, [], details, by); } catch (e) { error = String(e && e.message); }
-  return { error, legend: legends.join(""), dots: drawn.map(d => ({ ll: d.ll, fill: d.fill, split: d.split, popup: d.popup })) };
+  if (S) S.note = "";
+  try { sandbox.drawMapSpecimens(div, lats, lons, names, codes, [], details, by, countNames, countValues); } catch (e) { error = String(e && e.message); }
+  return { error, legend: legends.join(""), note: (S && S.note) || "", dots: drawn.map(d => ({ ll: d.ll, fill: d.fill, split: d.split, popup: d.popup })) };
 }
 // rogeri at three places, mysticum at two of them (one given with trailing zeros), voeltzkowi at one of those
 const lats = ["-18.9", "-18.9", "-18.90000", "-13.2", "-13.2", "-25.0"],
@@ -62,8 +63,16 @@ out.apart = map("apart", 900, ["1", "1.001"], ["2", "2"], ["Mystrium rogeri", "M
 out.genus = map("genus", 900, ["1", "1", "1"], ["2", "2", "2"], ["Mystrium rogeri", "Mystrium mysticum", "Stigmatomma besucheti"], ["a", "b", "c"], ["d1", "d2", "d3"], "genus");
 // a taxon's map (a genus page, Enlarge Map): ONE dot per pair of coordinates whatever the species (Map.setPoints),
 // so the dots of a name are not its localities
-out.taxon = map("taxon", 900, ["1", "2", "3"], ["2", "2", "2"], ["Mystrium rogeri", "Mystrium rogeri", "Mystrium mysticum"], ["a", "b", "c"], ["d1", "d2", "d3"], "species");
-out.taxonGenus = map("taxonGenus", 900, ["1", "2"], ["2", "2"], ["Mystrium rogeri", "Stigmatomma besucheti"], ["a", "b"], ["d1", "d2"], "genus");
+// The server sends the localities of each name with the map (Map.LegendCounts): rogeri is at 3 places and mysticum at
+// 2, though the dots show rogeri twice and mysticum once
+out.taxon = map("taxon", 900, ["1", "2", "3"], ["2", "2", "2"], ["Mystrium rogeri", "Mystrium rogeri", "Mystrium mysticum"], ["a", "b", "c"], ["d1", "d2", "d3"], "species",
+  ["Mystrium rogeri", "Mystrium mysticum"], [3, 2]);
+out.taxonGenus = map("taxonGenus", 900, ["1", "2"], ["2", "2"], ["Mystrium rogeri", "Stigmatomma besucheti"], ["a", "b"], ["d1", "d2"], "genus", ["Mystrium", "Stigmatomma"], [1, 1]);
+// a page that sends no counts (a stored map): the names without a number, as before
+out.taxonOld = map("taxonOld", 900, ["1", "2", "3"], ["2", "2", "2"], ["Mystrium rogeri", "Mystrium rogeri", "Mystrium mysticum"], ["a", "b", "c"], ["d1", "d2", "d3"], "species");
+// a phone: the legend is closed behind its heading, never cut
+out.taxonPhone = map("taxonPhone", 370, ["1", "2", "3"], ["2", "2", "2"], ["Mystrium rogeri", "Mystrium rogeri", "Mystrium mysticum"], ["a", "b", "c"], ["d1", "d2", "d3"], "species",
+  ["Mystrium rogeri", "Mystrium mysticum"], [3, 2]);
 // the page's count line (#map_summary) already says what a split dot is: the legend does not say it again
 summary = "4 species: 6 specimens at 3 localities. One dot per locality, split where species share it.";
 out.told = map("told", 900, lats, lons, names, codes);
@@ -173,22 +182,50 @@ def test_legend_does_not_repeat_the_count_line():
     assert "Split dots: localities that genera share." in r["genus"]["legend"], r["genus"]["legend"]
 
 
-def test_taxon_map_legend_does_not_count_localities_per_species():
+def test_taxon_map_legend_counts_localities_from_the_server_and_keeps_the_sentence_out():
     """A reviewer on staging, 23 Dec 2026: the enlarged map of a genus said "Mystrium rogeri (78 localities)" where
-    the map of the same search said 149. A taxon's map sends one dot per pair of coordinates, whatever the species
-    (Map.setPoints keeps the first row read there), so the dots of a name are not its localities, and the page has
-    nothing else to count them from. Its legend lists the names with their colours and says what a dot is; the map
-    of a search, which has a dot per species at each locality, keeps its counts."""
+    the map of the same search said 149, because the legend counted the dots (one per pair of coordinates, of the
+    first specimen read there). The counts were taken out; the production review of 9.5.0 the same day: the legend
+    had LOST its counts and the sentence "One dot per locality; where several species share a locality the dot shows
+    one of them." stretched it over the dots. Now the server counts the localities of each name (Map.LegendCounts)
+    and the legend shows those numbers; the sentence stands under the map, not in the legend."""
     r = run()
     for key, noun in (("taxon", "species"), ("taxonGenus", "genera")):
         legend = r[key]["legend"]
         assert not r[key]["error"], r[key]["error"]
         assert "Mystrium" in legend, legend
-        assert "localities)" not in legend and "locality)" not in legend, "a taxon's map counts localities per name: " + legend
-        assert "One dot per locality; where several " + noun + " share a locality the dot shows one of them." in legend, legend
+        sentence = "One dot per locality; where several " + noun + " share a locality the dot shows one of them."
+        assert sentence not in legend and "the dot shows one of them" not in legend, "the sentence is in the legend box: " + legend
+        assert r[key]["note"] == sentence, r[key]["note"]
         assert "Split dots" not in legend, legend
+    legend = r["taxon"]["legend"]
+    assert "(3 localities)" in legend and "(2 localities)" in legend, "the legend does not show the server's counts: " + legend
+    assert legend.index("Mystrium rogeri") < legend.index("(3 localities)") < legend.index("Mystrium mysticum") < legend.index("(2 localities)"), legend
+    assert "(1 locality)" in r["taxonGenus"]["legend"], r["taxonGenus"]["legend"]
+    # no counts sent: no number (never the number of dots), the sentence still out of the box
+    old = r["taxonOld"]
+    assert "localities)" not in old["legend"] and "locality)" not in old["legend"] and "the dot shows one of them" not in old["legend"], old["legend"]
+    assert old["note"].startswith("One dot per locality;"), old["note"]
     assert "(1 locality)" in r["apart"]["legend"], "the map of a search keeps its counts: " + r["apart"]["legend"]
     assert "the dot shows one of them" not in r["apart"]["legend"] and "the dot shows one of them" not in r["big"]["legend"]
+    assert r["apart"]["note"] == "" and r["big"]["note"] == "", "the map of a search has the sentence of a taxon's map"
+
+
+def test_legend_is_narrow_and_on_a_phone_closed_behind_its_heading():
+    """Production review of 9.5.0, 23 Dec 2026: the legend was stretched wide and covered dots; at phone width it was
+    cut off after 7 of 10 names. It keeps a width (max-width), and on a narrow map it is a closed disclosure "Legend
+    (2 species)" whose list scrolls inside when open."""
+    r = run()
+    js = read("web", "maps", "sdk", "drawMap.js")
+    add = js[js.index("function addLegend("):js.index("// --- Specimens ---")]
+    assert "max-width:260px" in add, "the legend of a wide map has no width limit"
+    phone = r["taxonPhone"]["legend"]
+    assert not r["taxonPhone"]["error"], r["taxonPhone"]["error"]
+    assert phone.startswith("<details") and " open" not in phone[:phone.index(">")], "on a phone the legend is not closed behind its heading: " + phone[:200]
+    assert "<summary" in phone and "Legend (2 names)" in phone, phone[:300]
+    assert "overflow:auto" in phone and "max-height" in phone, "the open legend does not scroll inside"
+    assert "(3 localities)" in phone
+    assert not r["taxon"]["legend"].startswith("<details"), "the legend of a wide map is closed"
 
 
 def test_small_maps_one_species_and_places_apart_are_untouched():
