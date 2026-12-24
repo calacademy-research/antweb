@@ -13,6 +13,10 @@ His request for the API (2026-12-23 15:10, "Class 2, and this is my yes"), one t
   3. Specimen records do not change: every specimen is still returned with the name it has.
   4. Totals follow the list returned.
   5. The API page, llms.txt and docs/flows/api.md name the option, its values and an example; the front door too.
+His four questions before publishing (19:18 the same day), a test for each (test_question_1 to _4): valid alone and
+valid plus morphospecies are one request each (status=valid, status=valid,morphotaxon); the API does not resolve
+synonyms (a name is a row); allNames=true is exactly the answer as it was; metaData.total is of every page where a
+total is given (/v4/taxa, /v4/geoSpecimens with distinct=).
 And: v3.1 is not changed (it answers as before while v4 is closed, and 410 once v4 is open).
 
 The routes: /v4/taxa, /v4/distinctTaxa, /v4/geoSpecimens with distinct=, /v4/geolocaleTaxa, /v4/bioregionTaxa and
@@ -357,6 +361,175 @@ def test_item_5_the_front_door_and_the_documentation_name_the_option():
                       "(formicidae)", "unidentifiable", "unrecognized", "status=indetermined"):
             assert words in page, (path, words)
         assert "\u2014" not in page.split("allNames", 1)[1][:3000], path      # no em-dash
+
+
+# --- Brian Fisher's four questions before publishing (2026-12-23 19:18) --------------------------------------------
+
+STATUS_ROUTES = (        # (url without status, list field, name field): the list routes that take status=
+    ("/v4/taxa?limit=500&taxarank=species", "taxa", "taxonName"),
+    (GEO + "&taxarank=species", "geolocaleTaxa", "taxonName"),
+    (BIO + "&taxarank=species", "bioregionTaxa", "taxonName"),
+    (UNIMAGED, "unimagedGeolocaleTaxaDict", "taxonName"),
+)
+
+
+def of_status(rows, *statuses):
+    return [r for r in rows if r[2] in statuses]
+
+
+def test_question_1_valid_alone_and_valid_plus_morphospecies_are_one_request_each():
+    """status=valid: valid names only, no morphospecies (status morphotaxon). status=valid,morphotaxon: both, in
+    one request, on every list route that takes status=. Synonyms are in neither."""
+    morpho = "myrmicinaepheidole mg001"
+    for url, field, name in STATUS_ROUTES:
+        both_ranks = "taxarank=species" not in url or field != "taxa"      # the place lists give subspecies too
+        want = [r for r in SPECIES if both_ranks or r[1] == "species"]
+        valid = listed(url + "&status=valid", field, name)
+        assert valid == names(of_status(want, "valid")) and morpho not in valid, (url, valid)
+        assert listed(url + "&status=morphotaxon", field, name) == [morpho], url
+        both = listed(url + "&status=valid,morphotaxon", field, name)
+        assert both == names(of_status(want, "valid", "morphotaxon")) and morpho in both, (url, both)
+        assert "myrmicinaepheidole synonyma" not in both, url
+        assert listed(url + "&status=%20valid%20,,morphotaxon,", field, name) == both, url
+        assert body(url + "&status=valid,morphotaxon")["metaData"]["names"] == "identified", url
+    # the names read from the specimen records
+    assert body(DISTINCT + "species&status=valid")["taxarank"] == binomials(of_status(SPECIES, "valid"))
+    assert body(DISTINCT + "species&status=valid,morphotaxon")["taxarank"] == binomials(
+        of_status(SPECIES, "valid", "morphotaxon"))
+    # the total follows; a list that asks for one of the three statuses asks for those names
+    m = body("/v4/taxa?taxarank=species&status=valid,morphotaxon&limit=1")["metaData"]
+    assert m["total"] == len(of_status([r for r in SPECIES if r[1] == "species"], "valid", "morphotaxon")), m
+    got = taxa("taxarank=species&status=morphotaxon,indetermined")
+    assert got == names(of_status([r for r in SPECIES + NOT_SPECIES], "morphotaxon", "indetermined")), got
+    assert body("/v4/taxa?status=morphotaxon,indetermined")["metaData"]["names"] == "allNames"
+    # not added anywhere else: on the specimen records status= is one status, as before; and v3.1 is as it was
+    assert body("/v4/specimens?status=valid,morphotaxon")["specimens"] == []
+    with_up = client.get("/taxa?status=valid,morphotaxon&up=1")
+    assert with_up.status_code == 200 and with_up.get_json()["taxa"] == [], with_up.get_data(as_text=True)[:200]
+
+
+def test_question_2_the_api_does_not_resolve_synonyms_a_name_is_a_row():
+    """No list resolves a synonym to its accepted name: each returns the names as AntWeb files them. Where a place's
+    list, or the specimens of a place, hold a synonym and its accepted name, both are returned, as two names.
+    (Whether they hold one is decided upstream: the upload and the daily name update file specimens under the
+    current valid name.) status=valid leaves the synonym out. So these are numbers of names, not of species."""
+    synonym, accepted = "myrmicinaepheidole synonyma", "myrmicinaepheidole megacephala"
+    for url, field, name in STATUS_ROUTES:
+        got = listed(url, field, name)
+        assert synonym in got and accepted in got, (url, got)
+        assert synonym not in listed(url + "&status=valid", field, name), url
+    for got in (body(DISTINCT + "species")["taxarank"], body(NEAR + "&distinct=species")["species"]):
+        assert "Pheidole synonyma" in got and "Pheidole megacephala" in got, got
+    assert "Pheidole synonyma" not in body(DISTINCT + "species&status=valid")["taxarank"]
+    row = [t for t in body("/v4/taxa?taxonName=myrmicinaepheidole%20synonyma")["taxa"]][0]
+    assert row["status"] == "synonym" and "currentValidName" in row, row
+    import inspect
+    for fn in (api.getGeolocaleTaxa, api.getBioregionTaxa, api.getUnimagedGeolocaleTaxa, api.getDistinctTaxa,
+               api.getGeoSpecimens):
+        code = inspect.getsource(fn)
+        assert "currentValidName" not in code and "current_valid_name" not in code, fn.__name__
+
+
+def test_question_3_all_names_is_exactly_the_answer_as_it_was():
+    """allNames=true gives, on every affected route and rank, exactly the list the route gave before: the answer of
+    the unchanged v3.1 code path (v4 closed, up=1). That is every name, except where the route already left some
+    out before this change: the species list of /distinctTaxa never held names not identified to genus."""
+    def before(url):
+        r = client.get(url.replace("/v4/", "/") + "&up=1")
+        assert r.status_code == 200, (url, r.status_code)
+        return r.get_json()
+
+    def rows_of(b):
+        return [v for v in b.values() if isinstance(v, list)][0]
+    urls = ["/v4/taxa?limit=500", GEO, BIO, UNIMAGED]      # byCaste=1 (a union) does not run on SQLite: on MySQL by hand
+    for rank in ("species", "subspecies", "genus", "subfamily"):
+        urls += ["/v4/taxa?limit=500&taxarank=" + rank, GEO + "&taxarank=" + rank, BIO + "&taxarank=" + rank,
+                 UNIMAGED + "&taxarank=" + rank]
+    for rank in ("species", "genus", "subfamily"):
+        urls += [DISTINCT + rank, NEAR + "&distinct=" + rank]
+    for url in urls:
+        was = rows_of(before(url))
+        strip = lambda rows: [{k: v for k, v in r.items()} if isinstance(r, dict) else r for r in rows]  # noqa: E731
+        now = rows_of(body(url + "&allNames=true&allFamilies=true" if ("distinctTaxa" in url or "geoSpecimens" in url)
+                           else url + "&allNames=true"))
+        assert strip(now) == strip(was), (url, len(now), len(was))
+        assert len(rows_of(body(url))) <= len(was), url
+    # the one list that does not hold every name with allNames=true, as before 2026-12-23 (rule of 2026-10-22)
+    species = body(DISTINCT + "species&allNames=true")["taxarank"]
+    assert "Pheidole (indet)" in species and "Pheidole oldname" in species and "Pheidole dubia" in species, species
+    assert not [n for n in species if n.startswith("(") or n.lower().startswith("indet ")], species
+    assert api.initCap("(myrmicinae)") + " (indet)" in body(NEAR + "&distinct=species&allNames=true")["species"]
+
+
+def test_question_4_total_is_of_every_page_where_a_total_is_given():
+    """/v4/taxa and /v4/geoSpecimens with distinct=: metaData.total is the number of every matching name, on a first
+    page of any size and on a later page with total=true, and the pages add up to it. The other four list routes
+    give no metaData.total: their count is the number of names in the answer (the page)."""
+    for url, field, n in (("/v4/taxa?taxarank=species", "taxa", len([r for r in SPECIES if r[1] == "species"])),
+                          ("/v4/taxa?taxarank=species&allNames=true", "taxa",
+                           len([r for r in SPECIES + NOT_SPECIES if r[1] == "species"])),
+                          (NEAR.replace("&limit=500", "") + "&distinct=species", "species", len(binomials(SPECIES))),
+                          (NEAR.replace("&limit=500", "") + "&distinct=genus&allNames=true", "genera",
+                           len({r[4] for r in SPECIES + NOT_SPECIES}))):
+        assert n > 2, url
+        seen = []
+        for offset in range(0, n, 2):
+            b = body(url + "&limit=2&offset=%d&total=true" % offset)
+            m = b["metaData"]
+            assert m["total"] == n and m["returned"] == len(b[field]) <= 2, (url, offset, m)
+            assert m["complete"] is (offset + 2 >= n), (url, offset, m)
+            seen += b[field]
+        assert len(seen) == n, (url, len(seen), n)
+        first = body(url + "&limit=1")["metaData"]
+        assert first["total"] == n and first["returned"] == 1, (url, first)
+        assert "total" not in body(url + "&limit=2&offset=2")["metaData"], url      # later pages: only when asked
+    for url, count in ((DISTINCT.replace("&limit=500", "") + "species", "count"),
+                       (GEO.replace("&limit=500", "") + "&taxarank=species", "geolocaleCount"),
+                       (BIO.replace("&limit=500", "") + "&taxarank=species", "bioregionCount"),
+                       (UNIMAGED.replace("&limit=500", ""), "unimagedGeolocaleTaxaCount")):
+        m = body(url + "&limit=2")["metaData"]
+        assert "total" not in m and "complete" not in m and m[count] == 2, (url, m)
+        r = get(url + "&limit=2&total=true", expect=400)
+        assert "Unknown parameter: total" in r.get_json()["error"], url
+    assert sorted(api_v4.PAGING["routes"]) == ["/v4/geoSpecimens", "/v4/measurements", "/v4/specimens", "/v4/taxa"]
+
+
+def test_the_date_it_went_live_is_one_value_in_every_text():
+    """api_v4.NAMES_SINCE is the date; the front door, the API page, llms.txt and docs/flows/api.md give that one
+    (tools/api/set-names-since.sh sets all of them)."""
+    since = api_v4.NAMES_SINCE
+    import re
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", since), since
+    front = get("/v4/").get_json()["names"]
+    assert front["since"] == since and "before " + since in front["allNames"], front
+    if REPO is None:
+        print("     (the repository's documentation is not here: not read)")
+        return
+    for path, words in (("web/documentation/api/apiV3_1-body.jsp", "(since %s)"), ("web/llms.txt", "(since %s)"),
+                        ("docs/flows/api.md", "**Live since:** %s")):
+        page = open(os.path.join(REPO, path), encoding="utf8").read()
+        part = page[page.index("allNames") - 3000:page.index("allNames") + 6000]
+        assert words % since in part, (path, words % since)
+    script = open(os.path.join(REPO, "tools/api/set-names-since.sh"), encoding="utf8").read() if os.path.isfile(
+        os.path.join(REPO, "tools/api/set-names-since.sh")) else None
+    if script is not None:
+        for path in ("api/v3.1/api_v4.py", "web/documentation/api/apiV3_1-body.jsp", "web/llms.txt", "docs/flows/api.md"):
+            assert path in script, path
+
+
+def test_the_texts_tell_names_from_species_and_say_what_all_names_restores():
+    block = api_v4.NAMES
+    for key, words in (("namesNotSpecies", "not species richness"), ("status", "status=valid,morphotaxon"),
+                       ("allNames", "exactly"), ("allNames", "/v4/distinctTaxa"), ("totals", "/v4/geoSpecimens")):
+        assert words in block[key], (key, words)
+    if REPO is None:
+        print("     (the repository's documentation is not here: not read)")
+        return
+    for path in ("web/documentation/api/apiV3_1-body.jsp", "web/llms.txt", "docs/flows/api.md"):
+        page = open(os.path.join(REPO, path), encoding="utf8").read()
+        for words in ("status=valid,morphotaxon", "species richness", "number of names", "exactly",
+                      "not identified to genus", "synonym"):
+            assert words in page, (path, words)
 
 
 # --- v3.1 is not changed ------------------------------------------------------------------------------------------
