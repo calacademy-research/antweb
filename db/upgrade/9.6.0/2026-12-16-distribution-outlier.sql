@@ -8,13 +8,16 @@
 --     code                 specimen.code
 --     taxon_name           the species
 --     reason               far, only in bioregion
---     km                   far: whole kilometres to the nearest other place of the species; else null
+--     km                   far: whole kilometres to the nearest place outside the outlier's group; else null
 --     nearest_code         far: a specimen of that nearest place; else null
 --     group_id             specimen.access_group, the upload group that answers for the record
 --     computed             when the row was written
+--     place                the place as a key: "latitude,longitude" with five decimals, or "none:" and the country
+--     latitude, longitude, country, bioregion   of the place (2026-12-17, for the list and its filters)
 --
 -- The application creates the table when it is missing (OutlierDb.ensureSchema, in the character set and collation of
--- taxon.taxon_name); this file records it and can be run by hand (safe to run twice). Undo: drop table distribution_outlier;
+-- taxon.taxon_name) and replaces a table of 2026-12-16 without the place columns (its rows are counted again); this file
+-- records it. Undo: drop table distribution_outlier;
 
 CREATE TABLE IF NOT EXISTS distribution_outlier (
   code varchar(128) NOT NULL,
@@ -24,7 +27,12 @@ CREATE TABLE IF NOT EXISTS distribution_outlier (
   nearest_code varchar(128) NULL,
   group_id int NOT NULL DEFAULT 0,
   computed datetime NULL,
+  place varchar(64) NOT NULL DEFAULT '',
+  latitude double NULL,
+  longitude double NULL,
+  country varchar(128) NULL,
+  bioregion varchar(64) NULL,
   PRIMARY KEY (code),
   KEY distribution_outlier_group (group_id),
-  KEY distribution_outlier_taxon (taxon_name)
+  KEY distribution_outlier_taxon (taxon_name, place)
 ) ENGINE=InnoDB;
