@@ -227,6 +227,15 @@ public final class TypeStatus {
         return "(" + groupSql(a(alias) + ".type_status") + " = 'C' and " + SpecimenDb.notRedFlagged(a(alias)) + ")";
     }
 
+    /** The words of a species page for its red-flagged type records (Brian Fisher, 2026-12-24 07:21: "show a separate
+     *  line, 'Type records flagged for review', linked to those records. Not counted, no type mark."). */
+    public static final String FLAGGED_LABEL = "Type records flagged for review";
+
+    /** SQL: a type designation (group A, B or C) on a red-flagged specimen, the records behind FLAGGED_LABEL. */
+    public static String flaggedSql(String alias) {
+        return "(" + groupSql(a(alias) + ".type_status") + " in ('A', 'B', 'C') and " + a(alias) + ".flag = 'red')";
+    }
+
     /** SQL of isType for the specimen table under this alias (null: the table's own name): group A or B. */
     public static String sql(String alias) {
         return "(" + groupSql(a(alias) + ".type_status") + " in ('A', 'B'))";

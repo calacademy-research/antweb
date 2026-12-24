@@ -2731,6 +2731,11 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
     private int typeReviewCount = 0;
     public int getTypeReviewCount() { return typeReviewCount; }
     public void setTypeReviewCount(int typeReviewCount) { this.typeReviewCount = typeReviewCount; }
+    /** Type specimen records of this name (group A, B or C) on red-flagged specimens: the species page's line "Type
+     *  records flagged for review" (TypeStatus.flaggedSql; Species.setTypes fills it). Not counted, no type mark. */
+    private int typeFlaggedCount = 0;
+    public int getTypeFlaggedCount() { return typeFlaggedCount; }
+    public void setTypeFlaggedCount(int typeFlaggedCount) { this.typeFlaggedCount = typeFlaggedCount; }
 
     public void setTypes(String types) {
         this.types = types;

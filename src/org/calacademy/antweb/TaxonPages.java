@@ -522,4 +522,28 @@ public final class TaxonPages {
             + records + (records == 1 ? " type specimen record" : " type specimen records") + "</a>"
             + " <span style=\"color:#555;\">(a historical or uncertain designation; not counted as a type)</span></p>";
     }
+    /**
+     * The line "Type records flagged for review" of a species or subspecies page (Brian Fisher, 2026-12-24 07:21: "show
+     * a separate line, 'Type records flagged for review', linked to those records. Not counted, no type mark."): the
+     * name has type specimen records on red-flagged specimens. Red-flagged specimens are left out of every count and
+     * give the name no type mark, so a name whose type records are all red-flagged would show no sign of them. The
+     * link is a type search of the name that lists only red-flagged specimens. "" when there are none, or above
+     * species rank. Returns escaped HTML. Tests: TaxonPagesTest, tests/e2e/test_type_review.py.
+     */
+    public static String typeFlaggedHtml(String domainApp, String rank, String genus, String species, String subspecies, int records) {
+        if (records <= 0 || !("species".equals(rank) || "subspecies".equals(rank))) return "";
+        if (genus == null || genus.trim().isEmpty() || species == null || species.trim().isEmpty()) return "";
+        String app = domainApp == null ? "" : domainApp;
+        StringBuilder href = new StringBuilder(app + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&types=on&redFlagOption="
+            + org.calacademy.antweb.home.SpecimenDb.FLAG_ONLY
+            + "&genus=" + org.calacademy.antweb.util.Html.url(genus.trim()) + "&genusSearchType=equals"
+            + "&species=" + org.calacademy.antweb.util.Html.url(species.trim()) + "&speciesSearchType=equals");
+        if ("subspecies".equals(rank) && subspecies != null && !subspecies.trim().isEmpty())
+            href.append("&subspecies=").append(org.calacademy.antweb.util.Html.url(subspecies.trim())).append("&subspeciesSearchType=equals");
+        href.append("&resultRank=specimen&output=list");
+        return "<p id=\"type_flagged\" class=\"type_review\" style=\"margin:6px 0; padding:4px 8px; border-left:4px solid #b00020; background:#fdecea; display:inline-block;\">"
+            + "<b>" + TypeStatus.FLAGGED_LABEL + ":</b> <a id=\"type_flagged_link\" rel=\"nofollow\" href=\"" + org.calacademy.antweb.util.Html.escAttr(href.toString()) + "\">"
+            + records + (records == 1 ? " type specimen record" : " type specimen records") + "</a>"
+            + " <span style=\"color:#555;\">(red-flagged; not counted as a type)</span></p>";
+    }
 }

@@ -390,7 +390,7 @@ public class TaxonPagesTest extends TestCase {
         assertEquals("", TaxonPages.typeFlaggedHtml("", "species", "a", " ", null, 5));
         assertTrue(TaxonPages.typeFlaggedHtml("", "species", "acropyga", "dimorpha-01 <x>", null, 1).contains("species=dimorpha-01+%3Cx%3E"));
         // the records behind it: any type designation (A, B or C) that is red-flagged
-        String sql = TypeStatus.flaggedSql("specimen");
+        String sql = org.calacademy.antweb.TypeStatus.flaggedSql("specimen");
         assertTrue(sql, sql.contains("specimen.flag = 'red'") && sql.contains("in ('A', 'B', 'C')"));
     }
 }

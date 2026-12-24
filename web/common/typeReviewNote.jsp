@@ -9,5 +9,12 @@
     if (!trHtml.isEmpty()) { %>
 <%= trHtml %>
 <%  }
+    // "Type records flagged for review" (Brian Fisher, 2026-12-24 07:21): the name's red-flagged type records, in a
+    // line of its own; not counted, no type mark. Words and rules: TaxonPages.typeFlaggedHtml; the count: Species.setTypes.
+    String tfHtml = org.calacademy.antweb.TaxonPages.typeFlaggedHtml(AntwebProps.getDomainApp(), taxon.getRank(), taxon.getGenus(),
+        taxon.getSpecies(), taxon.getSubspecies(), taxon.getTypeFlaggedCount());
+    if (!tfHtml.isEmpty()) { %>
+<% if (!trHtml.isEmpty()) { %><br><% } %><%= tfHtml %>
+<%  }
   }
 %>

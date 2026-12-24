@@ -1009,6 +1009,10 @@ To fix this proper would involve rewriting Species.sort()
             rset.close();
             rset = stmt.executeQuery("select count(*) from specimen where taxon_name='" + taxonName + "' and " + TypeStatus.reviewSql("specimen"));
             setTypeReviewCount(rset.next() ? rset.getInt(1) : 0);
+            // red-flagged records with a type designation: the page's "Type records flagged for review" line
+            rset.close();
+            rset = stmt.executeQuery("select count(*) from specimen where taxon_name='" + taxonName + "' and " + TypeStatus.flaggedSql("specimen"));
+            setTypeFlaggedCount(rset.next() ? rset.getInt(1) : 0);
             
         } catch (Exception e) {
             s_log.error("setTypes() for taxonName:" + taxonName + " exception:" + e);
