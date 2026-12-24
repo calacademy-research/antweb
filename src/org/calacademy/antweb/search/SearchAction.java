@@ -722,6 +722,9 @@ public final class SearchAction extends DispatchAction {
             }
             // the number the other views say (the audit rows, 23 Dec 2026): one count, by their rule
             speciesOfViews = search.countSpeciesNamesOfSearch();
+            // a search with no specimens at all (asked only when it has no species): the page says so as every other
+            // view does, without tools or options (final review, 24 Dec 2026)
+            if (namesOfSearch == 0 && speciesOfViews == 0 && search.countPaged() == 0) request.setAttribute("resultNoSpecimens", Boolean.TRUE);
             request.setAttribute("searchListNotFound", searchAction.listsNotFound(search));
         } finally {
             DBUtil.close(connection, this, dbMethodName);
@@ -753,7 +756,7 @@ public final class SearchAction extends DispatchAction {
         }
         fieldGuide.setTaxa(taxa);
         boolean filteredAway = options.filtered() && speciesOfSearch == 0 && namesOfSearch > 0;   // the note says so
-        if (taxa.isEmpty() && !filteredAway && request.getAttribute("fieldGuideFailed") == null) request.setAttribute("searchEmptyNote", "No species of this search has a page to show in a field guide.");
+        if (taxa.isEmpty() && !filteredAway && request.getAttribute("fieldGuideFailed") == null) request.setAttribute("searchEmptyNote", request.getAttribute("resultNoSpecimens") != null ? ResultCounts.NO_SPECIMENS : "No species of this search has a page to show in a field guide.");
         request.setAttribute("fieldGuideOptions", options);
         // The count line under the tools (22 Dec 2026): what the guide SHOWS, from what was read above: "10 valid
         // species of 27 species" and, on the same line, how to see the names a choice leaves out (it was a yellow bar

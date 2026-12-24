@@ -15,6 +15,7 @@ Run: python3 tests/unit/test_map_split_dots.py   (also in .github/workflows/test
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 
@@ -188,6 +189,23 @@ def test_legend_does_not_repeat_the_count_line():
     assert "Mystrium" in told["legend"] and "Split dots" not in told["legend"], told["legend"]
     assert "Split dots: localities that species share." in r["big"]["legend"], r["big"]["legend"]
     assert "Split dots: localities that genera share." in r["genus"]["legend"], r["genus"]["legend"]
+
+
+def test_legend_says_that_a_shared_locality_counts_for_each_species():
+    """Final review, 24 Dec 2026 (a map of 4 species): the legend's numbers added up to 331 localities for 322 on the
+    map, and nothing said why. A shared locality is one dot and counts for each of its species: the legend says so,
+    with the difference, and the legend's sum less that difference is the number of dots on the map."""
+    r = run()
+    for key in ("big", "told", "genus"):
+        legend = r[key]["legend"]
+        m = re.search(r'class="antweb_map_legend_sum"[^>]*>A shared locality counts for each of its (species|genera): '
+                      r'these numbers add up to (\d+) more than the (\d+) dots? on the map\.<', legend)
+        assert m, (key, legend)
+        total = sum(int(n) for n in re.findall(r"\((\d+) localit(?:y|ies)\)", legend))
+        assert total - int(m.group(2)) == int(m.group(3)) == len(r[key]["dots"]), (key, total, m.groups(), len(r[key]["dots"]))
+        assert m.group(1) == ("genera" if key == "genus" else "species")
+    # no shared locality: nothing to explain
+    assert "antweb_map_legend_sum" not in r["apart"]["legend"] and "antweb_map_legend_sum" not in r["taxon"]["legend"]
 
 
 def test_taxon_map_legend_counts_localities_from_the_server_and_keeps_the_sentence_out():

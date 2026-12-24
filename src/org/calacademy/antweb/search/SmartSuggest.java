@@ -93,6 +93,16 @@ public final class SmartSuggest {
         return null;
     }
 
+    /**
+     * The one match, when the text has exactly one in all (D-608, Brian Fisher, 2026-12-24: "Mystrium Madagascar" and
+     * Enter opened a page with one single choice): Enter opens it. Null when there are none, several, or more names
+     * than are listed here.
+     */
+    public Item only() {
+        if (moreNames != null || combos.size() + names.size() + places.size() + codes.size() != 1) return null;
+        return !combos.isEmpty() ? combos.get(0) : !names.isEmpty() ? names.get(0) : !places.isEmpty() ? places.get(0) : codes.get(0);
+    }
+
     public boolean isEmpty() {
         return combos.isEmpty() && names.isEmpty() && places.isEmpty() && codes.isEmpty();
     }
@@ -174,11 +184,13 @@ public final class SmartSuggest {
         s.namesTotal = ordered.size() + oldOrdered.size();
         String lower = text.toLowerCase(Locale.ROOT);
         // the epithet is the text (review C7, 2026-12-21): current, old; starts with the text: current, old; the rest: current, old
-        for (int pass = 0; pass < 6 && s.names.size() < nameLimit; pass++) {
+        // D-607 (Brian Fisher, 2026-12-24): the name typed exactly (a full name, or a genus) before a species whose
+        // epithet is the text: "formica" is the genus Formica first, then Camponotus formica
+        for (int pass = 0; pass < 8 && s.names.size() < nameLimit; pass++) {
             boolean old = pass % 2 == 1;
             for (String n : old ? oldOrdered : ordered) {
                 if (s.names.size() >= nameLimit) break;
-                if ((epithetIs(n, lower) ? 0 : n.toLowerCase(Locale.ROOT).startsWith(lower) ? 1 : 2) != pass / 2) continue;
+                if (nameRank(n, lower) != pass / 2) continue;
                 s.names.add(old ? new Item("name", n + ": now " + oldToCurrent.get(n), "description.do?taxonName=" + enc(oldToKey.get(n)), n)
                                 : new Item("name", n, "description.do?taxonName=" + enc(n)));
             }
@@ -267,8 +279,7 @@ public final class SmartSuggest {
         List<String> sorted = new ArrayList<>(new java.util.LinkedHashSet<>(found));
         // a species whose epithet is the typed word comes first of all (2026-12-21: "rogeri" listed 42 Rogeria names
         // first), among them the shorter name first
-        Comparator<String> order = Comparator.comparing((String n) -> names && epithetIs(n, t) ? 0 : 1)
-            .thenComparing((String n) -> n.toLowerCase(Locale.ROOT).startsWith(t) ? 0 : 1);
+        Comparator<String> order = Comparator.comparing((String n) -> names ? nameRank(n, t) : n.toLowerCase(Locale.ROOT).startsWith(t) ? 2 : 3);
         if (names) {
             order = order.thenComparing((String n) -> n.trim().indexOf(' ') >= 0 ? 1 : 0)
                 .thenComparing((String a, String b) -> a.trim().indexOf(' ') >= 0 && !epithetIs(a, t) ? byWords(a, b) : Integer.compare(a.length(), b.length()));
@@ -281,6 +292,16 @@ public final class SmartSuggest {
             out.add(n);
         }
         return out;
+    }
+
+    /**
+     * The order of a name for a typed text (lower case), D-607: 0 the name is the text (a full name typed exactly, or
+     * a genus typed exactly); 1 a species whose epithet is the text; 2 a name that starts with the text; 3 the rest.
+     * So the genus comes first when a word is both a genus and an epithet.
+     */
+    static int nameRank(String name, String lowerText) {
+        String n = name.toLowerCase(Locale.ROOT).trim();
+        return n.equals(lowerText) ? 0 : epithetIs(name, lowerText) ? 1 : n.startsWith(lowerText) ? 2 : 3;
     }
 
     /** Whether the last word or words of a name are the typed text (lower case): "Mystrium rogeri" for "rogeri". */

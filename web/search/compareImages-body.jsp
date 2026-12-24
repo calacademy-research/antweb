@@ -203,9 +203,11 @@
      names, the tools. Then, in the same order as on every view: the count line, one row of controls, Tips. --%>
 <%
   String rtHeading = request.getAttribute("viewImages") != null ? "View images" : "Compare images";
-  boolean rtTools = true;
   // nothing to show (SearchAction: no specimen, or none with an image): the count line says so and nothing follows
   boolean ciEmpty = request.getAttribute("resultEmptyLine") != null;
+  // a search with no specimens at all has no tools, as on the lists and the map (final review, 24 Dec 2026: these two
+  // views kept the tool bar); a search whose specimens have no images keeps them, and so does one that has to wait
+  boolean rtTools = !(ciEmpty && request.getAttribute("resultBusy") == null && Integer.valueOf(0).equals(request.getAttribute("resultSpecimenTotal")));
 %>
 <%@ include file="/search/resultTop.jsp" %>
 <% if (ciEmpty) { %>

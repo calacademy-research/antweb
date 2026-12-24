@@ -348,4 +348,17 @@ public class ResultCountsTest extends TestCase {
         assertEquals("84 specimens in this search" + DOT + "3 species with a head image, one queen each, from all of AntWeb",
             ResultCounts.compareImagesLinesOne(84, true, (view, caste) -> 3).get("h|queen"));
     }
+
+    /** Final review, 24 Dec 2026: the map said "tick up to 10 on the species list" without a way to that list: the
+     *  two words are a link to the Species list of the same search. Any other line is left as it is. */
+    public void testTheMapLineLinksToTheSpeciesList() {
+        String line = "26 species: 4,524 specimens at 401 localities. One dot per locality: 26 species are too many to colour; tick up to 10 on the species list to see each in its own colour.";
+        String html = ResultCounts.linkSpeciesList(line, "https://x/advancedSearch.do?genus=a&b=\"c&resultRank=species&output=list");
+        assertEquals("26 species: 4,524 specimens at 401 localities. One dot per locality: 26 species are too many to colour; tick up to 10 on the "
+            + "<a id=\"map_to_species_list\" href=\"https://x/advancedSearch.do?genus=a&amp;b=&quot;c&amp;resultRank=species&amp;output=list\">species list</a>"
+            + " to see each in its own colour.", html);
+        assertEquals("3 names: 463 specimens at 106 localities.", ResultCounts.linkSpeciesList("3 names: 463 specimens at 106 localities.", "https://x/"));
+        assertEquals(line, ResultCounts.linkSpeciesList(line, null));
+        assertEquals("", ResultCounts.linkSpeciesList(null, "https://x/"));
+    }
 }

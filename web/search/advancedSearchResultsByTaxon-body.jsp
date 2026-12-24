@@ -115,7 +115,9 @@ Select All
 <% if (advancedSearchResults.getResults().size() < 1) { %>
 <%-- A Compare or Map preparation that leaves nothing still says its count ("0 georeferenced species (from 0
      specimens)"), as when it leaves some (B50, B75; 2026-10-27). --%>
-<% if ("species".equals(resultRank) && preparedModifier != null && preparedModifier.trim().length() > 0) { %>
+<%-- only a preparation: a plain search that finds nothing says its one sentence, as every view (it read "0 species
+     (from 0 specimens)" over "No specimens match this search."; final review, 24 Dec 2026) --%>
+<% if ("species".equals(resultRank) && request.getAttribute("resultSetPrepared") != null && preparedModifier != null && preparedModifier.trim().length() > 0) { %>
 <h2 class="display_count"><%= preparedModifier.trim() %></h2>
 <% } %>
 <%@ include file="/search/listNotFound.jsp" %>
@@ -352,10 +354,10 @@ table.tt th.tt_place { color: #556b83; }
 				  } else {
 				    A.log("advancedSearchResultsByTaxon-body.jsp rank not found:" + resultRank);
 				  } %></td>
-				<td class="tt_n"><%= ttRow.specimens %></td>
-				<td class="tt_n<%= ttRow.imaged == 0 ? " tt_zero" : "" %>"><%= ttRow.imaged %></td>
-				<td class="tt_n<%= ttRow.types == 0 ? " tt_zero" : "" %>"><%= ttRow.types %></td><%
-				for (String c : ttCountries) { int ttIn = ttRow.in(c); %><td class="tt_n<%= ttIn == 0 ? " tt_zero" : "" %>"><%= ttIn == 0 ? "&ndash;" : String.valueOf(ttIn) %></td><% } %>
+				<td class="tt_n"><%= Formatter.commaFormat(ttRow.specimens) %></td>
+				<td class="tt_n<%= ttRow.imaged == 0 ? " tt_zero" : "" %>"><%= Formatter.commaFormat(ttRow.imaged) %></td>
+				<td class="tt_n<%= ttRow.types == 0 ? " tt_zero" : "" %>"><%= Formatter.commaFormat(ttRow.types) %></td><%
+				for (String c : ttCountries) { int ttIn = ttRow.in(c); %><td class="tt_n<%= ttIn == 0 ? " tt_zero" : "" %>"><%= ttIn == 0 ? "&ndash;" : Formatter.commaFormat(ttIn) %></td><% } %>
 			</tr>
 		</logic:notEmpty>
 	</logic:iterate>
