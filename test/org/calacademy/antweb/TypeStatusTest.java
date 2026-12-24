@@ -39,6 +39,18 @@ public class TypeStatusTest extends TestCase {
         // C: mixed values, two or more different kinds in one value, "C until reviewed one by one" (Brian, 2026-12-24 05:05)
         {"Holotype, Paratype of Neivamyrmex foveolatus Borgmeier, 1953", "C"}, {"holotype, 1 paratype", "C"},
         {"Holotype, Paratype", "C"}, {"lectotype and paralectotypes of Formica x", "C"}, {"syntype (lectotype designated later)", "C"},
+        // C: the agreed wording for an old type label on a specimen that is no type material (2026-12-24 07:57), exactly
+        {"type of Formica nitida Razoumowsky, 1789 (historical type label; not type material)", "C"},
+        {"Type of Holcoponera striatula var. angustiloba Forel, 1899 (Historical type label; not type material)", "C"},
+        {"  type of Atta sexdens (Linnaeus, 1758) (historical type label; not type material)  ", "C"},
+        {"type of Dolichoderus syntypus Emery, 1889 (historical type label; not type material)", "C"},
+        // near it, but not it: as before
+        {"not type material", "not"}, {"historical type label; not type material", "not"},
+        {"type of (historical type label; not type material)", "not"},
+        {"type of Formica nitida (historical type label; not type material), see notes", "not"},
+        {"syntype of Formica nitida (historical type label; not type material)", "not"},
+        {"type of Formica nitida (not type material)", "not"},
+        {"paratype of unpublished name", "B"},
         // not a type status at all
         {"worker", "not"}, {"male", "not"}, {"queen", "not"}, {"workers", "not"}, {"J.A.MacGown", "not"}, {"W.MacKay", "not"},
         {"CHK for KAgeyo 02", "not"}, {"Aerial Malaise (0.9-1.4 m)", "not"}, {"w151", "not"}, {"dna", "not"}, {"manual", "not"},
@@ -96,6 +108,24 @@ public class TypeStatusTest extends TestCase {
         assertEquals(Group.OTHER, TypeStatus.groupOf("deminutus paratyype queen"));
         assertEquals(Group.NOT_A_TYPE, TypeStatus.groupOf("DNA voucher for 1 adult worker destructively sampled from same series, Camacho extraction #TYP07."));
         assertEquals(Group.NOT_A_TYPE, TypeStatus.groupOf("Typhlomyrmex pusillus"));
+    }
+
+    /** An old type label on a specimen that is not type material: "type of <original name, author, year> (historical
+     *  type label; not type material)" is group C (shown as written, searchable, "Type status requires review") and
+     *  never counts, though its last words say "not type". Only the whole wording: isHistoricalLabel. */
+    public void testTheHistoricalTypeLabelWordingIsCAndNeverCounts() {
+        String v = "type of Formica nitida Razoumowsky, 1789 (historical type label; not type material)";
+        assertTrue(TypeStatus.isHistoricalLabel(v));
+        assertEquals(Group.HISTORICAL, TypeStatus.groupOf(v));
+        assertFalse(TypeStatus.isType(v));
+        assertFalse(TypeStatus.isTypeSpecimen(v, null));
+        assertTrue(TypeStatus.isDesignation(v));
+        assertEquals(TypeStatus.REVIEW_LABEL, TypeStatus.categoryWords(v));
+        for (String other : new String[] {null, "", "type", "not type material", "Typus", "holotype (?)", "paratype of unpublished name",
+                "type of Formica nitida (not type material)", "syntype of Formica nitida (historical type label; not type material)"})
+            assertFalse(String.valueOf(other), TypeStatus.isHistoricalLabel(other));
+        // the patterns go into SQL string literals: no quote, no backslash
+        assertFalse(TypeStatus.HISTORICAL_LABEL.contains("'") || TypeStatus.HISTORICAL_LABEL.contains("\\"));
     }
 
     /** "type" alone, typus and cotype stay in C; never infer "syntype" from them (Brian, 2026-12-24 06:38). */
