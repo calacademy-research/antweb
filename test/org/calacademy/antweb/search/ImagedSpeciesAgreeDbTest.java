@@ -188,10 +188,10 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
         assertEquals("the number beside each name is its rows on the rows page", chooser, rows);
         assertEquals(expected(3), chooser);
         // the chooser's line and One per species say where their numbers are counted (production review, 23 Dec 2026)
-        assertEquals("28 specimens \u00b7 13 species with images, from all of AntWeb", chooserLine(null));
+        assertEquals("28 specimens in this search \u00b7 13 species with images, from all of AntWeb", chooserLine(null));
         String[] oneAll = new String[1];
         assertEquals("One per species and All specimens, both from all of AntWeb: the same species", rows.keySet(), onePerSpecies("all", oneAll));
-        assertEquals("13 species with images, one specimen each, from all of AntWeb", oneAll[0]);
+        assertEquals("13 species with images, one specimen each, from all of AntWeb \u00b7 13 with images from this search", oneAll[0]);
         assertEquals("13 species with images \u00b7 15 specimens with images, from all of AntWeb", rowsLine("all"));
         assertEquals(15, sum(chooser));
     }
@@ -357,7 +357,7 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
             assertEquals("the rows page still shows the imaged specimen", Integer.valueOf(1), rows.get("mystrium (indet)"));
             String[] line = new String[1];
             assertEquals("One per species, images from " + from, chooser.keySet(), onePerSpecies(f, line));
-            assertEquals("13 species with images, one specimen each" + (from == null ? ", from all of AntWeb" : ""), line[0]);
+            assertEquals("13 species with images, one specimen each" + (from == null ? ", from all of AntWeb \u00b7 13 with images from this search" : ""), line[0]);
             assertTrue(rowsLine(f), rowsLine(f).startsWith("13 species with images \u00b7 "));
             assertTrue(chooserLine(from), chooserLine(from).endsWith(" \u00b7 13 species with images" + (from == null ? ", from all of AntWeb" : "")));
         }

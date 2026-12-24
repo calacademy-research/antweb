@@ -141,7 +141,7 @@ def test_07_download_gives_the_specimen_records_on_every_view():
     assert "DownloadLogin.cap(" in bar and 'id="tb_download_cap"' in bar
     # the table itself: a small link at the right end of the species list's count line
     page = code(read(*BY_TAXON))
-    row = page[page.index('<div class="result_count_row">'):]
+    row = page[page.index('<div id="tt_count_row" class="result_count_row">'):]
     row = row[:row.index("</div>")]
     assert 'id="tb_download_table"' in row and ">Download this table</a>" in row
     assert row.index('id="result_count"') < row.index('class="result_count_end"') < row.index('id="tb_download_table"')
@@ -152,7 +152,7 @@ def test_08_every_view_has_one_count_line_in_one_style():
     top = read(*TOP)
     assert ".result_count_row .result_count {" in top and "font-size:15px; font-weight:bold;" in top, "the count line has no one style"
     lines = {
-        SPECIMENS: 'ResultCounts.specimens(countTotal, countFirst, countLast, imagedSpecimenCount)',
+        SPECIMENS: 'ResultCounts.specimens(countTotal, countFirst, countLast, imagedSpecimenCount, searchPaging != null ? searchPaging.getImaged() : -1)',
         BY_TAXON: 'ResultCounts.speciesList(resultRank, ttTaxa, ttRows, ttSpecimenCount, ttTicked)',
         GUIDE: 'request.getAttribute("fieldGuideCounts")',
         MAP: 'Map.subtitleHtml(map.getSubtitle())',
@@ -215,7 +215,7 @@ def test_10_one_row_of_controls_in_a_fixed_order():
     assert '<div id="fg_options" class="result_controls">' in code(read(*GUIDE))
     taxon = code(read(*BY_TAXON))
     assert '<div id="tt_select" class="result_controls">' in taxon
-    assert 'Clear ticks goes back to all species of the search."' in taxon and ': "Tick species, then use the buttons above to see only those."' in taxon
+    assert 'Clear ticks goes back to all ' in taxon and "ResultCounts.tickHint(resultRank)" in taxon   # "Tick genera" on a list by genus (24 Dec 2026)
     assert 'id="tt_summary"' not in taxon, "the species list still has a second line of counts"
     for view in (COMPARE, GUIDE, BY_TAXON):
         text = code(read(*view))
