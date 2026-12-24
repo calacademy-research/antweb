@@ -94,6 +94,22 @@ def test_the_switch_is_offered_and_the_page_opens_with_all_specimens():
     assert all("list" in t for t in start["showTitles"]), start["showTitles"]
 
 
+def test_the_line_counts_species_only_and_says_indet_specimens_apart():
+    """Brian Fisher, 23 Dec 2026, the audit rows: "Pasted code list: "(5 species)" counts species only. The "(indet)"
+    specimens stay in the list and get their own part of the line." The server counts (report.species) and words the
+    part (report.others, ResultCounts); the page writes them."""
+    rows = SIX[:4] + [row("casent0000016", "Strumigenys exiguaevitae"), row("casent0000017", "Lioponera (indet)")]
+    d = data(rows, offered=False)
+    d["report"]["species"] = 5
+    d["report"]["others"] = ["1 specimen identified only to genus"]
+    (start,), = play({"data": d, "search": SEARCH})
+    assert codes(start)[-1] == "casent0000017", "the (indet) specimen is not in the list: %s" % codes(start)
+    assert start["countLine"] == ("6 codes pasted. 6 specimens with images \u00b7 5 species \u00b7 1 specimen identified only to genus."
+                                  " In the order of your list."), start["countLine"]
+    body = read("web", "search", "compareImages-body.jsp")
+    assert "' specimens with images (' + f(nsp) + ' species)" not in body, "a line still counts every name of the rows as a species"
+
+
 def test_no_switch_when_every_specimen_is_of_another_species():
     five = [r for r in SIX if r["code"] != "casent0000011"]
     for d in (data(five, offered=False), data(five, offered=False, one=True)):

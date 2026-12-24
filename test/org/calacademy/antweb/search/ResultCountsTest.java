@@ -166,10 +166,10 @@ public class ResultCountsTest extends TestCase {
     /** Field guide: the line says what the guide shows, and how to see the names a choice leaves out. */
     public void testFieldGuide() {
         // Names: Valid (the default)
-        assertEquals("10 valid species of 27 names", ResultCounts.fieldGuide(27, 10, 10, true, false));
+        assertEquals("10 valid species of 27 species", ResultCounts.fieldGuide(27, 10, 10, true, false));
         assertEquals("Choose All names to see the others.", ResultCounts.fieldGuideHint(27, 10, 10, true, false));
-        assertEquals("1 valid species of 2 names", ResultCounts.fieldGuide(2, 1, 1, true, false));
-        assertEquals("1,104 valid species of 2,087 names", ResultCounts.fieldGuide(2087, 1104, 1104, true, false));
+        assertEquals("1 valid species of 2 species", ResultCounts.fieldGuide(2, 1, 1, true, false));
+        assertEquals("1,104 valid species of 2,087 species", ResultCounts.fieldGuide(2087, 1104, 1104, true, false));
         // every name is a valid species: nothing left out, no hint
         assertEquals("15 valid species", ResultCounts.fieldGuide(15, 15, 15, true, false));
         assertNull(ResultCounts.fieldGuideHint(15, 15, 15, true, false));
@@ -177,7 +177,7 @@ public class ResultCountsTest extends TestCase {
         assertEquals("27 species", ResultCounts.fieldGuide(27, 27, 27, false, false));
         assertNull(ResultCounts.fieldGuideHint(27, 27, 27, false, false));
         // Only species with images: the number left, only when that option is on
-        assertEquals("10 valid species of 27 names" + DOT + "6 with images", ResultCounts.fieldGuide(27, 10, 6, true, true));
+        assertEquals("10 valid species of 27 species" + DOT + "6 with images", ResultCounts.fieldGuide(27, 10, 6, true, true));
         assertEquals("Choose All names, or switch off Only species with images, to see the others.", ResultCounts.fieldGuideHint(27, 10, 6, true, true));
         assertEquals("27 species" + DOT + "13 with images", ResultCounts.fieldGuide(27, 27, 13, false, true));
         assertEquals("Switch off Only species with images to see the others.", ResultCounts.fieldGuideHint(27, 27, 13, false, true));
@@ -185,7 +185,7 @@ public class ResultCountsTest extends TestCase {
         assertEquals("Switch off Only species with images to see the others.", ResultCounts.fieldGuideHint(15, 15, 12, true, true));
         assertEquals("Choose All names to see the others.", ResultCounts.fieldGuideHint(27, 10, 10, true, true));
         // nothing left: the yellow bar says how to see them (FieldGuideOptions.note), the line has no hint
-        assertEquals("0 valid species of 15 names", ResultCounts.fieldGuide(15, 0, 0, true, false));
+        assertEquals("0 valid species of 15 species", ResultCounts.fieldGuide(15, 0, 0, true, false));
         assertNull(ResultCounts.fieldGuideHint(15, 0, 0, true, false));
         assertNull(ResultCounts.fieldGuide(0, 0, 0, true, false));
     }
