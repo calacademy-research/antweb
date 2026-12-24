@@ -128,7 +128,11 @@ public class CountRules20261028Test extends TestCase {
 
     public void testGenusOnlySpecimensAreNamedOnGenusAndSpeciesLists() {
         String sql = PlaceTotals.genusOnlySql(PlaceTotals.GEOLOCALE);
-        assertTrue(sql, sql.contains("t.status in " + PlaceTotals.GENUS_ONLY_STATUSES));
+        // 2026-12-23: the lines under a species list take every counted name that is not a species; GenusOnly says the
+        // unidentifiable and unrecognized ones apart (PlaceNameGroupsTest)
+        assertTrue(sql, sql.contains("t.status in " + PlaceTotals.NOT_SPECIES_STATUSES));
+        assertTrue(sql, sql.contains(", t.status from"));
+        assertEquals("('indetermined', 'unidentifiable', 'unrecognized')", PlaceTotals.NOT_SPECIES_STATUSES);
         assertTrue(sql, sql.contains(PlaceTotals.identifiedToGenus("t")));
         assertTrue(sql, sql.contains("l.geolocale_id = ?"));
         assertEquals("('indetermined', 'unidentifiable')", PlaceTotals.GENUS_ONLY_STATUSES);

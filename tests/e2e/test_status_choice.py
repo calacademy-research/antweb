@@ -8,7 +8,8 @@ every kind of list; Fossil only when the list has fossil names in the place (202
                               species / subspecies of the place page)
   curated Curated (default)   Valid + curated morphospecies ("N Species (valid and curated)"); vetted, its first
                               name, still opens it
-  all     All specimen names  Curated + every other morphospecies and indet name ("N Species (all specimen names)")
+  all     All specimen names  Curated + every other morphospecies and indet name ("N species · M names identified only
+                              to genus · K unidentifiable or unrecognized names" since 2026-12-23; the parts add up to the rows)
   fossil  Fossil              valid fossil names ("N Fossil species")
 
 The header counts the rows of the view, and the views nest (Valid <= Curated <= All specimen names). Old values still
@@ -129,8 +130,9 @@ def test_each_choice_header_equals_the_place_page_number():
     (Valid <= Curated <= All specimen names); every header = the rows its page lists; the switch marks the view; its
     words say what the list shows."""
     wrong, stored, checked = [], [], []
-    words = {"valid": "Valid species", "curated": "(valid and curated)", "all": "(all specimen names)",
-             "fossil": "Fossil species"}
+    # All specimen names (Brian Fisher, 2026-12-23 15:10): "the header counts species only, then says what else is
+    # listed"; ns.header gives the sum of its parts (data-rows), compared with the rows below
+    words = {"valid": "Valid species", "curated": "(valid and curated)", "all": " species", "fossil": "Fossil species"}
     for p in places():
         stats = stats_of(p)
         if "species" not in stats:

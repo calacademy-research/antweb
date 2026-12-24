@@ -235,8 +235,10 @@ unused and backup is a search of the code for SQL that names the table (2026-10-
 | `upload_line` | [8](#upload_line) | in use |
 | `worldants_upload` | [8](#worldants_upload) | in use |
 | `specimen_name_update` | [8](#specimen_name_update) | in use (2026-10-20) |
-| `distribution_outlier` | [8](#distribution_outlier) | in use (2026-12-16; written only, no page yet) |
-| `distribution_outlier_answer` | [8](#distribution_outlier_answer) | in use (2026-12-17; no page writes it yet) |
+| `distribution_outlier` | [8](#distribution_outlier) | in use (2026-12-16) |
+| `distribution_outlier_answer` | [8](#distribution_outlier_answer) | in use (2026-12-17) |
+| `distribution_outlier_flagged` | [8](#distribution_outlier_flagged) | in use (2026-12-23) |
+| `outlier_setting` | [8](#outlier_setting) | in use (2026-12-22) |
 | `genus_concept_rule` | [8](#genus_concept_rule) | in use (2026-11-03) |
 | `background_job` | [8](#background_job) | in use (2026-10-20) |
 | `daily_update_step` | [8](#daily_update_step) | in use (2026-11-07) |
@@ -300,7 +302,7 @@ first deletes the group's specimens (`specimen.access_group`), then inserts the 
 | `previous_determinations` | earlier identifications, newest first, separated by ` \| ` (TaxonWorks upload; `db/upgrade/8.110`) |
 | `adm1_verbatim` | the state the curator uploaded, kept when the coordinates give another one (Places from coordinates, decided 2026-11-16: the derived state goes into `adm1`); empty until the apply mode of the daily place step (`db/upgrade/9.4.0/2026-11-16-place-update.sql`) |
 | `taxonworks_co_id` | TaxonWorks collection object id (CAS nightly upload) |
-| `flag`, `issue` | upload checks (red flag and its reason) |
+| `flag`, `issue` | upload checks (red flag and its reason); the answer "wrong" on `possibleOutliers.do` (`OutlierReviewDb.flagWrong`, only on a specimen that has no flag and no issue yet; set again after each upload of the group, `OutlierReviewDb.reapplyWrong`, until the name or place is corrected or the answer is reopened; which specimens: [`distribution_outlier_flagged`](#distribution_outlier_flagged)) |
 | `other` | every uploaded column AntWeb has no column for (longtext) |
 | `line_num`, `backup_file_name` | where the row came from in the uploaded file |
 
@@ -1285,49 +1287,127 @@ name (`mode = 'changed'`) or would move (`would_change`).
 species that lie far outside the species' other records, proposed to the specimen's upload group for review. One row
 per specimen.
 
-**Key.** `code` (specimen.code); indexes on `group_id` and `taxon_name`.
+**Key.** `code` (specimen.code); indexes on `group_id` and on `taxon_name`, `place`.
 
 **Key columns.** `taxon_name` (the species), `reason` (`far`: far from the species' main population, measured
 against the species' own range, see `curate/OutlierRules`; `only in bioregion`: the species' only specimen of its
 bioregion while it has at least 10 elsewhere), `km` and `nearest_code` (far only: whole kilometres to the nearest
-place outside the outlier's group and a specimen of it), `group_id` (specimen.access_group), `computed`.
+place outside the outlier's group and a specimen of it), `group_id` (specimen.access_group), `computed`, `place` (the
+place as a key: "latitude,longitude" with five decimals, or "none:" and the country; with `taxon_name` it is what a
+curator answers for), `latitude`, `longitude`, `country`, `bioregion` (of the place, for the list and its filters).
+A table of 2026-12-16 without the place columns is dropped and made anew by `ensureSchema`.
 
 **Written by.** `OutlierDb.fill` (the rules: `curate/OutlierRules`, rule of 2026-12-17), which replaces every row in
 one transaction. It reads the specimens of valid species and subspecies (no morphospecies, no fossils), ants only, not
 red-flagged. For a species with at least 5 collecting sites (places within 50 km are one site), far is more than half
-the width of its range (the third quartile of the distances between its sites), never less than 300 km; places that
+the width of its range (the third quartile of the distances between its sites), never less than 500 km; places that
 far from the main population are outliers unless they are more than a fifth of the species' places. With fewer sites:
 more than 1,000 km from the nearest other place. The country plays no part (until 2026-12-17 AntCat's type locality
 explained a record). A place where the species is introduced (`specimen.is_introduced`,
-`geolocale_taxon.is_introduced` of the country) is never an outlier. Started by administrators from
-`distributionOutliers.do` (a weekly job follows; not part of the daily update). Created by the application
+`geolocale_taxon.is_introduced` of the country) is left out before the range is measured and is never an outlier. Started by administrators from
+`distributionOutliers.do` (not part of the daily update, and it has no schedule: each count is started by an
+administrator). Created by the application
 (`OutlierDb.ensureSchema`); record and undo in `db/upgrade/9.6.0/2026-12-16-distribution-outlier.sql`.
 
-**Read by.** `OutlierDb.counts` (total, by reason, by subfamily, by upload group); no page shows them yet (an admin
-page with the counts, then the curators' page "Possible distribution outliers").
+**Read by.** `OutlierDb.counts` (total, by reason, by subfamily, by upload group) for the administrators' counts
+page `distributionOutliers.do` (`OutlierCountsAction`); `OutlierReviewDb` (rows, counts, the filters' values, open
+places by group) for the curators' page "Possible distribution outliers", `possibleOutliers.do`
+(`OutlierReviewAction`): one row for a species at a place, the farthest first, a curator's own group only. That page
+lists a far record only from its shown limit on (1,000 km, `OutlierReviewDb.SHOWN_KM`, until an administrator sets
+another on the page: table [`outlier_setting`](#outlier_setting); lowered as the list is worked down); the only
+specimen of a bioregion is always listed. `OutlierAnswerDb.open`, `openPlaces`, `openByGroup`.
 
-**Status.** In use (2026-12-16; written only).
+**Status.** In use (2026-12-16).
 
 ### `distribution_outlier_answer`
 
 **Purpose.** The curators' answers to proposed distribution outliers (Brian Fisher, proposal of 2026-12-11: each
-upload group answers for its own specimens, administrators for any). One row for a specimen: the last answer given.
+upload group answers for its own specimens, administrators for any; 2026-12-17: one answer for a species at a place
+covers all its specimens there, also one uploaded later). One row for a species at a place: the last answer given.
 Kept apart from `distribution_outlier`, whose rows are replaced at each recount, and from `specimen`, whose rows are
 replaced by each upload, so an answer survives both.
 
+**Key.** `taxon_name`, `place` (as `distribution_outlier.place`).
+
+**Key columns.** `answer` (`correct`: the species was collected there; `wrong`: the identification or the place is
+wrong; `unsure`: looked at, stays open), `note` (up to 500 characters), `login_id`, `answered`.
+
+**Written by.** `OutlierAnswerDb.save`, called by the curators' page "Possible distribution outliers"
+(`possibleOutliers.do`, `OutlierReviewAction`, `OutlierReviewDb.answer`): a POST with the form token, the species and
+place checked against `distribution_outlier` (for a curator: a row of the curator's group within the shown limit) and
+only while the place is open (no answer, or `unsure`): an answer `correct` or `wrong` is changed through Reopen only,
+also by an administrator. The answer `wrong` also
+red-flags every specimen of that species at that place, of every upload group, that has no flag and no issue text
+of its own (`specimen.flag` = red, the reason with who and when in `specimen.issue`; `OutlierReviewDb.flagWrong`;
+a specimen with an earlier flag or issue is left as it is and counted in the page's sentence), and records each in
+[`distribution_outlier_flagged`](#distribution_outlier_flagged). An upload writes the group's specimens anew
+without the flag, so each upload sets it again for every answer `wrong` (`SpecimenUpload.importSpecimens` calls
+`OutlierReviewDb.reapplyWrong`); a specimen whose name or place was corrected no longer matches and stays
+unflagged. Reopen (administrators; `OutlierReviewDb.reopen`) deletes the answer and takes away the flags it set:
+exactly the recorded specimens.
+Created by the application when the first answer is saved
+(`OutlierAnswerDb.ensureSchema`, called by `save` only; a read creates nothing, and while the table is missing every
+proposal is open); record and undo in `db/upgrade/9.6.0/2026-12-17-distribution-outlier-answer.sql`. A table in the
+shape of 2026-12-16 (key `code`, no `place` column; no code used it, but its SQL file may have been run by hand) is
+dropped and made anew by `ensureSchema` only when it is empty; one that holds rows is left alone: reads take it as
+no answers, an answer is refused, the upload step skips with one log line, and the page says that an administrator
+must look (`OutlierAnswerDb.oldShapeWithRows`).
+
+**Read by.** `OutlierAnswerDb.get`, `open`, `openPlaces` and `openByGroup` (proposals whose species and place have no
+answer, or "not sure"); `OutlierReviewDb` (the answer of each row, and the choice open / answered / all on
+`possibleOutliers.do`). The recount (`OutlierDb.fill`) reads no red-flagged specimen, so a place answered `wrong`
+is no row of `distribution_outlier` after the next count; it deletes no answer. The page's list "Answered places"
+(`OutlierReviewDb.answered`) reads this table itself: every answer `correct` or `wrong`, with how many specimens it
+flags now and whether the place still is a candidate, and Reopen for administrators.
+
+**Status.** In use (2026-12-17).
+
+### `distribution_outlier_flagged`
+
+**Purpose.** Which specimens an answer "wrong" on `possibleOutliers.do` red-flagged, so that Reopen takes away
+exactly those flags and no other (Brian Fisher, 2026-12-23: an earlier flag or issue of a specimen is kept).
+
 **Key.** `code` (specimen.code).
 
-**Key columns.** `taxon_name` (the name the specimen was proposed under when it was answered; an answer counts only
-while the specimen is still proposed under that name), `answer` (`correct`: the species was collected there; `wrong`:
-the identification or the place is wrong; `unsure`), `note` (up to 500 characters), `login_id`, `answered`.
+**Key columns.** `taxon_name`, `place` (the answer: the key of
+[`distribution_outlier_answer`](#distribution_outlier_answer)), `issue` (the reason written to `specimen.issue`),
+`flagged` (when).
 
-**Written by.** `OutlierAnswerDb.save`; no page calls it yet (the curators' page "Possible distribution outliers"
-follows). Created by the application (`OutlierAnswerDb.ensureSchema`); record and undo in
-`db/upgrade/9.6.0/2026-12-17-distribution-outlier-answer.sql`.
+**Written by.** `OutlierReviewDb.answer` for "wrong" and `OutlierReviewDb.reapplyWrong` after an upload of the
+group (`SpecimenUpload.importSpecimens`): one row for each specimen whose flag was set, the row of a specimen
+flagged again replaced. `OutlierReviewDb.reopen` clears `flag` and `issue` of the answer's recorded specimens, each
+only while its flag is red and its issue still is the recorded text, and deletes the rows. Created by the
+application when the first answer "wrong" is saved (`OutlierReviewDb.ensureFlagged`); never in an upload, which runs
+in a transaction: while the table is missing the upload step flags nothing and writes one log line. Record and undo
+in `db/upgrade/9.6.0/2026-12-23-distribution-outlier-flagged.sql`.
 
-**Read by.** `OutlierAnswerDb.get`, `open` and `openByGroup` (proposals without an answer under their present name).
+**Read by.** `OutlierReviewDb.reopen`; `OutlierReviewDb.answered` (how many specimens an answer flags now, on the
+list "Answered places" of `possibleOutliers.do`).
 
-**Status.** In use (2026-12-17; no page writes it yet).
+**Status.** In use (2026-12-23).
+
+### `outlier_setting`
+
+**Purpose.** The settings of the species distribution outliers that an administrator changes on the page, without a
+deploy. One setting so far: `shown_km`, the shown limit of the curators' page "Possible distribution outliers"
+(`possibleOutliers.do`): a far record is listed from this distance to the species' other records on (Brian Fisher,
+2026-12-17: start with the extreme records and lower the limit as the list is worked down).
+
+**Key.** `name`.
+
+**Key columns.** `value` (text; for `shown_km` a whole number of km from 500, the rule's own floor, to 20,000),
+`changed_by` (who changed it last, as the admin log names a login), `changed_at`.
+
+**Written by.** `OutlierSettingDb.set`, called by `OutlierReviewAction` when an administrator sends the form "Show
+records farther than ... km" on `possibleOutliers.do` (a POST with the form token; a curator's POST changes nothing;
+every attempt is written to admin.log). Created by the application when the first setting is saved
+(`OutlierSettingDb.ensureSchema`, called by `set` only; a read creates nothing); record and undo in
+`db/upgrade/9.6.0/2026-12-22-outlier-setting.sql`.
+
+**Read by.** `OutlierSettingDb.shownKm` at each request of `possibleOutliers.do`. While the table or the row is
+missing, or the value is no number within the bounds, the limit is `OutlierReviewDb.SHOWN_KM` (1,000 km).
+
+**Status.** In use (2026-12-22).
 
 ### `feedback`
 

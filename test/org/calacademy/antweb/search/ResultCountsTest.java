@@ -117,6 +117,21 @@ public class ResultCountsTest extends TestCase {
         assertEquals("27 species: 4,565 specimens at 403 localities; 375 on the map, 28 without coordinates. One dot per locality: 27 species"
             + " are too many to colour; tick up to 10 on the species list to see each in its own colour.",
             ResultCounts.map(27, false, 4565, 403, 375, 375, true, ResultCounts.mapWhy(org.calacademy.antweb.search.MapMode.Mode.TOO_MANY_SPECIES, 27, false, 900)));
+        // one number of species in the line (the full run of #522, 23 Dec 2026: "26 species: ... 27 species are too
+        // many to colour"): the species are those of the line; "(indet)" has a colour in a legend and is no species
+        org.calacademy.antweb.search.MapMode.Mode many = org.calacademy.antweb.search.MapMode.Mode.TOO_MANY_SPECIES;
+        assertEquals("26 species are too many to colour; tick up to 10 on the species list to see each in its own colour.",
+            ResultCounts.mapWhy(many, 26, 27, false, 900));
+        assertEquals("26 species: 4,565 specimens at 403 localities; 375 on the map, 28 without coordinates. One dot per locality: 26 species"
+            + " are too many to colour; tick up to 10 on the species list to see each in its own colour.",
+            ResultCounts.map(26, false, 4565, 403, 375, 375, true, ResultCounts.mapWhy(many, 26, 27, false, 900)));
+        // the species alone would have colours: the unidentified names are said, so the sentence stays true
+        assertEquals("10 species and 1 name of unidentified material are too many to colour; tick up to 10 on the species list to see each in its own colour.",
+            ResultCounts.mapWhy(many, 10, 11, false, 900));
+        assertEquals("12 names of unidentified material are too many to colour; tick up to 10 on the species list to see each in its own colour.",
+            ResultCounts.mapWhy(many, 0, 12, false, 900));
+        assertEquals("8 species and 2 names of unidentified material at their localities would be 6,214 dots, more than the 5,000 the map colours; narrow the search, or tick fewer on the species list, to see each in its own colour.",
+            ResultCounts.mapWhy(org.calacademy.antweb.search.MapMode.Mode.TOO_MANY_DOTS, 8, 10, false, 6214));
         // no reason to give (a map of localities that was asked for, one species): as it was
         assertEquals("1 name: 1,200 specimens at 90 localities; 90 on the map. One dot per locality.",
             ResultCounts.map(1, true, 1200, 90, 90, 90, true, null));

@@ -129,17 +129,27 @@ def browse_numbers():
 def test_browse_header_and_hidden_totals_agree():
     html, n, imaged, text = browse_numbers()
     assert n > 0, f"browse.do Pheidole of Madagascar: {text!r}"
+    # The view All specimen names lists more than species: its header says the species first, then the names that are
+    # not species ("463 species · 2 names identified only to genus", Brian Fisher 23 Dec 2026 15:10), and carries the
+    # number of rows it counts in data-rows. The hidden totals are the rows listed, so they equal the header's parts
+    # added up, not its species alone.
+    said = re.search(r'<h2 class="display_count"[^>]*\bdata-rows="(\d+)"', html)
+    parts = [_n(x) for x in re.findall(r"([\d,]+) (?:species|names? identified|unidentifiable or unrecognized names?|other names?)", text)]
+    rows = int(said.group(1)) if said else (sum(parts) if parts else n)
+    if said and parts:
+        assert sum(parts) == rows, f"header {text!r}: its parts add up to {sum(parts)}, it says {rows} rows"
+    assert n <= rows, f"header {text!r}: more species than rows ({rows})"
     hidden = re.search(r'<div id="totalcount"[^>]*><span class="numbers">([\d,]+)</span>', html)
     if hidden:
-        assert _n(hidden.group(1)) == n, f"hidden total {hidden.group(1)}, header {text!r}"
+        assert _n(hidden.group(1)) == rows, f"hidden total {hidden.group(1)}, header {text!r} ({rows} rows)"
     im = re.search(r'<div id="imagecount"[^>]*><span class="numbers">([\d,]+)</span>.*?out of <span class="numbers">([\d,]+)</span>', html, re.S)
     if im:
-        assert _n(im.group(2)) == n, f"hidden 'out of {im.group(2)}', header {text!r}"
-        assert _n(im.group(1)) <= n, im.group(0)
-    assert imaged <= n, text
+        assert _n(im.group(2)) == rows, f"hidden 'out of {im.group(2)}', header {text!r} ({rows} rows)"
+        assert _n(im.group(1)) <= rows, im.group(0)
+    assert imaged <= rows, text
     first = re.search(r"Only the first ([\d,]+) of ([\d,]+) displayed", html)
     if first:
-        assert _n(first.group(2)) == n and _n(first.group(1)) < n, first.group(0)
+        assert _n(first.group(2)) == rows and _n(first.group(1)) < rows, first.group(0)
 
 
 def test_image_and_comparison_pages_count_the_same_children():

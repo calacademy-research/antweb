@@ -50,6 +50,9 @@ public class OutlierCountsActionTest extends TestCase {
         assertTrue(html, html.contains("more than 1,000 km"));
         assertTrue(html, html.contains("more than half the width of its own range"));
         assertTrue(html, html.contains("The country plays no part"));
+        assertTrue(html, html.contains("and never less than 500 km"));
+        assertTrue(html, html.contains("A far group is proposed only when it holds at most a fifth of the species' places, so for a "
+            + "species with few places two far records next to each other can still be read as a second population."));
         assertTrue(html, html.contains("at least 10 specimens elsewhere"));
         for (String id : new String[] {"outliers-by-reason", "outliers-by-subfamily", "outliers-by-group"}) {
             assertTrue(id, html.contains("<table class=\"aw-table\" id=\"" + id + "\">"));

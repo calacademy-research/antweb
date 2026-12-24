@@ -36,8 +36,9 @@ SECTIONS = {
 }
 
 # Every href of the two files as they were at commit 54d8e538 (git show 54d8e538:<file>), sorted.
+# Since then: possibleOutliers.do (the curators' page of possible distribution outliers, pull request 516).
 HREFS_BEFORE = {
-    "web/curate/curate-body.jsp": [  # 17
+    "web/curate/curate-body.jsp": [  # 18
         '<%= AntwebProps.getDomainApp() %>/imageUploader.do',
         '<%= AntwebProps.getDomainApp() %>/specimenListLookup.do',
         '<%= AntwebProps.getDomainApp() %>/validateSpeciesList.do',
@@ -51,6 +52,7 @@ HREFS_BEFORE = {
         '<%= domainApp %>/listImageUploads.do?groupId=<%= accessGroup.getId() %>',
         '<%= domainApp %>/listSpecimenUploads.do?groupId=<%= accessGroup.getId() %>',
         '<%= domainApp %>/nameUpdates.do',
+        '<%= domainApp %>/possibleOutliers.do',
         '<%= domainApp %>/query.do?name=worldantsUploads',
         '<%= domainApp %>/redFlags.do',
         '<%= secureDomainApp %>/curator.do?id=<%= (accessLogin.getId()) %>',
@@ -89,7 +91,7 @@ HREFS_BEFORE = {
         '<%= domainApp %>/viewLogins.do',
     ],
 }
-LINKS_BEFORE = 47
+LINKS_BEFORE = 48
 
 
 def _code(path):

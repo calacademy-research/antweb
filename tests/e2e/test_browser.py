@@ -5651,3 +5651,112 @@ def test_compare_images_column_heads_are_the_species_lists_imaged_numbers(deskto
             assert "from all of AntWeb" not in page.locator("#result_count").inner_text()
         finally:
             page.close()
+
+
+# All specimen names of a place's species list (Brian Fisher, 23 Dec 2026, 15:10, part B of the audit rows of the
+# general rule of taxonomic counts): "the header counts species only, then says what else is listed, for example
+# '120 species · 14 names identified only to genus · 2 unidentifiable or unrecognized names'. The parts must add up
+# to the rows shown." Until then the header was "N Species (all specimen names)", N every row: "(indet)",
+# unidentifiable and unrecognized names counted as species. The local test site gets such names from
+# tools/localsite/place-names-fixture.sql; a server has its own.
+ALL_NAMES_LIST = "/taxonomicPage.do?rank=species&countryName=Madagascar&statusSet=all"
+ALL_NAMES_HEADER = re.compile(
+    r"^[\d,]+ species"
+    r"( · [\d,]+ names? identified (only to genus|to genus or higher|only to subfamily or family))?"
+    r"( · [\d,]+ unidentifiable or unrecognized names?)?"
+    r"( · [\d,]+ other names?)?$")
+
+
+def _all_names_header(page):
+    """The header of a species list in the view All specimen names: its text, its parts (id and number) and the
+    rows it says it counts."""
+    head = page.locator("#list-head h2.display_count")
+    assert head.count() == 1, "no list header"
+    text = " ".join(head.inner_text().split())
+    parts = head.evaluate("h => [...h.querySelectorAll('span[data-n]')].map(s => [s.id, Number(s.dataset.n), s.textContent.trim()])")
+    return text, parts, head.get_attribute("data-rows")
+
+
+def test_all_specimen_names_header_counts_species_and_its_parts_add_up_to_the_rows(desktop):
+    """Madagascar's species list in the view All specimen names: the header says the species first, then the names
+    identified only to genus and the unidentifiable or unrecognized names; its parts add up to the rows listed."""
+    page = _open_settled(desktop, ALL_NAMES_LIST)
+    try:
+        text, parts, said_rows = _all_names_header(page)
+        assert ALL_NAMES_HEADER.match(text), text
+        assert "all specimen names" not in text.lower(), text
+        assert parts and parts[0][0] == "all-names-species", parts
+        ids = [p[0] for p in parts]
+        assert set(ids) <= {"all-names-species", "all-names-genus-only", "all-names-unresolved", "all-names-other"}, ids
+        for part_id, n, words in parts:
+            shown = re.match(r"([\d,]+) ", words)
+            assert shown and int(shown.group(1).replace(",", "")) == n, (part_id, n, words)
+            assert n > 0 or part_id == "all-names-species", f"a part with none is left out: {words!r}"
+        rows = page.locator("div.specimen_layout").count()
+        assert sum(p[1] for p in parts) == rows, f"header {text!r}: its parts add up to {sum(p[1] for p in parts)}, {rows} rows listed"
+        assert said_rows is not None and int(said_rows) == rows, (said_rows, rows)
+        # a name identified only to genus is a row of this view, and never one of the header's species
+        indet_rows = page.locator("div.specimen_layout", has_text="(indet)").count()
+        not_species = sum(p[1] for p in parts[1:])
+        assert indet_rows <= not_species, f"{indet_rows} rows of \"(indet)\" names, the header says {text!r}"
+        if indet_rows == 0 and not_species == 0:
+            pytest.skip("Madagascar's list has only species on this server (local test site: tools/localsite/place-names-fixture.sql)")
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_all_specimen_names_header_species_are_at_least_the_curated_list(desktop):
+    """The views nest: the species of All specimen names are the Curated list and the other morphospecies; Curated
+    keeps its header ("N Species (valid and curated)", N its rows)."""
+    page = _open_settled(desktop, ALL_NAMES_LIST.replace("statusSet=all", "statusSet=curated"))
+    try:
+        head = " ".join(page.locator("#list-head h2.display_count").inner_text().split())
+        m = re.match(r"^([\d,]+) Species \(valid and curated\)$", head)
+        assert m, head
+        curated = int(m.group(1).replace(",", ""))
+        assert page.locator("div.specimen_layout").count() == curated, head
+        assert page.locator("#list-head h2.display_count span[data-n]").count() == 0, "only All specimen names says parts"
+    finally:
+        page.close()
+    page = _open_settled(desktop, ALL_NAMES_LIST)
+    try:
+        text, parts, _ = _all_names_header(page)
+        assert parts and parts[0][0] == "all-names-species" and parts[0][1] >= curated, (text, curated)
+    finally:
+        page.close()
+
+
+def test_not_curated_view_says_what_its_rows_are_and_unidentifiable_names_apart(desktop):
+    """The view Not curated of a genus in Madagascar, reached from the genus row's Not curated number: its header's
+    parts are morphospecies, "identified only to genus" and "under (an) unidentifiable or unrecognized name(s)" (until
+    23 Dec 2026 unidentifiable names were in "identified only to genus" and unrecognized ones "under other names (not
+    in AntCat)"); the rows under it are said as what they are, and those parts add up to the rows."""
+    page = _open_settled(desktop, "/taxonomicPage.do?rank=genus&countryName=Madagascar&statusSet=curated")
+    try:
+        links = page.locator("a[href*='statusSet=notcurated']")
+        if links.count() == 0:
+            pytest.skip("no Not curated number on Madagascar's genus list on this server (not counted yet; local test site: "
+                        "tools/localsite/place-names-fixture.sql)")
+        hrefs = [links.nth(i).get_attribute("href") for i in range(min(links.count(), 4))]
+    finally:
+        page.close()
+    for href in hrefs:
+        page = _open_settled(desktop, href.replace(BASE_URL, "") if href.startswith(BASE_URL) else href)
+        try:
+            head = " ".join(page.locator("h2.display_count").first.inner_text().split())
+            assert re.match(r"^[\d,]+ specimens? not curated", head), head
+            assert "other names" not in head and "not in AntCat" not in head, head
+            parts = head.split(" Listed: ")[0].split(": ", 1)
+            for part in (parts[1].split(", ") if len(parts) == 2 else []):
+                assert re.match(r"^[\d,]+ (morphospecies \([\d,]+ specimens?\)|identified only to genus"
+                                r"|under (an unidentifiable or unrecognized name|unidentifiable or unrecognized names))$", part), (part, head)
+            listed = page.locator("#not-curated-listed")
+            assert listed.count() == 1, head
+            numbers = listed.evaluate("e => [...e.querySelectorAll('span[data-n]')].map(s => Number(s.dataset.n))")
+            rows = page.locator("div.specimen_layout").count()
+            assert sum(numbers) == rows == int(listed.get_attribute("data-rows")), (head, numbers, rows)
+            assert "Species (not curated)" not in head, head
+        finally:
+            page.close()
+

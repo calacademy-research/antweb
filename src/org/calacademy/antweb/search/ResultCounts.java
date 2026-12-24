@@ -680,12 +680,30 @@ public final class ResultCounts {
      * (one species, nothing with coordinates, a coloured map): null.
      */
     public static String mapWhy(MapMode.Mode mode, int names, boolean ticked, int dots) {
-        String noun = !ticked ? "species" : names == 1 ? "name" : "names";
-        if (mode == MapMode.Mode.TOO_MANY_SPECIES)
-            return n(names) + " " + noun + " are too many to colour; tick up to " + n(MapMode.MAX_COLOURED_SPECIES) + " on the species list to see each in its own colour.";
-        if (mode == MapMode.Mode.TOO_MANY_DOTS)
-            return n(names) + " " + noun + " at their localities would be " + n(dots) + " dots, more than the " + n(MapMode.MAX_COLOURED_DOTS)
+        return mapWhy(mode, names, names, ticked, dots);
+    }
+
+    /**
+     * species: the species of the map by the one rule of taxonomic counts, the number the line starts with ("26
+     * species: ..."); legendNames: the names a coloured map would give a colour, which are those and the names of
+     * unidentified material ("Mystrium (indet)" has a colour and is no species). The sentence says the line's own
+     * number of species (the full run of #522: "26 species: ... 27 species are too many to colour"). Where the species
+     * alone would not be the reason, the unidentified names are said too: "10 species and 1 name of unidentified
+     * material are too many to colour; ...".
+     */
+    public static String mapWhy(MapMode.Mode mode, int species, int legendNames, boolean ticked, int dots) {
+        int other = Math.max(0, legendNames - Math.max(0, species));
+        String counted = n(species) + " " + (!ticked ? "species" : species == 1 ? "name" : "names");
+        String unidentified = count(other, "name of unidentified material", "names of unidentified material");
+        if (mode == MapMode.Mode.TOO_MANY_SPECIES) {
+            String who = species > MapMode.MAX_COLOURED_SPECIES || other == 0 ? counted : species <= 0 ? unidentified : counted + " and " + unidentified;
+            return who + " are too many to colour; tick up to " + n(MapMode.MAX_COLOURED_SPECIES) + " on the species list to see each in its own colour.";
+        }
+        if (mode == MapMode.Mode.TOO_MANY_DOTS) {
+            String who = other == 0 ? counted : species <= 0 ? unidentified : counted + " and " + unidentified;
+            return who + " at their localities would be " + n(dots) + " dots, more than the " + n(MapMode.MAX_COLOURED_DOTS)
                 + " the map colours; narrow the search, or tick fewer on the species list, to see each in its own colour.";
+        }
         return null;
     }
 
