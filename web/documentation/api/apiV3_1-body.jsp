@@ -107,7 +107,7 @@
             <li><b>Totals:</b> <code>/specimens</code>, <code>/geoSpecimens</code>, <code>/taxa</code> and <code>/measurements</code> (page with <code>offset</code>) report the number of records that match the query in <code>metaData.total</code> (not only the number in the response), the number of records in the response in <code>metaData.returned</code>, and whether the response reaches the end of the results in <code>metaData.complete</code>. <code>metaData.total</code> is reported on the first page; add <code>total=true</code> to receive it on later pages. A <code>/specimens</code> request without a filter reports no total unless it says <code>total=true</code> (counting every specimen record takes long); <code>metaData.totalNotGiven</code> then says so. A count that takes longer than 20 seconds is not reported either, and <code>metaData.totalNotGiven</code> says so; read on with <code>afterCode</code> (with <code>offset</code> on <code>/taxa</code>, <code>/measurements</code> and the <code>distinct</code> lists of <code>/geoSpecimens</code>) until <code>metaData.complete</code> is true. <code>total=true</code> is counted to the end, except on <code>/measurements</code>, where the 20-second limit stays. Compare the number of records you received with <code>metaData.total</code> to confirm that a download is complete.</li>
             <li><b>Paging with afterCode:</b> on <code>/specimens</code> and <code>/geoSpecimens</code>, <code>afterCode</code> returns the records that follow the given specimen code (records are ordered by specimen code). Each response reports the value for the next request in <code>metaData.nextAfterCode</code>; repeat until <code>metaData.complete</code> is <code>true</code>. Unlike <code>offset</code>, this neither skips nor repeats records when AntWeb is updated between requests. A request that includes both <code>afterCode</code> and <code>offset</code> is rejected with <b>HTTP 400 (Bad Request)</b>.<br><code>curl -H "X-API-Key: YOUR_KEY" "https://www.antweb.org/v4/specimens?country=Madagascar&amp;limit=500&amp;afterCode=CASENT0001234"</code></li>
             <li id="v4-families"><b>Ants only by default:</b> the routes that read specimen records by place, <code>/specimens</code>, <code>/geoSpecimens</code>, <code>/geoSpeciesStats</code>, <code>/distinctTaxa</code> and <code>/measurements</code>, answer from the records of ants unless you ask for more: family Formicidae, and the records with no family given. That holds for the records, for <code>metaData.total</code>, for the name lists (<code>/distinctTaxa</code>, <code>/geoSpecimens</code> with <code>distinct</code>) and for the counts of <code>/geoSpeciesStats</code>. AntWeb also holds beetles, wasps, spiders and other animals found with ants; add <code>allFamilies=true</code> for the records of every family, or on <code>/specimens</code> name one family (<code>family=vespidae</code>). <code>metaData.families</code> reports which was used: <code>antsOnly</code>, <code>allFamilies</code> or <code>family</code> (with <code>ndjson=true</code>, the header <code>X-AntWeb-Families</code>). An empty <code>/specimens</code> answer for the <code>specimenCode</code> of a specimen of another family says so in <code>metaData.familiesNote</code>. Version 3.1 returned every family. The other routes have no family rule.</li>
-            <li id="v4-names"><b>Lists of names</b> (since 2026-12-24): <code>/taxa</code>, <code>/distinctTaxa</code>, <code>/geoSpecimens</code> with <code>distinct</code>, <code>/geolocaleTaxa</code>, <code>/bioregionTaxa</code> and <code>/unimagedGeolocaleTaxa</code> return only names identified to their rank: a species list holds no "(indet)" name (morphospecies stay), a genus list no placeholder such as "(myrmicinae)", a subfamily list no "(formicidae)", and none holds a name AntCat calls unidentifiable or unrecognized. <b>Previous behavior:</b> To retain the previous name-selection behavior of each endpoint, add <code>allNames=true</code> to your request. Example: <code>https://www.antweb.org/v4/taxa?taxarank=species&amp;genus=pheidole&amp;allNames=true</code> (<code>allNames=false</code> is the default; the species list of <code>/distinctTaxa</code> never held names not identified to genus). <b>Status filters:</b> Use <code>status=valid</code> for valid names only. This excludes morphospecies. Use <code>status=valid,morphotaxon</code> to include both valid names and recognized morphospecies. Several statuses separated by commas are accepted by <code>/taxa</code>, <code>/distinctTaxa</code>, <code>/geolocaleTaxa</code>, <code>/bioregionTaxa</code> and <code>/unimagedGeolocaleTaxa</code>; <code>/specimens</code> takes one status; <code>/geoSpecimens</code> takes no status at all, with or without <code>distinct=</code> (<code>status</code> is an unknown parameter there, HTTP 400). <code>status=indetermined</code>, <code>status=unidentifiable</code> and <code>status=unrecognized</code> return those names. <code>metaData.names</code> reports <code>identified</code> or <code>allNames</code>. <b>Species richness:</b> These endpoints return taxonomic names as recorded in AntWeb. Synonyms are not automatically resolved to their currently accepted names when generating these lists. Filtering by valid status excludes synonyms rather than converting them to their accepted names. Consequently, the number of names returned should not be interpreted directly as species richness. A count can be wrong in both directions: counting all names can overestimate species richness (several names can be one species), and counting valid names only can underestimate it (a locality whose only specimen is filed under an old synonym drops out of a <code>status=valid</code> list, although the accepted species is there). <b>Totals:</b> On <code>/v4/taxa</code> and <code>/v4/geoSpecimens</code> when using <code>distinct=</code>, <code>metaData.total</code> reports the total number of names matching the requested filters across all pages. The other four endpoints report only the number of names in the current response. Specimen records do not change: <code>/specimens</code> and <code>/geoSpecimens</code> return every specimen with the name it has.</li>
+            <li id="v4-names"><b>Lists of names</b> (since 2026-12-24): <code>/taxa</code>, <code>/distinctTaxa</code>, <code>/geoSpecimens</code> with <code>distinct</code>, <code>/geolocaleTaxa</code>, <code>/bioregionTaxa</code> and <code>/unimagedGeolocaleTaxa</code> return only names identified to their rank: a species list holds no "(indet)" name (morphospecies stay), a genus list no placeholder such as "(myrmicinae)", a subfamily list no "(formicidae)", and none holds a name AntCat calls unidentifiable or unrecognized.<br><b>Previous behavior:</b> To retain the previous name-selection behavior of each endpoint, add <code>allNames=true</code> to your request. Example: <code>https://www.antweb.org/v4/taxa?taxarank=species&amp;genus=pheidole&amp;allNames=true</code> (<code>allNames=false</code> is the default; the species list of <code>/distinctTaxa</code> never held names not identified to genus).<br><b>Status filters:</b> Use <code>status=valid</code> for valid names only. This excludes morphospecies. Use <code>status=valid,morphotaxon</code> to include both valid names and recognized morphospecies. Several statuses separated by commas are accepted by <code>/taxa</code>, <code>/distinctTaxa</code>, <code>/geolocaleTaxa</code>, <code>/bioregionTaxa</code> and <code>/unimagedGeolocaleTaxa</code>; <code>/specimens</code> takes one status; <code>/geoSpecimens</code> takes no status at all, with or without <code>distinct=</code> (<code>status</code> is an unknown parameter there, HTTP 400). <code>status=indetermined</code>, <code>status=unidentifiable</code> and <code>status=unrecognized</code> return those names. <code>metaData.names</code> reports <code>identified</code> or <code>allNames</code>.<br><b>Species richness:</b> These endpoints return taxonomic names as recorded in AntWeb. Synonyms are not automatically resolved to their currently accepted names when generating these lists. Filtering by valid status excludes synonyms rather than converting them to their accepted names. Consequently, the number of names returned should not be interpreted directly as species richness. A count can be wrong in both directions: counting all names can overestimate species richness (several names can be one species), and counting valid names only can underestimate it (a locality whose only specimen is filed under an old synonym drops out of a <code>status=valid</code> list, although the accepted species is there).<br><b>Totals:</b> On <code>/v4/taxa</code> and <code>/v4/geoSpecimens</code> when using <code>distinct=</code>, <code>metaData.total</code> reports the total number of names matching the requested filters across all pages. The other four endpoints report only the number of names in the current response. Specimen records do not change: <code>/specimens</code> and <code>/geoSpecimens</code> return every specimen with the name it has.</li>
             <li id="v4-countries"><b>Countries and islands:</b> <code>country</code> returns the specimen records whose country in AntWeb is that country (the whole name, in any case). An oceanic island or archipelago with its own ant fauna is its own country in AntWeb (Hawaii, Galapagos Islands): request it by its own name (<code>country=Hawaii</code>). Its records are never part of its political parent: <code>country=United States</code> returns no records of Hawaii. A record with no country is in no country search.</li>
             <li><b>Status and available routes:</b> the <a href="https://www.antweb.org/v4/">version 4 status endpoint</a> reports the API's current status (<code>"open"</code> or <code>"closed"</code>), available routes, request limits, and field names.</li>
         </ul>
@@ -299,7 +299,7 @@
 		<p class="link">A query for all specimen of genus Acanthognathus with a limit of 100 records returned and an offset of 200 records (meaning records 201 &ndash; 300 were returned):
         <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/specimens?genus=acanthognathus&limit=100&offset=200<%= appendStr %>"><%= apiDomainApp %>/specimens?genus=acanthognathus&limit=100&offset=200</a></p>
             
-        <p class="link">A query for the specimen over 100m elevation, in Australian rainforest, that is a hologype, is georeferenced, and collected in the 1970's:
+        <p class="link">A query for the specimens at 0 to 100 m elevation, in Australian rainforest, that are holotypes, are georeferenced and were collected in the 1970's:
         <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/specimens?minElevation=0&maxElevation=100&country=Australia&habitat=rainforest&type=holotype&georeferenced=true&minDate=1970-01-01&maxDate=1979-12-31<%= appendStr %>"><%= apiDomainApp %>/specimens?minElevation=0&maxElevation=100&country=Australia&habitat=rainforest&type=holotype&georeferenced=true&minDate=1970-01-01&maxDate=1979-12-31</a></p>            
 
 		<p class="link">A query for the Technomyrmex within the bounding box (w, s, e, n):
@@ -386,7 +386,11 @@
             </tr>            
             <tr>
                 <td><b>currentValidName</b></td>
-                <td>The names whose current valid name this is: its synonyms, obsolete combinations etc. (&currentValidName=formicinaecamponotus inaequalis)</td>
+                <td>The names whose current valid name this is: its synonyms, obsolete combinations etc. (&amp;currentValidName=formicinaecamponotus inaequalis)</td>
+            </tr>
+            <tr>
+                <td><b>All Names</b></td>
+                <td>allNames=true also returns the names a list leaves out by default; see <a href="#v4-names">Lists of names</a></td>
             </tr>
         </table>
             <p><b>Examples:</b>
@@ -438,11 +442,15 @@
                 <td><b>Status</b></td>
                 <td>Taxon status (&status=[valid, morphotaxon, ...])</td>
             </tr>
+            <tr>
+                <td><b>All Names</b></td>
+                <td>allNames=true also returns the names a list leaves out by default; see <a href="#v4-names">Lists of names</a></td>
+            </tr>
         </table>
             <p><b>Examples:</b>
-		<p class="link">Query for 200 genera in the set of all genera:
-        <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/distinctTaxa?taxarank=genus&limit=20<%= appendStr %>"><%= apiDomainApp %>/distinctTaxa?taxarank=genus&limit=200</a></P>
-		<p class="link">Query for 200 spedies in the set of all valid species:
+		<p class="link">Query for 20 genera in the set of all genera:
+        <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/distinctTaxa?taxarank=genus&limit=20<%= appendStr %>"><%= apiDomainApp %>/distinctTaxa?taxarank=genus&limit=20</a></P>
+		<p class="link">Query for 20 species in the set of all valid species:
         <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/distinctTaxa?taxarank=species&status=valid&limit=20<%= appendStr %>"><%= apiDomainApp %>/distinctTaxa?taxarank=species&status=valid&limit=20</a></P>
 
 
@@ -611,7 +619,7 @@
             </tr>
             <tr>
                 <td><b>Region</b></td>
-                <td>Query on the region (&region=[Africa, Americas, Asia, Europe, Oceania, Antarctica_region])</td>
+                <td>Query on the region (&amp;region=[Africa, Americas, Asia, Europe, Oceania, Antarctica_region])</td>
             </tr>
             <tr>
                 <td><b>Subregion</b></td>
@@ -648,6 +656,10 @@
              <tr>
                 <td><b>Status</b></td>
                 <td>Query on a particular taxon status (valid, morphotaxon, ...)</td>
+            </tr>
+            <tr>
+                <td><b>All Names</b></td>
+                <td>allNames=true also returns the names a list leaves out by default; see <a href="#v4-names">Lists of names</a></td>
             </tr>
         </table>
             <p><b>Examples:</b>
@@ -748,13 +760,21 @@
                 <td><b>Species</b></td>
                 <td>Query on a particular species</td>
             </tr>
+            <tr>
+                <td><b>Status</b></td>
+                <td>Query on a particular taxon status (valid, morphotaxon, ...); several separated by commas</td>
+            </tr>
+            <tr>
+                <td><b>All Names</b></td>
+                <td>allNames=true also returns the names a list leaves out by default; see <a href="#v4-names">Lists of names</a></td>
+            </tr>
         </table>
             <p><b>Examples:</b>
             <p class="link">All valid species (the first 100) in the Nearctic bioregion:
-            <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/bioregionTaxa?taxarank=species&bioregionName=nearctic&limit=100<%= appendStr %>"><%= apiDomainApp %>/bioregionTaxa?taxarank=species&bioregionName=nearctic&limit=100</a>   
+            <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/bioregionTaxa?taxarank=species&bioregionName=nearctic&status=valid&limit=100<%= appendStr %>"><%= apiDomainApp %>/bioregionTaxa?taxarank=species&bioregionName=nearctic&status=valid&limit=100</a>   
             </p>                       
             <p class="link">All valid genera (the first 100) in the Nearctic bioregion:
-            <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/bioregionTaxa?taxarank=genus&bioregionName=nearctic<%= appendStr %>"><%= apiDomainApp %>/bioregionTaxa?taxarank=species&bioregionName=nearctic</a>   
+            <br>&nbsp;&nbsp;&nbsp;<a href="<%= apiDomainApp %>/bioregionTaxa?taxarank=genus&bioregionName=nearctic&status=valid&limit=100<%= appendStr %>"><%= apiDomainApp %>/bioregionTaxa?taxarank=genus&bioregionName=nearctic&status=valid&limit=100</a>   
             </p>                       
             </p>   
 
@@ -832,6 +852,14 @@
             <tr>
                 <td><b>byCaste</b></td>
                 <td>Show the castes that are not imaged. (&byCaste=1)</td>
+            </tr>
+            <tr>
+                <td><b>Status</b></td>
+                <td>Query on a particular taxon status (valid, morphotaxon, ...); several separated by commas</td>
+            </tr>
+            <tr>
+                <td><b>All Names</b></td>
+                <td>allNames=true also returns the names a list leaves out by default; see <a href="#v4-names">Lists of names</a></td>
             </tr>
         </table>
             <p><b>Examples:</b>
