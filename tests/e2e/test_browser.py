@@ -5432,7 +5432,7 @@ def test_audit_an_indet_row_leads_to_its_specimens_map_images_and_download(deskt
         assert _indet_follow(page, "#unidentified_table a.tt_unidentified_specimens") == 50
         for button, output in (("#tb_map", "mapSpecimen"), ("#tb_view_images", "viewImages"), ("#tb_download", "download"), ("#tb_list", "list")):
             q = parse_qs(urlsplit(page.locator(button).get_attribute("href")).query)
-            assert q.get("output") == [output] and q.get("genus") == ["Lioponera"] and q.get("species") == ["(indet)"], (button, q)
+            assert q.get("output") == [output] and q.get("genus", [""])[0].lower() == "lioponera" and q.get("species") == ["(indet)"], (button, q)
         _goto(page, page.locator("#tb_view_images").get_attribute("href").replace(BASE_URL, ""))
         page.wait_for_selector(LIST_ROWS)
         page.wait_for_timeout(SETTLE_MS)

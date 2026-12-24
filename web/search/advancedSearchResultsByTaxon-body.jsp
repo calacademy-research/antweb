@@ -427,7 +427,10 @@ table.tt th.tt_place { color: #556b83; }
     if (ttTally != null && ttOfSearch && !ttTally.unidentified.isEmpty()) { %>
 <div id="unidentified_material" class="tt_apart">
 <h2>Unidentified material</h2>
-<p class="tt_apart_note">Specimens identified only to genus, subfamily or family. They are specimens of this search, and are not counted as species.</p>
+<%-- Not ticked like the species (the audit rows of 23 Dec 2026, item 7: a tick passes a species name to the views,
+     and "Myrmicinae (indet)" is no name a search can ask for; they stay out of the Compare images chooser): each
+     number is a link to those specimens by specimen, where the tool bar's Map, View images and Download are theirs. --%>
+<p class="tt_apart_note">Specimens identified only to genus, subfamily or family. They are specimens of this search, and are not counted as species. A number opens those specimens, where Map, View images and Download work on them alone.</p>
 <div class="tt_wrap"><table class="tt" id="unidentified_table">
   <thead><tr><th>Name</th><th>Identified to</th><th class="tt_n">Specimens</th><th class="tt_n">Imaged</th></tr></thead>
   <tbody>
