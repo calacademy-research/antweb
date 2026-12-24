@@ -4493,7 +4493,7 @@ def test_genus_apis_with_the_default_with_apidae_and_with_the_family_cleared(des
         other = page.locator("#other_families")
         assert other.count() == 1, "a search for ants that finds nothing does not say that other families match"
         text = re.sub(r"\s+", " ", other.inner_text()).strip()
-        m = re.fullmatch(OTHER_FAMILIES + r" show (?:it|them)\.", text)
+        m = re.fullmatch(OTHER_FAMILIES + r" show (?:it|them)\.(?: Edit search)?", text)
         assert m, text
         assert str(found) in text.replace(",", ""), (text, found)
         page.click("#other_families_link")
