@@ -1,6 +1,6 @@
 # AntWeb's decisions
 
-Every decision Brian Fisher has made about AntWeb since October 2026, with its history. 619 decisions,
+Every decision Brian Fisher has made about AntWeb since October 2026, with its history. 638 decisions,
 2026-10-11 to 2026-12-24.
 
 Two files, one job each:
@@ -55,7 +55,7 @@ an entry keeps its number, date and area here and says "Details kept privately".
 One line for each decision: number, date, status, first words. Current ones first, then "for later", then replaced.
 
 
-### counts (20)
+### counts (30)
 
 - D-068 · 2026-10-22 · current · Q7 ants only everywhere (statsPage, home); Q8 groups.do Species = distinct full names of the counted...
 - D-069 · 2026-10-22 · current · Names not identified to genus never count as species (specimens still counted); a missing subfamily is...
@@ -73,10 +73,21 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-611 · 2026-12-24 · current · The unrecognized-genus change goes on as built: a genus known in a place only from an unidentifiable...
 - D-615 · 2026-12-24 · current · Type specimens: the specimen and the name are separate. Only the specimen receives the type mark. A...
 - D-616 · 2026-12-24 · current · The values of the type status field fall in three groups and a remainder. A, name-bearing types:...
+- D-620 · 2026-12-24 · current · The groups of type status values are approved: A, name-bearing types (holotype, lectotype, neotype,...
+- D-621 · 2026-12-24 · current · "Type/Syntype" (2 records) is group A for now and goes on the review list. Neoparatype,...
+- D-622 · 2026-12-24 · current · A mixed value, one that names two or more different kinds of type (such as "Holotype, Paratype"),...
+- D-623 · 2026-12-24 · current · Rule of 8 December, recorded here: a pin holding the holotype and paratypes without codes of their...
+- D-624 · 2026-12-24 · current · A type whose name does not match an AntCat name keeps its status and its group, and counts like any...
+- D-625 · 2026-12-24 · current · "holotype (?)" in AntCat's type text is not converted to syntype as a general rule. The agreed...
+- D-626 · 2026-12-24 · current · AntWeb counts specimen records. Where a number of types could be read as individuals, the wording...
+- D-628 · 2026-12-24 · current · The review of the group C records (424 by the first count) is a scientific curation project of its...
+- D-630 · 2026-12-24 · current · No stored column for the category now. One shared rule works the category out from the original...
 - D-600 · 2026-12-23 · for later · Species-richness option for the API (approved spec; roadmap, not built before the search tools are right)....
-- D-604 · 2026-12-24 · for later · For the later list, not now: three numbers for types: type specimens, names represented by types, and...
 - D-619 · 2026-12-24 · for later · Roadmap, a priority for 2027: a "Type of" relationship. The specimen is linked to the AntCat name (by...
+- D-631 · 2026-12-24 · for later · Roadmap, 2027. (1) Four separate measures: type specimen records; individual type specimens; names...
+- D-604 · 2026-12-24 · replaced by D-631 · For the later list, not now: three numbers for types: type specimens, names represented by types, and...
 - D-603 · 2026-12-24 · replaced by D-615 · Type specimens: one rule everywhere. A specimen counts as a type when it has a type status, whatever...
+
 
 ### images (25)
 
@@ -106,7 +117,8 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-566 · 2026-12-23 · current · Images page header "N Species Imaged", "(N imaged)" on browse, the "Non-imaged" lists and the taxon list's...
 - D-041 · 2026-10-20 · for later · Imaging progress page wanted: valid species + subspecies imaged / total, overall and by bioregion,...
 
-### names (15)
+
+### names (18)
 
 - D-012 · 2026-10-16 · current · Curators edit only their assigned projects and regions; taxon rename/combine is admin-only; data-changing...
 - D-025 · 2026-10-18 · current · Nightly current-valid-name update for every specimen of every institution; no email and no daily report...
@@ -123,6 +135,10 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-599 · 2026-12-23 · current · A read-only audit of names that are not current: whether the daily name update ran every day, how many...
 - D-613 · 2026-12-24 · current · Principle for names AntCat respells: a change in the spelling of a name in AntCat must never, by itself,...
 - D-614 · 2026-12-24 · current · The 39 unrecognized names that differ from a valid AntCat name only by the ending are called "unrecognized...
+- D-629 · 2026-12-24 · current · The spelling history is developed as a permanent part of the nightly update. It keeps old spelling,...
+- D-632 · 2026-12-24 · current · Two lists of 12 names are kept apart in every note. List A: 12 of the 39 ending variants, 93...
+- D-636 · 2026-12-24 · current · The archived AntCat files (web/upload/<date>-worldants.txt, one for every AntCat file AntWeb...
+
 
 ### places (113)
 
@@ -240,6 +256,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-324 · 2026-11-18 · for later · Long-term goal: one curated shape file for adm0 and adm1 (including islands), kept by AntWeb and used by...
 - D-367 · 2026-11-25 · replaced by D-393 · United Kingdom: adm1s are counties and districts; the four nations are not valid adm1s.
 
+
 ### search (98)
 
 - D-063 · 2026-10-21 · current · Search results are paged, 200 a page; "See all" is removed and gets no bulk replacement.
@@ -341,6 +358,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-470 · 2026-12-18 · replaced by D-609 · Every kind of entry (specimen, name, code, place) gets the same tools: list, View images, Map, Download;...
 - D-509 · 2026-12-21 · replaced by D-607 · Header box order: a species whose epithet is typed exactly comes before the genus. Still an open question...
 
+
 ### lists (49)
 
 - D-093 · 2026-10-27 · current · Introduced and endemic lists hold no synonyms (AW5); worker is used when no caste is chosen (AW17);...
@@ -393,7 +411,8 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-552 · 2026-12-23 · current · "Download this table" stays open to visitors.
 - D-122 · 2026-10-29 · replaced by D-136 · Species lists default to all counted statuses, so the header equals the Species number; the status choice...
 
-### downloads and access (24)
+
+### downloads and access (26)
 
 - D-003 · 2026-10-11 · current · A decision on access, security or server operations. Details kept privately.
 - D-005 · 2026-10-12 · current · A decision on access, security or server operations. Details kept privately.
@@ -416,9 +435,12 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-554 · 2026-12-23 · current · Result pages and upload reports stay open as they are.
 - D-557 · 2026-12-23 · current · The login rule also covers cached taxon-by-place lists if they hold specimen records.
 - D-559 · 2026-12-23 · current · Remove the "Browse" button and the Anonymous login; end open Anonymous sessions when it goes live; the...
+- D-634 · 2026-12-24 · current · The upload line of a specimen: any curator can open it (D-080, D-610), but a curator of another...
+- D-635 · 2026-12-24 · current · Upload reports stay public (D-554). The sections a public report can open are checked over several...
 - D-549 · 2026-12-23 · for later · The help and downloads pages are out of date; wanted: a dynamic way to generate help (to-do, not a build...
 - D-059 · 2026-10-21 · replaced by D-546 · Download guards: genus/species only, 5,000-record cap, admins exempt; search results paged 200 a page,...
 - D-065 · 2026-10-21 · replaced by D-546 · Download guards: genus or species only on taxon pages, 5,000-record cap, administrators exempt,...
+
 
 ### API (45)
 
@@ -468,7 +490,8 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-408 · 2026-12-06 · replaced by D-583 · Observed: the v4 API lets an anonymous caller make about 5 specimen requests in a row (then 429), 25...
 - D-555 · 2026-12-23 · replaced by D-583 · Change nothing on the API yet; he wants usage from the logs and a staged proposal for requiring a free...
 
-### uploads (56)
+
+### uploads (57)
 
 - D-019 · 2026-10-18 · current · Upload email goes to both the uploader and the "upload as" curator when they differ; not for CAS (group...
 - D-020 · 2026-10-18 · current · Curate page: delete Orphan Manager, Type Status Manager, the Countries and Bioregions lists, the Curious...
@@ -525,7 +548,9 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-580 · 2026-12-23 · current · The curators' page "Possible distribution outliers" (outliers, part 2) is merged, after he saw the...
 - D-592 · 2026-12-23 · current · The outliers list is useful, but nothing is sent to a working group yet: he reviews the list himself...
 - D-610 · 2026-12-24 · current · Upload files: any curator can see the upload line behind a specimen, for any group (D-080). Whole...
+- D-637 · 2026-12-24 · current · The DNANotes field is shown to the public. The upload reads it into "DNA extraction notes", which...
 - D-581 · 2026-12-23 · replaced by D-592 · A message to a working group about the outliers list may be drafted, but he addresses and sends it, and...
+
 
 ### design (89)
 
@@ -619,6 +644,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-591 · 2026-12-23 · current · The Curate page has one link for distribution outliers, "Possible distribution outliers". Administrators...
 - D-602 · 2026-12-24 · current · The layout fault on genus and subfamily pages (head image and small map dropped below the text on...
 
+
 ### releases (12)
 
 - D-204 · 2026-11-05 · current · The release gate is enforced by GitHub after a week of clean runs.
@@ -634,7 +660,8 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-582 · 2026-12-23 · current · Three more releases, then no new review round before the counts are right; then one review with the wider...
 - D-570 · 2026-12-23 · for later · No new features until the new search tools are right: finish agreed work; audit pages since #483 against...
 
-### how we work (73)
+
+### how we work (76)
 
 - D-001 · 2026-10-11 · current · A decision on access, security or server operations. Details kept privately.
 - D-002 · 2026-10-11 · current · A decision on access, security or server operations. Details kept privately.
@@ -705,6 +732,9 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-612 · 2026-12-24 · current · The four lines about the decision record (D-601) are now in the project instructions, under "Decision...
 - D-617 · 2026-12-24 · current · The counting rule for types is approved only after Brian has seen the vocabulary: one table, one row...
 - D-618 · 2026-12-24 · current · Before the types change merges: the species-level rule changed as in D-615; separate regression tests...
+- D-627 · 2026-12-24 · current · The types change is not merged until Brian has seen the exact vocabulary and the revised totals....
+- D-633 · 2026-12-24 · current · #528 and #530 merge after the daily update by the usual rules and are then reviewed on production....
+- D-638 · 2026-12-24 · current · The key the code review of pull requests uses to call Claude from GitHub was replaced on 24...
 - D-021 · 2026-10-18 · replaced by D-544 · Working without Brian: docs and test-only changes Claude merges; approved code and fixes after a full e2e...
 - D-023 · 2026-10-18 · replaced by D-570 · New features wait during the documentation/cleanup phase; security fixes, bug fixes and removals of dead...
 - D-149 · 2026-10-30 · replaced by D-541 · UX changes go to staging first and stay there until Brian has evaluated them.
@@ -1306,7 +1336,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 
 - **Decision:** Any curator can see one line of an upload file of any group's specimen upload; Worldants and species-list files are admin-only; "Line Number" is removed from the admin section.
 - **Reason:** not recorded in the notes.
-- **Status:** current (confirmed by D-610)
+- **Status:** current (confirmed by D-610; amended by D-634: a curator of another group sees only the columns AntWeb uses)
 - **Applied:** pull request #274; recorded in: notes 10-24 (#274)
 
 ### D-081 · 2026-10-24 · how we work
@@ -4602,7 +4632,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 
 - **Decision:** Found: 14 CAS types are left out by AntWeb's type search though their pages show the status; 82 TaxonWorks types whose code another group holds; 233 "holotype (?)" are an agreed rule, not errors; a missing type status can be deliberate (read Specimen notes "Type Note: ...", e.g. CASENT0904820). Which source wins is Brian's decision (task 2).
 - **Reason:** not recorded in the notes.
-- **Status:** current
+- **Status:** current (narrowed by D-625: the treatment of the 233 "holotype (?)" stands for those records only)
 - **Applied:** recorded in: types-inventory
 
 ### D-506 · 2026-12-21 /22 · search
@@ -5391,7 +5421,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** For the later list, not now: three numbers for types: type specimens, names represented by types, and imaged type specimens.
 - **Brian's words:** "For the later list, not now: three numbers, type specimens, names represented by types, and imaged type specimens."
 - **Reason:** not recorded in the notes.
-- **Status:** for later
+- **Status:** replaced by D-631 (four separate measures, with part records never counted as individuals)
 - **Applied:** not built; see D-619: name-bearing types are reported apart from other type material; recorded in: chat of 2026-12-24
 
 ### D-605 · 2026-12-24 04:15 · API
@@ -5439,7 +5469,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** Upload files: any curator can see the upload line behind a specimen, for any group (D-080). Whole upload files, their previews and downloads, and upload lists: own group only, administrators all (D-156, B3). If the code does anything else today, Brian is told before it is changed.
 - **Brian's words:** "any curator can check the line for a specimen: this will help people double check data"
 - **Reason:** A single line lets a curator double check a record; whole files stay with their group.
-- **Status:** current
+- **Status:** current (amended by D-634: a curator of another group sees only the columns AntWeb uses)
 - **Applied:** confirms D-080 and D-156 (B3), which concern different pages; a check of the code against this is still to do; recorded in: chat of 2026-12-24
 
 ### D-611 · 2026-12-24 04:15 · counts
@@ -5447,7 +5477,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** The unrecognized-genus change goes on as built: a genus known in a place only from an unidentifiable name stays off Genera and the Valid and Curated lists, the same as for "(indet)" (D-584, D-590). Its specimens still count as specimens and stay under All specimen names. With the read-only count on production, the genera and places affected are listed in two groups, with examples of each: those with real specimens there, and those known only from literature, AntCat or curated entries. The limit of 23 December stands: wait for Brian only if a country loses more than three genera.
 - **Brian's words:** "As built is right, and it goes on. A genus known in a place only from an unidentifiable name stays off Genera and the Valid and Curated lists, the same as for \"(indet)\""
 - **Reason:** An unidentifiable name is no more evidence of a species of the genus in the place than "(indet)" is.
-- **Status:** current
+- **Status:** current (amended by D-633: the change waits until Brian has seen its numbers)
 - **Applied:** to be applied in its own pull request (branch fix/unrecognized-genus-out; daily-update code, waits one staging daily update); definitions D-NUM-5, D-LST-1, D-LST-14; recorded in: chat of 2026-12-24
 
 ### D-612 · 2026-12-24 04:15 · how we work
@@ -5471,7 +5501,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** The 39 unrecognized names that differ from a valid AntCat name only by the ending are called "unrecognized names requiring spelling reconciliation", not misspellings. A read-only report comes first: no new AntCat records, no specimen moved, nothing corrected on spelling similarity alone. Brian Fisher makes the nomenclatural and grammatical decisions; AntCat's editor helps with the database side only where needed. No emails to curators until the discrepancies we caused ourselves are taken out. A table of previous spellings kept by AntCat taxon ID (filled each night by comparing the new AntCat file with the last one) is to be assessed as a design only: class 3, nothing built.
 - **Brian's words:** "Label them \"unrecognized names requiring spelling reconciliation\", not misspellings. I make the nomenclatural and grammatical decisions." "This is a read-only report first. No new AntCat records, no specimen moved, nothing corrected on spelling similarity alone. No emails to curators until the discrepancies we caused ourselves are taken out." "Report the design and the list of specimens that would move; build nothing yet (class 3)."
 - **Reason:** Some of the names are AntCat's own earlier spellings; which of the others are errors is a nomenclatural question, not one of similar spelling.
-- **Status:** current
+- **Status:** current (carried forward by D-629: the mechanism may be developed; no production writes before the dry run is reviewed)
 - **Applied:** request to AntCat on the coordination board (24 December); report in the chat; recorded in: chat of 2026-12-24
 
 ### D-615 · 2026-12-24 04:43 · counts
@@ -5479,7 +5509,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** Type specimens: the specimen and the name are separate. Only the specimen receives the type mark. A morphospecies name, or an (indet), never receives one because a specimen under it carries a type designation. The specimen's recorded type status is kept as written, whatever its current identification. By situation (specimen / name): holotype or paratype of a valid species, filed under it: mark / mark. Type of a junior synonym: mark / mark for the synonym, not for the valid name (needs the "Type of" relationship, D-619; until then the page does what it does today: the mark goes to the name the specimen is filed under). Type of a published name, now identified as a morphospecies: mark / none. Morphospecies or manuscript name with a designation made before publication: designation kept and shown, on the review list / none. Specimen identified only to genus, with a type status: designation kept and shown, on the review list / none. The review list is a list of its own; the red flag is never used for it, because a red-flagged specimen counts nowhere; specimens already red-flagged stay uncounted. A designation for a name AntCat does not have is shown but not counted in the Types number until AntCat has the name.
 - **Brian's words:** "Only the specimen receives the type mark. A morphospecies name, or an (indet), never receives one because a specimen under it carries a type designation. The specimen's recorded type status is kept as written, whatever its current identification."; "The review list is a list of its own. Never use the red flag for it: a red-flagged specimen counts nowhere."; "A designation for a name AntCat does not have is shown but not counted in the Types number until AntCat has the name."
 - **Reason:** The audit of 24 December showed 295 specimens with a type status under 86 morphospecies names; this morning's rule (D-603) would have given those names the type mark too.
-- **Status:** current
+- **Status:** current (one sentence is replaced by D-624: a type whose name AntCat does not have keeps its status and group, counts, and is reported apart as "not yet linked to an AntCat name")
 - **Applied:** replaces D-603 ("Types number = type status not empty, morphospecies included"); definition D-TYP-2; code on branch fix/types-one-rule (TypeStatus.isTypeSpecimen, TypeStatus.nameTakesMark; tests TypeStatusTest, TypeNameMarkTest), not merged; not built yet: "not counted until AntCat has the name" (needs the name in the type status matched to AntCat); recorded in: chat of 2026-12-24
 
 ### D-616 · 2026-12-24 04:43 · counts
@@ -5487,7 +5517,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** The values of the type status field fall in three groups and a remainder. A, name-bearing types: holotype, lectotype, neotype, syntype. B, other type material: paratype, paralectotype. C, historical, informal or uncertain: kept, searchable, shown as written, not counted as A or B until Brian decides; here belong topotype, hypotype, plesiotype, homotype, allotype, cotype, "type" alone, "possibly...", "unknown type of...", "one of type series", "holotype (?)". Not a type status at all: worker, male, queen, collector names, "CHK for...", vouchers, "not labelled as type", "same nest series"; these stop counting. A value such as "paratype, DNA voucher" stays in B. Clear misspellings go to their word (lecotype, holotpye, holoype).
 - **Brian's words:** "A. Name-bearing types: holotype, lectotype, neotype, syntype. B. Other type material: paratype, paralectotype. C. Historical, informal or uncertain: kept, searchable, shown as written, not counted as A or B until I decide."; "Not a type status at all: worker, male, queen, collector names, "CHK for...", vouchers, "not labelled as type", "same nest series". These stop counting."; "Clear misspellings go to their word (lecotype, holotpye, holoype)."
 - **Reason:** The field is free text from the uploads: 36,633 specimens, 18,690 distinct values (production, 24 December); about 160 specimens carry a value that is no type status ("worker" 104), and the first rule counted them.
-- **Status:** current (the groups); the counting rule itself waits for D-617
+- **Status:** current (the groups, approved by D-620); the placements left open are settled by D-621 and D-622 (a mixed value is C, not A); the counting rule itself waits for D-617 and D-627
 - **Applied:** definition D-TYP-2; code on branch fix/types-one-rule (TypeStatus.groupOf, TypeStatus.groupSql), not merged; placed by Claude and waiting for Brian: neoparatype, lectoparatype, allolectotype and any other word with "type" in it go to C; a value with both kinds ("Holotype, Paratype of ...") goes to A; recorded in: chat of 2026-12-24
 
 ### D-617 · 2026-12-24 04:43 · how we work
@@ -5495,7 +5525,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** The counting rule for types is approved only after Brian has seen the vocabulary: one table, one row per kind of value (not the 18,690 values), with specimens, proposed group and one or two examples, the totals for A, B, C and "not a type", and what happens to today's 36,338. The types change is not merged before that. Fact recorded with it: the 233 "holotype (?)" of the 21 December inventory (D-505) are AntCat's type text; on AntWeb those specimens are syntypes, and no type status on production contains a question mark.
 - **Brian's words:** "TYPES: MY DECISIONS. Do not merge the types change yet."; "I approve the counting rule after I have seen it."
 - **Reason:** not recorded in the notes.
-- **Status:** current
+- **Status:** current (tightened by D-627: no merge until Brian has seen the exact vocabulary and the revised totals)
 - **Applied:** read-only block types-audit-2 (vocabulary, review lists, names in the texts); recorded in: chat of 2026-12-24
 
 ### D-618 · 2026-12-24 04:43 · how we work
@@ -5503,7 +5533,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** Before the types change merges: the species-level rule changed as in D-615; separate regression tests for the specimen mark and the name mark, covering every situation of D-615, plus a red-flagged type; one staging daily update first. A read-only review list per owner group for the 295 specimens under morphospecies names and for those under (indet): code, name on AntWeb, type status text, the name in that text, and whether AntCat has it. Emails to curators wait until after the release burst, and Brian approves each one. The CAS specimen casent0103113 goes on the coordination board for the TaxonWorks chat.
 - **Brian's words:** "Separate regression tests for the specimen mark and the name mark, covering every situation in point 1, plus a red-flagged type. One staging daily update first, as you proposed."; "Emails to curators wait until after the release burst, and I approve each one."
 - **Reason:** not recorded in the notes.
-- **Status:** current
+- **Status:** current (the merge itself is held by D-627)
 - **Applied:** tests TypeStatusTest and TypeNameMarkTest on branch fix/types-one-rule; review list in the read-only block types-audit-2; board entry for casent0103113; recorded in: chat of 2026-12-24
 
 ### D-619 · 2026-12-24 04:43 · counts
@@ -5513,6 +5543,158 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** A type belongs to a name, not to the specimen's current identification; the type of a junior synonym should mark the synonym, not the valid name (D-615).
 - **Status:** for later
 - **Applied:** not built; first counts in the read-only block types-audit-2 (part c); see D-604 (three type numbers); recorded in: chat of 2026-12-24
+
+### D-620 · 2026-12-24 05:05 · counts
+
+- **Decision:** The groups of type status values are approved: A, name-bearing types (holotype, lectotype, neotype, syntype); B, other type material (paratype, paralectotype); C, historical or uncertain designations. The interface shows these three categories. The original text is always kept as written, misspellings included; the category stands beside it, for searching and counting.
+- **Brian's words:** "Groups A, B and C are approved. The interface shows three categories: A, name-bearing types; B, other type material; C, historical or uncertain designations. The original text is always kept as written, misspellings included; the category is stored beside it, for searching and counting."
+- **Reason:** not recorded in the notes.
+- **Status:** current ("stored beside it" is settled by D-630: no stored column, one shared rule). It confirms D-616; with D-626 it replaces D-603.
+- **Applied:** branch fix/types-one-rule (TypeStatus.Group and its labels; TypeStatusTest), held: not merged; definition D-TYP-2
+
+### D-621 · 2026-12-24 05:05 · counts
+
+- **Decision:** "Type/Syntype" (2 records) is group A for now and goes on the review list. Neoparatype, lectoparatype and allolectotype are group C. Topotype and homotype are kept and shown, and never counted as types.
+- **Brian's words:** "\"Type/Syntype\" (2): A for now, on the review list. Neoparatype, lectoparatype, allolectotype: C. Topotype and homotype: kept, never counted as types."
+- **Reason:** not recorded in the notes.
+- **Status:** current (answers the open points of D-616)
+- **Applied:** branch fix/types-one-rule (TypeStatusTest), held; definition D-TYP-2
+
+### D-622 · 2026-12-24 05:05 · counts
+
+- **Decision:** A mixed value, one that names two or more different kinds of type (such as "Holotype, Paratype"), is group C until it has been reviewed one by one. A repeat of one kind ("Paratype, Paratype") is not mixed.
+- **Brian's words:** "Mixed values such as \"Holotype, Paratype\": C until reviewed one by one."
+- **Reason:** One record can stand for several individuals or parts; which of them is the name-bearing type has to be read from the notes.
+- **Status:** current (replaces the proposal of 24 Dec 04:50 that a mixed value takes the name-bearing kind)
+- **Applied:** branch fix/types-one-rule (TypeStatus.kinds, TypeStatusTest.testAMixedValueIsGroupCUntilReviewed), held; definition D-TYP-2
+
+### D-623 · 2026-12-24 05:05 · counts
+
+- **Decision:** Rule of 8 December, recorded here: a pin holding the holotype and paratypes without codes of their own is the holotype. First case, Neivamyrmex foveolatus (from AntWeb's own specimen notes): MZSP0082412 is a pin with 2 males and is group A; MZSP0082413 (the head) and MZSP0082414 (the genitalia) of one of them are part records and stay in C. Three records, two individuals, matching the holotype and one paratype of the original description. The museum's own upload stays the source: no edit on AntWeb.
+- **Brian's words:** "My rule of 8 December (a pin holding the holotype and paratypes without codes of their own is the holotype) makes MZSP0082412 A. The two part records stay in C. The museum's own upload stays the source; no edit on AntWeb."
+- **Reason:** The specimen notes show what each record is.
+- **Status:** current. NOT applied in the code: the rule reads the value only, and all three records carry the same mixed value, so all three are C until a per-record review result has a place to be kept (the "Type of" fields of D-631) or the museum changes its upload (D-501).
+- **Applied:** not applied; the three records are printed by the read-only block (part f); recorded in: chat of 2026-12-24
+
+### D-624 · 2026-12-24 05:05 · counts
+
+- **Decision:** A type whose name does not match an AntCat name keeps its status and its group, and counts like any other. Such records are reported apart as "not yet linked to an AntCat name".
+- **Brian's words:** "A type whose name does not match AntCat keeps its status and its group. Report those separately as \"not yet linked to an AntCat name\"."
+- **Reason:** not recorded in the notes.
+- **Status:** current. It replaces the sentence of D-615, "A designation for a name AntCat does not have is shown but not counted in the Types number until AntCat has the name."
+- **Applied:** branch fix/types-one-rule (the rule reads the value and the red flag only: TypeStatusTest.testTheGroupDoesNotDependOnAnyNameAndTopotypeHomotypeNeverCount), held; read-only block part b
+
+### D-625 · 2026-12-24 05:05 · counts
+
+- **Decision:** "holotype (?)" in AntCat's type text is not converted to syntype as a general rule. The agreed treatment of the 233 records of the 21 December inventory (AntWeb's label stays syntype) stands for those 233 only.
+- **Brian's words:** "\"holotype (?)\" in AntCat: no general conversion to syntype. The agreed treatment of the 233 stands for them only."
+- **Reason:** not recorded in the notes.
+- **Status:** current (narrows D-505)
+- **Applied:** no code; recorded in: chat of 2026-12-24
+
+### D-626 · 2026-12-24 05:05 · counts
+
+- **Decision:** AntWeb counts specimen records. Where a number of types could be read as individuals, the wording is "type specimen records". A head and the genitalia of one ant can be two records.
+- **Brian's words:** "AntWeb counts specimen records. Say \"type specimen records\" where a number could be read as individuals."
+- **Reason:** Part records exist (the Neivamyrmex foveolatus case: three records, two individuals).
+- **Status:** current
+- **Applied:** branch fix/types-one-rule: tooltip of the Types column of a search's species list; held. Still to word: "N with type specimens" in the count lines (counts species, left as it is), "Type specimens:" on taxon pages, "List of type specimens from the museum", the "Has type specimens" icon title.
+
+### D-627 · 2026-12-24 05:05 · how we work
+
+- **Decision:** The types change is not merged until Brian has seen the exact vocabulary and the revised totals. Values that are not a type status at all (158 by the first count) go on a data cleaning list per owner group. No curator emails.
+- **Brian's words:** "Hold the merge until I have seen the exact vocabulary and the revised totals. This replaces any earlier conditional yes."; "Incorrect field contents (158) go on a data cleaning list per owner group."; "No curator emails."
+- **Reason:** not recorded in the notes.
+- **Status:** current. It replaces the yes of D-603 and the conditions of D-617 and D-618 as far as they allowed a merge.
+- **Applied:** read-only block types-audit-2.sh (parts a and e), to be run by Brian; nothing pushed
+
+### D-628 · 2026-12-24 05:05 · counts
+
+- **Decision:** The review of the group C records (424 by the first count) is a scientific curation project of its own. It goes to the chat "AntCat: Bradley and types", with a file: code, owner group, name on AntWeb, type status text, caste, locality, specimen notes.
+- **Brian's words:** "The review of the 424 group C records is a scientific curation project of its own. It goes to the chat \"AntCat: Bradley and types\". Give it the file: code, owner group, name on AntWeb, type status text, caste, locality, specimen notes."
+- **Reason:** not recorded in the notes.
+- **Status:** current
+- **Applied:** the file is written by the read-only block (part d, group-c.tsv on the server); handing it over is still to do
+
+### D-629 · 2026-12-24 05:05 · names
+
+- **Decision:** The spelling history is developed as a permanent part of the nightly update. It keeps old spelling, new spelling, AntCat taxon ID and date, and every intermediate spelling. A respelling (same ID, same genus, same rank) is told apart from a change of combination, status or identity. The uploaded determination is never overwritten. Ambiguous matches, reused spellings and changed IDs are held for review. If a night's AntCat file is incomplete, nothing is recorded. First a historical dry run from the archived AntCat files, read-only. No production writes, the table itself included, until Brian has reviewed the dry run. Until then every archived AntCat file is kept.
+- **Brian's words:** "Go ahead with developing the mechanism as a permanent part of the nightly update"; "First a historical dry run from the archived AntCat files, read-only ... No production writes, including the table itself, until I have reviewed it. Until then keep every archived AntCat file."; 05:12: "Report also: which dates the archived AntCat files cover, the gaps, the ambiguous matches, and the specimens that would be reconciled, by owner group. If a cleanup would delete any archived AntCat file, exclude them before tonight's 21:00 run: that is my yes for that one change."
+- **Reason:** Principle D-613.
+- **Status:** current. It carries D-614 forward: the design may now be developed; the class 3 hold on production writes stays.
+- **Applied:** design note and read-only block (spelling-history-design.md, spelling-dry-run.sh). Checked on master 0d9e687c, 24 Dec: no cleanup deletes web/upload/<date>-worldants.txt (bin/admin.sh runs only bin/clearDisk.py, which touches Tomcat's logs, last year's web/log/bak folder and the generated download files), so no change was needed for the 21:00 run.
+
+### D-630 · 2026-12-24 05:12 · counts
+
+- **Decision:** No stored column for the category now. One shared rule works the category out from the original text everywhere on AntWeb.
+- **Brian's words:** "No stored column now, and no sheet needed. One shared rule works the category out from the original text everywhere on AntWeb."
+- **Reason:** not recorded in the notes.
+- **Status:** current (settles "the category is stored beside it" of D-620)
+- **Applied:** branch fix/types-one-rule: TypeStatus.groupOf (Java) and TypeStatus.groupSql (the same steps in SQL), compared on 82 example values; held
+
+### D-631 · 2026-12-24 05:12 · counts
+
+- **Decision:** Roadmap, 2027. (1) Four separate measures: type specimen records; individual type specimens; names represented by type material; names whose name-bearing type is imaged. Part records (head, genitalia) must not count as individuals. (2) For the "Type of" design, these fields are designed together: original type status; standardized type status; category; "Type of" (AntCat ID); verification status (inferred, verified, uncertain, disputed); evidence; verified by and date. (3) A global type imaging report from AntCat and AntWeb together, by genus, institution and country: available names with a documented name-bearing type, how many are located, how many are imaged.
+- **Brian's words:** "Four separate measures: type specimen records; individual type specimens; names represented by type material; names whose name-bearing type is imaged. Part records (head, genitalia) must not count as individuals."; "For the \"Type of\" design in 2027, put these fields on the roadmap to be designed together: original type status; standardized type status; category; \"Type of\" (AntCat ID); verification status (inferred, verified, uncertain, disputed); evidence; verified by and date."; "a global type imaging report from AntCat and AntWeb together. By genus, institution and country: available names with a documented name-bearing type, how many are located, how many are imaged."
+- **Reason:** not recorded in the notes.
+- **Status:** for later (2027). It extends D-619 and replaces the "three numbers" of D-604.
+- **Applied:** not built; first read-only counts in types-audit-2.sh part g
+
+### D-632 · 2026-12-24 05:12 · names
+
+- **Decision:** Two lists of 12 names are kept apart in every note. List A: 12 of the 39 ending variants, 93 specimens, all from other groups, still unrecognized (Axinidris gabonica, Baracidris pilosa, Iridomyrmex neocaledonica, six Leptanilloides, Microdaceton tibialis, Myopias maligna, Philidris cordata); they need the spelling mechanism. List B: the 12 CAS names of 17 December, corrected in TaxonWorks, 46 specimens (Cyphoidris spinosa; Leptanilloides amazonus, biconstrictus, improvisus, legionarius, sculpturatus; Philidris brunnea, cordata, cordata fusca, protensa, stewartii, laevigata; 11 applied, 1 already matching). Five names are on both lists.
+- **Brian's words:** "They are different lists. Please keep them apart in the notes."
+- **Reason:** not recorded in the notes.
+- **Status:** current
+- **Applied:** spelling-dry-run.sh parts 5b (list A) and 6 (list B); recorded in: chat of 2026-12-24
+
+### D-633 · 2026-12-24 05:12 · how we work
+
+- **Decision:** #528 and #530 merge after the daily update by the usual rules and are then reviewed on production. The types change and the unrecognized-genus change wait until Brian has seen their numbers. No production data corrections and no curator emails.
+- **Brian's words:** "#528 and #530: merge after the daily update by the usual rules, then review them on production. The types change and the unrecognized-genus change wait until I have seen their numbers. No production data corrections and no curator emails."
+- **Reason:** not recorded in the notes.
+- **Status:** current (amends D-611: the unrecognized-genus change no longer goes on by itself)
+- **Applied:** recorded in: chat of 2026-12-24
+
+### D-634 · 2026-12-24 05:12 · downloads and access
+
+- **Decision:** The upload line of a specimen: any curator can open it (D-080, D-610), but a curator of another group sees only the columns AntWeb uses. Columns that AntWeb ignores or does not show on the specimen page, and the raw text of the line, are shown only to the owning group and administrators. Whole upload files are own group only (D-156). Built as one shared rule (UploadLineColumns): a column counts as used when the upload reads it into a specimen field and the public specimen page prints that field.
+- **Brian's words:** "My rule stands: any curator can open the upload line of a specimen (D-080); whole files are own group only; upload reports stay public (D-554). One change: a curator of another group sees only the columns AntWeb uses. Columns that AntWeb ignores or does not show on the specimen page (for example UnpublishedType, OnLoan, DNANotes, "DNA prepared by", dataGeneralizations), and the raw text of the line, are shown only to the owning group and administrators. This narrows access, so my agreement here is the yes: build it, test it as a curator of another group, and merge it by the usual rules."
+- **Reason:** other groups' unpublished type designations, loans and working notes are not AntWeb data.
+- **Status:** current (amends D-080 and D-610)
+- **Applied:** branch fix/upload-line-columns-by-group (class 3, his yes above); UploadLineColumnsTest, tests/e2e/test_upload_line_columns.py
+
+### D-635 · 2026-12-24 05:12 · downloads and access
+
+- **Decision:** Upload reports stay public (D-554). The sections a public report can open are checked over several groups for unpublished names, notes or locality details that the public specimen page does not show; the findings go to Brian. Nothing in the reports is changed before he answers.
+- **Brian's words:** "Then check the sections a public report can open, over several groups, and tell me if any shows unpublished names, notes or locality details that the public specimen page does not show. Change nothing in the reports before I answer."
+- **Reason:** not recorded in the notes.
+- **Status:** current (open: his answer after the check)
+- **Applied:** read of the code 24 Dec; look at real reports of several groups still to do
+
+### D-636 · 2026-12-24 05:19 · names
+
+- **Decision:** The archived AntCat files (web/upload/<date>-worldants.txt, one for every AntCat file AntWeb loaded) are protected from routine cleanup and kept for good. The retention policy, the storage they need and any gaps in the archive are documented. Both lists of 12 names are test cases of the historical spelling dry run: how many of the 93 unrecognized specimens (list A) would have been reconciled correctly, and that the 46 CAS specimens already corrected through TaxonWorks (list B) would stay unchanged; exceptions are investigated.
+- **Brian's words:** "Approved to protect archived AntCat files from routine cleanup. Please document the retention policy, current storage requirements and any gaps in the archive."; "These files are becoming an important resource for reconstructing the history of taxonomic changes, independently of the immediate spelling problem."; "For the historical spelling dry run, use both lists of 12 as test cases."
+- **Reason:** The files are the record of taxonomic changes, beyond the spelling problem.
+- **Status:** current
+- **Applied:** branch docs/antcat-archive-retention (docs/antcat-archive-retention.md; bin/clearDisk.py isAntcatArchive; tests/unit/test_antcat_archive_kept.py), local, not pushed; storage figures and gaps to be filled from spelling-dry-run.sh (part 1, part 2, TEST CASES)
+
+### D-637 · 2026-12-24 05:26 · uploads
+
+- **Decision:** The DNANotes field is shown to the public. The upload reads it into "DNA extraction notes", which the public specimen page prints; so on the upload line it is among the columns a curator of another group sees (D-634).
+- **Brian's words:** "show to public the DNANotes field"
+- **Reason:** The public specimen page already prints the field; hiding it on the upload line alone would hide nothing.
+- **Status:** current (settles the one column of D-634's examples that the rule shows)
+- **Applied:** branch fix/upload-line-columns-by-group, as built (UploadLineColumns: DNANotes is a shown column); no change to the specimen page; recorded in: chat of 2026-12-24
+
+### D-638 · 2026-12-24 05:45 · how we work
+
+- **Decision:** The key the code review of pull requests uses to call Claude from GitHub was replaced on 24 December by one without an expiry date, in each repository that has one, because the gate depends on that review and the old key was about to expire. After a day of the new key working, the review moves to the connection that needs no stored key (the CI route of the Claude Console); the key is kept until that connection has passed a test on a pull request, and is deleted only with Brian Fisher's yes. Details kept privately.
+- **Brian's words:** "done: after testing for a day lets try the direct route you suggested"
+- **Reason:** A key that expires stops the review, and with it the gate; a connection without a stored key has nothing to expire or to paste.
+- **Status:** current
+- **Applied:** the review workflows (claude-review, claude-audit) use the new key from 24 December; the no-key connection: not built, from 25 December; recorded in: chat of 2026-12-24
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 

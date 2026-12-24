@@ -759,35 +759,58 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 - **Shared rule:** `TypeOf` (`src/org/calacademy/antweb/search/TypeOf.java:179`).
 - **Test:** `junit:TypeOfSearchTest`.
 
-### D-TYP-2 Type specimen (the type mark, the Types number)
+### D-TYP-2 Type specimen record (the type mark, the Types number)
 
-- **Definition:** the specimen and the name are separate. **The specimen** carries the type mark and counts as a
-  type when its type status is a name-bearing type (group A: holotype, lectotype, neotype, syntype) or other type
-  material (group B: paratype, paralectotype) and it is not red-flagged (D-NUM-6), whatever its current
-  identification: valid name, synonym, morphospecies or identified only to genus. Its type status is always shown as
-  written. **Group C** (historical, informal or uncertain: topotype, hypotype, plesiotype, homotype, allotype,
-  cotype, "type" alone, "possibly...", "unknown type of...", "one of type series", "holotype (?)") is kept,
-  searchable and shown as written, and not counted as A or B until Brian decides. **Not a type status at all**
-  (worker, male, queen, collector names, "CHK for...", vouchers, "not labelled as type", "same nest series") does
-  not count; "paratype, DNA voucher" stays in B; clear misspellings go to their word. **The name**: a species name
-  carries the type mark when a counted type specimen is filed under it; a morphospecies name or an (indet) never
-  does. Until the "Type of" relationship exists (decision D-619), the type of a junior synonym marks the name the
-  specimen is filed under (after the nightly name update: the valid name), not the synonym. Specimens with a type
-  designation under a morphospecies or (indet) name go on a review list of their own, never the red flag. A
-  designation for a name AntCat does not have is shown but not counted until AntCat has the name (not built yet).
-  The counting rule is approved by Brian only after he has seen the vocabulary (D-617); until then nothing of this
-  is merged and master still counts every type status that is not empty.
-- **Settled:** 2026-12-24 04:43, Brian Fisher (decisions D-615, D-616; they replace D-603): "Only the specimen
-  receives the type mark. A morphospecies name, or an (indet), never receives one because a specimen under it
-  carries a type designation."
+- **Definition:** the specimen and the name are separate. **The specimen record** carries the type mark and counts
+  as a type when its type status value is in group A (name-bearing types: holotype, lectotype, neotype, syntype) or
+  group B (other type material: paratype, paralectotype) and it is not red-flagged (D-NUM-6), whatever its current
+  identification: valid name, synonym, morphospecies or identified only to genus. **Group C** (historical or
+  uncertain designations: cotype, "type" alone, allotype, topotype, homotype, hypotype, plesiotype, neoparatype,
+  lectoparatype, allolectotype, "possibly...", "unknown type of...", "one of type series", any value with a question
+  mark, and mixed values that name two different kinds, such as "Holotype, Paratype", until reviewed one by one) is
+  kept, searchable and shown as written, and not counted; topotype and homotype are never counted as types.
+  "Type/Syntype" is A for now, on the review list. A repeat of one kind ("Paratype, Paratype") is not mixed;
+  "paratype, DNA voucher" stays in B; clear misspellings (lecotype, holotpye, holoype) go to their word. **Not a
+  type status at all** (worker, male, queen, collector names, "CHK for...", vouchers, "not labelled as type", "same
+  nest series") is no designation; such records go on a data cleaning list per owner group. **The category** (A, B
+  or C; shown as "name-bearing type", "other type material", "historical or uncertain designation") is worked out
+  from the original text by one shared rule everywhere on AntWeb and is never stored; the original text is always
+  shown as written, misspellings included. The current name of the specimen is no part of the rule, and neither is
+  whether AntCat has the name in the text: a type whose name does not match an AntCat name keeps its status and its
+  group, counts, and is reported apart as "not yet linked to an AntCat name". **The name**: a species name carries
+  the type mark when a counted type specimen record is filed under it; a morphospecies name, a name identified only
+  to genus or an "(indet)" never does. Until the "Type of" relationship exists (decisions D-619, D-631), the type of
+  a junior synonym marks the name the specimen is filed under, not the synonym. Records with a type designation
+  under a morphospecies or "(indet)" name go on a review list of their own, never the red flag. Nothing of this is
+  merged until Brian Fisher has seen the exact vocabulary and the revised totals (D-627); until then master still
+  counts every type status that is not empty.
+- **Settled:** 2026-12-24 04:43, 05:05 and 05:12, Brian Fisher (decisions D-615, D-616, D-620 to D-627, D-630; they
+  replace D-603): "Only the specimen receives the type mark."; "Groups A, B and C are approved."; "One shared rule
+  works the category out from the original text everywhere on AntWeb."
 - **Shown:** the type mark of specimen pages and lists, the search's Types column and type counts (A and B); the
   search's "Type specimens only" filter and the type search find A, B and C; the type mark of a species in a list.
 - **Shared rule:** no shared rule yet on master: copies at `Specimen.getIsType`, `TaxonDb.crawlForType` and the
-  search's type status conditions. The one rule is TypeStatus.java (the groups, the specimen's mark, the name's
-  mark, each in a Java and an SQL form), on branch fix/types-one-rule; this entry gets its file and line when that
-  pull request is merged.
-- **Test:** TypeStatusTest (the groups, the specimen's mark in each situation, a red-flagged type) and
-  TypeNameMarkTest (the name's mark in each situation), on the same branch; no test yet on master.
+  search's type status conditions. The one rule is TypeStatus.java (the groups and their labels, the specimen's
+  mark, the name's mark, each in a Java and an SQL form), on branch fix/types-one-rule, held; this entry gets its
+  file and line when that pull request is merged.
+- **Test:** TypeStatusTest (the groups on example values from production, mixed values, the specimen's mark in each
+  situation, a red-flagged type) and TypeNameMarkTest (the name's mark in each situation), on the same branch;
+  no test yet on master.
+
+### D-TYP-3 "Type specimen records": the word for a number of types
+
+- **Definition:** AntWeb counts specimen records, not individuals. Where a number of types could be read as
+  individuals, the wording is "type specimen records". One ant can be several records (a pin, its head, its
+  genitalia), and one pin can hold several individuals; part records never count as individuals. Four separate
+  measures are kept apart, for the roadmap of 2027: type specimen records; individual type specimens; names
+  represented by type material; names whose name-bearing type is imaged (decision D-631).
+- **Settled:** 2026-12-24 05:05, Brian Fisher (decision D-626): "AntWeb counts specimen records. Say \"type specimen
+  records\" where a number could be read as individuals."
+- **Shown:** the tooltip of the Types column of a search's species list (branch fix/types-one-rule, held). Still to
+  word: "Type specimens:" on taxon pages, "List of type specimens from the museum", the "Has type specimens" icon
+  title. "N with type specimens" in the count lines counts species and stays.
+- **Shared rule:** no shared rule yet: a wording, applied page by page.
+- **Test:** no test yet.
 
 ## 11. Lists and their columns
 
@@ -1075,6 +1098,23 @@ Decisions: D-590 ([decisions.md](decisions.md)).
   `SpecimenUploadParse` (`src/org/calacademy/antweb/upload/SpecimenUploadParse.java:1623`).
 - **Test:** `junit:GenusConceptRuleTest`.
 
+### D-OTH-5 The upload line of a specimen: who sees which columns
+
+- **Definition:** any curator can open the upload line behind a specimen, for any group. The owning group and
+  administrators see every column and the raw text of the line. A curator of another group sees only the columns
+  AntWeb uses: a column counts as used when the upload reads it into a specimen field and the public specimen page
+  prints that field. Columns AntWeb ignores or does not show (for example UnpublishedType, OnLoan, "DNA prepared
+  by", dataGeneralizations) and the raw text are left out, with one sentence saying so. DNANotes is shown: the
+  public specimen page prints it. Whole upload files, their downloads and the upload lists are own group only,
+  administrators all. Upload reports stay public.
+- **Settled:** 2026-12-24 04:15, 05:12 and 05:26, Brian Fisher (decisions D-610, D-634, D-635, D-637; D-080, D-156,
+  D-554): "a curator of another group sees only the columns AntWeb uses."
+- **Shown:** `logMgr.do` (the specimen page's "Upload File Line", the line links of an upload report).
+- **Shared rule:** no shared rule yet on master: `UploadFileAction.mayReadLine` decides who may open a line. The
+  column rule is UploadLineColumns.java, on branch fix/upload-line-columns-by-group; this entry gets its file and
+  line when that pull request is merged.
+- **Test:** UploadLineColumnsTest on the same branch; no test yet on master.
+
 ## Not settled by the notes
 
 Only what the notes and the later-wins rule do not settle. Read: the place page statistics specification
@@ -1082,8 +1122,8 @@ Only what the notes and the later-wins rule do not settle. Read: the place page 
 definitions (2026-12-23), numbers.md and the flows. The session notes of October and November were not read one by
 one.
 
-1. **Type specimen (the Types number).** SETTLED 2026-12-24 (Brian Fisher, decisions D-615 and D-616, which replace
-   D-603): D-TYP-2. It stays in this list only so its number is not reused.
+1. **Type specimen (the Types number).** SETTLED 2026-12-24 (Brian Fisher, decisions D-615, D-616 and D-620 to D-627,
+   which replace D-603): D-TYP-2 and D-TYP-3. It stays in this list only so its number is not reused.
 2. **Which species "N species with images" of a search counts.** SETTLED 2026-12-23 (Brian Fisher): the species of
    the search by the general rule of taxonomic counts (D-NUM-5, D-LST-8: named species and morphospecies, never
    "(indet)") that have an imaged specimen (D-IMG-4); one number on the Species list, View images and the Compare
