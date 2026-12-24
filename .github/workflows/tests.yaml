@@ -2399,9 +2399,9 @@ jobs:
             cat /tmp/out.txt
             grep -q "^OK (9 tests)" /tmp/out.txt
             # AuditRowsTest (2026-12-23, the audit rows of the general rule of taxonomic counts, part A, search): non-ants are
-            # said apart and never called unrecognized names; "(indet)" does not count toward Compare images' 10 species;
+            # said apart and never called unrecognized names; "(indet)" does not count toward the 10 species of Compare images;
             # a pasted code list counts species only; the genus list counts valid genera and morphogenera; the field
-            # guide says "of N species"; the map legend's "other species" counts a shared locality once
+            # guide says "of N species"; "other species" of the map legend counts a shared locality once
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/AuditRowsTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.AuditRowsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt

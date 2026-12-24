@@ -731,7 +731,7 @@
         var head = [f(report.pasted) + (report.pasted === 1 ? ' code pasted' : ' codes pasted')].concat(bits.slice(1, report.repeated ? 2 : 1));
         // One per species (23 Dec 2026): "6 codes pasted. 5 species with images, one specimen each. In the order of
         // your list." (data.oneLine: ResultCounts.listOne)
-        // "· 5 species · 1 specimen identified only to genus" (23 Dec 2026, the audit rows): species only, counted by
+        // "5 species, 1 specimen identified only to genus" (23 Dec 2026, the audit rows): species only, counted by
         // the server; the specimens that are not of a species have their own parts (report.others, ResultCounts)
         var pageBits = (listOne ? [data.oneLine] : [f(report.imaged) + (report.imaged === 1 ? ' specimen' : ' specimens') + ' with images', f(report.species) + ' species']
           .concat(report.others || []))
