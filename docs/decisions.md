@@ -1,6 +1,6 @@
 # AntWeb's decisions
 
-Every decision Brian Fisher has made about AntWeb since October 2026, with its history. 674 decisions,
+Every decision Brian Fisher has made about AntWeb since October 2026, with its history. 679 decisions,
 2026-10-11 to 2026-12-24.
 
 Two files, one job each:
@@ -91,6 +91,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-665 · 2026-12-24 · current · The 23 old type labels (D-664) go live on Sunday 27 December on two conditions. One: the full...
 - D-668 · 2026-12-24 · current · Names with more than one primary type record: a review list only, for Tuesday 29 December, no...
 - D-669 · 2026-12-24 · current · Formica megacephala, for Tuesday 29 December: before Brian decides about the 49 records marked...
+- D-677 · 2026-12-24 · current · The unrecognized-genus change stays held. Brian first gets the figure of genera that would still...
 - D-600 · 2026-12-23 · for later · Species-richness option for the API (approved spec; roadmap, not built before the search tools are right)....
 - D-619 · 2026-12-24 · for later · Roadmap, a priority for 2027: a "Type of" relationship. The specimen is linked to the AntCat name (by...
 - D-631 · 2026-12-24 · for later · Roadmap, 2027. (1) Four separate measures: type specimen records; individual type specimens; names...
@@ -154,7 +155,10 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-636 · 2026-12-24 · current · The archived AntCat files (web/upload/<date>-worldants.txt, one for every AntCat file AntWeb...
 - D-667 · 2026-12-24 · current · The spelling result of Sunday 27 December: nothing is written before Brian's yes. He gets one...
 - D-674 · 2026-12-24 · current · The spelling table is checked against the AntCat file of the day before anything is written, not...
+- D-675 · 2026-12-24 · current · The 890 specimens of the approved list of 24 December (68 names; the names chat of AntCat made...
+- D-676 · 2026-12-24 · current · AntWeb follows AntCat's changes of spelling permanently and by itself, on six conditions shown...
 - D-644 · 2026-12-24 · for later · For January 2027, first: the spelling reconciliation. It works on stored specimens and on future...
+- D-679 · 2026-12-24 · for later · For the 2027 road map: a permanent page for administrators, Name reconciliation report: how many...
 
 ### places (117)
 
@@ -573,6 +577,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-637 · 2026-12-24 · current · The DNANotes field is shown to the public. The upload reads it into "DNA extraction notes", which...
 - D-661 · 2026-12-24 · current · A caste text "Female" is never turned into worker or queen by a rule. The request to the TaxonWorks...
 - D-673 · 2026-12-24 · current · The old type labels go live the same night on the two conditions of D-665. The staging update...
+- D-678 · 2026-12-24 · current · The TaxonWorks export is compared column by column with what AntWeb reads: columns left out on...
 - D-581 · 2026-12-23 · replaced by D-592 · A message to a working group about the outliers list may be drafted, but he addresses and sends it, and...
 
 
@@ -6014,6 +6019,46 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Brian's words:** "Check the table against today's AntCat file, not the one of 15 August. No production write before my yes, which I will send separately."
 - **Reason:** not recorded in the notes. An example of why it matters: Monomorium nuptialis of the August export is Monomorium nuptiale in the file of 21 December.
 - **Status:** current (adds to D-613)
+- **Applied:** recorded in: chat of 2026-12-24
+
+### D-675 · 2026-12-24 15:38 · names
+
+- **Decision:** The 890 specimens of the approved list of 24 December (68 names; the names chat of AntCat made the list) are moved to the names AntCat has today: staging first, a backup, then the usual release steps. The 4 Camponotus abdominalis from Florida stay on hold. The uploaded name, the type status text, the owner group and the curator history stay; the old and new name, the AntCat ID, the reason and the date of each move are recorded. Afterwards Brian gets a report: specimens moved and exceptions, uploaded names recoverable, the Florida four unchanged, the 60 type records before and after, country lists, unrecognized names left by owner group, and after the next daily update that nothing went back.
+- **Brian's words:** "Yes, I approve the 890 specimen updates, following staging, backup and the established release procedure. Keep the four Florida Camponotus abdominalis specimens on hold."
+- **Reason:** not recorded in the notes.
+- **Status:** current (carries out D-613)
+- **Applied:** recorded in: chat of 2026-12-24
+
+### D-676 · 2026-12-24 15:38 · names
+
+- **Decision:** AntWeb follows AntCat's changes of spelling permanently and by itself, on six conditions shown on staging first: (1) documented changes of a stable AntCat ID are followed, a reversal too; (2) an old spelling resolves for existing specimens and for later uploads; (3) a new identification by the curator takes precedence; (4) a decision about single specimens (homonyms, divided species) is never a rule for the name, and ambiguous names stay for review; (5) a second run without new data changes nothing; (6) a missing, incomplete or unexpectedly changed AntCat file stops it, and the problem is reported.
+- **Brian's words:** "Permanent automatic spelling reconciliation is also approved for documented, unambiguous changes, subject to the following conditions."
+- **Reason:** not recorded in the notes.
+- **Status:** current (adds to D-613; separate from D-675)
+- **Applied:** recorded in: chat of 2026-12-24
+
+### D-677 · 2026-12-24 15:38 · counts
+
+- **Decision:** The unrecognized-genus change stays held. Brian first gets the figure of genera that would still leave a place's list (27 on 24 December) from a script anyone can run again, and the remaining cases one by one.
+- **Brian's words:** "I want the reproducible figure of 27 and the remaining cases individually before deciding on that change. Keep the genus change held."
+- **Reason:** not recorded in the notes.
+- **Status:** current (adds to D-642)
+- **Applied:** recorded in: chat of 2026-12-24
+
+### D-678 · 2026-12-24 15:38 · uploads
+
+- **Decision:** The TaxonWorks export is compared column by column with what AntWeb reads: columns left out on purpose are told apart from columns that should have been read. A regression test uses a representative export with filled columns, and an expected column that disappears or changes its name gives an explicit warning.
+- **Brian's words:** "Expected columns that disappear or change names should generate an explicit warning."
+- **Reason:** not recorded in the notes.
+- **Status:** current
+- **Applied:** recorded in: chat of 2026-12-24
+
+### D-679 · 2026-12-24 15:38 · names
+
+- **Decision:** For the 2027 road map: a permanent page for administrators, Name reconciliation report: how many specimens each AntCat change moved, which collections, which names remain unresolved and why, without running scripts.
+- **Brian's words:** "I would also add a permanent administrative Name reconciliation report to the 2027 roadmap."
+- **Reason:** not recorded in the notes.
+- **Status:** for later (2027 road map, his own date)
 - **Applied:** recorded in: chat of 2026-12-24
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
