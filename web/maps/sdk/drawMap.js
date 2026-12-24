@@ -389,7 +389,8 @@
   // coordinates, whatever the species: the server keeps the first specimen read there (Map.setPoints). The dots of a
   // name are then not its localities, and the page has no other data to count them from: its legend lists the names
   // with their colours, without a number, and says what a dot is. The map of a search has a dot per species at each
-  // locality (split where they share it) and keeps its counts.
+  // locality (split where they share it) and keeps its counts. So has the enlarged map of a genus since 24 Dec 2026
+  // (dotPerName; Brian Fisher: "use the same rule as the search map, the split dot"): no such sentence there.
   function onePerPlaceNote(byGenus) {
     return "One dot per locality; where several " + (byGenus ? "genera" : "species") + " share a locality the dot shows one of them.";
   }
@@ -460,7 +461,8 @@
   // otherCount: the localities of the grey line "other species (N)", each place once, as the server counted them
   // (Map.LegendCounts.otherLocalities; Brian Fisher, 23 Dec 2026: "count a shared locality once"); without it the
   // numbers of those names are added up, as before.
-  global.drawMapSpecimens = function (divName, latArray, lonArray, nameArray, codeArray, imageArray, detailArray, legendBy, countNames, countValues, otherCount) {
+  // dotPerName: the enlarged map of a genus (Map.enlarged): the server sent a dot per species at each locality.
+  global.drawMapSpecimens = function (divName, latArray, lonArray, nameArray, codeArray, imageArray, detailArray, legendBy, countNames, countValues, otherCount, dotPerName) {
     const bucket = initMap(divName, latArray?.[0] || 0, lonArray?.[0] || 0, 5);
     const byGenus = legendBy === "genus";
     const groupArray = byGenus ? (nameArray || []).map(n => present(n).split(" ")[0]) : nameArray;
@@ -496,9 +498,9 @@
     const summary = document.getElementById("map_summary");
     // a taxon's map (it alone passes legendBy) with several names and no dot that names share: one dot per
     // locality, of one of its species; no count per name
-    const onePerPlace = !!legendBy && species.legend.length > 1 && !split.shared.length;
+    const onePerPlace = !!legendBy && !dotPerName && species.legend.length > 1 && !split.shared.length;
     let legend = species.legend, counted = !onePerPlace;
-    if (onePerPlace && countNames && countValues && countNames.length) {
+    if ((onePerPlace || dotPerName) && countNames && countValues && countNames.length) {
       // the server's count of each name's localities in place of the number of its dots; "other species (N)": the
       // localities of the names without a colour of their own, each place once (otherCount)
       const sent = {};

@@ -2,6 +2,7 @@ package org.calacademy.antweb;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.PriorityQueue;
@@ -17,14 +18,16 @@ import java.util.PriorityQueue;
 public final class MapSample<T> {
 
     private static final class Entry<T> {
+        final long key;
         final long hash;
         final int order;
         final T item;
-        Entry(long hash, int order, T item) { this.hash = hash; this.order = order; this.item = item; }
+        Entry(long key, int order, T item) { this.key = key; this.hash = mix(key); this.order = order; this.item = item; }
     }
 
     private final int max;
     private final HashSet<Long> seen = new HashSet<>();
+    private final HashMap<Long, T> keptItems = new HashMap<>();
     // the kept entry with the highest hash on top: it leaves when a lower one arrives
     private final PriorityQueue<Entry<T>> kept = new PriorityQueue<>(
         Comparator.comparingLong((Entry<T> e) -> e.hash).thenComparingInt(e -> e.order).reversed());
@@ -42,16 +45,23 @@ public final class MapSample<T> {
         return seen.contains(key(lon, lat));
     }
 
+    /** The item kept for these coordinates: null when none was offered there, or when the sample dropped it. */
+    public T item(float lon, float lat) {
+        return keptItems.get(key(lon, lat));
+    }
+
     /** One record at these coordinates. True when the locality is new (false: seen before, nothing kept). */
     public boolean offer(float lon, float lat, T item) {
         long key = key(lon, lat);
         if (!seen.add(key)) return false;
-        Entry<T> entry = new Entry<>(mix(key), seen.size(), item);
+        Entry<T> entry = new Entry<>(key, seen.size(), item);
         if (kept.size() < max) {
             kept.add(entry);
+            keptItems.put(key, item);
         } else if (entry.hash < kept.peek().hash) {
-            kept.poll();
+            keptItems.remove(kept.poll().key);
             kept.add(entry);
+            keptItems.put(key, item);
         }
         return true;
     }

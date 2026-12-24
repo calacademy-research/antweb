@@ -2818,7 +2818,7 @@ def test_enlarged_genus_map_legend_on_a_phone_is_never_cut(phone):
         assert re.fullmatch(r"Legend \(\d+ names\)", heading), heading
         page.locator(".antweb_map_legend summary").click()
         page.wait_for_timeout(300)
-        names = page.locator(".antweb_map_legend details div.antweb_map_legend_list > div").count()
+        names = page.locator(".antweb_map_legend details div.antweb_map_legend_list > div:not(.antweb_map_legend_split)").count()
         assert str(names) in heading or "other" in page.inner_text(".antweb_map_legend"), (heading, names)
         fit = page.evaluate("""() => { const l = document.querySelector('.antweb_map_legend').getBoundingClientRect(),
             m = document.querySelector('.leaflet-container').getBoundingClientRect(),
