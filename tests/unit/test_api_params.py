@@ -11,6 +11,7 @@ at the request after the check. Run inside the API image (CI, .github/workflows/
 or locally with Flask and SQLAlchemy installed:
   API_DIR=api/v3.1 API_DOCS=web/documentation/api python3 tests/unit/test_api_params.py
 """
+import html
 import os
 import re
 import sys
@@ -94,7 +95,8 @@ def test_documentation_examples_use_accepted_names():
     assert len(examples) > 20, len(examples)
     for path, query in examples:
         assert path in endpoints, path
-        url = path + "?" + query + "&up=1"
+        # the page writes "&" as "&amp;" inside its examples; the request has a plain "&"
+        url = path + "?" + html.unescape(query) + "&up=1"
         assert isinstance(args_after_check(url), list), url
 
 
