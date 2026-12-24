@@ -444,7 +444,9 @@
     if (!p || !p.parentNode) {
       p = document.createElement("p");
       p.id = "map_dot_note";
-      p.style.cssText = "margin:4px 0 0;font-size:13px;color:#444";
+      // as wide as the map, adding no width of its own: on a genus page the line stretched the floating box of the small
+      // map to 500 px, and the image and the map dropped below the text (production review, 24 Dec 2026)
+      p.style.cssText = "margin:4px 0 0;font-size:13px;color:#444;width:0;min-width:100%";
       box.insertAdjacentElement("afterend", p);
     }
     p.textContent = text;
