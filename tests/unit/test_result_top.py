@@ -215,7 +215,7 @@ def test_10_one_row_of_controls_in_a_fixed_order():
     assert '<div id="fg_options" class="result_controls">' in code(read(*GUIDE))
     taxon = code(read(*BY_TAXON))
     assert '<div id="tt_select" class="result_controls">' in taxon
-    assert 'Clear ticks goes back to all ' in taxon and "ResultCounts.tickHint(resultRank)" in taxon   # "Tick genera" on a list by genus (24 Dec 2026)
+    assert "ResultCounts.untickedHint(resultRank)" in taxon and "ResultCounts.tickHint(resultRank)" in taxon   # "Tick genera" on a list by genus (24 Dec 2026)
     assert 'id="tt_summary"' not in taxon, "the species list still has a second line of counts"
     for view in (COMPARE, GUIDE, BY_TAXON):
         text = code(read(*view))

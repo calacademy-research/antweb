@@ -934,3 +934,6 @@ body #adv_try_new { clear: both; }
         white-space: pre-wrap;
     }
 }
+
+/* Words about pointing with a mouse: not on a screen that is only touched (review of 24 Dec 2026). */
+@media (hover: none) { .aw-hover-only { display: none; } }

@@ -331,7 +331,7 @@ table.tt th.tt_place { color: #556b83; }
   <label><input type="checkbox" name="selectall" id="tt_selectall"> Select all</label>
 <%  // the list of ticked names with every box emptied by hand: the buttons still show its species (their links name
     // them), which is what the line says (a visitor, 22 Dec 2026: the line said ticks narrow the list further, which was not true)
-    String ttHint = ttTicked ? "Nothing ticked here: the buttons above show the species of this list. Clear ticks goes back to all species of the search."
+    String ttHint = ttTicked ? ResultCounts.untickedHint(resultRank)
         : ResultCounts.tickHint(resultRank); %>
   <%-- with ticks the script writes "3 ticked: the buttons above now show only these." here (compareImagesLink.jsp,
        tbTickedChanged) and shows Clear ticks, which keeps its room, so the row and the table under it do not move --%>
@@ -363,7 +363,7 @@ table.tt th.tt_place { color: #556b83; }
 	</logic:iterate>
   </tbody>
 </table></div>
-<p id="tt_key" style="font-size:12px;color:#555;margin:6px 0 0">Key: <img src="<%= AntwebProps.getDomainApp() %>/image/valid_name.png" width="11" height="12" alt=""> valid name<%-- the entries follow the rows: a subfamily is never a morphotaxon, and the red icon is named when a row carries it (24 Dec 2026) --%><% if (!"subfamily".equals(resultRank)) { %> &nbsp; <img src="<%= AntwebProps.getDomainApp() %>/image/morphoTaxon.gif" width="11" height="12" alt=""> <%= "genus".equals(resultRank) ? "morphogenus" : "morphospecies" %><% } if (request.getAttribute("ttKeyUnrecognized") != null) { %> &nbsp; <img id="tt_key_unrecognized" src="<%= AntwebProps.getDomainApp() %>/image/unrecognized.png" width="11" height="12" alt=""> name AntCat does not have<% } %>. Point at an icon for the name's status.</p>
+<p id="tt_key" style="font-size:12px;color:#555;margin:6px 0 0">Key: <img src="<%= AntwebProps.getDomainApp() %>/image/valid_name.png" width="11" height="12" alt=""> valid name<%-- the entries follow the rows: a subfamily is never a morphotaxon, and the red icon is named when a row carries it (24 Dec 2026) --%><% if (!"subfamily".equals(resultRank)) { %> &nbsp; <img src="<%= AntwebProps.getDomainApp() %>/image/morphoTaxon.gif" width="11" height="12" alt=""> <%= "genus".equals(resultRank) ? "morphogenus" : "morphospecies" %><% } if (request.getAttribute("ttKeyUnrecognized") != null) { %> &nbsp; <img id="tt_key_unrecognized" src="<%= AntwebProps.getDomainApp() %>/image/unrecognized.png" width="11" height="12" alt=""> name AntCat does not have<% } %>.<span class="aw-hover-only"> Point at an icon for the name's status.</span></p>
 </div>
 <script>
 // Keep the ticked species of this search across Back and reloads (Brian 2026-12-20: Back lost the three Anochetus).
