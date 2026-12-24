@@ -995,6 +995,29 @@ def test_view_images_fourth_column(desktop):
         page.close()
 
 
+def test_view_images_headings_stand_over_their_images_on_a_phone(desktop):
+    """Production review of 24 Dec 2026 (unit: tests/unit/test_compare_images_feedback.py): Head stood over the profile
+    images, Profile over the dorsal ones, Dorsal over the labels."""
+    page = desktop.new_page()
+    try:
+        page.set_viewport_size({"width": 390, "height": 844})
+        resp = _goto(page, VIEW_IMAGES)
+        assert resp and resp.status == 200
+        page.wait_for_selector("#compare_images .ci_srow img[data-view='h']")
+        lefts = page.evaluate("""() => {
+            const x = e => Math.round(e.getBoundingClientRect().left);
+            const out = {};
+            document.querySelectorAll('#compare_images .ci_shead > div').forEach(d => {
+              const t = d.textContent.trim().toLowerCase();
+              const img = document.querySelector("#compare_images .ci_srow img[data-view='" + t.charAt(0) + "']");
+              if (['head', 'profile', 'dorsal'].includes(t) && img) out[t] = [x(d), x(img)]; });
+            return out; }""")
+        assert "head" in lefts and "profile" in lefts, lefts
+        assert all(abs(h - i) <= 3 for h, i in lefts.values()), f"a heading stands over another view: {lefts}"
+    finally:
+        page.close()
+
+
 # Two reports from a curator through the Feedback button, 22 Dec 2026 (unit: tests/unit/test_compare_images_feedback.py).
 # 1. "The Zoom tool in Compare images is not available with the list of specimen codes pasted in Advanced search":
 #    a pasted list of codes is shown one row a specimen, and that layout hid "Zoom all to one part".
