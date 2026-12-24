@@ -93,3 +93,40 @@ def test_groups_a_and_b_say_their_category_and_keep_the_type_mark():
         for line in lines:
             assert line.endswith("(" + words + ")"), line
             assert REVIEW not in line, line
+
+
+FLAGGED = "Type records flagged for review"
+
+
+def test_a_species_with_red_flagged_type_records_says_so_in_a_line_of_its_own():
+    """Brian Fisher, 24 Dec 2026 07:21: "show a separate line, 'Type records flagged for review', linked to those
+    records. Not counted, no type mark." The line counts the red-flagged type specimen records of the name and its
+    link lists exactly them."""
+    s = new_session()
+    page = _get(s, SEARCH + "&types=on&redFlagOption=only")
+    codes = list(dict.fromkeys(re.findall(r"specimen\.do\?code=([A-Za-z0-9._:/()#+-]+)", page)))
+    assert codes, "no red-flagged type specimen records found (the server has some: syntypes of Bothriomyrmex flavus)"
+    seen = False
+    for code in codes[:8]:
+        spec = _get(s, "/specimen.do?code=" + code)
+        link = re.search(r'description\.do\?species=[^"\'&]+&(?:amp;)?genus=[^"\'&]+&(?:amp;)?rank=species', spec)
+        if not link:
+            continue   # identified to genus only, or a subspecies
+        species = _get(s, "/" + htmllib.unescape(link.group(0)))
+        if "(indet)" in species[:species.find("</h1>")]:
+            continue
+        line = re.search(r'<p id="type_flagged".*?</p>', species, flags=re.S)
+        assert line, "no flagged line on the species page of " + code
+        assert "has_type_status_icon" not in line.group(0), "the flagged line carries no type mark"
+        text = re.sub(r"<[^>]*>", "", line.group(0))
+        assert re.match(FLAGGED + r": [\d,]+ type specimen records? \(red-flagged; not counted as a type\)", text), text
+        href = htmllib.unescape(re.search(r'id="type_flagged_link"[^>]*href="([^"]*)"', line.group(0)).group(1))
+        assert "types=on" in href and "redFlagOption=only" in href and "resultRank=specimen" in href, href
+        n = int(re.search(r": ([\d,]+) type specimen record", text).group(1).replace(",", ""))
+        listed = _get(s, href[href.index("/advancedSearch.do"):])
+        rows = list(dict.fromkeys(re.findall(r"specimen\.do\?code=([A-Za-z0-9._:/()#+-]+)", listed)))
+        assert len(rows) == n or n > 100, (n, len(rows))
+        assert code.lower() in listed.lower(), code
+        seen = True
+        break
+    assert seen, "none of the first red-flagged type records is under a species name"

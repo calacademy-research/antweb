@@ -369,4 +369,28 @@ public class TaxonPagesTest extends TestCase {
         // a code name with odd characters is escaped in the address
         assertTrue(TaxonPages.typeReviewHtml("", "species", "acropyga", "dimorpha-01 <x>", null, 1).contains("species=dimorpha-01+%3Cx%3E"));
     }
+    /** "Type records flagged for review" (Brian Fisher, 2026-12-24 07:21): "show a separate line, 'Type records flagged
+     *  for review', linked to those records. Not counted, no type mark." The red-flagged type specimen records of a
+     *  species or subspecies; the link is a type search of the name that shows only red-flagged specimens. */
+    public void testTypeRecordsFlaggedForReviewLine() {
+        String html = TaxonPages.typeFlaggedHtml("https://x.org", "species", "bothriomyrmex", "flavus", null, 6);
+        assertTrue(html, html.startsWith("<p id=\"type_flagged\""));
+        assertTrue(html, html.contains("<b>Type records flagged for review:</b>"));
+        assertTrue(html, html.contains(">6 type specimen records</a>"));
+        assertTrue(html, html.contains("id=\"type_flagged_link\" rel=\"nofollow\" href=\"https://x.org/advancedSearch.do?searchMethod=advancedSearch&amp;advanced=true"
+            + "&amp;types=on&amp;redFlagOption=only&amp;genus=bothriomyrmex&amp;genusSearchType=equals&amp;species=flavus&amp;speciesSearchType=equals&amp;resultRank=specimen&amp;output=list\""));
+        assertTrue(html, html.contains("(red-flagged; not counted as a type)"));
+        assertFalse("the flagged line is not the type mark", html.contains("has_type_status_icon"));
+        assertFalse("it is not the review line of group C", html.contains("Type status requires review") || html.contains("typeCategory"));
+        assertTrue(TaxonPages.typeFlaggedHtml("", "species", "a", "b", null, 1).contains(">1 type specimen record</a>"));
+        String sub = TaxonPages.typeFlaggedHtml("", "subspecies", "camponotus", "hova", "radamae", 2);
+        assertTrue(sub, sub.contains("&amp;subspecies=radamae&amp;subspeciesSearchType=equals&amp;resultRank=specimen"));
+        assertEquals("", TaxonPages.typeFlaggedHtml("", "species", "a", "b", null, 0));
+        assertEquals("", TaxonPages.typeFlaggedHtml("", "genus", "a", null, null, 5));
+        assertEquals("", TaxonPages.typeFlaggedHtml("", "species", "a", " ", null, 5));
+        assertTrue(TaxonPages.typeFlaggedHtml("", "species", "acropyga", "dimorpha-01 <x>", null, 1).contains("species=dimorpha-01+%3Cx%3E"));
+        // the records behind it: any type designation (A, B or C) that is red-flagged
+        String sql = TypeStatus.flaggedSql("specimen");
+        assertTrue(sql, sql.contains("specimen.flag = 'red'") && sql.contains("in ('A', 'B', 'C')"));
+    }
 }
