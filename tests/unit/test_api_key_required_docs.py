@@ -34,6 +34,17 @@ def test_the_api_page_says_a_key_is_needed():
     assert "<th>With a free registered key</th>" in table and table.count("<th>") == 2, table
 
 
+def test_the_api_page_tells_one_story():
+    """Production review of 24 Dec 2026: the page said version 3.1 "has ended" at the top and "When version 4 opens"
+    further down, was titled "Version 3.1", and still gave rules for requests without a key."""
+    text_ = plain(read("web/documentation/api/apiV3_1-body.jsp"))
+    assert "Version 3.1 has ended" in text_ and "When version 4 opens" not in text_, "version 4 opened on 12 Nov 2026"
+    assert "AntWeb API Version 3.1" not in text_, "the heading names the version that has ended"
+    for old in ("requires an API key", "seconds with a key", "With a key, total=true", "moves to registered API keys"):
+        assert old not in text_, "every request has a key now, so this rule is out of date: " + old
+    assert "A count that takes longer than 20 seconds is not reported" in text_
+
+
 def test_the_guide_for_programs_says_a_key_is_needed():
     text_ = read("web/llms.txt")
     assert "Without a key (per IP address)" not in text_ and "1,250" not in text_
