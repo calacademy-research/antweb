@@ -394,6 +394,13 @@ jobs:
             -v "$PWD/tools/export/specimen_extract.py:/repo/tools/export/specimen_extract.py:ro" \
             antweb/api:dev /t/test_api_paging.py
 
+      - name: API v4 lists of names (by default species only, no "(indet)", no placeholder genera, no "(formicidae)" subfamily; allNames=true, a status filter or taxonName give them; specimen records unchanged; totals follow the list; v3.1 unchanged; the pages name the option) (tests/unit/test_api_taxon_lists.py)
+        run: |
+          docker run --rm --entrypoint python -e REPO_DIR=/repo -v "$PWD/tests/unit:/t:ro" \
+            -v "$PWD/web/documentation/api/apiV3_1-body.jsp:/repo/web/documentation/api/apiV3_1-body.jsp:ro" \
+            -v "$PWD/web/llms.txt:/repo/web/llms.txt:ro" -v "$PWD/docs/flows/api.md:/repo/docs/flows/api.md:ro" \
+            antweb/api:dev /t/test_api_taxon_lists.py
+
       - name: API refuses to start without its read-only login (API_REQUIRE_READONLY_LOGIN=true, as on the servers)
         run: |
           d=$(mktemp -d)
