@@ -64,7 +64,7 @@ public class TypeSearch implements Serializable {
                getSearchString("taxon.species", searchType, name) + ") ";
           }
 
-          theQuery +="  and " + org.calacademy.antweb.TypeStatus.sql("sp") + " ";
+          theQuery +="  and " + org.calacademy.antweb.TypeStatus.designationSql("sp") + " ";
 
           theQuery += " group by taxon.subfamily, taxon.genus, taxon.species, sp.type_status, sp.code, sp.country, sp.adm1, sp.localityname order by taxon.genus, taxon.species";
 
@@ -88,7 +88,7 @@ public class TypeSearch implements Serializable {
                getSearchString("taxon.species", searchType, name) + ") ";
           }
  
-          theQuery +=" and " + org.calacademy.antweb.TypeStatus.sql("sp") + " ";
+          theQuery +=" and " + org.calacademy.antweb.TypeStatus.designationSql("sp") + " ";
           theQuery += " group by taxon.subfamily, taxon.genus, taxon.species, sp.type_status, sp.code, sp.country, sp.adm1, sp.localityname order by taxon.genus, taxon.species";
         }
 
@@ -142,7 +142,7 @@ public class TypeSearch implements Serializable {
                getSearchString("taxon.species", searchType, name) + ") ";
           }
  
-          theQuery += " and " + org.calacademy.antweb.TypeStatus.sql("sp") + " ";
+          theQuery += " and " + org.calacademy.antweb.TypeStatus.designationSql("sp") + " ";
           theQuery += " group by  taxon.subfamily, taxon.genus, taxon.species,sp.type_status, sp.code, sp.country, sp.adm1, sp.localityName order by taxon.genus, taxon.species";
 
          } else {
@@ -166,7 +166,7 @@ public class TypeSearch implements Serializable {
                getSearchString("taxon.species", searchType, name) + ") ";
           }
  
-          theQuery += " and " + org.calacademy.antweb.TypeStatus.sql("sp") + " ";
+          theQuery += " and " + org.calacademy.antweb.TypeStatus.designationSql("sp") + " ";
 
           theQuery += " group by taxon.subfamily, taxon.genus, taxon.species, sp.type_status, sp.code, sp.country, sp.adm1, sp.localityname order by taxon.genus, taxon.species";
 

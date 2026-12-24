@@ -53,7 +53,7 @@ public class GenericSearchResults implements Serializable {
                     if (TaxonTable.antImaged(thisItem) || thisItem.getSynonym() != null && thisItem.getSynonym().isHasImages()) {
                         newList.add(thisItem);
                     }
-                } else if ("types".equals(property) && org.calacademy.antweb.TypeStatus.isType(thisItem.getType())) {
+                } else if ("types".equals(property) && org.calacademy.antweb.TypeStatus.isDesignation(thisItem.getType())) {
                     newList.add(thisItem);
                 } else {
                     //System.out.println(thisItem.getName() + " filtered out with type: " + thisItem.getType());

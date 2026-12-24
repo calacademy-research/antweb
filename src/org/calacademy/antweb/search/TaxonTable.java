@@ -61,7 +61,7 @@ public final class TaxonTable {
                 if (row == null) continue;
                 row.specimens++;
                 if (antImaged(s)) row.imaged++;
-                if (org.calacademy.antweb.TypeStatus.isType(s.getType())) row.types++;   // one rule (D-603)
+                if (org.calacademy.antweb.TypeStatus.isType(s.getType())) row.types++;   // counted: TypeStatus group A or B
                 String c = s.getCountry();
                 if (c != null && !c.trim().isEmpty()) row.byCountry.merge(c.trim(), 1, Integer::sum);
             }

@@ -176,7 +176,7 @@ public final class TypeOf {
                .append(")))");
         }
         if (any.length() == 0) return null;
-        return "(" + org.calacademy.antweb.TypeStatus.sql("sp") + " and (" + any + "))";   // one rule (D-603)
+        return "(" + org.calacademy.antweb.TypeStatus.designationSql("sp") + " and (" + any + "))";   // any type designation (TypeStatus A, B, C)
     }
 
     /**

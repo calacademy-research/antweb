@@ -893,10 +893,11 @@ Code added below on Apr 26 2023:
         s_log.info("crawlForType()");
         
         String dml = "update taxon " 
-          + " set type = 1 where taxarank = 'species' and taxon_name in "
+          + " set type = 1 where taxarank = 'species' and " + org.calacademy.antweb.TypeStatus.nameMarkSql("taxon") + " and taxon_name in "
           + " (select taxon_name from specimen where " + org.calacademy.antweb.TypeStatus.sqlCounted("specimen") + ")";
-        // One rule (TypeStatus, decision D-603, 2026-12-24): morphospecies included (it was: status != 'morphotaxon');
-        // a red-flagged specimen and a type status that says "not a type" make no type (it was: any type status).
+        // TypeStatus (Brian, 2026-12-24 04:43): the name's mark is apart from the specimen's. A morphospecies or an
+        // (indet) name never gets it (nameMarkSql; it was: status != 'morphotaxon'); the specimens that give it are
+        // the counted ones (value in group A or B, not red-flagged; it was: any type status).
 
         count = stmt.executeUpdate(dml);
 
