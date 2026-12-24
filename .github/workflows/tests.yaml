@@ -1313,7 +1313,7 @@ jobs:
               /t/org/calacademy/antweb/upload/TaxonWorksTransformFixtureTest.java \
               /t/org/calacademy/antweb/upload/TaxonWorksNightlyDecisionsTest.java \
               /t/org/calacademy/antweb/upload/NameResolutionRuleTest.java \
-              /t/org/calacademy/antweb/upload/SpecimenNameUpdateTest.java \
+              /t/org/calacademy/antweb/upload/SpecimenNameUpdateTest.java /t/org/calacademy/antweb/upload/SpellingHistoryTest.java \
               /t/org/calacademy/antweb/upload/GenusSynonymRuleTest.java \
               /t/org/calacademy/antweb/upload/GenusConceptRuleTest.java \
               /t/org/calacademy/antweb/upload/GenusConceptProposalsTest.java \
@@ -1349,7 +1349,7 @@ jobs:
               /t/org/calacademy/antweb/util/DownloadAgeTest.java \
               /t/org/calacademy/antweb/util/PageScopeTest.java
             for t in upload.TaxonWorksTransformFixtureTest:13 upload.TaxonWorksNightlyDecisionsTest:15 \
-                     upload.NameResolutionRuleTest:6 upload.SpecimenNameUpdateTest:19 upload.GenusSynonymRuleTest:16 upload.GenusConceptRuleTest:8 upload.GenusConceptProposalsTest:5 \
+                     upload.NameResolutionRuleTest:6 upload.SpecimenNameUpdateTest:19 upload.SpellingHistoryTest:7 upload.GenusSynonymRuleTest:16 upload.GenusConceptRuleTest:8 upload.GenusConceptProposalsTest:5 \
                      upload.AntcatHistoryTest:19 upload.SharedNamesTest:5 upload.SharedNameReportTest:6 security.PasswordHashCompatTest:2 \
                      util.BackgroundJobsTest:16 upload.UploadNameReasonsTest:6 curate.UploadAsOptionsTest:4 \
                      upload.UploadReportExistsTest:3 upload.SpecimenNameHistoryTest:9 util.SpecimenCodesTest:6 util.RelevantQueriesTest:2 util.QueriesReviewTest:15 \
@@ -1473,6 +1473,8 @@ jobs:
       - name: Indet form tool, names, SQL and command flow without a database (tests/unit/test_indet_form.py)
         run: python3 tests/unit/test_indet_form.py
 
+      - name: Spelling history of the archived AntCat files as SQL that only adds rows (tests/unit/test_load_spelling_history.py)
+        run: python3 -m pytest -q tests/unit/test_load_spelling_history.py
       - name: Names the e2e tests expect a test-group upload to write, by the indet rules (tests/unit/test_upload_expected_names.py)
         run: python3 tests/unit/test_upload_expected_names.py
 
@@ -1974,6 +1976,8 @@ jobs:
           # object_hist) with their dates; a new name that has page text already is refused and nothing changes.
           # The rename also carries the new name to child places, the region/subregion columns below, synonyms and a
           # country's curator assignments (login_country), in the same transaction; an ambiguous old name carries nothing.
+          # SpellingHistoryDbTest (2026-12-24, D-613): two AntCat files give the changes of name by AntCat ID, and the name
+          # update files the specimens under the new spelling, the uploaded name kept; off creates no table.
           # SpecimenNameHistoryDbTest: the specimen page's Name History query (applied rows of one specimen, newest first,
           # never report-only rows; index by_code; no history when the table is missing).
           # CountInvariantsTest: the count check's invariants over every place (docs/numbers.md), each wrong number found;
@@ -2133,7 +2137,7 @@ jobs:
               /t/org/calacademy/antweb/home/PlaceImageCountDbTest.java /t/org/calacademy/antweb/util/BackgroundJobDbTest.java \
               /t/org/calacademy/antweb/util/DailyUpdateDbTest.java \
               /t/org/calacademy/antweb/home/RegionCountDbTest.java /t/org/calacademy/antweb/home/PageTextRenameDbTest.java \
-              /t/org/calacademy/antweb/upload/SpecimenNameHistoryDbTest.java \
+              /t/org/calacademy/antweb/upload/SpecimenNameHistoryDbTest.java /t/org/calacademy/antweb/upload/SpellingHistoryDbTest.java \
               /t/org/calacademy/antweb/util/NumbersTestDb.java \
               /t/org/calacademy/antweb/util/CountInvariantsTest.java /t/org/calacademy/antweb/util/NumberChecksTest.java \
               /t/org/calacademy/antweb/home/PlaceTotalsDbTest.java \
@@ -2185,7 +2189,7 @@ jobs:
               /t/org/calacademy/antweb/TypeStatusDbTest.java \
               /t/org/calacademy/antweb/search/SearchCapTalliesDbTest.java \
               /t/org/calacademy/antweb/home/PlaceEqualsSearchDbTest.java
-            for t in upload.SpecimenNameUpdateDbTest:17 TypeStatusDbTest:5 util.CountCheckTest:9 home.PlaceImageCountDbTest:13 util.BackgroundJobDbTest:4 util.DailyUpdateDbTest:6 home.RegionCountDbTest:4 home.PageTextRenameDbTest:10 upload.SpecimenNameHistoryDbTest:5 util.CountInvariantsTest:14 util.NumberChecksTest:25 home.PlaceTotalsDbTest:17 home.DownloadGuardsDbTest:6 home.UploadRecordDbTest:6 home.NightlyCountOrderDbTest:4 home.TaxonTreeCountDbTest:11 home.ArtistMoveDbTest:2 home.NumberDecisionsDbTest:8 home.PlaceTaxonNotesDbTest:11 home.PlaceGenusCurationDbTest:5 home.GeneraRuleDbTest:12 home.ParentRowsDbTest:4 home.ListRemovalDbTest:4 home.PlaceViewTotalDbTest:19 home.BlankNameCleanupDbTest:5 home.LicenseUpdateDbTest:3 home.ApiKeyDbTest:5 home.ImagingProgressDbTest:11 util.OnePlaceJobDbTest:3 home.GroupSpecimenCountDbTest:8 home.IslandCountryDbTest:7 home.AntcatIslandRowsDbTest:2 home.ListCleanupOrderDbTest:20 util.DataExtractDbTest:21 home.ImagedNamesKeptDbTest:3 home.MuseumOwnerDbTest:4 util.PossibleDuplicateCodesDbTest:1 home.SpeciesOfGenusDbTest:2 home.TaxonBriefDbTest:1 curate.RedFlagsActionTest:6 curate.OutlierRulesTest:16 curate.OutlierCountsActionTest:3 home.OutlierDbTest:9 home.OutlierAnswerDbTest:12 util.FeedbackStatusDbTest:6 search.ImagedSpeciesAgreeDbTest:9 search.SuggestCountsDbTest:4 search.RedFlagDefaultDbTest:7 home.PlaceIndetGenusDbTest:2 search.IndetSearchDbTest:6 home.OutlierReviewDbTest:25 curate.OutlierReviewActionTest:18 home.OutlierSettingDbTest:3 curate.OutlierLimitTest:7 search.AuditRowsDbTest:7 search.SearchCapTalliesDbTest:8 home.PlaceEqualsSearchDbTest:8; do
+            for t in upload.SpecimenNameUpdateDbTest:17 TypeStatusDbTest:5 util.CountCheckTest:9 home.PlaceImageCountDbTest:13 util.BackgroundJobDbTest:4 util.DailyUpdateDbTest:6 home.RegionCountDbTest:4 home.PageTextRenameDbTest:10 upload.SpecimenNameHistoryDbTest:5 util.CountInvariantsTest:14 util.NumberChecksTest:25 home.PlaceTotalsDbTest:17 home.DownloadGuardsDbTest:6 home.UploadRecordDbTest:6 home.NightlyCountOrderDbTest:4 home.TaxonTreeCountDbTest:11 home.ArtistMoveDbTest:2 home.NumberDecisionsDbTest:8 home.PlaceTaxonNotesDbTest:11 home.PlaceGenusCurationDbTest:5 home.GeneraRuleDbTest:12 home.ParentRowsDbTest:4 home.ListRemovalDbTest:4 home.PlaceViewTotalDbTest:19 home.BlankNameCleanupDbTest:5 home.LicenseUpdateDbTest:3 home.ApiKeyDbTest:5 home.ImagingProgressDbTest:11 util.OnePlaceJobDbTest:3 home.GroupSpecimenCountDbTest:8 home.IslandCountryDbTest:7 home.AntcatIslandRowsDbTest:2 home.ListCleanupOrderDbTest:20 util.DataExtractDbTest:21 home.ImagedNamesKeptDbTest:3 home.MuseumOwnerDbTest:4 util.PossibleDuplicateCodesDbTest:1 home.SpeciesOfGenusDbTest:2 home.TaxonBriefDbTest:1 curate.RedFlagsActionTest:6 curate.OutlierRulesTest:16 curate.OutlierCountsActionTest:3 home.OutlierDbTest:9 home.OutlierAnswerDbTest:12 util.FeedbackStatusDbTest:6 search.ImagedSpeciesAgreeDbTest:9 search.SuggestCountsDbTest:4 search.RedFlagDefaultDbTest:7 home.PlaceIndetGenusDbTest:2 search.IndetSearchDbTest:6 home.OutlierReviewDbTest:25 curate.OutlierReviewActionTest:18 home.OutlierSettingDbTest:3 curate.OutlierLimitTest:7 search.AuditRowsDbTest:7 search.SearchCapTalliesDbTest:8 home.PlaceEqualsSearchDbTest:8 upload.SpellingHistoryDbTest:7; do
               cls=${t%%:*}; n=${t##*:}
               java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.$cls > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; grep -E "^[0-9]+\) |^Caused by|Exception:" /tmp/out.txt | head -6 | sed "s/^/::error::$cls: /"; exit 1; }
               grep -v "LogMgr" /tmp/out.txt | tail -3

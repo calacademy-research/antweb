@@ -96,6 +96,8 @@ NIGHTLY_PATHS = [
     "src/org/calacademy/antweb/home/ParentRows.java",
     "src/org/calacademy/antweb/upload/SpecimenNameUpdate.java",
     "src/org/calacademy/antweb/upload/SpeciesListUploader.java",
+    "src/org/calacademy/antweb/upload/SpeciesListUpload.java",
+    "src/org/calacademy/antweb/upload/SpellingHistory*.java",
     "src/org/calacademy/antweb/upload/TaxonWorks*.java",
     "src/org/calacademy/antweb/ListView.java",
     "WEB-INF/struts-configDbAnt.xml",
