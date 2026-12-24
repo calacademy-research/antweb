@@ -473,6 +473,7 @@ error), `extentAndCoords` (used a column dropped in 2017), `notValidTaxaFromSpec
 - `geolocaleTaxaWithoutTaxon`: Names on place species lists that are not among AntWeb's names (renamed or deleted), with the newest date one was added and where it came from.
 - `geolocaleTaxaWithoutTaxonDetail`: Detail of geolocaleTaxaWithoutTaxon: each place species list row whose name is not among AntWeb's names, with the place.
 - `geolocaleTaxaInMultipleBioregions`: Species and subspecies on the species lists of places in three or more bioregions that are not on the introduced species list (project introducedants), most bioregions first.
+- `generaKnownOnlyFromUnrecognizedNames`: Names AntCat does not recognize or calls unidentifiable that are all a country has of their genus (no valid species or morphospecies of the genus collected there or on the country's list), with the specimens collected there and the groups that own them. Curators may run it (`/query.do?name=generaKnownOnlyFromUnrecognizedNames`).
 
 **Bioregion Species List Queries**
 

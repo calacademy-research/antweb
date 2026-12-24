@@ -48,7 +48,9 @@ public class QueryAction extends AntwebAction {
         "bioregionSpeciesListWithRangeData",   // bioregion species list page, "Species List with Range Data"
         "imageData");                          // "Download All" on the recent images search results
     // Named queries that pages show to curators (country and adm1 species lists).
-    static final Set<String> CURATOR_QUERIES = Set.of("geolocaleSpeciesListWithRangeData");
+    // generaKnownOnlyFromUnrecognizedNames (Brian Fisher, 23 Dec 2026: "Put the list where curators can use it to correct
+    // names"): the names that are all a country has of their genus, with the groups that own the specimens.
+    static final Set<String> CURATOR_QUERIES = Set.of("geolocaleSpeciesListWithRangeData", "generaKnownOnlyFromUnrecognizedNames");
 
     /** Who may run a named query: "public", "curator" or (every other query) "admin". */
     /** The page title of a result page of this action (plain text; the layout escapes it). */

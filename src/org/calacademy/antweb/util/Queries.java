@@ -1171,6 +1171,41 @@ public abstract class Queries {
             + " order by count(distinct g.bioregion) desc"
         ));
 
+        // Brian Fisher, 23 Dec 2026 (15:45): "A genus known in a place only from an unrecognized name comes out of
+        // Genera and of the Valid and Curated genus lists ... Put the list where curators can use it to correct
+        // names." The rule: ListView.keepGenus (docs/definitions.md D-NUM-5). From the names of the specimens of each
+        // country as the daily update stored them (place_specimen_name); curators may run it (QueryAction).
+        String unresolvedLiving = "t2.family = 'formicidae' and t2.taxarank in ('species', 'subspecies') and t2.fossil = 0";
+        queries.add(new NamedQuery(
+           "generaKnownOnlyFromUnrecognizedNames"
+          , "Names AntCat does not recognize or calls unidentifiable that are all a country has of their genus (no"
+            + " valid species or morphospecies of the genus collected there or on the country's list), with the"
+            + " specimens collected there and the groups that own them. Such a genus is left out of the country's"
+            + " Genera number and of its Valid and Curated genus lists; it is listed under All specimen names. Fix:"
+            + " the group corrects the name in its upload file, or the name is added to AntCat; the genus comes back"
+            + " with the next daily update."
+          , h("Genus", "Country", "Name", "Status", "Specimens", "Groups")
+          , "select concat(upper(left(t.genus, 1)), substring(t.genus, 2)), k.list_key, " + link("/description.do?taxonName=", "t.taxon_name")
+            + ", t.status, p.specimens,"
+            + " (select group_concat(distinct concat(s.access_group, ' ', coalesce(ag.name, '')) order by s.access_group separator '; ')"
+            + " from specimen s left join ant_group ag on ag.id = s.access_group"
+            + " where s.taxon_name = p.taxon_name and (s.country = k.list_key or s.island_country = k.list_key))"
+            + " from (select p2.list_key, t2.subfamily, t2.genus from place_specimen_name p2 join taxon t2 on t2.taxon_name = p2.taxon_name"
+            + " where p2.list_type = 'country' and " + unresolvedLiving
+            + " and t2.status in ('valid', 'unrecognized', 'morphotaxon', 'indetermined', 'unidentifiable')"
+            + " group by p2.list_key, t2.subfamily, t2.genus"
+            + " having sum(t2.status in ('valid', 'morphotaxon')) = 0 and sum(t2.status in ('unrecognized', 'unidentifiable')) > 0) k"
+            + " join geolocale g on g.georank = 'country' and g.name = k.list_key and g.is_valid = 1"
+            + " join taxon gt on gt.taxarank = 'genus' and gt.status = 'valid' and gt.family = 'formicidae' and gt.subfamily = k.subfamily"
+            + " and gt.genus = k.genus"
+            + " join place_specimen_name p on p.list_type = 'country' and p.list_key = k.list_key"
+            + " join taxon t on t.taxon_name = p.taxon_name and t.subfamily = k.subfamily and t.genus = k.genus and t.family = 'formicidae'"
+            + " and t.taxarank in ('species', 'subspecies') and t.fossil = 0 and t.status in ('unrecognized', 'unidentifiable')"
+            + " where not exists (select 1 from taxon t2 join geolocale_taxon x on x.taxon_name = t2.taxon_name and x.geolocale_id = g.id"
+            + " where t2.subfamily = k.subfamily and t2.genus = k.genus and " + unresolvedLiving + " and t2.status in ('valid', 'morphotaxon'))"
+            + " order by k.list_key, t.genus, t.taxon_name"
+        ));
+
         return queries;
     }
 
@@ -1411,7 +1446,7 @@ public abstract class Queries {
             "quadrinomialsInSpeciesLists", "nonAntsInSpeciesListsProject", "speciesListHomonyms", "morphoProjTaxa",
             "projTaxaMorphosWithNoSpecimen", "notValidProjectTaxonNames", "badGeolocaleTaxonParentTaxonName",
             "geolocaleTaxaMorphosWithNoSpecimen", "geolocaleTaxaFromInvalidTaxonName", "geolocaleTaxaNotUsingCurrentValidName",
-            "geolocaleTaxaWithoutTaxon", "geolocaleTaxaWithoutTaxonDetail", "geolocaleTaxaInMultipleBioregions",
+            "geolocaleTaxaWithoutTaxon", "geolocaleTaxaWithoutTaxonDetail", "geolocaleTaxaInMultipleBioregions", "generaKnownOnlyFromUnrecognizedNames",
             "notValidBioregionTaxonNames", "notValidMuseumTaxonNames", "emptySourceTaxonSets", "geolocaleTaxonDisputes",
             "projectTaxonDisputes"});
         QUERY_GROUPS.put(QueryGroup.IMAGES, new String[] {
