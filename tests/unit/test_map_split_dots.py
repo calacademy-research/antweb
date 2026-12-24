@@ -44,11 +44,11 @@ vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(path.join(process.argv[1], "web/maps/sdk/drawMap.js"), "utf8"), sandbox);
 const S = sandbox.antwebMapSplit || {};
 const out = { has: Object.keys(S) };
-function map(div, w, lats, lons, names, codes, details, by, countNames, countValues) {
+function map(div, w, lats, lons, names, codes, details, by, countNames, countValues, otherCount) {
   width = w; legends = []; drawn = [];
   let error = "";
   if (S) S.note = "";
-  try { sandbox.drawMapSpecimens(div, lats, lons, names, codes, [], details, by, countNames, countValues); } catch (e) { error = String(e && e.message); }
+  try { sandbox.drawMapSpecimens(div, lats, lons, names, codes, [], details, by, countNames, countValues, otherCount); } catch (e) { error = String(e && e.message); }
   return { error, legend: legends.join(""), note: (S && S.note) || "", dots: drawn.map(d => ({ ll: d.ll, fill: d.fill, split: d.split, popup: d.popup })) };
 }
 // rogeri at three places, mysticum at two of them (one given with trailing zeros), voeltzkowi at one of those
@@ -68,6 +68,14 @@ out.genus = map("genus", 900, ["1", "1", "1"], ["2", "2", "2"], ["Mystrium roger
 out.taxon = map("taxon", 900, ["1", "2", "3"], ["2", "2", "2"], ["Mystrium rogeri", "Mystrium rogeri", "Mystrium mysticum"], ["a", "b", "c"], ["d1", "d2", "d3"], "species",
   ["Mystrium rogeri", "Mystrium mysticum"], [3, 2]);
 out.taxonGenus = map("taxonGenus", 900, ["1", "2"], ["2", "2"], ["Mystrium rogeri", "Stigmatomma besucheti"], ["a", "b"], ["d1", "d2"], "genus", ["Mystrium", "Stigmatomma"], [1, 1]);
+// eleven names, one dot each: nine have a colour, "Mystrium y" and "Mystrium z" are the grey line "other species (2)".
+// The server counted y at 2 places and z at 2, one of them shared: 3 places, which it sends (Map.LegendCounts.otherLocalities)
+const many = "abcdefghiyz".split("").map(c => "Mystrium " + c);
+out.taxonOthers = map("taxonOthers", 900, many.map((_, i) => String(i + 1)), many.map(() => "2"), many, many.map((_, i) => "c" + i), many.map(() => "d"), "species",
+  many, many.map(n => (/ [yz]$/.test(n) ? 2 : 1)), 3);
+// a page that does not send that number (a stored map): the sum, as before
+out.taxonOthersOld = map("taxonOthersOld", 900, many.map((_, i) => String(i + 1)), many.map(() => "2"), many, many.map((_, i) => "c" + i), many.map(() => "d"), "species",
+  many, many.map(n => (/ [yz]$/.test(n) ? 2 : 1)));
 // a page that sends no counts (a stored map): the names without a number, as before
 out.taxonOld = map("taxonOld", 900, ["1", "2", "3"], ["2", "2", "2"], ["Mystrium rogeri", "Mystrium rogeri", "Mystrium mysticum"], ["a", "b", "c"], ["d1", "d2", "d3"], "species");
 // a phone: the legend is closed behind its heading, never cut
@@ -209,6 +217,25 @@ def test_taxon_map_legend_counts_localities_from_the_server_and_keeps_the_senten
     assert "(1 locality)" in r["apart"]["legend"], "the map of a search keeps its counts: " + r["apart"]["legend"]
     assert "the dot shows one of them" not in r["apart"]["legend"] and "the dot shows one of them" not in r["big"]["legend"]
     assert r["apart"]["note"] == "" and r["big"]["note"] == "", "the map of a search has the sentence of a taxon's map"
+
+
+def test_other_species_count_a_shared_locality_once():
+    """Brian Fisher, 23 Dec 2026, the audit rows: "Map legend, "other species": count a shared locality once." The
+    grey line added up the localities of each name without a colour, so a place two of them share was counted twice
+    ("other species (2) (4 localities)" for 3 places). The server sends the number (Map.LegendCounts.otherLocalities)
+    and the legend shows it."""
+    r = run()
+    legend = r["taxonOthers"]["legend"]
+    assert not r["taxonOthers"]["error"], r["taxonOthers"]["error"]
+    assert "other species (2)" in legend, legend
+    tail = legend[legend.index("other species (2)"):]
+    assert "(3 localities)" in tail and "(4 localities)" not in tail, "a shared locality is counted twice: " + tail
+    old = r["taxonOthersOld"]["legend"]
+    assert "(4 localities)" in old[old.index("other species (2)"):], old
+    java = open(os.path.join(ROOT, "src", "org", "calacademy", "antweb", "Map.java"), encoding="utf-8", errors="replace").read()
+    assert "legendCounts.otherLocalities(" in java, "the page is not sent the localities of the other species"
+    relay = open(os.path.join(ROOT, "web", "maps", "drawGoogleMap.js"), encoding="utf-8").read()
+    assert "otherCount" in relay, "drawGoogleMap.js does not pass the number on"
 
 
 def test_legend_is_narrow_and_on_a_phone_closed_behind_its_heading():
