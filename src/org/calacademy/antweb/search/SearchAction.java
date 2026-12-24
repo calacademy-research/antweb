@@ -215,7 +215,10 @@ public final class SearchAction extends DispatchAction {
 
       boolean fullSearchSlot = false;
       try {
-        if (LoginMgr.isAdmin(request)) {
+        // No limit for an administrator, except on the lists by genus and subfamily: above the limit those are counted over
+        // the whole search by one grouped query (wholeOfSearch below), complete and in seconds. Without a limit every specimen
+        // was read (all ants by genus 62 s, by subfamily a timeout, on staging; 24 Dec 2026).
+        if (LoginMgr.isAdmin(request) && !isGroupedList(resultRank)) {
           SearchAction.setTempSpecimenSearchLimit(noSpecimenSearchLimit);   
           s_log.debug("doAdvancedSearch() use limit:" + noSpecimenSearchLimit);
         }
@@ -911,7 +914,12 @@ public final class SearchAction extends DispatchAction {
     }
     /** A list by genus or subfamily of a search cut at its limit: its numbers are counted over the whole search. */
     static boolean countsWholeSearch(String resultRank, int queryRowCount) {
-        return queryRowCount >= getSpecimenSearchLimit() && (ResultRank.GENUS.equals(resultRank) || ResultRank.SUBFAMILY.equals(resultRank));
+        return queryRowCount >= getSpecimenSearchLimit() && isGroupedList(resultRank);
+    }
+
+    /** The lists by genus and subfamily: above the limit they are counted by one grouped query. */
+    public static boolean isGroupedList(String resultRank) {
+        return ResultRank.GENUS.equals(resultRank) || ResultRank.SUBFAMILY.equals(resultRank);
     }
 
     /**

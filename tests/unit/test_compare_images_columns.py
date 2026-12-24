@@ -238,7 +238,7 @@ def test_b_clear_ticks_on_a_ticked_list_goes_back_to_the_whole_list_unticked():
     assert "TICKED_VIEW" in clear and "back_to_all" in clear and "location.href = " in clear, clear
     assert "sessionStorage.setItem(wholeKey(href), '[]')" in clear, "the whole search's ticks are cleared before going there"
     assert '"Tick species to narrow further."' not in page
-    assert "Clear ticks goes back to all species of the search" in page
+    assert "ResultCounts.untickedHint(resultRank)" in page
 
 
 def test_b_show_all_species_keeps_the_ticked_names_ticked():

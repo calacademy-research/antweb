@@ -94,6 +94,12 @@ public final class ResultCounts {
         return "Tick " + rankNoun(rank, 2) + ", then use the buttons above to see only those.";
     }
 
+    /** The same line on the list of ticked names when every box is emptied by hand. */
+    public static String untickedHint(String rank) {
+        String taxa = rankNoun(rank, 2);
+        return "Nothing ticked here: the buttons above show the " + taxa + " of this list. Clear ticks goes back to all " + taxa + " of the search.";
+    }
+
     private static String rankNoun(String rank, int taxa) {
         if ("genus".equals(rank)) return taxa == 1 ? "genus" : "genera";
         if ("subfamily".equals(rank)) return taxa == 1 ? "subfamily" : "subfamilies";

@@ -35,6 +35,11 @@ public class SearchFaultsTest extends TestCase {
         assertEquals("Tick species, then use the buttons above to see only those.", ResultCounts.tickHint("species"));
         assertEquals("Tick genera, then use the buttons above to see only those.", ResultCounts.tickHint("genus"));
         assertEquals("Tick subfamilies, then use the buttons above to see only those.", ResultCounts.tickHint("subfamily"));
+        assertEquals("Nothing ticked here: the buttons above show the species of this list. Clear ticks goes back to all species of the search.", ResultCounts.untickedHint("species"));
+        assertEquals("Nothing ticked here: the buttons above show the genera of this list. Clear ticks goes back to all genera of the search.", ResultCounts.untickedHint("genus"));
+        // these two lists are counted over the whole search above the limit, for an administrator too
+        assertTrue(org.calacademy.antweb.search.SearchAction.isGroupedList("genus") && org.calacademy.antweb.search.SearchAction.isGroupedList("subfamily"));
+        assertFalse(org.calacademy.antweb.search.SearchAction.isGroupedList("species") || org.calacademy.antweb.search.SearchAction.isGroupedList(null));
         // "34 with images" had no noun on a list by genus or subfamily
         String genera = ResultCounts.speciesList("genus", 40, 0, 0, 500, 34, 3, false);
         assertTrue(genera, genera.contains("34 genera with images"));
