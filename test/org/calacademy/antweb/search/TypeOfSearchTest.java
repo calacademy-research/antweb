@@ -107,7 +107,7 @@ public class TypeOfSearchTest extends TestCase {
     public void testTheConditionOfOneName() {
         String c = TypeOf.condition("Cataulacus regularis");
         // only specimens with a type status
-        assertTrue(c, c.startsWith("(sp.type_status is not null and sp.type_status != '' and ("));
+        assertTrue(c, c.startsWith("(" + org.calacademy.antweb.TypeStatus.sql("sp") + " and ("));
         // (1) the type status names the protonym
         assertTrue(c, c.contains("(regexp_like(sp.type_status, '" + TypeOf.statedPattern(new String[] {"cataulacus", "regularis"}) + "', 'c')"));
         // (2) only when the type status names no protonym at all: carried, uploaded under, or its current valid name
@@ -136,10 +136,11 @@ public class TypeOfSearchTest extends TestCase {
     /** One word (a genus) or anything that is not a name: the type status is searched for " of <text>", nothing else. */
     public void testWhatIsNotANameIsSearchedInTheTypeStatusOnly() {
         String c = TypeOf.condition("Cataulacus");
-        assertEquals("(sp.type_status is not null and sp.type_status != '' and (sp.type_status like '% of Cataulacus%'))", c);
+        assertEquals("(" + org.calacademy.antweb.TypeStatus.sql("sp") + " and (sp.type_status like '% of Cataulacus%'))", c);   // the one rule of a type status (D-603)
         c = TypeOf.condition("x' or 1=1 -- \\ 100%_");
         assertTrue(c, c.contains("like '% of x'' or 1=1 -- \\\\\\\\ 100\\\\%\\\\_%'"));
-        assertFalse(c, c.contains("regexp_like"));
+        // no pattern search of what was typed; the one regexp_like is the rule of a type status itself (TypeStatus, D-603)
+        assertFalse(c, c.replace(org.calacademy.antweb.TypeStatus.sql("sp"), "").contains("regexp_like"));
     }
 
     /** Cleaned is compared with cleaned: the condition's pattern accepts a type status exactly when the cleaned
