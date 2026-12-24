@@ -20,7 +20,8 @@ import org.calacademy.antweb.home.SpecimenDb;
  *    C HISTORICAL    "kept, searchable, shown as written, not counted as A or B until I decide": topotype, hypotype,
  *                    plesiotype, homotype, allotype, cotype, "type" alone, "possibly...", "unknown type of...",
  *                    "one of type series", "holotype (?)"; neoparatype, lectoparatype, allolectotype (05:05) and any
- *                    other word with "typ" in it; "Topotype and homotype: kept, never counted as types."
+ *                    other word that ends in type, types, typus or typi; "Topotype and homotype: kept, never counted
+ *                    as types." "type" alone, typus and cotype stay in C: "never infer syntype from them" (06:38).
  *                    Also MIXED values, two or more different kinds in one value ("Holotype, Paratype of ..."):
  *                    "C until reviewed one by one" (05:05). A repeat of one kind ("Paratype, Paratype") is not mixed;
  *                    "Type/Syntype" is A for now.
@@ -30,8 +31,9 @@ import org.calacademy.antweb.home.SpecimenDb;
  *    A specimen counts as a type when its value is in A or B and it is not red-flagged ("a red-flagged specimen
  *    counts nowhere").
  *
- * The groups are approved (05:05); the merge waits until Brian has seen the exact vocabulary and the totals (scratch
- * block types-audit-2). "A type whose name does not match AntCat keeps its status and its group" (05:05; it replaces
+ * The groups are approved (05:05) and the counting rule too (06:38, after the exact vocabulary of production: "A and B
+ * count, without red-flagged records. C is kept, shown and searchable, not counted."), with two vocabulary fixes: a
+ * doubled or swapped letter in a type word goes to its word ("paratyype"), and the bare letters "typ" are no type word. "A type whose name does not match AntCat keeps its status and its group" (05:05; it replaces
  * "shown but not counted until AntCat has the name" of 04:43): the rule reads the value and the red flag only, never
  * a name. The interface shows three categories (Group.label()); "the original text is always kept as written,
  * misspellings included". The category is computed by this one rule wherever it is needed; it is not a stored column
@@ -71,30 +73,34 @@ public final class TypeStatus {
 
     /** 2. "same nest series" is not a type, unless the value starts with a type word of A or B (LEADS). */
     public static final String SAME_NEST = "same nest series";
-    public static final String LEADS =
-        "^[0-9 ]*(holotyp|holoyp|holotpy|lectotyp|lecotyp|neotyp|syntyp|paratyp|paralectotyp|paralecotyp)";
+    /** The letters "typ" of a type word as people write them: typ, with a doubled letter (tyyp), with two letters
+     *  swapped (tpy, ytp), or without the t (holoype). Used only after a kind's own stem (holo, lecto, ...). */
+    static final String TYP = "(t+y+p|tpy|ytp|yp)";
+    public static final String LEADS = "^[0-9 ]*(holo|lect?o|neo|syn|para|paralect?o)" + TYP;
 
     /** 3. Uncertain or informal: C whatever word follows ("possibly syntype of ...", "holotype (?)"). */
     public static final String UNCERTAIN = "[?]|possib|probabl|unknown|uncertain|doubtful|type series";
 
     /** 4. Mixed: two or more DIFFERENT kinds in one value ("Holotype, Paratype of ...", "holotype, 1 paratype"): C
      *  until reviewed one by one. Each kind at the start of a word; misspellings go to their word. */
-    public static final String KIND_HOLOTYPE = "(^|[^a-z])(holotyp|holoyp|holotpy)";
-    public static final String KIND_LECTOTYPE = "(^|[^a-z])(lectotyp|lecotyp)";
-    public static final String KIND_NEOTYPE = "(^|[^a-z])neotyp";
-    public static final String KIND_SYNTYPE = "(^|[^a-z])syntyp";
-    public static final String KIND_PARATYPE = "(^|[^a-z])paratyp";
-    public static final String KIND_PARALECTOTYPE = "(^|[^a-z])(paralectotyp|paralecotyp)";
+    public static final String KIND_HOLOTYPE = "(^|[^a-z])holo" + TYP;
+    public static final String KIND_LECTOTYPE = "(^|[^a-z])lect?o" + TYP;
+    public static final String KIND_NEOTYPE = "(^|[^a-z])neo" + TYP;
+    public static final String KIND_SYNTYPE = "(^|[^a-z])syn" + TYP;
+    public static final String KIND_PARATYPE = "(^|[^a-z])para" + TYP;
+    public static final String KIND_PARALECTOTYPE = "(^|[^a-z])paralect?o" + TYP;
     private static final String[] KINDS = {KIND_HOLOTYPE, KIND_LECTOTYPE, KIND_NEOTYPE, KIND_SYNTYPE, KIND_PARATYPE, KIND_PARALECTOTYPE};
 
     /** 5. A name-bearing type word at the start of a word (so not paralectotype, allolectotype); misspellings included. */
-    public static final String NAME_BEARING_WORD = "(^|[^a-z])(holotyp|holoyp|holotpy|lectotyp|lecotyp|neotyp|syntyp)";
+    public static final String NAME_BEARING_WORD = "(^|[^a-z])(holo|lect?o|neo|syn)" + TYP;
 
     /** 6. Other type material, at the start of a word (so not neoparatype, lectoparatype, paratopotype). */
-    public static final String OTHER_WORD = "(^|[^a-z])(paratyp|paralectotyp|paralecotyp)";
+    public static final String OTHER_WORD = "(^|[^a-z])(para|paralect?o)" + TYP;
 
-    /** 7. Any other type word (type, typus, cotype, allotype, topotype, homotype, ...): C. 8. No type word: not a type. */
-    public static final String ANY_TYPE_WORD = "typ";
+    /** 7. Any other type word: a word that ENDS in type, types, typus or typi (type, typus, cotype, allotype, topotype,
+     *  homotype, ...): C. The bare letters "typ" inside another word or code ("Typhlomyrmex", "extraction #TYP07")
+     *  are no type word (production value of 2026-12-24). 8. No type word: not a type. */
+    public static final String ANY_TYPE_WORD = "t+y+p(e|es|us|i)([^a-z]|$)";
 
     private static Pattern p(String regex) { return Pattern.compile(regex, Pattern.CASE_INSENSITIVE); }
     private static final Pattern P_DENIES = p(DENIES), P_SAME_NEST = p(SAME_NEST), P_LEADS = p(LEADS),
@@ -117,7 +123,7 @@ public final class TypeStatus {
         if (v.isEmpty()) return Group.NONE;
         if (P_DENIES.matcher(v).find()) return Group.NOT_A_TYPE;
         if (P_SAME_NEST.matcher(v).find() && !P_LEADS.matcher(v).find()) return Group.NOT_A_TYPE;
-        if (P_UNCERTAIN.matcher(v).find()) return P_ANY.matcher(v).find() ? Group.HISTORICAL : Group.NOT_A_TYPE;
+        if (P_UNCERTAIN.matcher(v).find()) return P_ANY.matcher(v).find() || kinds(v) > 0 ? Group.HISTORICAL : Group.NOT_A_TYPE;
         if (kinds(v) > 1) return Group.HISTORICAL;
         if (P_NAME_BEARING.matcher(v).find()) return Group.NAME_BEARING;
         if (P_OTHER.matcher(v).find()) return Group.OTHER;
@@ -145,12 +151,15 @@ public final class TypeStatus {
         return "regexp_like(trim(" + column + "), '" + pattern + "', 'i')";
     }
 
-    /** SQL of kinds(...) > 1 for a column. */
-    private static String mixedSql(String column) {
+    /** SQL of kinds(...) > n for a column. */
+    private static String kindsMoreThanSql(String column, int n) {
         StringBuilder sb = new StringBuilder("(");
         for (int i = 0; i < KINDS.length; i++) sb.append(i == 0 ? "" : " + ").append(rx(column, KINDS[i]));
-        return sb.append(" > 1)").toString();
+        return sb.append(" > ").append(n).append(")").toString();
     }
+
+    /** SQL of kinds(...) > 1 for a column. */
+    private static String mixedSql(String column) { return kindsMoreThanSql(column, 1); }
 
     /** SQL of groupOf(...).letter() for a column (for example "s.type_status"): 'A', 'B', 'C', 'not' or 'none'. */
     public static String groupSql(String column) {
@@ -158,7 +167,7 @@ public final class TypeStatus {
         return "(case when " + c + " is null or trim(" + c + ") = '' then 'none'"
             + " when " + rx(c, DENIES) + " then 'not'"
             + " when " + rx(c, SAME_NEST) + " and not " + rx(c, LEADS) + " then 'not'"
-            + " when " + rx(c, UNCERTAIN) + " then if(" + rx(c, ANY_TYPE_WORD) + ", 'C', 'not')"
+            + " when " + rx(c, UNCERTAIN) + " then if(" + rx(c, ANY_TYPE_WORD) + " or " + kindsMoreThanSql(c, 0) + ", 'C', 'not')"
             + " when " + mixedSql(c) + " then 'C'"
             + " when " + rx(c, NAME_BEARING_WORD) + " then 'A'"
             + " when " + rx(c, OTHER_WORD) + " then 'B'"
