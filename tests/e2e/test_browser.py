@@ -5775,3 +5775,48 @@ def test_not_curated_view_says_what_its_rows_are_and_unidentifiable_names_apart(
         finally:
             page.close()
 
+
+# ---- the status icon of a genus or subfamily row is the same whatever the search (24 Dec 2026) --------------------
+# Brian Fisher, 24 Dec 2026: the icon of a row of a list by genus or by subfamily showed the status of one specimen of
+# the result (Comoros: Camponotus red, Tetramorium "M"; Formicinae red for the Comoros and green for Madagascar). It
+# is the genus's or subfamily's own status, so two searches that both find a genus show it the same icon, and the key
+# under the table has an entry for every icon in the table.
+
+ICON_SEARCHES = [RED_SEARCH, RED_SEARCH + "&country=Madagascar", RED_SEARCH + "&country=Comoros",
+                 RED_SEARCH + "&country=Mayotte"]
+ICON_ROWS_JS = """() => { const out = {};
+    for (const tr of document.querySelectorAll('table.tt tbody tr')) {
+        const img = tr.querySelector('img[title]'); const a = tr.querySelector('a[href*="description.do"]');
+        if (img && a) out[a.textContent.replace(/\\s+/g, ' ').trim()] = img.getAttribute('title'); }
+    return out; }"""
+
+
+@pytest.mark.parametrize("rank", ["genus", "subfamily"])
+def test_a_genus_or_subfamily_row_shows_the_same_icon_whatever_the_search(desktop, rank):
+    seen = {}       # name -> {search: icon}
+    lists = 0
+    for search in ICON_SEARCHES:
+        page = _open_settled(desktop, search + "&resultRank=" + rank + "&output=list")
+        try:
+            rows = page.evaluate(ICON_ROWS_JS)
+            if not rows:
+                continue
+            lists += 1
+            for name, icon in rows.items():
+                seen.setdefault(name, {})[search.rsplit("&", 1)[-1]] = icon
+            # a red icon in the table has its entry in the key, and the key has none without it
+            red = [n for n, icon in rows.items() if icon.startswith("Unrecognized")]
+            assert (page.locator("#tt_key_unrecognized").count() == 1) == bool(red), \
+                f"{rank} list of {search}: the key's red entry does not follow the table (red rows: {red})"
+        finally:
+            page.close()
+    if lists < 2:
+        pytest.skip("fewer than two of the searches find ants on this server")
+    differ = {name: icons for name, icons in seen.items() if len(set(icons.values())) > 1}
+    assert not differ, f"{rank} rows whose icon changes with the search: {differ}"
+    # no specimen status on a genus or subfamily row: these are statuses of a species name or of a specimen's identification
+    wrong = {name: icons for name, icons in seen.items()
+             if any(i.startswith(("Indetermined", "Unidentifiable")) or (rank == "subfamily" and i.startswith("Morphotaxon"))
+                    for i in icons.values())}
+    assert not wrong, f"{rank} rows that carry the status of a specimen's name: {wrong}"
+
