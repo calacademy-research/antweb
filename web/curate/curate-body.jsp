@@ -223,12 +223,13 @@
     <li><a href="<%= domainApp %>/countCheck.do">Check the counts</a>: recounts, from the specimen records, the numbers shown on a few sample country, project, museum and bioregion pages (specimens, species, genera, images) and lists any that differ from what the site shows. Usually nothing to do: the daily update corrects them.</li>
 <% } %>
 <% if (LoginMgr.isAdmin(accessLogin)) { %>
-    <li><a href="<%= domainApp %>/distributionOutliers.do">Distribution outliers: the counts</a>: how many specimens lie far outside their species' other records (far for the species' own range, or the only specimen of a bioregion), by reason, subfamily and upload group. Counts only, before the curators' page is built.</li>
+    <li><a href="<%= domainApp %>/distributionOutliers.do">Distribution outliers: the counts</a>: how many specimens lie far outside their species' other records (far for the species' own range, or the only specimen of a bioregion), by reason, subfamily and upload group. Counts only; the list to work through is Possible distribution outliers.</li>
 <% } %>
     <li><a href="<%= domainApp %>/nameUpdates.do">Name update report</a>: specimens moved to the current valid name after a name changed in AntCat.</li>
 <% if (LoginMgr.isAdmin(accessLogin)) { %>
     <li><a href="<%= domainApp %>/genusConceptRules.do">Old genus concepts</a>: genera whose species AntCat moved, by bioregion; approve a rule and the daily update moves that bioregion's morphospecies and indets of the old genus.</li>
 <% } %>
+    <li><a href="<%= domainApp %>/possibleOutliers.do">Possible distribution outliers</a>: records far outside their species' other records, to check.</li>
     <li><a href="<%= domainApp %>/redFlags.do">Red-flagged specimens</a>: specimens AntWeb red-flagged at upload and why (coordinates outside the country or adm1, a genus outside its native bioregion), with a download; fix them in your source data.</li>
 <% if (accessLogin.isAdmin()) { %>
     <li><a href="<%= domainApp %>/query.do?name=worldantsUploads">World (AntCat) upload reports</a>: the daily update's import of AntCat names (names added, changed and removed each day).</li>

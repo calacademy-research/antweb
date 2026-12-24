@@ -230,6 +230,7 @@ tests = [
   "test_name_updates.py::test_preview_needs_admin",
   "test_red_flags.py::test_page_needs_login",
   "test_distribution_outliers.py::test_page_needs_login",
+  "test_possible_outliers.py::test_page_needs_login",
   "test_daily_update.py::test_source_steps_marked_in_order",
   "test_daily_update.py::test_source_page_says_daily_update",
   "test_daily_update.py::test_json_without_login_has_the_agreed_keys",
@@ -654,6 +655,9 @@ tests = [
   "test_name_updates.py",
   "test_red_flags.py",                 # red-flagged specimens page: list, filter, download (2026-11-30)
   "test_distribution_outliers.py",     # distribution outliers, the counts: admins only (2026-12-16)
+  "test_possible_outliers.py",         # possible distribution outliers: the curators' list, filters, download, answers (2026-12-17)
+  "test_possible_outliers_answers.py", # answering a row in the test group: wrong flags, Reopen lifts, settled for others (writes; staging only; 2026-12-22)
+  "test_browser_outlier_answers.py",   # the same in a browser: Not sure with a note, the limit form (writes; staging only; 2026-12-22)
   "test_group_short_name.py",         # upload group short names required; groups without one listed (2026-11-30)
   "test_daily_update.py",              # the Daily update page and its JSON for the morning check (2026-11-07)
   "test_check57_merges.py",
