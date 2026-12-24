@@ -540,7 +540,10 @@ public class BrowseAction extends DescriptionAction {
 			if (isRank(taxon, Rank.GENUS) && !global && StatusSet.LIST_NOT_CURATED.equals(statusSetStr)) {
 			  org.calacademy.antweb.home.PlaceGenusCurationDb.Row ncRow = org.calacademy.antweb.home.PlaceGenusCurationDb.read(connection, overview,
 			      taxon.getSubfamily(), taxon.getGenus());
-			  if (ncRow != null) request.setAttribute(PlaceTaxonNotes.NOT_CURATED_HEADER, ncRow.breakdown());
+			  // 2026-12-23 (Brian Fisher, 15:10): unidentifiable and unrecognized names said apart from "identified only to
+			  // genus" (PlaceNameGroups.notCuratedHeader: the stored parts, grouped for the page)
+			  if (ncRow != null) request.setAttribute(PlaceTaxonNotes.NOT_CURATED_HEADER,
+			      org.calacademy.antweb.home.PlaceNameGroups.notCuratedHeader(connection, overview, ncRow));
 			}
 			// The rows added from specimens collected here (not on the list) say how many were collected here, linked to them:
 			// in the view Not curated, and (2026-11-03: they showed a dash) in Curated and All specimen names on country and

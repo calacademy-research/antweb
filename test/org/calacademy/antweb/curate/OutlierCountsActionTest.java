@@ -21,6 +21,14 @@ public class OutlierCountsActionTest extends TestCase {
         assertFalse(html, html.contains("<table"));
     }
 
+    /** Count again, and the way back to the working list: the Curate page links to that list only (2026-12-23). */
+    public void testCountAgainAndTheLinkBackToTheList() {
+        String html = OutlierCountsAction.toolsHtml("https://x.test");
+        assertTrue(html, html.contains("<a class=\"aw-btn\" id=\"outliers-count-again\" href=\"https://x.test/utilData.do?action=distributionOutliers\">Count again</a>"));
+        assertTrue(html, html.contains("<a id=\"outliers-back-to-list\" href=\"https://x.test/possibleOutliers.do\">Possible distribution outliers</a>"));
+        assertFalse("no em-dash", html.contains("\u2014"));
+    }
+
     public void testTheTotalAndTheThreeTables() {
         OutlierDb.Counts c = new OutlierDb.Counts();
         c.total = 1234;

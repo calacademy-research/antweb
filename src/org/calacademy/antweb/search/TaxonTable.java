@@ -127,12 +127,18 @@ public final class TaxonTable {
      *  2026: this guessed from a digit or an underscore in the epithet, so a code without one was "named" and a valid
      *  name with one a morphospecies). The status is the one of the row's specimens. */
     static boolean isMorpho(ResultItem t) {
-        return t != null && org.calacademy.antweb.Status.MORPHOTAXON.equals(t.getStatus());
+        return t != null && IdentificationLevel.of(t) == IdentificationLevel.MORPHOSPECIES;
     }
 
     /** A genus not identified to species: species "(indet)" or "indet" (eye check 19 Dec: was counted as named). */
     static boolean isIndet(ResultItem t) {
-        return t != null && isIndet(t.getSpecies(), t.getStatus());
+        return t != null && IdentificationLevel.of(t).isUnidentified();
+    }
+
+    /** A row that counts as a species: named or morphospecies (the one rule, IdentificationLevel; 23 Dec 2026).
+     *  Unidentified material and names AntCat calls unidentifiable or unrecognized are not species. */
+    static boolean isSpecies(ResultItem t) {
+        return t != null && IdentificationLevel.of(t).countsAsSpecies();
     }
 
     /** The same rule for an epithet and a status read from the database (CompareImages.speciesWithImages): a name
@@ -140,8 +146,7 @@ public final class TaxonTable {
      *  View images). */
     public static boolean isIndet(String species, String status) {
         if (species == null) return false;
-        String v = species.trim().toLowerCase(Locale.ROOT);
-        return v.equals("(indet)") || v.equals("indet") || org.calacademy.antweb.Status.INDETERMINED.equals(status);
+        return IdentificationLevel.isIndetEpithet(species) || org.calacademy.antweb.Status.INDETERMINED.equals(status);
     }
 
     /** A row of the Species list that counts in "N with images": a species (named or morphospecies; "(indet)" is
@@ -150,7 +155,7 @@ public final class TaxonTable {
     static boolean imagedSpecies(String rank, ResultItem t, Row row) {
         if (row == null || row.imaged <= 0) return false;
         boolean species = !"genus".equals(rank) && !"subfamily".equals(rank);
-        return !(species && isIndet(t));
+        return !species || isSpecies(t);
     }
 
     /** "X named, Y morphospecies, Z not identified to species. I with images, T with type specimens." (genus,

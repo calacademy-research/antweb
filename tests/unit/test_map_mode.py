@@ -67,6 +67,9 @@ def test_4_the_action_asks_the_decision_not_only_the_specimen_count():
     # a coloured map takes its points from the rows held: one specimen per species at each locality, never every specimen
     assert "chosenList = new ArrayList<>(dots.codes);" in body
     assert "ResultCounts.mapColoured(" in body and "ResultCounts.mapWhy(" in body
+    # the reason counts the species the line starts with (names), not the names of the legend, which include "(indet)"
+    # (the full run of #522: "26 species: ... 27 species are too many to colour")
+    assert "ResultCounts.mapWhy(mode, names, manySpecies, ticked, dots.dots)" in body
     # the stored maps of museums and places, and a map of localities that was asked for, are as they were
     assert "withNames && " in body[body.index("MapMode.decide(") - 200:body.index("MapMode.decide(") + 200]
     first = body.index("Output.MAP_LOCALITY.equals(output)")

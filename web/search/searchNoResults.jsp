@@ -29,6 +29,8 @@
     // found. 12 specimens in other families match: show them." One count, made only here (search.OtherFamilies).
     if (snrNone && request.getAttribute("resultBusy") == null) { %>
 <%= org.calacademy.antweb.search.OtherFamilies.html(request, application, org.calacademy.antweb.util.AntwebProps.getDomainApp()) %>
+<%-- Country = Port of Entry (Brian Fisher, 23 Dec 2026): no specimen has that country; where interceptions are listed --%>
+<%= org.calacademy.antweb.search.PortOfEntry.html(request, org.calacademy.antweb.util.AntwebProps.getDomainApp()) %>
 <%  }
   } %>
 <%
