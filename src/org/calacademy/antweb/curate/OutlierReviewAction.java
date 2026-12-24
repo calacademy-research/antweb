@@ -38,7 +38,10 @@ import org.calacademy.antweb.util.*;
  * identification or place", "Not sure" (which leaves the place on the list), with an optional note.
  *
  * Who: curators see and answer for the records of their own upload group (a groupId parameter is ignored for them);
- * administrators see every group, with a group filter and the open places by group. The data and the shown limit
+ * administrators see every group, with a group filter and the open places by group; near the top they also have
+ * "Count again" and the link to the counts page distributionOutliers.do (adminHtml; the Curate page has one link, to
+ * this page: Brian Fisher, 2026-12-23), also before the first count. Everyone reads when the list was last counted
+ * (countedHtml). The data and the shown limit
  * (far records under the limit are held back: Brian, 2026-12-17, "start with the extreme"): home/OutlierReviewDb.
  * The list shows the first MAX_ROWS places; format=tsv downloads every one. Administrators also have
  * format=specimens: the specimen records of the filter's places, one line for each specimen (specimensTsv), to send
@@ -84,6 +87,9 @@ public final class OutlierReviewAction extends AntwebAction {
     public static final int CODES_SHOWN = 5;
     private static final String FLASH = "possibleOutliersFlash";
     static final String PATH = "/possibleOutliers.do";
+    /** The administrators' counts page (OutlierCountsAction) and the data job behind "Count again". */
+    public static final String COUNTS_PATH = "/distributionOutliers.do";
+    public static final String COUNT_AGAIN = "/utilData.do?action=distributionOutliers";
 
     public static final String HELP = ReportHelp.box(
         "Records that lie far outside the other records of their species. Each row is one species at one place, the farthest "
@@ -190,12 +196,15 @@ public final class OutlierReviewAction extends AntwebAction {
                 html.append("<div class=\"aw-card\" id=\"possible-outliers-report\"><p>Your login has no upload group, so there are no records to list.</p></div>");
             } else if (!db.ready()) {
                 html.append("<div class=\"aw-card\" id=\"possible-outliers-report\"><p id=\"possible-outliers-not-counted\">The distribution "
-                    + "outliers have not been counted on this server yet.</p></div>");
+                    + "outliers have not been counted on this server yet." + (isAdmin ? " \"Count again\" counts them." : "") + "</p>"
+                    + (isAdmin ? adminHtml() : "") + "</div>");
             } else {
                 Filter open = filter.copy();
                 open.show = OutlierReviewDb.OPEN;
                 OutlierReviewDb.Counts openCounts = db.counts(open);
                 OutlierReviewDb.Counts listed = OutlierReviewDb.OPEN.equals(filter.show) ? openCounts : db.counts(filter);
+                html.append(countedHtml(db.lastCounted()));
+                if (isAdmin) html.append(adminHtml());
                 html.append(limitHtml(shownKm, db.heldBack(filter.groupId)));
                 if (isAdmin) html.append(limitForm(filter, Csrf.field(request)));
                 Map<Integer, Integer> openByGroup = isAdmin ? db.openByGroup() : new LinkedHashMap<>();
@@ -366,6 +375,27 @@ public final class OutlierReviewAction extends AntwebAction {
     public static String oldShapeHtml() {
         return "<p class=\"aw-warn\" id=\"possible-outliers-old-answers\"><b>The answers table on this server has an old shape, so answers "
             + "cannot be saved or shown here yet. An administrator must look at it.</b></p>";
+    }
+
+    /** When the list was last counted (everyone reads it); "" when no row carries a time. */
+    public static String countedHtml(java.util.Date counted) {
+        if (counted == null) return "";
+        return "<p id=\"possible-outliers-counted\">The list was last counted on "
+            + new SimpleDateFormat("yyyy-MM-dd HH:mm").format(counted) + " (server time).</p>";
+    }
+
+    /**
+     * Administrators only (Brian Fisher, 2026-12-23: one link on the Curate page, the administrators' controls on this
+     * page): "Count again", the same link as on distributionOutliers.do (utilData.do?action=distributionOutliers, which
+     * asks to confirm before it starts the count), and the link to the counts page. A curator never gets this.
+     */
+    public static String adminHtml() {
+        String domainApp = AntwebProps.getDomainApp();
+        return "<div class=\"aw-actions\" id=\"possible-outliers-admin\"><a class=\"aw-btn\" id=\"outliers-count-again\" href=\"" + domainApp + COUNT_AGAIN
+            + "\">Count again</a> <a id=\"possible-outliers-counts-link\" href=\"" + domainApp + COUNTS_PATH
+            + "\">Counts by reason, subfamily and upload group</a>"
+            + " <span class=\"aw-note\">Administrators only. \"Count again\" asks you to confirm, then builds the list again from the "
+            + "specimens as they are now (a background job).</span></div>";
     }
 
     /** The sentence of the shown limit (everyone reads it) and how many places wait below it. */
