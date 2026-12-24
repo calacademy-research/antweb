@@ -202,7 +202,7 @@ Brian Fisher's definition of 2026-11-10: "Country search: every ant specimen rec
 
 Brian Fisher, 2026-12-23 15:10 ("Class 2, and this is my yes"), the general rule of taxonomic counts ([definitions.md](../definitions.md) D-NUM-5: "a specimen contributes to taxonomic counts up to the finest rank at which it has been identified, and no further") for the API: "By default the species list returns species only, the genus list never returns placeholders such as "(myrmicinae)", and the subfamily list never returns "(formicidae)". Key holders can still get those names with an option. Specimen records do not change: every specimen is still returned with the name it has. Totals follow the list returned." v4 only.
 
-**Live since:** 2026-12-23 (`api_v4.NAMES_SINCE`; the one date the front door, the API page and llms.txt give. Set it at merge time with `bash tools/api/set-names-since.sh <date>`, which changes it here, in `api_v4.py`, on the API page and in `web/llms.txt`; `tests/unit/test_api_taxon_lists.py` fails while they differ.)
+**Live since:** 2026-12-24 (`api_v4.NAMES_SINCE`; the one date the front door, the API page and llms.txt give. Set it at merge time with `bash tools/api/set-names-since.sh <date>`, which changes it here, in `api_v4.py`, on the API page and in `web/llms.txt`; `tests/unit/test_api_taxon_lists.py` fails while they differ.)
 
 - **Where** (`api_v4.NAMES_ROUTES`): the routes that list names.
 

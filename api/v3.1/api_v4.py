@@ -179,7 +179,7 @@ NOT_SPECIES_STATUSES = ('indetermined', 'unidentifiable', 'unrecognized')
 # The day this default went live, as the front door, the API page, llms.txt and docs/flows/api.md give it. SET AT MERGE
 # TIME: here and in those three texts, with tools/api/set-names-since.sh <date>; tests/unit/test_api_taxon_lists.py
 # fails while they differ.
-NAMES_SINCE = '2026-12-23'
+NAMES_SINCE = '2026-12-24'
 PLACEHOLDER = "(substr(trim(coalesce({v}, '')), 1, 1) = '(' or lower(trim(coalesce({v}, ''))) in ('indet', 'undet'))"
 # A row of the taxon table ({t}: the table or its alias) that is a name at its own rank: not one of the three statuses;
 # a species or subspecies identified to species in a genus identified to genus; a genus that is no placeholder; a
