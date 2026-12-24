@@ -779,6 +779,9 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
   lectoparatype, allolectotype, "possibly...", "unknown type of...", "one of type series", any value with a question
   mark, and mixed values that name two different kinds, such as "Holotype, Paratype", until reviewed one by one) is
   kept, searchable and shown as written, and not counted; topotype and homotype are never counted as types.
+  An old type label on a specimen that is not type material reads "type of <original name, author, year>
+  (historical type label; not type material)": exactly this wording is group C, though its last words say "not
+  type"; for CAS it comes from TaxonWorks' verbatimTypeStatus when typeStatus is empty (D-664).
   "Type/Syntype" is A for now, on the review list. A repeat of one kind ("Paratype, Paratype") is not mixed;
   "paratype, DNA voucher" stays in B; clear misspellings (lecotype, holotpye, holoype) go to their word. **Not a
   type status at all** (worker, male, queen, collector names, "CHK for...", vouchers, "not labelled as type", "same
