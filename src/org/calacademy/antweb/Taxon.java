@@ -2475,7 +2475,8 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
     public boolean getIsType() {
       // The name's mark (TypeStatus.nameTakesMark; Brian, 2026-12-24 04:43): "A morphospecies name, or an (indet),
       // never receives one because a specimen under it carries a type designation."
-      if (!TypeStatus.nameTakesMark(getStatus(), getSpecies())) return false;   // the species part says "(indet)"
+      // "(indet)" anywhere in the name, as TypeStatus.nameMarkSql looks in the whole taxon_name
+      if (!TypeStatus.nameTakesMark(getStatus(), getSubfamily() + getGenus() + " " + getSpecies() + " " + getSubspecies())) return false;
       //A.log("getIsType() getTaxonName(): " + getTaxonName() + " status:" + getStatus());
       return isType;
     }  

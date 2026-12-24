@@ -500,6 +500,20 @@ public final class TaxonPages {
         return html.append("</p>").toString();
     }
     /**
+     * The criteria of a search that finds exactly the records filed under this species or subspecies, as Species.setTypes
+     * counts them (specimen.taxon_name): its subfamily too (a genus of the same name in another subfamily), and for a
+     * species "subspecies=none" (AdvancedSearch: no subspecies; its subspecies have pages and counts of their own).
+     * Test: RedFlagDefaultDbTest.
+     */
+    static String nameCriteria(String rank, String subfamily, String genus, String species, String subspecies) {
+        boolean ssp = "subspecies".equals(rank) && subspecies != null && !subspecies.trim().isEmpty();
+        return (subfamily == null || subfamily.trim().isEmpty() ? ""
+                : "&subfamily=" + org.calacademy.antweb.util.Html.url(subfamily.trim()) + "&subfamilySearchType=equals")
+            + "&genus=" + org.calacademy.antweb.util.Html.url(genus.trim()) + "&genusSearchType=equals"
+            + "&species=" + org.calacademy.antweb.util.Html.url(species.trim()) + "&speciesSearchType=equals"
+            + "&subspecies=" + (ssp ? org.calacademy.antweb.util.Html.url(subspecies.trim()) : "none") + "&subspeciesSearchType=equals";
+    }
+    /**
      * The line "Type status requires review" of a species or subspecies page (Brian Fisher, 2026-12-24 06:38): the name
      * has type specimen records whose designation is historical or uncertain (TypeStatus group C: "type" alone,
      * cotype, "possibly syntype", two kinds in one value, ...). They are kept, shown and searchable but not counted,
@@ -507,16 +521,13 @@ public final class TaxonPages {
      * the number of records and a link to a search that lists exactly them. "" when there are none, or above species
      * rank. Returns escaped HTML. Tests: TaxonPagesTest, tests/e2e/test_type_review.py.
      */
-    public static String typeReviewHtml(String domainApp, String rank, String genus, String species, String subspecies, int records) {
+    public static String typeReviewHtml(String domainApp, String rank, String subfamily, String genus, String species, String subspecies, int records) {
         if (records <= 0 || !("species".equals(rank) || "subspecies".equals(rank))) return "";
         if (genus == null || genus.trim().isEmpty() || species == null || species.trim().isEmpty()) return "";
         String app = domainApp == null ? "" : domainApp;
-        StringBuilder href = new StringBuilder(app + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&typeCategory=C"
-            + "&genus=" + org.calacademy.antweb.util.Html.url(genus.trim()) + "&genusSearchType=equals"
-            + "&species=" + org.calacademy.antweb.util.Html.url(species.trim()) + "&speciesSearchType=equals");
-        if ("subspecies".equals(rank) && subspecies != null && !subspecies.trim().isEmpty())
-            href.append("&subspecies=").append(org.calacademy.antweb.util.Html.url(subspecies.trim())).append("&subspeciesSearchType=equals");
-        href.append("&resultRank=specimen&output=list");
+        StringBuilder href = new StringBuilder(app + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&typeCategory=C&redFlagOption="
+            + org.calacademy.antweb.home.SpecimenDb.FLAG_EXCLUDE
+            + nameCriteria(rank, subfamily, genus, species, subspecies) + "&resultRank=specimen&output=list");
         return "<p id=\"type_review\" class=\"type_review\" style=\"margin:6px 0; padding:4px 8px; border-left:4px solid #b26a00; background:#fff8e6; display:inline-block;\">"
             + "<b>" + TypeStatus.REVIEW_LABEL + ":</b> <a id=\"type_review_link\" rel=\"nofollow\" href=\"" + org.calacademy.antweb.util.Html.escAttr(href.toString()) + "\">"
             + records + (records == 1 ? " type specimen record" : " type specimen records") + "</a>"
@@ -530,17 +541,13 @@ public final class TaxonPages {
      * link is a type search of the name that lists only red-flagged specimens. "" when there are none, or above
      * species rank. Returns escaped HTML. Tests: TaxonPagesTest, tests/e2e/test_type_review.py.
      */
-    public static String typeFlaggedHtml(String domainApp, String rank, String genus, String species, String subspecies, int records) {
+    public static String typeFlaggedHtml(String domainApp, String rank, String subfamily, String genus, String species, String subspecies, int records) {
         if (records <= 0 || !("species".equals(rank) || "subspecies".equals(rank))) return "";
         if (genus == null || genus.trim().isEmpty() || species == null || species.trim().isEmpty()) return "";
         String app = domainApp == null ? "" : domainApp;
         StringBuilder href = new StringBuilder(app + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&types=on&redFlagOption="
             + org.calacademy.antweb.home.SpecimenDb.FLAG_ONLY
-            + "&genus=" + org.calacademy.antweb.util.Html.url(genus.trim()) + "&genusSearchType=equals"
-            + "&species=" + org.calacademy.antweb.util.Html.url(species.trim()) + "&speciesSearchType=equals");
-        if ("subspecies".equals(rank) && subspecies != null && !subspecies.trim().isEmpty())
-            href.append("&subspecies=").append(org.calacademy.antweb.util.Html.url(subspecies.trim())).append("&subspeciesSearchType=equals");
-        href.append("&resultRank=specimen&output=list");
+            + nameCriteria(rank, subfamily, genus, species, subspecies) + "&resultRank=specimen&output=list");
         return "<p id=\"type_flagged\" class=\"type_review\" style=\"margin:6px 0; padding:4px 8px; border-left:4px solid #b00020; background:#fdecea; display:inline-block;\">"
             + "<b>" + TypeStatus.FLAGGED_LABEL + ":</b> <a id=\"type_flagged_link\" rel=\"nofollow\" href=\"" + org.calacademy.antweb.util.Html.escAttr(href.toString()) + "\">"
             + records + (records == 1 ? " type specimen record" : " type specimen records") + "</a>"

@@ -248,7 +248,7 @@ public final class TypeStatus {
 
     /** SQL: a type designation (group A, B or C) on a red-flagged specimen, the records behind FLAGGED_LABEL. */
     public static String flaggedSql(String alias) {
-        return "(" + groupSql(a(alias) + ".type_status") + " in ('A', 'B', 'C') and " + a(alias) + ".flag = 'red')";
+        return "(" + groupSql(a(alias) + ".type_status") + " in ('A', 'B', 'C') and " + SpecimenDb.redFlagged(a(alias)) + ")";
     }
 
     /** SQL of isType for the specimen table under this alias (null: the table's own name): group A or B. */

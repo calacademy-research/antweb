@@ -9,16 +9,13 @@ import org.calacademy.antweb.TypeStatus;
 
 /**
  * The type status rule in a real MySQL: TypeStatus.groupSql (searches, counts, reports) gives every example value of
- * TypeStatusTest.EXAMPLES the group TypeStatus.groupOf (Java, the pages) gives it. Brian Fisher, 2026-12-24 12:05, on
- * the old type labels ("type of ... (historical type label; not type material)"): "the extra step is also tested in
- * SQL"; "They land in group C and are not counted. If any other specimen gets a type status or changes group, stop".
+ * TypeStatusTest.EXAMPLES the group TypeStatus.groupOf (Java, the pages) gives it, and the SQL conditions built on it
+ * (counted, requires review, red-flagged, type search, type category) find the same rows as the Java rule.
  *
  * Runs in CI against MySQL 8.4 (host "mysql"), like CountCheckTest; ANTWEB_TEST_DB_URL overrides. It makes one
  * temporary table and leaves nothing behind.
  */
 public class TypeStatusDbTest extends TestCase {
-
-    static final String LABEL = "type of Formica nitida Razoumowsky, 1789 (historical type label; not type material)";
 
     private Connection connection;
 
@@ -88,6 +85,8 @@ public class TypeStatusDbTest extends TestCase {
         assertEquals("none", TypeStatus.groupOf(null).letter());
     }
 
+    static final String LABEL = "type of Formica nitida Razoumowsky, 1789 (historical type label; not type material)";
+
     /** The agreed wording lands in group C, is found by a type search and by category C, and is never counted. */
     public void testHistoricalLabelIsGroupCAndNotCounted() throws Exception {
         add(9001, LABEL, null);
@@ -127,5 +126,31 @@ public class TypeStatusDbTest extends TestCase {
             }
         }
         assertEquals("the four examples of the wording move from not a type to C", 4, moved);
+    }
+
+    /** Counted, requires review, flagged for review, a type search and a type category: the SQL condition finds the
+     *  rows the Java rule says, for every example without a flag and with a red one ("RED" too: MySQL has no case). */
+    public void testTheConditionsFindTheRowsTheJavaRuleSays() throws Exception {
+        int n = TypeStatusTest.EXAMPLES.length;
+        for (int i = 0; i < n; i++) {
+            add(1000 + i, TypeStatusTest.EXAMPLES[i][0], i % 2 == 0 ? "red" : "RED");
+            add(2000 + i, TypeStatusTest.EXAMPLES[i][0], "");
+        }
+        Set<Integer> counted = new TreeSet<>(), review = new TreeSet<>(), flagged = new TreeSet<>(), designation = new TreeSet<>();
+        Map<String, Set<Integer>> category = new TreeMap<>();
+        for (int base : new int[] {0, 1000, 2000}) for (int i = 0; i < n; i++) {
+            String v = TypeStatusTest.EXAMPLES[i][0];
+            String letter = TypeStatus.groupOf(v).letter();
+            if (TypeStatus.isTypeSpecimen(v, base == 1000 ? "red" : null)) counted.add(base + i);
+            if (letter.equals("C") && base != 1000) review.add(base + i);
+            if (TypeStatus.isDesignation(v)) { designation.add(base + i); if (base == 1000) flagged.add(base + i); }
+            category.computeIfAbsent(letter, k -> new TreeSet<>()).add(base + i);
+        }
+        assertEquals(counted, ids(TypeStatus.sqlCounted("t")));
+        assertEquals(review, ids(TypeStatus.reviewSql("t")));
+        assertEquals(flagged, ids(TypeStatus.flaggedSql("t")));
+        assertEquals(designation, ids(TypeStatus.designationSql("t")));
+        for (String letter : new String[] {"A", "B", "C"}) assertEquals(letter, category.get(letter), ids(TypeStatus.categorySql("t", letter)));
+        assertFalse("the examples hold counted, C and red-flagged ones", counted.isEmpty() || review.isEmpty() || flagged.isEmpty());
     }
 }

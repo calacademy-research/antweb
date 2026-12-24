@@ -71,12 +71,13 @@ def test_a_search_of_group_c_lists_designations_that_require_review_and_says_so(
         text = re.sub(r"<[^>]*>", "", line.group(0))
         assert re.match(REVIEW + r": [\d,]+ type specimen records? \(a historical or uncertain designation; not counted as a type\)", text), text
         href = htmllib.unescape(re.search(r'id="type_review_link"[^>]*href="([^"]*)"', line.group(0)).group(1))
-        assert "typeCategory=C" in href and "resultRank=specimen" in href, href
+        assert "typeCategory=C" in href and "redFlagOption=exclude" in href and "resultRank=specimen" in href, href
+        assert "subfamily=" in href and "subspecies=none" in href, href   # the species itself, not its subspecies
         # the link lists exactly the records the line counts, and this specimen is among them
         n = int(re.search(r": ([\d,]+) type specimen record", text).group(1).replace(",", ""))
         listed = _get(s, href[href.index("/advancedSearch.do"):])
         rows = _type_lines(listed)
-        assert len(rows) == n or n > 100, (n, len(rows))
+        assert len(rows) == min(n, 200), (n, len(rows), href)   # a page of the list has 200 rows
         assert code.lower() in listed.lower(), code
         seen_species_page = True
         break
@@ -125,8 +126,11 @@ def test_a_species_with_red_flagged_type_records_says_so_in_a_line_of_its_own():
         n = int(re.search(r": ([\d,]+) type specimen record", text).group(1).replace(",", ""))
         listed = _get(s, href[href.index("/advancedSearch.do"):])
         rows = list(dict.fromkeys(re.findall(r"specimen\.do\?code=([A-Za-z0-9._:/()#+-]+)", listed)))
-        assert len(rows) == n or n > 100, (n, len(rows))
+        assert len(rows) == min(n, 200), (n, len(rows), href)   # a page of the list has 200 rows
         assert code.lower() in listed.lower(), code
+        # a red-flagged type record carries no type mark in its row
+        marks = re.findall(r'<span class="sd_type_status[^>]*>(.*?)</span>\s*<span class="sd_current_valid', listed, flags=re.S)
+        assert marks and not any("has_type_status_icon" in m for m in marks), marks[:3]
         seen = True
         break
     assert seen, "none of the first red-flagged type records is under a species name"
