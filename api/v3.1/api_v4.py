@@ -214,22 +214,31 @@ NAMES = {
                   ' list holds no placeholder such as "(myrmicinae)", and a subfamily list never holds'
                   ' "(formicidae)". The totals and counts are of the names in the list returned.',
     'since': NAMES_SINCE,
-    'allNames': 'allNames=true gives exactly the list as it was before ' + NAMES_SINCE + ', on every one of these'
-                ' routes: /v4/taxa?taxarank=species&genus=pheidole&allNames=true. That is every name, with one'
-                ' exception that is older than this change: the species list of /v4/distinctTaxa never held names'
-                ' not identified to genus, and does not with allNames=true either. allNames=false is the default.',
-    'status': 'A status filter that asks for such names gives them without allNames: status=indetermined (the'
+    'allNames': 'To retain the previous name-selection behavior of each endpoint, add allNames=true to your request:'
+                ' /v4/taxa?taxarank=species&genus=pheidole&allNames=true. Each endpoint then selects names as it did'
+                ' before ' + NAMES_SINCE + '. One selection is older than this change and stays: the species list of'
+                ' /v4/distinctTaxa never held names not identified to genus. allNames=false is the default.',
+    'status': 'Use status=valid for valid names only. This excludes morphospecies. Use status=valid,morphotaxon to'
+              ' include both valid names and recognized morphospecies. Several statuses, separated by commas, are'
+              ' accepted by five endpoints (statusRoutes); /v4/specimens takes one status;'
+              ' /v4/geoSpecimens takes no status at all, with or without distinct= (status is an unknown parameter there, HTTP 400). A status filter that'
+              ' asks for the names the default leaves out gives them without allNames: status=indetermined (the'
               ' "(indet)" names), status=unidentifiable, status=unrecognized. So does a name asked for by'
-              ' taxonName=. status=valid gives valid names only (no morphospecies); several statuses are'
-              ' separated by commas: status=valid,morphotaxon gives valid names and morphospecies.',
-    'namesNotSpecies': 'These are lists of names, not counts of distinct species. /v4/taxa also lists synonyms and'
-                       ' other names that are not current, each with its status and currentValidName, so the number'
-                       ' of names is not species richness: several names can be one species. The API does not'
-                       ' resolve synonyms; the lists of a place and the names read from specimen records hold the'
-                       ' names as AntWeb files them.',
-    'totals': 'metaData.total (every matching name, whatever the page) is given by /v4/taxa and by /v4/geoSpecimens'
-              ' with distinct=. The other four routes give the number of names in the answer only: page with'
-              ' offset until an answer holds fewer names than limit.',
+              ' taxonName=.',
+    'statusRoutes': ['/v4/taxa', '/v4/distinctTaxa', '/v4/geolocaleTaxa', '/v4/bioregionTaxa',
+                     '/v4/unimagedGeolocaleTaxa'],
+    'namesNotSpecies': 'These endpoints return taxonomic names as recorded in AntWeb. Synonyms are not automatically'
+                       ' resolved to their currently accepted names when generating these lists. Filtering by valid'
+                       ' status excludes synonyms rather than converting them to their accepted names. Consequently,'
+                       ' the number of names returned should not be interpreted directly as species richness. A count'
+                       ' can be wrong in both directions: counting all names can overestimate species richness'
+                       ' (several names can be one species), and counting valid names only can underestimate it (a'
+                       ' locality whose only specimen is filed under an old synonym drops out of a status=valid list,'
+                       ' although the accepted species is there).',
+    'totals': 'On /v4/taxa and /v4/geoSpecimens when using distinct=, metaData.total reports the total number of'
+              ' names matching the requested filters across all pages. The other four endpoints report only the'
+              ' number of names in the current response: page with offset until an answer holds fewer names than'
+              ' limit.',
     'metaData': 'metaData.names says which was used: identified or allNames. With ndjson=true it is in the header'
                 ' X-AntWeb-Names.',
     'specimens': 'Specimen records do not change: /v4/specimens and /v4/geoSpecimens return every specimen with the'

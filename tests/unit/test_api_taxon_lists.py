@@ -541,6 +541,11 @@ def test_the_texts_tell_names_from_species_and_say_what_all_names_restores():
                         and node.func.attr in ("status_filter", "status_values")):
                     calls.add(fn.name)
     assert sorted("/v4/" + r for r, e in api_v4.routes().items() if e in calls) == sorted(five), calls
+    # /v4/geoSpecimens takes no status, with or without distinct= (Brian Fisher, 19:50: say which it is)
+    for url in (NEAR + "&distinct=species&status=valid", NEAR + "&status=valid", NEAR + "&distinct=genus&status=valid,morphotaxon"):
+        r = get(url, expect=400)
+        assert "Unknown parameter: status" in r.get_json()["error"], (url, r.get_json())
+    assert "/v4/geoSpecimens takes no status at all, with or without distinct=" in block["status"], block["status"]
     for word in ("precisely", "exactly"):
         assert word not in block["allNames"], word      # the data keeps changing: it is the selection that is as before
     if REPO is None:
@@ -552,7 +557,8 @@ def test_the_texts_tell_names_from_species_and_say_what_all_names_restores():
         plain = part.replace("<code>", "").replace("</code>", "").replace("`", "")
         for words in ("status=valid,morphotaxon", "species richness", "previous name-selection behavior",
                       "not identified to genus", "excludes synonyms", "underestimate", "overestimate",
-                      "only specimen", "across all pages", "takes one status"):
+                      "only specimen", "across all pages", "takes one status",
+                      "geoSpecimens takes no status at all, with or without distinct="):
             assert words in plain, (path, words)
         for route in five:
             assert route.replace("/v4", "") in plain, (path, route)
