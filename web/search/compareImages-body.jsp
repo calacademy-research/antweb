@@ -87,7 +87,11 @@
 #compare_images .ci_other_view figcaption { font-size:12px; padding:2px 0 0; color:#333; line-height:1.3; }
 #compare_images .ci_other_view .ci_other_name { font-weight:bold; }
 /* a caption is two lines: the type label and the code; the caste and the country (no dot left dangling by a wrap) */
-#compare_images .ci_bit { display:block; }
+/* the labels and the code of the first line wrap inside the column: they are written without a space between them,
+   so nothing could break and "suggested, in this search, CASENT0172026" ran under the next column where columns
+   are narrow (final review, 24 Dec 2026: 8 species at 1440 px) */
+#compare_images .ci_bit { display:block; overflow-wrap:anywhere; }
+#compare_images .ci_bit.ci_marks { display:flex; flex-wrap:wrap; align-items:baseline; row-gap:2px; min-width:0; }
 #compare_images .ci_bit + .ci_bit { color:#555; }
 #compare_images .ci_picked { background:#2e7d32; color:#fff; border-radius:3px; padding:1px 6px; margin-right:4px; font-size:12px; }
 #compare_images .ci_suggested { border:1px solid #2e7d32; color:#2e7d32; border-radius:3px; padding:0 5px; margin-right:4px; font-size:12px; }
@@ -222,7 +226,7 @@
 <div id="ci_top_rows"<%= ciEmpty ? " hidden style=\"display:none\"" : "" %>>
 <%-- The count line, written by the script from the page's data (countLine, countLines: search.ResultCounts through
      CompareImages.toJson): View images "13 species with images · 184 specimens with images · 1–300 shown" with the
-     pager at its right end; Compare images "463 specimens · 21 workers with images", following the Caste switch,
+     pager at its right end; Compare images "463 specimens · 21 workers with a head image", following the View and Caste switches,
      with Change species at its right end when the species were chosen here. --%>
 <div class="result_count_row"><p id="result_count" class="result_count ci_search"></p><div id="ci_count_end" class="result_count_end"></div></div>
 <%-- View images: the unidentified material of the search, said apart under the count line (Brian Fisher, 23 Dec 2026:
@@ -1183,6 +1187,7 @@
   var box = document.getElementById('compare_images');
   var grid = box.querySelector('.ci_grid');
   var slider = document.getElementById('ci_size');
+  var FIT_LEAST = 150;   // the narrowest column the fit chooses by itself (the slider goes down to 140)
   var GAP = 9;           // between two columns: margin, line, padding (the style block)
   var state = { view: 'h', caste: null, w: 0, fit: true, one: false, zoom: null, picking: false };
   var zoomFrames = [];   // [frame, img, zoom, key] of the zoomed images drawn   // one: one specimen per species and caste (2026-12-14)   // fit: the columns fill the window until the slider is moved
@@ -1248,8 +1253,12 @@
       if (!ofCaste) return 'no ' + casteName(state.caste) + ' of ' + imagedText;
       return 'no ' + (state.view === 'all' ? '' : viewName(state.view) + ' ') + 'image of ' + ofCaste.toLocaleString('en-US') + ' ' + castePlural(state.caste, ofCaste);
     }
-    if (state.caste !== 'all') return shownText + ' ' + castePlural(state.caste, shown) + ' of ' + imagedText;
-    return shown < imagedAll ? shownText + ' of ' + imagedText : imagedText;
+    // the number is of the specimens with an image of the view shown, and says so (final review, 24 Dec 2026:
+    // "55 workers of 103 imaged specimens" under Head, where 56 workers are imaged): "55 workers with a head image of
+    // 103 imaged specimens", "98 with a head image of 103 imaged specimens"; with every view nothing is added
+    var ofView = state.view === 'all' ? '' : ' with a ' + viewName(state.view) + ' image';
+    if (state.caste !== 'all') return shownText + ' ' + castePlural(state.caste, shown) + ofView + ' of ' + imagedText;
+    return shown < imagedAll ? shownText + ofView + ' of ' + imagedText : imagedText;
   }
   // With "One per species" under "All": the castes any column shows, so every column has a row for each.
   function oneRows() {
@@ -1290,6 +1299,9 @@
     var n = Math.max(data.columns.length, 1);
     var gap = box.clientWidth < 700 ? 7 : GAP;
     var w = Math.floor((box.clientWidth - 10 - (n - 1) * gap) / n);
+    // on a wide window a column may be as narrow as FIT_LEAST when that brings every column in view (final review,
+    // 24 Dec 2026: eight species at 1440 px need 169 px each; at the smallest of 180 the last column was cut)
+    if (box.clientWidth >= 700 && w < smallest && w >= FIT_LEAST) return w;
     return Math.max(Math.min(smallest, Math.floor((box.clientWidth - 30) / 2)), Math.min(w, largest));
   }
   // "All three" shows head, profile and dorsal of a specimen side by side. While the columns fit the window they
@@ -1367,7 +1379,7 @@
       function (c) { state.caste = c; draw(); });
     var all = state.view === 'all';
     var size = imageSize();
-    // the count line follows the Caste (and View) chosen: "463 specimens \u00b7 21 workers with images" (ResultCounts)
+    // the count line follows the Caste and View chosen: "463 specimens \u00b7 21 workers with a head image" (ResultCounts)
     // the line follows Show too (a visitor, 22 Dec 2026: "8 queens with images" stayed with 3 shown): one per
     // species "463 specimens \u00b7 3 species with images, one queen each" (ResultCounts.compareImagesOne)
     var lines = state.one && data.countLinesOne ? data.countLinesOne : data.countLines;
@@ -1483,7 +1495,7 @@
         if (t.sp.type) cap.appendChild(text('span', 'ci_type', t.sp.type));
         var link = text('a', null, t.sp.code.toUpperCase());
         link.href = data.app + '/specimen.do?code=' + encodeURIComponent(t.sp.code);
-        var first = text('span', 'ci_bit');
+        var first = text('span', 'ci_bit ci_marks');
         while (cap.firstChild) first.appendChild(cap.firstChild);   // the type label, if any
         first.appendChild(link);
         cap.appendChild(first);

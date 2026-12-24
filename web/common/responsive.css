@@ -159,6 +159,15 @@
     .aw-scroll-frame.aw-more-right::after {
         opacity: 1;
     }
+    /* the line that says a list scrolls sideways (responsive.js, on pages that ask for it) */
+    .aw-scroll-hint {
+        margin: 4px 0 2px;
+        font-size: 13px;
+        color: #555;
+    }
+    .aw-scroll-hint[hidden] {
+        display: none;
+    }
 }
 
 /* Home page top row above phone width (2026-10-20, Brian: the boxes misbehaved when the window was
