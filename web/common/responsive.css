@@ -843,6 +843,10 @@
         max-width: 100%;
         overflow-x: auto;
     }
+    /* A parameter's name breaks between words only (2026-12-24: "Dist / inct"). */
+    #api_doc table.arguments td:first-child {
+        overflow-wrap: normal;
+    }
     #api_doc code {
         overflow-wrap: anywhere;
         white-space: pre-wrap;
