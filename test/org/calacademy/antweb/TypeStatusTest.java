@@ -48,6 +48,15 @@ public class TypeStatusTest extends TestCase {
         {"Not a type specimen but from the same nest series as the holotype and two paratype workers of Monomorium lorenzoi.", "not"},
         {"not a type", "not"}, {"not type", "not"}, {"non-type", "not"}, {"nontype", "not"}, {"no type", "not"},
         {"no", "not"}, {"none", "not"}, {"n/a", "not"}, {"NA", "not"}, {"-", "not"}, {"?", "not"}, {"unknown", "not"},
+        // the vocabulary of production (types-audit-2, 2026-12-24) and the two fixes Brian approved 06:38
+        {"deminutus paratyype queen", "B"}, {"holottype", "A"}, {"paratpye of Pheidole x", "B"}, {"lectotyype", "A"},
+        {"DNA voucher for 1 adult worker destructively sampled from same series, Camacho extraction #TYP07.", "not"},
+        {"Typhlomyrmex pusillus", "not"}, {"Velocitermes heteropterus (Silvestri, 1901)", "not"}, {"workers, male", "not"},
+        {"Holotype or Paratype Camponotus chriswilsoni", "C"}, {"Type - uncertain status", "C"}, {"Type specimen", "C"},
+        {"Type of A. eugenii v. henrii", "C"}, {"alliodorae Wheeler syntype series", "C"}, {"Neoparatype", "C"},
+        {"Possibily Homoeotype of Hypoponera schwebeli (Forel, 1913)", "C"}, {"Typus A. mariae var. natalensis", "C"},
+        {"holotype of Teemnothorax leucacanthoides (top) paratype of Temnothorax leucacanthoides (bottom)", "C"},
+        {"Lectotype/S, SyntypeParalectotype/W of Pheidole schwarzmaieri Borgmeier, 1939", "C"},
         // no value
         {"", "none"}, {"   ", "none"},
     };
@@ -79,6 +88,23 @@ public class TypeStatusTest extends TestCase {
         assertEquals(Group.NAME_BEARING, TypeStatus.groupOf("Lecotype of Formica vorax"));
         assertEquals(Group.NAME_BEARING, TypeStatus.groupOf("holotpye"));
         assertEquals(Group.NAME_BEARING, TypeStatus.groupOf("holoype"));
+    }
+
+    /** Brian, 2026-12-24 06:38: "Include your two vocabulary fixes." A doubled or swapped letter in a type word
+     *  goes to its word; a value is not group C merely because some word holds the letters "typ". */
+    public void testTheTwoVocabularyFixesOfProduction() {
+        assertEquals(Group.OTHER, TypeStatus.groupOf("deminutus paratyype queen"));
+        assertEquals(Group.NOT_A_TYPE, TypeStatus.groupOf("DNA voucher for 1 adult worker destructively sampled from same series, Camacho extraction #TYP07."));
+        assertEquals(Group.NOT_A_TYPE, TypeStatus.groupOf("Typhlomyrmex pusillus"));
+    }
+
+    /** "type" alone, typus and cotype stay in C; never infer "syntype" from them (Brian, 2026-12-24 06:38). */
+    public void testTypeAloneTypusAndCotypeStayInCAndNeverCount() {
+        for (String v : new String[] {"type", "Type", "typus", "cotype", "Cotypus A. congolensis", "cotypes", "Type of Cataulacus kohli", "topotype", "homotype"}) {
+            assertEquals(v, Group.HISTORICAL, TypeStatus.groupOf(v));
+            assertFalse(v, TypeStatus.isType(v));
+            assertTrue(v, TypeStatus.isDesignation(v));
+        }
     }
 
     public void testAValueWithAVoucherNoteStaysInItsGroupAndAVoucherAloneIsNoType() {
