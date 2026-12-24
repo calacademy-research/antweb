@@ -61,7 +61,7 @@ public final class TaxonTable {
                 if (row == null) continue;
                 row.specimens++;
                 if (antImaged(s)) row.imaged++;
-                if (org.calacademy.antweb.TypeStatus.isType(s.getType())) row.types++;   // counted: TypeStatus group A or B
+                if (countedType(s)) row.types++;
                 String c = s.getCountry();
                 if (c != null && !c.trim().isEmpty()) row.byCountry.merge(c.trim(), 1, Integer::sum);
             }
@@ -74,6 +74,12 @@ public final class TaxonTable {
      *  "19 specimens" there). A row read without that count (below 0) is imaged when it has any image. */
     static boolean antImaged(ResultItem s) {
         return s.getAntImageCount() >= 0 ? s.getAntImageCount() > 0 : s.getImageCount() > 0 || s.getHasImages();
+    }
+
+    /** A row that counts as a type specimen record: TypeStatus group A or B, and never a red-flagged one, also when the
+     *  search shows red-flagged specimens (D-TYP-2). The Types column, its download and the summary (SearchTally). */
+    static boolean countedType(ResultItem s) {
+        return org.calacademy.antweb.TypeStatus.isTypeSpecimen(s.getType(), s.isRedFlagged() ? "red" : null);
     }
 
     /** The countries of the search, most specimens first, when there are 2 to MAX_COUNTRY_COLUMNS; else none. */

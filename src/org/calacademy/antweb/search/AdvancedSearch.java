@@ -131,6 +131,8 @@ public class AdvancedSearch extends GenericSearch implements Serializable {
                 + ", count(image.id) as imagecount"
                 // the specimen's images of the ant itself, for the Imaged column of the Species list (TaxonTable)
                 + ", " + CompareImages.ANT_IMAGES_OF_ROW + " as antimages"
+                // red-flagged, as the paged list reads it: such a record never counts as a type (TaxonTable.countedType)
+                + ", max(" + SpecimenDb.redFlagged("sp") + ") as redflagged"
                 + " from specimen as sp " 
                 + " left outer join image on (sp.code = image.image_of_id)"  //  and image.shot_type != \"l\"
                 + " left outer join ant_group on sp.access_group = ant_group.id "
@@ -249,7 +251,9 @@ theQuery += " from taxon left outer join specimen as sp on taxon.taxon_name = sp
             if (species != null && species.length() > 0) {
                 where.add(getSearchString("sp.species", speciesSearchType, species));
             }
-            if (subspecies != null && subspecies.length() > 0) {
+            if (isNoChoice(subspecies)) {   // "none": the species itself, without its subspecies (the type lines of a species page)
+                where.add("sp.subspecies is null or sp.subspecies = ''");
+            } else if (subspecies != null && subspecies.length() > 0) {
                 where.add(getSearchString("sp.subspecies", subspeciesSearchType, subspecies));
             }
             if (country != null && country.length() > 0) {
