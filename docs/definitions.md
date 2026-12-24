@@ -445,6 +445,17 @@ both dates. The last section lists only what that rule could not settle.
 - **Shared rule:** no shared rule yet: copies at `PlaceCharts` (`src/org/calacademy/antweb/util/PlaceCharts.java:1`).
 - **Test:** no test yet.
 
+### D-SP-7 Species richness of a place: subspecies roll up to their species (richness only)
+
+- **Definition:** in a species-richness count each species counts once, whatever number of its subspecies is
+  recorded. A place known only from a subspecies counts its species. The number of subspecies is given separately.
+  This is the richness definition only: the place page's "Species / subspecies" number (D-SP-1) does not change,
+  and an answer that gives a richness count says that it differs from that number.
+- **Settled:** 2026-12-23 19:54, Brian Fisher (species-richness option for the API; on the roadmap, not built).
+- **Shown:** nowhere yet.
+- **Shared rule:** no shared rule yet.
+- **Test:** no test yet.
+
 ## 5. Species with specimens
 
 ### D-SWS-1 Species with specimens
