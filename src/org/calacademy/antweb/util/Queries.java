@@ -1176,6 +1176,9 @@ public abstract class Queries {
         // names." The rule: ListView.keepGenus (docs/definitions.md D-NUM-5). From the names of the specimens of each
         // country as the daily update stored them (place_specimen_name); curators may run it (QueryAction).
         String unresolvedLiving = "t2.family = 'formicidae' and t2.taxarank in ('species', 'subspecies') and t2.fossil = 0";
+        // the stored names are in the collation of taxon.taxon_name, country names in geolocale's and specimen's own:
+        // compared in one stated collation, so no pair of columns can differ ("Illegal mix of collations")
+        String placeKey = "convert(k.list_key using utf8mb4) collate utf8mb4_general_ci";
         queries.add(new NamedQuery(
            "generaKnownOnlyFromUnrecognizedNames"
           , "Names AntCat does not recognize or calls unidentifiable that are all a country has of their genus (no"
@@ -1189,13 +1192,13 @@ public abstract class Queries {
             + ", t.status, p.specimens,"
             + " (select group_concat(distinct concat(s.access_group, ' ', coalesce(ag.name, '')) order by s.access_group separator '; ')"
             + " from specimen s left join ant_group ag on ag.id = s.access_group"
-            + " where s.taxon_name = p.taxon_name and (s.country = k.list_key or s.island_country = k.list_key))"
+            + " where s.taxon_name = p.taxon_name and (s.country = " + placeKey + " or s.island_country = " + placeKey + "))"
             + " from (select p2.list_key, t2.subfamily, t2.genus from place_specimen_name p2 join taxon t2 on t2.taxon_name = p2.taxon_name"
             + " where p2.list_type = 'country' and " + unresolvedLiving
             + " and t2.status in ('valid', 'unrecognized', 'morphotaxon', 'indetermined', 'unidentifiable')"
             + " group by p2.list_key, t2.subfamily, t2.genus"
             + " having sum(t2.status in ('valid', 'morphotaxon')) = 0 and sum(t2.status in ('unrecognized', 'unidentifiable')) > 0) k"
-            + " join geolocale g on g.georank = 'country' and g.name = k.list_key and g.is_valid = 1"
+            + " join geolocale g on g.georank = 'country' and g.name = " + placeKey + " and g.is_valid = 1"
             + " join taxon gt on gt.taxarank = 'genus' and gt.status = 'valid' and gt.family = 'formicidae' and gt.subfamily = k.subfamily"
             + " and gt.genus = k.genus"
             + " join place_specimen_name p on p.list_type = 'country' and p.list_key = k.list_key"
