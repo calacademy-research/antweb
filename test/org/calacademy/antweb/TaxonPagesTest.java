@@ -346,4 +346,27 @@ public class TaxonPagesTest extends TestCase {
         assertEquals("", TaxonPages.oldNameSpecimenLinks("", "species", 0, "synonym", "a b", "A b", "A B", "A b"));
         assertTrue(TaxonPages.oldNameSpecimenLinks("", "species", 0, "synonym", "a b", "A <b>", "a c", "A <c>").contains("A &lt;c&gt;"));
     }
+    /** "Type status requires review" (Brian Fisher, 2026-12-24 06:38): a line of its own on a species or subspecies page,
+     *  apart from the type mark, with the number of group C records and a link to a search of exactly them. */
+    public void testTypeStatusRequiresReviewLine() {
+        String html = TaxonPages.typeReviewHtml("https://x.org", "species", "mystrium", "rogeri", null, 3);
+        assertTrue(html, html.startsWith("<p id=\"type_review\""));
+        assertTrue(html, html.contains("<b>Type status requires review:</b>"));
+        assertTrue(html, html.contains(">3 type specimen records</a>"));
+        assertTrue(html, html.contains("id=\"type_review_link\" rel=\"nofollow\" href=\"https://x.org/advancedSearch.do?searchMethod=advancedSearch&amp;advanced=true"
+            + "&amp;typeCategory=C&amp;genus=mystrium&amp;genusSearchType=equals&amp;species=rogeri&amp;speciesSearchType=equals&amp;resultRank=specimen&amp;output=list\""));
+        assertTrue(html, html.contains("not counted as a type"));
+        assertFalse("the review line is not the type mark", html.contains("has_type_status_icon"));
+        // one record: singular; a subspecies names its subspecies
+        assertTrue(TaxonPages.typeReviewHtml("", "species", "a", "b", null, 1).contains(">1 type specimen record</a>"));
+        String sub = TaxonPages.typeReviewHtml("", "subspecies", "camponotus", "hova", "radamae", 2);
+        assertTrue(sub, sub.contains("&amp;subspecies=radamae&amp;subspeciesSearchType=equals&amp;resultRank=specimen"));
+        assertFalse(TaxonPages.typeReviewHtml("", "species", "camponotus", "hova", "radamae", 2).contains("subspecies="));
+        // nothing without such records, above species rank, or without a name
+        assertEquals("", TaxonPages.typeReviewHtml("", "species", "a", "b", null, 0));
+        assertEquals("", TaxonPages.typeReviewHtml("", "genus", "a", null, null, 5));
+        assertEquals("", TaxonPages.typeReviewHtml("", "species", "a", " ", null, 5));
+        // a code name with odd characters is escaped in the address
+        assertTrue(TaxonPages.typeReviewHtml("", "species", "acropyga", "dimorpha-01 <x>", null, 1).contains("species=dimorpha-01+%3Cx%3E"));
+    }
 }

@@ -107,6 +107,46 @@ public class TypeStatusTest extends TestCase {
         }
     }
 
+    // Group C made visible (Brian, 2026-12-24 06:38): the search's Type category and the words beside a type status.
+
+    public void testTheSearchsTypeCategoryIsAOrBOrCAndReviewIsC() {
+        assertEquals(Group.NAME_BEARING, TypeStatus.category("A"));
+        assertEquals(Group.OTHER, TypeStatus.category(" b "));
+        assertEquals(Group.HISTORICAL, TypeStatus.category("C"));
+        assertEquals(Group.HISTORICAL, TypeStatus.category("review"));
+        for (String none : new String[] {null, "", "on", "not", "D", "holotype"}) assertNull(String.valueOf(none), TypeStatus.category(none));
+        assertNull(TypeStatus.categorySql("sp", ""));
+        assertEquals("(" + TypeStatus.groupSql("sp.type_status") + " = 'C')", TypeStatus.categorySql("sp", "c"));
+        assertEquals("(" + TypeStatus.groupSql("sp.type_status") + " = 'A')", TypeStatus.categorySql("sp", "A"));
+        assertEquals("Type category: name-bearing type", TypeStatus.categoryLine("A"));
+        assertEquals("Type category: other type material", TypeStatus.categoryLine("B"));
+        assertEquals("Type status requires review (historical or uncertain designation)", TypeStatus.categoryLine("C"));
+        assertNull(TypeStatus.categoryLine("x"));
+    }
+
+    public void testATypeCategoryMakesTheSearchATypeSearch() {
+        assertEquals("on", TypeStatus.typesOrCategory(null, "C"));
+        assertEquals("on", TypeStatus.typesOrCategory("off", "a"));
+        assertEquals("on", TypeStatus.typesOrCategory("on", null));
+        assertNull(TypeStatus.typesOrCategory(null, null));
+        assertEquals("off", TypeStatus.typesOrCategory("off", ""));
+    }
+
+    public void testTheWordsBesideATypeStatusAsWritten() {
+        assertEquals("name-bearing type", TypeStatus.categoryWords("Holotype of Pheidole megacephala"));
+        assertEquals("other type material", TypeStatus.categoryWords("paratype"));
+        assertEquals("Type status requires review", TypeStatus.categoryWords("cotype"));
+        assertEquals("Type status requires review", TypeStatus.categoryWords("Holotype, Paratype of Neivamyrmex foveolatus Borgmeier, 1953"));
+        assertEquals("", TypeStatus.categoryWords("worker"));
+        assertEquals("", TypeStatus.categoryWords(null));
+    }
+
+    /** The records behind a name's review line: group C, red-flagged ones left out. */
+    public void testTheReviewLineCountsGroupCWithoutRedFlagged() {
+        assertEquals("(" + TypeStatus.groupSql("specimen.type_status") + " = 'C' and " + SpecimenDb.notRedFlagged("specimen") + ")", TypeStatus.reviewSql(null));
+        assertEquals("(" + TypeStatus.groupSql("s.type_status") + " = 'C' and " + SpecimenDb.notRedFlagged("s") + ")", TypeStatus.reviewSql("s"));
+    }
+
     public void testAValueWithAVoucherNoteStaysInItsGroupAndAVoucherAloneIsNoType() {
         assertEquals(Group.OTHER, TypeStatus.groupOf("paratype, DNA voucher"));
         assertEquals(Group.NOT_A_TYPE, TypeStatus.groupOf("voucher of Solenopsis geminata"));

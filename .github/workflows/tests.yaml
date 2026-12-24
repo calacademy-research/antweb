@@ -921,7 +921,7 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/TaxonPagesTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.TaxonPagesTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (15 tests)" /tmp/out.txt
+            grep -q "^OK (16 tests)" /tmp/out.txt
           '
 
       - name: Java unit tests of the image beside a specimen page's details (profile, head, dorsal, other view, label; 2026-12-10)
@@ -1042,7 +1042,7 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/TypeStatusTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.TypeStatusTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (17 tests)" /tmp/out.txt
+            grep -q "^OK (21 tests)" /tmp/out.txt
             # TypeNameMarkTest (2026-12-24): the name's type mark is apart from the specimen's; TypeStatusTest is compiled first (its example table)
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/TypeNameMarkTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.TypeNameMarkTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
@@ -1091,7 +1091,7 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/util/SpecimenShowTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.SpecimenShowTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (21 tests)" /tmp/out.txt
+            grep -q "^OK (22 tests)" /tmp/out.txt
           '
 
       - name: Collection and locality pages (tables, sort and filter script, field names, titles, Cite this page; tests/unit/test_collection_locality_pages.py)

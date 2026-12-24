@@ -47,7 +47,9 @@ def test_the_form_carries_the_field_to_the_search():
 def test_rows_of_a_type_search_show_protonym_type_status_and_current_valid_name():
     src = read("web/specimenReport.jsp")
     # decided from the request's own parameters, not the session
-    assert 'TypeOf.isTypeSearch(request.getParameter("types"), request.getParameter("type"), srTypeOf)' in src
+    # 2026-12-24: a Type category (typeCategory=A, B or C) makes the search a type search too
+    assert ('TypeOf.isTypeSearch(org.calacademy.antweb.TypeStatus.typesOrCategory(request.getParameter("types"), '
+            'request.getParameter("typeCategory")), request.getParameter("type"), srTypeOf)') in src
     line = src[src.index('class="sd_type_line"'):]
     line = line[:line.index("</div>")]
     assert line.index("Protonym:") < line.index("Type status:") < line.index("Current valid name:")

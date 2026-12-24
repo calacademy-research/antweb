@@ -37,7 +37,8 @@ class DatesShownTest(unittest.TestCase):
         self.assertNotIn('<bean:write name="specimen" property="isType"/>', page, "no bare true/false")
         # 2026-12-21: no Type row at all; the type status is a badge under the title, only for a type
         self.assertNotIn("<li><b>Type: </b></li>", page)
-        self.assertIn("SpecimenShow.typeBadge(AntwebProps.getDomainApp(), specimen.getIsType() ? specimen.getTypeStatus() : null", page)
+        # 2026-12-24: a historical or uncertain designation has a badge of its own ("Type status requires review")
+        self.assertIn("SpecimenShow.typeBadgeFor(AntwebProps.getDomainApp(), specimen.getIsType(), specimen.getTypeStatus()", page)
 
 
 if __name__ == "__main__":
