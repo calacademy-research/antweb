@@ -518,18 +518,46 @@ def test_the_date_it_went_live_is_one_value_in_every_text():
 
 
 def test_the_texts_tell_names_from_species_and_say_what_all_names_restores():
+    """Brian Fisher's wording of 2026-12-23 19:46 in every text: the previous name-selection behavior; a status filter
+    excludes synonyms and does not resolve them, so valid names only can underestimate species richness and all
+    names can overestimate it; the five endpoints that take several statuses, and /v4/specimens takes one."""
     block = api_v4.NAMES
-    for key, words in (("namesNotSpecies", "not species richness"), ("status", "status=valid,morphotaxon"),
-                       ("allNames", "exactly"), ("allNames", "/v4/distinctTaxa"), ("totals", "/v4/geoSpecimens")):
+    for key, words in (("namesNotSpecies", "should not be interpreted directly as species richness"),
+                       ("namesNotSpecies", "excludes synonyms rather than converting them to their accepted names"),
+                       ("namesNotSpecies", "underestimate"), ("namesNotSpecies", "overestimate"),
+                       ("status", "status=valid,morphotaxon"), ("status", "/v4/specimens takes one status"),
+                       ("allNames", "previous name-selection behavior"), ("allNames", "/v4/distinctTaxa"),
+                       ("totals", "across all pages"), ("totals", "only the number of names in the current response")):
         assert words in block[key], (key, words)
+    five = ["/v4/taxa", "/v4/distinctTaxa", "/v4/geolocaleTaxa", "/v4/bioregionTaxa", "/v4/unimagedGeolocaleTaxa"]
+    assert block["statusRoutes"] == five, block["statusRoutes"]
+    # the list is the code's: exactly the routes that call the comma-list filter
+    import ast
+    calls = set()
+    for fn in ast.walk(ast.parse(open(api.__file__, encoding="utf8").read())):
+        if isinstance(fn, ast.FunctionDef):
+            for node in ast.walk(fn):
+                if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                        and node.func.attr in ("status_filter", "status_values")):
+                    calls.add(fn.name)
+    assert sorted("/v4/" + r for r, e in api_v4.routes().items() if e in calls) == sorted(five), calls
+    for word in ("precisely", "exactly"):
+        assert word not in block["allNames"], word      # the data keeps changing: it is the selection that is as before
     if REPO is None:
         print("     (the repository's documentation is not here: not read)")
         return
     for path in ("web/documentation/api/apiV3_1-body.jsp", "web/llms.txt", "docs/flows/api.md"):
         page = open(os.path.join(REPO, path), encoding="utf8").read()
-        for words in ("status=valid,morphotaxon", "species richness", "number of names", "exactly",
-                      "not identified to genus", "synonym"):
-            assert words in page, (path, words)
+        part = page[page.index("allNames") - 3000:]
+        plain = part.replace("<code>", "").replace("</code>", "").replace("`", "")
+        for words in ("status=valid,morphotaxon", "species richness", "previous name-selection behavior",
+                      "not identified to genus", "excludes synonyms", "underestimate", "overestimate",
+                      "only specimen", "across all pages", "takes one status"):
+            assert words in plain, (path, words)
+        for route in five:
+            assert route.replace("/v4", "") in plain, (path, route)
+        listed_five = "/taxa, /distinctTaxa, /geolocaleTaxa, /bioregionTaxa and /unimagedGeolocaleTaxa"
+        assert listed_five in plain.replace("/v4/", "/"), (path, "the five endpoints of status, in one list")
 
 
 # --- v3.1 is not changed ------------------------------------------------------------------------------------------
