@@ -21,10 +21,10 @@ public class ResultCountsTest extends TestCase {
 
     private static final String DOT = " \u00b7 ";
 
-    /** Specimens: "463 specimens · 1–200 shown · 5 of these with images". */
+    /** Specimens: "463 specimens · 1–200 shown · 5 of the 200 shown with images" (the search's own number: SearchFaultsTest). */
     public void testSpecimens() {
-        assertEquals("463 specimens" + DOT + "1\u2013200 shown" + DOT + "5 of these with images", ResultCounts.specimens(463, 1, 200, 5));
-        assertEquals("141,728 specimens" + DOT + "1,201\u20131,400 shown" + DOT + "25 of these with images", ResultCounts.specimens(141728, 1201, 1400, 25));
+        assertEquals("463 specimens" + DOT + "1\u2013200 shown" + DOT + "5 of the 200 shown with images", ResultCounts.specimens(463, 1, 200, 5));
+        assertEquals("141,728 specimens" + DOT + "1,201\u20131,400 shown" + DOT + "25 of the 200 shown with images", ResultCounts.specimens(141728, 1201, 1400, 25));
         // one page holds them all: nothing "shown", and the images are of the specimens
         assertEquals("63 specimens" + DOT + "5 with images", ResultCounts.specimens(63, 1, 63, 5));
         // a part that counts nothing is left out
@@ -49,7 +49,7 @@ public class ResultCountsTest extends TestCase {
         assertEquals("3 species (2 named, 1 morphospecies)" + DOT + "463 specimens", ResultCounts.speciesList("species", 3, 1, 0, 463, 0, 0, true));
         // by genus and by subfamily: no kinds
         assertEquals("1 genus" + DOT + "1 specimen", ResultCounts.speciesList("genus", 1, 0, 0, 1, 0, 0, false));
-        assertEquals("12 genera" + DOT + "1,204 specimens" + DOT + "7 with images", ResultCounts.speciesList("genus", 12, 3, 1, 1204, 7, 0, false));
+        assertEquals("12 genera" + DOT + "1,204 specimens" + DOT + "7 genera with images", ResultCounts.speciesList("genus", 12, 3, 1, 1204, 7, 0, false));
         assertEquals("2 subfamilies" + DOT + "40 specimens", ResultCounts.speciesList("subfamily", 2, 0, 0, 40, 0, 0, false));
         assertEquals("1 subfamily" + DOT + "40 specimens", ResultCounts.speciesList("subfamily", 1, 0, 0, 40, 0, 0, false));
         assertEquals("No specimens match this search.", ResultCounts.speciesList("species", 0, 0, 0, 0, 0, 0, false));
@@ -79,7 +79,7 @@ public class ResultCountsTest extends TestCase {
         assertEquals("463 specimens" + DOT + "40 specimens with images", ResultCounts.compareImages(463, "all", 40, false));
         assertEquals("1 specimen" + DOT + "1 specimen with images", ResultCounts.compareImages(1, "all", 1, false));
         // images from all of AntWeb: the second number is not a part of the first
-        assertEquals("463 specimens" + DOT + "58 workers with images, from all of AntWeb", ResultCounts.compareImages(463, "worker", 58, true));
+        assertEquals("463 specimens in this search" + DOT + "58 workers with images, counting images from all of AntWeb", ResultCounts.compareImages(463, "worker", 58, true));
         // a caste without an image; no image at all; no specimen
         assertEquals("463 specimens" + DOT + "no male with images", ResultCounts.compareImages(463, "male", 0, false));
         assertEquals("None of these 4,565 specimens has images.", ResultCounts.compareImages(4565, "all", 0, false));
@@ -277,7 +277,7 @@ public class ResultCountsTest extends TestCase {
         // "122" under All specimens; the chooser's "194 specimens" beside the Species list's 183)
         assertEquals("View all images in rows (194 specimens, from all of AntWeb)", ResultCounts.viewAllInRows(194, true));
         assertEquals("View all images in rows (194 specimens)", ResultCounts.viewAllInRows(194, false));
-        assertEquals("4,565 specimens" + DOT + "13 species with images, from all of AntWeb", ResultCounts.compareChooser(4565, 13, true));
+        assertEquals("4,565 specimens in this search" + DOT + "13 species with images, counting images from all of AntWeb", ResultCounts.compareChooser(4565, 13, true));
         assertEquals("4,565 specimens" + DOT + "13 species with images", ResultCounts.compareChooser(4565, 13, false));
         assertEquals("140 species with images, one specimen each, from all of AntWeb", ResultCounts.viewImages(140, 140, true, 1, 140, 4565, true));
         assertEquals("140 species with images" + DOT + "900 specimens with images, from all of AntWeb" + DOT + "1\u2013300 shown",
@@ -295,7 +295,7 @@ public class ResultCountsTest extends TestCase {
         assertEquals("463 specimens" + DOT + "1 species with images, one worker each", ResultCounts.compareImagesOne(463, "worker", 1, false));
         assertEquals("463 specimens" + DOT + "3 species with images, one major / soldier each", ResultCounts.compareImagesOne(463, "major", 3, false));
         assertEquals("463 specimens" + DOT + "3 species with images, one specimen of each caste", ResultCounts.compareImagesOne(463, "all", 3, false));
-        assertEquals("12 specimens" + DOT + "3 species with images, one queen each, from all of AntWeb", ResultCounts.compareImagesOne(12, "queen", 3, true));
+        assertEquals("12 specimens in this search" + DOT + "3 species with images, one queen each, counting images from all of AntWeb", ResultCounts.compareImagesOne(12, "queen", 3, true));
         assertEquals("463 specimens" + DOT + "no queen with images", ResultCounts.compareImagesOne(463, "queen", 0, false));
         assertEquals("None of these 463 specimens has images.", ResultCounts.compareImagesOne(463, "all", 0, false));
         assertEquals(ResultCounts.compareImagesOne(463, "queen", 2, false),

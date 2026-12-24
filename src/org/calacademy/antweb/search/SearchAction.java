@@ -516,12 +516,14 @@ public final class SearchAction extends DispatchAction {
         } else
         // The unidentified material of a search that has species too, said apart under the count line of View
         // images: "50 specimens identified only to genus (4 imaged): show them" (the link: SearchLinks.narrowed)
-        if (tally != null && tally.unidentifiedSpecimens() > 0 && tally.unidentifiedSpecimens() < tally.specimens) {
-            request.setAttribute("unidentifiedLine", ResultCounts.unidentified(tally.unidentifiedSpecimens(), tally.unidentifiedImaged(), tally.unidentifiedRank()));
-            request.setAttribute("unidentifiedShow", ResultCounts.showThem(tally.unidentifiedSpecimens()));
+        // only when some of it has an image: View images shows images (Brian Fisher, 24 Dec 2026: it offered "41
+        // specimens identified only to genus: show them" and none of the 41 had an image)
+        if (tally != null && tally.unidentifiedSpecimens() > 0 && tally.unidentifiedSpecimens() < tally.specimens && tally.unidentifiedImaged() > 0) {
+            request.setAttribute("unidentifiedLine", ResultCounts.unidentifiedWithImages(tally.unidentifiedSpecimens(), tally.unidentifiedImaged(), tally.unidentifiedRank()));
+            request.setAttribute("unidentifiedShow", ResultCounts.showImaged(tally.unidentifiedImaged()));
             java.util.Map<String, String> criteria = tally.unidentifiedCriteria();
             String query = HttpUtil.getQueryStringNoQuestionMark(request);
-            if (criteria != null && query != null) request.setAttribute("unidentifiedHref", AntwebProps.getDomainApp() + "/advancedSearch.do?" + SearchLinks.narrowed(query, criteria, false));
+            if (criteria != null && query != null) request.setAttribute("unidentifiedHref", AntwebProps.getDomainApp() + "/advancedSearch.do?" + SearchLinks.narrowed(query, criteria, true));   // the imaged ones: the link says so
         }
         // The specimens of other families of a search that has ants too, said apart under the count line of View
         // images (the audit rows, item 4): "4 specimens in other families (not ants; 1 imaged)"
@@ -772,6 +774,9 @@ public final class SearchAction extends DispatchAction {
             int total = search.countPaged();
             notFound = searchAction.listsNotFound(search);
             paging = new SearchPaging(total, page, sortBy, sortOrder, searchParameters);
+            // the search's own number of specimens with images, for the count line of a list of more than one page
+            // (24 Dec 2026: it gave the number of the first 200 rows); one more COUNT query, only then
+            if (total > SearchPaging.PAGE_SIZE) paging.setImaged(search.countPagedImaged());
             paging.setQueryString(request.getQueryString());  // for advancedSearchResults.do (F25)
             rows = search.getPage(paging.getOrderBy(), SearchPaging.PAGE_SIZE, paging.getOffset());
         } finally {

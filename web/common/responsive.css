@@ -671,6 +671,16 @@
     .slideshow_nav {
         margin-left: 0;
     }
+    /* a taxon page (genus, subfamily, species): the image and the small map come first on a phone, under the header
+       block, the text after them (24 Dec 2026: they stood after all the text, below "See something amiss?").
+       The desktop layout, text left and image right, is not touched. */
+    #page_data.taxon_page_data {
+        display: flex;
+        flex-direction: column;
+    }
+    #page_data.taxon_page_data > .left {
+        order: -1;
+    }
     /* the one picture beside a species or specimen record stays full size */
     #page_data > .left .slide.medium {
         width: 233px;
