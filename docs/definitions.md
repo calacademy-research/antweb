@@ -226,16 +226,26 @@ Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widen
 
 ### D-SPM-2 Specimens of a place page
 
-- **Definition:** "Ant specimens collected in this country and identified to a species, morphospecies, or
-  unidentified taxon." The number is the sum of the place's list rows, on every kind of place (museums and
-  bioregions "like countries"). Specimens, Imaged specimens and Images of a place "all describe the same set".
-  Region and subregion pages count only specimens collected in their countries. The row is followed by the public
-  link "List all specimens collected in <place>" (every record, under any name).
-- **Settled:** 2026-10-20 (place page statistics specification), 2026-10-28 (decision D4, museums and bioregions);
-  numbers.md "Counting rules".
+- **Definition:** the Specimens number of a place page equals the search for the same place: every ant specimen
+  collected there, whatever the rank it is identified to. Specimens under "(indet)", an uncurated morphospecies or
+  an unrecognized name count as specimens (never as species); red-flagged specimens and non-ants never count. One
+  rule for every kind of place (country, adm1, bioregion, museum, region). Specimens, Imaged specimens and the
+  specimens by subfamily "all describe the same set"; specimens identified only to family have their own row in
+  "specimens by subfamily", so that the rows add up to Specimens. A project has no place: its page keeps its own
+  set (the specimens of the names on its list), without red-flagged specimens. The species, genera and subfamily
+  numbers are not touched by this. Region and subregion pages count only specimens collected in their countries.
+  The row is followed by the public link "List all specimens collected in <place>".
+  **Until the change is live (planned 26 December 2026)** master still shows the earlier number: the sum of the
+  place's list rows, which on country and adm1 pages leaves out "(indet)" and uncurated morphospecies and on every
+  page counts red-flagged specimens of listed names.
+- **Settled:** 2026-12-24, Brian Fisher (decisions D-654, D-658 to D-660; they amend the place page statistics
+  specification of 2026-10-20 and decision D4 of 2026-10-28): "The place page must equal the search for the same
+  place"; "one rule for every kind of place".
 - **Shown:** place pages, lists of places, the Specimens chart.
-- **Shared rule:** `PlaceTotals.listedSpecimensSql` (`src/org/calacademy/antweb/home/PlaceTotals.java:581`).
-- **Test:** `inv:place.totals.specimens`.
+- **Shared rule:** on master `PlaceTotals.listedSpecimensSql` (`src/org/calacademy/antweb/home/PlaceTotals.java:581`),
+  the earlier rule; this entry gets the new rule's file and line when its pull request is merged.
+- **Test:** `inv:place.totals.specimens` (the earlier rule); the new pull request adds a test that the place page
+  and the search give the same number.
 
 ### D-SPM-3 A specimen filed under a junior synonym belongs to the valid species
 
@@ -781,11 +791,14 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
   the type mark when a counted type specimen record is filed under it; a morphospecies name, a name identified only
   to genus or an "(indet)" never does. Until the "Type of" relationship exists (decisions D-619, D-631), the type of
   a junior synonym marks the name the specimen is filed under, not the synonym. Records with a type designation
-  under a morphospecies or "(indet)" name go on a review list of their own, never the red flag. Nothing of this is
-  merged until Brian Fisher has seen the exact vocabulary and the revised totals (D-627); until then master still
-  counts every type status that is not empty.
+  under a morphospecies or "(indet)" name go on a review list of their own, never the red flag. **Lines on the species
+  page**: a name with group C records shows "Type status requires review: N type specimen records", linked to those
+  records (D-641); a name whose type specimen records are all red-flagged shows "Type records flagged for review",
+  linked to them, not counted and without the mark (D-657). The counting rule was approved on 2026-12-24 after
+  Brian Fisher had seen the vocabulary and the totals (D-639); the merge is set for 25 December 2026 (D-651); until
+  then master still counts every type status that is not empty.
 - **Settled:** 2026-12-24 04:43, 05:05 and 05:12, Brian Fisher (decisions D-615, D-616, D-620 to D-627, D-630; they
-  replace D-603): "Only the specimen receives the type mark."; "Groups A, B and C are approved."; "One shared rule
+  replace D-603; approved by D-639, with D-640, D-641, D-651, D-657): "Only the specimen receives the type mark."; "Groups A, B and C are approved."; "One shared rule
   works the category out from the original text everywhere on AntWeb."
 - **Shown:** the type mark of specimen pages and lists, the search's Types column and type counts (A and B); the
   search's "Type specimens only" filter and the type search find A, B and C; the type mark of a species in a list.
@@ -803,8 +816,8 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
   individuals, the wording is "type specimen records". One ant can be several records (a pin, its head, its
   genitalia), and one pin can hold several individuals; part records never count as individuals. Four separate
   measures are kept apart, for the roadmap of 2027: type specimen records; individual type specimens; names
-  represented by type material; names whose name-bearing type is imaged (decision D-631).
-- **Settled:** 2026-12-24 05:05, Brian Fisher (decision D-626): "AntWeb counts specimen records. Say \"type specimen
+  with name-bearing type material; names whose name-bearing type is adequately imaged (decisions D-631, D-650).
+- **Settled:** 2026-12-24 05:05, Brian Fisher (decisions D-626, D-640): "AntWeb counts specimen records. Say \"type specimen
   records\" where a number could be read as individuals."
 - **Shown:** the tooltip of the Types column of a search's species list (branch fix/types-one-rule, held). Still to
   word: "Type specimens:" on taxon pages, "List of type specimens from the museum", the "Has type specimens" icon

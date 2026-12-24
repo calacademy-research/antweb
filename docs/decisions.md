@@ -1,6 +1,6 @@
 # AntWeb's decisions
 
-Every decision Brian Fisher has made about AntWeb since October 2026, with its history. 638 decisions,
+Every decision Brian Fisher has made about AntWeb since October 2026, with its history. 663 decisions,
 2026-10-11 to 2026-12-24.
 
 Two files, one job each:
@@ -55,7 +55,7 @@ an entry keeps its number, date and area here and says "Details kept privately".
 One line for each decision: number, date, status, first words. Current ones first, then "for later", then replaced.
 
 
-### counts (30)
+### counts (41)
 
 - D-068 · 2026-10-22 · current · Q7 ants only everywhere (statsPage, home); Q8 groups.do Species = distinct full names of the counted...
 - D-069 · 2026-10-22 · current · Names not identified to genus never count as species (specimens still counted); a missing subfamily is...
@@ -82,9 +82,20 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-626 · 2026-12-24 · current · AntWeb counts specimen records. Where a number of types could be read as individuals, the wording...
 - D-628 · 2026-12-24 · current · The review of the group C records (424 by the first count) is a scientific curation project of its...
 - D-630 · 2026-12-24 · current · No stored column for the category now. One shared rule works the category out from the original...
+- D-639 · 2026-12-24 · current · The types counting rule is approved. Type specimen records in group A (name-bearing: holotype,...
+- D-640 · 2026-12-24 · current · The number is called "type specimen records" everywhere. It is not a count of individual ants or of...
+- D-641 · 2026-12-24 · current · The types change is not released until group C is visible. In the same change: on the species page...
+- D-642 · 2026-12-24 · current · The unrecognized-genus change is held until the spelling reconciliation is live; then its count is...
+- D-657 · 2026-12-24 · current · A name whose type specimen records are all red-flagged shows a separate line on its species page,...
 - D-600 · 2026-12-23 · for later · Species-richness option for the API (approved spec; roadmap, not built before the search tools are right)....
 - D-619 · 2026-12-24 · for later · Roadmap, a priority for 2027: a "Type of" relationship. The specimen is linked to the AntCat name (by...
 - D-631 · 2026-12-24 · for later · Roadmap, 2027. (1) Four separate measures: type specimen records; individual type specimens; names...
+- D-645 · 2026-12-24 · for later · For January 2027: "Type of" links a specimen to an AntCat protonym, independently of its present...
+- D-646 · 2026-12-24 · for later · For January 2027: the 61 mixed type status values are reviewed one by one. The test case is...
+- D-647 · 2026-12-24 · for later · For January 2027: a read-only check for names with more than one holotype, lectotype or neotype...
+- D-648 · 2026-12-24 · for later · For January 2027, a question for Brian to settle: Formica megacephala has 1 neotype and 49 CASENT...
+- D-649 · 2026-12-24 · for later · For January 2027, a question for Brian: should a genus identification count for a place when only...
+- D-650 · 2026-12-24 · for later · For January 2027: four numbers for the type imaging project, each defined apart: type specimen...
 - D-604 · 2026-12-24 · replaced by D-631 · For the later list, not now: three numbers for types: type specimens, names represented by types, and...
 - D-603 · 2026-12-24 · replaced by D-615 · Type specimens: one rule everywhere. A specimen counts as a type when it has a type status, whatever...
 
@@ -118,7 +129,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-041 · 2026-10-20 · for later · Imaging progress page wanted: valid species + subspecies imaged / total, overall and by bioregion,...
 
 
-### names (18)
+### names (19)
 
 - D-012 · 2026-10-16 · current · Curators edit only their assigned projects and regions; taxon rename/combine is admin-only; data-changing...
 - D-025 · 2026-10-18 · current · Nightly current-valid-name update for every specimen of every institution; no email and no daily report...
@@ -138,9 +149,10 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-629 · 2026-12-24 · current · The spelling history is developed as a permanent part of the nightly update. It keeps old spelling,...
 - D-632 · 2026-12-24 · current · Two lists of 12 names are kept apart in every note. List A: 12 of the 39 ending variants, 93...
 - D-636 · 2026-12-24 · current · The archived AntCat files (web/upload/<date>-worldants.txt, one for every AntCat file AntWeb...
+- D-644 · 2026-12-24 · for later · For January 2027, first: the spelling reconciliation. It works on stored specimens and on future...
 
 
-### places (113)
+### places (117)
 
 - D-034 · 2026-10-20 · current · 'f' = field photo. Place totals are all on the same set (specimens collected here, name on the list)....
 - D-045 · 2026-10-20 · current · Every number on a page carries its definition on the page.
@@ -253,11 +265,15 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-584 · 2026-12-23 · current · The place-page exception is WIDENED: a genus known in a place only from an "(indet)", unidentifiable or...
 - D-587 · 2026-12-23 · current · Region (adm1) corrections for Madagascar specimens without coordinates: records at "Ranomafana 7 km W"...
 - D-588 · 2026-12-23 · current · Three CAS specimens labelled "Tampon" are from Le Tampon, Réunion (bioregion Malagasy), collected 7 and 8...
+- D-654 · 2026-12-24 · current · The Specimens number of a place page must equal the search for the same place. "(indet)" and...
+- D-658 · 2026-12-24 · current · Specimens under an unrecognized name count as specimens on place pages, so that the page equals the...
+- D-659 · 2026-12-24 · current · Project pages: red-flagged specimens are taken out of the Specimens number, and nothing else...
+- D-660 · 2026-12-24 · current · Specimens identified only to family get their own row in "specimens by subfamily" on a place page,...
 - D-324 · 2026-11-18 · for later · Long-term goal: one curated shape file for adm0 and adm1 (including islands), kept by AntWeb and used by...
 - D-367 · 2026-11-25 · replaced by D-393 · United Kingdom: adm1s are counties and districts; the four nations are not valid adm1s.
 
 
-### search (98)
+### search (100)
 
 - D-063 · 2026-10-21 · current · Search results are paged, 200 a page; "See all" is removed and gets no bulk replacement.
 - D-064 · 2026-10-21 · current · Non-ant specimens stay in AntWeb and stay findable by search; they are kept off place pages (taxa lists,...
@@ -351,6 +367,8 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-607 · 2026-12-24 · current · Header search box, order of suggestions: a full name typed exactly comes first ("Formica rufa"), then...
 - D-608 · 2026-12-24 · current · Header search box, Enter: when what was typed has exactly one match, Enter opens it directly ("Mystrium...
 - D-609 · 2026-12-24 · current · Compare images takes up to 10 species, 10 included; above 10, the chooser. Every kind of entry...
+- D-653 · 2026-12-24 · current · The faults found by the final review of the search tools go out in two pull requests. The first...
+- D-656 · 2026-12-24 · current · Compare images of a pasted list of specimen codes stays as it is (it shows what View images shows...
 - D-191 · 2026-11-04 · for later · Map and Compare keep working on the page shown (200) for now; the label says "the 200 specimens on this...
 - D-456 · 2026-12-15 · for later · Zoom stage 2, lining images up automatically by the ant's outline, is NOT to be built now: it stays on the...
 - D-579 · 2026-12-23 · for later · LATER LIST: a search filter "Identification level" (named species, morphospecies, only to genus, only to...
@@ -491,7 +509,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-555 · 2026-12-23 · replaced by D-583 · Change nothing on the API yet; he wants usage from the logs and a staged proposal for requiring a free...
 
 
-### uploads (57)
+### uploads (58)
 
 - D-019 · 2026-10-18 · current · Upload email goes to both the uploader and the "upload as" curator when they differ; not for CAS (group...
 - D-020 · 2026-10-18 · current · Curate page: delete Orphan Manager, Type Status Manager, the Countries and Bioregions lists, the Curious...
@@ -549,10 +567,11 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-592 · 2026-12-23 · current · The outliers list is useful, but nothing is sent to a working group yet: he reviews the list himself...
 - D-610 · 2026-12-24 · current · Upload files: any curator can see the upload line behind a specimen, for any group (D-080). Whole...
 - D-637 · 2026-12-24 · current · The DNANotes field is shown to the public. The upload reads it into "DNA extraction notes", which...
+- D-661 · 2026-12-24 · current · A caste text "Female" is never turned into worker or queen by a rule. The request to the TaxonWorks...
 - D-581 · 2026-12-23 · replaced by D-592 · A message to a working group about the outliers list may be drafted, but he addresses and sends it, and...
 
 
-### design (89)
+### design (90)
 
 - D-013 · 2026-10-17 · current · The page editor is TinyMCE 8 on all curator edit forms, one editor and one save path everywhere text is...
 - D-014 · 2026-10-17 · current · Any curator may edit page text (no extra restriction); settings stay with assigned curators and admins....
@@ -643,9 +662,10 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-558 · 2026-12-23 · current · The API's specimen total is checked against the home page's (918,746 on 23 Dec).
 - D-591 · 2026-12-23 · current · The Curate page has one link for distribution outliers, "Possible distribution outliers". Administrators...
 - D-602 · 2026-12-24 · current · The layout fault on genus and subfamily pages (head image and small map dropped below the text on...
+- D-655 · 2026-12-24 · for later · The enlarged map of a genus page uses the same rule as the map of a search: where species share a...
 
 
-### releases (12)
+### releases (13)
 
 - D-204 · 2026-11-05 · current · The release gate is enforced by GitHub after a week of clean runs.
 - D-214 · 2026-11-06 · current · Release 9.3.0 is held until the home page numbers (#327) go out.
@@ -658,10 +678,11 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-463 · 2026-12-16 · current · 9.6.0 is released when all its tasks are done; do not ask before.
 - D-544 · 2026-12-23 · current · Merge rule by class (1 display, 2 results, 3 data and permissions with his yes after a plain-words sheet);...
 - D-582 · 2026-12-23 · current · Three more releases, then no new review round before the counts are right; then one review with the wider...
+- D-651 · 2026-12-24 · current · The types change (branch fix/types-one-rule, pull request #532) is merged on 25 December 2026. This...
 - D-570 · 2026-12-23 · for later · No new features until the new search tools are right: finish agreed work; audit pages since #483 against...
 
 
-### how we work (76)
+### how we work (80)
 
 - D-001 · 2026-10-11 · current · A decision on access, security or server operations. Details kept privately.
 - D-002 · 2026-10-11 · current · A decision on access, security or server operations. Details kept privately.
@@ -735,6 +756,10 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-627 · 2026-12-24 · current · The types change is not merged until Brian has seen the exact vocabulary and the revised totals....
 - D-633 · 2026-12-24 · current · #528 and #530 merge after the daily update by the usual rules and are then reviewed on production....
 - D-638 · 2026-12-24 · current · The key the code review of pull requests uses to call Claude from GitHub was replaced on 24...
+- D-643 · 2026-12-24 · current · The day closes with what is running (the historical spelling dry run, pull requests #530 and #531)...
+- D-652 · 2026-12-24 · current · Order on staging for 24 December: #530 (API page), #531 (this record), then the types change #532...
+- D-662 · 2026-12-24 · current · The work recorded on 24 December "for January" is not left for January. One change that moves...
+- D-663 · 2026-12-24 · current · The closing note of 24 December is sent when #530 and #531 are live. It goes through everything...
 - D-021 · 2026-10-18 · replaced by D-544 · Working without Brian: docs and test-only changes Claude merges; approved code and fixes after a full e2e...
 - D-023 · 2026-10-18 · replaced by D-570 · New features wait during the documentation/cleanup phase; security fixes, bug fixes and removals of dead...
 - D-149 · 2026-10-30 · replaced by D-541 · UX changes go to staging first and stay there until Brian has evaluated them.
@@ -986,7 +1011,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** 'f' = field photo. Place totals are all on the same set (specimens collected here, name on the list). Region and subregion pages count only specimens collected in their countries. The Specimens definition points to the public Show Specimen Taxa link.
 - **Brian's words:** | spec
 - **Reason:** not recorded in the notes.
-- **Status:** current
+- **Status:** current (amended by D-654: a place's Specimens equals the search for the place, not the sum of the list rows)
 - **Applied:** pull request #191, #192; recorded in: todo (#191, #192)
 
 ### D-035 · 2026-10-20 11:24 · design
@@ -1084,7 +1109,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** Specimens: "Ant specimens collected in this country and identified to a species, morphospecies, or unidentified taxon", followed by the public link "List all specimens collected in <place>" (also on the species list page).
 - **Brian's words:** | spec; defs D-SPM-2
 - **Reason:** not recorded in the notes.
-- **Status:** current
+- **Status:** current (amended by D-654 and D-658 to D-660)
 - **Applied:** not recorded.
 
 ### D-048 · 2026-10-20 · images
@@ -1572,7 +1597,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** Museums and bioregions count Specimens like countries (sum of the list rows).
 - **Brian's words:** | defs D-SPM-2, D-PL-7
 - **Reason:** not recorded in the notes.
-- **Status:** current
+- **Status:** current (amended by D-654: every kind of place counts Specimens as the search does, not as the sum of the list rows)
 - **Applied:** not recorded.
 
 ### D-112 · 2026-10-28 · places
@@ -5477,7 +5502,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** The unrecognized-genus change goes on as built: a genus known in a place only from an unidentifiable name stays off Genera and the Valid and Curated lists, the same as for "(indet)" (D-584, D-590). Its specimens still count as specimens and stay under All specimen names. With the read-only count on production, the genera and places affected are listed in two groups, with examples of each: those with real specimens there, and those known only from literature, AntCat or curated entries. The limit of 23 December stands: wait for Brian only if a country loses more than three genera.
 - **Brian's words:** "As built is right, and it goes on. A genus known in a place only from an unidentifiable name stays off Genera and the Valid and Curated lists, the same as for \"(indet)\""
 - **Reason:** An unidentifiable name is no more evidence of a species of the genus in the place than "(indet)" is.
-- **Status:** current (amended by D-633: the change waits until Brian has seen its numbers)
+- **Status:** current (amended by D-633, then by D-642: held until the spelling reconciliation is live, then run again)
 - **Applied:** to be applied in its own pull request (branch fix/unrecognized-genus-out; daily-update code, waits one staging daily update); definitions D-NUM-5, D-LST-1, D-LST-14; recorded in: chat of 2026-12-24
 
 ### D-612 · 2026-12-24 04:15 · how we work
@@ -5605,7 +5630,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** The types change is not merged until Brian has seen the exact vocabulary and the revised totals. Values that are not a type status at all (158 by the first count) go on a data cleaning list per owner group. No curator emails.
 - **Brian's words:** "Hold the merge until I have seen the exact vocabulary and the revised totals. This replaces any earlier conditional yes."; "Incorrect field contents (158) go on a data cleaning list per owner group."; "No curator emails."
 - **Reason:** not recorded in the notes.
-- **Status:** current. It replaces the yes of D-603 and the conditions of D-617 and D-618 as far as they allowed a merge.
+- **Status:** current (first condition lifted by D-639; a condition added by D-641; the merge allowed for 25 December by D-651)
 - **Applied:** read-only block types-audit-2.sh (parts a and e), to be run by Brian; nothing pushed
 
 ### D-628 · 2026-12-24 05:05 · counts
@@ -5653,7 +5678,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** #528 and #530 merge after the daily update by the usual rules and are then reviewed on production. The types change and the unrecognized-genus change wait until Brian has seen their numbers. No production data corrections and no curator emails.
 - **Brian's words:** "#528 and #530: merge after the daily update by the usual rules, then review them on production. The types change and the unrecognized-genus change wait until I have seen their numbers. No production data corrections and no curator emails."
 - **Reason:** not recorded in the notes.
-- **Status:** current (amends D-611: the unrecognized-genus change no longer goes on by itself)
+- **Status:** current (amends D-611; for the types change replaced by D-639 and D-651, for the unrecognized-genus change by D-642)
 - **Applied:** recorded in: chat of 2026-12-24
 
 ### D-634 · 2026-12-24 05:12 · downloads and access
@@ -5695,6 +5720,206 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** A key that expires stops the review, and with it the gate; a connection without a stored key has nothing to expire or to paste.
 - **Status:** current
 - **Applied:** the review workflows (claude-review, claude-audit) use the new key from 24 December; the no-key connection: not built, from 25 December; recorded in: chat of 2026-12-24
+
+### D-639 · 2026-12-24 06:38 · counts
+
+- **Decision:** The types counting rule is approved. Type specimen records in group A (name-bearing: holotype, lectotype, neotype, syntype) and group B (other type material: paratype, paralectotype) count, without red-flagged records. Group C is kept, shown and searchable, not counted. "type" alone, typus and cotype stay in C and "syntype" is never inferred from them; topotype and homotype stay in C and never count; mixed values stay in C for now. The uploaded text is always kept. Two vocabulary fixes are part of it: a doubled or swapped letter in a type word goes to its word ("paratyype" is B), and the bare letters "typ" inside another word or code are no type word. Production, 24 Dec, by the final rule: 36,338 counted today, 35,948 after (A 20,792, B 15,156); group C 479; 158 values that are not a type status; 48 red-flagged.
+- **Brian's words:** "Types counting rule: approved. A and B count, without red-flagged records. C is kept, shown and searchable, not counted. \"type\" alone, typus and cotype stay in C; never infer \"syntype\" from them. Topotype and homotype stay in C and never count, as decided. The uploaded text is always kept. Mixed values stay in C for now. Include your two vocabulary fixes."
+- **Reason:** he had seen the exact vocabulary and the totals of production (the condition of D-627).
+- **Status:** current
+- **Applied:** not yet: pull request of branch fix/types-one-rule (TypeStatus, TypeStatusTest); definition D-TYP-2. Amends D-616, D-620 to D-622 (approves them); lifts the first condition of D-627.
+
+### D-640 · 2026-12-24 06:38 · counts
+
+- **Decision:** The number is called "type specimen records" everywhere. It is not a count of individual ants or of names.
+- **Brian's words:** "Call the number \"type specimen records\" everywhere. It is not a count of individual ants or of names."
+- **Reason:** a head and the genitalia of one ant can be two records; a name can have many records.
+- **Status:** current
+- **Applied:** not yet: same pull request (the species table's column and its download, the museum's list link, the species summary, the mark's title); definition D-TYP-3. Confirms D-626. Left as they are, because they count species, not records: "N with type specimens" in a search's count line.
+
+### D-641 · 2026-12-24 06:38 · counts
+
+- **Decision:** The types change is not released until group C is visible. In the same change: on the species page a separate line, clearly different from the type mark, "Type status requires review", with a link to those specimens; the same status in search. No name with historical type material may lose every sign of it. Brian is given the 91 names that lose the stored mark, by reason (only C records, not a type status, red-flagged), and the revised totals. If this is not ready on 24 December, the whole types change waits for January. Block 6 counted 71 names, not 91 (55 with only group C records, 13 with only red-flagged records, 1 mixed, 1 with a value that is no type status, 1 "(indet)"); the difference is explained to Brian before the merge (D-662).
+- **Brian's words:** "Do not release this until group C is visible. Add to the same change: on the species page, a separate line, clearly different from the type mark, such as \"Type status requires review\", with a link to those specimens; the same status in search. Then no name with historical type material loses every sign of it. Give me the 91 names by reason (only C records, not a type status, red-flagged) and the revised totals. If this is not ready today, the whole types change waits for January."
+- **Reason:** 91 names lose the type mark under the rule, most of them because their only records are "type" alone.
+- **Status:** current
+- **Applied:** not yet: same pull request (TaxonPages.typeReviewHtml, common/typeReviewNote.jsp, the search's Type category, SpecimenShow.typeBadgeFor; tests/e2e/test_type_review.py); read-only block 6 (the names by reason). Adds a condition to D-627.
+
+### D-642 · 2026-12-24 06:38 · counts
+
+- **Decision:** The unrecognized-genus change is held until the spelling reconciliation is live; then its count is run again and the remaining cases go to Brian.
+- **Brian's words:** "Unrecognized genus: hold until the spelling reconciliation is live, then rerun and bring me the remaining cases."
+- **Reason:** three of the genera that would leave a country's list (Microdaceton in Liberia and Côte d'Ivoire, Baracidris in Kenya) are there under names AntCat respelled in November: the genus is really there.
+- **Status:** current (dated by D-662: rerun after the spelling reconciliation is live, planned 28 December)
+- **Applied:** not yet (branch fix/unrecognized-genus-out is not pushed). Amends D-611 and D-633 (the change was to go on as built, then to wait for its numbers).
+
+### D-643 · 2026-12-24 06:38 · how we work
+
+- **Decision:** The day closes with what is running (the historical spelling dry run, pull requests #530 and #531) and one closing note to Brian: what is live, what is held and what it waits for, what is first in January. No production data corrections and no curator emails.
+- **Brian's words:** "Finish what is running (block 2, #530, #531), then send me one closing note: what is live, what is held and what it waits for, what is first in January." and "No production data corrections and no curator emails."
+- **Reason:** not recorded in the notes.
+- **Status:** current
+- **Applied:** the closing note in the chat, 24 Dec 2026. Repeats D-627 and D-633 on corrections and emails.
+
+### D-644 · 2026-12-24 06:38 · names
+
+- **Decision:** For January 2027, first: the spelling reconciliation. It works on stored specimens and on future uploads, needs no resubmission by a curator, and keeps the uploaded name and the reason for each change. Documented AntCat spelling changes are kept apart from typing errors in an upload; no AntCat record is created for an unpublished error.
+- **Brian's words:** "Spelling reconciliation first: works on stored specimens and future uploads, needs no resubmission, keeps the uploaded name and the reason for each change. Documented AntCat spelling changes are kept apart from typing errors in an upload; do not create AntCat records for unpublished errors."
+- **Reason:** "the great flaw in antweb is that we have curators that don't resubmit their data" (Brian, 24 Dec 2026 06:27).
+- **Status:** for later (recorded for January 2027; dated by D-662: the result is shown on 27 December, live on 28 December if Brian says yes)
+- **Applied:** not yet. Carries D-613, D-614, D-629 and D-636 forward.
+
+### D-645 · 2026-12-24 06:38 · counts
+
+- **Decision:** For January 2027: "Type of" links a specimen to an AntCat protonym, independently of its present identification. The 733 type specimen records whose named taxon is not among AntCat's current names and the 2,734 whose text names no taxon belong to this work. The wording of the species-level mark is reviewed then ("Includes type material"), because a morphospecies has no type of its own.
+- **Brian's words:** "\"Type of\": links a specimen to an AntCat protonym, independently of its present identification. The 733 unlinked and 2,734 unnamed records belong here. Review the wording of the species-level mark then (\"Includes type material\"), because a morphospecies has no type of its own."
+- **Reason:** most of the 733 are original combinations and respelled names, so the match has to be to protonyms, not to current names.
+- **Status:** for later (recorded for January 2027; D-662 and D-663: it gets a date in the week after 24 December, or the reason it waits)
+- **Applied:** not yet. Carries D-619, D-624 and D-631 forward.
+
+### D-646 · 2026-12-24 06:38 · counts
+
+- **Decision:** For January 2027: the 61 mixed type status values are reviewed one by one. The test case is Neivamyrmex foveolatus, MZSP0082412: that record holds the holotype and the paratype.
+- **Brian's words:** "The 61 mixed records, one by one. Neivamyrmex foveolatus MZSP0082412 is the test case: it holds the holotype and the paratype."
+- **Reason:** not recorded in the notes.
+- **Status:** for later (recorded for January 2027; D-662 and D-663: it gets a date in the week after 24 December, or the reason it waits)
+- **Applied:** not yet. Carries D-622 and D-623 forward.
+
+### D-647 · 2026-12-24 06:38 · counts
+
+- **Decision:** For January 2027: a read-only check for names with more than one holotype, lectotype or neotype record, or with conflicting primary types; parts that have their own codes are marked as parts. Review lists only, no change of data.
+- **Brian's words:** "A read-only check for names with more than one holotype, lectotype or neotype record, or with conflicting primary types; parts with their own codes marked as parts. Review lists only."
+- **Reason:** not recorded in the notes.
+- **Status:** for later (recorded for January 2027; D-662 and D-663: it gets a date in the week after 24 December, or the reason it waits)
+- **Applied:** not yet. Related: the 112 names with more than one holotype, lectotype or neotype of the type inventory of 21 Dec 2026.
+
+### D-648 · 2026-12-24 06:38 · counts
+
+- **Decision:** For January 2027, a question for Brian to settle: Formica megacephala has 1 neotype and 49 CASENT records marked "paratype". A neotype has no paratypes; what should the status of those 49 records be?
+- **Brian's words:** "Formica megacephala: 1 neotype and 49 CASENT records marked \"paratype\". A neotype has no paratypes; what should their status be?"
+- **Reason:** not recorded in the notes.
+- **Status:** for later (recorded for January 2027; D-662 and D-663: it gets a date in the week after 24 December, or the reason it waits); open question
+- **Applied:** not yet. CAS type data is corrected in TaxonWorks, never only in AntWeb (D-501).
+
+### D-649 · 2026-12-24 06:38 · counts
+
+- **Decision:** For January 2027, a question for Brian: should a genus identification count for a place when only the species name is unresolved? List entries without specimens, and museum or project lists, are looked at separately.
+- **Brian's words:** "Unrecognized genus, a question for me: should a genus identification count for a place when only the species name is unresolved? List entries without specimens, and museum or project lists, are looked at separately."
+- **Reason:** of the 49 genus-and-place cases counted on production, 46 have real specimens there under an unidentifiable or unrecognized species name.
+- **Status:** for later (recorded for January 2027; D-662 and D-663: it gets a date in the week after 24 December, or the reason it waits); open question
+- **Applied:** not yet. Bears on D-584, D-590 and D-611.
+
+### D-650 · 2026-12-24 06:38 · counts
+
+- **Decision:** For January 2027: four numbers for the type imaging project, each defined apart: type specimen records; individual type specimens; names with name-bearing type material; names whose name-bearing type is adequately imaged.
+- **Brian's words:** "Four numbers for the type imaging project, each defined apart: type specimen records; individual type specimens; names with name-bearing type material; names whose name-bearing type is adequately imaged."
+- **Reason:** not recorded in the notes.
+- **Status:** for later (recorded for January 2027; D-662 and D-663: it gets a date in the week after 24 December, or the reason it waits)
+- **Applied:** not yet. Refines the four measures of D-631 (the fourth is now "adequately imaged"); definition D-TYP-3 lists the measures.
+
+### D-651 · 2026-12-24 06:45 · releases
+
+- **Decision:** The types change (branch fix/types-one-rule, pull request #532) is merged on 25 December 2026. This is Brian Fisher's yes for the merge. The conditions he set stand: group C visible in the same change (D-641), the two vocabulary fixes (D-639), the wording "type specimen records" (D-640), a clean full run on staging, a code review without a blocker, one daily update on staging with the change, and an open gate after production's daily update of that day has ended.
+- **Brian's words:** "Merge types chnages tomorrow: go for merge on 25 December"
+- **Reason:** the change reads the stored type flag at the daily update, so it needs one daily update on staging first; that is the night of 24 to 25 December.
+- **Status:** current (answers the "today, or it waits for January" of D-641)
+- **Applied:** pull request #532; on staging from the evening of 24 December; recorded in: chat of 2026-12-24
+
+### D-652 · 2026-12-24 07:05 · how we work
+
+- **Decision:** Order on staging for 24 December: #530 (API page), #531 (this record), then the types change #532 in the evening, which stays on staging overnight and is merged on 25 December. The types change has priority on staging over the search fixes and everything else. Then the closing note. No new reviews on 24 December.
+- **Brian's words:** "Types (#532): good. Staging this evening, merge on 25 December as agreed. It has priority on staging over everything below." and "Then the closing note, as planned. No new reviews today."
+- **Reason:** staging holds one pull request at a time, and the types change must be there through the daily update.
+- **Status:** current
+- **Applied:** the work list of 24 December; recorded in: chat of 2026-12-24
+
+### D-653 · 2026-12-24 07:05 · search
+
+- **Decision:** The faults found by the final review of the search tools go out in two pull requests. The first holds only the seven worst: (1) wrong status icons on genus and subfamily lists; (2) the caste buttons of Compare images count only specimens that have the view shown; (3) a count line that reads "84 specimens · 99 workers with images, from all of AntWeb"; (4) genus and subfamily tallies stop at 50,000 specimens; (5) lists cut off at the right on a phone; (6) "Contains" on the classic form finds only exact matches when names are pasted; (7) with eight species, the codes of Compare images run into the next column. It goes to staging on 24 December only if it delays none of #530, #531 and the types change; otherwise after the types merge. The about 40 smaller faults go in a second pull request, later; the list is kept; anything that is a matter of taste is left out. After each release the seven are checked on production, on a computer and on a phone, and Brian is told which are fixed.
+- **Brian's words:** "Search tools: First pull request: only the seven worst faults. It goes to staging today only if it does not delay #530, #531 or types; otherwise after the types merge. The 40 smaller ones: a second pull request, later. Keep the list. Leave out anything that is a matter of taste. After each release, check the seven on production, on a computer and on a phone, and tell me which are fixed."
+- **Reason:** not recorded in the notes.
+- **Status:** current (carries out "No new features until the new search tools are right")
+- **Applied:** not yet (two local branches); recorded in: chat of 2026-12-24
+
+### D-654 · 2026-12-24 07:05 · places
+
+- **Decision:** The Specimens number of a place page must equal the search for the same place. "(indet)" and uncurated morphospecies count as specimens; red-flagged specimens and non-ants never do. Everything on the page that uses the same count is corrected with it: Specimens, Imaged specimens and the specimens by subfamily. The species, genera and subfamily numbers do not change. One rule for every kind of place (country, adm1, bioregion, museum, region). It is built after the types merge, not together with it, so that it is clear which change moved a number, with a test that the place page and the search give the same number. Counted on production on 24 December: country and adm1 pages sum only the rows of the place's species list, which leave those names out (Mayotte 1,696 on the page, 1,801 in the search: 93 specimens of uncurated morphospecies and 12 of "(indet)"; Madagascar 116,888 against 141,632); bioregion and museum pages already count them and differ from the search only by red-flagged specimens (Malagasy 2, CASC 261). Proceratiinae: 1,473 for the bioregion Malagasy is Madagascar 1,328, Seychelles 97 and Mauritius 48; the page of Madagascar shows 510 because 758 specimens of uncurated morphospecies and 60 of "(indet)" are left out.
+- **Brian's words:** "Place page specimens: a fault, already decided. \"(indet)\" and uncurated morphospecies count as specimens; red-flagged specimens and non-ants never do. The place page must equal the search for the same place" and "Bioregion and country: one rule for every kind of place" and "Build it after the types merge, not together with it, so that we can tell which change moved a number. Add a test that the place page and the search give the same number."
+- **Reason:** the general rule of taxonomic counts (D-578): a specimen always counts as a specimen, whatever the rank it is identified to.
+- **Status:** current (amends D-034, D-047 and D-111: the number is no longer the sum of the list rows; dated by D-662: live on 26 December)
+- **Applied:** not yet; definition D-SPM-2; read-only count of ten places on production, 24 Dec 2026; recorded in: chat of 2026-12-24
+
+### D-655 · 2026-12-24 07:05 · design
+
+- **Decision:** The enlarged map of a genus page uses the same rule as the map of a search: where species share a locality the dot is split. Display only.
+- **Brian's words:** "Genus page map: use the same rule as the search map, the split dot. Record it for January, display only."
+- **Reason:** the two maps of the same specimens gave different locality counts in their legends (one dot per species on the genus page, split dots in the search).
+- **Status:** for later (first recorded for January 2027; by D-662 it is display work that goes in whenever staging is free)
+- **Applied:** not yet; recorded in: chat of 2026-12-24
+
+### D-656 · 2026-12-24 07:05 · search
+
+- **Decision:** Compare images of a pasted list of specimen codes stays as it is (it shows what View images shows for the list).
+- **Brian's words:** "Compare images of a pasted code list: leave as it is. Record it for January."
+- **Reason:** not recorded in the notes.
+- **Status:** current
+- **Applied:** no change; recorded in: chat of 2026-12-24
+
+### D-657 · 2026-12-24 07:21 · counts
+
+- **Decision:** A name whose type specimen records are all red-flagged shows a separate line on its species page, "Type records flagged for review", linked to those records. They are not counted and the name gets no type mark. If the line cannot be added safely before the types change goes to staging on the evening of 24 December, the types change is merged without it and the line follows in the next pull request. Brian is given the 13 names with the reason for each red flag.
+- **Brian's words:** "The 13 names whose type records are all red-flagged: show a separate line, \"Type records flagged for review\", linked to those records. Not counted, no type mark. If it cannot be added safely before staging this evening, merge types without it and add it in the next pull request. List the 13 with the reason for each red flag."
+- **Reason:** no name with type material loses every sign of it (D-641); a red-flagged record is still never counted (D-639).
+- **Status:** current
+- **Applied:** not yet; definition D-TYP-2; recorded in: chat of 2026-12-24
+
+### D-658 · 2026-12-24 07:21 · places
+
+- **Decision:** Specimens under an unrecognized name count as specimens on place pages, so that the page equals the search. They never count as species.
+- **Brian's words:** "Unrecognized names: their specimens count on place pages, so that the page equals the search. They never count as species."
+- **Reason:** the same as D-654; on production the search counts 1,255 such specimens for the United States that its page leaves out.
+- **Status:** current (adds to D-654)
+- **Applied:** not yet; definition D-SPM-2; recorded in: chat of 2026-12-24
+
+### D-659 · 2026-12-24 07:21 · places
+
+- **Decision:** Project pages: red-flagged specimens are taken out of the Specimens number, and nothing else changes.
+- **Brian's words:** "Projects: take out red-flagged specimens, nothing else."
+- **Reason:** a project has no place of its own and so no search to equal; on production its page already counts everything else (the largest curated project: 255 red-flagged specimens are the whole difference).
+- **Status:** current
+- **Applied:** not yet; definition D-SPM-2; recorded in: chat of 2026-12-24
+
+### D-660 · 2026-12-24 07:21 · places
+
+- **Decision:** Specimens identified only to family get their own row in "specimens by subfamily" on a place page, so that the rows add up to Specimens.
+- **Brian's words:** "Specimens identified only to family: give them their own row in \"specimens by subfamily\", so that the rows add up to the total."
+- **Reason:** such specimens have no subfamily (Madagascar 389, United States 673), so without a row the chart is short of the total.
+- **Status:** current
+- **Applied:** not yet; definition D-SPM-2; recorded in: chat of 2026-12-24
+
+### D-661 · 2026-12-24 07:21 · uploads
+
+- **Decision:** A caste text "Female" is never turned into worker or queen by a rule. The request to the TaxonWorks side about the CAS specimens whose caste AntWeb cannot read is drafted and shown to Brian first; it is not posted before he has seen it.
+- **Brian's words:** "TaxonWorks request on castes: draft it and show it to me. Do not post it. \"Female\" is never turned into worker or queen by rule."
+- **Reason:** "Female" does not say which caste the ant is; the caste has to come from the source of the record.
+- **Status:** current
+- **Applied:** the draft in the chat of 2026-12-24; definition D-NUM-10 is unchanged
+
+### D-662 · 2026-12-24 07:21 · how we work
+
+- **Decision:** The work recorded on 24 December "for January" is not left for January. One change that moves numbers goes live per day, in this order: Friday 25 December, types (nothing may delay it; before the merge Brian is told why the first count gave 91 names losing the mark and the second 71). Saturday 26 December, place counts (D-654, D-658 to D-660), with one line in the release notes saying why the specimen numbers of countries and regions rise; California's 733 specimens of valid names that are not on its list are traced and reported, and nothing is changed there yet. Sunday 27 December, the spelling result is shown to Brian before anything is written: the names and specimens that would change, a review list (Monomorium opacior and the three names with a different epithet) and why 30 names (439 specimens) are unrecognized. Monday 28 December, spelling live if Brian says yes; then the unrecognized-genus list is run again and the remaining cases go to him. Display work (the seven search faults, the smaller ones, the split dot on genus maps) goes in between, whenever staging is free. A date that is not realistic is said so, with the date that can be kept.
+- **Brian's words:** "do not leave this work for January, because by then nobody will remember the details" and "One change that moves numbers per day, in this order" and "If a date is not realistic, tell me and give the date you can keep."
+- **Reason:** his words: by January nobody will remember the details.
+- **Status:** current (gives dates to D-642, D-644, D-654 and D-655, which were recorded for January 2027 or without a date)
+- **Applied:** the work list of 24 December; recorded in: chat of 2026-12-24
+
+### D-663 · 2026-12-24 07:21 · how we work
+
+- **Decision:** The closing note of 24 December is sent when #530 and #531 are live. It goes through everything recorded "for January" that day and gives each item a date in the following week, or says in one line why it has to wait and for what. Each entry must be understandable without the conversation: what is wrong, an example, what Brian decided, the next step. No new questions on 24 December unless something blocks the types merge.
+- **Brian's words:** "Go through everything you recorded \"for January\" today. Give each item a date in the next week, or say in one line why it has to wait and for what. Each entry must be understandable without this conversation: what is wrong, an example, what I decided, the next step." and "No new questions today unless something blocks the types merge."
+- **Reason:** the same as D-662.
+- **Status:** current (amends D-643: the note also dates every "for January" item of D-644 to D-650)
+- **Applied:** the closing note in the chat, 24 Dec 2026
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 
