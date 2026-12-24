@@ -298,7 +298,7 @@ public class ResultCountsTest extends TestCase {
         assertEquals("12 specimens in this search" + DOT + "3 species with images, one queen each, from all of AntWeb", ResultCounts.compareImagesOne(12, "queen", 3, true));
         assertEquals("463 specimens" + DOT + "no queen with images", ResultCounts.compareImagesOne(463, "queen", 0, false));
         assertEquals("None of these 463 specimens has images.", ResultCounts.compareImagesOne(463, "all", 0, false));
-        assertEquals(ResultCounts.compareImagesOne(463, "queen", 2, false),
+        assertEquals(ResultCounts.compareImagesOne(463, "h", "queen", 2, 0, false),
             ResultCounts.compareImagesLinesOne(463, false, (view, caste) -> 2).get("h|queen"));
     }
 

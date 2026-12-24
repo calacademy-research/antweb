@@ -222,7 +222,7 @@
 <div id="ci_top_rows"<%= ciEmpty ? " hidden style=\"display:none\"" : "" %>>
 <%-- The count line, written by the script from the page's data (countLine, countLines: search.ResultCounts through
      CompareImages.toJson): View images "13 species with images · 184 specimens with images · 1–300 shown" with the
-     pager at its right end; Compare images "463 specimens · 21 workers with images", following the Caste switch,
+     pager at its right end; Compare images "463 specimens · 21 workers with a head image", following the View and Caste switches,
      with Change species at its right end when the species were chosen here. --%>
 <div class="result_count_row"><p id="result_count" class="result_count ci_search"></p><div id="ci_count_end" class="result_count_end"></div></div>
 <%-- View images: the unidentified material of the search, said apart under the count line (Brian Fisher, 23 Dec 2026:
@@ -1248,8 +1248,12 @@
       if (!ofCaste) return 'no ' + casteName(state.caste) + ' of ' + imagedText;
       return 'no ' + (state.view === 'all' ? '' : viewName(state.view) + ' ') + 'image of ' + ofCaste.toLocaleString('en-US') + ' ' + castePlural(state.caste, ofCaste);
     }
-    if (state.caste !== 'all') return shownText + ' ' + castePlural(state.caste, shown) + ' of ' + imagedText;
-    return shown < imagedAll ? shownText + ' of ' + imagedText : imagedText;
+    // the number is of the specimens with an image of the view shown, and says so (final review, 24 Dec 2026:
+    // "55 workers of 103 imaged specimens" under Head, where 56 workers are imaged): "55 workers with a head image of
+    // 103 imaged specimens", "98 with a head image of 103 imaged specimens"; with every view nothing is added
+    var ofView = state.view === 'all' ? '' : ' with a ' + viewName(state.view) + ' image';
+    if (state.caste !== 'all') return shownText + ' ' + castePlural(state.caste, shown) + ofView + ' of ' + imagedText;
+    return shown < imagedAll ? shownText + ofView + ' of ' + imagedText : imagedText;
   }
   // With "One per species" under "All": the castes any column shows, so every column has a row for each.
   function oneRows() {
@@ -1367,7 +1371,7 @@
       function (c) { state.caste = c; draw(); });
     var all = state.view === 'all';
     var size = imageSize();
-    // the count line follows the Caste (and View) chosen: "463 specimens \u00b7 21 workers with images" (ResultCounts)
+    // the count line follows the Caste and View chosen: "463 specimens \u00b7 21 workers with a head image" (ResultCounts)
     // the line follows Show too (a visitor, 22 Dec 2026: "8 queens with images" stayed with 3 shown): one per
     // species "463 specimens \u00b7 3 species with images, one queen each" (ResultCounts.compareImagesOne)
     var lines = state.one && data.countLinesOne ? data.countLinesOne : data.countLines;
