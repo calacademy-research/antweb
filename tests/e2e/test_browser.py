@@ -5419,6 +5419,43 @@ def test_audit_field_guide_says_of_n_species_with_the_number_of_the_species_list
             page.close()
 
 
+def test_audit_an_indet_row_leads_to_its_specimens_map_images_and_download(desktop):
+    """Item 7: an "(indet)" row is not ticked like a species (its name is not one name AntWeb can search for among
+    species, and it stays out of the Compare images chooser); its links do the job. The section says so; the number
+    of specimens opens those 50 specimens, where the tool bar's Map, View images and Download are of those 50 alone;
+    View images there shows the 4 imaged ones; the Imaged number opens those 4."""
+    page = _indet_species_list(desktop, INDET_A, 220)
+    try:
+        note = _indet_text(page, "#unidentified_material .tt_apart_note")
+        assert "A number opens those specimens, where Map, View images and Download work on them alone." in note, note
+        assert page.locator("#unidentified_table input[type=checkbox]").count() == 0
+        assert _indet_follow(page, "#unidentified_table a.tt_unidentified_specimens") == 50
+        for button, output in (("#tb_map", "mapSpecimen"), ("#tb_view_images", "viewImages"), ("#tb_download", "download"), ("#tb_list", "list")):
+            q = parse_qs(urlsplit(page.locator(button).get_attribute("href")).query)
+            assert q.get("output") == [output] and q.get("genus") == ["Lioponera"] and q.get("species") == ["(indet)"], (button, q)
+        _goto(page, page.locator("#tb_view_images").get_attribute("href").replace(BASE_URL, ""))
+        page.wait_for_selector(LIST_ROWS)
+        page.wait_for_timeout(SETTLE_MS)
+        shown = page.locator(LIST_ROWS).all_inner_texts()
+        assert len(shown) == 4 and all("(indet)" in t for t in shown), [t[:40] for t in shown]
+        _goto(page, INDET_A + INDET_LIST)
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+            page.locator("#unidentified_table a.tt_unidentified_specimens").first.click()
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
+            page.click("#tb_map")
+        page.wait_for_timeout(SETTLE_MS)
+        assert "Lioponera" in _indet_text(page, "#page_contents") and page.locator("#search_no_results").count() == 0
+        assert _unexpected(page.errors) == [], page.errors
+        _goto(page, INDET_A + INDET_LIST)
+        assert _indet_follow(page, "#unidentified_table a.tt_unidentified_imaged") == 4
+        # the chooser of Compare images: species only
+        _goto(page, AUDIT_E + "&output=compareImages")
+        page.wait_for_selector("#compare_images .ci_column")
+        assert page.locator("#ci_chooser").count() == 0
+    finally:
+        page.close()
+
+
 def test_audit_non_ants_are_said_apart_and_never_called_unrecognized_names(desktop):
     """Item 4: Teleogryllus and Pristocera are not ants and are stored with the status "unrecognized". A search with
     the Family box cleared says them apart ("N specimens in other families (not ants)"), lists them with their
