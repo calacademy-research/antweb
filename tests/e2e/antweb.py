@@ -46,6 +46,9 @@ TITLE = re.compile(r"<title>\s*(.*?)\s*</title>", re.I | re.S)
 # v4's routes that read specimens by place answer for ants only unless asked otherwise (2026-11-12); v3.1 answers
 # for every family. So a request to one of them (V4_ANTS_ONLY_ROUTES) goes to v4 with allFamilies=true: the tests
 # compare the API with the site's numbers, which count every specimen, and must mean the same in both states.
+# v4's routes that list names answer with the names identified to their rank unless asked otherwise (2026-12-23: no
+# "(indet)" species, no placeholder genera or subfamilies); v3.1 answers every name. So a request to one of them
+# (V4_NAMES_ROUTES) goes to v4 with allNames=true, for the same reason. The default itself: test_api_taxon_lists.py.
 #
 # The key: ANTWEB_TEST_API_KEY in the environment (GitHub Actions secret of that name, staging only), an admin key
 # made on staging by tools/api/create-test-key.py. Never in the repository, never printed. Without it (or when the
@@ -81,11 +84,14 @@ def v4_open() -> bool:
 
 # api_v4.FAMILY_ROUTES: ants only unless allFamilies=true
 V4_ANTS_ONLY_ROUTES = ("specimens", "geoSpecimens", "geoSpeciesStats", "distinctTaxa", "measurements")
+# api_v4.NAMES_ROUTES: names identified to their rank unless allNames=true
+V4_NAMES_ROUTES = ("taxa", "distinctTaxa", "geoSpecimens", "geolocaleTaxa", "bioregionTaxa", "unimagedGeolocaleTaxa")
 
 
 def api_v4_url(url: str):
     """The /v4/ address of a "/v3.1/<route>?...up=1" request (up removed), or None when the address is not one.
-    The routes that are of ants only in v4 get allFamilies=true, so the answer is of every family as v3.1's is."""
+    The routes that are of ants only in v4 get allFamilies=true, so the answer is of every family as v3.1's is; the
+    routes that list names get allNames=true, so the answer holds every name as v3.1's does."""
     parts = urllib.parse.urlsplit(url)
     if not parts.path.startswith("/v3.1/") or parts.path == "/v3.1/":
         return None
@@ -95,6 +101,8 @@ def api_v4_url(url: str):
     query = [(k, v) for k, v in query if k != "up"]
     if parts.path[len("/v3.1/"):] in V4_ANTS_ONLY_ROUTES and "allFamilies" not in dict(query):
         query.append(("allFamilies", "true"))
+    if parts.path[len("/v3.1/"):] in V4_NAMES_ROUTES and "allNames" not in dict(query):
+        query.append(("allNames", "true"))
     return urllib.parse.urlunsplit((parts.scheme, parts.netloc, "/v4/" + parts.path[len("/v3.1/"):],
                                     urllib.parse.urlencode(query), ""))
 
