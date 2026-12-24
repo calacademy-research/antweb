@@ -74,16 +74,22 @@ FIELDS = [
 # New filters of v4 (applied inside the v3.1 /specimens query through flask.g, api.v4SpecimenFilters()).
 # afterCode and total (rows()) are v4 names too: they reach the query through flask.g, never the v3.1 parameters.
 # allFamilies (ants_only()) is a v4 name too.
+# allNames (named_taxa(), named_specimens()) is a v4 name too.
 EXTRA_PARAMS = {'getSpecimen': ('collectingEventCode', 'localityCode', 'afterCode', 'total', 'allFamilies'),
-                'getGeoSpecimens': ('afterCode', 'total', 'allFamilies'),
-                'getGeoSpeciesStats': ('allFamilies',), 'getDistinctTaxa': ('allFamilies',),
+                'getGeoSpecimens': ('afterCode', 'total', 'allFamilies', 'allNames'),
+                'getGeoSpeciesStats': ('allFamilies',), 'getDistinctTaxa': ('allFamilies', 'allNames'),
                 'getMeasurements': ('allFamilies', 'total'),
-                'getTaxa': ('total',)}
+                'getTaxa': ('total', 'allNames'),
+                'getGeolocaleTaxa': ('allNames',), 'getBioregionTaxa': ('allNames',),
+                'getUnimagedGeolocaleTaxa': ('allNames',)}
 # Old or Darwin Core names, pointed to the v4 name in the 400 reply.
 HINTS = {'collectionCode': 'collectingEventCode', 'catalogNumber': 'specimenCode', 'eventID': 'collectingEventCode',
          'fieldNumber': 'collectingEventCode', 'locationID': 'localityCode', 'code': 'specimenCode',
          'after': 'afterCode', 'cursor': 'afterCode', 'allfamilies': 'allFamilies', 'all_families': 'allFamilies',
-         'antsOnly': 'allFamilies', 'ants_only': 'allFamilies', 'families': 'allFamilies'}
+         'antsOnly': 'allFamilies', 'ants_only': 'allFamilies', 'families': 'allFamilies',
+         'allnames': 'allNames', 'all_names': 'allNames', 'names': 'allNames', 'indet': 'allNames',
+         'includeIndet': 'allNames', 'unidentified': 'allNames', 'includeUnidentified': 'allNames',
+         'placeholders': 'allNames'}
 # Routes whose records are specimens (they get localityCode).
 SPECIMEN_LISTS = {'specimens': 'specimens', 'geoSpecimens': 'specimens'}
 NOT_FOR_V4 = ('up', 'log')
@@ -155,6 +161,67 @@ ALL_FAMILIES_VALUE_MESSAGE = 'allFamilies must be true or false.'
 FAMILY_ALL_MESSAGE = ('family=all is not the name of a family. For the records of every family send allFamilies=true;'
                       ' without it the answer holds ants only.')
 FAMILIES_HEADER = 'X-AntWeb-Families'
+
+# The taxon lists follow the general rule of taxonomic counts (the v4 front door and docs/flows/api.md). Brian Fisher,
+# 2026-12-23 (docs/definitions.md D-NUM-5): "a specimen contributes to taxonomic counts up to the finest rank at which
+# it has been identified, and no further." "(indet)" is never a species, "A placeholder such as "(myrmicinae)" in the
+# genus field never counts as a genus", "(formicidae)" is never a subfamily, and "Names AntCat calls unidentifiable or
+# unrecognized are not "(indet)" and not species". For the API (the same day, 15:10): "By default the species list
+# returns species only, the genus list never returns placeholders such as "(myrmicinae)", and the subfamily list never
+# returns "(formicidae)". Key holders can still get those names with an option. Specimen records do not change: every
+# specimen is still returned with the name it has. Totals follow the list returned."
+# Where: the routes that list names (NAMES_ROUTES); /geoSpecimens only for its distinct= lists. Never the specimen
+# records (/specimens, /geoSpecimens without distinct, /measurements, /images, /taxaImages).
+# What a placeholder is: a value in parentheses, or indet / undet, the test of api.identifiedToGenus and
+# PlaceTotals.identifiedToGenus in the Java code ({v}: the column).
+# v3.1 is not changed: it answers every name, as before.
+NOT_SPECIES_STATUSES = ('indetermined', 'unidentifiable', 'unrecognized')
+PLACEHOLDER = "(substr(trim(coalesce({v}, '')), 1, 1) = '(' or lower(trim(coalesce({v}, ''))) in ('indet', 'undet'))"
+# A row of the taxon table ({t}: the table or its alias) that is a name at its own rank: not one of the three statuses;
+# a species or subspecies identified to species in a genus identified to genus; a genus that is no placeholder; a
+# subfamily that is no placeholder. Rows of other ranks (family and above) only by their status.
+NAMED_TAXON = (
+    "(({t}.status is null or lower({t}.status) not in ('" + "', '".join(NOT_SPECIES_STATUSES) + "'))"
+    " and not (coalesce({t}.taxarank, '') in ('species', 'subspecies') and ("
+    + PLACEHOLDER.format(v='{t}.species') + " or " + PLACEHOLDER.format(v='{t}.genus') + "))"
+    " and not (coalesce({t}.taxarank, '') = 'genus' and " + PLACEHOLDER.format(v='{t}.genus') + ")"
+    " and not (coalesce({t}.taxarank, '') = 'subfamily' and " + PLACEHOLDER.format(v='{t}.subfamily') + "))")
+# A specimen record ({s}: the view api3_1_specimen) that names a taxon of the rank asked for. A specimen identified
+# only to genus ("Pheidole (indet)") names its genus and its subfamily, not a species; so does one whose name AntCat
+# calls unidentifiable or unrecognized.
+NAMED_SPECIMEN = {
+    'species': "(({s}.taxon_status is null or lower({s}.taxon_status) not in ('" + "', '".join(NOT_SPECIES_STATUSES)
+               + "')) and not " + PLACEHOLDER.format(v='{s}.species')
+               + " and not " + PLACEHOLDER.format(v='{s}.genus') + ")",
+    'genus': "(not " + PLACEHOLDER.format(v='{s}.genus') + ")",
+    'subfamily': "(not " + PLACEHOLDER.format(v='{s}.subfamily') + ")",
+}
+IDENTIFIED, ALL_NAMES = 'identified', 'allNames'
+NAMES_ROUTES = ('getTaxa', 'getDistinctTaxa', 'getGeoSpecimens', 'getGeolocaleTaxa', 'getBioregionTaxa',
+                'getUnimagedGeolocaleTaxa')
+NAMES_BY_NAME = ('getTaxa', 'getGeolocaleTaxa', 'getBioregionTaxa')     # routes whose taxonName= asks for one name
+NAMES = {
+    'routes': ['/v4/taxa', '/v4/distinctTaxa', '/v4/geoSpecimens', '/v4/geolocaleTaxa', '/v4/bioregionTaxa',
+               '/v4/unimagedGeolocaleTaxa'],
+    'identified': 'The lists of names hold only names identified to their rank unless you ask for more. A species'
+                  ' list holds species (and subspecies where the route lists them together), morphospecies among'
+                  ' them: no "(indet)" name (a specimen identified only to genus is not a species), no name in a'
+                  ' genus that is not identified, and no name AntCat calls unidentifiable or unrecognized. A genus'
+                  ' list holds no placeholder such as "(myrmicinae)", and a subfamily list never holds'
+                  ' "(formicidae)". metaData.total and the counts are of the list returned.',
+    'allNames': 'allNames=true gives every name, as before 2026-12-23: /v4/taxa?taxarank=species&genus=pheidole'
+                '&allNames=true. allNames=false is the default.',
+    'status': 'A status filter that asks for such names gives them without allNames: status=indetermined (the'
+              ' "(indet)" names), status=unidentifiable, status=unrecognized. So does a name asked for by'
+              ' taxonName=.',
+    'metaData': 'metaData.names says which was used: identified or allNames. With ndjson=true it is in the header'
+                ' X-AntWeb-Names.',
+    'specimens': 'Specimen records do not change: /v4/specimens and /v4/geoSpecimens return every specimen with the'
+                 ' name it has, also those identified only to genus, subfamily or family. On /v4/geoSpecimens the'
+                 ' rule is for the distinct= lists only.',
+}
+ALL_NAMES_VALUE_MESSAGE = 'allNames must be true or false.'
+NAMES_HEADER = 'X-AntWeb-Names'
 
 # No total for a /specimens request without a filter, unless it asks (total=true). Review of pull request 348,
 # 2026-11-12: the first page of every such request, with or without a key, made MySQL count the whole view
@@ -300,7 +367,7 @@ def front():
         'name': 'Antweb API v4', 'status': st, 'message': messages[st], 'keyRequired': required,
         'getAKey': api_keys.GET_A_KEY_URL, 'keyHeader': api_keys.KEY_HEADER, 'limits': lim,
         'routes': ['/v4/' + r for r in sorted(routes())], 'fieldNames': FIELDS, 'paging': PAGING,
-        'countries': COUNTRY, 'families': FAMILIES,
+        'countries': COUNTRY, 'families': FAMILIES, 'names': NAMES,
         'documentation': api.API_DOCS_URL, 'terms': api.API_TERMS_URL, 'guideForPrograms': api.LLMS_URL,
         'terms_of_use': api.API_TERMS, 'contact': api_keys.CONTACT, 'citation': api.CITATION,
         'license': api.LICENSE,
@@ -339,7 +406,7 @@ def data(name):
                      terms=api.API_TERMS_URL)
     if row is None and api.V4_KEY_REQUIRED:
         return key_required(now)
-    bad = (check_params(endpoint) or check_paging(endpoint) or check_families(endpoint)
+    bad = (check_params(endpoint) or check_paging(endpoint) or check_families(endpoint) or check_names(endpoint)
            or check_total_needs_key(endpoint, row is not None))
     if bad is not None:
         return bad
@@ -467,6 +534,31 @@ def family_rule(endpoint, args):
     return ANTS_ONLY
 
 
+def check_names(endpoint):
+    """400 for an allNames that is not true or false. Before the request is counted."""
+    if endpoint in NAMES_ROUTES and request.args.get('allNames') not in (None, 'true', 'false'):
+        return error(ALL_NAMES_VALUE_MESSAGE, 400, documentation=PUBLIC_URL + '/')
+    return None
+
+
+def names_rule(endpoint, args):
+    """Which names a list route answers with: 'allNames' with allNames=true, with a status filter that asks for the
+    names the default leaves out (NOT_SPECIES_STATUSES: status=indetermined is a request for the "(indet)" names) and
+    for a name asked for by taxonName= (one name, not a list); otherwise 'identified' (the default). None for a route
+    that lists no names, and for /geoSpecimens without distinct= (specimen records, which do not change)."""
+    if endpoint not in NAMES_ROUTES:
+        return None
+    if endpoint == 'getGeoSpecimens' and (args.get('distinct') or '*') == '*':
+        return None
+    if args.get('allNames') == 'true':
+        return ALL_NAMES
+    if (args.get('status') or '').strip().lower() in NOT_SPECIES_STATUSES:
+        return ALL_NAMES
+    if endpoint in NAMES_BY_NAME and (args.get('taxonName') or '').strip() not in ('', '*'):
+        return ALL_NAMES
+    return IDENTIFIED
+
+
 TOTAL_NEEDS_KEY_MESSAGE = ('A total of every specimen record (total=true without a filter) needs an API key: the count'
                            ' reads every record. Add a filter (for example country=Madagascar), or send your key in'
                            ' the X-API-Key header. Free keys: ' + PUBLIC_URL.rsplit('/v4', 1)[0] + '/apiKey.do')
@@ -495,6 +587,7 @@ def run(name, endpoint, admission, has_key, limits):
     """The v3.1 route in an inner request (g.apiV4Inner) with limit = the reserved records; returns (response, records)."""
     filters = {}
     families = family_rule(endpoint, request.args)
+    names = names_rule(endpoint, request.args)
     no_filter = without_filter(endpoint, request.args)      # of the request as it was sent, v4's own filters included
     inner = MultiDict()
     for k, values in request.args.lists():
@@ -513,6 +606,7 @@ def run(name, endpoint, admission, has_key, limits):
         g.apiMaxLimit = admission.reserved
         g.apiV4Filters = filters
         g.apiV4Families = families      # read by ants_only() inside the route
+        g.apiV4Names = names            # read by named_taxa() and named_specimens() inside the route
         g.apiV4NoFilter = no_filter     # read by rows(): no total unless total=true
         g.apiV4HasKey = has_key         # read by rows(): how long a count may take (COUNT_MS)
         g.apiV4Endpoint = endpoint      # read by rows(): COUNT_ALWAYS_LIMITED
@@ -566,6 +660,8 @@ def run(name, endpoint, admission, has_key, limits):
                     obj[meta].update(paging)
                 if families:
                     obj[meta]['families'] = families
+                if names:
+                    obj[meta]['names'] = names
                 if note:
                     obj[meta]['familiesNote'] = note
         response = app.json.response(obj)
@@ -585,6 +681,8 @@ def run(name, endpoint, admission, has_key, limits):
             response.headers[header] = urllib.parse.quote(str(value), safe='')
     if families:
         response.headers[FAMILIES_HEADER] = families
+    if names:
+        response.headers[NAMES_HEADER] = names
     if paging and paging.get('totalNotGiven'):
         response.headers[TOTAL_NOT_GIVEN_HEADER] = ('add total=true' if paging['totalNotGiven'] == TOTAL_NOT_GIVEN
                                                     else 'the count took too long')
@@ -844,6 +942,37 @@ def ants_only(query, specimen):
     if isinstance(query, str):
         return query + ' and ' + ANTS.format(s=specimen)
     return query.filter(text(ANTS.format(s=specimen.__tablename__)))
+
+
+def _identified_only():
+    return bool(getattr(g, 'apiV4Inner', False)) and getattr(g, 'apiV4Names', None) == IDENTIFIED
+
+
+def named_taxa(query, taxon):
+    """v4 only: the default of the lists read from the taxon table (/taxa, /geolocaleTaxa, /bioregionTaxa,
+    /unimagedGeolocaleTaxa): only names identified to their own rank (NAMED_TAXON, the one definition).
+
+    query     the route's SQLAlchemy query and taxon the mapped class (api.Taxon), or
+              the WHERE text of a route that writes its SQL as text (/unimagedGeolocaleTaxa) and taxon the alias
+              of the taxon table in it ('t'): " and <the test>" is added.
+    Returns the query unchanged outside v4 (v3.1 answers every name) and when the request asks for every name
+    (names_rule()). The records, metaData.total and the counts of a route are made from the one query this is
+    applied to, so the totals follow the list."""
+    if not _identified_only():
+        return query
+    if isinstance(query, str):
+        return query + ' and ' + NAMED_TAXON.format(t=taxon)
+    return query.filter(text(NAMED_TAXON.format(t=taxon.__tablename__)))
+
+
+def named_specimens(query, specimen, rank):
+    """v4 only: the default of the lists of names read from the specimen records (/distinctTaxa, /geoSpecimens with
+    distinct=): only the records that name a taxon of `rank` (subfamily, genus or species; NAMED_SPECIMEN). Any other
+    rank, outside v4 and a request for every name: the query unchanged. Never applied to a query that returns
+    specimen records."""
+    if not _identified_only() or rank not in NAMED_SPECIMEN:
+        return query
+    return query.filter(text(NAMED_SPECIMEN[rank].format(s=specimen.__tablename__)))
 
 
 def specimen_filters(query, Specimen):
