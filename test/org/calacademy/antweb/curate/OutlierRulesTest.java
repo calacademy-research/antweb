@@ -90,12 +90,14 @@ public class OutlierRulesTest extends TestCase {
         assertEquals(611, found.get(0).km, 5);
     }
 
-    /** No range is so narrow that 300 km is far: below that a record is never proposed. */
-    public void testARecordLessThanThreeHundredKilometresOutIsNotFound() {
+    /** No range is so narrow that less than 500 km is far (Brian, 2026-12-17: start with the extremes; 300 km until then). */
+    public void testARecordLessThanFiveHundredKilometresOutIsNotFound() {
         List<Place> places = endemic();
-        places.add(place("near", -17.0, 47.0, "Madagascar", "Malagasy", 1));   // about 278 km north of the last site
+        places.add(place("near", -15.5, 47.0, "Madagascar", "Malagasy", 1));   // about 445 km north of the last site
         assertEquals(0, find(places).size());
-        assertEquals(300.0, OutlierRules.MIN_SCALED_KM, 0.001);
+        places.set(places.size() - 1, place("far", -14.8, 47.0, "Madagascar", "Malagasy", 1));   // about 523 km
+        assertEquals(Arrays.asList("far"), keys(find(places)));
+        assertEquals(500.0, OutlierRules.MIN_SCALED_KM, 0.001);
     }
 
     /** For a widespread species 1,200 km is within its normal spread (half its width is more). */
@@ -141,6 +143,36 @@ public class OutlierRulesTest extends TestCase {
         places.add(place("hi1", 21.3, -157.9, "Hawaii", "Oceania", 2));
         assertEquals("introduced in Hawaii: Florida is still found", Arrays.asList("fl1"),
             keys(OutlierRules.find(places, new HashSet<>(Arrays.asList("Hawaii")), 1000, 10)));
+    }
+
+    /** A species introduced in Tanzania (twelve sites, 120 specimens) and native in southern Madagascar (two places). */
+    private static List<Place> introducedAndNative() {
+        List<Place> places = new ArrayList<>();
+        for (int i = 0; i < 12; i++) places.add(place("tz" + i, -10.0 + 0.5 * i, 39.0, "Tanzania", "Afrotropical", 10));
+        places.add(place("mgA", -24.0, 47.0, "Madagascar", "Malagasy", 5));
+        places.add(place("mgB", -23.9, 47.0, "Madagascar", "Malagasy", 5));
+        return places;
+    }
+
+    /**
+     * The range is built from the places where the species is not introduced: a large introduced population is not the
+     * main population, so the native records far from it are not outliers.
+     */
+    public void testALargeIntroducedPopulationDoesNotMakeTheNativeRecordsOutliers() {
+        Set<String> introduced = new HashSet<>(Arrays.asList("Tanzania"));
+        assertEquals(0, OutlierRules.find(introducedAndNative(), introduced, 1000, 10).size());
+    }
+
+    /** A far record where the species is not introduced is judged against the native places only. */
+    public void testAFarRecordIsJudgedAgainstTheNativePlacesOnly() {
+        Set<String> introduced = new HashSet<>(Arrays.asList("Tanzania"));
+        List<Place> places = introducedAndNative();
+        places.add(place("ke", -2.5, 39.0, "Kenya", "Afrotropical", 1));   // 280 km from the introduced records, 2,500 km from the native
+        List<Outlier> found = OutlierRules.find(places, introduced, 1000, 10);
+        assertEquals(Arrays.asList("ke"), keys(found));
+        assertEquals(OutlierRules.FAR, found.get(0).reason);
+        assertEquals("the nearest native place, not the nearer introduced one", "mgB", found.get(0).nearest.key);
+        assertTrue("" + found.get(0).km, found.get(0).km > 2300 && found.get(0).km < 2700);
     }
 
     /** Fewer than five sites say too little about the range: there the fixed distance (1,000 km) decides. */
