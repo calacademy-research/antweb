@@ -79,7 +79,7 @@ public class ResultCountsTest extends TestCase {
         assertEquals("463 specimens" + DOT + "40 specimens with images", ResultCounts.compareImages(463, "all", 40, false));
         assertEquals("1 specimen" + DOT + "1 specimen with images", ResultCounts.compareImages(1, "all", 1, false));
         // images from all of AntWeb: the second number is not a part of the first
-        assertEquals("463 specimens" + DOT + "58 workers with images, from all of AntWeb", ResultCounts.compareImages(463, "worker", 58, true));
+        assertEquals("463 specimens in this search" + DOT + "58 workers with images, from all of AntWeb", ResultCounts.compareImages(463, "worker", 58, true));
         // a caste without an image; no image at all; no specimen
         assertEquals("463 specimens" + DOT + "no male with images", ResultCounts.compareImages(463, "male", 0, false));
         assertEquals("None of these 4,565 specimens has images.", ResultCounts.compareImages(4565, "all", 0, false));
@@ -87,9 +87,9 @@ public class ResultCountsTest extends TestCase {
         // the page's data: a line for each choice of View and Caste
         Map<String, String> lines = ResultCounts.compareImagesLines(463, false, (view, caste) -> "worker".equals(caste) ? ("h".equals(view) ? 21 : 20) : "all".equals(caste) ? 40 : 0);
         assertEquals(20, lines.size());
-        assertEquals("463 specimens" + DOT + "21 workers with images", lines.get("h|worker"));
+        assertEquals("463 specimens" + DOT + "21 workers with a head image", lines.get("h|worker"));
         assertEquals("463 specimens" + DOT + "20 workers with images", lines.get("all|worker"));
-        assertEquals("463 specimens" + DOT + "40 specimens with images", lines.get("p|all"));
+        assertEquals("463 specimens" + DOT + "40 specimens with a profile image", lines.get("p|all"));
         // the chooser of more than ten species
         assertEquals("4,565 specimens" + DOT + "27 species with images", ResultCounts.compareChooser(4565, 27));
     }
@@ -295,7 +295,7 @@ public class ResultCountsTest extends TestCase {
         assertEquals("463 specimens" + DOT + "1 species with images, one worker each", ResultCounts.compareImagesOne(463, "worker", 1, false));
         assertEquals("463 specimens" + DOT + "3 species with images, one major / soldier each", ResultCounts.compareImagesOne(463, "major", 3, false));
         assertEquals("463 specimens" + DOT + "3 species with images, one specimen of each caste", ResultCounts.compareImagesOne(463, "all", 3, false));
-        assertEquals("12 specimens" + DOT + "3 species with images, one queen each, from all of AntWeb", ResultCounts.compareImagesOne(12, "queen", 3, true));
+        assertEquals("12 specimens in this search" + DOT + "3 species with images, one queen each, from all of AntWeb", ResultCounts.compareImagesOne(12, "queen", 3, true));
         assertEquals("463 specimens" + DOT + "no queen with images", ResultCounts.compareImagesOne(463, "queen", 0, false));
         assertEquals("None of these 463 specimens has images.", ResultCounts.compareImagesOne(463, "all", 0, false));
         assertEquals(ResultCounts.compareImagesOne(463, "queen", 2, false),
@@ -320,5 +320,32 @@ public class ResultCountsTest extends TestCase {
         assertNull(ResultCounts.redFlaggedNotShown(0));
         assertNull(ResultCounts.redFlaggedNotShown(-1));
         assertEquals("Red-flagged", ResultCounts.RED_FLAGGED);
+    }
+
+    /**
+     * Final review, 24 Dec 2026 (Mystrium, 103 imaged specimens): with View = Head the Caste buttons read Worker 55,
+     * Queen 24, Male 19, All 98 and the line "99 workers with images": the numbers count the specimens with an image
+     * of the view shown, and the words said every imaged specimen. The line now says the view. With images from all of
+     * AntWeb the line gave two numbers of two scopes ("84 specimens · 99 workers with images, from all of AntWeb"):
+     * each number says its scope (D-IMG-4, D-NUM-2).
+     */
+    public void testCompareImagesSaysTheViewAndEachNumbersScope() {
+        assertEquals("463 specimens" + DOT + "55 workers with a head image", ResultCounts.compareImages(463, "h", "worker", 55, false));
+        assertEquals("463 specimens" + DOT + "1 queen with a profile image", ResultCounts.compareImages(463, "p", "queen", 1, false));
+        assertEquals("463 specimens" + DOT + "97 specimens with a dorsal image", ResultCounts.compareImages(463, "d", "all", 97, false));
+        assertEquals("463 specimens" + DOT + "103 specimens with images", ResultCounts.compareImages(463, "all", "all", 103, false));
+        assertEquals("463 specimens" + DOT + "no male with a head image", ResultCounts.compareImages(463, "h", "male", 0, false));
+        assertEquals("84 specimens in this search" + DOT + "99 workers with a head image, from all of AntWeb", ResultCounts.compareImages(84, "h", "worker", 99, true));
+        assertEquals("1 specimen in this search" + DOT + "99 specimens with images, from all of AntWeb", ResultCounts.compareImages(1, "all", "all", 99, true));
+        // the specimens of the search not known: the second number alone, with its scope
+        assertEquals("99 workers with a head image, from all of AntWeb", ResultCounts.compareImages(-1, "h", "worker", 99, true));
+        // One per species
+        assertEquals("463 specimens" + DOT + "3 species with a head image, one queen each", ResultCounts.compareImagesOne(463, "h", "queen", 3, 0, false));
+        assertEquals("463 specimens" + DOT + "3 species with images, one specimen of each caste", ResultCounts.compareImagesOne(463, "all", "all", 3, 0, false));
+        assertEquals("84 specimens in this search" + DOT + "3 species with a dorsal image, one worker each, from all of AntWeb", ResultCounts.compareImagesOne(84, "d", "worker", 3, 0, true));
+        assertEquals("220 specimens" + DOT + "3 species with a head image, one worker each" + DOT + "1 name not identified to species",
+            ResultCounts.compareImagesOne(220, "h", "worker", 3, 1, false));
+        assertEquals("84 specimens in this search" + DOT + "3 species with a head image, one queen each, from all of AntWeb",
+            ResultCounts.compareImagesLinesOne(84, true, (view, caste) -> 3).get("h|queen"));
     }
 }

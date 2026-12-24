@@ -3815,11 +3815,11 @@ def test_count_lines_of_the_result_views(desktop):
         # Compare images: "463 specimens · 21 workers with images, from all of AntWeb" (the search has a place, so
         # the images come from all of AntWeb and the line says so); All: "... · 40 specimens with images, from ..."
         line = page.locator("#result_count").inner_text().strip()
-        assert re.fullmatch(r"[\d,]+ specimens · ([\d,]+ [a-z /]+ with images, from all of AntWeb|no [a-z /]+ with images)", line), line
+        assert re.fullmatch(r"[\d,]+ specimens in this search · ([\d,]+ [a-z /]+ with a head image, from all of AntWeb|no [a-z /]+ with a head image)", line), line
         assert page.locator("#compare_images_page").inner_text().count("3 species:") == 0, 'the line "3 species: A, B, C" is back'
         page.click("#ci_castes button[data-caste='all']")
         line = page.locator("#result_count").inner_text().strip()
-        assert re.fullmatch(r"[\d,]+ specimens · [\d,]+ specimens? with images, from all of AntWeb", line), line
+        assert re.fullmatch(r"[\d,]+ specimens in this search · [\d,]+ specimens? with a head image, from all of AntWeb", line), line
         # the Show switch, with View images' words; all specimens is the default here
         assert page.locator("#ci_one").count() == 0
         assert page.locator("#ci_show button").all_inner_texts() == ["One per species", "All specimens"]

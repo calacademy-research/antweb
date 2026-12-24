@@ -219,8 +219,8 @@ public class IndetSearchDbTest extends TestCase {
         Set<String> columns = new TreeSet<>();
         for (Map<String, Object> col : (List<Map<String, Object>>) compare.get("columns")) columns.add(String.valueOf(col.get("name")));
         assertTrue(String.valueOf(columns), columns.contains("Lioponera (indet)"));
-        assertEquals("220 specimens" + DOT + "14 workers with images", ((Map<String, String>) compare.get("countLines")).get("h|worker"));
-        assertEquals("220 specimens" + DOT + "3 species with images, one worker each" + DOT + "1 name not identified to species",
+        assertEquals("220 specimens" + DOT + "14 workers with a head image", ((Map<String, String>) compare.get("countLines")).get("h|worker"));
+        assertEquals("220 specimens" + DOT + "3 species with a head image, one worker each" + DOT + "1 name not identified to species",
             ((Map<String, String>) compare.get("countLinesOne")).get("h|worker"));
         // Compare images by specimen code: an "(indet)" specimen is shown
         AdvancedSearch byCode = search();
@@ -262,7 +262,7 @@ public class IndetSearchDbTest extends TestCase {
         assertEquals(line, ResultCounts.onlyUnidentified(one.getTally().specimens, one.getTally().imaged, one.getTally().unidentifiedRank()));
         // Compare images shows them; its One per species line counts no species
         Map<String, Object> compare = data(genus("Parasyscia").compareImages(1, null, null));
-        assertEquals("37 specimens" + DOT + "12 workers with images", ((Map<String, String>) compare.get("countLines")).get("h|worker"));
+        assertEquals("37 specimens" + DOT + "12 workers with a head image", ((Map<String, String>) compare.get("countLines")).get("h|worker"));
         assertEquals("37 specimens" + DOT + "0 species with images" + DOT + "1 name not identified to species",
             ((Map<String, String>) compare.get("countLinesOne")).get("h|worker"));
         assertEquals(0, MapResultsAction.namesMapped(null, results.getResults()));
