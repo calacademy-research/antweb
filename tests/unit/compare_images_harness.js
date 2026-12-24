@@ -2,7 +2,7 @@
 // tests/unit/test_compare_images_feedback.py: a small DOM, the page's own script run in it, a few clicks played.
 // usage: node compare_images_harness.js <repo root> <scenarios.json>   -> JSON: one list of snapshots per scenario
 // A scenario: { data: {...the page's data...}, hash: "#...", steps: [["click", selector, n], ["box", selector, n,
-// x0, y0, x1, y1], ["drag", selector, n, dx, dy, shift], ["slider", value]] }. A snapshot is taken at the start and after every step.
+// x0, y0, x1, y1], ["drag", selector, n, dx, dy, shift, pointerType], ["slider", value]] }. A snapshot is taken at the start and after every step.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -133,7 +133,12 @@ function makeDom(hash, search) {
   add(fromGroup, 'button', 'ci_from_all').setAttribute('data-from', 'all');
   const zg = add(controls, 'div', 'ci_zoom_group', 'ci_group');
   add(zg, 'button', 'ci_zoom').textContent = 'Zoom all to one part';
-  add(zg, 'button', 'ci_unzoom').hidden = true;
+  // the row that zoom adds under the controls: Move: All together | One image, Reset, Whole images
+  const zb = add(controls, 'div', 'ci_zoom_bar', 'ci_group'); zb.hidden = true;
+  add(zb, 'button', 'ci_move_all').setAttribute('data-move', 'all');
+  add(zb, 'button', 'ci_move_one').setAttribute('data-move', 'one');
+  add(zb, 'button', 'ci_reset');
+  add(zb, 'button', 'ci_unzoom');
   const sg = add(controls, 'div', 'ci_size_group', 'ci_group');
   add(sg, 'input', 'ci_size');
   add(controls, 'span', 'ci_sorted');
@@ -143,6 +148,7 @@ function makeDom(hash, search) {
   const box = add(page, 'div', 'compare_images');
   box.clientWidth = 1380;
   add(box, 'div', null, 'ci_grid');
+  add(add(page, 'div', 'ci_hscroll'), 'div');
   const overlay = add(page, 'div', 'ci_enlarged'); overlay.hidden = true;
   add(overlay, 'button', 'ci_close');
   add(overlay, 'img');
@@ -176,7 +182,7 @@ function run(root, sc) {
   const box = dom.byId.compare_images;
   const rowSel = sc.data.bySpecimen ? '.ci_srow' : '.ci_column';
   const first = box.querySelectorAll(rowSel);
-  function shown(n) { const g = n.closest('.ci_group') || n; return n.style.display !== 'none' && g.style.display !== 'none' && !n.hidden; }
+  function shown(n) { const g = n.closest('.ci_group') || n; return n.style.display !== 'none' && g.style.display !== 'none' && !n.hidden && !g.hidden; }
   function snap() {
     const rows = box.querySelectorAll(rowSel);
     const zoom = dom.byId.ci_zoom, unzoom = dom.byId.ci_unzoom;
@@ -186,6 +192,11 @@ function run(root, sc) {
       zoomShown: shown(zoom), zoomDisabled: !!zoom.disabled, zoomPressed: zoom.getAttribute('aria-pressed'), zoomText: zoom.textContent,
       unzoomShown: shown(unzoom), unzoomPressed: unzoom.getAttribute('aria-pressed'), picking: box.classList.contains('ci_picking'),
       hash: dom.location.hash,
+      // the row that zoom adds: shown, which of Move is pressed, whether Reset has something to put back
+      moveShown: !dom.byId.ci_zoom_bar.hidden && dom.byId.ci_zoom_bar.style.display !== 'none',
+      movePressed: dom.byId.ci_zoom_bar.querySelectorAll('button').filter(function (b) { return b.getAttribute('aria-pressed') === 'true'; }).map(function (b) { return b.getAttribute('data-move'); }).join(','),
+      resetDisabled: !!dom.byId.ci_reset.disabled,
+      ownZoomButtons: box.querySelectorAll('.ci_zoom .ci_zin, .ci_zoom .ci_zout').filter(function (b) { return !b.hidden; }).length,
       help: (dom.document.querySelector('#compare_images_page .ci_help') || { textContent: '' }).textContent,
       // Compare images: the line under each column's name; the chooser's button to View images; the count line
       counts: box.querySelectorAll('.ci_count').map(function (n) { return n.textContent; }),
@@ -208,12 +219,15 @@ function run(root, sc) {
       changeSpecies: (function (a) { return a ? a.href : null; })(dom.document.getElementById('ci_change_species')),
       casteTitles: dom.byId.ci_castes.querySelectorAll('button').map(function (b) { return b.title || ''; }),
       chooserIntro: (function (c) { const p = c && c.querySelector('p'); return p ? p.textContent : null; })(dom.document.getElementById('ci_chooser')),
-      imgs: box.querySelectorAll('img').map(function (i) { return { view: i.dataset.view || null, src: i.src, zoomed: !!i.closest('.ci_zoom'), title: i.title || '', left: i.style.left || '', top: i.style.top || '' }; }),
+      imgs: box.querySelectorAll('img').map(function (i) { return { view: i.dataset.view || null, src: i.src, zoomed: !!i.closest('.ci_zoom'), title: i.title || '', left: i.style.left || '', top: i.style.top || '', width: i.style.width || '' }; }),
       pressed: box.querySelectorAll('.ci_snav').map(function (n) {
         return n.querySelectorAll('button').filter(function (b) { return b.getAttribute('aria-pressed') === 'true'; }).map(function (b) { return b.textContent; }).join(',');
       })
     };
   }
+  // the browser reads the photo of a zoomed image, once: the page lays it out then
+  function loadZoomed() { box.querySelectorAll('.ci_zoom img').forEach(function (i) { if (!i._read) { i._read = true; i.dispatch('load'); } }); }
+  loadZoomed();
   const out = [snap()];
   (sc.steps || []).forEach(function (st) {
     if (st[0] === 'click') {
@@ -225,7 +239,7 @@ function run(root, sc) {
       dom.document.dispatch('pointerup', { clientX: st[5], clientY: st[6], pointerId: 1 });
     } else if (st[0] === 'drag') {   // press on a zoomed image's frame, move, release: ["drag", selector, n, dx, dy, shift]
       const fr = dom.document.querySelectorAll(st[1])[st[2] || 0];
-      const key = { shiftKey: !!st[5], pointerId: 1 };
+      const key = { shiftKey: !!st[5], pointerId: 1, pointerType: st[6] || 'mouse' };
       fr.dispatch('pointerdown', Object.assign({ clientX: 100, clientY: 100 }, key));
       fr.dispatch('pointermove', Object.assign({ clientX: 100 + st[3], clientY: 100 + st[4] }, key));
       fr.dispatch('pointerup', Object.assign({ clientX: 100 + st[3], clientY: 100 + st[4] }, key));
@@ -237,6 +251,7 @@ function run(root, sc) {
       dom.byId.ci_size.value = String(st[1]);
       dom.byId.ci_size.dispatch('input');
     } else throw new Error('step not known: ' + st[0]);
+    loadZoomed();
     out.push(snap());
   });
   return out;

@@ -21,6 +21,14 @@ public class OutlierCountsActionTest extends TestCase {
         assertFalse(html, html.contains("<table"));
     }
 
+    /** Count again, and the way back to the working list: the Curate page links to that list only (2026-12-23). */
+    public void testCountAgainAndTheLinkBackToTheList() {
+        String html = OutlierCountsAction.toolsHtml("https://x.test");
+        assertTrue(html, html.contains("<a class=\"aw-btn\" id=\"outliers-count-again\" href=\"https://x.test/utilData.do?action=distributionOutliers\">Count again</a>"));
+        assertTrue(html, html.contains("<a id=\"outliers-back-to-list\" href=\"https://x.test/possibleOutliers.do\">Possible distribution outliers</a>"));
+        assertFalse("no em-dash", html.contains("\u2014"));
+    }
+
     public void testTheTotalAndTheThreeTables() {
         OutlierDb.Counts c = new OutlierDb.Counts();
         c.total = 1234;
@@ -50,6 +58,9 @@ public class OutlierCountsActionTest extends TestCase {
         assertTrue(html, html.contains("more than 1,000 km"));
         assertTrue(html, html.contains("more than half the width of its own range"));
         assertTrue(html, html.contains("The country plays no part"));
+        assertTrue(html, html.contains("and never less than 500 km"));
+        assertTrue(html, html.contains("A far group is proposed only when it holds at most a fifth of the species' places, so for a "
+            + "species with few places two far records next to each other can still be read as a second population."));
         assertTrue(html, html.contains("at least 10 specimens elsewhere"));
         for (String id : new String[] {"outliers-by-reason", "outliers-by-subfamily", "outliers-by-group"}) {
             assertTrue(id, html.contains("<table class=\"aw-table\" id=\"" + id + "\">"));

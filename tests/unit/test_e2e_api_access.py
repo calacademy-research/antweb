@@ -84,11 +84,24 @@ def test_v4_address_of_a_request():
     assert f(BASE + "/v3.1/specimens?genus=camponotus&limit=5&up=1") == BASE + "/v4/specimens?genus=camponotus&limit=5&allFamilies=true"
     assert f(BASE + "/v3.1/specimens?up=1&specimenCode=casent0922626") == BASE + "/v4/specimens?specimenCode=casent0922626&allFamilies=true"
     assert f(BASE + "/v3.1/bioregions?up=1") == BASE + "/v4/bioregions"
-    assert f(BASE + "/v3.1/geoSpecimens?coords=37.77,-122.47&radius=10&up=1") == BASE + "/v4/geoSpecimens?coords=37.77%2C-122.47&radius=10&allFamilies=true"
+    assert f(BASE + "/v3.1/geoSpecimens?coords=37.77,-122.47&radius=10&up=1") == BASE + "/v4/geoSpecimens?coords=37.77%2C-122.47&radius=10&allFamilies=true&allNames=true"
     # not twice, and no other route gets it (v4 refuses a parameter a route does not know)
     assert f(BASE + "/v3.1/specimens?allFamilies=false&limit=1&up=1") == BASE + "/v4/specimens?allFamilies=false&limit=1"
-    for route in ("geoSpeciesStats", "distinctTaxa", "measurements"):
+    for route in ("geoSpeciesStats", "measurements"):
         assert f(BASE + "/v3.1/" + route + "?limit=1&up=1") == BASE + "/v4/" + route + "?limit=1&allFamilies=true", route
+    assert f(BASE + "/v3.1/distinctTaxa?limit=1&up=1") == BASE + "/v4/distinctTaxa?limit=1&allFamilies=true&allNames=true"
+    # v4's routes that list names answer with the names identified to their rank unless asked otherwise (2026-12-23);
+    # v3.1 answers every name, and the tests compare with the site's lists: those routes go to v4 with allNames=true
+    for route in ("taxa", "geolocaleTaxa", "bioregionTaxa", "unimagedGeolocaleTaxa"):
+        assert f(BASE + "/v3.1/" + route + "?limit=1&up=1") == BASE + "/v4/" + route + "?limit=1&allNames=true", route
+    assert f(BASE + "/v3.1/taxa?allNames=false&limit=1&up=1") == BASE + "/v4/taxa?allNames=false&limit=1"
+    for route in ("specimens", "images", "taxaImages", "geolocales", "bioregions", "geoSpeciesStats", "measurements"):
+        assert "allNames" not in f(BASE + "/v3.1/" + route + "?limit=1&up=1"), route
+    assert ("NAMES_ROUTES = ('getTaxa', 'getDistinctTaxa', 'getGeoSpecimens', 'getGeolocaleTaxa', 'getBioregionTaxa',"
+            in open(os.path.join(ROOT, "api", "v3.1", "api_v4.py"), encoding="utf-8").read()), \
+        "api_v4.NAMES_ROUTES changed: update V4_NAMES_ROUTES in tests/e2e/antweb.py"
+    assert antweb.V4_NAMES_ROUTES == ("taxa", "distinctTaxa", "geoSpecimens", "geolocaleTaxa", "bioregionTaxa",
+                                      "unimagedGeolocaleTaxa")
     for route in ("taxa", "images", "taxaImages", "geolocales", "geolocaleTaxa", "unimagedGeolocaleTaxa", "bioregions", "bioregionTaxa"):
         assert "allFamilies" not in f(BASE + "/v3.1/" + route + "?limit=1&up=1"), route
     # the list here is the API's own (api_v4.FAMILY_ROUTES, by the names of the v3.1 functions)
@@ -115,7 +128,7 @@ def test_open_requests_go_to_v4_with_the_key_in_the_header():
     state(True, KEY)
     assert antweb.v4_open() is True
     assert get("/v3.1/taxa?genus=camponotus&limit=1&up=1").status_code == 200
-    assert STATE["seen"] == [("/v4/taxa?genus=camponotus&limit=1", KEY)], [(p, bool(k)) for p, k in STATE["seen"]]
+    assert STATE["seen"] == [("/v4/taxa?genus=camponotus&limit=1&allNames=true", KEY)], [(p, bool(k)) for p, k in STATE["seen"]]
     # v3.1's own answers, and every other address, are asked as written and never get the key
     STATE["seen"].clear()
     for path in ("/v3.1/taxa?genus=camponotus", "/description.do?up=1", "/v4/taxa?limit=1"):
@@ -130,7 +143,7 @@ def test_a_minute_limit_is_waited_out():
     state(True, KEY)
     STATE["limit_once"] = True
     assert get("/v3.1/taxa?limit=1&up=1").status_code == 200
-    assert [p for p, _ in STATE["seen"]] == ["/v4/taxa?limit=1", "/v4/taxa?limit=1"], STATE["seen"]
+    assert [p for p, _ in STATE["seen"]] == ["/v4/taxa?limit=1&allNames=true"] * 2, STATE["seen"]
 
 
 def test_without_a_key_or_with_a_refused_key_the_test_is_skipped():

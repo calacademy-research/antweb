@@ -63,9 +63,15 @@ def test_map_preparation_reads_decimal_coordinates():
 def test_search_species_list_leaves_out_names_not_identified_to_genus():
     src = read("src/org/calacademy/antweb/search/AdvancedSearchResults.java")
     body = src[src.index("public ArrayList<ResultItem> getSpeciesList()"):]
+    assert "return names(true);" in body[:body.index("}")], "getSpeciesList is not the list of species"
+    body = body[body.index("private ArrayList<ResultItem> names(boolean speciesOnly)"):]
     body = body[:body.index("return specList;")]
-    assert "if (!countsAsSpecies(thisItem)) continue;" in body, "getSpeciesList counts names not identified to genus (B54)"
-    assert "PlaceTotals.isIdentifiedToGenus(item.getGenus())" in src, "countsAsSpecies is not the place pages' rule"
+    assert "speciesOnly ? !countsAsSpecies(thisItem)" in body, "getSpeciesList counts names that are not species (B54; 23 Dec 2026)"
+    # the one rule of taxonomic counts (Brian Fisher, 23 Dec 2026): IdentificationLevel, which reads the place pages'
+    # rule for a genus (PlaceTotals.isIdentifiedToGenus)
+    assert "IdentificationLevel.of(item).countsAsSpecies()" in src, "countsAsSpecies is not the one rule (IdentificationLevel)"
+    assert "PlaceTotals.isIdentifiedToGenus(g)" in read("src/org/calacademy/antweb/search/IdentificationLevel.java"), \
+        "IdentificationLevel does not read the place pages' rule for a genus"
     # Every consumer takes the same list: the search page, Compare and Map preparations (field guide, Compare and Map
     # choose from the session's taxonList by index).
     for rel in ("src/org/calacademy/antweb/search/SearchAction.java",
@@ -75,17 +81,19 @@ def test_search_species_list_leaves_out_names_not_identified_to_genus():
     for rel in ("src/org/calacademy/antweb/search/FieldGuideResultsAction.java",
                 "src/org/calacademy/antweb/search/CompareResultsAction.java"):
         assert 'session.getAttribute("taxonList")' in read(rel), rel
-    action = read("src/org/calacademy/antweb/search/SearchAction.java")
-    assert 'request.setAttribute("specimensNotIdentifiedToGenus", notIdentified)' in action
-    assert "AdvancedSearchResults.specimenViewQuery(request.getParameterMap())" in action
+    # What is not a species is shown apart under the list (23 Dec 2026; it was one line, "N specimens not identified
+    # to genus (not counted as species), listed in the specimen view"): the section Unidentified material, each name
+    # with its specimens linked, from the tally of the search's specimens; not on a Compare or Map preparation.
     jsp = read("web/search/advancedSearchResultsByTaxon-body.jsp")
-    note = jsp[jsp.index('id="not_identified_to_genus"'):]
-    note = note[:note.index("</div>")]
-    assert "not identified to genus (not counted as species), listed in the" in note, note
-    assert "/advancedSearch.do?<%= org.calacademy.antweb.util.Html.escAttr(specimenViewQuery) %>" in note, note
-    assert jsp.index('id="taxon_table"') < jsp.index('id="not_identified_to_genus"'), "the note is not under the list"
-    assert "preparedModifier == null" in jsp[jsp.index('getAttribute("specimensNotIdentifiedToGenus")'):jsp.index('id="not_identified_to_genus"')], \
-        "the note shows on the Compare or Map preparation too"
+    assert 'id="not_identified_to_genus"' not in jsp, "the line of 2026-10-27 is still there beside the section"
+    assert jsp.index('id="taxon_table"') < jsp.index('id="unidentified_material"') < jsp.index('id="names_not_recognized"'), \
+        "the sections are not under the list"
+    assert "<h2>Unidentified material</h2>" in jsp
+    assert 'request.getAttribute("resultSetPrepared") == null ? SearchTally.of(ttSpecimens) : null' in jsp, \
+        "the sections show on the Compare or Map preparation too"
+    section = jsp[jsp.index('id="unidentified_material"'):jsp.index('id="names_not_recognized"')]
+    assert "SearchLinks.narrowed(ttQuery, ttCriteria, false)" in section and "SearchLinks.narrowed(ttQuery, ttCriteria, true)" in section, \
+        "the specimens and the imaged specimens of a name are not links to those specimens"
     print("B54: the search's species list leaves out names not identified to genus and says how many specimens they have.")
 
 

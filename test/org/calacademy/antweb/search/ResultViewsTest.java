@@ -286,15 +286,16 @@ public class ResultViewsTest extends TestCase {
         // nothing counted (a stored map of a museum), or no line: as it was
         assertEquals("2 specimens", org.calacademy.antweb.Map.namesLine(0, false, "2 specimens"));
         assertNull(org.calacademy.antweb.Map.namesLine(3, true, null));
-        // the names are those of the species list of the same search: distinct names identified to genus, morphospecies
-        // and (indet) names included, among the specimens mapped
+        // the names are those of the species list of the same search: its species, named and morphospecies, among
+        // the specimens mapped; "(indet)" is never a species (Brian Fisher, 23 Dec 2026, the general rule of
+        // taxonomic counts; until then "(indet)" names were counted here)
         java.util.ArrayList<ResultItem> rows = new java.util.ArrayList<>();
         rows.add(nameRow("a1", "mystrium", "Mystrium rogeri"));
         rows.add(nameRow("a2", "mystrium", "Mystrium rogeri"));
         rows.add(nameRow("a3", "mystrium", "Mystrium mg01"));
         rows.add(nameRow("a4", "mystrium", "Mystrium (indet)"));
         rows.add(nameRow("a5", "(formicidae)", "(formicidae) (indet)"));   // not identified to genus: not in the species list
-        assertEquals(3, MapResultsAction.namesMapped(null, rows));
+        assertEquals(2, MapResultsAction.namesMapped(null, rows));
         assertEquals(new AdvancedSearchResultsProbe(rows).speciesCount(), MapResultsAction.namesMapped(null, rows));
         assertEquals(2, MapResultsAction.namesMapped(java.util.List.of("a1", "a2", "a3"), rows));
         assertEquals(0, MapResultsAction.namesMapped(java.util.List.of(), rows));
@@ -305,6 +306,7 @@ public class ResultViewsTest extends TestCase {
         item.setCode(code);
         item.setGenus(genus);
         item.setFullName(fullName);
+        item.setSpecies(fullName.substring(fullName.indexOf(' ') + 1));
         return item;
     }
 

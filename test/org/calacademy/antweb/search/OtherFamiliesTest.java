@@ -32,7 +32,15 @@ public class OtherFamiliesTest extends TestCase {
         assertFalse(OtherFamilies.antsOnly("", "equals"));
         assertFalse(OtherFamilies.antsOnly(null, null));
         assertFalse(OtherFamilies.antsOnly("formicidae", "notEquals"));
-        assertFalse(OtherFamilies.antsOnly("formicidae", "contains"));
+        // An address without familySearchType (the search page leaves the default out of its addresses) reaches the
+        // search as "contains", the form bean's default (production, 23 Dec 2026: genus Apis with family=formicidae
+        // and no match type had no sentence). The whole family name with any positive match finds the ants only.
+        assertTrue(OtherFamilies.antsOnly("formicidae", "contains"));
+        assertTrue(OtherFamilies.antsOnly("formicidae", "begins"));
+        assertTrue(OtherFamilies.antsOnly("formicidae", "ends"));
+        assertTrue(OtherFamilies.antsOnly("formicidae", ""));
+        assertFalse(OtherFamilies.antsOnly("formicidae", "notEqual"));
+        assertFalse(OtherFamilies.antsOnly("formic", "contains"));
     }
 
     public void testTheSentence() {

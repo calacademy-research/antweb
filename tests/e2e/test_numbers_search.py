@@ -212,8 +212,22 @@ def test_search_by_species_counts_the_names_of_its_specimens():
     assert not wrong, f"{genus} of {country} {ns.day_note()}:\n" + "\n".join(wrong)
 
 
-NOT_IDENTIFIED = re.compile(r'<div id="not_identified_to_genus"[^>]*>\s*([\d,]+) specimens? not identified to genus '
-                            r'\(not counted as species\), listed in the <a href="([^"]+)">specimen view</a>')
+# What is not a species is listed apart under the species of a search (Brian Fisher, 23 Dec 2026, the general rule of
+# taxonomic counts; until then one line: "N specimens not identified to genus (not counted as species), listed in the
+# specimen view"): the section "Unidentified material" (one row a name such as "Pheidole (indet)", "Myrmicinae
+# (indet)") and the names AntCat calls unidentifiable or unrecognized, each row with its specimens of the search.
+APART_ROW = re.compile(r'<tr class="tt_(unidentified|not_recognized)_row">(.*?)</tr>', re.S)
+APART_CELL = re.compile(r'<td class="tt_n[^"]*">(.*?)</td>', re.S)
+
+
+def specimens_listed_apart(html):
+    """The specimens of the rows under the species (unidentified material and names not recognized); None: no row."""
+    rows = APART_ROW.findall(html or "")
+    if not rows:
+        return None
+    return sum(ns.n(ns.text_of(APART_CELL.search(row).group(1))) for _kind, row in rows)
+
+
 SPECIMEN_NAME = re.compile(r'<div class="sd_specimen_name">.*?<a href="[^"]*/description\.do\?[^"]*">\s*<span[^>]*>([^<]*)</span>',
                            re.S)
 
@@ -238,8 +252,8 @@ def listed_genera(html):
 def test_search_by_species_leaves_out_names_not_identified_to_genus():
     """Row 68 (B54, fixed 2026-10-27): a search by species of names whose genus is not identified ((indet), indet)
     lists no such name and does not count it as a species (Brian Fisher, 2026-10-22: such names are not species
-    anywhere). Its specimens are not hidden: "(from N specimens)" still counts them, and the line under the list says
-    how many are not identified to genus."""
+    anywhere). Its specimens are not hidden: the count line still counts them, and the section "Unidentified material"
+    under the list has them, name by name (23 Dec 2026)."""
     checked = []
     wrong = []
     for country in indet_countries():
@@ -255,34 +269,35 @@ def test_search_by_species_leaves_out_names_not_identified_to_genus():
             wrong.append(f"{country}: names not identified to genus listed: {unidentified[:5]}")
         if species != len(genera):
             wrong.append(f"{country}: {m.group(0)} with {len(genera)} rows listed")
-        note = NOT_IDENTIFIED.search(html)
-        if not genera and specimens and not note:
-            wrong.append(f"{country}: {m.group(0)}, no species listed and no 'N specimens not identified to genus' line")
-        if note and not 0 < ns.n(note.group(1)) <= specimens:
-            wrong.append(f"{country}: {note.group(1)} specimens not identified to genus of {specimens}")
+        apart = specimens_listed_apart(html)
+        if not genera and specimens and apart is None:
+            wrong.append(f"{country}: {m.group(0)}, no species listed and no Unidentified material under the list")
+        if apart is not None and not 0 < apart <= specimens:
+            wrong.append(f"{country}: {apart} specimens listed apart of {specimens}")
     if not checked:
         pytest.skip("no specimens with an unidentified genus found " + ns.day_note())
     assert not wrong, ns.day_note() + ":\n" + "\n".join(wrong)
 
 
 def test_search_by_species_note_and_listed_species_add_up_to_the_specimens():
-    """Row 68 (B54): "N specimens not identified to genus (not counted as species)" plus the specimens of the species
-    listed = the search's specimens ("from M specimens" and the specimen view the line links to). The specimen view's
-    rows are matched to the species listed by their names; searches of more than 200 specimens (one page) are skipped."""
+    """Row 68 (B54): the specimens listed apart under the species (Unidentified material, names not recognized) plus
+    the specimens of the species listed = the search's specimens (the count line and the specimen view of the same
+    search). The specimen view's rows are matched to the species listed by their names; searches of more than 200
+    specimens (one page) are skipped."""
     checked = []
     wrong = []
     for country in indet_countries():
         s = new_session()
         html = ns.fetch(indet_url(country, "species"), s)
         m = BY_TAXON.search(ns.text_of(html or ""))
-        note = NOT_IDENTIFIED.search(html or "")
-        if not m or not note:
+        n_note = specimens_listed_apart(html)
+        if not m or n_note is None:
             continue
-        specimens, n_note = ns.n(m.group(2)), ns.n(note.group(1))
-        view = ns.fetch(unescape(note.group(2)), s)
+        specimens = ns.n(m.group(2))
+        view = ns.fetch(indet_url(country, "specimen"), s)
         total = search_total(view)
         if total is None:
-            wrong.append(f"{country}: the line's link does not give a specimen list")
+            wrong.append(f"{country}: the same search by specimen does not give a specimen list")
             continue
         if "the search stopped at" not in html and total != specimens:
             wrong.append(f"{country}: specimen view N {total}, the search by species '{m.group(0)}'")
@@ -297,7 +312,7 @@ def test_search_by_species_note_and_listed_species_add_up_to_the_specimens():
             continue
         of_listed = sum(1 for x in names if x in listed)
         if n_note + of_listed != total:
-            wrong.append(f"{country}: {n_note} not identified to genus + {of_listed} of the {len(listed)} species "
+            wrong.append(f"{country}: {n_note} listed apart + {of_listed} of the {len(listed)} species "
                          f"listed = {n_note + of_listed}, the search has {total} specimens")
     if not checked and not wrong:
         pytest.skip("no search with specimens not identified to genus (of at most 200 specimens) " + ns.day_note())

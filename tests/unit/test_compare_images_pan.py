@@ -5,8 +5,8 @@ compared). Runs the page's own script (web/search/compareImages-body.jsp) under 
   - with zoom on, a drag on any image of the view moves every image of that view by the same part of its photo;
   - the box never leaves the photo (the offset is held at its edges);
   - the zoom kept in the address (z=) follows, so a reload or a shared link shows the same part;
-  - Shift and drag still moves that one image alone (a photo framed differently), and is not kept in the address;
-  - while zoom is on, "Whole images" is shown pressed (aria-pressed, the pressed style of the other switches).
+  - Shift and drag still moves that one image alone (a photo framed differently); since 23 Dec 2026 the address
+    keeps it (n=) and "Whole images" is a plain button: tests/unit/test_compare_images_move_one.py.
 
 In the harness an image is 1,200 x 900 in a frame 240 wide, and 240 x 180 on the page: a drag of 24 px is a tenth.
 
@@ -52,7 +52,7 @@ def test_rows_shift_and_drag_moves_one_image_alone():
     snaps = play({"data": data(THREE), "steps": ZOOM_ROWS + [["drag", FRAME, 0, -24, -18], ["drag", FRAME, 1, -24, 0, True]]})[0]
     got = offsets(snaps[-1], "p")
     assert got[0] == got[2] == ("-168px", "-108px") and got[1] == ("-216px", "-108px"), got
-    assert "z=p_350_300_500_400" in snaps[-1]["hash"], "one image's own adjustment is not kept in the address"
+    assert "z=p_350_300_500_400&n=casent0172016:100:0" in snaps[-1]["hash"], snaps[-1]["hash"]
 
 
 def test_columns_a_drag_moves_every_image_of_the_view_and_the_address_follows():
@@ -69,25 +69,7 @@ def test_columns_the_box_stays_on_the_photo_and_shift_moves_one():
     assert offsets(snaps[1], "h") == [("0px", "0px")] * 3, offsets(snaps[1], "h")
     got = offsets(snaps[2], "h")
     assert got[0] == got[2] == ("0px", "0px") and got[1] == ("-48px", "-36px"), got
-    assert "z=h_0_0_500_400" in snaps[2]["hash"], snaps[2]["hash"]
-
-
-def test_whole_images_is_shown_pressed_while_zoom_is_on():
-    rows = play({"data": data(THREE), "steps": ZOOM_ROWS + [["click", "#ci_unzoom"]]})[0]
-    assert rows[0]["unzoomPressed"] != "true" and not rows[0]["unzoomShown"]
-    assert rows[2]["unzoomShown"] and rows[2]["unzoomPressed"] == "true", rows[2]["unzoomPressed"]
-    assert rows[3]["unzoomPressed"] == "false" and not rows[3]["unzoomShown"]
-    cols = play({"data": COLS, "hash": "#view=h&caste=all&z=h_250_200_500_400", "steps": [["click", "#ci_unzoom"]]})[0]
-    assert cols[0]["unzoomPressed"] == "true" and cols[1]["unzoomPressed"] == "false", cols[0]["unzoomPressed"]
-    page = read(*PAGE)
-    assert '#ci_controls button[aria-pressed="true"] {' in page, "the pressed style of the switches"
-    assert 'id="ci_unzoom" aria-pressed="false" hidden' in page
-
-
-def test_tips_say_how_a_drag_moves():
-    page = read(*PAGE)
-    assert page.count("drag an image to move them all; hold Shift to move only that one") == 2, "Tips of both layouts"
-    assert "drag an image to adjust it" not in page
+    assert "z=h_0_0_500_400&n=casent0000002:100:100" in snaps[2]["hash"], snaps[2]["hash"]
 
 
 if __name__ == "__main__":

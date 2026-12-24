@@ -85,6 +85,10 @@ public class ImagesAnywhereTest extends TestCase {
         assertEquals("No Images", ImagesAnywhere.imagesColumn(0, 0, "from Comoros"));
         assertEquals("No Images", ImagesAnywhere.imagesColumn(-1, 0, "from Comoros"));
         assertFalse(ImagesAnywhere.imagesColumn(1, 0, "from Comoros").startsWith("No "));
+        // one image is "1 Image" (23 Dec 2026): the words are ImageCounts.text's, one rule
+        assertEquals("<span class='numbers'>1</span> Image", ImagesAnywhere.imagesColumn(1, 0, "from Comoros"));
+        assertEquals("<span class='numbers'>1</span> Image", ImagesAnywhere.imagesColumn(0, 1, null));
+        assertEquals("<span class='numbers'>2</span> Images", ImagesAnywhere.imagesColumn(2, 1, null));
     }
 
     private static org.calacademy.antweb.TaxonSet row(String rank, int global, int place) {

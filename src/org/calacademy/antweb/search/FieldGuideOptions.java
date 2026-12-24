@@ -140,13 +140,13 @@ public final class FieldGuideOptions {
         }
         String what = what(validOnly, imagedOnly);
         if (kept > max)
-            return String.format("This search has %,d %s of %,d names; the field guide shows the first %,d by name.", kept, what, all, max) + choose;
+            return String.format("This search has %,d %s of %,d species; the field guide shows the first %,d by name.", kept, what, all, max) + choose;
         if (kept >= all) return null;
         if (kept == 0) {
             String undo = validOnly && imagedOnly ? "Choose " + ALL_NAMES_LABEL + ", or switch off " + IMAGED_LABEL + ","
                 : validOnly ? "Choose " + ALL_NAMES_LABEL : "Switch off " + IMAGED_LABEL;
-            if (all == 1) return "The 1 name of this search is not a " + what + ". " + undo + " to see it.";
-            return String.format("None of the %,d names of this search is a %s. %s to see them.", all, what, undo);
+            if (all == 1) return "The 1 species of this search is not a " + what + ". " + undo + " to see it.";
+            return String.format("None of the %,d species of this search is a %s. %s to see them.", all, what, undo);
         }
         // Some names left out, the others shown: the count line says so ("10 valid species of 27 names   Choose All
         // names to see the others.", ResultCounts.fieldGuide and fieldGuideHint, 22 Dec 2026). It was said here, in a

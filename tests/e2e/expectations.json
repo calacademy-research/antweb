@@ -101,6 +101,7 @@
   "/museums": "ok",
   "/nameUpdates": "login",
   "/redFlags": "login",
+  "/possibleOutliers": "login",
   "/genusConceptRules": "login",
   "/newGroup": "login",
   "/newLogin": "login",

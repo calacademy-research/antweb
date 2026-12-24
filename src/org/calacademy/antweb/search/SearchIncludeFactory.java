@@ -50,7 +50,9 @@ public class SearchIncludeFactory {
         if (country.equalsIgnoreCase(formCountry)) selected = " selected";
         countryGenInc += "<option value='" + Html.escAttr(country) + "'" + selected + ">" + Html.esc(country) + "</option>";
       }
-      countryGenInc += "<option value='Port of Entry'>Port of Entry	</option>";
+      // Port of Entry stays in the list (Brian Fisher, 23 Dec 2026); a search that finds nothing says where the
+      // interceptions are listed (PortOfEntry.html)
+      countryGenInc += "<option value='" + PortOfEntry.COUNTRY + "'>" + PortOfEntry.COUNTRY + "</option>";
       countryGenInc += "</select>";
       return countryGenInc;
     }

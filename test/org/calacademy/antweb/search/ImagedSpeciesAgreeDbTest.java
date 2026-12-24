@@ -187,7 +187,11 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
         // staging: eques 19 beside its name in the chooser, 20 rows (one a specimen with a label image only)
         assertEquals("the number beside each name is its rows on the rows page", chooser, rows);
         assertEquals(expected(3), chooser);
-        assertEquals("28 specimens \u00b7 13 species with images", chooserLine(null));
+        // the chooser's line and One per species say where their numbers are counted (production review, 23 Dec 2026)
+        assertEquals("28 specimens \u00b7 13 species with images, from all of AntWeb", chooserLine(null));
+        String[] oneAll = new String[1];
+        assertEquals("One per species and All specimens, both from all of AntWeb: the same species", rows.keySet(), onePerSpecies("all", oneAll));
+        assertEquals("13 species with images, one specimen each, from all of AntWeb", oneAll[0]);
         assertEquals("13 species with images \u00b7 15 specimens with images, from all of AntWeb", rowsLine("all"));
         assertEquals(15, sum(chooser));
     }
@@ -342,7 +346,7 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
     /** A specimen not identified to species is never listed or counted as a species (settled; the staging run of 23
      *  Dec 2026: One per species listed "(indet)" names). An imaged "(indet)" specimen of the search raises none of
      *  the three numbers: the Species list's "N with images", One per species, All specimens and the chooser. Its
-     *  row is still on the rows page of all specimens and its Imaged number in the Species list. */
+     *  row is still on the rows page of all specimens and its Imaged number in the Unidentified material. */
     public void testIndetImagedInTheSearchIsNotASpeciesWithImages() throws Exception {
         specimen("in4", "(indet)", null, "Madagascar", "p");
         for (String from : new String[] {null, "search"}) {
@@ -353,12 +357,21 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
             assertEquals("the rows page still shows the imaged specimen", Integer.valueOf(1), rows.get("mystrium (indet)"));
             String[] line = new String[1];
             assertEquals("One per species, images from " + from, chooser.keySet(), onePerSpecies(f, line));
-            assertEquals("13 species with images, one specimen each", line[0]);
+            assertEquals("13 species with images, one specimen each" + (from == null ? ", from all of AntWeb" : ""), line[0]);
             assertTrue(rowsLine(f), rowsLine(f).startsWith("13 species with images \u00b7 "));
-            assertTrue(chooserLine(from), chooserLine(from).endsWith(" \u00b7 13 species with images"));
+            assertTrue(chooserLine(from), chooserLine(from).endsWith(" \u00b7 13 species with images" + (from == null ? ", from all of AntWeb" : "")));
         }
+        // the Species list (Brian Fisher, 23 Dec 2026, the general rule of taxonomic counts): "(indet)" is not a row of
+        // its species; its imaged specimen is in the Unidentified material under them (SearchTally)
         String[] list = new String[1];
-        assertEquals(Integer.valueOf(1), speciesList(list).get("mystrium (indet)"));
+        assertNull(speciesList(list).get("mystrium (indet)"));
         assertTrue(list[0], list[0].contains(" \u00b7 13 with images"));
+        AdvancedSearchResults results = new AdvancedSearchResults();
+        results.setResults(search().getResults(), null, null);
+        org.calacademy.antweb.search.SearchTally tally = org.calacademy.antweb.search.SearchTally.of(results.getResults());
+        assertEquals(13, tally.speciesImaged);
+        assertEquals("Mystrium (indet)", tally.unidentified.get(0).name);
+        assertEquals(1, tally.unidentified.get(0).imaged);
+        assertEquals(3, tally.unidentified.get(0).specimens);
     }
 }

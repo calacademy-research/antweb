@@ -264,6 +264,15 @@ public class SpecimenUpload extends SpecimenUploadParse {
                 }
 */
                 times.lap("report lines and orphan names");
+
+                // Distribution outliers answered "wrong" (Brian Fisher, 2026-12-17): the group's specimens were inserted
+                // anew without their red flag, so set it again (OutlierReviewDb.reapplyWrong). Never stops the upload.
+                try {
+                    int again = new OutlierReviewDb(getConnection()).reapplyWrong(accessGroup.getId());
+                    if (again > 0) s_log.warn("importSpecimens() Distribution outliers: " + again + " specimens red-flagged again from answers");
+                } catch (SQLException | RuntimeException e) {
+                    s_log.warn("importSpecimens() reapplyWrong e:" + e);
+                }
                 // For debugging purposes. See log file.
                 ProfileCounter.report();
                 ProfileCounter.reset();

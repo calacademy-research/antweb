@@ -42,10 +42,17 @@ public final class OtherFamilies {
         return v;
     }
 
-    /** A search limited to the ants: family is Formicidae (the form's default), matched as a whole. */
+    /**
+     * A search limited to the ants: family is Formicidae (the form's default), with any match that finds a family by
+     * that whole name: equals, or none given, and also contains, begins and ends, which with the whole name find the
+     * same specimens. An address without familySearchType reaches the search as "contains", the form bean's default
+     * (AdvancedSearchForm), so links written by hand or by other pages had no sentence (production review, 23 Dec
+     * 2026: genus Apis with family=formicidae). Not "not equals".
+     */
     public static boolean antsOnly(String family, String familySearchType) {
         if (!FieldValues.FORM_FAMILY.equalsIgnoreCase(family == null ? "" : family.trim())) return false;
-        return familySearchType == null || familySearchType.trim().isEmpty() || "equals".equals(familySearchType.trim());
+        String type = familySearchType == null ? "" : familySearchType.trim();
+        return type.isEmpty() || java.util.Set.of("equals", "equal", "contains", "begins", "ends").contains(type);
     }
 
     /** "No ants found. 12 specimens in other families match:"; one: "No ants found. 1 specimen in another family

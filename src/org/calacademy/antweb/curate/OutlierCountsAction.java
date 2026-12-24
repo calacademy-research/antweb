@@ -24,11 +24,13 @@ import org.calacademy.antweb.util.*;
  * 2026-12-11, https://claude.ai/artifact/W3xNigJ7QtYHFFfwE1NQ4F, "Before building: one count"). Read-only: how many
  * specimens the outlier rules propose for review (table distribution_outlier, OutlierDb.counts): the total, by
  * reason, by subfamily and by upload group, and when they were counted. If the list is in the thousands, the distance
- * or the 10-specimen rule is tightened before the curators' page is built.
+ * or the 10-specimen rule is tightened. The curators' page is possibleOutliers.do (OutlierReviewAction): the Curate
+ * page links to that page only, and administrators come here from its link "Counts by reason, subfamily and upload
+ * group" (Brian Fisher, 2026-12-23); this page links back to it.
  *
- * The count itself is a data job an administrator starts from this page: utilData.do?action=distributionOutliers
- * (OutlierDb.fill, in the background; not part of the daily update). Administrators only: nothing here is for
- * curators or visitors yet. Tests: OutlierCountsActionTest, OutlierDbTest (unit), tests/e2e/test_distribution_outliers.py.
+ * The count itself is a data job an administrator starts from this page or from possibleOutliers.do:
+ * utilData.do?action=distributionOutliers (OutlierDb.fill, in the background; not part of the daily update).
+ * Administrators only: nothing here is for curators or visitors yet. Tests: OutlierCountsActionTest, OutlierDbTest (unit), tests/e2e/test_distribution_outliers.py.
  */
 public final class OutlierCountsAction extends AntwebAction {
 
@@ -39,8 +41,8 @@ public final class OutlierCountsAction extends AntwebAction {
             + "species far outside the species' other records, where the species is not introduced. Far is measured against "
             + "the species' own range. Counts only, for administrators.",
         "A record far outside a species' range is often a wrong identification or a wrong locality. The counts show "
-            + "whether the rules find a list that curators can work through, before the curators' page is built.",
-        "Nothing yet: the curators' page, where each upload group answers for its own records, follows. "
+            + "whether the rules find a list that curators can work through.",
+        "Nothing here. Each upload group answers for its own records on the page \"Possible distribution outliers\". "
             + "\"Count again\" recomputes the list from the specimens as they are now (a background job).");
 
     public ActionForward execute(ActionMapping mapping, ActionForm form, HttpServletRequest request, HttpServletResponse response) {
@@ -54,9 +56,7 @@ public final class OutlierCountsAction extends AntwebAction {
             connection = DBUtil.getConnection(dataSource, dbMethodName);
             OutlierDb.Counts counts = new OutlierDb(connection).counts();
             String domainApp = AntwebProps.getDomainApp();
-            request.setAttribute("html", HELP
-                + "<p><a class=\"aw-btn\" id=\"outliers-count-again\" href=\"" + domainApp
-                + "/utilData.do?action=distributionOutliers\">Count again</a></p>"
+            request.setAttribute("html", HELP + toolsHtml(domainApp)
                 + "<div class=\"aw-card\" id=\"outliers-counts\">" + countsHtml(counts) + "</div>");
         } catch (SQLException e) {
             s_log.error("execute() e:" + e);
@@ -66,6 +66,13 @@ public final class OutlierCountsAction extends AntwebAction {
             DBUtil.close(connection, this, dbMethodName);
         }
         return mapping.findForward("success");
+    }
+
+    /** "Count again" and the link back to the working list (the Curate page links to that list only). */
+    public static String toolsHtml(String domainApp) {
+        return "<div class=\"aw-actions\"><a class=\"aw-btn\" id=\"outliers-count-again\" href=\"" + domainApp
+            + "/utilData.do?action=distributionOutliers\">Count again</a> <a id=\"outliers-back-to-list\" href=\"" + domainApp
+            + "/possibleOutliers.do\">Possible distribution outliers</a> <span class=\"aw-note\" style=\"margin:0\">The list to work through.</span></div>";
     }
 
     /** A reason as a person reads it. */
@@ -114,7 +121,9 @@ public final class OutlierCountsAction extends AntwebAction {
         if (c.computed != null) b.append(" (counted ").append(new SimpleDateFormat("yyyy-MM-dd HH:mm").format(c.computed)).append(", server time)");
         b.append(".</p><p>The rules now: for a species with at least " + OutlierRules.MIN_SITES + " collecting sites, far is more than half "
             + "the width of its own range, and never less than " + (long) OutlierRules.MIN_SCALED_KM + " km: places that far from the species' main "
-            + "population are proposed, unless they are more than a fifth of its places (a second population). For a species with "
+            + "population are proposed, unless they are more than a fifth of its places (a second population). A far group is "
+            + "proposed only when it holds at most a fifth of the species' places, so for a species with few places two far "
+            + "records next to each other can still be read as a second population. For a species with "
             + "fewer sites, a place more than " + String.format(java.util.Locale.US, "%,d", (long) OutlierDb.MIN_KM)
             + " km from its nearest other place, with fewer specimens than the species has elsewhere. Also the species' only "
             + "specimen of a bioregion while it has at least " + OutlierDb.MIN_SPECIMENS + " specimens elsewhere. The country plays no "

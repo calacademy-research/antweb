@@ -666,13 +666,26 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
     // The species with images of what a view shows, each name with its imaged specimens: the one query of the
     // chooser of Compare images and of View images of all specimens (CompareImages.imagedByNameSql). names: null
     // for the search's own specimens, else the names read from all of AntWeb.
+    /** The tally of the search's specimens, counted by the database (SearchTally.ofCounts): one row a name. */
+    private SearchTally tally(Statement stmt, String where) throws SQLException {
+        List<String[]> rows = new ArrayList<>();
+        String query = "select " + SearchTally.COUNT_COLUMNS + ", count(distinct sp.code), count(distinct image.image_of_id), " + SearchTally.COUNT_SQL_FAMILY + pagedFrom(where)
+            + " left join image on image.image_of_id = sp.code and " + CompareImages.ANT_IMAGE + " " + where + " group by " + SearchTally.COUNT_COLUMNS + ", " + SearchTally.COUNT_SQL_FAMILY;
+        Date startTime = new Date();
+        try (ResultSet r = stmt.executeQuery(query)) {
+            DBUtil.profileQuery("AdvancedSearch.tally", startTime, query);
+            while (r.next()) rows.add(new String[] {r.getString(1), r.getString(2), r.getString(3), r.getString(4), r.getString(5), r.getString(6), r.getString(7), r.getString(8)});
+        }
+        return SearchTally.ofCounts(rows);
+    }
+
     private List<String[]> imagedByName(Statement stmt, String where, List<String> names) throws SQLException {
         List<String[]> rows = new ArrayList<>();
         String query = CompareImages.imagedByNameSql(pagedFrom(where), where, redFlagCriteria(), names);
         Date startTime = new Date();
         try (ResultSet r = stmt.executeQuery(query)) {
             DBUtil.profileQuery("AdvancedSearch.imagedByName", startTime, query);
-            while (r.next()) rows.add(new String[] {r.getString(1), r.getString(2), r.getString(3), r.getString(4), r.getString(5), r.getString(6)});
+            while (r.next()) rows.add(new String[] {r.getString(1), r.getString(2), r.getString(3), r.getString(4), r.getString(5), r.getString(6), r.getString(7)});
         }
         return rows;
     }
@@ -743,7 +756,8 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         // species, not names: a species and its subspecies count once ("up to 10 species")
         // (kept under its own name: query is reused for every statement below; 22 Dec 2026, staging: the count of
         // the search's specimens had taken its place and any search with over 10 specimens opened the chooser)
-        final String imagedSpeciesQuery = "select count(distinct sp.genus, sp.species)" + from + where;
+        // only species: "(indet)" and names not recognized do not count toward the 10 (the audit rows, 23 Dec 2026)
+        final String imagedSpeciesQuery = CompareImages.imagedSpeciesCountSql(from, where);
         String query = imagedSpeciesQuery;
         String pageWhere = where;
         String rowsFrom = from;   // the image rows of the page are read from here
@@ -784,6 +798,10 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 DBUtil.profileQuery("AdvancedSearch.images specimens of the search", startTime, query);
                 compare.setSearchSpecimens(rset.next() ? rset.getInt(1) : 0);
                 rset.close();
+                // View images: what the search's specimens add up to by the one rule of taxonomic counts (Brian
+                // Fisher, 23 Dec 2026): the unidentified material is said apart, and a result with only
+                // unidentified specimens says so and shows them (SearchTally)
+                if (view) compare.setTally(tally(stmt, where));
             }
             if (offersFrom) compare.setImagesFrom(widen ? "all" : "search");
             if (listMode) {   // pages over the pasted codes, in their order
@@ -939,7 +957,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                     return compare;
                 }
             }
-            query = "select sp.code, sp.genus, sp.species, sp.subspecies, sp.caste, sp.subcaste, sp.type_status, sp.country, image.shot_type, image.shot_number, sp.taxon_name, ia.name, image.upload_date"
+            query = "select sp.code, sp.genus, sp.species, sp.subspecies, sp.caste, sp.subcaste, sp.type_status, sp.country, image.shot_type, image.shot_number, sp.taxon_name, ia.name, image.upload_date, sp.status, sp.family"
                 + rowsFrom + " left join artist ia on ia.id = image.artist " + pageWhere + " order by sp.code, image.shot_type, image.shot_number limit " + (CompareImages.MAX_IMAGES + 1);
             startTime = new Date();
             rset = stmt.executeQuery(query);
@@ -952,7 +970,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                     break;
                 }
                 compare.add(rset.getString(1), rset.getString(2), rset.getString(3), rset.getString(4), rset.getString(5), rset.getString(6),
-                    rset.getString(7), rset.getString(8), rset.getString(9), rset.getInt(10), rset.getString(11));
+                    rset.getString(7), rset.getString(8), rset.getString(9), rset.getInt(10), rset.getString(11), rset.getString(14), rset.getString(15));
                 if (compare.isBySpecimen()) compare.credit(rset.getString(1), rset.getString(9), rset.getInt(10), rset.getString(12), rset.getString(13));
             }
             if (widenNames != null && !compare.isBySpecimen()) {
@@ -961,7 +979,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 java.util.Set<String> ofSearch = new java.util.HashSet<>(compare.codes());
                 rset.close();
                 if (!widenNames.isEmpty()) {
-                    query = "select sp.code, sp.genus, sp.species, sp.subspecies, sp.caste, sp.subcaste, sp.type_status, sp.country, image.shot_type, image.shot_number, sp.taxon_name"
+                    query = "select sp.code, sp.genus, sp.species, sp.subspecies, sp.caste, sp.subcaste, sp.type_status, sp.country, image.shot_type, image.shot_number, sp.taxon_name, sp.status, sp.family"
                         + " from specimen as sp" + CompareImages.ANT_IMAGE_JOIN
                         + " where " + redFlagCriteria() + " and sp.taxon_name in (" + CompareImages.quotedNames(widenNames) + ")"
                         + " order by (sp.code in (select tp.value from taxon_prop tp where tp.prop in ('workerSpecimen', 'queenSpecimen', 'maleSpecimen'))) desc,"
@@ -973,7 +991,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                     while (rset.next()) {
                         if (++more > CompareImages.MAX_IMAGES) { compare.setTruncated(true); break; }
                         compare.add(rset.getString(1), rset.getString(2), rset.getString(3), rset.getString(4), rset.getString(5), rset.getString(6),
-                            rset.getString(7), rset.getString(8), rset.getString(9), rset.getInt(10), rset.getString(11));
+                            rset.getString(7), rset.getString(8), rset.getString(9), rset.getInt(10), rset.getString(11), rset.getString(12), rset.getString(13));
                     }
                 }
                 compare.setInSearch(ofSearch);
@@ -1035,7 +1053,9 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
      */
     public List<String[]> speciesOfSearch(int limit) throws SearchException, SQLException {
         String where = getPagedWhere();
-        String query = "select sp.subfamily, sp.genus, sp.species" + pagedFrom(where) + where + NAMED_TO_SPECIES
+        // the species of the search by the one rule of taxonomic counts (IdentificationLevel, 23 Dec 2026): "(indet)"
+        // names and names AntCat calls unidentifiable or unrecognized are not species and have no page in the guide
+        String query = "select sp.subfamily, sp.genus, sp.species" + pagedFrom(where) + where + NAMED_TO_SPECIES + IdentificationLevel.speciesSql("sp")
             + " group by sp.subfamily, sp.genus, sp.species order by sp.genus, (sp.species like '(%'), sp.species, sp.subfamily"
             + " limit " + Math.max(0, limit);
         List<String[]> rows = new ArrayList<>();
@@ -1061,7 +1081,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         String where = getPagedWhere();
         // counted as speciesOfSearch lists them (the same groups): a count of distinct values leaves out a species whose
         // specimens have no subfamily, which the list shows
-        String query = "select count(*) from (select sp.subfamily, sp.genus, sp.species" + pagedFrom(where) + where + NAMED_TO_SPECIES
+        String query = "select count(*) from (select sp.subfamily, sp.genus, sp.species" + pagedFrom(where) + where + NAMED_TO_SPECIES + IdentificationLevel.speciesSql("sp")
             + " group by sp.subfamily, sp.genus, sp.species) species_of_search";
         Statement stmt = null;
         ResultSet rset = null;
@@ -1074,6 +1094,32 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
             throw e;
         } finally {
             DBUtil.close(stmt, rset, this, "countSpeciesOfSearch()");
+        }
+    }
+
+    /**
+     * The species of the search as the Species list, the Map and the count lines count them (SearchTally: each name
+     * once, a subspecies under its own name; named species and morphospecies only, IdentificationLevel.speciesSql):
+     * the N of the field guide's "of N species" (Brian Fisher, 23 Dec 2026, the audit rows, item 5: "with the same
+     * number as the other views"). The guide itself gives a species and its subspecies one page (countSpeciesOfSearch).
+     */
+    public int countSpeciesNamesOfSearch() throws SearchException, SQLException {
+        String where = getPagedWhere();
+        String query = "select count(distinct lower(trim(sp.genus)), lower(trim(sp.species)), lower(trim(coalesce(sp.subspecies, ''))))"
+            + pagedFrom(where) + where + NAMED_TO_SPECIES + IdentificationLevel.speciesSql("sp");
+        Statement stmt = null;
+        ResultSet rset = null;
+        try {
+            stmt = connection.createStatement();
+            Date startTime = new Date();
+            rset = stmt.executeQuery(query);
+            DBUtil.profileQuery("AdvancedSearch.countSpeciesNamesOfSearch", startTime, query);
+            return rset.next() ? rset.getInt(1) : 0;
+        } catch (SQLException e) {
+            s_log.error("countSpeciesNamesOfSearch() e:" + e + " query:" + query);
+            throw e;
+        } finally {
+            DBUtil.close(stmt, rset, this, "countSpeciesNamesOfSearch()");
         }
     }
 

@@ -135,7 +135,7 @@ def test_field_guide_options_row():
     # the count line says what the guide shows (22 Dec 2026): Valid is the default, "10 valid species of 27 names" or,
     # when every name is one, "27 valid species"
     counts = re.search(r'<p id="fg_counts"[^>]*>([^<]*)', r.text)
-    assert counts and re.match(r"[\d,]+ valid species( of [\d,]+ names?)?\s", counts.group(1) + " "), "no count line under the tool bar"
+    assert counts and re.match(r"[\d,]+ valid species( of [\d,]+ species)?\s", counts.group(1) + " "), "no count line under the tool bar"
     assert r.text.index('id="results_tool_bar"') < r.text.index('id="fg_counts"')
     assert r.text.index('id="fg_counts"') < r.text.index('id="fg_options"')
     assert re.search(r'id="fg_caste_worker"[^>]*aria-current="true"', row), "Worker is not marked as the default"
@@ -171,7 +171,7 @@ def test_field_guide_valid_names_only():
     if len(valid) < len(everything):
         # on the count line, as plain text, not in a yellow bar (22 Dec 2026)
         line = re.search(r'<p id="fg_counts"[^>]*>(.*?)</p>', r.text, re.S)
-        assert line and re.match(r"[\d,]+ valid species of [\d,]+ names?\s", line.group(1)), line and line.group(1)
+        assert line and re.match(r"[\d,]+ valid species of [\d,]+ species\s", line.group(1)), line and line.group(1)
         assert '<span id="fg_hint" style="font-weight:normal;">Choose All names to see the others.</span>' in line.group(1), "no hint on the names left out"
         assert 'id="field_guide_note"' not in r.text, "a yellow bar repeats the count line"
     all_line = re.search(r'<p id="fg_counts"[^>]*>([^<]*)</p>', fetch(SEARCH_FIELD_GUIDE + "&fgNames=all").text)
