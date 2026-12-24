@@ -2439,6 +2439,12 @@ jobs:
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.AuditRowsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (10 tests)" /tmp/out.txt
+            # RowStatusIconTest (2026-12-24): the status icon of a row of a search's list by genus or by subfamily is the genus's or
+            # subfamily's own status, the same whatever the search
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/RowStatusIconTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.RowStatusIconTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (3 tests)" /tmp/out.txt
             # CompareImagesQueriesTest (2026-12-22): Compare images counts the imaged species, not the specimens, before its chooser
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/CompareImagesQueriesTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.CompareImagesQueriesTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }

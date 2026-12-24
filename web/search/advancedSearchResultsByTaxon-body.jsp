@@ -351,7 +351,7 @@ table.tt th.tt_place { color: #556b83; }
 	</logic:iterate>
   </tbody>
 </table></div>
-<p id="tt_key" style="font-size:12px;color:#555;margin:6px 0 0">Key: <img src="<%= AntwebProps.getDomainApp() %>/image/valid_name.png" width="11" height="12" alt=""> valid name &nbsp; <img src="<%= AntwebProps.getDomainApp() %>/image/morphoTaxon.gif" width="11" height="12" alt=""> morphospecies. Point at an icon for the name's status.</p>
+<p id="tt_key" style="font-size:12px;color:#555;margin:6px 0 0">Key: <img src="<%= AntwebProps.getDomainApp() %>/image/valid_name.png" width="11" height="12" alt=""> valid name<%-- the entries follow the rows: a subfamily is never a morphotaxon, and the red icon is named when a row carries it (24 Dec 2026) --%><% if (!"subfamily".equals(resultRank)) { %> &nbsp; <img src="<%= AntwebProps.getDomainApp() %>/image/morphoTaxon.gif" width="11" height="12" alt=""> <%= "genus".equals(resultRank) ? "morphogenus" : "morphospecies" %><% } if (request.getAttribute("ttKeyUnrecognized") != null) { %> &nbsp; <img id="tt_key_unrecognized" src="<%= AntwebProps.getDomainApp() %>/image/unrecognized.png" width="11" height="12" alt=""> name AntCat does not have<% } %>. Point at an icon for the name's status.</p>
 </div>
 <script>
 // Keep the ticked species of this search across Back and reloads (Brian 2026-12-20: Back lost the three Anochetus).
