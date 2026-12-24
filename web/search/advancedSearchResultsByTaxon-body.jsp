@@ -326,7 +326,7 @@ table.tt th.tt_place { color: #556b83; }
   <span id="tt_hint" aria-live="polite" data-hint="<%= Html.escAttr(ttHint) %>"><%= ttHint %></span>
   <button type="button" id="tt_clear" style="visibility:hidden" title="<%= ttTicked ? "Untick every species and go back to all species of the search" : "Untick every species" %>">Clear ticks</button>
 </div>
-<div class="tt_wrap"><table class="tt" id="taxon_table">
+<div class="tt_wrap aw-say-scroll"><table class="tt" id="taxon_table">
   <thead><tr><th class="tt_cb"></th><th><%= ttNameHead %></th><th class="tt_n">Specimens</th><th class="tt_n">Imaged</th><th class="tt_n">Types</th><%
     for (String c : ttCountries) { %><th class="tt_n tt_place"><%= Html.esc(c) %></th><% } %></tr></thead>
   <tbody>
@@ -431,7 +431,7 @@ table.tt th.tt_place { color: #556b83; }
      and "Myrmicinae (indet)" is no name a search can ask for; they stay out of the Compare images chooser): each
      number is a link to those specimens by specimen, where the tool bar's Map, View images and Download are theirs. --%>
 <p class="tt_apart_note">Specimens identified only to genus, subfamily or family. They are specimens of this search, and are not counted as species. A number opens those specimens, where Map, View images and Download work on them alone.</p>
-<div class="tt_wrap"><table class="tt" id="unidentified_table">
+<div class="tt_wrap aw-say-scroll"><table class="tt" id="unidentified_table">
   <thead><tr><th>Name</th><th>Identified to</th><th class="tt_n">Specimens</th><th class="tt_n">Imaged</th></tr></thead>
   <tbody>
 <%      for (SearchTally.Group ttGroup : ttTally.unidentified) {
@@ -453,7 +453,7 @@ table.tt th.tt_place { color: #556b83; }
 <div id="names_not_recognized" class="tt_apart">
 <h2>Unidentifiable and unrecognized names</h2>
 <p class="tt_apart_note">Names AntCat calls unidentifiable, or does not recognize. Their specimens are specimens of this search; the names are not counted as species and are not unidentified material.</p>
-<div class="tt_wrap"><table class="tt" id="not_recognized_table">
+<div class="tt_wrap aw-say-scroll"><table class="tt" id="not_recognized_table">
   <thead><tr><th>Name</th><th>Status</th><th class="tt_n">Specimens</th><th class="tt_n">Imaged</th></tr></thead>
   <tbody>
 <%      for (SearchTally.Group ttGroup : ttTally.notRecognized) {
@@ -481,7 +481,7 @@ table.tt th.tt_place { color: #556b83; }
 <div id="genera_apart" class="tt_apart">
 <h2><%= ResultCounts.generaApartHeading(advancedSearchResults.allGeneraApartUnrecognized()) %></h2>
 <p class="tt_apart_note">Genus names that AntCat does not recognize as a valid genus. Their specimens are specimens of this search; the names are not counted as genera.</p>
-<div class="tt_wrap"><table class="tt" id="genera_apart_table">
+<div class="tt_wrap aw-say-scroll"><table class="tt" id="genera_apart_table">
   <thead><tr><th>Genus name</th><th>Status</th><th class="tt_n">Specimens</th><th class="tt_n">Imaged</th></tr></thead>
   <tbody>
 <%          for (int ttI = 0; ttI < ttApart.size(); ttI++) {
@@ -512,7 +512,7 @@ table.tt th.tt_place { color: #556b83; }
 <div id="other_families" class="tt_apart">
 <h2>Other families (not ants)</h2>
 <p class="tt_apart_note">Specimens of this search that are not ants: their family is not Formicidae. They are specimens of this search, and are not counted as species or genera of ants.</p>
-<div class="tt_wrap"><table class="tt" id="other_families_table">
+<div class="tt_wrap aw-say-scroll"><table class="tt" id="other_families_table">
   <thead><tr><th>Name</th><th>Family</th><th class="tt_n">Specimens</th><th class="tt_n">Imaged</th></tr></thead>
   <tbody>
 <%      for (SearchTally.Group ttGroup : ttAll.otherFamilies) {
