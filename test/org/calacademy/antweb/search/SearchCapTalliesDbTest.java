@@ -128,11 +128,11 @@ public class SearchCapTalliesDbTest extends TestCase {
     }
 
     public void testSubfamilyListCountsTheWholeSearch() throws Exception {
-        AdvancedSearchResults results = new AdvancedSearchResults();
-        results.setResults(search().getResults(), null, null);
+        // (the list itself asks the names in memory which subfamilies are valid, AdvancedSearchResults
+        // .getSubfamilyList; here the rows of the whole search are read by name)
         TaxonTable.Whole whole = search().taxonCounts("subfamily");
-        results.setTaxaOfSearch(whole.taxa("subfamily"));
-        List<ResultItem> subfamilies = results.getSubfamilyList();
+        List<ResultItem> subfamilies = whole.taxa("subfamily");
+        subfamilies.sort((a, b) -> a.getFullName().compareToIgnoreCase(b.getFullName()));
         assertEquals(Arrays.asList("dorylinae", "myrmicinae", "ponerinae"), names(subfamilies, "subfamily"));
         List<TaxonTable.Row> rows = whole.rows(subfamilies, "subfamily");
         assertEquals(50, rows.get(0).specimens);

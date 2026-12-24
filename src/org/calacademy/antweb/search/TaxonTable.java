@@ -34,6 +34,68 @@ public final class TaxonTable {
         }
     }
 
+    /**
+     * The rows of a list by genus or subfamily counted over the WHOLE search by the database (AdvancedSearch
+     * .taxonCounts), for a search with more specimens than a result holds (SearchAction.getSpecimenSearchLimit):
+     * until 24 Dec 2026 such a list was counted from the first 50,000 specimens and said that its counts were
+     * incomplete. One call of add for each group of specimens of one family, subfamily, genus and country.
+     */
+    public static final class Whole {
+        /** The specimens of the whole search. */
+        public int specimens;
+        private final String rank;
+        private final Map<String, Row> byKey = new LinkedHashMap<>();
+        private final Map<String, String[]> names = new LinkedHashMap<>();   // key: {family, subfamily, genus}
+        private final Map<String, Integer> byCountry = new LinkedHashMap<>();
+
+        public Whole(String rank) {
+            this.rank = "subfamily".equals(rank) ? "subfamily" : "genus";
+        }
+
+        public void add(String family, String subfamily, String genus, String country, int specimens, int imaged, int types) {
+            this.specimens += specimens;
+            String name = "genus".equals(rank) ? genus : subfamily;
+            String k = name == null ? "" : name.trim().toLowerCase(Locale.ROOT);
+            Row row = byKey.computeIfAbsent(k, x -> new Row());
+            names.putIfAbsent(k, new String[] {family, subfamily, "genus".equals(rank) ? genus : null});
+            row.specimens += specimens;
+            row.imaged += imaged;
+            row.types += types;
+            if (country != null && !country.trim().isEmpty()) {
+                row.byCountry.merge(country.trim(), specimens, Integer::sum);
+                byCountry.merge(country.trim(), specimens, Integer::sum);
+            }
+        }
+
+        /** The rows in the order of taxa, as rows(specimens, taxa, rank) gives them for a search that is held whole. */
+        public List<Row> rows(List<ResultItem> taxa, String rank) {
+            List<Row> rows = new ArrayList<>();
+            if (taxa != null) for (ResultItem t : taxa) {
+                Row row = t == null ? null : byKey.get(key(t, rank));
+                rows.add(row == null ? new Row() : row);
+            }
+            return rows;
+        }
+
+        /** The countries of the whole search, as countries(specimens). */
+        public List<String> countries() {
+            return ranked(byCountry);
+        }
+
+        /** A row for every genus (or subfamily) of the whole search: the list is made of these and of the specimens
+         *  the result holds (AdvancedSearchResults.setTaxaOfSearch), so a genus whose specimens all lie beyond the
+         *  limit is listed too. The status is left for the list to fill in (its genus row's). */
+        public List<ResultItem> taxa(String rank) {
+            List<ResultItem> taxa = new ArrayList<>();
+            for (String[] n : names.values()) {
+                String name = "genus".equals(rank) ? n[2] : n[1];
+                if (name == null || name.trim().isEmpty()) continue;
+                taxa.add(ResultItem.ofTaxon(n[0], n[1], n[2], null));
+            }
+            return taxa;
+        }
+    }
+
     /** The key a specimen and a row share: the full name for species, else the genus or subfamily, in lower case. */
     static String key(ResultItem item, String rank) {
         String k;
@@ -85,6 +147,10 @@ public final class TaxonTable {
                 counts.merge(s.getCountry().trim(), 1, Integer::sum);
             }
         }
+        return ranked(counts);
+    }
+
+    private static List<String> ranked(Map<String, Integer> counts) {
         List<String> list = new ArrayList<>(counts.keySet());
         if (list.size() < 2 || list.size() > MAX_COUNTRY_COLUMNS) return new ArrayList<>();
         list.sort((a, b) -> counts.get(b).equals(counts.get(a)) ? a.compareToIgnoreCase(b) : counts.get(b) - counts.get(a));
@@ -105,8 +171,15 @@ public final class TaxonTable {
      * Types and a column per country (the same 2 to 8 countries as on the page), one line a row, in the order of taxa.
      */
     public static String tsv(List<ResultItem> specimens, List<ResultItem> taxa, String rank) {
-        List<Row> rows = rows(specimens, taxa, rank);
-        List<String> countries = countries(specimens);
+        return tsv(rows(specimens, taxa, rank), countries(specimens), taxa, rank);
+    }
+
+    /** The same for a list counted over the whole search (a search above the limit of rows a result holds). */
+    public static String tsv(Whole whole, List<ResultItem> taxa, String rank) {
+        return tsv(whole.rows(taxa, rank), whole.countries(), taxa, rank);
+    }
+
+    private static String tsv(List<Row> rows, List<String> countries, List<ResultItem> taxa, String rank) {
         StringBuilder b = new StringBuilder();
         b.append("genus".equals(rank) ? "Genus" : "subfamily".equals(rank) ? "Subfamily" : "Species").append("\tSpecimens\tImaged\tTypes");
         for (String c : countries) b.append('\t').append(cell(c));

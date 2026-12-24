@@ -305,13 +305,44 @@ public final class SearchAction extends DispatchAction {
         //s_log.info("doAdvancedSearch() with filters:" + myFilters + " it has " + results.getSpecimens().size() + " specimens");
         results.setResultsWithFilters(myFilters);   // throws Exception    
 
+        // A list by genus or subfamily of a search with more specimens than a result holds (final review of the
+        // search tools, 24 Dec 2026: it was counted from the first 50,000 specimens and said "these counts are
+        // incomplete"): its rows are counted over the whole search by the database, in one grouped query that may
+        // run AdvancedSearch.TAXON_COUNTS_MAX_MS; if that fails the list is as before, and says so as before.
+        TaxonTable.Whole wholeCounts = null;
+        SearchTally wholeTally = null;
+        if (queryRowCount >= SearchAction.getSpecimenSearchLimit() && (ResultRank.GENUS.equals(resultRank) || ResultRank.SUBFAMILY.equals(resultRank))
+            && !"1".equals(request.getParameter("ticked"))) {
+            Connection wholeConnection = null;
+            String wholeName = DBUtil.getDbMethodName("SearchAction.wholeCounts()");
+            Date wholeStart = new Date();
+            try {
+                wholeConnection = DBUtil.getConnection(org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "mediumConPool"), wholeName);
+                AdvancedSearch whole = searchAction.buildSearch(wholeConnection, searchParameters);
+                TaxonTable.Whole counts = whole.taxonCounts(resultRank, AdvancedSearch.TAXON_COUNTS_MAX_MS);
+                SearchTally tally = ResultRank.GENUS.equals(resultRank) ? whole.tallyOfSearch(AdvancedSearch.TAXON_COUNTS_MAX_MS) : null;
+                wholeCounts = counts;
+                wholeTally = tally;
+                results.setTaxaOfSearch(counts.taxa(resultRank));
+                searchLog("doAdvancedSearch() " + resultRank + " list counted over the whole search: " + counts.specimens + " specimens in "
+                    + (new Date().getTime() - wholeStart.getTime()) + " ms");
+            } catch (Exception e) {
+                s_log.warn("doAdvancedSearch() the " + resultRank + " list is counted from the rows held, not the whole search, after "
+                    + (new Date().getTime() - wholeStart.getTime()) + " ms e:" + e);
+            } finally {
+                DBUtil.close(wholeConnection, this, wholeName);
+            }
+        }
+        if (wholeCounts != null) request.setAttribute("taxonCountsOfSearch", wholeCounts);
+        if (wholeTally != null) request.setAttribute("searchTallyOfSearch", wholeTally);
+
         // The Download of a list by species, genus or subfamily (2026-12-21): the table the page shows, as a file.
         // Nothing of it is kept in the session.
         if (Output.DOWNLOAD.equals(output)) {
             ArrayList<ResultItem> taxa = ResultRank.SUBFAMILY.equals(resultRank) ? results.getSubfamilyList()
                 : ResultRank.GENUS.equals(resultRank) ? results.getGenusList() : results.getSpeciesList();
             String rank = ResultRank.SUBFAMILY.equals(resultRank) || ResultRank.GENUS.equals(resultRank) ? resultRank : ResultRank.SPECIES;
-            sendFile(response, downloadFileName(rank), TaxonTable.tsv(results.getResults(), taxa, rank));
+            sendFile(response, downloadFileName(rank), wholeCounts != null ? TaxonTable.tsv(wholeCounts, taxa, rank) : TaxonTable.tsv(results.getResults(), taxa, rank));
             searchLog("doAdvancedSearch() download of the " + rank + " table rows:" + (taxa == null ? 0 : taxa.size()) + " title:" + searchAction.getSearchTitle(searchParameters));
             return null;
         }
@@ -359,7 +390,8 @@ public final class SearchAction extends DispatchAction {
 
             int resultSetSize = results.getResults().size();
 
-            if (queryRowCount >= SearchAction.getSpecimenSearchLimit()) {
+            // (a list by genus or subfamily counted over the whole search is not cut: wholeCounts)
+            if (queryRowCount >= SearchAction.getSpecimenSearchLimit() && wholeCounts == null) {
                 greaterThanModifier = "  (Search Results truncated due to result set size).";
                 // the count line of the page says so plainly at its end (ResultCounts.truncated, 22 Dec 2026)
                 request.setAttribute("resultTruncatedAt", SearchAction.getSpecimenSearchLimit());

@@ -668,8 +668,13 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
     // for the search's own specimens, else the names read from all of AntWeb.
     /** The tally of the search's specimens, counted by the database (SearchTally.ofCounts): one row a name. */
     private SearchTally tally(Statement stmt, String where) throws SQLException {
+        return tally(stmt, where, 0);
+    }
+
+    /** maxMs: the database stops the query after that time (0: no limit) and a SQLException is thrown. */
+    private SearchTally tally(Statement stmt, String where, int maxMs) throws SQLException {
         List<String[]> rows = new ArrayList<>();
-        String query = "select " + SearchTally.COUNT_COLUMNS + ", count(distinct sp.code), count(distinct image.image_of_id), " + SearchTally.COUNT_SQL_FAMILY + pagedFrom(where)
+        String query = "select " + (maxMs > 0 ? "/*+ MAX_EXECUTION_TIME(" + maxMs + ") */ " : "") + SearchTally.COUNT_COLUMNS + ", count(distinct sp.code), count(distinct image.image_of_id), " + SearchTally.COUNT_SQL_FAMILY + pagedFrom(where)
             + " left join image on image.image_of_id = sp.code and " + CompareImages.ANT_IMAGE + " " + where + " group by " + SearchTally.COUNT_COLUMNS + ", " + SearchTally.COUNT_SQL_FAMILY;
         Date startTime = new Date();
         try (ResultSet r = stmt.executeQuery(query)) {
@@ -1120,6 +1125,63 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
             throw e;
         } finally {
             DBUtil.close(stmt, rset, this, "countSpeciesNamesOfSearch()");
+        }
+    }
+
+    /** The longest the grouped count of a list by genus or subfamily may run, in milliseconds: after that the list is
+     *  counted from the specimens the result holds, and says that its counts are incomplete, as before. */
+    public static final int TAXON_COUNTS_MAX_MS = 8000;
+
+    /**
+     * The specimens of the WHOLE search by genus (or subfamily) and country, counted by the database in one grouped
+     * query: the rows of the lists by genus and subfamily of a search with more specimens than a result holds
+     * (SearchAction.getSpecimenSearchLimit; final review of the search tools, 24 Dec 2026: such a list was counted
+     * from the first 50,000 specimens). Specimens, specimens with an image of the ant (CompareImages.ANT_IMAGE, as
+     * TaxonTable.antImaged) and type specimens (a type status, as TaxonTable.rows). The same conditions as the
+     * search itself and its paged views (getPagedWhere).
+     */
+    public TaxonTable.Whole taxonCounts(String rank) throws SearchException, SQLException {
+        return taxonCounts(rank, 0);
+    }
+
+    /** maxMs: the query is stopped by the database after that time (0: no limit) and a SQLException is thrown. */
+    public TaxonTable.Whole taxonCounts(String rank, int maxMs) throws SearchException, SQLException {
+        boolean bySubfamily = "subfamily".equals(rank);
+        String where = getPagedWhere();
+        String groups = "sp.family, sp.subfamily" + (bySubfamily ? "" : ", sp.genus") + ", sp.country";
+        String query = "select " + (maxMs > 0 ? "/*+ MAX_EXECUTION_TIME(" + maxMs + ") */ " : "") + "sp.family, sp.subfamily, " + (bySubfamily ? "''" : "sp.genus") + ", sp.country,"
+            + " count(distinct sp.code), count(distinct image.image_of_id),"
+            + " count(distinct case when sp.type_status is not null and trim(sp.type_status) != '' then sp.code end)"
+            + pagedFrom(where) + " left join image on image.image_of_id = sp.code and " + CompareImages.ANT_IMAGE + " " + where
+            + " group by " + groups;
+        TaxonTable.Whole whole = new TaxonTable.Whole(bySubfamily ? "subfamily" : "genus");
+        Statement stmt = null;
+        ResultSet rset = null;
+        try {
+            stmt = connection.createStatement();
+            Date startTime = new Date();
+            rset = stmt.executeQuery(query);
+            DBUtil.profileQuery("AdvancedSearch.taxonCounts", startTime, query);
+            while (rset.next()) whole.add(rset.getString(1), rset.getString(2), rset.getString(3), rset.getString(4), rset.getInt(5), rset.getInt(6), rset.getInt(7));
+            return whole;
+        } catch (SQLException e) {
+            s_log.warn("taxonCounts() e:" + e + " query:" + query);
+            throw e;
+        } finally {
+            DBUtil.close(stmt, rset, this, "taxonCounts()");
+        }
+    }
+
+    /** The tally of the WHOLE search by the one rule of taxonomic counts, counted by the database (tally): what a
+     *  list by genus says about other families and names that are not genera, for a search above the limit. */
+    public SearchTally tallyOfSearch(int maxMs) throws SearchException, SQLException {
+        String where = getPagedWhere();
+        Statement stmt = null;
+        try {
+            stmt = connection.createStatement();
+            return tally(stmt, where, maxMs);
+        } finally {
+            DBUtil.close(stmt, null, this, "tallyOfSearch()");
         }
     }
 
