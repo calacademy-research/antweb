@@ -104,7 +104,7 @@ public class PlaceViewTotalDb {
      * again by the next run instead of waiting for Sunday. 2026-11-09: the adm1 rule (B26 fixed: an adm1's specimens by
      * its country and name).
      */
-    public static final String RULES = "2026-12-11 species names";   // was "2026-11-09 adm1 by country"; bumped so every place stores its species names once
+    public static final String RULES = "2026-12-23 unrecognized genus";   // was "2026-12-11 species names" (before: "2026-11-09 adm1 by country"); 2026-12-23: a genus known only from an unrecognized name is out of the genus rows (ListView.BEYOND_GENUS_STATUSES)
 
     /** A place counted longer ago than this is counted again, whatever its fingerprint. */
     static final int MAX_AGE_DAYS = 7;

@@ -45,8 +45,9 @@ import org.calacademy.antweb.util.DBUtil;
  *  - The genus rows (GenusRows): each row's Species in the view, its Not curated number (counted nightly,
  *    home.PlaceGenusCurationDb; the specimens of the genus collected here whose name is not curated:
  *    notCuratedCondition), its species imaged (Images: "N species imaged", StatisticsDb.antImagedNames), and which genus
- *    rows the views Valid and Curated show: a genus known in the place only from specimens identified to genus
- *    ("Acropyga (indet)": indetermined, unidentifiable) appears only in All specimen names (keepGenus).
+ *    rows the views Valid and Curated show: a genus known in the place only from names not identified to species or
+ *    not recognized ("Acropyga (indet)", unidentifiable and unrecognized names) appears only in All specimen names
+ *    (keepGenus; 4 November, 23 Dec 2026).
  *  - The place's specimens by name (PlaceSpecimens), red-flagged ones never counted: the specimen numbers of rows added
  *    from specimens, the source icon (specimens trump literature: sourceKind) and the names the views add. Genus lists
  *    read them from place_specimen_name (stored nightly with the Not curated numbers: loadStoredPlaceSpecimens; 2026-11-02,
@@ -71,7 +72,7 @@ public final class ListView {
         String r = pluralRank == null ? "names" : pluralRank.toLowerCase(Locale.ROOT);
         if (StatusSet.LIST_VALID.equals(choice)) return "Valid " + r + ": names AntCat calls valid, from specimens, curated entries or literature";
         if (StatusSet.LIST_VETTED.equals(choice)) return "Valid " + r + " and curated morphospecies (morphospecies a curator has put on a species list)";
-        if (StatusSet.LIST_ALL.equals(choice)) return "Every name with specimens here: also the other morphospecies and the specimens identified only to genus";
+        if (StatusSet.LIST_ALL.equals(choice)) return "Every name with specimens here: also the other morphospecies, the specimens identified only to genus and unidentifiable or unrecognized names";
         if (StatusSet.LIST_FOSSIL.equals(choice)) return r.startsWith("genera") || r.startsWith("subfamil")
             ? "The " + r + " with fossil species on this list, extinct and living" : "Fossil " + r;
         if (StatusSet.LIST_NOT_CURATED.equals(choice)) return "Names with specimens here that are not curated: morphospecies no curator has put on a list, specimens identified only to genus, names not in AntCat";
@@ -86,8 +87,9 @@ public final class ListView {
             {"Curated", "Valid plus the curated morphospecies. A morphospecies is curated once a curator has put it on any"
                 + " species list; it then shows wherever its specimens were collected, unless a curator removed it from"
                 + " that place's list. This is the view a list opens with."},
-            {"All specimen names", "Curated plus every other morphospecies and the specimens identified only to genus"
-                + " (\"Acropyga (indet)\"). A genus known here only from such specimens is listed only in this view."},
+            {"All specimen names", "Curated plus every other morphospecies, the specimens identified only to genus"
+                + " (\"Acropyga (indet)\") and names AntCat calls unidentifiable or does not recognize. A genus known here"
+                + " only from names not identified to species or not recognized is listed only in this view."},
             {"Fossil", "fossil species and subspecies; the Fossil genus and subfamily lists show the genera and subfamilies"
                 + " with fossil species here, living ones too (marked † when extinct)."},
         };
@@ -683,8 +685,14 @@ public final class ListView {
 
     // ------------------------------------------------------------------------------------------------- rules
 
-    /** The statuses of a species-level name that show a genus is known from more than specimens identified to genus. */
-    public static final List<String> BEYOND_GENUS_STATUSES = java.util.Arrays.asList(Status.VALID, Status.MORPHOTAXON, Status.UNRECOGNIZED);
+    /**
+     * The statuses of a species-level name that show a genus is known from more than names not identified to species
+     * or not recognized: valid names and morphospecies. Brian Fisher, 23 Dec 2026 (15:45): "A genus known in a place only
+     * from an unrecognized name comes out of Genera and of the Valid and Curated genus lists ... Curated is valid names
+     * plus curated morphospecies, and an unrecognized name is neither." Until then an unrecognized name counted here.
+     * "(indet)" (indetermined) and unidentifiable names never did (4 November; 23 Dec 2026, 15:10).
+     */
+    public static final List<String> BEYOND_GENUS_STATUSES = java.util.Arrays.asList(Status.VALID, Status.MORPHOTAXON);
 
     /**
      * The specimens collected here under names not in the view, by genus (the line under a genus page's species; the
@@ -708,9 +716,11 @@ public final class ListView {
      * Whether a genus row is shown in a view (Brian Fisher, 2026-11-02). All specimen names and Fossil: every row of the
      * view's SQL. Valid and Curated: a row with species in the view; else a valid genus known here from more than
      * specimens identified to genus: a list entry that is not from specimens (curator, literature, AntCat), or a name of
-     * the genus on the list or collected here that is valid, a morphospecies or unrecognized (evidence). So Acropyga in
-     * Mozambique, known from morphospecies, is in Valid with no species and its Not curated number; a genus known only from
-     * "(indet)" specimens is only in All specimen names; a morphogenus is in Curated only with a curated morphospecies.
+     * the genus on the list or collected here that is valid or a morphospecies (evidence; until 23 Dec 2026 an
+     * unrecognized name too). So Acropyga in Mozambique, known from morphospecies, is in Valid with no species and its Not
+     * curated number; a genus known only from "(indet)", unidentifiable or unrecognized names is only in All specimen
+     * names (Brian Fisher, 4 November and 23 Dec 2026, 15:10 and 15:45; docs/definitions.md D-NUM-5); a morphogenus is in
+     * Curated only with a curated morphospecies.
      */
     public static boolean keepGenus(String choice, String status, String sourceKind, int speciesInView, int evidence) {
         return keepGenus(choice, status, sourceKind, speciesInView, evidence, 0);
@@ -723,6 +733,20 @@ public final class ListView {
      * with no species).
      */
     public static boolean keepGenus(String choice, String status, String sourceKind, int speciesInView, int evidence, int fossilNames) {
+        return keepGenus(choice, status, sourceKind, speciesInView, evidence, fossilNames, false);
+    }
+
+    /**
+     * The same, with what the genus's list row was made for. madeForSuchNames: the row is not an entry of its own but
+     * was made for the entries of names under it (source "proxy..."), and the place has living names of the genus, on
+     * its list or collected there, none of them valid or a morphospecies: a curator's entry of a name AntCat does not
+     * know, AntCat's entry of an unidentifiable name. The genus is then known in the place only from such names and is
+     * out of Valid and Curated like a genus whose row is from specimens (Brian Fisher, 23 Dec 2026, 15:45: it stays
+     * only "if the place also has a valid species or a curated morphospecies of it from any source (specimen, curated
+     * entry, literature or AntCat)"). A genus entry of its own (a curator or the literature records the genus) stays.
+     */
+    public static boolean keepGenus(String choice, String status, String sourceKind, int speciesInView, int evidence, int fossilNames,
+            boolean madeForSuchNames) {
         // evidence: living names only; fossilNames: the fossil names of All specimen names, on the list or collected here
         // (2026-11-06: Palearctic Acropyga, known there only from Baltic amber specimens, stayed in Curated: the Fossil
         // view adds no specimen names, and the evidence counted the fossil names)
@@ -730,7 +754,13 @@ public final class ListView {
         if (!(StatusSet.LIST_VALID.equals(choice) || StatusSet.LIST_VETTED.equals(choice))) return true;
         if (speciesInView > 0) return true;
         if (!Status.VALID.equals(status)) return false;
-        return !SOURCE_SPECIMEN.equals(sourceKind) || evidence > 0;
+        if (evidence > 0) return true;
+        return !SOURCE_SPECIMEN.equals(sourceKind) && !madeForSuchNames;
+    }
+
+    /** Whether a list row was made for the entries under it (TaxonSet.PROXY + their source), not entered itself. */
+    public static boolean isDerivedRow(String rowSource) {
+        return rowSource != null && rowSource.startsWith(TaxonSet.PROXY);
     }
 
     /**
@@ -798,6 +828,45 @@ public final class ListView {
         boolean placeHasCuration;
         /** The genus's fossil names on the place's list (the view Fossil), by genus; null when not read (keepGenus). */
         Map<String, Integer> fossilByGenus;
+
+        /** The living names of All specimen names by genus, of any status (keepGenus madeForSuchNames); null: not read. */
+        Map<String, Integer> livingNames;
+
+        public GenusRows withLivingNames(Map<String, Integer> livingNamesByGenus) {
+            this.livingNames = livingNamesByGenus;
+            return this;
+        }
+
+        /**
+         * The view All specimen names, for its header (home.PlaceNameGroups.genusTally; Brian Fisher, 23 Dec 2026, 15:45:
+         * "counts genera only, then says what else is listed"): the genus rows of the place's Curated list (the list
+         * the place's Genera number opens; taxon names), and the names of each genus in the view that are valid or
+         * morphospecies. Null in the other views, or when not read.
+         */
+        java.util.Set<String> curatedGenusNames;
+        Map<String, Integer> beyondGenusNames;
+
+        public GenusRows withCuratedGenera(java.util.Set<String> curatedGenusTaxonNames, Map<String, Integer> beyondGenusByGenus) {
+            this.curatedGenusNames = curatedGenusTaxonNames;
+            this.beyondGenusNames = beyondGenusByGenus;
+            return this;
+        }
+
+        /** Whether the header of All specimen names can be written from these rows (the Curated list was read). */
+        public boolean knowsCuratedGenera() {
+            return curatedGenusNames != null;
+        }
+
+        /** Whether the genus row is on the place's Curated genus list. */
+        public boolean isCuratedGenus(String genusTaxonName) {
+            return curatedGenusNames != null && genusTaxonName != null && curatedGenusNames.contains(genusTaxonName);
+        }
+
+        /** Whether the genus has, in the view, a name that is valid or a morphospecies (BEYOND_GENUS_STATUSES). */
+        public boolean hasNamesBeyondGenus(String subfamily, String genus) {
+            Integer n = beyondGenusNames == null ? null : beyondGenusNames.get(PlaceTaxonNotes.OtherNames.key(subfamily, genus));
+            return n != null && n > 0;
+        }
 
         /** The fossil names by genus (loadGenusRows, loadGenusRowsToKeep; also for tests). */
         public GenusRows withFossil(Map<String, Integer> fossilNames) {
@@ -934,8 +1003,9 @@ public final class ListView {
             String key = PlaceTaxonNotes.OtherNames.key(subfamily, genus);
             Integer ev = evidence.get(key);
             Integer fossil = fossilByGenus == null ? null : fossilByGenus.get(key);
+            Integer living = livingNames == null ? null : livingNames.get(key);
             return keepGenus(choice, status, sourceKind(listSource, false), species(subfamily, genus), ev == null ? 0 : ev,
-                fossil == null ? 0 : fossil);
+                fossil == null ? 0 : fossil, isDerivedRow(listSource) && living != null && living > 0);
         }
 
         /** The genus rows the view shows (keep), in their order. */
@@ -965,12 +1035,16 @@ public final class ListView {
         StatusSet viewSet = StatusSet.listStatusSet(choice);
         ViewNames view = loadViewNames(connection, overview, viewSet, subfamily, null, specimens);
         Map<String, Integer> evidence = null;
+        Map<String, Integer> living = null;
         if (StatusSet.LIST_VALID.equals(choice) || StatusSet.LIST_VETTED.equals(choice)) {
-            evidence = loadViewNames(connection, overview, StatusSet.listStatusSet(StatusSet.LIST_ALL), subfamily, null, specimens, 0)
-                .countByGenus(BEYOND_GENUS_STATUSES);
+            ViewNames allLiving = loadViewNames(connection, overview, StatusSet.listStatusSet(StatusSet.LIST_ALL), subfamily, null, specimens, 0);
+            evidence = allLiving.countByGenus(BEYOND_GENUS_STATUSES);
+            living = allLiving.countByGenus(null);
         }
-        GenusRows rows = new GenusRows(choice, view.countByGenus(null), evidence).withSpecimens(specimens)
+        GenusRows rows = new GenusRows(choice, view.countByGenus(null), evidence).withLivingNames(living).withSpecimens(specimens)
             .withFossil(fossilNames(connection, overview, choice, subfamily, specimens));
+        // All specimen names: its header counts the genera of the Curated list and says what else is listed
+        if (isAllNames(choice)) rows.withCuratedGenera(TaxaPage.curatedGenusNames(connection, overview), view.countByGenus(BEYOND_GENUS_STATUSES));
         boolean hasColumn = org.calacademy.antweb.home.PlaceGenusCurationDb.typeAndKey(overview) != null;
         rows.withCuration(hasColumn, hasColumn ? org.calacademy.antweb.home.PlaceGenusCurationDb.read(connection, overview) : null);
         // Images: of the species of the genus in the view, those with an image of the ant anywhere in AntWeb (labels never
@@ -978,6 +1052,11 @@ public final class ListView {
         // 2026-11-17: asked once per 500 names, it was about 5 of the 7.6 s of the Myrmicinae page).
         rows.withImaged(view.countByGenusOf(org.calacademy.antweb.home.StatisticsDb.antImagedNamesKept(connection, view.taxonNames())));
         return rows;
+    }
+
+    /** The view All specimen names: its address value, or the old one that opens it (validmorpho). */
+    public static boolean isAllNames(String choice) {
+        return StatusSet.LIST_ALL.equals(choice) || StatusSet.LIST_VALID_MORPHO.equals(choice);
     }
 
     /**
@@ -988,11 +1067,14 @@ public final class ListView {
         StatusSet viewSet = StatusSet.listStatusSet(choice);
         ViewNames view = loadViewNames(connection, overview, viewSet, null, null, specimens);
         Map<String, Integer> evidence = null;
+        Map<String, Integer> living = null;
         if (StatusSet.LIST_VALID.equals(choice) || StatusSet.LIST_VETTED.equals(choice)) {
-            evidence = loadViewNames(connection, overview, StatusSet.listStatusSet(StatusSet.LIST_ALL), null, null, specimens, 0)
-                .countByGenus(BEYOND_GENUS_STATUSES);
+            ViewNames allLiving = loadViewNames(connection, overview, StatusSet.listStatusSet(StatusSet.LIST_ALL), null, null, specimens, 0);
+            evidence = allLiving.countByGenus(BEYOND_GENUS_STATUSES);
+            living = allLiving.countByGenus(null);
         }
-        return new GenusRows(choice, view.countByGenus(null), evidence).withFossil(fossilNames(connection, overview, choice, null, specimens));
+        return new GenusRows(choice, view.countByGenus(null), evidence).withLivingNames(living)
+            .withFossil(fossilNames(connection, overview, choice, null, specimens));
     }
 
     /**

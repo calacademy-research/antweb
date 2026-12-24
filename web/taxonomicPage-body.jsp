@@ -104,6 +104,17 @@
 	    childSizeStr = allNames.html();
 	    childHeadAttrs = " id=\"all-names-head\" data-rows=\"" + allNames.total() + "\"";
 	}
+	// Brian Fisher, 23 Dec 2026 (15:45): "the genus list's All specimen names header counts genera only, then says what
+	// else is listed. A placeholder such as "(myrmicinae)" never counts as a genus." Its genera are the place's Curated
+	// list, the Genera number of the place's page ("89 genera · 2 genera known only from names not identified to species
+	// or not recognized · 3 names identified only to subfamily or family"; until then "94 Genera (all specimen names)").
+	if (org.calacademy.antweb.home.PlaceNameGroups.headsAllGenera(taxaPage.getStatusSetStr(), pageRank, overview == null ? null : overview.getName())) {
+	    org.calacademy.antweb.home.PlaceNameGroups.GenusTally allGenera = org.calacademy.antweb.home.PlaceNameGroups.genusTally(children, taxaPage.getGenusRows());
+	    if (allGenera != null) {
+	        childSizeStr = allGenera.html();
+	        childHeadAttrs = " id=\"all-genera-head\" data-rows=\"" + allGenera.total() + "\"";
+	    }
+	}
 
 	// Q12 (Brian Fisher, 2026-10-22): "Unimaged" = no photo of the ant anywhere in AntWeb; a name whose specimens have only
 	// label photos is unimaged (TaxaPage.findUnimaged, the rule of the API's /unimagedGeolocaleTaxa). Until then it meant

@@ -493,6 +493,30 @@ public class TaxaPage implements Serializable {
 		return genusRows;
 	}
 
+	/**
+	 * The genus rows (taxon names) of a place's Curated genus list, the list the place's Genera number opens, built as the
+	 * list page builds it (and as PlaceViewTotalDb.listPage counts it): for the header of the genus list in All specimen
+	 * names, which counts the genera of that list and says what else is listed (Brian Fisher, 23 Dec 2026, 15:45;
+	 * home.PlaceNameGroups.genusTally). Null when the place has no views or the list cannot be read.
+	 */
+	public static java.util.Set<String> curatedGenusNames(Connection connection, Overview overview) {
+		if (!ListView.hasViews(overview)) return null;
+		try {
+			TaxaPage page = new TaxaPage();
+			if (ListView.readsPlaceSpecimens(overview)) page.loadCollected(connection, overview, Rank.GENUS);
+			page.fetchChildren(connection, overview, Rank.GENUS, false, true, false, true, null,
+				StatusSet.listStatusSet(StatusSet.LIST_VETTED, overview.getName()));
+			page.findGenusRows(connection, overview, StatusSet.LIST_VETTED);
+			if (page.getGenusRows() == null) return null;   // the rows could not be filtered: not the Curated list
+			java.util.Set<String> names = new java.util.HashSet<>();
+			if (page.getChildren() != null) for (Taxon t : page.getChildren()) if (t != null && t.getTaxonName() != null) names.add(t.getTaxonName());
+			return names;
+		} catch (SQLException | RuntimeException e) {
+			s_log.warn("curatedGenusNames() overview:" + overview + " e:" + e);
+			return null;
+		}
+	}
+
 	private ListView.SubfamilyRows subfamilyRows;
 
 	/**

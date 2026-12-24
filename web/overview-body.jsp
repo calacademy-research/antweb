@@ -266,7 +266,7 @@ body.aw-editing #aw_edit_strip { display: block; }
   String subfamiliesDef = "Subfamilies" + inDefaultView + ": valid subfamilies only. Specimens identified only to family and subfamily names not in AntCat are not counted.";
   String generaDef = "Genera" + inDefaultView + (ownViews
       ? ": valid genera, and the morphogenera on the list."
-      : ": valid genera, and morphogenera with a curated morphospecies here. Genera known here only from specimens identified to genus are listed under All specimen names and not counted.");
+      : ": valid genera, and morphogenera with a curated morphospecies here. Genera known here only from specimens identified to genus or from unidentifiable or unrecognized names are listed under All specimen names and not counted.");
   String validDef = "Currently valid, formally named" + (ownViews ? "" : ", living (non-fossil)") + " species and subspecies on " + listName
       + ": its view Valid (the number opens it). Excludes morphospecies and unidentified taxa.";
   String speciesDef = "Species and subspecies" + inDefaultView + (ownViews

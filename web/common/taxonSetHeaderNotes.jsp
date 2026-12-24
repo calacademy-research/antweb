@@ -27,7 +27,7 @@ if (org.calacademy.antweb.ListView.hasViews(overview)
         }
         aboutList.append(" <b>Images</b>: of the species of the genus in the chosen view, how many have at least one image of the ant"
             + " (from a specimen collected anywhere; label images do not count); click it to see the genus's images."
-            + " A genus known here only from specimens identified to genus is listed only in All specimen names.</p>");
+            + " A genus known here only from names not identified to species or not recognized (\"(indet)\", unidentifiable and unrecognized names) is listed only in All specimen names.</p>");
     }
     if (StatusSet.LIST_NOT_CURATED.equals(request.getParameter("statusSet") == null ? null : StatusSet.listChoice(request.getParameter("statusSet")))) {
         aboutList.append("<p><b>Not curated.</b> This view, opened from a genus's Not curated number, lists the names of the genus"

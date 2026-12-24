@@ -50,8 +50,10 @@ import org.calacademy.antweb.Taxon;
  * request 522). Once that class is on master, group() should ask it (one shared rule for "what is this name
  * identified to"), keeping the wording here.
  *
+ * Genus lists in All specimen names (23 Dec 2026, 15:45): genusGroup, GenusTally, genusTally, headsAllGenera.
+ *
  * Tests: home.PlaceNameGroupsTest, home.PlaceUnresolvedNamesDbTest, tests/e2e/test_browser.py
- * (test_all_specimen_names_header_...).
+ * (test_all_specimen_names_header_..., test_genus_list_headers_...).
  */
 public final class PlaceNameGroups {
 
@@ -167,6 +169,120 @@ public final class PlaceNameGroups {
     public static boolean headsAllNames(String choice, String rowRank, String overviewName) {
         if (!(StatusSet.LIST_ALL.equals(choice) || StatusSet.LIST_VALID_MORPHO.equals(choice))) return false;
         if (rowRank == null || !"species".equals(rowRank.toLowerCase(Locale.ROOT))) return false;
+        return !StatusSet.hasOwnStatusSets(overviewName);
+    }
+
+    // ---------------------------------------------------------------------------------------------- genus lists
+
+    /**
+     * The rows of a genus list in the view All specimen names (Brian Fisher, 23 Dec 2026, 15:45: "the genus list's All
+     * specimen names header counts genera only, then says what else is listed. A placeholder such as "(myrmicinae)"
+     * never counts as a genus."). A row is one of:
+     *   GENUS        a genus of the place's Curated genus list: the list the place's Genera number opens, so this
+     *                number is the place's Genera
+     *   KNOWN_ONLY   a valid genus that is not on that list and has no valid name or morphospecies here: known in the
+     *                place only from "(indet)", unidentifiable or unrecognized names (docs/definitions.md D-NUM-5, the
+     *                exception of place pages)
+     *   HIGHER_ONLY  a placeholder for specimens identified only to subfamily or family ("(myrmicinae)", "(formicidae)")
+     *   UNRESOLVED   a genus name AntCat calls unidentifiable or does not know
+     *   NOT_CURATED  a morphogenus without a curated morphospecies
+     *   OTHER        any other row, so that the parts always add up to the rows
+     */
+    public static final String GENUS = "genus";
+    public static final String KNOWN_ONLY = "knownOnly";
+    public static final String NOT_CURATED = "notCurated";
+
+    /** What a genus row of All specimen names is. onCuratedList: it is on the place's Curated genus list; namesBeyondGenus:
+     *  it has a valid name or a morphospecies in the view. */
+    public static String genusGroup(String status, String taxonName, String genus, boolean onCuratedList, boolean namesBeyondGenus) {
+        if (!PlaceTotals.isIdentifiedToGenus(genus) || PlaceTotals.hasParenthesis(genus) || PlaceTotals.isPlaceholder(taxonName)) return HIGHER_ONLY;
+        if (onCuratedList) return GENUS;
+        if (isUnresolvedStatus(status)) return UNRESOLVED;
+        if (Status.VALID.equals(status) && !namesBeyondGenus) return KNOWN_ONLY;
+        if (Status.MORPHOTAXON.equals(status)) return NOT_CURATED;
+        return OTHER;
+    }
+
+    /** The rows of a genus list in All specimen names, by what they are. */
+    public static final class GenusTally {
+        public int genera;
+        public int knownOnly;
+        public int higherOnly;
+        public int unresolved;
+        public int notCurated;
+        public int other;
+
+        public void add(String group) {
+            if (GENUS.equals(group)) genera++;
+            else if (KNOWN_ONLY.equals(group)) knownOnly++;
+            else if (HIGHER_ONLY.equals(group)) higherOnly++;
+            else if (UNRESOLVED.equals(group)) unresolved++;
+            else if (NOT_CURATED.equals(group)) notCurated++;
+            else other++;
+        }
+
+        /** The rows: the parts always add up to it. */
+        public int total() {
+            return genera + knownOnly + higherOnly + unresolved + notCurated + other;
+        }
+
+        /** {id, number, words} of each part said; genera always, the others when there are any. */
+        private List<String[]> parts() {
+            List<String[]> parts = new ArrayList<>();
+            parts.add(new String[] {"all-genera-genera", "" + genera, n(genera) + (genera == 1 ? " genus" : " genera")});
+            if (knownOnly > 0) parts.add(new String[] {"all-genera-known-only", "" + knownOnly, n(knownOnly) + (knownOnly == 1 ? " genus" : " genera")
+                + " known only from names not identified to species or not recognized"});
+            if (higherOnly > 0) parts.add(new String[] {"all-genera-higher", "" + higherOnly, n(higherOnly) + (higherOnly == 1 ? " name" : " names")
+                + " identified only to subfamily or family"});
+            if (unresolved > 0) parts.add(new String[] {"all-genera-unresolved", "" + unresolved,
+                n(unresolved) + " unidentifiable or unrecognized " + (unresolved == 1 ? "name" : "names")});
+            if (notCurated > 0) parts.add(new String[] {"all-genera-not-curated", "" + notCurated,
+                n(notCurated) + (notCurated == 1 ? " morphogenus" : " morphogenera") + " not curated"});
+            if (other > 0) parts.add(new String[] {"all-genera-other", "" + other, n(other) + (other == 1 ? " other name" : " other names")});
+            return parts;
+        }
+
+        /** "89 genera · 2 genera known only from names not identified to species or not recognized · 3 names identified only to subfamily or family" */
+        public String text() {
+            StringBuilder b = new StringBuilder();
+            for (String[] p : parts()) b.append(b.length() == 0 ? "" : " \u00b7 ").append(p[2]);
+            return b.toString();
+        }
+
+        /** The same for the header, each part in a span with its id and number (data-n); nothing to escape. */
+        public String html() {
+            StringBuilder b = new StringBuilder();
+            for (String[] p : parts()) {
+                b.append(b.length() == 0 ? "" : " &middot; ").append("<span id=\"").append(p[0]).append("\" data-n=\"").append(p[1]).append("\">")
+                 .append(p[2]).append("</span>");
+            }
+            return b.toString();
+        }
+    }
+
+    /**
+     * The genus rows of a list in All specimen names, by what they are; null when the place's Curated list was not
+     * read (genusRows null or without it: the page keeps its plain header).
+     */
+    public static GenusTally genusTally(Collection<? extends Taxon> rows, org.calacademy.antweb.ListView.GenusRows genusRows) {
+        if (genusRows == null || !genusRows.knowsCuratedGenera()) return null;
+        GenusTally t = new GenusTally();
+        if (rows != null) for (Taxon row : rows) {
+            if (row == null) continue;
+            t.add(genusGroup(row.getStatus(), row.getTaxonName(), row.getGenus(), genusRows.isCuratedGenus(row.getTaxonName()),
+                genusRows.hasNamesBeyondGenus(row.getSubfamily(), row.getGenus())));
+        }
+        return t;
+    }
+
+    /**
+     * Whether a list's header is written from its genus tally: the view All specimen names (also the old address value
+     * validmorpho) of a list of genera; not the AntCat list or Fossil Ants. rowRank: "genus", "Genus", "Genera".
+     */
+    public static boolean headsAllGenera(String choice, String rowRank, String overviewName) {
+        if (!org.calacademy.antweb.ListView.isAllNames(choice)) return false;
+        String r = rowRank == null ? "" : rowRank.toLowerCase(Locale.ROOT);
+        if (!("genus".equals(r) || "genera".equals(r))) return false;
         return !StatusSet.hasOwnStatusSets(overviewName);
     }
 
