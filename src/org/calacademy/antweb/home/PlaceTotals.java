@@ -77,9 +77,19 @@ public final class PlaceTotals {
     /**
      * Statuses of names whose specimens are identified to genus only (the genus lists say "N specimens identified to genus
      * only", the species lists name them under the list): indetermined ("Lioponera indet") and unidentifiable (an AntCat
-     * name that cannot be recognized, so its specimens are known to genus only).
+     * name that cannot be recognized, so its specimens are known to genus only). This is the stored split of the Not
+     * curated number (place_genus_curation.indet_specimens, PlaceGenusCurationDb.fillGenusSql). Since 2026-12-23 (Brian
+     * Fisher, 15:10: "unidentifiable and unrecognized names get their own line, apart from "identified to genus only"")
+     * the pages say the unidentifiable names with the unrecognized ones: PlaceNameGroups (the header of Not curated,
+     * the lines under a species list, the header of All specimen names).
      */
     public static final String GENUS_ONLY_STATUSES = "('indetermined', 'unidentifiable')";
+
+    /**
+     * The counted statuses of a name that is not a species (COUNTABLE without SPECIES_STATUSES): the names the views
+     * Valid and Curated of a species list leave out, said in the lines under the list (genusOnlySql, GenusOnly).
+     */
+    public static final String NOT_SPECIES_STATUSES = "('indetermined', 'unidentifiable', 'unrecognized')";
 
     /**
      * The statuses of a name that can be endemic (Brian Fisher, 2026-10-22 and 2026-10-28, docs/numbers.md Q3): valid
@@ -601,14 +611,16 @@ public final class PlaceTotals {
      * Brian Fisher, 2026-10-28: a genus known at a place only from specimens identified to genus shows "No species" and
      * "N specimens identified to genus only" on the genus list; the species list has no row for those names and says under
      * the list how many such specimens there are, by genus. One place (parameter: its key): columns genus (the list row's
-     * parent, the genus taxon name), taxon_name, specimen_count, subfamily, genus_part, species, subspecies, taxarank: the species and subspecies rows of the list whose names are
-     * identified to genus only (GENUS_ONLY_STATUSES, identified to genus), with their specimen counts.
+     * parent, the genus taxon name), taxon_name, specimen_count, subfamily, genus_part, species, subspecies, taxarank, status: the species and subspecies rows of the list whose names are
+     * not species (NOT_SPECIES_STATUSES, identified to genus), with their specimen counts. Since 2026-12-23 with the
+     * unrecognized names and the status of each row: GenusOnly says the "(indet)" names in one line and the names AntCat
+     * calls unidentifiable or does not know in another (Brian Fisher, 15:10; PlaceNameGroups.group).
      */
     public static String genusOnlySql(String type) {
-        return "select t.parent_taxon_name genus, l.taxon_name, l.specimen_count, t.subfamily, t.genus genus_part, t.species, t.subspecies, t.taxarank"
+        return "select t.parent_taxon_name genus, l.taxon_name, l.specimen_count, t.subfamily, t.genus genus_part, t.species, t.subspecies, t.taxarank, t.status"
             + " from " + listTable(type) + " l"
             + " join taxon t on t.taxon_name = l.taxon_name"
-            + " where l." + listKey(type) + " = ? and t.taxarank in ('species', 'subspecies') and t.status in " + GENUS_ONLY_STATUSES
+            + " where l." + listKey(type) + " = ? and t.taxarank in ('species', 'subspecies') and t.status in " + NOT_SPECIES_STATUSES
             + ANTS + " and " + identifiedToGenus("t") + " and l.specimen_count > 0"
             + " order by t.genus, t.parent_taxon_name, l.taxon_name";   // by genus name: "Lioponera (1), Pheidole (2)"
     }

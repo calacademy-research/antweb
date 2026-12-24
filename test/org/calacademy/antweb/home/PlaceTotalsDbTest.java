@@ -534,8 +534,12 @@ public class PlaceTotalsDbTest extends TestCase {
         // the names identified to genus only, by genus: the genus row and the line under the species list
         org.calacademy.antweb.home.GenusOnly g = org.calacademy.antweb.home.GenusOnly.load(connection, madagascar);
         assertEquals(1, g.specimens(lio));
-        assertEquals("pheidole yy (unidentifiable); not zz (unrecognized: for curators to check against AntCat)", 2, g.specimens(PHEIDOLE));
-        assertEquals("3 specimens identified only to genus are not listed here: Lioponera (1), Pheidole (2).", g.speciesListText());
+        // 2026-12-23 (Brian Fisher, 15:10): unidentifiable and unrecognized names in a line of their own (until then
+        // pheidole yy, unidentifiable, was in the first line and zz, unrecognized, in none)
+        assertEquals("pheidole has no \"(indet)\" name here", 0, g.specimens(PHEIDOLE));
+        assertEquals("1 specimen identified only to genus is not listed here: Lioponera (1).", g.speciesListText());
+        assertEquals("pheidole yy (unidentifiable, 2) and zz (unrecognized, 1)", 3, g.unresolved().specimens(PHEIDOLE));
+        assertEquals("3 specimens under unidentifiable or unrecognized names are not listed here: Pheidole (3).", g.unresolved().speciesListText());
 
         // a museum's Specimens: the sum of its species and subspecies rows (fixture: CASC 4)
         assertEquals(4, PlaceTotals.count(connection, PlaceTotals.listedSpecimensSql(PlaceTotals.MUSEUM), "CASC"));

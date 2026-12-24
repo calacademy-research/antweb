@@ -614,7 +614,9 @@ def test_subtaxon_totals_equal_the_place_numbers():
         html = s.get(BASE_URL + LIST + rank + "&statusSet=" + LIST_STATUS[rank], timeout=max(TIMEOUT, 180)).text
         m = re.search(r'data-subtaxon-total="(-?\d+)"', html)
         if rank == "species":
-            h = re.search(r'<h2 class="display_count"[^>]*>\s*([\d,]+)', html)
+            # the rows of the list: since 2026-12-23 the header of All specimen names says its parts and writes their
+            # sum in data-rows ("120 species · 14 names identified only to genus · ...")
+            h = re.search(r'<h2 class="display_count"[^>]*data-rows="(\d+)"', html) or re.search(r'<h2 class="display_count"[^>]*>\s*([\d,]+)', html)
             species_header = int(h.group(1).replace(",", "")) if h else None
         if not m:
             continue
