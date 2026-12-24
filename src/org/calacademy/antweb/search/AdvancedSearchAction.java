@@ -225,6 +225,9 @@ public class AdvancedSearchAction extends AntwebAction {
 		String count = entries.size() + " names";
 		String how = contains && !GenericSearch.isNameList(value) ? count + " (contains): "
 			: contains && oneWordEntry ? count + " (is or contains): "
+			// every entry a name of two or three words: each finds that name only, although the form said
+			// "Contains" (the rule of 10 and 16 Dec 2026), and the line says so (final review, 24 Dec 2026)
+			: contains ? count + " (whole names): "
 			: GenericSearch.isNegative(searchType) ? "None of " + count + ": " : count + ": ";
 		sb.append(how + shown);
 	}

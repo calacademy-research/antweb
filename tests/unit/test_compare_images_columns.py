@@ -73,7 +73,7 @@ def counts(cols, hash_):
 
 def test_6_no_worker_of_the_imaged_specimens():
     got = counts([WORKERS, MALE_ONLY, MALE_WITH_HEAD], "#view=h&caste=worker")
-    assert got[0] == "2 workers of 3 imaged specimens", got
+    assert got[0] == "2 workers with a head image of 3 imaged specimens", got
     assert got[1] == "no worker of 1 imaged specimen", got     # it read "no image"
     assert got[2] == "no worker of 3 imaged specimens", got    # a male is shown in its place; it read "no worker image"
 
@@ -94,7 +94,7 @@ def test_6_workers_without_an_image_of_the_view_are_not_denied():
 
 def test_6_caste_all_and_counts_as_before():
     got = counts([WORKERS, MALE_ONLY], "#view=p&caste=all")
-    assert got == ["1 of 3 imaged specimens", "1 imaged specimen"], got
+    assert got == ["1 with a profile image of 3 imaged specimens", "1 imaged specimen"], got
     got = counts([WORKERS, MALE_ONLY], "#view=all&caste=all")
     assert got == ["3 imaged specimens", "1 imaged specimen"], got
 
@@ -332,6 +332,19 @@ def test_3_show_keeps_a_written_from_and_adds_none_of_its_own():
 def test_3_the_all_specimens_tooltip_is_true_under_both_from_choices():
     page = read("web", "search", "compareImages-body.jsp")
     assert 'title="Every imaged specimen: of this search, or of all of AntWeb, as chosen under From">All specimens</button>' in page
+
+
+def test_a_the_column_line_says_the_view_its_number_counts():
+    """Final review, 24 Dec 2026 (Mystrium): "55 workers of 103 imaged specimens" under View = Head counted the workers
+    with a head image, and said so nowhere. With every view the words stay as they were."""
+    got = counts([WORKERS, MALE_ONLY], "#view=h&caste=worker")
+    assert got[0] == "2 workers with a head image of 3 imaged specimens", got
+    got = counts([WORKERS, MALE_ONLY], "#view=p&caste=worker")
+    assert got[0] == "1 worker with a profile image of 3 imaged specimens", got
+    got = counts([WORKERS, MALE_ONLY], "#view=all&caste=worker")
+    assert got[0] == "2 workers of 3 imaged specimens", got
+    got = counts([WORKERS, MALE_ONLY], "#view=h&caste=all")
+    assert got[0] == "3 imaged specimens", got     # every imaged specimen has a head image: nothing to add
 
 
 if __name__ == "__main__":

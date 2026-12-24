@@ -149,7 +149,7 @@ def test_08_every_view_has_one_count_line_in_one_style():
     assert ".result_count_row .result_count {" in top and "font-size:15px; font-weight:bold;" in top, "the count line has no one style"
     lines = {
         SPECIMENS: 'ResultCounts.specimens(countTotal, countFirst, countLast, imagedSpecimenCount)',
-        BY_TAXON: 'ResultCounts.speciesList(resultRank, ttTaxa, ttRows, ttSpecimens.size(), ttTicked)',
+        BY_TAXON: 'ResultCounts.speciesList(resultRank, ttTaxa, ttRows, ttSpecimenCount, ttTicked)',
         GUIDE: 'request.getAttribute("fieldGuideCounts")',
         MAP: 'Map.subtitleHtml(map.getSubtitle())',
     }

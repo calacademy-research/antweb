@@ -453,51 +453,74 @@ public final class ResultCounts {
         return n == 1 ? "specimen" : "specimens";
     }
 
-    /**
-     * Compare images: "463 specimens · 21 workers with images"; it follows the Caste choice (queens, males, majors /
-     * soldiers; All: "40 specimens with images"). searchSpecimens: the specimens of the search (below 0: not known,
-     * the part is left out). fromAll: the images come from all of AntWeb's specimens of the search's species, so the
-     * second number is not a part of the first: "21 workers with images, from all of AntWeb".
-     */
+    /** What the images of a number are, by the View chosen: "with a head image", "with a profile image", "with a
+     *  dorsal image"; every view (or none given): "with images". */
+    static String withImages(String view) {
+        if ("h".equals(view)) return "with a head image";
+        if ("p".equals(view)) return "with a profile image";
+        if ("d".equals(view)) return "with a dorsal image";
+        return "with images";
+    }
+
+    /** The first number of Compare images' line, the specimens of the search. With images from all of AntWeb the
+     *  second number is not a part of it, so it says its scope: "84 specimens in this search" (final review, 24 Dec
+     *  2026: "84 specimens · 99 workers with images, from all of AntWeb" gave two scopes in one line; D-NUM-2). */
+    private static String ofSearch(int searchSpecimens, boolean fromAll) {
+        return count(searchSpecimens, "specimen", "specimens") + (fromAll ? " in this search" : "");
+    }
+
+    /** The line with every view: compareImages(searchSpecimens, "all", caste, imaged, fromAll). */
     public static String compareImages(int searchSpecimens, String caste, int imaged, boolean fromAll) {
+        return compareImages(searchSpecimens, "all", caste, imaged, fromAll);
+    }
+
+    /**
+     * Compare images: "463 specimens · 21 workers with a head image"; it follows the View and Caste chosen (queens,
+     * males, majors / soldiers; All: "40 specimens with a head image"; every view: "with images"). The number is of
+     * the specimens with an image of the view shown, as the Caste buttons, and the line says so (final review, 24 Dec
+     * 2026: Head gave Worker 55, All 98 of 103 imaged specimens under the words "with images"; D-IMG-4).
+     * searchSpecimens: the specimens of the search (below 0: not known, the part is left out). fromAll: the images
+     * come from all of AntWeb's specimens of the search's species, so the second number is not a part of the first:
+     * "84 specimens in this search · 99 workers with a head image, from all of AntWeb".
+     */
+    public static String compareImages(int searchSpecimens, String view, String caste, int imaged, boolean fromAll) {
         List<String> parts = new ArrayList<>();
-        if (searchSpecimens > 0) parts.add(count(searchSpecimens, "specimen", "specimens"));
-        if (imaged > 0) parts.add(n(imaged) + " " + casteNoun(caste, imaged) + " with images" + (fromAll ? ", from all of AntWeb" : ""));
-        else if ("all".equals(caste) || caste == null) return searchSpecimens < 0 ? "No specimen of this search has images." : noImages(searchSpecimens);
-        else parts.add("no " + casteNoun(caste, 1) + " with images");
+        if (searchSpecimens > 0) parts.add(ofSearch(searchSpecimens, fromAll));
+        if (imaged > 0) parts.add(n(imaged) + " " + casteNoun(caste, imaged) + " " + withImages(view) + (fromAll ? ", from all of AntWeb" : ""));
+        else if (("all".equals(caste) || caste == null) && withImages(view).equals("with images"))
+            return searchSpecimens < 0 ? "No specimen of this search has images." : noImages(searchSpecimens);
+        else parts.add("no " + casteNoun(caste, 1) + " " + withImages(view));
         return join(parts);
+    }
+
+    /** One per species with every view. */
+    public static String compareImagesOne(int searchSpecimens, String caste, int species, boolean fromAll) {
+        return compareImagesOne(searchSpecimens, "all", caste, species, 0, fromAll);
+    }
+
+    /** One per species with every view, and columns that are not species. */
+    public static String compareImagesOne(int searchSpecimens, String caste, int species, int unnamed, boolean fromAll) {
+        return compareImagesOne(searchSpecimens, "all", caste, species, unnamed, fromAll);
     }
 
     /**
      * Compare images with Show = One per species (a visitor, 22 Dec 2026: the line stayed "8 queens with images" with
-     * 3 shown): "463 specimens · 3 species with images, one queen each", the form of View images' "13 species with
-     * images, one specimen each"; under caste All one specimen of each caste is shown: "... one specimen of each
+     * 3 shown): "463 specimens · 3 species with a head image, one queen each", the form of View images' "13 species
+     * with images, one specimen each"; under caste All one specimen of each caste is shown: "... one specimen of each
      * caste". species: the species with an image of the view and caste chosen.
+     * The columns that are not species ("Lioponera (indet)"; Brian Fisher, 23 Dec 2026: "(indet)" is never in a
+     * species count; its specimens stay in Compare images) are counted apart, "220 specimens · 3 species with a head
+     * image, one worker each · 1 name not identified to species"; with no species at all: "37 specimens · 0 species
+     * with images · 1 name not identified to species". unnamed: those columns with an image of the view and caste.
      */
-    public static String compareImagesOne(int searchSpecimens, String caste, int species, boolean fromAll) {
+    public static String compareImagesOne(int searchSpecimens, String view, String caste, int species, int unnamed, boolean fromAll) {
         boolean all = "all".equals(caste) || caste == null;
-        if (species <= 0) return compareImages(searchSpecimens, caste, 0, fromAll);
+        if (species <= 0 && unnamed <= 0) return compareImages(searchSpecimens, view, caste, 0, fromAll);
         List<String> parts = new ArrayList<>();
-        if (searchSpecimens > 0) parts.add(count(searchSpecimens, "specimen", "specimens"));
-        parts.add(n(species) + " species with images, one " + (all ? "specimen of each caste" : casteNoun(caste, 1) + " each") + (fromAll ? ", from all of AntWeb" : ""));
-        return join(parts);
-    }
-
-    /**
-     * The same when the comparison has columns that are not species ("Lioponera (indet)"; Brian Fisher, 23 Dec 2026:
-     * "(indet)" is never in a species count; its specimens stay in Compare images): they are counted apart, "220
-     * specimens · 3 species with images, one worker each · 1 name not identified to species"; with no species at
-     * all: "37 specimens · 0 species with images · 1 name not identified to species". unnamed: those columns with an
-     * image of the view and caste chosen.
-     */
-    public static String compareImagesOne(int searchSpecimens, String caste, int species, int unnamed, boolean fromAll) {
-        if (unnamed <= 0) return compareImagesOne(searchSpecimens, caste, species, fromAll);
-        boolean all = "all".equals(caste) || caste == null;
-        List<String> parts = new ArrayList<>();
-        if (searchSpecimens > 0) parts.add(count(searchSpecimens, "specimen", "specimens"));
-        parts.add(species <= 0 ? "0 species with images"
-            : n(species) + " species with images, one " + (all ? "specimen of each caste" : casteNoun(caste, 1) + " each") + (fromAll ? ", from all of AntWeb" : ""));
-        parts.add(count(unnamed, "name not identified to species", "names not identified to species"));
+        if (searchSpecimens > 0) parts.add(ofSearch(searchSpecimens, fromAll));
+        parts.add(species <= 0 ? "0 species " + withImages(view)
+            : n(species) + " species " + withImages(view) + ", one " + (all ? "specimen of each caste" : casteNoun(caste, 1) + " each") + (fromAll ? ", from all of AntWeb" : ""));
+        if (unnamed > 0) parts.add(count(unnamed, "name not identified to species", "names not identified to species"));
         return join(parts);
     }
 
@@ -512,7 +535,7 @@ public final class ResultCounts {
         Map<String, String> lines = new LinkedHashMap<>();
         for (String view : COMPARE_VIEWS)
             for (String caste : COMPARE_CASTES)
-                lines.put(view + "|" + caste, compareImagesOne(searchSpecimens, caste, species.applyAsInt(view, caste), unnamed.applyAsInt(view, caste), fromAll));
+                lines.put(view + "|" + caste, compareImagesOne(searchSpecimens, view, caste, species.applyAsInt(view, caste), unnamed.applyAsInt(view, caste), fromAll));
         return lines;
     }
 
@@ -528,7 +551,7 @@ public final class ResultCounts {
         Map<String, String> lines = new LinkedHashMap<>();
         for (String view : COMPARE_VIEWS)
             for (String caste : COMPARE_CASTES)
-                lines.put(view + "|" + caste, compareImages(searchSpecimens, caste, imaged.applyAsInt(view, caste), fromAll));
+                lines.put(view + "|" + caste, compareImages(searchSpecimens, view, caste, imaged.applyAsInt(view, caste), fromAll));
         return lines;
     }
 
