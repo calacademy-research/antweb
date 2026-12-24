@@ -158,15 +158,25 @@ public class CountRules20261028Test extends TestCase {
 
     // ---------------------------------------------------------------- Specimens (decision 4)
 
-    public void testMuseumAndBioregionSpecimensAreTheSumOfTheirListRows() {
+    /**
+     * Decision 4 of 2026-10-28 (museum and bioregion Specimens = the sum of their list rows, like countries) is replaced
+     * on 2026-12-24 (Brian Fisher: the place page equals the search for the same place, one rule for every kind of place;
+     * PlaceSpecimens): a place's ant specimens that are not red-flagged, whatever their name; a project the specimens
+     * of its list, not red-flagged. No statement reads the specimen counts of the list rows.
+     */
+    public void testSpecimensOfAPlaceAreItsOwnSpecimensNotTheSumOfItsListRows() {
         for (String type : PlaceTotals.TYPES) {
-            String sql = PlaceTotals.listedSpecimensSql(type);
-            assertTrue(type + ": " + sql, sql.contains("sum(l.specimen_count)") && sql.contains(PlaceTotals.listTable(type)));
-            assertTrue(sql, sql.contains("t.taxarank in ('species', 'subspecies')") && sql.contains(PlaceTotals.ANTS));
-            // the Specimens pie adds up to the same rows
-            String pie = PlaceTotals.specimenPieSql(type);
-            assertTrue(type + ": " + pie, pie.contains("sum(l.specimen_count)") && pie.contains(PlaceTotals.listTable(type)));
-            assertFalse(type + ": " + pie, pie.contains("from specimen s"));
+            for (String sql : org.calacademy.antweb.home.PlaceSpecimens.countAllSql(type)) {
+                assertFalse(type + ": " + sql, sql.contains("specimen_count"));
+                assertTrue(type + ": " + sql, sql.contains("(s.flag is null or s.flag != 'red')"));
+                if (PlaceTotals.PROJECT.equals(type)) {
+                    assertTrue(sql, sql.contains("t.taxarank in ('species', 'subspecies')") && sql.contains(PlaceTotals.ANTS) && sql.contains("proj_taxon"));
+                } else {
+                    assertTrue(type + ": " + sql, sql.contains(org.calacademy.antweb.home.PlaceSpecimens.counted("s")));
+                    assertFalse(type + ": no list decides which specimens count: " + sql, sql.contains(PlaceTotals.listTable(type)));
+                    assertFalse(type + ": any status: " + sql, sql.contains("s.status"));
+                }
+            }
         }
     }
 
@@ -192,18 +202,29 @@ public class CountRules20261028Test extends TestCase {
         }
     }
 
-    public void testPlaceImagesOfMuseumsBioregionsAndProjectsAreThoseOfTheirListRows() {
+    /**
+     * A project: the images of the specimens of its list rows (2026-10-28). A museum or bioregion since 2026-12-24 (Brian
+     * Fisher: the place page equals the search; PlaceSpecimens): the images of its own ant specimens that are not
+     * red-flagged, whatever their name and status; until then those of its list rows too.
+     */
+    public void testPlaceImagesOfProjectsAreThoseOfTheirListRowsAndOfMuseumsAndBioregionsTheirOwnSpecimens() {
         String renamed = PlaceTotals.renamedCondition("st");
+        String one = PlaceImageCountDb.listSource(PlaceTotals.PROJECT, true);
+        assertTrue(one, one.contains(renamed) && one.contains("join image i on i.image_of_id = s.code"));
+        assertTrue(one, one.contains("t.taxarank in ('species', 'subspecies')"));
+        assertEquals("the key twice (both halves of the list)", 2, one.length() - one.replace("?", "").length());
         for (String type : new String[] {PlaceTotals.MUSEUM, PlaceTotals.BIOREGION, PlaceTotals.PROJECT}) {
-            String one = PlaceImageCountDb.listSource(type, true);
             String all = PlaceImageCountDb.listSource(type, false);
-            assertTrue(type + ": " + one, one.contains(renamed) && one.contains("join image i on i.image_of_id = s.code"));
-            assertTrue(type + ": " + one, one.contains("t.taxarank in ('species', 'subspecies')"));
-            assertEquals(type + ": the key twice (both halves of the list)", 2, one.length() - one.replace("?", "").length());
             assertEquals(type, 0, all.length() - all.replace("?", "").length());
         }
-        assertTrue(PlaceImageCountDb.listSource(PlaceTotals.MUSEUM, false).contains("s.museum = m.pk and s.status in"));
-        assertTrue(PlaceImageCountDb.listSource(PlaceTotals.BIOREGION, false).contains("s.bioregion = m.pk and s.status in"));
+        String museum = PlaceImageCountDb.listSource(PlaceTotals.MUSEUM, false);
+        String bioregion = PlaceImageCountDb.listSource(PlaceTotals.BIOREGION, false);
+        assertTrue(museum, museum.contains("s.museum = pl.code") && museum.contains(org.calacademy.antweb.home.PlaceSpecimens.counted("s")));
+        assertTrue(bioregion, bioregion.contains("s.bioregion = pl.name") && bioregion.contains(org.calacademy.antweb.home.PlaceSpecimens.counted("s")));
+        for (String q : new String[] {museum, bioregion}) {
+            assertFalse("no list and no status decide: " + q, q.contains("_taxon") || q.contains("s.status"));
+            assertEquals(1, PlaceImageCountDb.listSource(PlaceTotals.MUSEUM, true).split("\\?", -1).length - 1);
+        }
         String project = PlaceImageCountDb.listSource(PlaceTotals.PROJECT, false);
         assertTrue("Port of Entry has no image numbers: " + project, project.contains(Project.SPECIES_LIST_ONLY_SQL));
         assertTrue("worldants and allantwebants count the very name: " + project, project.contains("or m.pk in ('worldants', 'allantwebants')"));
@@ -298,7 +319,7 @@ public class CountRules20261028Test extends TestCase {
         assertFalse(CountInvariants.rulesCounted(before));
         // since 2026-11-09 the line also says the image numbers leave out red-flagged specimens
         List<String> after = Arrays.asList("  Set 4 done (" + CountInvariants.RULES_LOG + "; " + StatisticsDb.ANT_IMAGES_RULE_LOG
-            + "; " + CountInvariants.COUNTING_RULES_LOG + "; " + CountInvariants.GENERA_RULE_LOG + "; " + CountInvariants.ADM1_RULE_LOG
+            + "; " + CountInvariants.COUNTING_RULES_LOG + "; " + CountInvariants.GENERA_RULE_LOG + "; " + CountInvariants.ADM1_RULE_LOG + "; " + CountInvariants.PLACE_SPECIMENS_RULE_LOG
                     + "; " + StatisticsDb.RED_FLAG_IMAGES_RULE_LOG + ")");
         assertTrue(CountInvariants.rulesCounted(after));
     }

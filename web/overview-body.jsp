@@ -299,16 +299,17 @@ body.aw-editing #aw_edit_strip { display: block; }
     }
   }
 
-  // Regions and subregions (since 2026-10-20): the specimens counted on the pages of their countries, each once
-  // (Geolocale.regionSpecimensSql). Countries, islands and states: only specimens under a name on the list; the
-  // view All specimen names of the species list (2026-11-02; was "Show Specimen Taxa") shows the other names.
+  // Brian Fisher, 24 Dec 2026 (PlaceSpecimens): the place page equals the search for the same place, one rule for every
+  // kind of place: every ant specimen of the place that is not red-flagged, whatever its name ("(indet)", a
+  // morphospecies no curator listed, a name AntCat does not know). Until then only the specimens under a name of the
+  // place's list. A project has no place: the specimens of the names on its list, not red-flagged.
+  String whateverName = ", under any name: species, morphospecies, names identified only to genus or family, and names not in AntCat. Red-flagged specimens are not counted.";
   String specimensFullDef;
-  if (isListOnlyPlace) specimensFullDef = "Ant specimens collected in this " + pw + "'s countries and identified to a name on their lists; each specimen counted once.";
-  else if (isGeolocale) specimensFullDef = "Ant specimens collected in this " + pw + " and identified to a species, morphospecies, or unidentified taxon on " + listName + ".";
-  // Museums and bioregions (Brian Fisher, 2026-10-28): the sum of their list rows, like countries (PlaceTotals.listedSpecimensSql).
-  else if (isBioregion) specimensFullDef = "Ant specimens collected in this bioregion and identified to a name on " + listName + " (a specimen filed under a synonym counts under the valid name).";
-  else if (isMuseum) specimensFullDef = "Ant specimens recorded as held by this museum and identified to a name on " + listName + " (a specimen filed under a synonym counts under the valid name).";
-  else specimensFullDef = "Specimens, collected anywhere, of the species and subspecies on this project's list.";
+  if (isListOnlyPlace) specimensFullDef = "Ant specimens collected in this " + pw + "'s countries" + whateverName + " Each specimen is counted once.";
+  else if (isGeolocale) specimensFullDef = "Ant specimens collected in this " + pw + whateverName + " The same number as a search for this " + pw + ".";
+  else if (isBioregion) specimensFullDef = "Ant specimens collected in this bioregion" + whateverName + " The same number as a search for this bioregion.";
+  else if (isMuseum) specimensFullDef = "Ant specimens recorded as held by this museum" + whateverName + " The same number as a search for this museum.";
+  else specimensFullDef = "Specimens, collected anywhere, of the species and subspecies on this project's list. Red-flagged specimens are not counted.";
   String fromWhere = isMuseum ? "held by this museum" : (isProjectOverview ? "of this project's species" : "from this " + pw);
 
   String specimenListLink = null;
@@ -316,8 +317,12 @@ body.aw-editing #aw_edit_strip { display: block; }
   // project: region=, subregion=, project=, which the search reads since 2026-12-21; PlaceTaxonNotes.specimenSearchCriteria).
   if (!HttpUtil.isBot(request)) {
     String allSpecimensUrl = org.calacademy.antweb.PlaceTaxonNotes.allSpecimensUrl(overview);
+    // 24 Dec 2026 (the place page equals the search): the link runs as the search page does, red-flagged specimens
+    // left out (the search says how many and offers to show them), so it lists the records the number counts. Without
+    // the option a link "runs as it did" and lists red-flagged specimens too (AdvancedSearch.redFlagOptionUsed).
+    if (allSpecimensUrl != null) allSpecimensUrl += "&redFlagOption=" + org.calacademy.antweb.search.FieldValues.FORM_RED_FLAG;
     if (allSpecimensUrl != null) {
-      specimenListLink = "<a rel=\"nofollow\" href=\"" + Html.escAttr(allSpecimensUrl) + "\">" + Html.esc(org.calacademy.antweb.PlaceTaxonNotes.allSpecimensLabel(overview)) + "</a> (every record, under any name, including those not counted above)";
+      specimenListLink = "<a rel=\"nofollow\" href=\"" + Html.escAttr(allSpecimensUrl) + "\">" + Html.esc(org.calacademy.antweb.PlaceTaxonNotes.allSpecimensLabel(overview)) + "</a>" + (isProjectOverview ? " (every record, under any name)" : " (the records counted above)");
     }
   }
   // Countries, islands and states: every name their specimens are filed under (the view All specimen names of the
@@ -356,7 +361,7 @@ body.aw-editing #aw_edit_strip { display: block; }
 <tr data-stat="species-list-only"><td colspan="3" class="ps_def" id="port-of-entry-note">These are ant species that have been intercepted at ports of entry (for example in cargo or plant shipments). They are not established introductions, and they are not counted in any place total or in the introduced species list. This page lists the species only; it shows no specimen or image numbers.</td></tr>
 <% } else { %>
 <tr class="ps_head"><th colspan="3">Specimen holdings</th></tr>
-<tr data-stat="specimens" data-n="<%= overview.getSpecimenCount() %>"><td class="ps_name">Specimens</td><td class="ps_num"><%= Formatter.commaFormat(overview.getSpecimenCount()) %></td><td class="ps_def"><%= specimensFullDef %><% if (specimenListLink != null) { %><br><%= specimenListLink %><% } %></td></tr>
+<tr data-stat="specimens" data-n="<%= overview.getSpecimenCount() %>" data-counted="<%= org.calacademy.antweb.home.PlaceSpecimens.countedSinceStart() %>"><td class="ps_name">Specimens</td><td class="ps_num"><%= Formatter.commaFormat(overview.getSpecimenCount()) %></td><td class="ps_def"><%= specimensFullDef %><% if (specimenListLink != null) { %><br><%= specimenListLink %><% } %></td></tr>
 <% if (placeImages != null) { %>
 <tr data-stat="imaged" data-n="<%= placeImages.imagedSpecimens %>"><td class="ps_name">Imaged specimens</td><td class="ps_num"><%= Formatter.commaFormat(placeImages.imagedSpecimens) %></td><td class="ps_def">Specimens with at least one image of the ant.<% if (placeImages.labelOnlySpecimens > 0) { %> Excludes specimens with only label images (<span data-label-only-shown="<%= placeImages.labelOnlySpecimens %>"><%= Formatter.commaFormat(placeImages.labelOnlySpecimens) %></span> additional <%= placeImages.labelOnlySpecimens == 1 ? "specimen" : "specimens" %>).<% } %></td></tr>
 <tr class="ps_head"><th colspan="3">Image documentation</th></tr>

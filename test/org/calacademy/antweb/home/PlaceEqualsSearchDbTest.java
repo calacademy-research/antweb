@@ -105,6 +105,8 @@ public class PlaceEqualsSearchDbTest extends TestCase {
     private AdvancedSearch search() {
         AdvancedSearch search = new AdvancedSearch();
         search.setFamily("formicidae");
+        // the search page's own default (FieldValues.formSearch): red-flagged specimens are left out
+        search.setRedFlagOption(org.calacademy.antweb.home.SpecimenDb.FLAG_EXCLUDE);
         search.setConnection(connection);
         return search;
     }
@@ -146,7 +148,7 @@ public class PlaceEqualsSearchDbTest extends TestCase {
         assertEquals("specimens by subfamily of " + type + " " + key + " add up to Specimens: " + chart, tally.specimens, PlaceTotals.pieSum(chart));
         assertTrue("the specimen identified only to family has its own row: " + chart,
             chart.contains("\"label\": \"" + PlaceSpecimens.FAMILY_ONLY + "\",\"value\": 1,"));
-        assertTrue("Myrmicinae 5 (megacephala 3, the (indet), the unrecognized and the unidentifiable name... ): " + chart,
+        assertTrue("Myrmicinae 6 (megacephala 3, the (indet), the unrecognized and the unidentifiable name): " + chart,
             chart.contains("\"label\": \"Myrmicinae\",\"value\": 6,"));
         assertTrue("Ponerinae 3 (the morphospecies and its genus's (indet)): " + chart, chart.contains("\"label\": \"Ponerinae\",\"value\": 3,"));
 
