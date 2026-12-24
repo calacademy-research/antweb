@@ -759,21 +759,35 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 - **Shared rule:** `TypeOf` (`src/org/calacademy/antweb/search/TypeOf.java:179`).
 - **Test:** `junit:TypeOfSearchTest`.
 
-### D-TYP-2 Type specimen (the Types number, the type mark)
+### D-TYP-2 Type specimen (the type mark, the Types number)
 
-- **Definition:** one rule everywhere: a specimen counts as a type when it has a type status, whatever its current
-  name, morphospecies included. A red-flagged specimen never counts (D-NUM-6). A type status value that plainly
-  says it is not a type does not count; "holotype (?)" is a type status. The specimens with both a type status
-  and a morphospecies name are listed for curators to review, never left out silently.
-- **Settled:** 2026-12-24, Brian Fisher (decision D-603): "A specimen counts as a type when it has a type status,
-  whatever its current name, morphospecies included. Red-flagged specimens never count."
-- **Shown:** the search's "Type specimens only" filter and Types column, the type mark of lists, type counts.
-- **Shared rule:** no shared rule yet on master: copies at `Specimen.getIsType` (the type mark of lists, which
-  until this decision also required a name that is not a morphospecies) and the search's type status conditions.
-  The one rule is `TypeStatus.java` (a Java form and an SQL form, read by the type mark, the search's conditions
-  and the stored type flag of a name), on branch fix/types-one-rule; this entry gets its file and line when that
+- **Definition:** the specimen and the name are separate. **The specimen** carries the type mark and counts as a
+  type when its type status is a name-bearing type (group A: holotype, lectotype, neotype, syntype) or other type
+  material (group B: paratype, paralectotype) and it is not red-flagged (D-NUM-6), whatever its current
+  identification: valid name, synonym, morphospecies or identified only to genus. Its type status is always shown as
+  written. **Group C** (historical, informal or uncertain: topotype, hypotype, plesiotype, homotype, allotype,
+  cotype, "type" alone, "possibly...", "unknown type of...", "one of type series", "holotype (?)") is kept,
+  searchable and shown as written, and not counted as A or B until Brian decides. **Not a type status at all**
+  (worker, male, queen, collector names, "CHK for...", vouchers, "not labelled as type", "same nest series") does
+  not count; "paratype, DNA voucher" stays in B; clear misspellings go to their word. **The name**: a species name
+  carries the type mark when a counted type specimen is filed under it; a morphospecies name or an (indet) never
+  does. Until the "Type of" relationship exists (decision D-619), the type of a junior synonym marks the name the
+  specimen is filed under (after the nightly name update: the valid name), not the synonym. Specimens with a type
+  designation under a morphospecies or (indet) name go on a review list of their own, never the red flag. A
+  designation for a name AntCat does not have is shown but not counted until AntCat has the name (not built yet).
+  The counting rule is approved by Brian only after he has seen the vocabulary (D-617); until then nothing of this
+  is merged and master still counts every type status that is not empty.
+- **Settled:** 2026-12-24 04:43, Brian Fisher (decisions D-615, D-616; they replace D-603): "Only the specimen
+  receives the type mark. A morphospecies name, or an (indet), never receives one because a specimen under it
+  carries a type designation."
+- **Shown:** the type mark of specimen pages and lists, the search's Types column and type counts (A and B); the
+  search's "Type specimens only" filter and the type search find A, B and C; the type mark of a species in a list.
+- **Shared rule:** no shared rule yet on master: copies at `Specimen.getIsType`, `TaxonDb.crawlForType` and the
+  search's type status conditions. The one rule is TypeStatus.java (the groups, the specimen's mark, the name's
+  mark, each in a Java and an SQL form), on branch fix/types-one-rule; this entry gets its file and line when that
   pull request is merged.
-- **Test:** `TypeStatusTest`, on the same branch; none on master yet.
+- **Test:** TypeStatusTest (the groups, the specimen's mark in each situation, a red-flagged type) and
+  TypeNameMarkTest (the name's mark in each situation), on the same branch; no test yet on master.
 
 ## 11. Lists and their columns
 
@@ -1068,8 +1082,8 @@ Only what the notes and the later-wins rule do not settle. Read: the place page 
 definitions (2026-12-23), numbers.md and the flows. The session notes of October and November were not read one by
 one.
 
-1. **Type specimen (the Types number).** SETTLED 2026-12-24 (Brian Fisher, decision D-603): one rule everywhere,
-   D-TYP-2. It stays in this list only so its number is not reused.
+1. **Type specimen (the Types number).** SETTLED 2026-12-24 (Brian Fisher, decisions D-615 and D-616, which replace
+   D-603): D-TYP-2. It stays in this list only so its number is not reused.
 2. **Which species "N species with images" of a search counts.** SETTLED 2026-12-23 (Brian Fisher): the species of
    the search by the general rule of taxonomic counts (D-NUM-5, D-LST-8: named species and morphospecies, never
    "(indet)") that have an imaged specimen (D-IMG-4); one number on the Species list, View images and the Compare

@@ -1,6 +1,6 @@
 # AntWeb's decisions
 
-Every decision Brian Fisher has made about AntWeb since October 2026, with its history. 614 decisions,
+Every decision Brian Fisher has made about AntWeb since October 2026, with its history. 619 decisions,
 2026-10-11 to 2026-12-24.
 
 Two files, one job each:
@@ -55,7 +55,7 @@ an entry keeps its number, date and area here and says "Details kept privately".
 One line for each decision: number, date, status, first words. Current ones first, then "for later", then replaced.
 
 
-### counts (17)
+### counts (20)
 
 - D-068 · 2026-10-22 · current · Q7 ants only everywhere (statsPage, home); Q8 groups.do Species = distinct full names of the counted...
 - D-069 · 2026-10-22 · current · Names not identified to genus never count as species (specimens still counted); a missing subfamily is...
@@ -70,10 +70,13 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-578 · 2026-12-23 · current · A specimen contributes to taxonomic counts up to the finest rank at which it has been identified, and no...
 - D-585 · 2026-12-23 · current · Audit rows of the counting rule: A search (7 items), B place pages (own PR), C API (own PR after #523;...
 - D-590 · 2026-12-23 · current · A genus known in a place (also bioregion, museum, project) only from an "(indet)", unidentifiable or...
-- D-603 · 2026-12-24 · current · Type specimens: one rule everywhere. A specimen counts as a type when it has a type status, whatever...
 - D-611 · 2026-12-24 · current · The unrecognized-genus change goes on as built: a genus known in a place only from an unidentifiable...
+- D-615 · 2026-12-24 · current · Type specimens: the specimen and the name are separate. Only the specimen receives the type mark. A...
+- D-616 · 2026-12-24 · current · The values of the type status field fall in three groups and a remainder. A, name-bearing types:...
 - D-600 · 2026-12-23 · for later · Species-richness option for the API (approved spec; roadmap, not built before the search tools are right)....
 - D-604 · 2026-12-24 · for later · For the later list, not now: three numbers for types: type specimens, names represented by types, and...
+- D-619 · 2026-12-24 · for later · Roadmap, a priority for 2027: a "Type of" relationship. The specimen is linked to the AntCat name (by...
+- D-603 · 2026-12-24 · replaced by D-615 · Type specimens: one rule everywhere. A specimen counts as a type when it has a type status, whatever...
 
 ### images (25)
 
@@ -631,7 +634,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-582 · 2026-12-23 · current · Three more releases, then no new review round before the counts are right; then one review with the wider...
 - D-570 · 2026-12-23 · for later · No new features until the new search tools are right: finish agreed work; audit pages since #483 against...
 
-### how we work (71)
+### how we work (73)
 
 - D-001 · 2026-10-11 · current · A decision on access, security or server operations. Details kept privately.
 - D-002 · 2026-10-11 · current · A decision on access, security or server operations. Details kept privately.
@@ -700,6 +703,8 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-586 · 2026-12-23 · current · When a part of a batch is live and checked on production, it is reported in one line.
 - D-601 · 2026-12-23 · current · The record of his decisions is kept on GitHub in two files: docs/definitions.md (what each number, label...
 - D-612 · 2026-12-24 · current · The four lines about the decision record (D-601) are now in the project instructions, under "Decision...
+- D-617 · 2026-12-24 · current · The counting rule for types is approved only after Brian has seen the vocabulary: one table, one row...
+- D-618 · 2026-12-24 · current · Before the types change merges: the species-level rule changed as in D-615; separate regression tests...
 - D-021 · 2026-10-18 · replaced by D-544 · Working without Brian: docs and test-only changes Claude merges; approved code and fixes after a full e2e...
 - D-023 · 2026-10-18 · replaced by D-570 · New features wait during the documentation/cleanup phase; security fixes, bug fixes and removals of dead...
 - D-149 · 2026-10-30 · replaced by D-541 · UX changes go to staging first and stay there until Brian has evaluated them.
@@ -5378,7 +5383,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** Type specimens: one rule everywhere. A specimen counts as a type when it has a type status, whatever its current name, morphospecies included. Red-flagged specimens never count. A type status value that plainly says it is not a type does not count; "holotype (?)" stays a type status, as agreed (D-505). Specimen.getIsType is changed to match. Before merging: the distinct values of the type status field with their counts; how many specimens gain the type mark; the specimens with both a type status and a morphospecies name, by owner group, for curators to review, never left out silently.
 - **Brian's words:** "Types: one rule everywhere. A specimen counts as a type when it has a type status, whatever its current name, morphospecies included. Red-flagged specimens never count."; "Never leave them out silently."
 - **Reason:** The code had two rules: the search and the Types column counted a type status that is not empty; the type mark on lists also required a name that is not a morphospecies.
-- **Status:** current
+- **Status:** replaced by D-615 (and D-616: the groups of values)
 - **Applied:** to be applied in its own pull request (branch fix/types-one-rule; class 2); definition D-TYP-2; replaces item 1 of "Not settled by the notes" in definitions.md; recorded in: chat of 2026-12-24
 
 ### D-604 · 2026-12-24 04:15 · counts
@@ -5387,7 +5392,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Brian's words:** "For the later list, not now: three numbers, type specimens, names represented by types, and imaged type specimens."
 - **Reason:** not recorded in the notes.
 - **Status:** for later
-- **Applied:** not built; recorded in: chat of 2026-12-24
+- **Applied:** not built; see D-619: name-bearing types are reported apart from other type material; recorded in: chat of 2026-12-24
 
 ### D-605 · 2026-12-24 04:15 · API
 
@@ -5468,6 +5473,46 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** Some of the names are AntCat's own earlier spellings; which of the others are errors is a nomenclatural question, not one of similar spelling.
 - **Status:** current
 - **Applied:** request to AntCat on the coordination board (24 December); report in the chat; recorded in: chat of 2026-12-24
+
+### D-615 · 2026-12-24 04:43 · counts
+
+- **Decision:** Type specimens: the specimen and the name are separate. Only the specimen receives the type mark. A morphospecies name, or an (indet), never receives one because a specimen under it carries a type designation. The specimen's recorded type status is kept as written, whatever its current identification. By situation (specimen / name): holotype or paratype of a valid species, filed under it: mark / mark. Type of a junior synonym: mark / mark for the synonym, not for the valid name (needs the "Type of" relationship, D-619; until then the page does what it does today: the mark goes to the name the specimen is filed under). Type of a published name, now identified as a morphospecies: mark / none. Morphospecies or manuscript name with a designation made before publication: designation kept and shown, on the review list / none. Specimen identified only to genus, with a type status: designation kept and shown, on the review list / none. The review list is a list of its own; the red flag is never used for it, because a red-flagged specimen counts nowhere; specimens already red-flagged stay uncounted. A designation for a name AntCat does not have is shown but not counted in the Types number until AntCat has the name.
+- **Brian's words:** "Only the specimen receives the type mark. A morphospecies name, or an (indet), never receives one because a specimen under it carries a type designation. The specimen's recorded type status is kept as written, whatever its current identification."; "The review list is a list of its own. Never use the red flag for it: a red-flagged specimen counts nowhere."; "A designation for a name AntCat does not have is shown but not counted in the Types number until AntCat has the name."
+- **Reason:** The audit of 24 December showed 295 specimens with a type status under 86 morphospecies names; this morning's rule (D-603) would have given those names the type mark too.
+- **Status:** current
+- **Applied:** replaces D-603 ("Types number = type status not empty, morphospecies included"); definition D-TYP-2; code on branch fix/types-one-rule (TypeStatus.isTypeSpecimen, TypeStatus.nameTakesMark; tests TypeStatusTest, TypeNameMarkTest), not merged; not built yet: "not counted until AntCat has the name" (needs the name in the type status matched to AntCat); recorded in: chat of 2026-12-24
+
+### D-616 · 2026-12-24 04:43 · counts
+
+- **Decision:** The values of the type status field fall in three groups and a remainder. A, name-bearing types: holotype, lectotype, neotype, syntype. B, other type material: paratype, paralectotype. C, historical, informal or uncertain: kept, searchable, shown as written, not counted as A or B until Brian decides; here belong topotype, hypotype, plesiotype, homotype, allotype, cotype, "type" alone, "possibly...", "unknown type of...", "one of type series", "holotype (?)". Not a type status at all: worker, male, queen, collector names, "CHK for...", vouchers, "not labelled as type", "same nest series"; these stop counting. A value such as "paratype, DNA voucher" stays in B. Clear misspellings go to their word (lecotype, holotpye, holoype).
+- **Brian's words:** "A. Name-bearing types: holotype, lectotype, neotype, syntype. B. Other type material: paratype, paralectotype. C. Historical, informal or uncertain: kept, searchable, shown as written, not counted as A or B until I decide."; "Not a type status at all: worker, male, queen, collector names, "CHK for...", vouchers, "not labelled as type", "same nest series". These stop counting."; "Clear misspellings go to their word (lecotype, holotpye, holoype)."
+- **Reason:** The field is free text from the uploads: 36,633 specimens, 18,690 distinct values (production, 24 December); about 160 specimens carry a value that is no type status ("worker" 104), and the first rule counted them.
+- **Status:** current (the groups); the counting rule itself waits for D-617
+- **Applied:** definition D-TYP-2; code on branch fix/types-one-rule (TypeStatus.groupOf, TypeStatus.groupSql), not merged; placed by Claude and waiting for Brian: neoparatype, lectoparatype, allolectotype and any other word with "type" in it go to C; a value with both kinds ("Holotype, Paratype of ...") goes to A; recorded in: chat of 2026-12-24
+
+### D-617 · 2026-12-24 04:43 · how we work
+
+- **Decision:** The counting rule for types is approved only after Brian has seen the vocabulary: one table, one row per kind of value (not the 18,690 values), with specimens, proposed group and one or two examples, the totals for A, B, C and "not a type", and what happens to today's 36,338. The types change is not merged before that. Fact recorded with it: the 233 "holotype (?)" of the 21 December inventory (D-505) are AntCat's type text; on AntWeb those specimens are syntypes, and no type status on production contains a question mark.
+- **Brian's words:** "TYPES: MY DECISIONS. Do not merge the types change yet."; "I approve the counting rule after I have seen it."
+- **Reason:** not recorded in the notes.
+- **Status:** current
+- **Applied:** read-only block types-audit-2 (vocabulary, review lists, names in the texts); recorded in: chat of 2026-12-24
+
+### D-618 · 2026-12-24 04:43 · how we work
+
+- **Decision:** Before the types change merges: the species-level rule changed as in D-615; separate regression tests for the specimen mark and the name mark, covering every situation of D-615, plus a red-flagged type; one staging daily update first. A read-only review list per owner group for the 295 specimens under morphospecies names and for those under (indet): code, name on AntWeb, type status text, the name in that text, and whether AntCat has it. Emails to curators wait until after the release burst, and Brian approves each one. The CAS specimen casent0103113 goes on the coordination board for the TaxonWorks chat.
+- **Brian's words:** "Separate regression tests for the specimen mark and the name mark, covering every situation in point 1, plus a red-flagged type. One staging daily update first, as you proposed."; "Emails to curators wait until after the release burst, and I approve each one."
+- **Reason:** not recorded in the notes.
+- **Status:** current
+- **Applied:** tests TypeStatusTest and TypeNameMarkTest on branch fix/types-one-rule; review list in the read-only block types-audit-2; board entry for casent0103113; recorded in: chat of 2026-12-24
+
+### D-619 · 2026-12-24 04:43 · counts
+
+- **Decision:** Roadmap, a priority for 2027: a "Type of" relationship. The specimen is linked to the AntCat name (by AntCat ID) of which it is a type, independent of its current determination. Goal: for every available ant species-group name, where its name-bearing type is deposited, whether it is imaged, and whether the images are on AntWeb. The imaging statistics then report name-bearing types apart from other type material. First step, read-only and after the current queue: how many type status values already name the taxon ("Holotype of Acropyga dimorpha"), how many of those match exactly one AntCat name, and what TaxonWorks type material and the AntCat type records can add.
+- **Brian's words:** "A "Type of" relationship: the specimen linked to the AntCat name (by AntCat ID) of which it is a type, independent of its current determination. Goal: for every available ant species-group name, where its name-bearing type is deposited, whether it is imaged, and whether the images are on AntWeb."
+- **Reason:** A type belongs to a name, not to the specimen's current identification; the type of a junior synonym should mark the synonym, not the valid name (D-615).
+- **Status:** for later
+- **Applied:** not built; first counts in the read-only block types-audit-2 (part c); see D-604 (three type numbers); recorded in: chat of 2026-12-24
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 
