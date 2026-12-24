@@ -61,7 +61,7 @@ public final class TaxonTable {
                 if (row == null) continue;
                 row.specimens++;
                 if (antImaged(s)) row.imaged++;
-                if (s.getType() != null && !s.getType().trim().isEmpty()) row.types++;
+                if (countedType(s)) row.types++;
                 String c = s.getCountry();
                 if (c != null && !c.trim().isEmpty()) row.byCountry.merge(c.trim(), 1, Integer::sum);
             }
@@ -74,6 +74,12 @@ public final class TaxonTable {
      *  "19 specimens" there). A row read without that count (below 0) is imaged when it has any image. */
     static boolean antImaged(ResultItem s) {
         return s.getAntImageCount() >= 0 ? s.getAntImageCount() > 0 : s.getImageCount() > 0 || s.getHasImages();
+    }
+
+    /** A row that counts as a type specimen record: TypeStatus group A or B, and never a red-flagged one, also when the
+     *  search shows red-flagged specimens (D-TYP-2). The Types column, its download and the summary (SearchTally). */
+    static boolean countedType(ResultItem s) {
+        return org.calacademy.antweb.TypeStatus.isTypeSpecimen(s.getType(), s.isRedFlagged() ? "red" : null);
     }
 
     /** The countries of the search, most specimens first, when there are 2 to MAX_COUNTRY_COLUMNS; else none. */
@@ -108,7 +114,7 @@ public final class TaxonTable {
         List<Row> rows = rows(specimens, taxa, rank);
         List<String> countries = countries(specimens);
         StringBuilder b = new StringBuilder();
-        b.append("genus".equals(rank) ? "Genus" : "subfamily".equals(rank) ? "Subfamily" : "Species").append("\tSpecimens\tImaged\tTypes");
+        b.append("genus".equals(rank) ? "Genus" : "subfamily".equals(rank) ? "Subfamily" : "Species").append("\tSpecimens\tImaged\tType specimen records");
         for (String c : countries) b.append('\t').append(cell(c));
         b.append('\n');
         for (int i = 0; taxa != null && i < taxa.size(); i++) {

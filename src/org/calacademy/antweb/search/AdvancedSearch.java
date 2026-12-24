@@ -55,6 +55,7 @@ public class AdvancedSearch extends GenericSearch implements Serializable {
 
     private String typeDesignation;
     private String typeOf;   // "Type of (protonym)" (2026-12-21): the type specimens of a name as first described, TypeOf
+    private String typeCategory;   // "Type category" (2026-12-24): TypeStatus group A, B or C of the type status as written
 
     private String localityName;
     private String localityNameSearchType;
@@ -130,6 +131,8 @@ public class AdvancedSearch extends GenericSearch implements Serializable {
                 + ", count(image.id) as imagecount"
                 // the specimen's images of the ant itself, for the Imaged column of the Species list (TaxonTable)
                 + ", " + CompareImages.ANT_IMAGES_OF_ROW + " as antimages"
+                // red-flagged, as the paged list reads it: such a record never counts as a type (TaxonTable.countedType)
+                + ", max(" + SpecimenDb.redFlagged("sp") + ") as redflagged"
                 + " from specimen as sp " 
                 + " left outer join image on (sp.code = image.image_of_id)"  //  and image.shot_type != \"l\"
                 + " left outer join ant_group on sp.access_group = ant_group.id "
@@ -248,7 +251,9 @@ theQuery += " from taxon left outer join specimen as sp on taxon.taxon_name = sp
             if (species != null && species.length() > 0) {
                 where.add(getSearchString("sp.species", speciesSearchType, species));
             }
-            if (subspecies != null && subspecies.length() > 0) {
+            if (isNoChoice(subspecies)) {   // "none": the species itself, without its subspecies (the type lines of a species page)
+                where.add("sp.subspecies is null or sp.subspecies = ''");
+            } else if (subspecies != null && subspecies.length() > 0) {
                 where.add(getSearchString("sp.subspecies", subspeciesSearchType, subspecies));
             }
             if (country != null && country.length() > 0) {
@@ -296,6 +301,8 @@ theQuery += " from taxon left outer join specimen as sp on taxon.taxon_name = sp
             }
             String typeOfSql = TypeOf.condition(typeOf);
             if (typeOfSql != null) where.add(typeOfSql);
+            String typeCategorySql = TypeStatus.categorySql("sp", typeCategory);   // name-bearing, other type material, or requires review
+            if (typeCategorySql != null) where.add(typeCategorySql);
             if (method != null && method.length() > 0) {
                 where.add(getSearchString("sp.method", methodSearchType, method));
             }
@@ -415,7 +422,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
             // A type search never filters by the status of the name (Brian Fisher, 2026-12-21): the classic form sends
             // statusSet=all for every visitor, and "all" is five statuses, so types under a homonym, an unavailable
             // name or any other status were left out. The criterion it was is not asked for in its place.
-            if (TypeOf.isTypeSearch(getTypes(), typeDesignation, typeOf)) {
+            if (TypeOf.isTypeSearch(TypeStatus.typesOrCategory(getTypes(), typeCategory), typeDesignation, typeOf)) {
                 if (getStatusSet() != null && getStatusSet().length() > 0) --sufficientCriteria;
             } else if (getStatusSet() != null && getStatusSet().length() > 0) {
                 String statusCriteria = new StatusSet(getStatusSet()).getCriteria("sp");
@@ -473,7 +480,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         // Images only: specimens with an image of the ant (ImageCounts.antImageSql; a label image alone is no image
         // of the specimen: 23 Dec 2026, it was any image file)
         if ("on".equals(getImagesOnly())) w += " and exists (select 1 from image where image.image_of_id = sp.code and " + CompareImages.ANT_IMAGE + ")";
-        if ("on".equals(getTypes())) w += " and (sp.type_status is not null and sp.type_status != '')";
+        if ("on".equals(getTypes())) w += " and " + TypeStatus.designationSql("sp");   // any type designation (TypeStatus A, B, C: C stays searchable); red flags: the search's own option
         pagedWhere = w;
         return w;
     }
@@ -1801,6 +1808,12 @@ add status to specimen
     }
     public String getTypeOf() {
         return this.typeOf;
+    }
+    public String getTypeCategory() {
+        return this.typeCategory;
+    }
+    public void setTypeCategory(String typeCategory) {
+        this.typeCategory = typeCategory;
     }
     public void setTypeOf(String typeOf) {
         this.typeOf = typeOf;

@@ -143,4 +143,98 @@ public class RedFlagDefaultDbTest extends TestCase {
         assertEquals(flagg(null).countPaged(), found.get(0).count);
         assertEquals(4, found.get(0).count);
     }
+
+    /** The full search (Species list, its download, the summary) reads the red flag too: before, only the paged list did,
+     *  so a red-flagged holotype counted as a type there (review of #532, 24 Dec 2026). */
+    public void testTheFullSearchKnowsWhichSpecimensAreRedFlaggedAndCountsNoneOfThemAsAType() throws Exception {
+        exec(connection, "update specimen set type_status = 'paratype' where code = 'rf1'");
+        exec(connection, "update specimen set type_status = 'holotype' where code in ('rf5', 'rf6')");
+        List<String> red = new ArrayList<>();
+        ArrayList<ResultItem> rows = flagg(SpecimenDb.FLAG_INCLUDE).getResults();
+        for (ResultItem row : rows) if (row.isRedFlagged()) red.add(row.getCode());
+        java.util.Collections.sort(red);
+        assertEquals(6, rows.size());
+        assertEquals(List.of("rf5", "rf6"), red);
+        ResultItem name = new ResultItem();
+        name.setFullName(rows.get(0).getFullName());
+        org.calacademy.antweb.search.TaxonTable.Row row = org.calacademy.antweb.search.TaxonTable.rows(rows, List.of(name), "species").get(0);
+        assertEquals(6, row.specimens);
+        assertEquals("the paratype only", 1, row.types);
+    }
+
+    private void type(String code, String subfamily, String species, String subspecies, String typeStatus, String flag) throws Exception {
+        exec(connection, "insert into specimen (code, taxon_name, status, country, family, subfamily, genus, species, subspecies, flag, type_status) values ('"
+            + code + "', '" + subfamily + "pheidole " + species + (subspecies == null ? "" : " " + subspecies) + "', 'valid', 'Madagascar', 'formicidae', '"
+            + subfamily + "', 'pheidole', '" + species + "', " + (subspecies == null ? "null" : "'" + subspecies + "'") + ", "
+            + (flag == null ? "null" : "'" + flag + "'") + ", '" + typeStatus + "')");
+    }
+
+    /** The codes a link of a species page finds: its address is read back as the search reads it. */
+    private List<String> found(String html) throws Exception {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("advancedSearch\\.do\\?([^\"]*)\"").matcher(html);
+        assertTrue(html, m.find());
+        AdvancedSearch search = new AdvancedSearch();
+        for (String pair : m.group(1).replace("&amp;", "&").split("&")) {
+            String[] kv = pair.split("=", 2);
+            String v = java.net.URLDecoder.decode(kv[1], java.nio.charset.StandardCharsets.UTF_8);
+            switch (kv[0]) {
+                case "genus": search.setGenus(v); break;
+                case "genusSearchType": search.setGenusSearchType(v); break;
+                case "subfamily": search.setSubfamily(v); break;
+                case "subfamilySearchType": search.setSubfamilySearchType(v); break;
+                case "species": search.setSpecies(v); break;
+                case "speciesSearchType": search.setSpeciesSearchType(v); break;
+                case "subspecies": search.setSubspecies(v); break;
+                case "subspeciesSearchType": search.setSubspeciesSearchType(v); break;
+                case "types": search.setTypes(v); break;
+                case "typeCategory": search.setTypeCategory(v); break;
+                case "redFlagOption": search.setRedFlagOption(v); break;
+                case "searchMethod": case "advanced": case "resultRank": case "output": break;
+                default: fail("a parameter this test does not know: " + kv[0]);
+            }
+        }
+        search.setConnection(connection);
+        List<String> codes = new ArrayList<>();
+        for (ResultItem row : search.getPage(" sp.code", 200, 0)) codes.add(row.getCode());
+        assertEquals(codes.size(), search.countPaged());
+        return codes;
+    }
+
+    private List<String> counted(String taxonName, String condition) throws Exception {
+        List<String> codes = new ArrayList<>();
+        try (java.sql.Statement st = connection.createStatement();
+             java.sql.ResultSet rs = st.executeQuery("select code from specimen where taxon_name = '" + taxonName + "' and " + condition + " order by code")) {
+            while (rs.next()) codes.add(rs.getString(1));
+        }
+        return codes;
+    }
+
+    /**
+     * "Type status requires review" and "Type records flagged for review" of a species or subspecies page: the link
+     * lists exactly the records the line counts (those filed under the name itself: Species.setTypes). A species' link
+     * leaves out its subspecies, a genus of the same name in another subfamily, and in the first line the red-flagged.
+     */
+    public void testTheTypeLinesOfASpeciesPageListExactlyTheRecordsTheyCount() throws Exception {
+        type("tc1", "myrmicinae", "t", null, "cotype", null);
+        type("tc2", "myrmicinae", "t", null, "possibly syntype", null);
+        type("tc3", "myrmicinae", "t", null, "cotype", "red");
+        type("tc4", "myrmicinae", "t", "s", "cotype", null);
+        type("tc5", "ponerinae", "t", null, "cotype", null);
+        type("ta1", "myrmicinae", "t", null, "holotype", null);
+        type("ta2", "myrmicinae", "t", null, "holotype", "red");
+        type("ta3", "myrmicinae", "t", "s", "holotype", "red");
+        type("ta4", "ponerinae", "t", null, "holotype", "red");
+        type("te1", "myrmicinae", "t", "", "cotype", null);      // an empty subspecies is no subspecies
+        String t = "myrmicinaepheidole t";
+        String review = org.calacademy.antweb.TypeStatus.reviewSql("specimen"), flagged = org.calacademy.antweb.TypeStatus.flaggedSql("specimen");
+        exec(connection, "update specimen set taxon_name = '" + t + "' where code = 'te1'");
+        assertEquals(List.of("tc1", "tc2", "te1"), counted(t, review));
+        assertEquals(counted(t, review), found(org.calacademy.antweb.TaxonPages.typeReviewHtml("", "species", "myrmicinae", "pheidole", "t", null, 3)));
+        assertEquals(List.of("ta2", "tc3"), counted(t, flagged));
+        assertEquals(counted(t, flagged), found(org.calacademy.antweb.TaxonPages.typeFlaggedHtml("", "species", "myrmicinae", "pheidole", "t", null, 2)));
+        assertEquals(List.of("tc4"), counted(t + " s", review));
+        assertEquals(counted(t + " s", review), found(org.calacademy.antweb.TaxonPages.typeReviewHtml("", "subspecies", "myrmicinae", "pheidole", "t", "s", 1)));
+        assertEquals(List.of("ta3"), counted(t + " s", flagged));
+        assertEquals(counted(t + " s", flagged), found(org.calacademy.antweb.TaxonPages.typeFlaggedHtml("", "subspecies", "myrmicinae", "pheidole", "t", "s", 1)));
+    }
 }

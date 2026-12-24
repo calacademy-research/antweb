@@ -139,6 +139,11 @@ public class AdvancedSearchAction extends AntwebAction {
 			sb.append(typeOfLine);
 		}
 		addToSearch(sb, "type", searchParameters.getTypeDesignation(), null);
+		String typeCategoryLine = org.calacademy.antweb.TypeStatus.categoryLine(searchParameters.getTypeCategory());
+		if (typeCategoryLine != null) {
+			if (sb.length() > 0) sb.append(separator);
+			sb.append(typeCategoryLine);
+		}
 		addToSearch(sb, "owned by", searchParameters.getOwnedBy(), null);
 		addToSearch(sb, "located at", searchParameters.getLocatedAt(), null);
 
@@ -151,7 +156,7 @@ public class AdvancedSearchAction extends AntwebAction {
         //A.log("getSearchTitle() validNames:" + searchParameters.getValidNames());
 
         // a type search does not filter by status (TypeOf), so it does not say it does
-        if (!TypeOf.isTypeSearch(searchParameters.getTypes(), searchParameters.getTypeDesignation(), searchParameters.getTypeOf()))
+        if (!TypeOf.isTypeSearch(org.calacademy.antweb.TypeStatus.typesOrCategory(searchParameters.getTypes(), searchParameters.getTypeCategory()), searchParameters.getTypeDesignation(), searchParameters.getTypeOf()))
             addToSearch(sb, "statusSet", searchParameters.getStatusSet(), null);
 
 		// Red-flagged specimens (Brian Fisher, 23 Dec 2026): nothing when they are left out (the default); when a
@@ -560,6 +565,7 @@ public class AdvancedSearchAction extends AntwebAction {
 		search.setLocatedAt(searchParameters.getLocatedAt());
 		search.setTypeDesignation(searchParameters.getTypeDesignation());
 		search.setTypeOf(searchParameters.getTypeOf());
+		search.setTypeCategory(searchParameters.getTypeCategory());
 		if (searchParameters.getLocalityName() != null) {
 		  search.setLocalityName(searchParameters.getLocalityName().trim());
 		} else { 

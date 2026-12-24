@@ -2473,7 +2473,10 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
     /* Type is a denormalization indicating that there is taxonomic history for this 
     taxon.  It is populated at the end of the upload process in calculateTaxonIsValidNames()   */
     public boolean getIsType() {
-      if ("morphotaxon".equals(getStatus())) return false;
+      // The name's mark (TypeStatus.nameTakesMark; Brian, 2026-12-24 04:43): "A morphospecies name, or an (indet),
+      // never receives one because a specimen under it carries a type designation."
+      // "(indet)" anywhere in the name, as TypeStatus.nameMarkSql looks in the whole taxon_name
+      if (!TypeStatus.nameTakesMark(getStatus(), getSubfamily() + getGenus() + " " + getSpecies() + " " + getSubspecies())) return false;
       //A.log("getIsType() getTaxonName(): " + getTaxonName() + " status:" + getStatus());
       return isType;
     }  
@@ -2724,6 +2727,17 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
     public String getTypes() {
         return types;
     }
+    /** Type specimen records of this name in group C (historical or uncertain designation), red-flagged ones left
+     *  out: the species page's line "Type status requires review" (TypeStatus.reviewSql; Species.setTypes fills it). */
+    private int typeReviewCount = 0;
+    public int getTypeReviewCount() { return typeReviewCount; }
+    public void setTypeReviewCount(int typeReviewCount) { this.typeReviewCount = typeReviewCount; }
+    /** Type specimen records of this name (group A, B or C) on red-flagged specimens: the species page's line "Type
+     *  records flagged for review" (TypeStatus.flaggedSql; Species.setTypes fills it). Not counted, no type mark. */
+    private int typeFlaggedCount = 0;
+    public int getTypeFlaggedCount() { return typeFlaggedCount; }
+    public void setTypeFlaggedCount(int typeFlaggedCount) { this.typeFlaggedCount = typeFlaggedCount; }
+
     public void setTypes(String types) {
         this.types = types;
     }
@@ -3198,7 +3212,7 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
         //s_log.warn("getSpecimenDataSummary() types:" + getTypes());
       // an entry without type specimens has no line (it showed an empty "Type specimens:", 2026-12-22)
       if (getTypes() != null && !getTypes().trim().isEmpty() && !"null".equals(getTypes().trim())) {
-        summary += "<p><b>Type specimens: </b>" + getTypes();
+        summary += "<p><b>Type specimen records: </b>" + getTypes();
       }
       
       return summary;

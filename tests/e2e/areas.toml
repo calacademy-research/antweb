@@ -62,6 +62,7 @@ tests = [
   "test_smart_box.py",
   "test_filters_page.py",
   "test_species_table.py",
+  "test_type_review.py",
   "test_place_tools.py",
   "test_lucas_feedback.py",
   "test_check57_removals.py",
@@ -532,6 +533,7 @@ tests = [
   "test_smart_box.py",                # the smart search box and suggest.do (2026-12-19)
   "test_filters_page.py",             # the All filters search page (2026-12-19)
   "test_species_table.py",            # the compact species table of the results by taxon (2026-12-19)
+  "test_type_review.py",              # type categories in search and "Type status requires review" (2026-12-24)
   "test_place_tools.py",              # place pages: View images, Compare species when few (2026-12-19)
   "test_lucas_feedback.py",           # Lucas Ralambo's test of search and Compare images (2026-12-14)
   "test_numbers_search.py",           # search result counts against the API (2026-10-27)

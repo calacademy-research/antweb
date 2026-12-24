@@ -979,7 +979,7 @@ To fix this proper would involve rewriting Species.sort()
                 " select code, type_status " 
               + " from specimen " 
               + " where taxon_name='" + taxonName + "'"
-              + " and type_status is not null and type_status != ''"
+              + " and " + TypeStatus.sqlCounted("specimen")   // counted types (TypeStatus: A or B, not red-flagged)
               + " order by type_status";
 
             stmt = DBUtil.getStatement(connection, "setTypes()");
@@ -1004,6 +1004,15 @@ To fix this proper would involve rewriting Species.sort()
             }
 
             //A.log("setTypes() recordCount:" + recordCount + " query:" + theQuery);
+
+            // group C (historical or uncertain designation), not red-flagged: the page's "Type status requires review" line
+            rset.close();
+            rset = stmt.executeQuery("select count(*) from specimen where taxon_name='" + taxonName + "' and " + TypeStatus.reviewSql("specimen"));
+            setTypeReviewCount(rset.next() ? rset.getInt(1) : 0);
+            // red-flagged records with a type designation: the page's "Type records flagged for review" line
+            rset.close();
+            rset = stmt.executeQuery("select count(*) from specimen where taxon_name='" + taxonName + "' and " + TypeStatus.flaggedSql("specimen"));
+            setTypeFlaggedCount(rset.next() ? rset.getInt(1) : 0);
             
         } catch (Exception e) {
             s_log.error("setTypes() for taxonName:" + taxonName + " exception:" + e);
