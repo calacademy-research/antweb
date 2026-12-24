@@ -7,6 +7,7 @@ import junit.framework.TestCase;
 
 import org.calacademy.antweb.search.AdvancedSearchResults;
 import org.calacademy.antweb.search.ResultCounts;
+import org.calacademy.antweb.search.SearchAction;
 import org.calacademy.antweb.search.ResultItem;
 
 /**
@@ -38,8 +39,12 @@ public class SearchFaultsTest extends TestCase {
         assertEquals("Nothing ticked here: the buttons above show the species of this list. Clear ticks goes back to all species of the search.", ResultCounts.untickedHint("species"));
         assertEquals("Nothing ticked here: the buttons above show the genera of this list. Clear ticks goes back to all genera of the search.", ResultCounts.untickedHint("genus"));
         // these two lists are counted over the whole search above the limit, for an administrator too
-        assertTrue(org.calacademy.antweb.search.SearchAction.isGroupedList("genus") && org.calacademy.antweb.search.SearchAction.isGroupedList("subfamily"));
-        assertFalse(org.calacademy.antweb.search.SearchAction.isGroupedList("species") || org.calacademy.antweb.search.SearchAction.isGroupedList(null));
+        for (String output : new String[] {null, "", "list", "download"}) {
+            assertTrue(output, SearchAction.isGroupedList("genus", output) && SearchAction.isGroupedList("subfamily", output));
+            assertFalse(output, SearchAction.isGroupedList("species", output) || SearchAction.isGroupedList(null, output));
+        }
+        // a map of a cut search is drawn from the specimens held: never counted as if whole
+        assertFalse(SearchAction.isGroupedList("genus", "mapLocality") || SearchAction.isGroupedList("subfamily", "mapSpecimen"));
         // "34 with images" had no noun on a list by genus or subfamily
         String genera = ResultCounts.speciesList("genus", 40, 0, 0, 500, 34, 3, false);
         assertTrue(genera, genera.contains("34 genera with images"));
