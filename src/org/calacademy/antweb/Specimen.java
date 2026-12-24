@@ -1134,14 +1134,10 @@ For a locality name without code (this name has special characters):
         this.typeStatus = typeStatus;
     }
     public boolean getIsType() {
-        String typeStatus = getTypeStatus();
-        boolean type = typeStatus != null && !"".equals(typeStatus);
-        //A.log("getIsType() typeStatus:" + typeStatus + " type:" + type + " status:" + getStatus());
-        if (Status.MORPHOTAXON.equals(getStatus())) {
-          type = false;
-
-        }
-        return type;
+        // The specimen's type mark (TypeStatus; Brian, 2026-12-24 04:43): the value is a name-bearing type or other
+        // type material (groups A, B) and the specimen is not red-flagged, whatever its current name, morphospecies
+        // and (indet) included (it was: never under a morphospecies name). The type status itself is shown as written.
+        return TypeStatus.isTypeSpecimen(getTypeStatus(), getFlag());
     }
     
     public String getPrettyName() {

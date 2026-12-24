@@ -1152,7 +1152,7 @@ def test_compare_images_from_all_antweb_switch(desktop):
         assert page.locator("#ci_from_all").get_attribute("title") == 'Images from all of AntWeb; a specimen this search finds is marked "in this search".'
         assert page.locator("#ci_from_line").text_content() == 'Images from all of AntWeb; a specimen this search finds is marked "in this search".'
         assert not page.locator("#ci_from_line").is_visible(), "Tips is open, or the sentence still has a line of its own"
-        assert re.fullmatch(r"[\d,]+ specimens? · [\d,]+ [a-z /]+ with images, from all of AntWeb", page.locator("#result_count").inner_text().strip()), page.locator("#result_count").inner_text()
+        assert re.fullmatch(r"[\d,]+ specimens? in this search · [\d,]+ [a-z /]+ with a head image, from all of AntWeb", page.locator("#result_count").inner_text().strip()), page.locator("#result_count").inner_text()
         assert page.locator("#compare_images .ci_insearch").count() >= 1, "no specimen is marked as found by the search"
         assert page.locator("#compare_images .ci_insearch").first.inner_text().strip() == "in this search"
         counts = page.locator("#compare_images .ci_head .ci_count").all_inner_texts()
@@ -3867,11 +3867,11 @@ def test_count_lines_of_the_result_views(desktop):
         # Compare images: "463 specimens · 21 workers with images, from all of AntWeb" (the search has a place, so
         # the images come from all of AntWeb and the line says so); All: "... · 40 specimens with images, from ..."
         line = page.locator("#result_count").inner_text().strip()
-        assert re.fullmatch(r"[\d,]+ specimens · ([\d,]+ [a-z /]+ with images, from all of AntWeb|no [a-z /]+ with images)", line), line
+        assert re.fullmatch(r"[\d,]+ specimens in this search · ([\d,]+ [a-z /]+ with a head image, from all of AntWeb|no [a-z /]+ with a head image)", line), line
         assert page.locator("#compare_images_page").inner_text().count("3 species:") == 0, 'the line "3 species: A, B, C" is back'
         page.click("#ci_castes button[data-caste='all']")
         line = page.locator("#result_count").inner_text().strip()
-        assert re.fullmatch(r"[\d,]+ specimens · [\d,]+ specimens? with images, from all of AntWeb", line), line
+        assert re.fullmatch(r"[\d,]+ specimens in this search · [\d,]+ specimens? with a head image, from all of AntWeb", line), line
         # the Show switch, with View images' words; all specimens is the default here
         assert page.locator("#ci_one").count() == 0
         assert page.locator("#ci_show button").all_inner_texts() == ["One per species", "All specimens"]
@@ -4294,7 +4294,7 @@ def test_species_chosen_in_the_chooser_are_ticked_names(desktop):
         all_line = page.locator("#result_count").inner_text()
         page.click("#ci_show_one")
         one_line = page.locator("#result_count").inner_text()
-        assert re.search(r"[\d,]+ species with images, one ", one_line), (all_line, one_line)
+        assert re.search(r"[\d,]+ species with a head image, one ", one_line), (all_line, one_line)
         # by way of the Species list and back: Change species is still there
         with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
             page.click("#tb_species")
@@ -4537,11 +4537,15 @@ def test_genus_apis_with_the_default_with_apidae_and_with_the_family_cleared(des
         page.wait_for_timeout(SETTLE_MS)
         searched = page.locator("#search_summary, .search_summary").first.inner_text()
         assert "Genus is Apis" in searched and "amily" not in searched, searched
-        assert "No specimens match this search." in page.locator("#search_nothing").inner_text()
+        # one sentence (D-568), not "No specimens match this search." and then "12 specimens in other families match"
+        # (final review, 24 Dec 2026): the count line is that sentence, with Edit search
+        nothing = page.locator("#search_nothing").inner_text()
+        assert "No specimens match" not in nothing and "No ants found." in nothing and "Edit search" in nothing, nothing
+        assert page.locator("#search_nothing #other_families").count() == 1, "the sentence is not the count line"
         other = page.locator("#other_families")
         assert other.count() == 1, "a search for ants that finds nothing does not say that other families match"
         text = re.sub(r"\s+", " ", other.inner_text()).strip()
-        m = re.fullmatch(OTHER_FAMILIES + r" show (?:it|them)\.", text)
+        m = re.fullmatch(OTHER_FAMILIES + r" show (?:it|them)\.(?: Edit search)?", text)
         assert m, text
         assert str(found) in text.replace(",", ""), (text, found)
         page.click("#other_families_link")
@@ -5289,7 +5293,8 @@ def test_indet_is_out_of_one_per_species_and_in_all_specimens(desktop):
         page.wait_for_selector(LIST_ROWS)
         page.wait_for_timeout(SETTLE_MS)
         assert _indet_text(page, "#result_count") == "3 species with images, one specimen each"
-        assert _indet_text(page, "#result_count_more") == "50 specimens identified only to genus (4 imaged): show them"
+        # View images offers the unidentified material that has an image, and says how many (24 Dec 2026)
+        assert _indet_text(page, "#result_count_more") == "50 specimens identified only to genus, 4 of them with images: show the 4 with images"
         shown = page.locator(LIST_ROWS).all_inner_texts()
         assert len(shown) == 3 and not any("(indet)" in t for t in shown), shown
         _goto(page, INDET_A + "&output=viewImages&one=0")
@@ -5299,7 +5304,7 @@ def test_indet_is_out_of_one_per_species_and_in_all_specimens(desktop):
         shown = page.locator(LIST_ROWS).all_inner_texts()
         assert len(shown) == 14 and sum(1 for t in shown if "(indet)" in t) == 4, [t[:40] for t in shown]
         assert _unexpected(page.errors) == [], page.errors
-        assert _indet_follow(page, "#unidentified_show") == 50
+        assert _indet_follow(page, "#unidentified_show") == 4, "the link of View images lists the 4 with images (24 Dec 2026)"
     finally:
         page.close()
 
@@ -5826,4 +5831,169 @@ def test_not_curated_view_says_what_its_rows_are_and_unidentifiable_names_apart(
             assert "Species (not curated)" not in head, head
         finally:
             page.close()
+
+
+# ---- the status icon of a genus or subfamily row is the same whatever the search (24 Dec 2026) --------------------
+# Brian Fisher, 24 Dec 2026: the icon of a row of a list by genus or by subfamily showed the status of one specimen of
+# the result (Comoros: Camponotus red, Tetramorium "M"; Formicinae red for the Comoros and green for Madagascar). It
+# is the genus's or subfamily's own status, so two searches that both find a genus show it the same icon, and the key
+# under the table has an entry for every icon in the table.
+
+ICON_SEARCHES = [RED_SEARCH, RED_SEARCH + "&country=Madagascar", RED_SEARCH + "&country=Comoros",
+                 RED_SEARCH + "&country=Mayotte"]
+ICON_ROWS_JS = """() => { const out = {};
+    for (const tr of document.querySelectorAll('table.tt tbody tr')) {
+        const img = tr.querySelector('img[title]'); const a = tr.querySelector('a[href*="description.do"]');
+        if (img && a) out[a.textContent.replace(/\\s+/g, ' ').trim()] = img.getAttribute('title'); }
+    return out; }"""
+
+
+@pytest.mark.parametrize("rank", ["genus", "subfamily"])
+def test_a_genus_or_subfamily_row_shows_the_same_icon_whatever_the_search(desktop, rank):
+    seen = {}       # name -> {search: icon}
+    lists = 0
+    for search in ICON_SEARCHES:
+        page = _open_settled(desktop, search + "&resultRank=" + rank + "&output=list")
+        try:
+            rows = page.evaluate(ICON_ROWS_JS)
+            if not rows:
+                continue
+            lists += 1
+            for name, icon in rows.items():
+                seen.setdefault(name, {})[search.rsplit("&", 1)[-1]] = icon
+            # a red icon in the table has its entry in the key, and the key has none without it
+            red = [n for n, icon in rows.items() if icon.startswith("Unrecognized")]
+            assert (page.locator("#tt_key_unrecognized").count() == 1) == bool(red), \
+                f"{rank} list of {search}: the key's red entry does not follow the table (red rows: {red})"
+        finally:
+            page.close()
+    if lists < 2:
+        pytest.skip("fewer than two of the searches find ants on this server")
+    differ = {name: icons for name, icons in seen.items() if len(set(icons.values())) > 1}
+    assert not differ, f"{rank} rows whose icon changes with the search: {differ}"
+    # no specimen status on a genus or subfamily row: these are statuses of a species name or of a specimen's identification
+    wrong = {name: icons for name, icons in seen.items()
+             if any(i.startswith(("Indetermined", "Unidentifiable")) or (rank == "subfamily" and i.startswith("Morphotaxon"))
+                    for i in icons.values())}
+    assert not wrong, f"{rank} rows that carry the status of a specimen's name: {wrong}"
+
+
+# ---- lines that say their scope, and the phone layout of taxon pages (24 Dec 2026) --------------------------------
+# Brian Fisher, 24 Dec 2026 06:52: "I think you should address these too" (the open faults of the search tools).
+
+FAULT_MADA = RED_SEARCH + "&country=Madagascar"
+
+
+def _line(page, selector):
+    return re.sub(r"\s+", " ", page.locator(selector).first.inner_text()).strip() if page.locator(selector).count() else ""
+
+
+@pytest.mark.parametrize("rank,many", [("genus", "genera"), ("subfamily", "subfamilies")])
+def test_a_genus_or_subfamily_list_names_its_rows_in_the_hint_and_the_count_line(desktop, rank, many):
+    page = _open_settled(desktop, FAULT_MADA + "&resultRank=" + rank + "&output=list")
+    try:
+        if page.locator("#tt_hint").count() == 0:
+            pytest.skip("the search finds no ants on this server")
+        assert _line(page, "#tt_hint") == f"Tick {many}, then use the buttons above to see only those.", _line(page, "#tt_hint")
+        count = _line(page, "#result_count")
+        for part in count.split(" · "):
+            if part.endswith(("with images", "with type specimens")):
+                assert re.match(r"[\d,]+ (genus|genera|subfamily|subfamilies) with ", part), \
+                    f"a number without its noun on the {rank} list: {count}"
+    finally:
+        page.close()
+
+
+def test_view_images_offers_genus_only_specimens_only_when_some_have_an_image(desktop):
+    for search in (FAULT_MADA, RED_SEARCH + "&country=Comoros", INDET_A, INDET_B):
+        page = _open_settled(desktop, search + "&resultRank=specimen&output=viewImages&one=1")
+        try:
+            text = _line(page, "#unidentified_count")
+            if not text:
+                continue
+            m = re.fullmatch(r"([\d,]+) specimens? identified only to (genus|subfamily|family), ([\d,]+) of them with images", text)
+            assert m and int(m.group(3).replace(",", "")) > 0, f"View images of {search}: {text}"
+            link = _line(page, "#unidentified_show")
+            assert re.fullmatch(r"show the [\d,]+ with images|show it", link), f"View images of {search}: the link says {link!r}"
+        finally:
+            page.close()
+
+
+def test_the_map_names_the_specimens_identified_only_to_genus(desktop):
+    species = _open_settled(desktop, FAULT_MADA + INDET_LIST)
+    try:
+        apart = re.match(r"([\d,]+) specimens? identified only to (genus|subfamily|family)", _line(species, "#unidentified_count"))
+    finally:
+        species.close()
+    if not apart:
+        pytest.skip("the search has no specimens identified only to genus on this server")
+    page = _open_settled(desktop, FAULT_MADA + "&resultRank=specimen&output=mapSpecimen")
+    try:
+        body = re.sub(r"\s+", " ", page.locator("body").inner_text())
+        n = apart.group(1)
+        assert re.search(rf"\b{n} of the specimens (is|are) identified only to {apart.group(2)}\.", body), \
+            f"the map does not say the {n} specimens identified only to {apart.group(2)}"
+    finally:
+        page.close()
+
+
+def test_the_specimens_line_gives_the_searchs_number_with_images(desktop):
+    page = _open_settled(desktop, RED_SEARCH + "&resultRank=specimen&output=list")
+    try:
+        text = _line(page, "#result_count")
+        assert "of these with images" not in text, f"a number of the rows shown that does not say so: {text}"
+        if "shown" in text:      # more than one page: the number is the search's, or says that it is of the rows shown
+            assert re.search(r"specimens · [\d,]+ with images · |of the [\d,]+ shown with images$|^[\d,]+ specimens · [\d,]+\u2013[\d,]+ shown$", text), text
+    finally:
+        page.close()
+
+
+def test_one_per_species_from_all_of_antweb_also_gives_the_searchs_number(desktop):
+    page = _open_settled(desktop, FAULT_MADA + "&resultRank=specimen&output=viewImages&one=1")
+    try:
+        text = _line(page, "#result_count")
+        if "from all of AntWeb" not in text:
+            pytest.skip("One per species does not count from all of AntWeb here: " + text)
+        assert re.search(r"from all of AntWeb · ([\d,]+|none) with images from this search", text), text
+    finally:
+        page.close()
+
+
+def test_a_taxon_page_shows_its_image_and_map_before_its_text_on_a_phone(phone, desktop):
+    path = "/description.do?genus=mystrium&rank=genus"
+    boxes = """() => { const b = s => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : null; };
+        const l = b('#page_data > .left'), r = b('#page_data > #overview_data');
+        return l && r ? {left: [l.top, l.bottom, l.left], right: [r.top, r.bottom, r.left]} : null; }"""
+    page = _open_settled(phone, path)
+    try:
+        at = page.evaluate(boxes)
+        if not at:
+            pytest.skip("the taxon page has no two columns on this server")
+        assert at["left"][1] <= at["right"][0] + 1, f"phone: the image and map column is not above the text: {at}"
+        _assert_fits(page, path, "at 390 px")
+    finally:
+        page.close()
+    page = _open_settled(desktop, path)       # the desktop layout of #528 is unchanged: two columns side by side
+    try:
+        at = page.evaluate(boxes)
+        assert at and abs(at["left"][0] - at["right"][0]) < 40 and at["left"][2] != at["right"][2], f"desktop: the columns are not side by side: {at}"
+    finally:
+        page.close()
+
+
+def test_download_this_table_stays_beside_the_first_count_line_on_a_phone(phone):
+    path = FAULT_MADA + INDET_LIST
+    page = _open_settled(phone, path)
+    try:
+        at = page.evaluate("""() => { const b = s => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : null; };
+            const c = b('#result_count'), d = b('#tb_download_table'), m = b('#result_count_more');
+            return c && d ? {count: [c.top, c.bottom], link: [d.top, d.bottom, d.height], more: m ? m.top : null} : null; }""")
+        if not at:
+            pytest.skip("the search finds no ants on this server")
+        assert at["link"][0] < at["count"][1], f"Download this table is not beside the count line: {at}"
+        assert at["more"] is None or at["link"][1] <= at["more"] + 1, f"Download this table sits between the two count lines: {at}"
+        assert at["link"][2] < 30, f"Download this table wraps: {at}"
+        _assert_fits(page, path, "at 390 px")
+    finally:
+        page.close()
 

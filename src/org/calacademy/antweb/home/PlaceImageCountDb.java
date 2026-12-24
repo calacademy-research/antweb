@@ -230,7 +230,7 @@ public class PlaceImageCountDb {
 
     /** The specimen columns the sources read (alias s); the working tables of the imaged specimens hold exactly these. */
     public static final List<String> SPECIMEN_COLUMNS = List.of(
-        "code", "taxon_name", "status", "country", "adm1", "island_country", "museum", "bioregion", "flag");
+        "code", "taxon_name", "status", "country", "adm1", "island_country", "museum", "bioregion", "flag", "family");
 
     /**
      * The session-private (TEMPORARY) tables of the specimens that have an image (openWorkingSet). Three with the same
@@ -242,16 +242,19 @@ public class PlaceImageCountDb {
     /** The specimen table itself in the three places a source reads specimens: the old statements. */
     static final String[] SPECIMEN_TABLE = {"specimen", "specimen", "specimen"};
 
+    /**
+     * Since 2026-12-24 (Brian Fisher: the place page equals the search for the same place; PlaceSpecimens): the images
+     * of the place's ant specimens that are not red-flagged, whatever their name. Until then also joined to the place's
+     * list and its taxon rows (a name on the list, of a counted status), so a country's or state's Imaged specimens
+     * left out uncurated morphospecies, "(indet)" and names AntCat does not know, as its Specimens did.
+     */
     private static String geolocaleColumnSource(String column, String georankCondition, boolean one, String specimenTable) {
         return "select g.id k, s.code code, i.id id, " + SHOT + " shot"
             + " from geolocale g"
             // an adm1 by its country and name (B26, fixed 2026-11-09; index country_adm1_idx)
             + " join " + specimenTable + " s on s." + column + " = g.name" + ("adm1".equals(column) ? " and s.country = g.parent" : "")
-            + " join geolocale_taxon gt on gt.geolocale_id = g.id and gt.taxon_name = s.taxon_name"
-            + " join taxon t on t.taxon_name = s.taxon_name"
             + " join image i on i.image_of_id = s.code"
-            + " where " + georankCondition
-            + " and t.taxarank in " + SPECIES + " and s.status in " + COUNTABLE + ANTS + NOT_RED_FLAGGED
+            + " where " + georankCondition + PlaceSpecimens.counted("s")
             + (one ? " and g.id = ?" : "");
     }
 
@@ -275,12 +278,10 @@ public class PlaceImageCountDb {
                 // Regions and subregions (since 2026-10-20): the specimens of their countries, each once.
                 list.add(new Source("select d.k k, s.code code, i.id id, " + SHOT + " shot"
                     + " from (select distinct rs.k, rs.code from ("
-                    + Geolocale.regionSpecimensSql(one ? " and r.id = ?" : "", specimens[0], specimens[1]) + ") rs) d"
+                    + Geolocale.regionPlaceSpecimensSql(one ? " and r.id = ?" : "", specimens[0], specimens[1]) + ") rs) d"
                     + " join " + specimens[2] + " s on s.code = d.code"
-                    + " join geolocale_taxon gt on gt.geolocale_id = d.k and gt.taxon_name = s.taxon_name"
-                    + " join taxon t on t.taxon_name = s.taxon_name"
                     + " join image i on i.image_of_id = s.code"
-                    + " where t.taxarank in " + SPECIES + ANTS + NOT_RED_FLAGGED, true, "regions and subregions"));
+                    + " where 1 = 1" + PlaceSpecimens.counted("s"), true, "regions and subregions"));
                 break;
             case BIOREGION:
             case MUSEUM:
@@ -304,12 +305,24 @@ public class PlaceImageCountDb {
         return listSource(type, one, "specimen");
     }
 
-    /** The same source reading the specimens from specimenTable ("specimen": the statement above). */
+    /**
+     * The same source reading the specimens from specimenTable ("specimen": the statement above). Since 2026-12-24
+     * (Brian Fisher: the place page equals the search; PlaceSpecimens) a museum or bioregion: the images of its own ant
+     * specimens that are not red-flagged, whatever their name; a project as before (the specimens of its list, not
+     * red-flagged since 2026-11-09).
+     */
     static String listSource(String type, boolean one, String specimenTable) {
-        String own = MUSEUM.equals(type) ? " and s.museum = m.pk and s.status in " + COUNTABLE
-            : BIOREGION.equals(type) ? " and s.bioregion = m.pk and s.status in " + COUNTABLE
-            // the Port of Entry project is a species list only: no image numbers (2026-10-22)
-            : " and m.pk not in " + org.calacademy.antweb.Project.SPECIES_LIST_ONLY_SQL;
+        if (MUSEUM.equals(type) || BIOREGION.equals(type)) {
+            String place = MUSEUM.equals(type) ? "museum" : "bioregion";
+            String pk = MUSEUM.equals(type) ? "code" : "name";
+            return "select pl." + pk + " k, s.code code, i.id id, " + SHOT + " shot"
+                + " from " + place + " pl join " + specimenTable + " s on s." + place + " = pl." + pk
+                + " join image i on i.image_of_id = s.code"
+                + " where 1 = 1" + PlaceSpecimens.counted("s")
+                + (one ? " and pl." + pk + " = ?" : "");
+        }
+        // the Port of Entry project is a species list only: no image numbers (2026-10-22)
+        String own = " and m.pk not in " + org.calacademy.antweb.Project.SPECIES_LIST_ONLY_SQL;
         return "select m.pk k, s.code code, i.id id, " + SHOT + " shot"
             + PlaceTotals.listSpecimensFrom(type, one ? " = ?" : null,
                 " join taxon t on t.taxon_name = m.list_name join image i on i.image_of_id = s.code", specimenTable)

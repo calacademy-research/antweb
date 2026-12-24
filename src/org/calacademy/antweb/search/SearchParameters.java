@@ -68,6 +68,7 @@ public final class SearchParameters extends AdvancedSearchForm {
         adm1 = asForm.getAdm1();
         typeDesignation = asForm.getTypeDesignation();
         typeOf = asForm.getTypeOf();
+        typeCategory = asForm.getTypeCategory();
         localityName = asForm.getLocalityName();
         localityCode = asForm.getLocalityCode();
         places = asForm.getPlaces();
@@ -191,6 +192,7 @@ public final class SearchParameters extends AdvancedSearchForm {
         adm1 = null;
         typeDesignation = null;
         typeOf = null;
+        typeCategory = null;
         adm2 = null;
         adm2s = null;
         localityName = null;
@@ -301,6 +303,7 @@ public final class SearchParameters extends AdvancedSearchForm {
         + ", adm1=" + adm1
         + ", typeDesignation=" + typeDesignation
         + ", typeOf=" + typeOf
+        + ", typeCategory=" + typeCategory
         + ", adm2=" + adm2
         + ", localityName=" + localityName
         + ", localityCode=" + localityCode

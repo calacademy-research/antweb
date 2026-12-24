@@ -120,6 +120,16 @@
           <input type="text" id="af_typeof" name="typeOf" placeholder="e.g. Cataulacus regularis" aria-describedby="af_typeof_hint">
           <span class="af_hint" id="af_typeof_hint">The cleaned protonym: the name as first described, without subgenus, var. or subsp.</span></div>
         <label class="af_check"><input type="checkbox" name="types" value="on"> Type specimens only</label>
+        <%-- Type category, 2026-12-24 (Brian Fisher): the three categories of a type status as written (TypeStatus),
+             worked out from the text; the last one is the species page's "Type status requires review". --%>
+        <div class="af_row"><label for="af_typecategory">Type category</label>
+          <select id="af_typecategory" name="typeCategory" aria-describedby="af_typecategory_hint">
+            <option value="">Any</option>
+            <option value="A">Name-bearing type (holotype, lectotype, neotype, syntype)</option>
+            <option value="B">Other type material (paratype, paralectotype)</option>
+            <option value="C">Type status requires review (historical or uncertain designation)</option>
+          </select>
+          <span class="af_hint" id="af_typecategory_hint">Counted as type specimen records: name-bearing types and other type material.</span></div>
       </fieldset>
 
       <fieldset>

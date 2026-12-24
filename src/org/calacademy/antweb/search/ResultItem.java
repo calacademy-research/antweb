@@ -26,6 +26,25 @@ public final class ResultItem extends Item implements Serializable, Comparable<R
 
 	public ResultItem() {
 	}
+
+	/**
+	 * A row of a list by genus or subfamily that stands for the taxon itself, not for one of its specimens: a search
+	 * larger than the rows a result holds lists every genus of the whole search (TaxonTable.Whole.taxa, 24 Dec 2026).
+	 * genus: null or empty for a subfamily. The row has no species, so it is identified to genus (or subfamily).
+	 */
+	public static ResultItem ofTaxon(String family, String subfamily, String genus, String status) {
+		ResultItem item = new ResultItem();
+		item.family = family;
+		item.subfamily = subfamily;
+		item.genus = genus == null ? "" : genus;
+		item.species = "";
+		item.status = status;
+		boolean isGenus = genus != null && !genus.trim().isEmpty();
+		item.rank = isGenus ? "genus" : "subfamily";
+		item.fullName = isGenus ? genus.trim() : subfamily == null ? "" : subfamily.trim();
+		item.pageParams = "name=" + item.fullName + "&rank=" + item.rank;
+		return item;
+	}
 	
 // String typeOriginalCombination,  SearchItem synonym, 
 	public ResultItem (String name, String code, String family, String subfamily, String genus, String species, String subspecies,

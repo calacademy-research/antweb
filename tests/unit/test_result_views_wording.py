@@ -143,7 +143,7 @@ def test_a_the_ticked_list_shows_its_rows_ticked():
     assert 'boolean ttTicked = "1".equals(request.getParameter("ticked"));' in page
     assert 'name="chosen" value="<bean:write name="index"/>"<%= ttTicked ? " checked" : "" %>' in page
     assert "Clear ticks goes back to all species of the search." in page   # what a tick does there, in words that are true
-    assert "Tick species, then use the buttons above to see only those." in page
+    assert ": ResultCounts.tickHint(resultRank);" in page   # "Tick species, ..."; "Tick genera, ..." on a list by genus (24 Dec 2026)
     # the ticked view has its own stored ticks (its names differ from the whole search's); with none stored yet its
     # rows stay ticked, and the stored ticks of the whole list are not touched
     assert "var TICKED_VIEW = <%= ttTicked %>;" in page

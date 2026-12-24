@@ -101,6 +101,7 @@
         execTime:<%= taxon.getExecTime() %>
     -->
 <%@ include file="/common/nameNote.jsp" %>
+<%@ include file="/common/typeReviewNote.jsp" %>
 <%@ include file="/common/notRecorded.jsp" %>
 <%@ include file="/common/taxonomicHierarchy.jsp" %>
 
@@ -119,7 +120,9 @@
 
 <%@ include file="/common/flagInclude.jsp" %>
 
-<div id="page_data">
+<%-- taxon_page_data: on a phone the image and the map (the block after the text) are shown first, under the header
+     block (responsive.css; 24 Dec 2026: they stood after all the text, below "See something amiss?") --%>
+<div id="page_data" class="taxon_page_data">
     <div id="overview_data">
 
 <!-- Editable by identified users: Distribution, Identification, Biology,

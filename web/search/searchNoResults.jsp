@@ -20,15 +20,23 @@
     boolean snrNone = !(snrLine instanceof String) || org.calacademy.antweb.search.ResultCounts.NO_SPECIMENS.equals(snrLine);
     String snrQuery = org.calacademy.antweb.util.HttpUtil.getQueryStringNoQuestionMark(request);
 %>
-<div id="search_nothing" class="result_count_row"><p class="result_count" style="margin:0; font-size:15px; font-weight:bold;"><%= snrNone ? org.calacademy.antweb.search.ResultCounts.NO_SPECIMENS : org.calacademy.antweb.util.Html.esc((String) snrLine) %><%
-    if (snrNone && snrQuery != null && snrQuery.contains("searchMethod=")) { %> &nbsp;<a id="edit_search_none" style="font-weight:normal;" href="<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.AntwebProps.getDomainApp() + "/filters.do?" + org.calacademy.antweb.search.SearchLinks.formQuery(snrQuery)) %>">Edit search</a><% }
+<%
+    // A search for ants only that finds nothing, while other families match (Brian Fisher, 23 Dec 2026, D-568): one
+    // sentence, "No ants found. 12 specimens in other families match: show them.", which is then the count line: the
+    // page said "No specimens match this search." and under it that 12 match (final review, 24 Dec 2026). One count,
+    // made only here (search.OtherFamilies).
+    String snrEdit = snrNone && snrQuery != null && snrQuery.contains("searchMethod=")
+        ? " &nbsp;<a id=\"edit_search_none\" style=\"font-weight:normal;\" href=\"" + org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.AntwebProps.getDomainApp() + "/filters.do?" + org.calacademy.antweb.search.SearchLinks.formQuery(snrQuery)) + "\">Edit search</a>" : "";
+    String snrOther = snrNone && request.getAttribute("resultBusy") == null
+        ? org.calacademy.antweb.search.OtherFamilies.html(request, application, org.calacademy.antweb.util.AntwebProps.getDomainApp(), snrEdit) : "";
+    if (!snrOther.isEmpty()) { %>
+<div id="search_nothing" class="result_count_row"><%= snrOther %></div>
+<%  } else { %>
+<div id="search_nothing" class="result_count_row"><p class="result_count" style="margin:0; font-size:15px; font-weight:bold;"><%= snrNone ? org.calacademy.antweb.search.ResultCounts.NO_SPECIMENS : org.calacademy.antweb.util.Html.esc((String) snrLine) %><%= snrEdit %><%
     // a visitor's search that has to wait (SearchAction.busy): the same address again
     if (request.getAttribute("resultBusy") != null && snrQuery != null) { %> &nbsp;<a id="try_again" rel="nofollow" style="font-weight:normal;" href="<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.AntwebProps.getDomainApp() + "/advancedSearch.do?" + snrQuery) %>">Try again</a><% } %></p></div>
-<%
-    // A search for ants only that finds nothing, while other families match (Brian Fisher, 23 Dec 2026): "No ants
-    // found. 12 specimens in other families match: show them." One count, made only here (search.OtherFamilies).
+<%  }
     if (snrNone && request.getAttribute("resultBusy") == null) { %>
-<%= org.calacademy.antweb.search.OtherFamilies.html(request, application, org.calacademy.antweb.util.AntwebProps.getDomainApp()) %>
 <%-- Country = Port of Entry (Brian Fisher, 23 Dec 2026): no specimen has that country; where interceptions are listed --%>
 <%= org.calacademy.antweb.search.PortOfEntry.html(request, org.calacademy.antweb.util.AntwebProps.getDomainApp()) %>
 <%  }

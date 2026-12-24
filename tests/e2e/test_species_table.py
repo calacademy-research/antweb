@@ -17,7 +17,7 @@ def test_comoros_and_mayotte_species_table():
     html = r.text
     assert 'id="taxon_table"' in html, "no species table"
     head = html[html.index('id="taxon_table"'):html.index("</thead>")]
-    for col in ("Species", "Specimens", "Imaged", "Types", "Comoros", "Mayotte"):
+    for col in ("Species", "Specimens", "Imaged", "Type specimen records", "Comoros", "Mayotte"):
         assert ">%s</th>" % col in head, col
     # The count line by the one rule of taxonomic counts (Brian Fisher, 23 Dec 2026; ResultCounts.speciesLines): "N
     # species (A named, B morphospecies) · M specimens · I imaged specimens"; a part with zero is left out. "(indet)"

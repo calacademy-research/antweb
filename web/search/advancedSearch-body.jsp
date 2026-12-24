@@ -171,7 +171,7 @@ textarea.adv_list { display:block; width:100%; max-width:420px; box-sizing:borde
 		  <html:option value="contains">Contains</html:option>
 		</html:select>
     <html:textarea styleId="adv_list_name" styleClass="adv_list" property="name" rows="8" title="One name, or a list of names, one per line: genus and species (Mystrium rogeri). Each name of a pasted list finds that species only; to find a subspecies, add its full name (Pheidole megacephala atrox). Authors and years are ignored."/>
-    <div class="adv_list_hint">One name, or paste a list of names, one per line (genus and species, as copied from Excel; an author and year are ignored).</div>
+    <div class="adv_list_hint">One name, or paste a list of names, one per line (genus and species, as copied from Excel; an author and year are ignored). Each name of a pasted list finds that name only, also with Contains.</div>
     <div class="adv_list_count" data-for="name" data-unit="names" aria-live="polite"></div>
   </div>
   <div class="adv_paste_cell">

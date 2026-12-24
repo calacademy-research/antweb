@@ -44,6 +44,8 @@ jobs:
 
       - name: Catalog tool rules (tests/unit/test_catalog_tool.py; version in a page name, status manual)
         run: python3 tests/unit/test_catalog_tool.py
+      - name: Archived AntCat files are outside every clean-up (tests/unit/test_antcat_archive_kept.py; docs/antcat-archive-retention.md)
+        run: python3 tests/unit/test_antcat_archive_kept.py
       - name: Species page header and citation (search bar does not cover Cite this page; citation is the name's own address; one slash in classification links) (tests/unit/test_cite_header.py)
         run: python3 tests/unit/test_cite_header.py
       - name: Place pages, museum wording and chart labels on phones (tests/unit/test_place_wording.py)
@@ -928,6 +930,7 @@ jobs:
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.TaxonPagesTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (16 tests)" /tmp/out.txt
+            grep -q "^OK (17 tests)" /tmp/out.txt
           '
 
       - name: Java unit tests of the image beside a specimen page's details (profile, head, dorsal, other view, label; 2026-12-10)
@@ -1045,6 +1048,15 @@ jobs:
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.RedFlagImagedTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (4 tests)" /tmp/out.txt
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/TypeStatusTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.TypeStatusTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (22 tests)" /tmp/out.txt
+            # TypeNameMarkTest (2026-12-24): the name's type mark is apart from the specimen's; TypeStatusTest is compiled first (its example table)
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/TypeNameMarkTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.TypeNameMarkTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (6 tests)" /tmp/out.txt
           '
 
       - name: Java unit tests of the AntCat file download (nightly tries again for up to an hour before set 1, says why, no half-written or cut-off file)
@@ -1088,7 +1100,7 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/util/SpecimenShowTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.SpecimenShowTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (21 tests)" /tmp/out.txt
+            grep -q "^OK (22 tests)" /tmp/out.txt
           '
 
       - name: Collection and locality pages (tables, sort and filter script, field names, titles, Cite this page; tests/unit/test_collection_locality_pages.py)
@@ -1337,7 +1349,7 @@ jobs:
               /t/org/calacademy/antweb/util/StaleFileTest.java \
               /t/org/calacademy/antweb/util/DownloadAgeTest.java \
               /t/org/calacademy/antweb/util/PageScopeTest.java
-            for t in upload.TaxonWorksTransformFixtureTest:10 upload.TaxonWorksNightlyDecisionsTest:15 \
+            for t in upload.TaxonWorksTransformFixtureTest:12 upload.TaxonWorksNightlyDecisionsTest:15 \
                      upload.NameResolutionRuleTest:6 upload.SpecimenNameUpdateTest:19 upload.GenusSynonymRuleTest:16 upload.GenusConceptRuleTest:8 upload.GenusConceptProposalsTest:5 \
                      upload.AntcatHistoryTest:19 upload.SharedNamesTest:5 upload.SharedNameReportTest:6 security.PasswordHashCompatTest:2 \
                      util.BackgroundJobsTest:16 upload.UploadNameReasonsTest:6 curate.UploadAsOptionsTest:4 \
@@ -2087,12 +2099,28 @@ jobs:
           # lists and under All specimen names (the one exception); the three searches he asked for (4 species and 50
           # "(indet)"; only "(indet)"; subfamily only, family only, names not recognized) give his count lines, and
           # "(indet)" specimens stay in specimens, images, View images of all specimens and Compare images.
+          # SearchCapTalliesDbTest (2026-12-24): a search above the limit of rows a result holds: the lists by genus and
+          # subfamily are counted over the whole search by one grouped query (every genus listed, all its specimens,
+          # imaged specimens, types and countries; the same numbers as the rows give for a search under the limit).
           # AuditRowsDbTest (2026-12-23, the audit rows, part A): the same from the database: a search that finds non-ants
           # (Teleogryllus, Pristocera, stored as "unrecognized") says them apart and shows them; Compare images compares ten
           # species and an "(indet)" without its chooser; a pasted list of codes counts species only.
+          # PlaceEqualsSearchDbTest (2026-12-24, Brian Fisher: "the place page must equal the search for the same place"):
+          # a country, a state, a bioregion and a museum with the same twelve specimens (a listed species, an uncurated
+          # morphospecies, "(indet)", an unrecognized and an unidentifiable name, one identified only to family, a
+          # red-flagged one, a bee): Specimens, Imaged specimens and the specimens by subfamily written by the daily
+          # update's code equal the numbers of AdvancedSearch for that place; a subregion counts its countries by the
+          # same rule; a project only loses its red-flagged specimens; Species, Genera and Subfamilies still come from
+          # the list; all places at once (the count check) give the one-place numbers.
           # ImagedSpeciesAgreeDbTest (2026-12-23, last: it adds columns to the fixture's tables): the chooser of Compare
           # images, View images of all specimens and the Species list count the same species with images and the same
           # imaged specimens of each name, with images from this search and from all of AntWeb.
+          # TypeStatusDbTest (2026-12-24 12:05, "the extra step is also tested in SQL"): the SQL form of the type status
+          # groups gives every example value of TypeStatusTest the same group as the Java form; an old type label ("type
+          # of ... (historical type label; not type material)") is group C, found by a type search and never counted; the
+          # step for it changes the group of no other value.
+          # TypeStatusDbTest (2026-12-24, review of #532): the SQL form of the type status groups gives every example value
+          # of TypeStatusTest the same group as the Java form, and so do the conditions built on it.
           docker run --rm --network tzcheck --entrypoint sh -v "$PWD/test:/t:ro" -v "$PWD/etc:/e:ro" \
             -v "$PWD/docker/antweb/platform.properties:/p/platform.properties:ro" antweb/antweb:dev -c '
             set -e
@@ -2153,8 +2181,12 @@ jobs:
               /t/org/calacademy/antweb/search/RedFlagDefaultDbTest.java \
               /t/org/calacademy/antweb/home/PlaceIndetGenusDbTest.java \
               /t/org/calacademy/antweb/search/IndetSearchDbTest.java \
-              /t/org/calacademy/antweb/search/AuditRowsDbTest.java
-            for t in upload.SpecimenNameUpdateDbTest:17 util.CountCheckTest:9 home.PlaceImageCountDbTest:13 util.BackgroundJobDbTest:4 util.DailyUpdateDbTest:6 home.RegionCountDbTest:4 home.PageTextRenameDbTest:10 upload.SpecimenNameHistoryDbTest:5 util.CountInvariantsTest:14 util.NumberChecksTest:25 home.PlaceTotalsDbTest:17 home.DownloadGuardsDbTest:6 home.UploadRecordDbTest:6 home.NightlyCountOrderDbTest:4 home.TaxonTreeCountDbTest:11 home.ArtistMoveDbTest:2 home.NumberDecisionsDbTest:8 home.PlaceTaxonNotesDbTest:11 home.PlaceGenusCurationDbTest:5 home.GeneraRuleDbTest:12 home.ParentRowsDbTest:4 home.ListRemovalDbTest:4 home.PlaceViewTotalDbTest:19 home.BlankNameCleanupDbTest:5 home.LicenseUpdateDbTest:3 home.ApiKeyDbTest:5 home.ImagingProgressDbTest:11 util.OnePlaceJobDbTest:3 home.GroupSpecimenCountDbTest:8 home.IslandCountryDbTest:7 home.AntcatIslandRowsDbTest:2 home.ListCleanupOrderDbTest:20 util.DataExtractDbTest:21 home.ImagedNamesKeptDbTest:3 home.MuseumOwnerDbTest:4 util.PossibleDuplicateCodesDbTest:1 home.SpeciesOfGenusDbTest:2 home.TaxonBriefDbTest:1 curate.RedFlagsActionTest:6 curate.OutlierRulesTest:16 curate.OutlierCountsActionTest:3 home.OutlierDbTest:9 home.OutlierAnswerDbTest:12 util.FeedbackStatusDbTest:6 search.ImagedSpeciesAgreeDbTest:9 search.SuggestCountsDbTest:4 search.RedFlagDefaultDbTest:5 home.PlaceIndetGenusDbTest:2 search.IndetSearchDbTest:6 home.OutlierReviewDbTest:25 curate.OutlierReviewActionTest:18 home.OutlierSettingDbTest:3 curate.OutlierLimitTest:7 search.AuditRowsDbTest:7; do
+              /t/org/calacademy/antweb/search/AuditRowsDbTest.java \
+              /t/org/calacademy/antweb/TypeStatusTest.java \
+              /t/org/calacademy/antweb/TypeStatusDbTest.java \
+              /t/org/calacademy/antweb/search/SearchCapTalliesDbTest.java \
+              /t/org/calacademy/antweb/home/PlaceEqualsSearchDbTest.java
+            for t in upload.SpecimenNameUpdateDbTest:17 TypeStatusDbTest:5 util.CountCheckTest:9 home.PlaceImageCountDbTest:13 util.BackgroundJobDbTest:4 util.DailyUpdateDbTest:6 home.RegionCountDbTest:4 home.PageTextRenameDbTest:10 upload.SpecimenNameHistoryDbTest:5 util.CountInvariantsTest:14 util.NumberChecksTest:25 home.PlaceTotalsDbTest:17 home.DownloadGuardsDbTest:6 home.UploadRecordDbTest:6 home.NightlyCountOrderDbTest:4 home.TaxonTreeCountDbTest:11 home.ArtistMoveDbTest:2 home.NumberDecisionsDbTest:8 home.PlaceTaxonNotesDbTest:11 home.PlaceGenusCurationDbTest:5 home.GeneraRuleDbTest:12 home.ParentRowsDbTest:4 home.ListRemovalDbTest:4 home.PlaceViewTotalDbTest:19 home.BlankNameCleanupDbTest:5 home.LicenseUpdateDbTest:3 home.ApiKeyDbTest:5 home.ImagingProgressDbTest:11 util.OnePlaceJobDbTest:3 home.GroupSpecimenCountDbTest:8 home.IslandCountryDbTest:7 home.AntcatIslandRowsDbTest:2 home.ListCleanupOrderDbTest:20 util.DataExtractDbTest:21 home.ImagedNamesKeptDbTest:3 home.MuseumOwnerDbTest:4 util.PossibleDuplicateCodesDbTest:1 home.SpeciesOfGenusDbTest:2 home.TaxonBriefDbTest:1 curate.RedFlagsActionTest:6 curate.OutlierRulesTest:16 curate.OutlierCountsActionTest:3 home.OutlierDbTest:9 home.OutlierAnswerDbTest:12 util.FeedbackStatusDbTest:6 search.ImagedSpeciesAgreeDbTest:9 search.SuggestCountsDbTest:4 search.RedFlagDefaultDbTest:7 home.PlaceIndetGenusDbTest:2 search.IndetSearchDbTest:6 home.OutlierReviewDbTest:25 curate.OutlierReviewActionTest:18 home.OutlierSettingDbTest:3 curate.OutlierLimitTest:7 search.AuditRowsDbTest:7 search.SearchCapTalliesDbTest:8 home.PlaceEqualsSearchDbTest:8; do
               cls=${t%%:*}; n=${t##*:}
               java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.$cls > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; grep -E "^[0-9]+\) |^Caused by|Exception:" /tmp/out.txt | head -6 | sed "s/^/::error::$cls: /"; exit 1; }
               grep -v "LogMgr" /tmp/out.txt | tail -3
@@ -2360,7 +2392,7 @@ jobs:
             grep -q "^OK (48 tests)" /tmp/out.txt
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.SmartSuggestTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (20 tests)" /tmp/out.txt
+            grep -q "^OK (26 tests)" /tmp/out.txt
             # NotFoundTest (2026-12-21): the not-found page says what was not found in plain words, with links
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/util/NotFoundTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.NotFoundTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
@@ -2417,7 +2449,7 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/TaxonTableTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.TaxonTableTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (6 tests)" /tmp/out.txt
+            grep -q "^OK (7 tests)" /tmp/out.txt
             # ResultViewsTest (2026-12-21): the links between the views of one search, what was searched, hints
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/ResultViewsTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.ResultViewsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
@@ -2427,7 +2459,7 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/ResultCountsTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.ResultCountsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (16 tests)" /tmp/out.txt
+            grep -q "^OK (18 tests)" /tmp/out.txt
             # IdentificationLevelTest, IndetCountsTest (2026-12-23): the one rule of taxonomic counts (the table of Brian Fisher,
             # row by row; placeholders; unidentifiable and unrecognized names) and the count lines of a search by it
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/IdentificationLevelTest.java /t/org/calacademy/antweb/search/IndetCountsTest.java
@@ -2445,6 +2477,19 @@ jobs:
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.AuditRowsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (10 tests)" /tmp/out.txt
+            # RowStatusIconTest (2026-12-24): the status icon of a row of the lists by genus and by subfamily of a search is the
+            # status of that genus or subfamily itself, the same whatever the search
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/RowStatusIconTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.RowStatusIconTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (3 tests)" /tmp/out.txt
+            # SearchFaultsTest (2026-12-24): the hint and nouns of a genus or subfamily list; View images offers the specimens identified
+            # only to genus only when some have an image; every number says its scope; the map names its genus-only specimens;
+            # the Specimens line gives the number of the search with images; One per species gives both numbers (D-594)
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/SearchFaultsTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.SearchFaultsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (6 tests)" /tmp/out.txt
             # CompareImagesQueriesTest (2026-12-22): Compare images counts the imaged species, not the specimens, before its chooser
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/CompareImagesQueriesTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.CompareImagesQueriesTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
