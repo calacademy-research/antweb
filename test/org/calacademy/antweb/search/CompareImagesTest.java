@@ -494,8 +494,9 @@ public class CompareImagesTest extends TestCase {
     }
 
     public void testSpeciesAreCountedByTheirImagesAnywhere() {
-        // a species and its subspecies count once; a species without an image anywhere does not count
-        assertEquals(4, CompareImages.imagedSpecies(speciesRows()));
+        // a species and its subspecies count once; a species without an image anywhere does not count; nor does
+        // "(indet)", which is not a species (23 Dec 2026, the audit rows: it counted toward the 10)
+        assertEquals(3, CompareImages.imagedSpecies(speciesRows()));
         assertEquals(0, CompareImages.imagedSpecies(null));
     }
 

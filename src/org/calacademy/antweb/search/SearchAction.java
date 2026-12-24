@@ -509,6 +509,8 @@ public final class SearchAction extends DispatchAction {
         if (tally != null && compare.imageCount() == 0 && tally.imaged > 0 && !compare.isChooser() && !compare.isPastedList()) {
             request.setAttribute("resultEmptyLine", tally.unidentifiedSpecimens() == tally.specimens
                 ? ResultCounts.onlyUnidentified(tally.specimens, tally.imaged, tally.unidentifiedRank())
+                : tally.otherFamilySpecimens() == tally.specimens
+                ? ResultCounts.onlyOtherFamilies(tally.specimens, tally.imaged, tally.otherFamilyCount(), null)
                 : ResultCounts.noSpeciesImaged(tally.species(), tally.imaged));
             request.setAttribute("resultEmptyShowAll", Boolean.TRUE);
         } else
@@ -521,6 +523,10 @@ public final class SearchAction extends DispatchAction {
             String query = HttpUtil.getQueryStringNoQuestionMark(request);
             if (criteria != null && query != null) request.setAttribute("unidentifiedHref", AntwebProps.getDomainApp() + "/advancedSearch.do?" + SearchLinks.narrowed(query, criteria, false));
         }
+        // The specimens of other families of a search that has ants too, said apart under the count line of View
+        // images (the audit rows, item 4): "4 specimens in other families (not ants; 1 imaged)"
+        if (tally != null && tally.otherFamilySpecimens() > 0 && tally.otherFamilySpecimens() < tally.specimens)
+            request.setAttribute("otherFamiliesLine", ResultCounts.otherFamilies(tally.otherFamilySpecimens(), tally.otherFamilyImaged(), tally.otherFamilyCount()));
         if (request.getAttribute("resultEmptyShowAll") == null && compare.imageCount() == 0 && !compare.isChooser() && !compare.isPastedList()) {
             request.setAttribute("resultEmptyLine", compare.getSearchSpecimens() < 0 ? "No specimen of this search has images."
                 : ResultCounts.noImages(compare.getSearchSpecimens()));
@@ -654,6 +660,7 @@ public final class SearchAction extends DispatchAction {
         int namesOfSearch = 0;
         int imagedOfSearch = -1;   // known only when Only species with images read it (no query of its own)
         int validOfSearch = -1;    // the valid species among the names, when Names: Valid read them
+        int speciesOfViews = 0;    // the species of the search as the Species list counts them: the N of "of N species"
         Connection connection = null;
         String dbMethodName = DBUtil.getDbMethodName("SearchAction.doFieldGuide()");
         try {
@@ -679,6 +686,8 @@ public final class SearchAction extends DispatchAction {
                 speciesOfSearch = species.size();
                 if (species.size() > FIELD_GUIDE_MAX_SPECIES) species = new ArrayList<>(species.subList(0, FIELD_GUIDE_MAX_SPECIES));
             }
+            // the number the other views say (the audit rows, 23 Dec 2026): one count, by their rule
+            speciesOfViews = search.countSpeciesNamesOfSearch();
             request.setAttribute("searchListNotFound", searchAction.listsNotFound(search));
         } finally {
             DBUtil.close(connection, this, dbMethodName);
@@ -713,10 +722,10 @@ public final class SearchAction extends DispatchAction {
         if (taxa.isEmpty() && !filteredAway && request.getAttribute("fieldGuideFailed") == null) request.setAttribute("searchEmptyNote", "No species of this search has a page to show in a field guide.");
         request.setAttribute("fieldGuideOptions", options);
         // The count line under the tools (22 Dec 2026): what the guide SHOWS, from what was read above: "10 valid
-        // species of 27 names" and, on the same line, how to see the names a choice leaves out (it was a yellow bar
+        // species of 27 species" and, on the same line, how to see the names a choice leaves out (it was a yellow bar
         // under a line that said "27 species"); All names: "27 species". The specimens would need a query.
         if (validOfSearch < 0) validOfSearch = namesOfSearch;
-        request.setAttribute("fieldGuideCounts", ResultCounts.fieldGuide(namesOfSearch, validOfSearch, speciesOfSearch, options.validOnly, options.imagedOnly));
+        request.setAttribute("fieldGuideCounts", ResultCounts.fieldGuide(namesOfSearch, validOfSearch, speciesOfSearch, options.validOnly, options.imagedOnly, speciesOfViews));
         request.setAttribute("fieldGuideHint", ResultCounts.fieldGuideHint(namesOfSearch, validOfSearch, speciesOfSearch, options.validOnly, options.imagedOnly));
         request.setAttribute("fieldGuideCasteNotes", casteNotes);
 

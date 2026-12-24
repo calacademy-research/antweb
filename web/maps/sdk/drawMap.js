@@ -444,7 +444,9 @@
     if (!p || !p.parentNode) {
       p = document.createElement("p");
       p.id = "map_dot_note";
-      p.style.cssText = "margin:4px 0 0;font-size:13px;color:#444";
+      // as wide as the map, adding no width of its own: on a genus page the line stretched the floating box of the small
+      // map to 500 px, and the image and the map dropped below the text (production review, 24 Dec 2026)
+      p.style.cssText = "margin:4px 0 0;font-size:13px;color:#444;width:0;min-width:100%";
       box.insertAdjacentElement("afterend", p);
     }
     p.textContent = text;
@@ -455,7 +457,10 @@
   // (the first word of each name), as on a subfamily's map; else by species.
   // countNames, countValues: a taxon's map, the localities of each name of its legend as the server counted them
   // (Map.LegendCounts); without them a taxon's legend has no numbers.
-  global.drawMapSpecimens = function (divName, latArray, lonArray, nameArray, codeArray, imageArray, detailArray, legendBy, countNames, countValues) {
+  // otherCount: the localities of the grey line "other species (N)", each place once, as the server counted them
+  // (Map.LegendCounts.otherLocalities; Brian Fisher, 23 Dec 2026: "count a shared locality once"); without it the
+  // numbers of those names are added up, as before.
+  global.drawMapSpecimens = function (divName, latArray, lonArray, nameArray, codeArray, imageArray, detailArray, legendBy, countNames, countValues, otherCount) {
     const bucket = initMap(divName, latArray?.[0] || 0, lonArray?.[0] || 0, 5);
     const byGenus = legendBy === "genus";
     const groupArray = byGenus ? (nameArray || []).map(n => present(n).split(" ")[0]) : nameArray;
@@ -495,11 +500,12 @@
     let legend = species.legend, counted = !onePerPlace;
     if (onePerPlace && countNames && countValues && countNames.length) {
       // the server's count of each name's localities in place of the number of its dots; "other species (N)": the
-      // localities of the names without a colour of their own, added up
+      // localities of the names without a colour of their own, each place once (otherCount)
       const sent = {};
       countNames.forEach((n, i) => { sent[present(n)] = Number(countValues[i]) || 0; });
       const own = legend.filter(([name]) => !OTHER_LINE.test(name)).map(([name]) => name);
-      const rest = Object.keys(sent).filter(n => !own.includes(n)).reduce((t, n) => t + sent[n], 0);
+      const rest = typeof otherCount === "number" && otherCount >= 0 ? otherCount
+        : Object.keys(sent).filter(n => !own.includes(n)).reduce((t, n) => t + sent[n], 0);
       legend = legend.map(([name, c, k]) => [name, c, OTHER_LINE.test(name) ? rest : (name in sent ? sent[name] : k)]);
       counted = true;
     }
