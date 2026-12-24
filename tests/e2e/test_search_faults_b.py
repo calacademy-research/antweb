@@ -65,3 +65,20 @@ def test_list_numbers_have_thousands_separators(session, rank):
     assert cells, "no numbers in the table"
     bare = [c for c in cells if re.search(r"\d{4,}", re.sub(r"<[^>]+>", "", c))]
     assert not bare, "numbers without separators: %s" % bare[:5]
+
+
+EMPTY_VIEWS = ["&resultRank=specimen&output=list", "&resultRank=species&output=list", "&resultRank=genus&output=list",
+               "&resultRank=subfamily&output=list", "&output=viewImages", "&output=compareImages", "&output=mapSpecimen", "&output=fieldGuide"]
+
+
+@pytest.mark.parametrize("view", EMPTY_VIEWS)
+def test_a_search_that_finds_nothing_says_so_the_same_way_on_every_view(session, view):
+    """Final review, 24 Dec 2026: View images, Compare images and the Field guide kept the tool bar of a search with no
+    specimens, the Specimens and Species lists did not; the Species list said "0 species (from 0 specimens)" before
+    its sentence. One sentence, Edit search, and no tools of nothing, on every view."""
+    html = _page(session, NOTHING + view)
+    assert "No specimens match this search." in html, "the sentence is missing"
+    assert html.count('id="search_nothing"') == 1, "the sentence is not said once"
+    assert 'id="results_tool_bar"' not in html, "tools of a search that found nothing"
+    assert "0 species" not in html and "(from 0 specimens)" not in html, "a count heading over the sentence"
+    assert 'id="edit_search_none"' in html, "no Edit search beside the sentence"
