@@ -759,6 +759,20 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 - **Shared rule:** `TypeOf` (`src/org/calacademy/antweb/search/TypeOf.java:179`).
 - **Test:** `junit:TypeOfSearchTest`.
 
+### D-TYP-2 Type specimen (the Types number, the type mark)
+
+- **Definition:** one rule everywhere: a specimen counts as a type when it has a type status, whatever its current
+  name, morphospecies included. A red-flagged specimen never counts (D-NUM-6). A type status value that plainly
+  says it is not a type does not count; "holotype (?)" is a type status. The specimens with both a type status
+  and a morphospecies name are listed for curators to review, never left out silently.
+- **Settled:** 2026-12-24, Brian Fisher (decision D-603): "A specimen counts as a type when it has a type status,
+  whatever its current name, morphospecies included. Red-flagged specimens never count."
+- **Shown:** the search's "Type specimens only" filter and Types column, the type mark of lists, type counts.
+- **Shared rule:** no shared rule yet: copies at `Specimen.getIsType` (the type mark of lists, which until this
+  decision also required a name that is not a morphospecies) and the search's type status conditions; one rule is
+  being built on branch fix/types-one-rule.
+- **Test:** no test yet.
+
 ## 11. Lists and their columns
 
 ### D-LST-1 The four views of a list
@@ -820,10 +834,11 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 ### D-LST-4 The tools of a result, and Compare images
 
 - **Definition:** every kind of entry (specimen, name, code, place) gets the same set of tools (list, View images,
-  map, download). Compare images is for a few species: "only when the results have fewer than 10 species" (the
-  record of 2026-12-18; the page compares up to 10 and offers a choice above that). View images and Compare images
-  are different tools. A tool with a different function is not removed until its replacement is live.
-- **Settled:** 2026-12-18; flows/search.md; project record of that day.
+  map, download). Compare images takes up to 10 species, 10 included; above 10 it offers the chooser (decision
+  D-609, 2026-12-24, which replaces "only when the results have fewer than 10 species" of 2026-12-18). View images
+  and Compare images are different tools. A tool with a different function is not removed until its replacement is
+  live.
+- **Settled:** 2026-12-18; the limit 2026-12-24 (Brian Fisher, decision D-609); flows/search.md.
 - **Shown:** the tool bar of every result view; the tool row of taxon and place pages.
 - **Shared rule:** `web/search/compareImagesLink.jsp` (`web/search/compareImagesLink.jsp:1`) for the tool bar;
   `CompareImages.MAX_SPECIES` (`src/org/calacademy/antweb/search/CompareImages.java:29`).
@@ -1051,10 +1066,8 @@ Only what the notes and the later-wins rule do not settle. Read: the place page 
 definitions (2026-12-23), numbers.md and the flows. The session notes of October and November were not read one by
 one.
 
-1. **Type specimen (the Types number).** The search, its "Type specimens only" filter and the Types column of the
-   species list count a specimen whose type status is not empty; `Specimen.getIsType` (the type mark of lists)
-   also requires that its name is not a morphospecies. Recommendation: one rule, type status not empty, because a
-   type search never filters by the status of the name (2026-12-21) and every protonym has a type.
+1. **Type specimen (the Types number).** SETTLED 2026-12-24 (Brian Fisher, decision D-603): one rule everywhere,
+   D-TYP-2. It stays in this list only so its number is not reused.
 2. **Which species "N species with images" of a search counts.** SETTLED 2026-12-23 (Brian Fisher): the species of
    the search by the general rule of taxonomic counts (D-NUM-5, D-LST-8: named species and morphospecies, never
    "(indet)") that have an imaged specimen (D-IMG-4); one number on the Species list, View images and the Compare

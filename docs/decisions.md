@@ -1,7 +1,7 @@
 # AntWeb's decisions
 
-Every decision Brian Fisher has made about AntWeb since October 2026, with its history. 601 decisions,
-2026-10-11 to 2026-12-23.
+Every decision Brian Fisher has made about AntWeb since October 2026, with its history. 612 decisions,
+2026-10-11 to 2026-12-24.
 
 Two files, one job each:
 
@@ -55,7 +55,7 @@ an entry keeps its number, date and area here and says "Details kept privately".
 One line for each decision: number, date, status, first words. Current ones first, then "for later", then replaced.
 
 
-### counts (14)
+### counts (17)
 
 - D-068 · 2026-10-22 · current · Q7 ants only everywhere (statsPage, home); Q8 groups.do Species = distinct full names of the counted...
 - D-069 · 2026-10-22 · current · Names not identified to genus never count as species (specimens still counted); a missing subfamily is...
@@ -70,7 +70,10 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-578 · 2026-12-23 · current · A specimen contributes to taxonomic counts up to the finest rank at which it has been identified, and no...
 - D-585 · 2026-12-23 · current · Audit rows of the counting rule: A search (7 items), B place pages (own PR), C API (own PR after #523;...
 - D-590 · 2026-12-23 · current · A genus known in a place (also bioregion, museum, project) only from an "(indet)", unidentifiable or...
+- D-603 · 2026-12-24 · current · Type specimens: one rule everywhere. A specimen counts as a type when it has a type status, whatever...
+- D-611 · 2026-12-24 · current · The unrecognized-genus change goes on as built: a genus known in a place only from an unidentifiable...
 - D-600 · 2026-12-23 · for later · Species-richness option for the API (approved spec; roadmap, not built before the search tools are right)....
+- D-604 · 2026-12-24 · for later · For the later list, not now: three numbers for types: type specimens, names represented by types, and...
 
 ### images (25)
 
@@ -232,7 +235,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-324 · 2026-11-18 · for later · Long-term goal: one curated shape file for adm0 and adm1 (including islands), kept by AntWeb and used by...
 - D-367 · 2026-11-25 · replaced by D-393 · United Kingdom: adm1s are counties and districts; the four nations are not valid adm1s.
 
-### search (95)
+### search (98)
 
 - D-063 · 2026-10-21 · current · Search results are paged, 200 a page; "See all" is removed and gets no bulk replacement.
 - D-064 · 2026-10-21 · current · Non-ant specimens stay in AntWeb and stay findable by search; they are kept off place pages (taxa lists,...
@@ -263,7 +266,6 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-459 · 2026-12-16 · current · TEST used in his team email: five Pheidole without subspecies as the Compare images example.
 - D-460 · 2026-12-16 · current · Locality maps (more than 1,000 specimens) stay one red; no species colours there.
 - D-466 · 2026-12-17 · current · Records flagged as distribution outliers are shown in another colour on maps (not built yet).
-- D-470 · 2026-12-18 · current · Every kind of entry (specimen, name, code, place) gets the same tools: list, View images, Map, Download;...
 - D-471 · 2026-12-18 · current · No tool with a different function is removed until its replacement is live and checked.
 - D-472 · 2026-12-18 · current · Compare images is for a few species (up to 10; above that a chooser of up to 10); it is a different tool...
 - D-474 · 2026-12-19 · current · Design from first principles; his own requests are tests, not the source of the design.
@@ -292,7 +294,6 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-506 · 2026-12-21 · current · Examples are key for the user's experience: keep example buttons that return results.
 - D-507 · 2026-12-21 · current · Header box: bioregion names work like region names; museums and projects stay out of the box (reached by...
 - D-508 · 2026-12-21 · current · Header box lists subspecies under a genus; an old name leads to its current name and to AntCat ("X: now...
-- D-509 · 2026-12-21 · current · Header box order: a species whose epithet is typed exactly comes before the genus. Still an open question...
 - D-510 · 2026-12-21 · current · Login only where a view is costly: field guides, old comparison pages and Overview of all species open to...
 - D-511 · 2026-12-21 · current · The field guide of a search is kept.
 - D-516 · 2026-12-22 · current · The top part of the result views gets a wording and design review; then one top part for all views (#513:...
@@ -325,10 +326,15 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-576 · 2026-12-23 · current · If the suggestion counts use too much memory on staging, that part is taken out and the rest of its batch...
 - D-577 · 2026-12-23 · current · When images are zoomed a switch "Move: All together | One image" (All together default; Shift-drag a...
 - D-593 · 2026-12-23 · current · View images: "All specimens" opens with From = This search; "One per species" keeps opening with From =...
+- D-607 · 2026-12-24 · current · Header search box, order of suggestions: a full name typed exactly comes first ("Formica rufa"), then...
+- D-608 · 2026-12-24 · current · Header search box, Enter: when what was typed has exactly one match, Enter opens it directly ("Mystrium...
+- D-609 · 2026-12-24 · current · Compare images takes up to 10 species, 10 included; above 10, the chooser. Every kind of entry...
 - D-191 · 2026-11-04 · for later · Map and Compare keep working on the page shown (200) for now; the label says "the 200 specimens on this...
 - D-456 · 2026-12-15 · for later · Zoom stage 2, lining images up automatically by the ant's outline, is NOT to be built now: it stays on the...
 - D-579 · 2026-12-23 · for later · LATER LIST: a search filter "Identification level" (named species, morphospecies, only to genus, only to...
 - D-594 · 2026-12-23 · for later · Later batch, display only: when "One per species" uses all of AntWeb, its line gives both numbers, for...
+- D-470 · 2026-12-18 · replaced by D-609 · Every kind of entry (specimen, name, code, place) gets the same tools: list, View images, Map, Download;...
+- D-509 · 2026-12-21 · replaced by D-607 · Header box order: a species whose epithet is typed exactly comes before the genus. Still an open question...
 
 ### lists (49)
 
@@ -409,7 +415,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-059 · 2026-10-21 · replaced by D-546 · Download guards: genus/species only, 5,000-record cap, admins exempt; search results paged 200 a page,...
 - D-065 · 2026-10-21 · replaced by D-546 · Download guards: genus or species only on taxon pages, 5,000-record cap, administrators exempt,...
 
-### API (43)
+### API (45)
 
 - D-008 · 2026-10-13 · current · A decision on access, security or server operations. Details kept privately.
 - D-026 · 2026-10-18 · current · A decision on access, security or server operations. Details kept privately.
@@ -451,11 +457,13 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-595 · 2026-12-23 · current · API lists of names: "(indet)" names, placeholders and unidentifiable or unrecognized names are left out by...
 - D-596 · 2026-12-23 · current · The API documentation distinguishes throughout between the number of names and the number of distinct...
 - D-597 · 2026-12-23 · current · The API list change is approved with his wording: "allNames=true" keeps the previous name-selection...
+- D-605 · 2026-12-24 · current · API v3.1 ended on 12 November 2026 (D-308) and is not reopened; it needs no new retirement date. On 24...
+- D-606 · 2026-12-24 · current · The API page is corrected now, in #530 (class 1): the title no longer says "AntWeb API Version 3.1";...
 - D-598 · 2026-12-23 · for later · The four list endpoints that report only the number of names in the response get a full total in a...
 - D-408 · 2026-12-06 · replaced by D-583 · Observed: the v4 API lets an anonymous caller make about 5 specimen requests in a row (then 429), 25...
 - D-555 · 2026-12-23 · replaced by D-583 · Change nothing on the API yet; he wants usage from the logs and a staged proposal for requiring a free...
 
-### uploads (55)
+### uploads (56)
 
 - D-019 · 2026-10-18 · current · Upload email goes to both the uploader and the "upload as" curator when they differ; not for CAS (group...
 - D-020 · 2026-10-18 · current · Curate page: delete Orphan Manager, Type Status Manager, the Countries and Bioregions lists, the Curious...
@@ -511,9 +519,10 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-502 · 2026-12-21 · current · A specimen code belongs to one upload group; the same code under two groups is refused at upload as a...
 - D-580 · 2026-12-23 · current · The curators' page "Possible distribution outliers" (outliers, part 2) is merged, after he saw the...
 - D-592 · 2026-12-23 · current · The outliers list is useful, but nothing is sent to a working group yet: he reviews the list himself...
+- D-610 · 2026-12-24 · current · Upload files: any curator can see the upload line behind a specimen, for any group (D-080). Whole...
 - D-581 · 2026-12-23 · replaced by D-592 · A message to a working group about the outliers list may be drafted, but he addresses and sends it, and...
 
-### design (88)
+### design (89)
 
 - D-013 · 2026-10-17 · current · The page editor is TinyMCE 8 on all curator edit forms, one editor and one save path everywhere text is...
 - D-014 · 2026-10-17 · current · Any curator may edit page text (no extra restriction); settings stay with assigned curators and admins....
@@ -603,6 +612,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-550 · 2026-12-23 · current · Outliers part 2 (#516): fix its four faults; first test is the Nearctic ants working group: a way to send...
 - D-558 · 2026-12-23 · current · The API's specimen total is checked against the home page's (918,746 on 23 Dec).
 - D-591 · 2026-12-23 · current · The Curate page has one link for distribution outliers, "Possible distribution outliers". Administrators...
+- D-602 · 2026-12-24 · current · The layout fault on genus and subfamily pages (head image and small map dropped below the text on...
 
 ### releases (12)
 
@@ -619,7 +629,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-582 · 2026-12-23 · current · Three more releases, then no new review round before the counts are right; then one review with the wider...
 - D-570 · 2026-12-23 · for later · No new features until the new search tools are right: finish agreed work; audit pages since #483 against...
 
-### how we work (70)
+### how we work (71)
 
 - D-001 · 2026-10-11 · current · A decision on access, security or server operations. Details kept privately.
 - D-002 · 2026-10-11 · current · A decision on access, security or server operations. Details kept privately.
@@ -687,10 +697,12 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-575 · 2026-12-23 · current · A report on a release is kept to three parts: what is live, what is wrong, what is needed from him. It is...
 - D-586 · 2026-12-23 · current · When a part of a batch is live and checked on production, it is reported in one line.
 - D-601 · 2026-12-23 · current · The record of his decisions is kept on GitHub in two files: docs/definitions.md (what each number, label...
+- D-612 · 2026-12-24 · current · The four lines about the decision record (D-601) are now in the project instructions, under "Decision...
 - D-021 · 2026-10-18 · replaced by D-544 · Working without Brian: docs and test-only changes Claude merges; approved code and fixes after a full e2e...
 - D-023 · 2026-10-18 · replaced by D-570 · New features wait during the documentation/cleanup phase; security fixes, bug fixes and removals of dead...
 - D-149 · 2026-10-30 · replaced by D-541 · UX changes go to staging first and stay there until Brian has evaluated them.
 - D-462 · 2026-12-16 · replaced by D-544 · "Merge when tested, you review on production afterwards"; one short daily list with links; anything he...
+
 
 ## The decisions, in date order
 
@@ -1287,7 +1299,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 
 - **Decision:** Any curator can see one line of an upload file of any group's specimen upload; Worldants and species-list files are admin-only; "Line Number" is removed from the admin section.
 - **Reason:** not recorded in the notes.
-- **Status:** current
+- **Status:** current (confirmed by D-610)
 - **Applied:** pull request #274; recorded in: notes 10-24 (#274)
 
 ### D-081 · 2026-10-24 · how we work
@@ -1862,7 +1874,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 
 - **Decision:** B2 renaming a place carries the new name to child places, valid-name links and curators' rights; B3 curators see only their own group's uploads, admins all; B4 a specimen with no bioregion is never introduced; new: assign a bioregion from coordinates when a specimen has none.
 - **Reason:** not recorded in the notes.
-- **Status:** current (B3 vs 10-24 #274 (any curator sees one upload-file line): check)
+- **Status:** current (B3 is about whole upload files and upload lists; the single line of D-080 stays open to any curator: D-610)
 - **Applied:** recorded in: todo
 
 ### D-157 · 2026-11-02 13:13 · lists
@@ -2639,8 +2651,8 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** v3.1 ends when v4 opens (410 signpost); AntCat /v1 stays (its only API; keys are added to it).
 - **Brian's words:** | claude/2026-11-09_session_notes_part2.md
 - **Reason:** not recorded in the notes.
-- **Status:** current
-- **Applied:** recorded in: 23 Dec 08:24: v3.1 still open, "I thought it was temp"; change nothing yet
+- **Status:** current (v3.1 data ended on 2026-11-12 and is not reopened: D-605)
+- **Applied:** pull request #348 (v4 opened 2026-11-12, D-308); recorded in: notes of 2026-11-09
 
 ### D-255 · 2026-11-09 afternoon · API
 
@@ -3063,7 +3075,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 
 - **Decision:** API v4 is open on production; v3.1 data routes answer 410; registration for free keys is open; v4 is ants only by default on routes that read specimens by place (allFamilies=true for the rest); total=true without a filter needs a key; the country filter compares the stored country.
 - **Reason:** not recorded in the notes.
-- **Status:** current (API analysis of 23 Dec)
+- **Status:** current (confirmed by D-605)
 - **Applied:** pull request #348; recorded in: todo-now (#348)
 
 ### D-309 · 2026-11-12 · lists
@@ -3338,8 +3350,8 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** Noted as fact that day: AntWeb API v3.1 has ended; valid states are read from the country pages or the database.
 - **Brian's words:** | claude/2026-11-19_session_notes.md
 - **Reason:** not recorded in the notes.
-- **Status:** current
-- **Applied:** recorded in: 23 Dec 08:24: "whyis v3.1 still open … I thought it was temp"
+- **Status:** current (confirmed by D-605)
+- **Applied:** recorded in: notes of 2026-11-19
 
 ### D-344 · 2026-11-20 · places
 
@@ -4144,7 +4156,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 
 - **Decision:** Fact then: new Compare images takes up to 10 species, no login.
 - **Reason:** not recorded in the notes.
-- **Status:** current (audit row 23 Dec: Compare limit 10 vs "fewer than 10")
+- **Status:** current (the limit is settled: D-609)
 - **Applied:** recorded in: tools-inventory-12-14
 
 ### D-450 · 2026-12-14 · search
@@ -4311,7 +4323,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** Every kind of entry (specimen, name, code, place) gets the same tools: list, View images, Map, Download; Compare images only when there are few species.
 - **Brian's words:** "only when the results have fewer than 10 species"
 - **Reason:** not recorded in the notes.
-- **Status:** current
+- **Status:** replaced by D-609
 - **Applied:** definition D-LST-4; recorded in: brief; defs D-LST-4
 
 ### D-471 · 2026-12-18 · search
@@ -4327,7 +4339,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** Compare images is for a few species (up to 10; above that a chooser of up to 10); it is a different tool from View images.
 - **Brian's words:** "only when the results have fewer than 10 species"
 - **Reason:** not recorded in the notes.
-- **Status:** current
+- **Status:** current (confirmed by D-609: up to 10, 10 included)
 - **Applied:** definition D-LST-4; recorded in: defs D-LST-4; brief
 
 ### D-473 · 2026-12-18 · uploads
@@ -4613,9 +4625,9 @@ One line for each decision: number, date, status, first words. Current ones firs
 ### D-509 · 2026-12-21 night · search
 
 - **Decision:** Header box order: a species whose epithet is typed exactly comes before the genus. Still an open question to him whether the genus should always be first.
-- **Brian's words:** | project note claude/todo-current.md
+- **Brian's words:** not recorded in the notes; the question was open until D-607.
 - **Reason:** not recorded in the notes.
-- **Status:** current
+- **Status:** replaced by D-607
 - **Applied:** recorded in: open
 
 ### D-510 · 2026-12-21 · search
@@ -4983,7 +4995,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** Change nothing on the API yet; he wants usage from the logs and a staged proposal for requiring a free key, as its own pull request with his yes.
 - **Brian's words:** "Change nothing before that"; "why is v3.1 still open… I thought it was temp"
 - **Reason:** not recorded in the notes.
-- **Status:** replaced by D-583
+- **Status:** replaced by D-583 (the question "why is v3.1 still open" is answered by D-605: only its front door and site check answer; data ended 2026-11-12)
 - **Applied:** recorded in: queue 2b2
 
 ### D-556 · 2026-12-23 08:40 · images
@@ -5213,15 +5225,15 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** The place-page exception is WIDENED: a genus known in a place only from an "(indet)", unidentifiable or unrecognized name stays out of Genera and of the Valid and Curated genus lists; it appears under All specimen names (same reason as 4 Nov).
 - **Brian's words:** "NO CHANGE to the Valid and Curated genus lists ... Widen the exception in docs/definitions.md and the decisions digest to say so."
 - **Reason:** not recorded in the notes.
-- **Status:** current
+- **Status:** current (goes on as built: D-611)
 - **Applied:** recorded in: chat 23 Dec
 
 ### D-585 · 2026-12-23 15:10 · counts
 
-- **Decision:** Audit rows of the counting rule: A search (7 items), B place pages (own PR), C API (own PR after #523; announcement text to Brian first): full text the project's working notes A search that finds non-ants says they are not ants, never "unrecognized names", and still shows them.
+- **Decision:** The audit rows of the counting rule (D-578) are fixed in three parts: A, search (seven items: Compare images with "(indet)" and unrecognized names as columns, pasted code lists, the genus list, non-ants said apart, the field guide line, the map legend, ticking rows); B, place pages, in its own pull request (the All specimen names header counts species only and says what else is listed); C, API lists, in its own pull request after the key requirement, with the announcement text shown to Brian first. A search that finds non-ants says they are not ants, never "unrecognized names", and still shows them.
 - **Reason:** not recorded in the notes.
 - **Status:** current
-- **Applied:** pull request #523; recorded in: chat 23 Dec
+- **Applied:** part A: pull request #528; part B: pull request #524; part C: pull request #526; recorded in: chat of 2026-12-23
 
 ### D-586 · 2026-12-23 15:10 · how we work
 
@@ -5260,7 +5272,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** A genus known in a place (also bioregion, museum, project) only from an "(indet)", unidentifiable or unrecognized name is out of Genera and of the Valid and Curated genus lists; it stays if the place also has a valid species or a curated morphospecies of it from any source; it appears under All specimen names; it comes back at the next daily update when the name is corrected; the Genera number always equals the list it opens; the genus list's All specimen names header counts genera only and says what else is listed; a placeholder such as "(myrmicinae)" never counts as a genus.
 - **Brian's words:** "Curated is valid names plus curated morphospecies, and an unrecognized name is neither."
 - **Reason:** not recorded in the notes.
-- **Status:** current (widens the 4 Nov exception)
+- **Status:** current (widens the 4 Nov exception; goes on as built, unidentifiable names included: D-611)
 - **Applied:** recorded in: chat 23 Dec; full text the project's working notes
 
 ### D-591 · 2026-12-23 16:25 · design
@@ -5333,7 +5345,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Brian's words:** "That is a data quality issue independent of the API."; "Change no data. Give me the findings with a recommendation, not only the counts."
 - **Reason:** The API lists return names as filed, so names left under a synonym matter for every count.
 - **Status:** current
-- **Applied:** audit block given for production; results pending; recorded in: chat of 2026-12-23
+- **Applied:** audit block given for production; results pending; recorded in: chat of 2026-12-23; 2026-12-24 04:15: the block is given again and the report is to say, in plain words, specimens by status of name and how many can be corrected automatically or need a curator or AntCat
 
 ### D-600 · 2026-12-23 19:54 · counts
 
@@ -5350,6 +5362,94 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** So nothing depends on one chat's workspace and no settled question is asked again.
 - **Status:** current
 - **Applied:** this file; README.md; tests/unit/test_decisions_file.py; recorded in: chat of 2026-12-23
+
+### D-602 · 2026-12-24 04:15 · design
+
+- **Decision:** The layout fault on genus and subfamily pages (head image and small map dropped below the text on desktop, from #522) is fixed by the change in #528; #522 is not reverted. #528 merges when the daily update has ended and the gate is open; then a genus page and a subfamily page are checked on production at desktop and phone width. Genus and subfamily pages, including pages with long text and a map, are added to the automatic picture checks.
+- **Brian's words:** "Wait for the fix in #528. Don't revert #522."; "Add genus and subfamily pages to the automatic picture checks, including pages with long text and a map."
+- **Reason:** A revert would take the counting rule in search, Move: One image and the scroll bar off the site for hours; the fault blocks nobody.
+- **Status:** current
+- **Applied:** to be applied in pull request #528 and in the picture workflow (branch feat/production-review-shots); recorded in: chat of 2026-12-24
+
+### D-603 · 2026-12-24 04:15 · counts
+
+- **Decision:** Type specimens: one rule everywhere. A specimen counts as a type when it has a type status, whatever its current name, morphospecies included. Red-flagged specimens never count. A type status value that plainly says it is not a type does not count; "holotype (?)" stays a type status, as agreed (D-505). Specimen.getIsType is changed to match. Before merging: the distinct values of the type status field with their counts; how many specimens gain the type mark; the specimens with both a type status and a morphospecies name, by owner group, for curators to review, never left out silently.
+- **Brian's words:** "Types: one rule everywhere. A specimen counts as a type when it has a type status, whatever its current name, morphospecies included. Red-flagged specimens never count."; "Never leave them out silently."
+- **Reason:** The code had two rules: the search and the Types column counted a type status that is not empty; the type mark on lists also required a name that is not a morphospecies.
+- **Status:** current
+- **Applied:** to be applied in its own pull request (branch fix/types-one-rule; class 2); definition D-TYP-2; replaces item 1 of "Not settled by the notes" in definitions.md; recorded in: chat of 2026-12-24
+
+### D-604 · 2026-12-24 04:15 · counts
+
+- **Decision:** For the later list, not now: three numbers for types: type specimens, names represented by types, and imaged type specimens.
+- **Brian's words:** "For the later list, not now: three numbers, type specimens, names represented by types, and imaged type specimens."
+- **Reason:** not recorded in the notes.
+- **Status:** for later
+- **Applied:** not built; recorded in: chat of 2026-12-24
+
+### D-605 · 2026-12-24 04:15 · API
+
+- **Decision:** API v3.1 ended on 12 November 2026 (D-308) and is not reopened; it needs no new retirement date. On 24 December its data address still answered "ended", also with up=1. "March 2027" is only when the /v3.1/ parts of the Cloudflare rules go; before that the uptime check, the smoke run and the tests move off /v3.1/. Entries that say v3.1 is still open are corrected. Low priority: from the logs that still exist, count the calls to /v3.1/ data addresses, leaving out AntWeb's own checks, to know whether anyone still needs telling.
+- **Brian's words:** "API v3.1: not a conflict. It ended on 12 November (D-308) ... It is not reopened and needs no new retirement date. \"March 2027\" is only when the /v3.1/ parts of the Cloudflare rules go."
+- **Reason:** The record held both "v3.1 ends when v4 opens" and a later remark that it was still open; only its front door and site check still answer.
+- **Status:** current
+- **Applied:** corrects the status notes of D-254, D-343 and D-555; uptime check, smoke run and tests still to move off /v3.1/; recorded in: chat of 2026-12-24
+
+### D-606 · 2026-12-24 04:15 · API
+
+- **Decision:** The API page is corrected now, in #530 (class 1): the title no longer says "AntWeb API Version 3.1"; the Admin Note and the "Up" parameter (up=1, HTTP 503) go; the Limit text no longer says "while AntWeb moves to registered API keys"; the Version 4 section no longer says "When version 4 opens, version 3.1 data endpoints will return HTTP 410"; every example address uses /v4/, the page says once that a key is needed, and each example is tested with a key; "total=true without a filter requires an API key" goes, since every data request needs one.
+- **Brian's words:** "Fix the API page now, in #530 (class 1). It still misleads readers"
+- **Reason:** The page described the API as it was before 12 November and before the key requirement of 23 December (D-583).
+- **Status:** current
+- **Applied:** to be applied in pull request #530; recorded in: chat of 2026-12-24
+
+### D-607 · 2026-12-24 04:15 · search
+
+- **Decision:** Header search box, order of suggestions: a full name typed exactly comes first ("Formica rufa"), then an exact genus ("Atta"), then an exact species epithet ("rufa"), then partial matches. If a word is both a genus and an epithet, the genus comes first. This is how it works already; a test is added for each case. This settles the open question of D-509.
+- **Brian's words:** "a full name typed exactly comes first (\"Formica rufa\"), then an exact genus (\"Atta\"), then an exact species epithet (\"rufa\"), then partial matches. If a word is both a genus and an epithet, the genus comes first. This is how it works now."
+- **Reason:** not recorded in the notes.
+- **Status:** current
+- **Applied:** tests to be added (next batch); replaces D-509; recorded in: chat of 2026-12-24
+
+### D-608 · 2026-12-24 04:15 · search
+
+- **Decision:** Header search box, Enter: when what was typed has exactly one match, Enter opens it directly ("Mystrium Madagascar" + Enter opened a page with one link). With several matches, the page of matches stays. Class 1, next batch.
+- **Brian's words:** "when what was typed has exactly one match, Enter opens it directly ... With several matches, keep that page."
+- **Reason:** A page with a single link is a click with no choice to make.
+- **Status:** current
+- **Applied:** to be applied in the next class 1 batch; recorded in: chat of 2026-12-24
+
+### D-609 · 2026-12-24 04:15 · search
+
+- **Decision:** Compare images takes up to 10 species, 10 included; above 10, the chooser. Every kind of entry (specimen, name, code, place) still gets the same tools: list, View images, Map, Download. This replaces "fewer than 10" (D-470).
+- **Brian's words:** "Compare images: up to 10 species, 10 included. Above 10, the chooser. This replaces \"fewer than 10\"."
+- **Reason:** The record held both "up to 10" (D-449, D-472) and "fewer than 10" (D-470).
+- **Status:** current
+- **Applied:** definition D-LST-4; `CompareImages.MAX_SPECIES`; recorded in: chat of 2026-12-24
+
+### D-610 · 2026-12-24 04:15 · uploads
+
+- **Decision:** Upload files: any curator can see the upload line behind a specimen, for any group (D-080). Whole upload files, their previews and downloads, and upload lists: own group only, administrators all (D-156, B3). If the code does anything else today, Brian is told before it is changed.
+- **Brian's words:** "any curator can check the line for a specimen: this will help people double check data"
+- **Reason:** A single line lets a curator double check a record; whole files stay with their group.
+- **Status:** current
+- **Applied:** confirms D-080 and D-156 (B3), which concern different pages; a check of the code against this is still to do; recorded in: chat of 2026-12-24
+
+### D-611 · 2026-12-24 04:15 · counts
+
+- **Decision:** The unrecognized-genus change goes on as built: a genus known in a place only from an unidentifiable name stays off Genera and the Valid and Curated lists, the same as for "(indet)" (D-584, D-590). Its specimens still count as specimens and stay under All specimen names. With the read-only count on production, the genera and places affected are listed in two groups, with examples of each: those with real specimens there, and those known only from literature, AntCat or curated entries. The limit of 23 December stands: wait for Brian only if a country loses more than three genera.
+- **Brian's words:** "As built is right, and it goes on. A genus known in a place only from an unidentifiable name stays off Genera and the Valid and Curated lists, the same as for \"(indet)\""
+- **Reason:** An unidentifiable name is no more evidence of a species of the genus in the place than "(indet)" is.
+- **Status:** current
+- **Applied:** to be applied in its own pull request (branch fix/unrecognized-genus-out; daily-update code, waits one staging daily update); definitions D-NUM-5, D-LST-1, D-LST-14; recorded in: chat of 2026-12-24
+
+### D-612 · 2026-12-24 04:15 · how we work
+
+- **Decision:** The four lines about the decision record (D-601) are now in the project instructions, under "Decision record".
+- **Brian's words:** "The four decision-record lines are now in the project instructions."
+- **Reason:** So every chat of the project follows the record, not only the one that built it.
+- **Status:** current
+- **Applied:** project instructions; recorded in: chat of 2026-12-24
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 
