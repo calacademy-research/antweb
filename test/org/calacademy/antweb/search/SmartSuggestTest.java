@@ -403,4 +403,25 @@ public class SmartSuggestTest extends TestCase {
         // and an old name never comes before a current one of the same kind: the direct match is the genus
         assertEquals("Formica", SmartSuggest.build("formica", lookup(ORDER), lookup(PLACES), List.of(), 50).direct().label);
     }
+
+    // ---------- Enter with exactly one match opens it (Brian Fisher, 2026-12-24, D-608): "Mystrium Madagascar" and
+    // Enter opened a page that listed one single choice ----------
+
+    public void testTheOnlyMatchIsOpenedByEnter() {
+        SmartSuggest s = build("Mystrium Madagascar", List.of());
+        assertNull("not what was typed, letter for letter", s.direct());
+        assertNotNull(s.only());
+        assertEquals("Mystrium in Madagascar", s.only().label);
+        assertTrue(s.only().url, s.only().url.contains("places=Madagascar"));
+    }
+
+    public void testSeveralMatchesAreListedNotOpened() {
+        assertNull(build("Myst", List.of()).only());            // three names
+        assertNull(build("Ma", List.of()).only());              // a name and places
+        assertNull(build("zzzz", List.of()).only());            // nothing
+        // more names than the box shows: the line "N more names: show all" is a second choice
+        List<String> many = new java.util.ArrayList<>();
+        for (int i = 0; i < 30; i++) many.add("Pheidole sp" + (char) ('a' + i % 26) + i);
+        assertNull(SmartSuggest.build("Pheidole", lookup(many), lookup(PLACES), List.of(), 1).only());
+    }
 }
