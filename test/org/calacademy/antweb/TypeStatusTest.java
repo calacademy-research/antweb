@@ -24,7 +24,7 @@ public class TypeStatusTest extends TestCase {
         {"neotype of Formica rufa", "A"}, {"Syntypes of Camponotus maculatus", "A"},
         {"Lecotype of Crematogaster brevispinosa ampla", "A"}, {"holotpye of Pheidole x", "A"}, {"holoype", "A"},
         {"Holotype/w, of Pheidole x", "A"}, {"lectotype/s, of Azteca y", "A"}, {"Type/Syntype of Poneracantha menozzii (Borgmeier, 1928)", "A"},
-        {"coronatus syntypes", "A"}, {"Holotype, Paratype of Neivamyrmex foveolatus Borgmeier, 1953", "A"}, {"holotype, 1 paratype", "A"},
+        {"coronatus syntypes", "A"}, {"Syntype, Syntype", "A"},
         // B: other type material
         {"paratype", "B"}, {"Paratype of Acropyga dimorpha", "B"}, {"paralectotype of Formica x", "B"}, {"Paratypes Monomorium globulosum", "B"},
         {"Paratype, Paratype", "B"}, {"Paratype, Paratype, Paratype(s)", "B"}, {"2 paratypes", "B"}, {"obtusus paratypes", "B"},
@@ -36,6 +36,9 @@ public class TypeStatusTest extends TestCase {
         {"Possibly Syntype of Camponotus atriceps (Smith, 1858)", "C"}, {"Possibily Paratype of Pheidole x", "C"},
         {"unknown type of <a href=\"\"http://arctos.database.museum/name/Hypoclinea epetreia\"\">Hypoclinea", "C"},
         {"one of type series", "C"}, {"holotype (?)", "C"}, {"paratype?", "C"},
+        // C: mixed values, two or more different kinds in one value, "C until reviewed one by one" (Brian, 2026-12-24 05:05)
+        {"Holotype, Paratype of Neivamyrmex foveolatus Borgmeier, 1953", "C"}, {"holotype, 1 paratype", "C"},
+        {"Holotype, Paratype", "C"}, {"lectotype and paralectotypes of Formica x", "C"}, {"syntype (lectotype designated later)", "C"},
         // not a type status at all
         {"worker", "not"}, {"male", "not"}, {"queen", "not"}, {"workers", "not"}, {"J.A.MacGown", "not"}, {"W.MacKay", "not"},
         {"CHK for KAgeyo 02", "not"}, {"Aerial Malaise (0.9-1.4 m)", "not"}, {"w151", "not"}, {"dna", "not"}, {"manual", "not"},
@@ -138,16 +141,60 @@ public class TypeStatusTest extends TestCase {
         assertEquals("cotype", specimen("cotype", Status.VALID, null).getTypeStatus());
     }
 
+    /** Brian, 2026-12-24 05:05: "Mixed values such as "Holotype, Paratype": C until reviewed one by one." A repeat of
+     *  one kind stays in its group; "Type/Syntype" stays A; "paratype, DNA voucher" stays B. */
+    public void testAMixedValueIsGroupCUntilReviewed() {
+        assertEquals(Group.HISTORICAL, TypeStatus.groupOf("Holotype, Paratype of Neivamyrmex foveolatus Borgmeier, 1953"));
+        assertEquals(Group.HISTORICAL, TypeStatus.groupOf("holotype, 1 paratype"));
+        assertEquals(Group.OTHER, TypeStatus.groupOf("Paratype, Paratype, Paratype(s)"));
+        assertEquals(Group.NAME_BEARING, TypeStatus.groupOf("Type/Syntype of Poneracantha menozzii (Borgmeier, 1928)"));
+        assertEquals(Group.OTHER, TypeStatus.groupOf("paratype, DNA voucher"));
+        assertEquals(Group.OTHER, TypeStatus.groupOf("paralectotype"));
+        assertFalse(specimen("Holotype, Paratype of Neivamyrmex foveolatus Borgmeier, 1953", Status.VALID, null).getIsType());
+        assertEquals(2, TypeStatus.kinds("Holotype, Paratype"));
+        assertEquals(1, TypeStatus.kinds("Paratype, Paratype"));
+        assertEquals(1, TypeStatus.kinds("paralectotypes"));
+        assertEquals(0, TypeStatus.kinds("cotype"));
+    }
+
+    /** Brian, 2026-12-24 05:05: "The interface shows three categories: A, name-bearing types; B, other type material;
+     *  C, historical or uncertain designations. The original text is always kept as written, misspellings included." */
+    public void testTheThreeCategoriesHaveTheirLabelsAndTheTextStaysAsWritten() {
+        assertEquals("name-bearing type", Group.NAME_BEARING.label());
+        assertEquals("other type material", Group.OTHER.label());
+        assertEquals("historical or uncertain designation", Group.HISTORICAL.label());
+        assertEquals("", Group.NOT_A_TYPE.label());
+        assertEquals("", Group.NONE.label());
+        assertEquals("Lecotype of Formica vorax", specimen("Lecotype of Formica vorax", Status.VALID, null).getTypeStatus());
+        assertEquals(Group.NAME_BEARING, TypeStatus.groupOf("Lecotype of Formica vorax"));
+    }
+
+    /** Brian, 2026-12-24 05:05: "A type whose name does not match AntCat keeps its status and its group." The rule
+     *  reads the value and the red flag only: no name, no AntCat lookup. Topotype and homotype: kept, never counted. */
+    public void testTheGroupDoesNotDependOnAnyNameAndTopotypeHomotypeNeverCount() {
+        assertTrue(specimen("Holotype of Nomen nonexistens", Status.MORPHOTAXON, null).getIsType());
+        assertTrue(specimen("Paratype of Nomen nonexistens", null, null).getIsType());
+        String sql = TypeStatus.sqlCounted("sp").toLowerCase();
+        assertFalse(sql, sql.contains("taxon") || sql.contains("antcat"));
+        assertFalse(TypeStatus.isType("topotype"));
+        assertFalse(TypeStatus.isType("homotype"));
+        assertTrue(TypeStatus.isDesignation("topotype"));
+        assertTrue(TypeStatus.isDesignation("homotype"));
+    }
+
     public void testTheSqlFormsAreBuiltFromTheSamePatterns() {
         String g = TypeStatus.groupSql("sp.type_status");
         for (String p : new String[] {TypeStatus.DENIES, TypeStatus.SAME_NEST, TypeStatus.LEADS, TypeStatus.UNCERTAIN,
-                TypeStatus.NAME_BEARING_WORD, TypeStatus.OTHER_WORD, TypeStatus.ANY_TYPE_WORD}) {
+                TypeStatus.NAME_BEARING_WORD, TypeStatus.OTHER_WORD, TypeStatus.ANY_TYPE_WORD,
+                TypeStatus.KIND_HOLOTYPE, TypeStatus.KIND_LECTOTYPE, TypeStatus.KIND_NEOTYPE, TypeStatus.KIND_SYNTYPE,
+                TypeStatus.KIND_PARATYPE, TypeStatus.KIND_PARALECTOTYPE}) {
             assertTrue(p, g.contains("'" + p + "'"));
             assertFalse("no quote or backslash in a shared pattern: " + p, p.contains("'") || p.contains("\\"));
         }
         // the order of the steps is the order of groupOf
         int d = g.indexOf(TypeStatus.DENIES), u = g.indexOf("'" + TypeStatus.UNCERTAIN + "'"), a = g.indexOf(TypeStatus.NAME_BEARING_WORD), b = g.indexOf(TypeStatus.OTHER_WORD);
-        assertTrue(g, d < u && u < a && a < b);
+        int m = g.indexOf("'" + TypeStatus.KIND_HOLOTYPE + "'");
+        assertTrue(g, d < u && u < m && m < a && a < b);
         assertEquals("(" + g + " in ('A', 'B'))", TypeStatus.sql("sp"));
         assertEquals("(" + g + " in ('A', 'B', 'C'))", TypeStatus.designationSql("sp"));
         assertFalse("the name's status is no part of the specimen's rule", TypeStatus.sql("sp").toLowerCase().contains("morphotaxon"));
