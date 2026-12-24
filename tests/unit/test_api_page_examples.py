@@ -3,10 +3,10 @@
 
 Each example address of web/documentation/api/apiV3_1-body.jsp is requested through the version 4 front door:
 with a key the answer is HTTP 200, without a key HTTP 401 (api_key_required). The requests run against an empty
-SQLite database (the tables of the API's own models), so the test proves that the route exists in version 4, that
+SQLite database (the tables of the API's own models, with the two places the examples name), so the test proves that the route exists in version 4, that
 every parameter of the example is accepted and that the request is well formed; it does not prove what data a
-request returns. An example whose route reads MySQL-only SQL is named in MYSQL_ONLY and checked for its
-parameters only.
+request returns. An example whose route reads MySQL-only SQL is named in MYSQL_ONLY: for it the test proves only
+that route, parameters and key are not refused (the end-to-end suite requests it on staging).
 
 Run inside the API image (CI, .github/workflows/tests.yaml) or locally with Flask and SQLAlchemy 1.4 installed:
   API_DIR=api/v3.1 REPO_DIR=. python3 tests/unit/test_api_page_examples.py
@@ -33,7 +33,7 @@ REPO = next((d for d in (os.environ.get("REPO_DIR"), os.path.join(HERE, "..", ".
 PAGE = os.path.join(REPO, "web", "documentation", "api", "apiV3_1-body.jsp") if REPO else None
 
 # Routes that read with SQL only MySQL understands: their examples are checked for route and parameters only.
-MYSQL_ONLY = ()
+MYSQL_ONLY = ("unimagedGeolocaleTaxa",)
 
 data_engine = create_engine("sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
 api.Base.metadata.create_all(data_engine)
@@ -45,6 +45,16 @@ KEY = []
 
 
 def setup():
+    # the two places the examples name (a place the API does not know is answered with 404, not with an empty list)
+    with data_engine.begin() as c:   # the table two routes read with SQL of their own
+        c.execute(text("create table if not exists specimen (code text primary key, localitycode text, taxon_name text,"
+                       " genus text, species text, caste text, subcaste text, status text, country text, adm1 text,"
+                       " family text, flag text)"))
+    s = api.session()
+    s.add(api.Geolocale(id="1", name="Comoros", georank="country", parent="Eastern Africa", isValid="1"))
+    s.add(api.Geolocale(id="2", name="California", georank="adm1", parent="United States", isValid="1"))
+    s.commit()
+    api.session.remove()
     usage = create_engine("sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     with usage.begin() as c:
         c.execute(text("create table api_key (id integer primary key, prefix text, key_hash text unique, name text,"
@@ -92,12 +102,14 @@ def test_every_example_is_answered_by_version_4_with_a_key():
     bad = []
     for e in examples():
         route = e.split("?")[0].lstrip("/")
-        if route in MYSQL_ONLY:
-            continue
         url = "/v4" + quote(e, safe="/?&=,%")
         with opened():
             r = client.get(url, headers={"CF-Connecting-IP": "198.51.100.7", "X-API-Key": KEY[0]})
-        if r.status_code != 200:
+        if route in MYSQL_ONLY:
+            # its SQL does not run on SQLite (HTTP 500 here); a refused parameter, route or key would be 400, 404, 401
+            if r.status_code in (400, 401, 404, 410):
+                bad.append((e, r.status_code, r.get_data(as_text=True)[:160]))
+        elif r.status_code != 200:
             bad.append((e, r.status_code, r.get_data(as_text=True)[:160]))
     assert not bad, bad
 

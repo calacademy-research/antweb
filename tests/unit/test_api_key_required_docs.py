@@ -59,12 +59,11 @@ def test_the_api_page_examples_and_tables_say_what_the_api_does():
         assert "<td><b>Status</b></td>" in section(name), name
     for name in ("taxa", "distinctTaxa", "geolocaleTaxa", "bioregionTaxa", "unimagedGeolocaleTaxa"):
         assert "<td><b>All Names</b></td>" in section(name), name
-    examples = re.findall(r'All valid (species|genera) .*?href="([^"]*)">(.*?)</a>', section("bioregionTaxa"), re.S)
+    examples = re.findall(r'All valid (species|genera) .*?<code class="example">(.*?)</code>', section("bioregionTaxa"), re.S)
     assert len(examples) == 2, examples
-    for what, href, shown in examples:
+    for what, shown in examples:
         rank = "taxarank=" + ("species" if what == "species" else "genus")
-        for text_ in (href, shown):
-            assert rank in text_ and "status=valid" in text_ and "limit=100" in text_, (what, text_)
+        assert rank in shown and "status=valid" in shown and "limit=100" in shown, (what, shown)
     entry = page[page.index('<li id="v4-names">'):]
     entry = entry[:entry.index("</li>")]
     for label in ("Previous behavior:", "Status filters:", "Species richness:", "Totals:"):
