@@ -74,6 +74,7 @@ public class TaxonWorksUploader extends Uploader {
         if (!tf.getSkippedRecords().isEmpty()) {
             s_log.warn("uploadSavedFile() skipped " + tf.getSkippedRecords().size() + " malformed records: " + tf.getSkippedRecords());
         }
+        if (!tf.getColumnWarnings().isEmpty()) s_log.warn("uploadSavedFile() columns: " + tf.getColumnWarnings());
         if (errMsg != null) {
             s_log.error("uploadSavedFile() errMsg:" + errMsg);
             return new UploadDetails(action, errMsg, "message"); // stop here and show the message
@@ -103,7 +104,11 @@ public class TaxonWorksUploader extends Uploader {
             throw new AntwebException("Could not read the TaxonWorks archive: " + e);
         }
         TaxonWorksTransformer transformer = new TaxonWorksTransformer();
+        s_lastColumnWarnings = new java.util.ArrayList<>();
         String errMsg = transformer.transformFile(preTransform, specimenFile);
+        // Kept also when the conversion failed: the nightly job's alert says which column was missing.
+        s_lastColumnWarnings.addAll(transformer.getColumnWarnings());
+        if (errMsg == null) s_lastColumnWarnings.addAll(transformer.getEmptyColumns());
         if (errMsg != null) throw new AntwebException(errMsg);
         s_lastSkipped = new java.util.ArrayList<>(transformer.getSkippedRecords());
         return specimenFile;
@@ -114,6 +119,13 @@ public class TaxonWorksUploader extends Uploader {
     /** Records prepareFromArchive() left out because their column count was wrong. */
     public static java.util.List<String> getLastSkipped() {
         return s_lastSkipped;
+    }
+
+    private static java.util.List<String> s_lastColumnWarnings = new java.util.ArrayList<>();
+
+    /** What prepareFromArchive() found in the file's columns: missing, renamed, new or empty (D-678). */
+    public static java.util.List<String> getLastColumnWarnings() {
+        return s_lastColumnWarnings;
     }
 
     /** Upload a specimen file made by prepareFromArchive(), as the given curator. */

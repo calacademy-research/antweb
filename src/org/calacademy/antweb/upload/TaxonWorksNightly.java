@@ -242,13 +242,39 @@ public final class TaxonWorksNightly {
         }
     }
 
+    /** The admin alert about the export's columns, or null when there is nothing to say (D-678). */
+    public static String columnAlert(java.util.List<String> warnings) {
+        if (warnings.isEmpty()) return null;
+        return COLUMN_ALERT + " " + String.join(" ", warnings.subList(0, Math.min(10, warnings.size())))
+            + (warnings.size() > 10 ? " And " + (warnings.size() - 10) + " more (taxonworksNightly.log)." : "");
+    }
+
+    static final String COLUMN_ALERT = "TaxonWorks export columns:";
+
+    /** A column that is missing, renamed, new or empty: the log has them all, the admins get one alert a day. */
+    private static void alertColumns(java.util.List<String> warnings, Connection connection) {
+        String alert = columnAlert(warnings);
+        if (alert == null) return;
+        LogMgr.appendLog(LOG, DateUtil.getFormatDateTimeStr() + " " + COLUMN_ALERT + " " + String.join(" ", warnings));
+        try {
+            org.calacademy.antweb.util.AdminAlertMgr.addIfFresh(alert, COLUMN_ALERT, "INTERVAL 0 DAY", connection);
+        } catch (Exception e) {
+            s_log.warn("alertColumns() e:" + e.getClass().getSimpleName());
+        }
+    }
+
     /** Steps 3 and 4 of runOnce(); the caller holds the upload flag. */
     private static String prepareAndUpload(Connection connection, Curator curator, Path zip, Path workDir, double minRatio,
             String sha, Path shaFile, String builtNote) throws Exception {
         // 3. Unzip and transform, then check the record count.
         int groupId = curator.getGroup().getId();
         long prepareStart = System.currentTimeMillis();
-        Path specimenFile = TaxonWorksUploader.prepareFromArchive(zip, curator.getGroup());
+        Path specimenFile;
+        try {
+            specimenFile = TaxonWorksUploader.prepareFromArchive(zip, curator.getGroup());
+        } finally {
+            alertColumns(TaxonWorksUploader.getLastColumnWarnings(), connection);   // also when a missing column stopped it
+        }
         long prepareMs = System.currentTimeMillis() - prepareStart;
         long newCount = countRecords(specimenFile);
         java.util.List<String> skipped = TaxonWorksUploader.getLastSkipped();

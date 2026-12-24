@@ -87,19 +87,6 @@ public class TaxonWorksTransformer extends Transformer {
             Pair.of("TW:Internal:collection_object_id", "taxonworks_co_id"),
     };
 
-    // these are just extra headers that we might use, right now the CSV parser doesn't check for header column presence
-    // in the future, we could perform more strict checking that certain headers exist.
-    private final String[] extraInputHeaders = {
-            "fieldNumber",  // must have 'eventID:' prefix removed
-            "country",
-            "stateProvince",
-            "county",
-            "TW:DataAttribute:CollectionObject:verbatimTypeStatus",   // one wording only: typeStatus()
-            "TW:DataAttribute:CollectingEvent:VerbatimCollectionCode",  // maybe will use to validate fieldNumber?
-            "TW:Internal:otu_name",
-            "rank",
-    };
-
     // Darwin Core previousIdentifications (newest first, entries separated by " | ") is
     // stored as is in specimen.previous_determinations. Optional: older exports lack it.
     static final String PREVIOUS_IDENTIFICATIONS_IN = "previousIdentifications";
@@ -201,8 +188,30 @@ public class TaxonWorksTransformer extends Transformer {
         return skippedRecords;
     }
 
+    private final List<String> columnWarnings = new ArrayList<>();
+    private final List<String> emptyColumns = new ArrayList<>();
+    private boolean requiredColumnMissing = false;
+
+    /** Columns of the last file that are missing, renamed or new (TaxonWorksColumns.check, D-678). */
+    public List<String> getColumnWarnings() {
+        return columnWarnings;
+    }
+
+    /** Columns AntWeb reads that had no value in any record of the last file. Normal in a small file. */
+    public List<String> getEmptyColumns() {
+        return emptyColumns;
+    }
+
+    /** The last file lacked a column the conversion cannot do without. */
+    public boolean isRequiredColumnMissing() {
+        return requiredColumnMissing;
+    }
+
     public String transformFile(Path inputFile, Path outputFile) throws AntwebException {
         skippedRecords.clear();
+        columnWarnings.clear();
+        emptyColumns.clear();
+        requiredColumnMissing = false;
 
         String errMsg = null;
 
@@ -223,6 +232,13 @@ public class TaxonWorksTransformer extends Transformer {
             BufferedWriter writer = Files.newBufferedWriter(outputFile);
             CSVParser csvParser = new CSVParser(in, csvInputFormat);
             CSVPrinter csvPrinter = new CSVPrinter(writer, csvOutputFormat)) {
+            List<String> headers = csvParser.getHeaderNames();
+            TaxonWorksColumns.Result columns = TaxonWorksColumns.check(headers);
+            columnWarnings.addAll(columns.warnings);
+            requiredColumnMissing = !columns.missingRequired.isEmpty();
+            // Refused before a record is read, with every missing column named (until 2026-12-24: the first one only).
+            if (requiredColumnMissing) return "The TaxonWorks file cannot be loaded. " + String.join(" ", columnWarnings);
+            int[] filled = new int[headers.size()];
             for (CSVRecord record : csvParser) {
                 c++;
                 if (!record.isConsistent()) {
@@ -233,11 +249,15 @@ public class TaxonWorksTransformer extends Transformer {
                         + csvParser.getHeaderNames().size() + " columns)" + (code.isEmpty() ? "" : " catalogNumber " + code));
                     continue;
                 }
+                for (int i = 0; i < filled.length; i++) if (StringUtils.isNotBlank(record.get(i))) filled[i]++;
                 List<String> transformed = transformLine(record);
                 if (!transformed.isEmpty()) {
                     csvPrinter.printRecord(transformed);
                 }
             }
+            Map<String, Integer> filledByColumn = new HashMap<>();
+            for (int i = 0; i < filled.length; i++) filledByColumn.put(headers.get(i), filled[i]);
+            emptyColumns.addAll(TaxonWorksColumns.emptyColumns(filledByColumn));
         } catch (AntwebException | RuntimeException e) {
             errMsg = "transformFile() record " + c + ": " + e;
             return errMsg;
@@ -255,22 +275,7 @@ public class TaxonWorksTransformer extends Transformer {
     }
 
 
-    // These are the must have fields. Ommission would break transformLine().
-    private void passFieldCheck (CSVRecord line) throws AntwebException {
-        String[] fieldArray = {"TW:Internal:otu_name", "TW:DataAttribute:CollectingEvent:Country"
-            , "TW:DataAttribute:CollectingEvent:adm1", "TW:DataAttribute:CollectingEvent:adm2"};
-        // The missing columns, comma separated (the text began with "null" until 2026-10-27).
-        List<String> notMapped = new ArrayList<>();
-        for (String field : fieldArray) {
-            if (!line.isMapped(field)) notMapped.add(field);
-        }
-        if (!notMapped.isEmpty()) throw new AntwebException(String.join(", ", notMapped));
-    }
-
-
     private List<String> transformLine(CSVRecord line) throws AntwebException  {
-
-        passFieldCheck(line);
 
         Map<String, String> row = new HashMap<>();
 
