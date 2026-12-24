@@ -5,8 +5,10 @@ import java.util.regex.Pattern;
 import org.calacademy.antweb.home.SpecimenDb;
 
 /**
- * What a type specimen is: the one rule of the site (Brian Fisher, 2026-12-24 04:43; it replaces decision D-603 of
- * the same morning, "a type status makes a type, morphospecies included"; definition D-TYP-2).
+ * What a type specimen is: the one rule of the site (Brian Fisher, 2026-12-24 04:43 and 05:05, the later message
+ * counts where they differ; it replaces decision D-603 of the same morning, "a type status makes a type,
+ * morphospecies included"; definition D-TYP-2). AntWeb counts specimen RECORDS ("type specimen records"), not
+ * individuals: a head and the genitalia of one ant can be two records.
  *
  * 1. Specimen and name are separate. "Only the specimen receives the type mark. A morphospecies name, or an (indet),
  *    never receives one because a specimen under it carries a type designation. The specimen's recorded type status
@@ -17,18 +19,23 @@ import org.calacademy.antweb.home.SpecimenDb;
  *    B OTHER         paratype, paralectotype
  *    C HISTORICAL    "kept, searchable, shown as written, not counted as A or B until I decide": topotype, hypotype,
  *                    plesiotype, homotype, allotype, cotype, "type" alone, "possibly...", "unknown type of...",
- *                    "one of type series", "holotype (?)"; also (waiting for Brian) neoparatype, lectoparatype,
- *                    allolectotype and any other word with "typ" in it
+ *                    "one of type series", "holotype (?)"; neoparatype, lectoparatype, allolectotype (05:05) and any
+ *                    other word with "typ" in it; "Topotype and homotype: kept, never counted as types."
+ *                    Also MIXED values, two or more different kinds in one value ("Holotype, Paratype of ..."):
+ *                    "C until reviewed one by one" (05:05). A repeat of one kind ("Paratype, Paratype") is not mixed;
+ *                    "Type/Syntype" is A for now.
  *    NOT_A_TYPE      "Not a type status at all: worker, male, queen, collector names, "CHK for...", vouchers,
  *                    "not labelled as type", "same nest series". These stop counting. A value such as "paratype,
  *                    DNA voucher" stays in B." "Clear misspellings go to their word (lecotype, holotpye, holoype)."
  *    A specimen counts as a type when its value is in A or B and it is not red-flagged ("a red-flagged specimen
  *    counts nowhere").
  *
- * The counting rule is NOT yet approved: Brian approves it after he has seen the vocabulary (scratch block
- * types-audit-2). Not built here, on purpose: "a designation for a name AntCat does not have is shown but not counted
- * until AntCat has the name", and the "Type of" relationship (roadmap 2027): both need the name in the type status
- * matched to an AntCat name.
+ * The groups are approved (05:05); the merge waits until Brian has seen the exact vocabulary and the totals (scratch
+ * block types-audit-2). "A type whose name does not match AntCat keeps its status and its group" (05:05; it replaces
+ * "shown but not counted until AntCat has the name" of 04:43): the rule reads the value and the red flag only, never
+ * a name. The interface shows three categories (Group.label()); "the original text is always kept as written,
+ * misspellings included". The category is computed by this one rule wherever it is needed; it is not a stored column
+ * (a column on the specimen table needs Brian's yes: class 3). Not built: the "Type of" relationship (roadmap 2027).
  *
  * Three forms, one rule: groupOf (Java), groupSql (the same steps as a SQL case, for reports and the audit block),
  * and the where-clauses sql / sqlCounted (A or B) and designationSql (A, B or C: a search stays able to find C).
@@ -41,9 +48,13 @@ public final class TypeStatus {
 
     /** The groups of a type status value. NONE: no value at all. */
     public enum Group {
-        NAME_BEARING("A"), OTHER("B"), HISTORICAL("C"), NOT_A_TYPE("not"), NONE("none");
+        NAME_BEARING("A", "name-bearing type"), OTHER("B", "other type material"),
+        HISTORICAL("C", "historical or uncertain designation"), NOT_A_TYPE("not", ""), NONE("none", "");
         private final String letter;
-        Group(String letter) { this.letter = letter; }
+        private final String label;
+        Group(String letter, String label) { this.letter = letter; this.label = label; }
+        /** The category as the interface names it (Brian, 2026-12-24 05:05); empty where the value is no designation. */
+        public String label() { return label; }
         /** The letter the SQL form gives: A, B, C, not, none. */
         public String letter() { return letter; }
         /** Counted in the Types number: A or B. */
@@ -66,19 +77,38 @@ public final class TypeStatus {
     /** 3. Uncertain or informal: C whatever word follows ("possibly syntype of ...", "holotype (?)"). */
     public static final String UNCERTAIN = "[?]|possib|probabl|unknown|uncertain|doubtful|type series";
 
-    /** 4. A name-bearing type word at the start of a word (so not paralectotype, allolectotype); misspellings included.
-     *  A value with both kinds ("Holotype, Paratype of ...") takes the name-bearing kind. */
+    /** 4. Mixed: two or more DIFFERENT kinds in one value ("Holotype, Paratype of ...", "holotype, 1 paratype"): C
+     *  until reviewed one by one. Each kind at the start of a word; misspellings go to their word. */
+    public static final String KIND_HOLOTYPE = "(^|[^a-z])(holotyp|holoyp|holotpy)";
+    public static final String KIND_LECTOTYPE = "(^|[^a-z])(lectotyp|lecotyp)";
+    public static final String KIND_NEOTYPE = "(^|[^a-z])neotyp";
+    public static final String KIND_SYNTYPE = "(^|[^a-z])syntyp";
+    public static final String KIND_PARATYPE = "(^|[^a-z])paratyp";
+    public static final String KIND_PARALECTOTYPE = "(^|[^a-z])(paralectotyp|paralecotyp)";
+    private static final String[] KINDS = {KIND_HOLOTYPE, KIND_LECTOTYPE, KIND_NEOTYPE, KIND_SYNTYPE, KIND_PARATYPE, KIND_PARALECTOTYPE};
+
+    /** 5. A name-bearing type word at the start of a word (so not paralectotype, allolectotype); misspellings included. */
     public static final String NAME_BEARING_WORD = "(^|[^a-z])(holotyp|holoyp|holotpy|lectotyp|lecotyp|neotyp|syntyp)";
 
-    /** 5. Other type material, at the start of a word (so not neoparatype, lectoparatype, paratopotype). */
+    /** 6. Other type material, at the start of a word (so not neoparatype, lectoparatype, paratopotype). */
     public static final String OTHER_WORD = "(^|[^a-z])(paratyp|paralectotyp|paralecotyp)";
 
-    /** 6. Any other type word (type, typus, cotype, allotype, topotype, homotype, ...): C. 7. No type word: not a type. */
+    /** 7. Any other type word (type, typus, cotype, allotype, topotype, homotype, ...): C. 8. No type word: not a type. */
     public static final String ANY_TYPE_WORD = "typ";
 
     private static Pattern p(String regex) { return Pattern.compile(regex, Pattern.CASE_INSENSITIVE); }
     private static final Pattern P_DENIES = p(DENIES), P_SAME_NEST = p(SAME_NEST), P_LEADS = p(LEADS),
         P_UNCERTAIN = p(UNCERTAIN), P_NAME_BEARING = p(NAME_BEARING_WORD), P_OTHER = p(OTHER_WORD), P_ANY = p(ANY_TYPE_WORD);
+    private static final Pattern[] P_KINDS = new Pattern[KINDS.length];
+    static { for (int i = 0; i < KINDS.length; i++) P_KINDS[i] = p(KINDS[i]); }
+
+    /** How many different kinds (holotype, lectotype, neotype, syntype, paratype, paralectotype) the value names. */
+    public static int kinds(String typeStatus) {
+        if (typeStatus == null) return 0;
+        int n = 0;
+        for (Pattern k : P_KINDS) if (k.matcher(typeStatus.trim()).find()) n++;
+        return n;
+    }
 
     /** The group of a type status value. */
     public static Group groupOf(String typeStatus) {
@@ -88,6 +118,7 @@ public final class TypeStatus {
         if (P_DENIES.matcher(v).find()) return Group.NOT_A_TYPE;
         if (P_SAME_NEST.matcher(v).find() && !P_LEADS.matcher(v).find()) return Group.NOT_A_TYPE;
         if (P_UNCERTAIN.matcher(v).find()) return P_ANY.matcher(v).find() ? Group.HISTORICAL : Group.NOT_A_TYPE;
+        if (kinds(v) > 1) return Group.HISTORICAL;
         if (P_NAME_BEARING.matcher(v).find()) return Group.NAME_BEARING;
         if (P_OTHER.matcher(v).find()) return Group.OTHER;
         if (P_ANY.matcher(v).find()) return Group.HISTORICAL;
@@ -114,6 +145,13 @@ public final class TypeStatus {
         return "regexp_like(trim(" + column + "), '" + pattern + "', 'i')";
     }
 
+    /** SQL of kinds(...) > 1 for a column. */
+    private static String mixedSql(String column) {
+        StringBuilder sb = new StringBuilder("(");
+        for (int i = 0; i < KINDS.length; i++) sb.append(i == 0 ? "" : " + ").append(rx(column, KINDS[i]));
+        return sb.append(" > 1)").toString();
+    }
+
     /** SQL of groupOf(...).letter() for a column (for example "s.type_status"): 'A', 'B', 'C', 'not' or 'none'. */
     public static String groupSql(String column) {
         String c = column;
@@ -121,6 +159,7 @@ public final class TypeStatus {
             + " when " + rx(c, DENIES) + " then 'not'"
             + " when " + rx(c, SAME_NEST) + " and not " + rx(c, LEADS) + " then 'not'"
             + " when " + rx(c, UNCERTAIN) + " then if(" + rx(c, ANY_TYPE_WORD) + ", 'C', 'not')"
+            + " when " + mixedSql(c) + " then 'C'"
             + " when " + rx(c, NAME_BEARING_WORD) + " then 'A'"
             + " when " + rx(c, OTHER_WORD) + " then 'B'"
             + " when " + rx(c, ANY_TYPE_WORD) + " then 'C'"

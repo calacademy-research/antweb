@@ -6,7 +6,7 @@ import org.calacademy.antweb.TypeStatus;
  * Not a JUnit test: prints the SQL that checks, in a real MySQL, that TypeStatus.groupSql gives every example value
  * of TypeStatusTest.EXAMPLES the same group as TypeStatus.groupOf (Java). Run it after changing a pattern:
  *   java -cp ... test.org.calacademy.antweb.TypeStatusSqlCheck | tools/localsite/run.sh --name x mysql -t
- * It must print examples = agree and no rows after it (2026-12-24, MySQL 8: 78 of 78). With one argument (a column,
+ * It must print examples = agree and no rows after it (2026-12-24, MySQL 8: 82 of 82). With one argument (a column,
  * for example s.type_status) it prints the group expression for that column, for a read-only report.
  */
 public class TypeStatusSqlCheck {
