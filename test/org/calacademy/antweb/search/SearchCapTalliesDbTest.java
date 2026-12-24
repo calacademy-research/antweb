@@ -12,6 +12,8 @@ import org.calacademy.antweb.search.AdvancedSearchResults;
 import org.calacademy.antweb.search.ResultCounts;
 import org.calacademy.antweb.search.ResultItem;
 import org.calacademy.antweb.search.SearchAction;
+import org.calacademy.antweb.search.SearchLinks;
+import org.calacademy.antweb.search.SearchTally;
 import org.calacademy.antweb.search.TaxonTable;
 
 import test.org.calacademy.antweb.util.NumbersTestDb;
@@ -158,5 +160,116 @@ public class SearchCapTalliesDbTest extends TestCase {
             assertEquals(fromRows.get(i).in("Comoros"), fromCount.get(i).in("Comoros"));
         }
         assertEquals(TaxonTable.countries(results.getResults()), search().taxonCounts("genus").countries());
+    }
+
+    // ---- one consistent page above the limit (code review of pull request 533, 24 Dec 2026)
+
+    private static final String NOT_A_GENUS = "zzgenus";
+
+    /** More rows, all beyond the limit of 10: an unrecognized genus, a genus known only from "(indet)", a
+     *  placeholder in the genus field, a genus of another family with the name of an ant genus of the search. */
+    private void odd() throws Exception {
+        specimenRows.setLength(0);
+        imageRows.setLength(0);
+        specimens("myrmicinae", NOT_A_GENUS, "sp1", "Madagascar", 3, 1, 0);
+        specimens("formicinae", "lepisiota", "(indet)", "Madagascar", 2, 0, 0);
+        specimens("myrmicinae", "(myrmicinae)", "(indet)", "Madagascar", 6, 0, 0);
+        exec(connection, "insert into specimen (code, taxon_name, status, country, family, subfamily, genus, species, caste, access_group, collectioncode, type_status) values " + specimenRows);
+        exec(connection, "insert into image (id, image_of_id, shot_type, shot_number, artist) values " + imageRows);
+        specimenRows.setLength(0);
+        imageRows.setLength(0);
+        specimens("carabidae_sub", "lioponera", "alia", "Comoros", 2, 0, 0);
+        specimens("carabidae_sub", "zzbeetle", "alia", "Comoros", 5, 1, 0);
+        exec(connection, "insert into specimen (code, taxon_name, status, country, family, subfamily, genus, species, caste, access_group, collectioncode, type_status) values "
+            + specimenRows.toString().replace("'formicidae'", "'carabidae'"));
+        exec(connection, "insert into image (id, image_of_id, shot_type, shot_number, artist) values " + imageRows);
+        AdvancedSearchResults.setGenusStatus((subfamily, genus) -> NOT_A_GENUS.equals(genus) ? null : "valid");
+    }
+
+    private AdvancedSearch everyFamily() {
+        AdvancedSearch search = search();
+        search.setFamily(null);
+        return search;
+    }
+
+    private static List<String> sorted(List<String> names) {
+        java.util.Collections.sort(names);
+        return names;
+    }
+
+    public void testEveryKindOfNameIsInTheSameListAboveAndBelowTheLimit() throws Exception {
+        odd();
+        SearchAction.setTempSpecimenSearchLimit(1000);
+        AdvancedSearchResults below = new AdvancedSearchResults();
+        below.setResults(everyFamily().getResults(), null, null);
+        SearchAction.setTempSpecimenSearchLimit(10);
+        AdvancedSearchResults above = new AdvancedSearchResults();
+        above.setResults(everyFamily().getResults(), null, null);
+        TaxonTable.Whole whole = SearchAction.wholeOfSearch(everyFamily(), "genus", 10, above);
+        assertNotNull(whole);
+        assertEquals(Arrays.asList("anochetus", "lepisiota", "lioponera", "parasyscia", "pheidole"), names(below.getGenusList(), "genus"));
+        assertEquals(names(below.getGenusList(), "genus"), names(above.getGenusList(), "genus"));
+        assertEquals(Arrays.asList(NOT_A_GENUS), names(below.getGenusListApart(), "genus"));
+        assertEquals(Arrays.asList(NOT_A_GENUS), names(above.getGenusListApart(), "genus"));
+        assertEquals(below.allGeneraApartUnrecognized(), above.allGeneraApartUnrecognized());
+        // what is said on the second line comes from the whole search too, by the same rule
+        SearchTally held = SearchTally.of(below.getResults());
+        assertEquals(107, held.specimens);
+        assertEquals(held.specimens, whole.specimens);
+        assertEquals(held.specimens, whole.tally.specimens);
+        assertEquals(7, whole.tally.otherFamilySpecimens());
+        assertEquals(held.otherFamilySpecimens(), whole.tally.otherFamilySpecimens());
+        assertEquals(held.otherFamilyImaged(), whole.tally.otherFamilyImaged());
+        assertEquals(held.otherFamilyCount(), whole.tally.otherFamilyCount());
+        // the rows and the file of the genera, and the names apart
+        assertEquals(TaxonTable.tsv(below.getResults(), below.getGenusList(), "genus"), TaxonTable.tsv(whole, above.getGenusList(), "genus"));
+        assertEquals(TaxonTable.tsv(below.getResults(), below.getGenusListApart(), "genus"), TaxonTable.tsv(whole, above.getGenusListApart(), "genus"));
+    }
+
+    /** The heading, the truncation note, the count line, the total for Download: all of the whole search. */
+    public void testThePageAboveTheLimitSaysOneNumber() throws Exception {
+        for (String rank : new String[] {"genus", "subfamily"}) {
+            List<ResultItem> held = search().getResults();
+            AdvancedSearchResults results = new AdvancedSearchResults();
+            results.setResults(new ArrayList<>(held), null, null);
+            TaxonTable.Whole whole = SearchAction.wholeOfSearch(search(), rank, held.size(), results);
+            assertNotNull(rank, whole);
+            assertEquals(rank, 89, SearchAction.specimensOfList(whole, held.size()));
+            assertEquals(rank, 0, SearchAction.truncatedAt(held.size(), whole));
+            assertEquals(rank, "4 genera (from 89 specimens)", SearchLinks.listHeading("genus", 4, SearchAction.specimensOfList(whole, held.size())));
+            assertEquals(rank, "The first 50 of 89 specimen records of this search as a tab-delimited file.",
+                ResultCounts.downloadTitle(SearchAction.specimensOfList(whole, held.size()), 50));
+            String line = ResultCounts.truncated(ResultCounts.speciesList(rank, whole.taxa(rank), whole.rows(whole.taxa(rank), rank), whole.specimens, false), SearchAction.truncatedAt(held.size(), whole));
+            assertTrue(line, line.contains("89 specimens") && !line.contains("incomplete"));
+            assertEquals(rank, "genus".equals(rank), whole.tally != null);
+        }
+    }
+
+    /** The count was stopped (or failed): nothing of it is used, and the page is the old one with its sentence. */
+    public void testAStoppedCountLeavesTheOldPageWhole() throws Exception {
+        List<ResultItem> held = search().getResults();
+        AdvancedSearchResults results = new AdvancedSearchResults();
+        results.setResults(new ArrayList<>(held), null, null);
+        List<String> before = names(results.getGenusList(), "genus");
+        AdvancedSearch failing = search();
+        failing.setConnection(null);
+        assertNull(SearchAction.wholeOfSearch(failing, "genus", held.size(), results));
+        assertEquals(before, names(results.getGenusList(), "genus"));
+        assertEquals(10, SearchAction.specimensOfList(null, held.size()));
+        assertEquals(10, SearchAction.truncatedAt(held.size(), null));
+        // the two queries share one time: when the first has used it up the second is not started, and nothing is given
+        try {
+            search().wholeSearch("genus", 0);
+            fail("a count without time left gave numbers");
+        } catch (java.sql.SQLException expected) {
+        }
+    }
+
+    public void testBelowTheLimitAndOtherListsAreNotCountedAgain() throws Exception {
+        AdvancedSearchResults results = new AdvancedSearchResults();
+        assertNull(SearchAction.wholeOfSearch(search(), "genus", 9, results));
+        assertNull(SearchAction.wholeOfSearch(search(), "species", 10, results));
+        assertNull(SearchAction.wholeOfSearch(search(), "specimen", 10, results));
+        assertEquals(0, SearchAction.truncatedAt(9, null));
     }
 }

@@ -51,7 +51,7 @@ def test_f_compare_images_keeps_each_code_in_its_column_and_every_column_in_view
 
 # --- D: the lists on a phone -------------------------------------------------------------------------------------------
 
-LISTS = [("&resultRank=specimen", ".aw-list-scroll"), ("&resultRank=species", ".tt_wrap")]
+LISTS = [("&resultRank=specimen", ".aw-say-scroll .aw-list-scroll"), ("&resultRank=species", ".aw-say-scroll .aw-table-scroll")]
 
 
 @pytest.mark.parametrize("view, box", LISTS)
@@ -62,7 +62,7 @@ def test_d_a_list_wider_than_a_phone_says_that_it_scrolls_sideways(phone, view, 
     try:
         _goto(page, MYSTRIUM.replace("&country=Madagascar", "") + view)
         page.wait_for_timeout(SETTLE_MS)
-        state = page.evaluate("""(sel) => { const b = document.querySelector('.aw-say-scroll .aw-table-scroll, .aw-say-scroll .aw-list-scroll') ;
+        state = page.evaluate("""(sel) => { const b = document.querySelector(sel);
             const hint = document.querySelector('.aw-scroll-hint');
             return { found: !!b, wider: b ? b.scrollWidth > b.clientWidth + 1 : false,
                      hint: hint && hint.offsetParent !== null ? hint.textContent.trim() : null,
