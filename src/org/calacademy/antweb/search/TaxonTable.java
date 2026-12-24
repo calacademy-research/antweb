@@ -43,9 +43,13 @@ public final class TaxonTable {
     public static final class Whole {
         /** The specimens of the whole search. */
         public int specimens;
+        /** A list by genus: the tally of the whole search by the one rule of taxonomic counts, for its second line
+         *  (other families, names that are not genera). Always there for that list (AdvancedSearch.wholeSearch): a
+         *  page never has some numbers of the whole search and others of the specimens held. */
+        public SearchTally tally;
         private final String rank;
         private final Map<String, Row> byKey = new LinkedHashMap<>();
-        private final Map<String, String[]> names = new LinkedHashMap<>();   // key: {family, subfamily, genus}
+        private final Map<String, String[]> names = new LinkedHashMap<>();   // {family, subfamily, genus}, each once
         private final Map<String, Integer> byCountry = new LinkedHashMap<>();
 
         public Whole(String rank) {
@@ -57,7 +61,8 @@ public final class TaxonTable {
             String name = "genus".equals(rank) ? genus : subfamily;
             String k = name == null ? "" : name.trim().toLowerCase(Locale.ROOT);
             Row row = byKey.computeIfAbsent(k, x -> new Row());
-            names.putIfAbsent(k, new String[] {family, subfamily, "genus".equals(rank) ? genus : null});
+            // each family, subfamily and name once: a genus of ants that a beetle genus is named like is listed too
+            names.putIfAbsent(family + "|" + subfamily + "|" + k, new String[] {family, subfamily, "genus".equals(rank) ? genus : null});
             row.specimens += specimens;
             row.imaged += imaged;
             row.types += types;
@@ -123,7 +128,7 @@ public final class TaxonTable {
                 if (row == null) continue;
                 row.specimens++;
                 if (antImaged(s)) row.imaged++;
-                if (s.getType() != null && !s.getType().trim().isEmpty()) row.types++;
+                if (countedType(s)) row.types++;
                 String c = s.getCountry();
                 if (c != null && !c.trim().isEmpty()) row.byCountry.merge(c.trim(), 1, Integer::sum);
             }
@@ -136,6 +141,12 @@ public final class TaxonTable {
      *  "19 specimens" there). A row read without that count (below 0) is imaged when it has any image. */
     static boolean antImaged(ResultItem s) {
         return s.getAntImageCount() >= 0 ? s.getAntImageCount() > 0 : s.getImageCount() > 0 || s.getHasImages();
+    }
+
+    /** A row that counts as a type specimen record: TypeStatus group A or B, and never a red-flagged one, also when the
+     *  search shows red-flagged specimens (D-TYP-2). The Types column, its download and the summary (SearchTally). */
+    static boolean countedType(ResultItem s) {
+        return org.calacademy.antweb.TypeStatus.isTypeSpecimen(s.getType(), s.isRedFlagged() ? "red" : null);
     }
 
     /** The countries of the search, most specimens first, when there are 2 to MAX_COUNTRY_COLUMNS; else none. */
@@ -181,7 +192,7 @@ public final class TaxonTable {
 
     private static String tsv(List<Row> rows, List<String> countries, List<ResultItem> taxa, String rank) {
         StringBuilder b = new StringBuilder();
-        b.append("genus".equals(rank) ? "Genus" : "subfamily".equals(rank) ? "Subfamily" : "Species").append("\tSpecimens\tImaged\tTypes");
+        b.append("genus".equals(rank) ? "Genus" : "subfamily".equals(rank) ? "Subfamily" : "Species").append("\tSpecimens\tImaged\tType specimen records");
         for (String c : countries) b.append('\t').append(cell(c));
         b.append('\n');
         for (int i = 0; taxa != null && i < taxa.size(); i++) {

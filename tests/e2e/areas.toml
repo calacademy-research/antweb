@@ -64,6 +64,7 @@ tests = [
   "test_smart_box.py",
   "test_filters_page.py",
   "test_species_table.py",
+  "test_type_review.py",
   "test_place_tools.py",
   "test_lucas_feedback.py",
   "test_check57_removals.py",
@@ -296,6 +297,7 @@ paths = [
 ]
 tests = [
   "test_specimen_upload_roundtrip.py",
+  "test_taxonworks_type_label.py",
   "test_numbers_uploads.py",
   "test_upload_list_views.py",
   "test_image_upload.py",
@@ -400,6 +402,8 @@ paths = [
   "src/org/calacademy/antweb/util/NumberChecks.java",
   "src/org/calacademy/antweb/util/StatSet.java",
   "src/org/calacademy/antweb/home/*Count*.java",
+  "src/org/calacademy/antweb/home/PlaceSpecimens.java",
+  "src/org/calacademy/antweb/home/PlaceTotals.java",
   "src/org/calacademy/antweb/home/StatisticsDb.java",
   "src/org/calacademy/antweb/home/GeolocaleTaxon*.java",
   "src/org/calacademy/antweb/home/ProjTaxon*.java",
@@ -424,6 +428,7 @@ tests = [
   "test_count_check.py",
   "test_region_counts.py",
   "test_place_image_counts.py",
+  "test_place_equals_search.py",       # Specimens and Imaged specimens of a place page = the search for the place (2026-12-24)
   "test_numbers_pages.py",             # added by #216
   "test_numbers_live.py",              # live numbers against the place pages (2026-10-22)
   "test_api_numbers.py",               # API counts (2026-10-22)
@@ -481,6 +486,7 @@ paths = [
 tests = [
   "test_scope_from_address.py",        # place and image filters from the address, not the session (2026-12-21)
   "test_place_recalc.py",              # Update statistics on a country and an adm1, as admin (2026-11-03)
+  "test_place_equals_search.py",       # the place page equals the search for the same place (2026-12-24)
   "test_island_countries.py",          # Hawaii and Galapagos Islands are their own countries: parent's note, API, specimen page, endemics (2026-11-11)
   "test_fossil_page_counts.py",        # Fossil Ants and AntCat list pages name and open their own views (2026-11-11)
   "test_place_pages.py",               # place pages, their lists and species lists (step 2)
@@ -534,6 +540,7 @@ tests = [
   "test_smart_box.py",                # the smart search box and suggest.do (2026-12-19)
   "test_filters_page.py",             # the All filters search page (2026-12-19)
   "test_species_table.py",            # the compact species table of the results by taxon (2026-12-19)
+  "test_type_review.py",              # type categories in search and "Type status requires review" (2026-12-24)
   "test_place_tools.py",              # place pages: View images, Compare species when few (2026-12-19)
   "test_layout_faults.py",            # layout faults of the review of 24 Dec 2026: chips, bars, maps on a phone
   "test_lucas_feedback.py",           # Lucas Ralambo's test of search and Compare images (2026-12-14)

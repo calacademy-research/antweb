@@ -152,7 +152,7 @@ Select All
     // Compare and Map preparations, whose list is a part of the search's)
     // (a list by genus reads it too, for what is not a genus of ants: the audit rows of 23 Dec 2026, items 3 and 4)
     SearchTally ttAll = ("species".equals(resultRank) || "genus".equals(resultRank)) && request.getAttribute("resultSetPrepared") == null
-        ? (ttWhole != null && request.getAttribute("searchTallyOfSearch") instanceof SearchTally ? (SearchTally) request.getAttribute("searchTallyOfSearch") : SearchTally.of(ttSpecimens)) : null;
+        ? (ttWhole != null ? ttWhole.tally : SearchTally.of(ttSpecimens)) : null;
     SearchTally ttTally = "species".equals(resultRank) ? ttAll : null;
     boolean ttNoSpecies = ttAll != null && (ttTaxa == null || ttTaxa.isEmpty());
     java.util.List<String> ttCountries = ttWhole != null ? ttWhole.countries() : TaxonTable.countries(ttSpecimens);
@@ -339,7 +339,7 @@ table.tt th.tt_place { color: #556b83; }
   <button type="button" id="tt_clear" style="visibility:hidden" title="<%= ttTicked ? "Untick every species and go back to all species of the search" : "Untick every species" %>">Clear ticks</button>
 </div>
 <div class="tt_wrap aw-say-scroll"><table class="tt" id="taxon_table">
-  <thead><tr><th class="tt_cb"></th><th><%= ttNameHead %></th><th class="tt_n">Specimens</th><th class="tt_n">Imaged</th><th class="tt_n">Types</th><%
+  <thead><tr><th class="tt_cb"></th><th><%= ttNameHead %></th><th class="tt_n">Specimens</th><th class="tt_n">Imaged</th><th class="tt_n" title="Type specimen records in this search: name-bearing types and other type material. A record is one catalogued specimen or part, not always one individual.">Type specimen records</th><%
     for (String c : ttCountries) { %><th class="tt_n tt_place"><%= Html.esc(c) %></th><% } %></tr></thead>
   <tbody>
     <logic:iterate id="row" collection="<%=taxonList%>" indexId="index">

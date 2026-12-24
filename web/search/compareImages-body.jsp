@@ -157,7 +157,7 @@
 #compare_images .ci_snav button[aria-pressed="true"] { background:#556b83; border-color:#556b83; color:#fff; }
 #compare_images .ci_sstatus { grid-column:2 / -1; aspect-ratio:auto; padding:10px; justify-content:flex-start; }
 #compare_images .ci_shead { position:sticky; top:0; z-index:2; background:#fff; font-weight:bold; border-bottom:2px solid #556b83; padding:6px 0 4px; }
-@media (max-width: 700px) { #compare_images .ci_srow { grid-template-columns:repeat(var(--ci-n, 3), minmax(0, 1fr)); } #compare_images .ci_sname { grid-column:1 / -1; } }
+@media (max-width: 700px) { #compare_images .ci_srow { grid-template-columns:repeat(var(--ci-n, 3), minmax(0, 1fr)); } #compare_images .ci_sname { grid-column:1 / -1; } #compare_images .ci_shead > div:first-child { grid-column:1 / -1; } }
 #ci_chooser .ci_chooser_list { list-style:none; padding:0; columns:2 280px; margin:10px 0; }
 #ci_chooser .ci_chooser_list li { break-inside:avoid; padding:3px 0; }
 #ci_chooser #ci_compare_chosen, #ci_chooser #ci_compare_chosen_bottom { font:inherit; padding:6px 14px; margin-left:8px; border:1px solid #556b83; background:#556b83; color:#fff; border-radius:4px; cursor:pointer; }

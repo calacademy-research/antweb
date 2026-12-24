@@ -68,7 +68,7 @@
         <%= SpecimenShow.tabs(AntwebProps.getDomainApp(), specimen.getName(), "overview", hasMap) %>
         <%@ include file="/common/pageFeedback.jsp" %>
         <div class="clear"></div>
-        <%= SpecimenShow.typeBadge(AntwebProps.getDomainApp(), specimen.getIsType() ? specimen.getTypeStatus() : null, specimen.getTypeNameAntcatId()) %>
+        <%= SpecimenShow.typeBadgeFor(AntwebProps.getDomainApp(), specimen.getIsType(), specimen.getTypeStatus(), specimen.getTypeNameAntcatId()) %>
 </div>
 <%@ include file="/common/taxonomicHierarchy.jsp" %>
 

@@ -90,6 +90,7 @@
 </div>
 
 <%@ include file="/common/nameNote.jsp" %>
+<%@ include file="/common/typeReviewNote.jsp" %>
 <%@include file="/common/notRecorded.jsp" %>
 <%@include file="/common/taxonomicHierarchy.jsp" %>  
 <%@include file="/common/taxonSetHeaderNotes.jsp" %>  

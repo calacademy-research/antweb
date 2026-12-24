@@ -28,8 +28,9 @@ import org.calacademy.antweb.home.PlaceTotals;
  *   place.subfamilies, place.genera, place.species   the place's totals = the rows of that rank on its list
  *                                                    (PlaceTotals: counted status; species: species and subspecies)
  *   place.valid              Valid species = valid extant species and subspecies on the list; and Valid <= Species
- *   place.specimens          Specimens = sum of the species and subspecies rows' specimens (every kind of place since
- *                            2026-10-28; museums, bioregions were their specimens, specimen.museum, specimen.bioregion)
+ *   place.specimens          Specimens = the place's ant specimens that are not red-flagged, whatever their name
+ *                            (PlaceSpecimens, 2026-12-24: the page equals the search; from 2026-10-28 until then the
+ *                            sum of the species and subspecies rows of the list); a project: the specimens of its list
  *   place.endemic, place.introduced   = the rows flagged on the list with a counted status (the rows endemic.do and
  *                                       introduced.do show; PlaceTotals.flaggedCondition, 2026-10-27; Endemic: valid
  *                                       names only since 2026-10-28, and Endemic <= Valid species)
@@ -92,6 +93,15 @@ public final class CountInvariants {
     public static final String ADM1_RULE_LOG = "adm1 rule of 2026-11-09";
 
     /**
+     * 2026-12-24 (Brian Fisher: the place page equals the search for the same place; PlaceSpecimens): Specimens, the
+     * specimens by subfamily, Imaged specimens and Images of a place page count its ant specimens that are not
+     * red-flagged, whatever their name (until then the specimens of the names on its list). The daily update writes
+     * these words into its compute.log line once it has counted that way; until then differences of those numbers are
+     * pending (RULES_PENDING).
+     */
+    public static final String PLACE_SPECIMENS_RULE_LOG = "place specimens equal the search, 2026-12-24";
+
+    /**
      * Written to compute.log by nightly set 2 ("Set 2 done", geolocale endemic flags) and set 3 ("Set 3 done", bioregion
      * endemic flags) since 2026-10-28: the endemic flags and numbers follow the endemic rule of 2026-10-28 (valid names
      * only, native rows only; docs/numbers.md section 5). The e2e tests read it (numbers_sample.endemic_rule_counted) to
@@ -128,7 +138,7 @@ public final class CountInvariants {
      */
     static final int LIST_CAP = 300;
 
-    static final String RULES_PENDING = "this number's rule changed (2026-10-21, 2026-10-28, 2026-10-30, 2026-11-09); no daily update has counted it that way yet";
+    static final String RULES_PENDING = "this number's rule changed (2026-10-21, 2026-10-28, 2026-10-30, 2026-11-09, 2026-12-24); no daily update has counted it that way yet";
     /** Upload groups' Genera (2026-10-30): counted by the rule before it until the nightly recount (set 3). */
     static final String GENERA_RULE_PENDING = "counted by the rule before 2026-10-30 (every counted status); the next daily update counts valid genera and morphogenera only";
     /** The note of the report on the projects the check skips (Project.isSpeciesListOnly). */
@@ -146,7 +156,7 @@ public final class CountInvariants {
         // before 2026-11-09 not ADM1_RULE_LOG nor StatisticsDb.RED_FLAG_IMAGES_RULE_LOG (images of red-flagged specimens not counted)
         for (String line : lines) {
             if (line.contains(RULES_LOG) && line.contains(COUNTING_RULES_LOG) && line.contains(GENERA_RULE_LOG)
-                && line.contains(ADM1_RULE_LOG)
+                && line.contains(ADM1_RULE_LOG) && line.contains(PLACE_SPECIMENS_RULE_LOG)
                 && line.contains(org.calacademy.antweb.home.StatisticsDb.RED_FLAG_IMAGES_RULE_LOG)) return true;
         }
         return false;
@@ -499,17 +509,23 @@ public final class CountInvariants {
             }
         });
 
-        // Every kind of place: the sum of the species and subspecies rows (museums and bioregions since 2026-10-28, Brian
-        // Fisher; before: their specimens, specimen.museum, specimen.bioregion). Their rows are recounted by the count check.
+        // Every kind of place since 2026-12-24 (Brian Fisher: the place page equals the search; PlaceSpecimens): its ant
+        // specimens that are not red-flagged, whatever their name; a project: the specimens of its list, not red-flagged.
+        // From 2026-10-28 until then the sum of the species and subspecies rows of the list. Counted from the specimen
+        // records (one grouped statement per kind of place; geolocales four), so pending after an upload to the place.
         Check specimens = new Check("place.totals.specimens", "Specimens of " + type + " pages", "26, 74, 108");
         {
-            specimens.pendingOn(true, true, PlaceTotals.MUSEUM.equals(type) || PlaceTotals.BIOREGION.equals(type), false);
+            specimens.pendingOn(true, PlaceTotals.PROJECT.equals(type), true, false);
             check(specimens, c -> {
-                Map<String, long[]> summed = rows("select l." + lk + ", sum(l.specimen_count) from " + l + " l join taxon t on t.taxon_name = l.taxon_name"
-                    + " where t.taxarank in " + SP + PlaceTotals.ANTS + " group by l." + lk);
+                Map<String, long[]> counted = new HashMap<>();
+                for (String sql : org.calacademy.antweb.home.PlaceSpecimens.countAllSql(type)) {
+                    for (Map.Entry<String, long[]> e : rows(sql).entrySet()) {
+                        counted.merge(e.getKey(), e.getValue(), (a, b) -> new long[] {a[0] + b[0]});
+                    }
+                }
                 for (String key : inScope.keySet()) {
                     if (!stored.containsKey(key)) continue;
-                    compare(c, type, key, "Specimens", v(stored, key, 4), v(summed, key, 0), "=", why(c, type, key));
+                    compare(c, type, key, "Specimens", v(stored, key, 4), v(counted, key, 0), "=", why(c, type, key));
                 }
             });
         }
@@ -538,7 +554,7 @@ public final class CountInvariants {
         }
 
         Check pies = new Check("place.pies", "Pies of " + type + " pages add up to Species and Specimens", "34, 35")
-            .pendingOn(true, true, PlaceTotals.MUSEUM.equals(type) || PlaceTotals.BIOREGION.equals(type), false);
+            .pendingOn(true, true, true, false);   // the specimens' pie is counted from the specimens (2026-12-24)
         check(pies, c -> {
             try (Statement stmt = connection.createStatement();
                  ResultSet r = stmt.executeQuery(track("select " + k + ", taxon_subfamily_dist_json, specimen_subfamily_dist_json, species_count, specimen_count from " + t))) {

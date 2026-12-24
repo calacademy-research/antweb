@@ -559,7 +559,7 @@ public final class ResultCounts {
         if (species <= 0 && unnamed <= 0) return compareImages(searchSpecimens, view, caste, 0, fromAll);
         List<String> parts = new ArrayList<>();
         if (searchSpecimens > 0) parts.add(ofSearch(searchSpecimens, fromAll));
-        parts.add(species <= 0 ? "0 species with images"
+        parts.add(species <= 0 ? "0 species " + withImages(view)
             : n(species) + " species " + withImages(view) + ", one " + (all ? "specimen of each caste" : casteNoun(caste, 1) + " each") + (fromAll ? FROM_ALL : ""));
         if (unnamed > 0) parts.add(count(unnamed, "name not identified to species", "names not identified to species"));
         return join(parts);

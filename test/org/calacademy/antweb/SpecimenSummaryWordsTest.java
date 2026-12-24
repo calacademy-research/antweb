@@ -51,9 +51,9 @@ public class SpecimenSummaryWordsTest extends TestCase {
         Taxon t = taxon("rainforest:2");
         for (String none : new String[] {null, "", "  ", "null"}) {
             t.setTypes(none);
-            assertFalse("types '" + none + "'", t.getSpecimenDataSummary(10).contains("Type specimens"));
+            assertFalse("types '" + none + "'", t.getSpecimenDataSummary(10).contains("Type specimen"));
         }
         t.setTypes("holotype of Camponotus aro: casent0101234");
-        assertTrue(t.getSpecimenDataSummary(10).endsWith("<p><b>Type specimens: </b>holotype of Camponotus aro: casent0101234"));
+        assertTrue(t.getSpecimenDataSummary(10).endsWith("<p><b>Type specimen records: </b>holotype of Camponotus aro: casent0101234"));
     }
 }

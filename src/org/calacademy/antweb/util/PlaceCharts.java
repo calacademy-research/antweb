@@ -53,6 +53,9 @@ public final class PlaceCharts {
     /** The row of the names (or specimens) that have no subfamily, in plain words (reviews of 21 Dec 2026). */
     public static final String NOT_PLACED = "Not placed in a subfamily";
 
+    /** The row of the specimens identified only to family (PlaceSpecimens.FAMILY_ONLY, the label of their slice). */
+    public static final String FAMILY_ONLY = org.calacademy.antweb.home.PlaceSpecimens.FAMILY_ONLY;
+
     /** A label that is no subfamily: blank, "Other", the family, or a placeholder in brackets ("(formicidae)"). */
     static boolean placeholder(String label) {
         String l = label == null ? "" : label.trim().toLowerCase(Locale.ROOT);
@@ -144,17 +147,22 @@ public final class PlaceCharts {
                 + " opens that subfamily here.", species, linkBase);
         }
         if (species.isEmpty() && specimens.isEmpty()) return "";
+        // Brian Fisher, 24 Dec 2026: "Specimens identified only to family: give them their own row in 'specimens by
+        // subfamily', so that the rows add up to the total." The names of the list without a subfamily are the names of
+        // those specimens, so their species number stands in that row (FAMILY_ONLY instead of NOT_PLACED). Any other
+        // specimens without a subfamily of the taxon table ("Other": an old or misspelt subfamily) have the row
+        // NOT_PLACED, whether or not the list has such a name: until then they had no row unless it did, and the
+        // column was short of Specimens (Malagasy 389, CASC 90).
+        boolean familyOnly = false;
+        for (Slice s : specimens) if (FAMILY_ONLY.equals(s.label)) familyOnly = true;
         Map<String, Integer> sp = new LinkedHashMap<>();
-        for (Slice s : species) sp.put(s.label, s.value);
+        for (Slice s : species) sp.put(familyOnly && NOT_PLACED.equals(s.label) ? FAMILY_ONLY : s.label, s.value);
         Map<String, Integer> spec = new HashMap<>();
         List<String> rows = new ArrayList<>(sp.keySet());
         for (Slice s : specimens) {   // specimens sorted largest first
-            if (fromList && placeholder(s.label)) {
-                if (sp.containsKey(NOT_PLACED)) spec.merge(NOT_PLACED, s.value, Integer::sum);
-                continue;
-            }
-            spec.put(s.label, s.value);
-            if (!sp.containsKey(s.label)) rows.add(s.label);
+            String label = !FAMILY_ONLY.equals(s.label) && fromList && placeholder(s.label) ? NOT_PLACED : s.label;
+            spec.merge(label, s.value, Integer::sum);
+            if (!rows.contains(label)) rows.add(label);
         }
         int maxSp = 1;
         for (Slice s : species) maxSp = Math.max(maxSp, s.value);
@@ -164,8 +172,10 @@ public final class PlaceCharts {
             + "<span class=\"pc_colhead\">Species</span><span class=\"pc_colhead\">Specimens</span></div>");
         for (String label : rows) {
             String href = Html.escAttr(linkBase + Html.url(label.toLowerCase(Locale.ROOT)));
-            boolean plain = fromList && NOT_PLACED.equals(label);   // no subfamily page to open
-            if (plain) b.append("<div class=\"pc_row2\"><span class=\"pc_label\">").append(Html.esc(label)).append("</span>");
+            boolean plain = (fromList && NOT_PLACED.equals(label)) || FAMILY_ONLY.equals(label);   // no subfamily page to open
+            if (plain && FAMILY_ONLY.equals(label)) b.append("<div class=\"pc_row2\"><span class=\"pc_label\" title=\"")
+                .append(Html.escAttr(org.calacademy.antweb.home.PlaceSpecimens.FAMILY_ONLY_TITLE)).append("\">").append(Html.esc(label)).append("</span>");
+            else if (plain) b.append("<div class=\"pc_row2\"><span class=\"pc_label\">").append(Html.esc(label)).append("</span>");
             else b.append("<div class=\"pc_row2\"><a class=\"pc_label\" href=\"").append(href).append("\">").append(Html.esc(label)).append("</a>");
             Integer a = sp.get(label);
             b.append("<span class=\"pc_cell\">");

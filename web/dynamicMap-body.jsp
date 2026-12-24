@@ -226,7 +226,7 @@
         <%= SpecimenShow.tabs(AntwebProps.getDomainApp(), specimen.getName(), "map", true) %>
         <%@ include file="/common/pageFeedback.jsp" %>
         <div class="clear"></div>
-        <%= SpecimenShow.typeBadge(AntwebProps.getDomainApp(), specimen.getIsType() ? specimen.getTypeStatus() : null, specimen.getTypeNameAntcatId()) %>
+        <%= SpecimenShow.typeBadgeFor(AntwebProps.getDomainApp(), specimen.getIsType(), specimen.getTypeStatus(), specimen.getTypeNameAntcatId()) %>
 <%
     String specimenPrettyName = specimen.getPrettyName();
     if (specimenPrettyName == null || "".equals(specimenPrettyName)) AntwebUtil.log("dynamicMap-body.jsp specimenPrettyName:" + specimenPrettyName + " requestInfo:" + HttpUtil.getRequestInfo(request));

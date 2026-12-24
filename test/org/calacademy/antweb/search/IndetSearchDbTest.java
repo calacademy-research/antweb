@@ -263,7 +263,7 @@ public class IndetSearchDbTest extends TestCase {
         // Compare images shows them; its One per species line counts no species
         Map<String, Object> compare = data(genus("Parasyscia").compareImages(1, null, null));
         assertEquals("37 specimens" + DOT + "12 workers with a head image", ((Map<String, String>) compare.get("countLines")).get("h|worker"));
-        assertEquals("37 specimens" + DOT + "0 species with images" + DOT + "1 name not identified to species",
+        assertEquals("37 specimens" + DOT + "0 species with a head image" + DOT + "1 name not identified to species",
             ((Map<String, String>) compare.get("countLinesOne")).get("h|worker"));
         assertEquals(0, MapResultsAction.namesMapped(null, results.getResults()));
     }

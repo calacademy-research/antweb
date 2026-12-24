@@ -76,7 +76,7 @@ public class CountInvariantsTest extends TestCase {
         // the adm1 rule and the red-flag images rule of 2026-11-09 too (the same line since then)
         assertFalse(CountInvariants.rulesCounted(log));
         log.add("2026-11-10 07:40:00   Set 4 done (" + CountInvariants.RULES_LOG + "; " + CountInvariants.COUNTING_RULES_LOG
-            + "; " + CountInvariants.GENERA_RULE_LOG + "; " + CountInvariants.ADM1_RULE_LOG
+            + "; " + CountInvariants.GENERA_RULE_LOG + "; " + CountInvariants.ADM1_RULE_LOG + "; " + CountInvariants.PLACE_SPECIMENS_RULE_LOG
                     + "; " + org.calacademy.antweb.home.StatisticsDb.RED_FLAG_IMAGES_RULE_LOG + ")");
         assertTrue(CountInvariants.rulesCounted(log));
     }
@@ -113,6 +113,19 @@ public class CountInvariantsTest extends TestCase {
         assertEquals("pheidole b's own row: no image", 0, one("select image_count from taxon where taxon_name = '" + PB + "'"));
         assertEquals("the genus: pheidole a's 2 (casent1 h, l)", 2, one("select image_count from taxon where taxon_name = '" + PHEIDOLE + "'"));
         assertEquals("casent3 keeps its own image_count: still imaged", 1, one("select image_count from specimen where code = 'casent3'"));
+        // and, since 2026-12-24 (the place page equals the search: a red-flagged specimen is never one of a place's
+        // Specimens), the Specimens number and the specimens' chart of every place, as sets 2 and 3 write them
+        for (String type : org.calacademy.antweb.home.PlaceTotals.TYPES) {
+            java.util.List<String> keys = new java.util.ArrayList<>();
+            try (java.sql.Statement s = connection.createStatement(); java.sql.ResultSet k = s.executeQuery("select "
+                    + org.calacademy.antweb.home.PlaceTotals.placeKey(type) + " from " + org.calacademy.antweb.home.PlaceTotals.placeTable(type))) {
+                while (k.next()) keys.add(k.getString(1));
+            }
+            for (String key : keys) {
+                org.calacademy.antweb.home.PlaceSpecimens.writeSpecimens(connection, type, key);
+                org.calacademy.antweb.home.PlaceTotals.writePies(connection, type, key);
+            }
+        }
         r = run(true);
         assertEquals(list(r), 0, r.mismatches.size());
     }
