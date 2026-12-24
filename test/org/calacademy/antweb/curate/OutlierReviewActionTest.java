@@ -386,6 +386,37 @@ public class OutlierReviewActionTest extends TestCase {
         assertTrue(OutlierReviewAction.resultSentence(r, "myrmicinaepheidole a", "wrong").endsWith("1 specimen was red-flagged."));
     }
 
+    /**
+     * Brian Fisher, 2026-12-23: one link on the Curate page, so the administrators' "Count again" and the link to the
+     * counts page are on this page (adminHtml; the action adds it for an administrator only, e2e:
+     * test_possible_outliers.py). Everyone reads when the list was last counted.
+     */
+    public void testTheAdministratorsCountAgainAndCountsLink() {
+        String admin = OutlierReviewAction.adminHtml();
+        assertTrue(admin, admin.startsWith("<div class=\"aw-actions\" id=\"possible-outliers-admin\">"));
+        assertTrue("the same button and target as on the counts page", admin.contains("<a class=\"aw-btn\" id=\"outliers-count-again\" href=\""));
+        assertTrue(admin, admin.contains("/utilData.do?action=distributionOutliers\">Count again</a>"));
+        assertTrue(admin, admin.contains("/distributionOutliers.do\">Counts by reason, subfamily and upload group</a>"));
+        assertTrue(admin, admin.contains("id=\"possible-outliers-counts-link\""));
+        assertTrue(admin, admin.contains("Administrators only."));
+        assertTrue("it says the count is confirmed first", admin.contains("asks you to confirm"));
+        assertEquals("a link, never a form that would start the count at once", 0, count(admin, "<form"));
+        assertEquals("/utilData.do?action=distributionOutliers", OutlierReviewAction.COUNT_AGAIN);
+        assertEquals("/distributionOutliers.do", OutlierReviewAction.COUNTS_PATH);
+        // what a curator reads has neither
+        for (String text : new String[] {OutlierReviewAction.HELP, OutlierReviewAction.limitHtml(1000, 3), OutlierReviewAction.countsHtml(1, 1),
+                OutlierReviewAction.countedHtml(java.sql.Timestamp.valueOf("2026-12-16 18:30:00"))}) {
+            assertFalse(text, text.contains("Count again") || text.contains("distributionOutliers"));
+        }
+        String counted = OutlierReviewAction.countedHtml(java.sql.Timestamp.valueOf("2026-12-16 18:30:00"));
+        assertEquals("<p id=\"possible-outliers-counted\">The list was last counted on 2026-12-16 18:30 (server time).</p>", counted);
+        assertEquals("before a count, or when the count found nothing", "", OutlierReviewAction.countedHtml(null));
+        for (String text : new String[] {admin, counted}) {
+            assertFalse("no em-dash", text.contains("\u2014"));
+            assertFalse("daily update, never nightly", text.toLowerCase().contains("nightly"));
+        }
+    }
+
     private static OutlierReviewDb.Answered answered(String taxonName, String place, String answer, int flaggedNow, boolean listed) {
         OutlierReviewDb.Answered a = new OutlierReviewDb.Answered();
         a.taxonName = taxonName; a.place = place; a.answer = answer; a.flaggedNow = flaggedNow; a.listed = listed;

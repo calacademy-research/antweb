@@ -36,15 +36,17 @@ SECTIONS = {
 }
 
 # Every href of the two files as they were at commit 54d8e538 (git show 54d8e538:<file>), sorted.
-# Since then: possibleOutliers.do (the curators' page of possible distribution outliers, pull request 516).
+# Since then: possibleOutliers.do (the curators' page of possible distribution outliers, pull request 516); and
+# distributionOutliers.do taken off the Curate page on purpose (Brian Fisher, 23 Dec 2026: "why two links: makes it
+# confusing"): administrators reach the counts from the page Possible distribution outliers
+# (test_the_outliers_have_one_link below).
 HREFS_BEFORE = {
-    "web/curate/curate-body.jsp": [  # 18
+    "web/curate/curate-body.jsp": [  # 17
         '<%= AntwebProps.getDomainApp() %>/imageUploader.do',
         '<%= AntwebProps.getDomainApp() %>/specimenListLookup.do',
         '<%= AntwebProps.getDomainApp() %>/validateSpeciesList.do',
         '<%= domainApp %>/countCheck.do',
         '<%= domainApp %>/curatorFiles.do',
-        '<%= domainApp %>/distributionOutliers.do',
         '<%= domainApp %>/documentation.do',
         '<%= domainApp %>/genusConceptRules.do',
         '<%= domainApp %>/jobStatus.do',
@@ -91,7 +93,7 @@ HREFS_BEFORE = {
         '<%= domainApp %>/viewLogins.do',
     ],
 }
-LINKS_BEFORE = 48
+LINKS_BEFORE = 47
 
 
 def _code(path):
@@ -232,6 +234,26 @@ def test_no_link_was_lost():
     print("ok   test_no_link_was_lost")
 
 
+def test_the_outliers_have_one_link():
+    """One link for the distribution outliers on the Curate page (Brian Fisher, 23 Dec 2026): Possible distribution
+    outliers, for curators and administrators. The administrators' counts page and "Count again" are reached from
+    that page (OutlierReviewAction.adminHtml), which the item says to administrators only."""
+    text = _code("web/curate/curate-body.jsp") + _code("web/curate/curatorLinks.jsp")
+    assert "distributionOutliers.do" not in text, "the counts page has a link of its own on the Curate page again"
+    assert "Distribution outliers: the counts" not in text
+    assert text.count("/possibleOutliers.do") == 1
+    names = [labels for _p, card, _h, labels in sections() if card == "curate-names"][0]
+    assert [x for x in names if "outlier" in x.lower()] == ["Possible distribution outliers"], names
+    item = re.search(r"<li>(?:(?!</li>).)*possibleOutliers\.do.*?</li>", text, flags=re.S).group(0)
+    hint = re.search(r'<% if \(LoginMgr\.isAdmin\(accessLogin\)\) \{ %> <span id="curate-outliers-admin">(.*?)</span><% } %>', item)
+    assert hint, "the words for administrators are not inside an administrators-only condition"
+    assert "Count again" in hint.group(1) and "counts by reason, subfamily and upload group" in hint.group(1), hint.group(1)
+    assert "Count again" not in item.replace(hint.group(0), ""), "a curator would read about Count again"
+    action = _code("src/org/calacademy/antweb/curate/OutlierReviewAction.java")
+    assert 'COUNTS_PATH = "/distributionOutliers.do"' in action and "Counts by reason, subfamily and upload group" in action
+    print("ok   test_the_outliers_have_one_link")
+
+
 def test_the_sort_key_ignores_case_and_a_leading_the():
     assert sorted(["Upload groups", "API keys", "The Daily update", "Add an uploader", "Admin Alert Manager"],
                   key=sort_key) == ["Add an uploader", "Admin Alert Manager", "API keys", "The Daily update",
@@ -248,3 +270,4 @@ if __name__ == "__main__":
     test_each_section_is_in_alphabetical_order()
     test_restart_server_now_is_last_in_administrator_functions_and_the_only_exception()
     test_the_reports_list_feedback_between_daily_update_and_homonym_report()
+    test_the_outliers_have_one_link()

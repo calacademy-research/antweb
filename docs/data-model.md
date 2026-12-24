@@ -1304,8 +1304,8 @@ the width of its range (the third quartile of the distances between its sites), 
 far from the main population are outliers unless they are more than a fifth of the species' places. With fewer sites:
 more than 1,000 km from the nearest other place. The country plays no part (until 2026-12-17 AntCat's type locality
 explained a record). A place where the species is introduced (`specimen.is_introduced`,
-`geolocale_taxon.is_introduced` of the country) is left out before the range is measured and is never an outlier. Started by administrators from
-`distributionOutliers.do` (not part of the daily update, and it has no schedule: each count is started by an
+`geolocale_taxon.is_introduced` of the country) is left out before the range is measured and is never an outlier. Started by administrators with "Count again" on
+`possibleOutliers.do` or `distributionOutliers.do` (not part of the daily update, and it has no schedule: each count is started by an
 administrator). Created by the application
 (`OutlierDb.ensureSchema`); record and undo in `db/upgrade/9.6.0/2026-12-16-distribution-outlier.sql`.
 
