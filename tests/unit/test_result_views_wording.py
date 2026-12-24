@@ -160,8 +160,9 @@ def test_b_the_field_guide_opens_on_valid_names_with_a_count_line():
     assert 'id="fg_counts"' in page
     assert page.index('id="fg_counts"') < page.index('id="fg_options"')
     assert page.index('/search/resultTop.jsp') < page.index('id="fg_counts"')
-    # the line says what the guide shows (22 Dec 2026): "10 valid species of 27 names   Choose All names to see the others."
-    assert 'ResultCounts.fieldGuide(namesOfSearch, validOfSearch, speciesOfSearch, options.validOnly, options.imagedOnly)' in read("src", "org", "calacademy", "antweb", "search", "SearchAction.java")
+    # the line says what the guide shows (22 Dec 2026): "10 valid species of 27 species   Choose All names to see the others."
+    # ("of 27 names" until the audit rows of 23 Dec 2026: the number of species of the other views, speciesOfViews)
+    assert 'ResultCounts.fieldGuide(namesOfSearch, validOfSearch, speciesOfSearch, options.validOnly, options.imagedOnly, speciesOfViews)' in read("src", "org", "calacademy", "antweb", "search", "SearchAction.java")
     assert 'id="fg_hint"' in page and 'request.getAttribute("fieldGuideHint")' in page
 
 
