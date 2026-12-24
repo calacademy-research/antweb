@@ -43,16 +43,21 @@ du -ch /mnt/antweb/web/upload/*-worldants.txt | tail -1
 A missing day is a day on which no AntCat file was loaded, or a copy that was removed. A change AntCat made on such a
 day is still found by comparing the copies on both sides of the gap; only its date is less exact.
 
-## Storage (to be filled from the read-only dry run of 2026-12-24)
+## Storage (read-only dry run of 2026-12-24)
 
 | | |
 |---|---|
-| Copies on disk | to be filled |
-| Oldest, newest | to be filled |
-| Size in all | to be filled |
-| Size of one copy | about 140 MB (the AntCat export of 15 August 2026) |
-| Growth | one copy a night: about 4 GB a month, 50 GB a year, at today's size |
-| Gaps (days with no copy) | to be filled |
+| Copies on disk | 4,082 (5 from 2012, 4,077 from 1 January 2021 on) |
+| Oldest, newest | 12 September 2012; 24 December 2026 |
+| Size in all | 464 GB (counted as 1,024 MB to the GB) |
+| Size of one copy | 116 MB on average; about 140 MB for the files of 2026 |
+| Growth | about 270 MB a day: normally two copies, one from the check before the load (05:00) and one from the load itself a few minutes later; about 8 GB a month, 100 GB a year at today's size |
+| Usable for the history of names | 4,076 copies: 1 January 2021 to 24 December 2026, 2,038 days with a copy |
+| Not usable | the 5 copies of 2012 (an older format) and one incomplete copy, 6 August 2023 (8,078 names instead of about 31,700) |
+| Gaps | 146 days without a copy, in 63 gaps; none before 2021 can be filled from here (nothing between December 2012 and January 2021) |
+
+Gaps of five days or more: 15 to 22 May 2021 (8 days), 13 September to 13 October 2021 (31), 24 March to 6 April 2025
+(14), 26 to 30 September 2025 (5). The other 59 gaps are one to four days long. The latest is 23 October 2026.
 
 If the storage ever has to shrink, the copies compress well (text with long repeated history fields); compressing is
 a decision to take then, with a test that every tool reading the archive still reads it.
