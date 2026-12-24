@@ -172,7 +172,7 @@ def test_search_download_is_the_file_of_this_search():
     r = s.get(BASE_URL + DOWNLOAD_SEARCH + "&resultRank=species&output=download", timeout=max(TIMEOUT, 120))
     assert "attachment" in r.headers.get("Content-Disposition", ""), r.headers
     table = r.text.splitlines()
-    assert table[0].split("\t")[:4] == ["Species", "Specimens", "Imaged", "Types"], table[0]
+    assert table[0].split("\t")[:4] == ["Species", "Specimens", "Imaged", "Type specimen records"], table[0]
     assert len(table) > 3 and all(t.startswith("Mystrium ") for t in table[1:]), table[:4]
     assert not any("(indet)" in t.split("\t")[0] for t in table[1:]), 'an "(indet)" name is a row of the species table'
     in_table = sum(int(t.split("\t")[1]) for t in table[1:])

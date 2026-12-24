@@ -196,14 +196,14 @@ public class ResultViewsTest extends TestCase {
             item("pheidole", "megacephala", "Comoros", 0, null));
         List<ResultItem> taxa = Arrays.asList(item("pheidole", "megacephala", null, 0, null), item("tetramorium", "simillimum", null, 0, null));
         // the countries as on the page: most specimens first (here two each: by name)
-        assertEquals("Species\tSpecimens\tImaged\tTypes\tComoros\tMayotte\n"
+        assertEquals("Species\tSpecimens\tImaged\tType specimen records\tComoros\tMayotte\n"
             + "Pheidole megacephala\t1\t0\t0\t1\t0\n"
             + "Tetramorium simillimum\t3\t1\t1\t1\t2\n", TaxonTable.tsv(specimens, taxa, "species"));
         List<ResultItem> genera = Arrays.asList(item("tetramorium", null, null, 0, null));
-        assertEquals("Genus\tSpecimens\tImaged\tTypes\tComoros\tMayotte\nTetramorium\t3\t1\t1\t1\t2\n", TaxonTable.tsv(specimens, genera, "genus"));
+        assertEquals("Genus\tSpecimens\tImaged\tType specimen records\tComoros\tMayotte\nTetramorium\t3\t1\t1\t1\t2\n", TaxonTable.tsv(specimens, genera, "genus"));
         // a tab or a line break in a name never breaks a row
         List<ResultItem> odd = Arrays.asList(item("a\tb", "c\nd", null, 0, null));
-        assertEquals("Species\tSpecimens\tImaged\tTypes\nA b c d\t0\t0\t0\n", TaxonTable.tsv(Arrays.asList(), odd, "species"));
+        assertEquals("Species\tSpecimens\tImaged\tType specimen records\nA b c d\t0\t0\t0\n", TaxonTable.tsv(Arrays.asList(), odd, "species"));
     }
 
     /** The specimen list without a sort is by taxon name, then code; names not identified to species ("(indet)")

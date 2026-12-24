@@ -995,6 +995,29 @@ def test_view_images_fourth_column(desktop):
         page.close()
 
 
+def test_view_images_headings_stand_over_their_images_on_a_phone(desktop):
+    """Production review of 24 Dec 2026 (unit: tests/unit/test_compare_images_feedback.py): Head stood over the profile
+    images, Profile over the dorsal ones, Dorsal over the labels."""
+    page = desktop.new_page()
+    try:
+        page.set_viewport_size({"width": 390, "height": 844})
+        resp = _goto(page, VIEW_IMAGES)
+        assert resp and resp.status == 200
+        page.wait_for_selector("#compare_images .ci_srow img[data-view='h']")
+        lefts = page.evaluate("""() => {
+            const x = e => Math.round(e.getBoundingClientRect().left);
+            const out = {};
+            document.querySelectorAll('#compare_images .ci_shead > div').forEach(d => {
+              const t = d.textContent.trim().toLowerCase();
+              const img = document.querySelector("#compare_images .ci_srow img[data-view='" + t.charAt(0) + "']");
+              if (['head', 'profile', 'dorsal'].includes(t) && img) out[t] = [x(d), x(img)]; });
+            return out; }""")
+        assert "head" in lefts and "profile" in lefts, lefts
+        assert all(abs(h - i) <= 3 for h, i in lefts.values()), f"a heading stands over another view: {lefts}"
+    finally:
+        page.close()
+
+
 # Two reports from a curator through the Feedback button, 22 Dec 2026 (unit: tests/unit/test_compare_images_feedback.py).
 # 1. "The Zoom tool in Compare images is not available with the list of specimen codes pasted in Advanced search":
 #    a pasted list of codes is shown one row a specimen, and that layout hid "Zoom all to one part".
@@ -1129,7 +1152,7 @@ def test_compare_images_from_all_antweb_switch(desktop):
         assert page.locator("#ci_from_all").get_attribute("title") == 'Images from all of AntWeb; a specimen this search finds is marked "in this search".'
         assert page.locator("#ci_from_line").text_content() == 'Images from all of AntWeb; a specimen this search finds is marked "in this search".'
         assert not page.locator("#ci_from_line").is_visible(), "Tips is open, or the sentence still has a line of its own"
-        assert re.fullmatch(r"[\d,]+ specimens? · [\d,]+ [a-z /]+ with images, from all of AntWeb", page.locator("#result_count").inner_text().strip()), page.locator("#result_count").inner_text()
+        assert re.fullmatch(r"[\d,]+ specimens? in this search · [\d,]+ [a-z /]+ with a head image, from all of AntWeb", page.locator("#result_count").inner_text().strip()), page.locator("#result_count").inner_text()
         assert page.locator("#compare_images .ci_insearch").count() >= 1, "no specimen is marked as found by the search"
         assert page.locator("#compare_images .ci_insearch").first.inner_text().strip() == "in this search"
         counts = page.locator("#compare_images .ci_head .ci_count").all_inner_texts()
@@ -3815,11 +3838,11 @@ def test_count_lines_of_the_result_views(desktop):
         # Compare images: "463 specimens · 21 workers with images, from all of AntWeb" (the search has a place, so
         # the images come from all of AntWeb and the line says so); All: "... · 40 specimens with images, from ..."
         line = page.locator("#result_count").inner_text().strip()
-        assert re.fullmatch(r"[\d,]+ specimens · ([\d,]+ [a-z /]+ with images, from all of AntWeb|no [a-z /]+ with images)", line), line
+        assert re.fullmatch(r"[\d,]+ specimens in this search · ([\d,]+ [a-z /]+ with a head image, from all of AntWeb|no [a-z /]+ with a head image)", line), line
         assert page.locator("#compare_images_page").inner_text().count("3 species:") == 0, 'the line "3 species: A, B, C" is back'
         page.click("#ci_castes button[data-caste='all']")
         line = page.locator("#result_count").inner_text().strip()
-        assert re.fullmatch(r"[\d,]+ specimens · [\d,]+ specimens? with images, from all of AntWeb", line), line
+        assert re.fullmatch(r"[\d,]+ specimens in this search · [\d,]+ specimens? with a head image, from all of AntWeb", line), line
         # the Show switch, with View images' words; all specimens is the default here
         assert page.locator("#ci_one").count() == 0
         assert page.locator("#ci_show button").all_inner_texts() == ["One per species", "All specimens"]
@@ -4242,7 +4265,7 @@ def test_species_chosen_in_the_chooser_are_ticked_names(desktop):
         all_line = page.locator("#result_count").inner_text()
         page.click("#ci_show_one")
         one_line = page.locator("#result_count").inner_text()
-        assert re.search(r"[\d,]+ species with images, one ", one_line), (all_line, one_line)
+        assert re.search(r"[\d,]+ species with a head image, one ", one_line), (all_line, one_line)
         # by way of the Species list and back: Change species is still there
         with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
             page.click("#tb_species")
@@ -5774,4 +5797,49 @@ def test_not_curated_view_says_what_its_rows_are_and_unidentifiable_names_apart(
             assert "Species (not curated)" not in head, head
         finally:
             page.close()
+
+
+# ---- the status icon of a genus or subfamily row is the same whatever the search (24 Dec 2026) --------------------
+# Brian Fisher, 24 Dec 2026: the icon of a row of a list by genus or by subfamily showed the status of one specimen of
+# the result (Comoros: Camponotus red, Tetramorium "M"; Formicinae red for the Comoros and green for Madagascar). It
+# is the genus's or subfamily's own status, so two searches that both find a genus show it the same icon, and the key
+# under the table has an entry for every icon in the table.
+
+ICON_SEARCHES = [RED_SEARCH, RED_SEARCH + "&country=Madagascar", RED_SEARCH + "&country=Comoros",
+                 RED_SEARCH + "&country=Mayotte"]
+ICON_ROWS_JS = """() => { const out = {};
+    for (const tr of document.querySelectorAll('table.tt tbody tr')) {
+        const img = tr.querySelector('img[title]'); const a = tr.querySelector('a[href*="description.do"]');
+        if (img && a) out[a.textContent.replace(/\\s+/g, ' ').trim()] = img.getAttribute('title'); }
+    return out; }"""
+
+
+@pytest.mark.parametrize("rank", ["genus", "subfamily"])
+def test_a_genus_or_subfamily_row_shows_the_same_icon_whatever_the_search(desktop, rank):
+    seen = {}       # name -> {search: icon}
+    lists = 0
+    for search in ICON_SEARCHES:
+        page = _open_settled(desktop, search + "&resultRank=" + rank + "&output=list")
+        try:
+            rows = page.evaluate(ICON_ROWS_JS)
+            if not rows:
+                continue
+            lists += 1
+            for name, icon in rows.items():
+                seen.setdefault(name, {})[search.rsplit("&", 1)[-1]] = icon
+            # a red icon in the table has its entry in the key, and the key has none without it
+            red = [n for n, icon in rows.items() if icon.startswith("Unrecognized")]
+            assert (page.locator("#tt_key_unrecognized").count() == 1) == bool(red), \
+                f"{rank} list of {search}: the key's red entry does not follow the table (red rows: {red})"
+        finally:
+            page.close()
+    if lists < 2:
+        pytest.skip("fewer than two of the searches find ants on this server")
+    differ = {name: icons for name, icons in seen.items() if len(set(icons.values())) > 1}
+    assert not differ, f"{rank} rows whose icon changes with the search: {differ}"
+    # no specimen status on a genus or subfamily row: these are statuses of a species name or of a specimen's identification
+    wrong = {name: icons for name, icons in seen.items()
+             if any(i.startswith(("Indetermined", "Unidentifiable")) or (rank == "subfamily" and i.startswith("Morphotaxon"))
+                    for i in icons.values())}
+    assert not wrong, f"{rank} rows that carry the status of a specimen's name: {wrong}"
 

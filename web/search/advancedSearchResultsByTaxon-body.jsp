@@ -139,14 +139,21 @@ Select All
 <%
     java.util.List<ResultItem> ttTaxa = (java.util.List<ResultItem>) taxonList;
     java.util.List<ResultItem> ttSpecimens = advancedSearchResults.getResults();
-    java.util.List<TaxonTable.Row> ttRows = TaxonTable.rows(ttSpecimens, ttTaxa, resultRank);
+    // A list by genus or subfamily of a search with more specimens than the result holds: its rows, countries and
+    // totals are counted over the whole search by the database (SearchAction, AdvancedSearch.taxonCounts; 24 Dec
+    // 2026: it was counted from the first 50,000 specimens and said that its counts were incomplete).
+    final TaxonTable.Whole ttWhole = !"species".equals(resultRank) && request.getAttribute("taxonCountsOfSearch") instanceof TaxonTable.Whole
+        ? (TaxonTable.Whole) request.getAttribute("taxonCountsOfSearch") : null;
+    int ttSpecimenCount = ttWhole != null ? ttWhole.specimens : ttSpecimens.size();
+    java.util.List<TaxonTable.Row> ttRows = ttWhole != null ? ttWhole.rows(ttTaxa, resultRank) : TaxonTable.rows(ttSpecimens, ttTaxa, resultRank);
     // what the specimens of the search add up to by the one rule (a list by species of a search; not the old
     // Compare and Map preparations, whose list is a part of the search's)
     // (a list by genus reads it too, for what is not a genus of ants: the audit rows of 23 Dec 2026, items 3 and 4)
-    SearchTally ttAll = ("species".equals(resultRank) || "genus".equals(resultRank)) && request.getAttribute("resultSetPrepared") == null ? SearchTally.of(ttSpecimens) : null;
+    SearchTally ttAll = ("species".equals(resultRank) || "genus".equals(resultRank)) && request.getAttribute("resultSetPrepared") == null
+        ? (ttWhole != null ? ttWhole.tally : SearchTally.of(ttSpecimens)) : null;
     SearchTally ttTally = "species".equals(resultRank) ? ttAll : null;
     boolean ttNoSpecies = ttAll != null && (ttTaxa == null || ttTaxa.isEmpty());
-    java.util.List<String> ttCountries = TaxonTable.countries(ttSpecimens);
+    java.util.List<String> ttCountries = ttWhole != null ? ttWhole.countries() : TaxonTable.countries(ttSpecimens);
     // The list of ticked names (ticked=1, "Only the 3 ticked names: ..."): its rows ARE the ticked names, so they
     // are shown ticked (22 Dec 2026: they came with empty boxes) and the line says what a tick does there.
     boolean ttTicked = "1".equals(request.getParameter("ticked"));
@@ -168,7 +175,7 @@ Select All
         // specimens, so these counts are incomplete" (a visitor, 22 Dec 2026: the heading read "2,128 species (from
         // 50,000 specimens) (Search Results truncated due to result set size)." and split the summary around it).
         int ttTruncatedAt = request.getAttribute("resultTruncatedAt") instanceof Integer ? (Integer) request.getAttribute("resultTruncatedAt") : 0;
-        String ttCountLine = ResultCounts.truncated(ResultCounts.speciesList(resultRank, ttTaxa, ttRows, ttSpecimens.size(), ttTicked), ttTruncatedAt);
+        String ttCountLine = ResultCounts.truncated(ResultCounts.speciesList(resultRank, ttTaxa, ttRows, ttSpecimenCount, ttTicked), ttTruncatedAt);
         // A list by species (Brian Fisher, 23 Dec 2026, the general rule of taxonomic counts): two lines from the
         // tally of the search's specimens (SearchTally, ResultCounts.speciesLines): "4 species (2 named, 2
         // morphospecies) · 220 specimens · 14 imaged specimens" and under it "3 species with images · 50 specimens
@@ -185,13 +192,13 @@ Select All
         }
         // the genus names that are not genera (AntCat does not know them): not in the list above or its count
         java.util.List<ResultItem> ttGeneraApart = ttGenusList ? advancedSearchResults.getGenusListApart() : new java.util.ArrayList<ResultItem>();
-        java.util.List<TaxonTable.Row> ttApartRows = TaxonTable.rows(ttSpecimens, ttGeneraApart, "genus");
+        java.util.List<TaxonTable.Row> ttApartRows = ttWhole != null ? ttWhole.rows(ttGeneraApart, "genus") : TaxonTable.rows(ttSpecimens, ttGeneraApart, "genus");
         boolean ttApartUnrecognized = ttGenusList && advancedSearchResults.allGeneraApartUnrecognized();
         int ttApartSpecimens = 0, ttApartImaged = 0;
         for (TaxonTable.Row ttApartRow : ttApartRows) { ttApartSpecimens += ttApartRow.specimens; ttApartImaged += ttApartRow.imaged; }
         String ttGeneraApartPart = ResultCounts.generaApart(ttGeneraApart.size(), ttApartSpecimens, ttApartImaged, ttApartUnrecognized); %>
 <div class="result_count_row">
-  <p id="result_count" class="result_count" data-taxa="<%= ttTaxa == null ? 0 : ttTaxa.size() %>" data-specimens="<%= ttSpecimens.size() %>"><%= Html.esc(ttCountLine) %></p>
+  <p id="result_count" class="result_count" data-taxa="<%= ttTaxa == null ? 0 : ttTaxa.size() %>" data-specimens="<%= ttSpecimenCount %>"><%= Html.esc(ttCountLine) %></p>
   <span class="result_count_end"><a id="tb_download_table" rel="nofollow" href="<%= Html.escAttr(AntwebProps.getDomainApp() + "/advancedSearch.do?" + ttTableQuery + "&resultRank=" + Html.url(resultRank) + "&output=download") %>" title="This table as a tab-delimited file.">Download this table</a></span>
 </div>
 <%      if (ttLines != null && !ttLines.second().isEmpty()) {
@@ -326,8 +333,8 @@ table.tt th.tt_place { color: #556b83; }
   <span id="tt_hint" aria-live="polite" data-hint="<%= Html.escAttr(ttHint) %>"><%= ttHint %></span>
   <button type="button" id="tt_clear" style="visibility:hidden" title="<%= ttTicked ? "Untick every species and go back to all species of the search" : "Untick every species" %>">Clear ticks</button>
 </div>
-<div class="tt_wrap"><table class="tt" id="taxon_table">
-  <thead><tr><th class="tt_cb"></th><th><%= ttNameHead %></th><th class="tt_n">Specimens</th><th class="tt_n">Imaged</th><th class="tt_n">Types</th><%
+<div class="tt_wrap aw-say-scroll"><table class="tt" id="taxon_table">
+  <thead><tr><th class="tt_cb"></th><th><%= ttNameHead %></th><th class="tt_n">Specimens</th><th class="tt_n">Imaged</th><th class="tt_n" title="Type specimen records in this search: name-bearing types and other type material. A record is one catalogued specimen or part, not always one individual.">Type specimen records</th><%
     for (String c : ttCountries) { %><th class="tt_n tt_place"><%= Html.esc(c) %></th><% } %></tr></thead>
   <tbody>
     <logic:iterate id="row" collection="<%=taxonList%>" indexId="index">
@@ -351,7 +358,7 @@ table.tt th.tt_place { color: #556b83; }
 	</logic:iterate>
   </tbody>
 </table></div>
-<p id="tt_key" style="font-size:12px;color:#555;margin:6px 0 0">Key: <img src="<%= AntwebProps.getDomainApp() %>/image/valid_name.png" width="11" height="12" alt=""> valid name &nbsp; <img src="<%= AntwebProps.getDomainApp() %>/image/morphoTaxon.gif" width="11" height="12" alt=""> morphospecies. Point at an icon for the name's status.</p>
+<p id="tt_key" style="font-size:12px;color:#555;margin:6px 0 0">Key: <img src="<%= AntwebProps.getDomainApp() %>/image/valid_name.png" width="11" height="12" alt=""> valid name<%-- the entries follow the rows: a subfamily is never a morphotaxon, and the red icon is named when a row carries it (24 Dec 2026) --%><% if (!"subfamily".equals(resultRank)) { %> &nbsp; <img src="<%= AntwebProps.getDomainApp() %>/image/morphoTaxon.gif" width="11" height="12" alt=""> <%= "genus".equals(resultRank) ? "morphogenus" : "morphospecies" %><% } if (request.getAttribute("ttKeyUnrecognized") != null) { %> &nbsp; <img id="tt_key_unrecognized" src="<%= AntwebProps.getDomainApp() %>/image/unrecognized.png" width="11" height="12" alt=""> name AntCat does not have<% } %>. Point at an icon for the name's status.</p>
 </div>
 <script>
 // Keep the ticked species of this search across Back and reloads (Brian 2026-12-20: Back lost the three Anochetus).
@@ -431,7 +438,7 @@ table.tt th.tt_place { color: #556b83; }
      and "Myrmicinae (indet)" is no name a search can ask for; they stay out of the Compare images chooser): each
      number is a link to those specimens by specimen, where the tool bar's Map, View images and Download are theirs. --%>
 <p class="tt_apart_note">Specimens identified only to genus, subfamily or family. They are specimens of this search, and are not counted as species. A number opens those specimens, where Map, View images and Download work on them alone.</p>
-<div class="tt_wrap"><table class="tt" id="unidentified_table">
+<div class="tt_wrap aw-say-scroll"><table class="tt" id="unidentified_table">
   <thead><tr><th>Name</th><th>Identified to</th><th class="tt_n">Specimens</th><th class="tt_n">Imaged</th></tr></thead>
   <tbody>
 <%      for (SearchTally.Group ttGroup : ttTally.unidentified) {
@@ -453,7 +460,7 @@ table.tt th.tt_place { color: #556b83; }
 <div id="names_not_recognized" class="tt_apart">
 <h2>Unidentifiable and unrecognized names</h2>
 <p class="tt_apart_note">Names AntCat calls unidentifiable, or does not recognize. Their specimens are specimens of this search; the names are not counted as species and are not unidentified material.</p>
-<div class="tt_wrap"><table class="tt" id="not_recognized_table">
+<div class="tt_wrap aw-say-scroll"><table class="tt" id="not_recognized_table">
   <thead><tr><th>Name</th><th>Status</th><th class="tt_n">Specimens</th><th class="tt_n">Imaged</th></tr></thead>
   <tbody>
 <%      for (SearchTally.Group ttGroup : ttTally.notRecognized) {
@@ -476,12 +483,12 @@ table.tt th.tt_place { color: #556b83; }
     // status, its specimens and imaged specimens of this search, the numbers links to those specimens.
     if ("genus".equals(resultRank) && ttAll != null && ttOfSearch) {
         java.util.List<ResultItem> ttApart = advancedSearchResults.getGenusListApart();
-        java.util.List<TaxonTable.Row> ttApartCounts = TaxonTable.rows(ttSpecimens, ttApart, "genus");
+        java.util.List<TaxonTable.Row> ttApartCounts = ttWhole != null ? ttWhole.rows(ttApart, "genus") : TaxonTable.rows(ttSpecimens, ttApart, "genus");
         if (!ttApart.isEmpty()) { %>
 <div id="genera_apart" class="tt_apart">
 <h2><%= ResultCounts.generaApartHeading(advancedSearchResults.allGeneraApartUnrecognized()) %></h2>
 <p class="tt_apart_note">Genus names that AntCat does not recognize as a valid genus. Their specimens are specimens of this search; the names are not counted as genera.</p>
-<div class="tt_wrap"><table class="tt" id="genera_apart_table">
+<div class="tt_wrap aw-say-scroll"><table class="tt" id="genera_apart_table">
   <thead><tr><th>Genus name</th><th>Status</th><th class="tt_n">Specimens</th><th class="tt_n">Imaged</th></tr></thead>
   <tbody>
 <%          for (int ttI = 0; ttI < ttApart.size(); ttI++) {
@@ -512,7 +519,7 @@ table.tt th.tt_place { color: #556b83; }
 <div id="other_families" class="tt_apart">
 <h2>Other families (not ants)</h2>
 <p class="tt_apart_note">Specimens of this search that are not ants: their family is not Formicidae. They are specimens of this search, and are not counted as species or genera of ants.</p>
-<div class="tt_wrap"><table class="tt" id="other_families_table">
+<div class="tt_wrap aw-say-scroll"><table class="tt" id="other_families_table">
   <thead><tr><th>Name</th><th>Family</th><th class="tt_n">Specimens</th><th class="tt_n">Imaged</th></tr></thead>
   <tbody>
 <%      for (SearchTally.Group ttGroup : ttAll.otherFamilies) {

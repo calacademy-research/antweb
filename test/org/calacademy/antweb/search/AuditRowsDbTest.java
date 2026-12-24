@@ -135,7 +135,7 @@ public class AuditRowsDbTest extends TestCase {
         for (Map<String, Object> col : (List<Map<String, Object>>) data(compare).get("columns")) columns.add(String.valueOf(col.get("name")));
         assertEquals("the ten species, and the \"(indet)\" and unrecognized specimens, which stay in Compare images", 12, columns.size());
         assertTrue(String.valueOf(columns), columns.contains("Eusphinctus (indet)") && columns.contains("Eusphinctus e10") && columns.contains("Eusphinctus notinantcat"));
-        assertEquals("12 specimens" + DOT + "10 species with images, one worker each" + DOT + "2 names not identified to species",
+        assertEquals("12 specimens" + DOT + "10 species with a head image, one worker each" + DOT + "2 names not identified to species",
             ((Map<String, String>) data(compare).get("countLinesOne")).get("h|worker"));
         // an eleventh species: the chooser, with the species only
         exec(connection, "insert into specimen (code, taxon_name, status, country, family, subfamily, genus, species, caste, access_group, collectioncode)"

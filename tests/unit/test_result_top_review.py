@@ -89,7 +89,9 @@ def test_r4_one_per_species_says_sorted_by_name():
 
 def test_r5_a_truncated_search_says_so_at_the_end_of_its_count_line():
     action = read(*SEARCH, "SearchAction.java")
-    assert action.count('request.setAttribute("resultTruncatedAt", SearchAction.getSpecimenSearchLimit())') == 2, "the lists do not say where the search stopped"
+    assert action.count('request.setAttribute("resultTruncatedAt", SearchAction.getSpecimenSearchLimit())') == 1, "the specimen list does not say where the search stopped"
+    # a list by genus or subfamily counted over the whole search is not cut (truncatedAt gives 0; SearchCapTalliesDbTest)
+    assert action.count('request.setAttribute("resultTruncatedAt", truncatedAt(queryRowCount, wholeCounts))') == 1, "the lists by taxon do not say where the search stopped"
     for view in (BY_TAXON, SPECIMENS):
         page = code(read(*view))
         assert 'ResultCounts.truncated(' in page and 'request.getAttribute("resultTruncatedAt")' in page, "/".join(view)

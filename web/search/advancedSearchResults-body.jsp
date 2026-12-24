@@ -239,7 +239,10 @@ if (size < 1) { %>
 </div>
 <% } %>
 <%@ include file="/search/listNotFound.jsp" %>
+    <%-- aw-say-scroll: on a phone a line says that the list scrolls sideways (common/responsive.js) --%>
+    <div class="aw-say-scroll">
     <%@include file="/specimenReport.jsp" %> 
+    </div>
 <%@ include file="/search/searchPager.jsp" %>
 <% } %> 
 

@@ -92,6 +92,7 @@ NIGHTLY_PATHS = [
     "src/org/calacademy/antweb/home/MuseumDb.java",
     "src/org/calacademy/antweb/home/StatisticsDb.java",
     "src/org/calacademy/antweb/home/TaxonSetDb.java",
+    "src/org/calacademy/antweb/home/TaxonDb.java",
     "src/org/calacademy/antweb/home/ParentRows.java",
     "src/org/calacademy/antweb/upload/SpecimenNameUpdate.java",
     "src/org/calacademy/antweb/upload/SpeciesListUploader.java",
