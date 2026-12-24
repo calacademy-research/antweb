@@ -1305,8 +1305,14 @@ ponerine_genus2. Tests: `StatusChoiceTest.testTheAntCatListAndFossilAntsHaveVali
 
 Genus rows (`ListView.GenusRows`): Species = the species and subspecies of the genus in the view, or "&ndash;"; Other
 specimens = the specimens collected here under names not in the view (row 41). In Valid and Curated a genus known in
-the place only from specimens identified to genus (indetermined, unidentifiable) is not a row; it is in All specimen
-names (`ListView.keepGenus`); a morphogenus is in Curated only with a curated morphospecies. Red-flagged specimens never
+the place only from names not identified to species or not recognized ("(indet)", unidentifiable and, since
+2026-12-23, unrecognized names: Brian Fisher, 15:45, "A genus known in a place only from an unrecognized name comes out
+of Genera and of the Valid and Curated genus lists"; docs/definitions.md D-NUM-5) is not a row, on places, bioregions,
+museums and projects; it is in All specimen names (`ListView.keepGenus`), whose genus header counts the genera of the
+Curated list and says what else is listed ("89 genera · 2 genera known only from names not identified to species or not
+recognized · 3 names identified only to subfamily or family"; `PlaceNameGroups.genusTally`, D-LST-14;
+junit:PlaceUnresolvedNamesDbTest); the stored Genera (`place_view_total`) follow at the next daily update; a genus known
+only from morphospecies that are not curated stays a row; a morphogenus is in Curated only with a curated morphospecies. Red-flagged specimens never
 count, in any view. Source column: an icon (specimen, curated, literature, AntCat): literature is Bolton's catalogue
 only (list source literature); a row from the AntCat import (source worldants, the type localities) has its own label
 "AntCat", hover "From the AntCat import" (Brian Fisher, 2026-11-02); a name with a specimen collected here shows specimen
