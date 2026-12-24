@@ -1129,7 +1129,7 @@ def test_compare_images_from_all_antweb_switch(desktop):
         assert page.locator("#ci_from_all").get_attribute("title") == 'Images from all of AntWeb; a specimen this search finds is marked "in this search".'
         assert page.locator("#ci_from_line").text_content() == 'Images from all of AntWeb; a specimen this search finds is marked "in this search".'
         assert not page.locator("#ci_from_line").is_visible(), "Tips is open, or the sentence still has a line of its own"
-        assert re.fullmatch(r"[\d,]+ specimens? · [\d,]+ [a-z /]+ with images, from all of AntWeb", page.locator("#result_count").inner_text().strip()), page.locator("#result_count").inner_text()
+        assert re.fullmatch(r"[\d,]+ specimens? in this search · [\d,]+ [a-z /]+ with a head image, from all of AntWeb", page.locator("#result_count").inner_text().strip()), page.locator("#result_count").inner_text()
         assert page.locator("#compare_images .ci_insearch").count() >= 1, "no specimen is marked as found by the search"
         assert page.locator("#compare_images .ci_insearch").first.inner_text().strip() == "in this search"
         counts = page.locator("#compare_images .ci_head .ci_count").all_inner_texts()
@@ -5237,7 +5237,8 @@ def test_indet_is_out_of_one_per_species_and_in_all_specimens(desktop):
         page.wait_for_selector(LIST_ROWS)
         page.wait_for_timeout(SETTLE_MS)
         assert _indet_text(page, "#result_count") == "3 species with images, one specimen each"
-        assert _indet_text(page, "#result_count_more") == "50 specimens identified only to genus (4 imaged): show them"
+        # View images offers the unidentified material that has an image, and says how many (24 Dec 2026)
+        assert _indet_text(page, "#result_count_more") == "50 specimens identified only to genus, 4 of them with images: show the 4 with images"
         shown = page.locator(LIST_ROWS).all_inner_texts()
         assert len(shown) == 3 and not any("(indet)" in t for t in shown), shown
         _goto(page, INDET_A + "&output=viewImages&one=0")
@@ -5247,7 +5248,7 @@ def test_indet_is_out_of_one_per_species_and_in_all_specimens(desktop):
         shown = page.locator(LIST_ROWS).all_inner_texts()
         assert len(shown) == 14 and sum(1 for t in shown if "(indet)" in t) == 4, [t[:40] for t in shown]
         assert _unexpected(page.errors) == [], page.errors
-        assert _indet_follow(page, "#unidentified_show") == 50
+        assert _indet_follow(page, "#unidentified_show") == 4, "the link of View images lists the 4 with images (24 Dec 2026)"
     finally:
         page.close()
 
@@ -5819,4 +5820,124 @@ def test_a_genus_or_subfamily_row_shows_the_same_icon_whatever_the_search(deskto
              if any(i.startswith(("Indetermined", "Unidentifiable")) or (rank == "subfamily" and i.startswith("Morphotaxon"))
                     for i in icons.values())}
     assert not wrong, f"{rank} rows that carry the status of a specimen's name: {wrong}"
+
+
+# ---- lines that say their scope, and the phone layout of taxon pages (24 Dec 2026) --------------------------------
+# Brian Fisher, 24 Dec 2026 06:52: "I think you should address these too" (the open faults of the search tools).
+
+FAULT_MADA = RED_SEARCH + "&country=Madagascar"
+
+
+def _line(page, selector):
+    return re.sub(r"\s+", " ", page.locator(selector).first.inner_text()).strip() if page.locator(selector).count() else ""
+
+
+@pytest.mark.parametrize("rank,many", [("genus", "genera"), ("subfamily", "subfamilies")])
+def test_a_genus_or_subfamily_list_names_its_rows_in_the_hint_and_the_count_line(desktop, rank, many):
+    page = _open_settled(desktop, FAULT_MADA + "&resultRank=" + rank + "&output=list")
+    try:
+        if page.locator("#tt_hint").count() == 0:
+            pytest.skip("the search finds no ants on this server")
+        assert _line(page, "#tt_hint") == f"Tick {many}, then use the buttons above to see only those.", _line(page, "#tt_hint")
+        count = _line(page, "#result_count")
+        for part in count.split(" · "):
+            if part.endswith(("with images", "with type specimens")):
+                assert re.match(r"[\d,]+ (genus|genera|subfamily|subfamilies) with ", part), \
+                    f"a number without its noun on the {rank} list: {count}"
+    finally:
+        page.close()
+
+
+def test_view_images_offers_genus_only_specimens_only_when_some_have_an_image(desktop):
+    for search in (FAULT_MADA, RED_SEARCH + "&country=Comoros", INDET_A, INDET_B):
+        page = _open_settled(desktop, search + "&resultRank=specimen&output=viewImages&one=1")
+        try:
+            text = _line(page, "#unidentified_count")
+            if not text:
+                continue
+            m = re.fullmatch(r"([\d,]+) specimens? identified only to (genus|subfamily|family), ([\d,]+) of them with images", text)
+            assert m and int(m.group(3).replace(",", "")) > 0, f"View images of {search}: {text}"
+            link = _line(page, "#unidentified_show")
+            assert re.fullmatch(r"show the [\d,]+ with images|show it", link), f"View images of {search}: the link says {link!r}"
+        finally:
+            page.close()
+
+
+def test_the_map_names_the_specimens_identified_only_to_genus(desktop):
+    species = _open_settled(desktop, FAULT_MADA + INDET_LIST)
+    try:
+        apart = re.match(r"([\d,]+) specimens? identified only to (genus|subfamily|family)", _line(species, "#unidentified_count"))
+    finally:
+        species.close()
+    if not apart:
+        pytest.skip("the search has no specimens identified only to genus on this server")
+    page = _open_settled(desktop, FAULT_MADA + "&resultRank=specimen&output=mapSpecimen")
+    try:
+        body = re.sub(r"\s+", " ", page.locator("body").inner_text())
+        n = apart.group(1)
+        assert re.search(rf"\b{n} of the specimens (is|are) identified only to {apart.group(2)}\.", body), \
+            f"the map does not say the {n} specimens identified only to {apart.group(2)}"
+    finally:
+        page.close()
+
+
+def test_the_specimens_line_gives_the_searchs_number_with_images(desktop):
+    page = _open_settled(desktop, RED_SEARCH + "&resultRank=specimen&output=list")
+    try:
+        text = _line(page, "#result_count")
+        assert "of these with images" not in text, f"a number of the rows shown that does not say so: {text}"
+        if "shown" in text:      # more than one page: the number is the search's, or says that it is of the rows shown
+            assert re.search(r"specimens · [\d,]+ with images · |of the [\d,]+ shown with images$|^[\d,]+ specimens · [\d,]+\u2013[\d,]+ shown$", text), text
+    finally:
+        page.close()
+
+
+def test_one_per_species_from_all_of_antweb_also_gives_the_searchs_number(desktop):
+    page = _open_settled(desktop, FAULT_MADA + "&resultRank=specimen&output=viewImages&one=1")
+    try:
+        text = _line(page, "#result_count")
+        if "from all of AntWeb" not in text:
+            pytest.skip("One per species does not count from all of AntWeb here: " + text)
+        assert re.search(r"from all of AntWeb · ([\d,]+|none) with images from this search", text), text
+    finally:
+        page.close()
+
+
+def test_a_taxon_page_shows_its_image_and_map_before_its_text_on_a_phone(phone, desktop):
+    path = "/description.do?genus=mystrium&rank=genus"
+    boxes = """() => { const b = s => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : null; };
+        const l = b('#page_data > .left'), r = b('#page_data > #overview_data');
+        return l && r ? {left: [l.top, l.bottom, l.left], right: [r.top, r.bottom, r.left]} : null; }"""
+    page = _open_settled(phone, path)
+    try:
+        at = page.evaluate(boxes)
+        if not at:
+            pytest.skip("the taxon page has no two columns on this server")
+        assert at["left"][1] <= at["right"][0] + 1, f"phone: the image and map column is not above the text: {at}"
+        _assert_fits(page, path, "at 390 px")
+    finally:
+        page.close()
+    page = _open_settled(desktop, path)       # the desktop layout of #528 is unchanged: two columns side by side
+    try:
+        at = page.evaluate(boxes)
+        assert at and abs(at["left"][0] - at["right"][0]) < 40 and at["left"][2] != at["right"][2], f"desktop: the columns are not side by side: {at}"
+    finally:
+        page.close()
+
+
+def test_download_this_table_stays_beside_the_first_count_line_on_a_phone(phone):
+    path = FAULT_MADA + INDET_LIST
+    page = _open_settled(phone, path)
+    try:
+        at = page.evaluate("""() => { const b = s => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : null; };
+            const c = b('#result_count'), d = b('#tb_download_table'), m = b('#result_count_more');
+            return c && d ? {count: [c.top, c.bottom], link: [d.top, d.bottom, d.height], more: m ? m.top : null} : null; }""")
+        if not at:
+            pytest.skip("the search finds no ants on this server")
+        assert at["link"][0] < at["count"][1], f"Download this table is not beside the count line: {at}"
+        assert at["more"] is None or at["link"][1] <= at["more"] + 1, f"Download this table sits between the two count lines: {at}"
+        assert at["link"][2] < 30, f"Download this table wraps: {at}"
+        _assert_fits(page, path, "at 390 px")
+    finally:
+        page.close()
 

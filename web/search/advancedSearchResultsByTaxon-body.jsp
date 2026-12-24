@@ -197,7 +197,10 @@ Select All
         int ttApartSpecimens = 0, ttApartImaged = 0;
         for (TaxonTable.Row ttApartRow : ttApartRows) { ttApartSpecimens += ttApartRow.specimens; ttApartImaged += ttApartRow.imaged; }
         String ttGeneraApartPart = ResultCounts.generaApart(ttGeneraApart.size(), ttApartSpecimens, ttApartImaged, ttApartUnrecognized); %>
-<div class="result_count_row">
+<%-- on a phone "Download this table" stays at the right of the first count line; it wrapped to a line of its own
+     between the two count lines (24 Dec 2026) --%>
+<style>@media (max-width: 760px) { #tt_count_row { flex-wrap:nowrap; align-items:flex-start; } #tt_count_row .result_count_end { flex:0 0 auto; white-space:nowrap; } }</style>
+<div id="tt_count_row" class="result_count_row">
   <p id="result_count" class="result_count" data-taxa="<%= ttTaxa == null ? 0 : ttTaxa.size() %>" data-specimens="<%= ttSpecimenCount %>"><%= Html.esc(ttCountLine) %></p>
   <span class="result_count_end"><a id="tb_download_table" rel="nofollow" href="<%= Html.escAttr(AntwebProps.getDomainApp() + "/advancedSearch.do?" + ttTableQuery + "&resultRank=" + Html.url(resultRank) + "&output=download") %>" title="This table as a tab-delimited file.">Download this table</a></span>
 </div>
@@ -327,7 +330,7 @@ table.tt th.tt_place { color: #556b83; }
 <%  // the list of ticked names with every box emptied by hand: the buttons still show its species (their links name
     // them), which is what the line says (a visitor, 22 Dec 2026: the line said ticks narrow the list further, which was not true)
     String ttHint = ttTicked ? "Nothing ticked here: the buttons above show the species of this list. Clear ticks goes back to all species of the search."
-        : "Tick species, then use the buttons above to see only those."; %>
+        : ResultCounts.tickHint(resultRank); %>
   <%-- with ticks the script writes "3 ticked: the buttons above now show only these." here (compareImagesLink.jsp,
        tbTickedChanged) and shows Clear ticks, which keeps its room, so the row and the table under it do not move --%>
   <span id="tt_hint" aria-live="polite" data-hint="<%= Html.escAttr(ttHint) %>"><%= ttHint %></span>

@@ -472,7 +472,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         String w = buildWhere();
         // Images only: specimens with an image of the ant (ImageCounts.antImageSql; a label image alone is no image
         // of the specimen: 23 Dec 2026, it was any image file)
-        if ("on".equals(getImagesOnly())) w += " and exists (select 1 from image where image.image_of_id = sp.code and " + CompareImages.ANT_IMAGE + ")";
+        if ("on".equals(getImagesOnly())) w += pagedImagedSql();
         if ("on".equals(getTypes())) w += " and (sp.type_status is not null and sp.type_status != '')";
         pagedWhere = w;
         return w;
@@ -1183,6 +1183,34 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         } finally {
             DBUtil.close(stmt, null, this, "tallyOfSearch()");
         }
+    }
+
+    /**
+     * Number of specimens the search finds that have an image of the ant (ImageCounts.antImageSql: a label image
+     * alone is no image of the specimen), for the count line of the paged list: "4,565 specimens · 183 with images".
+     */
+    public int countPagedImaged() throws SearchException, SQLException {
+        String where = getPagedWhere();
+        String query = "select count(*)" + pagedFrom(where) + where + pagedImagedSql();
+        Statement stmt = null;
+        ResultSet rset = null;
+        try {
+            stmt = connection.createStatement();
+            Date startTime = new Date();
+            rset = stmt.executeQuery(query);
+            DBUtil.profileQuery("AdvancedSearch.countPagedImaged", startTime, query);
+            return rset.next() ? rset.getInt(1) : 0;
+        } catch (SQLException e) {
+            s_log.error("countPagedImaged() e:" + e + " query:" + query);
+            throw e;
+        } finally {
+            DBUtil.close(stmt, rset, this, "countPagedImaged()");
+        }
+    }
+
+    /** The clause of "has an image of the ant" on the paged list's specimen (the one Images only uses). */
+    public static String pagedImagedSql() {
+        return " and exists (select 1 from image where image.image_of_id = sp.code and " + CompareImages.ANT_IMAGE + ")";
     }
 
     /** Number of specimens the search finds (the paged list's total). */

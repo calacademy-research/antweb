@@ -535,6 +535,10 @@ public final class CompareImages {
             return ResultCounts.onlyOtherFamilies(tally.specimens, tally.imaged, tally.otherFamilyCount(), onePerSpecies ? null : ResultCounts.shown(total, first, last));
         boolean fromAll = "all".equals(imagesFrom);   // One per species too (23 Dec 2026: its line did not say so)
         String line = ResultCounts.viewImages(onePerSpecies ? total : speciesTotal, total, onePerSpecies, first, last, searchSpecimens, fromAll && !shownInstead);
+        // One per species from all of AntWeb also gives the search's own number (Brian Fisher, 23 Dec 2026, 17:50,
+        // D-594: "140 species with images, from all of AntWeb · 122 with images from this search"); the tally is
+        // already counted for this page: no further query
+        if (onePerSpecies && fromAll && !shownInstead && total > 0 && tally != null) line = ResultCounts.viewImagesBoth(line, tally.speciesImaged);
         if (shownInstead && total > 0) return ResultCounts.viewImagesInstead(searchSpecimens, line);
         return fromCapped && total > 0 ? ResultCounts.fromCapped(line, MAX_WIDEN_NAMES) : line;
     }
