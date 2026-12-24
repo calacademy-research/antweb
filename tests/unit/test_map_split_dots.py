@@ -15,6 +15,7 @@ Run: python3 tests/unit/test_map_split_dots.py   (also in .github/workflows/test
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 
