@@ -140,6 +140,10 @@ Select All
     java.util.List<ResultItem> ttTaxa = (java.util.List<ResultItem>) taxonList;
     java.util.List<ResultItem> ttSpecimens = advancedSearchResults.getResults();
     java.util.List<TaxonTable.Row> ttRows = TaxonTable.rows(ttSpecimens, ttTaxa, resultRank);
+    // what the specimens of the search add up to by the one rule (a list by species of a search; not the old
+    // Compare and Map preparations, whose list is a part of the search's)
+    SearchTally ttTally = "species".equals(resultRank) && request.getAttribute("resultSetPrepared") == null ? SearchTally.of(ttSpecimens) : null;
+    boolean ttNoSpecies = ttTally != null && (ttTaxa == null || ttTaxa.isEmpty());
     java.util.List<String> ttCountries = TaxonTable.countries(ttSpecimens);
     // The list of ticked names (ticked=1, "Only the 3 ticked names: ..."): its rows ARE the ticked names, so they
     // are shown ticked (22 Dec 2026: they came with empty boxes) and the line says what a tick does there.
@@ -161,13 +165,31 @@ Select All
         // One line, with a search cut at its limit said plainly at its end: "... · the search stopped at 50,000
         // specimens, so these counts are incomplete" (a visitor, 22 Dec 2026: the heading read "2,128 species (from
         // 50,000 specimens) (Search Results truncated due to result set size)." and split the summary around it).
-        String ttCountLine = ResultCounts.speciesList(resultRank, ttTaxa, ttRows, ttSpecimens.size(), ttTicked);
-        if (request.getAttribute("resultTruncatedAt") instanceof Integer) ttCountLine = ResultCounts.truncated(ttCountLine, (Integer) request.getAttribute("resultTruncatedAt")); %>
+        int ttTruncatedAt = request.getAttribute("resultTruncatedAt") instanceof Integer ? (Integer) request.getAttribute("resultTruncatedAt") : 0;
+        String ttCountLine = ResultCounts.truncated(ResultCounts.speciesList(resultRank, ttTaxa, ttRows, ttSpecimens.size(), ttTicked), ttTruncatedAt);
+        // A list by species (Brian Fisher, 23 Dec 2026, the general rule of taxonomic counts): two lines from the
+        // tally of the search's specimens (SearchTally, ResultCounts.speciesLines): "4 species (2 named, 2
+        // morphospecies) · 220 specimens · 14 imaged specimens" and under it "3 species with images · 50 specimens
+        // identified only to genus (4 imaged): show them". "(indet)" is never among the species.
+        ResultCounts.SpeciesLines ttLines = ttTally == null ? null : ResultCounts.speciesLines(ttTally, ttTruncatedAt);
+        if (ttLines != null) ttCountLine = ttLines.first; %>
 <div class="result_count_row">
   <p id="result_count" class="result_count" data-taxa="<%= ttTaxa == null ? 0 : ttTaxa.size() %>" data-specimens="<%= ttSpecimens.size() %>"><%= Html.esc(ttCountLine) %></p>
   <span class="result_count_end"><a id="tb_download_table" rel="nofollow" href="<%= Html.escAttr(AntwebProps.getDomainApp() + "/advancedSearch.do?" + ttTableQuery + "&resultRank=" + Html.url(resultRank) + "&output=download") %>" title="This table as a tab-delimited file.">Download this table</a></span>
 </div>
-<%  } %>
+<%      if (ttLines != null && !ttLines.second().isEmpty()) {
+            // "show them": the same search, its unidentified material only, by specimen (species equals "(indet)");
+            // when no criterion of the search form can say it (the specimens differ in their epithet), the link
+            // leads to the section under the species instead, and says so.
+            java.util.Map<String, String> ttAllCriteria = ttTally.unidentifiedCriteria();
+            String ttShowHref = ttAllCriteria == null ? "#unidentified_material" : AntwebProps.getDomainApp() + "/advancedSearch.do?" + SearchLinks.narrowed(ttQuery, ttAllCriteria, false);
+            boolean ttFirstPart = true; %>
+<p id="result_count_more" class="result_count_more"><%
+            if (ttLines.withImages != null) { ttFirstPart = false; %><span id="species_with_images"><%= Html.esc(ttLines.withImages) %></span><% }
+            if (ttLines.unidentified != null) { %><%= ttFirstPart ? "" : Html.esc(ResultCounts.DOT) %><span id="unidentified_count"><%= Html.esc(ttLines.unidentified) %></span>: <a id="unidentified_show" rel="nofollow" href="<%= Html.escAttr(ttShowHref) %>"><%= ttAllCriteria == null ? ResultCounts.LISTED_BELOW : ResultCounts.showThem(ttTally.unidentifiedSpecimens()) %></a><% ttFirstPart = false; }
+            if (ttLines.notRecognized != null) { %><%= ttFirstPart ? "" : Html.esc(ResultCounts.DOT) %><span id="not_recognized_count"><%= Html.esc(ttLines.notRecognized) %></span>: <a id="not_recognized_show" href="#names_not_recognized"><%= ResultCounts.LISTED_BELOW %></a><% } %></p>
+<%      }
+    } %>
 <%@ include file="/search/listNotFound.jsp" %>
 
 <div id="domain" style="display:none;"><%= AntwebProps.getDomainApp() %></div>
@@ -259,8 +281,16 @@ table.tt td.tt_cb { width: 18px; }
 table.tt .sdcb { display: inline !important; }
 table.tt td.tt_zero { color: #bbb; }
 table.tt th.tt_place { color: #556b83; }
+/* the second count line, and the material that is not species: apart from the species, under them (23 Dec 2026) */
+.result_count_more { clear: both; margin: -2px 0 8px; font-size: 14px; color: #253035; overflow-wrap: anywhere; }
+.tt_apart { clear: both; margin: 26px 0 0; padding: 12px 0 0; border-top: 3px solid #b8c0c4; }
+.tt_apart h2 { float: none; margin: 0 0 2px; padding: 0; font-size: 16px; color: #253035; }
+.tt_apart p.tt_apart_note { margin: 0 0 8px; font-size: 13px; color: #555; }
+.tt_apart table.tt td.tt_name { font-style: normal; }
+.tt_apart table.tt { min-width: 0; }   /* four short columns: they fit a phone without scrolling sideways */
 </style>
 <%-- the controls row of the species list: Select all and what a tick does --%>
+<div id="tt_species_part"<%= ttNoSpecies ? " hidden style=\"display:none\"" : "" %>>
 <div id="tt_select" class="result_controls">
   <label><input type="checkbox" name="selectall" id="tt_selectall"> Select all</label>
 <%  // the list of ticked names with every box emptied by hand: the buttons still show its species (their links name
@@ -297,7 +327,8 @@ table.tt th.tt_place { color: #556b83; }
 	</logic:iterate>
   </tbody>
 </table></div>
-<p id="tt_key" style="font-size:12px;color:#555;margin:6px 0 0">Key: <img src="<%= AntwebProps.getDomainApp() %>/image/valid_name.png" width="11" height="12" alt=""> valid name &nbsp; <img src="<%= AntwebProps.getDomainApp() %>/image/morphoTaxon.gif" width="11" height="12" alt=""> morphospecies &nbsp; <img src="<%= AntwebProps.getDomainApp() %>/image/indetermined.png" width="11" height="12" alt=""> not identified to species. Point at an icon for the name's status.</p>
+<p id="tt_key" style="font-size:12px;color:#555;margin:6px 0 0">Key: <img src="<%= AntwebProps.getDomainApp() %>/image/valid_name.png" width="11" height="12" alt=""> valid name &nbsp; <img src="<%= AntwebProps.getDomainApp() %>/image/morphoTaxon.gif" width="11" height="12" alt=""> morphospecies. Point at an icon for the name's status.</p>
+</div>
 <script>
 // Keep the ticked species of this search across Back and reloads (Brian 2026-12-20: Back lost the three Anochetus).
 (function () {
@@ -364,16 +395,55 @@ table.tt th.tt_place { color: #556b83; }
 <%-- Select all: specimen_list.js ticks the .sdcb boxes for any input named selectall. --%>
 </form>
 <%
-    // B54, 2026-10-27: names not identified to genus are not species (PlaceTotals.isIdentifiedToGenus) and are not in
-    // the list above; their specimens are still in the search and in its "(from N specimens)". Search page only (not
-    // the Compare or Map preparation of it). There is no search filter for "not identified to genus", so the link is
-    // the specimen view of the same search.
-    Integer notIdentified = (Integer) request.getAttribute("specimensNotIdentifiedToGenus");
-    String specimenViewQuery = (String) request.getAttribute("specimenViewQuery");
-    if ("species".equals(resultRank) && preparedModifier == null && notIdentified != null && notIdentified > 0 && specimenViewQuery != null) {
-%>
-<div id="not_identified_to_genus" class="not_identified_to_genus"><%= notIdentified %> <%= notIdentified == 1 ? "specimen" : "specimens" %> not identified to genus (not counted as species), listed in the <a href="<%= AntwebProps.getDomainApp() %>/advancedSearch.do?<%= org.calacademy.antweb.util.Html.escAttr(specimenViewQuery) %>">specimen view</a> of this search.</div>
-<% } %>
+    // What is not a species, under the species and apart from them (Brian Fisher, 23 Dec 2026, items 4 and 6): the
+    // unidentified material of the search ("(indet)": specimens identified only to genus, subfamily or family) and
+    // the names AntCat calls unidentifiable or unrecognized, each name with its specimens and imaged specimens of
+    // this search, every number a link to those specimens (SearchLinks.narrowed). Never in the species count. It
+    // replaces the line "N specimens not identified to genus (not counted as species)" of 2026-10-27 (B54).
+    if (ttTally != null && ttOfSearch && !ttTally.unidentified.isEmpty()) { %>
+<div id="unidentified_material" class="tt_apart">
+<h2>Unidentified material</h2>
+<p class="tt_apart_note">Specimens identified only to genus, subfamily or family. They are specimens of this search, and are not counted as species.</p>
+<div class="tt_wrap"><table class="tt" id="unidentified_table">
+  <thead><tr><th>Name</th><th>Identified to</th><th class="tt_n">Specimens</th><th class="tt_n">Imaged</th></tr></thead>
+  <tbody>
+<%      for (SearchTally.Group ttGroup : ttTally.unidentified) {
+            java.util.Map<String, String> ttCriteria = ttGroup.criteria();
+            String ttGroupHref = ttCriteria == null ? null : AntwebProps.getDomainApp() + "/advancedSearch.do?" + SearchLinks.narrowed(ttQuery, ttCriteria, false);
+            String ttGroupImagedHref = ttCriteria == null ? null : AntwebProps.getDomainApp() + "/advancedSearch.do?" + SearchLinks.narrowed(ttQuery, ttCriteria, true); %>
+    <tr class="tt_unidentified_row">
+      <td class="tt_name"><% if (ttGroupHref != null) { %><a rel="nofollow" href="<%= Html.escAttr(ttGroupHref) %>"><%= Html.esc(ttGroup.name) %></a><% } else { %><%= Html.esc(ttGroup.name) %><% } %></td>
+      <td><%= ttGroup.level.onlyTo() %></td>
+      <td class="tt_n"><% if (ttGroupHref != null) { %><a class="tt_unidentified_specimens" rel="nofollow" href="<%= Html.escAttr(ttGroupHref) %>"><%= Formatter.commaFormat(ttGroup.specimens) %></a><% } else { %><%= Formatter.commaFormat(ttGroup.specimens) %><% } %></td>
+      <td class="tt_n<%= ttGroup.imaged == 0 ? " tt_zero" : "" %>"><% if (ttGroupImagedHref != null && ttGroup.imaged > 0) { %><a class="tt_unidentified_imaged" rel="nofollow" href="<%= Html.escAttr(ttGroupImagedHref) %>"><%= Formatter.commaFormat(ttGroup.imaged) %></a><% } else { %><%= Formatter.commaFormat(ttGroup.imaged) %><% } %></td>
+    </tr>
+<%      } %>
+  </tbody>
+</table></div>
+</div>
+<%  }
+    if (ttTally != null && ttOfSearch && !ttTally.notRecognized.isEmpty()) { %>
+<div id="names_not_recognized" class="tt_apart">
+<h2>Unidentifiable and unrecognized names</h2>
+<p class="tt_apart_note">Names AntCat calls unidentifiable, or does not recognize. Their specimens are specimens of this search; the names are not counted as species and are not unidentified material.</p>
+<div class="tt_wrap"><table class="tt" id="not_recognized_table">
+  <thead><tr><th>Name</th><th>Status</th><th class="tt_n">Specimens</th><th class="tt_n">Imaged</th></tr></thead>
+  <tbody>
+<%      for (SearchTally.Group ttGroup : ttTally.notRecognized) {
+            java.util.Map<String, String> ttCriteria = ttGroup.criteria();
+            String ttGroupHref = AntwebProps.getDomainApp() + "/advancedSearch.do?" + SearchLinks.narrowed(ttQuery, ttCriteria, false);
+            String ttGroupImagedHref = AntwebProps.getDomainApp() + "/advancedSearch.do?" + SearchLinks.narrowed(ttQuery, ttCriteria, true); %>
+    <tr class="tt_not_recognized_row">
+      <td class="tt_name"><% if (ttGroup.pageParams != null && !ttGroup.pageParams.isEmpty()) { %><a href="<%= AntwebProps.getDomainApp() %>/description.do?<%= Html.escAttr(ttGroup.pageParams) %>"><%= Html.esc(ttGroup.name) %></a><% } else { %><%= Html.esc(ttGroup.name) %><% } %></td>
+      <td><%= Html.esc(ttGroup.status == null ? "" : ttGroup.status) %></td>
+      <td class="tt_n"><a class="tt_not_recognized_specimens" rel="nofollow" href="<%= Html.escAttr(ttGroupHref) %>"><%= Formatter.commaFormat(ttGroup.specimens) %></a></td>
+      <td class="tt_n<%= ttGroup.imaged == 0 ? " tt_zero" : "" %>"><% if (ttGroup.imaged > 0) { %><a class="tt_not_recognized_imaged" rel="nofollow" href="<%= Html.escAttr(ttGroupImagedHref) %>"><%= Formatter.commaFormat(ttGroup.imaged) %></a><% } else { %>0<% } %></td>
+    </tr>
+<%      } %>
+  </tbody>
+</table></div>
+</div>
+<%  } %>
 
 </div>
 

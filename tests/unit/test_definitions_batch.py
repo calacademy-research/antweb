@@ -49,7 +49,11 @@ def test_1_morphospecies_by_status_not_by_spelling():
     fn = java[java.index("static boolean isMorpho("):]
     fn = fn[:fn.index("\n    }\n")]
     assert "[0-9_]" not in fn, "the Species list still guesses a morphospecies from a digit or underscore"
-    assert "Status.MORPHOTAXON" in fn and "getStatus()" in fn, fn
+    # by the status of the name, through the one rule of taxonomic counts (IdentificationLevel, 23 Dec 2026)
+    assert "IdentificationLevel.MORPHOSPECIES" in fn, fn
+    rule = read("src", "org", "calacademy", "antweb", "search", "IdentificationLevel.java")
+    assert "Status.MORPHOTAXON.equals(status) ? MORPHOSPECIES : NAMED_SPECIES" in rule and "[0-9_]" not in rule, \
+        "the one rule does not decide a morphospecies by the status of the name"
 
 
 def test_3_one_rule_of_the_suggested_specimen():
