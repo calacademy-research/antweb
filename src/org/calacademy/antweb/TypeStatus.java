@@ -44,7 +44,8 @@ import org.calacademy.antweb.home.SpecimenDb;
  * Three forms, one rule: groupOf (Java), groupSql (the same steps as a SQL case, for reports and the audit block),
  * and the where-clauses sql / sqlCounted (A or B) and designationSql (A, B or C: a search stays able to find C).
  * The patterns are shared by Java and MySQL (regexp_like, 'i'): no quote and no backslash in them.
- * Tests: TypeStatusTest (values and the specimen's mark), TypeNameMarkTest (the name's mark).
+ * Tests: TypeStatusTest (values and the specimen's mark), TypeStatusDbTest (the SQL form in MySQL gives every value the
+ * same group), TypeNameMarkTest (the name's mark).
  */
 public final class TypeStatus {
 
