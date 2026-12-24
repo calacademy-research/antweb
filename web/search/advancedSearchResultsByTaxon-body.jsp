@@ -150,7 +150,7 @@ Select All
     // Compare and Map preparations, whose list is a part of the search's)
     // (a list by genus reads it too, for what is not a genus of ants: the audit rows of 23 Dec 2026, items 3 and 4)
     SearchTally ttAll = ("species".equals(resultRank) || "genus".equals(resultRank)) && request.getAttribute("resultSetPrepared") == null
-        ? (ttWhole != null && request.getAttribute("searchTallyOfSearch") instanceof SearchTally ? (SearchTally) request.getAttribute("searchTallyOfSearch") : SearchTally.of(ttSpecimens)) : null;
+        ? (ttWhole != null ? ttWhole.tally : SearchTally.of(ttSpecimens)) : null;
     SearchTally ttTally = "species".equals(resultRank) ? ttAll : null;
     boolean ttNoSpecies = ttAll != null && (ttTaxa == null || ttTaxa.isEmpty());
     java.util.List<String> ttCountries = ttWhole != null ? ttWhole.countries() : TaxonTable.countries(ttSpecimens);

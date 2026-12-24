@@ -1174,7 +1174,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
 
     /** The tally of the WHOLE search by the one rule of taxonomic counts, counted by the database (tally): what a
      *  list by genus says about other families and names that are not genera, for a search above the limit. */
-    public SearchTally tallyOfSearch(int maxMs) throws SearchException, SQLException {
+    private SearchTally tallyOfSearch(int maxMs) throws SearchException, SQLException {
         String where = getPagedWhere();
         Statement stmt = null;
         try {
@@ -1183,6 +1183,24 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         } finally {
             DBUtil.close(stmt, null, this, "tallyOfSearch()");
         }
+    }
+
+    /**
+     * The numbers of a list by genus or subfamily over the whole search, complete or not at all: taxonCounts and, for
+     * a list by genus, the tally of its second line, in maxMs milliseconds TOGETHER (code review of pull request 533:
+     * each had its own 8 seconds). When the time is up, or a query fails, a SQLException: the caller then shows the
+     * list as counted from the specimens held, every number of it, with the sentence that it is incomplete.
+     */
+    public TaxonTable.Whole wholeSearch(String rank, int maxMs) throws SearchException, SQLException {
+        long end = System.currentTimeMillis() + maxMs;
+        if (maxMs < 1) throw new SQLException("wholeSearch() no time");
+        TaxonTable.Whole whole = taxonCounts(rank, maxMs);
+        if ("genus".equals(rank)) {
+            long left = end - System.currentTimeMillis();
+            if (left < 1) throw new SQLException("wholeSearch() the time of " + maxMs + " ms is used up");
+            whole.tally = tallyOfSearch((int) left);
+        }
+        return whole;
     }
 
     /** Number of specimens the search finds (the paged list's total). */

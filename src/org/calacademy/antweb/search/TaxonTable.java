@@ -43,9 +43,13 @@ public final class TaxonTable {
     public static final class Whole {
         /** The specimens of the whole search. */
         public int specimens;
+        /** A list by genus: the tally of the whole search by the one rule of taxonomic counts, for its second line
+         *  (other families, names that are not genera). Always there for that list (AdvancedSearch.wholeSearch): a
+         *  page never has some numbers of the whole search and others of the specimens held. */
+        public SearchTally tally;
         private final String rank;
         private final Map<String, Row> byKey = new LinkedHashMap<>();
-        private final Map<String, String[]> names = new LinkedHashMap<>();   // key: {family, subfamily, genus}
+        private final Map<String, String[]> names = new LinkedHashMap<>();   // {family, subfamily, genus}, each once
         private final Map<String, Integer> byCountry = new LinkedHashMap<>();
 
         public Whole(String rank) {
@@ -57,7 +61,8 @@ public final class TaxonTable {
             String name = "genus".equals(rank) ? genus : subfamily;
             String k = name == null ? "" : name.trim().toLowerCase(Locale.ROOT);
             Row row = byKey.computeIfAbsent(k, x -> new Row());
-            names.putIfAbsent(k, new String[] {family, subfamily, "genus".equals(rank) ? genus : null});
+            // each family, subfamily and name once: a genus of ants that a beetle genus is named like is listed too
+            names.putIfAbsent(family + "|" + subfamily + "|" + k, new String[] {family, subfamily, "genus".equals(rank) ? genus : null});
             row.specimens += specimens;
             row.imaged += imaged;
             row.types += types;

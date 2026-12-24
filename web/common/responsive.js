@@ -102,7 +102,10 @@
     }
 
     function wrapWideTables() {
-        if (!matches(NARROW)) return;
+        if (!matches(NARROW)) {   // a window made wide again: no line about scrolling stays
+            document.querySelectorAll('.aw-scroll-hint').forEach(function (h) { h.hidden = true; });
+            return;
+        }
         var phone = matches(PHONE);
         var root = document.getElementById('contents') || document.body;
         // copy first: wrapping changes the live collection
