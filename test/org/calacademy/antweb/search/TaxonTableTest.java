@@ -107,4 +107,22 @@ public class TaxonTableTest extends TestCase {
         assertEquals("1 named.", TaxonTable.summary(named, TaxonTable.rows(specimens, named, "species"), "species"));
         assertEquals("", TaxonTable.summary(named, TaxonTable.rows(specimens, named, "genus"), "genus"));
     }
+
+    /** A red-flagged type record is shown when a search shows red-flagged specimens, and never counted as a type: not in
+     *  the Types column (page and download) and not in the summary's "with type specimens" (D-TYP-2). */
+    public void testARedFlaggedTypeRecordIsNeverCountedAsAType() {
+        ResultItem red = specimen("tetramorium", "simillimum", "Mayotte", 0, "paratype");
+        red.setRedFlagged(true);
+        ResultItem onlyRed = specimen("pheidole", "megacephala", "Comoros", 0, "holotype");
+        onlyRed.setRedFlagged(true);
+        List<ResultItem> shown = new ArrayList<>(specimens);
+        shown.add(red);
+        shown.add(onlyRed);
+        List<ResultItem> taxa = Arrays.asList(taxon("pheidole", "megacephala"), taxon("tetramorium", "simillimum"));
+        List<TaxonTable.Row> rows = TaxonTable.rows(shown, taxa, "species");
+        assertEquals("the red-flagged holotype is a record of the row", 2, rows.get(0).specimens);
+        assertEquals("and no type", 0, rows.get(0).types);
+        assertEquals("only the holotype without a flag", 1, rows.get(1).types);
+        assertEquals("species with type specimens: tetramorium simillimum only", 1, org.calacademy.antweb.search.SearchTally.of(shown).speciesTyped);
+    }
 }

@@ -158,6 +158,8 @@ def test_nightly_files():
     files = ["src/org/calacademy/antweb/util/Scheduler.java", "src/org/calacademy/antweb/home/PlaceViewTotalDb.java",
              "src/org/calacademy/antweb/home/GroupCountDb.java", "web/overview-body.jsp", "tests/e2e/test_x.py"]
     assert gate.nightly_files(files) == files[:3]
+    # the type mark of names is written by the daily update (TaxonDb.crawlForType; review of #532)
+    assert gate.nightly_files(["src/org/calacademy/antweb/home/TaxonDb.java"]) == ["src/org/calacademy/antweb/home/TaxonDb.java"]
 
 
 def test_review_state():

@@ -16,6 +16,7 @@ public class TypeNameMarkTest extends TestCase {
     private static Taxon name(String taxonName, String status, boolean storedMark) {
         Taxon t = new Taxon();
         t.setSpecies(taxonName.substring(taxonName.indexOf(' ') + 1));   // the species part: "megacephala", "(indet)"
+        t.setGenus(taxonName.substring(0, taxonName.indexOf(' ')));      // what stands before it
         t.setStatus(status);
         t.setIsType(storedMark);
         return t;
@@ -60,6 +61,10 @@ public class TypeNameMarkTest extends TestCase {
         assertFalse(TypeStatus.nameTakesMark(Status.VALID, "myrmicinaepheidole (indet)"));
         assertFalse(TypeStatus.nameTakesMark(null, "myrmicinae(indet) (indet)"));
         assertFalse(name("myrmicinaepheidole (indet)", Status.INDETERMINED, true).getIsType());
+        // anywhere in the name, as the SQL form looks: also "(indet)" in the genus part
+        Taxon indetGenus = name("myrmicinae(indet) sp1", Status.VALID, true);
+        assertFalse(TypeStatus.nameTakesMark(Status.VALID, "myrmicinae(indet) sp1"));
+        assertFalse("the genus part says (indet)", indetGenus.getIsType());
     }
 
     /** A red-flagged type gives no name its mark: the daily update takes counted specimens only. */
