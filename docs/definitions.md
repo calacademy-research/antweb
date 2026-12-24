@@ -768,10 +768,12 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 - **Settled:** 2026-12-24, Brian Fisher (decision D-603): "A specimen counts as a type when it has a type status,
   whatever its current name, morphospecies included. Red-flagged specimens never count."
 - **Shown:** the search's "Type specimens only" filter and Types column, the type mark of lists, type counts.
-- **Shared rule:** no shared rule yet: copies at `Specimen.getIsType` (the type mark of lists, which until this
-  decision also required a name that is not a morphospecies) and the search's type status conditions; one rule is
-  being built on branch fix/types-one-rule.
-- **Test:** no test yet.
+- **Shared rule:** no shared rule yet on master: copies at `Specimen.getIsType` (the type mark of lists, which
+  until this decision also required a name that is not a morphospecies) and the search's type status conditions.
+  The one rule is `TypeStatus.java` (a Java form and an SQL form, read by the type mark, the search's conditions
+  and the stored type flag of a name), on branch fix/types-one-rule; this entry gets its file and line when that
+  pull request is merged.
+- **Test:** `TypeStatusTest`, on the same branch; none on master yet.
 
 ## 11. Lists and their columns
 

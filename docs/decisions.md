@@ -1,6 +1,6 @@
 # AntWeb's decisions
 
-Every decision Brian Fisher has made about AntWeb since October 2026, with its history. 612 decisions,
+Every decision Brian Fisher has made about AntWeb since October 2026, with its history. 614 decisions,
 2026-10-11 to 2026-12-24.
 
 Two files, one job each:
@@ -103,7 +103,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-566 · 2026-12-23 · current · Images page header "N Species Imaged", "(N imaged)" on browse, the "Non-imaged" lists and the taxon list's...
 - D-041 · 2026-10-20 · for later · Imaging progress page wanted: valid species + subspecies imaged / total, overall and by bioregion,...
 
-### names (13)
+### names (15)
 
 - D-012 · 2026-10-16 · current · Curators edit only their assigned projects and regions; taxon rename/combine is admin-only; data-changing...
 - D-025 · 2026-10-18 · current · Nightly current-valid-name update for every specimen of every institution; no email and no daily report...
@@ -118,6 +118,8 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-461 · 2026-12-16 · current · "(indet)" and morphospecies codes are upright, the genus in italics, wherever names are listed.
 - D-589 · 2026-12-23 · current · The AntCat export for AntWeb gets the three proposed column changes; the second one is tested with a...
 - D-599 · 2026-12-23 · current · A read-only audit of names that are not current: whether the daily name update ran every day, how many...
+- D-613 · 2026-12-24 · current · Principle for names AntCat respells: a change in the spelling of a name in AntCat must never, by itself,...
+- D-614 · 2026-12-24 · current · The 39 unrecognized names that differ from a valid AntCat name only by the ending are called "unrecognized...
 
 ### places (113)
 
@@ -5450,6 +5452,22 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** So every chat of the project follows the record, not only the one that built it.
 - **Status:** current
 - **Applied:** project instructions; recorded in: chat of 2026-12-24
+
+### D-613 · 2026-12-24 04:36 · names
+
+- **Decision:** Principle for names AntCat respells: a change in the spelling of a name in AntCat must never, by itself, make a recognized specimen identification unrecognized in AntWeb. The original determination stays available, the current placement follows the AntCat taxon ID, and the history of the change is kept. Previous spellings are not entered in AntCat as misspellings to serve the synchronization.
+- **Brian's words:** "a change in the spelling of a name in AntCat must never, by itself, make a recognized specimen identification unrecognized in AntWeb. The original determination stays available, the current placement follows the AntCat taxon ID, and the history of the change is kept. Previous spellings are not entered in AntCat as misspellings to serve the synchronization."
+- **Reason:** The read-only audit of 24 December (D-599) found specimens under names AntCat had respelled in November now shown as unrecognized, though their identification had not changed.
+- **Status:** current
+- **Applied:** not built yet (see D-614: design only); recorded in: chat of 2026-12-24
+
+### D-614 · 2026-12-24 04:36 · names
+
+- **Decision:** The 39 unrecognized names that differ from a valid AntCat name only by the ending are called "unrecognized names requiring spelling reconciliation", not misspellings. A read-only report comes first: no new AntCat records, no specimen moved, nothing corrected on spelling similarity alone. Brian Fisher makes the nomenclatural and grammatical decisions; AntCat's editor helps with the database side only where needed. No emails to curators until the discrepancies we caused ourselves are taken out. A table of previous spellings kept by AntCat taxon ID (filled each night by comparing the new AntCat file with the last one) is to be assessed as a design only: class 3, nothing built.
+- **Brian's words:** "Label them \"unrecognized names requiring spelling reconciliation\", not misspellings. I make the nomenclatural and grammatical decisions." "This is a read-only report first. No new AntCat records, no specimen moved, nothing corrected on spelling similarity alone. No emails to curators until the discrepancies we caused ourselves are taken out." "Report the design and the list of specimens that would move; build nothing yet (class 3)."
+- **Reason:** Some of the names are AntCat's own earlier spellings; which of the others are errors is a nomenclatural question, not one of similar spelling.
+- **Status:** current
+- **Applied:** request to AntCat on the coordination board (24 December); report in the chat; recorded in: chat of 2026-12-24
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 
