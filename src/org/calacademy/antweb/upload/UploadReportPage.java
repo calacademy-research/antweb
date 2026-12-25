@@ -114,6 +114,7 @@ public final class UploadReportPage {
         ACTIONS.put(MessageMgr.correctedBioregion, "Loaded with the bioregion of the country (or adm1).");
         ACTIONS.put(MessageMgr.identifiedOnlyToGenus, "Loaded as <Genus> (indet).");
         ACTIONS.put(MessageMgr.identifiedOnlyToSubfamily, "Loaded as (Subfamily) (indet).");
+        ACTIONS.put(MessageMgr.respelledInAntcat, "Loaded under AntCat's new spelling; the uploaded spelling is kept as \"Uploaded as\".");
         ACTIONS.put(MessageMgr.currentValidNameNotInAntweb, "Loaded under the uploaded name.");
     }
 

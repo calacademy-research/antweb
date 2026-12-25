@@ -523,8 +523,11 @@ public final class CountInvariants {
                         counted.merge(e.getKey(), e.getValue(), (a, b) -> new long[] {a[0] + b[0]});
                     }
                 }
+                // states and provinces: geo.adm1.country counts each (PlaceSpecimens.countAllSql says why)
+                Map<String, long[]> adm1s = PlaceTotals.GEOLOCALE.equals(type)
+                    ? rows("select id, 1 from geolocale where georank = 'adm1' and coalesce(is_island, 0) = 0") : new HashMap<>();
                 for (String key : inScope.keySet()) {
-                    if (!stored.containsKey(key)) continue;
+                    if (!stored.containsKey(key) || adm1s.containsKey(key)) continue;
                     compare(c, type, key, "Specimens", v(stored, key, 4), v(counted, key, 0), "=", why(c, type, key));
                 }
             });
