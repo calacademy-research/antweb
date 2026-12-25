@@ -122,7 +122,7 @@ public class SearchCapTalliesDbTest extends TestCase {
         // every row has what the page needs to draw it
         for (ResultItem g : genera) assertTrue(g.getGenus() + " has no page", g.getPageParams() != null && !g.getPageParams().isEmpty());
         // the count line: the whole search, nothing "incomplete"
-        assertEquals("4 genera \u00b7 89 specimens \u00b7 3 with images \u00b7 2 with type specimens", ResultCounts.speciesList("genus", genera, rows, whole.specimens, false));
+        assertEquals("4 genera \u00b7 89 specimens \u00b7 3 genera with images \u00b7 2 genera with type specimens", ResultCounts.speciesList("genus", genera, rows, whole.specimens, false));
         // the table as a file gives the same numbers
         String tsv = TaxonTable.tsv(whole, genera, "genus");
         assertTrue(tsv, tsv.startsWith("Genus\tSpecimens\tImaged\tType specimen records\tMadagascar\tComoros\tMayotte\n"));
