@@ -299,6 +299,8 @@ def test_species_overview_shows_three_shots():
     page = read("web/taxonPage-body.jsp")
     strip = page[page.index('id="overview_shots"'):]
     strip = strip[:strip.index("</div>")]
+    assert "taxon.isSpeciesOrSubspecies() ? TaxonPages.overviewShots" not in page, "a genus or subfamily page shows one head image again (Brian Fisher, 2026-12-25)"
+    assert 'request.getAttribute("overviewSpecimen")' in page, "a genus page no longer names the species and specimen shown"
     assert "TaxonPages.overviewShots(" in page and "object-fit:contain" in strip and "bigPicture.do?name=" in strip
     # the column beside the text has 241 px: the page is 976 px wide, the text takes 735 (antweb.css #overview_data).
     # A strip of 245 px sent the whole column under the text (end-to-end run of 2026-12-21).
