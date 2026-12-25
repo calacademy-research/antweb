@@ -4,7 +4,8 @@ group only; staging's etc/name-update.properties must have spelling=apply and th
   2  "A curator resubmitting an old spelling should not undo the reconciliation": zztest0111 is uploaded twice as
      Monomorium mictilis (AntCat 440651, today Monomorium mictile): filed as mictile both times, "Uploaded As" kept, and
      listed in the upload report under "Spelling changed in AntCat.org".
-  3  "A genuinely new identification from the curator must take precedence": then uploaded as Monomorium minimum.
+  3  "A genuinely new identification from the curator must take precedence": then uploaded as Monomorium pharaonis (a
+     valid name; Monomorium minimum, used until 25 Dec 2026, is a synonym of M. carbonarium today, and is filed there).
   4  No rule from a homonym decided for listed specimens only: zztest0112 as Manica mutica is not filed as Manica invidia.
 Then the group goes back to its two-line baseline.
 """
@@ -59,8 +60,12 @@ def test_an_old_spelling_is_filed_under_todays_and_a_new_identification_wins():
         assert_upload_complete(upload_specimens(s, token, _file((111, "Monomorium", "mictilis"))))
         assert _filed(s, 111) == ("monomorium mictile", "myrmicinaemonomorium mictilis"), "the same old spelling again undid it"
 
-        assert_upload_complete(upload_specimens(s, token, _file((111, "Monomorium", "minimum"))))
-        assert _filed(s, 111) == ("monomorium minimum", None), "the new identification did not win"
+        assert_upload_complete(upload_specimens(s, token, _file((111, "Monomorium", "pharaonis"))))
+        assert _filed(s, 111) == ("monomorium pharaonis", None), "the new identification did not win"
     finally:
-        back = upload_specimens(s, token, baseline_text("Formicinae", "Camponotus", "maculatus"))
+        # the resting state of the other upload tests, the same name (see test_taxonworks_type_label.py): another name
+        # leaves two specimens more in Madagascar than the last daily update counted
+        from test_specimen_upload_roundtrip import find_names
+        _syn, valid = find_names()
+        back = upload_specimens(s, token, baseline_text((valid.get("subfamily") or "").capitalize(), valid["genus"].capitalize(), valid["species"]))
     assert_upload_complete(back)
