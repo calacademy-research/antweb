@@ -150,7 +150,14 @@ public abstract class SpecimenUploadParse extends SpecimenUploadProcess {
             //String s = (String) specimenItem.get("localitycode");
             //A.log("XXX1 localityCode:" + s);
 
-            theLine = multipleQuotes.subst(theLine, "");
+            // A field in CSV quoting ("a ""b"" c", as TaxonWorks and Excel write it) is read as it was meant (a "b" c),
+            // 2026-12-25; only what is not CSV quoting still loses its triple quotes.
+            String[] fields = theLine.split("\t", -1);
+            for (int i = 0; i < fields.length; i++) {
+                String plain = UploadUtil.csvUnquote(fields[i]);
+                fields[i] = plain != null ? plain : multipleQuotes.subst(fields[i], "");
+            }
+            theLine = String.join("\t", fields);
 
             //s_log.warn("parseLine() theLine:" + theLine);
 
