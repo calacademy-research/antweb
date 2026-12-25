@@ -120,4 +120,19 @@ public class SpellingHistoryTest extends TestCase {
         // a yes never moves specimens to a name that is not valid
         assertTrue(ask(new Index(List.of(row(1, "pheidole alba", "pheidole albus", Kind.OTHER, "yes")), file(n(1, "pheidole albus", "synonym"))), "pheidole alba").startsWith("held:"));
     }
+
+    /** AntCat keeps the former combination as a record of its own (found on staging, 2026-12-25: 4 specimens held). */
+    public void testAFormerCombinationInAntcatDoesNotStopAYes() {
+        String old = "leptothorax angustinodus", now = "temnothorax stenotyle";
+        Row yes = row(450006, old, now, Kind.OTHER, "yes"), open = row(450006, old, now, Kind.OTHER, null);
+        Name target = n(450006, now, "valid");
+        assertEquals("myrmicinae" + now, ask(new Index(List.of(yes), file(target, n(460540, old, "obsolete combination"))), old));
+        // without a person's yes it waits, as before
+        assertTrue(ask(new Index(List.of(open), file(target, n(460540, old, "obsolete combination"))), old).contains("uses this spelling today [460540]"));
+        // the spelling is the name of another ant, or of one more record: it waits, also with a yes
+        for (String status : new String[] {"valid", "synonym", "homonym", "unavailable"}) {
+            assertTrue(status, ask(new Index(List.of(yes), file(target, n(460540, old, status))), old).startsWith("held:"));
+            assertTrue(status, ask(new Index(List.of(yes), file(target, n(460540, old, "obsolete combination"), n(9, old, status))), old).startsWith("held:"));
+        }
+    }
 }

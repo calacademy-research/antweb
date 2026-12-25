@@ -214,7 +214,7 @@ public final class SpellingHistory {
             for (Row r : use) ids.putIfAbsent(r.antcatId, r);
             if (ids.size() > 1) return new Answer(null, row, "the old spelling belonged to " + ids.size() + " AntCat taxa " + new TreeSet<>(ids.keySet()));
             Set<Integer> today = idsOfName.get(oldName);
-            if (today != null) return new Answer(null, row, "AntCat uses this spelling today " + today);
+            if (today != null && !(yes && onlyOldCombinations(today))) return new Answer(null, row, "AntCat uses this spelling today " + today);
             Name now = latest.get(row.antcatId);
             if (now == null) return new Answer(null, row, "AntCat " + row.antcatId + " is no longer in the file");
             Answer step = heldStep(use, now);
@@ -222,6 +222,16 @@ public final class SpellingHistory {
             if (!yes && !now.genus.equals(oldName.substring(0, oldName.indexOf(' ')))) return new Answer(null, row, "respelled, then moved to the genus " + now.genus);
             if (!Status.VALID.equals(now.status)) return new Answer(null, row, "AntCat " + row.antcatId + " is not valid today (" + now.status + ")");
             return new Answer(now, row, null);
+        }
+
+        /**
+         * AntCat keeps a former combination as a record of its own ("Leptothorax angustinodus" 460540, obsolete
+         * combination): that record is the old name itself, no other ant, so it does not stop a change a person
+         * said yes to. A name of any other status (valid, synonym, homonym) still does.
+         */
+        private boolean onlyOldCombinations(Set<Integer> ids) {
+            for (Integer id : ids) if (!Status.OBSOLETE_COMBINATION.equals(latest.get(id).status)) return false;
+            return true;
         }
 
         /** The whole way from the old spelling to today's name (A to B, later B to C) must be respellings or decided. */

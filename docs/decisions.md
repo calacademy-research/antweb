@@ -6206,6 +6206,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** He has reviewed the updated dry run; this was the last condition of D-687.
 - **Status:** current
 - **Applied:** after the demonstration on staging (D-676, D-687); recorded in: chat of 2026-12-25
+- **History:** 2026-12-25 11:35, staging: 890 moved, 4 waited (Leptothorax angustinodus, Proceratium eocenicum), because AntCat keeps each former combination as a record of its own (460540, 446647) and the rule took it for another ant with the same name. A name a person said yes to is no longer stopped by such a record; the list of 894 is unchanged.
 
 ### D-696 · 2026-12-25 09:26 · uploads
 
