@@ -166,6 +166,9 @@ public final class SearchAction extends DispatchAction {
         request.setAttribute("searchSummaryLine", "1".equals(request.getParameter("ticked"))
             ? AdvancedSearchAction.getSearchLineOfAll(searchParameters, request.getParameter("allName"), request.getParameter("allSearchType"))
             : AdvancedSearchAction.getSearchLine(searchParameters));
+        // the same line with its names and places linked to their pages (searchSummary.jsp; D-699)
+        request.setAttribute("searchSummaryHtml", AdvancedSearchAction.getSearchLineHtml(searchParameters, "1".equals(request.getParameter("ticked")),
+            request.getParameter("allName"), request.getParameter("allSearchType"), AntwebProps.getDomainApp()));
         // Hints for a search that finds nothing (web/search/searchNoResults.jsp): a year as a date, a collector's initials.
         java.util.List<String> searchHints = SearchHints.of(searchParameters);
         // an old name in the taxon name box: its specimens are filed under the current valid name (a user, 2026-12-21)
@@ -518,6 +521,7 @@ public final class SearchAction extends DispatchAction {
             AdvancedSearch search = AdvancedSearchAction.tickedView(searchAction.buildSearch(connection, searchParameters), request);
             // Images from (2026-12-22): all of AntWeb for the species of a search with a place, or imagesFrom=search
             String imagesFrom = request.getParameter(CompareImages.IMAGES_FROM);
+            if (view) search.setViewCaste(request.getParameter(CompareImages.VIEW_CASTE));   // one caste (D-699)
             int imagesPage = SearchPaging.pageFromParam(request.getParameter("page"));
             // View images (2026-12-22): one specimen per species unless the address says one=0 (all specimens), the
             // search has one species or it is a pasted list of codes (CompareImages.showsOne)
@@ -540,6 +544,13 @@ public final class SearchAction extends DispatchAction {
         // and a link to All specimens (compareImages-body.jsp). Without a choice in the address such a search opens
         // with all its specimens (CompareImages.showsOne).
         SearchTally tally = view ? compare.getTally() : null;
+        if (compare.getViewCaste() != null) {   // one caste: what the whole search has besides is not said here
+            tally = null;
+            if (compare.imageCount() == 0) {
+                request.setAttribute("resultEmptyLine", ResultCounts.viewImages(0, 0, false, 0, 0, compare.getSearchSpecimens(), false, compare.getViewCaste()));
+                request.setAttribute("resultEmptyAllCastes", Boolean.TRUE);
+            }
+        }
         if (tally != null && compare.imageCount() == 0 && tally.imaged > 0 && !compare.isChooser() && !compare.isPastedList()) {
             request.setAttribute("resultEmptyLine", tally.unidentifiedSpecimens() == tally.specimens
                 ? ResultCounts.onlyUnidentified(tally.specimens, tally.imaged, tally.unidentifiedRank())
@@ -563,7 +574,7 @@ public final class SearchAction extends DispatchAction {
         // images (the audit rows, item 4): "4 specimens in other families (not ants; 1 imaged)"
         if (tally != null && tally.otherFamilySpecimens() > 0 && tally.otherFamilySpecimens() < tally.specimens)
             request.setAttribute("otherFamiliesLine", ResultCounts.otherFamilies(tally.otherFamilySpecimens(), tally.otherFamilyImaged(), tally.otherFamilyCount()));
-        if (request.getAttribute("resultEmptyShowAll") == null && compare.imageCount() == 0 && !compare.isChooser() && !compare.isPastedList()) {
+        if (request.getAttribute("resultEmptyShowAll") == null && request.getAttribute("resultEmptyAllCastes") == null && compare.imageCount() == 0 && !compare.isChooser() && !compare.isPastedList()) {
             request.setAttribute("resultEmptyLine", compare.getSearchSpecimens() < 0 ? "No specimen of this search has images."
                 : ResultCounts.noImages(compare.getSearchSpecimens()));
             // From: This search (imagesFrom=search) on a search with a place: the controls are not shown on an empty

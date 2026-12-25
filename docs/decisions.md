@@ -1,6 +1,6 @@
 # AntWeb's decisions
 
-Every decision Brian Fisher has made about AntWeb since October 2026, with its history. 698 decisions,
+Every decision Brian Fisher has made about AntWeb since October 2026, with its history. 699 decisions,
 2026-10-11 to 2026-12-25.
 
 Two files, one job each:
@@ -287,7 +287,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-367 · 2026-11-25 · replaced by D-393 · United Kingdom: adm1s are counties and districts; the four nations are not valid adm1s.
 
 
-### search (101)
+### search (102)
 
 - D-063 · 2026-10-21 · current · Search results are paged, 200 a page; "See all" is removed and gets no bulk replacement.
 - D-064 · 2026-10-21 · current · Non-ant specimens stay in AntWeb and stay findable by search; they are kept off place pages (taxa lists,...
@@ -384,6 +384,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-653 · 2026-12-24 · current · The faults found by the final review of the search tools go out in two pull requests. The first...
 - D-656 · 2026-12-24 · current · Compare images of a pasted list of specimen codes stays as it is (it shows what View images shows...
 - D-685 · 2026-12-24 · current · An administrator's search that takes more than 30 seconds is an open production fault. After the second...
+- D-699 · 2026-12-25 · current · View images can show one caste, and the names and places of the Searched line open their pages...
 - D-191 · 2026-11-04 · for later · Map and Compare keep working on the page shown (200) for now; the label says "the 200 specimens on this...
 - D-456 · 2026-12-15 · for later · Zoom stage 2, lining images up automatically by the ant's outline, is NOT to be built now: it stays on the...
 - D-579 · 2026-12-23 · for later · LATER LIST: a search filter "Identification level" (named species, morphospecies, only to genus, only to...
@@ -6232,6 +6233,14 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** the doubled marks were shown on specimen pages, and in 19 texts a mark at the start or end was lost.
 - **Status:** current
 - **Applied:** `UploadUtil.csvUnquote`, `CsvUnquoteTest`; class 3; recorded in: chat of 2026-12-25
+
+### D-699 · 2026-12-25 14:16 · search
+
+- **Decision:** View images gets the Caste choice of Compare images: All (as it opens), Worker, Major / soldier, Queen, Male, only the castes that have images, with their numbers. The count line says which caste is shown ("5 species with images, one queen each"), and the caste chosen on a species' image page goes along. In the "Searched:" line of every result view the names and places searched exactly open their pages: subfamily, genus, species, country, first division, bioregion, region and subregion.
+- **Brian's words:** "this is part of getting the search tools right: so do as you state: build it today so it is live tomorrow if you can't do it today"
+- **Reason:** "don't we want a way to just view one caste?"; and from View images "it is hard to get back" to the species page.
+- **Status:** current
+- **Applied:** `CompareImages` (VIEW_CASTE), `AdvancedSearchAction.getSearchLineHtml`; `ViewImagesCasteTest`, `ImagedSpeciesAgreeDbTest`; class 3; recorded in: chat of 2026-12-25
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 

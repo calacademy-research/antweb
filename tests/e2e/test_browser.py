@@ -6017,3 +6017,34 @@ def test_download_this_table_stays_beside_the_first_count_line_on_a_phone(phone)
     finally:
         page.close()
 
+
+
+def test_view_images_shows_one_caste_and_the_searched_line_opens_its_pages(desktop):
+    """D-699 (Brian Fisher, 25 Dec 2026): a caste on View images, and the way from the images back to the species page."""
+    page = _open_settled(desktop, _SEARCH_22 + "&genus=Mystrium&genusSearchType=equals&species=rogeri&speciesSearchType=equals&output=viewImages&one=0")
+    try:
+        page.wait_for_selector("#compare_images .ci_srow:not(.ci_shead)")
+        links = page.locator("#search_summary_text a").evaluate_all("els => els.map(e => [e.textContent, e.getAttribute('href')])")
+        assert [t for t, _ in links] == ["Mystrium", "rogeri"], links
+        assert links[1][1].endswith("description.do?genus=mystrium&species=rogeri&rank=species"), links
+        assert page.locator("#ci_castes button[aria-pressed='true']").get_attribute("data-caste") == "all"
+        button = page.locator("#ci_castes button[data-caste='queen']")
+        if button.count() == 0:
+            pytest.skip("no imaged queen on this server")
+        number = button.locator(".ci_n").inner_text().replace(",", "")
+        with page.expect_navigation():
+            button.click()
+        page.wait_for_selector("#compare_images .ci_srow:not(.ci_shead)")
+        assert "viewCaste=queen" in page.url and "one=0" in page.url, page.url
+        assert page.locator("#ci_castes button[aria-pressed='true']").get_attribute("data-caste") == "queen"
+        assert page.locator("#compare_images .ci_srow:not(.ci_shead)").count() == min(int(number), 300)
+        assert re.search(r"· " + number + r" queens? with images", page.locator("#result_count").inner_text()), page.locator("#result_count").inner_text()
+        with page.expect_navigation():      # All is the page as it opened
+            page.click("#ci_castes button[data-caste='all']")
+        assert "viewCaste" not in page.url, page.url
+        with page.expect_navigation():
+            page.click("#search_summary_text a:last-child")
+        assert "description.do" in page.url and "rogeri" in page.inner_text("body"), page.url
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()

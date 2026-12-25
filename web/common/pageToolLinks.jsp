@@ -39,8 +39,11 @@
     if (Utility.notBlank(taxon.getSpecies())) tq.append("&speciesSearchType=equals&species=").append(org.calacademy.antweb.util.Html.url(taxon.getSpecies()));
     tq.append(tqWhere);
     String tqBase = AntwebProps.getDomainApp() + "/" + tq;
+    // the caste chosen on this page goes along to View images (D-699)
+    String tqCasteChoice = org.calacademy.antweb.search.CompareImages.casteChoiceOfPage(org.calacademy.antweb.Caste.getCaste(request));
+    String tqCaste = tqCasteChoice == null ? "" : "&" + org.calacademy.antweb.search.CompareImages.VIEW_CASTE + "=" + tqCasteChoice;
 %>
-            <div class="tool_label"><a id="taxon_view_images" rel="nofollow" href="<%= org.calacademy.antweb.util.Html.escAttr(tqBase + "&output=viewImages") %>">View images</a></div>
+            <div class="tool_label"><a id="taxon_view_images" rel="nofollow" href="<%= org.calacademy.antweb.util.Html.escAttr(tqBase + "&output=viewImages" + tqCaste) %>">View images</a></div>
 <%   // Compare images (the link said "Compare side by side" until 2026-12-21: one name everywhere) lists every species of the taxon to choose from: from genus rank down (2026-12-21: a
      // subfamily listed thousands, 9,635 checkboxes on Myrmicinae). TaxonPages.offersCompareSideBySide.
      if (org.calacademy.antweb.TaxonPages.offersCompareSideBySide(taxon.getRank())) { %>

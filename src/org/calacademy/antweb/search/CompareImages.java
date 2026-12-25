@@ -527,18 +527,18 @@ public final class CompareImages {
         int first = (page - 1) * MAX_SPECIMENS + 1, last = Math.min(page * MAX_SPECIMENS, total);
         // a result with only unidentified specimens (Brian Fisher, 23 Dec 2026, item 5): "0 species · 37 specimens ·
         // 12 imaged specimens. All 37 are identified only to genus."; the specimens and their images are shown
-        if (tally != null && tally.specimens > 0 && tally.unidentifiedSpecimens() == tally.specimens && !shownInstead)
+        if (viewCaste == null && tally != null && tally.specimens > 0 && tally.unidentifiedSpecimens() == tally.specimens && !shownInstead)
             return ResultCounts.onlyUnidentified(tally.specimens, tally.imaged, tally.unidentifiedRank(), onePerSpecies ? null : ResultCounts.shown(total, first, last));
         // a result with only specimens of other families (the audit rows, item 4): "0 species · 3 specimens · 1 imaged
         // specimen. All 3 are in another family (not ants)."; they are shown
-        if (tally != null && tally.specimens > 0 && tally.otherFamilySpecimens() == tally.specimens && !shownInstead)
+        if (viewCaste == null && tally != null && tally.specimens > 0 && tally.otherFamilySpecimens() == tally.specimens && !shownInstead)
             return ResultCounts.onlyOtherFamilies(tally.specimens, tally.imaged, tally.otherFamilyCount(), onePerSpecies ? null : ResultCounts.shown(total, first, last));
         boolean fromAll = "all".equals(imagesFrom);   // One per species too (23 Dec 2026: its line did not say so)
-        String line = ResultCounts.viewImages(onePerSpecies ? total : speciesTotal, total, onePerSpecies, first, last, searchSpecimens, fromAll && !shownInstead);
+        String line = ResultCounts.viewImages(onePerSpecies ? total : speciesTotal, total, onePerSpecies, first, last, searchSpecimens, fromAll && !shownInstead, viewCaste);
         // One per species from all of AntWeb also gives the search's own number (Brian Fisher, 23 Dec 2026, 17:50,
         // D-594: "140 species with images, from all of AntWeb · 122 with images from this search"); the tally is
         // already counted for this page: no further query
-        if (onePerSpecies && fromAll && !shownInstead && total > 0 && tally != null) line = ResultCounts.viewImagesBoth(line, tally.speciesImaged);
+        if (viewCaste == null && onePerSpecies && fromAll && !shownInstead && total > 0 && tally != null) line = ResultCounts.viewImagesBoth(line, tally.speciesImaged);
         if (shownInstead && total > 0) return ResultCounts.viewImagesInstead(searchSpecimens, line);
         return fromCapped && total > 0 ? ResultCounts.fromCapped(line, MAX_WIDEN_NAMES) : line;
     }
@@ -782,6 +782,84 @@ public final class CompareImages {
         if (!"worker".equals(c)) return "other";
         String s = low(subcaste);
         return s.contains("major") || s.contains("soldier") ? "major" : "worker";
+    }
+
+    /** View images' Caste choice in the address (Brian Fisher, 25 Dec 2026, D-699): worker, major, queen or male, the
+     *  keys of the buttons of Compare images; none or anything else is every caste. A name of its own, since "caste"
+     *  is a criterion of the search. */
+    public static final String VIEW_CASTE = "viewCaste";
+    public static final List<String> CASTE_CHOICES = List.of("worker", "major", "queen", "male");
+
+    /** The caste chosen on View images, or null for all. "normal" and "majorSoldier" are the names of the species image pages. */
+    public static String casteChoice(String param) {
+        String c = low(param);
+        if ("normal".equals(c)) return "worker";
+        if ("majorsoldier".equals(c)) return "major";
+        return CASTE_CHOICES.contains(c) ? c : null;
+    }
+
+    /** The caste choice for a link from a species image page showing this caste (ergatoid and winged ones are their
+     *  caste); null when it shows every caste, or one View images has no button for. */
+    public static String casteChoiceOfPage(String pageCaste) {
+        String c = pageCaste == null ? "" : pageCaste.trim();
+        if ("ergatoidQueen".equals(c) || "alateDealateQueen".equals(c) || "brachypterous".equals(c)) return "queen";
+        if ("ergatoidMale".equals(c) || "alateMale".equals(c)) return "male";
+        return casteChoice(c);
+    }
+
+    private static final String IS_MAJOR = "(lower(coalesce(sp.subcaste, '')) like '%major%' or lower(coalesce(sp.subcaste, '')) like '%soldier%')";
+
+    /** casteKey in SQL (test: ViewImagesCasteDbTest reads both). */
+    public static final String CASTE_KEY_SQL = "case when lower(trim(sp.caste)) = 'male' then 'male' when lower(trim(sp.caste)) = 'queen' then 'queen'"
+        + " when lower(trim(sp.caste)) = 'worker' then if(" + IS_MAJOR + ", 'major', 'worker') else 'other' end";
+
+    /** The condition of a caste choice, to put after a where; "" for every caste. */
+    public static String casteSql(String choice) {
+        return choice == null || !CASTE_CHOICES.contains(choice) ? "" : " and " + CASTE_KEY_SQL + " = '" + choice + "'";
+    }
+
+    /** imagedByNameSql with one row a name and caste (the caste last): what the numbers on the caste buttons are read from. */
+    public static String imagedByNameAndCasteSql(String from, String where, String flagOk, java.util.Collection<String> names) {
+        return "select min(sp.genus), min(sp.species), min(sp.subspecies), count(distinct sp.code), sp.taxon_name, min(sp.status), min(sp.family), " + CASTE_KEY_SQL + " as caste_key" + from + ANT_IMAGE_JOIN
+            + shownWhere(where, flagOk, names) + " group by sp.taxon_name, caste_key";
+    }
+
+    /** The rows of imagedByNameSql (one a name) read from those of imagedByNameAndCasteSql: of one caste, or of every
+     *  caste (null); a specimen has one caste, so the numbers of a name add up. */
+    public static List<String[]> ofCaste(List<String[]> rows, String caste) {
+        Map<String, String[]> names = new LinkedHashMap<>();
+        for (String[] r : rows) {
+            if (caste != null && !caste.equals(r[7])) continue;
+            String[] sum = names.get(r[4]);
+            if (sum == null) names.put(r[4], java.util.Arrays.copyOf(r, 7));
+            else sum[3] = String.valueOf(count(sum) + count(r));
+        }
+        return new ArrayList<>(names.values());
+    }
+
+    /** The numbers on the caste buttons, in their order, "all" last: with one per species the species with an imaged
+     *  specimen of the caste, else its imaged specimens. Rows: imagedByNameAndCasteSql. */
+    public static Map<String, Integer> casteCounts(List<String[]> rows, boolean onePerSpecies) {
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        for (String caste : CASTE_CHOICES) counts.put(caste, rowsShown(ofCaste(rows, caste), onePerSpecies));
+        counts.put("all", rowsShown(ofCaste(rows, null), onePerSpecies));
+        return counts;
+    }
+
+    private static int rowsShown(List<String[]> names, boolean onePerSpecies) {
+        return onePerSpecies ? speciesWithImages(names).size() : imagedSpecimens(names);
+    }
+
+    private String viewCaste = null;
+    private Map<String, Integer> casteCounts = null;
+
+    public void setViewCaste(String choice, Map<String, Integer> counts) {
+        this.viewCaste = choice;
+        this.casteCounts = counts;
+    }
+
+    public String getViewCaste() {
+        return viewCaste;
     }
 
     private static final String[][] TYPE_KINDS = {
@@ -1203,6 +1281,10 @@ public final class CompareImages {
         if (countLine() != null) data.put("countLine", countLine());
         if (countLines() != null) data.put("countLines", countLines());
         if (countLinesOne() != null) data.put("countLinesOne", countLinesOne());
+        if (casteCounts != null) {
+            data.put("viewCaste", viewCaste == null ? "all" : viewCaste);
+            data.put("casteCounts", casteCounts);
+        }
         data.put("truncated", truncated);
         if (imagesFrom != null) data.put("imagesFrom", imagesFrom);
         if (imagesFrom != null && imagesFromExplicit) data.put("imagesFromExplicit", true);

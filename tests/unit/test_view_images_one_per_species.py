@@ -54,8 +54,8 @@ def test_the_summary_says_which():
     # the count line of the page's data (ResultCounts.viewImages, 22 Dec 2026)
     assert "line.textContent = data.countLine || '';" in view
     counts = read("src", "org", "calacademy", "antweb", "search", "ResultCounts.java")
-    assert '" species with images, one specimen each"' in counts
-    assert '"specimen with images", "specimens with images"' in counts, "every specimen: N specimens, as before"
+    assert '" species with images, one " + casteNoun(caste, 1) + " each"' in counts   # "specimen" for every caste (D-699; ResultCountsTest)
+    assert 'casteNoun(caste, 1) + " with images", casteNoun(caste, 2) + " with images"' in counts, "every specimen: N specimens, as before"
 
 
 def test_place_pages_open_view_images_one_per_species():
