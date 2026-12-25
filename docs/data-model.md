@@ -235,6 +235,9 @@ unused and backup is a search of the code for SQL that names the table (2026-10-
 | `upload_line` | [8](#upload_line) | in use |
 | `worldants_upload` | [8](#worldants_upload) | in use |
 | `specimen_name_update` | [8](#specimen_name_update) | in use (2026-10-20) |
+| `antcat_spelling_history` | [8](#antcat_spelling_history) | with `spelling=report` or `apply` (2026-12-24) |
+| `antcat_last_names` | [8](#antcat_last_names) | with `spelling=report` or `apply` (2026-12-24) |
+| `specimen_name_decision` | [8](#specimen_name_decision) | with `spelling=report` or `apply` (2026-12-24) |
 | `distribution_outlier` | [8](#distribution_outlier) | in use (2026-12-16) |
 | `distribution_outlier_answer` | [8](#distribution_outlier_answer) | in use (2026-12-17) |
 | `distribution_outlier_flagged` | [8](#distribution_outlier_flagged) | in use (2026-12-23) |
@@ -1280,6 +1283,48 @@ name (`mode = 'changed'`) or would move (`would_change`).
 (`SpecimenNameHistory`), `CountCheck`.
 
 **Status.** In use.
+
+### `antcat_spelling_history`
+
+**Purpose.** The changes of name between two complete AntCat files, by AntCat ID (Brian Fisher, 2026-12-24; D-613,
+D-676): a name AntCat respells keeps its specimens. One row per AntCat ID and change.
+
+**Key columns.** `antcat_id`, `old_name`, `new_name` (without subfamily, small letters), `kind` (`respelling` is followed
+by itself; the others only with `decision = 'yes'`), `first_seen` (the date of the AntCat file), `decision`,
+`decided_by`, `decided_on`, `note`.
+
+**Written by.** `SpellingHistoryDb` at the AntCat import (set 1), only with `spelling=report` or `apply` in
+`etc/name-update.properties`; `tools/names/load_spelling_history.py` makes the SQL for approved lists. Created by the
+application; record and undo in `db/upgrade/9.6.0/2026-12-24-antcat-spelling-history.sql`.
+
+**Read by.** `SpecimenNameUpdate`, `SpecimenUploadProcess`, `SpellingHistoryLists`.
+
+**Status.** Made only when the switch is on.
+
+### `antcat_last_names`
+
+**Purpose.** The names of the last complete AntCat file, by AntCat ID; the next file is compared with it.
+
+**Key columns.** `antcat_id`, `subfamily`, `genus`, `species`, `subspecies`, `status`.
+
+**Written by.** `SpellingHistoryDb`, after each complete AntCat file (an incomplete one is not kept).
+
+**Read by.** `SpellingHistoryDb`.
+
+**Status.** Made only when the switch is on.
+
+### `specimen_name_decision`
+
+**Purpose.** A person's decision for one specimen under one uploaded name (homonyms and divided species). It holds only
+while the specimen is uploaded under that name, and is no rule for the name.
+
+**Key columns.** `code`, `old_name`, `antcat_id`, `decided_by`, `decided_on`, `note`.
+
+**Written by.** The SQL of `tools/names/load_spelling_history.py`.
+
+**Read by.** `SpecimenNameUpdate`, `SpecimenUploadProcess`.
+
+**Status.** Made only when the switch is on.
 
 ### `distribution_outlier`
 

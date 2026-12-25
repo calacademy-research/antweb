@@ -6149,7 +6149,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Brian's words:** "If any of these fails, do not merge; tell me what failed."
 - **Reason:** not recorded in the notes.
 - **Status:** current (adds to D-664 and D-665)
-- **Applied:** not yet; pull request #535; recorded in: chat of 2026-12-24
+- **Applied:** 2026-12-24 21:12, pull request #535 (all conditions met; the full TaxonWorks export of 21 December gives the same result with the old and the new code); recorded in: chat of 2026-12-24
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 
