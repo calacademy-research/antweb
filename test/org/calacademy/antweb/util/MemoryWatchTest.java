@@ -58,6 +58,14 @@ public class MemoryWatchTest extends TestCase {
         assertEquals(18, MemoryWatch.top(h, 15).split("\n").length);
     }
 
+    public void testCountsOneClass() {
+        String h = " num     #instances         #bytes  class name (module)\n----\n   1:          4330     103920  org.calacademy.antweb.Map\n"
+            + "   2:            12        300  org.calacademy.antweb.MapSample (x@1)\nTotal 5 6\n";
+        assertEquals(4330, MemoryWatch.count(h, "org.calacademy.antweb.Map"));
+        assertEquals(12, MemoryWatch.count(h, "org.calacademy.antweb.MapSample"));
+        assertEquals(0, MemoryWatch.count(h, "org.calacademy.antweb.Specimen"));
+    }
+
     public void testKeepsTenFilesAndNeverWritesThroughALink() throws Exception {
         File d = Files.createTempDirectory("memwatch").toFile();
         for (int i = 0; i < 14; i++) MemoryWatch.save(d, "x" + i, 1_000_000_000_000L + i * HOUR);

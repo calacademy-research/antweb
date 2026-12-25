@@ -120,6 +120,36 @@ public final class MemoryWatch {
             new Object[] {new String[0]}, new String[] {String[].class.getName()});
     }
 
+    /** How many objects of a class the histogram lists ("  12:   4330   103920  org.x.Map (module)"); 0 when none. */
+    public static long count(String histogram, String className) {
+        for (String s : histogram.split("\n")) {
+            String[] w = s.trim().split("\\s+");
+            if (w.length >= 4 && w[3].equals(className)) {
+                try { return Long.parseLong(w[1]); } catch (NumberFormatException e) { return 0; }
+            }
+        }
+        return 0;
+    }
+
+    /** What stays in memory of the visits: read by tests/e2e/test_memory_after_visits.py. */
+    static String counts(String histogram) {
+        return "Visits: " + count(histogram, "org.apache.catalina.session.StandardSession")
+            + "; maps: " + count(histogram, "org.calacademy.antweb.Map")
+            + "; specimens: " + count(histogram, "org.calacademy.antweb.Specimen");
+    }
+
+    /** The Server Status page's "What fills the memory" (administrators, a button): counts, state and the list. */
+    public static String report() {
+        try {
+            String h = histogram();
+            return "<h2>What fills the memory</h2><p id=\"memory-counts\">" + Html.esc(counts(h)) + "</p><p>" + Html.esc(line())
+                + "</p><pre>" + Html.esc(top(h, LINES)) + "</pre>";
+        } catch (Exception e) {
+            s_log.warn("report() e:" + e);
+            return "The list could not be made: " + Html.esc(e.toString());
+        }
+    }
+
     /** Writes text to a new file in dir and deletes the oldest ones beyond KEEP_FILES; the file's name. */
     public static String save(File dir, String text, long now) throws Exception {
         String name = FILE_START + new SimpleDateFormat("yyyyMMdd-HHmmss").format(new Date(now)) + ".txt";

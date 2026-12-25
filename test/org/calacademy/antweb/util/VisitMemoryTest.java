@@ -18,11 +18,33 @@ public class VisitMemoryTest extends TestCase {
 
     private final Map<String, Object> ofRequest = new HashMap<>(), ofSession = new HashMap<>();
 
+    private final java.util.List<String> unexpected = new java.util.ArrayList<>();   // release() never throws: noted here
+    private boolean isNew = false;
+    private int life = 30 * 60;
+
+    private Object noted(java.lang.reflect.Method m) {
+        unexpected.add(m.getName());
+        throw new IllegalStateException(m.getName());
+    }
+
+    @Override protected void tearDown() {
+        assertTrue("release() met: " + unexpected, unexpected.isEmpty());
+    }
+
+    private jakarta.servlet.ServletContext context() {
+        return (jakarta.servlet.ServletContext) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {jakarta.servlet.ServletContext.class},
+            (p, m, a) -> m.getName().equals("getSessionTimeout") ? (Object) 30 : noted(m));
+    }
+
     private HttpSession session() {
         return (HttpSession) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {HttpSession.class}, (p, m, a) -> {
             if (m.getName().equals("getAttribute")) return ofSession.get(a[0]);
             if (m.getName().equals("removeAttribute")) { ofSession.remove(a[0]); return null; }
-            throw new IllegalStateException(m.getName());
+            if (m.getName().equals("isNew")) return isNew;
+            if (m.getName().equals("getServletContext")) return context();
+            if (m.getName().equals("getMaxInactiveInterval")) return life;
+            if (m.getName().equals("setMaxInactiveInterval")) { life = (Integer) a[0]; return null; }
+            return noted(m);
         });
     }
 
@@ -30,7 +52,7 @@ public class VisitMemoryTest extends TestCase {
         return (HttpServletRequest) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {HttpServletRequest.class}, (p, m, a) -> {
             if (m.getName().equals("getAttribute")) return ofRequest.get(a[0]);
             if (m.getName().equals("getSession")) { assertEquals("never opens a session", Boolean.FALSE, a[0]); return session; }
-            throw new IllegalStateException(m.getName());
+            return noted(m);
         });
     }
 
@@ -66,5 +88,28 @@ public class VisitMemoryTest extends TestCase {
         VisitMemory.release(request(null));
         ofRequest.put("taxon", "not a taxon");
         VisitMemory.release(request(session()));
+    }
+
+    /** A visit of one page (every page of a robot) is kept for 5 minutes, from the second page on 30 as before. */
+    public void testAVisitOfOnePageIsKeptShorter() {
+        isNew = true;
+        VisitMemory.release(request(session()));
+        assertEquals(VisitMemory.ONE_PAGE_SECONDS, life);
+        isNew = false;
+        VisitMemory.release(request(session()));
+        assertEquals(30 * 60, life);
+        VisitMemory.release(request(session()));
+        assertEquals(30 * 60, life);
+    }
+
+    /** Search results and collections (Compare, Map) and a logged-in visit keep the full time from the first page. */
+    public void testSearchResultsAndLoginsKeepTheFullTime() {
+        for (String name : new String[] {"activeSession", "accessLogin"}) {
+            ofSession.clear();
+            ofSession.put(name, "x");
+            isNew = true;
+            VisitMemory.release(request(session()));
+            assertEquals(name, 30 * 60, life);
+        }
     }
 }
