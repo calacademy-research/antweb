@@ -5915,8 +5915,9 @@ def test_view_images_offers_genus_only_specimens_only_when_some_have_an_image(de
             m = re.fullmatch(r"([\d,]+) specimens? identified (only to (?:genus|subfamily|family)|to genus or higher), ([\d,]+) of them with images", text)
             assert m and int(m.group(3).replace(",", "")) > 0, f"View images of {search}: {text}"
             link = _line(page, "#unidentified_show")
-            # names of more than one rank ("to genus or higher"): no one search shows them, so the line has no link
-            assert re.fullmatch(r"show the [\d,]+ with images|show it" + ("" if "only to" in text else "|"), link), f"View images of {search}: the link says {link!r}"
+            # a link only when one search finds them all (every one of them "(indet)"): Comoros and Madagascar have
+            # several epithets among theirs and no link, the genus Lioponera has one
+            assert re.fullmatch(r"show the [\d,]+ with images|show it" + ("" if search == INDET_A else "|"), link), f"View images of {search}: the link says {link!r}"
         finally:
             page.close()
 
