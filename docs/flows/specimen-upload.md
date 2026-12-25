@@ -139,6 +139,9 @@ During parse (`SpecimenUploadParse.cleanCollectionCode()` and `cleanLocalityCode
   and is in no collection: not counted in Collections (groups.do, group.do), "none" on its specimen page (Brian
   Fisher, 2026-10-30; `SpecimenUploadParse.storedCollectionCode()`). Until then it got a random `tc<number>`, a new
   one at every upload. Codes stored that way before 2026-10-30 stay until a one-time cleanup (not done yet).
+- **Quotation marks in texts** (since 2026-12-25, D-698, `UploadUtil.csvUnquote()`, called for each field in
+  `SpecimenUploadParse.parseLine()`): a field in CSV quoting (`"a ""b"" c"`) is stored as it was meant (`a "b" c`).
+  Until then the doubled marks were stored and a mark at the start or end could be lost.
 - **A double quote becomes `-`** (since 2026-10-23, `UploadUtil.quotesToDash()`, called first in `cleanCode()`,
   so it applies to locality and collection codes). `""` (a spreadsheet export doubles a quote) and `"` both become
   one `-`: `KM55""805` and `KM55"805`, the same place stored as two codes, are both `KM55-805`. The upload report

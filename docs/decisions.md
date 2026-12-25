@@ -1,6 +1,6 @@
 # AntWeb's decisions
 
-Every decision Brian Fisher has made about AntWeb since October 2026, with its history. 697 decisions,
+Every decision Brian Fisher has made about AntWeb since October 2026, with its history. 698 decisions,
 2026-10-11 to 2026-12-25.
 
 Two files, one job each:
@@ -594,6 +594,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-695 · 2026-12-25 · current · Go for production for the 894 specimens under 68 names of the dry run of 24 December 16:20, and for...
 - D-696 · 2026-12-25 · current · The place of specimen MEM201285 is corrected on AntWeb (Michoacán, Mexico, not Michigan), and its owner gets a list...
 - D-697 · 2026-12-25 · current · Go for production for the second list of names: 11 names, 43 specimens, after the 894, with its own...
+- D-698 · 2026-12-25 · current · Quotation marks inside an uploaded text are stored as the curator wrote them...
 - D-581 · 2026-12-23 · replaced by D-592 · A message to a working group about the outliers list may be drafted, but he addresses and sends it, and...
 
 
@@ -6223,6 +6224,14 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** the dry run was clean: 43 of 43 would move, nothing unresolved.
 - **Status:** current
 - **Applied:** after D-695; recorded in: chat of 2026-12-25
+
+### D-698 · 2026-12-25 12:09 · uploads
+
+- **Decision:** Quotation marks inside an uploaded text are stored as the curator wrote them: "Pygmy forest", not ""Pygmy forest"". A field in the quoting of a spreadsheet or TaxonWorks file is read as it was meant. In the CAS file of 21 December this changes 284 texts of 279 specimens (notes, locality and method texts only; no name, date, place field or type status); they are corrected at the next daily update, other groups' texts at their next upload.
+- **Brian's words:** "yes" (to "May I merge the quotation mark correction once its tests are clean?", with the list of every text before and after)
+- **Reason:** the doubled marks were shown on specimen pages, and in 19 texts a mark at the start or end was lost.
+- **Status:** current
+- **Applied:** `UploadUtil.csvUnquote`, `CsvUnquoteTest`; class 3; recorded in: chat of 2026-12-25
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 
