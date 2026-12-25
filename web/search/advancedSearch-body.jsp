@@ -820,20 +820,21 @@ textarea.adv_list { display:block; width:100%; max-width:420px; box-sizing:borde
 			     button with a word, in a bar that stays at the bottom of the window while the form is filled in
 			     (position:sticky: at the end of the form it rests in its place). --%>
 			<style>
-			#adv_submit_bar { position:sticky; bottom:0; z-index:5; clear:both; display:flex; flex-wrap:wrap; gap:6px 8px; align-items:center;
+			#adv_submit_bar { position:sticky; bottom:0; z-index:5; clear:both; display:flex; flex-wrap:nowrap; gap:6px 6px; align-items:center; font-size:13px;
 			    background:#fff; border-top:1px solid #ccc; box-shadow:0 -6px 8px -8px rgba(0,0,0,.35); padding:10px 0; margin-top:10px; }
-			#adv_submit_bar .adv_bar_label { font-weight:bold; margin-right:4px; }
+			#adv_submit_bar .adv_bar_label { font-weight:bold; margin-right:4px; white-space:nowrap; font-size:13px; }
 			label.adv_out { position:relative; }
 			label.adv_out input { position:absolute; opacity:0; width:1px; height:1px; }
-			label.adv_out span { display:inline-block; padding:6px 10px; border:1px solid #999; border-radius:4px; background:#fff; color:#222; cursor:pointer; }
-			label.adv_out input:checked + span { border:2px solid #2a6db0; color:#1d4f80; font-weight:bold; padding:5px 9px; }
+			label.adv_out span { display:inline-block; padding:5px 9px; font-size:13px; white-space:nowrap; border:1px solid #999; border-radius:4px; background:#fff; color:#222; cursor:pointer; }
+			label.adv_out input:checked + span { border:2px solid #2a6db0; color:#1d4f80; font-weight:bold; padding:4px 8px; }
 			label.adv_out input:checked + span::before { content:"\2713\00a0"; }
 			label.adv_out input:focus-visible + span { outline:2px solid #253035; outline-offset:1px; }
-			#adv_search_button { margin-left:auto; padding:8px 22px; border:0; border-radius:4px; background:#2a6db0; color:#fff; font:inherit; font-weight:bold; cursor:pointer; }
+			#adv_search_button { margin-left:auto; flex:none; padding:7px 22px; font-size:14px; border:0; border-radius:4px; background:#2a6db0; color:#fff; font:inherit; font-weight:bold; cursor:pointer; }
 			#adv_search_button:hover { background:#1d4f80; }
 			html { scroll-padding-bottom:80px; }
 			#page_data .input_150 { font-size:14px; color:#222; padding:4px 6px; min-height:30px; box-sizing:border-box; }
 			#adv_output_notes { clear:both; font-size:12px; color:#555; padding:4px 0 0; }
+			@media (max-width: 900px) { #adv_submit_bar { flex-wrap:wrap; } }
 			@media (max-width: 700px) { #page_data .input_150 { min-height:40px; } label.adv_out span, #adv_search_button { min-height:40px; box-sizing:border-box; padding-top:10px; padding-bottom:10px; } #adv_search_button { margin-left:auto; } }
 			</style>
 			<div id="adv_output_notes">
