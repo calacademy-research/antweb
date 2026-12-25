@@ -589,6 +589,8 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-684 · 2026-12-24 · current · The warnings about the TaxonWorks export are approved, at different levels: a required column missing stops...
 - D-688 · 2026-12-24 · current · The upload line of the 34,875 Field Museum specimens of the upload of 1 November 2018 is lowered by one,...
 - D-690 · 2026-12-25 · current · An upload report warns about dates of 1905 that a spreadsheet may have made from a year alone...
+- D-693 · 2026-12-25 · current · When a name stands for more than one species and the file gives no author, the uploader chooses which one is...
+- D-694 · 2026-12-25 · current · No new Field Museum records are taken from GBIF; work on museum data goes to the South African Museum (Iziko)...
 - D-581 · 2026-12-23 · replaced by D-592 · A message to a working group about the outliers list may be drafted, but he addresses and sends it, and...
 
 
@@ -6177,6 +6179,22 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** The change was small, changed no data and could be undone with one revert.
 - **Status:** current
 - **Applied:** pull request #538; recorded in: chat of 2026-12-25
+
+### D-693 · 2026-12-25 07:00 · uploads
+
+- **Decision:** When an uploaded name stands for more than one species (a homonym) and the file gives no author and year, the upload report lets the uploader choose which one is meant. An author and year in the file decide by themselves.
+- **Brian's words:** "we need a mechanisms in the specimen report for the uploader to choose which homonym it refers to if they author and date are not provided"
+- **Reason:** AntWeb cannot know which species is meant from the name alone.
+- **Status:** current
+- **Applied:** to be built after the spelling change; class 3; recorded in: chat of 2026-12-25
+
+### D-694 · 2026-12-25 08:14 · uploads
+
+- **Decision:** No new Field Museum records are taken from GBIF (8,769 codes there are not in AntWeb, 8,480 of them named only to family). The effort on museum data goes to the South African Museum (Iziko) first.
+- **Brian's words:** "leave them out: don't take any new records from gbif"; "I think our efforts are better spent working with south africa"
+- **Reason:** The core problems of the Field Museum data can only be corrected at the source.
+- **Status:** current
+- **Applied:** nothing loaded; the comparison was read-only; recorded in: chat of 2026-12-25
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 
