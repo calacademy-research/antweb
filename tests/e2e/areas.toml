@@ -655,6 +655,7 @@ paths = [
 ]
 tests = [
   "test_admin_pages_rest.py",          # curator and admin pages no test opened, read only (2026-11-03)
+  "test_memory_after_visits.py",       # 280 visits leave no maps or specimens in memory (admin, 2026-12-25)
   "test_admin_switches.py",            # upload down time on and off, admin alerts, password campaign preview (admin, 2026-11-03)
   "test_feedback_management.py",       # feedback.do: status of an answer, tabs, red badge, tsv (admin, 2026-12-23)
   "test_museum_manager.py",            # Museum Manager save, rename, delete with confirmation (admin, 2026-11-03)

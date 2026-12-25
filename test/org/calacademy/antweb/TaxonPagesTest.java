@@ -228,6 +228,15 @@ public class TaxonPagesTest extends TestCase {
         assertEquals("Dorsal", TaxonPages.shotName("d"));
     }
 
+    /** A genus or subfamily page says whose pictures it shows (2026-12-25). */
+    public void testAGenusPageNamesTheSpeciesAndSpecimenShown() {
+        String html = TaxonPages.shownSpecimenHtml("amblyoponinaemystrium camillae", "casent0123456");
+        assertTrue(html, html.contains("/description.do?taxonName=amblyoponinaemystrium") && html.contains("<i>Mystrium camillae</i></a>, "));
+        assertTrue(html, html.contains("/specimen.do?code=casent0123456\">CASENT0123456</a>"));
+        String without = TaxonPages.shownSpecimenHtml((String) null, "casent0123456");
+        assertTrue(without, without.startsWith("<a href=") && !without.contains("description.do"));
+    }
+
     public void testImagesTabIsPaged() {
         assertEquals(100, TaxonPages.IMAGES_PAGE_SIZE);
         assertEquals(1, TaxonPages.pageCount(0, 100));
