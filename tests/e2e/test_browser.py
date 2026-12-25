@@ -2109,7 +2109,7 @@ FOUR_MYSTRIUM = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&f
 # The legend's entries: one line per species (or genus), each with its dot of colour. The legend may also carry note
 # lines (the line about split dots, class antweb_map_legend_split, on maps whose count line does not say it): those
 # are not entries (the full run of 23 Dec 2026 counted "Split dots: ..." as a fifth species and as a genus).
-LEGEND_ENTRIES = ".antweb_map_legend > div:not(.antweb_map_legend_split)"
+LEGEND_ENTRIES = ".antweb_map_legend > div:not(.antweb_map_legend_split):not(.antweb_map_legend_sum)"
 
 
 def _split_dots(page, script):
@@ -2161,7 +2161,8 @@ def test_map_of_many_species_says_why_it_is_one_dot_per_locality(desktop):
         line = page.locator("#map_summary").inner_text().strip()
         m = re.fullmatch(r"([\d,]+) species: ([\d,]+) specimens at [\d,]+ localities; [\d,]+ on the map"
                          r"(?:, [\d,]+ without coordinates)?\. One dot per locality: ([\d,]+) species are too many to colour; "
-                         r"tick up to 10 on the species list to see each in its own colour\.", line)
+                         r"tick up to 10 on the species list to see each in its own colour\."
+                         r"( [\d,]+ of the specimens (?:is|are) identified (?:only to (?:genus|subfamily|family)|to genus or higher)\.)?", line)
         assert m, line
         assert m.group(1) == m.group(3) and int(m.group(1)) > 10, line
         assert int(m.group(2).replace(",", "")) > 1000, "this search no longer has over 1,000 specimens: " + line
@@ -2747,7 +2748,7 @@ def test_enlarged_genus_map_legend_counts_localities_and_stays_narrow(desktop):
     map of the search of the same genus 149 (the legend counted its dots, one per locality whatever the species).
     Production review of 9.5.0, the same day: the counts were gone and the sentence about the dots stretched the
     legend over the dots. The legend lists each name with its localities, counted by the server (as the map of the
-    search of the same name counts them), stays narrow, and the sentence stands under the map."""
+    search of the same name counts them) and stays narrow."""
     page = _open_settled(desktop, "/bigMap.do?taxonName=amblyoponinaemystrium&project=allantwebants")
     try:
         page.wait_for_selector(".antweb_map_legend", timeout=30000)
@@ -2755,13 +2756,11 @@ def test_enlarged_genus_map_legend_counts_localities_and_stays_narrow(desktop):
         entries = page.locator(LEGEND_ENTRIES).all_inner_texts()
         assert len(entries) >= 2, legend
         assert all(re.search(r"\(\d[\d,]* localit(?:y|ies)\)$", e.strip()) for e in entries), entries
-        sentence = "One dot per locality; where several species share a locality the dot shows one of them."
+        # since 24 Dec 2026 (D-655) the dots are those of the map of a search, split where species share a locality
         assert "the dot shows one of them" not in legend, legend
-        assert page.locator("#map_dot_note").inner_text().strip() == sentence
+        assert page.locator("#map_dot_note").count() == 0, page.locator("#map_dot_note").inner_text()
         box = page.locator(".antweb_map_legend").bounding_box()
         assert box["width"] <= 280, f"the legend is {box['width']} px wide"
-        # under the map, not on it
-        assert _top_y(page, "#map_dot_note") >= _top_y(page, ".leaflet-container") + page.locator(".leaflet-container").bounding_box()["height"] - 1
         # the number of a name is its localities with coordinates: the map of the search of that name draws as many dots
         counts = {re.sub(r" \(.*", "", e.strip()): int(re.search(r"\((\d[\d,]*) ", e).group(1).replace(",", "")) for e in entries
                   if not e.strip().startswith("other ")}
@@ -2778,6 +2777,37 @@ def test_enlarged_genus_map_legend_counts_localities_and_stays_narrow(desktop):
         page.close()
 
 
+def test_enlarged_genus_map_splits_its_dots_as_the_map_of_the_search(desktop):
+    """Brian Fisher, 24 Dec 2026 (D-655): "Genus page map: use the same rule as the search map, the split dot." The
+    enlarged map of Mystrium has a dot per species at each locality, split where species share it: the places and the
+    names of its split dots are those of the map of the search of the genus. The small map beside the genus page keeps
+    one plain dot per locality."""
+    shared = """() => window.antwebMapSplit.markers.map(m => {
+        const p = document.createElement('div'); p.innerHTML = m.getPopup().getContent();
+        const ll = m.getLatLng();
+        return ll.lat.toFixed(5) + ',' + ll.lng.toFixed(5) + ' ' + [...p.querySelectorAll('b')].map(b => b.textContent).sort().join('; ');
+    }).sort()"""
+    page = _open_settled(desktop, "/bigMap.do?taxonName=amblyoponinaemystrium&project=allantwebants")
+    try:
+        page.wait_for_selector(".antweb_map_legend", timeout=30000)
+        genus = page.evaluate(shared)
+        assert genus, "the enlarged map of Mystrium has no split dot"
+        assert all(";" in s for s in genus), genus[:5]
+        assert "Split dots: localities that species share." in page.inner_text(".antweb_map_legend")
+        _goto(page, RED_SEARCH + "&genusSearchType=equals&genus=mystrium&subfamilySearchType=equals&subfamily=amblyoponinae&output=mapSpecimen")
+        page.wait_for_selector(".leaflet-container", timeout=30000)
+        page.wait_for_timeout(SETTLE_MS)
+        search = page.evaluate(shared)
+        if search:   # a search of more names than it colours is drawn with one red dot per locality
+            assert search == genus, (sorted(set(search) ^ set(genus)))[:6]
+        _goto(page, "/description.do?genus=mystrium&rank=genus&project=allantwebants")
+        page.wait_for_selector("#map_dot_note", timeout=30000)
+        assert page.evaluate("() => window.antwebMapSplit.markers.length") == 0, "the small map has split dots"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
 def test_enlarged_genus_map_legend_on_a_phone_is_never_cut(phone):
     """Production review of 9.5.0: at phone width the legend was cut off after 7 of 10 names. It is closed behind
     its heading, and open it lists every name inside the map, scrolling inside when the names are many."""
@@ -2789,7 +2819,7 @@ def test_enlarged_genus_map_legend_on_a_phone_is_never_cut(phone):
         assert re.fullmatch(r"Legend \(\d+ names\)", heading), heading
         page.locator(".antweb_map_legend summary").click()
         page.wait_for_timeout(300)
-        names = page.locator(".antweb_map_legend details div.antweb_map_legend_list > div").count()
+        names = page.locator(".antweb_map_legend details div.antweb_map_legend_list > div:not(.antweb_map_legend_split)").count()
         assert str(names) in heading or "other" in page.inner_text(".antweb_map_legend"), (heading, names)
         fit = page.evaluate("""() => { const l = document.querySelector('.antweb_map_legend').getBoundingClientRect(),
             m = document.querySelector('.leaflet-container').getBoundingClientRect(),
@@ -2918,6 +2948,23 @@ def test_list_heading_second_click_reverses_the_sort(desktop):
         assert page.locator("#sort-taxonName + .sort-arrow").get_attribute("data-dir") == "desc"
         second = page.locator("#page_data .sd_name a[href*='description.do']").evaluate_all(names_js)
         assert len(first) > 3 and second == first[::-1], (first[:3], second[:3])
+    finally:
+        page.close()
+
+
+@pytest.mark.parametrize("path", ["/description.do?genus=mystrium&rank=genus&project=allantwebants",
+                                  "/description.do?subfamily=amblyoponinae&rank=subfamily&project=allantwebants"])
+def test_genus_and_subfamily_overview_show_head_profile_and_dorsal(desktop, path):
+    """As a species page (Brian Fisher, 2026-12-25), and it says which species and specimen are shown."""
+    page = _open_settled(desktop, path)
+    try:
+        assert page.locator("#overview_shots a").count() == 3
+        links = page.locator("#overview_specimen a").evaluate_all("els => els.map(e => e.getAttribute('href'))")
+        assert len(links) == 2 and "description.do?taxonName=" in links[0] and "specimen.do?code=" in links[1], links
+        assert "(indet)" not in page.locator("#overview_specimen").inner_text(), "the example is not a valid species"
+        text, shots = (page.locator(s).first.bounding_box() for s in ("#overview_data", "#overview_shots"))
+        assert shots["y"] < text["y"] + 200 and shots["x"] > text["x"], "the shots are not beside the text"
+        assert _unexpected(page.errors) == [], page.errors
     finally:
         page.close()
 
@@ -3869,7 +3916,7 @@ def test_count_lines_of_the_result_views(desktop):
         with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
             page.click("#tb_list")
         line = page.locator("#result_count").inner_text().strip()
-        assert re.fullmatch(r"[\d,]+ specimens?( · [\d,]+–[\d,]+ shown)?( · [\d,]+ (of these )?with images)?", line), line
+        assert re.fullmatch(r"[\d,]+ specimens?( · [\d,]+ with images)?( · [\d,]+–[\d,]+ shown( · [\d,]+ of the [\d,]+ shown with images)?)?", line), line
         if "shown" in line:
             assert page.locator("#search_count_row .search_pager").count() == 1, "the pager is not at the right end of the count line"
             row, pager = page.locator("#result_count").bounding_box(), page.locator("#search_count_row .search_pager").bounding_box()
@@ -4508,11 +4555,15 @@ def test_genus_apis_with_the_default_with_apidae_and_with_the_family_cleared(des
         page.wait_for_timeout(SETTLE_MS)
         searched = page.locator("#search_summary, .search_summary").first.inner_text()
         assert "Genus is Apis" in searched and "amily" not in searched, searched
-        assert "No specimens match this search." in page.locator("#search_nothing").inner_text()
+        # one sentence (D-568), not "No specimens match this search." and then "12 specimens in other families match"
+        # (final review, 24 Dec 2026): the count line is that sentence, with Edit search
+        nothing = page.locator("#search_nothing").inner_text()
+        assert "No specimens match" not in nothing and "No ants found." in nothing and "Edit search" in nothing, nothing
+        assert page.locator("#search_nothing #other_families").count() == 1, "the sentence is not the count line"
         other = page.locator("#other_families")
         assert other.count() == 1, "a search for ants that finds nothing does not say that other families match"
         text = re.sub(r"\s+", " ", other.inner_text()).strip()
-        m = re.fullmatch(OTHER_FAMILIES + r" show (?:it|them)\.", text)
+        m = re.fullmatch(OTHER_FAMILIES + r" show (?:it|them)\.(?: Edit search)?", text)
         assert m, text
         assert str(found) in text.replace(",", ""), (text, found)
         page.click("#other_families_link")
@@ -5260,7 +5311,8 @@ def test_indet_is_out_of_one_per_species_and_in_all_specimens(desktop):
         page.wait_for_selector(LIST_ROWS)
         page.wait_for_timeout(SETTLE_MS)
         assert _indet_text(page, "#result_count") == "3 species with images, one specimen each"
-        assert _indet_text(page, "#result_count_more") == "50 specimens identified only to genus (4 imaged): show them"
+        # View images offers the unidentified material that has an image, and says how many (24 Dec 2026)
+        assert _indet_text(page, "#result_count_more") == "50 specimens identified only to genus, 4 of them with images: show the 4 with images"
         shown = page.locator(LIST_ROWS).all_inner_texts()
         assert len(shown) == 3 and not any("(indet)" in t for t in shown), shown
         _goto(page, INDET_A + "&output=viewImages&one=0")
@@ -5270,7 +5322,7 @@ def test_indet_is_out_of_one_per_species_and_in_all_specimens(desktop):
         shown = page.locator(LIST_ROWS).all_inner_texts()
         assert len(shown) == 14 and sum(1 for t in shown if "(indet)" in t) == 4, [t[:40] for t in shown]
         assert _unexpected(page.errors) == [], page.errors
-        assert _indet_follow(page, "#unidentified_show") == 50
+        assert _indet_follow(page, "#unidentified_show") == 4, "the link of View images lists the 4 with images (24 Dec 2026)"
     finally:
         page.close()
 
@@ -5842,4 +5894,126 @@ def test_a_genus_or_subfamily_row_shows_the_same_icon_whatever_the_search(deskto
              if any(i.startswith(("Indetermined", "Unidentifiable")) or (rank == "subfamily" and i.startswith("Morphotaxon"))
                     for i in icons.values())}
     assert not wrong, f"{rank} rows that carry the status of a specimen's name: {wrong}"
+
+
+# ---- lines that say their scope, and the phone layout of taxon pages (24 Dec 2026) --------------------------------
+# Brian Fisher, 24 Dec 2026 06:52: "I think you should address these too" (the open faults of the search tools).
+
+FAULT_MADA = RED_SEARCH + "&country=Madagascar"
+
+
+def _line(page, selector):
+    return re.sub(r"\s+", " ", page.locator(selector).first.inner_text()).strip() if page.locator(selector).count() else ""
+
+
+@pytest.mark.parametrize("rank,many", [("genus", "genera"), ("subfamily", "subfamilies")])
+def test_a_genus_or_subfamily_list_names_its_rows_in_the_hint_and_the_count_line(desktop, rank, many):
+    page = _open_settled(desktop, FAULT_MADA + "&resultRank=" + rank + "&output=list")
+    try:
+        if page.locator("#tt_hint").count() == 0:
+            pytest.skip("the search finds no ants on this server")
+        assert _line(page, "#tt_hint") == f"Tick {many}, then use the buttons above to see only those.", _line(page, "#tt_hint")
+        count = _line(page, "#result_count")
+        for part in count.split(" · "):
+            if part.endswith(("with images", "with type specimens")):
+                assert re.match(r"[\d,]+ (genus|genera|subfamily|subfamilies) with ", part), \
+                    f"a number without its noun on the {rank} list: {count}"
+    finally:
+        page.close()
+
+
+def test_view_images_offers_genus_only_specimens_only_when_some_have_an_image(desktop):
+    for search in (FAULT_MADA, RED_SEARCH + "&country=Comoros", INDET_A, INDET_B):
+        page = _open_settled(desktop, search + "&resultRank=specimen&output=viewImages&one=1")
+        try:
+            text = _line(page, "#unidentified_count")
+            if not text:
+                continue
+            m = re.fullmatch(r"([\d,]+) specimens? identified (only to (?:genus|subfamily|family)|to genus or higher), ([\d,]+) of them with images", text)
+            assert m and int(m.group(3).replace(",", "")) > 0, f"View images of {search}: {text}"
+            link = _line(page, "#unidentified_show")
+            # a link only when one search finds them all (every one of them "(indet)"): Comoros and Madagascar have
+            # several epithets among theirs and no link, the genus Lioponera has one
+            assert re.fullmatch(r"show the [\d,]+ with images|show it" + ("" if search == INDET_A else "|"), link), f"View images of {search}: the link says {link!r}"
+        finally:
+            page.close()
+
+
+def test_the_map_names_the_specimens_identified_only_to_genus(desktop):
+    species = _open_settled(desktop, FAULT_MADA + INDET_LIST)
+    try:
+        apart = re.match(r"([\d,]+) specimens? identified only to (genus|subfamily|family)", _line(species, "#unidentified_count"))
+    finally:
+        species.close()
+    if not apart:
+        pytest.skip("the search has no specimens identified only to genus on this server")
+    page = _open_settled(desktop, FAULT_MADA + "&resultRank=specimen&output=mapSpecimen")
+    try:
+        body = re.sub(r"\s+", " ", page.locator("body").inner_text())
+        n = apart.group(1)
+        assert re.search(rf"\b{n} of the specimens (is|are) identified only to {apart.group(2)}\.", body), \
+            f"the map does not say the {n} specimens identified only to {apart.group(2)}"
+    finally:
+        page.close()
+
+
+def test_the_specimens_line_gives_the_searchs_number_with_images(desktop):
+    page = _open_settled(desktop, RED_SEARCH + "&resultRank=specimen&output=list")
+    try:
+        text = _line(page, "#result_count")
+        assert "of these with images" not in text, f"a number of the rows shown that does not say so: {text}"
+        if "shown" in text:      # more than one page: the number is the search's, or says that it is of the rows shown
+            assert re.search(r"specimens · [\d,]+ with images · |of the [\d,]+ shown with images$|^[\d,]+ specimens · [\d,]+\u2013[\d,]+ shown$", text), text
+    finally:
+        page.close()
+
+
+def test_one_per_species_from_all_of_antweb_also_gives_the_searchs_number(desktop):
+    page = _open_settled(desktop, FAULT_MADA + "&resultRank=specimen&output=viewImages&one=1")
+    try:
+        text = _line(page, "#result_count")
+        if "from all of AntWeb" not in text:
+            pytest.skip("One per species does not count from all of AntWeb here: " + text)
+        assert re.search(r"from all of AntWeb · ([\d,]+|none) with images from this search( · [\d,]+–[\d,]+ shown)?$", text), text
+    finally:
+        page.close()
+
+
+def test_a_taxon_page_shows_its_image_and_map_before_its_text_on_a_phone(phone, desktop):
+    path = "/description.do?genus=mystrium&rank=genus"
+    boxes = """() => { const b = s => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : null; };
+        const l = b('#page_data > .left'), r = b('#page_data > #overview_data');
+        return l && r ? {left: [l.top, l.bottom, l.left], right: [r.top, r.bottom, r.left]} : null; }"""
+    page = _open_settled(phone, path)
+    try:
+        at = page.evaluate(boxes)
+        if not at:
+            pytest.skip("the taxon page has no two columns on this server")
+        assert at["left"][1] <= at["right"][0] + 1, f"phone: the image and map column is not above the text: {at}"
+        _assert_fits(page, path, "at 390 px")
+    finally:
+        page.close()
+    page = _open_settled(desktop, path)       # the desktop layout of #528 is unchanged: two columns side by side
+    try:
+        at = page.evaluate(boxes)
+        assert at and abs(at["left"][0] - at["right"][0]) < 40 and at["left"][2] != at["right"][2], f"desktop: the columns are not side by side: {at}"
+    finally:
+        page.close()
+
+
+def test_download_this_table_stays_beside_the_first_count_line_on_a_phone(phone):
+    path = FAULT_MADA + INDET_LIST
+    page = _open_settled(phone, path)
+    try:
+        at = page.evaluate("""() => { const b = s => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : null; };
+            const c = b('#result_count'), d = b('#tb_download_table'), m = b('#result_count_more');
+            return c && d ? {count: [c.top, c.bottom], link: [d.top, d.bottom, d.height], more: m ? m.top : null} : null; }""")
+        if not at:
+            pytest.skip("the search finds no ants on this server")
+        assert at["link"][0] < at["count"][1], f"Download this table is not beside the count line: {at}"
+        assert at["more"] is None or at["link"][1] <= at["more"] + 1, f"Download this table sits between the two count lines: {at}"
+        assert at["link"][2] < 30, f"Download this table wraps: {at}"
+        _assert_fits(page, path, "at 390 px")
+    finally:
+        page.close()
 

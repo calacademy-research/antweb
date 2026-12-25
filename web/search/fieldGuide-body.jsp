@@ -73,7 +73,9 @@
      the notice of ticked names, the tools. Then the count line and the guide's options, its row of controls. --%>
 <%
    String rtHeading = search_title;
-   boolean rtTools = true;
+   // a search with no specimens at all has no tools and no options, as every other view (final review, 24 Dec 2026)
+   boolean fgNoSpecimens = request.getAttribute("resultNoSpecimens") != null;
+   boolean rtTools = !fgNoSpecimens;
 %>
 <%@ include file="/search/resultTop.jsp" %>
 <%-- The guide's options (Brian Fisher, 2026-12-22), one row under the tool bar: Names, Only species with images,
@@ -83,7 +85,7 @@
      field guide of a search run from its address has them (fieldGuide.do, of a taxon or a place, does not). --%>
 <%
    FieldGuideOptions fgOptions = fgOfSearch && request.getAttribute("fieldGuideOptions") instanceof FieldGuideOptions ? (FieldGuideOptions) request.getAttribute("fieldGuideOptions") : null;
-   if (fgOptions != null && request.getAttribute("fieldGuideFailed") == null) {
+   if (fgOptions != null && request.getAttribute("fieldGuideFailed") == null && !fgNoSpecimens) {
        String fgQuery = HttpUtil.getQueryStringNoQuestionMark(request);
        String fgHere = AntwebProps.getDomainApp() + "/advancedSearch.do?";
        String fgOn = " aria-current=\"true\"";

@@ -193,7 +193,12 @@
 <%@ include file="/search/resultTop.jsp" %>
 <%    if (map != null && map.getSubtitle() != null) {
         request.setAttribute("mapSummaryShown", Boolean.TRUE); %>
-	<div class="result_count_row"><p id="map_summary" class="result_count"><%= Map.subtitleHtml(map.getSubtitle()) %></p></div>
+	<div class="result_count_row"><p id="map_summary" class="result_count"><%
+        // "tick up to 10 on the species list": the two words lead to that list of the same search (24 Dec 2026)
+        String msQuery = HttpUtil.getQueryStringNoQuestionMark(request);
+        String msList = msQuery != null && msQuery.contains("searchMethod=") ? AntwebProps.getDomainApp() + "/advancedSearch.do?"
+            + org.calacademy.antweb.search.SearchLinks.baseQuery(msQuery) + "&resultRank=species&output=list" : null;
+%><%= org.calacademy.antweb.search.ResultCounts.linkSpeciesList(Map.subtitleHtml(map.getSubtitle()), msList) %></p></div>
 <%    }
       if (map != null && map.getNote() != null) { %>
 	<p id="map_note" class="search_list_not_found" style="clear:both; margin:8px 0; padding:6px 10px; border-left:4px solid #c8a200; background:#fff8dc;"><%= Html.esc(map.getNote()) %></p>

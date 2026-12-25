@@ -1,7 +1,7 @@
 # AntWeb's decisions
 
-Every decision Brian Fisher has made about AntWeb since October 2026, with its history. 686 decisions,
-2026-10-11 to 2026-12-24.
+Every decision Brian Fisher has made about AntWeb since October 2026, with its history. 695 decisions,
+2026-10-11 to 2026-12-25.
 
 Two files, one job each:
 
@@ -524,7 +524,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-555 · 2026-12-23 · replaced by D-583 · Change nothing on the API yet; he wants usage from the logs and a staged proposal for requiring a free...
 
 
-### uploads (60)
+### uploads (61)
 
 - D-019 · 2026-10-18 · current · Upload email goes to both the uploader and the "upload as" curator when they differ; not for CAS (group...
 - D-020 · 2026-10-18 · current · Curate page: delete Orphan Manager, Type Status Manager, the Countries and Bioregions lists, the Curious...
@@ -588,10 +588,14 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-683 · 2026-12-24 · current · AntWeb is to have, from TaxonWorks: otherCatalogNumbers (highest priority; several identifiers, searchable,...
 - D-684 · 2026-12-24 · current · The warnings about the TaxonWorks export are approved, at different levels: a required column missing stops...
 - D-688 · 2026-12-24 · current · The upload line of the 34,875 Field Museum specimens of the upload of 1 November 2018 is lowered by one,...
+- D-690 · 2026-12-25 · current · An upload report warns about dates of 1905 that a spreadsheet may have made from a year alone...
+- D-693 · 2026-12-25 · current · When a name stands for more than one species and the file gives no author, the uploader chooses which one is...
+- D-694 · 2026-12-25 · current · No new Field Museum records are taken from GBIF; work on museum data goes to the South African Museum (Iziko)...
+- D-695 · 2026-12-25 · current · Go for production for the 894 specimens under 68 names of the dry run of 24 December 16:20, and for...
 - D-581 · 2026-12-23 · replaced by D-592 · A message to a working group about the outliers list may be drafted, but he addresses and sends it, and...
 
 
-### design (90)
+### design (91)
 
 - D-013 · 2026-10-17 · current · The page editor is TinyMCE 8 on all curator edit forms, one editor and one save path everywhere text is...
 - D-014 · 2026-10-17 · current · Any curator may edit page text (no extra restriction); settings stay with assigned curators and admins....
@@ -682,10 +686,11 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-558 · 2026-12-23 · current · The API's specimen total is checked against the home page's (918,746 on 23 Dec).
 - D-591 · 2026-12-23 · current · The Curate page has one link for distribution outliers, "Possible distribution outliers". Administrators...
 - D-602 · 2026-12-24 · current · The layout fault on genus and subfamily pages (head image and small map dropped below the text on...
+- D-691 · 2026-12-25 · current · Genus, subfamily and family pages show head, profile and dorsal side by side, as species pages do...
 - D-655 · 2026-12-24 · for later · The enlarged map of a genus page uses the same rule as the map of a search: where species share a...
 
 
-### releases (13)
+### releases (14)
 
 - D-204 · 2026-11-05 · current · The release gate is enforced by GitHub after a week of clean runs.
 - D-214 · 2026-11-06 · current · Release 9.3.0 is held until the home page numbers (#327) go out.
@@ -700,6 +705,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-582 · 2026-12-23 · current · Three more releases, then no new review round before the counts are right; then one review with the wider...
 - D-651 · 2026-12-24 · current · The types change (branch fix/types-one-rule, pull request #532) is merged on 25 December 2026. This...
 - D-672 · 2026-12-24 · current · Code of the daily update may be merged after a clean run of staging's daily update that Claude...
+- D-692 · 2026-12-25 · current · Pull request 538 (the memory fix) was merged before its full test run had ended. One case, not a new rule...
 - D-570 · 2026-12-23 · for later · No new features until the new search tools are right: finish agreed work; audit pages since #483 against...
 
 
@@ -6150,6 +6156,54 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** not recorded in the notes.
 - **Status:** current (adds to D-664 and D-665)
 - **Applied:** 2026-12-24 21:12, pull request #535 (all conditions met; the full TaxonWorks export of 21 December gives the same result with the old and the new code); recorded in: chat of 2026-12-24
+
+### D-690 · 2026-12-25 04:55 · uploads
+
+- **Decision:** An upload report warns about dates of 1905 that a spreadsheet may have made from a year alone (23 January to 18 July 1905 = the years 1850 to 2026 read as day numbers). In Notes, for the start, end and determination dates, also for the TaxonWorks upload; the record is loaded unchanged.
+- **Brian's words:** "I agree build it"
+- **Reason:** 306 such dates were found wrong in the records on 25 December 2026, 152 of them of type specimens.
+- **Status:** current
+- **Applied:** to be built after the memory fix, the search batch and spelling; class 2; recorded in: chat of 2026-12-25
+
+### D-691 · 2026-12-25 06:22 · design
+
+- **Decision:** Genus, subfamily and family pages show head, profile and dorsal side by side, whole, as species pages do since 21 December, and name the species and the specimen shown. The example is a specimen of a valid species; of a morphospecies only when no valid species has an image; of "(indet)" only when nothing else has (06:33; the last two steps are Claude's, so that no page loses its picture).
+- **Brian's words:** "for the higher taxa, I think the examples should be a valid species not an indet"; "I really like that the species pages now show head profile dorsal: can you do that for the other taxon pages too: genus and subfamily?"
+- **Reason:** "it is fantastic: it really improves the page"
+- **Status:** current
+- **Applied:** web/taxonPage-body.jsp, TaxonPages.shownSpecimenHtml; recorded in: chat of 2026-12-25
+
+### D-692 · 2026-12-25 06:10 · releases
+
+- **Decision:** Pull request 538 (the memory fix) was merged before its full test run had ended, because production kept stopping. One case, not a new rule: the merge rule stays.
+- **Brian's words:** "I agree"
+- **Reason:** The change was small, changed no data and could be undone with one revert.
+- **Status:** current
+- **Applied:** pull request #538; recorded in: chat of 2026-12-25
+
+### D-693 · 2026-12-25 07:00 · uploads
+
+- **Decision:** When an uploaded name stands for more than one species (a homonym) and the file gives no author and year, the upload report lets the uploader choose which one is meant. An author and year in the file decide by themselves.
+- **Brian's words:** "we need a mechanisms in the specimen report for the uploader to choose which homonym it refers to if they author and date are not provided"
+- **Reason:** AntWeb cannot know which species is meant from the name alone.
+- **Status:** current
+- **Applied:** to be built after the spelling change; class 3; recorded in: chat of 2026-12-25
+
+### D-694 · 2026-12-25 08:14 · uploads
+
+- **Decision:** No new Field Museum records are taken from GBIF (8,769 codes there are not in AntWeb, 8,480 of them named only to family). The effort on museum data goes to the South African Museum (Iziko) first.
+- **Brian's words:** "leave them out: don't take any new records from gbif"; "I think our efforts are better spent working with south africa"
+- **Reason:** The core problems of the Field Museum data can only be corrected at the source.
+- **Status:** current
+- **Applied:** nothing loaded; the comparison was read-only; recorded in: chat of 2026-12-25
+
+### D-695 · 2026-12-25 09:04 · uploads
+
+- **Decision:** Go for production for exactly the list of the second dry run (24 December 16:20): 894 specimens, 68 names, none held. A backup table first, with how to restore it; stop if any count differs from the dry run; every uploaded identification, determiner and type status text is kept. The four Florida specimens of Camponotus abdominalis are recorded as "historical taxonomic concept, not reexamined, no new determination". Afterwards the live pages are checked, the types too, and the result goes on the coordination board.
+- **Brian's words:** "Go for production, for exactly this list. Make a backup table first and tell me how to restore it. Stop if any count differs from the dry run."
+- **Reason:** He has reviewed the updated dry run; this was the last condition of D-687.
+- **Status:** current
+- **Applied:** after the demonstration on staging (D-676, D-687); recorded in: chat of 2026-12-25
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 

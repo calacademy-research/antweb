@@ -215,7 +215,10 @@ public final class SearchAction extends DispatchAction {
 
       boolean fullSearchSlot = false;
       try {
-        if (LoginMgr.isAdmin(request)) {
+        // No limit for an administrator, except on the lists by genus and subfamily: above the limit those are counted over
+        // the whole search by one grouped query (wholeOfSearch below), complete and in seconds. Without a limit every specimen
+        // was read (all ants by genus 62 s, by subfamily a timeout, on staging; 24 Dec 2026).
+        if (LoginMgr.isAdmin(request) && !isGroupedList(resultRank, output)) {
           SearchAction.setTempSpecimenSearchLimit(noSpecimenSearchLimit);   
           s_log.debug("doAdvancedSearch() use limit:" + noSpecimenSearchLimit);
         }
@@ -276,7 +279,27 @@ public final class SearchAction extends DispatchAction {
         AdvancedSearchAction searchAction = new AdvancedSearchAction();
         searchAction.setServlet(servlet);
 
-        ArrayList<ResultItem> searchResults = searchAction.getSearchResults(request, searchParameters);
+        // A list by genus or subfamily of a search above the limit is counted by the database and needs no specimen: it is
+        // counted FIRST, and the specimens are read only when that fails or takes too long (25 Dec 2026: all ants by genus
+        // read 50,000 specimens, 43 s on staging, before it was counted). Below the limit: one count more, and as before.
+        TaxonTable.Whole wholeCounts = null;
+        if (isGroupedList(resultRank, output) && !"1".equals(request.getParameter("ticked"))) {
+            Connection wholeConnection = null;
+            String wholeName = DBUtil.getDbMethodName("SearchAction.wholeCounts()");
+            try {
+                wholeConnection = DBUtil.getConnection(org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "mediumConPool"), wholeName);
+                AdvancedSearch wholeSearch = searchAction.buildSearch(wholeConnection, searchParameters);
+                int total = wholeSearch.countPaged();
+                if (countsWholeSearch(resultRank, total)) wholeCounts = wholeOfSearch(wholeSearch, resultRank, total, null,
+                    LoginMgr.isAdmin(request) ? AdvancedSearch.TAXON_COUNTS_MAX_MS_ADMIN : AdvancedSearch.TAXON_COUNTS_MAX_MS);
+            } catch (Exception e) {
+                s_log.warn("doAdvancedSearch() the " + resultRank + " list is counted from the rows held, not the whole search e:" + e);
+            } finally {
+                DBUtil.close(wholeConnection, this, wholeName);
+            }
+        }
+
+        ArrayList<ResultItem> searchResults = wholeCounts != null ? new ArrayList<>() : searchAction.getSearchResults(request, searchParameters);
         // Rows the query returned, before "Images only" and "Types only" (2026-10-28): truncation is decided on these.
         int queryRowCount = searchResults == null ? 0 : searchResults.size();
 
@@ -309,20 +332,11 @@ public final class SearchAction extends DispatchAction {
         // search tools, 24 Dec 2026: it was counted from the first 50,000 specimens and said "these counts are
         // incomplete"): every number of the page is counted over the whole search by the database; if that fails or
         // takes too long the whole page is as before, and says so as before (wholeOfSearch).
-        TaxonTable.Whole wholeCounts = null;
-        if (countsWholeSearch(resultRank, queryRowCount) && !"1".equals(request.getParameter("ticked"))) {
-            Connection wholeConnection = null;
-            String wholeName = DBUtil.getDbMethodName("SearchAction.wholeCounts()");
-            try {
-                wholeConnection = DBUtil.getConnection(org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "mediumConPool"), wholeName);
-                wholeCounts = wholeOfSearch(searchAction.buildSearch(wholeConnection, searchParameters), resultRank, queryRowCount, results);
-            } catch (Exception e) {
-                s_log.warn("doAdvancedSearch() the " + resultRank + " list is counted from the rows held, not the whole search e:" + e);
-            } finally {
-                DBUtil.close(wholeConnection, this, wholeName);
-            }
+        // (counted above, before the specimens: wholeCounts)
+        if (wholeCounts != null) {
+            results.setTaxaOfSearch(wholeCounts.taxa(resultRank));
+            request.setAttribute("taxonCountsOfSearch", wholeCounts);
         }
-        if (wholeCounts != null) request.setAttribute("taxonCountsOfSearch", wholeCounts);
 
         // The Download of a list by species, genus or subfamily (2026-12-21): the table the page shows, as a file.
         // Nothing of it is kept in the session.
@@ -536,12 +550,14 @@ public final class SearchAction extends DispatchAction {
         } else
         // The unidentified material of a search that has species too, said apart under the count line of View
         // images: "50 specimens identified only to genus (4 imaged): show them" (the link: SearchLinks.narrowed)
-        if (tally != null && tally.unidentifiedSpecimens() > 0 && tally.unidentifiedSpecimens() < tally.specimens) {
-            request.setAttribute("unidentifiedLine", ResultCounts.unidentified(tally.unidentifiedSpecimens(), tally.unidentifiedImaged(), tally.unidentifiedRank()));
-            request.setAttribute("unidentifiedShow", ResultCounts.showThem(tally.unidentifiedSpecimens()));
+        // only when some of it has an image: View images shows images (Brian Fisher, 24 Dec 2026: it offered "41
+        // specimens identified only to genus: show them" and none of the 41 had an image)
+        if (tally != null && tally.unidentifiedSpecimens() > 0 && tally.unidentifiedSpecimens() < tally.specimens && tally.unidentifiedImaged() > 0) {
+            request.setAttribute("unidentifiedLine", ResultCounts.unidentifiedWithImages(tally.unidentifiedSpecimens(), tally.unidentifiedImaged(), tally.unidentifiedRank()));
+            request.setAttribute("unidentifiedShow", ResultCounts.showImaged(tally.unidentifiedImaged()));
             java.util.Map<String, String> criteria = tally.unidentifiedCriteria();
             String query = HttpUtil.getQueryStringNoQuestionMark(request);
-            if (criteria != null && query != null) request.setAttribute("unidentifiedHref", AntwebProps.getDomainApp() + "/advancedSearch.do?" + SearchLinks.narrowed(query, criteria, false));
+            if (criteria != null && query != null) request.setAttribute("unidentifiedHref", AntwebProps.getDomainApp() + "/advancedSearch.do?" + SearchLinks.narrowed(query, criteria, true));   // the imaged ones: the link says so
         }
         // The specimens of other families of a search that has ants too, said apart under the count line of View
         // images (the audit rows, item 4): "4 specimens in other families (not ants; 1 imaged)"
@@ -708,6 +724,9 @@ public final class SearchAction extends DispatchAction {
             }
             // the number the other views say (the audit rows, 23 Dec 2026): one count, by their rule
             speciesOfViews = search.countSpeciesNamesOfSearch();
+            // a search with no specimens at all (asked only when it has no species): the page says so as every other
+            // view does, without tools or options (final review, 24 Dec 2026)
+            if (namesOfSearch == 0 && speciesOfViews == 0 && search.countPaged() == 0) request.setAttribute("resultNoSpecimens", Boolean.TRUE);
             request.setAttribute("searchListNotFound", searchAction.listsNotFound(search));
         } finally {
             DBUtil.close(connection, this, dbMethodName);
@@ -739,7 +758,7 @@ public final class SearchAction extends DispatchAction {
         }
         fieldGuide.setTaxa(taxa);
         boolean filteredAway = options.filtered() && speciesOfSearch == 0 && namesOfSearch > 0;   // the note says so
-        if (taxa.isEmpty() && !filteredAway && request.getAttribute("fieldGuideFailed") == null) request.setAttribute("searchEmptyNote", "No species of this search has a page to show in a field guide.");
+        if (taxa.isEmpty() && !filteredAway && request.getAttribute("fieldGuideFailed") == null) request.setAttribute("searchEmptyNote", request.getAttribute("resultNoSpecimens") != null ? ResultCounts.NO_SPECIMENS : "No species of this search has a page to show in a field guide.");
         request.setAttribute("fieldGuideOptions", options);
         // The count line under the tools (22 Dec 2026): what the guide SHOWS, from what was read above: "10 valid
         // species of 27 species" and, on the same line, how to see the names a choice leaves out (it was a yellow bar
@@ -792,6 +811,9 @@ public final class SearchAction extends DispatchAction {
             int total = search.countPaged();
             notFound = searchAction.listsNotFound(search);
             paging = new SearchPaging(total, page, sortBy, sortOrder, searchParameters);
+            // the search's own number of specimens with images, for the count line of a list of more than one page
+            // (24 Dec 2026: it gave the number of the first 200 rows); one more COUNT query, only then
+            if (total > SearchPaging.PAGE_SIZE) paging.setImaged(search.countPagedImaged(AdvancedSearch.IMAGED_COUNT_MAX_MS));
             paging.setQueryString(request.getQueryString());  // for advancedSearchResults.do (F25)
             rows = search.getPage(paging.getOrderBy(), SearchPaging.PAGE_SIZE, paging.getOffset());
         } finally {
@@ -907,16 +929,30 @@ public final class SearchAction extends DispatchAction {
     }
 
     /**
+     * A list by genus or subfamily, or its Download: above the limit it is counted by one grouped query. Not a map,
+     * which is drawn from the specimens held and must say that they are not all (code review of pull request 533).
+     */
+    public static boolean isGroupedList(String resultRank, String output) {
+        return (ResultRank.GENUS.equals(resultRank) || ResultRank.SUBFAMILY.equals(resultRank))
+            && (output == null || output.isEmpty() || Output.LIST.equals(output) || Output.DOWNLOAD.equals(output));
+    }
+
+    /**
      * The counts of the whole search for such a list, and its genera or subfamilies put into results; null, with
      * results as they were, when the search is not cut, or the count failed or took more than
      * AdvancedSearch.TAXON_COUNTS_MAX_MS in all: then every number of the page is of the specimens held.
      */
     public static TaxonTable.Whole wholeOfSearch(AdvancedSearch search, String resultRank, int queryRowCount, AdvancedSearchResults results) {
+        return wholeOfSearch(search, resultRank, queryRowCount, results, AdvancedSearch.TAXON_COUNTS_MAX_MS);
+    }
+
+    /** results: null when they are not there yet (the count comes before the specimens are read); maxMs: the time allowed. */
+    public static TaxonTable.Whole wholeOfSearch(AdvancedSearch search, String resultRank, int queryRowCount, AdvancedSearchResults results, int maxMs) {
         if (!countsWholeSearch(resultRank, queryRowCount)) return null;
         long start = System.currentTimeMillis();
         try {
-            TaxonTable.Whole whole = search.wholeSearch(resultRank, AdvancedSearch.TAXON_COUNTS_MAX_MS);
-            results.setTaxaOfSearch(whole.taxa(resultRank));
+            TaxonTable.Whole whole = search.wholeSearch(resultRank, maxMs);
+            if (results != null) results.setTaxaOfSearch(whole.taxa(resultRank));
             String line = "doAdvancedSearch() " + resultRank + " list counted over the whole search: " + whole.specimens + " specimens in "
                 + (System.currentTimeMillis() - start) + " ms";
             s_searchLog.info(line);

@@ -122,7 +122,7 @@ public class SearchCapTalliesDbTest extends TestCase {
         // every row has what the page needs to draw it
         for (ResultItem g : genera) assertTrue(g.getGenus() + " has no page", g.getPageParams() != null && !g.getPageParams().isEmpty());
         // the count line: the whole search, nothing "incomplete"
-        assertEquals("4 genera \u00b7 89 specimens \u00b7 3 with images \u00b7 2 with type specimens", ResultCounts.speciesList("genus", genera, rows, whole.specimens, false));
+        assertEquals("4 genera \u00b7 89 specimens \u00b7 3 genera with images \u00b7 2 genera with type specimens", ResultCounts.speciesList("genus", genera, rows, whole.specimens, false));
         // the table as a file gives the same numbers
         String tsv = TaxonTable.tsv(whole, genera, "genus");
         assertTrue(tsv, tsv.startsWith("Genus\tSpecimens\tImaged\tType specimen records\tMadagascar\tComoros\tMayotte\n"));
@@ -221,6 +221,13 @@ public class SearchCapTalliesDbTest extends TestCase {
         assertEquals(held.otherFamilySpecimens(), whole.tally.otherFamilySpecimens());
         assertEquals(held.otherFamilyImaged(), whole.tally.otherFamilyImaged());
         assertEquals(held.otherFamilyCount(), whole.tally.otherFamilyCount());
+        // counted first, no specimen read (25 Dec 2026): the same lists from the counts alone
+        AdvancedSearchResults none = new AdvancedSearchResults();
+        none.setResults(new ArrayList<>(), null, null);
+        none.setTaxaOfSearch(whole.taxa("genus"));
+        assertEquals(names(below.getGenusList(), "genus"), names(none.getGenusList(), "genus"));
+        assertEquals(names(below.getGenusListApart(), "genus"), names(none.getGenusListApart(), "genus"));
+        assertEquals(TaxonTable.tsv(below.getResults(), below.getGenusList(), "genus"), TaxonTable.tsv(whole, none.getGenusList(), "genus"));
         // the rows and the file of the genera, and the names apart
         assertEquals(TaxonTable.tsv(below.getResults(), below.getGenusList(), "genus"), TaxonTable.tsv(whole, above.getGenusList(), "genus"));
         assertEquals(TaxonTable.tsv(below.getResults(), below.getGenusListApart(), "genus"), TaxonTable.tsv(whole, above.getGenusListApart(), "genus"));

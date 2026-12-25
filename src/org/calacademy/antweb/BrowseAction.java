@@ -461,6 +461,15 @@ public class BrowseAction extends DescriptionAction {
 		    if (allAntweb != null) taxon.setImages(connection, allAntweb, Caste.DEFAULT);
 		  }
 
+		  // Whose pictures a genus, subfamily or family page shows (2026-12-25): the species and the specimen.
+		  if ("description".equals(cacheType) && !taxon.isSpeciesOrSubspecies() && !(taxon instanceof Homonym)) {
+		    try {
+		      request.setAttribute("overviewSpecimen", TaxonPages.shownSpecimenHtml(connection, taxon.getImages()));
+		    } catch (SQLException e) {
+		      s_log.warn("execute() overviewSpecimen taxon:" + taxon.getTaxonName() + " e:" + e);
+		    }
+		  }
+
 		  // 2026-10-27 (Brian Fisher): the species page says which castes are imaged (specimens from anywhere,
 		  // label images do not count), each linked to the images page of that caste. docs/numbers.md row 120.
 		  if ("description".equals(cacheType) && taxon.isSpeciesOrSubspecies() && !(taxon instanceof Homonym)) {
@@ -688,10 +697,7 @@ We are showin the full map of ponerinae for every adm1.
 
             //session.setAttribute("taxon", taxon);
 
-            if ("getComparison".equals(cacheType) || "mapComparison".equals(cacheType)) {
-                session.setAttribute("showTaxon", taxon);
-                session.setAttribute("mykids", taxon.getChildren());
-            }
+            // Not kept in the visit since 2026-12-25: showTaxon and mykids (no page read them).
 
             //A.log("execute() taxon:" + taxon + " taxonImages:" + taxon.getImages() );
             //OpenGraphMgr.setOGTitle(Taxon.getPrettyTaxonName(taxon.getTaxonName()));
