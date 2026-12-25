@@ -6145,7 +6145,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 
 ### D-689 · 2026-12-24 18:48 · counts
 
-- **Decision:** The step for old type labels is approved again, with its conditions: on staging the tests pass, one full daily update runs without a new error, and no existing specimen changes its type status or its group because of the step (the 468 TaxonWorks specimens with a verbatim type status and no type status stay as they are). If one fails: no merge, and Brian is told what failed. After it is live, one specimen is sent first; Brian checks it on AntWeb before the other 22 and one more, CASENT0908459, are sent.
+- **Decision:** The step for old type labels is approved again, with its conditions: on staging the tests pass, one full daily update runs without a new error, and no existing specimen changes its type status or its group because of the step (the 468 TaxonWorks specimens with a verbatim type status and no type status stay as they are). If one fails: no merge, and Brian is told what failed. After it is live, one specimen is sent first; Brian checks it on AntWeb before the other 22 and one more, CASENT0908459, are sent. The merge may be tonight, 24 December, when all conditions are met, instead of 27 December (Brian, 18:52).
 - **Brian's words:** "If any of these fails, do not merge; tell me what failed."
 - **Reason:** not recorded in the notes.
 - **Status:** current (adds to D-664 and D-665)
