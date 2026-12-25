@@ -56,6 +56,7 @@ tests = [
   "test_browser.py",
   "test_browser_next_batch.py",        # anonymous, read-only: the specimen page's link back to the search (2026-12-22)
   "test_search_seven_worst.py",        # anonymous, read-only: the worst faults of the search review (2026-12-24)
+  "test_search_faults_b.py",           # read-only: list button names, Enter with one match, empty searches, separators (2026-12-24)
   "test_search_code_lists.py",
   "test_search_name_lists.py",
   "test_compare_images.py",
@@ -541,6 +542,7 @@ tests = [
   "test_species_table.py",            # the compact species table of the results by taxon (2026-12-19)
   "test_type_review.py",              # type categories in search and "Type status requires review" (2026-12-24)
   "test_place_tools.py",              # place pages: View images, Compare species when few (2026-12-19)
+  "test_layout_faults.py",            # layout faults of the review of 24 Dec 2026: chips, bars, maps on a phone
   "test_lucas_feedback.py",           # Lucas Ralambo's test of search and Compare images (2026-12-14)
   "test_numbers_search.py",           # search result counts against the API (2026-10-27)
   "test_data_extract.py",             # admin data extract for a collaborator: job, manifest, downloads, access (2026-11-10)
@@ -621,6 +623,7 @@ tests = [
   "test_specimen_page_image.py",       # the image beside a specimen page's details (2026-12-10)
   "test_browser_next_batch.py",        # in a browser: the specimen page's link back to the search (2026-12-22)
   "test_search_seven_worst.py",        # in a browser: Compare images columns, the lists on a phone (2026-12-24)
+  "test_search_faults_b.py",           # read-only: list button names, Enter with one match, empty searches, separators (2026-12-24)
   "test_genus_indet_places.py",        # genus pages: indet line, not-recorded notice; genus rows of indet specimens (2026-10-29)
 ]
 
@@ -642,6 +645,9 @@ paths = [
   "src/org/calacademy/antweb/util/DailyUpdate*.java",
   "src/org/calacademy/antweb/util/JobSummary.java",
   "src/org/calacademy/antweb/util/ServerStatus*.java",
+  "src/org/calacademy/antweb/util/VisitMemory.java",
+  "src/org/calacademy/antweb/util/SessionRequestFilter.java",
+  "src/org/calacademy/antweb/util/MemoryWatch.java",
   "src/org/calacademy/antweb/upload/TaxonWorks*.java",
   "src/org/calacademy/antweb/upload/SpecimenNameUpdate*.java",
   "src/org/calacademy/antweb/curate/NameUpdatesAction.java",
@@ -652,6 +658,7 @@ paths = [
 ]
 tests = [
   "test_admin_pages_rest.py",          # curator and admin pages no test opened, read only (2026-11-03)
+  "test_memory_after_visits.py",       # 280 visits leave no maps or specimens in memory (admin, 2026-12-25)
   "test_admin_switches.py",            # upload down time on and off, admin alerts, password campaign preview (admin, 2026-11-03)
   "test_feedback_management.py",       # feedback.do: status of an answer, tabs, red badge, tsv (admin, 2026-12-23)
   "test_museum_manager.py",            # Museum Manager save, rename, delete with confirmation (admin, 2026-11-03)
@@ -737,6 +744,7 @@ paths = [
 tests = [
   "test_public_pages_rest.py",         # the public pages no other test opened (2026-11-03)
   "test_site_links.py",                # links on every public page type, map popups included
+  "test_layout_faults.py",            # home strip, place and specimen maps on a phone (2026-12-24)
   "test_home_page_links.py",
   "test_documentation_links.py",
   "test_world_ant_collections.py",

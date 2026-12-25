@@ -58,6 +58,25 @@ public class TaxonPagesTest extends TestCase {
         assertEquals(2, seen.size());
     }
 
+    /** The enlarged map of a genus keeps every species at a locality it draws (Brian Fisher, 24 Dec 2026): the caller
+     *  adds to the item kept for the locality. A locality the sample dropped, or never had, gives null. */
+    public void testTheKeptItemOfALocalityCanBeReadBack() {
+        MapSample<List<String>> sample = new MapSample<>(2);
+        assertNull(sample.item(1f, 1f));
+        for (int i = 1; i <= 6; i++) sample.offer(i, i, new ArrayList<>(java.util.Arrays.asList("first " + i)));
+        int kept = 0;
+        for (int i = 1; i <= 6; i++) {
+            List<String> item = sample.item(i, i);
+            if (item == null) continue;
+            ++kept;
+            assertEquals("first " + i, item.get(0));
+            item.add("second " + i);
+        }
+        assertEquals("two localities are kept, whatever left the sample is gone", 2, kept);
+        for (List<String> item : sample.items()) assertEquals(2, item.size());
+        assertEquals(6, sample.distinct());
+    }
+
     public void testMapSentence() {
         assertEquals("466,130 specimens at 5,167 localities. The map shows 5,000 of them, an even sample (the most it can draw), so empty areas may still have records.",
             TaxonPages.mapSummary(466130, 5167, 5000, true));
@@ -207,6 +226,15 @@ public class TaxonPagesTest extends TestCase {
         assertEquals("Head", TaxonPages.shotName("h"));
         assertEquals("Profile", TaxonPages.shotName("p"));
         assertEquals("Dorsal", TaxonPages.shotName("d"));
+    }
+
+    /** A genus or subfamily page says whose pictures it shows (2026-12-25). */
+    public void testAGenusPageNamesTheSpeciesAndSpecimenShown() {
+        String html = TaxonPages.shownSpecimenHtml("amblyoponinaemystrium camillae", "casent0123456");
+        assertTrue(html, html.contains("/description.do?taxonName=amblyoponinaemystrium") && html.contains("<i>Mystrium camillae</i></a>, "));
+        assertTrue(html, html.contains("/specimen.do?code=casent0123456\">CASENT0123456</a>"));
+        String without = TaxonPages.shownSpecimenHtml((String) null, "casent0123456");
+        assertTrue(without, without.startsWith("<a href=") && !without.contains("description.do"));
     }
 
     public void testImagesTabIsPaged() {

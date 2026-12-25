@@ -15,6 +15,7 @@ Run: python3 tests/unit/test_map_split_dots.py   (also in .github/workflows/test
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 
@@ -44,11 +45,11 @@ vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(path.join(process.argv[1], "web/maps/sdk/drawMap.js"), "utf8"), sandbox);
 const S = sandbox.antwebMapSplit || {};
 const out = { has: Object.keys(S) };
-function map(div, w, lats, lons, names, codes, details, by, countNames, countValues, otherCount) {
+function map(div, w, lats, lons, names, codes, details, by, countNames, countValues, otherCount, dotPerName) {
   width = w; legends = []; drawn = [];
   let error = "";
   if (S) S.note = "";
-  try { sandbox.drawMapSpecimens(div, lats, lons, names, codes, [], details, by, countNames, countValues, otherCount); } catch (e) { error = String(e && e.message); }
+  try { sandbox.drawMapSpecimens(div, lats, lons, names, codes, [], details, by, countNames, countValues, otherCount, dotPerName); } catch (e) { error = String(e && e.message); }
   return { error, legend: legends.join(""), note: (S && S.note) || "", dots: drawn.map(d => ({ ll: d.ll, fill: d.fill, split: d.split, popup: d.popup })) };
 }
 // rogeri at three places, mysticum at two of them (one given with trailing zeros), voeltzkowi at one of those
@@ -73,6 +74,11 @@ out.taxonGenus = map("taxonGenus", 900, ["1", "2"], ["2", "2"], ["Mystrium roger
 const many = "abcdefghiyz".split("").map(c => "Mystrium " + c);
 out.taxonOthers = map("taxonOthers", 900, many.map((_, i) => String(i + 1)), many.map(() => "2"), many, many.map((_, i) => "c" + i), many.map(() => "d"), "species",
   many, many.map(n => (/ [yz]$/.test(n) ? 2 : 1)), 3);
+// the enlarged map of a genus (24 Dec 2026): a dot per species at each locality, as the map of a search has, and the
+// server's counts (rogeri has 5 localities: the map is a sample and draws 3 of them)
+const all5 = lats.map(() => "d");
+out.enlarged = map("enlarged", 900, lats, lons, names, codes, all5, "species", ["Mystrium rogeri", "Mystrium mysticum", "Mystrium voeltzkowi"], [5, 2, 1], -1, true);
+out.enlargedApart = map("enlargedApart", 900, ["1", "2"], ["2", "2"], ["Mystrium rogeri", "Mystrium mysticum"], ["a", "b"], ["d1", "d2"], "species", ["Mystrium rogeri", "Mystrium mysticum"], [1, 1], -1, true);
 // a page that does not send that number (a stored map): the sum, as before
 out.taxonOthersOld = map("taxonOthersOld", 900, many.map((_, i) => String(i + 1)), many.map(() => "2"), many, many.map((_, i) => "c" + i), many.map(() => "d"), "species",
   many, many.map(n => (/ [yz]$/.test(n) ? 2 : 1)));
@@ -190,6 +196,23 @@ def test_legend_does_not_repeat_the_count_line():
     assert "Split dots: localities that genera share." in r["genus"]["legend"], r["genus"]["legend"]
 
 
+def test_legend_says_that_a_shared_locality_counts_for_each_species():
+    """Final review, 24 Dec 2026 (a map of 4 species): the legend's numbers added up to 331 localities for 322 on the
+    map, and nothing said why. A shared locality is one dot and counts for each of its species: the legend says so,
+    with the difference, and the legend's sum less that difference is the number of dots on the map."""
+    r = run()
+    for key in ("big", "told", "genus"):
+        legend = r[key]["legend"]
+        m = re.search(r'class="antweb_map_legend_sum"[^>]*>A shared locality counts for each of its (species|genera): '
+                      r'these numbers add up to (\d+) more than the (\d+) dots? on the map\.<', legend)
+        assert m, (key, legend)
+        total = sum(int(n) for n in re.findall(r"\((\d+) localit(?:y|ies)\)", legend))
+        assert total - int(m.group(2)) == int(m.group(3)) == len(r[key]["dots"]), (key, total, m.groups(), len(r[key]["dots"]))
+        assert m.group(1) == ("genera" if key == "genus" else "species")
+    # no shared locality: nothing to explain
+    assert "antweb_map_legend_sum" not in r["apart"]["legend"] and "antweb_map_legend_sum" not in r["taxon"]["legend"]
+
+
 def test_taxon_map_legend_counts_localities_from_the_server_and_keeps_the_sentence_out():
     """A reviewer on staging, 23 Dec 2026: the enlarged map of a genus said "Mystrium rogeri (78 localities)" where
     the map of the same search said 149, because the legend counted the dots (one per pair of coordinates, of the
@@ -217,6 +240,27 @@ def test_taxon_map_legend_counts_localities_from_the_server_and_keeps_the_senten
     assert "(1 locality)" in r["apart"]["legend"], "the map of a search keeps its counts: " + r["apart"]["legend"]
     assert "the dot shows one of them" not in r["apart"]["legend"] and "the dot shows one of them" not in r["big"]["legend"]
     assert r["apart"]["note"] == "" and r["big"]["note"] == "", "the map of a search has the sentence of a taxon's map"
+
+
+def test_the_enlarged_map_of_a_genus_splits_its_dots_as_the_map_of_a_search():
+    """Brian Fisher, 24 Dec 2026 (D-655): "Genus page map: use the same rule as the search map, the split dot." The
+    enlarged map of a genus gets a dot per species at each locality; where species share a locality the dot is split,
+    by the code of the search's map. The legend keeps the server's counts (all localities, also of a map that is an
+    even sample), says what a split dot is, and nothing says that a dot shows one of them."""
+    r = run()
+    big, search = r["enlarged"], r["big"]
+    assert not big["error"], big["error"]
+    assert [(d["ll"], d["fill"], d["split"]) for d in big["dots"]] == [(d["ll"], d["fill"], d["split"]) for d in search["dots"]], big["dots"]
+    legend = big["legend"]
+    assert "(5 localities)" in legend and "(2 localities)" in legend and "(1 locality)" in legend, legend
+    assert "Split dots: localities that species share." in legend, legend
+    assert big["note"] == "", big["note"]
+    # a genus whose species share no locality: no split dot, no line about them, and no sentence that is not true
+    apart = r["enlargedApart"]
+    assert not apart["error"] and len(apart["dots"]) == 2 and not any(d["split"] for d in apart["dots"])
+    assert apart["note"] == "" and "Split dots" not in apart["legend"] and "(1 locality)" in apart["legend"], apart
+    relay = read("web", "maps", "drawGoogleMap.js")
+    assert "dotPerName" in relay, "drawGoogleMap.js does not pass it on"
 
 
 def test_other_species_count_a_shared_locality_once():

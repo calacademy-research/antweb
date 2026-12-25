@@ -680,6 +680,16 @@
     .slideshow_nav {
         margin-left: 0;
     }
+    /* a taxon page (genus, subfamily, species): the image and the small map come first on a phone, under the header
+       block, the text after them (24 Dec 2026: they stood after all the text, below "See something amiss?").
+       The desktop layout, text left and image right, is not touched. */
+    #page_data.taxon_page_data {
+        display: flex;
+        flex-direction: column;
+    }
+    #page_data.taxon_page_data > .left {
+        order: -1;
+    }
     /* the one picture beside a species or specimen record stays full size */
     #page_data > .left .slide.medium {
         width: 233px;
@@ -828,6 +838,78 @@
     }
 }
 
+/* ==== Layout faults of the review of 24 Dec 2026 (tests/e2e/test_layout_faults.py) ==============================
+   Content or a control that was hidden, cut, overlapping or broken in the middle of a word. The pages' own style
+   blocks come later in the page than this file, so these rules start with "body" to win over them. */
+
+/* Compare images: a tile's chips (picked or suggested, in this search, the type) wrap inside their own column;
+   the red type chip ran into the next column and read as that species' type. */
+body #compare_images .ci_tile figcaption { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+body #compare_images .ci_tile figcaption > .ci_bit:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; }
+body #compare_images .ci_tile figcaption > .ci_bit:first-child > span {
+    max-width: 100%; box-sizing: border-box; margin-right: 0; white-space: normal;
+}
+
+/* Classic search form: the heading stands above the notice box, not on it. */
+body #adv_try_new { clear: both; }
+
+/* Classic search form, the bar "Show results as" at the bottom of the window: one row. On a computer it takes the
+   width its choices need (it was 700 px and wrapped "Compare images" to a second row). */
+@media (min-width: 901px) {
+    body #adv_submit_bar { flex-wrap: nowrap; white-space: nowrap; box-sizing: border-box; width: max-content; min-width: 100%; max-width: calc(100vw - 40px); }
+}
+/* On a phone it was three rows, a fifth of the screen, over the fields: one row that scrolls sideways, the Search
+   button always in view at its right end. */
+@media (max-width: 760px) {
+    body #adv_submit_bar { flex-wrap: nowrap; white-space: nowrap; overflow-x: auto; padding: 6px 0; gap: 6px; }
+    body #adv_submit_bar > * , body #adv_submit_bar label.adv_out { flex: 0 0 auto; }
+    /* the label on two short lines, so that a third choice shows, cut: a sign that the row goes on */
+    body #adv_submit_bar .adv_bar_label { white-space: normal; width: 5.2em; font-size: 12px; line-height: 1.2; margin-right: 0; }
+    body #adv_submit_bar #adv_search_button {
+        position: sticky; right: 0; margin-left: auto; padding-left: 16px; padding-right: 16px;
+        box-shadow: -10px 0 8px -2px #fff;   /* the choices fade out under it: there is more to the left of it */
+    }
+}
+
+/* Home page: the strip of subfamilies has no arrows at these widths and shows three or four tiles: say there are more. */
+@media (max-width: 1000px) {
+    #home_upper #slideshow::after {
+        content: "More subfamilies: swipe sideways \2192";
+        display: block; clear: both; padding: 2px 8px 0; text-align: right; font-size: 12px; color: #d5dde3;   /* on the dark band */
+    }
+}
+
+@media (max-width: 760px) {
+    /* Place pages (country, state or province, museum) and the specimen page: the map before the text; it came
+       after all of it, up to 5,000 px down. The specimen's images stay first. */
+    #page_data:has(> #overview_data #place-stats):has(> .left > .small_map),
+    #page_data:has(> #overview_data.plain):has(> .left > .small_map) { display: flex; flex-direction: column; }
+    #page_data:has(> #overview_data #place-stats) > .left:has(> .small_map),
+    #page_data:has(> #overview_data.plain) > .left:has(> .small_map) { order: -1; }
+    #page_data > #specimen_shots { order: -2; }
+}
+
+@media (max-width: 700px) {
+    /* Compare images: the caste buttons stay on one row ("All" dropped alone to a second row under "Caste");
+       a long count wraps inside its button. */
+    body #ci_controls #ci_castes { flex-wrap: nowrap; }
+    body #ci_controls #ci_castes .ci_label { min-width: 0; flex: 0 0 auto; }
+    body #ci_controls #ci_castes button { flex: 0 1 auto; min-width: 0; padding: 6px 8px; }
+}
+
+@media (max-width: 480px) {
+    /* Bar charts of the place pages: a name or a number is not broken in the middle ("Amblyoponina / e",
+       "102,25 / 8"): room for the longest subfamily name and for six digits. */
+    body .pc_label { overflow-wrap: break-word; font-size: 13px; }
+    body .pc_row { grid-template-columns: 124px minmax(0, 1fr) 62px; gap: 8px; }
+    body .pc_row2 { grid-template-columns: 112px minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+    body .pc_row2 .pc_label { font-size: 12px; }
+    body .pc_cell { grid-template-columns: minmax(0, 1fr) max-content; }
+    body .pc_num, body .pc_num2 { white-space: nowrap; overflow-wrap: normal; }
+    body .pc_row2 .pc_num, body .pc_row2 .pc_num2 { font-size: 12px; }
+}
+/* ==== end of the layout faults of 24 Dec 2026 ================================================================= */
+
 /* API page (documentation/api/apiV3_1-body.jsp) on a phone or a tablet in portrait (up to 1000 px the page's
    container is fluid): long addresses wrap; code blocks and tables scroll sideways inside their own box, never the
    page (2026-12-09). */
@@ -852,3 +934,6 @@
         white-space: pre-wrap;
     }
 }
+
+/* Words about pointing with a mouse: not on a screen that is only touched (review of 24 Dec 2026). */
+@media (hover: none) { .aw-hover-only { display: none; } }

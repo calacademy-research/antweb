@@ -223,7 +223,9 @@ public class CountRules20261028Test extends TestCase {
         assertTrue(bioregion, bioregion.contains("s.bioregion = pl.name") && bioregion.contains(org.calacademy.antweb.home.PlaceSpecimens.counted("s")));
         for (String q : new String[] {museum, bioregion}) {
             assertFalse("no list and no status decide: " + q, q.contains("_taxon") || q.contains("s.status"));
-            assertEquals(1, PlaceImageCountDb.listSource(PlaceTotals.MUSEUM, true).split("\\?", -1).length - 1);
+        }
+        for (String type : new String[] {PlaceTotals.MUSEUM, PlaceTotals.BIOREGION}) {
+            assertEquals(type + ", one place: its key once", 1, PlaceImageCountDb.listSource(type, true).split("\\?", -1).length - 1);
         }
         String project = PlaceImageCountDb.listSource(PlaceTotals.PROJECT, false);
         assertTrue("Port of Entry has no image numbers: " + project, project.contains(Project.SPECIES_LIST_ONLY_SQL));

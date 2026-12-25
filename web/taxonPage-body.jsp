@@ -120,7 +120,9 @@
 
 <%@ include file="/common/flagInclude.jsp" %>
 
-<div id="page_data">
+<%-- taxon_page_data: on a phone the image and the map (the block after the text) are shown first, under the header
+     block (responsive.css; 24 Dec 2026: they stood after all the text, below "See something amiss?") --%>
+<div id="page_data" class="taxon_page_data">
     <div id="overview_data">
 
 <!-- Editable by identified users: Distribution, Identification, Biology,
@@ -786,7 +788,8 @@ Default Images:
 
 <% // A species or subspecies (2026-12-21): head, profile and dorsal of the picked or suggested specimen side by side,
    // whole (not cropped to a square), each linked to its big image. Until then one cropped head image.
-   java.util.List<String> overviewShots = taxon.isSpeciesOrSubspecies() ? TaxonPages.overviewShots(taxon.getImages()) : new java.util.ArrayList<String>();
+   // Since 2026-12-25 (Brian Fisher) the same on a genus, a subfamily and the family, with the species and the specimen shown.
+   java.util.List<String> overviewShots = TaxonPages.overviewShots(taxon.getImages());
    if (overviewShots.size() >= 2) { %>
         <div id="overview_shots" style="display:flex; gap:4px; width:241px; max-width:100%; margin:6px 0;">
 <%   for (String overviewShot : overviewShots) {
@@ -795,7 +798,11 @@ Default Images:
 <%   } %>
         </div>
         <div class="clear"></div>
-<%   if (taxon.getImageSuggested() != null) { %>
+<%   String shownSpecimen = (String) request.getAttribute("overviewSpecimen");
+     if (shownSpecimen != null) { %>
+        <div class="suggested_specimen" id="overview_specimen"><%= shownSpecimen %></div>
+<%   }
+     if (taxon.getImageSuggested() != null) { %>
         <div class="suggested_specimen">Specimen <a href="<%= AntwebProps.getDomainApp() %>/specimen.do?code=<%= Html.escAttr(Html.url(taxon.getImageSuggested())) %>"><%= Html.esc(taxon.getImageSuggested()) %></a>, suggested by AntWeb (no curator pick)</div>
 <%   }
    } else if ((taxon.getImages() != null) && (taxon.getImages().containsKey("h"))) { %>

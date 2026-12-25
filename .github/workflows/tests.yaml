@@ -88,6 +88,8 @@ jobs:
         run: python3 tests/unit/test_feedback_on_taxon_and_specimen_pages.py
       - name: A species' summary says "found once in", no empty Type specimens line (tests/unit/test_specimen_summary_words.py)
         run: python3 tests/unit/test_specimen_summary_words.py
+      - name: Classic search form, Show results as on one line at desktop width (tests/unit/test_adv_output_bar.py)
+        run: python3 tests/unit/test_adv_output_bar.py
       - name: Logo, italics in name lists, Compare images line (tests/unit/test_waiting_items_2026_12_11.py)
         run: python3 -m pip install --quiet pillow && python3 tests/unit/test_waiting_items_2026_12_11.py
       - name: Image auto-pick study, quality measures (tests/unit/test_imagepick_score.py)
@@ -929,7 +931,7 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/TaxonPagesTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.TaxonPagesTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (17 tests)" /tmp/out.txt
+            grep -q "^OK (19 tests)" /tmp/out.txt
           '
 
       - name: Java unit tests of the image beside a specimen page's details (profile, head, dorsal, other view, label; 2026-12-10)
@@ -1347,6 +1349,7 @@ jobs:
               /t/org/calacademy/antweb/util/AmissLinkTest.java \
               /t/org/calacademy/antweb/util/StaleFileTest.java \
               /t/org/calacademy/antweb/util/VisitMemoryTest.java \
+              /t/org/calacademy/antweb/util/MemoryWatchTest.java \
               /t/org/calacademy/antweb/util/DownloadAgeTest.java \
               /t/org/calacademy/antweb/util/PageScopeTest.java
             for t in upload.TaxonWorksTransformFixtureTest:13 upload.TaxonWorksNightlyDecisionsTest:15 \
@@ -1354,7 +1357,7 @@ jobs:
                      upload.AntcatHistoryTest:19 upload.SharedNamesTest:5 upload.SharedNameReportTest:6 security.PasswordHashCompatTest:2 \
                      util.BackgroundJobsTest:16 upload.UploadNameReasonsTest:6 curate.UploadAsOptionsTest:4 \
                      upload.UploadReportExistsTest:3 upload.SpecimenNameHistoryTest:9 util.SpecimenCodesTest:6 util.RelevantQueriesTest:2 util.QueriesReviewTest:15 \
-                     util.JobSummaryTest:8 util.AmissLinkTest:6 util.StaleFileTest:3 util.VisitMemoryTest:3 util.DownloadAgeTest:3 upload.SubfamilyFromGenusTest:9 upload.LocalityCodePlainTest:6 \
+                     util.JobSummaryTest:8 util.AmissLinkTest:6 util.StaleFileTest:3 util.VisitMemoryTest:5 util.MemoryWatchTest:7 util.DownloadAgeTest:3 upload.SubfamilyFromGenusTest:9 upload.LocalityCodePlainTest:6 \
                      util.CountrySpellingTest:8 util.Adm1SpellingTest:14 util.Adm1NamesNoteTest:4 util.DuplicateStateTest:5 util.PlaceBioregionTest:10 upload.IslandCountryTest:10 upload.IslandParseLineTest:15 upload.AntcatLocalityTest:9 util.QuoteTrimTest:5 util.GeographyNamesTest:6 util.DataExtractTest:19 upload.AntcatStatusTest:3 util.PageScopeTest:10; do
               cls=${t%%:*}; n=${t##*:}
               # AntwebProps ends the JVM with status 0 when a settings file is missing: require the summary line.
@@ -2392,7 +2395,7 @@ jobs:
             grep -q "^OK (48 tests)" /tmp/out.txt
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.SmartSuggestTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (20 tests)" /tmp/out.txt
+            grep -q "^OK (26 tests)" /tmp/out.txt
             # NotFoundTest (2026-12-21): the not-found page says what was not found in plain words, with links
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/util/NotFoundTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.NotFoundTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
@@ -2459,7 +2462,7 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/ResultCountsTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.ResultCountsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (17 tests)" /tmp/out.txt
+            grep -q "^OK (18 tests)" /tmp/out.txt
             # IdentificationLevelTest, IndetCountsTest (2026-12-23): the one rule of taxonomic counts (the table of Brian Fisher,
             # row by row; placeholders; unidentifiable and unrecognized names) and the count lines of a search by it
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/IdentificationLevelTest.java /t/org/calacademy/antweb/search/IndetCountsTest.java
@@ -2483,6 +2486,13 @@ jobs:
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.RowStatusIconTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (3 tests)" /tmp/out.txt
+            # SearchFaultsTest (2026-12-24): the hint and nouns of a genus or subfamily list; View images offers the specimens identified
+            # only to genus only when some have an image; every number says its scope; the map names its genus-only specimens;
+            # the Specimens line gives the number of the search with images; One per species gives both numbers (D-594)
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/SearchFaultsTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.SearchFaultsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (6 tests)" /tmp/out.txt
             # CompareImagesQueriesTest (2026-12-22): Compare images counts the imaged species, not the specimens, before its chooser
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/CompareImagesQueriesTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.CompareImagesQueriesTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }

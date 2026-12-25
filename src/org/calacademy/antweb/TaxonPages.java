@@ -333,6 +333,28 @@ public final class TaxonPages {
         return shots;
     }
 
+    /** "Mystrium camillae, CASENT0123456": the species (linked) and specimen (linked) whose shots a page shows; null without one. */
+    public static String shownSpecimenHtml(java.sql.Connection connection, java.util.Map<String, SpecimenImage> images) throws java.sql.SQLException {
+        java.util.List<String> shots = overviewShots(images);
+        if (shots.isEmpty()) return null;
+        String code = images.get(shots.get(0)).getCode();
+        if (code == null) return null;
+        try (java.sql.PreparedStatement stmt = connection.prepareStatement("select taxon_name from specimen where code = ?")) {
+            stmt.setString(1, code);
+            try (java.sql.ResultSet r = stmt.executeQuery()) {
+                return shownSpecimenHtml(r.next() ? r.getString(1) : null, code);
+            }
+        }
+    }
+
+    public static String shownSpecimenHtml(String taxonName, String code) {
+        String app = org.calacademy.antweb.util.AntwebProps.getDomainApp();
+        String specimen = "<a href=\"" + app + "/specimen.do?code=" + org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.url(code)) + "\">" + org.calacademy.antweb.util.Html.esc(code == null ? "" : code.toUpperCase()) + "</a>";
+        if (taxonName == null || taxonName.isBlank()) return specimen;
+        return "<a href=\"" + app + "/description.do?taxonName=" + org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.url(taxonName)) + "\">"
+            + org.calacademy.antweb.util.SciName.name(org.calacademy.antweb.util.Html.esc(Taxon.getPrettyTaxonName(taxonName))) + "</a>, " + specimen;
+    }
+
     /** "h" -> "Head". */
     public static String shotName(String shot) {
         if ("h".equals(shot)) return "Head";

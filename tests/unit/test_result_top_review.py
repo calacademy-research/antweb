@@ -63,7 +63,7 @@ def test_r2_ticking_a_species_does_not_move_the_rows():
     # (on the list of ticked names it is always shown: it leads back to all species of the search)
     assert "clear.style.visibility = n || <%= ciTicked %> ? 'visible' : 'hidden';" in script
     assert "getElementById('tt_clear').addEventListener('click'" in page, "Clear ticks does nothing"
-    assert 'Clear ticks goes back to all species of the search."' in page and ': "Tick species, then use the buttons above to see only those."' in page
+    assert "ResultCounts.untickedHint(resultRank)" in page and ": ResultCounts.tickHint(resultRank);" in page
 
 
 def test_r3_the_field_guide_pictures_the_caste_asked_for_and_names_the_caste_pictured():
