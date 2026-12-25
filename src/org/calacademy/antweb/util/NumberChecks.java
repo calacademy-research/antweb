@@ -1006,9 +1006,11 @@ public final class NumberChecks {
      * (specimen.country = the adm1's parent and specimen.adm1 = its name; Geolocale.adm1Criteria). Until the fix every
      * adm1 number took the specimens by name only, so a state of the same name in another country, or a specimen with
      * that adm1 and no country, added to its Specimens and Images. Since the fix this is a recount invariant: per live
-     * adm1, its Specimens = the specimens of its country and name that its page counts (ants of a counted status, of a
-     * species or subspecies on its list), one indexed query each (country_adm1_idx), at most 60 s; 0 differences
-     * expected. Pending until a nightly run has counted by the rule (rulesCounted, ADM1_RULE_LOG) and after an upload
+     * adm1, its Specimens = the specimens of its country and name that its page counts (since 2026-12-24 every ant
+     * specimen that is not red-flagged, whatever its name: the place page equals the search; until then those of the
+     * species and subspecies on its list), one indexed query each (country_adm1_idx), at most 60 s; 0 differences
+     * expected. The names are parameters, as on the page and in the search: joined table to table, the database missed
+     * the specimens whose state is written without its accents (Nuevo Leon: 341 instead of 620, staging 2026-12-24). Pending until a nightly run has counted by the rule (rulesCounted, ADM1_RULE_LOG) and after an upload
      * that touched the adm1 (ChangedPlaces, by its country and name).
      */
     void adm1ByCountry() {
@@ -1028,9 +1030,9 @@ public final class NumberChecks {
                     parents.put(r.getString(1), r.getString(3));
                 }
             }
-            String sql = "select count(*) from specimen s join geolocale_taxon gt on gt.geolocale_id = ? and gt.taxon_name = s.taxon_name"
-                + " join taxon t on t.taxon_name = s.taxon_name where 1 = 1" + org.calacademy.antweb.geolocale.Geolocale.ADM1_CONDITION
-                + " and t.taxarank in ('species', 'subspecies') and t.family = 'formicidae' and s.status in " + CountInvariants.COUNTABLE;
+            // every ant specimen of the state that is not red-flagged, whatever its name (PlaceSpecimens, 2026-12-24)
+            String sql = "select count(*) from specimen s where 1 = 1" + org.calacademy.antweb.geolocale.Geolocale.ADM1_CONDITION
+                + org.calacademy.antweb.home.PlaceSpecimens.counted("s");
             Map<String, String> inScope = inv.places.get(PlaceTotals.GEOLOCALE);
             long until = System.currentTimeMillis() + 60_000;
             int notReached = 0;
@@ -1042,7 +1044,7 @@ public final class NumberChecks {
                     continue;
                 }
                 String parent = parents.get(e.getKey());
-                long recount = parent == null ? 0 : count(sql, Integer.parseInt(e.getKey()), parent, names.get(e.getKey()));
+                long recount = parent == null ? 0 : count(sql, parent, names.get(e.getKey()));
                 long shown = e.getValue()[0];
                 if (shown != recount) ++differ;
                 inv.compare(c, PlaceTotals.GEOLOCALE, e.getKey(), "Specimens = the specimens of its country and adm1 name (B26)",
