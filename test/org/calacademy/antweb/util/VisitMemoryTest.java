@@ -63,7 +63,8 @@ public class VisitMemoryTest extends TestCase {
     }
 
     public void testTheTaxonStaysInTheVisitWithoutItsMap() {
-        Taxon taxon = withMap();
+        Taxon taxon = withMap(), child = withMap();
+        taxon.setChildren(new java.util.ArrayList<>(java.util.List.of(child)));   // map comparison
         ofRequest.put("taxon", taxon);
         ofSession.put("taxon", taxon);
         ofSession.put("map", new org.calacademy.antweb.Map());
@@ -71,6 +72,7 @@ public class VisitMemoryTest extends TestCase {
         VisitMemory.release(request(session()));
         assertSame(taxon, ofSession.get("taxon"));
         assertNull(taxon.getMap());
+        assertNull(child.getMap());
         assertFalse(ofSession.containsKey("map"));
         assertEquals("Map of Diana", ofSession.get("title"));
     }

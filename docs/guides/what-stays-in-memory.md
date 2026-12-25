@@ -15,7 +15,7 @@ has a limit.
 |---|---|---|---|
 | `taxon` | taxon pages, big map, big picture | one taxon with its children's names and countries; until 25 Dec also its map, up to 5,000 specimens | the map is dropped when the page has been sent (`VisitMemory`); a visit of one page is kept 5 minutes, not 30 |
 | `map` | big map, map of results, locality, collection | up to 5,000 specimens | dropped when the page has been sent (`VisitMemory`) |
-| `showTaxon`, `mykids` | comparison and map comparison pages | a taxon and its children, each with a map | the same objects as `taxon`; the children's maps stay: at most 200 children for a visitor. **Read by no page: to be removed** |
+| `showTaxon`, `mykids` | comparison and map comparison pages, until 25 Dec | a taxon and its children, each with a map | no longer kept: no page read them; the children's maps are dropped with the taxon's |
 | `collection`, `advancedSearchResults` (collection page) | collection page | the specimens of one collection | one collection; needed by its Compare and Map buttons |
 | `searchResults`, `advancedSearchResults`, `fullAdvancedSearchResults`, `taxonList`, `taxaToCompare`, `chosenList` | search, compare, map and field guide of results | the rows shown; `full...` holds the whole list | the visitor's row limits; a logged-in user may load a very large list. **To be measured after the second search batch** |
 | `theImage`, `theImageTaxon`, `specimen` | big picture, big map | one image, one specimen | one object each |

@@ -688,10 +688,7 @@ We are showin the full map of ponerinae for every adm1.
 
             //session.setAttribute("taxon", taxon);
 
-            if ("getComparison".equals(cacheType) || "mapComparison".equals(cacheType)) {
-                session.setAttribute("showTaxon", taxon);
-                session.setAttribute("mykids", taxon.getChildren());
-            }
+            // Not kept in the visit since 2026-12-25: showTaxon and mykids (no page read them).
 
             //A.log("execute() taxon:" + taxon + " taxonImages:" + taxon.getImages() );
             //OpenGraphMgr.setOGTitle(Taxon.getPrettyTaxonName(taxon.getTaxonName()));
