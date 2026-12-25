@@ -6075,7 +6075,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** The unrecognized-genus change is held in its present form. Brian proposes one policy by evidence: an identification is judged at each rank by itself, so a specimen identified only to a recognized genus, or under an unresolved epithet with a reliable current genus, supports the genus in the place but no species; a genus since divided goes to review; a literature name without independent support does not count. The 27 remaining cases are examined one by one first.
 - **Brian's words:** "The central principle is that the reliability of an identification should be evaluated independently at each taxonomic rank."
 - **Reason:** not recorded in the notes.
-- **Status:** current (held). The policy reverses D-584, D-590 and D-611 for places, bioregions, museums and projects: asked of Brian 2026-12-24 which holds; until he answers, the older rule stands. Answers D-649 when he confirms
+- **Status:** current (held). The policy would reverse D-584, D-590 and D-611. Brian, 2026-12-24 16:44: the question waits until the name reconciliation is live and the genus count has been run again ("lets wait on 3 as you suggest"); until then D-611 stands and the change is not put live. Answers D-649 when he decides
 - **Applied:** not yet; recorded in: chat of 2026-12-24
 
 ### D-681 · 2026-12-24 16:08 · names
@@ -6140,7 +6140,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Brian's words:** "yes for 1 and 2"
 - **Reason:** the stored line is one too high for every specimen of that file; the 37 other files checked are right.
 - **Status:** current
-- **Applied:** not yet; recorded in: chat of 2026-12-24
+- **Applied:** 2026-12-24 16:44, 34,875 specimens (backup table specimen_line_bak_20261224); recorded in: chat of 2026-12-24
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 
