@@ -573,7 +573,9 @@ def test_subtaxon_total_is_the_sum_of_the_rows_of_every_kind_of_place():
     kind, in the default view (Curated, 2026-11-02); rank subfamily = the header of the genus list in the same view (a
     subfamily row's Genera are its genus rows of the view, B77 fixed 2026-11-03) and <= Genera of the place page (fossil
     subfamilies are in the view Fossil); rank genus = the header of the species list in the same view (a genus row's
-    Species are those of the view); rank species <= Specimens (names not identified to genus are in Specimens only); and
+    Species are those of the view); rank species <= Specimens (names not identified to genus are in Specimens only; not compared for projects,
+    museums and bioregions since 2026-12-24: their Specimens leaves out red-flagged specimens, the rows of their lists
+    count them; the count check recounts Specimens, inv:place.totals.specimens); and
     on browse.do of a genus of the day's country = the sum of its rows, its rows = the genus row's Species (the link keeps
     the view). B76 (fixed 2026-11-03): a row whose parent row is not on the list is under no row of the list; the nightly
     count adds the missing parent rows (ParentRows), so such a row fails, unless its parent is not a counted genus or
@@ -598,7 +600,7 @@ def test_subtaxon_total_is_the_sum_of_the_rows_of_every_kind_of_place():
                 wrong.append(f"{p} rank={rank}: column total {total}, rows add up to {summed}")
             checked.append(f"{p} {rank}")
             if child_rank is None:
-                if total > stats.get("specimens", 0):
+                if p.kind not in ("project", "museum", "bioregion") and total > stats.get("specimens", 0):
                     wrong.append(f"{p} rank=species: column total {total}, place Specimens {stats.get('specimens', 0)} (must be <=)")
                 continue
             if rank == "subfamily" and total > stats.get("genera", 0):

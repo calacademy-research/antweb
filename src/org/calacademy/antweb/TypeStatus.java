@@ -25,6 +25,8 @@ import org.calacademy.antweb.home.SpecimenDb;
  *                    Also MIXED values, two or more different kinds in one value ("Holotype, Paratype of ..."):
  *                    "C until reviewed one by one" (05:05). A repeat of one kind ("Paratype, Paratype") is not mixed;
  *                    "Type/Syntype" is A for now.
+ *                    Also the agreed wording for an old type label on a specimen that is no type material: "type of
+ *                    <original name, author, year> (historical type label; not type material)" (HISTORICAL_LABEL).
  *    NOT_A_TYPE      "Not a type status at all: worker, male, queen, collector names, "CHK for...", vouchers,
  *                    "not labelled as type", "same nest series". These stop counting. A value such as "paratype,
  *                    DNA voucher" stays in B." "Clear misspellings go to their word (lecotype, holotpye, holoype)."
@@ -42,7 +44,8 @@ import org.calacademy.antweb.home.SpecimenDb;
  * Three forms, one rule: groupOf (Java), groupSql (the same steps as a SQL case, for reports and the audit block),
  * and the where-clauses sql / sqlCounted (A or B) and designationSql (A, B or C: a search stays able to find C).
  * The patterns are shared by Java and MySQL (regexp_like, 'i'): no quote and no backslash in them.
- * Tests: TypeStatusTest (values and the specimen's mark), TypeNameMarkTest (the name's mark).
+ * Tests: TypeStatusTest (values and the specimen's mark), TypeStatusDbTest (the SQL form in MySQL gives every value the
+ * same group), TypeNameMarkTest (the name's mark).
  */
 public final class TypeStatus {
 
@@ -66,6 +69,11 @@ public final class TypeStatus {
     }
 
     // The steps, in this order (the first that fits decides). All compared without case on the trimmed value.
+
+    /** 0. An old type label on a specimen that is not type material: the whole value is exactly "type of <original
+     *  name, author, year> (historical type label; not type material)" (agreed wording, 2026-12-24): C. It stands before
+     *  DENIES, which its last words would meet. In TaxonWorks it is a verbatimTypeStatus (TaxonWorksTransformer). */
+    public static final String HISTORICAL_LABEL = "^type of .+ [(]historical type label; not type material[)]$";
 
     /** 1. The value says it is not a type, or is a placeholder. */
     public static final String DENIES =
@@ -103,7 +111,7 @@ public final class TypeStatus {
     public static final String ANY_TYPE_WORD = "t+y+p(e|es|us|i)([^a-z]|$)";
 
     private static Pattern p(String regex) { return Pattern.compile(regex, Pattern.CASE_INSENSITIVE); }
-    private static final Pattern P_DENIES = p(DENIES), P_SAME_NEST = p(SAME_NEST), P_LEADS = p(LEADS),
+    private static final Pattern P_HISTORICAL_LABEL = p(HISTORICAL_LABEL), P_DENIES = p(DENIES), P_SAME_NEST = p(SAME_NEST), P_LEADS = p(LEADS),
         P_UNCERTAIN = p(UNCERTAIN), P_NAME_BEARING = p(NAME_BEARING_WORD), P_OTHER = p(OTHER_WORD), P_ANY = p(ANY_TYPE_WORD);
     private static final Pattern[] P_KINDS = new Pattern[KINDS.length];
     static { for (int i = 0; i < KINDS.length; i++) P_KINDS[i] = p(KINDS[i]); }
@@ -116,11 +124,17 @@ public final class TypeStatus {
         return n;
     }
 
+    /** The value is exactly the agreed wording of a historical type label (HISTORICAL_LABEL). */
+    public static boolean isHistoricalLabel(String typeStatus) {
+        return typeStatus != null && P_HISTORICAL_LABEL.matcher(typeStatus.trim()).find();
+    }
+
     /** The group of a type status value. */
     public static Group groupOf(String typeStatus) {
         if (typeStatus == null) return Group.NONE;
         String v = typeStatus.trim();
         if (v.isEmpty()) return Group.NONE;
+        if (isHistoricalLabel(v)) return Group.HISTORICAL;
         if (P_DENIES.matcher(v).find()) return Group.NOT_A_TYPE;
         if (P_SAME_NEST.matcher(v).find() && !P_LEADS.matcher(v).find()) return Group.NOT_A_TYPE;
         if (P_UNCERTAIN.matcher(v).find()) return P_ANY.matcher(v).find() || kinds(v) > 0 ? Group.HISTORICAL : Group.NOT_A_TYPE;
@@ -165,6 +179,7 @@ public final class TypeStatus {
     public static String groupSql(String column) {
         String c = column;
         return "(case when " + c + " is null or trim(" + c + ") = '' then 'none'"
+            + " when " + rx(c, HISTORICAL_LABEL) + " then 'C'"
             + " when " + rx(c, DENIES) + " then 'not'"
             + " when " + rx(c, SAME_NEST) + " and not " + rx(c, LEADS) + " then 'not'"
             + " when " + rx(c, UNCERTAIN) + " then if(" + rx(c, ANY_TYPE_WORD) + " or " + kindsMoreThanSql(c, 0) + ", 'C', 'not')"

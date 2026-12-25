@@ -226,26 +226,33 @@ Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widen
 
 ### D-SPM-2 Specimens of a place page
 
-- **Definition:** the Specimens number of a place page equals the search for the same place: every ant specimen
-  collected there, whatever the rank it is identified to. Specimens under "(indet)", an uncurated morphospecies or
-  an unrecognized name count as specimens (never as species); red-flagged specimens and non-ants never count. One
-  rule for every kind of place (country, adm1, bioregion, museum, region). Specimens, Imaged specimens and the
-  specimens by subfamily "all describe the same set"; specimens identified only to family have their own row in
-  "specimens by subfamily", so that the rows add up to Specimens. A project has no place: its page keeps its own
-  set (the specimens of the names on its list), without red-flagged specimens. The species, genera and subfamily
-  numbers are not touched by this. Region and subregion pages count only specimens collected in their countries.
-  The row is followed by the public link "List all specimens collected in <place>".
-  **Until the change is live (planned 26 December 2026)** master still shows the earlier number: the sum of the
-  place's list rows, which on country and adm1 pages leaves out "(indet)" and uncurated morphospecies and on every
-  page counts red-flagged specimens of listed names.
-- **Settled:** 2026-12-24, Brian Fisher (decisions D-654, D-658 to D-660; they amend the place page statistics
-  specification of 2026-10-20 and decision D4 of 2026-10-28): "The place page must equal the search for the same
-  place"; "one rule for every kind of place".
-- **Shown:** place pages, lists of places, the Specimens chart.
-- **Shared rule:** on master `PlaceTotals.listedSpecimensSql` (`src/org/calacademy/antweb/home/PlaceTotals.java:581`),
-  the earlier rule; this entry gets the new rule's file and line when its pull request is merged.
-- **Test:** `inv:place.totals.specimens` (the earlier rule); the new pull request adds a test that the place page
-  and the search give the same number.
+Decisions: D-654, D-658 to D-660 (24 Dec 2026: the place page equals the search; one rule for every kind of place; unrecognized
+names; projects; the row for specimens identified only to family) ([decisions.md](decisions.md)).
+
+- **Definition:** the Specimens of a place page are every ant specimen of the place that is not red-flagged, whatever
+  its name: a species, a morphospecies (curated or not), "(indet)", a name identified only to genus or family, a name
+  AntCat calls unidentifiable or does not know. "The place page must equal the search for the same place." Non-ants
+  and red-flagged specimens never count. The same specimens make Imaged specimens, Images and "specimens by
+  subfamily", where the specimens identified only to family have their own row, "so that the rows add up to the
+  total". One rule for every kind of place: country, state or province, island, bioregion, museum; a region or
+  subregion counts the specimens of its countries, each once. A project is not a place: its Specimens are the
+  specimens, collected anywhere, of the species and subspecies on its list, without the red-flagged ones ("take out
+  red-flagged specimens, nothing else").
+  The species, genus and subfamily numbers do not change: they are counted from the place's list (D-NUM-5, D-SP-*),
+  and a specimen of an unrecognized name never makes a species. The Specimens column of a species list keeps the
+  count of each row.
+- **Example:** Mayotte showed 1,696 specimens; a search for Mayotte finds 1,801 (93 specimens of morphospecies no
+  curator listed, 12 "(indet)"). Madagascar: 116,888 on the page, 141,632 in the search (production, 24 Dec 2026).
+- **Replaces:** "Ant specimens collected in this country and identified to a species, morphospecies, or unidentified
+  taxon. The number is the sum of the place's list rows, on every kind of place" (2026-10-20 and 2026-10-28, decision
+  D4): a country's or state's list has rows only for valid names and curated morphospecies, so that sum left the
+  other specimens out, and no list count left out red-flagged specimens.
+- **Settled:** 2026-12-24 (Brian Fisher, 07:05 and 07:21 Pacific).
+- **Shown:** place pages, lists of places, the chart "Species and specimens per subfamily", the API's place counts.
+- **Shared rule:** `PlaceSpecimens.counted` (`src/org/calacademy/antweb/home/PlaceSpecimens.java:75`): `counted`, `of`, `count`,
+  `slices`; the images through `PlaceImageCountDb.sources`.
+- **Test:** `junit:PlaceEqualsSearchDbTest`; `inv:place.totals.specimens`; `inv:place.pies`;
+  `tests/e2e/test_place_equals_search.py`; `tests/e2e/test_place_recalc.py`.
 
 ### D-SPM-3 A specimen filed under a junior synonym belongs to the valid species
 
@@ -750,11 +757,12 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 
 ### D-PL-7 Museum
 
-- **Definition:** a museum's specimens are those with its `specimen.museum`; its Specimens are the sum of its list
-  rows, like countries (D-SPM-2). The collaborating institutions are the museums listed (D-NUM-8).
-- **Settled:** 2026-10-28 (D4), 2026-10-27 (B73); numbers.md.
+- **Definition:** a museum's specimens are those with its `specimen.museum`; its Specimens are its ant specimens that
+  are not red-flagged, whatever their name, as for every kind of place (D-SPM-2, 2026-12-24; from 2026-10-28 until
+  then the sum of its list rows). The collaborating institutions are the museums listed (D-NUM-8).
+- **Settled:** 2026-12-24 (D-SPM-2), 2026-10-27 (B73); numbers.md.
 - **Shown:** `museum.do`, `museums.do`.
-- **Shared rule:** `PlaceTotals.listedSpecimensSql` (`src/org/calacademy/antweb/home/PlaceTotals.java:581`).
+- **Shared rule:** `PlaceSpecimens.counted` (`src/org/calacademy/antweb/home/PlaceSpecimens.java:75`).
 - **Test:** `inv:place.totals.specimens`.
 
 ## 10. Types and type status
@@ -779,6 +787,9 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
   lectoparatype, allolectotype, "possibly...", "unknown type of...", "one of type series", any value with a question
   mark, and mixed values that name two different kinds, such as "Holotype, Paratype", until reviewed one by one) is
   kept, searchable and shown as written, and not counted; topotype and homotype are never counted as types.
+  An old type label on a specimen that is not type material reads "type of <original name, author, year>
+  (historical type label; not type material)": exactly this wording is group C, though its last words say "not
+  type"; for CAS it comes from TaxonWorks' verbatimTypeStatus when typeStatus is empty (D-664).
   "Type/Syntype" is A for now, on the review list. A repeat of one kind ("Paratype, Paratype") is not mixed;
   "paratype, DNA voucher" stays in B; clear misspellings (lecotype, holotpye, holoype) go to their word. **Not a
   type status at all** (worker, male, queen, collector names, "CHK for...", vouchers, "not labelled as type", "same

@@ -85,6 +85,49 @@ public class TypeStatusDbTest extends TestCase {
         assertEquals("none", TypeStatus.groupOf(null).letter());
     }
 
+    static final String LABEL = "type of Formica nitida Razoumowsky, 1789 (historical type label; not type material)";
+
+    /** The agreed wording lands in group C, is found by a type search and by category C, and is never counted. */
+    public void testHistoricalLabelIsGroupCAndNotCounted() throws Exception {
+        add(9001, LABEL, null);
+        add(9002, "holotype of Formica nitida", null);
+        add(9003, "holotype of Formica nitida", "red");
+        assertEquals("C", groups(TypeStatus.groupSql("t.type_status")).get(9001));
+        Set<Integer> counted = ids(TypeStatus.sqlCounted("t"));
+        assertFalse("an old type label is not counted", counted.contains(9001));
+        assertTrue("a holotype is counted", counted.contains(9002));
+        assertFalse("a red-flagged holotype is not counted", counted.contains(9003));
+        assertTrue("a type search finds it", ids(TypeStatus.designationSql("t")).contains(9001));
+        assertTrue("category C finds it", ids(TypeStatus.categorySql("t", "c")).contains(9001));
+        assertFalse("category A does not", ids(TypeStatus.categorySql("t", "a")).contains(9001));
+        assertFalse("category B does not", ids(TypeStatus.categorySql("t", "b")).contains(9001));
+    }
+
+    /**
+     * The step for the wording changes nothing else: without it (the rule before it) every value gets the same group,
+     * except the wording itself, which was "not a type".
+     */
+    public void testTheStepMovesOnlyTheWording() throws Exception {
+        String now = TypeStatus.groupSql("t.type_status");
+        int at = now.indexOf(TypeStatus.HISTORICAL_LABEL);
+        assertTrue("the pattern is in the SQL", at > 0);
+        String before = now.substring(0, now.lastIndexOf(" when ", at)) + now.substring(now.indexOf(" when ", at));
+        assertFalse("the step is taken out", before.contains(TypeStatus.HISTORICAL_LABEL));
+        Map<Integer, String> old = groups(before);
+        Map<Integer, String> neu = groups(now);
+        int moved = 0;
+        for (int i = 0; i < TypeStatusTest.EXAMPLES.length; i++) {
+            String v = TypeStatusTest.EXAMPLES[i][0];
+            if (TypeStatus.isHistoricalLabel(v)) {
+                assertEquals(v, "C", neu.get(i));
+                if (!"C".equals(old.get(i))) { assertEquals(v, "not", old.get(i)); moved++; }
+            } else {
+                assertEquals(v, old.get(i), neu.get(i));
+            }
+        }
+        assertEquals("the four examples of the wording move from not a type to C", 4, moved);
+    }
+
     /** Counted, requires review, flagged for review, a type search and a type category: the SQL condition finds the
      *  rows the Java rule says, for every example without a flag and with a red one ("RED" too: MySQL has no case). */
     public void testTheConditionsFindTheRowsTheJavaRuleSays() throws Exception {

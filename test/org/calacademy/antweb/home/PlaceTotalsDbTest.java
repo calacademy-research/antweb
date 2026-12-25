@@ -169,8 +169,17 @@ public class PlaceTotalsDbTest extends TestCase {
         }
         exec("insert into taxon (taxon_name, taxarank, status, parent_taxon_name, family, subfamily) values " + taxa);
         exec("insert into museum_taxon (code, taxon_name, specimen_count) values " + rows);
-        long total = one("select sum(l.specimen_count) from museum_taxon l join taxon t on t.taxon_name = l.taxon_name"
-            + " where l.code = 'CASC' and t.taxarank in ('species', 'subspecies') and t.family = 'formicidae'");
+        // Since 2026-12-24 (PlaceSpecimens: the place page equals the search) the chart counts the museum's own specimens
+        // by their subfamily: the specimens of those rows.
+        StringBuilder specimens = new StringBuilder();
+        for (int i = 1; i <= 60; i++) {
+            String sf = "longsubfamilynumber" + i + "inae";
+            for (int n = 1; n <= i % 3 + 1; n++) specimens.append(specimens.length() == 0 ? "" : ", ").append("('long").append(i).append("_").append(n)
+                .append("', '").append(sf).append("genus sp").append(i).append("', 'valid', 'CASC', 'formicidae', '").append(sf).append("')");
+            specimens.append(", ('nosf").append(i).append("', 'notasubfamily").append(i).append("genus sp', 'valid', 'CASC', 'formicidae', 'notasubfamily").append(i).append("')");
+        }
+        exec("insert into specimen (code, taxon_name, status, museum, family, subfamily) values " + specimens);
+        long total = one("select count(*) from specimen where museum = 'CASC' and family = 'formicidae' and (flag is null or flag != 'red')");
         PlaceTotals.writePies(connection, PlaceTotals.MUSEUM, "CASC");
         String json = text("select specimen_subfamily_dist_json from museum where code = 'CASC'");
         assertNotNull(json);
@@ -178,7 +187,7 @@ public class PlaceTotalsDbTest extends TestCase {
         assertEquals("the slices still add up to Specimens", total, PlaceTotals.pieSum(json));
         assertTrue(json.contains("\"label\": \"Other\""));
         // geolocales: varchar(5000), the whole distribution fits (one Other slice for the names that are no subfamily)
-        String all = PlaceTotals.pieJson(connection, PlaceTotals.specimenPieSql(PlaceTotals.MUSEUM), "CASC");
+        String all = org.calacademy.antweb.home.PlaceSpecimens.pieJson(connection, PlaceTotals.MUSEUM, "CASC");
         assertEquals(total, PlaceTotals.pieSum(all));
         assertEquals("60 subfamilies, myrmicinae, Other", 62, all.split("\"label\"").length - 1);
 
@@ -541,10 +550,12 @@ public class PlaceTotalsDbTest extends TestCase {
         assertEquals("pheidole yy (unidentifiable, 2) and zz (unrecognized, 1)", 3, g.unresolved().specimens(PHEIDOLE));
         assertEquals("3 specimens under unidentifiable or unrecognized names are not listed here: Pheidole (3).", g.unresolved().speciesListText());
 
-        // a museum's Specimens: the sum of its species and subspecies rows (fixture: CASC 4)
-        assertEquals(4, PlaceTotals.count(connection, PlaceTotals.listedSpecimensSql(PlaceTotals.MUSEUM), "CASC"));
-        assertEquals(4, PlaceTotals.writeListedSpecimens(connection, PlaceTotals.MUSEUM, "CASC"));
-        assertEquals(4, one("select specimen_count from museum where code = 'CASC'"));
+        // a museum's Specimens: its own ant specimens that are not red-flagged (PlaceSpecimens, 2026-12-24; until then the
+        // sum of its species and subspecies rows, 4 in this fixture)
+        int casc = (int) one("select count(*) from specimen where museum = 'CASC' and family = 'formicidae' and (flag is null or flag != 'red')");
+        assertEquals(casc, org.calacademy.antweb.home.PlaceSpecimens.count(connection, PlaceTotals.MUSEUM, "CASC"));
+        assertEquals(casc, PlaceTotals.writeListedSpecimens(connection, PlaceTotals.MUSEUM, "CASC"));
+        assertEquals(casc, one("select specimen_count from museum where code = 'CASC'"));
     }
     /**
      * Production count check 2026-10-29 (list.global, 7 species, e.g. worldants Camponotus buchneri 40 specimens, the

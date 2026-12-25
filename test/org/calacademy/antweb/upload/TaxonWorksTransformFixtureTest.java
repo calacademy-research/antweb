@@ -148,4 +148,57 @@ public class TaxonWorksTransformFixtureTest extends TestCase {
         assertTrue(err, err.startsWith("transformFile() record 1"));
         // Known (docs/flows/test-gaps-uploads-nightly.md, bug 12): the message reads "nullTW:Internal:otu_name".
     }
+
+    private static final String LABEL = "type of Formica nitida Razoumowsky, 1789 (historical type label; not type material)";
+
+    /** The TypeStatus the transform writes for one record with these typeStatus and verbatimTypeStatus values (null
+     *  verbatim: an export without that column). */
+    private static String typeStatusOf(String typeStatus, String verbatim) throws Exception {
+        return typeStatusOf(typeStatus, verbatim, "TW:DataAttribute:CollectionObject:verbatimTypeStatus");
+    }
+
+    /** The predicate's name is typed by people in TaxonWorks: its capitals do not matter; another predicate is not read. */
+    public void testTheColumnIsFoundWhateverItsCapitals() throws Exception {
+        assertEquals(LABEL, typeStatusOf("", LABEL, "TW:DataAttribute:CollectionObject:VerbatimTypeStatus"));
+        assertEquals("", typeStatusOf("", LABEL, "TW:DataAttribute:CollectionObject:VerbatimTypeStatusNotes"));
+    }
+
+    private static String typeStatusOf(String typeStatus, String verbatim, String column) throws Exception {
+        List<String> src = Files.readAllLines(fixture(), StandardCharsets.UTF_8);
+        List<String> header = Arrays.asList(src.get(0).split("\t", -1));
+        String[] row = src.get(1).split("\t", -1);
+        row[header.indexOf("typeStatus")] = typeStatus;
+        String head = src.get(0), line = String.join("\t", row);
+        if (verbatim != null) {
+            head += "\t" + column;
+            line += "\t" + verbatim;
+        }
+        Path dir = Files.createTempDirectory("twtype");
+        Path in = dir.resolve("data.tsv"), out = dir.resolve("out.txt");
+        Files.write(in, (head + "\n" + line + "\n").getBytes(StandardCharsets.UTF_8));
+        TaxonWorksTransformer t = new TaxonWorksTransformer();
+        assertNull(t.transformFile(in, out));
+        assertEquals(0, t.getSkippedRecords().size());
+        List<String> lines = Files.readAllLines(out, StandardCharsets.UTF_8);
+        assertEquals(2, lines.size());
+        return lines.get(1).split("\t", -1)[Arrays.asList(lines.get(0).split("\t", -1)).indexOf("TypeStatus")];
+    }
+
+    /** An old type label on a specimen that is not type material (2026-12-24): TaxonWorks has no kind of type material
+     *  for it, so the wording stands in verbatimTypeStatus, and it is the type status when typeStatus is empty. */
+    public void testTheHistoricalTypeLabelComesFromVerbatimTypeStatus() throws Exception {
+        assertEquals(LABEL, typeStatusOf("", LABEL));
+        assertEquals("blanks around it are not kept", LABEL, typeStatusOf(" ", " " + LABEL + " "));
+        assertEquals("TaxonWorks' own type material wins", "syntype of Formica nitida", typeStatusOf("syntype of Formica nitida", LABEL));
+    }
+
+    /** No other verbatimTypeStatus is read: the type status stays as TaxonWorks exports it (D-504). */
+    public void testNoOtherVerbatimTypeStatusIsUsed() throws Exception {
+        for (String v : new String[] {"", "paratype of unpublished name", "holotype", "type", "Typus", "not type material",
+                "type of Formica nitida (not type material)", LABEL + ", see notes"}) {
+            assertEquals(v, "", typeStatusOf("", v));
+            assertEquals(v, "paratype of Atta x", typeStatusOf("paratype of Atta x", v));
+        }
+        assertEquals("an export without the column", "", typeStatusOf("", null));
+    }
 }
