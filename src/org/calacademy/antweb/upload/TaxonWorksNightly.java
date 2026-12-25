@@ -211,6 +211,7 @@ public final class TaxonWorksNightly {
             return "skipped: TaxonWorks answered HTTP " + response.statusCode() + " " + body.replaceAll("\\s+", " ");
         }
         Files.move(tmp, zip, StandardCopyOption.REPLACE_EXISTING);
+        keepLatest(zip, keepDir());
 
         // 2. Same archive as last time?
         String sha = sha256(zip);
@@ -242,13 +243,65 @@ public final class TaxonWorksNightly {
         }
     }
 
+    /** The admin alert about the export's columns, or null when there is nothing to say (D-678). */
+    public static String columnAlert(java.util.List<String> warnings) {
+        if (warnings.isEmpty()) return null;
+        return COLUMN_ALERT + " " + String.join(" ", warnings.subList(0, Math.min(10, warnings.size())))
+            + (warnings.size() > 10 ? " And " + (warnings.size() - 10) + " more (taxonworksNightly.log)." : "");
+    }
+
+    static final String COLUMN_ALERT = "TaxonWorks export columns:";
+
+    /** The numbers and warnings of the last file that could be converted (TaxonWorksColumns.remember). */
+    static final String COLUMNS_FILE = "taxonworksColumns.properties";
+
+    /**
+     * What is new about the file's columns (TaxonWorksColumns.news) against the last file, which is then replaced by
+     * this one. A refused file (filled null) says all its warnings and is not kept.
+     */
+    public static java.util.List<String> columnNews(java.util.List<String> warnings, java.util.Map<String, Integer> filled, Path workDir) {
+        if (filled == null) return warnings;
+        Path file = workDir.resolve(COLUMNS_FILE);
+        Properties last = new Properties();
+        try (InputStream in = Files.exists(file) ? Files.newInputStream(file) : InputStream.nullInputStream()) {
+            last.load(in);
+        } catch (IOException | IllegalArgumentException e) {
+            s_log.warn("columnNews() the numbers of the last file cannot be read: " + e);
+        }
+        java.util.List<String> news = TaxonWorksColumns.news(warnings, filled, last);
+        try (java.io.OutputStream out = Files.newOutputStream(file)) {
+            TaxonWorksColumns.remember(warnings, filled).store(out, "Records with a value in each column of the last TaxonWorks file, and what was said about its columns");
+        } catch (IOException e) {
+            s_log.warn("columnNews() the numbers of this file are not kept: " + e);
+        }
+        return news;
+    }
+
+    /** Something new about the export's columns: the log has all of it, the admins get one alert. */
+    private static void alertColumns(java.util.List<String> warnings, Connection connection) {
+        String alert = columnAlert(warnings);
+        if (alert == null) return;
+        LogMgr.appendLog(LOG, DateUtil.getFormatDateTimeStr() + " " + COLUMN_ALERT + " " + String.join(" ", warnings));
+        try {
+            org.calacademy.antweb.util.AdminAlertMgr.addIfFresh(alert, COLUMN_ALERT, "INTERVAL 0 DAY", connection);
+        } catch (Exception e) {
+            s_log.warn("alertColumns() e:" + e.getClass().getSimpleName());
+        }
+    }
+
     /** Steps 3 and 4 of runOnce(); the caller holds the upload flag. */
     private static String prepareAndUpload(Connection connection, Curator curator, Path zip, Path workDir, double minRatio,
             String sha, Path shaFile, String builtNote) throws Exception {
         // 3. Unzip and transform, then check the record count.
         int groupId = curator.getGroup().getId();
         long prepareStart = System.currentTimeMillis();
-        Path specimenFile = TaxonWorksUploader.prepareFromArchive(zip, curator.getGroup());
+        Path specimenFile;
+        try {
+            specimenFile = TaxonWorksUploader.prepareFromArchive(zip, curator.getGroup());
+        } finally {
+            // also when a missing column stopped it
+            alertColumns(columnNews(TaxonWorksUploader.getLastColumnWarnings(), TaxonWorksUploader.getLastFilled(), workDir), connection);
+        }
         long prepareMs = System.currentTimeMillis() - prepareStart;
         long newCount = countRecords(specimenFile);
         java.util.List<String> skipped = TaxonWorksUploader.getLastSkipped();
@@ -303,6 +356,32 @@ public final class TaxonWorksNightly {
     }
 
     // ------------------------------------------------------------------ the early request (2026-11-10)
+
+    /** Where the latest archive is kept for people who need it (Brian 2026-12-19): web/workingdir is a link to the
+     *  storage mount (/mnt/antweb/web/workingdir on the host), which a deploy does not empty; the job's own working
+     *  folder is inside the container and is emptied by every deploy. */
+    public static Path keepDir() {
+        return Paths.get(AntwebProps.getWebDir(), "workingdir", "taxonworks");
+    }
+
+    /** Copies the downloaded archive to keep/taxonworksNightly.zip, replacing the older copy (written as .part, then
+     *  moved). Only when keep's parent folder exists (no mount in development: nothing kept). Never throws: a failed
+     *  copy must not stop the upload. Returns whether the copy was made. */
+    public static boolean keepLatest(Path zip, Path keep) {
+        Path part = null;
+        try {
+            if (keep.getParent() == null || !Files.isDirectory(keep.getParent())) return false;
+            Files.createDirectories(keep);
+            part = keep.resolve("taxonworksNightly.zip.part");
+            Files.copy(zip, part, StandardCopyOption.REPLACE_EXISTING);
+            Files.move(part, keep.resolve("taxonworksNightly.zip"), StandardCopyOption.REPLACE_EXISTING);
+            return true;
+        } catch (Exception e) {
+            s_log.warn("keepLatest() could not keep a copy of the TaxonWorks archive: " + e);
+            try { if (part != null) Files.deleteIfExists(part); } catch (IOException ignore) { }
+            return false;
+        }
+    }
 
     /** The archive is requested this many minutes before the daily update's launch hour (05:00: at 04:35). */
     public static final int EARLY_REQUEST_MINUTES = 25;

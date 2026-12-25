@@ -6069,7 +6069,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Brian's words:** "Expected columns that disappear or change names should generate an explicit warning."
 - **Reason:** not recorded in the notes.
 - **Status:** current
-- **Applied:** recorded in: chat of 2026-12-24
+- **Applied:** not yet live; branch feat/taxonworks-column-check (TaxonWorksColumns, TaxonWorksColumnsTest): of the 93 columns of the export of 24 December, 50 are read and 43 are left out, each with its reason; recorded in: chat of 2026-12-24
 
 ### D-679 · 2026-12-24 15:38 · names
 

@@ -74,6 +74,7 @@ public class TaxonWorksUploader extends Uploader {
         if (!tf.getSkippedRecords().isEmpty()) {
             s_log.warn("uploadSavedFile() skipped " + tf.getSkippedRecords().size() + " malformed records: " + tf.getSkippedRecords());
         }
+        if (!tf.getColumnWarnings().isEmpty()) s_log.warn("uploadSavedFile() columns: " + tf.getColumnWarnings());
         if (errMsg != null) {
             s_log.error("uploadSavedFile() errMsg:" + errMsg);
             return new UploadDetails(action, errMsg, "message"); // stop here and show the message
@@ -103,7 +104,12 @@ public class TaxonWorksUploader extends Uploader {
             throw new AntwebException("Could not read the TaxonWorks archive: " + e);
         }
         TaxonWorksTransformer transformer = new TaxonWorksTransformer();
+        s_lastColumnWarnings = new java.util.ArrayList<>();
+        s_lastFilled = null;
         String errMsg = transformer.transformFile(preTransform, specimenFile);
+        // Kept also when the conversion failed: the nightly job's alert says which column was missing.
+        s_lastColumnWarnings.addAll(transformer.getColumnWarnings());
+        s_lastFilled = errMsg == null ? new java.util.HashMap<>(transformer.getFilledByColumn()) : null;
         if (errMsg != null) throw new AntwebException(errMsg);
         s_lastSkipped = new java.util.ArrayList<>(transformer.getSkippedRecords());
         return specimenFile;
@@ -114,6 +120,20 @@ public class TaxonWorksUploader extends Uploader {
     /** Records prepareFromArchive() left out because their column count was wrong. */
     public static java.util.List<String> getLastSkipped() {
         return s_lastSkipped;
+    }
+
+    private static java.util.List<String> s_lastColumnWarnings = new java.util.ArrayList<>();
+
+    private static java.util.Map<String, Integer> s_lastFilled;
+
+    /** Column to the number of records with a value, of prepareFromArchive()'s file; null when it was refused. */
+    public static java.util.Map<String, Integer> getLastFilled() {
+        return s_lastFilled;
+    }
+
+    /** What prepareFromArchive() found: columns missing, renamed or new, records without a code (D-678, D-684). */
+    public static java.util.List<String> getLastColumnWarnings() {
+        return s_lastColumnWarnings;
     }
 
     /** Upload a specimen file made by prepareFromArchive(), as the given curator. */

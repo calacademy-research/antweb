@@ -145,8 +145,7 @@ public class TaxonWorksTransformFixtureTest extends TestCase {
         String err = new TaxonWorksTransformer().transformFile(in, dir.resolve("out.txt"));
         assertNotNull("a missing required column must stop the transform", err);
         assertTrue(err, err.contains("TW:Internal:otu_name"));
-        assertTrue(err, err.startsWith("transformFile() record 1"));
-        // Known (docs/flows/test-gaps-uploads-nightly.md, bug 12): the message reads "nullTW:Internal:otu_name".
+        assertTrue(err, err.startsWith("The TaxonWorks file cannot be loaded. "));
     }
 
     private static final String LABEL = "type of Formica nitida Razoumowsky, 1789 (historical type label; not type material)";

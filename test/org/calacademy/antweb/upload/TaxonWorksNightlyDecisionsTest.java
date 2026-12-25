@@ -288,4 +288,27 @@ public class TaxonWorksNightlyDecisionsTest extends TestCase {
             server.stop(0);
         }
     }
+
+    /** A copy of the downloaded archive is kept on the storage mount (2026-12-19: the one in the container
+     *  went with each deploy, and Brian needed it for another project). It replaces the older copy. */
+    public void testKeepLatestCopiesTheArchiveAndReplacesTheOldOne() throws Exception {
+        Path dir = Files.createTempDirectory("twkeep");
+        Path zip = dir.resolve("taxonworksNightly.zip");
+        Files.write(zip, "new archive".getBytes(StandardCharsets.UTF_8));
+        Path keep = dir.resolve("mount").resolve("taxonworks");
+        Files.createDirectories(keep);
+        Files.write(keep.resolve("taxonworksNightly.zip"), "old".getBytes(StandardCharsets.UTF_8));
+        assertTrue(TaxonWorksNightly.keepLatest(zip, keep));
+        assertEquals("new archive", new String(Files.readAllBytes(keep.resolve("taxonworksNightly.zip")), StandardCharsets.UTF_8));
+        assertFalse(Files.exists(keep.resolve("taxonworksNightly.zip.part")));
+        assertTrue(Files.exists(zip));
+    }
+
+    /** No mount (development, a missing folder): nothing kept, no exception, the run goes on. */
+    public void testKeepLatestWithoutTheFolderDoesNothing() throws Exception {
+        Path dir = Files.createTempDirectory("twkeep");
+        Path zip = dir.resolve("taxonworksNightly.zip");
+        Files.write(zip, "x".getBytes(StandardCharsets.UTF_8));
+        assertFalse(TaxonWorksNightly.keepLatest(zip, dir.resolve("no-such-mount").resolve("taxonworks")));
+    }
 }
