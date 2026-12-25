@@ -104,6 +104,7 @@ public final class UploadReportPage {
         ACTIONS.put(MessageMgr.invalidDateCollectedEnd, "Loaded without this date.");
         ACTIONS.put(MessageMgr.invalidDateDetermined, "Loaded without this date.");
         ACTIONS.put(MessageMgr.dateReadAsMonthDay, "Loaded with the date read as month/day. If the file means day/month, write the date as 2013-04-05 (year-month-day) or 5 Apr 2013.");
+        ACTIONS.put(MessageMgr.dateMadeFromYear, "Loaded with the date as it is in the file. If the specimen has only a year, write the year alone in a column formatted as text.");
         ACTIONS.put(MessageMgr.subspeciesIndetDropped, "Loaded under genus and species; the subspecies value dropped.");
         ACTIONS.put(MessageMgr.speciesIndetSubspeciesIgnored, "Loaded as <Genus> (indet); the subspecies value ignored.");
         ACTIONS.put(MessageMgr.unrecognizedColumn, "Not read into AntWeb's fields (one row per column, not per line).");

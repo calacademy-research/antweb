@@ -6165,7 +6165,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Brian's words:** "I agree build it"
 - **Reason:** 306 such dates were found wrong in the records on 25 December 2026, 152 of them of type specimens.
 - **Status:** current
-- **Applied:** to be built after the memory fix, the search batch and spelling; class 2; recorded in: chat of 2026-12-25
+- **Applied:** pull request "Upload report: dates of 1905 made from a year"; class 2; recorded in: chat of 2026-12-25
 
 ### D-691 · 2026-12-25 06:22 · design
 

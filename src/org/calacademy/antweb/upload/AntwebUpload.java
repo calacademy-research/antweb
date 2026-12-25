@@ -871,6 +871,7 @@ or for Worldants upload
                             fields.append("datecollectedstart,");
                             values.append("'" + formatDate + "',");
                             noteMonthDayGuess("Date collected start", dateStr, formatDate);
+                            noteYearMadeADate("Date collected start", dateStr, formatDate);
                         } else {
                             getMessageMgr().addToMessages(MessageMgr.invalidDateCollectedStart, Html.esc(dateStr));
                             //LogMgr.appendLog("dateCollected.log", "code:" + code + " dateStr:" + dateStr + " formatDate:" + formatDate);
@@ -887,6 +888,7 @@ or for Worldants upload
                             fields.append("datecollectedend,");
                             values.append("'" + formatDate + "',");
                             noteMonthDayGuess("Date collected end", dateStr, formatDate);
+                            noteYearMadeADate("Date collected end", dateStr, formatDate);
                         } else {
                             getMessageMgr().addToMessages(MessageMgr.invalidDateCollectedEnd, Html.esc(dateStr));
                             A.log("dateCollected - code:" + code + " dateStr:" + dateStr + " formatDate:" + formatDate);
@@ -905,6 +907,7 @@ or for Worldants upload
                             fields.append("datedetermined,");
                             values.append("'" + formatDate + "',");
                             noteMonthDayGuess("Date determined", dateStr, formatDate);
+                            noteYearMadeADate("Date determined", dateStr, formatDate);
                         } else {
                             getMessageMgr().addToMessages(MessageMgr.invalidDateDetermined, Html.esc(dateStr));
                             LogMgr.appendLog("dateDetermined.log", "code:" + code + " dateStr:" + dateStr + " formatDate:" + formatDate);
@@ -1064,6 +1067,23 @@ or for Worldants upload
 	public static String monthDayGuessRow(String field, String dateStr, String formatDate) {
 	  if (formatDate == null || !DateUtil.isAmbiguousMonthDay(dateStr)) return null;
 	  return Html.esc(field + ": " + dateStr.trim() + " read as " + formatDate + " (month/day)");
+	}
+
+	/**
+	 * A year alone (1940) in a cell of a spreadsheet that shows dates becomes day number 1940 = 23 April 1905. The date is
+	 * loaded as it stands and the line is listed in the report's Notes (Brian Fisher, 2026-12-25, D-690).
+	 */
+	void noteYearMadeADate(String field, String dateStr, String formatDate) {
+	  String row = yearMadeADateRow(field, dateStr, formatDate);
+	  if (row != null) getMessageMgr().addToMessages(MessageMgr.dateMadeFromYear, row);
+	}
+
+	/** The report row for noteYearMadeADate (HTML escaped), or null when no year alone gives this date. */
+	public static String yearMadeADateRow(String field, String dateStr, String formatDate) {
+	  int year = DateUtil.yearReadAsDayNumber(dateStr, formatDate);
+	  if (year == 0) return null;
+	  return Html.esc(field + ": " + dateStr.trim() + ". If your file had only the year, a spreadsheet may have changed it: "
+	    + DateUtil.longDate(formatDate) + " is what it makes of " + year + ".");
 	}
 
 	private boolean validDate(String dateType, String formatDate, String code) {
