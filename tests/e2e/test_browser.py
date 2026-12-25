@@ -2109,7 +2109,7 @@ FOUR_MYSTRIUM = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&f
 # The legend's entries: one line per species (or genus), each with its dot of colour. The legend may also carry note
 # lines (the line about split dots, class antweb_map_legend_split, on maps whose count line does not say it): those
 # are not entries (the full run of 23 Dec 2026 counted "Split dots: ..." as a fifth species and as a genus).
-LEGEND_ENTRIES = ".antweb_map_legend > div:not(.antweb_map_legend_split)"
+LEGEND_ENTRIES = ".antweb_map_legend > div:not(.antweb_map_legend_split):not(.antweb_map_legend_sum)"
 
 
 def _split_dots(page, script):
@@ -2161,7 +2161,8 @@ def test_map_of_many_species_says_why_it_is_one_dot_per_locality(desktop):
         line = page.locator("#map_summary").inner_text().strip()
         m = re.fullmatch(r"([\d,]+) species: ([\d,]+) specimens at [\d,]+ localities; [\d,]+ on the map"
                          r"(?:, [\d,]+ without coordinates)?\. One dot per locality: ([\d,]+) species are too many to colour; "
-                         r"tick up to 10 on the species list to see each in its own colour\.", line)
+                         r"tick up to 10 on the species list to see each in its own colour\."
+                         r"( [\d,]+ of the specimens (?:is|are) identified (?:only to (?:genus|subfamily|family)|to genus or higher)\.)?", line)
         assert m, line
         assert m.group(1) == m.group(3) and int(m.group(1)) > 10, line
         assert int(m.group(2).replace(",", "")) > 1000, "this search no longer has over 1,000 specimens: " + line
@@ -3898,7 +3899,7 @@ def test_count_lines_of_the_result_views(desktop):
         with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
             page.click("#tb_list")
         line = page.locator("#result_count").inner_text().strip()
-        assert re.fullmatch(r"[\d,]+ specimens?( · [\d,]+–[\d,]+ shown)?( · [\d,]+ (of these )?with images)?", line), line
+        assert re.fullmatch(r"[\d,]+ specimens?( · [\d,]+ with images)?( · [\d,]+–[\d,]+ shown( · [\d,]+ of the [\d,]+ shown with images)?)?", line), line
         if "shown" in line:
             assert page.locator("#search_count_row .search_pager").count() == 1, "the pager is not at the right end of the count line"
             row, pager = page.locator("#result_count").bounding_box(), page.locator("#search_count_row .search_pager").bounding_box()
@@ -5911,7 +5912,7 @@ def test_view_images_offers_genus_only_specimens_only_when_some_have_an_image(de
             text = _line(page, "#unidentified_count")
             if not text:
                 continue
-            m = re.fullmatch(r"([\d,]+) specimens? identified only to (genus|subfamily|family), ([\d,]+) of them with images", text)
+            m = re.fullmatch(r"([\d,]+) specimens? identified (only to (?:genus|subfamily|family)|to genus or higher), ([\d,]+) of them with images", text)
             assert m and int(m.group(3).replace(",", "")) > 0, f"View images of {search}: {text}"
             link = _line(page, "#unidentified_show")
             assert re.fullmatch(r"show the [\d,]+ with images|show it", link), f"View images of {search}: the link says {link!r}"
@@ -5954,7 +5955,7 @@ def test_one_per_species_from_all_of_antweb_also_gives_the_searchs_number(deskto
         text = _line(page, "#result_count")
         if "from all of AntWeb" not in text:
             pytest.skip("One per species does not count from all of AntWeb here: " + text)
-        assert re.search(r"from all of AntWeb · ([\d,]+|none) with images from this search", text), text
+        assert re.search(r"from all of AntWeb · ([\d,]+|none) with images from this search( · [\d,]+–[\d,]+ shown)?$", text), text
     finally:
         page.close()
 

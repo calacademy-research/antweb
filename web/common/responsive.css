@@ -855,7 +855,7 @@ body #adv_try_new { clear: both; }
 
 /* Classic search form, the bar "Show results as" at the bottom of the window: one row. On a computer it takes the
    width its choices need (it was 700 px and wrapped "Compare images" to a second row). */
-@media (min-width: 761px) {
+@media (min-width: 901px) {
     body #adv_submit_bar { flex-wrap: nowrap; white-space: nowrap; box-sizing: border-box; width: max-content; min-width: 100%; max-width: calc(100vw - 40px); }
 }
 /* On a phone it was three rows, a fifth of the screen, over the fields: one row that scrolls sideways, the Search

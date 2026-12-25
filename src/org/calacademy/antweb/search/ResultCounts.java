@@ -672,7 +672,10 @@ public final class ResultCounts {
      */
     public static String viewImagesBoth(String line, int fromSearch) {
         if (line == null || fromSearch < 0) return line;
-        return line + DOT + (fromSearch == 0 ? "none" : n(fromSearch)) + " with images from this search";
+        String also = DOT + (fromSearch == 0 ? "none" : n(fromSearch)) + " with images from this search";
+        // before the rows shown, the last part of every count line: "... · 1,509 with images from this search · 1–300 shown"
+        int shown = line.endsWith(" shown") ? line.lastIndexOf(DOT) : -1;
+        return shown < 0 ? line + also : line.substring(0, shown) + also + line.substring(shown);
     }
 
     /**

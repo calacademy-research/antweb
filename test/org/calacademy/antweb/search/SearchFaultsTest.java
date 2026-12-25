@@ -103,6 +103,8 @@ public class SearchFaultsTest extends TestCase {
     public void testOnePerSpeciesFromAllOfAntWebAlsoGivesTheSearchsNumber() {
         assertEquals("140 species with images, one specimen each, from all of AntWeb" + DOT + "122 with images from this search",
             ResultCounts.viewImagesBoth("140 species with images, one specimen each, from all of AntWeb", 122));
+        assertEquals("the rows shown stay the last part", "1,536 species with images" + DOT + "1,509 with images from this search" + DOT + "1\u2013300 shown",
+            ResultCounts.viewImagesBoth("1,536 species with images" + DOT + "1\u2013300 shown", 1509));
         assertEquals("no second number when it is not known", "140 species with images, one specimen each, from all of AntWeb",
             ResultCounts.viewImagesBoth("140 species with images, one specimen each, from all of AntWeb", -1));
         assertEquals("140 species with images, one specimen each, from all of AntWeb" + DOT + "none with images from this search",

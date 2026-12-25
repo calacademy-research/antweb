@@ -802,7 +802,7 @@ public final class SearchAction extends DispatchAction {
             paging = new SearchPaging(total, page, sortBy, sortOrder, searchParameters);
             // the search's own number of specimens with images, for the count line of a list of more than one page
             // (24 Dec 2026: it gave the number of the first 200 rows); one more COUNT query, only then
-            if (total > SearchPaging.PAGE_SIZE) paging.setImaged(search.countPagedImaged());
+            if (total > SearchPaging.PAGE_SIZE) paging.setImaged(search.countPagedImaged(AdvancedSearch.IMAGED_COUNT_MAX_MS));
             paging.setQueryString(request.getQueryString());  // for advancedSearchResults.do (F25)
             rows = search.getPage(paging.getOrderBy(), SearchPaging.PAGE_SIZE, paging.getOffset());
         } finally {

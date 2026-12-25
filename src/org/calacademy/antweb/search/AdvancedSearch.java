@@ -1195,10 +1195,12 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
     /**
      * Number of specimens the search finds that have an image of the ant (ImageCounts.antImageSql: a label image
      * alone is no image of the specimen), for the count line of the paged list: "4,565 specimens · 183 with images".
+     * Only one part of that line, so never a reason to fail or to wait: stopped by the database after maxMs
+     * milliseconds, and -1 (not known: the line then gives the number of the rows shown) when stopped or failed.
      */
-    public int countPagedImaged() throws SearchException, SQLException {
+    public int countPagedImaged(int maxMs) throws SearchException {
         String where = getPagedWhere();
-        String query = "select count(*)" + pagedFrom(where) + where + pagedImagedSql();
+        String query = "select /*+ MAX_EXECUTION_TIME(" + maxMs + ") */ count(*)" + pagedFrom(where) + where + pagedImagedSql();
         Statement stmt = null;
         ResultSet rset = null;
         try {
@@ -1206,14 +1208,17 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
             Date startTime = new Date();
             rset = stmt.executeQuery(query);
             DBUtil.profileQuery("AdvancedSearch.countPagedImaged", startTime, query);
-            return rset.next() ? rset.getInt(1) : 0;
+            return rset.next() ? rset.getInt(1) : -1;
         } catch (SQLException e) {
-            s_log.error("countPagedImaged() e:" + e + " query:" + query);
-            throw e;
+            s_log.warn("countPagedImaged() not known e:" + e + " query:" + query);
+            return -1;
         } finally {
             DBUtil.close(stmt, rset, this, "countPagedImaged()");
         }
     }
+
+    /** The longest the count of the specimens with images may hold up the list of specimens, in milliseconds. */
+    public static final int IMAGED_COUNT_MAX_MS = 4000;
 
     /** The clause of "has an image of the ant" on the paged list's specimen (the one Images only uses). */
     public static String pagedImagedSql() {
