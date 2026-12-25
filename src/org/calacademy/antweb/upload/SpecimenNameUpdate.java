@@ -533,6 +533,8 @@ public class SpecimenNameUpdate {
         public boolean spellingReportOnly;
         public int spellingHeldSpecimens;
         public String spellingStopped;  // why old spellings were left alone in this run (the AntCat file), or null
+        public int spellingListRows, spellingListRowsRemoved;   // list entries under an old spelling; of these left, because a curator removed the name there
+        public boolean spellingListsMoved;
         public final Map<String, String> spellingHeld = new TreeMap<>();   // old spelling, why a person has to decide
         public int taxaCreated;         // taxon rows made for moved morphospecies and indets (apply only)
         public long millis;
@@ -570,6 +572,8 @@ public class SpecimenNameUpdate {
             if (spellingSpecimens > 0) b.append(spellingReportOnly ? "; listed only, AntCat respelled the name: " : "; of these, AntCat respelled the name: ")
                 .append(String.format("%,d", spellingSpecimens));
             if (spellingStopped != null) b.append("; OLD SPELLINGS NOT FOLLOWED in this run: ").append(spellingStopped);
+            if (spellingListRows > 0) b.append(spellingListsMoved ? "; list entries moved to AntCat's spelling: " : "; list entries under an old spelling: ").append(spellingListRows);
+            if (spellingListRowsRemoved > 0) b.append("; list entries left, a curator removed the name there: ").append(spellingListRowsRemoved);
             if (spellingHeldSpecimens > 0) b.append("; old spellings held for a person: ").append(spellingHeldSpecimens).append(" specimens, ")
                 .append(spellingHeld.size()).append(" names");
             if (conceptSpecimens > 0) b.append("; of these, by an approved old genus concept: ").append(String.format("%,d", conceptSpecimens));
@@ -796,7 +800,7 @@ public class SpecimenNameUpdate {
             if (target.equals(s.filed)) continue;
             CurrentValidNameRule.TaxonRow oldRow = lookup.getTaxon(s.filed);
             Change change = new Change(s.groupId, s.uploaded, s.filed, target, target.equals(s.uploaded) ? null : s.uploaded,
-                oldRow == null ? null : oldRow.status, NameUpdateReason.decidedForSpecimen(s.oldName, now));
+                oldRow == null ? null : oldRow.status, NameUpdateReason.decidedForSpecimen(s.oldName, now, s.note));
             change.code = s.code;
             change.specimens.add(new String[] {s.code, s.bioregion});
             summary.spellingSpecimens++;
@@ -981,6 +985,13 @@ public class SpecimenNameUpdate {
         db.insert(runDate, NO_COMBINATION, noCombination);
         for (Change n : noCombination) summary.noCombinationSpecimens += n.specimens.size();
         summary.parkedRenamed = moveParkedListEntries(connection, lookup, apply);
+        if (!spellings.isEmpty()) {
+            // Lists keep names that no specimen has (a project's Philidris cordata; Brian Fisher, 2026-12-24).
+            SpellingHistoryLists.Result lists = SpellingHistoryLists.follow(connection, spellings, apply && APPLY.equals(spellingMode));
+            summary.spellingListRows = lists.moved;
+            summary.spellingListRowsRemoved = lists.keptOut;
+            summary.spellingListsMoved = apply && APPLY.equals(spellingMode);
+        }
 
         summary.millis = System.currentTimeMillis() - start;
         if (summary.capped) {

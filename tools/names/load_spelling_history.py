@@ -69,6 +69,21 @@ def rows_of(history, decisions):
     return out
 
 
+def note(name, code):
+    """What is kept with a specimen's decision. The columns after evidence came with the list's second version (24 Dec
+    2026, 15:50): the original determination and its determiner, the basis, how strong it is, and whether anyone looked
+    at the specimen again. No determination is made here and none is attributed to a person."""
+    if not (code.get("original_determination") or "").strip():
+        return name["category"] + ": " + name["reason_and_evidence"]
+    parts = [name["category"], "original determination " + code["original_determination"].strip()
+             + " (determiner: " + ((code.get("original_determiner") or "").strip() or "none recorded") + ")",
+             (code.get("basis") or "").strip()]
+    if (code.get("evidence_strength") or "").strip():
+        parts.append("evidence " + code["evidence_strength"].strip())
+    parts.append("specimen reexamined: " + ((code.get("specimen_reexamined") or "").strip().lower() or "not said"))
+    return "; ".join(x for x in parts if x)
+
+
 def approved(names, codes, by="Brian Fisher", on="2026-12-24"):
     """(rows for antcat_spelling_history, rows for specimen_name_decision) of an approved list."""
     low = lambda v: " ".join(v.lower().split())
@@ -82,8 +97,8 @@ def approved(names, codes, by="Brian Fisher", on="2026-12-24"):
         if scope.startswith("Existing specimens only"):
             only[(old, n["destination_antcat_id"])] = n
         elif scope.startswith("May be reused for future uploads") or scope.startswith("Permanent ID mapping"):
-            if "homonym" in n["category"] or "divided" in n["category"]:
-                raise SystemExit(f"a homonym or a divided species is never a rule: {n}")
+            if any(w in n["category"] for w in ("homonym", "divided", "concept")):
+                raise SystemExit(f"a homonym or a historical concept (a species since divided) is never a rule: {n}")
             if any(r[0] == old for r in rules):
                 raise SystemExit(f"two rules for one name: {old}")
             rules.append((old, "(" + ", ".join([n["destination_antcat_id"], q(old, 128), q(new, 128), "'other'", "NULL", "'valid'", q(on, 10),
@@ -99,7 +114,7 @@ def approved(names, codes, by="Brian Fisher", on="2026-12-24"):
             raise SystemExit(f"a specimen without an approved name row: {c}")
         count[key] = count.get(key, 0) + 1
         decided.append("(" + ", ".join([q(c["specimen_code"].lower(), 128), q(key[0], 128), key[1], q(by, 60), q(on, 10),
-                       q((only[key]["category"] + ": " + only[key]["reason_and_evidence"])[:300], 300)]) + ")")
+                       q(note(only[key], c)[:300], 300)]) + ")")
     for key, n in only.items():
         if count.get(key, 0) != int(n["specimens"]):
             raise SystemExit(f"{key}: {n['specimens']} specimens on the list, {count.get(key, 0)} codes")

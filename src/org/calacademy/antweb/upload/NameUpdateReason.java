@@ -123,9 +123,18 @@ public final class NameUpdateReason {
         return new NameUpdateReason(how + ": " + capital(a.row.oldName) + " is now " + capital(a.target.key()) + since, a.target.antcatId);
     }
 
-    /** A person placed this one specimen (a homonym or a divided species); no rule for the name. */
-    public static NameUpdateReason decidedForSpecimen(String oldName, SpellingHistory.Name now) {
-        return new NameUpdateReason("confirmed for this specimen: " + capital(oldName) + " is " + capital(now.key()), now.antcatId);
+    /**
+     * A decision for this one specimen, no rule for the name: a homonym, or a historical concept, a species since divided
+     * (the note of the decision begins with its category). The words claim no new determination: nobody looked at the
+     * specimen again (Brian Fisher, 2026-12-24).
+     */
+    public static NameUpdateReason decidedForSpecimen(String oldName, SpellingHistory.Name now, String note) {
+        String names = capital(oldName) + " is " + capital(now.key());
+        if (note != null && note.startsWith("historical")) {
+            return new NameUpdateReason("historical species concept, since divided: here " + names
+                + ", by a decision for this specimen (not reexamined)", now.antcatId);
+        }
+        return new NameUpdateReason("name used for more than one species: here " + names + ", by a decision for this specimen", now.antcatId);
     }
 
     private static String capital(String name) {

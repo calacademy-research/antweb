@@ -89,6 +89,22 @@ def test_an_approved_list_gives_rules_for_spellings_and_decisions_for_specimens(
     assert "abdominalis" not in out.stdout and "fmnh3" not in out.stdout      # on hold
 
 
+def test_a_historical_concept_keeps_its_evidence_and_is_never_a_rule(tmp_path):
+    names = NAMES.replace("historical concept, later divided\tHOLD: Brian decides", "historical taxonomic concept\tapproved")
+    head, rows = CODES.split("\n", 1)
+    codes = (head + "\toriginal_determination\toriginal_determiner\tbasis\tevidence_strength\tspecimen_reexamined\n"
+             + "".join(r + "\t" * 5 + "\n" for r in rows.splitlines()[:2])
+             + "FMNH3\tCamponotus abdominalis\t432628\tCamponotus floridanus, valid\tapproved\tCamponotus abdominalis\tnone recorded\tConcept and distribution\tmoderate\tNo\n")
+    out = _approved(tmp_path, names, codes)
+    assert out.returncode == 0, out.stderr
+    rules, decisions = out.stdout.split("insert ignore into specimen_name_decision")
+    assert "abdominalis" not in rules
+    assert ("'historical taxonomic concept; original determination Camponotus abdominalis (determiner: none recorded); Concept and distribution;"
+            " evidence moderate; specimen reexamined: no'") in decisions
+    out = _approved(tmp_path, names.replace("Existing specimens only\t-", "May be reused for future uploads\t-"), codes)
+    assert out.returncode != 0 and out.stdout == ""
+
+
 @pytest.mark.parametrize("names, codes", [
     (NAMES.replace("Existing specimens only (codes in the specimen file); not a rule for future uploads", "May be reused for future uploads"), CODES),
     (NAMES.replace("\tapproved\tMay", "\topen\tMay"), CODES),

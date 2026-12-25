@@ -53,6 +53,7 @@ public class SpellingHistoryDbTest extends TestCase {
         exec("delete from specimen_name_update");
         exec(CuratorTaxonSetDb.createTable(null, null));
         exec("delete from taxon_set_parked");
+        listTables();
         // last night's AntCat names
         taxon(440651, "monomorium", "mictilis", null, "valid");
         taxon(2, "pheidole", "same", null, "valid");
@@ -67,6 +68,16 @@ public class SpellingHistoryDbTest extends TestCase {
 
     private void exec(String sql) throws SQLException {
         try (Statement s = connection.createStatement()) { s.executeUpdate(sql); }
+    }
+
+    private void listTables() throws SQLException {
+        for (String t : new String[] {"geolocale_taxon", "geolocale_taxon_dispute", "bioregion_taxon", "museum_taxon", "proj_taxon", "proj_taxon_dispute"}) exec("drop table if exists " + t);
+        exec("create table geolocale_taxon (geolocale_id int, taxon_name varchar(128), source varchar(30), primary key (geolocale_id, taxon_name))");
+        exec("create table geolocale_taxon_dispute (geolocale_id int, taxon_name varchar(128), source varchar(30))");
+        exec("create table bioregion_taxon (bioregion_name varchar(64), taxon_name varchar(128), source varchar(30), primary key (bioregion_name, taxon_name))");
+        exec("create table museum_taxon (code varchar(64), taxon_name varchar(128), primary key (code, taxon_name))");
+        exec("create table proj_taxon (project_name varchar(64), taxon_name varchar(128), source varchar(30), primary key (project_name, taxon_name))");
+        exec("create table proj_taxon_dispute (project_name varchar(64), taxon_name varchar(128), source varchar(30))");
     }
 
     private String one(String sql) throws SQLException {
@@ -266,13 +277,47 @@ public class SpellingHistoryDbTest extends TestCase {
         apply();
         assertEquals("myrmicinaepheidole same>" + mutica, filed("fmnh1"));
         assertEquals(mutica + ">", filed("fmnh2"));
-        assertEquals("changed>2>confirmed for this specimen: Pheidole mutica is Pheidole same", one("select concat_ws('>', mode, antcat_id, reason) from specimen_name_update where code = 'fmnh1'"));
+        assertEquals("changed>2>name used for more than one species: here Pheidole mutica is Pheidole same, by a decision for this specimen", one("select concat_ws('>', mode, antcat_id, reason) from specimen_name_update where code = 'fmnh1'"));
         assertEquals(0, run(SpecimenNameUpdate.APPLY, SpecimenNameUpdate.APPLY).specimens);
         CurrentValidNameRule.Lookup lookup = CurrentValidNameRule.plainLookup(connection, new SpellingHistoryDb(connection).index());
         assertEquals("no rule for an upload", CurrentValidNameRule.Kind.NOT_IN_ANTCAT, CurrentValidNameRule.decide(mutica, lookup).kind);
         exec("update specimen set taxon_name = '" + NEW + "', original_taxon_name = null where code = 'fmnh1'");
         assertEquals(0, run(SpecimenNameUpdate.APPLY, SpecimenNameUpdate.APPLY).specimens);
         assertEquals(NEW + ">", filed("fmnh1"));
+    }
+
+    /** A historical concept (a species since divided) is a category of its own; nobody looked at the specimen again. */
+    public void testAHistoricalConceptSaysThatTheSpecimenWasNotReexamined() throws Exception {
+        importTonight();
+        specimen("fmnh4", "myrmicinaepheidole abdominalis", null, 21, "unrecognized");
+        exec("insert into specimen_name_decision (code, old_name, antcat_id, decided_by, decided_on, note) values ('fmnh4', 'pheidole abdominalis', 2, 'Brian Fisher', '2026-12-24', 'historical taxonomic concept; ...')");
+        apply();
+        assertEquals("myrmicinaepheidole same>myrmicinaepheidole abdominalis", filed("fmnh4"));
+        assertEquals("historical species concept, since divided: here Pheidole abdominalis is Pheidole same, by a decision for this specimen (not reexamined)",
+            one("select reason from specimen_name_update where code = 'fmnh4'"));
+    }
+
+    /** Lists keep names that no specimen has: they follow the same rules, with their source and the curators' removals. */
+    public void testListsWithoutSpecimensFollowTheSpelling() throws Exception {
+        importTonight();
+        exec("insert into proj_taxon values ('atolants', '" + OLD + "', 'curator'), ('worldants', '" + OLD + "', 'worldants')");
+        exec("insert into geolocale_taxon values (1, '" + OLD + "', 'literature'), (1, '" + NEW + "', 'specimen'), (2, '" + OLD + "', 'antwiki'), (3, 'myrmicinaepheidole mutica', 'curator')");
+        exec("insert into geolocale_taxon_dispute values (2, '" + OLD + "', 'curator')");
+        exec("insert into museum_taxon values ('SAMC', '" + OLD + "')");
+        exec("insert into specimen_name_decision (code, old_name, antcat_id, decided_by, decided_on) values ('fmnh1', 'pheidole mutica', 2, 'Brian Fisher', '2026-12-24')");
+        SpecimenNameUpdate.Summary report = run(SpecimenNameUpdate.APPLY, SpecimenNameUpdate.REPORT);
+        assertEquals("report counts and moves nothing", OLD, one("select taxon_name from proj_taxon where project_name = 'atolants'"));
+        assertTrue(report.line(), report.line().contains("list entries under an old spelling: "));
+        SpecimenNameUpdate.Summary s = run(SpecimenNameUpdate.APPLY, SpecimenNameUpdate.APPLY);
+        assertTrue(s.line(), s.line().contains("; list entries moved to AntCat's spelling: 3; list entries left, a curator removed the name there: 1"));
+        assertEquals(NEW + ">curator", one("select concat_ws('>', taxon_name, source) from proj_taxon where project_name = 'atolants'"));
+        assertEquals("the list of all AntCat names is not edited", OLD, one("select taxon_name from proj_taxon where project_name = 'worldants'"));
+        assertEquals("one entry, and the publication stays its source", NEW + ">literature", one("select group_concat(concat_ws('>', taxon_name, source)) from geolocale_taxon where geolocale_id = 1"));
+        assertEquals("a curator's removal is respected", OLD, one("select taxon_name from geolocale_taxon where geolocale_id = 2"));
+        assertEquals(NEW, one("select taxon_name from geolocale_taxon_dispute where geolocale_id = 2"));
+        assertEquals("a homonym moves no list", "myrmicinaepheidole mutica", one("select taxon_name from geolocale_taxon where geolocale_id = 3"));
+        assertEquals(NEW, one("select taxon_name from museum_taxon"));
+        assertFalse(run(SpecimenNameUpdate.APPLY, SpecimenNameUpdate.APPLY).line().contains("list entries moved"));
     }
 
     /** 5. A second run without new data changes nothing, and writes no line. */
