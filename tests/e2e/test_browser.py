@@ -2931,6 +2931,7 @@ def test_genus_and_subfamily_overview_show_head_profile_and_dorsal(desktop, path
         assert page.locator("#overview_shots a").count() == 3
         links = page.locator("#overview_specimen a").evaluate_all("els => els.map(e => e.getAttribute('href'))")
         assert len(links) == 2 and "description.do?taxonName=" in links[0] and "specimen.do?code=" in links[1], links
+        assert "(indet)" not in page.locator("#overview_specimen").inner_text(), "the example is not a valid species"
         text, shots = (page.locator(s).first.bounding_box() for s in ("#overview_data", "#overview_shots"))
         assert shots["y"] < text["y"] + 200 and shots["x"] > text["x"], "the shots are not beside the text"
         assert _unexpected(page.errors) == [], page.errors

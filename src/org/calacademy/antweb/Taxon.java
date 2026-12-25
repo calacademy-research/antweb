@@ -1918,7 +1918,7 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
         }
     }
 
-    private ArrayList<String> getSpeciesNameSet(Connection connection, Overview overview) {
+    private ArrayList<String> getSpeciesNameSet(Connection connection, Overview overview, String statuses) {
       ArrayList<String> speciesNameSet = new ArrayList<>();
       Statement stmt = null;
       ResultSet rset = null;
@@ -1932,7 +1932,7 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
 		  + getThisWhereClause()
 		  //+ " and taxon.image_count > 0"   // Removed this.  Yes?
 		  + " and taxarank in ('species', 'subspecies')"
-		  + " and status in ('valid', 'morphotaxon', 'indetermined')"   
+		  + " and status in (" + statuses + ")"
           //  Above line added back in. Seems to work. Then this won't show an image: /description.do?species=acuta&genus=aphaenogaster&rank=species
 		  + " order by status desc, taxon_name"
 		  // + " limit 100"  // Dropped. Myrmicinae still seems to perform (10 seconds).
@@ -1969,16 +1969,32 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
 
     // Should show all the genera and use images from the species. 
     private String getUnpickedDefault(Connection connection, Overview overview, String caste) throws SQLException {
-        String chosenImageCode = null;
-
         if (caste == null) caste = Caste.DEFAULT;
+        // A genus, subfamily or family is shown by a valid species; by a morphospecies only when no valid species has an
+        // image, by a specimen not identified to species only when nothing else has (Brian Fisher, 2026-12-25: "a valid
+        // species not an indet"; "(indet)" sorts first and was taken for Mystrium). So no taxon loses its picture.
+        if (!Rank.SPECIES.equals(getRank()) && !Rank.SUBSPECIES.equals(getRank())) {
+          for (String status : EXAMPLE_STATUSES) {
+            String code = getUnpickedDefault(connection, overview, caste, "'" + status + "'");
+            if (code != null) return code;
+          }
+          return null;
+        }
+        return getUnpickedDefault(connection, overview, caste, "'valid', 'morphotaxon', 'indetermined'");
+    }
+
+    /** The order in which a higher taxon's example specimen is looked for. */
+    static final String[] EXAMPLE_STATUSES = { "valid", "morphotaxon", "indetermined" };
+
+    private String getUnpickedDefault(Connection connection, Overview overview, String caste, String statuses) throws SQLException {
+        String chosenImageCode = null;
         ArrayList<String> speciesNameSet = new ArrayList<>();
 
         // Every kind of place, regions and subregions too (reviews of 21 Dec 2026: their images pages said "0 Genera
         // imaged (out of 143)" and showed a picture only for species with a curator's pick). They were skipped here
         // when one query a name made the page slow enough to be asked for twice; the species of a list are now read
         // in a few queries (unpickedDefaults) and a genus's names in groups (setStrChunks).
-        speciesNameSet = getSpeciesNameSet(connection, overview);
+        speciesNameSet = getSpeciesNameSet(connection, overview, statuses);
 
         // Subfamilies are different.
         if (Rank.SUBFAMILY.equals(getRank())) {

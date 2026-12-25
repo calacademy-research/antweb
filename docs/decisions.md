@@ -6164,8 +6164,8 @@ One line for each decision: number, date, status, first words. Current ones firs
 
 ### D-691 · 2026-12-25 06:22 · design
 
-- **Decision:** Genus, subfamily and family pages show head, profile and dorsal side by side, whole, as species pages do since 21 December, and name the species and the specimen shown.
-- **Brian's words:** "I really like that the species pages now show head profile dorsal: can you do that for the other taxon pages too: genus and subfamily?"
+- **Decision:** Genus, subfamily and family pages show head, profile and dorsal side by side, whole, as species pages do since 21 December, and name the species and the specimen shown. The example is a specimen of a valid species; of a morphospecies only when no valid species has an image; of "(indet)" only when nothing else has (06:33; the last two steps are Claude's, so that no page loses its picture).
+- **Brian's words:** "for the higher taxa, I think the examples should be a valid species not an indet"; "I really like that the species pages now show head profile dorsal: can you do that for the other taxon pages too: genus and subfamily?"
 - **Reason:** "it is fantastic: it really improves the page"
 - **Status:** current
 - **Applied:** web/taxonPage-body.jsp, TaxonPages.shownSpecimenHtml; recorded in: chat of 2026-12-25
