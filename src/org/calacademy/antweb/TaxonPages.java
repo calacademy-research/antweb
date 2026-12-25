@@ -338,6 +338,7 @@ public final class TaxonPages {
         java.util.List<String> shots = overviewShots(images);
         if (shots.isEmpty()) return null;
         String code = images.get(shots.get(0)).getCode();
+        if (code == null) return null;
         try (java.sql.PreparedStatement stmt = connection.prepareStatement("select taxon_name from specimen where code = ?")) {
             stmt.setString(1, code);
             try (java.sql.ResultSet r = stmt.executeQuery()) {
