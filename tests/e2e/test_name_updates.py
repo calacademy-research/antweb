@@ -97,3 +97,9 @@ def test_admin_sees_filter_and_preview_button():
     assert "Setting on this server:" in text
     curate = s.get(BASE_URL + "/curate.do", timeout=TIMEOUT).text
     assert "/nameUpdates.do" in curate and "/countCheck.do" in curate
+
+
+def test_choosing_the_species_of_a_shared_name_needs_login():
+    outcome = get(new_session(), "/nameUpdates.do?choose=ponerinaepachycondyla%20sauteri")
+    _deployed(outcome)
+    assert outcome.category == "login", outcome

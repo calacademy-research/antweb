@@ -6191,7 +6191,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Brian's words:** "we need a mechanisms in the specimen report for the uploader to choose which homonym it refers to if they author and date are not provided"
 - **Reason:** AntWeb cannot know which species is meant from the name alone.
 - **Status:** current
-- **Applied:** to be built after the spelling change; class 3; recorded in: chat of 2026-12-25
+- **Applied:** `SharedNameChoices`, nameUpdates.do?choose= (`NameUpdatesAction.chooseHtml`), column NameAuthorYear and TaxonWorks' scientificNameAuthorship; `SharedNameChoicesTest`, `SpellingHistoryDbTest`; class 3; recorded in: chat of 2026-12-25
 
 ### D-694 · 2026-12-25 08:14 · uploads
 

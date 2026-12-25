@@ -165,6 +165,7 @@ public abstract class SpecimenUploadParse extends SpecimenUploadProcess {
             elements = new ArrayList<>(Arrays.asList(loopComponents));
             int colIndex = 0;
             garbledPending.clear();
+            nameAuthorYear = null;
             placeAtLineStart = getMessageMgr().placeCounts();
 
             for (String next : elements) {
@@ -273,6 +274,12 @@ public abstract class SpecimenUploadParse extends SpecimenUploadProcess {
                         //if ("Brazil".equals(s)) A.log("XXX4 localityCode:" + (String) specimenItem.get("localitycode") + " colIndex:" + colIndex);
 
                         boolean otherColumnFound = false;
+
+                        if (isNameAuthorColumn(otherColumns.get(colIndex))) {   // for a name of two or more species (D-693)
+                            nameAuthorYear = element;
+                            ++colIndex;
+                            continue;
+                        }
                          
                         if (otherColumns.get(colIndex).equals("loclongitude")) {
                             otherColumnFound = true;

@@ -30,7 +30,7 @@ public final class TaxonWorksColumns {
 
     /** Read when present; a file without them loads, and the missing column is a warning. */
     public static final List<String> READ_OPTIONAL = List.of(
-        TaxonWorksTransformer.PREVIOUS_IDENTIFICATIONS_IN, CO + "VerbatimTypeStatus");
+        TaxonWorksTransformer.PREVIOUS_IDENTIFICATIONS_IN, TaxonWorksTransformer.NAME_AUTHORSHIP_IN, CO + "VerbatimTypeStatus");
 
     /** Not read on purpose, with the reason. */
     public static final Map<String, String> NOT_READ = notRead();
@@ -43,7 +43,7 @@ public final class TaxonWorksColumns {
         String dates = "eventDate is read";
         for (String c : new String[] {"year", "month", "day", "startDayOfYear", "endDayOfYear", "verbatimEventDate"}) m.put(c, dates);
         String names = "made from the genus and species columns, or taken from AntCat";
-        for (String c : new String[] {"higherClassification", "tribe", "scientificName", "scientificNameAuthorship"}) m.put(c, names);
+        for (String c : new String[] {"higherClassification", "tribe", "scientificName"}) m.put(c, names);
         String coordinates = "decimalLatitude, decimalLongitude and VerbatimCoordinateUncertainty are read";
         for (String c : new String[] {"verbatimCoordinates", "verbatimLatitude", "verbatimLongitude", "footprintWKT",
                 "coordinateUncertaintyInMeters", "geodeticDatum", "georeferenceProtocol", "georeferenceRemarks",

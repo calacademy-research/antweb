@@ -46,8 +46,8 @@ public final class SharedNameReport {
 
     /** The sentence under the heading, the same in both. */
     public static final String EXPLANATION = "Not moved: the name belongs to two or more AntCat taxa, so the name alone does not tell "
-        + "which one the specimens are. They stay under the name they have. Please confirm the identification and correct it in "
-        + "TaxonWorks (CAS) or in your upload file.";
+        + "which one the specimens are. They stay under the name they have. Please say which species is meant (the link after the name), "
+        + "or give the author and year in your file (column NameAuthorYear), or correct the name in TaxonWorks (CAS) or in your upload file.";
 
     /** Upload report heading (MessageMgr.sharedNameKept). */
     public static final String UPLOAD_HEADING = HEADING + ". Name shared by two or more AntCat taxa: kept under the uploaded name";

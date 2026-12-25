@@ -357,4 +357,53 @@ public class SpellingHistoryDbTest extends TestCase {
         assertEquals("0", one("select count(*) from antcat_spelling_history where first_seen = '2026-12-02'"));
         db.record(file(a), "2026-12-03");
     }
+
+    // ------------------------------------------------ the curator chooses the species of a shared name (D-693)
+
+    private static final String DUPLA = "myrmicinaepheidole dupla";
+
+    private static org.calacademy.antweb.upload.SharedNames dupla() {
+        String[] same = {"Pheidole same", "Mayr, 1870"}, other = {"Strumigenys tragaordhi", "Forel, 1912"};
+        StringBuilder f = new StringBuilder("antcat id\tsubfamily\ttribe\tgenus\tsubgenus\tspecies\tsubspecies\tauthor date\tauthor date html\tauthors\tyear\tstatus\tavailable\tcurrent valid name\n");
+        int id = 90;
+        for (String[] v : new String[][] {same, other})
+            f.append(id++).append("\tMyrmicinae\t\tPheidole\t\tdupla\t\t").append(v[1]).append("\t").append(v[1]).append("\t\t\tobsolete combination\tTRUE\t").append(v[0]).append("\n");
+        try { return org.calacademy.antweb.upload.SharedNames.fromExport(new java.io.StringReader(f.toString())); } catch (java.io.IOException e) { throw new RuntimeException(e); }
+    }
+
+    private String nowUnder(String code) throws SQLException {
+        return one("select concat_ws('|', taxon_name, coalesce(original_taxon_name, '')) from specimen where code = '" + code + "'");
+    }
+
+    public void testTheCuratorsChoiceMovesOnlyTheChosenSpecimensAndCanBeTakenBack() throws Exception {
+        importTonight();
+        exec("alter table specimen add column determinedby varchar(64)");
+        exec("insert into taxon (taxon_name, taxarank, status, current_valid_name, family, subfamily, genus, species, antcat_id, antcat) values ('" + DUPLA
+            + "', 'species', 'obsolete combination', 'myrmicinaepheidole same', 'formicidae', 'myrmicinae', 'pheidole', 'dupla', 90, 1)");
+        for (String code : new String[] {"d1", "d2", "d3"}) specimen(code, DUPLA, null, 8, "obsolete combination");
+        specimen("e1", DUPLA, null, 9, "obsolete combination");   // another group's
+        org.calacademy.antweb.upload.SharedNames shared = dupla();
+        org.calacademy.antweb.upload.SharedNameChoices choices = new org.calacademy.antweb.upload.SharedNameChoices(connection);
+        assertEquals("two species", 2, choices.choices(shared, DUPLA).size());
+        assertEquals(3, choices.choices(shared, DUPLA).get(1).antcatId);
+
+        assertEquals("not one of the name's species", 0, choices.save(8, shared, DUPLA, null, 440651, "Curator"));
+        assertEquals("only this group's ticked specimen", 1, choices.save(8, shared, DUPLA, java.util.List.of("D1", "e1", "nothere"), 3, "Curator"));
+        SpecimenNameUpdate.run(connection, "apply", 1000, shared, "apply");
+        assertEquals("myrmicinaestrumigenys tragaordhi|" + DUPLA, nowUnder("d1"));
+        for (String code : new String[] {"d2", "d3", "e1"}) assertEquals("held as before", DUPLA + "|", nowUnder(code));
+        assertEquals("the chosen one is no longer listed as waiting", "d2,d3,e1",
+            one("select group_concat(code order by code) from specimen_name_update where mode = '" + SpecimenNameUpdate.SHARED + "'"));
+        SpecimenNameUpdate.run(connection, "apply", 1000, shared, "apply");
+        assertEquals("it stays", "myrmicinaestrumigenys tragaordhi|" + DUPLA, nowUnder("d1"));
+
+        assertEquals("all, then not sure", 3, choices.save(8, shared, DUPLA, null, 2, "Curator"));
+        SpecimenNameUpdate.run(connection, "apply", 1000, shared, "apply");
+        for (String code : new String[] {"d1", "d2", "d3"}) assertEquals("myrmicinaepheidole same|" + DUPLA, nowUnder(code));
+        assertEquals(DUPLA + "|", nowUnder("e1"));
+        assertEquals(3, choices.save(8, shared, DUPLA, null, org.calacademy.antweb.upload.SharedNameChoices.TAKEN_BACK, "Curator"));
+        SpecimenNameUpdate.run(connection, "apply", 1000, shared, "apply");
+        for (String code : new String[] {"d1", "d2", "d3"}) assertEquals(DUPLA + "|", nowUnder(code));
+        assertEquals("nothing left to take back", 0, choices.save(8, shared, DUPLA, null, 0, "Curator"));
+    }
 }

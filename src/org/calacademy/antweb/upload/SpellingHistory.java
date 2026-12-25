@@ -154,7 +154,7 @@ public final class SpellingHistory {
         public final Name target;
         public final Row row;
         public final String held;
-        Answer(Name target, Row row, String held) {
+        public Answer(Name target, Row row, String held) {
             this.target = target;
             this.row = row;
             this.held = held;

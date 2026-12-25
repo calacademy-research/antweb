@@ -690,6 +690,10 @@ public class SpecimenNameUpdate {
             spelling = false;
         }
         SpellingHistory.Index spellings = spelling ? new SpellingHistoryDb(connection).index() : SpellingHistory.Index.EMPTY;
+        // the specimens whose species a curator chose: no longer listed as waiting for a decision
+        java.util.Set<String> chosenCodes = new java.util.HashSet<>();
+        if (!spellings.isEmpty()) for (SpellingHistoryDb.SpecimenDecision s : new SpellingHistoryDb(connection).specimenDecisions())
+            if (spellings.valid(s.antcatId) != null) chosenCodes.add(s.code + "\t" + s.oldName);
         CurrentValidNameRule.Lookup lookup = CurrentValidNameRule.plainLookup(connection, spellings);
         Map<String, CurrentValidNameRule.Result> ruleCache = new java.util.HashMap<>();
         Map<String, Boolean> homonymCache = new java.util.HashMap<>();
@@ -752,6 +756,7 @@ public class SpecimenNameUpdate {
                 Change h = new Change(groupId, uploaded, current, "", null, row == null ? null : row.status,
                     new NameUpdateReason(d.reason, null));
                 addSpecimens(connection, h);
+                h.specimens.removeIf(sp -> chosenCodes.contains(sp[0] + "\t" + spellings.withoutSubfamily(uploaded)));   // the curator chose (D-693)
                 if (!h.specimens.isEmpty()) held.add(h);
                 continue;
             }
@@ -789,6 +794,23 @@ public class SpecimenNameUpdate {
         // it is uploaded under the decided name, and only to a name that is valid today.
         if (!spellings.isEmpty()) for (SpellingHistoryDb.SpecimenDecision s : new SpellingHistoryDb(connection).specimenDecisions()) {
             if (!s.oldName.equals(spellings.withoutSubfamily(s.uploaded))) continue;   // another identification since
+            if (s.antcatId == SharedNameChoices.TAKEN_BACK) {
+                // a choice taken back (D-693): filed under the uploaded name again, then held as before
+                CurrentValidNameRule.TaxonRow was = s.filed.equals(s.uploaded) ? null : lookup.getTaxon(s.uploaded);
+                if (was == null) continue;
+                CurrentValidNameRule.TaxonRow filedRow = lookup.getTaxon(s.filed);
+                Change back = new Change(s.groupId, s.uploaded, s.filed, s.uploaded, null, filedRow == null ? null : filedRow.status,
+                    new NameUpdateReason("the curator took the choice of species back", null));
+                back.code = s.code;
+                back.specimens.add(new String[] {s.code, s.bioregion});
+                summary.spellingSpecimens++;
+                if (!APPLY.equals(spellingMode)) { spellingOnly.add(back); continue; }
+                changes.add(back);
+                summary.specimens++;
+                summary.byGroup.merge(s.groupId, 1, Integer::sum);
+                names.add(s.filed + "\t" + s.uploaded);
+                continue;
+            }
             SpellingHistory.Name now = spellings.valid(s.antcatId);
             String target = now == null ? null : now.taxonName();
             CurrentValidNameRule.TaxonRow row = target == null ? null : lookup.getTaxon(target);

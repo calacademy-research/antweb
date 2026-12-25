@@ -350,6 +350,39 @@ public class SpellingHistoryDb {
 
     static void clearCache() { s_indexUntil = 0; }
 
+    // The codes with a decision, read with the index: an upload asks the table only for these.
+    private static volatile java.util.Set<String> s_decidedCodes = java.util.Set.of();
+
+    static boolean hasDecision(String code) { return code != null && s_decidedCodes.contains(code.toLowerCase(java.util.Locale.ROOT)); }
+
+    /** Stores one decision during an upload (the author and year of the file), without reading the history again. */
+    void decide(String code, String oldName, int antcatId, String who, String note) throws SQLException {
+        try (PreparedStatement stmt = connection.prepareStatement("replace into " + BY_SPECIMEN
+                + " (code, old_name, antcat_id, decided_by, decided_on, note) values (?, ?, ?, ?, current_date, ?)")) {
+            stmt.setString(1, code);
+            stmt.setString(2, oldName);
+            stmt.setInt(3, antcatId);
+            stmt.setString(4, who == null ? null : who.substring(0, Math.min(60, who.length())));
+            stmt.setString(5, note);
+            stmt.executeUpdate();
+        }
+        java.util.Set<String> codes = s_decidedCodes;
+        if (!codes.contains(code.toLowerCase(java.util.Locale.ROOT))) {
+            codes = java.util.concurrent.ConcurrentHashMap.newKeySet();
+            codes.addAll(s_decidedCodes);
+            codes.add(code.toLowerCase(java.util.Locale.ROOT));
+            s_decidedCodes = codes;
+        }
+    }
+
+    private java.util.Set<String> decidedCodes() throws SQLException {
+        java.util.Set<String> codes = java.util.concurrent.ConcurrentHashMap.newKeySet();
+        try (Statement stmt = connection.createStatement(); ResultSet r = stmt.executeQuery("select distinct code from " + BY_SPECIMEN + " where antcat_id > 0")) {
+            while (r.next()) codes.add(r.getString(1).toLowerCase(java.util.Locale.ROOT));
+        }
+        return codes;
+    }
+
     /**
      * The history for an upload: only with spelling=apply, otherwise empty. Asked for every line of a file, so kept
      * for five minutes. A history that cannot be read leaves the upload as it is without it.
@@ -358,7 +391,11 @@ public class SpellingHistoryDb {
         if (s_index != null && System.currentTimeMillis() < s_indexUntil) return s_index;
         SpellingHistory.Index index = SpellingHistory.Index.EMPTY;
         try {
-            if (SpecimenNameUpdate.APPLY.equals(mode())) index = new SpellingHistoryDb(connection).index();
+            if (SpecimenNameUpdate.APPLY.equals(mode())) {
+                SpellingHistoryDb db = new SpellingHistoryDb(connection);
+                index = db.index();
+                s_decidedCodes = index.isEmpty() ? java.util.Set.of() : db.decidedCodes();
+            }
         } catch (SQLException e) {
             s_log.error("forUpload() the spelling history was not read: " + e);
         }
