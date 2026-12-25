@@ -706,10 +706,11 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
     /** The specimens that have an image of the ant, one row an image (count(distinct sp.code)). */
     private static final String IMAGED_JOIN = " join image on image.image_of_id = sp.code and " + CompareImages.ANT_IMAGE + " ";
 
-    // The key of a tally row: its six names, in lower case as the database groups them.
+    // The key of a tally row: its six names, without case and accents, as the database groups them.
     private static List<String> sixColumns(ResultSet r) throws SQLException {
         List<String> key = new ArrayList<>();
-        for (int i = 1; i <= 6; i++) key.add(r.getString(i) == null ? null : r.getString(i).toLowerCase(java.util.Locale.ROOT));
+        for (int i = 1; i <= 6; i++) key.add(r.getString(i) == null ? null
+            : java.text.Normalizer.normalize(r.getString(i), java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(java.util.Locale.ROOT).trim());
         return key;
     }
 

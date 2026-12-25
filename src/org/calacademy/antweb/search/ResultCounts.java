@@ -661,7 +661,7 @@ public final class ResultCounts {
      * of the search. A line that counts no specimen is left as it is.
      */
     public static String mapUnidentified(String line, int unidentified, String rank) {
-        if (line == null || unidentified <= 0 || NO_SPECIMENS.equals(line) || line.startsWith("None of these")) return line;
+        if (line == null || unidentified <= 0 || NO_SPECIMENS.equals(line) || line.startsWith("None of these") || line.startsWith("The 1 specimen of this search has no")) return line;
         return line + " " + n(unidentified) + " of the specimens " + (unidentified == 1 ? "is " : "are ") + identifiedTo(rank) + ".";
     }
 
