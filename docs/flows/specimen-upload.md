@@ -229,6 +229,7 @@ Settings: `etc/taxonworks.properties` on the host (`/root/antweb/etc/`, containe
 1. One run at a time (`AtomicBoolean s_running`).
 2. `runOnce()` (line 124):
    1. Download the archive to `workingDir/taxonworksNightly.zip.part` (connect timeout 30 s, read up to 60 min). Not HTTP 200 or not a zip: "skipped: TaxonWorks answered HTTP <code> <first 200 characters>".
+      A good download is also copied to `web/workingdir/taxonworks/taxonworksNightly.zip` (`TaxonWorksNightly.keepLatest`, 2026-12-19): on the storage mount, so a deploy does not remove it. On the production host: `/mnt/antweb/web/workingdir/taxonworks/taxonworksNightly.zip`. The container's `workingDir` is emptied by every deploy (and with it `.sha256`).
    2. SHA-256 equal to `workingDir/taxonworksNightly.sha256` (the last uploaded archive): "skipped: archive unchanged since the last upload".
    3. Unzip `data.tsv` and transform (section 2.2); count data lines.
    4. **Guard** (line 179): if the group has specimens and the new file has fewer than `minRatio` times as many lines: "SKIPPED BY GUARD: archive has N records, group 1 has M specimens now (minimum 95%). Nothing changed."

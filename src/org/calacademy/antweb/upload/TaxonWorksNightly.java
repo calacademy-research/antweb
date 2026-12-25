@@ -211,6 +211,7 @@ public final class TaxonWorksNightly {
             return "skipped: TaxonWorks answered HTTP " + response.statusCode() + " " + body.replaceAll("\\s+", " ");
         }
         Files.move(tmp, zip, StandardCopyOption.REPLACE_EXISTING);
+        keepLatest(zip, keepDir());
 
         // 2. Same archive as last time?
         String sha = sha256(zip);
@@ -355,6 +356,32 @@ public final class TaxonWorksNightly {
     }
 
     // ------------------------------------------------------------------ the early request (2026-11-10)
+
+    /** Where the latest archive is kept for people who need it (Brian 2026-12-19): web/workingdir is a link to the
+     *  storage mount (/mnt/antweb/web/workingdir on the host), which a deploy does not empty; the job's own working
+     *  folder is inside the container and is emptied by every deploy. */
+    public static Path keepDir() {
+        return Paths.get(AntwebProps.getWebDir(), "workingdir", "taxonworks");
+    }
+
+    /** Copies the downloaded archive to keep/taxonworksNightly.zip, replacing the older copy (written as .part, then
+     *  moved). Only when keep's parent folder exists (no mount in development: nothing kept). Never throws: a failed
+     *  copy must not stop the upload. Returns whether the copy was made. */
+    public static boolean keepLatest(Path zip, Path keep) {
+        Path part = null;
+        try {
+            if (keep.getParent() == null || !Files.isDirectory(keep.getParent())) return false;
+            Files.createDirectories(keep);
+            part = keep.resolve("taxonworksNightly.zip.part");
+            Files.copy(zip, part, StandardCopyOption.REPLACE_EXISTING);
+            Files.move(part, keep.resolve("taxonworksNightly.zip"), StandardCopyOption.REPLACE_EXISTING);
+            return true;
+        } catch (Exception e) {
+            s_log.warn("keepLatest() could not keep a copy of the TaxonWorks archive: " + e);
+            try { if (part != null) Files.deleteIfExists(part); } catch (IOException ignore) { }
+            return false;
+        }
+    }
 
     /** The archive is requested this many minutes before the daily update's launch hour (05:00: at 04:35). */
     public static final int EARLY_REQUEST_MINUTES = 25;
