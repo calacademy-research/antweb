@@ -80,6 +80,10 @@ def test_the_taxonworks_upload_uses_the_agreed_wording_and_no_other_verbatim_typ
         for n in (102, 104):
             assert 'id="type_review_badge"' not in pages[n] and 'id="type_badge"' not in pages[n], n
     finally:
-        back = upload_specimens(s, token, baseline_text("Formicinae", "Camponotus", "maculatus"))
+        # the resting state of the other upload tests, the same name: under another name (Camponotus maculatus until
+        # 25 Dec 2026) the daily update counted two specimens that the next run moved, and three count checks failed
+        from test_specimen_upload_roundtrip import find_names
+        _syn, valid = find_names()
+        back = upload_specimens(s, token, baseline_text((valid.get("subfamily") or "").capitalize(), valid["genus"].capitalize(), valid["species"]))
     assert_upload_complete(back)
     assert not specimen_page(s, code(101))[0], "the test records are gone after the baseline upload"
