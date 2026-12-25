@@ -596,7 +596,9 @@ def _place_stats(session):
 @needs("admin")
 def test_subtaxon_totals_equal_the_place_numbers():
     """taxonomicPage.do, admin "Subtaxon total" (row 45): the sum of the rows' numbers. For Madagascar with every
-    counted status (All specimen names): rank species = Specimens; rank genus (2026-11-02: a genus row's Species are
+    counted status (All specimen names): rank species at most Specimens (since 2026-12-24 the place page counts every ant
+    specimen like the search; the total adds up the rows of the stored list, without the names added to this view:
+    uncurated morphospecies, "(indet)"; until then they were equal); rank genus (2026-11-02: a genus row's Species are
     those of the view) = the header of the species list in the same view, at most; rank subfamily in Curated (2026-11-03,
     B77: a subfamily row's Genera are the genus rows of its browse page in the view) at most the header of the genus list
     in Curated and at most Genera of the place page (which the count check validates). The equalities, with the rows
@@ -633,6 +635,6 @@ def test_subtaxon_totals_equal_the_place_numbers():
             if int(m.group(1)) > stats[stat]:
                 wrong.append(f"taxonomicPage rank=subfamily (Curated): Subtaxon total {m.group(1)}, more than the place page's {stat} {stats[stat]}")
             continue
-        if int(m.group(1)) != stats[stat]:
-            wrong.append(f"taxonomicPage rank={rank}: Subtaxon total {m.group(1)}, place page {stat} {stats[stat]}")
+        if not 0 < int(m.group(1)) <= stats[stat]:
+            wrong.append(f"taxonomicPage rank={rank}: Subtaxon total {m.group(1)}, place page {stat} {stats[stat]} (must be <=)")
     assert not wrong, "Madagascar:\n" + "\n".join(wrong)
