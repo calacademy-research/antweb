@@ -585,6 +585,8 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-678 · 2026-12-24 · current · The TaxonWorks export is compared column by column with what AntWeb reads: columns left out on...
 - D-683 · 2026-12-24 · current · AntWeb is to have, from TaxonWorks: otherCatalogNumbers (highest priority; several identifiers, searchable,...
 - D-684 · 2026-12-24 · current · The warnings about the TaxonWorks export are approved, at different levels: a required column missing stops...
+- D-687 · 2026-12-24 · current · The 894 specimens of the updated dry run may move to their current names on production, after the...
+- D-688 · 2026-12-24 · current · The upload line of the 34,875 Field Museum specimens of the upload of 1 November 2018 is lowered by one,...
 - D-581 · 2026-12-23 · replaced by D-592 · A message to a working group about the outliers list may be drafted, but he addresses and sends it, and...
 
 
@@ -6121,6 +6123,22 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** Myrmica assimilis comes off the curated lists of Brazil and South America provisionally: no specimen supports it, its source is AntWiki. The source is kept and the name stays visible under All specimen names or the historical view.
 - **Brian's words:** "Exclude the unsupported Myrmica assimilis occurrence from the curated Brazil and South America lists provisionally, retaining its source and visibility in the appropriate historical view."
 - **Reason:** not recorded in the notes.
+- **Status:** current
+- **Applied:** not yet; recorded in: chat of 2026-12-24
+
+### D-687 · 2026-12-24 16:33 · names
+
+- **Decision:** The 894 specimens of the updated dry run (68 names, 0 held) may move to their current names on production, after the staging test and a backup. This ends the wait of D-682.
+- **Brian's words:** "yes for 1 and 2"
+- **Reason:** not recorded in the notes.
+- **Status:** current (completes D-682)
+- **Applied:** not yet; recorded in: chat of 2026-12-24
+
+### D-688 · 2026-12-24 16:33 · uploads
+
+- **Decision:** The upload line of the 34,875 Field Museum specimens of the upload of 1 November 2018 is lowered by one, with a dated backup. No other field changes.
+- **Brian's words:** "yes for 1 and 2"
+- **Reason:** the stored line is one too high for every specimen of that file; the 37 other files checked are right.
 - **Status:** current
 - **Applied:** not yet; recorded in: chat of 2026-12-24
 
