@@ -85,14 +85,14 @@ COUNTRY_DEFINITION = ("Ant specimens collected in this country, under any name: 
 
 
 def test_country_specimens_row_points_to_specimen_taxa():
-    """A country's Specimens row: its definition (names on its list) and, under the link to all its specimen
-    records, the view All specimen names of the species list (2026-11-02; was Show Specimen Taxa) for the names of
+    """A country's Specimens row: its definition (every ant specimen collected there, under any name) and,
+    under the link to all its specimen records, the view All specimen names of the species list (2026-11-02; was Show Specimen Taxa) for the names of
     every specimen collected there."""
     r = new_session().get(BASE_URL + COUNTRY_PAGE, timeout=max(TIMEOUT, 120))
     assert r.status_code == 200, f"{COUNTRY_PAGE}: HTTP {r.status_code}"
     rows = _rows(r.text)
-    if "specimens" not in rows or "on this country's AntWeb list" not in _text(rows["specimens"][1]):
-        pytest.skip("the country definition of 2026-10-20 is not deployed on this server yet")
+    if "specimens" not in rows or "data-counted=" not in rows["specimens"][1] and COUNTRY_DEFINITION not in _text(rows["specimens"][1]):
+        pytest.skip("the country definition of 2026-12-24 is not deployed on this server yet")
     row = rows["specimens"][1]
     assert COUNTRY_DEFINITION in _text(row), _text(row)
     assert "List all specimens collected in Comoros" in _text(row), _text(row)
