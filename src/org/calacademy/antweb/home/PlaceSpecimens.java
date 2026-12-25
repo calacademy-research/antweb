@@ -213,7 +213,9 @@ public final class PlaceSpecimens {
 
     /**
      * Every place of a kind: statements giving (place key, Specimens), a place without specimens is missing. For the
-     * count check (CountInvariants place.totals.specimens): each reads the specimen table once.
+     * count check (CountInvariants place.totals.specimens): each reads the specimen table once. States and provinces
+     * are not in it: joined table to table, the database misses specimens whose state is written without its accents
+     * (staging 2026-12-24, 13 states), so NumberChecks.adm1ByCountry counts each with its names as parameters.
      */
     public static List<String> countAllSql(String type) {
         List<String> list = new ArrayList<>();
@@ -224,8 +226,6 @@ public final class PlaceSpecimens {
                     + " where coalesce(g.is_island, 0) = 1" + counted("s") + " group by g.id");
                 list.add("select g.id, " + n + " from geolocale g join specimen s on s.country = g.name"
                     + " where g.georank = 'country' and coalesce(g.is_island, 0) = 0" + counted("s") + " group by g.id");
-                list.add("select g.id, " + n + " from geolocale g join specimen s on s.adm1 = g.name and s.country = g.parent"
-                    + " where g.georank = 'adm1' and coalesce(g.is_island, 0) = 0" + counted("s") + " group by g.id");
                 list.add("select d.k, " + n + " from (select distinct rs.k, rs.code from (" + Geolocale.regionPlaceSpecimensSql("", "specimen", "specimen")
                     + ") rs) d join specimen s on s.code = d.code where 1 = 1" + counted("s") + " group by d.k");
                 break;

@@ -208,11 +208,11 @@ public class PlaceEqualsSearchDbTest extends TestCase {
         assertEquals("species: the listed one, never the unrecognized, unidentifiable or (indet) names", 1, counts[2]);
     }
 
-    /** Every place of a kind at once (the count check) gives the numbers of the one-place statements. */
+    /** Every place of a kind at once (the count check) gives the numbers of the one-place statements; a state is counted by itself (geo.adm1.country). */
     public void testAllPlacesAtOnceGiveTheSameNumbers() throws Exception {
         for (String type : new String[] {PlaceTotals.GEOLOCALE, PlaceTotals.BIOREGION, PlaceTotals.MUSEUM, PlaceTotals.PROJECT}) {
             java.util.Map<String, Integer> all = PlaceSpecimens.countAll(connection, type);
-            List<String> keys = PlaceTotals.GEOLOCALE.equals(type) ? List.of("" + COUNTRY, "" + STATE, "" + SUBREGION)
+            List<String> keys = PlaceTotals.GEOLOCALE.equals(type) ? List.of("" + COUNTRY, "" + SUBREGION)
                 : PlaceTotals.BIOREGION.equals(type) ? List.of("Testbio") : PlaceTotals.MUSEUM.equals(type) ? List.of("TSTM") : List.of("testants");
             for (String key : keys) {
                 assertEquals(type + " " + key, Integer.valueOf(PlaceSpecimens.count(connection, type, key)), all.get(key));
