@@ -238,6 +238,8 @@ public class SessionRequestFilter implements Filter {
         } finally {
             --s_concurrentRequests;
 
+            VisitMemory.release(request);   // the map of the page just sent (up to 5,000 specimens) is not kept in the visit
+
             PageTracker.remove(request);
 
             finish(request, startTime);
