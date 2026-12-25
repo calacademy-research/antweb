@@ -105,10 +105,11 @@ public class TaxonWorksUploader extends Uploader {
         }
         TaxonWorksTransformer transformer = new TaxonWorksTransformer();
         s_lastColumnWarnings = new java.util.ArrayList<>();
+        s_lastFilled = null;
         String errMsg = transformer.transformFile(preTransform, specimenFile);
         // Kept also when the conversion failed: the nightly job's alert says which column was missing.
         s_lastColumnWarnings.addAll(transformer.getColumnWarnings());
-        if (errMsg == null) s_lastColumnWarnings.addAll(transformer.getEmptyColumns());
+        s_lastFilled = errMsg == null ? new java.util.HashMap<>(transformer.getFilledByColumn()) : null;
         if (errMsg != null) throw new AntwebException(errMsg);
         s_lastSkipped = new java.util.ArrayList<>(transformer.getSkippedRecords());
         return specimenFile;
@@ -123,7 +124,14 @@ public class TaxonWorksUploader extends Uploader {
 
     private static java.util.List<String> s_lastColumnWarnings = new java.util.ArrayList<>();
 
-    /** What prepareFromArchive() found in the file's columns: missing, renamed, new or empty (D-678). */
+    private static java.util.Map<String, Integer> s_lastFilled;
+
+    /** Column to the number of records with a value, of prepareFromArchive()'s file; null when it was refused. */
+    public static java.util.Map<String, Integer> getLastFilled() {
+        return s_lastFilled;
+    }
+
+    /** What prepareFromArchive() found: columns missing, renamed or new, records without a code (D-678, D-684). */
     public static java.util.List<String> getLastColumnWarnings() {
         return s_lastColumnWarnings;
     }

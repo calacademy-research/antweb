@@ -189,7 +189,8 @@ public class TaxonWorksTransformer extends Transformer {
     }
 
     private final List<String> columnWarnings = new ArrayList<>();
-    private final List<String> emptyColumns = new ArrayList<>();
+    private final Map<String, Integer> filledByColumn = new HashMap<>();
+    private final List<String> withoutCode = new ArrayList<>();
     private boolean requiredColumnMissing = false;
 
     /** Columns of the last file that are missing, renamed or new (TaxonWorksColumns.check, D-678). */
@@ -197,9 +198,9 @@ public class TaxonWorksTransformer extends Transformer {
         return columnWarnings;
     }
 
-    /** Columns AntWeb reads that had no value in any record of the last file. Normal in a small file. */
-    public List<String> getEmptyColumns() {
-        return emptyColumns;
+    /** Column of the last file to the number of records with a value in it (TaxonWorksColumns.news). */
+    public Map<String, Integer> getFilledByColumn() {
+        return filledByColumn;
     }
 
     /** The last file lacked a column the conversion cannot do without. */
@@ -210,7 +211,8 @@ public class TaxonWorksTransformer extends Transformer {
     public String transformFile(Path inputFile, Path outputFile) throws AntwebException {
         skippedRecords.clear();
         columnWarnings.clear();
-        emptyColumns.clear();
+        filledByColumn.clear();
+        withoutCode.clear();
         requiredColumnMissing = false;
 
         String errMsg = null;
@@ -255,9 +257,11 @@ public class TaxonWorksTransformer extends Transformer {
                     csvPrinter.printRecord(transformed);
                 }
             }
-            Map<String, Integer> filledByColumn = new HashMap<>();
             for (int i = 0; i < filled.length; i++) filledByColumn.put(headers.get(i), filled[i]);
-            emptyColumns.addAll(TaxonWorksColumns.emptyColumns(filledByColumn));
+            if (!withoutCode.isEmpty()) {
+                columnWarnings.add(withoutCode.size() + (withoutCode.size() == 1 ? " record has" : " records have") + " no catalogNumber and cannot be loaded (TaxonWorks collection object "
+                    + String.join(", ", withoutCode.subList(0, Math.min(10, withoutCode.size()))) + (withoutCode.size() > 10 ? ", ..." : "") + ").");
+            }
         } catch (AntwebException | RuntimeException e) {
             errMsg = "transformFile() record " + c + ": " + e;
             return errMsg;
@@ -280,6 +284,7 @@ public class TaxonWorksTransformer extends Transformer {
         Map<String, String> row = new HashMap<>();
 
         if (StringUtils.isBlank(line.get("catalogNumber")) || StringUtils.equals(line.get("catalogNumber"), "\"\"")) {
+            withoutCode.add(line.get("TW:Internal:collection_object_id"));   // the record's number in TaxonWorks, to find it there
             return Collections.emptyList();
         }
 

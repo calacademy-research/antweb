@@ -72,7 +72,6 @@ public class TaxonWorksColumnsTest extends TestCase {
         convert();
         assertNull(error, error);
         assertEquals(Collections.emptyList(), t.getColumnWarnings());
-        assertEquals(Collections.emptyList(), t.getEmptyColumns());
         assertNull(TaxonWorksNightly.columnAlert(t.getColumnWarnings()));
     }
 
@@ -187,13 +186,61 @@ public class TaxonWorksColumnsTest extends TestCase {
             TaxonWorksNightly.columnAlert(t.getColumnWarnings()));
     }
 
-    /** A column that is there but has lost all its values. */
-    public void testAnEmptyColumnIsNoticed() throws Exception {
-        int i = header.indexOf(CE + "LocalityNotes");
+    /** D-684: a column that had values and has none is said once, with both numbers; an empty one never again. */
+    public void testAColumnThatLostItsValuesIsSaidOnce() throws Exception {
+        Path dir = Files.createTempDirectory("twcolumns");
+        String notes = CE + "LocalityNotes";
+        convert();
+        int before = t.getFilledByColumn().get(notes);
+        assertTrue("" + before, before > 0);
+        assertEquals("the first file: nothing to compare with", Collections.emptyList(), news(dir));
+        int i = header.indexOf(notes);
         rows.get(1).set(i, "");
         rows.get(2).set(i, " ");
         convert();
         assertNull(error, error);
-        assertEquals(List.of("Column " + CE + "LocalityNotes is empty in every record."), t.getEmptyColumns());
+        assertEquals(List.of("Column " + notes + " is empty: 0 records have a value; in the last file " + before + " had one."), news(dir));
+        assertEquals("the next night: not repeated", Collections.emptyList(), news(dir));
+    }
+
+    /** A missing optional column and a new one are said once, and again when they come back after having gone. */
+    public void testAStandingWarningIsNotRepeated() throws Exception {
+        Path dir = Files.createTempDirectory("twcolumns");
+        drop("previousIdentifications");
+        convert();
+        List<String> missing = List.of("Column previousIdentifications is missing. Its values are not loaded.");
+        assertEquals(missing, news(dir));
+        assertEquals(Collections.emptyList(), news(dir));
+        setUp();
+        convert();
+        assertEquals(Collections.emptyList(), news(dir));
+        drop("previousIdentifications");
+        convert();
+        assertEquals("it had come back", missing, news(dir));
+    }
+
+    /** A refused file says its reason every time and does not replace the numbers of the last good one. */
+    public void testARefusedFileIsSaidEveryTimeAndNotKept() throws Exception {
+        Path dir = Files.createTempDirectory("twcolumns");
+        convert();
+        news(dir);
+        byte[] kept = Files.readAllBytes(dir.resolve("taxonworksColumns.properties"));
+        drop("catalogNumber");
+        convert();
+        for (int n = 0; n < 2; n++) assertEquals(1, TaxonWorksNightly.columnNews(t.getColumnWarnings(), null, dir).size());
+        assertTrue(Arrays.equals(kept, Files.readAllBytes(dir.resolve("taxonworksColumns.properties"))));
+    }
+
+    /** A record without its code is not loaded, and is named by its TaxonWorks number. */
+    public void testARecordWithoutACodeIsNotLoadedAndIsNamed() throws Exception {
+        rows.get(1).set(header.indexOf("catalogNumber"), " ");
+        convert();
+        assertNull(error, error);
+        assertEquals("the header and the other record", 2, out.size());
+        assertEquals(List.of("1 record has no catalogNumber and cannot be loaded (TaxonWorks collection object 9101)."), t.getColumnWarnings());
+    }
+
+    private List<String> news(Path dir) {
+        return TaxonWorksNightly.columnNews(t.getColumnWarnings(), t.getFilledByColumn(), dir);
     }
 }

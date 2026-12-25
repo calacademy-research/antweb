@@ -97,16 +97,35 @@ public final class TaxonWorksColumns {
         return r;
     }
 
-    /** Columns AntWeb reads that stand in the file with no value in any record (filled: column to number of values). */
-    static List<String> emptyColumns(Map<String, Integer> filled) {
-        List<String> warnings = new ArrayList<>();
+    /**
+     * What is new to say about a file (docs/decisions.md D-684). A column AntWeb reads that had values in the last file
+     * and has none now is said with both numbers; one that was empty before stays unmentioned. A warning of check(), or
+     * about records without a code, is said once: again only after it had gone away. last: the properties of the last
+     * file (remember()), empty when there is none; then no column is called empty.
+     */
+    public static List<String> news(List<String> warnings, Map<String, Integer> filled, Properties last) {
+        List<String> news = new ArrayList<>();
         for (List<String> list : List.of(READ, READ_OPTIONAL)) {
             for (String c : list) {
                 Integer n = filled.get(c);
-                if (n != null && n == 0) warnings.add("Column " + c + " is empty in every record.");
+                int before = Integer.parseInt(last.getProperty("filled." + c, "0"));
+                if (n != null && n == 0 && before > 0) {
+                    news.add("Column " + c + " is empty: 0 records have a value; in the last file " + String.format(Locale.US, "%,d", before) + " had one.");
+                }
             }
         }
-        return warnings;
+        Collection<String> said = new HashSet<>();
+        for (String key : last.stringPropertyNames()) if (key.startsWith("said.")) said.add(last.getProperty(key));
+        for (String w : warnings) if (!said.contains(w)) news.add(w);
+        return news;
+    }
+
+    /** What to keep of this file for the next call of news(): the values of each column and the warnings that stand. */
+    public static Properties remember(List<String> warnings, Map<String, Integer> filled) {
+        Properties p = new Properties();
+        for (Map.Entry<String, Integer> e : filled.entrySet()) p.setProperty("filled." + e.getKey(), "" + e.getValue());
+        for (int i = 0; i < warnings.size(); i++) p.setProperty("said." + i, warnings.get(i));
+        return p;
     }
 
     private static String newName(String column, Set<String> unknown) {

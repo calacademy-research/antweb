@@ -251,7 +251,32 @@ public final class TaxonWorksNightly {
 
     static final String COLUMN_ALERT = "TaxonWorks export columns:";
 
-    /** A column that is missing, renamed, new or empty: the log has them all, the admins get one alert a day. */
+    /** The numbers and warnings of the last file that could be converted (TaxonWorksColumns.remember). */
+    static final String COLUMNS_FILE = "taxonworksColumns.properties";
+
+    /**
+     * What is new about the file's columns (TaxonWorksColumns.news) against the last file, which is then replaced by
+     * this one. A refused file (filled null) says all its warnings and is not kept.
+     */
+    public static java.util.List<String> columnNews(java.util.List<String> warnings, java.util.Map<String, Integer> filled, Path workDir) {
+        if (filled == null) return warnings;
+        Path file = workDir.resolve(COLUMNS_FILE);
+        Properties last = new Properties();
+        try (InputStream in = Files.exists(file) ? Files.newInputStream(file) : InputStream.nullInputStream()) {
+            last.load(in);
+        } catch (IOException | IllegalArgumentException e) {
+            s_log.warn("columnNews() the numbers of the last file cannot be read: " + e);
+        }
+        java.util.List<String> news = TaxonWorksColumns.news(warnings, filled, last);
+        try (java.io.OutputStream out = Files.newOutputStream(file)) {
+            TaxonWorksColumns.remember(warnings, filled).store(out, "Records with a value in each column of the last TaxonWorks file, and what was said about its columns");
+        } catch (IOException e) {
+            s_log.warn("columnNews() the numbers of this file are not kept: " + e);
+        }
+        return news;
+    }
+
+    /** Something new about the export's columns: the log has all of it, the admins get one alert. */
     private static void alertColumns(java.util.List<String> warnings, Connection connection) {
         String alert = columnAlert(warnings);
         if (alert == null) return;
@@ -273,7 +298,8 @@ public final class TaxonWorksNightly {
         try {
             specimenFile = TaxonWorksUploader.prepareFromArchive(zip, curator.getGroup());
         } finally {
-            alertColumns(TaxonWorksUploader.getLastColumnWarnings(), connection);   // also when a missing column stopped it
+            // also when a missing column stopped it
+            alertColumns(columnNews(TaxonWorksUploader.getLastColumnWarnings(), TaxonWorksUploader.getLastFilled(), workDir), connection);
         }
         long prepareMs = System.currentTimeMillis() - prepareStart;
         long newCount = countRecords(specimenFile);
