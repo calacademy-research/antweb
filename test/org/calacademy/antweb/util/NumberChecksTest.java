@@ -373,6 +373,12 @@ public class NumberChecksTest extends TestCase {
         assertEquals("casent1 and casent2; not the one of Kenya, not the one with no country", 2, m.recount);
         exec("update geolocale set specimen_count = 2 where id = " + ATSINANANA);
         assertNull("counted by the rule: no difference", first(check(), "geo.adm1.country"));
+        // since 2026-12-24 every ant specimen of the state, whatever its name; a red-flagged one never
+        exec("insert into specimen (code, taxon_name, status, country, adm1, upload_id, family, flag) select 'notlisted1', 'myrmicinaepheidole (indet)', 'indetermined', country, adm1, 1, 'formicidae', null from specimen where code = 'casent1'");
+        exec("insert into specimen (code, taxon_name, status, country, adm1, upload_id, family, flag) select 'red1', '" + PA + "', 'valid', country, adm1, 1, 'formicidae', 'red' from specimen where code = 'casent1'");
+        m = first(check(), "geo.adm1.country");
+        assertNotNull(m);
+        assertEquals("the specimen whose name is on no list counts, the red-flagged one does not", 3, m.recount);
     }
 
     /** At most LIST_CAP differences of one check are listed; the others are counted (API /taxa can differ for every taxon). */
