@@ -931,8 +931,8 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/TaxonPagesTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.TaxonPagesTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (16 tests)" /tmp/out.txt
-            grep -q "^OK (17 tests)" /tmp/out.txt
+            grep -q "^OK (18 tests)" /tmp/out.txt
+            grep -q "^OK (18 tests)" /tmp/out.txt
           '
 
       - name: Java unit tests of the image beside a specimen page's details (profile, head, dorsal, other view, label; 2026-12-10)
