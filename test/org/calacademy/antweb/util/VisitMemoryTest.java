@@ -31,17 +31,11 @@ public class VisitMemoryTest extends TestCase {
         assertTrue("release() met: " + unexpected, unexpected.isEmpty());
     }
 
-    private jakarta.servlet.ServletContext context() {
-        return (jakarta.servlet.ServletContext) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {jakarta.servlet.ServletContext.class},
-            (p, m, a) -> m.getName().equals("getSessionTimeout") ? (Object) 30 : noted(m));
-    }
-
     private HttpSession session() {
         return (HttpSession) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {HttpSession.class}, (p, m, a) -> {
             if (m.getName().equals("getAttribute")) return ofSession.get(a[0]);
             if (m.getName().equals("removeAttribute")) { ofSession.remove(a[0]); return null; }
             if (m.getName().equals("isNew")) return isNew;
-            if (m.getName().equals("getServletContext")) return context();
             if (m.getName().equals("getMaxInactiveInterval")) return life;
             if (m.getName().equals("setMaxInactiveInterval")) { life = (Integer) a[0]; return null; }
             return noted(m);
@@ -106,12 +100,13 @@ public class VisitMemoryTest extends TestCase {
 
     /** Search results and collections (Compare, Map) and a logged-in visit keep the full time from the first page. */
     public void testSearchResultsAndLoginsKeepTheFullTime() {
-        for (String name : new String[] {"activeSession", "accessLogin"}) {
-            ofSession.clear();
-            ofSession.put(name, "x");
-            isNew = true;
-            VisitMemory.release(request(session()));
-            assertEquals(name, 30 * 60, life);
-        }
+        ofSession.put("activeSession", Boolean.TRUE);
+        isNew = true;
+        VisitMemory.release(request(session()));
+        assertEquals(30 * 60, life);
+        ofSession.clear();
+        life = 4 * 60 * 60;   // "Keep me logged in": the login's own time
+        VisitMemory.setLife(session(), true);
+        assertEquals(4 * 60 * 60, life);
     }
 }

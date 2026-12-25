@@ -27,13 +27,12 @@ public final class VisitMemory {
 
     private VisitMemory() {}
 
-    /** Sets how long the visit is kept: short after its first page, the site's usual time from the second on. */
-    static void setLife(HttpSession session, int usualSeconds) {
-        boolean needed = session.getAttribute("activeSession") != null || session.getAttribute("accessLogin") != null;
-        if (session.isNew() && !needed) {
-            if (usualSeconds > ONE_PAGE_SECONDS) session.setMaxInactiveInterval(ONE_PAGE_SECONDS);
+    /** Sets how long the visit is kept: short after its first page, a visitor's usual time from the second on. */
+    public static void setLife(HttpSession session, boolean loggedIn) {
+        if (session.isNew() && !loggedIn && session.getAttribute("activeSession") == null) {
+            session.setMaxInactiveInterval(ONE_PAGE_SECONDS);
         } else if (session.getMaxInactiveInterval() == ONE_PAGE_SECONDS) {
-            session.setMaxInactiveInterval(usualSeconds);
+            session.setMaxInactiveInterval(LoginMgr.VISITOR_IDLE_SECONDS);   // a login sets its own, longer time
         }
     }
 
@@ -50,7 +49,7 @@ public final class VisitMemory {
             }
             HttpSession session = request.getSession(false);
             if (session != null && session.getAttribute("map") != null) session.removeAttribute("map");
-            if (session != null) setLife(session, session.getServletContext().getSessionTimeout() * 60);
+            if (session != null) setLife(session, LoginMgr.getAccessLogin(request) != null);
         } catch (RuntimeException e) {   // a session that ended meanwhile
         }
     }
