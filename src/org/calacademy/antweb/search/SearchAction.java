@@ -279,7 +279,27 @@ public final class SearchAction extends DispatchAction {
         AdvancedSearchAction searchAction = new AdvancedSearchAction();
         searchAction.setServlet(servlet);
 
-        ArrayList<ResultItem> searchResults = searchAction.getSearchResults(request, searchParameters);
+        // A list by genus or subfamily of a search above the limit is counted by the database and needs no specimen: it is
+        // counted FIRST, and the specimens are read only when that fails or takes too long (25 Dec 2026: all ants by genus
+        // read 50,000 specimens, 43 s on staging, before it was counted). Below the limit: one count more, and as before.
+        TaxonTable.Whole wholeCounts = null;
+        if (isGroupedList(resultRank, output) && !"1".equals(request.getParameter("ticked"))) {
+            Connection wholeConnection = null;
+            String wholeName = DBUtil.getDbMethodName("SearchAction.wholeCounts()");
+            try {
+                wholeConnection = DBUtil.getConnection(org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "mediumConPool"), wholeName);
+                AdvancedSearch wholeSearch = searchAction.buildSearch(wholeConnection, searchParameters);
+                int total = wholeSearch.countPaged();
+                if (countsWholeSearch(resultRank, total)) wholeCounts = wholeOfSearch(wholeSearch, resultRank, total, null,
+                    LoginMgr.isAdmin(request) ? AdvancedSearch.TAXON_COUNTS_MAX_MS_ADMIN : AdvancedSearch.TAXON_COUNTS_MAX_MS);
+            } catch (Exception e) {
+                s_log.warn("doAdvancedSearch() the " + resultRank + " list is counted from the rows held, not the whole search e:" + e);
+            } finally {
+                DBUtil.close(wholeConnection, this, wholeName);
+            }
+        }
+
+        ArrayList<ResultItem> searchResults = wholeCounts != null ? new ArrayList<>() : searchAction.getSearchResults(request, searchParameters);
         // Rows the query returned, before "Images only" and "Types only" (2026-10-28): truncation is decided on these.
         int queryRowCount = searchResults == null ? 0 : searchResults.size();
 
@@ -312,20 +332,11 @@ public final class SearchAction extends DispatchAction {
         // search tools, 24 Dec 2026: it was counted from the first 50,000 specimens and said "these counts are
         // incomplete"): every number of the page is counted over the whole search by the database; if that fails or
         // takes too long the whole page is as before, and says so as before (wholeOfSearch).
-        TaxonTable.Whole wholeCounts = null;
-        if (isGroupedList(resultRank, output) && countsWholeSearch(resultRank, queryRowCount) && !"1".equals(request.getParameter("ticked"))) {
-            Connection wholeConnection = null;
-            String wholeName = DBUtil.getDbMethodName("SearchAction.wholeCounts()");
-            try {
-                wholeConnection = DBUtil.getConnection(org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "mediumConPool"), wholeName);
-                wholeCounts = wholeOfSearch(searchAction.buildSearch(wholeConnection, searchParameters), resultRank, queryRowCount, results);
-            } catch (Exception e) {
-                s_log.warn("doAdvancedSearch() the " + resultRank + " list is counted from the rows held, not the whole search e:" + e);
-            } finally {
-                DBUtil.close(wholeConnection, this, wholeName);
-            }
+        // (counted above, before the specimens: wholeCounts)
+        if (wholeCounts != null) {
+            results.setTaxaOfSearch(wholeCounts.taxa(resultRank));
+            request.setAttribute("taxonCountsOfSearch", wholeCounts);
         }
-        if (wholeCounts != null) request.setAttribute("taxonCountsOfSearch", wholeCounts);
 
         // The Download of a list by species, genus or subfamily (2026-12-21): the table the page shows, as a file.
         // Nothing of it is kept in the session.
@@ -932,11 +943,16 @@ public final class SearchAction extends DispatchAction {
      * AdvancedSearch.TAXON_COUNTS_MAX_MS in all: then every number of the page is of the specimens held.
      */
     public static TaxonTable.Whole wholeOfSearch(AdvancedSearch search, String resultRank, int queryRowCount, AdvancedSearchResults results) {
+        return wholeOfSearch(search, resultRank, queryRowCount, results, AdvancedSearch.TAXON_COUNTS_MAX_MS);
+    }
+
+    /** results: null when they are not there yet (the count comes before the specimens are read); maxMs: the time allowed. */
+    public static TaxonTable.Whole wholeOfSearch(AdvancedSearch search, String resultRank, int queryRowCount, AdvancedSearchResults results, int maxMs) {
         if (!countsWholeSearch(resultRank, queryRowCount)) return null;
         long start = System.currentTimeMillis();
         try {
-            TaxonTable.Whole whole = search.wholeSearch(resultRank, AdvancedSearch.TAXON_COUNTS_MAX_MS);
-            results.setTaxaOfSearch(whole.taxa(resultRank));
+            TaxonTable.Whole whole = search.wholeSearch(resultRank, maxMs);
+            if (results != null) results.setTaxaOfSearch(whole.taxa(resultRank));
             String line = "doAdvancedSearch() " + resultRank + " list counted over the whole search: " + whole.specimens + " specimens in "
                 + (System.currentTimeMillis() - start) + " ms";
             s_searchLog.info(line);

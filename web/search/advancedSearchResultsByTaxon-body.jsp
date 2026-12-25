@@ -63,7 +63,10 @@ function selectAll(thisForm) {
 <div id="page_contents">
 <%
     String rtHeading = org.calacademy.antweb.search.SearchLinks.viewHeading("species", resultRank);
-    boolean rtTools = advancedSearchResults.getResults().size() > 0;
+    // a list counted over the whole search by the database holds no specimens (SearchAction, 25 Dec 2026)
+    boolean ttFound = advancedSearchResults.getResults().size() > 0
+        || (request.getAttribute("taxonCountsOfSearch") instanceof TaxonTable.Whole && ((TaxonTable.Whole) request.getAttribute("taxonCountsOfSearch")).specimens > 0);
+    boolean rtTools = ttFound;
 %>
 <%@ include file="/search/resultTop.jsp" %>
     <div class="clear"></div>
@@ -112,7 +115,7 @@ Select All
 <hr></hr>
 </logic:equal>
 
-<% if (advancedSearchResults.getResults().size() < 1) { %>
+<% if (!ttFound) { %>
 <%-- A Compare or Map preparation that leaves nothing still says its count ("0 georeferenced species (from 0
      specimens)"), as when it leaves some (B50, B75; 2026-10-27). --%>
 <%-- only a preparation: a plain search that finds nothing says its one sentence, as every view (it read "0 species
@@ -123,7 +126,7 @@ Select All
 <%@ include file="/search/listNotFound.jsp" %>
 <%-- what was searched, Edit search and hints (2026-12-21) --%>
 <%@ include file="/search/searchNoResults.jsp" %>
-<% } else if (advancedSearchResults.getResults().size() > 0) { %>
+<% } else { %>
 
 <logic:equal name="mode" value="compare">
 <div class="adv_search_checkbox">&nbsp;</div>

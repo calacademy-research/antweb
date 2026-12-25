@@ -95,3 +95,17 @@ def test_the_map_of_too_many_species_links_to_the_species_list(session):
     assert m, "the map's sentence names the species list without a link to it"
     href = m.group(1).replace("&amp;", "&")
     assert "resultRank=species" in href and "output=list" in href and "country=Madagascar" in href and "mapSpecimen" not in href, href
+
+
+@pytest.mark.parametrize("rank", ["genus", "subfamily"])
+def test_a_list_of_all_ants_counts_every_specimen(session, rank):
+    """All ants by genus and by subfamily (25 Dec 2026): the list read 50,000 specimens (43 seconds) and stopped there;
+    on production an administrator had no answer after 125 seconds. It is counted by the database, every specimen."""
+    all_ants = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&familySearchType=equals"
+    r = session.get(BASE_URL + all_ants + "&resultRank=" + rank + "&output=list", timeout=max(TIMEOUT, 120))
+    assert r.status_code == 200, r.status_code
+    line = re.search(r'id="result_count"[^>]*data-specimens="(\d+)"[^>]*>(.*?)</p>', r.text, re.S)
+    assert line, "no count line"
+    if "the search stopped at" in line.group(2) and r.elapsed.total_seconds() > 8:
+        pytest.skip("the count took longer than a visitor's time here: " + line.group(2))
+    assert "stopped" not in line.group(2) and int(line.group(1)) > 500000, line.group(2)

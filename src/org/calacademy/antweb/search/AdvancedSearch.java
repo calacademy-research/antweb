@@ -680,15 +680,46 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
 
     /** maxMs: the database stops the query after that time (0: no limit) and a SQLException is thrown. */
     private SearchTally tally(Statement stmt, String where, int maxMs) throws SQLException {
-        List<String[]> rows = new ArrayList<>();
-        String query = "select " + (maxMs > 0 ? "/*+ MAX_EXECUTION_TIME(" + maxMs + ") */ " : "") + SearchTally.COUNT_COLUMNS + ", count(distinct sp.code), count(distinct image.image_of_id), " + SearchTally.COUNT_SQL_FAMILY + pagedFrom(where)
-            + " left join image on image.image_of_id = sp.code and " + CompareImages.ANT_IMAGE + " " + where + " group by " + SearchTally.COUNT_COLUMNS + ", " + SearchTally.COUNT_SQL_FAMILY;
+        // two queries, the specimens and those with an image: one with every specimen joined to its images and counted
+        // apart took too long for a search of all ants (25 Dec 2026)
+        long end = System.currentTimeMillis() + maxMs;
+        String columns = SearchTally.COUNT_COLUMNS + ", " + SearchTally.COUNT_SQL_FAMILY;
+        java.util.Map<List<String>, String[]> rows = new java.util.LinkedHashMap<>();
+        String query = "select " + hint(maxMs, end) + columns + ", count(*)" + pagedFrom(where) + where + " group by " + columns;
         Date startTime = new Date();
         try (ResultSet r = stmt.executeQuery(query)) {
             DBUtil.profileQuery("AdvancedSearch.tally", startTime, query);
-            while (r.next()) rows.add(new String[] {r.getString(1), r.getString(2), r.getString(3), r.getString(4), r.getString(5), r.getString(6), r.getString(7), r.getString(8)});
+            while (r.next()) rows.put(sixColumns(r), new String[] {r.getString(1), r.getString(2), r.getString(3), r.getString(4), r.getString(5), r.getString(7), "0", r.getString(6)});
         }
-        return SearchTally.ofCounts(rows);
+        query = "select " + hint(maxMs, end) + columns + ", count(distinct sp.code)" + pagedFrom(where) + IMAGED_JOIN + where + " group by " + columns;
+        startTime = new Date();
+        try (ResultSet r = stmt.executeQuery(query)) {
+            DBUtil.profileQuery("AdvancedSearch.tally imaged", startTime, query);
+            while (r.next()) {
+                String[] row = rows.get(sixColumns(r));
+                if (row != null) row[6] = r.getString(7);
+            }
+        }
+        return SearchTally.ofCounts(new ArrayList<>(rows.values()));
+    }
+
+    /** The specimens that have an image of the ant, one row an image (count(distinct sp.code)). */
+    private static final String IMAGED_JOIN = " join image on image.image_of_id = sp.code and " + CompareImages.ANT_IMAGE + " ";
+
+    // The key of a tally row: its six names, in lower case as the database groups them.
+    private static List<String> sixColumns(ResultSet r) throws SQLException {
+        List<String> key = new ArrayList<>();
+        for (int i = 1; i <= 6; i++) key.add(r.getString(i) == null ? null : r.getString(i).toLowerCase(java.util.Locale.ROOT));
+        return key;
+    }
+
+    // The time left of maxMs milliseconds for the next query, as the database's hint; "" without a limit; a
+    // SQLException when it is used up.
+    private static String hint(int maxMs, long end) throws SQLException {
+        if (maxMs <= 0) return "";
+        long left = end - System.currentTimeMillis();
+        if (left < 1) throw new SQLException("the time of " + maxMs + " ms is used up");
+        return "/*+ MAX_EXECUTION_TIME(" + left + ") */ ";
     }
 
     private List<String[]> imagedByName(Statement stmt, String where, List<String> names) throws SQLException {
@@ -1139,6 +1170,10 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
      *  counted from the specimens the result holds, and says that its counts are incomplete, as before. */
     public static final int TAXON_COUNTS_MAX_MS = 8000;
 
+    /** The same for an administrator, whose searches had no limit of specimens before (a page is given up by
+     *  Cloudflare after 100 seconds). */
+    public static final int TAXON_COUNTS_MAX_MS_ADMIN = 60000;
+
     /**
      * The specimens of the WHOLE search by genus (or subfamily) and country, counted by the database in one grouped
      * query: the rows of the lists by genus and subfamily of a search with more specimens than a result holds
@@ -1156,11 +1191,12 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         boolean bySubfamily = "subfamily".equals(rank);
         String where = getPagedWhere();
         String groups = "sp.family, sp.subfamily" + (bySubfamily ? "" : ", sp.genus") + ", sp.country";
-        String query = "select " + (maxMs > 0 ? "/*+ MAX_EXECUTION_TIME(" + maxMs + ") */ " : "") + "sp.family, sp.subfamily, " + (bySubfamily ? "''" : "sp.genus") + ", sp.country,"
-            + " count(distinct sp.code), count(distinct image.image_of_id),"
-            + " count(distinct case when " + TypeStatus.sqlCounted("sp") + " then sp.code end)"
-            + pagedFrom(where) + " left join image on image.image_of_id = sp.code and " + CompareImages.ANT_IMAGE + " " + where
-            + " group by " + groups;
+        // two queries, as in tally: the specimens and types, then the specimens with an image
+        long end = System.currentTimeMillis() + maxMs;
+        String names = "sp.family, sp.subfamily, " + (bySubfamily ? "''" : "sp.genus") + ", sp.country, ";
+        String query = "select " + hint(maxMs, end) + names + "count(*), 0,"
+            + " count(case when sp.type_status is not null and sp.type_status <> '' and " + TypeStatus.sqlCounted("sp") + " then 1 end)"
+            + pagedFrom(where) + where + " group by " + groups;
         TaxonTable.Whole whole = new TaxonTable.Whole(bySubfamily ? "subfamily" : "genus");
         Statement stmt = null;
         ResultSet rset = null;
@@ -1170,6 +1206,12 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
             rset = stmt.executeQuery(query);
             DBUtil.profileQuery("AdvancedSearch.taxonCounts", startTime, query);
             while (rset.next()) whole.add(rset.getString(1), rset.getString(2), rset.getString(3), rset.getString(4), rset.getInt(5), rset.getInt(6), rset.getInt(7));
+            rset.close();
+            query = "select " + hint(maxMs, end) + names + "count(distinct sp.code)" + pagedFrom(where) + IMAGED_JOIN + where + " group by " + groups;
+            startTime = new Date();
+            rset = stmt.executeQuery(query);
+            DBUtil.profileQuery("AdvancedSearch.taxonCounts imaged", startTime, query);
+            while (rset.next()) whole.add(rset.getString(1), rset.getString(2), rset.getString(3), rset.getString(4), 0, rset.getInt(5), 0);
             return whole;
         } catch (SQLException e) {
             s_log.warn("taxonCounts() e:" + e + " query:" + query);

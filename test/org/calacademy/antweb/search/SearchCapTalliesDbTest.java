@@ -221,6 +221,13 @@ public class SearchCapTalliesDbTest extends TestCase {
         assertEquals(held.otherFamilySpecimens(), whole.tally.otherFamilySpecimens());
         assertEquals(held.otherFamilyImaged(), whole.tally.otherFamilyImaged());
         assertEquals(held.otherFamilyCount(), whole.tally.otherFamilyCount());
+        // counted first, no specimen read (25 Dec 2026): the same lists from the counts alone
+        AdvancedSearchResults none = new AdvancedSearchResults();
+        none.setResults(new ArrayList<>(), null, null);
+        none.setTaxaOfSearch(whole.taxa("genus"));
+        assertEquals(names(below.getGenusList(), "genus"), names(none.getGenusList(), "genus"));
+        assertEquals(names(below.getGenusListApart(), "genus"), names(none.getGenusListApart(), "genus"));
+        assertEquals(TaxonTable.tsv(below.getResults(), below.getGenusList(), "genus"), TaxonTable.tsv(whole, none.getGenusList(), "genus"));
         // the rows and the file of the genera, and the names apart
         assertEquals(TaxonTable.tsv(below.getResults(), below.getGenusList(), "genus"), TaxonTable.tsv(whole, above.getGenusList(), "genus"));
         assertEquals(TaxonTable.tsv(below.getResults(), below.getGenusListApart(), "genus"), TaxonTable.tsv(whole, above.getGenusListApart(), "genus"));
