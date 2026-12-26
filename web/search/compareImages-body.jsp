@@ -295,7 +295,7 @@
 
 <%-- One per species with no species to show while All specimens has rows (23 Dec 2026): no empty gallery; the
      line above says what the search has and links to All specimens. --%>
-<% if (request.getAttribute("resultEmptyShowAll") != null) { %><style>#compare_images { display:none; }</style><% } %>
+<% if (request.getAttribute("resultEmptyShowAll") != null || request.getAttribute("resultEmptyAllCastes") != null) { %><style>#compare_images { display:none; }</style><% } %>
 <div id="compare_images" tabindex="0"><div class="ci_grid"></div></div>
 <div id="ci_hscroll" hidden aria-hidden="true"><div></div></div>
 <div id="ci_enlarged" hidden role="dialog" aria-label="Enlarged image">
