@@ -33,15 +33,18 @@
    new there on 22 Dec 2026, they were 1,091 px and "Sorted by name" took a row of its own (first result 23 px
    lower); closer together they are about 944 px. Not on a phone, whose controls are sized for a finger below.
    With All specimens the order reads "Sorted by name, then code" (23 Dec 2026), about 62 px more: the gap (10 px),
-   the buttons (7 px each side) and the slider (90 px) give back about 38, about 968 px by the same estimate. The
+   the buttons (7 px each side) and the slider (80 px) give back about 38, about 968 px by the same estimate. The
    order takes the room that is left at the end of the row and is cut with "..." (its title says it whole) before
-   it would take a row of its own; it does that only with less than 120 px left (Whole images shown, say). */
+   it would take a row of its own; it does that only with less than 92 px left (Whole images shown, say). */
 @media (min-width: 701px) {
-  #ci_controls.ci_one_row { gap:8px 10px; }
+  #ci_controls.ci_one_row { gap:4px 10px; }
   #ci_controls.ci_one_row .ci_label { min-width:0; }
   #ci_controls.ci_one_row button { padding:5px 7px; }
-  #ci_controls.ci_one_row #ci_size { width:90px; }
-  #ci_controls.ci_one_row #ci_sorted { flex:1 1 120px; min-width:0; margin-left:0; text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #ci_controls.ci_one_row #ci_size { width:80px; }
+  #ci_controls.ci_one_row #ci_sorted { flex:1 1 92px; min-width:0; margin-left:0; text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  /* with From and Caste together they need two rows: what is shown first, then the castes with the order at the right end */
+  #ci_controls.ci_one_row:has(#ci_from:not([style*="none"])) #ci_castes { order:1; }
+  #ci_controls.ci_one_row:has(#ci_from:not([style*="none"])) #ci_sorted { order:2; }
 }
 /* The table is as wide as the window, not as the page column: with 4 or 5 species every pixel counts. It scrolls
    inside its own box, in both directions, so the species names stay in view at the top while the images scroll. */

@@ -3840,14 +3840,18 @@ def test_every_result_view_has_the_same_top_part(desktop):
             # Species list (23 Dec 2026, Brian Fisher: its count line has a second line, "3 species with images · 50
             # specimens identified only to genus (4 imaged): show them"): measured 352 px on the local test site with
             # that line, 332 without it. Limit: the measurement plus 8.
-            limit = {"View images": 380, "Compare images": 410, "Species list": 360}.get(heading, TOP_FIRST_RESULT_MAX)
+            # View images (25 Dec 2026): a second row of controls for the castes: measured 402 px. Limit: plus 8.
+            limit = {"View images": 410, "Compare images": 410, "Species list": 360}.get(heading, TOP_FIRST_RESULT_MAX)
             if heading == "View images":
                 if not page.locator("#ci_zoom").is_visible():
                     wrong.append("View images of three species: no Zoom all to one part")
                 shown = page.locator("#ci_controls > *:visible")
                 mids = [round(b["y"] + b["height"] / 2) for b in (shown.nth(i).bounding_box() for i in range(shown.count()))]
-                if not mids or max(mids) - min(mids) > 12:
-                    wrong.append(f"View images: the controls take more than one row (middles at {mids} px)")
+                # one row; two where it has From and Caste (25 Dec 2026, D-699): the castes stand on the second one
+                two = page.locator("#ci_castes").is_visible() and page.locator("#ci_from").is_visible()
+                upper = [m for m in mids if m - min(mids) <= 12] if mids else []
+                if not mids or max(mids) - min(mids) > (45 if two else 12) or len(upper) < (4 if two else len(mids)):
+                    wrong.append(f"View images: the controls take too many rows (middles at {mids} px)")
             tops.append(f"{heading} {top:.0f}")
             if top > limit:
                 wrong.append(f"{heading}: the first result starts at {top:.0f} px (limit {limit})")
