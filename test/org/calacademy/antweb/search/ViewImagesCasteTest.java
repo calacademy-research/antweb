@@ -123,9 +123,14 @@ public class ViewImagesCasteTest extends TestCase {
     public void testAnyCasteImaged() {
         CompareImages c = new CompareImages(java.util.List.of());
         assertFalse(c.anyCasteImaged());
-        c.setViewCaste("queen", java.util.Map.of("all", 0, "queen", 0));
+        c.setImagedByCaste(new ArrayList<>());
         assertFalse(c.anyCasteImaged());
-        c.setViewCaste("queen", java.util.Map.of("all", 12, "queen", 0));
+        c.setImagedByCaste(Arrays.asList(row("caputleae", 12, "worker"), row("goblin", 1, "male")));
+        assertTrue(c.anyCasteImaged());
+        // One per species: "(indet)" is no species, so All reads 0, and yet its specimens have images
+        List<String[]> indet = new ArrayList<>(Arrays.asList(row("(indet)", 4, "worker"), row("(indet)", 2, "male")));
+        assertEquals(Integer.valueOf(0), CompareImages.casteCounts(indet, true).get("all"));
+        c.setImagedByCaste(indet);
         assertTrue(c.anyCasteImaged());
     }
 }
