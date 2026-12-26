@@ -1209,7 +1209,7 @@
   function sciNameInto(parent, name) {
     var notAName = ['indet', 'undet', 'sp', 'spp', 'cf', 'nr', 'aff', 'group', 'complex'];
     var run = null;
-    String(name == null ? '' : name).split(' ').forEach(function (word, i) {
+    String(name == null ? '' : name).replace('_x_', ' x ').split(' ').forEach(function (word, i) {
       var w = /^\(.+\)$/.test(word) ? word.slice(1, -1) : word;
       var italic = /^[A-Za-z]{2,}$/.test(w) && notAName.indexOf(w.toLowerCase()) < 0;
       if (!italic) run = null;

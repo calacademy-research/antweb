@@ -199,6 +199,7 @@ public class MessageMgr {
     public static final String emptyStringSubfamily = "emptyStringSubfamily";
     /** 2026-10-28: genus but no species: filed as "(indet)" (was "Empty String Species (not uploaded)"). */
     public static final String identifiedOnlyToGenus = "identifiedOnlyToGenus";
+    public static final String hybrid = "hybrid";
     /** 2026-10-28: subfamily but no genus or species: filed as "(Subfamily) (indet)" (was "Empty String Genus (not uploaded)"). */
     public static final String identifiedOnlyToSubfamily = "identifiedOnlyToSubfamily";
     /** 2026-10-29: "indet" (undet, sp., (indet)) in the subspecies column: dropped, filed under genus + species. */
@@ -251,6 +252,7 @@ public class MessageMgr {
     public static final int MAX_DETAILS = 10000;
 
     /** Report section titles of the decisions of 2026-10-28 (Brian Fisher). */
+    public static final String HYBRID_HEADING = "Hybrids: counted for their genus, not as a species";
     public static final String IDENTIFIED_ONLY_TO_GENUS_HEADING = "Identified only to genus: filed as indet";
     public static final String IDENTIFIED_ONLY_TO_SUBFAMILY_HEADING = "Identified only to subfamily: filed as (Subfamily) indet";
     public static final String SUBSPECIES_INDET_DROPPED_HEADING = "Name corrected: 'indet' in the subspecies column dropped";
@@ -407,6 +409,7 @@ public class MessageMgr {
       testList.add(new Test(incorrectElevationFormat, STR, "<b>Incorrect elevation format</b>"));
       testList.add(new Test(codeNotFound, "set", "<b>Code not found <font color=red>(not uploaded)</font></b>"));
       testList.add(new Test(emptyStringSubfamily, "set", "<b>Empty String Subfamily <font color=red>(not uploaded)</font></b>"));
+      testList.add(new Test(hybrid, SET, "<b>" + HYBRID_HEADING + " <font color=green>(uploaded)</font></b>"));
       testList.add(new Test(identifiedOnlyToGenus, SET, "<b>" + IDENTIFIED_ONLY_TO_GENUS_HEADING + " <font color=green>(uploaded)</font></b>"));
       testList.add(new Test(identifiedOnlyToSubfamily, SET, "<b>" + IDENTIFIED_ONLY_TO_SUBFAMILY_HEADING + " <font color=green>(uploaded)</font></b>"));
       testList.add(new Test(subspeciesIndetDropped, SET, "<b>" + SUBSPECIES_INDET_DROPPED_HEADING + " <font color=green>(uploaded)</font></b>"));

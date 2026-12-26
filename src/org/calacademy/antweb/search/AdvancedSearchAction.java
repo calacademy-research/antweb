@@ -590,7 +590,8 @@ public class AdvancedSearchAction extends AntwebAction {
 		search.setSubfamily(searchParameters.getSubfamily().trim());
 		search.setName(searchParameters.getName().trim());
 		search.setGenus(searchParameters.getGenus().trim());
-		search.setSpecies(searchParameters.getSpecies().trim());
+		String hybrid = org.calacademy.antweb.util.HybridName.epithet(searchParameters.getSpecies());   // "invicta x richteri" (D-700)
+		search.setSpecies(hybrid != null ? hybrid : searchParameters.getSpecies().trim());
 		search.setSubspecies(searchParameters.getSubspecies().trim());
 		search.setSpeciesSearchType(searchParameters.getSpeciesSearchType());
 		search.setSubspeciesSearchType(searchParameters.getSubspeciesSearchType());

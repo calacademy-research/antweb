@@ -918,7 +918,7 @@ update specimen set other = '
     public String getCitationTaxonName() {
         StringBuilder name = new StringBuilder();
         if (getGenus() != null && !getGenus().isEmpty()) name.append(new Formatter().capitalizeFirstLetter(getGenus()));
-        if (getSpecies() != null && !getSpecies().isEmpty()) name.append(name.length() > 0 ? " " : "").append(getSpecies());
+        if (getSpecies() != null && !getSpecies().isEmpty()) name.append(name.length() > 0 ? " " : "").append(getPrettySpecies());
         if (getSubspecies() != null && !getSubspecies().isEmpty()) name.append(name.length() > 0 ? " " : "").append(getSubspecies());
         return name.toString();
     }
@@ -940,7 +940,7 @@ update specimen set other = '
 		if (getGenus() != null)
 			titleString += new Formatter().capitalizeFirstLetter(getGenus());
 		if (getSpecies() != null)
-		  titleString += " " + getSpecies();
+		  titleString += " " + getPrettySpecies();
 		  titleString += " - " + getName().toUpperCase(); 
 		return titleString;
     }
@@ -950,14 +950,14 @@ update specimen set other = '
 		if (getGenus() != null)
 		  metaString+= Html.escAttr(new Formatter().capitalizeFirstLetter(getGenus()));
 		if (getSpecies() != null)
-		  metaString += " " + Html.escAttr(getSpecies());
+		  metaString += " " + Html.escAttr(getPrettySpecies());
 		metaString += " - " + Html.escAttr(getName().toUpperCase());
 		metaString += ", AntWeb, ants,ant,formicidae '/>";
 		metaString += "<meta name='description' content='Overview of ";
 		if (getGenus() != null)
 		  metaString+= Html.escAttr(new Formatter().capitalizeFirstLetter(getGenus()));
 		if (getSpecies() != null)
-		  metaString += " " + Html.escAttr(getSpecies());
+		  metaString += " " + Html.escAttr(getPrettySpecies());
 		metaString += " - " + Html.escAttr(getName().toUpperCase());
 		metaString += " from AntWeb.'/>";
 		return metaString;

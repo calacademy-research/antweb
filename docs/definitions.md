@@ -97,6 +97,7 @@ Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widen
   | Pheidole megacephala | yes | yes | yes | yes |
   | Pheidole mg001 | yes | yes | yes | yes |
   | Pheidole (indet) | yes | yes | yes | no |
+  | Solenopsis invicta x richteri (a hybrid, D-700) | yes | yes | yes | no |
   | Myrmicinae (indet) | yes | yes | no | no |
   | Formicidae (indet) | yes | no | no | no |
 

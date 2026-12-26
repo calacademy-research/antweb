@@ -249,7 +249,7 @@
   }
   function sciNameHtml(name) {
     let html = "", open = false;
-    String(name == null ? "" : name).split(" ").forEach((word, i) => {
+    String(name == null ? "" : name).replace("_x_", " x ").split(" ").forEach((word, i) => {
       const italic = isNameWord(word);
       if (open && !italic) { html += "</i>"; open = false; }
       if (i) html += " ";

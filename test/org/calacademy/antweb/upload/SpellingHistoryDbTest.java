@@ -406,6 +406,13 @@ public class SpellingHistoryDbTest extends TestCase {
         SpecimenNameUpdate.run(connection, "apply", 1000, shared, "apply");
         for (String code : new String[] {"d1", "d2", "d3"}) assertEquals(DUPLA + "|", nowUnder(code));
         assertEquals("nothing left to take back", 0, choices.save(8, shared, DUPLA, null, 0, "Curator"));
+
+        // the next update forgets the choices taken back: a later move of the name is not undone (review of #542)
+        SpecimenNameUpdate.run(connection, "report", 1000, shared, "apply");
+        assertEquals("a report changes nothing", "3", one("select count(*) from specimen_name_decision where antcat_id = 0"));
+        SpecimenNameUpdate.run(connection, "apply", 1000, shared, "apply");
+        assertEquals("0", one("select count(*) from specimen_name_decision where antcat_id = 0"));
+        for (String code : new String[] {"d1", "d2", "d3"}) assertEquals(DUPLA + "|", nowUnder(code));
     }
 
     /**

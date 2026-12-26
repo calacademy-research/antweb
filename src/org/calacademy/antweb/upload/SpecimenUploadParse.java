@@ -44,7 +44,8 @@ public abstract class SpecimenUploadParse extends SpecimenUploadProcess {
         if (!Utility.isBlank(subspeciesName)) name += " " + subspeciesName;
         try {
             Taxon taxon = new org.calacademy.antweb.home.TaxonDb(getConnection()).getTaxon(name);
-            return taxon != null && !Utility.isBlank(taxon.getCurrentValidName());
+            return taxon != null && (!Utility.isBlank(taxon.getCurrentValidName())
+                || org.calacademy.antweb.Status.VALID.equals(taxon.getStatus()));   // a valid name has no other current name (Atta cephalotes)
         } catch (SQLException e) {
             s_log.warn("isKnownCombination() name:" + name + " e:" + e);
             return false;
@@ -194,6 +195,12 @@ public abstract class SpecimenUploadParse extends SpecimenUploadProcess {
                         /* This code block handles columns and headers as listed and defined in AntwebUpload */
                     if (taxonomyHeaders.contains(col)) {
                             element = element.toLowerCase();
+                        }
+
+                        // a hybrid, "invicta x richteri" (D-700): stored as one word, before the check for spaces
+                        if (col.equals("species")) {
+                            String hybrid = org.calacademy.antweb.util.HybridName.epithet(element);
+                            if (hybrid != null) element = hybrid;
                         }
 
                         if (noWhitespaceHeaders.contains(col) && element.contains(" ")) {

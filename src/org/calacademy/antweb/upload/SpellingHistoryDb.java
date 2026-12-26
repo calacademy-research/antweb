@@ -406,6 +406,15 @@ public class SpellingHistoryDb {
         }
     }
 
+    /** Deletes the row of a choice taken back; a choice that stands is never deleted here. */
+    void forgetTakenBack(String code, String oldName) throws SQLException {
+        try (PreparedStatement stmt = connection.prepareStatement("delete from " + BY_SPECIMEN + " where code = ? and old_name = ? and antcat_id = 0")) {
+            stmt.setString(1, code);
+            stmt.setString(2, oldName);
+            stmt.executeUpdate();
+        }
+    }
+
     private java.util.Set<String> decidedCodes() throws SQLException {
         java.util.Set<String> codes = java.util.concurrent.ConcurrentHashMap.newKeySet();
         try (Statement stmt = connection.createStatement(); ResultSet r = stmt.executeQuery("select distinct code from " + BY_SPECIMEN + " where antcat_id > 0")) {

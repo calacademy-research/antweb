@@ -113,6 +113,7 @@ public final class UploadReportPage {
         ACTIONS.put(MessageMgr.knownNonAntGenusUnderFormicidae, "Not loaded. This genus is not an ant: give its family and subfamily.");
         ACTIONS.put(MessageMgr.multipleBioregionsForNonIntroducedTaxa, "Loaded. A taxon not flagged as introduced has specimens in more than one bioregion.");
         ACTIONS.put(MessageMgr.correctedBioregion, "Loaded with the bioregion of the country (or adm1).");
+        ACTIONS.put(MessageMgr.hybrid, "Loaded with the name as you wrote it. Nothing to fix.");
         ACTIONS.put(MessageMgr.identifiedOnlyToGenus, "Loaded as <Genus> (indet).");
         ACTIONS.put(MessageMgr.identifiedOnlyToSubfamily, "Loaded as (Subfamily) (indet).");
         ACTIONS.put(MessageMgr.respelledInAntcat, "Loaded under AntCat's new spelling; the uploaded spelling is kept as \"Uploaded as\".");

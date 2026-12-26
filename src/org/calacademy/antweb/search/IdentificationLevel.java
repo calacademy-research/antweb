@@ -147,7 +147,7 @@ public enum IdentificationLevel {
      *  three rows of the rule's table). Other levels: null. */
     public static String unidentifiedName(String subfamily, String genus, String species, String status) {
         switch (of(subfamily, genus, species, status)) {
-            case GENUS: return capital(low(genus)) + " (indet)";
+            case GENUS: return capital(low(genus)) + " " + (org.calacademy.antweb.util.HybridName.is(species) ? org.calacademy.antweb.util.HybridName.shown(low(species)) : "(indet)");
             case SUBFAMILY: return capital(subfamilyOf(subfamily, genus)) + " (indet)";
             case FAMILY: return "Formicidae (indet)";
             default: return null;

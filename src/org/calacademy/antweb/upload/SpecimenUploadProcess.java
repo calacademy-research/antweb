@@ -267,7 +267,9 @@ public class SpecimenUploadProcess extends AntwebUpload {   //extends SpecimenUp
 				Cardiocondyla wroughtoni -> Cardiocondyla wroughtonii
 			*/
 			useTaxonName = setStatusAndCurrentValidName(taxonName, taxonItem, specimenItem, shortFileName);                        
-			if (SpecimenUploadParse.GENUS.equals(identifiedOnlyTo)) {
+			if (org.calacademy.antweb.util.HybridName.is(useTaxonName)) {
+			  getMessageMgr().addToMessages(MessageMgr.hybrid, Taxon.makeDescriptionLink(useTaxonName));
+			} else if (SpecimenUploadParse.GENUS.equals(identifiedOnlyTo)) {
 			  getMessageMgr().addToMessages(MessageMgr.identifiedOnlyToGenus, Taxon.makeDescriptionLink(useTaxonName));
 			} else if (SpecimenUploadParse.SUBFAMILY.equals(identifiedOnlyTo)) {
 			  getMessageMgr().addToMessages(MessageMgr.identifiedOnlyToSubfamily, Taxon.makeDescriptionLink(useTaxonName));

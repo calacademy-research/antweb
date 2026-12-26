@@ -30,14 +30,14 @@ try {
   if (specimen.getGenus() != null)
     metaString+= new Formatter().capitalizeFirstLetter(specimen.getGenus());
   if (specimen.getSpecies() != null)
-    metaString+= " " +specimen.getSpecies();
+    metaString+= " " +specimen.getPrettySpecies();
   metaString += " - " + specimen.getName().toUpperCase(); 
   metaString += ", AntWeb, ants,ant,formicidae '/>";
   metaString += "<meta name='description' content='Images of ";
   if (specimen.getGenus() != null)
     metaString+= new Formatter().capitalizeFirstLetter(specimen.getGenus());
   if (specimen.getSpecies() != null)
-    metaString+= " " + specimen.getSpecies();
+    metaString+= " " + specimen.getPrettySpecies();
   metaString += " - " + specimen.getName().toUpperCase(); 
   metaString += " from AntWeb.'/>";
 } catch (NullPointerException e) {
