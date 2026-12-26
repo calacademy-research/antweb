@@ -199,3 +199,5 @@
 2026-12-26T08:17:08Z	51920626230	audit	0.3371	antcat-controllers-1 batch msgbatch_01VLsFjno4pEU381E6Ve3xWu
 2026-12-26T09:14:28Z	51926730027	audit	0.3703	antcat-models-1 batch msgbatch_019fgKJ44MoH2td8QVTCfVFh
 2026-12-26T09:14:28Z	51926730027	audit	0.4329	antcat-services-1 batch msgbatch_019fgKJ44MoH2td8QVTCfVFh
+2026-12-26T10:13:11Z	51933047180	audit	0.5539	antcat-helpers-views-1 batch msgbatch_01HDE5GCJeFbRny7xyFnZMwp
+2026-12-26T10:13:11Z	51933047180	audit	0.4657	antcat-api-lib-1 batch msgbatch_01HDE5GCJeFbRny7xyFnZMwp
