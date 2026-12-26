@@ -118,4 +118,14 @@ public class ViewImagesCasteTest extends TestCase {
         p.setAdm1("Madang");
         assertFalse("a first division without its country can be one of several", html(p).contains("<a "));
     }
+
+    /** "No queen with images." is said only when another caste has images; else the page says that none has. */
+    public void testAnyCasteImaged() {
+        CompareImages c = new CompareImages(java.util.List.of());
+        assertFalse(c.anyCasteImaged());
+        c.setViewCaste("queen", java.util.Map.of("all", 0, "queen", 0));
+        assertFalse(c.anyCasteImaged());
+        c.setViewCaste("queen", java.util.Map.of("all", 12, "queen", 0));
+        assertTrue(c.anyCasteImaged());
+    }
 }

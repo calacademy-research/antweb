@@ -45,6 +45,7 @@
   /* with From and Caste together they need two rows: what is shown first, then the castes with the order at the right end */
   #ci_controls.ci_one_row:has(#ci_from:not([style*="none"])) #ci_castes { order:1; }
   #ci_controls.ci_one_row:has(#ci_from:not([style*="none"])) #ci_sorted { order:2; }
+  #ci_controls.ci_one_row:has(#ci_from:not([style*="none"])) #ci_zoom_bar { order:3; }
 }
 /* The table is as wide as the window, not as the page column: with 4 or 5 species every pixel counts. It scrolls
    inside its own box, in both directions, so the species names stay in view at the top while the images scroll. */
