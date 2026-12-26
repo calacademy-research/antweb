@@ -227,6 +227,32 @@ public class TypeOfSearchTest extends TestCase {
         assertNull(TypeOf.currentValidName(null, null, names));
     }
 
+    /** A name typed as a later combination also finds the types of the name as first described (D-707): the type status
+     *  says "Syntype of Iridomyrmex itoi Forel, 1900", the visitor knows Ochetellus itoi. */
+    public void testALaterCombinationFindsTheTypesOfTheNameAsFirstDescribed() {
+        java.util.function.Function<String, String> before = TypeOf.original;
+        TypeOf.original = name -> "ochetellus itoi".equals(name) ? "iridomyrmex itoi" : "iridomyrmex itoi".equals(name) ? "iridomyrmex itoi" : null;
+        try {
+            assertEquals("Iridomyrmex itoi", TypeOf.describedAs("Ochetellus itoi"));
+            assertNull(TypeOf.describedAs("Iridomyrmex itoi"));
+            assertNull(TypeOf.describedAs("Mystrium rogeri"));
+            assertNull(TypeOf.describedAs("Ochetellus"));
+            String sql = TypeOf.condition("Ochetellus itoi");
+            assertTrue(sql, sql.contains(TypeOf.statedPattern(new String[] {"ochetellus", "itoi"})) && sql.contains(TypeOf.statedPattern(new String[] {"iridomyrmex", "itoi"})));
+            int depth = 0;
+            for (char c : sql.replaceAll("'[^']*'", "").toCharArray()) { if (c == '(') depth++; if (c == ')') depth--; assertTrue(depth >= 0); }
+            assertEquals("the brackets are balanced", 0, depth);
+            assertEquals("Type of Ochetellus itoi (described as Iridomyrmex itoi)", TypeOf.line("Ochetellus itoi"));
+            assertEquals("Type of Mystrium rogeri", TypeOf.line("Mystrium rogeri"));
+            String note = org.calacademy.antweb.search.OldNameNote.typesHtml("Ochetellus itoi, Xx yy", n -> n.startsWith("Ochetellus") ? "https://www.antcat.org/catalog/442368" : null);
+            assertTrue(note, note.contains("AntWeb has no type specimen of <i>Ochetellus itoi</i> (described as <i>Iridomyrmex itoi</i>) that matches this search."));
+            assertTrue(note, note.contains("href=\"https://www.antcat.org/catalog/442368\"") && !note.contains("yy"));
+            assertEquals("", org.calacademy.antweb.search.OldNameNote.typesHtml(null, n -> "x"));
+        } finally {
+            TypeOf.original = before;
+        }
+    }
+
     /** A historical type label names its taxon after the label's words (2026-12-26): the cleaned protonym, in Java and in
      *  the MySQL pattern; with category D the condition looks among those labels, else among the designations. */
     public void testTheNameOfAHistoricalTypeLabel() {

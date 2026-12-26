@@ -3486,7 +3486,7 @@ def test_type_of_field_searches_and_is_refilled_by_edit_search(desktop):
     try:
         assert page.locator("label[for='af_typeof']").inner_text().strip() == "Type of (protonym)"
         hint = page.locator("#af_typeof_hint").inner_text()
-        assert hint.strip() == "The cleaned protonym: the name as first described, without subgenus, var. or subsp.", hint
+        assert hint.strip() == "The name as first described, or a later combination of it, without subgenus, var. or subsp.", hint
         page.fill("#af_typeof", "Cataulacus regularis")
         page.check("#af_form input[name='output'][value='list']")
         with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
@@ -3555,7 +3555,7 @@ def test_classic_form_has_the_type_of_field(desktop):
     page = _open_settled(desktop, "/advSearch.do")
     try:
         assert page.locator("input#typeOf[name='typeOf']").count() == 1
-        assert "The cleaned protonym: the name as first described" in page.locator("#typeOf_hint").inner_text()
+        assert "The name as first described, or a later combination of it" in page.locator("#typeOf_hint").inner_text()
     finally:
         page.close()
 
@@ -3963,7 +3963,8 @@ def test_a_search_without_results_has_a_count_line_and_nothing_below(desktop):
         assert page.locator("#view_heading").inner_text().strip() == "Specimens"
         assert page.locator("#search_summary_text").count() == 1 and page.locator("#fb_open").is_visible()
         line = re.sub(r"\s+", " ", page.locator("#search_nothing").inner_text()).strip()
-        assert line == "No specimens match this search. Edit search", line
+        assert line == "No specimens match this search.", line
+        assert page.locator("a", has_text="Edit search").count() == 1, "Edit search stands once, in the Searched line (D-708)"
         assert page.locator("#results_tool_bar").count() == 0 and page.locator("div.specimen_layout").count() == 0
         assert _unexpected(page.errors) == [], page.errors
     finally:

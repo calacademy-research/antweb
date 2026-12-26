@@ -370,6 +370,30 @@ public class TaxonMgr extends Manager {
         return found;
     }
 
+    /**
+     * The taxon of a species or subspecies name written without its subfamily, any case ("Ochetellus itoi"), whatever
+     * its status; null when AntWeb has none or the names are not loaded. The genus's subfamily first, then every
+     * subfamily (a genus that is a synonym today).
+     */
+    public static Taxon getTaxonOfName(String name) {
+        if (name == null || s_taxa == null) return null;
+        String lower = name.trim().replaceAll("\\s+", " ").toLowerCase(java.util.Locale.ROOT);
+        if (!lower.contains(" ")) return null;
+        try {
+            Genus genus = getGenusFromName(lower.substring(0, lower.indexOf(' ')));
+            Taxon taxon = genus == null || genus.getSubfamily() == null ? null : s_taxa.get(genus.getSubfamily() + lower);
+            if (taxon != null) return taxon;
+            List<Taxon> subfamilies = getSubfamilies();
+            if (subfamilies != null) for (Taxon subfamily : subfamilies) {
+                taxon = subfamily == null ? null : s_taxa.get(subfamily.getName() + lower);
+                if (taxon != null) return taxon;
+            }
+        } catch (RuntimeException e) {
+            s_log.warn("getTaxonOfName() name:" + name + " e:" + e);
+        }
+        return null;
+    }
+
     /** The old name that is exactly this text (any case, spaces around and between ignored) as {name, current valid name, status}, or null. */
     public static String[] getOldName(String name) {
         java.util.Map<String, String[]> all = oldNamesByName;

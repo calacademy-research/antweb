@@ -11,7 +11,7 @@ import re
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-HINT = "The cleaned protonym: the name as first described, without subgenus, var. or subsp."
+HINT = "The name as first described, or a later combination of it, without subgenus, var. or subsp."
 
 
 def read(rel):

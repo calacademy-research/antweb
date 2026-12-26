@@ -24,6 +24,8 @@ import org.calacademy.antweb.util.TaxonMgr;
  * of Ochetellus glaber. Search Ochetellus glaber · See Ochetellus itoi abbotti in AntCat". The name can stand in the
  * Taxon name box (several, one a line) or in the boxes Genus, Species and Subspecies: until 26 December the second gave
  * no hint, and the first a sentence without links. Written by search/searchNoResults.jsp for every view of a search.
+ * A type search (Type of) that finds nothing says that AntWeb has no type specimen of the name, with the name as first
+ * described, and leads to AntCat, which says where the types are (D-707).
  * Tests: ResultViewsTest, tests/e2e/test_search_old_name.py.
  */
 public final class OldNameNote {
@@ -75,13 +77,36 @@ public final class OldNameNote {
         return b.append("</ul>").toString();
     }
 
+    /** A type search that finds nothing, as HTML: one line for each name AntWeb has in its list of names (antcatUrl: the
+     *  name in AntCat, or null when AntWeb does not have the name); "" when there is none. */
+    public static String typesHtml(String typeOf, Function<String, String> antcatUrl) {
+        StringBuilder b = new StringBuilder();
+        int n = 0;
+        for (String name : TypeOf.names(typeOf)) {
+            String url = n >= MAX ? null : antcatUrl.apply(name);
+            if (url == null) continue;
+            ++n;
+            String shown = "<i>" + Html.esc(name) + "</i>", first = TypeOf.describedAs(name);
+            b.append("<li><b>AntWeb has no type specimen of ").append(shown).append(first == null ? "" : " (described as <i>" + Html.esc(first) + "</i>)")
+             .append(" that matches this search.</b> <a class=\"type_of_antcat\" href=\"").append(Html.escAttr(url)).append("\">See ").append(shown)
+             .append(" in AntCat</a> for where its types are kept.</li>");
+        }
+        return n == 0 ? "" : "<ul id=\"type_of_note\" style=\"margin:10px 0; padding:8px 12px 8px 28px; border-left:4px solid #c8a200; background:#fff8dc; list-style:disc;\">" + b + "</ul>";
+    }
+
+    private static String antcatUrlOfName(String name) {
+        Taxon taxon = TaxonMgr.getTaxonOfName(name);
+        return taxon == null ? null : TaxonPages.antcatUrl(taxon.getAntcatId());
+    }
+
     /** For the page of a search that found nothing (the search's parameters as SearchAction left them: otherFamiliesSearch). */
     public static String html(HttpServletRequest request) {
         Object o = request.getAttribute("otherFamiliesSearch");
         if (!(o instanceof SearchParameters)) return "";
         SearchParameters p = (SearchParameters) o;
         return html(oldNames(p.getName(), p.getGenus(), p.getSpecies(), p.getSubspecies(), TaxonMgr::getOldName),
-            HttpUtil.getQueryStringNoQuestionMark(request), AntwebProps.getDomainApp(), OldNameNote::antcatId);
+            HttpUtil.getQueryStringNoQuestionMark(request), AntwebProps.getDomainApp(), OldNameNote::antcatId)
+            + typesHtml(p.getTypeOf(), OldNameNote::antcatUrlOfName);
     }
 
     private static int antcatId(String[] old) {

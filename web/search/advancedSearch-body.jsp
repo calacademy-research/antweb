@@ -735,7 +735,7 @@ textarea.adv_list { display:block; width:100%; max-width:420px; box-sizing:borde
 			<html:text styleClass="input_150" styleId="typeOf" property="typeOf"/>
 			</div>
 			<br clear=all>
-			<div id="typeOf_hint" style="font-size:12px; color:#555; margin:2px 0 6px;">The cleaned protonym: the name as first described, without subgenus, var. or subsp.</div>
+			<div id="typeOf_hint" style="font-size:12px; color:#555; margin:2px 0 6px;">The name as first described, or a later combination of it, without subgenus, var. or subsp.</div>
 
 			<br clear=all>
 

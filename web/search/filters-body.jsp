@@ -118,7 +118,7 @@
              name they carry today (TypeOf). Several names: separated by commas. --%>
         <div class="af_row"><label for="af_typeof">Type of (protonym)</label>
           <input type="text" id="af_typeof" name="typeOf" placeholder="e.g. Cataulacus regularis" aria-describedby="af_typeof_hint">
-          <span class="af_hint" id="af_typeof_hint">The cleaned protonym: the name as first described, without subgenus, var. or subsp.</span></div>
+          <span class="af_hint" id="af_typeof_hint">The name as first described, or a later combination of it, without subgenus, var. or subsp.</span></div>
         <label class="af_check"><input type="checkbox" name="types" value="on"> Type specimens only</label>
         <%-- Type category, 2026-12-24 (Brian Fisher): the categories of a type status as written (TypeStatus),
              worked out from the text; the third is the species page's "Type status requires review"; the fourth, 2026-12-26 (D-704), is found here only. --%>

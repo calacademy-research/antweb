@@ -380,6 +380,8 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-576 · 2026-12-23 · current · If the suggestion counts use too much memory on staging, that part is taken out and the rest of its batch...
 - D-577 · 2026-12-23 · current · When images are zoomed a switch "Move: All together | One image" (All together default; Shift-drag a...
 - D-593 · 2026-12-23 · current · View images: "All specimens" opens with From = This search; "One per species" keeps opening with From =...
+- D-708 · 2026-12-26 · current · A search that finds nothing has one Edit search link, in the Searched line...
+- D-707 · 2026-12-26 · current · The type search takes a later combination of a name too, and leads to AntCat when AntWeb has no type...
 - D-706 · 2026-12-26 · current · An advanced search for an old name that finds nothing says what the name is today, with links...
 - D-607 · 2026-12-24 · current · Header search box, order of suggestions: a full name typed exactly comes first ("Formica rufa"), then...
 - D-608 · 2026-12-24 · current · Header search box, Enter: when what was typed has exactly one match, Enter opens it directly ("Mystrium...
@@ -6304,6 +6306,22 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** a user asked for it; the search box did it since 21 December (D-508), the advanced search only in part.
 - **Status:** current
 - **Applied:** `search/OldNameNote.java`; `ResultViewsTest`, `tests/e2e/test_search_old_name.py`; class 2; recorded in: chat of 2026-12-26
+
+### D-707 · 2026-12-26 13:37 · search
+
+- **Decision:** The type search ("Type of") takes a later combination of a name too: "Ochetellus itoi" also finds the syntype of Iridomyrmex itoi, the name as first described, and the page says which name that is. When AntWeb has no type specimen of the name, the page says so and leads to AntCat, which says where the types are.
+- **Brian's words:** "so if he wanted to find the type images of Ochetellus itoi abbotti: isn't that what he wanted to find; doesn't our new box allow him to see if we have images of Ochetellus itoi abbotti"
+- **Reason:** a type status names the taxon as first described; a user knows the later combination, and the search found nothing.
+- **Status:** current (completes D-499)
+- **Applied:** `TypeOf.describedAs`, `OldNameNote.typesHtml`; `TypeOfSearchTest`, `tests/e2e/test_search_old_name.py`; class 2; recorded in: chat of 2026-12-26
+
+### D-708 · 2026-12-26 13:41 · search
+
+- **Decision:** A search that finds nothing has one link "Edit search", in the Searched line; the second one beside "No specimens match this search." is gone.
+- **Brian's words:** "I see two edit search links here maybe three should be just one"
+- **Reason:** both led to the same page.
+- **Status:** current
+- **Applied:** `web/search/searchNoResults.jsp`; `tests/e2e/test_browser.py`, `test_lucas_feedback.py`, `test_search_faults_b.py`; class 1; recorded in: chat of 2026-12-26
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 
