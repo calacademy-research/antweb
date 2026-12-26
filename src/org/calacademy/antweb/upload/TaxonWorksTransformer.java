@@ -92,6 +92,8 @@ public class TaxonWorksTransformer extends Transformer {
     static final String PREVIOUS_IDENTIFICATIONS_IN = "previousIdentifications";
     static final String PREVIOUS_DETERMINATIONS_OUT = "previousDeterminations";
 
+    static final String NAME_AUTHORSHIP_IN = "scientificNameAuthorship", NAME_AUTHOR_OUT = "NameAuthorYear";
+
     static final String VERBATIM_TYPE_STATUS_IN = "TW:DataAttribute:CollectionObject:verbatimTypeStatus";
 
     /**
@@ -134,6 +136,7 @@ public class TaxonWorksTransformer extends Transformer {
                 "ElevationMaxError",
                 "ownedby",
                 "collectioncode",   // taken from fieldNumber, strip 'eventID:' prefix
+                NAME_AUTHOR_OUT,   // from scientificNameAuthorship, when the export has it
                 PREVIOUS_DETERMINATIONS_OUT   // from previousIdentifications, when the export has it
         );
         outputColumnOrder.addAll(generatedOutputColumns);
@@ -305,6 +308,9 @@ public class TaxonWorksTransformer extends Transformer {
         if (verbatimColumn != null) {
             row.put("TypeStatus", typeStatus(row.get("TypeStatus"), line.get(verbatimColumn)));
         }
+
+        // the author and year of the name, read only for a name of two or more species (SharedNameChoices, D-693)
+        if (line.getParser().getHeaderNames().contains(NAME_AUTHORSHIP_IN)) row.put(NAME_AUTHOR_OUT, line.get(NAME_AUTHORSHIP_IN));
 
         // copy otu_name into SpeciesName (SpeciesName will be blank if there's an OTU value)
         if (StringUtils.isBlank(line.get("specificEpithet")) && StringUtils.isNotBlank(line.get("TW:Internal:otu_name"))) {

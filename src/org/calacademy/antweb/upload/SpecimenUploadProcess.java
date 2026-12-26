@@ -59,7 +59,7 @@ public class SpecimenUploadProcess extends AntwebUpload {   //extends SpecimenUp
 
     // This is useful when various values depend on others. They are all loaded now.
     boolean processLine(Hashtable<String, Object> specimenItem, Hashtable<String, Object> taxonItem, int lineNum, String shortFileName, Group group)
-      throws SQLException {
+      throws SQLException { m_uploadGroupId = group == null ? 0 : group.getId();
 
         //UploadHelper.setLineNum(lineNum);
 
@@ -430,6 +430,14 @@ public class SpecimenUploadProcess extends AntwebUpload {   //extends SpecimenUp
       return false;
     }
 
+    /** The line's author and year of the name, from the optional column NameAuthorYear, or null (SharedNameChoices). */
+    protected String nameAuthorYear = null;
+    private int m_uploadGroupId = 0;
+
+    static boolean isNameAuthorColumn(String header) {
+        return "nameauthoryear".equals(header == null ? "" : header.toLowerCase().replaceAll("[\\s_]", ""));
+    }
+
 	private static int s_statusAndCurrentValidNameCount = 0;    
 
     // Similar method in AntwebUpload.
@@ -452,6 +460,7 @@ public class SpecimenUploadProcess extends AntwebUpload {   //extends SpecimenUp
       
       // The decision is CurrentValidNameRule.decide() (shared with the nightly name update,
       // SpecimenNameUpdate); the report lines, the homonym placeholder taxon and the name columns stay here.
+      new SharedNameChoices(getConnection()).fromFile((String) specimenItem.get("code"), taxonName, nameAuthorYear, getSharedNames());
       CurrentValidNameRule.Result rule = CurrentValidNameRule.decide(taxonName,
           CurrentValidNameRule.uploadLookup(getConnection(), (String) specimenItem.get("code")));
       status = rule.status;
@@ -465,7 +474,7 @@ public class SpecimenUploadProcess extends AntwebUpload {   //extends SpecimenUp
           ? SharedNameReport.uploadLine(taxonName, rule, isInHomonymTable(taxonName), placeholderTest(), getSharedNames()) : null;
       if (keptLine != null) {
         status = rule.uploadedStatus;
-        getMessageMgr().addToMessages(MessageMgr.sharedNameKept, keptLine);
+        getMessageMgr().addToMessages(MessageMgr.sharedNameKept, keptLine + SharedNameChoices.linkHtml(taxonName, m_uploadGroupId));
       } else switch (rule.kind) {
         case INDET:
         case MORPHO: {

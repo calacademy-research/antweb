@@ -99,7 +99,7 @@ public class TaxonWorksColumnsTest extends TestCase {
             {"Class", "Insecta"}, {"Phylum", "Arthropoda"}, {"Kingdom", "Animalia"}, {"LocXYAccuracy", "50 m"},
             {"taxonworks_co_id", "9101"}, {"datecollectedstart", "2024-01-02"}, {"datecollectedend", "2024-01-05"},
             {"elevation", "100 - 250"}, {"ownedby", "CASC"}, {"collectioncode", "TST001"},
-            {"previousDeterminations", "Camponotus sp. A. Tester 2023"}};
+            {"previousDeterminations", "Camponotus sp. A. Tester 2023"}, {"NameAuthorYear", "Forel, 1912"}};
         Set<String> checked = new TreeSet<>();
         for (String[] e : expected) {
             assertEquals(e[0], e[1], value(1, e[0]));
@@ -116,7 +116,7 @@ public class TaxonWorksColumnsTest extends TestCase {
         convert();
         Set<String> without = new TreeSet<>();
         for (String c : out.get(0).split("\t", -1)) if (SpecimenUploadParse.specimenColumnForHeader(c) == null) without.add(c);
-        without.removeAll(Arrays.asList("LocLatitude", "LocLongitude", "elevation"));   // read by the parse itself
+        without.removeAll(Arrays.asList("LocLatitude", "LocLongitude", "elevation", "NameAuthorYear"));   // read by the parse itself
         assertEquals(new TreeSet<>(Arrays.asList("DatePrepared", "PreparedBy")), without);
     }
 

@@ -18,13 +18,14 @@ def doc_columns(heading):
 def java_columns(start, end):
     part = JAVA.split(start, 1)[1].split(end, 1)[0]
     part = part.replace("TaxonWorksTransformer.PREVIOUS_IDENTIFICATIONS_IN", '"previousIdentifications"')
+    part = part.replace("TaxonWorksTransformer.NAME_AUTHORSHIP_IN", '"scientificNameAuthorship"')
     return set((PREFIX.get(p, "") + name) for p, name in re.findall(r'(?:\b(CO|CE|IN) \+ )?"([A-Za-z0-9_]+)"', part))
 
 
 def test_the_document_has_the_columns_that_are_read():
     read = java_columns("List<String> READ = ", ";") | java_columns("List<String> READ_OPTIONAL = ", ";")
     doc = doc_columns("Columns that are read")
-    assert len(doc) == len(set(doc)) == 50
+    assert len(doc) == len(set(doc)) == 51
     assert set(doc) == read
 
 

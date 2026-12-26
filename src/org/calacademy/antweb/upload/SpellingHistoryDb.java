@@ -386,8 +386,28 @@ public class SpellingHistoryDb {
 
     static boolean hasDecision(String code) { return code != null && s_decidedCodes.contains(code.toLowerCase(java.util.Locale.ROOT)); }
 
+    /** Stores one decision during an upload (the author and year of the file), without reading the history again. */
+    void decide(String code, String oldName, int antcatId, String who, String note) throws SQLException {
+        try (PreparedStatement stmt = connection.prepareStatement("replace into " + BY_SPECIMEN
+                + " (code, old_name, antcat_id, decided_by, decided_on, note) values (?, ?, ?, ?, current_date, ?)")) {
+            stmt.setString(1, code);
+            stmt.setString(2, oldName);
+            stmt.setInt(3, antcatId);
+            stmt.setString(4, who == null ? null : who.substring(0, Math.min(60, who.length())));
+            stmt.setString(5, note);
+            stmt.executeUpdate();
+        }
+        java.util.Set<String> codes = s_decidedCodes;
+        if (!codes.contains(code.toLowerCase(java.util.Locale.ROOT))) {
+            codes = java.util.concurrent.ConcurrentHashMap.newKeySet();
+            codes.addAll(s_decidedCodes);
+            codes.add(code.toLowerCase(java.util.Locale.ROOT));
+            s_decidedCodes = codes;
+        }
+    }
+
     private java.util.Set<String> decidedCodes() throws SQLException {
-        java.util.Set<String> codes = new java.util.HashSet<>();
+        java.util.Set<String> codes = java.util.concurrent.ConcurrentHashMap.newKeySet();
         try (Statement stmt = connection.createStatement(); ResultSet r = stmt.executeQuery("select distinct code from " + BY_SPECIMEN + " where antcat_id > 0")) {
             while (r.next()) codes.add(r.getString(1).toLowerCase(java.util.Locale.ROOT));
         }

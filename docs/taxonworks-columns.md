@@ -48,6 +48,7 @@ Search = the field of the advanced search. Download = the column of the specimen
 | `infraspecificEpithet` | 3,504 | specimen.subspecies | part of the name | everyone | Species name | Species | subspecies |
 | `taxonRank` | 270,138 | none of its own | says where the last word of otu_name goes (species or subspecies) | no | no | no | no |
 | `previousIdentifications` (optional) | 4,531 | specimen.previous_determinations | as written, newest first | everyone (Name History) | no | no | no |
+| `scientificNameAuthorship` (optional) | 268,323 | not stored | read only for a name of two or more species: the author and year say which one (D-693) | nobody | no | no | no |
 | `typeStatus` | 25,703 | specimen.type_status | as written; wins over VerbatimTypeStatus | everyone | Type status | TypeStatus | type |
 | `institutionCode` | 269,594 | specimen.ownedby | CAS is written CASC | everyone | Owned by | OwnedBy | ownedBy |
 | `recordedBy` | 260,241 | specimen.collectedby | as written | everyone | Collected by | CollectedBy | collectedBy |
@@ -98,7 +99,6 @@ A column of this list may disappear without an alert: nothing is lost.
 | `higherClassification` | 270,138 | made from the genus and species columns, or taken from AntCat |
 | `tribe` | 255,660 | made from the genus and species columns, or taken from AntCat |
 | `scientificName` | 270,138 | made from the genus and species columns, or taken from AntCat |
-| `scientificNameAuthorship` | 268,323 | made from the genus and species columns, or taken from AntCat |
 | `institutionID` | 259,429 | the same for every record, or a number of TaxonWorks' own |
 | `recordedByID` | 11,039 | recordedBy is read |
 | `verbatimCoordinates` | 261,080 | decimalLatitude, decimalLongitude and VerbatimCoordinateUncertainty are read |

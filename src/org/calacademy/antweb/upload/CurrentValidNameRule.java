@@ -71,7 +71,7 @@ public final class CurrentValidNameRule {
         boolean isHomonym(String currentValidName) throws SQLException;
         /** What AntCat calls this old spelling today, or null (SpellingHistory). Null unless the switch is on. */
         default SpellingHistory.Answer respelled(String taxonName) throws SQLException { return null; }
-        /** A person's decision for this one specimen under this name (SpellingHistoryDb.BY_SPECIMEN), or null. */
+        /** The species a person chose for this specimen under this name (SharedNameChoices, D-693), or null. */
         default SpellingHistory.Answer chosen(String taxonName) throws SQLException { return null; }
     }
 
@@ -131,8 +131,8 @@ public final class CurrentValidNameRule {
         }
         TaxonRow taxon = lookup.getTaxon(taxonName);
         String status = taxon == null ? null : taxon.status;
-        // The decision for this specimen comes before every rule for the name, which may be a valid name of another
-        // species; a decision whose species is not one valid name today is not followed.
+        // The curator's choice (or the author and year of the file) for this specimen comes before every rule for the
+        // name; a choice whose species is not one valid name today is not followed (D-693).
         SpellingHistory.Answer chosen = lookup.chosen(taxonName);
         if (chosen != null && chosen.target != null) {
             String now = chosen.target.taxonName();
