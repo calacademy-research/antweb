@@ -563,7 +563,8 @@ public class SpecimenUploadProcess extends AntwebUpload {   //extends SpecimenUp
                 if (rule.respelling != null) {
                     // AntCat respelled the name (SpellingHistory): its own section, not "invalid".
                     getUploadDetails().getMessageMgr().addToMessages(MessageMgr.respelledInAntcat,
-                        Html.esc(NameUpdateReason.respelled(rule.respelling).text));
+                        Html.esc((rule.respelling.row.note == null ? NameUpdateReason.respelled(rule.respelling)
+                            : NameUpdateReason.decidedForSpecimen(rule.respelling.row.oldName, rule.respelling.target, rule.respelling.row.note)).text));
                     newTaxonStr = null;
                 }
                 // "old -> new: why", worded as on the Name updates page (2026-10-20); once per pair.

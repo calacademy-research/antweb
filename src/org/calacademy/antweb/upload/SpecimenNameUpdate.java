@@ -647,6 +647,19 @@ public class SpecimenNameUpdate {
     static final String SPECIMENS_SQL = "select code, bioregion from specimen"
         + " where access_group = ? and taxon_name = ? and coalesce(nullif(original_taxon_name, ''), taxon_name) = ?";
 
+    /**
+     * Added to SPECIMENS_SQL and UPDATE_SQL of every move of a name: a specimen a person decided under this uploaded name
+     * is moved only by its decision, never with the others of the name (else it would go back and forth every night
+     * when the old name is a valid one). old_name has no subfamily: "pheidole mutica" for "myrmicinaepheidole mutica".
+     */
+    static final String UNDECIDED_SQL = " and not exists (select 1 from " + SpellingHistoryDb.BY_SPECIMEN + " d where d.code = specimen.code"
+        + " and d.antcat_id > 0 and right(coalesce(nullif(specimen.original_taxon_name, ''), specimen.taxon_name), char_length(d.old_name)) = d.old_name)";
+
+    // Read at the start of every run; the table is only ever added (nothing creates it here).
+    private static volatile boolean s_decisions = false;
+
+    private static String undecided() { return s_decisions ? UNDECIDED_SQL : ""; }
+
     /** Added to SPECIMENS_SQL and UPDATE_SQL for a third-pass move (one bioregion). */
     static final String BIOREGION_SQL = " and bioregion = ?";
 
@@ -674,6 +687,7 @@ public class SpecimenNameUpdate {
             return summary;
         }
         new SpecimenNameUpdateDb(connection).ensureSchema();
+        s_decisions = new SpellingHistoryDb(connection).tablesExist();
         for (Outcome o : Outcome.values()) summary.skipped.put(o, 0);
 
         Timestamp runDate;
@@ -1088,7 +1102,7 @@ public class SpecimenNameUpdate {
     }
 
     private static void addSpecimens(Connection connection, Change change) throws SQLException {
-        try (PreparedStatement stmt = connection.prepareStatement(SPECIMENS_SQL + (change.bioregion != null ? BIOREGION_SQL : ""))) {
+        try (PreparedStatement stmt = connection.prepareStatement(SPECIMENS_SQL + undecided() + (change.bioregion != null ? BIOREGION_SQL : ""))) {
             stmt.setInt(1, change.groupId);
             stmt.setString(2, change.oldName);
             stmt.setString(3, change.uploadedName);
@@ -1247,7 +1261,7 @@ public class SpecimenNameUpdate {
             }
         }
         try (PreparedStatement stmt = connection.prepareStatement(UPDATE_SQL + (change.bioregion != null ? BIOREGION_SQL : "")
-                + (change.code != null ? " and code = ?" : ""))) {
+                + (change.code != null ? " and code = ?" : undecided()))) {
             stmt.setString(1, change.newName);
             stmt.setString(2, change.newOriginalName);
             stmt.setString(3, specimenStatus(targetStatus));

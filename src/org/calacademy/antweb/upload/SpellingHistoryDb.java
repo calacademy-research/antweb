@@ -241,13 +241,16 @@ public class SpellingHistoryDb {
     SpellingHistory.Answer decidedFor(String code, String taxonName, SpellingHistory.Index index) throws SQLException {
         String name = code == null || index.isEmpty() ? null : index.withoutSubfamily(taxonName);
         if (name == null) return null;
-        try (PreparedStatement stmt = connection.prepareStatement("select antcat_id from " + BY_SPECIMEN + " where code = ? and old_name = ?")) {
+        try (PreparedStatement stmt = connection.prepareStatement("select antcat_id, note from " + BY_SPECIMEN + " where code = ? and old_name = ?")) {
             stmt.setString(1, code);
             stmt.setString(2, name);
             try (ResultSet r = stmt.executeQuery()) {
                 if (!r.next()) return null;
                 SpellingHistory.Name now = index.valid(r.getInt(1));
-                return now == null ? null : decided(name, now);
+                if (now == null) return null;
+                SpellingHistory.Answer a = decided(name, now);
+                a.row.note = r.getString(2) == null ? "" : r.getString(2);
+                return a;
             }
         }
     }
@@ -350,15 +353,34 @@ public class SpellingHistoryDb {
 
     static void clearCache() { s_indexUntil = 0; }
 
+    // The codes with a decision, read with the index: an upload asks the table only for these.
+    private static volatile java.util.Set<String> s_decidedCodes = java.util.Set.of();
+
+    static boolean hasDecision(String code) { return code != null && s_decidedCodes.contains(code.toLowerCase(java.util.Locale.ROOT)); }
+
+    private java.util.Set<String> decidedCodes() throws SQLException {
+        java.util.Set<String> codes = new java.util.HashSet<>();
+        try (Statement stmt = connection.createStatement(); ResultSet r = stmt.executeQuery("select distinct code from " + BY_SPECIMEN + " where antcat_id > 0")) {
+            while (r.next()) codes.add(r.getString(1).toLowerCase(java.util.Locale.ROOT));
+        }
+        return codes;
+    }
+
     /**
      * The history for an upload: only with spelling=apply, otherwise empty. Asked for every line of a file, so kept
-     * for five minutes. A history that cannot be read leaves the upload as it is without it.
+     * for five minutes. A history that cannot be read leaves the upload as it is without it, and so does an import that
+     * stopped (stopped()): the daily update files those lines when the next complete AntCat file is in.
      */
     static synchronized SpellingHistory.Index forUpload(Connection connection) {
+        if (stopped() != null) return SpellingHistory.Index.EMPTY;
         if (s_index != null && System.currentTimeMillis() < s_indexUntil) return s_index;
         SpellingHistory.Index index = SpellingHistory.Index.EMPTY;
         try {
-            if (SpecimenNameUpdate.APPLY.equals(mode())) index = new SpellingHistoryDb(connection).index();
+            if (SpecimenNameUpdate.APPLY.equals(mode())) {
+                SpellingHistoryDb db = new SpellingHistoryDb(connection);
+                index = db.index();
+                s_decidedCodes = index.isEmpty() ? java.util.Set.of() : db.decidedCodes();
+            }
         } catch (SQLException e) {
             s_log.error("forUpload() the spelling history was not read: " + e);
         }
