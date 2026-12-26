@@ -38,8 +38,18 @@ public class HybridNameTest extends TestCase {
         assertTrue(Taxon.isIndet(NAME));
         assertFalse(Taxon.isMorpho(NAME));
         assertEquals(IdentificationLevel.GENUS, IdentificationLevel.of("myrmicinae", "solenopsis", "invicta_x_richteri", Status.INDETERMINED));
+        assertEquals("whatever its status says", IdentificationLevel.GENUS, IdentificationLevel.of("myrmicinae", "solenopsis", "invicta_x_richteri", Status.VALID));
+        assertTrue(IdentificationLevel.speciesSql("sp").contains("not regexp '_x_'"));
         assertEquals("its own name, apart from the other unidentified ones", "Solenopsis invicta x richteri",
             IdentificationLevel.unidentifiedName("myrmicinae", "solenopsis", "invicta_x_richteri", Status.INDETERMINED));
         assertEquals("Solenopsis (indet)", IdentificationLevel.unidentifiedName("myrmicinae", "solenopsis", "(indet)", Status.INDETERMINED));
+    }
+
+    /** The name as the page writes it, picked in the search box, finds the stored one. */
+    public void testTheWrittenNameIsFoundAgain() {
+        assertEquals("solenopsis invicta_x_richteri", Taxon.stored("solenopsis invicta x richteri"));
+        assertEquals("solenopsis invicta", Taxon.stored("solenopsis invicta"));
+        assertEquals("solenopsis", Taxon.stored("solenopsis"));
+        assertEquals("pheidole caffra senilifrons", Taxon.stored("pheidole caffra senilifrons"));
     }
 }

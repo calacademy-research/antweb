@@ -27,7 +27,7 @@
 <%
    //AntwebUtil.log("error", "taxonomicPageImages-body.jsp title:" + title + " project:" + project);  
 
-    // The shot view of the address (imgView=), Head when it names none; not a cookie (2026-12-21).
+    // The shot view of the address (imgView=), else the last choice, else Head (D-702).
     String head = "h";
     String thumb_choice = HttpUtil.shotView(request);
 

@@ -531,11 +531,18 @@ public class Taxon implements Describable, Serializable, Comparable<Taxon> {
       //A.log("getTaxonNameFromPrettyName() prettyName:" + prettyName + " genus:" + genus + " genusName:" + genusName);
 
       if (genus != null) {
-        return genus.getSubfamily() + lowerName;
+        return genus.getSubfamily() + stored(lowerName);
       }
 
       s_log.debug("getTaxonFromPrettyName() not found:" + prettyName);
       return null;
+    }
+
+    /** A name in small letters as it is stored: a hybrid, "solenopsis invicta x richteri", has one word for its epithet (D-700). */
+    public static String stored(String lowerName) {
+      int space = lowerName.indexOf(' ');
+      String hybrid = space < 0 ? null : org.calacademy.antweb.util.HybridName.epithet(lowerName.substring(space + 1));
+      return hybrid == null ? lowerName : lowerName.substring(0, space + 1) + hybrid;
     }
 
     // Works for genus and up.

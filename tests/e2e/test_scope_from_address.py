@@ -227,7 +227,7 @@ def test_last_shot_chosen_is_remembered_and_the_address_wins():
     r = fetch(IMAGES, session=s)
     assert_ok(r, IMAGES)
     assert view_shown(r.text) == "All", view_shown(r.text)
-    r = fetch(IMAGES + "&imgView=h", session=s)
+    r = fetch(IMAGES + "&imgView=h", session=s)   # the menu's links store the choice: imageViewsDisplay.jsp, rememberThumbs
     assert view_shown(r.text) == "Head", view_shown(r.text)
 
 
