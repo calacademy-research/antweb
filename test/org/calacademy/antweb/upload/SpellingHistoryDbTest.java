@@ -357,4 +357,45 @@ public class SpellingHistoryDbTest extends TestCase {
         assertEquals("0", one("select count(*) from antcat_spelling_history where first_seen = '2026-12-02'"));
         db.record(file(a), "2026-12-03");
     }
+
+    /**
+     * A decided specimen whose old name AntCat calls valid for another species (a homonym, a species since divided) stays
+     * where the person placed it: the pass over names leaves it alone (code review of 25 Dec 2026: it went back and forth
+     * every night). Also with the spelling history switched off; the other specimens of the name are not touched.
+     */
+    public void testADecidedSpecimenStaysWhenItsOldNameIsValid() throws Exception {
+        importTonight();
+        taxon(5, "pheidole", "abdominalis", null, "valid");
+        String old = "myrmicinaepheidole abdominalis";
+        for (String code : new String[] {"h1", "h2"}) specimen(code, old, null, 21, "valid");
+        exec("insert into specimen_name_decision (code, old_name, antcat_id, decided_by, decided_on, note) values ('h1', 'pheidole abdominalis', 2, 'Brian Fisher', '2026-12-24', 'historical taxonomic concept')");
+        for (int night = 1; night <= 3; night++) {
+            SpecimenNameUpdate.Summary s = run(SpecimenNameUpdate.APPLY, SpecimenNameUpdate.APPLY);
+            assertEquals("night " + night, "myrmicinaepheidole same>" + old, filed("h1"));
+            assertEquals("night " + night, night == 1 ? 1 : 0, s.specimens);
+            assertEquals(old, one("select taxon_name from specimen where code = 'h2'"));
+        }
+        run(SpecimenNameUpdate.APPLY, SpecimenNameUpdate.OFF);
+        assertEquals("spelling=off moves nothing back", "myrmicinaepheidole same>" + old, filed("h1"));
+        exec("update specimen set taxon_name = '" + NEW + "', original_taxon_name = '" + OLD + "' where code = 'h1'");
+        run(SpecimenNameUpdate.APPLY, SpecimenNameUpdate.APPLY);
+        assertEquals("another identification since: the decision is for the old one only", NEW + ">" + OLD, filed("h1"));
+    }
+
+    /** The upload asks for the decision of the specimen before any rule for the name, also when that name is valid. */
+    public void testTheUploadAsksForTheDecisionFirst() throws Exception {
+        SpellingHistory.Name now = new SpellingHistory.Name(2, "myrmicinae", "pheidole", "same", "", "valid");
+        String old = "myrmicinaepheidole abdominalis";
+        org.calacademy.antweb.upload.CurrentValidNameRule.Result r = org.calacademy.antweb.upload.CurrentValidNameRule.decide(old,
+            new org.calacademy.antweb.upload.CurrentValidNameRule.Lookup() {
+                public org.calacademy.antweb.upload.CurrentValidNameRule.TaxonRow getTaxon(String n) { return new org.calacademy.antweb.upload.CurrentValidNameRule.TaxonRow("valid", null); }
+                public String getCurrentValidTaxonName(String n) { return n; }
+                public boolean isHomonym(String n) { return false; }
+                public SpellingHistory.Answer chosen(String n) {
+                    return new SpellingHistory.Answer(now, new SpellingHistory.Row(2, "pheidole abdominalis", now.key(), null, "valid", SpellingHistory.Kind.OTHER, null, "yes"), null);
+                }
+            });
+        assertEquals("myrmicinaepheidole same", r.taxonName);
+        assertEquals(old, r.originalTaxonName);
+    }
 }
