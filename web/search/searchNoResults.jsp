@@ -39,6 +39,8 @@
     if (snrNone && request.getAttribute("resultBusy") == null) { %>
 <%-- Country = Port of Entry (Brian Fisher, 23 Dec 2026): no specimen has that country; where interceptions are listed --%>
 <%= org.calacademy.antweb.search.PortOfEntry.html(request, org.calacademy.antweb.util.AntwebProps.getDomainApp()) %>
+<%-- an old name (a synonym, an obsolete combination ...): what it is, the search for the current valid name, AntCat (D-706) --%>
+<%= org.calacademy.antweb.search.OldNameNote.html(request) %>
 <%  }
   } %>
 <%

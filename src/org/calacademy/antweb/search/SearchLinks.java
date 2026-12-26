@@ -92,6 +92,26 @@ public final class SearchLinks {
     }
 
     /**
+     * The same search and view for another name (OldNameNote: the current valid name of an old one): the query without
+     * its names and its page, with the genus, species and subspecies of this name.
+     */
+    public static String withName(String query, String prettyName) {
+        String[] w = prettyName.trim().toLowerCase(java.util.Locale.ROOT).split("\\s+");
+        StringBuilder q = new StringBuilder(without(query, NAME_PARAMS, false));
+        String[] boxes = {"genus", "species", "subspecies"};
+        for (int i = 0; i < w.length && i < boxes.length; i++) {
+            if (q.length() > 0) q.append('&');
+            q.append(boxes[i]).append('=').append(java.net.URLEncoder.encode(w[i], java.nio.charset.StandardCharsets.UTF_8))
+             .append('&').append(boxes[i]).append("SearchType=equals");
+        }
+        return q.toString();
+    }
+
+    /** Every parameter that names a taxon, and the page and ticks that go with the names. */
+    private static final Set<String> NAME_PARAMS = Set.of("name", "searchType", "allName", "allSearchType", "ticked", "chosen", "page",
+        "subfamily", "subfamilySearchType", "genus", "genusSearchType", "species", "speciesSearchType", "subspecies", "subspeciesSearchType");
+
+    /**
      * The same search narrowed to some of its specimens, listed by specimen (the links of the Species list's
      * "Unidentified material" and of "show them", 23 Dec 2026): the query without its view, with the criteria given
      * in place of those it had for the same fields (SearchTally: species equals "(indet)", a genus, a name), and

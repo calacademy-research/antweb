@@ -171,8 +171,7 @@ public final class SearchAction extends DispatchAction {
             request.getParameter("allName"), request.getParameter("allSearchType"), AntwebProps.getDomainApp()));
         // Hints for a search that finds nothing (web/search/searchNoResults.jsp): a year as a date, a collector's initials.
         java.util.List<String> searchHints = SearchHints.of(searchParameters);
-        // an old name in the taxon name box: its specimens are filed under the current valid name (a user, 2026-12-21)
-        searchHints.addAll(SearchHints.oldNames(searchParameters.getName(), org.calacademy.antweb.util.TaxonMgr::getOldName));
+        // (an old name: OldNameNote, written by the same page with its links)
         request.setAttribute("searchHints", searchHints);
         // Red-flagged specimens the search leaves out (Brian Fisher, 23 Dec 2026): counted once here for every view,
         // said in one line with a link by the top part (search/resultTop.jsp). Not for a download (a file has no line).

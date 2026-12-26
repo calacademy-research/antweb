@@ -168,8 +168,7 @@ def test_a_name_antweb_does_not_have_is_answered_with_a_link_to_antcat():
     assert "not_found_antcat" in read("src/org/calacademy/antweb/util/NotFound.java")
     note = read("web/common/nameNote.jsp")
     assert "TaxonPages.antcatUrl(" in note, "the note of an old name has no link to the name in AntCat"
-    action = read("src/org/calacademy/antweb/search/SearchAction.java")
-    assert "SearchHints.oldNames(" in action, "a search for an old name that finds nothing gives no hint"
+    assert "OldNameNote.html(request)" in read("web/search/searchNoResults.jsp"), "a search for an old name that finds nothing gives no hint"
 
 
 def test_a_bioregion_typed_exactly_opens_its_page():
