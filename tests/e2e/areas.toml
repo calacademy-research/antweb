@@ -298,6 +298,7 @@ paths = [
 tests = [
   "test_specimen_upload_roundtrip.py",
   "test_taxonworks_type_label.py",
+  "test_old_spelling_upload.py",
   "test_numbers_uploads.py",
   "test_upload_list_views.py",
   "test_image_upload.py",

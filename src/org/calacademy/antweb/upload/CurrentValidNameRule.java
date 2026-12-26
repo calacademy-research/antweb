@@ -22,7 +22,9 @@ import org.calacademy.antweb.util.TaxonMgr;
  *
  *   indet name (e.g. "(indet)")         -> kept, status indetermined
  *   morphospecies name (e.g. "mg01")    -> kept, status morphotaxon
- *   no taxon row, or status unrecognized -> kept, status unrecognized
+ *   no taxon row, or status unrecognized -> kept, status unrecognized; but when AntCat respelled this name
+ *                                           (SpellingHistory, by AntCat ID; Brian Fisher, 2026-12-24)
+ *                                           -> REPLACE: filed under today's spelling, uploaded name kept
  *   status in Status.USES_CURRENT_VALID_NAME (synonym, obsolete combination, ...):
  *       no current valid name            -> kept, status as in AntCat
  *       current valid taxon exists       -> REPLACE: filed under it, status valid, uploaded name kept
@@ -67,6 +69,10 @@ public final class CurrentValidNameRule {
         String getCurrentValidTaxonName(String currentValidName) throws SQLException;
         /** True when the homonym table has this name (the upload then files the specimen under a placeholder taxon). */
         boolean isHomonym(String currentValidName) throws SQLException;
+        /** What AntCat calls this old spelling today, or null (SpellingHistory). Null unless the switch is on. */
+        default SpellingHistory.Answer respelled(String taxonName) throws SQLException { return null; }
+        /** A person's decision for this one specimen under this name (SpellingHistoryDb.BY_SPECIMEN), or null. */
+        default SpellingHistory.Answer chosen(String taxonName) throws SQLException { return null; }
     }
 
     public static final class Result {
@@ -81,6 +87,8 @@ public final class CurrentValidNameRule {
         public final String validTaxonName;
         /** Status of the uploaded name in the taxon table (null if no row). */
         public final String uploadedStatus;
+        /** REPLACE of an old spelling of the same AntCat taxon (SpellingHistory). Otherwise null. */
+        public final SpellingHistory.Answer respelling;
         /** TARGET_MISSING: AntCat's current valid name, which has no taxon in AntWeb yet. Otherwise null. */
         public final String missingCurrentValidName;
 
@@ -89,6 +97,12 @@ public final class CurrentValidNameRule {
         }
 
         Result(Kind kind, String status, String taxonName, String originalTaxonName, String validTaxonName, String uploadedStatus, String missingCurrentValidName) {
+            this(kind, status, taxonName, originalTaxonName, validTaxonName, uploadedStatus, missingCurrentValidName, null);
+        }
+
+        Result(Kind kind, String status, String taxonName, String originalTaxonName, String validTaxonName, String uploadedStatus,
+               String missingCurrentValidName, SpellingHistory.Answer respelling) {
+            this.respelling = respelling;
             this.missingCurrentValidName = missingCurrentValidName;
             this.kind = kind;
             this.status = status;
@@ -117,7 +131,23 @@ public final class CurrentValidNameRule {
         }
         TaxonRow taxon = lookup.getTaxon(taxonName);
         String status = taxon == null ? null : taxon.status;
+        // The decision for this specimen comes before every rule for the name, which may be a valid name of another
+        // species; a decision whose species is not one valid name today is not followed.
+        SpellingHistory.Answer chosen = lookup.chosen(taxonName);
+        if (chosen != null && chosen.target != null) {
+            String now = chosen.target.taxonName();
+            TaxonRow row = now.equals(taxonName) ? null : lookup.getTaxon(now);
+            if (row != null && Status.VALID.equals(row.status)) return new Result(Kind.REPLACE, Status.VALID, now, taxonName, now, status, null, chosen);
+        }
         if (taxon == null || status == null || Status.UNRECOGNIZED.equals(status)) {
+            SpellingHistory.Answer respelled = lookup.respelled(taxonName);
+            if (respelled != null && respelled.target != null) {
+                String now = respelled.target.taxonName();
+                TaxonRow row = lookup.getTaxon(now);
+                if (row != null && Status.VALID.equals(row.status) && !now.equals(taxonName)) {
+                    return new Result(Kind.REPLACE, Status.VALID, now, taxonName, now, status, null, respelled);
+                }
+            }
             return new Result(Kind.NOT_IN_ANTCAT, Status.UNRECOGNIZED, taxonName, null, null, status);
         }
         if (!Status.usesCurrentValidName(status)) {
@@ -143,6 +173,11 @@ public final class CurrentValidNameRule {
 
     /** The lookups of the specimen upload (unchanged from before 2026-10). */
     public static Lookup uploadLookup(Connection connection) {
+        return uploadLookup(connection, null);
+    }
+
+    /** code: the specimen of the line, for a person's decision about that one specimen (SpellingHistoryDb.BY_SPECIMEN). */
+    public static Lookup uploadLookup(Connection connection, String code) {
         return new Lookup() {
             public TaxonRow getTaxon(String taxonName) throws SQLException {
                 if (TaxonMgr.isUseRefreshing()) {
@@ -159,6 +194,15 @@ public final class CurrentValidNameRule {
             public boolean isHomonym(String currentValidName) {
                 return new HomonymDb(connection).getHomonym(currentValidName) != null;
             }
+            public SpellingHistory.Answer respelled(String taxonName) throws SQLException {
+                SpellingHistory.Index index = SpellingHistoryDb.forUpload(connection);
+                return index.isEmpty() ? null : index.resolveTaxonName(taxonName);   // chosen() was asked first
+            }
+            public SpellingHistory.Answer chosen(String taxonName) throws SQLException {
+                SpellingHistory.Index index = SpellingHistoryDb.forUpload(connection);
+                if (index.isEmpty() || !SpellingHistoryDb.hasDecision(code)) return null;   // no query for the others
+                return new SpellingHistoryDb(connection).decidedFor(code, taxonName, index);
+            }
         };
     }
 
@@ -168,7 +212,13 @@ public final class CurrentValidNameRule {
      * answers are those of uploadLookup() (TaxonDb.getTaxon refuses names with a quote; so does this).
      */
     public static Lookup plainLookup(Connection connection) {
+        return plainLookup(connection, SpellingHistory.Index.EMPTY);
+    }
+
+    /** spellings: the old spellings to follow (the nightly name update with spelling=report or apply). */
+    public static Lookup plainLookup(Connection connection, SpellingHistory.Index spellings) {
         return new Lookup() {
+            public SpellingHistory.Answer respelled(String taxonName) { return spellings.resolveTaxonName(taxonName); }
             public TaxonRow getTaxon(String taxonName) throws SQLException {
                 if (taxonName == null || taxonName.contains("'")) return null;
                 try (PreparedStatement stmt = connection.prepareStatement(

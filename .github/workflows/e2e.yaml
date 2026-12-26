@@ -46,7 +46,7 @@ jobs:
       group: e2e-${{ inputs.antweb_url || 'https://staging.antweb.org' }}
       cancel-in-progress: false
     # Full run about 20 minutes, quick run under 10 (tests/e2e/README.md).
-    timeout-minutes: 75
+    timeout-minutes: 100   # 25 Dec 2026: two full runs of about 75 minutes were stopped before their summary
     env:
       ANTWEB_URL: ${{ inputs.antweb_url || 'https://staging.antweb.org' }}
       ANTWEB_PROBE_WRITE_ACTIONS: ${{ inputs.probe_write_actions || '1' }}

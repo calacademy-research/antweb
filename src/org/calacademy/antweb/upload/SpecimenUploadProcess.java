@@ -452,13 +452,16 @@ public class SpecimenUploadProcess extends AntwebUpload {   //extends SpecimenUp
       
       // The decision is CurrentValidNameRule.decide() (shared with the nightly name update,
       // SpecimenNameUpdate); the report lines, the homonym placeholder taxon and the name columns stay here.
-      CurrentValidNameRule.Result rule = CurrentValidNameRule.decide(taxonName, CurrentValidNameRule.uploadLookup(getConnection()));
+      CurrentValidNameRule.Result rule = CurrentValidNameRule.decide(taxonName,
+          CurrentValidNameRule.uploadLookup(getConnection(), (String) specimenItem.get("code")));
       status = rule.status;
 
       // A name of two or more AntCat taxa (Pachycondyla sauteri: now Cryptopone sauteri or Ectomomyrmex
       // sauteri) is not moved to the one the taxon table happens to hold: kept under the uploaded name and
       // listed for the curator, as the nightly name update does (SharedNameReport; Brian Fisher, 2026-10-20).
-      String keptLine = rule.replacesName()
+      // (a name or a specimen a person decided is not asked about again: SpellingHistory)
+      boolean decided = rule.respelling != null && "yes".equals(rule.respelling.row.decision);
+      String keptLine = rule.replacesName() && !decided
           ? SharedNameReport.uploadLine(taxonName, rule, isInHomonymTable(taxonName), placeholderTest(), getSharedNames()) : null;
       if (keptLine != null) {
         status = rule.uploadedStatus;
@@ -557,6 +560,13 @@ public class SpecimenUploadProcess extends AntwebUpload {   //extends SpecimenUp
                 s_log.warn("setStatusAndCurrentValidTaxonName() currentValidName should be distinct from taxonName:" + originalTaxonName);
             } else if (rule.kind == CurrentValidNameRule.Kind.REPLACE) {
                 newTaxonStr = makeSpecimenUseTaxon(taxonDb, rule.validTaxonName, originalTaxonName, specimenItem, taxonItem);
+                if (rule.respelling != null) {
+                    // AntCat respelled the name (SpellingHistory): its own section, not "invalid".
+                    getUploadDetails().getMessageMgr().addToMessages(MessageMgr.respelledInAntcat,
+                        Html.esc((rule.respelling.row.note == null ? NameUpdateReason.respelled(rule.respelling)
+                            : NameUpdateReason.decidedForSpecimen(rule.respelling.row.oldName, rule.respelling.target, rule.respelling.row.note)).text));
+                    newTaxonStr = null;
+                }
                 // "old -> new: why", worded as on the Name updates page (2026-10-20); once per pair.
                 if (newTaxonStr != null) newTaxonStr = getNameReasons().line(newTaxonStr, originalTaxonName, rule.validTaxonName);
             }

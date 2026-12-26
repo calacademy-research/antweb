@@ -1,6 +1,6 @@
 # AntWeb's decisions
 
-Every decision Brian Fisher has made about AntWeb since October 2026, with its history. 694 decisions,
+Every decision Brian Fisher has made about AntWeb since October 2026, with its history. 697 decisions,
 2026-10-11 to 2026-12-25.
 
 Two files, one job each:
@@ -55,7 +55,7 @@ an entry keeps its number, date and area here and says "Details kept privately".
 One line for each decision: number, date, status, first words. Current ones first, then "for later", then replaced.
 
 
-### counts (46)
+### counts (48)
 
 - D-068 · 2026-10-22 · current · Q7 ants only everywhere (statsPage, home); Q8 groups.do Species = distinct full names of the counted...
 - D-069 · 2026-10-22 · current · Names not identified to genus never count as species (specimens still counted); a missing subfamily is...
@@ -135,7 +135,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-041 · 2026-10-20 · for later · Imaging progress page wanted: valid species + subspecies imaged / total, overall and by bioregion,...
 
 
-### names (22)
+### names (27)
 
 - D-012 · 2026-10-16 · current · Curators edit only their assigned projects and regions; taxon rename/combine is admin-only; data-changing...
 - D-025 · 2026-10-18 · current · Nightly current-valid-name update for every specimen of every institution; no email and no daily report...
@@ -524,7 +524,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-555 · 2026-12-23 · replaced by D-583 · Change nothing on the API yet; he wants usage from the logs and a staged proposal for requiring a free...
 
 
-### uploads (61)
+### uploads (69)
 
 - D-019 · 2026-10-18 · current · Upload email goes to both the uploader and the "upload as" curator when they differ; not for CAS (group...
 - D-020 · 2026-10-18 · current · Curate page: delete Orphan Manager, Type Status Manager, the Countries and Bioregions lists, the Curious...
@@ -591,6 +591,9 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-690 · 2026-12-25 · current · An upload report warns about dates of 1905 that a spreadsheet may have made from a year alone...
 - D-693 · 2026-12-25 · current · When a name stands for more than one species and the file gives no author, the uploader chooses which one is...
 - D-694 · 2026-12-25 · current · No new Field Museum records are taken from GBIF; work on museum data goes to the South African Museum (Iziko)...
+- D-695 · 2026-12-25 · current · Go for production for the 894 specimens under 68 names of the dry run of 24 December 16:20, and for...
+- D-696 · 2026-12-25 · current · The place of specimen MEM201285 is corrected on AntWeb (Michoacán, Mexico, not Michigan), and its owner gets a list...
+- D-697 · 2026-12-25 · current · Go for production for the second list of names: 11 names, 43 specimens, after the 894, with its own...
 - D-581 · 2026-12-23 · replaced by D-592 · A message to a working group about the outliers list may be drafted, but he addresses and sends it, and...
 
 
@@ -689,7 +692,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-655 · 2026-12-24 · for later · The enlarged map of a genus page uses the same rule as the map of a search: where species share a...
 
 
-### releases (14)
+### releases (15)
 
 - D-204 · 2026-11-05 · current · The release gate is enforced by GitHub after a week of clean runs.
 - D-214 · 2026-11-06 · current · Release 9.3.0 is held until the home page numbers (#327) go out.
@@ -708,7 +711,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-570 · 2026-12-23 · for later · No new features until the new search tools are right: finish agreed work; audit pages since #483 against...
 
 
-### how we work (81)
+### how we work (82)
 
 - D-001 · 2026-10-11 · current · A decision on access, security or server operations. Details kept privately.
 - D-002 · 2026-10-11 · current · A decision on access, security or server operations. Details kept privately.
@@ -6195,6 +6198,31 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** The core problems of the Field Museum data can only be corrected at the source.
 - **Status:** current
 - **Applied:** nothing loaded; the comparison was read-only; recorded in: chat of 2026-12-25
+
+### D-695 · 2026-12-25 09:04 · uploads
+
+- **Decision:** Go for production for exactly the list of the second dry run (24 December 16:20): 894 specimens, 68 names, none held. A backup table first, with how to restore it; stop if any count differs from the dry run; every uploaded identification, determiner and type status text is kept. The four Florida specimens of Camponotus abdominalis are recorded as "historical taxonomic concept, not reexamined, no new determination". Afterwards the live pages are checked, the types too, and the result goes on the coordination board.
+- **Brian's words:** "Go for production, for exactly this list. Make a backup table first and tell me how to restore it. Stop if any count differs from the dry run."
+- **Reason:** He has reviewed the updated dry run; this was the last condition of D-687.
+- **Status:** current
+- **Applied:** after the demonstration on staging (D-676, D-687); recorded in: chat of 2026-12-25
+- **History:** 2026-12-25 11:35, staging: 890 moved, 4 waited (Leptothorax angustinodus, Proceratium eocenicum), because AntCat keeps each former combination as a record of its own (460540, 446647) and the rule took it for another ant with the same name. A name a person said yes to is no longer stopped by such a record; the list of 894 is unchanged.
+
+### D-696 · 2026-12-25 09:26 · uploads
+
+- **Decision:** The place of specimen MEM201285 is corrected on AntWeb at once: Michoacán, Mexico, instead of Michigan, United States ("Mich." on the label; the locality is Jiquilpan). The owner of the group gets a detailed list of corrections for all its records, because its next upload would bring the old place back.
+- **Brian's words:** "I think we should correct this now but also produce a detailed correction list"
+- **Reason:** with the corrected name alone AntWeb would list a tropical army ant for Michigan.
+- **Status:** current
+- **Applied:** production, 25 Dec 2026 09:31, one record, backup table specimen_bak_20261225_mem201285; the list was sent the same day; recorded in: chat of 2026-12-25
+
+### D-697 · 2026-12-25 10:02 · uploads
+
+- **Decision:** Go for production for the second list of names: 11 names, 43 specimens (dry run of 25 December 09:24), after the 894 of D-695 are confirmed, with its own backup and its own undo. Seven names are rules for future uploads; four are decisions for one specimen each. The names without a match (Simopone lumistiorum, Simopone bakongo, Paratrechina lujae, Trachymyrmex borgmeieri) are kept and reported.
+- **Brian's words:** "yes: and if something can be done today do it today"
+- **Reason:** the dry run was clean: 43 of 43 would move, nothing unresolved.
+- **Status:** current
+- **Applied:** after D-695; recorded in: chat of 2026-12-25
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 

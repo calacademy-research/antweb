@@ -41,7 +41,7 @@ def test_step_runs_in_set1_after_antcat_and_taxonworks_before_counts():
 
 def test_upload_and_nightly_share_the_rule():
     upload = _code(SRC / "upload/SpecimenUploadProcess.java")
-    assert "CurrentValidNameRule.decide(taxonName, CurrentValidNameRule.uploadLookup(" in upload
+    assert re.search(r"CurrentValidNameRule\.decide\(taxonName,\s*CurrentValidNameRule\.uploadLookup\(", upload)
     nightly = _code(SRC / "upload/SpecimenNameUpdate.java")
     assert "CurrentValidNameRule.decide(uploaded, lookup)" in nightly
 
