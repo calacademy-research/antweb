@@ -197,7 +197,9 @@ def test_a_search_for_an_old_name_that_finds_nothing_says_which_name_to_search()
         "resultRank": "specimen"})
     assert r.status_code == 200, r.status_code
     if 'id="search_nothing"' in r.text:     # specimens kept under the old name would be listed instead
-        assert "Specimens are filed under the current valid name: search Linepithema humile." in r.text, "no hint for the old name"
+        # the note links that search and the old name in AntCat (D-706)
+        text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", r.text))
+        assert "Specimens are filed under the current valid name: search Linepithema humile." in text, "no hint for the old name"
 
 
 # ---------- bioregions (Brian Fisher, 2026-12-21): "Malagasy" did nothing in the box ----------

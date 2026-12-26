@@ -4579,14 +4579,15 @@ def test_genus_apis_with_the_default_with_apidae_and_with_the_family_cleared(des
         searched = page.locator("#search_summary, .search_summary").first.inner_text()
         assert "Genus is Apis" in searched and "amily" not in searched, searched
         # one sentence (D-568), not "No specimens match this search." and then "12 specimens in other families match"
-        # (final review, 24 Dec 2026): the count line is that sentence, with Edit search
+        # (final review, 24 Dec 2026): the count line is that sentence. Edit search stands once, in the Searched line (D-708)
         nothing = page.locator("#search_nothing").inner_text()
-        assert "No specimens match" not in nothing and "No ants found." in nothing and "Edit search" in nothing, nothing
+        assert "No specimens match" not in nothing and "No ants found." in nothing, nothing
+        assert "Edit search" in searched and page.locator("a", has_text="Edit search").count() == 1, searched
         assert page.locator("#search_nothing #other_families").count() == 1, "the sentence is not the count line"
         other = page.locator("#other_families")
         assert other.count() == 1, "a search for ants that finds nothing does not say that other families match"
         text = re.sub(r"\s+", " ", other.inner_text()).strip()
-        m = re.fullmatch(OTHER_FAMILIES + r" show (?:it|them)\.(?: Edit search)?", text)
+        m = re.fullmatch(OTHER_FAMILIES + r" show (?:it|them)\.", text)
         assert m, text
         assert str(found) in text.replace(",", ""), (text, found)
         page.click("#other_families_link")
