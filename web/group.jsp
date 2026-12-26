@@ -17,7 +17,7 @@
 
     Group group = (Group) request.getAttribute("group");
 
-	String titleString = "Ant Group" + group.toString();
+	String titleString = "Ant group " + group.toString();
 
 %>
 <%@include file="/common/antweb-defs.jsp" %>
