@@ -1,6 +1,6 @@
 # AntWeb's decisions
 
-Every decision Brian Fisher has made about AntWeb since October 2026, with its history. 697 decisions,
+Every decision Brian Fisher has made about AntWeb since October 2026, with its history. 699 decisions,
 2026-10-11 to 2026-12-25.
 
 Two files, one job each:
@@ -287,7 +287,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-367 · 2026-11-25 · replaced by D-393 · United Kingdom: adm1s are counties and districts; the four nations are not valid adm1s.
 
 
-### search (101)
+### search (102)
 
 - D-063 · 2026-10-21 · current · Search results are paged, 200 a page; "See all" is removed and gets no bulk replacement.
 - D-064 · 2026-10-21 · current · Non-ant specimens stay in AntWeb and stay findable by search; they are kept off place pages (taxa lists,...
@@ -384,6 +384,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-653 · 2026-12-24 · current · The faults found by the final review of the search tools go out in two pull requests. The first...
 - D-656 · 2026-12-24 · current · Compare images of a pasted list of specimen codes stays as it is (it shows what View images shows...
 - D-685 · 2026-12-24 · current · An administrator's search that takes more than 30 seconds is an open production fault. After the second...
+- D-699 · 2026-12-25 · current · View images can show one caste, and the names and places of the Searched line open their pages...
 - D-191 · 2026-11-04 · for later · Map and Compare keep working on the page shown (200) for now; the label says "the 200 specimens on this...
 - D-456 · 2026-12-15 · for later · Zoom stage 2, lining images up automatically by the ant's outline, is NOT to be built now: it stays on the...
 - D-579 · 2026-12-23 · for later · LATER LIST: a search filter "Identification level" (named species, morphospecies, only to genus, only to...
@@ -524,7 +525,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-555 · 2026-12-23 · replaced by D-583 · Change nothing on the API yet; he wants usage from the logs and a staged proposal for requiring a free...
 
 
-### uploads (69)
+### uploads (70)
 
 - D-019 · 2026-10-18 · current · Upload email goes to both the uploader and the "upload as" curator when they differ; not for CAS (group...
 - D-020 · 2026-10-18 · current · Curate page: delete Orphan Manager, Type Status Manager, the Countries and Bioregions lists, the Curious...
@@ -594,6 +595,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-695 · 2026-12-25 · current · Go for production for the 894 specimens under 68 names of the dry run of 24 December 16:20, and for...
 - D-696 · 2026-12-25 · current · The place of specimen MEM201285 is corrected on AntWeb (Michoacán, Mexico, not Michigan), and its owner gets a list...
 - D-697 · 2026-12-25 · current · Go for production for the second list of names: 11 names, 43 specimens, after the 894, with its own...
+- D-698 · 2026-12-25 · current · Quotation marks inside an uploaded text are stored as the curator wrote them...
 - D-581 · 2026-12-23 · replaced by D-592 · A message to a working group about the outliers list may be drafted, but he addresses and sends it, and...
 
 
@@ -6069,7 +6071,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Brian's words:** "Expected columns that disappear or change names should generate an explicit warning."
 - **Reason:** not recorded in the notes.
 - **Status:** current
-- **Applied:** recorded in: chat of 2026-12-24
+- **Applied:** not yet live; branch feat/taxonworks-column-check (TaxonWorksColumns, TaxonWorksColumnsTest): of the 93 columns of the export of 24 December, 50 are read and 43 are left out, each with its reason; recorded in: chat of 2026-12-24
 
 ### D-679 · 2026-12-24 15:38 · names
 
@@ -6165,7 +6167,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Brian's words:** "I agree build it"
 - **Reason:** 306 such dates were found wrong in the records on 25 December 2026, 152 of them of type specimens.
 - **Status:** current
-- **Applied:** to be built after the memory fix, the search batch and spelling; class 2; recorded in: chat of 2026-12-25
+- **Applied:** pull request "Upload report: dates of 1905 made from a year"; class 2; recorded in: chat of 2026-12-25
 
 ### D-691 · 2026-12-25 06:22 · design
 
@@ -6223,6 +6225,22 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** the dry run was clean: 43 of 43 would move, nothing unresolved.
 - **Status:** current
 - **Applied:** after D-695; recorded in: chat of 2026-12-25
+
+### D-698 · 2026-12-25 12:09 · uploads
+
+- **Decision:** Quotation marks inside an uploaded text are stored as the curator wrote them: "Pygmy forest", not ""Pygmy forest"". A field in the quoting of a spreadsheet or TaxonWorks file is read as it was meant. In the CAS file of 21 December this changes 284 texts of 279 specimens (notes, locality and method texts only; no name, date, place field or type status); they are corrected at the next daily update, other groups' texts at their next upload.
+- **Brian's words:** "yes" (to "May I merge the quotation mark correction once its tests are clean?", with the list of every text before and after)
+- **Reason:** the doubled marks were shown on specimen pages, and in 19 texts a mark at the start or end was lost.
+- **Status:** current
+- **Applied:** `UploadUtil.csvUnquote`, `CsvUnquoteTest`; class 3; recorded in: chat of 2026-12-25
+
+### D-699 · 2026-12-25 14:16 · search
+
+- **Decision:** View images gets the Caste choice of Compare images: All (as it opens), Worker, Major / soldier, Queen, Male, only the castes that have images, with their numbers. The count line says which caste is shown ("5 species with images, one queen each"), and the caste chosen on a species' image page goes along. In the "Searched:" line of every result view the names and places searched exactly open their pages: subfamily, genus, species, country, first division, bioregion, region and subregion.
+- **Brian's words:** "this is part of getting the search tools right: so do as you state: build it today so it is live tomorrow if you can't do it today"
+- **Reason:** "don't we want a way to just view one caste?"; and from View images "it is hard to get back" to the species page.
+- **Status:** current
+- **Applied:** `CompareImages` (VIEW_CASTE), `AdvancedSearchAction.getSearchLineHtml`; `ViewImagesCasteTest`, `ImagedSpeciesAgreeDbTest`; class 3; recorded in: chat of 2026-12-25
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 

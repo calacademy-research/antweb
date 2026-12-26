@@ -442,16 +442,23 @@ public final class ResultCounts {
     /** fromAll: all specimens read from all of AntWeb's specimens of the search's species (22 Dec 2026), so their
      *  number is not a part of the search's: "1 species with images · 9 specimens with images, from all of AntWeb". */
     public static String viewImages(int species, int specimens, boolean onePerSpecies, int first, int last, int searchSpecimens, boolean fromAll) {
+        return viewImages(species, specimens, onePerSpecies, first, last, searchSpecimens, fromAll, null);
+    }
+
+    /** caste: the one caste shown (Brian Fisher, 25 Dec 2026, D-699), or null: "1 species with images · 12 workers with
+     *  images"; "5 species with images, one queen each". */
+    public static String viewImages(int species, int specimens, boolean onePerSpecies, int first, int last, int searchSpecimens, boolean fromAll, String caste) {
         int rows = onePerSpecies ? species : specimens;
+        if (rows <= 0 && caste != null) return "No " + casteNoun(caste, 1) + " with images.";
         if (rows <= 0) return searchSpecimens < 0 ? "No specimen of this search has images." : noImages(searchSpecimens);
         List<String> parts = new ArrayList<>();
         if (onePerSpecies) {
             // counted in all of AntWeb: said here too (production review of 9.5.0, 23 Dec 2026: "140 species with
             // images" under One per species, "122" under All specimens, which had moved to This search)
-            parts.add(n(species) + " species with images, one specimen each" + (fromAll ? FROM_ALL : ""));
+            parts.add(n(species) + " species with images, one " + casteNoun(caste, 1) + " each" + (fromAll ? FROM_ALL : ""));
         } else {
             if (species > 0) parts.add(n(species) + " species with images");
-            parts.add(count(specimens, "specimen with images", "specimens with images") + (fromAll ? FROM_ALL : ""));
+            parts.add(count(specimens, casteNoun(caste, 1) + " with images", casteNoun(caste, 2) + " with images") + (fromAll ? FROM_ALL : ""));
         }
         parts.add(shown(rows, first, last));
         return join(parts);

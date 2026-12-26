@@ -364,8 +364,8 @@ def test_19_view_images_keeps_its_controls_on_one_row_with_zoom():
     style = page[page.index("<style>"):page.index("</style>")]
     rule = style[style.index("@media (min-width: 701px) {\n  #ci_controls.ci_one_row"):]
     rule = rule[:rule.index("\n}") + 2]
-    for piece in ("#ci_controls.ci_one_row { gap:8px 10px; }", "#ci_controls.ci_one_row .ci_label { min-width:0; }",
-                  "#ci_controls.ci_one_row button { padding:5px 7px; }", "#ci_controls.ci_one_row #ci_size { width:90px; }"):   # closer still, 23 Dec: "Sorted by name, then code"
+    for piece in ("#ci_controls.ci_one_row { gap:4px 10px; }", "#ci_controls.ci_one_row .ci_label { min-width:0; }",
+                  "#ci_controls.ci_one_row button { padding:5px 7px; }", "#ci_controls.ci_one_row #ci_size { width:80px; }"):   # closer still, 23 Dec: "Sorted by name, then code"
         assert piece in rule, piece
     # set by the script of the pages of rows only, before anything is drawn
     rows = page[page.index("box.classList.add('ci_view');"):page.index("function showShot(c, n)")]

@@ -1313,6 +1313,7 @@ jobs:
             CP="/tmp/res:$C:/usr/local/antweb/WEB-INF/lib/*:/usr/local/tomcat/lib/*:/t/lib/junit-4.12.jar"
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc \
               /t/org/calacademy/antweb/upload/TaxonWorksTransformFixtureTest.java \
+              /t/org/calacademy/antweb/upload/TaxonWorksColumnsTest.java \
               /t/org/calacademy/antweb/upload/TaxonWorksNightlyDecisionsTest.java \
               /t/org/calacademy/antweb/upload/NameResolutionRuleTest.java \
               /t/org/calacademy/antweb/upload/SpecimenNameUpdateTest.java /t/org/calacademy/antweb/upload/SpellingHistoryTest.java \
@@ -1348,16 +1349,17 @@ jobs:
               /t/org/calacademy/antweb/upload/AntcatStatusTest.java \
               /t/org/calacademy/antweb/util/AmissLinkTest.java \
               /t/org/calacademy/antweb/util/StaleFileTest.java \
+              /t/org/calacademy/antweb/upload/CsvUnquoteTest.java \
               /t/org/calacademy/antweb/util/VisitMemoryTest.java \
               /t/org/calacademy/antweb/util/MemoryWatchTest.java \
               /t/org/calacademy/antweb/util/DownloadAgeTest.java \
               /t/org/calacademy/antweb/util/PageScopeTest.java
-            for t in upload.TaxonWorksTransformFixtureTest:13 upload.TaxonWorksNightlyDecisionsTest:15 \
+            for t in upload.TaxonWorksTransformFixtureTest:13 upload.TaxonWorksColumnsTest:14 upload.TaxonWorksNightlyDecisionsTest:17 \
                      upload.NameResolutionRuleTest:6 upload.SpecimenNameUpdateTest:19 upload.SpellingHistoryTest:8 upload.GenusSynonymRuleTest:16 upload.GenusConceptRuleTest:8 upload.GenusConceptProposalsTest:5 \
                      upload.AntcatHistoryTest:19 upload.SharedNamesTest:5 upload.SharedNameReportTest:6 security.PasswordHashCompatTest:2 \
                      util.BackgroundJobsTest:16 upload.UploadNameReasonsTest:6 curate.UploadAsOptionsTest:4 \
                      upload.UploadReportExistsTest:3 upload.SpecimenNameHistoryTest:9 util.SpecimenCodesTest:6 util.RelevantQueriesTest:2 util.QueriesReviewTest:15 \
-                     util.JobSummaryTest:8 util.AmissLinkTest:6 util.StaleFileTest:3 util.VisitMemoryTest:5 util.MemoryWatchTest:7 util.DownloadAgeTest:3 upload.SubfamilyFromGenusTest:9 upload.LocalityCodePlainTest:6 \
+                     util.JobSummaryTest:8 util.AmissLinkTest:6 util.StaleFileTest:3 upload.CsvUnquoteTest:3 util.VisitMemoryTest:5 util.MemoryWatchTest:7 util.DownloadAgeTest:3 upload.SubfamilyFromGenusTest:9 upload.LocalityCodePlainTest:6 \
                      util.CountrySpellingTest:8 util.Adm1SpellingTest:14 util.Adm1NamesNoteTest:4 util.DuplicateStateTest:5 util.PlaceBioregionTest:10 upload.IslandCountryTest:10 upload.IslandParseLineTest:15 upload.AntcatLocalityTest:9 util.QuoteTrimTest:5 util.GeographyNamesTest:6 util.DataExtractTest:19 upload.AntcatStatusTest:3 util.PageScopeTest:10; do
               cls=${t%%:*}; n=${t##*:}
               # AntwebProps ends the JVM with status 0 when a settings file is missing: require the summary line.
@@ -1836,7 +1838,7 @@ jobs:
             # AntwebProps ends the JVM with status 0 when a settings file is missing: require the summary line.
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.Decisions1029Test > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             grep -v "LogMgr\|constructDateStr" /tmp/out.txt | tail -3
-            grep -q "^OK (7 tests)" /tmp/out.txt || { cat /tmp/out.txt; exit 1; }
+            grep -q "^OK (8 tests)" /tmp/out.txt || { cat /tmp/out.txt; exit 1; }
           '
 
       - name: Java unit tests of the views of lists (2026-11-02; views and labels, old values mapped, Curated the default, criteria, headers; StatusChoiceTest)
@@ -2193,7 +2195,7 @@ jobs:
               /t/org/calacademy/antweb/TypeStatusDbTest.java \
               /t/org/calacademy/antweb/search/SearchCapTalliesDbTest.java \
               /t/org/calacademy/antweb/home/PlaceEqualsSearchDbTest.java
-            for t in upload.SpecimenNameUpdateDbTest:17 TypeStatusDbTest:5 util.CountCheckTest:9 home.PlaceImageCountDbTest:13 util.BackgroundJobDbTest:4 util.DailyUpdateDbTest:6 home.RegionCountDbTest:4 home.PageTextRenameDbTest:10 upload.SpecimenNameHistoryDbTest:5 util.CountInvariantsTest:14 util.NumberChecksTest:25 home.PlaceTotalsDbTest:17 home.DownloadGuardsDbTest:6 home.UploadRecordDbTest:6 home.NightlyCountOrderDbTest:4 home.TaxonTreeCountDbTest:11 home.ArtistMoveDbTest:2 home.NumberDecisionsDbTest:8 home.PlaceTaxonNotesDbTest:11 home.PlaceGenusCurationDbTest:5 home.GeneraRuleDbTest:12 home.ParentRowsDbTest:4 home.ListRemovalDbTest:4 home.PlaceViewTotalDbTest:19 home.BlankNameCleanupDbTest:5 home.LicenseUpdateDbTest:3 home.ApiKeyDbTest:5 home.ImagingProgressDbTest:11 util.OnePlaceJobDbTest:3 home.GroupSpecimenCountDbTest:8 home.IslandCountryDbTest:7 home.AntcatIslandRowsDbTest:2 home.ListCleanupOrderDbTest:20 util.DataExtractDbTest:21 home.ImagedNamesKeptDbTest:3 home.MuseumOwnerDbTest:4 util.PossibleDuplicateCodesDbTest:1 home.SpeciesOfGenusDbTest:2 home.TaxonBriefDbTest:1 curate.RedFlagsActionTest:6 curate.OutlierRulesTest:16 curate.OutlierCountsActionTest:3 home.OutlierDbTest:9 home.OutlierAnswerDbTest:12 util.FeedbackStatusDbTest:6 search.ImagedSpeciesAgreeDbTest:9 search.SuggestCountsDbTest:4 search.RedFlagDefaultDbTest:7 home.PlaceIndetGenusDbTest:2 search.IndetSearchDbTest:6 home.OutlierReviewDbTest:25 curate.OutlierReviewActionTest:18 home.OutlierSettingDbTest:3 curate.OutlierLimitTest:7 search.AuditRowsDbTest:7 search.SearchCapTalliesDbTest:8 home.PlaceEqualsSearchDbTest:8 upload.SpellingHistoryDbTest:16; do
+            for t in upload.SpecimenNameUpdateDbTest:17 TypeStatusDbTest:5 util.CountCheckTest:9 home.PlaceImageCountDbTest:13 util.BackgroundJobDbTest:4 util.DailyUpdateDbTest:6 home.RegionCountDbTest:4 home.PageTextRenameDbTest:10 upload.SpecimenNameHistoryDbTest:5 util.CountInvariantsTest:14 util.NumberChecksTest:25 home.PlaceTotalsDbTest:17 home.DownloadGuardsDbTest:6 home.UploadRecordDbTest:6 home.NightlyCountOrderDbTest:4 home.TaxonTreeCountDbTest:11 home.ArtistMoveDbTest:2 home.NumberDecisionsDbTest:8 home.PlaceTaxonNotesDbTest:11 home.PlaceGenusCurationDbTest:5 home.GeneraRuleDbTest:12 home.ParentRowsDbTest:4 home.ListRemovalDbTest:4 home.PlaceViewTotalDbTest:19 home.BlankNameCleanupDbTest:5 home.LicenseUpdateDbTest:3 home.ApiKeyDbTest:5 home.ImagingProgressDbTest:11 util.OnePlaceJobDbTest:3 home.GroupSpecimenCountDbTest:8 home.IslandCountryDbTest:7 home.AntcatIslandRowsDbTest:2 home.ListCleanupOrderDbTest:20 util.DataExtractDbTest:21 home.ImagedNamesKeptDbTest:3 home.MuseumOwnerDbTest:4 util.PossibleDuplicateCodesDbTest:1 home.SpeciesOfGenusDbTest:2 home.TaxonBriefDbTest:1 curate.RedFlagsActionTest:6 curate.OutlierRulesTest:16 curate.OutlierCountsActionTest:3 home.OutlierDbTest:9 home.OutlierAnswerDbTest:12 util.FeedbackStatusDbTest:6 search.ImagedSpeciesAgreeDbTest:11 search.SuggestCountsDbTest:4 search.RedFlagDefaultDbTest:7 home.PlaceIndetGenusDbTest:2 search.IndetSearchDbTest:6 home.OutlierReviewDbTest:25 curate.OutlierReviewActionTest:18 home.OutlierSettingDbTest:3 curate.OutlierLimitTest:7 search.AuditRowsDbTest:7 search.SearchCapTalliesDbTest:8 home.PlaceEqualsSearchDbTest:8 upload.SpellingHistoryDbTest:16; do
               cls=${t%%:*}; n=${t##*:}
               java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.$cls > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; grep -E "^[0-9]+\) |^Caused by|Exception:" /tmp/out.txt | head -6 | sed "s/^/::error::$cls: /"; exit 1; }
               grep -v "LogMgr" /tmp/out.txt | tail -3
@@ -2517,6 +2519,11 @@ jobs:
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.ViewImagesFromAllTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (7 tests)" /tmp/out.txt
+            # ViewImagesCasteTest (2026-12-25): one caste of View images, and the links of the Searched line
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/ViewImagesCasteTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.ViewImagesCasteTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (8 tests)" /tmp/out.txt
             # MapModeTest (2026-12-22): a map of many specimens colours its species when they and their dots are few enough
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/MapModeTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.MapModeTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }

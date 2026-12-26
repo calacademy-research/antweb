@@ -263,6 +263,7 @@ public class SpeciesListUpload extends AntwebUpload {
             s_log.error("recordSpellings() e:" + e);
             line = SpellingHistoryDb.stop("the AntCat file could not be compared (" + e + ")");
             try { if (before != null) getConnection().rollback(before); } catch (SQLException e2) { s_log.error("recordSpellings() rollback e:" + e2); }
+            try { new SpellingHistoryDb(getConnection()).stopAndRemember("the AntCat file could not be compared (" + e + ")"); } catch (Exception e2) { s_log.error("recordSpellings() stop not kept e:" + e2); }
         }
         LogMgr.appendLog("compute.log", "  " + line, true);
         if (SpellingHistoryDb.stopped() != null) {

@@ -374,4 +374,59 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
         assertEquals(1, tally.unidentified.get(0).imaged);
         assertEquals(3, tally.unidentified.get(0).specimens);
     }
+
+    /** One caste of View images (Brian Fisher, 25 Dec 2026, D-699): the caste read in SQL is the one read in Java for
+     *  every form of the field, each button's number is what its page shows, and the castes add up to All. */
+    @SuppressWarnings("unchecked")
+    public void testOneCasteOfViewImages() throws Exception {
+        String[][] castes = {{"sp01a", "Queen", null}, {"sp02a", "queen", "ergatoid"}, {"sp03a", "worker", "Major/Soldier"}, {"sp04a", " male ", ""},
+            {"sp05a", null, null}, {"sp06a", "larva", "major"}, {"eq2", "queen", null}, {"eq5", "queen", null}};
+        for (String[] c : castes) {
+            exec(connection, "update specimen set caste = " + (c[1] == null ? "null" : "'" + c[1] + "'") + ", subcaste = " + (c[2] == null ? "null" : "'" + c[2] + "'") + " where code = '" + c[0] + "'");
+            try (java.sql.Statement st = connection.createStatement();
+                 java.sql.ResultSet rs = st.executeQuery("select " + CompareImages.CASTE_KEY_SQL + " from specimen sp where sp.code = '" + c[0] + "'")) {
+                rs.next();
+                assertEquals(c[0], CompareImages.casteKey(c[1], c[2]), rs.getString(1));
+            }
+        }
+        for (String from : new String[] {null, "all"})
+            for (String one : new String[] {"0", "1"}) {
+                AdvancedSearch every = search();
+                Map<String, Object> all = data(every.viewImages(1, one, from));
+                Map<String, Object> counts = (Map<String, Object>) all.get("casteCounts");
+                String at = "from " + from + ", one " + one + ": " + counts;
+                assertEquals("all", all.get("viewCaste"));
+                assertEquals(at, ((List<Object>) all.get("rows")).size(), ((Number) counts.get("all")).intValue());
+                int sum = 0;
+                for (String caste : CompareImages.CASTE_CHOICES) {
+                    AdvancedSearch search = search();
+                    search.setViewCaste(caste);
+                    Map<String, Object> data = data(search.viewImages(1, one, from));
+                    List<Map<String, Object>> rows = (List<Map<String, Object>>) data.get("rows");
+                    assertEquals(at + " " + caste, ((Number) counts.get(caste)).intValue(), rows.size());
+                    assertEquals("the buttons keep their numbers", counts, data.get("casteCounts"));
+                    for (Map<String, Object> row : rows) assertEquals(at, caste, row.get("caste"));
+                    sum += rows.size();
+                }
+                if ("0".equals(one)) assertEquals(at, ((Number) counts.get("all")).intValue() - 2, sum);   // sp05a, sp06a: no caste, a larva
+            }
+        // eques has a worker and a queen: One per species shows its queen when queens are chosen
+        AdvancedSearch queens = search();
+        queens.setViewCaste("queen");
+        assertEquals("3 species with images, one queen each, from all of AntWeb", data(queens.viewImages(1, "1", null)).get("countLine"));
+    }
+
+    /** A caste with no images in the search: the page says so; it is not looked for in all of AntWeb (code review, 25 Dec 2026). */
+    public void testACasteWithoutImagesInTheSearch() throws Exception {
+        exec(connection, "update specimen set caste = if(code = 'eq5', 'queen', 'worker')");   // the one queen is of the Comoros
+        for (String from : new String[] {null, "search"}) for (String one : new String[] {"0", "1"}) {
+            if (from == null && "1".equals(one)) continue;   // One per species opens with all of AntWeb
+            AdvancedSearch search = search();
+            search.setViewCaste("queen");
+            Map<String, Object> data = data(search.viewImages(1, one, from));
+            assertEquals("No queen with images.", data.get("countLine"));
+            assertEquals(0, ((List<?>) data.get("rows")).size());
+            assertEquals("the buttons are of this search", 0, ((Number) ((Map<?, ?>) data.get("casteCounts")).get("queen")).intValue());
+        }
+    }
 }

@@ -33,15 +33,18 @@
    new there on 22 Dec 2026, they were 1,091 px and "Sorted by name" took a row of its own (first result 23 px
    lower); closer together they are about 944 px. Not on a phone, whose controls are sized for a finger below.
    With All specimens the order reads "Sorted by name, then code" (23 Dec 2026), about 62 px more: the gap (10 px),
-   the buttons (7 px each side) and the slider (90 px) give back about 38, about 968 px by the same estimate. The
+   the buttons (7 px each side) and the slider (80 px) give back about 38, about 968 px by the same estimate. The
    order takes the room that is left at the end of the row and is cut with "..." (its title says it whole) before
-   it would take a row of its own; it does that only with less than 120 px left (Whole images shown, say). */
+   it would take a row of its own; it does that only with less than 92 px left (Whole images shown, say). */
 @media (min-width: 701px) {
-  #ci_controls.ci_one_row { gap:8px 10px; }
+  #ci_controls.ci_one_row { gap:4px 10px; }
   #ci_controls.ci_one_row .ci_label { min-width:0; }
   #ci_controls.ci_one_row button { padding:5px 7px; }
-  #ci_controls.ci_one_row #ci_size { width:90px; }
-  #ci_controls.ci_one_row #ci_sorted { flex:1 1 120px; min-width:0; margin-left:0; text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #ci_controls.ci_one_row #ci_size { width:80px; }
+  #ci_controls.ci_one_row #ci_sorted { flex:1 1 92px; min-width:0; margin-left:0; text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  /* with From and Caste together they need two rows: what is shown first, then the castes with the order at the right end */
+  #ci_controls.ci_one_row:has(#ci_from:not([style*="none"])) #ci_castes { order:1; }
+  #ci_controls.ci_one_row:has(#ci_from:not([style*="none"])) #ci_sorted { order:2; }
 }
 /* The table is as wide as the window, not as the page column: with 4 or 5 species every pixel counts. It scrolls
    inside its own box, in both directions, so the species names stay in view at the top while the images scroll. */
@@ -218,6 +221,12 @@
        String ciAllFrom = org.calacademy.antweb.util.HttpUtil.getQueryStringNoQuestionMark(request);
        ciAllFrom = ciAllFrom == null ? "" : ciAllFrom.replaceAll("(^|&)(imagesFrom|page)=[^&]*", ""); %>
 <p id="ci_empty_from_all" style="clear:both; margin:6px 0;"><a href="<%= org.calacademy.antweb.util.Html.escAttr(AntwebProps.getDomainApp() + "/advancedSearch.do?" + ciAllFrom.replaceFirst("^&", "")) %>">Show images of these species from all of AntWeb</a></p>
+<%   }
+     // One caste chosen that has no images here (an address kept or changed by hand): the way back to every caste
+     if (request.getAttribute("resultEmptyAllCastes") != null) {
+       String ciAllCastes = org.calacademy.antweb.util.HttpUtil.getQueryStringNoQuestionMark(request);
+       ciAllCastes = (ciAllCastes == null ? "" : ciAllCastes.replaceAll("(^|&)(viewCaste|page)=[^&]*", "")).replaceFirst("^&", ""); %>
+<p id="ci_empty_all_castes" style="clear:both; margin:6px 0;"><a rel="nofollow" href="<%= org.calacademy.antweb.util.Html.escAttr(AntwebProps.getDomainApp() + "/advancedSearch.do?" + ciAllCastes) %>">Show every caste</a></p>
 <%   }
      // One per species with no species to show, while specimens not identified to species have images (Brian Fisher,
      // 23 Dec 2026, item 5): the line above says so ("0 species · 37 specimens · 12 imaged specimens. All 37 are
@@ -593,6 +602,7 @@
     countRow.parentNode.insertBefore(box, countRow.nextSibling);
     update();
   }
+  var CASTES = [['worker', 'Worker'], ['major', 'Major / soldier'], ['queen', 'Queen'], ['male', 'Male'], ['all', 'All']];
   if (data.bySpecimen && data.truncated) document.getElementById('ci_truncated').hidden = false;   // review of #489
   if (data.bySpecimen) { bySpecimenPage(); return; }   // the title names the view already (compareImages.jsp)
   // A pasted list of specimen codes (Michele Esposito 2026-12-18): one row a specimen, in the pasted order; its first
@@ -714,6 +724,38 @@
           location.href = location.pathname + q + location.hash;
         });
       });
+    }
+    // Caste (Brian Fisher, 25 Dec 2026, D-699: "don't we want a way to just view one caste?"): the buttons of Compare
+    // images, for the castes that have images here, with the number of rows each would show (species when one each).
+    // The choice is the address parameter viewCaste, so the page is read again, from its first page; All, the
+    // default, is not written. Show stays as it is (one= is written, or a caste with one species would change it).
+    if (data.casteCounts) {
+      var casteGroup = document.getElementById('ci_castes');
+      var offered = CASTES.filter(function (c) { return c[0] === 'all' || data.casteCounts[c[0]] > 0 || c[0] === data.viewCaste; });
+      if (offered.length > 2 || data.viewCaste !== 'all') {
+        casteGroup.style.display = '';
+        offered.forEach(function (c) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.setAttribute('data-caste', c[0]);
+          b.setAttribute('aria-pressed', c[0] === data.viewCaste ? 'true' : 'false');
+          b.title = c[0] === 'all' ? 'Images of every caste' : 'Only images of this caste';
+          b.appendChild(document.createTextNode(c[1] + ' '));
+          var n = document.createElement('span');
+          n.className = 'ci_n';
+          n.textContent = Number(data.casteCounts[c[0]] || 0).toLocaleString('en-US');
+          b.appendChild(n);
+          b.addEventListener('click', function () {
+            if (c[0] === data.viewCaste) return;
+            var q = location.search.replace(/([?&])(viewCaste|page|one)=[^&]*/g, '$1').replace(/&&+/g, '&').replace(/\?&/, '?').replace(/[?&]$/, '');
+            var given = /[?&]one=([01])/.exec(location.search);
+            if (given || data.oneOffered) q += (q ? '&' : '?') + 'one=' + (data.onePerSpecies ? '1' : '0');
+            if (c[0] !== 'all') q += (q ? '&' : '?') + 'viewCaste=' + c[0];
+            location.href = location.pathname + q + location.hash;
+          });
+          casteGroup.appendChild(b);
+        });
+      }
     }
     // species only (23 Dec 2026, the audit rows): a row that is not of a species ("(indet)", a name AntCat does not
     // recognize, another family: notSpecies, CompareImages.specimenRows) stays in the list and is no species
@@ -1187,7 +1229,6 @@
   var VIEWS = [['h', 'Head'], ['p', 'Profile'], ['d', 'Dorsal'], ['all', 'All three']];
   var SHOTS = ['h', 'p', 'd'];
   var ALL_FACTOR = 1.5;  // "All three": a column is this many times as wide, for three images side by side
-  var CASTES = [['worker', 'Worker'], ['major', 'Major / soldier'], ['queen', 'Queen'], ['male', 'Male'], ['all', 'All']];
   var HIGH_FROM = 520;   // columns wider than this load the high resolution file
   var box = document.getElementById('compare_images');
   var grid = box.querySelector('.ci_grid');

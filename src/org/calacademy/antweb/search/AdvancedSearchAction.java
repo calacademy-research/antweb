@@ -63,6 +63,75 @@ public class AdvancedSearchAction extends AntwebAction {
 		return action.getSearchTitle(searchParameters);
 	}
 
+	/**
+	 * The line as HTML, its names and places linked to their pages (Brian Fisher, 25 Dec 2026, D-699: from the images of
+	 * a species "it is hard to get back there but if the header of view images allowed you to click you could then
+	 * navigate easily back to the species page"). Text = getSearchLine (or OfAll with allName), escaped; linked: a
+	 * subfamily, genus, species or subspecies searched as exactly that name, one whole name, a country, its adm1, a
+	 * biogeographic region, a region or a subregion. "Species contains cap", a list and "is not" have no one page: plain.
+	 */
+	public static String getSearchLineHtml(SearchParameters searchParameters, boolean ofAll, String allName, String allSearchType, String domainApp) {
+		AdvancedSearchAction action = new AdvancedSearchAction();
+		action.separator = " \u00b7 ";
+		action.line = true;
+		action.links = new java.util.ArrayList<>();
+		action.searched = searchParameters;
+		if (ofAll) {
+			action.wholeSearch = true;
+			action.allName = allName;
+			action.allSearchType = allSearchType == null || allSearchType.trim().isEmpty() ? "contains" : allSearchType.trim();
+		}
+		String text = action.getSearchTitle(searchParameters);
+		StringBuilder html = new StringBuilder();
+		int at = 0;
+		for (Object[] link : action.links) {
+			int from = (Integer) link[0], to = (Integer) link[1];
+			html.append(Html.esc(text.substring(at, from))).append("<a href=\"").append(Html.escAttr(domainApp + "/" + link[2])).append("\">")
+				.append(Html.esc(text.substring(from, to))).append("</a>");
+			at = to;
+		}
+		return html.append(Html.esc(text.substring(at))).toString();
+	}
+
+	private java.util.List<Object[]> links = null;   // {from, to, page}: the parts of the line that open a page
+	private SearchParameters searched = null;
+
+	private static final java.util.regex.Pattern ONE_NAME = java.util.regex.Pattern.compile("[A-Za-z][A-Za-z-]*");
+
+	private static final java.util.regex.Pattern WHOLE_NAME = java.util.regex.Pattern.compile("[A-Za-z][A-Za-z-]*( [a-z][a-z-]*){0,2}");
+
+	// The one name a search field asks for exactly, in lower case, or null.
+	private static String exactName(String field, String value, String searchType) {
+		if (isEmptyChoice(field, value) || !"is".equals(verb(searchType))) return null;
+		String v = value.trim();
+		return ONE_NAME.matcher(v).matches() ? v.toLowerCase(java.util.Locale.ROOT) : null;
+	}
+
+	/** The page of one criterion of a search (no slash before it), or null when it has none. */
+	static String pageOf(SearchParameters p, String field, String value, String searchType) {
+		if (p == null || value == null || value.trim().isEmpty()) return null;
+		String subfamily = exactName("subfamily", p.getSubfamily(), p.getSubfamilySearchType());
+		String genus = exactName("genus", p.getGenus(), p.getGenusSearchType());
+		String species = exactName("species", p.getSpecies(), p.getSpeciesSearchType());
+		String subspecies = exactName("subspecies", p.getSubspecies(), p.getSubspeciesSearchType());
+		String v = Html.url(value.trim());
+		switch (field) {
+			// one whole name, "Mystrium rogeri": its page, found as the search box finds it (an old name leads to the current one)
+			case "name": return "is".equals(verb(searchType)) && WHOLE_NAME.matcher(value.trim()).matches() ? "description.do?taxonName=" + v : null;
+			case "subfamily": return subfamily == null ? null : "description.do?subfamily=" + subfamily + "&rank=subfamily";
+			case "genus": return genus == null ? null : "description.do?genus=" + genus + "&rank=genus";
+			case "species": return genus == null || species == null ? null : "description.do?genus=" + genus + "&species=" + species + "&rank=species";
+			case "subspecies": return genus == null || species == null || subspecies == null ? null
+				: "description.do?genus=" + genus + "&species=" + species + "&subspecies=" + subspecies + "&rank=subspecies";
+			case "country": return "country.do?name=" + v;
+			case "adm1": return Utility.isBlank(p.getCountry()) ? null : "adm1.do?name=" + v + "&country=" + Html.url(p.getCountry().trim());
+			case "biogeographic region": return "bioregion.do?name=" + v;
+			case "region": return "region.do?name=" + v;
+			case "subregion": return "subregion.do?name=" + v;
+			default: return null;
+		}
+	}
+
 	private boolean wholeSearch = false;
 	private String allName = null;
 	private String allSearchType = null;
@@ -280,7 +349,11 @@ public class AdvancedSearchAction extends AntwebAction {
 				// The value as typed (2026-12-21: "Malaise, sifted litter" read "Malaise, Sifted Litter"); a subfamily
 				// or genus with its capital, as AntWeb writes the name whatever the case of a link.
 				boolean higherName = "family".equals(field) || "subfamily".equals(field) || "genus".equals(field);
-				sb.append(label + " " + verb(searchModifier) + " " + (higherName ? format.capitalizeFirstLetter(value.trim()) : value.trim()));
+				sb.append(label + " " + verb(searchModifier) + " ");
+				int from = sb.length();
+				sb.append(higherName ? format.capitalizeFirstLetter(value.trim()) : value.trim());
+				String page = links == null ? null : pageOf(searched, field, value, searchModifier);
+				if (page != null) links.add(new Object[] {from, sb.length(), page});
 				return;
 			}
 

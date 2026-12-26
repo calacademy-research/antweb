@@ -145,7 +145,7 @@ public class SpellingHistoryDbTest extends TestCase {
         db.record(file("440651|Monomorium|mictilis||valid", "2|Pheidole|same||valid", "3|Strumigenys|tragaordhi||valid", "4|Philidris|cordata|fusca|valid"), "2026-11-20");
         assertTrue(db.record(file("440651|Monomorium|mictile||valid"), "2026-11-21").startsWith("spelling history: STOPPED, nothing recorded"));
         assertEquals("0", one("select count(*) from antcat_spelling_history where antcat_id = 440651"));
-        assertEquals("4", one("select count(*) from antcat_last_names"));
+        assertEquals("4", one("select count(*) from antcat_last_names where antcat_id > 0"));
         db.record(tonight(), "2026-11-22");
         assertEquals("2026-11-22", one("select first_seen from antcat_spelling_history where antcat_id = 440651"));
     }
@@ -339,6 +339,7 @@ public class SpellingHistoryDbTest extends TestCase {
         importTonight();
         SpellingHistoryDb db = new SpellingHistoryDb(connection);
         assertTrue(db.record(file("440651|Monomorium|mictile||valid"), "2026-11-24").contains("STOPPED"));
+        SpellingHistoryDb.stop(null);   // as after a restart of AntWeb: the stop is kept in the database
         SpecimenNameUpdate.Summary s = run(SpecimenNameUpdate.APPLY, SpecimenNameUpdate.APPLY);
         assertEquals(0, s.specimens);
         assertTrue(s.line(), s.line().contains("OLD SPELLINGS NOT FOLLOWED in this run: the AntCat file looks incomplete"));

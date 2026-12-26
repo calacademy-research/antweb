@@ -175,7 +175,7 @@ public class SpellingHistoryDb {
 
     /** The names of the last complete file. */
     public Map<Integer, SpellingHistory.Name> lastNames() throws SQLException {
-        return names("select antcat_id, subfamily, genus, species, subspecies, status from " + LAST_NAMES);
+        return names("select antcat_id, subfamily, genus, species, subspecies, status from " + LAST_NAMES + " where antcat_id > 0");
     }
 
     /** The AntCat names AntWeb holds now: what the first file is compared with. */
@@ -273,11 +273,12 @@ public class SpellingHistoryDb {
         boolean first = last.isEmpty();
         Map<Integer, SpellingHistory.Name> compare = first ? namesOfTaxonTable() : last;
         String why = SpellingHistory.incomplete(compare, now);
-        if (why != null) return stop("the AntCat file looks incomplete (" + why + ")");
+        if (why != null) return stopAndRemember("the AntCat file looks incomplete (" + why + ")");
         List<SpellingHistory.Row> rows = SpellingHistory.changes(compare, now, fileDate);
         why = SpellingHistory.unexpected(rows);
-        if (why != null) return stop("the AntCat file changed unexpectedly (" + why + ")");
+        if (why != null) return stopAndRemember("the AntCat file changed unexpectedly (" + why + ")");
         s_stopped = null;
+        try (Statement stmt = connection.createStatement()) { stmt.executeUpdate("delete from " + LAST_NAMES + " where antcat_id = " + STOPPED_ROW); }
         int added = insert(rows);
         saveLastNames(last, now);
         clearCache();
@@ -301,6 +302,33 @@ public class SpellingHistoryDb {
     public static String stop(String why) {
         s_stopped = why;
         return "spelling history: STOPPED, nothing recorded: " + why;
+    }
+
+    // A stop outlives a restart (every merge restarts AntWeb): one row of antcat_last_names with this number, no name.
+    private static final int STOPPED_ROW = -1;
+
+    /** stop(), kept in the database until a complete file is recorded. */
+    String stopAndRemember(String why) throws SQLException {
+        try (PreparedStatement stmt = connection.prepareStatement("replace into " + LAST_NAMES
+                + " (antcat_id, subfamily, genus, species, subspecies, status) values (?, ?, ?, ?, '', 'stopped')")) {
+            stmt.setInt(1, STOPPED_ROW);
+            for (int i = 0; i < 3; i++) stmt.setString(2 + i, part(why, i));
+            stmt.executeUpdate();
+        }
+        return stop(why);
+    }
+
+    // The reason in three columns of 60 characters, the rest cut off.
+    private static String part(String why, int i) { return why.length() <= 60 * i ? "" : why.substring(60 * i, Math.min(why.length(), 60 * i + 60)); }
+
+    /** Why the reconciliation is stopped, also when AntWeb was restarted since; null when it is not. */
+    String stoppedNow() throws SQLException {
+        if (s_stopped != null || !tablesExist()) return s_stopped;
+        try (Statement stmt = connection.createStatement(); ResultSet r = stmt.executeQuery("select concat(subfamily, genus, species) from "
+                + LAST_NAMES + " where antcat_id = " + STOPPED_ROW)) {
+            if (r.next()) s_stopped = r.getString(1);
+        }
+        return s_stopped;
     }
 
     int insert(List<SpellingHistory.Row> rows) throws SQLException {
@@ -378,7 +406,7 @@ public class SpellingHistoryDb {
         try {
             if (SpecimenNameUpdate.APPLY.equals(mode())) {
                 SpellingHistoryDb db = new SpellingHistoryDb(connection);
-                index = db.index();
+                index = db.stoppedNow() != null ? SpellingHistory.Index.EMPTY : db.index();
                 s_decidedCodes = index.isEmpty() ? java.util.Set.of() : db.decidedCodes();
             }
         } catch (SQLException e) {

@@ -168,8 +168,8 @@ def test_the_controls_of_a_code_list_with_the_switch_fit_one_row():
     assert start["sorted"] == "", "a code list got an order note at the end of its controls: %r" % start["sorted"]
     assert start["showShown"] and start["zoomShown"]
     page = read("web", "search", "compareImages-body.jsp")
-    assert "#ci_controls.ci_one_row { gap:8px 10px; }" in page and "#ci_controls.ci_one_row button { padding:5px 7px; }" in page
-    assert "#ci_controls.ci_one_row #ci_size { width:90px; }" in page
+    assert "#ci_controls.ci_one_row { gap:4px 10px; }" in page and "#ci_controls.ci_one_row button { padding:5px 7px; }" in page
+    assert "#ci_controls.ci_one_row #ci_size { width:80px; }" in page
     char, button, inner, outer = 7.5, 16, 4, 10
     groups = [("Show", ["One per species", "All specimens"], 0), ("", ["Zoom all to one part"], 0), ("Image size", [], 90)]
     width = outer * (len(groups) - 1)

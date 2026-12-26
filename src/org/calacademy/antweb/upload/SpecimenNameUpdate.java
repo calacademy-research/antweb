@@ -699,7 +699,7 @@ public class SpecimenNameUpdate {
         Set<String> placeholders = SharedNameReport.placeholders(connection);   // as the upload reads them
 
         boolean spelling = REPORT.equals(spellingMode) || APPLY.equals(spellingMode);
-        if (spelling && SpellingHistoryDb.stopped() != null) {
+        if (spelling && new SpellingHistoryDb(connection).stoppedNow() != null) {
             summary.spellingStopped = SpellingHistoryDb.stopped();
             spelling = false;
         }

@@ -3840,14 +3840,18 @@ def test_every_result_view_has_the_same_top_part(desktop):
             # Species list (23 Dec 2026, Brian Fisher: its count line has a second line, "3 species with images · 50
             # specimens identified only to genus (4 imaged): show them"): measured 352 px on the local test site with
             # that line, 332 without it. Limit: the measurement plus 8.
-            limit = {"View images": 380, "Compare images": 410, "Species list": 360}.get(heading, TOP_FIRST_RESULT_MAX)
+            # View images (25 Dec 2026): a second row of controls for the castes: measured 402 px. Limit: plus 8.
+            limit = {"View images": 410, "Compare images": 410, "Species list": 360}.get(heading, TOP_FIRST_RESULT_MAX)
             if heading == "View images":
                 if not page.locator("#ci_zoom").is_visible():
                     wrong.append("View images of three species: no Zoom all to one part")
                 shown = page.locator("#ci_controls > *:visible")
                 mids = [round(b["y"] + b["height"] / 2) for b in (shown.nth(i).bounding_box() for i in range(shown.count()))]
-                if not mids or max(mids) - min(mids) > 12:
-                    wrong.append(f"View images: the controls take more than one row (middles at {mids} px)")
+                # one row; two where it has From and Caste (25 Dec 2026, D-699): the castes stand on the second one
+                two = page.locator("#ci_castes").is_visible() and page.locator("#ci_from").is_visible()
+                upper = [m for m in mids if m - min(mids) <= 12] if mids else []
+                if not mids or max(mids) - min(mids) > (45 if two else 12) or len(upper) < (4 if two else len(mids)):
+                    wrong.append(f"View images: the controls take too many rows (middles at {mids} px)")
             tops.append(f"{heading} {top:.0f}")
             if top > limit:
                 wrong.append(f"{heading}: the first result starts at {top:.0f} px (limit {limit})")
@@ -6017,3 +6021,34 @@ def test_download_this_table_stays_beside_the_first_count_line_on_a_phone(phone)
     finally:
         page.close()
 
+
+
+def test_view_images_shows_one_caste_and_the_searched_line_opens_its_pages(desktop):
+    """D-699 (Brian Fisher, 25 Dec 2026): a caste on View images, and the way from the images back to the species page."""
+    page = _open_settled(desktop, _SEARCH_22 + "&genus=Mystrium&genusSearchType=equals&species=rogeri&speciesSearchType=equals&output=viewImages&one=0")
+    try:
+        page.wait_for_selector("#compare_images .ci_srow:not(.ci_shead)")
+        links = page.locator("#search_summary_text a").evaluate_all("els => els.map(e => [e.textContent, e.getAttribute('href')])")
+        assert [t for t, _ in links] == ["Mystrium", "rogeri"], links
+        assert links[1][1].endswith("description.do?genus=mystrium&species=rogeri&rank=species"), links
+        assert page.locator("#ci_castes button[aria-pressed='true']").get_attribute("data-caste") == "all"
+        button = page.locator("#ci_castes button[data-caste='queen']")
+        if button.count() == 0:
+            pytest.skip("no imaged queen on this server")
+        number = button.locator(".ci_n").inner_text().replace(",", "")
+        with page.expect_navigation():
+            button.click()
+        page.wait_for_selector("#compare_images .ci_srow:not(.ci_shead)")
+        assert "viewCaste=queen" in page.url and "one=0" in page.url, page.url
+        assert page.locator("#ci_castes button[aria-pressed='true']").get_attribute("data-caste") == "queen"
+        assert page.locator("#compare_images .ci_srow:not(.ci_shead)").count() == min(int(number), 300)
+        assert re.search(r"· " + number + r" queens? with images", page.locator("#result_count").inner_text()), page.locator("#result_count").inner_text()
+        with page.expect_navigation():      # All is the page as it opened
+            page.click("#ci_castes button[data-caste='all']")
+        assert "viewCaste" not in page.url, page.url
+        with page.expect_navigation():
+            page.click("#search_summary_text a:last-child")
+        assert "description.do" in page.url and "rogeri" in page.inner_text("body"), page.url
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
