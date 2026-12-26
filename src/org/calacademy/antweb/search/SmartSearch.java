@@ -54,6 +54,9 @@ public final class SmartSearch {
         }
         SmartSuggest s = SuggestAction.suggest(q, codes, SmartSuggest.PER_GROUP_LIST, allNames ? SmartSuggest.ALL_NAMES : SmartSuggest.PER_GROUP_LIST);
         SmartSuggest.Item direct = allNames ? null : s.direct();
+        // An old spelling opens today's page (D-675), before a name that only holds the same word is opened for it:
+        // "Monomorium mictilis" is Monomorium mictile, not the misspelling Monomorium atomus mictilis (26 Dec 2026).
+        if (direct == null && !allNames && NotFound.openTodaysName(q, connection, request, response)) return null;
         // Never back to the address that brought the text here (description.do?taxonName=<typed> found no taxon of
         // that name, so the same address again would come back forever): the matches are listed instead.
         if (direct == null && !allNames) direct = s.only();   // D-608: exactly one match is opened, not listed alone
@@ -63,7 +66,6 @@ public final class SmartSearch {
             return null;
         }
         if (s.isEmpty()) {
-            if (NotFound.openTodaysName(q, connection, request, response)) return null;   // an old spelling opens today's page (D-675)
             String sentence = SmartSuggest.looksLikeCode(q) ? NotFound.specimen(q) : NotFound.name(q);
             // close names, if any: "Did you mean Madagascar?" (2026-12-21; NotFound.withSuggestions, one place for every path)
             return NotFound.forward(request, mapping, NotFound.withSuggestions(sentence, q), q);
