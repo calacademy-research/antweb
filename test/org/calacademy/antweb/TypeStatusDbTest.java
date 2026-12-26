@@ -85,47 +85,48 @@ public class TypeStatusDbTest extends TestCase {
         assertEquals("none", TypeStatus.groupOf(null).letter());
     }
 
-    static final String LABEL = "type of Formica nitida Razoumowsky, 1789 (historical type label; not type material)";
-
-    /** The agreed wording lands in group C, is found by a type search and by category C, and is never counted. */
-    public void testHistoricalLabelIsGroupCAndNotCounted() throws Exception {
-        add(9001, LABEL, null);
+    /** The agreed forms: a label that is no type material is group D, found by category D alone; an unresolved one is C. */
+    public void testHistoricalLabelsAreFoundByTheirCategoryOnly() throws Exception {
+        add(9001, TypeStatusTest.OLD, null);
         add(9002, "holotype of Formica nitida", null);
         add(9003, "holotype of Formica nitida", "red");
-        assertEquals("C", groups(TypeStatus.groupSql("t.type_status")).get(9001));
+        add(9004, TypeStatusTest.NEW, null);
+        add(9005, TypeStatusTest.REVIEW, null);
+        Map<Integer, String> g = groups(TypeStatus.groupSql("t.type_status"));
+        assertEquals("D", g.get(9001));
+        assertEquals("D", g.get(9004));
+        assertEquals("C", g.get(9005));
         Set<Integer> counted = ids(TypeStatus.sqlCounted("t"));
-        assertFalse("an old type label is not counted", counted.contains(9001));
         assertTrue("a holotype is counted", counted.contains(9002));
-        assertFalse("a red-flagged holotype is not counted", counted.contains(9003));
-        assertTrue("a type search finds it", ids(TypeStatus.designationSql("t")).contains(9001));
-        assertTrue("category C finds it", ids(TypeStatus.categorySql("t", "c")).contains(9001));
-        assertFalse("category A does not", ids(TypeStatus.categorySql("t", "a")).contains(9001));
-        assertFalse("category B does not", ids(TypeStatus.categorySql("t", "b")).contains(9001));
+        for (int id : new int[] {9001, 9003, 9004, 9005}) assertFalse(id + " is not counted", counted.contains(id));
+        for (int id : new int[] {9001, 9004}) {
+            assertFalse("a type search does not find it", ids(TypeStatus.designationSql("t")).contains(id));
+            assertFalse("no review line", ids(TypeStatus.reviewSql("t")).contains(id));
+            assertTrue("category D finds it", ids(TypeStatus.categorySql("t", "d")).contains(id));
+            for (String other : new String[] {"a", "b", "c"}) assertFalse(other, ids(TypeStatus.categorySql("t", other)).contains(id));
+        }
+        assertTrue(ids(TypeStatus.designationSql("t")).contains(9005));
+        assertTrue(ids(TypeStatus.reviewSql("t")).contains(9005));
+        assertTrue(ids(TypeStatus.categorySql("t", "c")).contains(9005));
     }
 
-    /**
-     * The step for the wording changes nothing else: without it (the rule before it) every value gets the same group,
-     * except the wording itself, which was "not a type".
-     */
-    public void testTheStepMovesOnlyTheWording() throws Exception {
-        String now = TypeStatus.groupSql("t.type_status");
-        int at = now.indexOf(TypeStatus.HISTORICAL_LABEL);
-        assertTrue("the pattern is in the SQL", at > 0);
-        String before = now.substring(0, now.lastIndexOf(" when ", at)) + now.substring(now.indexOf(" when ", at));
-        assertFalse("the step is taken out", before.contains(TypeStatus.HISTORICAL_LABEL));
+    /** The two steps for the agreed forms change nothing else: without them every other value gets the same group. */
+    public void testTheStepsMoveOnlyTheAgreedForms() throws Exception {
+        String now = TypeStatus.groupSql("t.type_status"), before = now;
+        for (String pattern : new String[] {TypeStatus.LABEL_FORM, TypeStatus.REVIEW_FORM}) {
+            int at = before.indexOf(pattern);
+            assertTrue("the pattern is in the SQL", at > 0);
+            before = before.substring(0, before.lastIndexOf(" when ", at)) + before.substring(before.indexOf(" when ", at));
+        }
         Map<Integer, String> old = groups(before);
         Map<Integer, String> neu = groups(now);
         int moved = 0;
         for (int i = 0; i < TypeStatusTest.EXAMPLES.length; i++) {
             String v = TypeStatusTest.EXAMPLES[i][0];
-            if (TypeStatus.isHistoricalLabel(v)) {
-                assertEquals(v, "C", neu.get(i));
-                if (!"C".equals(old.get(i))) { assertEquals(v, "not", old.get(i)); moved++; }
-            } else {
-                assertEquals(v, old.get(i), neu.get(i));
-            }
+            if (TypeStatus.isHistoricalLabel(v)) moved++;
+            else assertEquals(v, old.get(i), neu.get(i));
         }
-        assertEquals("the four examples of the wording move from not a type to C", 4, moved);
+        assertEquals("the examples of the agreed forms", 9, moved);
     }
 
     /** Counted, requires review, flagged for review, a type search and a type category: the SQL condition finds the
@@ -150,7 +151,7 @@ public class TypeStatusDbTest extends TestCase {
         assertEquals(review, ids(TypeStatus.reviewSql("t")));
         assertEquals(flagged, ids(TypeStatus.flaggedSql("t")));
         assertEquals(designation, ids(TypeStatus.designationSql("t")));
-        for (String letter : new String[] {"A", "B", "C"}) assertEquals(letter, category.get(letter), ids(TypeStatus.categorySql("t", letter)));
+        for (String letter : new String[] {"A", "B", "C", "D"}) assertEquals(letter, category.get(letter), ids(TypeStatus.categorySql("t", letter)));
         assertFalse("the examples hold counted, C and red-flagged ones", counted.isEmpty() || review.isEmpty() || flagged.isEmpty());
     }
 }

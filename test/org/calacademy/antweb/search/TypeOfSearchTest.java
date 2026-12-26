@@ -227,6 +227,20 @@ public class TypeOfSearchTest extends TestCase {
         assertNull(TypeOf.currentValidName(null, null, names));
     }
 
+    /** A historical type label names its taxon after the label's words (2026-12-26): the cleaned protonym, in Java and in
+     *  the MySQL pattern; with category D the condition looks among those labels, else among the designations. */
+    public void testTheNameOfAHistoricalTypeLabel() {
+        String review = "historical type label (requires review): \u201CTypus\u201D, \u201Ctype of Aa bb\u201D of Crematogaster (Decacrema) captiosa Forel, 1911";
+        assertEquals("Crematogaster captiosa", TypeOf.stated(review));
+        assertEquals("Strumigenys horvathi", TypeOf.stated("historical type label (not type material): \u201CCotypus\u201D of Strumigenys horvathi Emery, 1897"));
+        assertNull(TypeOf.stated("historical type label (requires review): \u201CTypus\u201D"));
+        assertTrue(java.util.regex.Pattern.compile(TypeOf.statedPattern(new String[] {"crematogaster", "captiosa"})).matcher(review).find());
+        assertTrue(java.util.regex.Pattern.compile(TypeOf.NAMES_A_PROTONYM).matcher(review).find());
+        assertTrue(TypeOf.condition("Aa bb", "D").startsWith("(" + org.calacademy.antweb.TypeStatus.categorySql("sp", "D")));
+        assertEquals(TypeOf.condition("Aa bb"), TypeOf.condition("Aa bb", "C"));
+        assertTrue(TypeOf.condition("Aa bb").startsWith("(" + org.calacademy.antweb.TypeStatus.designationSql("sp")));
+    }
+
     public void testTheSearchLine() {
         assertEquals("Type of Cataulacus regularis", TypeOf.line("cataulacus regularis"));
         assertEquals("Type of 2 names: Cataulacus regularis, Mystrium rogeri", TypeOf.line("Cataulacus regularis\nMystrium rogeri"));

@@ -299,9 +299,9 @@ theQuery += " from taxon left outer join specimen as sp on taxon.taxon_name = sp
                 //where.add("sp.type='" + typeDesignation + "'");
                 where.add("sp.type_status like '%" + DBUtil.escapeQuotes(typeDesignation) + "%'");
             }
-            String typeOfSql = TypeOf.condition(typeOf);
+            String typeOfSql = TypeOf.condition(typeOf, typeCategory);
             if (typeOfSql != null) where.add(typeOfSql);
-            String typeCategorySql = TypeStatus.categorySql("sp", typeCategory);   // name-bearing, other type material, or requires review
+            String typeCategorySql = TypeStatus.categorySql("sp", typeCategory);   // name-bearing, other type material, requires review, or a historical type label
             if (typeCategorySql != null) where.add(typeCategorySql);
             if (method != null && method.length() > 0) {
                 where.add(getSearchString("sp.method", methodSearchType, method));

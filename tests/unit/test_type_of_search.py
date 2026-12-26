@@ -54,7 +54,8 @@ def test_rows_of_a_type_search_show_protonym_type_status_and_current_valid_name(
     line = line[:line.index("</div>")]
     assert line.index("Protonym:") < line.index("Type status:") < line.index("Current valid name:")
     assert "Html.esc(org.calacademy.antweb.search.TypeOf.protonym(thisChild.getTypeStatus(), srTypeOf, thisChild.getTaxonName()))" in line
-    assert "Html.esc(Utility.notBlankValue(thisChild.getTypeStatus()))" in line, "the full type status, escaped"
+    # the full type status, escaped; a historical type label in two rows (SpecimenShowTest)
+    assert "org.calacademy.antweb.util.SpecimenShow.typeStatusCell(thisChild.getTypeStatus())" in line
     assert "TypeOf.currentValidLink(thisChild.getTaxonName(), thisChild.getStatus())" in line
 
 

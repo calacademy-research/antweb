@@ -25,8 +25,13 @@ import org.calacademy.antweb.home.SpecimenDb;
  *                    Also MIXED values, two or more different kinds in one value ("Holotype, Paratype of ..."):
  *                    "C until reviewed one by one" (05:05). A repeat of one kind ("Paratype, Paratype") is not mixed;
  *                    "Type/Syntype" is A for now.
- *                    Also the agreed wording for an old type label on a specimen that is no type material: "type of
- *                    <original name, author, year> (historical type label; not type material)" (HISTORICAL_LABEL).
+ *                    Also a type label whose status is unresolved, in the agreed form "historical type label (requires
+ *                    review): <the label's words> of <name>" (REVIEW_FORM, 2026-12-26).
+ *    D LABEL_ONLY    a type label on a specimen that is confirmed not to be type material (Brian, 2026-12-26 10:25:
+ *                    "Historical type label — not type material"): "Not counted as types, not under 'requires review',
+ *                    searchable on its own." Only the agreed forms (LABEL_FORM): "historical type label (not type
+ *                    material): <the label's words> of <name>", and the wording before it, "type of <name> (historical
+ *                    type label; not type material)" (D-664; it stood in C until 2026-12-26).
  *    NOT_A_TYPE      "Not a type status at all: worker, male, queen, collector names, "CHK for...", vouchers,
  *                    "not labelled as type", "same nest series". These stop counting. A value such as "paratype,
  *                    DNA voucher" stays in B." "Clear misspellings go to their word (lecotype, holotpye, holoype)."
@@ -37,7 +42,7 @@ import org.calacademy.antweb.home.SpecimenDb;
  * count, without red-flagged records. C is kept, shown and searchable, not counted."), with two vocabulary fixes: a
  * doubled or swapped letter in a type word goes to its word ("paratyype"), and the bare letters "typ" are no type word. "A type whose name does not match AntCat keeps its status and its group" (05:05; it replaces
  * "shown but not counted until AntCat has the name" of 04:43): the rule reads the value and the red flag only, never
- * a name. The interface shows three categories (Group.label()); "the original text is always kept as written,
+ * a name. The interface shows four categories (Group.label()); "the original text is always kept as written,
  * misspellings included". The category is computed by this one rule wherever it is needed; it is not a stored column
  * (a column on the specimen table needs Brian's yes: class 3). Not built: the "Type of" relationship (roadmap 2027).
  *
@@ -54,13 +59,14 @@ public final class TypeStatus {
     /** The groups of a type status value. NONE: no value at all. */
     public enum Group {
         NAME_BEARING("A", "name-bearing type"), OTHER("B", "other type material"),
-        HISTORICAL("C", "historical or uncertain designation"), NOT_A_TYPE("not", ""), NONE("none", "");
+        HISTORICAL("C", "historical or uncertain designation"), LABEL_ONLY("D", "historical type label \u2014 not type material"),
+        NOT_A_TYPE("not", ""), NONE("none", "");
         private final String letter;
         private final String label;
         Group(String letter, String label) { this.letter = letter; this.label = label; }
         /** The category as the interface names it (Brian, 2026-12-24 05:05); empty where the value is no designation. */
         public String label() { return label; }
-        /** The letter the SQL form gives: A, B, C, not, none. */
+        /** The letter the SQL form gives: A, B, C, D, not, none. */
         public String letter() { return letter; }
         /** Counted in the Types number: A or B. */
         public boolean counted() { return this == NAME_BEARING || this == OTHER; }
@@ -70,10 +76,19 @@ public final class TypeStatus {
 
     // The steps, in this order (the first that fits decides). All compared without case on the trimmed value.
 
-    /** 0. An old type label on a specimen that is not type material: the whole value is exactly "type of <original
-     *  name, author, year> (historical type label; not type material)" (agreed wording, 2026-12-24): C. It stands before
-     *  DENIES, which its last words would meet. In TaxonWorks it is a verbatimTypeStatus (TaxonWorksTransformer). */
-    public static final String HISTORICAL_LABEL = "^type of .+ [(]historical type label; not type material[)]$";
+    /** The words of a label in curly quotation marks, one or more, separated by commas; the label's own words. */
+    private static final String LABEL_WORDS = "\u201C[^\u201C\u201D]+\u201D(, \u201C[^\u201C\u201D]+\u201D)*";
+
+    /** 0. A type label on a specimen that is confirmed not to be type material: D. The whole value has the agreed form
+     *  (Brian, 2026-12-26) or the wording before it (2026-12-24, kept until TaxonWorks has the new one everywhere). It
+     *  stands before DENIES, which its words "not type" would meet. In TaxonWorks it is a verbatimTypeStatus
+     *  (TaxonWorksTransformer). */
+    public static final String LABEL_FORM = "^(type of .+ [(]historical type label; not type material[)]"
+        + "|historical type label [(]not type material[)]: " + LABEL_WORDS + " of [^ ].*)$";
+
+    /** 0b. A type label whose status is unresolved, in the agreed form: C, whatever type words the label has. The name
+     *  can be missing, when no label names a taxon. */
+    public static final String REVIEW_FORM = "^historical type label [(]requires review[)]: " + LABEL_WORDS + "( of [^ ].*)?$";
 
     /** 1. The value says it is not a type, or is a placeholder. */
     public static final String DENIES =
@@ -111,7 +126,7 @@ public final class TypeStatus {
     public static final String ANY_TYPE_WORD = "t+y+p(e|es|us|i)([^a-z]|$)";
 
     private static Pattern p(String regex) { return Pattern.compile(regex, Pattern.CASE_INSENSITIVE); }
-    private static final Pattern P_HISTORICAL_LABEL = p(HISTORICAL_LABEL), P_DENIES = p(DENIES), P_SAME_NEST = p(SAME_NEST), P_LEADS = p(LEADS),
+    private static final Pattern P_LABEL_FORM = p(LABEL_FORM), P_REVIEW_FORM = p(REVIEW_FORM), P_DENIES = p(DENIES), P_SAME_NEST = p(SAME_NEST), P_LEADS = p(LEADS),
         P_UNCERTAIN = p(UNCERTAIN), P_NAME_BEARING = p(NAME_BEARING_WORD), P_OTHER = p(OTHER_WORD), P_ANY = p(ANY_TYPE_WORD);
     private static final Pattern[] P_KINDS = new Pattern[KINDS.length];
     static { for (int i = 0; i < KINDS.length; i++) P_KINDS[i] = p(KINDS[i]); }
@@ -124,9 +139,37 @@ public final class TypeStatus {
         return n;
     }
 
-    /** The value is exactly the agreed wording of a historical type label (HISTORICAL_LABEL). */
+    /** The value has exactly one of the agreed forms of a historical type label (LABEL_FORM, REVIEW_FORM). */
     public static boolean isHistoricalLabel(String typeStatus) {
-        return typeStatus != null && P_HISTORICAL_LABEL.matcher(typeStatus.trim()).find();
+        return typeStatus != null && (P_LABEL_FORM.matcher(typeStatus.trim()).find() || P_REVIEW_FORM.matcher(typeStatus.trim()).find());
+    }
+
+    /**
+     * A historical type label as the pages show it (Brian, 2026-12-26 10:34): two rows read from the one value. status:
+     * "Not type material" or "Requires review"; words: the label's words with their quotation marks; name: the name the
+     * label gives, with author and year ("" when it gives none).
+     */
+    public record HistoricalLabel(String status, String words, String name) {
+        /** The second row: the words, a dash and the name. */
+        public String text() { return name.isEmpty() ? words : words + " \u2014 " + name; }
+    }
+
+    /** The row label of the second row. */
+    public static final String LABEL_ROW = "Historical type label";
+
+    /** The two rows of a value in one of the agreed forms; null for every other value. The wording of 2026-12-24 does
+     *  not hold the label's words: its second row reads "type of <name>". */
+    public static HistoricalLabel historicalLabel(String typeStatus) {
+        if (!isHistoricalLabel(typeStatus)) return null;
+        String v = typeStatus.trim();
+        boolean review = P_REVIEW_FORM.matcher(v).find();
+        String status = review ? "Requires review" : "Not type material";
+        int end = v.lastIndexOf('\u201D');
+        if (!review && v.toLowerCase(java.util.Locale.ROOT).startsWith("type of "))
+            return new HistoricalLabel(status, v.substring(0, v.lastIndexOf(" (")), "");
+        String words = v.substring(v.indexOf('\u201C'), end + 1);
+        String rest = v.substring(end + 1).trim();
+        return new HistoricalLabel(status, words, rest.length() > 3 ? rest.substring(3).trim() : "");
     }
 
     /** The group of a type status value. */
@@ -134,7 +177,8 @@ public final class TypeStatus {
         if (typeStatus == null) return Group.NONE;
         String v = typeStatus.trim();
         if (v.isEmpty()) return Group.NONE;
-        if (isHistoricalLabel(v)) return Group.HISTORICAL;
+        if (P_LABEL_FORM.matcher(v).find()) return Group.LABEL_ONLY;
+        if (P_REVIEW_FORM.matcher(v).find()) return Group.HISTORICAL;
         if (P_DENIES.matcher(v).find()) return Group.NOT_A_TYPE;
         if (P_SAME_NEST.matcher(v).find() && !P_LEADS.matcher(v).find()) return Group.NOT_A_TYPE;
         if (P_UNCERTAIN.matcher(v).find()) return P_ANY.matcher(v).find() || kinds(v) > 0 ? Group.HISTORICAL : Group.NOT_A_TYPE;
@@ -175,11 +219,12 @@ public final class TypeStatus {
     /** SQL of kinds(...) > 1 for a column. */
     private static String mixedSql(String column) { return kindsMoreThanSql(column, 1); }
 
-    /** SQL of groupOf(...).letter() for a column (for example "s.type_status"): 'A', 'B', 'C', 'not' or 'none'. */
+    /** SQL of groupOf(...).letter() for a column (for example "s.type_status"): 'A', 'B', 'C', 'D', 'not' or 'none'. */
     public static String groupSql(String column) {
         String c = column;
         return "(case when " + c + " is null or trim(" + c + ") = '' then 'none'"
-            + " when " + rx(c, HISTORICAL_LABEL) + " then 'C'"
+            + " when " + rx(c, LABEL_FORM) + " then 'D'"
+            + " when " + rx(c, REVIEW_FORM) + " then 'C'"
             + " when " + rx(c, DENIES) + " then 'not'"
             + " when " + rx(c, SAME_NEST) + " and not " + rx(c, LEADS) + " then 'not'"
             + " when " + rx(c, UNCERTAIN) + " then if(" + rx(c, ANY_TYPE_WORD) + " or " + kindsMoreThanSql(c, 0) + ", 'C', 'not')"
@@ -200,13 +245,17 @@ public final class TypeStatus {
     /** The words for group C on pages and in search. */
     public static final String REVIEW_LABEL = "Type status requires review";
 
-    /** The search's "Type category" (parameter typeCategory): A, B or C, any case; "review" is C. Null for anything else. */
+    /** The words for group D in search. */
+    public static final String LABEL_ONLY_LABEL = "Historical type label \u2014 not type material";
+
+    /** The search's "Type category" (parameter typeCategory): A, B, C or D, any case; "review" is C. Null for anything else. */
     public static Group category(String param) {
         if (param == null) return null;
         String v = param.trim().toLowerCase();
         if ("a".equals(v)) return Group.NAME_BEARING;
         if ("b".equals(v)) return Group.OTHER;
         if ("c".equals(v) || "review".equals(v)) return Group.HISTORICAL;
+        if ("d".equals(v)) return Group.LABEL_ONLY;
         return null;
     }
 
@@ -220,6 +269,7 @@ public final class TypeStatus {
     public static String categoryLine(String param) {
         Group g = category(param);
         if (g == null) return null;
+        if (g == Group.LABEL_ONLY) return LABEL_ONLY_LABEL;
         return g == Group.HISTORICAL ? REVIEW_LABEL + " (" + g.label() + ")" : "Type category: " + g.label();
     }
 
@@ -230,10 +280,11 @@ public final class TypeStatus {
     }
 
     /** What a row or a specimen page says beside the type status as written: the category of A and B, the review
-     *  words for C, nothing for a value that is no designation. */
+     *  words for C, the category of D, nothing for a value that is no designation. */
     public static String categoryWords(String typeStatus) {
         Group g = groupOf(typeStatus);
         if (g == Group.HISTORICAL) return REVIEW_LABEL;
+        if (g == Group.LABEL_ONLY) return g.label();
         return g.counted() ? g.label() : "";
     }
 

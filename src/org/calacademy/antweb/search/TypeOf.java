@@ -42,7 +42,8 @@ public final class TypeOf {
     // backslash in them ("[.]" for a dot, "[(]" for a bracket). They are matched with 'c' (case sensitive, whatever the
     // column's collation, utf8mb3_general_ci on the servers): the capitals of a name tell an author from an epithet.
     // The words before the name ("Type of", "HOLOTYPE OF") and the connecting terms are read in any case.
-    private static final String PREFIX = "(?i:type of )";
+    // A historical type label names its taxon after the label's words: historical type label (...): “Cotypus” of <name>
+    private static final String PREFIX = "(?:(?i:type of )|\u201D of )";
     private static final String SUBGENUS = "(?: [(][A-Za-z][a-z]+[)])?";
     private static final String TERM;       // a connecting term, AntCat's list (CleanName.CONNECTING_TERMS)
     private static final String PARTICLE;   // a particle of an author's name ("de Andrade"): not an epithet
@@ -68,7 +69,7 @@ public final class TypeOf {
     }
 
     private static final java.util.regex.Pattern EPITHET = java.util.regex.Pattern.compile("^([a-z][a-z-]*)(.*)$");
-    private static final java.util.regex.Pattern TYPE_OF = java.util.regex.Pattern.compile("(?i)type of ");
+    private static final java.util.regex.Pattern TYPE_OF = java.util.regex.Pattern.compile("(?i)type of |\u201D of ");
 
     /**
      * The name a text starts with, as written: a genus, perhaps a subgenus in brackets, then epithets, with connecting
@@ -98,6 +99,11 @@ public final class TypeOf {
      *  "Camponotus maculatus foo"; CleanName, AntCat's rule), without author and year; null when it names none. */
     public static String stated(String typeStatus) {
         if (typeStatus == null) return null;
+        org.calacademy.antweb.TypeStatus.HistoricalLabel label = org.calacademy.antweb.TypeStatus.historicalLabel(typeStatus);
+        if (label != null && !label.name().isEmpty()) {   // the label's own words may hold "type of" too
+            String raw = nameAtStart(label.name());
+            return raw == null ? null : CleanName.clean(raw);
+        }
         java.util.regex.Matcher m = TYPE_OF.matcher(typeStatus);
         while (m.find()) {
             String raw = nameAtStart(typeStatus.substring(m.end()));
@@ -149,6 +155,12 @@ public final class TypeOf {
 
     /** The SQL condition of typeOf on the specimen table (alias sp), or null when the field is empty. */
     public static String condition(String typeOf) {
+        return condition(typeOf, null);
+    }
+
+    /** The same with a type category (TypeStatus.category): with D the historical type labels that name it, which are no
+     *  types and are found by no other type search. */
+    public static String condition(String typeOf, String typeCategory) {
         StringBuilder any = new StringBuilder();
         for (String entry : names(typeOf)) {
             String[] n = nameOf(entry);
@@ -176,7 +188,9 @@ public final class TypeOf {
                .append(")))");
         }
         if (any.length() == 0) return null;
-        return "(" + org.calacademy.antweb.TypeStatus.designationSql("sp") + " and (" + any + "))";   // any type designation (TypeStatus A, B, C)
+        boolean labels = org.calacademy.antweb.TypeStatus.category(typeCategory) == org.calacademy.antweb.TypeStatus.Group.LABEL_ONLY;
+        String which = labels ? org.calacademy.antweb.TypeStatus.categorySql("sp", typeCategory) : org.calacademy.antweb.TypeStatus.designationSql("sp");
+        return "(" + which + " and (" + any + "))";   // any type designation (TypeStatus A, B, C)
     }
 
     /**

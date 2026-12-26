@@ -1,4 +1,4 @@
-"""Type specimens: the three categories in search, and "Type status requires review" (Brian Fisher, 24 Dec 2026).
+"""Type specimens: the categories in search, and "Type status requires review" (Brian Fisher, 24 Dec 2026).
 
 A type status as written falls in a category by one rule (TypeStatus): A name-bearing types, B other type material,
 C historical or uncertain designations. A and B count as type specimen records; C is kept, shown and searchable but
@@ -13,6 +13,7 @@ import re
 from antweb import BASE_URL, TIMEOUT, new_session
 
 SEARCH = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&resultRank=specimen&output=list"
+LABEL_ONLY = "Historical type label \u2014 not type material"
 REVIEW = "Type status requires review"
 
 
@@ -28,15 +29,25 @@ def _type_lines(page):
             for m in re.findall(r'<span class="sd_type_status[^>]*>(.*?)</span>\s*<span class="sd_current_valid', page, flags=re.S)]
 
 
-def test_the_new_search_page_offers_the_three_categories():
+def test_the_new_search_page_offers_the_four_categories():
     page = _get(new_session(), "/filters.do")
     select = re.search(r'<select id="af_typecategory" name="typeCategory".*?</select>', page, flags=re.S)
     assert select, "no Type category on the search page"
     options = re.findall(r'<option value="([^"]*)">([^<]*)</option>', select.group(0))
-    assert [v for v, _ in options] == ["", "A", "B", "C"], options
+    assert [v for v, _ in options] == ["", "A", "B", "C", "D"], options
     words = dict(options)
     assert words["A"].startswith("Name-bearing type") and words["B"].startswith("Other type material"), words
     assert words["C"].startswith(REVIEW), words["C"]
+    assert htmllib.unescape(words["D"]) == LABEL_ONLY, words["D"]
+
+
+def test_historical_labels_that_are_no_type_material_are_a_search_of_their_own():
+    """Brian Fisher, 26 Dec 2026: "Not counted as types, not under 'requires review', searchable on its own." """
+    page = _get(new_session(), SEARCH + "&typeCategory=D")
+    assert LABEL_ONLY in htmllib.unescape(page), "the Searched line does not say the category"
+    for line in _type_lines(page):
+        assert re.match(r"Type status: Not type material ?Historical type label: ", line), line
+    assert "has_type_status_icon" not in "".join(re.findall(r'<span class="sd_type_status[^>]*>.*?</span>', page, flags=re.S))
 
 
 def test_a_search_of_group_c_lists_designations_that_require_review_and_says_so():
@@ -46,7 +57,8 @@ def test_a_search_of_group_c_lists_designations_that_require_review_and_says_so(
     lines = _type_lines(page)
     assert lines, "no rows: group C has records (type alone, cotype, possibly syntype, mixed values)"
     for line in lines:
-        assert line.endswith("(" + REVIEW + ")"), line
+        # as written with its category, or the two rows of a historical type label
+        assert line.endswith("(" + REVIEW + ")") or re.match(r"Type status: Requires review ?Historical type label: ", line), line
     # a designation that is not counted carries no type mark in its row
     for m in re.findall(r'<span class="sd_type_status[^>]*>(.*?)</span>\s*<span class="sd_current_valid', page, flags=re.S):
         assert "has_type_status_icon" not in m, m[:200]
@@ -59,7 +71,7 @@ def test_a_search_of_group_c_lists_designations_that_require_review_and_says_so(
         spec = _get(s, "/specimen.do?code=" + code)
         assert 'id="type_review_badge"' in spec and 'id="type_badge"' not in spec, code
         badge = re.search(r'<p id="type_review_badge".*?</p>', spec, flags=re.S).group(0)
-        assert "<b>" + REVIEW + ":</b>" in badge and "has_type_status_icon" not in badge, badge
+        assert ("<b>" + REVIEW + ":</b>" in badge or "<b>Type status:</b> Requires review" in badge) and "has_type_status_icon" not in badge, badge
         link = re.search(r'description\.do\?species=[^"\'&]+&(?:amp;)?genus=[^"\'&]+&(?:amp;)?rank=species', spec)
         if not link:
             continue   # identified to genus only

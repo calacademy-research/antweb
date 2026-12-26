@@ -1,13 +1,14 @@
-"""The TaxonWorks upload and an old type label (Brian Fisher, 24 Dec 2026; D-664, D-665). Staging, test group only.
+"""The TaxonWorks upload and a historical type label (Brian Fisher, 24 and 26 Dec 2026; D-664, D-665, D-704, D-705). Staging, test group only.
 
-As the test uploader, a TaxonWorks archive (data.tsv) of four records goes through upload.do?action=taxonWorksUpload:
+As the test uploader, a TaxonWorks archive (data.tsv) of six records goes through upload.do?action=taxonWorksUpload:
 the same transformer and the same specimen upload as the nightly TaxonWorks step of the daily update, which staging's
 daily update does not have.
-  zztest0101  typeStatus empty, verbatimTypeStatus the agreed wording  -> the wording is its type status, group C:
-                                                                         the review badge, no type badge
+  zztest0101  typeStatus empty, verbatimTypeStatus the first wording   -> "Not type material", its own badge
   zztest0102  typeStatus empty, another verbatimTypeStatus             -> no type status: that column stays unread
   zztest0103  a paratype in typeStatus, the wording beside it          -> TaxonWorks' own type status wins, counted
   zztest0104  neither                                                  -> no type status
+  zztest0105  the form of 26 December, not type material               -> two rows, "Not type material"; category D only
+  zztest0106  the form of 26 December, requires review                 -> two rows, "Requires review"; category C only
 Then the group goes back to its two-line baseline.
 """
 import html
@@ -23,6 +24,9 @@ from staging_accounts import (IS_STAGING, assert_upload_complete, baseline_text,
 pytestmark = pytest.mark.skipif(not IS_STAGING, reason="specimen uploads run only on staging")
 
 LABEL = "type of Formica nitida Razoumowsky, 1789 (historical type label; not type material)"
+NOT_MATERIAL = "historical type label (not type material): \u201cCotypus\u201d of Strumigenys horvathi Emery, 1897"
+UNRESOLVED = ("historical type label (requires review): \u201cTypus\u201d, \u201ccaptiosa \u2640 type\u201d, "
+              "\u201cdesignated lectotype H. Feldhaar\u201d of Crematogaster (Decacrema) captiosa Forel, 1911")
 OTHER = "zztest old red label"
 OWN = "paratype of Camponotus maculatus"
 # The header of a real export, as in the unit test's fixture (the transformer refuses an archive that lacks its columns).
@@ -42,7 +46,8 @@ def _archive():
             "taxonRank": "species", "subfamily": "Formicinae", "family": "Formicidae", "recordedBy": "AntWeb e2e test",
             "institutionCode": "CAS"}
     lines = ["\t".join(columns)]
-    for n, status, verbatim in [(101, "", LABEL), (102, "", OTHER), (103, OWN, LABEL), (104, "", "")]:
+    for n, status, verbatim in [(101, "", LABEL), (102, "", OTHER), (103, OWN, LABEL), (104, "", ""),
+                                (105, "", NOT_MATERIAL), (106, "", UNRESOLVED)]:
         row = dict(same, catalogNumber=code(n).upper(), typeStatus=status)
         row[VERBATIM] = verbatim
         row["TW:Internal:collection_object_id"] = str(9100000 + n)
@@ -69,15 +74,33 @@ def test_the_taxonworks_upload_uses_the_agreed_wording_and_no_other_verbatim_typ
         assert_upload_complete(wait_for_job(s, url))
 
         pages = {}
-        for n in (101, 102, 103, 104):
+        for n in (101, 102, 103, 104, 105, 106):
             there, pages[n] = specimen_page(s, code(n))
             assert there, f"{code(n)} was not loaded"
-        assert LABEL in _text(pages[101]), "the agreed wording is not the type status"
-        assert 'id="type_review_badge"' in pages[101] and 'id="type_badge"' not in pages[101]
+        assert "Type status: Not type material" in _text(pages[101]), "the first wording is not read"
+        assert "Historical type label: type of Formica nitida Razoumowsky, 1789" in _text(pages[101])
+        for n, status, label in ((105, "Not type material", "\u201cCotypus\u201d \u2014 Strumigenys horvathi Emery, 1897"),
+                                 (106, "Requires review", "\u201cTypus\u201d, \u201ccaptiosa \u2640 type\u201d, \u201cdesignated "
+                                  "lectotype H. Feldhaar\u201d \u2014 Crematogaster (Decacrema) captiosa Forel, 1911")):
+            assert "Type status: " + status in _text(pages[n]) and "Historical type label: " + label in _text(pages[n]), n
+            assert 'id="type_antcat"' in pages[n] and 'id="type_badge"' not in pages[n], n
+        for n in (101, 105):
+            assert 'id="type_label_badge"' in pages[n] and 'id="type_review_badge"' not in pages[n], n
+        assert 'id="type_review_badge"' in pages[106]
+        # each is found by its own type category and by no other; a type search lists the unresolved one only
+        search = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&resultRank=specimen&output=list&genus=camponotus&genusSearchType=equals&specimenCode="
+        for n, letter in ((105, "D"), (106, "C")):
+            for category in ("A", "B", "C", "D"):
+                found = s.get(BASE_URL + search + code(n) + "&typeCategory=" + category, timeout=max(TIMEOUT, 180)).text
+                row = re.search(r"specimen\.do\?code=" + code(n), found, flags=re.I)
+                assert bool(row) == (category == letter), (n, category)
+            types = s.get(BASE_URL + search + code(n) + "&types=on", timeout=max(TIMEOUT, 180)).text
+            assert bool(re.search(r"specimen\.do\?code=" + code(n), types, flags=re.I)) == (n == 106), n
         assert OTHER not in _text(pages[102]), "another verbatimTypeStatus was read"
-        assert OWN in _text(pages[103]) and LABEL not in _text(pages[103]), "TaxonWorks' own type status must win"
+        assert OWN in _text(pages[103]) and "Historical type label" not in _text(pages[103]), "TaxonWorks' own type status must win"
         assert 'id="type_badge"' in pages[103]
         for n in (102, 104):
+            assert 'id="type_label_badge"' not in pages[n]
             assert 'id="type_review_badge"' not in pages[n] and 'id="type_badge"' not in pages[n], n
     finally:
         # the resting state of the other upload tests, the same name: under another name (Camponotus maculatus until

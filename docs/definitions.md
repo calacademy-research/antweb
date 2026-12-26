@@ -788,14 +788,19 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
   lectoparatype, allolectotype, "possibly...", "unknown type of...", "one of type series", any value with a question
   mark, and mixed values that name two different kinds, such as "Holotype, Paratype", until reviewed one by one) is
   kept, searchable and shown as written, and not counted; topotype and homotype are never counted as types.
-  An old type label on a specimen that is not type material reads "type of <original name, author, year>
-  (historical type label; not type material)": exactly this wording is group C, though its last words say "not
-  type"; for CAS it comes from TaxonWorks' verbatimTypeStatus when typeStatus is empty (D-664).
+  A type label whose status is unresolved is group C too, in the form 'historical type label (requires review):
+  “label words” of <name>' (the name may be missing). **Group D** (historical type label, not type material; since
+  2026-12-26, D-704) is a specimen with a type label that is confirmed not to be type material: 'historical type label
+  (not type material): “label words” of <name>', and the wording before it, 'type of <name> (historical type label; not
+  type material)' (D-664). It is not counted, not under "requires review", not found by a type search, and has a Type
+  category of its own in search. Both forms are shown in two rows, Type status and Historical type label (D-705); for
+  CAS they come from TaxonWorks' verbatimTypeStatus when typeStatus is empty.
   "Type/Syntype" is A for now, on the review list. A repeat of one kind ("Paratype, Paratype") is not mixed;
   "paratype, DNA voucher" stays in B; clear misspellings (lecotype, holotpye, holoype) go to their word. **Not a
   type status at all** (worker, male, queen, collector names, "CHK for...", vouchers, "not labelled as type", "same
-  nest series") is no designation; such records go on a data cleaning list per owner group. **The category** (A, B
-  or C; shown as "name-bearing type", "other type material", "historical or uncertain designation") is worked out
+  nest series") is no designation; such records go on a data cleaning list per owner group. **The category** (A, B,
+  C or D; shown as "name-bearing type", "other type material", "historical or uncertain designation", "historical type
+  label — not type material") is worked out
   from the original text by one shared rule everywhere on AntWeb and is never stored; the original text is always
   shown as written, misspellings included. The current name of the specimen is no part of the rule, and neither is
   whether AntCat has the name in the text: a type whose name does not match an AntCat name keeps its status and its

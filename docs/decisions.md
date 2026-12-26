@@ -88,6 +88,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-642 · 2026-12-24 · current · The unrecognized-genus change is held until the spelling reconciliation is live; then its count is...
 - D-657 · 2026-12-24 · current · A name whose type specimen records are all red-flagged shows a separate line on its species page,...
 - D-664 · 2026-12-24 · current · An old type label on a specimen that is not type material is kept as written in one agreed...
+- D-704 · 2026-12-26 · current · A category of its own for historical type labels on specimens that are not type material: not...
 - D-689 · 2026-12-24 · current · The step for old type labels is approved again, with its conditions: on staging the tests pass, one...
 - D-665 · 2026-12-24 · current · The 23 old type labels (D-664) go live on Sunday 27 December on two conditions. One: the full...
 - D-668 · 2026-12-24 · current · Names with more than one primary type record: a review list only, for Tuesday 29 December, no...
@@ -605,6 +606,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 
 ### design (91)
 
+- D-705 · 2026-12-26 · current · A historical type label is shown in two rows: Type status (Not type material or Requires review)...
 - D-013 · 2026-10-17 · current · The page editor is TinyMCE 8 on all curator edit forms, one editor and one save path everywhere text is...
 - D-014 · 2026-10-17 · current · Any curator may edit page text (no extra restriction); settings stay with assigned curators and admins....
 - D-016 · 2026-10-17 · current · Pages are responsive (the old separate mobile layout is removed); HOL links removed; AntShare removed; Ant...
@@ -5962,7 +5964,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** An old type label on a specimen that is not type material is kept as written in one agreed wording, "type of <original name, author, year> (historical type label; not type material)". Exactly this wording is group C (historical or uncertain designation): shown, found by a type search, never counted. For CAS specimens it is written in TaxonWorks' verbatimTypeStatus, and AntWeb's upload reads that field for this one wording only, and only when typeStatus is empty; every other verbatimTypeStatus stays unread.
 - **Brian's words:** "type of <original name, author, year> (historical type label; not type material)" (the wording, agreed in the chat about AntCat's types and passed on by the coordination board)
 - **Reason:** not recorded in the notes.
-- **Status:** current (amends D-504 for this one wording; amended by D-665: live only on two conditions)
+- **Status:** current for keeping the label; its category is amended by D-704 (amends D-504 for this one wording; amended by D-665: live only on two conditions)
 - **Applied:** not yet; branch feat/historical-type-label (TypeStatus.HISTORICAL_LABEL, TaxonWorksTransformer.typeStatus; TypeStatusTest, TypeStatusDbTest, TaxonWorksTransformFixtureTest); definition D-TYP-2 gets a sentence when it is live; recorded in: chat of 2026-12-24
 
 ### D-665 · 2026-12-24 12:05 · counts
@@ -6277,6 +6279,22 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** with two groups of one museum, a file could be loaded into the wrong one.
 - **Status:** current
 - **Applied:** on the Upload groups page of the live site; recorded in: chat of 2026-12-26
+
+### D-704 · 2026-12-26 10:25 · counts
+
+- **Decision:** A third category stands beside recognized type status and "requires review": historical type label, not type material. It holds specimens with a type label that are confirmed not to be type material. They are not counted as types, not listed under "requires review", and have a search of their own. Only the exact forms agreed with the AntCat types chat go into it; every other historical or uncertain designation stays under "requires review".
+- **Brian's words:** "Historical type label — not type material" (the name of the category; decided in the chat AntCat: Bradley and types and passed on by the coordination board)
+- **Reason:** a confirmed "no" is an answer, not an open question.
+- **Status:** current (amends D-664: that wording leaves group C)
+- **Applied:** `TypeStatus.LABEL_FORM`, `REVIEW_FORM`, group D; `TypeStatusTest`, `TypeStatusDbTest`, `TaxonWorksTransformer`; class 3; recorded in: chat of 2026-12-26
+
+### D-705 · 2026-12-26 10:34 · design
+
+- **Decision:** A historical type label is shown in two rows, both read from the one stored value: "Type status: Not type material" or "Type status: Requires review", with the AntCat link beside it, and "Historical type label:" with the label's own words in curly quotation marks, a dash and the name.
+- **Brian's words:** passed on by the coordination board from the chat AntCat: Bradley and types, 26 December, 10:34
+- **Reason:** the status and the label's own words are two facts; one line mixed them.
+- **Status:** current
+- **Applied:** `SpecimenShow.typeBadgeFor`, `typeStatusCell`; `SpecimenShowTest`; recorded in: chat of 2026-12-26
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 
