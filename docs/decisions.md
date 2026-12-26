@@ -6286,7 +6286,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Brian's words:** "Historical type label — not type material" (the name of the category; decided in the chat AntCat: Bradley and types and passed on by the coordination board)
 - **Reason:** a confirmed "no" is an answer, not an open question.
 - **Status:** current (amends D-664: that wording leaves group C)
-- **Applied:** `TypeStatus.LABEL_FORM`, `REVIEW_FORM`, group D; `TypeStatusTest`, `TypeStatusDbTest`, `TaxonWorksTransformer`; class 3; recorded in: chat of 2026-12-26
+- **Applied:** `TypeStatus.LABEL_FORM`, `REVIEW_FORM`, group D; `TypeStatusTest`, `TypeStatusDbTest`, `TaxonWorksTransformer`; class 3, his yes in the chat AntWeb: Operations, 26 December 12:15: "yes: May I merge the historical type label change into the live site once its staging update and full test run are clean?"; recorded in: chat of 2026-12-26
 
 ### D-705 · 2026-12-26 10:34 · design
 
