@@ -936,6 +936,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 compare.setPaging(p, CompareImages.pages(names.size()), names.size(), false);
                 compare.setOnePerSpecies(true);
                 compare.setViewCaste(caste, CompareImages.casteCounts(byCaste, true));
+                compare.setImagedByCaste(byCaste);
                 // the page's rows: the chosen specimens, wherever they were collected
                 rowsFrom = " from specimen as sp join image on image.image_of_id = sp.code ";
                 pageWhere = " where " + flagOk + " and sp.code in (" + quoted(slice) + ")";
@@ -984,6 +985,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 }
                 if (offersFrom) { compare.setImagesFrom(widenAll ? "all" : "search"); compare.setImagesFromExplicit(true); }
                 compare.setViewCaste(caste, CompareImages.casteCounts(byCaste, false));
+                compare.setImagedByCaste(byCaste);
                 int p = CompareImages.clampPage(page, total);
                 // by name, then code, as the page's line says (2026-12-21: taxon_name starts with the subfamily, so the
                 // pages ran by subfamily); "(indet)" after the named species of its genus, as in the specimen list

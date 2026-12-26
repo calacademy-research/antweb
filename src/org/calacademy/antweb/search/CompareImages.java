@@ -863,9 +863,13 @@ public final class CompareImages {
     }
 
     /** True when the search has images of some caste: then "No queen with images." is the whole story. */
-    public boolean anyCasteImaged() {
-        return casteCounts != null && casteCounts.getOrDefault("all", 0) > 0;
-    }
+    public boolean anyCasteImaged() { return anyCasteImaged; }
+
+    private boolean anyCasteImaged = false;
+
+    /** The imaged specimens of the search by name and caste: every name counts here, "(indet)" too, also when the
+     *  buttons count species. */
+    public void setImagedByCaste(List<String[]> rows) { anyCasteImaged = imagedSpecimens(ofCaste(rows, null)) > 0; }
 
     private static final String[][] TYPE_KINDS = {
         {"paralectotype", "2"}, {"paratype", "2"}, {"holotype", "0"}, {"lectotype", "0"}, {"neotype", "0"}, {"syntype", "1"}, {"type", "3"}};
