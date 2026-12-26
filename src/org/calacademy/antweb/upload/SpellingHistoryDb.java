@@ -209,6 +209,25 @@ public class SpellingHistoryDb {
         return rows.isEmpty() ? SpellingHistory.Index.EMPTY : new SpellingHistory.Index(rows, lastNames());
     }
 
+    /**
+     * Today's valid name of an old spelling ("Monomorium mictilis" -> monomorium mictile), or null when AntCat never
+     * respelled this name or the change is held (the spelling stood for several taxa, or a person has not decided).
+     * An address or a search with the old spelling opens today's page (D-675). The one row is asked for first: most
+     * names nobody has are typing errors, and the whole history is not read for them.
+     */
+    public SpellingHistory.Name todaysName(String typed) throws SQLException {
+        String old = typed == null ? "" : typed.trim().toLowerCase(java.util.Locale.ROOT).replaceAll("\\s+", " ");
+        if (!old.matches("[a-z]+( [a-z-]+){1,2}") || !tablesExist()) return null;
+        try (PreparedStatement stmt = connection.prepareStatement("select 1 from " + HISTORY + " where old_name = ? limit 1")) {
+            stmt.setString(1, old);
+            try (ResultSet r = stmt.executeQuery()) {
+                if (!r.next()) return null;
+            }
+        }
+        SpellingHistory.Answer answer = index().resolve(old);
+        return answer == null || answer.held != null ? null : answer.target;
+    }
+
     /** One specimen whose uploaded name a person placed: where it is filed and the AntCat ID it belongs under. */
     public static final class SpecimenDecision {
         public final String code, bioregion, uploaded, filed, oldName, note;
@@ -403,6 +422,15 @@ public class SpellingHistoryDb {
             codes.addAll(s_decidedCodes);
             codes.add(code.toLowerCase(java.util.Locale.ROOT));
             s_decidedCodes = codes;
+        }
+    }
+
+    /** Deletes the row of a choice taken back; a choice that stands is never deleted here. */
+    void forgetTakenBack(String code, String oldName) throws SQLException {
+        try (PreparedStatement stmt = connection.prepareStatement("delete from " + BY_SPECIMEN + " where code = ? and old_name = ? and antcat_id = 0")) {
+            stmt.setString(1, code);
+            stmt.setString(2, oldName);
+            stmt.executeUpdate();
         }
     }
 

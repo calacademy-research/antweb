@@ -35,8 +35,8 @@ def test_image_filters_keep_each_other_and_start_at_page_one():
     images = read("web/taxonChildImages.jsp")
     assert 'String imagesPagerBase = HttpUtil.getTargetMinusParam(request, "imgPage");' in images, "the pager does not keep the filters of the address"
     assert images.count('HttpUtil.getTargetMinusParam(HttpUtil.getTargetMinusParam(request, ImagesAnywhere.PLACE_ONLY), "imgPage")') == 2
-    # the shot and the caste are read from the address only
-    assert "PageScope.shot(request.getParameter(PageScope.IMG_VIEW))" in images
+    # the shot: the address, else the visitor's last choice (D-702)
+    assert "HttpUtil.shotView(request)" in images
 
 
 def test_one_way_to_reverse_a_list():

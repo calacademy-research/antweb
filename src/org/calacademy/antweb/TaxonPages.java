@@ -171,6 +171,10 @@ public final class TaxonPages {
             return "<div id=\"name_note\" class=\"name_note name_note_morpho\" style=\"" + NOTE_PLAIN_STYLE
                 + "\">Morphospecies: an undescribed species under a working code name.</div>";
         }
+        if (NAME_INDET.equals(kind) && prettyName != null && prettyName.matches(".* [a-z]+ x [a-z]+")) {
+            return "<div id=\"name_note\" class=\"name_note name_note_hybrid\" style=\"" + NOTE_PLAIN_STYLE
+                + "\">Specimens identified as hybrids. They count for the genus, not as a species.</div>";
+        }
         if (NAME_INDET.equals(kind)) {
             return "<div id=\"name_note\" class=\"name_note name_note_indet\" style=\"" + NOTE_PLAIN_STYLE
                 + "\">Specimens identified to genus only.</div>";

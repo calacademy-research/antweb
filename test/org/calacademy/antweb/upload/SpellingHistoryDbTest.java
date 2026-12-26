@@ -129,6 +129,20 @@ public class SpellingHistoryDbTest extends TestCase {
         return SpecimenNameUpdate.run(connection, mode, 1000, null, spelling);
     }
 
+    /** D-675: an address with the old spelling opens today's page; a change that is no plain respelling does not. */
+    public void testAnOldSpellingInAnAddressIsTodaysName() throws Exception {
+        assertNull("no history yet", new SpellingHistoryDb(connection).todaysName("Monomorium mictilis"));
+        importTonight();
+        SpellingHistoryDb db = new SpellingHistoryDb(connection);
+        assertEquals("monomorium mictile", db.todaysName("  Monomorium  mictilis ").key());
+        assertNull("today's own spelling", db.todaysName("Monomorium mictile"));
+        assertNull("a typing error", db.todaysName("Monomorium mictilus"));
+        assertNull("a genus", db.todaysName("Monomorium"));
+        assertNull(db.todaysName(null));
+        exec("update antcat_spelling_history set decision = 'no' where antcat_id = 440651");
+        assertNull("a person said no", db.todaysName("Monomorium mictilis"));
+    }
+
     public void testTheFirstFileIsComparedWithTheNamesAntWebHeld() throws Exception {
         String line = new SpellingHistoryDb(connection).record(tonight(), "2026-11-23");
         assertEquals("spelling history: 3 changes of name recorded, 2 respelling, 1 other (first file: compared with the names AntWeb held)", line);
@@ -406,6 +420,13 @@ public class SpellingHistoryDbTest extends TestCase {
         SpecimenNameUpdate.run(connection, "apply", 1000, shared, "apply");
         for (String code : new String[] {"d1", "d2", "d3"}) assertEquals(DUPLA + "|", nowUnder(code));
         assertEquals("nothing left to take back", 0, choices.save(8, shared, DUPLA, null, 0, "Curator"));
+
+        // the next update forgets the choices taken back: a later move of the name is not undone (review of #542)
+        SpecimenNameUpdate.run(connection, "report", 1000, shared, "apply");
+        assertEquals("a report changes nothing", "3", one("select count(*) from specimen_name_decision where antcat_id = 0"));
+        SpecimenNameUpdate.run(connection, "apply", 1000, shared, "apply");
+        assertEquals("0", one("select count(*) from specimen_name_decision where antcat_id = 0"));
+        for (String code : new String[] {"d1", "d2", "d3"}) assertEquals(DUPLA + "|", nowUnder(code));
     }
 
     /**

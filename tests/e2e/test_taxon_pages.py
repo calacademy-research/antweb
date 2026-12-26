@@ -316,3 +316,18 @@ def test_default_view_is_named_all_antweb():
     assert view, f"{path}: no Current View line"
     text = re.sub(r"<[^>]+>", " ", view.group(1))
     assert "allantwebants" not in text, f"{path}: Current View shows the key allantwebants: {text.strip()!r}"
+
+
+@pytest.mark.parametrize("path", [
+    "/description.do?genus=monomorium&species=mictilis&rank=species",
+    "/images.do?genus=monomorium&species=mictilis&rank=species&countryName=Kenya",
+    "/description.do?taxonName=Monomorium+mictilis",
+])
+def test_an_old_spelling_in_an_address_opens_todays_page(path):
+    """AntCat respelled Monomorium mictilis to mictile: the old address said "Not found. Did you mean ...?" (26 Dec 2026)."""
+    r = fetch(path)
+    assert_ok(r, path)
+    assert "species=mictile" in r.url, r.url
+    assert path.split("?")[0] in r.url, r.url
+    assert ("countryName=Kenya" in path) == ("countryName=Kenya" in r.url), r.url
+    assert "mictile" in title(r), title(r)

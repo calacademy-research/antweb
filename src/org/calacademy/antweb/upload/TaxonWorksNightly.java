@@ -216,7 +216,7 @@ public final class TaxonWorksNightly {
         String sha = sha256(zip);
         Path shaFile = workDir.resolve("taxonworksNightly.sha256");
         if (Files.exists(shaFile) && sha.equals(Files.readString(shaFile).trim())) {
-            return "skipped: archive unchanged since the last upload";
+            return unchanged(archiveBuiltUtc(zip), requestStart);
         }
 
         // 2b. Built before this run's request? TaxonWorks answers the request that starts a build with the archive it
@@ -528,9 +528,20 @@ public final class TaxonWorksNightly {
         }, next);
     }
 
-    /** True when the archive is the one already uploaded, older than this run's request, or still being built (HTTP 422). */
+    /**
+     * The answer when the archive is the one uploaded last. A day-old one: TaxonWorks builds the new one now, wait for
+     * it. One of the last 12 hours: today's is already in, and TaxonWorks builds no other before tomorrow, so a second
+     * daily update of the day does not wait for it (26 Dec 2026: it waited its 30 minutes and an email said the step
+     * was running long).
+     */
+    static String unchanged(java.time.LocalDateTime builtUtc, long requestStart) {
+        if (builtUtc == null || isOlderArchive(builtUtc, requestStart)) return "skipped: archive unchanged since the last upload";
+        return "skipped: archive unchanged: today's archive (built " + builtUtc + " UTC) is already uploaded";
+    }
+
+    /** True when the archive is a day-old one already uploaded, older than this run's request, or still being built (HTTP 422). */
     static boolean isWaitingForTaxonWorks(String result) {
-        return result != null && (result.startsWith("skipped: archive unchanged")
+        return result != null && (result.startsWith("skipped: archive unchanged since")
             || result.startsWith("skipped: archive built ")
             || result.startsWith("skipped: TaxonWorks answered HTTP 422"));
     }

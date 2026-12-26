@@ -67,6 +67,15 @@ public class PageScopeTest extends TestCase {
         assertEquals("&project=allantwebants", PageScope.placeQuery(params("project", "allantwebants", "countryName", "")::get));
     }
 
+    public void testShotViewIsTheAddressThenTheLastChoiceThenHead() {
+        assertEquals("a", PageScope.shot(null, "a"));
+        assertEquals("a", PageScope.shot("zz", "a"));
+        assertEquals("h", PageScope.shot("h", "a"));
+        assertEquals("p", PageScope.shot("p", "a"));
+        assertEquals("h", PageScope.shot(null, null));
+        assertEquals("h", PageScope.shot(null, "<script>"));
+    }
+
     public void testShotViewDefaultsToHead() {
         assertEquals("h", PageScope.shot(null));
         assertEquals("h", PageScope.shot(""));

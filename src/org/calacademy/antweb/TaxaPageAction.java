@@ -221,7 +221,7 @@ public final class TaxaPageAction extends AntwebAction {
             // 2026-12-22 (Brian Fisher, from the page of Mayotte): Shot "All" with fourth=map shows a small map of each
             // row's species or genus within the place instead of the label; the maps of the page from one query.
             // fourth=specimen (the same day): where the specimen of each row's photographs was collected; one query too.
-            String rowMapsShot = PageScope.shot(request.getParameter(PageScope.IMG_VIEW));
+            String rowMapsShot = HttpUtil.shotView(request);
             String rowMapsKind = ImageRowMaps.shown(rowMapsShot, request.getParameter(ImageRowMaps.FOURTH));
             if (withImages && !ImageRowMaps.LABEL.equals(rowMapsKind)) {
               String rowMapsPlace = ImageRowMaps.placeCondition(overview.getSearchCriteria());

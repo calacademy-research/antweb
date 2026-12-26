@@ -100,12 +100,11 @@ public final class ImageRowMaps {
         return t + (t.contains("?") ? "&" : "?") + "imgView=a&fourth=" + (SPECIMEN.equals(choice) ? SPECIMEN : MAP);
     }
 
-    /** What the Species and Genera links of the Images menu keep of the address: the Shot (unless Head, the default)
+    /** What the Species and Genera links of the Images menu keep of the address: the Shot it names
      *  and the map as fourth image; only known values, so nothing of the address is copied into the page. */
     public static String keep(String imgViewParam, String fourthParam) {
-        String shot = org.calacademy.antweb.util.PageScope.shot(imgViewParam);
         String fourth = fourth(fourthParam);
-        return ("h".equals(shot) ? "" : "&imgView=" + shot) + (LABEL.equals(fourth) ? "" : "&fourth=" + fourth);
+        return (org.calacademy.antweb.util.PageScope.namesShot(imgViewParam) ? "&imgView=" + org.calacademy.antweb.util.PageScope.shot(imgViewParam) : "") + (LABEL.equals(fourth) ? "" : "&fourth=" + fourth);
     }
 
     /**

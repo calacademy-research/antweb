@@ -804,7 +804,10 @@ public class SpecimenNameUpdate {
         if (!spellings.isEmpty()) for (SpellingHistoryDb.SpecimenDecision s : new SpellingHistoryDb(connection).specimenDecisions()) {
             if (!s.oldName.equals(spellings.withoutSubfamily(s.uploaded))) continue;   // another identification since
             if (s.antcatId == SharedNameChoices.TAKEN_BACK) {
-                // a choice taken back (D-693): filed under the uploaded name again, then held as before
+                // a choice taken back (D-693): filed under the uploaded name again, then held as before. Once it stands
+                // there the row has done its work: kept, it would undo every later move of the name (review of #542).
+                if (s.filed.equals(s.uploaded) && APPLY.equals(mode) && APPLY.equals(spellingMode))
+                    new SpellingHistoryDb(connection).forgetTakenBack(s.code, s.oldName);
                 CurrentValidNameRule.TaxonRow was = s.filed.equals(s.uploaded) ? null : lookup.getTaxon(s.uploaded);
                 if (was == null) continue;
                 CurrentValidNameRule.TaxonRow filedRow = lookup.getTaxon(s.filed);

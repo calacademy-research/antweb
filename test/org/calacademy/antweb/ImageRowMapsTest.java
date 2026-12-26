@@ -55,7 +55,7 @@ public class ImageRowMapsTest extends TestCase {
     /** 2026-12-22: Species to Genera kept neither the Shot nor the map. */
     public void testTheLinksBetweenSpeciesAndGeneraKeepTheShotAndTheMap() {
         assertEquals("", ImageRowMaps.keep(null, null));
-        assertEquals("", ImageRowMaps.keep("h", "label"));
+        assertEquals("&imgView=h", ImageRowMaps.keep("h", "label"));
         assertEquals("", ImageRowMaps.keep("zz\"><script>", "x"));
         assertEquals("&imgView=a", ImageRowMaps.keep("a", null));
         assertEquals("&imgView=p", ImageRowMaps.keep(" P ", ""));

@@ -416,7 +416,7 @@ public class Taxon implements Describable, Serializable, Comparable<Taxon> {
         if (Rank.SPECIMEN.equals(getRank())) {
             this.prettyName = getFullName().toUpperCase();
         } else {
-            this.prettyName = new Formatter().capitalizeFirstLetter(getFullName());
+            this.prettyName = org.calacademy.antweb.util.HybridName.shown(new Formatter().capitalizeFirstLetter(getFullName()));
             if (subgenus != null && subgenus.length() > 0) {
                 this.prettyName = new Formatter().capitalizeSubgenus(this.prettyName);
             }
@@ -505,7 +505,7 @@ public class Taxon implements Describable, Serializable, Comparable<Taxon> {
       prettyTaxonName = prettyTaxonName.trim();      
       prettyTaxonName = new Formatter().capitalizeFirstLetter(prettyTaxonName);
       //A.log("taxonName:" + taxonName + " prettyTaxonName:" + prettyTaxonName);
-      return prettyTaxonName;
+      return org.calacademy.antweb.util.HybridName.shown(prettyTaxonName);
     }
 
     // Works for genus and up.
@@ -531,11 +531,18 @@ public class Taxon implements Describable, Serializable, Comparable<Taxon> {
       //A.log("getTaxonNameFromPrettyName() prettyName:" + prettyName + " genus:" + genus + " genusName:" + genusName);
 
       if (genus != null) {
-        return genus.getSubfamily() + lowerName;
+        return genus.getSubfamily() + stored(lowerName);
       }
 
       s_log.debug("getTaxonFromPrettyName() not found:" + prettyName);
       return null;
+    }
+
+    /** A name in small letters as it is stored: a hybrid, "solenopsis invicta x richteri", has one word for its epithet (D-700). */
+    public static String stored(String lowerName) {
+      int space = lowerName.indexOf(' ');
+      String hybrid = space < 0 ? null : org.calacademy.antweb.util.HybridName.epithet(lowerName.substring(space + 1));
+      return hybrid == null ? lowerName : lowerName.substring(0, space + 1) + hybrid;
     }
 
     // Works for genus and up.
@@ -582,7 +589,7 @@ public class Taxon implements Describable, Serializable, Comparable<Taxon> {
 
     public String getPrettySpecies() {
       if (species == null) return "";
-      return species;
+      return org.calacademy.antweb.util.HybridName.shown(species);
     }
 
     public String getPrettySubspecies() {
@@ -897,7 +904,7 @@ public class Taxon implements Describable, Serializable, Comparable<Taxon> {
 
     public String getSimpleName() {
         // Used in site_nav.jsp.  Useful for species or specimen only.
-        String simpleName = new Formatter().capitalizeFirstLetter(getGenus()) + " " + getSpecies();
+        String simpleName = new Formatter().capitalizeFirstLetter(getGenus()) + " " + getPrettySpecies();
         if (getSubspecies() != null && !"".equals(getSubspecies())) simpleName += " " + getSubspecies();
         return simpleName;
     }
@@ -2267,7 +2274,8 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
     }
 
     public static boolean isIndet(String taxonName) {
-        return taxonName.contains("undet") || taxonName.contains("indet");
+        return taxonName.contains("undet") || taxonName.contains("indet")
+            || org.calacademy.antweb.util.HybridName.is(taxonName);   // a hybrid counts for its genus, never as a species (D-700)
     }
     
     public static String getNotMorphoCriteria() {
@@ -2313,6 +2321,7 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
 
         if (taxonName == null) return false;
         if (taxonName.contains("(indet)")) return false;  // Indets are not morphos.
+        if (org.calacademy.antweb.util.HybridName.is(taxonName)) return false;
 
         // Single letter species or subspecies.  Morphos like: myrmicinaetetramorium a 
         String work = taxonName;
