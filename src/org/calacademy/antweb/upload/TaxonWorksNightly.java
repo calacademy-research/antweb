@@ -211,7 +211,6 @@ public final class TaxonWorksNightly {
             return "skipped: TaxonWorks answered HTTP " + response.statusCode() + " " + body.replaceAll("\\s+", " ");
         }
         Files.move(tmp, zip, StandardCopyOption.REPLACE_EXISTING);
-        keepLatest(zip, keepDir());
 
         // 2. Same archive as last time?
         String sha = sha256(zip);
@@ -229,6 +228,8 @@ public final class TaxonWorksNightly {
         }
         String builtNote = builtUtc == null ? "" : "; archive built " + builtUtc + " UTC"
             + (isOlderArchive(builtUtc, requestStart) ? " (older than this run: TaxonWorks did not build a new one in time)" : "");
+
+        keepLatest(zip, keepDir());   // the new archive only: the job asks every 3 minutes until it is built
 
         // 3 and 4 hold the upload flag (claimed, not checked then set): a manual upload of the same group writes the same
         // working files (specimenTW<group>.txt), and only one upload may run at a time. Released only if still ours.

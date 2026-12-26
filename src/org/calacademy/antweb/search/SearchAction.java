@@ -546,7 +546,7 @@ public final class SearchAction extends DispatchAction {
         SearchTally tally = view ? compare.getTally() : null;
         if (compare.getViewCaste() != null) {   // one caste: what the whole search has besides is not said here
             tally = null;
-            if (compare.imageCount() == 0) {
+            if (compare.imageCount() == 0 && compare.anyCasteImaged()) {
                 request.setAttribute("resultEmptyLine", ResultCounts.viewImages(0, 0, false, 0, 0, compare.getSearchSpecimens(), false, compare.getViewCaste()));
                 request.setAttribute("resultEmptyAllCastes", Boolean.TRUE);
             }

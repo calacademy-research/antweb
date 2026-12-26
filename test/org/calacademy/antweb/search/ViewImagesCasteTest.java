@@ -118,4 +118,19 @@ public class ViewImagesCasteTest extends TestCase {
         p.setAdm1("Madang");
         assertFalse("a first division without its country can be one of several", html(p).contains("<a "));
     }
+
+    /** "No queen with images." is said only when another caste has images; else the page says that none has. */
+    public void testAnyCasteImaged() {
+        CompareImages c = new CompareImages(java.util.List.of());
+        assertFalse(c.anyCasteImaged());
+        c.setImagedByCaste(new ArrayList<>());
+        assertFalse(c.anyCasteImaged());
+        c.setImagedByCaste(Arrays.asList(row("caputleae", 12, "worker"), row("goblin", 1, "male")));
+        assertTrue(c.anyCasteImaged());
+        // One per species: "(indet)" is no species, so All reads 0, and yet its specimens have images
+        List<String[]> indet = new ArrayList<>(Arrays.asList(row("(indet)", 4, "worker"), row("(indet)", 2, "male")));
+        assertEquals(Integer.valueOf(0), CompareImages.casteCounts(indet, true).get("all"));
+        c.setImagedByCaste(indet);
+        assertTrue(c.anyCasteImaged());
+    }
 }
