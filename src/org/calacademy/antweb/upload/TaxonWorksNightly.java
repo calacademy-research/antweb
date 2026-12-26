@@ -277,6 +277,17 @@ public final class TaxonWorksNightly {
         return news;
     }
 
+    // On the storage mount: the job's own folder is emptied by every deploy, and the same news would be told again.
+    private static Path columnsDir(Path workDir) {
+        Path keep = keepDir();
+        try {
+            if (keep.getParent() == null || !Files.isDirectory(keep.getParent())) return workDir;
+            return Files.createDirectories(keep);
+        } catch (IOException e) {
+            return workDir;
+        }
+    }
+
     /** Something new about the export's columns: the log has all of it, the admins get one alert. */
     private static void alertColumns(java.util.List<String> warnings, Connection connection) {
         String alert = columnAlert(warnings);
@@ -300,7 +311,7 @@ public final class TaxonWorksNightly {
             specimenFile = TaxonWorksUploader.prepareFromArchive(zip, curator.getGroup());
         } finally {
             // also when a missing column stopped it
-            alertColumns(columnNews(TaxonWorksUploader.getLastColumnWarnings(), TaxonWorksUploader.getLastFilled(), workDir), connection);
+            alertColumns(columnNews(TaxonWorksUploader.getLastColumnWarnings(), TaxonWorksUploader.getLastFilled(), columnsDir(workDir)), connection);
         }
         long prepareMs = System.currentTimeMillis() - prepareStart;
         long newCount = countRecords(specimenFile);

@@ -415,4 +415,18 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
         queens.setViewCaste("queen");
         assertEquals("3 species with images, one queen each, from all of AntWeb", data(queens.viewImages(1, "1", null)).get("countLine"));
     }
+
+    /** A caste with no images in the search: the page says so; it is not looked for in all of AntWeb (code review, 25 Dec 2026). */
+    public void testACasteWithoutImagesInTheSearch() throws Exception {
+        exec(connection, "update specimen set caste = if(code = 'eq5', 'queen', 'worker')");   // the one queen is of the Comoros
+        for (String from : new String[] {null, "search"}) for (String one : new String[] {"0", "1"}) {
+            if (from == null && "1".equals(one)) continue;   // One per species opens with all of AntWeb
+            AdvancedSearch search = search();
+            search.setViewCaste("queen");
+            Map<String, Object> data = data(search.viewImages(1, one, from));
+            assertEquals("No queen with images.", data.get("countLine"));
+            assertEquals(0, ((List<?>) data.get("rows")).size());
+            assertEquals("the buttons are of this search", 0, ((Number) ((Map<?, ?>) data.get("casteCounts")).get("queen")).intValue());
+        }
+    }
 }
