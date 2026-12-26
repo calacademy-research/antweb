@@ -1,0 +1,350 @@
+{
+ "label": "after",
+ "sha": "0d9e687c1a723544ef924ed6e5a20f0c7c9b636e",
+ "aliases": [
+  "65c2aed9ac8e04fe7dd4f99151d7910745f1fbab"
+ ],
+ "scope": "extra",
+ "only": "",
+ "extra": "[\"/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&country=Comoros&resultRank=genus&output=list\", \"/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&country=Comoros&resultRank=subfamily&output=list\", \"/advancedSearch.do?searchMethod=advancedSearch&advanced=true&country=Mayotte&family=&resultRank=genus&output=list\", \"/advancedSearch.do?searchMethod=advancedSearch&advanced=true&country=Mayotte&family=formicidae&genus=Strumigenys&genusSearchType=equals&resultRank=specimen&output=compareImages\", \"/advancedSearch.do?searchMethod=advancedSearch&advanced=true&genus=Apis&genusSearchType=equals&family=&resultRank=species&output=list\", \"/advancedSearch.do?searchMethod=advancedSearch&advanced=true&genus=Apis&genusSearchType=equals&family=&resultRank=specimen&output=compareImages\"]",
+ "changed_base": "906015a6fd8d5081b00cac09b494de61dc0cdad5",
+ "changed_files": [
+  ".github/workflows/tests.yaml",
+  "src/org/calacademy/antweb/Map.java",
+  "src/org/calacademy/antweb/search/AdvancedSearch.java",
+  "src/org/calacademy/antweb/search/AdvancedSearchResults.java",
+  "src/org/calacademy/antweb/search/CompareImages.java",
+  "src/org/calacademy/antweb/search/FieldGuideOptions.java",
+  "src/org/calacademy/antweb/search/IdentificationLevel.java",
+  "src/org/calacademy/antweb/search/ResultCounts.java",
+  "src/org/calacademy/antweb/search/SearchAction.java",
+  "src/org/calacademy/antweb/search/SearchTally.java",
+  "test/org/calacademy/antweb/maps/MapLegendCountsTest.java",
+  "test/org/calacademy/antweb/search/AuditRowsDbTest.java",
+  "test/org/calacademy/antweb/search/AuditRowsTest.java",
+  "test/org/calacademy/antweb/search/CompareImagesTest.java",
+  "test/org/calacademy/antweb/search/FieldGuideOptionsTest.java",
+  "test/org/calacademy/antweb/search/ResultCountsTest.java",
+  "tests/e2e/test_browser.py",
+  "tests/e2e/test_field_guide_compare.py",
+  "tests/unit/test_code_list_one_per_species.py",
+  "tests/unit/test_map_split_dots.py",
+  "tests/unit/test_result_views_wording.py",
+  "tools/localsite/indet-fixture.sql",
+  "web/maps/drawGoogleMap.js",
+  "web/maps/sdk/drawMap.js",
+  "web/search/advancedSearchResultsByTaxon-body.jsp",
+  "web/search/compareImages-body.jsp",
+  "web/search/fieldGuide-body.jsp"
+ ],
+ "changed_pages": [
+  "genus",
+  "species",
+  "specimen",
+  "country",
+  "search_specimens",
+  "search_species",
+  "search_images",
+  "search_map",
+  "search_compare",
+  "search_field_guide",
+  "compare_codes",
+  "map_four_names",
+  "country_small",
+  "indet_specimens",
+  "indet_species",
+  "indet_images",
+  "subfamily",
+  "browse",
+  "adm1",
+  "bioregion",
+  "museum",
+  "filters",
+  "classic_search",
+  "view_images_codes",
+  "big_map",
+  "not_found"
+ ],
+ "changed_pages_cut": [],
+ "cap": 20,
+ "why": {
+  "search_map": [
+   "src/org/calacademy/antweb/Map.java",
+   "src/org/calacademy/antweb/search/AdvancedSearch.java",
+   "src/org/calacademy/antweb/search/AdvancedSearchResults.java",
+   "src/org/calacademy/antweb/search/CompareImages.java",
+   "src/org/calacademy/antweb/search/FieldGuideOptions.java",
+   "src/org/calacademy/antweb/search/IdentificationLevel.java",
+   "src/org/calacademy/antweb/search/ResultCounts.java",
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "src/org/calacademy/antweb/search/SearchTally.java",
+   "web/maps/drawGoogleMap.js",
+   "web/maps/sdk/drawMap.js",
+   "web/search/advancedSearchResultsByTaxon-body.jsp",
+   "web/search/compareImages-body.jsp",
+   "web/search/fieldGuide-body.jsp"
+  ],
+  "map_four_names": [
+   "src/org/calacademy/antweb/Map.java",
+   "src/org/calacademy/antweb/search/AdvancedSearch.java",
+   "src/org/calacademy/antweb/search/AdvancedSearchResults.java",
+   "src/org/calacademy/antweb/search/CompareImages.java",
+   "src/org/calacademy/antweb/search/FieldGuideOptions.java",
+   "src/org/calacademy/antweb/search/IdentificationLevel.java",
+   "src/org/calacademy/antweb/search/ResultCounts.java",
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "src/org/calacademy/antweb/search/SearchTally.java",
+   "web/maps/drawGoogleMap.js",
+   "web/maps/sdk/drawMap.js",
+   "web/search/advancedSearchResultsByTaxon-body.jsp",
+   "web/search/compareImages-body.jsp",
+   "web/search/fieldGuide-body.jsp"
+  ],
+  "big_map": [
+   "src/org/calacademy/antweb/Map.java",
+   "web/maps/drawGoogleMap.js",
+   "web/maps/sdk/drawMap.js"
+  ],
+  "genus": [
+   "src/org/calacademy/antweb/Map.java",
+   "web/maps/drawGoogleMap.js",
+   "web/maps/sdk/drawMap.js"
+  ],
+  "species": [
+   "src/org/calacademy/antweb/Map.java",
+   "web/maps/drawGoogleMap.js",
+   "web/maps/sdk/drawMap.js"
+  ],
+  "specimen": [
+   "src/org/calacademy/antweb/Map.java",
+   "web/maps/drawGoogleMap.js",
+   "web/maps/sdk/drawMap.js"
+  ],
+  "search_specimens": [
+   "src/org/calacademy/antweb/search/AdvancedSearch.java",
+   "src/org/calacademy/antweb/search/AdvancedSearchResults.java",
+   "src/org/calacademy/antweb/search/CompareImages.java",
+   "src/org/calacademy/antweb/search/FieldGuideOptions.java",
+   "src/org/calacademy/antweb/search/IdentificationLevel.java",
+   "src/org/calacademy/antweb/search/ResultCounts.java",
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "src/org/calacademy/antweb/search/SearchTally.java",
+   "web/maps/drawGoogleMap.js",
+   "web/maps/sdk/drawMap.js",
+   "web/search/advancedSearchResultsByTaxon-body.jsp",
+   "web/search/compareImages-body.jsp",
+   "web/search/fieldGuide-body.jsp"
+  ],
+  "search_species": [
+   "src/org/calacademy/antweb/search/AdvancedSearch.java",
+   "src/org/calacademy/antweb/search/AdvancedSearchResults.java",
+   "src/org/calacademy/antweb/search/CompareImages.java",
+   "src/org/calacademy/antweb/search/FieldGuideOptions.java",
+   "src/org/calacademy/antweb/search/IdentificationLevel.java",
+   "src/org/calacademy/antweb/search/ResultCounts.java",
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "src/org/calacademy/antweb/search/SearchTally.java",
+   "web/maps/drawGoogleMap.js",
+   "web/maps/sdk/drawMap.js",
+   "web/search/advancedSearchResultsByTaxon-body.jsp",
+   "web/search/compareImages-body.jsp",
+   "web/search/fieldGuide-body.jsp"
+  ],
+  "search_images": [
+   "src/org/calacademy/antweb/search/AdvancedSearch.java",
+   "src/org/calacademy/antweb/search/AdvancedSearchResults.java",
+   "src/org/calacademy/antweb/search/CompareImages.java",
+   "src/org/calacademy/antweb/search/FieldGuideOptions.java",
+   "src/org/calacademy/antweb/search/IdentificationLevel.java",
+   "src/org/calacademy/antweb/search/ResultCounts.java",
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "src/org/calacademy/antweb/search/SearchTally.java",
+   "web/maps/drawGoogleMap.js",
+   "web/maps/sdk/drawMap.js",
+   "web/search/advancedSearchResultsByTaxon-body.jsp",
+   "web/search/compareImages-body.jsp",
+   "web/search/fieldGuide-body.jsp"
+  ],
+  "search_compare": [
+   "src/org/calacademy/antweb/search/AdvancedSearch.java",
+   "src/org/calacademy/antweb/search/AdvancedSearchResults.java",
+   "src/org/calacademy/antweb/search/CompareImages.java",
+   "src/org/calacademy/antweb/search/FieldGuideOptions.java",
+   "src/org/calacademy/antweb/search/IdentificationLevel.java",
+   "src/org/calacademy/antweb/search/ResultCounts.java",
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "src/org/calacademy/antweb/search/SearchTally.java",
+   "web/maps/drawGoogleMap.js",
+   "web/maps/sdk/drawMap.js",
+   "web/search/advancedSearchResultsByTaxon-body.jsp",
+   "web/search/compareImages-body.jsp",
+   "web/search/fieldGuide-body.jsp"
+  ],
+  "search_field_guide": [
+   "src/org/calacademy/antweb/search/AdvancedSearch.java",
+   "src/org/calacademy/antweb/search/AdvancedSearchResults.java",
+   "src/org/calacademy/antweb/search/CompareImages.java",
+   "src/org/calacademy/antweb/search/FieldGuideOptions.java",
+   "src/org/calacademy/antweb/search/IdentificationLevel.java",
+   "src/org/calacademy/antweb/search/ResultCounts.java",
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "src/org/calacademy/antweb/search/SearchTally.java",
+   "web/maps/drawGoogleMap.js",
+   "web/maps/sdk/drawMap.js",
+   "web/search/advancedSearchResultsByTaxon-body.jsp",
+   "web/search/compareImages-body.jsp",
+   "web/search/fieldGuide-body.jsp"
+  ],
+  "compare_codes": [
+   "src/org/calacademy/antweb/search/AdvancedSearch.java",
+   "src/org/calacademy/antweb/search/AdvancedSearchResults.java",
+   "src/org/calacademy/antweb/search/CompareImages.java",
+   "src/org/calacademy/antweb/search/FieldGuideOptions.java",
+   "src/org/calacademy/antweb/search/IdentificationLevel.java",
+   "src/org/calacademy/antweb/search/ResultCounts.java",
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "src/org/calacademy/antweb/search/SearchTally.java",
+   "web/maps/drawGoogleMap.js",
+   "web/maps/sdk/drawMap.js",
+   "web/search/advancedSearchResultsByTaxon-body.jsp",
+   "web/search/compareImages-body.jsp",
+   "web/search/fieldGuide-body.jsp"
+  ],
+  "filters": [
+   "src/org/calacademy/antweb/search/AdvancedSearch.java",
+   "src/org/calacademy/antweb/search/AdvancedSearchResults.java",
+   "src/org/calacademy/antweb/search/CompareImages.java",
+   "src/org/calacademy/antweb/search/FieldGuideOptions.java",
+   "src/org/calacademy/antweb/search/IdentificationLevel.java",
+   "src/org/calacademy/antweb/search/ResultCounts.java",
+   "src/org/calacademy/antweb/search/SearchTally.java"
+  ],
+  "classic_search": [
+   "src/org/calacademy/antweb/search/AdvancedSearch.java",
+   "src/org/calacademy/antweb/search/AdvancedSearchResults.java",
+   "src/org/calacademy/antweb/search/CompareImages.java",
+   "src/org/calacademy/antweb/search/FieldGuideOptions.java",
+   "src/org/calacademy/antweb/search/IdentificationLevel.java",
+   "src/org/calacademy/antweb/search/ResultCounts.java",
+   "src/org/calacademy/antweb/search/SearchTally.java"
+  ],
+  "view_images_codes": [
+   "src/org/calacademy/antweb/search/AdvancedSearch.java",
+   "src/org/calacademy/antweb/search/AdvancedSearchResults.java",
+   "src/org/calacademy/antweb/search/CompareImages.java",
+   "src/org/calacademy/antweb/search/FieldGuideOptions.java",
+   "src/org/calacademy/antweb/search/IdentificationLevel.java",
+   "src/org/calacademy/antweb/search/ResultCounts.java",
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "src/org/calacademy/antweb/search/SearchTally.java",
+   "web/maps/drawGoogleMap.js",
+   "web/maps/sdk/drawMap.js",
+   "web/search/advancedSearchResultsByTaxon-body.jsp",
+   "web/search/compareImages-body.jsp",
+   "web/search/fieldGuide-body.jsp"
+  ],
+  "indet_specimens": [
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "web/maps/drawGoogleMap.js",
+   "web/maps/sdk/drawMap.js",
+   "web/search/advancedSearchResultsByTaxon-body.jsp",
+   "web/search/compareImages-body.jsp",
+   "web/search/fieldGuide-body.jsp"
+  ],
+  "indet_species": [
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "web/maps/drawGoogleMap.js",
+   "web/maps/sdk/drawMap.js",
+   "web/search/advancedSearchResultsByTaxon-body.jsp",
+   "web/search/compareImages-body.jsp",
+   "web/search/fieldGuide-body.jsp"
+  ],
+  "indet_images": [
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "web/maps/drawGoogleMap.js",
+   "web/maps/sdk/drawMap.js",
+   "web/search/advancedSearchResultsByTaxon-body.jsp",
+   "web/search/compareImages-body.jsp",
+   "web/search/fieldGuide-body.jsp"
+  ],
+  "adm1": [
+   "web/maps/drawGoogleMap.js",
+   "web/maps/sdk/drawMap.js"
+  ],
+  "bioregion": [
+   "web/maps/drawGoogleMap.js",
+   "web/maps/sdk/drawMap.js"
+  ],
+  "browse": [
+   "web/maps/drawGoogleMap.js",
+   "web/maps/sdk/drawMap.js"
+  ],
+  "country": [
+   "web/maps/drawGoogleMap.js",
+   "web/maps/sdk/drawMap.js"
+  ],
+  "country_small": [
+   "web/maps/drawGoogleMap.js",
+   "web/maps/sdk/drawMap.js"
+  ],
+  "subfamily": [
+   "web/maps/drawGoogleMap.js",
+   "web/maps/sdk/drawMap.js"
+  ],
+  "not_found": [
+   "web/maps/drawGoogleMap.js",
+   "web/maps/sdk/drawMap.js"
+  ],
+  "museum": [
+   "web/maps/drawGoogleMap.js",
+   "web/maps/sdk/drawMap.js"
+  ]
+ },
+ "unmapped": [],
+ "not_shown": [
+  ".github/workflows/tests.yaml",
+  "test/org/calacademy/antweb/maps/MapLegendCountsTest.java",
+  "test/org/calacademy/antweb/search/AuditRowsDbTest.java",
+  "test/org/calacademy/antweb/search/AuditRowsTest.java",
+  "test/org/calacademy/antweb/search/CompareImagesTest.java",
+  "test/org/calacademy/antweb/search/FieldGuideOptionsTest.java",
+  "test/org/calacademy/antweb/search/ResultCountsTest.java",
+  "tests/e2e/test_browser.py",
+  "tests/e2e/test_field_guide_compare.py",
+  "tests/unit/test_code_list_one_per_species.py",
+  "tests/unit/test_map_split_dots.py",
+  "tests/unit/test_result_views_wording.py",
+  "tools/localsite/indet-fixture.sql"
+ ],
+ "pages": [
+  "extra_1",
+  "extra_2",
+  "extra_3",
+  "extra_4",
+  "extra_5",
+  "extra_6"
+ ],
+ "tasks": [],
+ "widths": [
+  [
+   "desktop",
+   1440
+  ],
+  [
+   "phone",
+   390
+  ]
+ ],
+ "max_height": 12000,
+ "started_utc": "2026-12-24 12:35:32",
+ "run": "51586083834",
+ "header_commit_at_start": "0d9e687",
+ "header_commit_at_end": "0d9e687",
+ "doubt": "",
+ "failed": [],
+ "blank": [],
+ "notes": [],
+ "stopped_requests": [],
+ "unanswered_requests": [],
+ "pictures": 12
+}

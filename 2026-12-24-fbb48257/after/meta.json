@@ -1,0 +1,501 @@
+{
+ "label": "after",
+ "sha": "fbb482576f241353a75d0b1f4e1da20df1527e5a",
+ "aliases": [
+  "5e5a7eac3d886761d0173feb477dc5177683485f"
+ ],
+ "scope": "all",
+ "only": "",
+ "extra": "",
+ "changed_base": "d6ad0fc78ebe02ee6d98317846e9d6bdbb056e0b",
+ "changed_files": [
+  ".github/workflows/tests.yaml",
+  "src/org/calacademy/antweb/search/AdvancedSearch.java",
+  "src/org/calacademy/antweb/search/AdvancedSearchAction.java",
+  "src/org/calacademy/antweb/search/AdvancedSearchResults.java",
+  "src/org/calacademy/antweb/search/ResultCounts.java",
+  "src/org/calacademy/antweb/search/ResultItem.java",
+  "src/org/calacademy/antweb/search/SearchAction.java",
+  "src/org/calacademy/antweb/search/TaxonTable.java",
+  "test/org/calacademy/antweb/search/AuditRowsDbTest.java",
+  "test/org/calacademy/antweb/search/IndetSearchDbTest.java",
+  "test/org/calacademy/antweb/search/ResultCountsTest.java",
+  "test/org/calacademy/antweb/search/RowStatusIconTest.java",
+  "test/org/calacademy/antweb/search/SearchCapTalliesDbTest.java",
+  "test/org/calacademy/antweb/search/SearchRulesTest.java",
+  "tests/e2e/areas.toml",
+  "tests/e2e/test_browser.py",
+  "tests/e2e/test_search_name_lists.py",
+  "tests/e2e/test_search_seven_worst.py",
+  "tests/unit/test_compare_images_columns.py",
+  "tests/unit/test_numbers_search_fixes.py",
+  "tests/unit/test_result_top.py",
+  "tests/unit/test_result_top_review.py",
+  "web/common/responsive.css",
+  "web/common/responsive.js",
+  "web/common/statusDisplayRow.jsp",
+  "web/search/advancedSearch-body.jsp",
+  "web/search/advancedSearchResults-body.jsp",
+  "web/search/advancedSearchResultsByTaxon-body.jsp",
+  "web/search/compareImages-body.jsp"
+ ],
+ "changed_pages": [
+  "home",
+  "genus",
+  "species",
+  "specimen",
+  "country",
+  "search_specimens",
+  "search_species",
+  "search_images",
+  "search_map",
+  "search_compare",
+  "search_field_guide",
+  "compare_codes",
+  "map_four_names",
+  "login",
+  "country_small",
+  "indet_specimens",
+  "indet_species",
+  "indet_images",
+  "subfamily",
+  "images",
+  "browse",
+  "adm1",
+  "bioregion",
+  "genus_list",
+  "species_list",
+  "museum",
+  "filters",
+  "classic_search",
+  "view_images_codes",
+  "big_map",
+  "big_picture",
+  "statistics",
+  "imaging",
+  "about",
+  "cite",
+  "endemic",
+  "introduced",
+  "not_found"
+ ],
+ "changed_pages_cut": [],
+ "cap": 20,
+ "why": {
+  "search_specimens": [
+   "src/org/calacademy/antweb/search/AdvancedSearch.java",
+   "src/org/calacademy/antweb/search/AdvancedSearchAction.java",
+   "src/org/calacademy/antweb/search/AdvancedSearchResults.java",
+   "src/org/calacademy/antweb/search/ResultCounts.java",
+   "src/org/calacademy/antweb/search/ResultItem.java",
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "src/org/calacademy/antweb/search/TaxonTable.java",
+   "web/common/responsive.css",
+   "web/common/responsive.js",
+   "web/common/statusDisplayRow.jsp",
+   "web/search/advancedSearch-body.jsp",
+   "web/search/advancedSearchResults-body.jsp",
+   "web/search/advancedSearchResultsByTaxon-body.jsp",
+   "web/search/compareImages-body.jsp"
+  ],
+  "search_species": [
+   "src/org/calacademy/antweb/search/AdvancedSearch.java",
+   "src/org/calacademy/antweb/search/AdvancedSearchAction.java",
+   "src/org/calacademy/antweb/search/AdvancedSearchResults.java",
+   "src/org/calacademy/antweb/search/ResultCounts.java",
+   "src/org/calacademy/antweb/search/ResultItem.java",
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "src/org/calacademy/antweb/search/TaxonTable.java",
+   "web/common/responsive.css",
+   "web/common/responsive.js",
+   "web/common/statusDisplayRow.jsp",
+   "web/search/advancedSearch-body.jsp",
+   "web/search/advancedSearchResults-body.jsp",
+   "web/search/advancedSearchResultsByTaxon-body.jsp",
+   "web/search/compareImages-body.jsp"
+  ],
+  "search_images": [
+   "src/org/calacademy/antweb/search/AdvancedSearch.java",
+   "src/org/calacademy/antweb/search/AdvancedSearchAction.java",
+   "src/org/calacademy/antweb/search/AdvancedSearchResults.java",
+   "src/org/calacademy/antweb/search/ResultCounts.java",
+   "src/org/calacademy/antweb/search/ResultItem.java",
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "src/org/calacademy/antweb/search/TaxonTable.java",
+   "web/common/responsive.css",
+   "web/common/responsive.js",
+   "web/common/statusDisplayRow.jsp",
+   "web/search/advancedSearch-body.jsp",
+   "web/search/advancedSearchResults-body.jsp",
+   "web/search/advancedSearchResultsByTaxon-body.jsp",
+   "web/search/compareImages-body.jsp"
+  ],
+  "search_map": [
+   "src/org/calacademy/antweb/search/AdvancedSearch.java",
+   "src/org/calacademy/antweb/search/AdvancedSearchAction.java",
+   "src/org/calacademy/antweb/search/AdvancedSearchResults.java",
+   "src/org/calacademy/antweb/search/ResultCounts.java",
+   "src/org/calacademy/antweb/search/ResultItem.java",
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "src/org/calacademy/antweb/search/TaxonTable.java",
+   "web/common/responsive.css",
+   "web/common/responsive.js",
+   "web/common/statusDisplayRow.jsp",
+   "web/search/advancedSearch-body.jsp",
+   "web/search/advancedSearchResults-body.jsp",
+   "web/search/advancedSearchResultsByTaxon-body.jsp",
+   "web/search/compareImages-body.jsp"
+  ],
+  "search_compare": [
+   "src/org/calacademy/antweb/search/AdvancedSearch.java",
+   "src/org/calacademy/antweb/search/AdvancedSearchAction.java",
+   "src/org/calacademy/antweb/search/AdvancedSearchResults.java",
+   "src/org/calacademy/antweb/search/ResultCounts.java",
+   "src/org/calacademy/antweb/search/ResultItem.java",
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "src/org/calacademy/antweb/search/TaxonTable.java",
+   "web/common/responsive.css",
+   "web/common/responsive.js",
+   "web/common/statusDisplayRow.jsp",
+   "web/search/advancedSearch-body.jsp",
+   "web/search/advancedSearchResults-body.jsp",
+   "web/search/advancedSearchResultsByTaxon-body.jsp",
+   "web/search/compareImages-body.jsp"
+  ],
+  "search_field_guide": [
+   "src/org/calacademy/antweb/search/AdvancedSearch.java",
+   "src/org/calacademy/antweb/search/AdvancedSearchAction.java",
+   "src/org/calacademy/antweb/search/AdvancedSearchResults.java",
+   "src/org/calacademy/antweb/search/ResultCounts.java",
+   "src/org/calacademy/antweb/search/ResultItem.java",
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "src/org/calacademy/antweb/search/TaxonTable.java",
+   "web/common/responsive.css",
+   "web/common/responsive.js",
+   "web/common/statusDisplayRow.jsp",
+   "web/search/advancedSearch-body.jsp",
+   "web/search/advancedSearchResults-body.jsp",
+   "web/search/advancedSearchResultsByTaxon-body.jsp",
+   "web/search/compareImages-body.jsp"
+  ],
+  "compare_codes": [
+   "src/org/calacademy/antweb/search/AdvancedSearch.java",
+   "src/org/calacademy/antweb/search/AdvancedSearchAction.java",
+   "src/org/calacademy/antweb/search/AdvancedSearchResults.java",
+   "src/org/calacademy/antweb/search/ResultCounts.java",
+   "src/org/calacademy/antweb/search/ResultItem.java",
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "src/org/calacademy/antweb/search/TaxonTable.java",
+   "web/common/responsive.css",
+   "web/common/responsive.js",
+   "web/common/statusDisplayRow.jsp",
+   "web/search/advancedSearch-body.jsp",
+   "web/search/advancedSearchResults-body.jsp",
+   "web/search/advancedSearchResultsByTaxon-body.jsp",
+   "web/search/compareImages-body.jsp"
+  ],
+  "map_four_names": [
+   "src/org/calacademy/antweb/search/AdvancedSearch.java",
+   "src/org/calacademy/antweb/search/AdvancedSearchAction.java",
+   "src/org/calacademy/antweb/search/AdvancedSearchResults.java",
+   "src/org/calacademy/antweb/search/ResultCounts.java",
+   "src/org/calacademy/antweb/search/ResultItem.java",
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "src/org/calacademy/antweb/search/TaxonTable.java",
+   "web/common/responsive.css",
+   "web/common/responsive.js",
+   "web/common/statusDisplayRow.jsp",
+   "web/search/advancedSearch-body.jsp",
+   "web/search/advancedSearchResults-body.jsp",
+   "web/search/advancedSearchResultsByTaxon-body.jsp",
+   "web/search/compareImages-body.jsp"
+  ],
+  "filters": [
+   "src/org/calacademy/antweb/search/AdvancedSearch.java",
+   "src/org/calacademy/antweb/search/AdvancedSearchAction.java",
+   "src/org/calacademy/antweb/search/AdvancedSearchResults.java",
+   "src/org/calacademy/antweb/search/ResultCounts.java",
+   "src/org/calacademy/antweb/search/ResultItem.java",
+   "src/org/calacademy/antweb/search/TaxonTable.java",
+   "web/common/responsive.css",
+   "web/common/responsive.js"
+  ],
+  "classic_search": [
+   "src/org/calacademy/antweb/search/AdvancedSearch.java",
+   "src/org/calacademy/antweb/search/AdvancedSearchAction.java",
+   "src/org/calacademy/antweb/search/AdvancedSearchResults.java",
+   "src/org/calacademy/antweb/search/ResultCounts.java",
+   "src/org/calacademy/antweb/search/ResultItem.java",
+   "src/org/calacademy/antweb/search/TaxonTable.java",
+   "web/common/responsive.css",
+   "web/common/responsive.js",
+   "web/search/advancedSearch-body.jsp"
+  ],
+  "view_images_codes": [
+   "src/org/calacademy/antweb/search/AdvancedSearch.java",
+   "src/org/calacademy/antweb/search/AdvancedSearchAction.java",
+   "src/org/calacademy/antweb/search/AdvancedSearchResults.java",
+   "src/org/calacademy/antweb/search/ResultCounts.java",
+   "src/org/calacademy/antweb/search/ResultItem.java",
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "src/org/calacademy/antweb/search/TaxonTable.java",
+   "web/common/responsive.css",
+   "web/common/responsive.js",
+   "web/common/statusDisplayRow.jsp",
+   "web/search/advancedSearch-body.jsp",
+   "web/search/advancedSearchResults-body.jsp",
+   "web/search/advancedSearchResultsByTaxon-body.jsp",
+   "web/search/compareImages-body.jsp"
+  ],
+  "indet_specimens": [
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "web/common/responsive.css",
+   "web/common/responsive.js",
+   "web/common/statusDisplayRow.jsp",
+   "web/search/advancedSearch-body.jsp",
+   "web/search/advancedSearchResults-body.jsp",
+   "web/search/advancedSearchResultsByTaxon-body.jsp",
+   "web/search/compareImages-body.jsp"
+  ],
+  "indet_species": [
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "web/common/responsive.css",
+   "web/common/responsive.js",
+   "web/common/statusDisplayRow.jsp",
+   "web/search/advancedSearch-body.jsp",
+   "web/search/advancedSearchResults-body.jsp",
+   "web/search/advancedSearchResultsByTaxon-body.jsp",
+   "web/search/compareImages-body.jsp"
+  ],
+  "indet_images": [
+   "src/org/calacademy/antweb/search/SearchAction.java",
+   "web/common/responsive.css",
+   "web/common/responsive.js",
+   "web/common/statusDisplayRow.jsp",
+   "web/search/advancedSearch-body.jsp",
+   "web/search/advancedSearchResults-body.jsp",
+   "web/search/advancedSearchResultsByTaxon-body.jsp",
+   "web/search/compareImages-body.jsp"
+  ],
+  "home": [
+   "web/common/responsive.css",
+   "web/common/responsive.js"
+  ],
+  "cite": [
+   "web/common/responsive.css",
+   "web/common/responsive.js"
+  ],
+  "about": [
+   "web/common/responsive.css",
+   "web/common/responsive.js"
+  ],
+  "adm1": [
+   "web/common/responsive.css",
+   "web/common/responsive.js"
+  ],
+  "big_map": [
+   "web/common/responsive.css",
+   "web/common/responsive.js"
+  ],
+  "big_picture": [
+   "web/common/responsive.css",
+   "web/common/responsive.js"
+  ],
+  "bioregion": [
+   "web/common/responsive.css",
+   "web/common/responsive.js"
+  ],
+  "browse": [
+   "web/common/responsive.css",
+   "web/common/responsive.js"
+  ],
+  "country": [
+   "web/common/responsive.css",
+   "web/common/responsive.js"
+  ],
+  "country_small": [
+   "web/common/responsive.css",
+   "web/common/responsive.js"
+  ],
+  "genus": [
+   "web/common/responsive.css",
+   "web/common/responsive.js"
+  ],
+  "species": [
+   "web/common/responsive.css",
+   "web/common/responsive.js"
+  ],
+  "subfamily": [
+   "web/common/responsive.css",
+   "web/common/responsive.js"
+  ],
+  "not_found": [
+   "web/common/responsive.css",
+   "web/common/responsive.js"
+  ],
+  "endemic": [
+   "web/common/responsive.css",
+   "web/common/responsive.js"
+  ],
+  "images": [
+   "web/common/responsive.css",
+   "web/common/responsive.js"
+  ],
+  "imaging": [
+   "web/common/responsive.css",
+   "web/common/responsive.js"
+  ],
+  "introduced": [
+   "web/common/responsive.css",
+   "web/common/responsive.js"
+  ],
+  "login": [
+   "web/common/responsive.css",
+   "web/common/responsive.js"
+  ],
+  "museum": [
+   "web/common/responsive.css",
+   "web/common/responsive.js"
+  ],
+  "specimen": [
+   "web/common/responsive.css",
+   "web/common/responsive.js"
+  ],
+  "statistics": [
+   "web/common/responsive.css",
+   "web/common/responsive.js"
+  ],
+  "genus_list": [
+   "web/common/responsive.css",
+   "web/common/responsive.js"
+  ],
+  "species_list": [
+   "web/common/responsive.css",
+   "web/common/responsive.js"
+  ]
+ },
+ "unmapped": [],
+ "not_shown": [
+  ".github/workflows/tests.yaml",
+  "test/org/calacademy/antweb/search/AuditRowsDbTest.java",
+  "test/org/calacademy/antweb/search/IndetSearchDbTest.java",
+  "test/org/calacademy/antweb/search/ResultCountsTest.java",
+  "test/org/calacademy/antweb/search/RowStatusIconTest.java",
+  "test/org/calacademy/antweb/search/SearchCapTalliesDbTest.java",
+  "test/org/calacademy/antweb/search/SearchRulesTest.java",
+  "tests/e2e/areas.toml",
+  "tests/e2e/test_browser.py",
+  "tests/e2e/test_search_name_lists.py",
+  "tests/e2e/test_search_seven_worst.py",
+  "tests/unit/test_compare_images_columns.py",
+  "tests/unit/test_numbers_search_fixes.py",
+  "tests/unit/test_result_top.py",
+  "tests/unit/test_result_top_review.py"
+ ],
+ "pages": [
+  "home",
+  "genus",
+  "species",
+  "specimen",
+  "country",
+  "search_specimens",
+  "search_species",
+  "search_images",
+  "search_map",
+  "search_compare",
+  "search_field_guide",
+  "compare_codes",
+  "map_four_names",
+  "login",
+  "country_small",
+  "indet_specimens",
+  "indet_species",
+  "indet_images",
+  "subfamily",
+  "images",
+  "browse",
+  "adm1",
+  "bioregion",
+  "genus_list",
+  "species_list",
+  "museum",
+  "filters",
+  "classic_search",
+  "view_images_codes",
+  "big_map",
+  "big_picture",
+  "statistics",
+  "imaging",
+  "about",
+  "cite",
+  "endemic",
+  "introduced",
+  "not_found"
+ ],
+ "tasks": [
+  "task_places_typed",
+  "task_places_example",
+  "task_country_adm1",
+  "task_specimens_to_species",
+  "task_box_genus",
+  "task_box_country",
+  "task_box_genus_country",
+  "task_box_code",
+  "task_classic_compare",
+  "task_genus_map",
+  "task_compare_zoom",
+  "task_view_images_show",
+  "task_download_visitor",
+  "task_filters_more",
+  "task_red_flags",
+  "task_other_families",
+  "task_compare_views",
+  "task_link_header",
+  "task_link_footer",
+  "task_link_tools",
+  "task_map_split_dot"
+ ],
+ "widths": [
+  [
+   "desktop",
+   1440
+  ],
+  [
+   "phone",
+   390
+  ]
+ ],
+ "max_height": 12000,
+ "started_utc": "2026-12-24 23:56:38",
+ "run": "51689913281",
+ "header_commit_at_start": "fbb4825",
+ "header_commit_at_end": "fbb4825",
+ "doubt": "",
+ "failed": [],
+ "blank": [],
+ "notes": [
+  "task_link_header phone step 2 (clicked): control not present"
+ ],
+ "stopped_requests": [
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/4169931582:1798153812:-FsfH4-WA6StbhdkMwvWKH9uEiYSJ3d9akkkFM8k2PM/a6f38be009b0ca79/CuIR26f6M: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/4169931582:1798153812:-FsfH4-WA6StbhdkMwvWKH9uEiYSJ3d9akkkFM8k2PM/a6f38be009b0ca79/CuIR26f6M: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/4169931582:1798153812:-FsfH4-WA6StbhdkMwvWKH9uEiYSJ3d9akkkFM8k2PM/a6f38be009b0ca79/CuIR26f6M: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/4169931582:1798153812:-FsfH4-WA6StbhdkMwvWKH9uEiYSJ3d9akkkFM8k2PM/a6f38f2f5d76fa6f/CkYaQ3Qcz: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/4169931582:1798153812:-FsfH4-WA6StbhdkMwvWKH9uEiYSJ3d9akkkFM8k2PM/a6f38f2f5d76fa6f/CkYaQ3Qcz: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/4169931582:1798153812:-FsfH4-WA6StbhdkMwvWKH9uEiYSJ3d9akkkFM8k2PM/a6f38f2f5d76fa6f/CkYaQ3Qcz: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/4169931582:1798153812:-FsfH4-WA6StbhdkMwvWKH9uEiYSJ3d9akkkFM8k2PM/a6f38f472ad7fa6f/Ck6ZmJoiv: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/4169931582:1798153812:-FsfH4-WA6StbhdkMwvWKH9uEiYSJ3d9akkkFM8k2PM/a6f38f472ad7fa6f/Ck6ZmJoiv: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/4169931582:1798153812:-FsfH4-WA6StbhdkMwvWKH9uEiYSJ3d9akkkFM8k2PM/a6f38f472ad7fa6f/Ck6ZmJoiv: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/4169931582:1798153812:-FsfH4-WA6StbhdkMwvWKH9uEiYSJ3d9akkkFM8k2PM/a6f390e6986e3adc/CvC63SNId: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/4169931582:1798153812:-FsfH4-WA6StbhdkMwvWKH9uEiYSJ3d9akkkFM8k2PM/a6f390e6986e3adc/CvC63SNId: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/4169931582:1798153812:-FsfH4-WA6StbhdkMwvWKH9uEiYSJ3d9akkkFM8k2PM/a6f390e6986e3adc/CvC63SNId: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/4169931582:1798153812:-FsfH4-WA6StbhdkMwvWKH9uEiYSJ3d9akkkFM8k2PM/a6f3935b9e4fc4e1/CkdRgTPEm: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/4169931582:1798153812:-FsfH4-WA6StbhdkMwvWKH9uEiYSJ3d9akkkFM8k2PM/a6f3935b9e4fc4e1/CkdRgTPEm: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/4169931582:1798153812:-FsfH4-WA6StbhdkMwvWKH9uEiYSJ3d9akkkFM8k2PM/a6f3935b9e4fc4e1/CkdRgTPEm: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/4169931582:1798153812:-FsfH4-WA6StbhdkMwvWKH9uEiYSJ3d9akkkFM8k2PM/a6f393738ebac4e1/CnVVHfxH7: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/4169931582:1798153812:-FsfH4-WA6StbhdkMwvWKH9uEiYSJ3d9akkkFM8k2PM/a6f393738ebac4e1/CnVVHfxH7: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/4169931582:1798153812:-FsfH4-WA6StbhdkMwvWKH9uEiYSJ3d9akkkFM8k2PM/a6f393738ebac4e1/CnVVHfxH7: POST request stopped (a review run only reads)"
+ ],
+ "unanswered_requests": [],
+ "pictures": 186
+}

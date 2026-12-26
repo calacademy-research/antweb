@@ -1,0 +1,312 @@
+{
+ "label": "after",
+ "sha": "8c1b3ac2ae3b162226b8e488f8a7d7e2daaee081",
+ "aliases": [
+  "77d49acd8228c2954c97e04b507cfbb23f0c547e"
+ ],
+ "scope": "all",
+ "only": "",
+ "extra": "",
+ "changed_base": "0d9e687c1a723544ef924ed6e5a20f0c7c9b636e",
+ "changed_files": [
+  ".github/workflows/tests.yaml",
+  "tests/e2e/test_browser.py",
+  "tests/unit/test_api_key_required_docs.py",
+  "tests/unit/test_api_page_examples.py",
+  "tests/unit/test_api_params.py",
+  "tests/unit/test_compare_images_feedback.py",
+  "web/common/responsive.css",
+  "web/documentation/api/apiV3_1-body.jsp",
+  "web/search/compareImages-body.jsp"
+ ],
+ "changed_pages": [
+  "home",
+  "genus",
+  "species",
+  "specimen",
+  "country",
+  "search_specimens",
+  "search_species",
+  "search_images",
+  "search_map",
+  "search_compare",
+  "search_field_guide",
+  "compare_codes",
+  "map_four_names",
+  "login",
+  "country_small",
+  "indet_specimens",
+  "indet_species",
+  "indet_images",
+  "subfamily",
+  "images",
+  "browse",
+  "adm1",
+  "bioregion",
+  "genus_list",
+  "species_list",
+  "museum",
+  "filters",
+  "classic_search",
+  "view_images_codes",
+  "big_map",
+  "big_picture",
+  "statistics",
+  "imaging",
+  "about",
+  "cite",
+  "endemic",
+  "introduced",
+  "not_found"
+ ],
+ "changed_pages_cut": [],
+ "cap": 20,
+ "why": {
+  "home": [
+   "web/common/responsive.css"
+  ],
+  "cite": [
+   "web/common/responsive.css"
+  ],
+  "about": [
+   "web/common/responsive.css"
+  ],
+  "adm1": [
+   "web/common/responsive.css"
+  ],
+  "classic_search": [
+   "web/common/responsive.css"
+  ],
+  "search_specimens": [
+   "web/common/responsive.css",
+   "web/search/compareImages-body.jsp"
+  ],
+  "search_species": [
+   "web/common/responsive.css",
+   "web/search/compareImages-body.jsp"
+  ],
+  "search_images": [
+   "web/common/responsive.css",
+   "web/search/compareImages-body.jsp"
+  ],
+  "search_map": [
+   "web/common/responsive.css",
+   "web/search/compareImages-body.jsp"
+  ],
+  "search_compare": [
+   "web/common/responsive.css",
+   "web/search/compareImages-body.jsp"
+  ],
+  "search_field_guide": [
+   "web/common/responsive.css",
+   "web/search/compareImages-body.jsp"
+  ],
+  "compare_codes": [
+   "web/common/responsive.css",
+   "web/search/compareImages-body.jsp"
+  ],
+  "map_four_names": [
+   "web/common/responsive.css",
+   "web/search/compareImages-body.jsp"
+  ],
+  "indet_specimens": [
+   "web/common/responsive.css",
+   "web/search/compareImages-body.jsp"
+  ],
+  "indet_species": [
+   "web/common/responsive.css",
+   "web/search/compareImages-body.jsp"
+  ],
+  "indet_images": [
+   "web/common/responsive.css",
+   "web/search/compareImages-body.jsp"
+  ],
+  "view_images_codes": [
+   "web/common/responsive.css",
+   "web/search/compareImages-body.jsp"
+  ],
+  "big_map": [
+   "web/common/responsive.css"
+  ],
+  "big_picture": [
+   "web/common/responsive.css"
+  ],
+  "bioregion": [
+   "web/common/responsive.css"
+  ],
+  "browse": [
+   "web/common/responsive.css"
+  ],
+  "country": [
+   "web/common/responsive.css"
+  ],
+  "country_small": [
+   "web/common/responsive.css"
+  ],
+  "genus": [
+   "web/common/responsive.css"
+  ],
+  "species": [
+   "web/common/responsive.css"
+  ],
+  "subfamily": [
+   "web/common/responsive.css"
+  ],
+  "not_found": [
+   "web/common/responsive.css"
+  ],
+  "endemic": [
+   "web/common/responsive.css"
+  ],
+  "filters": [
+   "web/common/responsive.css"
+  ],
+  "images": [
+   "web/common/responsive.css"
+  ],
+  "imaging": [
+   "web/common/responsive.css"
+  ],
+  "introduced": [
+   "web/common/responsive.css"
+  ],
+  "login": [
+   "web/common/responsive.css"
+  ],
+  "museum": [
+   "web/common/responsive.css"
+  ],
+  "specimen": [
+   "web/common/responsive.css"
+  ],
+  "statistics": [
+   "web/common/responsive.css"
+  ],
+  "genus_list": [
+   "web/common/responsive.css"
+  ],
+  "species_list": [
+   "web/common/responsive.css"
+  ]
+ },
+ "unmapped": [
+  [
+   "web/documentation/api/apiV3_1-body.jsp",
+   "used by /apiV3.1.do, of which no example page is listed"
+  ]
+ ],
+ "not_shown": [
+  ".github/workflows/tests.yaml",
+  "tests/e2e/test_browser.py",
+  "tests/unit/test_api_key_required_docs.py",
+  "tests/unit/test_api_page_examples.py",
+  "tests/unit/test_api_params.py",
+  "tests/unit/test_compare_images_feedback.py"
+ ],
+ "pages": [
+  "home",
+  "genus",
+  "species",
+  "specimen",
+  "country",
+  "search_specimens",
+  "search_species",
+  "search_images",
+  "search_map",
+  "search_compare",
+  "search_field_guide",
+  "compare_codes",
+  "map_four_names",
+  "login",
+  "country_small",
+  "indet_specimens",
+  "indet_species",
+  "indet_images",
+  "subfamily",
+  "images",
+  "browse",
+  "adm1",
+  "bioregion",
+  "genus_list",
+  "species_list",
+  "museum",
+  "filters",
+  "classic_search",
+  "view_images_codes",
+  "big_map",
+  "big_picture",
+  "statistics",
+  "imaging",
+  "about",
+  "cite",
+  "endemic",
+  "introduced",
+  "not_found"
+ ],
+ "tasks": [
+  "task_places_typed",
+  "task_places_example",
+  "task_country_adm1",
+  "task_specimens_to_species",
+  "task_box_genus",
+  "task_box_country",
+  "task_box_genus_country",
+  "task_box_code",
+  "task_classic_compare",
+  "task_genus_map",
+  "task_compare_zoom",
+  "task_view_images_show",
+  "task_download_visitor",
+  "task_filters_more",
+  "task_red_flags",
+  "task_other_families",
+  "task_compare_views",
+  "task_link_header",
+  "task_link_footer",
+  "task_link_tools",
+  "task_map_split_dot"
+ ],
+ "widths": [
+  [
+   "desktop",
+   1440
+  ],
+  [
+   "phone",
+   390
+  ]
+ ],
+ "max_height": 12000,
+ "started_utc": "2026-12-24 16:40:10",
+ "run": "51626078031",
+ "header_commit_at_start": "8c1b3ac",
+ "header_commit_at_end": "8c1b3ac",
+ "doubt": "",
+ "failed": [],
+ "blank": [],
+ "notes": [
+  "task_link_header phone step 2 (clicked): control not present"
+ ],
+ "stopped_requests": [
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2224302636:1798128625:gZ95CtWwAZY-Ti4nljQXFvDpWc87OULlKI7uuRuNlCc/a6f10c9c8aa3f2dd/CvrVWN7jD: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2224302636:1798128625:gZ95CtWwAZY-Ti4nljQXFvDpWc87OULlKI7uuRuNlCc/a6f10c9c8aa3f2dd/CvrVWN7jD: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2224302636:1798128625:gZ95CtWwAZY-Ti4nljQXFvDpWc87OULlKI7uuRuNlCc/a6f10c9c8aa3f2dd/CvrVWN7jD: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2224302636:1798128625:gZ95CtWwAZY-Ti4nljQXFvDpWc87OULlKI7uuRuNlCc/a6f110419c3fe00b/ChdI-irI9: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2224302636:1798128625:gZ95CtWwAZY-Ti4nljQXFvDpWc87OULlKI7uuRuNlCc/a6f110419c3fe00b/ChdI-irI9: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2224302636:1798128625:gZ95CtWwAZY-Ti4nljQXFvDpWc87OULlKI7uuRuNlCc/a6f110419c3fe00b/ChdI-irI9: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2224302636:1798128625:gZ95CtWwAZY-Ti4nljQXFvDpWc87OULlKI7uuRuNlCc/a6f1105bbc0ce00b/CtXoXmpI4: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2224302636:1798128625:gZ95CtWwAZY-Ti4nljQXFvDpWc87OULlKI7uuRuNlCc/a6f1105bbc0ce00b/CtXoXmpI4: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2224302636:1798128625:gZ95CtWwAZY-Ti4nljQXFvDpWc87OULlKI7uuRuNlCc/a6f1105bbc0ce00b/CtXoXmpI4: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2224302636:1798128625:gZ95CtWwAZY-Ti4nljQXFvDpWc87OULlKI7uuRuNlCc/a6f1120e7c1a6f64/Cm8j8isIv: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2224302636:1798128625:gZ95CtWwAZY-Ti4nljQXFvDpWc87OULlKI7uuRuNlCc/a6f1120e7c1a6f64/Cm8j8isIv: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2224302636:1798128625:gZ95CtWwAZY-Ti4nljQXFvDpWc87OULlKI7uuRuNlCc/a6f1120e7c1a6f64/Cm8j8isIv: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2224302636:1798128625:gZ95CtWwAZY-Ti4nljQXFvDpWc87OULlKI7uuRuNlCc/a6f114c97a875e57/CgYVpXJlC: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2224302636:1798128625:gZ95CtWwAZY-Ti4nljQXFvDpWc87OULlKI7uuRuNlCc/a6f114c97a875e57/CgYVpXJlC: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2224302636:1798128625:gZ95CtWwAZY-Ti4nljQXFvDpWc87OULlKI7uuRuNlCc/a6f114c97a875e57/CgYVpXJlC: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2224302636:1798128625:gZ95CtWwAZY-Ti4nljQXFvDpWc87OULlKI7uuRuNlCc/a6f114e35f4d5e57/CmCW7vcgo: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2224302636:1798128625:gZ95CtWwAZY-Ti4nljQXFvDpWc87OULlKI7uuRuNlCc/a6f114e35f4d5e57/CmCW7vcgo: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2224302636:1798128625:gZ95CtWwAZY-Ti4nljQXFvDpWc87OULlKI7uuRuNlCc/a6f114e35f4d5e57/CmCW7vcgo: POST request stopped (a review run only reads)"
+ ],
+ "unanswered_requests": [],
+ "pictures": 186
+}

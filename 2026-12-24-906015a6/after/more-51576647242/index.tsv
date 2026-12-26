@@ -1,0 +1,3 @@
+key	width	label	path	status	js_errors	file	step	note	what_to_see
+api	desktop	after	/api.do	200		changed-api-desktop.jpg	{"do": "goto", "path": "/api.do"}		API page
+api	phone	after	/api.do	200		changed-api-phone.jpg	{"do": "goto", "path": "/api.do"}	cut at 12,000 px of 18,093 px	API page

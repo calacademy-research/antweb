@@ -1,0 +1,76 @@
+{
+ "label": "after",
+ "sha": "906015a6fd8d5081b00cac09b494de61dc0cdad5",
+ "aliases": [
+  "277b6465781ec55ac831200cac54a275d1b543fd"
+ ],
+ "scope": "all",
+ "only": "task_compare_zoom",
+ "extra": "",
+ "changed_base": "56fcf1ff9c503d507528b7e805cb500fcde663de",
+ "changed_files": [
+  ".github/workflows/tests.yaml",
+  "api/v3.1/api.py",
+  "api/v3.1/api_v4.py",
+  "docs/flows/api.md",
+  "tests/e2e/antweb.py",
+  "tests/e2e/areas.toml",
+  "tests/e2e/test_api.py",
+  "tests/e2e/test_api_taxon_lists.py",
+  "tests/unit/test_api_taxon_lists.py",
+  "tests/unit/test_e2e_api_access.py",
+  "tools/api/set-names-since.sh",
+  "web/documentation/api/apiV3_1-body.jsp",
+  "web/llms.txt"
+ ],
+ "changed_pages": [],
+ "changed_pages_cut": [],
+ "cap": 20,
+ "why": {},
+ "unmapped": [
+  [
+   "web/documentation/api/apiV3_1-body.jsp",
+   "used by /apiV3.1.do, of which no example page is listed"
+  ]
+ ],
+ "not_shown": [
+  ".github/workflows/tests.yaml",
+  "api/v3.1/api.py",
+  "api/v3.1/api_v4.py",
+  "docs/flows/api.md",
+  "tests/e2e/antweb.py",
+  "tests/e2e/areas.toml",
+  "tests/e2e/test_api.py",
+  "tests/e2e/test_api_taxon_lists.py",
+  "tests/unit/test_api_taxon_lists.py",
+  "tests/unit/test_e2e_api_access.py",
+  "tools/api/set-names-since.sh",
+  "web/llms.txt"
+ ],
+ "pages": [],
+ "tasks": [
+  "task_compare_zoom"
+ ],
+ "widths": [
+  [
+   "desktop",
+   1440
+  ],
+  [
+   "phone",
+   390
+  ]
+ ],
+ "max_height": 12000,
+ "started_utc": "2026-12-24 11:40:13",
+ "run": "51577184335",
+ "header_commit_at_start": "906015a",
+ "header_commit_at_end": "906015a",
+ "doubt": "",
+ "failed": [],
+ "blank": [],
+ "notes": [],
+ "stopped_requests": [],
+ "unanswered_requests": [],
+ "pictures": 6
+}

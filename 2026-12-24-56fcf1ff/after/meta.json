@@ -1,0 +1,319 @@
+{
+ "label": "after",
+ "sha": "56fcf1ff9c503d507528b7e805cb500fcde663de",
+ "aliases": [
+  "936d3d96a75dd58e8992b727dcb001b33fb6678a"
+ ],
+ "scope": "all",
+ "only": "",
+ "extra": "",
+ "changed_base": "db32602443194921e794ceefc19c549ad109ef1a",
+ "changed_files": [
+  ".github/workflows/tests.yaml",
+  "docs/catalog/actions.csv",
+  "docs/catalog/actions.md",
+  "docs/data-model.md",
+  "src/org/calacademy/antweb/curate/OutlierCountsAction.java",
+  "src/org/calacademy/antweb/curate/OutlierReviewAction.java",
+  "src/org/calacademy/antweb/home/OutlierReviewDb.java",
+  "test/org/calacademy/antweb/curate/OutlierCountsActionTest.java",
+  "test/org/calacademy/antweb/curate/OutlierReviewActionTest.java",
+  "test/org/calacademy/antweb/home/OutlierReviewDbTest.java",
+  "tests/e2e/test_distribution_outliers.py",
+  "tests/e2e/test_tool_pages_style.py",
+  "tests/unit/test_curate_links_alphabetical.py",
+  "tests/unit/test_curator_pages_are_linked.py",
+  "web/curate/curate-body.jsp"
+ ],
+ "changed_pages": [
+  "home",
+  "genus",
+  "species",
+  "specimen",
+  "country",
+  "search_specimens",
+  "search_species",
+  "search_images",
+  "search_map",
+  "search_compare",
+  "search_field_guide",
+  "compare_codes",
+  "map_four_names",
+  "login",
+  "country_small",
+  "indet_specimens",
+  "indet_species",
+  "indet_images",
+  "subfamily",
+  "images",
+  "browse",
+  "adm1",
+  "bioregion",
+  "genus_list",
+  "species_list",
+  "museum",
+  "filters",
+  "classic_search",
+  "view_images_codes",
+  "big_map",
+  "big_picture",
+  "statistics",
+  "imaging",
+  "about",
+  "api",
+  "cite",
+  "endemic",
+  "introduced"
+ ],
+ "changed_pages_cut": [
+  "daily_update",
+  "not_found"
+ ],
+ "cap": 20,
+ "why": {
+  "home": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "genus": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "species": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "specimen": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "country": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "search_specimens": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "search_species": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "search_images": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "search_map": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "search_compare": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "search_field_guide": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "compare_codes": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "map_four_names": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "login": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "country_small": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "indet_specimens": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "indet_species": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "indet_images": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "subfamily": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "images": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "browse": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "adm1": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "bioregion": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "genus_list": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "species_list": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "museum": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "filters": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "classic_search": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "view_images_codes": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "big_map": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "big_picture": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "statistics": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "imaging": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "about": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "api": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "cite": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "endemic": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ],
+  "introduced": [
+   "src/org/calacademy/antweb/home/OutlierReviewDb.java (every page)"
+  ]
+ },
+ "unmapped": [
+  [
+   "src/org/calacademy/antweb/curate/OutlierCountsAction.java",
+   "the action of /distributionOutliers.do, of which no example page is listed"
+  ],
+  [
+   "web/curate/curate-body.jsp",
+   "used by /curate.do, of which no example page is listed"
+  ]
+ ],
+ "not_shown": [
+  ".github/workflows/tests.yaml",
+  "docs/catalog/actions.csv",
+  "docs/catalog/actions.md",
+  "docs/data-model.md",
+  "src/org/calacademy/antweb/curate/OutlierReviewAction.java",
+  "test/org/calacademy/antweb/curate/OutlierCountsActionTest.java",
+  "test/org/calacademy/antweb/curate/OutlierReviewActionTest.java",
+  "test/org/calacademy/antweb/home/OutlierReviewDbTest.java",
+  "tests/e2e/test_distribution_outliers.py",
+  "tests/e2e/test_tool_pages_style.py",
+  "tests/unit/test_curate_links_alphabetical.py",
+  "tests/unit/test_curator_pages_are_linked.py"
+ ],
+ "pages": [
+  "home",
+  "genus",
+  "species",
+  "specimen",
+  "country",
+  "search_specimens",
+  "search_species",
+  "search_images",
+  "search_map",
+  "search_compare",
+  "search_field_guide",
+  "compare_codes",
+  "map_four_names",
+  "login",
+  "country_small",
+  "indet_specimens",
+  "indet_species",
+  "indet_images",
+  "subfamily",
+  "images",
+  "browse",
+  "adm1",
+  "bioregion",
+  "genus_list",
+  "species_list",
+  "museum",
+  "filters",
+  "classic_search",
+  "view_images_codes",
+  "big_map",
+  "big_picture",
+  "statistics",
+  "imaging",
+  "about",
+  "api",
+  "cite",
+  "endemic",
+  "introduced"
+ ],
+ "tasks": [
+  "task_places_typed",
+  "task_places_example",
+  "task_country_adm1",
+  "task_specimens_to_species",
+  "task_box_genus",
+  "task_box_country",
+  "task_box_genus_country",
+  "task_box_code",
+  "task_classic_compare",
+  "task_genus_map",
+  "task_compare_zoom",
+  "task_view_images_show",
+  "task_download_visitor",
+  "task_filters_more",
+  "task_red_flags",
+  "task_other_families",
+  "task_compare_views",
+  "task_link_header",
+  "task_link_footer",
+  "task_link_tools",
+  "task_map_split_dot"
+ ],
+ "widths": [
+  [
+   "desktop",
+   1440
+  ],
+  [
+   "phone",
+   390
+  ]
+ ],
+ "max_height": 12000,
+ "started_utc": "2026-12-24 09:05:54",
+ "run": "51551707948",
+ "header_commit_at_start": "56fcf1f",
+ "header_commit_at_end": "56fcf1f",
+ "doubt": "",
+ "failed": [],
+ "blank": [],
+ "notes": [
+  "task_link_header phone step 2 (clicked): control not present"
+ ],
+ "stopped_requests": [
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2911050936:1798099817:RDeyK6aty10e4LNm2Vh9vLVsQOLp5cvEmDoRTlfPCyI/a6ee7330c993a1cd/CkJdbR8FJ: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2911050936:1798099817:RDeyK6aty10e4LNm2Vh9vLVsQOLp5cvEmDoRTlfPCyI/a6ee7330c993a1cd/CkJdbR8FJ: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2911050936:1798099817:RDeyK6aty10e4LNm2Vh9vLVsQOLp5cvEmDoRTlfPCyI/a6ee7330c993a1cd/CkJdbR8FJ: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2911050936:1798099817:RDeyK6aty10e4LNm2Vh9vLVsQOLp5cvEmDoRTlfPCyI/a6ee76d05e08ae26/CuRrIytyv: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2911050936:1798099817:RDeyK6aty10e4LNm2Vh9vLVsQOLp5cvEmDoRTlfPCyI/a6ee76d05e08ae26/CuRrIytyv: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2911050936:1798099817:RDeyK6aty10e4LNm2Vh9vLVsQOLp5cvEmDoRTlfPCyI/a6ee76d05e08ae26/CuRrIytyv: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2911050936:1798099817:RDeyK6aty10e4LNm2Vh9vLVsQOLp5cvEmDoRTlfPCyI/a6ee76ea8993ae26/ChvHZKBPj: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2911050936:1798099817:RDeyK6aty10e4LNm2Vh9vLVsQOLp5cvEmDoRTlfPCyI/a6ee76ea8993ae26/ChvHZKBPj: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2911050936:1798099817:RDeyK6aty10e4LNm2Vh9vLVsQOLp5cvEmDoRTlfPCyI/a6ee76ea8993ae26/ChvHZKBPj: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2911050936:1798099817:RDeyK6aty10e4LNm2Vh9vLVsQOLp5cvEmDoRTlfPCyI/a6ee78a92ea0510e/Ct5yDxR1K: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2911050936:1798099817:RDeyK6aty10e4LNm2Vh9vLVsQOLp5cvEmDoRTlfPCyI/a6ee78a92ea0510e/Ct5yDxR1K: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2911050936:1798099817:RDeyK6aty10e4LNm2Vh9vLVsQOLp5cvEmDoRTlfPCyI/a6ee78a92ea0510e/Ct5yDxR1K: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2911050936:1798099817:RDeyK6aty10e4LNm2Vh9vLVsQOLp5cvEmDoRTlfPCyI/a6ee7b6c9d96a1d1/CgZFd8Yxi: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2911050936:1798099817:RDeyK6aty10e4LNm2Vh9vLVsQOLp5cvEmDoRTlfPCyI/a6ee7b6c9d96a1d1/CgZFd8Yxi: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2911050936:1798099817:RDeyK6aty10e4LNm2Vh9vLVsQOLp5cvEmDoRTlfPCyI/a6ee7b6c9d96a1d1/CgZFd8Yxi: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2911050936:1798099817:RDeyK6aty10e4LNm2Vh9vLVsQOLp5cvEmDoRTlfPCyI/a6ee7b863e86a1d1/Cqzntpy4u: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2911050936:1798099817:RDeyK6aty10e4LNm2Vh9vLVsQOLp5cvEmDoRTlfPCyI/a6ee7b863e86a1d1/Cqzntpy4u: POST request stopped (a review run only reads)",
+  "POST https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/fo/2911050936:1798099817:RDeyK6aty10e4LNm2Vh9vLVsQOLp5cvEmDoRTlfPCyI/a6ee7b863e86a1d1/Cqzntpy4u: POST request stopped (a review run only reads)"
+ ],
+ "unanswered_requests": [],
+ "pictures": 186
+}
