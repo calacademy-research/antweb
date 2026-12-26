@@ -1,6 +1,6 @@
 <%-- The "View: Head, Profile, Dorsal, All" menu of the images views: each choice is a link to the page's own
-     address with imgView=h, p, d or a (PageScope.shot; Head when the address names none), so the caste, status and
-     place of the address are kept and the choice belongs to this page alone. Until 2026-12-21 a choice was kept in
+     address with imgView=h, p, d or a (HttpUtil.shotView: when the address names none, the visitor's
+     last choice, else Head), so the caste, status and place of the address are kept. Until 2026-12-21 a choice was kept in
      the cookie thumbs, shared by every tab, and the page reloaded an address rebuilt without its caste. Static
      include of taxonChildImages.jsp (images.do) and taxonomicPageImages-body.jsp (taxonomicPage.do?images=true).
      Tests: tests/e2e/test_scope_from_address.py, tests/e2e/test_browser.py. --%>            <%
@@ -9,9 +9,9 @@
             // listed are those with any image, the same for every shot. A new caste or status has other names and
             // starts at the first page.
             String imgViewTarget = HttpUtil.getTargetMinusParam(request, "imgView");
-            String imgViewNow = org.calacademy.antweb.util.PageScope.shot(request.getParameter("imgView")); %>
-            <%-- The cookie thumbs is still written, as a default for the pages that have no View menu of their own
-                 (a species' specimen list, a specimen's images, search results by taxon); these two pages do not read it. --%>
+            String imgViewNow = HttpUtil.shotView(request); %>
+            <%-- The cookie thumbs remembers the choice: every images page whose address names no shot opens with it
+                 (2026-12-26; from 2026-12-21 the two pages with this menu did not read it). --%>
             <script>function rememberThumbs(t) { try { $.cookie('thumbs', t, { path: '/', expires: 5*365 }); } catch (e) {} }</script>
 
              <div id="status_toggle">

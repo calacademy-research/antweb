@@ -1289,7 +1289,7 @@ jobs:
         # page's line; region and
         # subregion are the island row's or, where it has none, the record's own (as the one-time update does).
         # PageScopeTest (2026-12-21): what a page is about comes from its address, never the session: the kind of place
-        # the parameters name and their order, the shot view (imgView=) and caste with their defaults, the heading of
+        # the parameters name and their order, the shot view (imgView=, else the last choice) and caste, the heading of
         # the names with no image naming the caste, the hidden fields that carry the place through the compare form.
         # AntcatLocalityTest (2026-11-12): the country the AntCat import files a name under, from AntCat's type locality:
         # "Ecuador (Galapagos Is)" is the Galapagos Islands' name only (the upload's rule for the place in the
@@ -1365,7 +1365,7 @@ jobs:
                      util.BackgroundJobsTest:16 upload.UploadNameReasonsTest:6 curate.UploadAsOptionsTest:4 \
                      upload.UploadReportExistsTest:3 upload.SpecimenNameHistoryTest:9 util.SpecimenCodesTest:6 util.RelevantQueriesTest:2 util.QueriesReviewTest:15 \
                      util.JobSummaryTest:8 util.AmissLinkTest:6 util.StaleFileTest:3 upload.CsvUnquoteTest:3 util.VisitMemoryTest:5 util.MemoryWatchTest:7 util.DownloadAgeTest:3 upload.SubfamilyFromGenusTest:9 upload.LocalityCodePlainTest:6 \
-                     util.CountrySpellingTest:8 util.Adm1SpellingTest:14 util.Adm1NamesNoteTest:4 util.DuplicateStateTest:5 util.PlaceBioregionTest:10 upload.IslandCountryTest:10 upload.IslandParseLineTest:15 upload.AntcatLocalityTest:9 util.QuoteTrimTest:5 util.GeographyNamesTest:6 util.DataExtractTest:19 upload.AntcatStatusTest:3 util.PageScopeTest:10; do
+                     util.CountrySpellingTest:8 util.Adm1SpellingTest:14 util.Adm1NamesNoteTest:4 util.DuplicateStateTest:5 util.PlaceBioregionTest:10 upload.IslandCountryTest:10 upload.IslandParseLineTest:15 upload.AntcatLocalityTest:9 util.QuoteTrimTest:5 util.GeographyNamesTest:6 util.DataExtractTest:19 upload.AntcatStatusTest:3 util.PageScopeTest:11; do
               cls=${t%%:*}; n=${t##*:}
               # AntwebProps ends the JVM with status 0 when a settings file is missing: require the summary line.
               java -Dantweb.test=/t -Dantweb.web=/web -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.$cls > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }

@@ -106,8 +106,9 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-604 · 2026-12-24 · replaced by D-631 · For the later list, not now: three numbers for types: type specimens, names represented by types, and...
 - D-603 · 2026-12-24 · replaced by D-615 · Type specimens: one rule everywhere. A specimen counts as a type when it has a type status, whatever...
 
-### images (25)
+### images (26)
 
+- D-702 · 2026-12-26 · current · The images pages open with the shot the visitor chose last (All, Head, Profile, Dorsal)...
 - D-017 · 2026-10-17 · current · A decision on access, security or server operations. Details kept privately.
 - D-037 · 2026-10-20 · current · Place and project Images are counted from the image table; the statistics table has four sections with...
 - D-044 · 2026-10-20 · current · Faults it listed that touch the search tools and are worth re-checking in the audit: search counts kept in...
@@ -525,7 +526,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-555 · 2026-12-23 · replaced by D-583 · Change nothing on the API yet; he wants usage from the logs and a staged proposal for requiring a free...
 
 
-### uploads (72)
+### uploads (73)
 
 - D-019 · 2026-10-18 · current · Upload email goes to both the uploader and the "upload as" curator when they differ; not for CAS (group...
 - D-020 · 2026-10-18 · current · Curate page: delete Orphan Manager, Type Status Manager, the Countries and Bioregions lists, the Curious...
@@ -595,6 +596,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-695 · 2026-12-25 · current · Go for production for the 894 specimens under 68 names of the dry run of 24 December 16:20, and for...
 - D-696 · 2026-12-25 · current · The place of specimen MEM201285 is corrected on AntWeb (Michoacán, Mexico, not Michigan), and its owner gets a list...
 - D-697 · 2026-12-25 · current · Go for production for the second list of names: 11 names, 43 specimens, after the 894, with its own...
+- D-703 · 2026-12-26 · current · The Mississippi Entomological Museum has one upload group, number 8; group 84 is deleted...
 - D-701 · 2026-12-26 · current · A new file of a curator is loaded on the live site before he is asked for corrections...
 - D-700 · 2026-12-26 · current · A hybrid keeps the name the curator wrote and counts for its genus, never as a species...
 - D-698 · 2026-12-25 · current · Quotation marks inside an uploaded text are stored as the curator wrote them...
@@ -6259,6 +6261,22 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** the curator can look at his own records and knows exactly what to change.
 - **Status:** current
 - **Applied:** backup table first; recorded in: chat of 2026-12-26
+
+### D-702 · 2026-12-26 06:33 · images
+
+- **Decision:** The images pages remember the shot chosen last (Head, Profile, Dorsal or All), also between visits. A link that names a shot still shows that shot to everybody. The place and the caste stay as they are: from the page's address only.
+- **Brian's words:** "usually the setting for all for example were saved between sessions but now they are not"
+- **Reason:** since 21 December the pages read the shot from the address only, and people had to choose "All" on every page.
+- **Status:** current
+- **Applied:** `HttpUtil.shotView`, `PageScope.shot`; `PageScopeTest`, `tests/e2e/test_scope_from_address.py`; class 2; recorded in: chat of 2026-12-26
+
+### D-703 · 2026-12-26 06:36 · uploads
+
+- **Decision:** The Mississippi Entomological Museum has one upload group: number 8, renamed from "Curator Joe MacGown", with every login of the museum in it. The empty second group, number 84, is deleted.
+- **Brian's words:** "yes do this: I suggest one MEM group"
+- **Reason:** with two groups of one museum, a file could be loaded into the wrong one.
+- **Status:** current
+- **Applied:** on the Upload groups page of the live site; recorded in: chat of 2026-12-26
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 

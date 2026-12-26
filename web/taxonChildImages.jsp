@@ -144,7 +144,7 @@
 
 
    // The shot view of the address (imgView=), Head when it names none; not a cookie (2026-12-21).
-   String use_thumb = PageScope.shot(request.getParameter(PageScope.IMG_VIEW));
+   String use_thumb = HttpUtil.shotView(request);
 	String choice_is = use_thumb;
 	String profile = "p";
 	String dorsal = "d";

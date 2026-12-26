@@ -29,7 +29,7 @@
 
     // The shot view of the address (imgView=), Head when it names none; not a cookie (2026-12-21).
     String head = "h";
-    String thumb_choice = PageScope.shot(request.getParameter(PageScope.IMG_VIEW));
+    String thumb_choice = HttpUtil.shotView(request);
 
     // An overview is a Museum, Bioregion, Geolocale, (Project?).
     Overview overview = OverviewMgr.getOverview(request);
