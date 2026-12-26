@@ -16,12 +16,16 @@ import areas
 # ---------- quick / full runs and parallel workers (areas.toml, README "Quick and full runs") ----------
 
 
+_CONFIG = []
+
+
 def pytest_configure(config):
     config.addinivalue_line("markers", "quick: in every quick run (areas.toml [quick])")
     config.addinivalue_line("markers", "parallel: anonymous read-only test, may run side by side with others")
     for name in areas.areas():
         config.addinivalue_line("markers", f"area_{name}: tests of the {name} area (areas.toml)")
     config._e2e_started = time.time()
+    _CONFIG.append(config)
 
 
 def _in_parallel_run(config):
@@ -67,6 +71,13 @@ _SET_TIMES = defaultdict(float)  # seconds of the parallel set and of the one-at
 def pytest_runtest_logreport(report):
     seconds = report.duration or 0.0
     _TIMES[report.nodeid.split("::", 1)[0].rsplit("/", 1)[-1]] += seconds
+    if report.failed and not os.environ.get("PYTEST_XDIST_WORKER") and _CONFIG:
+        # named at once: a run stopped by its time limit prints no summary (25 Dec 2026)
+        reporter = _CONFIG[-1].pluginmanager.getplugin("terminalreporter")
+        if reporter:
+            crash = getattr(getattr(report.longrepr, "reprcrash", None), "message", "") or str(report.longrepr or "")
+            reporter.write_line("")
+            reporter.write_line(f"FAILED NOW ({report.when}) {report.nodeid}: {_annotation(crash, 400)}")
     _SET_TIMES["parallel" if "parallel" in (getattr(report, "keywords", None) or {}) else "serial"] += seconds
 
 
