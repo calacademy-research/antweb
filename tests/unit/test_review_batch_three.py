@@ -62,9 +62,9 @@ def test_b_sorted_by_name_then_code_on_one_row():
     # longer words add about 62 px; the slider (110 to 90 px), the buttons (8 to 7 px each side) and the gap (12 to
     # 10 px) give back about 38: about 968 px. The words take the room that is left and are cut with "..." (their
     # title says them whole) before they would take a row of their own.
-    for piece in ("#ci_controls.ci_one_row { gap:8px 10px; }", "#ci_controls.ci_one_row button { padding:5px 7px; }",
-                  "#ci_controls.ci_one_row #ci_size { width:90px; }",
-                  "#ci_controls.ci_one_row #ci_sorted { flex:1 1 120px; min-width:0; margin-left:0; text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }"):
+    for piece in ("#ci_controls.ci_one_row { gap:4px 10px; }", "#ci_controls.ci_one_row button { padding:5px 7px; }",
+                  "#ci_controls.ci_one_row #ci_size { width:80px; }",
+                  "#ci_controls.ci_one_row #ci_sorted { flex:1 1 92px; min-width:0; margin-left:0; text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }"):
         assert piece in rule, piece
     assert all_["sortedTitle"] == "Sorted by name, then code", "the whole words on hover, should they be cut"
 
