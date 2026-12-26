@@ -6188,7 +6188,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 ### D-693 · 2026-12-25 07:00 · uploads
 
 - **Decision:** When an uploaded name stands for more than one species (a homonym) and the file gives no author and year, the upload report lets the uploader choose which one is meant. An author and year in the file decide by themselves.
-- **Brian's words:** "we need a mechanisms in the specimen report for the uploader to choose which homonym it refers to if they author and date are not provided"
+- **Brian's words:** "we need a mechanisms in the specimen report for the uploader to choose which homonym it refers to if they author and date are not provided"; 2026-12-26 04:55, to "May I merge the homonym choice (the uploader picks which homonym a name refers to) once its tests on staging are clean?": "yes to both"
 - **Reason:** AntWeb cannot know which species is meant from the name alone.
 - **Status:** current
 - **Applied:** `SharedNameChoices`, nameUpdates.do?choose= (`NameUpdatesAction.chooseHtml`), column NameAuthorYear and TaxonWorks' scientificNameAuthorship; `SharedNameChoicesTest`, `SpellingHistoryDbTest`; class 3; recorded in: chat of 2026-12-25
