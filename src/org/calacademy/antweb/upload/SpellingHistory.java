@@ -78,6 +78,8 @@ public final class SpellingHistory {
         public final Kind kind;
         public final String firstSeen;                                  // yyyy-mm-dd of the file with the new name, or null
         public final String decision;
+        /** The note of a decision for one specimen (SpellingHistoryDb.decidedFor); null on every row of the history. */
+        public String note;
 
         public Row(int antcatId, String oldName, String newName, String oldStatus, String newStatus, Kind kind, String firstSeen, String decision) {
             this.antcatId = antcatId;
@@ -154,7 +156,7 @@ public final class SpellingHistory {
         public final Name target;
         public final Row row;
         public final String held;
-        Answer(Name target, Row row, String held) {
+        public Answer(Name target, Row row, String held) {
             this.target = target;
             this.row = row;
             this.held = held;

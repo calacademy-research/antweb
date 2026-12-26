@@ -71,6 +71,8 @@ public final class CurrentValidNameRule {
         boolean isHomonym(String currentValidName) throws SQLException;
         /** What AntCat calls this old spelling today, or null (SpellingHistory). Null unless the switch is on. */
         default SpellingHistory.Answer respelled(String taxonName) throws SQLException { return null; }
+        /** A person's decision for this one specimen under this name (SpellingHistoryDb.BY_SPECIMEN), or null. */
+        default SpellingHistory.Answer chosen(String taxonName) throws SQLException { return null; }
     }
 
     public static final class Result {
@@ -129,6 +131,14 @@ public final class CurrentValidNameRule {
         }
         TaxonRow taxon = lookup.getTaxon(taxonName);
         String status = taxon == null ? null : taxon.status;
+        // The decision for this specimen comes before every rule for the name, which may be a valid name of another
+        // species; a decision whose species is not one valid name today is not followed.
+        SpellingHistory.Answer chosen = lookup.chosen(taxonName);
+        if (chosen != null && chosen.target != null) {
+            String now = chosen.target.taxonName();
+            TaxonRow row = now.equals(taxonName) ? null : lookup.getTaxon(now);
+            if (row != null && Status.VALID.equals(row.status)) return new Result(Kind.REPLACE, Status.VALID, now, taxonName, now, status, null, chosen);
+        }
         if (taxon == null || status == null || Status.UNRECOGNIZED.equals(status)) {
             SpellingHistory.Answer respelled = lookup.respelled(taxonName);
             if (respelled != null && respelled.target != null) {
@@ -186,9 +196,12 @@ public final class CurrentValidNameRule {
             }
             public SpellingHistory.Answer respelled(String taxonName) throws SQLException {
                 SpellingHistory.Index index = SpellingHistoryDb.forUpload(connection);
-                if (index.isEmpty()) return null;
-                SpellingHistory.Answer decided = new SpellingHistoryDb(connection).decidedFor(code, taxonName, index);
-                return decided != null ? decided : index.resolveTaxonName(taxonName);
+                return index.isEmpty() ? null : index.resolveTaxonName(taxonName);   // chosen() was asked first
+            }
+            public SpellingHistory.Answer chosen(String taxonName) throws SQLException {
+                SpellingHistory.Index index = SpellingHistoryDb.forUpload(connection);
+                if (index.isEmpty() || !SpellingHistoryDb.hasDecision(code)) return null;   // no query for the others
+                return new SpellingHistoryDb(connection).decidedFor(code, taxonName, index);
             }
         };
     }
