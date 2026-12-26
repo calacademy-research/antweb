@@ -704,10 +704,6 @@ public class SpecimenNameUpdate {
             spelling = false;
         }
         SpellingHistory.Index spellings = spelling ? new SpellingHistoryDb(connection).index() : SpellingHistory.Index.EMPTY;
-        // the specimens whose species a curator chose: no longer listed as waiting for a decision
-        java.util.Set<String> chosenCodes = new java.util.HashSet<>();
-        if (!spellings.isEmpty()) for (SpellingHistoryDb.SpecimenDecision s : new SpellingHistoryDb(connection).specimenDecisions())
-            if (spellings.valid(s.antcatId) != null) chosenCodes.add(s.code + "\t" + s.oldName);
         CurrentValidNameRule.Lookup lookup = CurrentValidNameRule.plainLookup(connection, spellings);
         Map<String, CurrentValidNameRule.Result> ruleCache = new java.util.HashMap<>();
         Map<String, Boolean> homonymCache = new java.util.HashMap<>();
