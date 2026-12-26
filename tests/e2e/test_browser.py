@@ -1776,6 +1776,22 @@ def test_example_then_one_click_on_search_opens_the_species_list(desktop):
         page.close()
 
 
+def test_example_finds_the_type_of_a_junior_synonym(desktop):
+    """Brian Fisher 2026-12-26 (D-709): "add a example of search for a type specimen of a name that is currently a
+    junior synonym so that it is clear that antweb has this new function"."""
+    page = desktop.new_page()
+    try:
+        _goto(page, "/filters.do")
+        page.click("#af_example_synonym")
+        assert page.locator("#af_typeof").input_value() == "Iridomyrmex itoi" and page.locator("#af_typeof").is_visible()
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.click("#af_submit")
+        text = " ".join(page.inner_text("body").split())
+        assert "CASENT0909545" in text and "Protonym: Iridomyrmex itoi" in text and "Current valid name: Ochetellus glaber" in text, text[:600]
+    finally:
+        page.close()
+
+
 def test_small_taxon_map_has_no_legend_enlarged_map_has(desktop):
     """Brian Fisher 2026-12-20: on a genus page the small map was covered by the species legend. The small map shows
     the dots only; Enlarge Map keeps the legend."""

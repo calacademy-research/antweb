@@ -289,7 +289,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-367 · 2026-11-25 · replaced by D-393 · United Kingdom: adm1s are counties and districts; the four nations are not valid adm1s.
 
 
-### search (102)
+### search (103)
 
 - D-063 · 2026-10-21 · current · Search results are paged, 200 a page; "See all" is removed and gets no bulk replacement.
 - D-064 · 2026-10-21 · current · Non-ant specimens stay in AntWeb and stay findable by search; they are kept off place pages (taxa lists,...
@@ -380,6 +380,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-576 · 2026-12-23 · current · If the suggestion counts use too much memory on staging, that part is taken out and the rest of its batch...
 - D-577 · 2026-12-23 · current · When images are zoomed a switch "Move: All together | One image" (All together default; Shift-drag a...
 - D-593 · 2026-12-23 · current · View images: "All specimens" opens with From = This search; "One per species" keeps opening with From =...
+- D-709 · 2026-12-26 · current · The search page has an example for the type specimen of a junior synonym...
 - D-708 · 2026-12-26 · current · A search that finds nothing has one Edit search link, in the Searched line...
 - D-707 · 2026-12-26 · current · The type search takes a later combination of a name too, and leads to AntCat when AntWeb has no type...
 - D-706 · 2026-12-26 · current · An advanced search for an old name that finds nothing says what the name is today, with links...
@@ -6322,6 +6323,14 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** both led to the same page.
 - **Status:** current
 - **Applied:** `web/search/searchNoResults.jsp`; `tests/e2e/test_browser.py`, `test_lucas_feedback.py`, `test_search_faults_b.py`; class 1; recorded in: chat of 2026-12-26
+
+### D-709 · 2026-12-26 14:58 · search
+
+- **Decision:** The search page's examples include the type specimen of a name that is a junior synonym today: Iridomyrmex itoi, now Ochetellus glaber.
+- **Brian's words:** "I think we should add a example of search for a type specimen of a name that is currently a junior synonym so that it is clear that antweb has this new function that did not really exist before"
+- **Reason:** finding a type under the name it was described with is new, and an example shows it at once.
+- **Status:** current
+- **Applied:** `web/search/filters-body.jsp`; `tests/unit/test_filters_page.py`, `tests/e2e/test_browser.py`; class 1; recorded in: chat of 2026-12-26
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 

@@ -83,6 +83,8 @@
     <button type="button" class="af_example" data-fill='{"places":"Comoros\nMayotte","output":"speciesList"}'>Species of Comoros and Mayotte</button>
     <button type="button" class="af_example" data-fill='{"genus":"Mystrium","country":"Madagascar","output":"viewImages"}'>Images of Mystrium in Madagascar</button>
     <button type="button" class="af_example" data-fill='{"genus":"Strumigenys","types":true,"output":"list"}'>Type specimens of Strumigenys</button>
+    <%-- the type search finds a type under the name it was described with (Brian 2026-12-26, D-709) --%>
+    <button type="button" class="af_example" id="af_example_synonym" data-fill='{"typeOf":"Iridomyrmex itoi","output":"list"}'>Type specimen of a junior synonym: Iridomyrmex itoi, now Ochetellus glaber</button>
     <button type="button" class="af_example" data-fill='{"collectedBy":"Fisher","dateCollectedSearchType":"greaterThanOrEqual","dateCollected":"2020-01-01","places":"Madagascar","output":"mapSpecimen"}'>Collected by Fisher in Madagascar since 2020, on a map</button>
     <button type="button" class="af_example" id="af_example_codes" data-fill='{"specimenCode":"CASENT0005966\nCASENT0101240\nCASENT0101670\nCASENT0104561\nCASENT0103190","output":"viewImages"}'>Images of five specimens by code</button>
     <button type="button" class="af_example" id="af_example_names" data-fill='{"name":"Mystrium rogeri\nMystrium mysticum\nMystrium camillae\nMystrium voeltzkowi","output":"compareImages"}'>Compare four Mystrium species</button>
