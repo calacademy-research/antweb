@@ -950,11 +950,11 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                 String viewWhere = where;
                 String fromParam = imagesFrom == null ? "" : imagesFrom.trim().toLowerCase();
                 boolean chosenAll = offersFrom && "all".equals(fromParam), chosenSearch = "search".equals(fromParam);
-                int total = 0;
+                int total = 0, everyCaste = 0;   // a caste without images here is not looked for in all of AntWeb: the page says "No queen with images."
                 // twice at most: the search's own specimens; then, when All of AntWeb is chosen or the search has no
                 // imaged specimen (and This search was not chosen), those of its names in all of AntWeb
                 for (int pass = 0; pass < 2; pass++) {
-                    boolean wantAll = pass == 0 ? chosenAll : offersFrom && !chosenSearch && !widenAll && total == 0 && !compare.isFromCapped();
+                    boolean wantAll = pass == 0 ? chosenAll : offersFrom && !chosenSearch && !widenAll && everyCaste == 0 && !compare.isFromCapped();
                     if (pass == 1 && !wantAll) break;
                     if (wantAll) {
                         if (!namesAnywhere) {   // the search's names with an image of the ant anywhere in AntWeb
@@ -975,7 +975,8 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
                     List<String[]> foundByCaste = imagedByNameAndCaste(stmt, where, widenAll ? anywhere : null);
                     List<String[]> foundNames = CompareImages.ofCaste(foundByCaste, caste);
                     int found = CompareImages.imagedSpecimens(foundNames);
-                    if (pass == 1 && found == 0) { widenAll = false; viewWhere = where; break; }   // nothing anywhere either
+                    everyCaste = caste == null ? found : CompareImages.imagedSpecimens(CompareImages.ofCaste(foundByCaste, null));
+                    if (pass == 1 && everyCaste == 0) { widenAll = false; viewWhere = where; break; }   // nothing anywhere either
                     if (pass == 1) compare.setShownInstead(true);   // the count line says why (ResultCounts.viewImagesInstead)
                     total = found;
                     byCaste = foundByCaste;

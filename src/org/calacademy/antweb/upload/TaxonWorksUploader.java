@@ -90,6 +90,8 @@ public class TaxonWorksUploader extends Uploader {
      * Returns the transformed file, or throws with the reason.
      */
     public static Path prepareFromArchive(Path zipFile, Group group) throws AntwebException {
+        s_lastColumnWarnings = new java.util.ArrayList<>();   // first: a file that cannot be read leaves nothing of the last one
+        s_lastFilled = null;
         String workingDir = AntwebProps.getWorkingDir();
         FileUtil.makeDir(workingDir);
         Path preTransform = Paths.get(workingDir, "specimenTW" + group.getId() + "_temp.txt");
@@ -104,8 +106,6 @@ public class TaxonWorksUploader extends Uploader {
             throw new AntwebException("Could not read the TaxonWorks archive: " + e);
         }
         TaxonWorksTransformer transformer = new TaxonWorksTransformer();
-        s_lastColumnWarnings = new java.util.ArrayList<>();
-        s_lastFilled = null;
         String errMsg = transformer.transformFile(preTransform, specimenFile);
         // Kept also when the conversion failed: the nightly job's alert says which column was missing.
         s_lastColumnWarnings.addAll(transformer.getColumnWarnings());
