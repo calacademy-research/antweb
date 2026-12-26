@@ -39,6 +39,7 @@ Every taxon (subfamily, genus, species, subspecies) has three tabs:
 | `description.do?genus=camponotus&species=maculatus&rank=species` | Overview of a species |
 | `description.do?genus=...&species=...&subspecies=...&rank=subspecies` (or `name=<species> <subspecies>&rank=species`) | Overview of a subspecies |
 | `description.do?taxonName=<name or Pretty Name>` | Redirect (302) to the page; a specimen code (casent..., blf..., jtl...) redirects to `specimen.do?code=` |
+| `description.do`, `browse.do` or `images.do` with an old spelling (`genus=monomorium&species=mictilis`), or the old spelling typed in the search box | Redirect (302) to the page of today's name, same kind of page, same place (`NotFound.openTodaysName`, from the spelling history of AntCat's changes, D-675; 2026-12-26). A spelling that stood for several taxa, or a change no person has decided, gets the not-found page |
 | `description.do?antcatId=<id>` | Redirect to the taxon of that AntCat id |
 | `browse.do?...` with the same parameters | Child list; at species rank, the specimens |
 | `images.do?...&caste=worker` | Images of the children, by caste |

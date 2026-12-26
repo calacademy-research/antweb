@@ -351,6 +351,7 @@ public class BrowseAction extends DescriptionAction {
 		  if (taxon == null) {
 			  // the not-found page: title, plain sentence, links (2026-12-21)
 			  String typedTaxon = NotFound.taxonTyped(request.getParameter("subfamily"), request.getParameter("genus"), request.getParameter("species"), request.getParameter("subspecies"), request.getParameter("name"));
+			  if (NotFound.openTodaysName(typedTaxon, connection, request, response)) return null;   // an old spelling opens today's page (D-675)
 			  // One sentence (2026-12-22): the name, AntCat's search for an old name, the close names.
 			  message = NotFound.withSuggestions(NotFound.taxon(typedTaxon), typedTaxon);
 			  return NotFound.forward(request, mapping, message, typedTaxon);
@@ -666,6 +667,7 @@ We are showin the full map of ponerinae for every adm1.
             if (taxon == null) {
                 // the not-found page (2026-12-21; it said "for overview:<key>" on the bare message page)
                 String typedTaxon = NotFound.taxonTyped(request.getParameter("subfamily"), request.getParameter("genus"), request.getParameter("species"), request.getParameter("subspecies"), request.getParameter("name"));
+                if (NotFound.openTodaysName(typedTaxon, connection, request, response)) return null;   // an old spelling opens today's page (D-675)
                 message = NotFound.withSuggestions(NotFound.taxon(typedTaxon), typedTaxon);
                 if (UploadAction.isInUploadProcess()) {
                     // An upload is currently in process.  Request that this process be re-attempted shortly.
@@ -759,6 +761,7 @@ We are showin the full map of ponerinae for every adm1.
             A.log("execute() message:" + logMessage);
             LogMgr.appendWebLog("taxonNotFound.txt", logMessage, true);
             String typedTaxon = NotFound.taxonTyped(request.getParameter("subfamily"), request.getParameter("genus"), request.getParameter("species"), request.getParameter("subspecies"), request.getParameter("name"));
+            if (NotFound.openTodaysName(typedTaxon, connection, request, response)) return null;   // an old spelling opens today's page (D-675)
             return NotFound.forward(request, mapping, NotFound.withSuggestions(NotFound.taxon(typedTaxon), typedTaxon), typedTaxon);
         } catch (AntwebException e) {
             message = "e:" + Html.esc(e);

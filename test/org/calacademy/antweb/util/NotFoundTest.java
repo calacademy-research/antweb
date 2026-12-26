@@ -71,4 +71,12 @@ public class NotFoundTest extends TestCase {
         assertFalse(taxon, taxon.contains("Taxon not found") || taxon.contains("Nothing in AntWeb matches"));
         assertEquals(2, taxon.split("Zzzus qqqus", -1).length - 1);   // the sentence and the text of AntCat's link (its address has Zzzus+qqqus)
     }
+
+    /** D-675: the address of today's page keeps the kind of page and the place. */
+    public void testTodaysAddressKeepsThePageAndThePlace() {
+        assertTrue(NotFound.todaysAddress("https://x/images.do?genus=monomorium&species=mictilis", "monomorium", "mictile", "", "&countryName=Kenya")
+            .endsWith("/images.do?genus=monomorium&species=mictile&rank=species&countryName=Kenya"));
+        assertTrue(NotFound.todaysAddress("https://x/description.do?a", "pheidole", "caffra", "senilifrons", "")
+            .endsWith("/description.do?genus=pheidole&species=caffra&subspecies=senilifrons&rank=subspecies"));
+    }
 }

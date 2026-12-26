@@ -63,6 +63,7 @@ public final class SmartSearch {
             return null;
         }
         if (s.isEmpty()) {
+            if (NotFound.openTodaysName(q, connection, request, response)) return null;   // an old spelling opens today's page (D-675)
             String sentence = SmartSuggest.looksLikeCode(q) ? NotFound.specimen(q) : NotFound.name(q);
             // close names, if any: "Did you mean Madagascar?" (2026-12-21; NotFound.withSuggestions, one place for every path)
             return NotFound.forward(request, mapping, NotFound.withSuggestions(sentence, q), q);
