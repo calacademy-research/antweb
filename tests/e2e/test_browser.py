@@ -2509,8 +2509,8 @@ def test_filters_page_suggests_stored_collectors(desktop):
         page.close()
 
 
-# The View menu of the images pages is in the address (2026-12-21): until then a choice was kept in a cookie shared
-# by every tab and the page reloaded an address rebuilt without its caste; the caste came back from the session.
+# The View menu of the images pages is in the address (2026-12-21), and the choice is remembered for the pages whose
+# address names no shot (D-702, 2026-12-26). The caste is in the address only.
 def test_images_view_choice_is_in_the_address_and_keeps_the_caste(desktop):
     path = "/images.do?subfamily=formicinae&genus=camponotus&rank=genus&project=allantwebants&caste=queen"
     page = desktop.new_page()
@@ -2527,17 +2527,18 @@ def test_images_view_choice_is_in_the_address_and_keeps_the_caste(desktop):
         assert "imgView=p" in page.url and "caste=queen" in page.url and "genus=camponotus" in page.url, page.url
         assert page.locator("#which_view").inner_text().strip() == "Profile"
         assert page.locator("#which_caste").inner_text().strip().lower() == "queen"
-        # a second tab of the same visit, opened without a view: Head, all castes
+        # a second tab of the same visit, opened without a view: the shot chosen last (D-702), all castes
         other = desktop.new_page()
         try:
             _goto(other, "/images.do?subfamily=formicinae&genus=camponotus&rank=genus&project=allantwebants")
-            assert other.locator("#which_view").inner_text().strip() == "Head"
+            assert other.locator("#which_view").inner_text().strip() == "Profile", "the choice is forgotten"
             assert other.locator("#which_caste").inner_text().strip().lower() == "all"
         finally:
             other.close()
         assert not _unexpected(errors), errors
     finally:
         page.close()
+        desktop.clear_cookies(name="thumbs")   # the other tests open Head
 
 
 # Place pages, reviews of 21 Dec 2026 --------------------------------------------------------------------------------
@@ -3024,6 +3025,7 @@ def test_large_genus_images_tab_is_paged(desktop):
         assert "imgPage=2" in page.url and "imgView=p" in page.url, page.url
     finally:
         page.close()
+        desktop.clear_cookies(name="thumbs")
 
 
 def test_long_species_list_narrows_as_you_type(desktop):
