@@ -3,8 +3,8 @@
      side (the new tools: an Advanced Search of the taxon in the page's place; Compare from genus rank down), Overview
      of all species / genera (the old Compare Images, getComparison.do), Maps by species / genus (the old
      mapComparison.do; not for species and not for the family), Field guide (fieldGuide.do, genus and subfamily),
-     Download (getSpecimenList.do, when the taxon has a genus; a visitor: a link to the log-in page) and, for administrators on a genus images.do page,
-     Image Search. No tools for an old name with no specimens. Docs: docs/flows/taxon-pages.md,
+     Download (getSpecimenList.do, when the taxon has a genus; a visitor: a link to the log-in page). Image Search,
+     an administrators' button that listed every specimen, was removed on 2026-12-26 (D-712). No tools for an old name with no specimens. Docs: docs/flows/taxon-pages.md,
      docs/guides/downloads.md. --%> <!-- pageToolLinks.jsp -->
 <%
   String coming_from = null;
@@ -102,22 +102,6 @@
             <div class="tool_label"><span id="download_data" title="<%= org.calacademy.antweb.util.Html.escAttr(ptDownloadNote) %>" onclick="loadTabData('<%= util.getDomainApp() %>', 'getSpecimenList.do?<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.js(overview.getParams())) %>&taxonName=<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.js(taxon.getTaxonName())) %>'); return false;">Download</span></div>
 <%   }
    }
-
-  if (LoginMgr.isAdmin(request)) {
-    //A.log("pageToolLinks.jsp target:" + HttpUtil.getTarget(request));
-    if (Rank.GENUS.equals(taxon.getRank()) && HttpUtil.getTarget(request).contains("images.do")) { 
-      String overviewCriteria = "&" + overview.getSearchCriteria();
-      if (!overviewCriteria.contains("museumCode=") || (!overviewCriteria.contains("project=") || overviewCriteria.contains("project=allantwebants"))) {
-        String imageSearchUrl = AntwebProps.getDomainApp() + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true"
-          + "&subfamilySearchType=equals&subfamily=" + taxon.getSubfamily() 
-          + "&genusSearchType=equals&genus=" + taxon.getGenus()
-          + "&images=on&resultRank=specimen"
-          + overviewCriteria;
-   %> <div class="tool_label"><a target="_blank" rel="nofollow" href="<%= imageSearchUrl %>">Image Search</a></div> <%
-      }
-      A.log("pageToolLinks.jsp overview:" + overviewCriteria);     
-    }
-  }
 
    } // !ptNoTools
  %>
