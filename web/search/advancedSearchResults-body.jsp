@@ -242,16 +242,22 @@ if (size < 1) { %>
   </div>
 </div>
 <% } %>
+<%@ include file="/search/listNotFound.jsp" %>
 <%-- What the icons beside the names mean, those on this page only (production review, 26 Dec 2026: the red round icon
-     of a specimen identified only to genus read as a red flag). The words of the species list's key (tt_key). --%>
+     of a specimen identified only to genus read as a red flag). The words of the species list's key (tt_key).
+     At the left of the line of "Sort by", so that the list starts no lower. --%>
 <% if (!oldToolPage && (shownStatuses.contains(Status.VALID) || shownStatuses.contains(Status.MORPHOTAXON) || shownStatuses.contains(Status.INDETERMINED) || shownStatuses.contains(Status.UNRECOGNIZED))) { %>
-<p id="specimen_icon_key" style="clear:both;font-size:12px;color:#555;margin:2px 0 6px">Key:<%
+<style>
+/* over the list's header (specimen_list_header has a white background); on a phone the header is wider than the screen */
+#specimen_icon_key { position:relative; z-index:1; float:left; font-size:12px; line-height:1.5; color:#555; margin:5px 12px 0 0; }
+@media (max-width: 700px) { #specimen_icon_key { float:none; margin:4px 0; } }
+</style>
+<p id="specimen_icon_key">Key:<%
      if (shownStatuses.contains(Status.VALID)) { %> &nbsp; <img src="<%= AntwebProps.getDomainApp() %>/image/valid_name.png" width="11" height="12" alt=""> valid name<% }
      if (shownStatuses.contains(Status.MORPHOTAXON)) { %> &nbsp; <img src="<%= AntwebProps.getDomainApp() %>/image/morphoTaxon.gif" width="11" height="12" alt=""> morphospecies<% }
      if (shownStatuses.contains(Status.INDETERMINED)) { %> &nbsp; <img src="<%= AntwebProps.getDomainApp() %>/image/indetermined.png" width="11" height="12" alt=""> not identified to species<% }
      if (shownStatuses.contains(Status.UNRECOGNIZED)) { %> &nbsp; <img src="<%= AntwebProps.getDomainApp() %>/image/unrecognized.png" width="11" height="12" alt=""> name AntCat does not have<% } %></p>
 <% } %>
-<%@ include file="/search/listNotFound.jsp" %>
     <%-- aw-say-scroll: on a phone a line says that the list scrolls sideways (common/responsive.js) --%>
     <div class="aw-say-scroll">
     <%@include file="/specimenReport.jsp" %> 

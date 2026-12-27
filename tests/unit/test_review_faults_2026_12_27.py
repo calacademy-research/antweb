@@ -27,6 +27,7 @@ def test_the_specimen_list_has_a_key_for_its_icons():
     shown are named in one line under the count line, only those that are on the page."""
     page = read("web", "search", "advancedSearchResults-body.jsp")
     assert 'id="specimen_icon_key"' in page
+    assert re.search(r"#specimen_icon_key \{ position:relative; z-index:1; float:left;", page), "the key takes a line of its own and pushes the list down"
     key = page[page.index('id="specimen_icon_key"'):]
     assert page.index('id="search_count_row" class="result_count_row"') < page.index('id="specimen_icon_key"') < page.index("/specimenReport.jsp"), "the key is not between the count line and the list"
     key = key[:key.index("</p>")]
