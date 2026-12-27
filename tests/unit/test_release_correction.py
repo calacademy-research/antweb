@@ -84,6 +84,46 @@ def test_the_gate_works_it_out_again():
     assert gate.correction_state(B, {"id": 8}, [], None, None, None, None, None) == (False, "no correction run")
 
 
+E = "tests/e2e/expectations.json"
+WAS = '{"actions": {"/index": "ok", "/login": "login"}, "pages": {"/a.do?x=1": "ok"}, "recorded_at": "1"}'
+ONE = WAS.replace('"/login": "login"', '"/login": "login", "/mapCounts": "ok"')
+
+
+def test_one_added_page_is_a_correction():
+    # Brian Fisher, 27 Dec 2026 15:20, D-724: "If that one added line is the only correction after a full run ..."
+    assert c.added_page(WAS, ONE) == "/mapCounts"
+    for other in (WAS, ONE.replace('"/index": "ok"', '"/index": "message"'), ONE.replace('"/index": "ok", ', ""),
+                  ONE.replace('"/mapCounts": "ok"', '"/mapCounts": "ok", "/more": "ok"'), ONE.replace('"/mapCounts": "ok"', '"/mapCounts": "error"'),
+                  ONE.replace('"x=1": "ok"', "").replace('"/a.do?x=1": "ok"', '"/a.do?x=1": "login"'), ONE.replace('"recorded_at": "1"', '"recorded_at": "2"'),
+                  ONE.replace('"/mapCounts": "ok"', '"/mapCounts": "ok", "/index": "ok"'), "{", None):
+        assert c.added_page(WAS, other) is None, other
+    old, new = {E: WAS}.get, {E: ONE}.get
+    assert c.settle([E, "docs/a.md"], old, new) == (["docs/a.md"], c.ADDED_PAGE_TESTS)
+    assert c.settle([E, P], old, new) == ([E, P], []), "with a changed test it is not the only correction"
+    assert c.settle([E], old, {E: WAS.replace('"ok"', '"login"')}.get) == ([E], [])
+    assert c.not_test_files([E]) == [E], "any other change of the file asks for a full run"
+    for t in c.ADDED_PAGE_TESTS:
+        path, name = t.split("::")
+        assert f"def {name}(" in (ROOT / path).read_text(), t
+
+
+def test_the_gate_takes_one_added_page():
+    def answer(now, ran):
+        texts = {A: {P: OLD, E: WAS}, B: {P: OLD, E: now}}
+        full = {"id": 7, "name": "End-to-end tests", "head_sha": A, "status": "completed", "conclusion": "failure"}
+        get = lambda path: full if path.endswith("/runs/7") else {"status": "ahead", "files": [{"filename": E}]}
+        notes = [{"title": "e2e timing", "message": "full run: 68 min"}, {"title": "e2e failed tests", "message": "1 failed: test_one"}]
+        return gate.correction_state(B, {"id": 8, "conclusion": "success"}, [{"title": "e2e correction", "message": "of run 7: " + ran}], get,
+                                     lambda run_id: notes, lambda sha: texts[sha].get, lambda sha: {P: texts[sha][P]}, lambda run, shas: True)
+    every = " ".join([P + "::test_one"] + c.ADDED_PAGE_TESTS)
+    ok, text = answer(ONE, every)
+    assert ok and "one page was added" in text, text
+    ok, text = answer(ONE, P + "::test_one")
+    assert not ok and "left out" in text, text
+    ok, text = answer(ONE.replace('"/index": "ok"', '"/index": "login"'), every)
+    assert not ok and "more than test files" in text, text
+
+
 def test_a_failure_that_is_no_test_asks_for_a_full_run():
     notes = [{"title": "e2e failed tests", "message": "2 failed: test_one; tests/e2e/test_broken.py"}]
     assert c.unplaced(notes, {P: OLD}) == ["tests/e2e/test_broken.py"], "a file that could not be read"

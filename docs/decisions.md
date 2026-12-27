@@ -731,6 +731,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-651 · 2026-12-24 · current · The types change (branch fix/types-one-rule, pull request #532) is merged on 25 December 2026. This...
 - D-672 · 2026-12-24 · current · Code of the daily update may be merged after a clean run of staging's daily update that Claude...
 - D-692 · 2026-12-25 · current · Pull request 538 (the memory fix) was merged before its full test run had ended. One case, not a new rule...
+- D-724 · 2026-12-27 · current · One page added to the list of expected pages, as the only correction after a full run, needs a short rerun only.
 - D-711 · 2026-12-26 · current · When a correction after a full test run changes only test files, only the failed and the...
 - D-713 · 2026-12-26 · current · 23 slow tests of uploads, recounts and outlier answers are left out of a pull request's full...
 - D-570 · 2026-12-23 · for later · No new features until the new search tools are right: finish agreed work; audit pages since #483 against...
@@ -6462,6 +6463,14 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** counts, five controls and tools stood in three uneven columns.
 - **Status:** current
 - **Applied:** `web/taxonChildImages.jsp`, `web/taxonomicPageImages-body.jsp`, `web/common/antweb.css` (`.images_head`); `tests/e2e/test_wide_home_and_images_head.py`; class 1; recorded in: chat of 2026-12-27
+
+### D-724 · 2026-12-27 15:20 · releases
+
+- **Decision:** When one line added to the list of expected pages (the actions of `tests/e2e/expectations.json`) is the only correction after a full test run, a short rerun is enough: the failed tests and the test that opens every page. Changing or removing a line, or adding a second one, still needs the full run.
+- **Brian's words:** "yes: One question to save this hour next time. When I add a new page to the site, its name must also be added to that list. If that one added line is the only correction after a full run, a short rerun would be just as safe. Changing or removing an existing line would still need the full run. May I add this exception to the rule?"
+- **Reason:** #552 lost its first full run (2,294 passed, 1 failed) to one missing line.
+- **Status:** current; adds to D-711.
+- **Applied:** `tools/release/correction.py` (`added_page`, `settle`), `gate.py`; `tests/unit/test_release_correction.py`; class 1 (release tools only); recorded in: chat of 2026-12-27
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 
