@@ -123,6 +123,20 @@ public class PlaceViewTotalDbTest extends TestCase {
         exec("update place_view_total_state set counted = counted - interval 1 hour, checked = checked - interval 1 hour");
     }
 
+    /** statsPage.do shows the Subfamilies and Genera of the museum's own page (27 Dec 2026: 307 against 302 for CASC). */
+    public void testStatisticsShowTheNumbersOfTheMuseumPage() throws Exception {
+        int counted = new org.calacademy.antweb.home.StatisticsDb(connection).getExtantMuseumData(casc()).getValue(2);   // not stored yet: counted from the list
+        exec("insert into place_view_total (list_type, list_key, taxarank, view_name, n) values ('museum', 'CASC', 'genus', 'curated', " + (counted + 7)
+            + "), ('museum', 'CASC', 'subfamily', 'curated', 3), ('museum', 'CASC', 'species', 'curated', 99)");
+        org.calacademy.antweb.util.StatSet shown = new org.calacademy.antweb.home.StatisticsDb(connection).getExtantMuseumData(casc());
+        assertEquals(3, shown.getValue(1));
+        assertEquals(counted + 7, shown.getValue(2));
+        assertTrue("the species stay valid living species", shown.getValue(3) != 99);
+        int[] own = new PlaceViewTotalDb(connection).pageSubfamiliesAndGenera("museum", "MCZ");
+        assertEquals("a museum not counted yet", -1, own[0]);
+        assertEquals(-1, own[1]);
+    }
+
     /** The nightly order: the Not curated count (place_specimen_name) first, then the list totals. */
     private String night(List<Overview> places) throws Exception {
         new PlaceGenusCurationDb(connection).fillAll();

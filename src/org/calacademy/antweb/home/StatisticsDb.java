@@ -95,6 +95,14 @@ museum
         return n;
     }
 
+    /** listCounts of the living names with the Subfamilies and Genera of the place's own page (PlaceViewTotalDb). */
+    private int[] livingCounts(String listTable, String keyColumn, String type, String key) throws SQLException {
+        int[] n = listCounts(listTable, keyColumn, key, 0);
+        int[] page = new PlaceViewTotalDb(getConnection()).pageSubfamiliesAndGenera(type, key);
+        for (int i = 0; i < 2; i++) if (page[i] >= 0) n[i] = page[i];
+        return n;
+    }
+
     private static StatSet statSet(String name, String prefix, int[] n) {
         return statSet(name, prefix, n, false);
     }
@@ -130,7 +138,7 @@ museum
     }
     
     public StatSet getBioregionData(Bioregion bioregion) throws SQLException {
-      return statSet(bioregion.getName(), "", listCounts("bioregion_taxon", "bioregion_name", bioregion.getName(), 0));
+      return statSet(bioregion.getName(), "", livingCounts("bioregion_taxon", "bioregion_name", PlaceImageCountDb.BIOREGION, bioregion.getName()));
     }
 
 // --- Museum Data ---
@@ -145,7 +153,7 @@ museum
     }
     
     public StatSet getExtantMuseumData(Museum museum) throws SQLException {
-      return statSet(museum.getCode(), "", listCounts("museum_taxon", "code", museum.getCode(), 0));
+      return statSet(museum.getCode(), "", livingCounts("museum_taxon", "code", PlaceImageCountDb.MUSEUM, museum.getCode()));
     }
 
     public ArrayList<StatSet> getFossilMuseumData() throws SQLException {

@@ -303,6 +303,27 @@ public class PlaceViewTotalDb {
      * The stored rows of a place: {genera, species, subfamilies}, -1 where not counted; for the AntCat list and Fossil
      * Ants a fourth, the species of their view Valid (storesValidSpecies), -1 when not counted.
      */
+    /**
+     * The Subfamilies and Genera of the place's own page, {subfamilies, genera} (-1: not counted yet), for the Museum
+     * and Bioregion Data of statsPage.do: one number on both pages (D-NUM-2, D-590; until 27 Dec 2026 the Statistics
+     * counted five genera of CASC more, known there only from "(indet)"). type, key: as stored (typeAndKey).
+     */
+    public int[] pageSubfamiliesAndGenera(String type, String key) throws SQLException {
+        int[] out = {-1, -1};
+        if (!tableExists()) return out;
+        try (PreparedStatement stmt = connection.prepareStatement(
+                "select taxarank, n from place_view_total where list_type = ? and list_key = ? and taxarank in ('subfamily', 'genus')")) {
+            stmt.setString(1, type);
+            stmt.setString(2, key);
+            try (ResultSet r = stmt.executeQuery()) {
+                while (r.next()) out[Rank.SUBFAMILY.equals(r.getString(1)) ? 0 : 1] = r.getInt(2);
+            }
+        } catch (SQLException e) {
+            if (e.getErrorCode() != 1146) throw e;   // no such table: nothing is stored yet
+        }
+        return out;
+    }
+
     public int[] read(Overview overview) throws SQLException {
         int[] out = storesValidSpecies(overview) ? new int[] {-1, -1, -1, -1} : new int[] {-1, -1, -1};
         String[] tk = typeAndKey(overview);

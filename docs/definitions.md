@@ -407,7 +407,8 @@ names; projects; the row for specimens identified only to family) ([decisions.md
 - **Definition:** "Genera = valid genera + morphogenera." A genus value with parentheses and a subfamily or family
   name is undetermined, never a genus. Genus names AntCat does not know are not genera; they stay on the lists.
 - **Settled:** 2026-10-30; numbers.md "Genera and subfamilies rule".
-- **Shown:** Genera of every place, the subfamily rows' "N Genera", upload groups, the API's genusCount.
+- **Shown:** Genera of every place and, the same numbers, Museum Data and Bioregion Data of the Statistics page (2026-12-27; it
+  counted genera known at a museum only from "(indet)" until then, against D-590), the subfamily rows' "N Genera", upload groups, the API's genusCount.
 - **Shared rule:** `PlaceTotals.countsAsGenus` (`src/org/calacademy/antweb/home/PlaceTotals.java:170`).
 - **Test:** `junit:GeneraRuleDbTest#testJavaAndSqlGenusRulesAgree`.
 

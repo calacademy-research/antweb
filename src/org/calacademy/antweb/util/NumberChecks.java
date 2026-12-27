@@ -330,7 +330,11 @@ public final class NumberChecks {
                 long[][] d = data.getOrDefault(place, new long[2][4]);
                 long[][] a = ants.getOrDefault(place, new long[2][4]);
                 long[] lv = living.getOrDefault(place, new long[4]);
-                exp.put(place, museum ? d : d[0]);
+                // the page shows the Subfamilies and Genera of the place's own page (StatisticsDb.livingCounts, 2026-12-27)
+                int[] own = new org.calacademy.antweb.home.PlaceViewTotalDb(inv.connection).pageSubfamiliesAndGenera(type, place);
+                long[][] shown = {d[0].clone(), d[1]};
+                for (int i = 0; i < 2; i++) if (own[i] >= 0) shown[0][i] = own[i];
+                exp.put(place, museum ? shown : shown[0]);
                 if (!labels.containsKey(place)) continue;
                 String p = inv.why(c, type, place);
                 // Against the place page (both count ants only since 2026-10-22, Q7; stats.nonants compares the page's rule with the recount).
