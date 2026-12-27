@@ -183,6 +183,14 @@ public class OutlierReviewDb {
         }
     }
 
+    /** SQL: the specimen (alias) is of an open proposal of this list, still under the name and at the place it was
+     *  proposed for; what a map marks as a possible outlier (MapMarks, D-718). answers: the answer table is usable. */
+    public static String openSpecimenSql(String alias, int shownKm, boolean answers) {
+        return "exists (select 1" + fromAnswers(answers) + " where o.code = " + alias + ".code and o.taxon_name = " + alias + ".taxon_name"
+            + " and abs(o.latitude - " + alias + ".decimal_latitude) < 0.001 and abs(o.longitude - " + alias + ".decimal_longitude) < 0.001"
+            + " and " + shown(shownKm) + (answers ? " and " + IS_OPEN : "") + ")";
+    }
+
     private static String fromAnswers(boolean answers) {
         return " from " + O + " o" + (answers ? " left join " + A + " a on a.taxon_name = o.taxon_name and a.place = o.place" : "");
     }

@@ -62,7 +62,8 @@ def test_2_one_rule_for_every_query_of_the_search():
 
 def test_3_the_line_stands_once_in_the_one_top_part():
     top = read("web", "search", "resultTop.jsp")
-    assert top.count('id="red_flags_not_shown"') == 1 and top.count('id="red_flags_show"') == 1
+    # twice in the file, once on a page: the Map says that they are marked there and has no link (27 Dec 2026, D-718)
+    assert top.count('id="red_flags_not_shown"') == 2 and "ResultCounts.redFlaggedOnMap(" in top and top.count('id="red_flags_show"') == 1
     assert top.index('<%@ include file="/search/compareImagesLink.jsp" %>') < top.index('id="red_flags_not_shown"'), \
         "the line is not under the tools, next to the count line"
     assert "ResultCounts.redFlaggedNotShown(" in top and "ResultCounts.redFlaggedShowLink(" in top and "SearchLinks.withRedFlagged(" in top

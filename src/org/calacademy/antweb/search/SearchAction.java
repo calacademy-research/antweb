@@ -444,6 +444,14 @@ public final class SearchAction extends DispatchAction {
 				map = new MapResultsAction().getMap(results.getResults(), null, null, resultRank, output, title, true,
 				    "1".equals(request.getParameter("ticked")), AdvancedSearch.redFlagOptionUsed(searchParameters.getRedFlagOption(),
 				        searchParameters.getSpecimenCode(), searchParameters.getSpecimenCodeSearchType()), connection); // nulls are taxonList, chosenList; ticked: "3 names:"
+				// red-flagged specimens and possible outliers are marked, for everyone (Brian Fisher, 27 Dec 2026, D-718)
+				if (map != null) {
+				    try {
+				        map.addMarks(AdvancedSearchAction.tickedView(searchAction.buildSearch(connection, searchParameters), request).mapMarks());
+				    } catch (SearchException e) {   // the map stays, without marks
+				        s_log.warn("doAdvancedSearch() map marks e:" + e);
+				    }
+				}
 				// a search cut at its limit says so on the map's count line too (a visitor, 22 Dec 2026: the map gave
 				// 50,000 specimens as the total of a search of 66,393), as the Species list does
 				if (map != null && map.getSubtitle() != null && request.getAttribute("resultTruncatedAt") instanceof Integer)

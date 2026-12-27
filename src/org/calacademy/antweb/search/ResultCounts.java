@@ -890,6 +890,13 @@ public final class ResultCounts {
         return org.calacademy.antweb.Formatter.commaFormat(n) + (n == 1 ? " red-flagged specimen" : " red-flagged specimens") + " not shown:";
     }
 
+    /** The line on the view Map, which marks them (27 Dec 2026, D-718): no link, there is nothing more to show. */
+    public static String redFlaggedOnMap(int n) {
+        if (n <= 0) return null;
+        return org.calacademy.antweb.Formatter.commaFormat(n) + (n == 1 ? " red-flagged specimen not counted; marked on the map where it has coordinates."
+            : " red-flagged specimens not counted; marked on the map where they have coordinates.");
+    }
+
     /** The words of the line's link: "show them", or "show it" for one specimen. */
     public static String redFlaggedShowLink(int n) {
         return n == 1 ? "show it" : "show them";

@@ -380,6 +380,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-565 · 2026-12-23 · current · A species with only a ventral, field or other image of the ant shows that image in its column with the...
 - D-567 · 2026-12-23 · current · The number beside a suggestion equals the number of results the search returns when it is clicked; the...
 - D-568 · 2026-12-23 · current · New search page shows a Family field "Formicidae (ants)" under More filters that can be changed or...
+- D-718 · 2026-12-27 · current · Every map marks red-flagged specimens and possible outliers, for visitors and curators alike...
 - D-571 · 2026-12-23 · current · Red-flagged specimens left out by default in every view, count, suggestion number, map and download; one...
 - D-572 · 2026-12-23 · current · Port of Entry stays in the search form's Country list: hidden as a place, never in place lists or totals,...
 - D-576 · 2026-12-23 · current · If the suggestion counts use too much memory on staging, that part is taken out and the rest of its batch...
@@ -6405,6 +6406,15 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Before:** D-616 ("one of type series" is group C, not counted) stays: it is a text without proof that the specimen belongs to the original series. D-664 stays: "not type material" beside a structured type status is not read.
 - **Status:** current
 - **Applied:** `TypeStatus.REVIEW_TEXT`, `SERIES_FORM`, `overridesTypeStatus`; `TaxonWorksTransformer.typeStatus`; `TypeStatusTest`, `TypeStatusDbTest`, `TaxonWorksTransformFixtureTest`, `test_taxonworks_type_label`; class 3; recorded in: chat of 2026-12-27
+
+### D-718 · 2026-12-27 06:28 · search
+
+- **Decision:** Every map marks red-flagged specimens (a black dot with a white cross) and possible distribution outliers (a yellow dot with a dark ring), with a popup that says why and a line in the legend. One map for everyone: visitors see what curators see. A red-flagged specimen on the map is still counted nowhere. A possible outlier that a curator answers as right is an ordinary dot again; answered as wrong it is red-flagged. The public map says "possible outlier" and nothing of answers, names or notes.
+- **Brian's words:** 06:24 "if you click map: you also get to see redlisted: which is not bad but we should find a way to color redlisted dots: that would be very useful"; "we could also color dots that are flagged in the outlier report"; 06:28 "I don't like changing the maps for visitors and curators: so my vote is that the proposed curator map is what the public gets"
+- **Reason:** a wrong place is seen best on a map, and one map for all needs no explanation.
+- **Before:** replaces D-571 for maps only (lists, counts, suggestions and downloads still leave red-flagged specimens out); builds D-466.
+- **Status:** current
+- **Applied:** `MapMarks`, `Map.addMarks`, `web/maps/sdk/drawMap.js` (`antwebMapMarks`); `MapMarksDbTest`, `tests/unit/test_map_marks.py`, `tests/e2e/test_map_marks.py`; class 2; recorded in: chat of 2026-12-27
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 

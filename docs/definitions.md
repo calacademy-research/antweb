@@ -1099,7 +1099,7 @@ Decisions: D-590 ([decisions.md](decisions.md)).
   is lowered over time. One answer per species at a locality covers all its specimens there, whatever the upload
   group.
 - **Settled:** 2026-12-17; data-model.md (outlier tables); project record of that day.
-- **Shown:** the outliers pages (curators and admins).
+- **Shown:** the outliers pages (curators and admins); on every map, for everyone, a yellow dot with a dark ring where a proposal is open (`MapMarks`, D-718).
 - **Shared rule:** `OutlierRules` (`src/org/calacademy/antweb/curate/OutlierRules.java:41`).
 - **Test:** `junit:OutlierRulesTest`.
 

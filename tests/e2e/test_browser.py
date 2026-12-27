@@ -4788,6 +4788,7 @@ def test_compare_images_shows_another_view_for_a_species_without_head_profile_or
 # the local test site gets two from tools/localsite/red-flag-fixture.sql. Without one they are skipped.
 RED_SEARCH = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&familySearchType=equals"
 RED_LINE = re.compile(r"^([\d,]+) red-flagged specimens? not shown: show (them|it)\.$")
+RED_LINE_MAP = re.compile(r"^([\d,]+) red-flagged specimens? not counted; marked on the map where (it has|they have) coordinates\.$")
 RED_VIEWS = [("Specimens", "&resultRank=specimen&output=list"), ("Species list", "&resultRank=species&output=list"),
              ("View images", "&resultRank=specimen&output=viewImages&one=0"), ("Map", "&resultRank=specimen&output=mapSpecimen"),
              ("Compare images", "&resultRank=specimen&output=compareImages"), ("Field guide", "&resultRank=specimen&output=fieldGuide")]
@@ -4824,6 +4825,10 @@ def _red_line(page):
         return 0, None
     assert line.count() == 1 and line.is_visible(), "the line is there twice or hidden"
     text = re.sub(r"\s+", " ", line.inner_text()).strip()
+    on_map = RED_LINE_MAP.match(text)
+    if on_map:   # the Map marks them (27 Dec 2026, D-718): no link
+        assert "output=map" in page.url and page.locator("#red_flags_show").count() == 0, page.url
+        return int(on_map.group(1).replace(",", "")), None
     m = RED_LINE.match(text)
     assert m, text
     n = int(m.group(1).replace(",", ""))
@@ -4898,7 +4903,8 @@ def test_red_flagged_line_is_the_same_on_every_view_and_shown_specimens_are_mark
                 if option == "exclude":
                     assert n > 0, f"{view}: no line"
                     assert n == counts[("exclude", "Specimens")], f"{view}: {n} not shown, the Specimens view says {counts[('exclude', 'Specimens')]}"
-                    for part in params.split("&")[1:]:
+                    assert (href is None) == (view == "Map"), (view, href)
+                    for part in params.split("&")[1:] if href else []:
                         assert part in href, f"{view}: the link leaves the view ({part} is not in {href})"
                     assert page.locator(".red_flagged_mark, .ci_red_flag").count() == 0, f"{view}: a mark although none is shown"
                 else:

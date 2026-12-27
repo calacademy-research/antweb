@@ -780,6 +780,21 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         namesView = CompareImages.namesChoice(param);
     }
 
+    /** The marks of the map of this search (MapMarks, D-718): its red-flagged specimens, whatever its red flag option,
+     *  and its possible outliers. */
+    public List<org.calacademy.antweb.MapMarks.Mark> mapMarks() throws SearchException {
+        String option = getRedFlagOption(), kept = pagedWhere;
+        try {
+            setRedFlagOption(SpecimenDb.FLAG_INCLUDE);
+            pagedWhere = null;
+            String where = getPagedWhere();
+            return org.calacademy.antweb.MapMarks.read(connection, pagedFrom(where) + where);
+        } finally {
+            setRedFlagOption(option);
+            pagedWhere = kept;
+        }
+    }
+
     /** The curated morphospecies among the names of this search (the field guide's switch Names). */
     public List<String> curatedNames() throws SearchException, SQLException {
         return curatedNames(getPagedWhere());

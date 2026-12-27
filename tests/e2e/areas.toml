@@ -797,6 +797,7 @@ paths = [
   "WEB-INF/struts-config.xml",
   "web/maps/**",
   "src/org/calacademy/antweb/Map.java",
+  "src/org/calacademy/antweb/MapMarks.java",
   "src/org/calacademy/antweb/home/ObjectMapDb.java",
   "docs/catalog/actions.csv",
   "tests/e2e/linkcheck.py",
@@ -806,6 +807,7 @@ paths = [
 tests = [
   "test_public_pages_rest.py",         # the public pages no other test opened (2026-11-03)
   "test_site_links.py",                # links on every public page type, map popups included
+  "test_map_marks.py",                 # red-flagged specimens and possible outliers on the maps (2026-12-27)
   "test_layout_faults.py",            # home strip, place and specimen maps on a phone (2026-12-24)
   "test_home_page_links.py",
   "test_documentation_links.py",

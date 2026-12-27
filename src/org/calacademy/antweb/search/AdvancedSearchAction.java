@@ -410,7 +410,7 @@ public class AdvancedSearchAction extends AntwebAction {
             s_log.error("getGoogleMap() 3a e:" + e);        
         }
   
-        return getGoogleMap(searchResults, resultRank, output, title, connection);
+        return withMarks(getGoogleMap(searchResults, resultRank, output, title, connection), searchParameters, connection);
     }
 
     // This is a method called by ObjectMapDb. Used on museum pages.
@@ -441,7 +441,7 @@ public class AdvancedSearchAction extends AntwebAction {
             s_log.error("getGoogleMap() 3b e:" + e);        
         }
   
-        return getGoogleMap(searchResults, resultRank, output, title, connection);
+        return withMarks(getGoogleMap(searchResults, resultRank, output, title, connection), searchParameters, connection);
     }
     
     // This is a method called by ObjectMapDb. Used on group pages.
@@ -469,9 +469,20 @@ public class AdvancedSearchAction extends AntwebAction {
             s_log.error("getGoogleMap() 3c e:" + e);        
         }
   
-        return getGoogleMap(searchResults, resultRank, output, title, connection);
+        return withMarks(getGoogleMap(searchResults, resultRank, output, title, connection), searchParameters, connection);
     }
     
+    /** The map of a place, museum or group with its red-flagged specimens and possible outliers marked (D-718). */
+    private Map withMarks(Map map, SearchParameters searchParameters, Connection connection) {
+        if (map == null) return null;
+        try {
+            map.addMarks(buildSearch(connection, searchParameters).mapMarks());
+        } catch (Exception e) {   // the map stays, without marks
+            s_log.error("withMarks() e:" + e);
+        }
+        return map;
+    }
+
     private Map getGoogleMap(ArrayList<ResultItem> searchResults, String resultRank, String output, String title, Connection connection) {
         if (searchResults == null) {
           s_log.warn("getGoogleMap() null searchResults()");
