@@ -377,7 +377,7 @@ assert code == 0 and not api.calls and ledger == [] and f"Area not audited: `{on
 api = FakeAPI([ENDED], [ok_line("audit-" + only)])
 code, ledger, written, text = run_scheduled(api, AFTER)
 assert code == 0 and len(api.calls[0][2]["requests"]) == 1 and len(ledger) == 1 and f"\t{only} batch {BID}" in ledger[0]
-assert len([w for w in written if w.endswith(".md.cms")]) == 1 and "2 areas" not in text
+assert len([w for w in written if w.endswith(".md.cms")]) == 1 and "(2 areas" not in text and " 2 areas" not in text
 
 # Settings absent from the budget file: one area, also inside what would be the window.
 (only,) = expected(IN, 1)

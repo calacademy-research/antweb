@@ -8,7 +8,7 @@ import pytest
 from public_pages import assert_ok, fetch
 
 SEARCH = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&familySearchType=equals"
-          "&country=Madagascar&redFlagOption=%s&resultRank=specimen&output=%s")
+          "&redFlagOption=%s&resultRank=specimen&output=%s")
 
 
 def _marks(text):
@@ -26,7 +26,7 @@ def _flagged_with_a_place():
         page = fetch("/specimen.do?code=" + code).text
         if _marks(page).get(code.lower()) == "flagged":
             return code.lower(), page
-    pytest.skip("no red-flagged specimen of Madagascar with coordinates on this server")
+    pytest.skip("no red-flagged specimen with coordinates on this server")
 
 
 def test_a_red_flagged_specimen_is_marked_on_its_own_map_and_on_the_map_of_a_search_that_does_not_count_it():
