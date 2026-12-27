@@ -493,7 +493,7 @@
     if (!div || !div.offsetWidth || !size || !size.x) return;
     const dots = bucket.dots.filter(d => d.getLatLng).map(d => { const p = map.latLngToContainerPoint(d.getLatLng()); return [p.x, p.y]; });
     const position = legendCorner(size.x, size.y, div.offsetWidth, div.offsetHeight, dots);
-    if (position !== "bottomright") box.setPosition(position);
+    if (box.getPosition ? box.getPosition() !== position : position !== "bottomright") box.setPosition(position);
   }
 
   // What a dot of a taxon's map is, said under the map (it stood in the legend and stretched it, 23 Dec 2026).
@@ -615,6 +615,20 @@
     return `<div class="antweb_map_mark">${rows}${more > 0 ? `<div>and ${more} more</div>` : ""}`
       + `<div style="margin-top:3px"><b>${esc(MARKS[marks[0].kind].popup)}</b></div></div>`;
   }
+  // The small maps beside a page have no legend: a line under the map says what its marks are (the reviewers of 27 Dec
+  // 2026). One mark alone (a specimen's own map): the words of its popup.
+  function keyUnderMap(bucket, all) {
+    const kinds = ["outlier", "flagged"].filter(k => all[k].length);
+    const box = bucket.map.getContainer ? bucket.map.getContainer() : null;
+    if (!kinds.length || !box || !box.insertAdjacentElement) return;
+    const one = kinds.length === 1 && all[kinds[0]].length === 1 && bucket.dots.length <= 1;
+    const p = document.createElement("p");
+    p.className = "antweb_map_marks_note";
+    p.style.cssText = "margin:4px 0 0;font-size:12px;line-height:1.4;color:#444;width:0;min-width:100%";
+    p.innerHTML = kinds.map(k => `<span style="display:inline-block;width:12px;margin-right:4px;vertical-align:-2px">${markSvg(k, 12)}</span>`
+      + esc(one ? MARKS[k].popup : MARKS[k].words)).join("<br>");
+    box.insertAdjacentElement("afterend", p);
+  }
   global.antwebMapMarks = function (divName, latArray, lonArray, kinds, names, codes, details) {
     const bucket = mapRegistry[divName];
     if (!bucket || !L.divIcon || !L.marker) return;
@@ -633,7 +647,8 @@
       marker.bindPopup(markPopupHtml(p.marks), { autoClose: true, closeButton: true, maxHeight: 260 });
       bucket.layer.addLayer(marker);
     });
-    if (small || !L.control || !(all.outlier.length + all.flagged.length)) return;
+    if (small) { keyUnderMap(bucket, all); return; }
+    if (!L.control || !(all.outlier.length + all.flagged.length)) return;
     const box = L.control({ position: "bottomleft" });
     box.onAdd = function () {
       const div = document.createElement("div");
