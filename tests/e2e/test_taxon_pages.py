@@ -85,8 +85,10 @@ def test_genus_page_has_taxonomic_history_and_tools():
     r = fetch(path)
     assert_ok(r, path)
     assert "Taxonomic history (from AntCat)" in r.text, f"{path}: no Taxonomic History section"
-    for tool in ("getComparison", "mapComparison", "fieldGuide"):
+    for tool in ("getComparison", "mapComparison"):
         assert links(r.text, tool), f"{path}: no {tool}.do link in the page tools"
+    # the field guide of a genus is the search's, with the switch Names (27 Dec 2026, D-715)
+    assert any(params(p).get("output") == "fieldGuide" for p in links(r.text, "advancedSearch")), f"{path}: no Field guide in the page tools"
     # a visitor: the Download leads to the log-in page (23 Dec 2026; logged in: the box, test_downloads_need_login.py)
     assert 'id="download_data_login"' in r.text, f"{path}: no Download in the page tools"
 
