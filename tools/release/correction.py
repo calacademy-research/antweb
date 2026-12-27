@@ -29,6 +29,7 @@ E2E = "tests/e2e/test_*.py"
 # files that change neither the site nor what the other end-to-end tests do
 TEST_FILES = [E2E, "tests/unit/*", "test/*", "docs/*", "tests/e2e/areas.toml", "tests/e2e/README.md", ".github/workflows/tests.yaml"]
 MOST_FAILED = 10   # more failures than this are not a slip in a test (and the list of names could be cut short)
+MOST_FILES = 300   # GitHub's list of changed files ends there
 NOTICE = "e2e correction"
 
 
@@ -49,6 +50,19 @@ def failed_functions(notes):
         if m:
             return {function(n) for n in re.split(r";", m.group(2)) if function(n).startswith("test_")}, int(m.group(1))
     return set(), 0
+
+
+def unplaced(notes, files):
+    """The failures of a full run that no test function explains: a file that could not be read (a collection error), a
+    test that no file has any more. files: {path: text} of the end-to-end tests at the full run's commit."""
+    known = set()
+    for text in files.values():
+        known |= {n.name for n in ast.walk(ast.parse(text)) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+    for a in notes:
+        m = re.match(r"\d+ failed: (.*)", a.get("message") or "", re.S) if a.get("title") == "e2e failed tests" else None
+        if m:
+            return sorted(n.strip() for n in m.group(1).split(";") if n.strip() and function(n) not in known)
+    return []
 
 
 def _parts(source):
@@ -94,13 +108,17 @@ def targets(failed, changed, old, new, files):
     return sorted(t for t in wanted if "::" not in t or t.split("::", 1)[0] not in wanted)
 
 
-def refusal(failed, count, run, changed, status, chosen):
+def refusal(failed, count, run, changed, status, chosen, lost=()):
     """Why no correction run can stand for a full run, or None. run: the full run; status: how the head compares with
     its commit ("ahead": it follows it)."""
     if run.get("status") != "completed" or run.get("conclusion") not in ("success", "failure"):
         return "the full run has not finished"
     if status not in ("ahead", "identical"):
         return "the head does not follow the commit of the full run"
+    if len(changed) >= MOST_FILES:
+        return f"{len(changed)} files changed since the full run: GitHub's list may be cut short"
+    if lost:
+        return "a failure that is no test function: " + ", ".join(lost)[:200]
     site = not_test_files(changed)
     if site:
         return "more than test files changed since the full run: " + ", ".join(site[:4])
@@ -145,7 +163,7 @@ def main(argv=None):
     failed, count = failed_functions(notes)
     files = {str(p.relative_to(ROOT)): p.read_text() for p in sorted(ROOT.glob(E2E))}
     chosen = targets(failed, changed, _file_at(run["head_sha"]), files.get, files)
-    why = refusal(failed, count, run, changed, compare["status"], chosen)
+    why = refusal(failed, count, run, changed, compare["status"], chosen, unplaced(notes, files))
     if why:
         print(f"::error::no correction run: {why}. Start a full run.")
         return 1

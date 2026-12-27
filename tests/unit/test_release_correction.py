@@ -63,7 +63,7 @@ def test_when_a_full_run_is_needed():
 
 
 def state(ran=P + "::test_one " + Q + "::test_q_rows", conclusion="success", files=(P,), full_notes=None, staged=lambda run, shas: True, status="ahead"):
-    texts = {A: {P: OLD}, B: {P: NEW, Q: "def test_q_rows():\n    pass\n"}}
+    texts = {A: {P: OLD, Q: "def test_q_rows():\n    pass\n"}, B: {P: NEW, Q: "def test_q_rows():\n    pass\n"}}
     full = {"id": 7, "name": "End-to-end tests", "head_sha": A, "status": "completed", "conclusion": "failure"}
     get = lambda path: full if path.endswith("/runs/7") else {"status": status, "files": [{"filename": f} for f in files]}
     return gate.correction_state(B, {"id": 8, "conclusion": conclusion}, [{"title": "e2e correction", "message": "of run 7: " + ran}], get,
@@ -82,6 +82,15 @@ def test_the_gate_works_it_out_again():
         ok, text = state(**bad)
         assert not ok and words in text, (bad, text)
     assert gate.correction_state(B, {"id": 8}, [], None, None, None, None, None) == (False, "no correction run")
+
+
+def test_a_failure_that_is_no_test_asks_for_a_full_run():
+    notes = [{"title": "e2e failed tests", "message": "2 failed: test_one; tests/e2e/test_broken.py"}]
+    assert c.unplaced(notes, {P: OLD}) == ["tests/e2e/test_broken.py"], "a file that could not be read"
+    assert c.unplaced([{"title": "e2e failed tests", "message": "1 failed: test_two[x-1]"}], {P: OLD}) == []
+    run = {"status": "completed", "conclusion": "failure"}
+    assert "no test function" in c.refusal({"test_one"}, 2, run, [P], "ahead", [P], ["tests/e2e/test_broken.py"])
+    assert "cut short" in c.refusal({"test_one"}, 1, run, [P] * 300, "ahead", [P])
 
 
 def test_the_workflow_runs_it():

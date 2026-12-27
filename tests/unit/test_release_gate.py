@@ -625,14 +625,15 @@ def test_class_2_rules_one_per_rule():
               "tools/release/gate.py", "tools/release/test_first.py", "tools/eyetest/shoot.py", "tools/ci/jsp_to_compile.py",
               ".github/workflows/e2e.yaml", ".github/workflows/release-gate.yaml", ".github/workflows/prod-smoke.yaml",
               ".github/workflows/eyetest.yaml", ".github/workflows/release.yaml", ".github/workflows/claude-review.yml",
-              ".github/scripts/claude_review.py"]:
+              ".github/scripts/claude_review.py", "web/upload/upload-body.jsp", "web/login/login-body.jsp", "web/login.jsp",
+              "web/imageUploader/imageUploader-body.jsp", "web/curate/uploadForm.jsp"]:
         assert gate.file_class(f)[0] == 2, f
         assert _cls(f) == 2, f
 
 
 def test_class_1_rules_one_per_rule():
     for f in ["web/taxonPage-body.jsp", "web/common/antweb.css", "web/common/smartBox.js", "web/image/logo.png",
-              "web/curate/curate-body.jsp", "web/upload/upload-body.jsp", "web/login/login-body.jsp", "web/login.jsp",
+              "web/curate/curate-body.jsp",
               "web/documentation/releaseNum.jsp", "web/web/data/x.pdf",
               # the workflows that only run tests: nearly every display pull request adds a unit-test step there
               ".github/workflows/tests.yaml", ".github/workflows/test-first.yaml",
