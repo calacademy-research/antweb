@@ -44,7 +44,8 @@ paths = [
 # Slow tests of uploads, recounts and outlier answers (41 of 68 minutes of the one-at-a-time worker, 26 Dec 2026). A full
 # run of a pull request leaves them out unless the pull request changes one of these areas or paths, or the test itself;
 # the nightly run and a full run started by hand always run them (Brian Fisher, 2026-12-26 19:34: "yes: May I leave
-# those 11 tests out of daytime runs when the change doesn't touch uploads, counts or outliers?"). The release gate
+# those 11 tests out of daytime runs when the change doesn't touch uploads, counts or outliers?"; 19:37: "yes: May I
+# leave those 12 tests out of daytime runs too, on the same condition?"). The release gate
 # works the choice out again (tools/release/gate.py, check 2).
 unless_areas = ["upload", "counts"]
 unless_paths = [
@@ -77,6 +78,19 @@ tests = [
   "test_count_check.py::test_list_counts_match_the_specimen_records",
   "test_browser_outlier_answers.py::test_curator_clicks_not_sure_with_a_note",
   "test_possible_outliers_answers.py::test_an_answer_without_the_form_token_is_refused",
+  # they need the same slow preparation as the three above and would wait for it instead (his yes, 19:37)
+  "test_count_check.py::test_no_real_differences_outside_the_known_findings",
+  "test_count_check.py::test_statspage_tables_equal_the_recount",
+  "test_count_check.py::test_curator_and_artist_pages_equal_the_recount",
+  "test_count_check.py::test_group_pages_equal_the_stored_upload_numbers",
+  "test_count_check.py::test_image_upload_and_orphan_counts_equal_the_recount",
+  "test_possible_outliers_answers.py::test_correct_record_answers_the_row_and_flags_nothing",
+  "test_possible_outliers_answers.py::test_wrong_flags_every_specimen_there_and_reopen_lifts_the_flags",
+  "test_possible_outliers_answers.py::test_an_answered_place_is_on_the_answered_list_with_reopen_for_administrators",
+  "test_possible_outliers_answers.py::test_an_answered_place_takes_no_other_answer_until_it_is_reopened",
+  "test_possible_outliers_answers.py::test_an_answer_of_another_login_settles_the_row_for_the_groups_curators",
+  "test_possible_outliers_answers.py::test_the_flag_of_wrong_is_set_again_after_the_groups_next_upload",
+  "test_browser_outlier_answers.py::test_admin_reopens_from_the_answered_places",
 ]
 
 [parallel]

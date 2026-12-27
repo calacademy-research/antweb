@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The slow tests a pull request's full run leaves to the night (tests/e2e/areas.toml [night]; Brian Fisher, 2026-12-26
-19:34), and the release gate, which works the choice out again and refuses a run that left out what it should not."""
+19:34 and 19:37), and the release gate, which works the choice out again and refuses a run that left out what it should not."""
 import sys
 from pathlib import Path
 
@@ -18,9 +18,9 @@ TOUCHES = ["src/org/calacademy/antweb/upload/SpecimenUpload.java", "src/org/cala
            "tests/e2e/test_count_check.py", "web/curate/uploadForm.jsp", "src/org/calacademy/antweb/upload/TaxonWorksUploader.java"]
 
 
-def test_the_list_is_the_agreed_eleven():
+def test_the_list_is_the_agreed_23():
     tests = areas.load()["night"]["tests"]
-    assert len(tests) == len(set(tests)) == 11 and all("::" in t for t in tests), tests
+    assert len(tests) == len(set(tests)) == 23 and all("::" in t for t in tests), tests
 
 
 def test_left_out_only_when_nothing_of_theirs_changes():
@@ -36,7 +36,7 @@ def test_the_gate_does_not_take_the_run_s_word():
     assert gate.night_tests_missing(note, DISPLAY) == []
     assert gate.night_tests_missing([], TOUCHES) == [], "a run of every test stands"
     for f in TOUCHES:
-        assert len(gate.night_tests_missing(note, [f])) == 11, f
+        assert len(gate.night_tests_missing(note, [f])) == 23, f
     other = [{"title": "e2e night tests", "message": "left out: test_curator.py::test_login"}]
     assert gate.night_tests_missing(other, DISPLAY) == ["test_curator.py::test_login"], "only the agreed tests"
 
