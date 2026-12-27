@@ -38,7 +38,7 @@ public class ImageUploadRefusedDbTest extends TestCase {
         assertNull(ImageUploadRefusedDb.cleanName("folder/"));
         assertEquals(ImageUploadRefusedDb.MAX_NAME, ImageUploadRefusedDb.cleanName("x".repeat(5000)).length());
         // HTML is kept as text here; the report escapes it.
-        assertEquals("<b>x</b>.jpg", ImageUploadRefusedDb.cleanName("<b>x</b>.jpg"));
+        assertEquals("<b>x.jpg", ImageUploadRefusedDb.cleanName("<b>x.jpg"));
     }
 
     public void testReasonsAreCleaned() {

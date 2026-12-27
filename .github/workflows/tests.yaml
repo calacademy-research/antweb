@@ -1350,6 +1350,12 @@ jobs:
               /t/org/calacademy/antweb/util/RelevantQueriesTest.java \
               /t/org/calacademy/antweb/util/QueriesReviewTest.java \
               /t/org/calacademy/antweb/util/JobSummaryTest.java \
+              /t/org/calacademy/antweb/util/NightlyScheduleTest.java /t/org/calacademy/antweb/util/PostOnlyTest.java /t/org/calacademy/antweb/curate/specimen/SpecimenListLookupServiceTest.java \
+              /t/org/calacademy/antweb/upload/PreviousDeterminationsTest.java /t/org/calacademy/antweb/upload/SubfamilyParenthesesTest.java /t/org/calacademy/antweb/home/ImageUploadRefusedDbTest.java \
+              /t/org/calacademy/antweb/security/PasswordResetTest.java /t/org/calacademy/antweb/security/SecurityBatch6Test.java /t/org/calacademy/antweb/security/RememberMeTest.java \
+              /t/org/calacademy/antweb/security/InactiveAccountsTest.java /t/org/calacademy/antweb/security/SqlLiteralTest.java /t/org/calacademy/antweb/security/XssEscapingTest.java \
+              /t/org/calacademy/antweb/security/SecurityAuditCTest.java /t/org/calacademy/antweb/security/EmailerThrottleTest.java /t/org/calacademy/antweb/security/HtmlSanitizerTest.java \
+              /t/org/calacademy/antweb/security/CsrfTest.java \
               /t/org/calacademy/antweb/upload/SubfamilyFromGenusTest.java \
               /t/org/calacademy/antweb/upload/LocalityCodePlainTest.java \
               /t/org/calacademy/antweb/util/CountrySpellingTest.java \
@@ -1371,12 +1377,12 @@ jobs:
               /t/org/calacademy/antweb/util/MemoryWatchTest.java \
               /t/org/calacademy/antweb/util/DownloadAgeTest.java \
               /t/org/calacademy/antweb/util/PageScopeTest.java
-            for t in upload.TaxonWorksTransformFixtureTest:13 upload.TaxonWorksColumnsTest:14 upload.TaxonWorksNightlyDecisionsTest:18 \
+            for t in upload.TaxonWorksTransformFixtureTest:14 upload.TaxonWorksColumnsTest:14 upload.TaxonWorksNightlyDecisionsTest:18 \
                      upload.NameResolutionRuleTest:6 upload.SpecimenNameUpdateTest:19 upload.SpellingHistoryTest:8 upload.GenusSynonymRuleTest:16 upload.GenusConceptRuleTest:8 upload.GenusConceptProposalsTest:5 \
                      upload.AntcatHistoryTest:19 upload.SharedNamesTest:5 upload.SharedNameReportTest:6 upload.SharedNameChoicesTest:4 security.PasswordHashCompatTest:2 \
                      util.BackgroundJobsTest:16 upload.UploadNameReasonsTest:6 curate.UploadAsOptionsTest:4 \
                      upload.UploadReportExistsTest:3 upload.SpecimenNameHistoryTest:9 util.SpecimenCodesTest:6 util.RelevantQueriesTest:2 util.QueriesReviewTest:15 \
-                     util.JobSummaryTest:8 util.AmissLinkTest:6 util.StaleFileTest:3 upload.CsvUnquoteTest:3 util.VisitMemoryTest:5 util.MemoryWatchTest:7 util.DownloadAgeTest:3 upload.SubfamilyFromGenusTest:9 upload.LocalityCodePlainTest:6 \
+                     util.NightlyScheduleTest:3 util.PostOnlyTest:3 curate.specimen.SpecimenListLookupServiceTest:10 upload.PreviousDeterminationsTest:7 upload.SubfamilyParenthesesTest:2 home.ImageUploadRefusedDbTest:4 security.PasswordResetTest:6 security.SecurityBatch6Test:10 security.RememberMeTest:4 security.InactiveAccountsTest:8 security.SqlLiteralTest:1 security.XssEscapingTest:3 security.SecurityAuditCTest:6 security.EmailerThrottleTest:2 security.HtmlSanitizerTest:9 security.CsrfTest:5 util.JobSummaryTest:8 util.AmissLinkTest:6 util.StaleFileTest:3 upload.CsvUnquoteTest:3 util.VisitMemoryTest:5 util.MemoryWatchTest:7 util.DownloadAgeTest:3 upload.SubfamilyFromGenusTest:9 upload.LocalityCodePlainTest:6 \
                      util.CountrySpellingTest:8 util.Adm1SpellingTest:14 util.Adm1NamesNoteTest:4 util.DuplicateStateTest:5 util.PlaceBioregionTest:10 upload.IslandCountryTest:10 upload.IslandParseLineTest:15 upload.AntcatLocalityTest:9 util.QuoteTrimTest:5 util.GeographyNamesTest:6 util.DataExtractTest:19 upload.AntcatStatusTest:3 util.PageScopeTest:11; do
               cls=${t%%:*}; n=${t##*:}
               # AntwebProps ends the JVM with status 0 when a settings file is missing: require the summary line.
