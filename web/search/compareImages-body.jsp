@@ -161,7 +161,7 @@
 #compare_images .ci_snav button[aria-pressed="true"] { background:#556b83; border-color:#556b83; color:#fff; }
 #compare_images .ci_sstatus { grid-column:2 / -1; aspect-ratio:auto; padding:10px; justify-content:flex-start; }
 #compare_images .ci_shead { position:sticky; top:0; z-index:2; background:#fff; font-weight:bold; border-bottom:2px solid #556b83; padding:6px 0 4px; }
-@media (max-width: 700px) { #compare_images .ci_srow { grid-template-columns:repeat(var(--ci-n, 3), minmax(0, 1fr)); } #compare_images .ci_sname { grid-column:1 / -1; } #compare_images .ci_shead > div:first-child { grid-column:1 / -1; } }
+@media (max-width: 700px) { #compare_images .ci_srow { grid-template-columns:repeat(var(--ci-n, 3), minmax(0, 1fr)); } #compare_images .ci_sname { grid-column:1 / -1; } #compare_images .ci_shead > div:first-child { grid-column:1 / -1; } #compare_images .ci_shead > div:first-child, #compare_images .ci_shead > div:last-child { grid-row:1; } #compare_images .ci_shead > div:last-child { grid-column:1 / -1; justify-self:end; max-width:calc(100% - 84px); } }
 #ci_chooser .ci_chooser_list { list-style:none; padding:0; columns:2 280px; margin:10px 0; }
 #ci_chooser .ci_chooser_list li { break-inside:avoid; padding:3px 0; }
 #ci_chooser #ci_compare_chosen, #ci_chooser #ci_compare_chosen_bottom { font:inherit; padding:6px 14px; margin-left:8px; border:1px solid #556b83; background:#556b83; color:#fff; border-radius:4px; cursor:pointer; }
@@ -293,9 +293,10 @@
 </details>
 </div>
 
-<%-- One per species with no species to show while All specimens has rows (23 Dec 2026): no empty gallery; the
-     line above says what the search has and links to All specimens. --%>
-<% if (request.getAttribute("resultEmptyShowAll") != null || request.getAttribute("resultEmptyAllCastes") != null) { %><style>#compare_images { display:none; }</style><% } %>
+<%-- Nothing to show, whatever the reason: no empty gallery; the count line above says what the search has and links
+     the way on (23 Dec 2026 for One per species and one caste; every empty view since 27 Dec 2026: under "No specimens
+     match this search." stood the headings Head, Profile, Dorsal and "No specimen found."). --%>
+<% if (ciEmpty) { %><style>#compare_images { display:none; }</style><% } %>
 <div id="compare_images" tabindex="0"><div class="ci_grid"></div></div>
 <div id="ci_hscroll" hidden aria-hidden="true"><div></div></div>
 <div id="ci_enlarged" hidden role="dialog" aria-label="Enlarged image">

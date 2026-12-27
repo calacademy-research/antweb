@@ -24,16 +24,16 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 JS = r"""
 const fs = require("fs"), vm = require("vm"), path = require("path");
 const chain = () => { const o = new Proxy(function () {}, { get: (t, k) => (k === "then" ? undefined : (...a) => o), apply: () => o }); return o; };
-let width = 900, legends = [], drawn = [], summary = "";
+let width = 900, height = 0, legends = [], boxes = [], drawn = [], summary = "";
 const element = () => ({ style: {}, appendChild() {}, set textContent(v) {}, id: "", className: "", innerHTML: "" });
 const marker = (ll, style, split) => { const m = { ll, fill: style.fillColor, split: split ? style.splitColours : null, popup: "",
   bindPopup(html) { m.popup = html; return m; }, on() { return m; } }; drawn.push(m); return m; };
 function CircleMarker(ll, style) { return marker(ll, style, true); }
 CircleMarker.prototype._updatePath = function () {};
 CircleMarker.extend = function (props) { function Split(ll, style) { return marker(ll, style, true); } Split.props = props; CircleMarker.last = props; return Split; };
-const control = () => ({ addTo() { if (this.onAdd) legends.push(this.onAdd().innerHTML); return this; } });
+const control = () => ({ addTo() { if (this.onAdd) { const d = this.onAdd(); legends.push(d.innerHTML); boxes.push(d.style.cssText || ""); } return this; } });
 const L = { control, CircleMarker,
-  map: () => ({ setView() { return this; }, fitBounds() {}, invalidateSize() {}, getContainer: () => ({ offsetWidth: width }) }),
+  map: () => ({ setView() { return this; }, fitBounds() {}, invalidateSize() {}, getContainer: () => ({ offsetWidth: width, offsetHeight: height }) }),
   tileLayer: () => chain(), layerGroup: () => ({ addTo() { return this; }, addLayer() {} }),
   featureGroup: () => ({ getBounds: () => null }),
   circleMarker: (ll, style) => marker(ll, style, false) };
@@ -46,11 +46,11 @@ vm.runInContext(fs.readFileSync(path.join(process.argv[1], "web/maps/sdk/drawMap
 const S = sandbox.antwebMapSplit || {};
 const out = { has: Object.keys(S) };
 function map(div, w, lats, lons, names, codes, details, by, countNames, countValues, otherCount, dotPerName) {
-  width = w; legends = []; drawn = [];
+  width = w; legends = []; boxes = []; drawn = [];
   let error = "";
   if (S) S.note = "";
   try { sandbox.drawMapSpecimens(div, lats, lons, names, codes, [], details, by, countNames, countValues, otherCount, dotPerName); } catch (e) { error = String(e && e.message); }
-  return { error, legend: legends.join(""), note: (S && S.note) || "", dots: drawn.map(d => ({ ll: d.ll, fill: d.fill, split: d.split, popup: d.popup })) };
+  return { error, legend: legends.join(""), box: boxes.join(""), note: (S && S.note) || "", dots: drawn.map(d => ({ ll: d.ll, fill: d.fill, split: d.split, popup: d.popup })) };
 }
 // rogeri at three places, mysticum at two of them (one given with trailing zeros), voeltzkowi at one of those
 const lats = ["-18.9", "-18.9", "-18.90000", "-13.2", "-13.2", "-25.0"],
@@ -90,7 +90,18 @@ out.taxonPhone = map("taxonPhone", 370, ["1", "2", "3"], ["2", "2", "2"], ["Myst
 // the page's count line (#map_summary) already says what a split dot is: the legend does not say it again
 summary = "4 species: 6 specimens at 3 localities. One dot per locality, split where species share it.";
 out.told = map("told", 900, lats, lons, names, codes);
+// the count line counts localities, the map draws a dot per pair of coordinates: six localities, three places
+// (rogeri also has two localities at the same spot: one dot is seen there)
+summary = "3 species: 7 specimens at 7 localities; 6 on the map, 1 without coordinates. One dot per locality, split where species share it.";
+out.samePlace = map("samePlace", 900, lats.concat(["-25.0"]), lons.concat(["46.9"]), names.concat(["Mystrium rogeri"]), codes.concat(["c7"]));
+summary = "3 species: 6 specimens at 3 localities; 3 on the map. One dot per locality, split where species share it.";
+out.agree = map("agree", 900, lats, lons, names, codes);
 summary = "";
+height = 650;
+out.tallMap = map("tallMap", 970, lats, lons, names, codes);
+height = 300;
+out.lowMap = map("lowMap", 970, lats, lons, names, codes);
+height = 0;
 if (S.pieSegments) {
   out.segments = [2, 3, 10].map(n => S.pieSegments(Array.from({ length: n }, (_, i) => "c" + i)).map(s => [s.colour, s.from, s.to]));
   const calls = [];
@@ -211,6 +222,32 @@ def test_legend_says_that_a_shared_locality_counts_for_each_species():
         assert m.group(1) == ("genera" if key == "genus" else "species")
     # no shared locality: nothing to explain
     assert "antweb_map_legend_sum" not in r["apart"]["legend"] and "antweb_map_legend_sum" not in r["taxon"]["legend"]
+
+
+def test_legend_says_why_the_map_has_fewer_dots_than_localities():
+    """Production review, 26 Dec 2026 (four Mystrium names): the count line said "321 on the map", the legend "the 292
+    dots on the map", and nothing said why. Localities at the same coordinates are one dot; the legend says so with
+    both numbers, and the dots are those one can see: one per pair of coordinates."""
+    r = run()
+    legend = r["samePlace"]["legend"]
+    assert not r["samePlace"]["error"], r["samePlace"]["error"]
+    assert "The 6 localities on the map are 3 dots: localities at the same coordinates share one." in legend, legend
+    m = re.search(r"these numbers add up to (\d+) more than the (\d+) dots", legend)
+    total = sum(int(n) for n in re.findall(r"\((\d+) localit(?:y|ies)\)", legend))
+    assert m and int(m.group(2)) == 3 and total - int(m.group(1)) == 3, (total, legend)
+    # as many dots as localities, or a page that does not say how many are on the map: no such sentence
+    for key in ("agree", "big", "told", "enlarged"):
+        assert "share one." not in r[key]["legend"], (key, r[key]["legend"])
+
+
+def test_the_legend_is_not_cut_on_a_tall_map():
+    """Production review, 26 Dec 2026: on the enlarged map of Adetomyrma (650 px high) the legend was held at 240 px and
+    its last sentence was cut in the middle ("add up to 35 more than the 98"). It may take half of the map's height;
+    on a low map it keeps to 240 px and scrolls, as before."""
+    r = run()
+    assert "max-height:325px" in r["tallMap"]["box"] and "overflow:auto" in r["tallMap"]["box"], r["tallMap"]["box"]
+    assert "max-height:240px" in r["lowMap"]["box"], r["lowMap"]["box"]
+    assert "max-height:240px" in r["big"]["box"], r["big"]["box"]
 
 
 def test_taxon_map_legend_counts_localities_from_the_server_and_keeps_the_sentence_out():

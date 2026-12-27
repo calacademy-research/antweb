@@ -502,4 +502,22 @@ public class ResultViewsTest extends TestCase {
         assertEquals("name=A%20b&ticked=1&allName=Mystrium&one=0&redFlagOption=include",
             SearchLinks.withRedFlagged("name=A%20b&ticked=1&allName=Mystrium&one=0&redFlagOption=exclude"));
     }
+
+    /** From a taxon's Images page to View images or Compare images there was no way back (the Navigator, 27 Dec 2026):
+     *  the link carries the page's own address; only an images.do address of this site is taken. */
+    public void testTheWayBackToTheImagesPage() {
+        String page = "images.do?subfamily=dorylinae&genus=eburopone&rank=genus&project=allantwebants";
+        assertEquals(page, SearchLinks.imagesPage("https://www.antweb.org/" + page));
+        assertEquals(page, SearchLinks.imagesPage("/" + page));
+        assertEquals(page, SearchLinks.imagesPage(page));
+        assertEquals("images.do?genus=a&countryName=C%C3%B4te%20d%27Ivoire", SearchLinks.imagesPage("images.do?genus=a&countryName=C%C3%B4te%20d%27Ivoire"));
+        for (String no : new String[] {null, "", "/description.do?genus=a", "images.do?", "https://evil.example/x?y=images.do?a=b",
+                "javascript:alert(1)//images.do?a=b", "images.do?a=\"><script>", "images.do?a=b#c", "images.do?a=b c", "images.do?a=" + "b".repeat(700)})
+            assertNull(String.valueOf(no), SearchLinks.imagesPage(no));
+        assertEquals("&imagesPage=images.do%3Fgenus%3Da%26rank%3Dgenus", SearchLinks.imagesPageParam("https://www.antweb.org/images.do?genus=a&rank=genus"));
+        assertEquals("", SearchLinks.imagesPageParam("https://www.antweb.org/description.do?genus=a"));
+        // kept from view to view, but no criterion of the search form
+        assertEquals("genus=a&imagesPage=x", SearchLinks.baseQuery("genus=a&imagesPage=x&output=viewImages"));
+        assertEquals("genus=a", SearchLinks.formQuery("genus=a&imagesPage=x"));
+    }
 }

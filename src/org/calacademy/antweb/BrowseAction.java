@@ -44,6 +44,7 @@ public class BrowseAction extends DescriptionAction {
     // Up to 2 of each comparison built at the same time for visitors who are not logged in (finding F2).
     private static final ConcurrencyLimiter s_mapComparisonLimiter = new ConcurrencyLimiter(2);
     private static final ConcurrencyLimiter s_getComparisonLimiter = new ConcurrencyLimiter(2);
+    private static final ConcurrencyLimiter s_rowMapsLimiter = new ConcurrencyLimiter(2);   // setRowMaps, no place
 
     /**
      * True when the taxon is of exactly this rank. Not instanceof: Species extends Genus extends Subfamily extends
@@ -55,6 +56,44 @@ public class BrowseAction extends DescriptionAction {
      */
     public static boolean isRank(Taxon taxon, String rank) {
         return taxon != null && rank != null && rank.equals(taxon.getRank());
+    }
+
+    /**
+     * The small maps of a taxon's Images tab (Brian Fisher, 2026-12-26: the choice of the fourth image as on place
+     * pages, D-524): the places of the page's species or genera, or of the specimens photographed, for
+     * common/rowMaps.jsp. Nothing is read unless the address asks for a map in Shot "All".
+     */
+    private static void setRowMaps(HttpServletRequest request, Connection connection, Taxon taxon, Overview overview) {
+        String kind = ImageRowMaps.shownOnTaxon(taxon.getRank(), HttpUtil.shotView(request), request.getParameter(ImageRowMaps.FOURTH));
+        if (ImageRowMaps.LABEL.equals(kind)) return;
+        String place = ImageRowMaps.placeCondition(overview.getSearchCriteria());
+        ImageRowMaps.Points maps;
+        if (ImageRowMaps.SPECIMEN.equals(kind)) {
+            maps = ImageRowMaps.loadSpecimens(connection, ImageRowMaps.rowCodes(taxon.getChildren()));
+        } else {
+            String condition = ImageRowMaps.taxonCondition(taxon.getRank(), taxon.getSubfamily(), taxon.getGenus(), place);
+            if (condition == null) return;
+            // In all of AntWeb a query reads every specimen of the genus or subfamily: not for robots, and two at a time
+            // (review of #547); the page then shows the labels and says why.
+            if (place == null && (HttpUtil.isBot(request) || !s_rowMapsLimiter.tryAcquire())) {
+                request.setAttribute("rowMapsBusy", Boolean.TRUE);
+                return;
+            }
+            try {
+                maps = ImageRowMaps.loadTaxon(connection, ImageRowMaps.rowsOf(taxon.getRank()), condition, place == null);
+            } finally {
+                if (place == null) s_rowMapsLimiter.release();
+            }
+        }
+        if (maps == null) return;   // a failed query: the labels, never an error
+        request.setAttribute("rowMapsJson", maps.toJson());
+        request.setAttribute("rowMapsKind", kind);
+        if (place == null) {
+            request.setAttribute("rowMapsAnywhere", Boolean.TRUE);
+        } else if (ImageRowMaps.MAP.equals(kind)) {
+            String view = ImageRowMaps.placeViewJson(ImageRowMaps.placeBox(overview));
+            if (view != null) request.setAttribute("rowMapsView", view);
+        }
     }
 
     /*
@@ -520,6 +559,8 @@ public class BrowseAction extends DescriptionAction {
 			// A visitor's maps are read after the cut, for the taxa shown only (VisitorLimits).
 			boolean mapsAfterCut = comparison && getChildMaps && VisitorLimits.capFor(accessLogin != null) > 0;
 			taxon.setChildren(connection, overview, statusSet, getChildImages, getChildMaps && !mapsAfterCut, caste, global, subgenus);
+			// The fourth image of a row (fourth=map or specimen, Shot "All"): the maps of the page from one query.
+			if ("images".equals(cacheType) && !(taxon instanceof Homonym)) setRowMaps(request, connection, taxon, overview);
 			// 2026-11-02: the Fossil button only when the children of the list have fossil names here (one EXISTS query)
 			if (!global && !taxon.isSpeciesOrSubspecies()) {
 			  ListView.setHasFossil(request, connection, overview, Rank.getNextRank(taxon.getRank()),
