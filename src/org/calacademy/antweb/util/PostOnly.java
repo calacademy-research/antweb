@@ -37,11 +37,22 @@ public final class PostOnly {
     }
 
     static String confirmHtml(HttpServletRequest request, String what) {
+        // Cancel leads back to the page the link stands on; without one, to the Curate page
+        String back = Check.relativeTarget(Check.sameSitePath(request.getHeader("Referer"), request.getServerName()));
+        return page(Csrf.field(request), selfUrl(request), what, back != null ? back : AntwebProps.getDomainApp() + "/curate.do");
+    }
+
+    // The page's own style: base.css takes the ground, border and room from every button, and the public layout does
+    // not load tools.css, so "Run it" looked like plain text (Brian Fisher, 27 Dec 2026). The colors are tools.css's.
+    private static final String BUTTON = "display:inline-block;font-size:14px;font-weight:600;line-height:1.2;padding:9px 20px;border:1px solid #1f63c6;border-radius:6px;cursor:pointer;text-decoration:none;";
+
+    /** The question: what will run, the button that posts it, and the way back. hidden: the form token's field. */
+    public static String page(String hidden, String url, String what, String cancel) {
         return "<div style=\"margin:1em 0\"><p>" + Html.esc(what) + "</p>"
-            + "<p>This changes data, so it runs only from a button on AntWeb.</p>"
-            + "<form method=\"post\" action=\"" + Html.escAttr(selfUrl(request)) + "\">"
-            + Csrf.field(request)
-            + "<input type=\"submit\" value=\"Run it\"> &nbsp; <a href=\"" + AntwebProps.getDomainApp() + "/curate.do\">Cancel</a>"
+            + "<p style=\"font-weight:normal\">This changes data, so it runs only from a button on AntWeb.</p>"
+            + "<form method=\"post\" action=\"" + Html.escAttr(url) + "\">" + hidden
+            + "<button type=\"submit\" style=\"" + BUTTON + "background:#1f63c6;color:#fff\">Run it</button> &nbsp; "
+            + "<a href=\"" + Html.escAttr(cancel) + "\" style=\"" + BUTTON + "background:#fff;color:#1f63c6\">Cancel</a>"
             + "</form></div>";
     }
 }

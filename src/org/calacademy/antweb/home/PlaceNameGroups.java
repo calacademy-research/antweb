@@ -139,6 +139,13 @@ public final class PlaceNameGroups {
             return b.toString();
         }
 
+        /** The parts that are not species, or "": "1 name identified only to genus \u00b7 2 unidentifiable or unrecognized names" */
+        public String notSpeciesText() {
+            StringBuilder b = new StringBuilder();
+            for (String[] p : parts().subList(1, parts().size())) b.append(b.length() == 0 ? "" : " \u00b7 ").append(p[2]);
+            return b.toString();
+        }
+
         /** The same for the header, each part in a span with its id and number (data-n); nothing to escape. */
         public String html() {
             StringBuilder b = new StringBuilder();

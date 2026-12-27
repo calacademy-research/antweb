@@ -17,4 +17,5 @@
    if (specimen != null && "red".equals(specimen.getFlag())) {
     %>
 <h3><font color=red>Red Flag<a title='Until resolved, specimen will not be available through advanced search and other AntWeb features'>*</a>: <%= MessageMgr.getMessageDisplay(specimen.getIssue()) %></font></h3>
+<p id="red_flag_note" style="margin:0 0 8px">Left out of the lists and of the numbers of names and places until this is resolved.</p>
 <% } %>

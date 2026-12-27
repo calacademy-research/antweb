@@ -21,13 +21,26 @@
     // two numbers (as on taxonomicPage.do?images=true).
     int childTotal = taxon.getChildrenCount();
     String childChoice = taxon.isSpeciesOrSubspecies() ? null : taxon.getStatusSetStr();
-    String childImagedHeading = Html.esc(StatusSet.imagedHeading(childChoice, totalImaged, childTotal, taxon.getNextRank(),
+    // All specimen names (27 Dec 2026): "Dolichoderus (indet)" was counted as a species ("192 Species imaged (out of 274
+    // species)", 191 and 273 species): only species count (D-NUM-5), the other names are said after them, as on the list.
+    String imagedAlsoListed = "";
+    int headImaged = totalImaged, headTotal = childTotal;   // the header only: the pages of pictures keep every name
+    boolean headSaysOtherNames = taxon.getChildren() != null && org.calacademy.antweb.home.PlaceNameGroups.headsAllNames(childChoice, taxon.getNextRank(), overview == null ? null : overview.getName());
+    if (headSaysOtherNames) {
+        ArrayList<Taxon> imagedNames = new ArrayList<Taxon>();
+        for (Taxon c : new ArrayList<Taxon>(taxon.getChildren())) if (Taxon.isImagedChild(c)) imagedNames.add(c);
+        org.calacademy.antweb.home.PlaceNameGroups.Tally listedNames = org.calacademy.antweb.home.PlaceNameGroups.tally(taxon.getChildren());
+        headImaged = org.calacademy.antweb.home.PlaceNameGroups.tally(imagedNames).species;
+        headTotal = listedNames.species;
+        imagedAlsoListed = listedNames.notSpeciesText();
+    }
+    String childImagedHeading = Html.esc(StatusSet.imagedHeading(childChoice, headImaged, headTotal, taxon.getNextRank(),
         Rank.getSingularRank(taxon.getNextRank()), overview == null ? null : overview.getName(), StatusSet.fossilSubfamilies(request)));
 %>
 
 <div id="totals_and_tools_container">
     <div id="totals_and_tools">
-        <h2 class="display_count" data-imaged="<%= totalImaged %>" data-total="<%= childTotal %>"><%= childImagedHeading %><%= optionalCaste %></h2> 
+        <h2 class="display_count" data-imaged="<%= headImaged %>" data-total="<%= headTotal %>"><%= childImagedHeading %><% if (!imagedAlsoListed.isEmpty()) { %> <span id="imaged_also_listed">&middot; also listed: <%= Html.esc(imagedAlsoListed) %></span><% } %><%= optionalCaste %></h2> 
 
         <span id="sub_taxon">
             <ul>

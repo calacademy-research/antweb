@@ -120,4 +120,17 @@ public class PlaceNameGroupsTest extends TestCase {
         assertEquals("1 specimen under an unidentifiable or unrecognized name is not listed here: Pheidole (1).", one.unresolved().speciesListText());
         assertNull(one.speciesListText());
     }
+
+    /** The Images page's header: "191 Species imaged (out of 273 species, all specimen names) · also listed: ..." */
+    public void testWhatIsNotASpeciesIsSaidApart() {
+        PlaceNameGroups.Tally t = new PlaceNameGroups.Tally();
+        t.add("species", "valid", "dolichoderus", "bispinosus");
+        assertEquals("", t.notSpeciesText());
+        t.add("species", "indetermined", "dolichoderus", "(indet)");
+        assertEquals(1, t.species);
+        assertEquals("1 name identified only to genus", t.notSpeciesText());
+        t.add("species", "unrecognized", "dolichoderus", "zz");
+        assertEquals("1 name identified only to genus \u00b7 1 unidentifiable or unrecognized name", t.notSpeciesText());
+        assertEquals(1, t.species);
+    }
 }

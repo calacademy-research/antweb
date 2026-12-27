@@ -99,7 +99,7 @@ public class InactiveAccountsTest extends TestCase {
         assertTrue(body.contains("Hello Ann &lt;Lee&gt;,"));
         assertTrue(body.contains("(username: ann) has not been used for more than three years"));
         assertTrue(body.contains("works for 24 hours, and only once"));
-        assertTrue(body.contains("the account stays inactive"));
+        assertTrue(body.contains("If the link has expired"));
         assertFalse(body.contains("<Lee>"));
     }
 }

@@ -1504,12 +1504,17 @@ Used to be used by the Taxon hiearchy in setChildren(). Now handled by taxonSets
         if (getChildren() == null) return 0;
         int n = 0;
         for (Taxon child : new ArrayList<>(getChildren())) {   // a copy: the list may change under a reader
-            if (child == null || (child instanceof Specimen && ((Specimen) child).isRedFlagged())) continue;
-            // (or, as before, a head, profile or dorsal image under any of the keys hasImage knows: never fewer than before)
-            if ((child.getImages() != null && ImageCounts.of(child.getImages())[0] > 0)
-                || child.hasImage("p") || child.hasImage("h") || child.hasImage("d")) ++n;
+            if (isImagedChild(child)) ++n;
         }
         return n;
+    }
+
+    /** Whether a listed child counts as imaged: an image of the ant, and no red flag on a specimen. */
+    public static boolean isImagedChild(Taxon child) {
+        if (child == null || (child instanceof Specimen && ((Specimen) child).isRedFlagged())) return false;
+        // (or, as before, a head, profile or dorsal image under any of the keys hasImage knows: never fewer than before)
+        return (child.getImages() != null && ImageCounts.of(child.getImages())[0] > 0)
+            || child.hasImage("p") || child.hasImage("h") || child.hasImage("d");
     }
 
     public int getUniqueChildImagesCount(String shot, String shot2, String shot3) {

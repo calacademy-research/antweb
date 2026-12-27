@@ -132,11 +132,11 @@ public class FieldGuideOptionsTest extends TestCase {
     /** The sentence counts what is left after the filters and says what was left out. */
     public void testTheNoteCountsAfterTheFilters() {
         assertNull(FieldGuideOptions.note(200, 200, null, false, 200));
-        assertEquals("This search has 1,412 species; the field guide shows the first 200 by name. Add criteria to the search, or tick species on the Species list, to choose which.",
+        assertEquals("The field guide shows the first 200 species by name. Add criteria to the search, or tick species on the Species list, to choose which.",
             FieldGuideOptions.note(1412, 1412, null, false, 200));
-        assertEquals("This search has 1,104 valid species of 2,087 species; the field guide shows the first 200 by name. Add criteria to the search, or tick species on the Species list, to choose which.",
+        assertEquals("The field guide shows the first 200 valid species by name. Add criteria to the search, or tick species on the Species list, to choose which.",
             FieldGuideOptions.note(1104, 2087, "valid", false, 200));
-        assertEquals("This search has 310 species with images of 2,087 species; the field guide shows the first 200 by name. Add criteria to the search, or tick species on the Species list, to choose which.",
+        assertEquals("The field guide shows the first 200 species with images by name. Add criteria to the search, or tick species on the Species list, to choose which.",
             FieldGuideOptions.note(310, 2087, null, true, 200));
         // some names left out and the others shown: the count line says it
         // (ResultCounts.fieldGuide and the switch Names; 22 Dec 2026: it was a yellow bar under a line that said "27 species")

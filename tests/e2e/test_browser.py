@@ -838,7 +838,7 @@ def test_sort_of_a_pasted_code_list_keeps_the_codes(desktop):
         with page.expect_navigation(wait_until="load"):
             page.select_option("#sortBy_select", "code")
         body = page.inner_text("body")
-        assert "Not enough search criteria" not in body and "Invalid searchType" not in body, page.url
+        assert "Not enough search criteria" not in body and "not a complete search" not in body and "Invalid searchType" not in body, page.url
         assert "sortBy=code" in page.url and page.url.count("sortBy=") == 1, page.url
         assert "casent0040404%0D%0Acasent0040404-d01" in page.url, page.url
         assert _showing(page) == before, f"sorted search shows {_showing(page)} specimens, the search {before}"
@@ -857,7 +857,7 @@ def test_sort_dropdown_keeps_the_search(desktop):
         with page.expect_navigation(wait_until="load"):
             page.select_option("#sortBy_select", "code")
         body = page.inner_text("body")
-        assert "Invalid searchType" not in body, page.url
+        assert "not a complete search" not in body and "Invalid searchType" not in body, page.url
         assert "sortBy=code" in page.url and "genus=Mystrium" in page.url, page.url
         assert _showing(page) == before, f"sorted search shows {_showing(page)} specimens, the search {before}"
     finally:

@@ -28,8 +28,17 @@
 		// place" said otherwise; a local picture for a list is chosen with the image picker).
 		// 2026-12-21: every name, in a block that opens on a click (the line listed 50 names and ended in a dead "...").
 		// The heading names the caste chosen in the address (PageScope.noImageHeading; the number with separators).
+		// "(indet)" and unrecognized names are no species (D-NUM-5): listed, and said apart (27 Dec 2026)
+		int unImagedSpecies = unImagedTaxa.size();
+		String unImagedOthers = "";
+		if (headSaysOtherNames) {   // the page's header, by the same rule (All specimen names)
+		  org.calacademy.antweb.home.PlaceNameGroups.Tally unImagedTally = org.calacademy.antweb.home.PlaceNameGroups.tally(unImagedTaxa);
+		  unImagedSpecies = unImagedTally.species;
+		  unImagedOthers = unImagedTally.notSpeciesText();
+		}
 		unImagedList += "<br><details id=\"unimaged_names\" class=\"unimaged_names\"><summary style=\"cursor:pointer;\"><b>"
-		    + Html.esc(org.calacademy.antweb.util.PageScope.noImageHeading(org.calacademy.antweb.Formatter.initCap(pluralUnImagedRank), Caste.getDisplayCaste(request), unImagedTaxa.size())) + ":</b></summary> ";
+		    + Html.esc(org.calacademy.antweb.util.PageScope.noImageHeading(org.calacademy.antweb.Formatter.initCap(pluralUnImagedRank), Caste.getDisplayCaste(request), unImagedSpecies)) + ":</b>"
+		    + (unImagedOthers.isEmpty() ? "" : " also listed: " + Html.esc(unImagedOthers)) + "</summary> ";
 		StringBuilder unImagedNames = new StringBuilder();
 		boolean isTaxonomicPage = HttpUtil.getTarget(request).contains("taxonomicPage");
 		for (Taxon unImagedTaxon : unImagedTaxa) {      

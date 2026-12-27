@@ -17,27 +17,31 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 JS = r"""
 const fs = require("fs"), vm = require("vm"), path = require("path");
 const chain = () => { const o = new Proxy(function () {}, { get: (t, k) => (k === "then" ? undefined : (...a) => o), apply: () => o }); return o; };
-let width = 900, legends = [], marks = [], dots = [];
+let width = 900, legends = [], marks = [], dots = [], keys = [];
 const element = () => ({ style: {}, appendChild() {}, set textContent(v) {}, id: "", className: "", innerHTML: "" });
 const made = (list, ll, options) => { const m = { ll, options, popup: "", bindPopup(html) { m.popup = html; return m; }, on() { return m; } }; list.push(m); return m; };
 const control = () => ({ addTo() { if (this.onAdd) legends.push(this.onAdd().innerHTML); return this; } });
 const L = { control, divIcon: o => o, marker: (ll, o) => made(marks, ll, o), circleMarker: (ll, o) => made(dots, ll, o),
-  map: () => ({ setView() { return this; }, fitBounds() {}, invalidateSize() {}, getContainer: () => ({ offsetWidth: width, offsetHeight: 650 }) }),
+  map: () => ({ setView() { return this; }, fitBounds() {}, invalidateSize() {}, getContainer: () => ({ offsetWidth: width, offsetHeight: 650, insertAdjacentElement: (at, p) => { if (p.className === "antweb_map_marks_note") keys.push(p.innerHTML); } }) }),
   tileLayer: () => chain(), layerGroup: () => ({ addTo() { return this; }, addLayer() {} }), featureGroup: () => ({ getBounds: () => null }) };
 L.control.layers = () => chain(); L.control.zoom = () => chain(); L.control.attribution = () => chain();
 const box = { L, console, setTimeout: () => 0, document: { createElement: element, head: { appendChild() {} }, body: { appendChild() {} }, getElementById: () => element(), addEventListener() {} } };
 box.window = box; vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(process.argv[1], "web/maps/sdk/drawMap.js"), "utf8"), box);
 function map(div, w, names) {
-  width = w; legends = []; marks = []; dots = [];
+  width = w; keys = []; legends = []; marks = []; dots = [];
   box.drawMapSpecimens(div, ["1", "2"], ["2", "3"], names, ["c1", "c2"], []);
   const before = dots.length;
   box.antwebMapMarks(div, [-32.26, 45.1, 45.1, 45.1], [57.95, 5.2, 5.2, 5.2], ["flagged", "outlier", "outlier", "flagged"],
     ["Eburopone afrc-za01", "Aa bb", "Aa <i>", "Aa bb"], ["f1", "o1", "o2", "f2"], ["Asante Sana, South Africa", "", "", ""]);
-  return { dots: before, dotsAfter: dots.length, legend: legends.join(" || "), marks: marks.map(m => ({ ll: m.ll, title: m.options.title, html: m.options.icon.html, size: m.options.icon.iconSize[0], popup: m.popup })) };
+  return { key: keys.join(" "), dots: before, dotsAfter: dots.length, legend: legends.join(" || "), marks: marks.map(m => ({ ll: m.ll, title: m.options.title, html: m.options.icon.html, size: m.options.icon.iconSize[0], popup: m.popup })) };
 }
 const out = { big: map("big", 900, ["Aa bb", "Aa bb"]), two: map("two", 900, ["Aa bb", "Cc dd"]), small: map("small", 232, ["Aa bb", "Aa bb"]) };
 marks = []; box.antwebMapMarks("no such map", [1], [2], ["flagged"], ["a"], ["b"], [""]); out.none = marks.length;
+// the legend's corner: Madagascar at the lower right hides under it; an empty map or dots everywhere: as before
+const right = [[720, 400], [730, 450], [740, 500]], c = box.antwebLegendCorner;
+out.corner = [c(970, 650, 276, 272, right), c(970, 650, 276, 272, []), c(970, 650, 276, 272, right.concat([[100, 400]])),
+  c(970, 650, 276, 272, right.concat([[100, 400], [100, 410], [50, 50]]))];
 console.log(JSON.stringify(out));
 """
 
@@ -55,6 +59,16 @@ def run():
     return json.loads(r.stdout)
 
 
+def test_a_small_map_has_a_line_that_says_what_its_marks_are():
+    out = run()
+    assert "possible outlier" in out["small"]["key"] and "red-flagged, not counted" in out["small"]["key"], out["small"]["key"]
+    assert out["big"]["key"] == "", "the large map has the legend"
+
+
+def test_the_legend_takes_the_corner_with_the_fewest_dots():
+    assert run()["corner"] == ["bottomleft", "bottomright", "topleft", "topleft"]
+
+
 def test_marks_popups_and_legend():
     out = run()
     big = out["big"]
@@ -66,7 +80,7 @@ def test_marks_popups_and_legend():
     assert "Possible outlier" in outlier["popup"] and "o1" in outlier["popup"] and "o2" in outlier["popup"], "specimens of one place share a mark"
     assert "<i>\"" not in outlier["popup"] and "Aa <i>" not in outlier["popup"], "a name is not escaped"
     assert 'd="M' in flagged["html"] and 'd="M' not in outlier["html"] and flagged["html"] != outlier["html"], "the two differ in shape"
-    assert "locality" in big["legend"] and "possible outlier" in big["legend"] and big["legend"].count("(2)") == 2, big["legend"]
+    assert "locality" in big["legend"] and "possible outlier" in big["legend"] and big["legend"].count("(2 specimens)") == 2, big["legend"]
     # with a legend of species there is no line "locality"; the small maps have the marks, smaller, and no legend
     marks_legend = out["two"]["legend"].split(" || ")[-1]
     assert "possible outlier" in marks_legend and ">locality<" not in marks_legend and not marks_legend.rstrip().endswith("locality</div>")

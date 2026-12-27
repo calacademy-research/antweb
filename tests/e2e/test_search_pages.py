@@ -132,8 +132,16 @@ def test_results_shown_again_keep_the_total():
 
 
 def test_search_without_a_method():
-    """advancedSearch.do without searchMethod answers with a message (case number to report), not an error."""
-    assert_message(fetch("/advancedSearch.do?genus=camponotus"), "Invalid searchType:")
+    """advancedSearch.do without searchMethod answers with a message and a link to the search form, not an error."""
+    r = fetch("/advancedSearch.do?genus=camponotus")
+    assert_message(r, "This address is not a complete search.")
+    assert '/filters.do">Open Advanced search</a>' in r.text
+
+
+def test_the_bare_search_addresses_open_a_page_to_search_from():
+    """27 Dec 2026: both said "Invalid searchType: not found. Case#... Please report behavior to ..."."""
+    assert "/filters.do" in fetch("/advancedSearch.do").url
+    assert "searchMethod=recentImageSearch" in fetch("/recentSearchResults.do").url
 
 
 def test_recent_images():

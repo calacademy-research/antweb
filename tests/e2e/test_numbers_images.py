@@ -303,6 +303,12 @@ def no_image_list(html):
     return ns.n(m.group(2)), [unescape(t).strip().lower() for t in re.findall(r"description\.do\?taxonName=([^'\"]+)['\"]", m.group(3))]
 
 
+def other_names(html):
+    """The rows of a list in the view All specimen names that are no species, from its header (PlaceNameGroups): 0
+    without such parts."""
+    return sum(ns.n(x) for i, x in re.findall(r'<span id="all-names-(genus-only|unresolved|other)" data-n="(\d+)"', html or ""))
+
+
 def browse_numbers(html):
     n, text = ns.header(html)
     hidden = re.search(r'<div id="imagecount"[^>]*><span class="numbers">([\d,]+)</span>.*?out of <span class="numbers">([\d,]+)</span>', html, re.S)
@@ -388,7 +394,10 @@ def test_images_page_header_counts_the_children():
         if total is None:
             wrong.append(f"{g['where']}: images.do without the header 'I ... imaged (out of M ...)'")
             continue
-        if total != n:
+        # n: the rows listed (ns.header); names that are no species ("(indet)", unrecognized) are rows too, and the
+        # Images page says them after its species (27 Dec 2026)
+        others = other_names(g["browse"])
+        if n is not None and total + others != n:
             wrong.append(f"{g['where']}: images.do {total} total, browse.do {text!r}")
         if n is not None and len(ns.list_rows(g["browse"])) != n:
             wrong.append(f"{g['where']}: browse.do {text!r}, {len(ns.list_rows(g['browse']))} rows listed")
@@ -397,7 +406,7 @@ def test_images_page_header_counts_the_children():
         if g["images_all"]:
             # imaged: any image of the ant, not a label (23 Dec 2026; it was head, profile or dorsal)
             hpd = sum(1 for c in all_view_children(g["images_all"]) if set(c[3]) - {"l"})
-            if hpd != imaged:
+            if not imaged <= hpd <= imaged + others:
                 wrong.append(f"{g['where']}: images.do {imaged} imaged, the All view shows {hpd} children with a picture of the ant")
         checked.append(g["where"])
     assert not wrong, f"{len(checked)} genera {ns.day_note()}:\n" + "\n".join(wrong)
@@ -537,9 +546,10 @@ def test_no_image_list_names_the_children_without_pictures():
         u, names = no_image_list(g["images"])
         shown = all_view_children(g["images_all"])
         u = u or 0
-        if total is not None and u + len(shown) != total:
-            wrong.append(f"{g['where']}: {u} with no image + {len(shown)} with pictures, {total} total")
-        if len(names) != u:
+        others = other_names(g["browse"])   # listed, and no species: said after the numbers since 27 Dec 2026
+        if total is not None and len(names) + len(shown) != total + others:
+            wrong.append(f"{g['where']}: {len(names)} with no image + {len(shown)} with pictures, {total} species + {others} other names")
+        if not u <= len(names) <= u + others:
             wrong.append(f"{g['where']}: with no image ({u}), {len(names)} names listed")
         checked.append(g["where"])
     if not checked:

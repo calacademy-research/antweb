@@ -375,7 +375,7 @@ is shown. Camera maker's notes and the embedded thumbnail are binary data and ar
      %>
 <br><form method="POST" action="<%= AntwebProps.getDomainApp() %>/bigPicture.do" style="display:inline" onsubmit="return confirm('Delete this image? This cannot be undone.');"><%= org.calacademy.antweb.util.Csrf.field(request) %>
 <input type="hidden" name="action" value="delete"><input type="hidden" name="code" value="<%= Html.escAttr(theImage.getCode()) %>"><input type="hidden" name="shot" value="<%= Html.escAttr(theImage.getShot()) %>"><input type="hidden" name="number" value="<%= theImage.getNumber() %>">
-<b><input type="submit" value="Delete"> this image (irreversible!)</b></form>
+<b><input type="submit" value="Delete" style="font-size:13px;font-weight:600;padding:6px 14px;border:1px solid #b3261e;border-radius:6px;background:#fff;color:#b3261e;cursor:pointer"> this image (irreversible!)</b></form>
 
 <%   }
    }           

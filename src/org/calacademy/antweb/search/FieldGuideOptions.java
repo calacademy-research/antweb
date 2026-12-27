@@ -154,11 +154,13 @@ public final class FieldGuideOptions {
         String choose = " Add criteria to the search, or tick species on the Species list, to choose which.";
         if (!filtered) {
             if (kept <= max) return null;
-            return String.format("This search has %,d species; the field guide shows the first %,d by name.", kept, max) + choose;
+            // no number of its own: a species and its subspecies are one page here and two names on the count line above
+            // ("222 species" over "This search has 204 species", reviewers, 27 Dec 2026)
+            return String.format("The field guide shows the first %,d species by name.", max) + choose;
         }
         String what = what(names, imagedOnly);
         if (kept > max)
-            return String.format("This search has %,d %s of %,d species; the field guide shows the first %,d by name.", kept, what, all, max) + choose;
+            return String.format("The field guide shows the first %,d %s by name.", max, what) + choose;
         if (kept >= all) return null;
         if (kept == 0) {
             String undo = names != null && imagedOnly ? "Choose " + ALL_NAMES_LABEL + ", or switch off " + IMAGED_LABEL + ","

@@ -177,7 +177,7 @@ public class AuditRowsTest extends TestCase {
         assertFalse(ResultCounts.fieldGuide(26, 10, 10, "valid", false).contains("names"));
         assertNull(ResultCounts.fieldGuide(0, 0, 0, "valid", false, 0));
         // the yellow bars say species too
-        assertEquals("This search has 1,104 valid species of 2,087 species; the field guide shows the first 200 by name. Add criteria to the search, or tick species on the Species list, to choose which.",
+        assertEquals("The field guide shows the first 200 valid species by name. Add criteria to the search, or tick species on the Species list, to choose which.",
             org.calacademy.antweb.search.FieldGuideOptions.note(1104, 2087, "valid", false, 200));
         assertEquals("None of the 15 species of this search is a valid species with images. Choose All specimen names, or switch off Only species with images, to see them.",
             org.calacademy.antweb.search.FieldGuideOptions.note(0, 15, "valid", true, 200));
