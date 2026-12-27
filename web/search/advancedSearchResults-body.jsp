@@ -198,7 +198,9 @@ if (size < 1) { %>
     // session list holds every row, of which this page shows listFirst .. limit
     int imagedSpecimenCount = 0;
     int rowIndex = 0;
+    java.util.Set<String> shownStatuses = new java.util.HashSet<>();   // of the rows of this page, for the key of the icons
     for (Taxon t : taxonChildren) {
+      if (rowIndex >= listFirst && rowIndex <= limit && t.getStatus() != null) shownStatuses.add(t.getStatus());
       // imaged: an image of the ant, a label image alone does not count (ImageCounts.isImaged; 23 Dec 2026)
       if (rowIndex >= listFirst && rowIndex <= limit && org.calacademy.antweb.ImageCounts.isImaged(t)) ++imagedSpecimenCount;
       ++rowIndex;
@@ -239,6 +241,15 @@ if (size < 1) { %>
 <%@ include file="/search/searchPager.jsp" %>
   </div>
 </div>
+<% } %>
+<%-- What the icons beside the names mean, those on this page only (production review, 26 Dec 2026: the red round icon
+     of a specimen identified only to genus read as a red flag). The words of the species list's key (tt_key). --%>
+<% if (!oldToolPage && (shownStatuses.contains(Status.VALID) || shownStatuses.contains(Status.MORPHOTAXON) || shownStatuses.contains(Status.INDETERMINED) || shownStatuses.contains(Status.UNRECOGNIZED))) { %>
+<p id="specimen_icon_key" style="clear:both;font-size:12px;color:#555;margin:2px 0 6px">Key:<%
+     if (shownStatuses.contains(Status.VALID)) { %> &nbsp; <img src="<%= AntwebProps.getDomainApp() %>/image/valid_name.png" width="11" height="12" alt=""> valid name<% }
+     if (shownStatuses.contains(Status.MORPHOTAXON)) { %> &nbsp; <img src="<%= AntwebProps.getDomainApp() %>/image/morphoTaxon.gif" width="11" height="12" alt=""> morphospecies<% }
+     if (shownStatuses.contains(Status.INDETERMINED)) { %> &nbsp; <img src="<%= AntwebProps.getDomainApp() %>/image/indetermined.png" width="11" height="12" alt=""> not identified to species<% }
+     if (shownStatuses.contains(Status.UNRECOGNIZED)) { %> &nbsp; <img src="<%= AntwebProps.getDomainApp() %>/image/unrecognized.png" width="11" height="12" alt=""> name AntCat does not have<% } %></p>
 <% } %>
 <%@ include file="/search/listNotFound.jsp" %>
     <%-- aw-say-scroll: on a phone a line says that the list scrolls sideways (common/responsive.js) --%>

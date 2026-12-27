@@ -17,8 +17,9 @@ def test_an_empty_view_images_ends_after_its_count_line():
     """"No specimens match this search." was followed by the headings Head, Profile, Dorsal, Label | Map and a grey bar
     "No specimen found.": the gallery of a view with nothing to show is hidden, whatever the reason."""
     page = read("web", "search", "compareImages-body.jsp")
-    gallery = re.search(r'<div id="compare_images"[^\n]*', page).group(0)
-    assert re.match(r'<div id="compare_images" tabindex="0"<%= ciEmpty \? " hidden style=\\"display:none\\"" : "" %>>', gallery), gallery
+    gallery = page.index('<div id="compare_images"')
+    hidden = "<% if (ciEmpty) { %><style>#compare_images { display:none; }</style><% } %>"
+    assert page[:gallery].rstrip().endswith(hidden), page[gallery - 200:gallery]
 
 
 def test_the_specimen_list_has_a_key_for_its_icons():
@@ -42,8 +43,10 @@ def test_the_fourth_image_switch_stands_in_one_row_on_a_phone():
     page = read("web", "search", "compareImages-body.jsp")
     rules = [m for m in re.findall(r"@media \(max-width: 700px\) \{[^\n]*", page) if ".ci_shead" in m]
     assert rules, "no rule for the headings on a phone"
-    assert re.search(r"\.ci_shead > div:last-child \{ grid-column:1 / -1; grid-row:1; justify-self:end; \}", rules[0]), rules[0]
-    assert re.search(r"\.ci_shead > div:first-child \{ grid-column:1 / -1; grid-row:1; \}", rules[0]), rules[0]
+    assert ".ci_shead > div:first-child, #compare_images .ci_shead > div:last-child { grid-row:1; }" in rules[0], rules[0]
+    last = re.search(r"\.ci_shead > div:last-child \{ (grid-column:1[^}]*)\}", rules[0])
+    # beside the word "Specimen", never over it: on the narrowest phones the switch wraps
+    assert last and "justify-self:end;" in last.group(1) and "max-width:calc(100% - 84px);" in last.group(1), rules[0]
 
 
 if __name__ == "__main__":

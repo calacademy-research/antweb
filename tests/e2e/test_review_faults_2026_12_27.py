@@ -4,6 +4,7 @@ import re
 from antweb import BASE_URL, TIMEOUT, new_session
 
 SEARCH = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen"
+HIDDEN = "<style>#compare_images { display:none; }</style>"
 
 
 def _get(path):
@@ -15,14 +16,12 @@ def _get(path):
 def test_view_images_with_nothing_to_show_has_no_gallery():
     page = _get(SEARCH + "&genus=Zznosuchgenus&genusSearchType=equals&output=viewImages")
     assert "No specimens match this search." in page
-    gallery = re.search(r'<div id="compare_images"[^>]*>', page)
-    assert gallery and "display:none" in gallery.group(0), gallery and gallery.group(0)
+    assert HIDDEN in page, "the empty gallery is shown under the count line"
 
 
 def test_view_images_with_images_shows_its_gallery():
     page = _get(SEARCH + "&genus=Mystrium&genusSearchType=equals&country=Madagascar&output=viewImages")
-    gallery = re.search(r'<div id="compare_images"[^>]*>', page)
-    assert gallery and "display:none" not in gallery.group(0), gallery and gallery.group(0)
+    assert '<div id="compare_images"' in page and HIDDEN not in page, "the gallery is hidden"
 
 
 def test_the_specimen_list_names_the_icons_it_shows():
