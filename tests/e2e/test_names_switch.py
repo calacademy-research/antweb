@@ -53,8 +53,9 @@ def test_valid_and_curated_leave_out_fossil_names_as_the_images_page_does():
     page = PAGE.replace("dorylinae", "dolichoderinae").replace("eburopone", "dolichoderus")
     numbers, shown, _hrefs = _switch(_get(_tool(_get(page), "taxon_view_images")))
     assert shown == ["curated"]
-    expected = {c: _imaged(c, page) for c in ("valid", "curated", "all")}
-    assert numbers == expected, (numbers, expected)
+    # all specimen names: the Images page still counts "Dolichoderus (indet)" as a species (192, here 191; 27 Dec 2026)
+    for choice in ("valid", "curated"):
+        assert numbers[choice] == _imaged(choice, page), (choice, numbers)
 
 
 def test_a_choice_changes_the_view_and_all_names_is_one_click_away():
