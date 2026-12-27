@@ -908,6 +908,27 @@ def run_kind(notes):
     return None
 
 
+NIGHT_NOTICE = "e2e night tests"
+
+
+def night_tests_missing(notes, files, load_areas=None):
+    """The slow [night] tests (tests/e2e/areas.toml) that a full run left out although the pull request's files touch
+    what they test (Brian Fisher, 2026-12-26 19:34); [] when the run may stand. Worked out from the files, not taken
+    from the run."""
+    left_out = set()
+    for a in notes:
+        if a.get("title") == NIGHT_NOTICE:
+            left_out |= set((a.get("message") or "").replace("left out:", "").split())
+    if not left_out:
+        return []
+    if load_areas is None:
+        spec = importlib.util.spec_from_file_location("e2e_areas", ROOT / "tests/e2e/areas.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        load_areas = mod
+    return sorted(left_out - set(load_areas.night_left_out(files)))
+
+
 def quick_run_counts(cls, files):
     """True when check 2 may take a quick run: class 1 only, and the PR does not change how the quick run chooses
     its tests (E2E_SELECTION_FILES)."""
@@ -1143,7 +1164,7 @@ def correction_state(head, run, notes, get, notes_of, text_at, e2e_files, staged
                   f"corrected tests passed, run {run['id']}")
 
 
-def correction_e2e(head):
+def correction_e2e(head, files=()):
     """correction_state of the head's newest finished correction run, or (False, text)."""
     def e2e_files(sha):
         # one fetch instead of a request for each of 140 files
@@ -1163,6 +1184,9 @@ def correction_e2e(head):
             continue
         notes = annotations_of(run["id"])
         if correction_named(notes)[0]:
+            missing = night_tests_missing(annotations_of(correction_named(notes)[0]), files)
+            if missing:
+                return False, "the full run left out tests of what this pull request changes: " + ", ".join(missing[:3])
             return correction_state(head, run, notes, gh, annotations_of, text_at, e2e_files, staged_as)
     return False, "no correction run"
 
@@ -1223,9 +1247,10 @@ def main(argv=None):
         run, notes = full_e2e_run(head)   # class 2 and 3 (and class 1 that changes the test selection): the full run
     failed = failed_tests(notes) if run else set()
     entries = read_known_failures()
+    missing = night_tests_missing(notes, files) if run and kind == "full" else []
     corrected, correction_text = False, ""
-    if not no_site_code(files) and not (run and run["conclusion"] == "success"):
-        corrected, correction_text = safe_gh(lambda: correction_e2e(head))[0] or (False, "")
+    if not no_site_code(files) and not missing and not (run and run["conclusion"] == "success"):
+        corrected, correction_text = safe_gh(lambda: correction_e2e(head, files))[0] or (False, "")
     if correction_text and not corrected and correction_text != "no correction run":
         print("  correction run not accepted: " + correction_text)
     if corrected:
@@ -1233,6 +1258,9 @@ def main(argv=None):
         check(2, "staging", True, correction_text)
     elif no_site_code(files):
         check(2, "staging", True, "no site code changed (" + ", ".join(sorted({Path(f).parts[0] for f in files})[:4]) + "): no staging run needed")
+    elif missing:
+        check(2, "staging", False, "the full run left out tests of what this pull request changes: " + ", ".join(missing[:3])
+              + " (start a full run by hand: it runs every test)")
     elif quick_ok and not run:
         check(2, "staging", False, "class 1: no finished e2e run of the head that ran while staging had the head" +
               (" (the runs found ran before it was staged)" if run_state == "not staged" else "") +

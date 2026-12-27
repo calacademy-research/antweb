@@ -40,6 +40,45 @@ paths = [
   "docker-compose.yml",
 ]
 
+[night]
+# Slow tests of uploads, recounts and outlier answers (41 of 68 minutes of the one-at-a-time worker, 26 Dec 2026). A full
+# run of a pull request leaves them out unless the pull request changes one of these areas or paths, or the test itself;
+# the nightly run and a full run started by hand always run them (Brian Fisher, 2026-12-26 19:34: "yes: May I leave
+# those 11 tests out of daytime runs when the change doesn't touch uploads, counts or outliers?"). The release gate
+# works the choice out again (tools/release/gate.py, check 2).
+unless_areas = ["upload", "counts"]
+unless_paths = [
+  "**/*Outlier*",
+  "**/*outlier*",
+  "src/**/*Upload*",
+  "src/**/*Count*",
+  "src/org/calacademy/antweb/home/**",      # the database classes that uploads and recounts write through
+  "src/org/calacademy/antweb/util/UtilDataAction.java",
+  "src/org/calacademy/antweb/util/Scheduler*.java",
+  "src/org/calacademy/antweb/util/DBUtil*.java",
+  "src/org/calacademy/antweb/curate/**",
+  "WEB-INF/**",
+  "db/**",
+  "docker/**",
+  "docker-compose*.yml",
+  "etc/**",
+  "tests/e2e/antweb.py",
+  "tests/e2e/conftest.py",
+]
+tests = [
+  "test_specimen_upload_roundtrip.py::test_specimen_upload_round_trip",
+  "test_specimen_upload_roundtrip.py::test_all_lines_refused_keeps_the_group",
+  "test_specimen_upload_roundtrip.py::test_file_not_utf8_is_refused",
+  "test_specimen_upload_roundtrip.py::test_museum_recount_after_an_upload",
+  "test_old_spelling_upload.py::test_an_old_spelling_is_filed_under_todays_and_a_new_identification_wins",
+  "test_taxonworks_type_label.py::test_the_taxonworks_upload_uses_the_agreed_wording_and_no_other_verbatim_type_status",
+  "test_background_jobs.py::test_upload_answers_at_once_and_shows_progress",
+  "test_background_jobs.py::test_second_upload_goes_to_the_first",
+  "test_count_check.py::test_list_counts_match_the_specimen_records",
+  "test_browser_outlier_answers.py::test_curator_clicks_not_sure_with_a_note",
+  "test_possible_outliers_answers.py::test_an_answer_without_the_form_token_is_refused",
+]
+
 [parallel]
 # Anonymous, read-only tests that never log in: run side by side (pytest-xdist, -n 4). Every other
 # test (logged in, uploads, anything that changes state) runs one at a time in one worker, so the

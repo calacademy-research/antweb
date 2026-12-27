@@ -13,7 +13,7 @@ Rules for every proposed test: it runs against **staging only** (or locally, or 
 
 ## 1. What is tested today, step by step
 
-"e2e" = `tests/e2e/` (runs against staging for every pull request and daily at 13:17 Pacific). "unit" = `test/` JUnit. "unit, not in CI" = the test exists but `.github/workflows/tests.yaml` only compiles and runs `SecurityBatch7Test` (step "Java unit tests of the 2026-10-18 hardening batch"); the others are run by hand (`ant test`) if at all.
+"e2e" = `tests/e2e/` (runs against staging for every pull request and every night at 22:17 Pacific). "unit" = `test/` JUnit. "unit, not in CI" = the test exists but `.github/workflows/tests.yaml` only compiles and runs `SecurityBatch7Test` (step "Java unit tests of the 2026-10-18 hardening batch"); the others are run by hand (`ant test`) if at all.
 
 ### Specimen upload
 

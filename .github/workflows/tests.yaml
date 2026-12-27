@@ -2669,6 +2669,8 @@ jobs:
       - name: Approved PRs merge themselves when the release gate opens (tests/unit/test_auto_merge.py)
         run: python3 tests/unit/test_auto_merge.py
 
+      - name: Slow tests left to the night, and the gate's check of it (tests/unit/test_night_tests.py)
+        run: python3 tests/unit/test_night_tests.py
       - name: A correction run instead of a second full run (tools/release/correction.py; 2026-12-26)
         run: python3 tests/unit/test_release_correction.py
       - name: Release gate checks and the known-failures list (tests/unit/test_release_gate.py)

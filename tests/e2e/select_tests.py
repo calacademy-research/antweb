@@ -21,8 +21,18 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--changed", required=True, help="file with one changed path per line")
     ap.add_argument("--github", action="store_true", help="write GITHUB_ENV and the job summary")
+    ap.add_argument("--night", action="store_true", help="a full run: only say which [night] tests it leaves out")
     args = ap.parse_args(argv)
     changed = [l.strip() for l in Path(args.changed).read_text().splitlines() if l.strip()]
+    if args.night:
+        left_out = areas.night_left_out(changed)
+        if left_out and args.github:
+            with open(os.environ["GITHUB_ENV"], "a") as f:
+                f.write(f"E2E_LEAVE_OUT={' '.join(left_out)}\n")
+            print("::notice title=e2e night tests::left out: " + " ".join(left_out))
+        else:
+            print("left out: " + (" ".join(left_out) or "none"))
+        return 0
     sel = areas.select(changed)
     print(" ".join(sel["targets"]))
     if args.github:
