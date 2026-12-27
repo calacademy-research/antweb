@@ -61,16 +61,28 @@
     for (Taxon imgChild : new ArrayList<Taxon>(childrenList)) {
         if (ImagesAnywhere.isImaged(imgChild, ruleImaged)) ++imagedChildrenCount;
     }
+    // All specimen names (27 Dec 2026): "Dolichoderus (indet)" was counted as a species ("192 Species imaged (out of 274
+    // species)", 191 and 273 species): only species count (D-NUM-5), the other names are said after them, as on the list.
+    String imagedAlsoListed = "";
+    int headImaged = imagedChildrenCount, headTotal = childrenCount;   // the header only: the pages of pictures keep every name
+    if (org.calacademy.antweb.home.PlaceNameGroups.headsAllNames(taxaPage.getStatusSetStr(), Rank.getSingularRank(Rank.getPluralRank(pageRank)), overview == null ? null : overview.getName())) {
+        ArrayList<Taxon> imagedNames = new ArrayList<Taxon>();
+        for (Taxon c : new ArrayList<Taxon>(childrenList)) if (ImagesAnywhere.isImaged(c, ruleImaged)) imagedNames.add(c);
+        org.calacademy.antweb.home.PlaceNameGroups.Tally listedNames = org.calacademy.antweb.home.PlaceNameGroups.tally(childrenList);
+        headImaged = org.calacademy.antweb.home.PlaceNameGroups.tally(imagedNames).species;
+        headTotal = listedNames.species;
+        imagedAlsoListed = listedNames.notSpeciesText();
+    }
     // Brian Fisher, 2026-10-30: the header names the status choice in the words of the list's header (StatusSet.listHeading):
     // "40 Valid species imaged (out of 98 valid species)", "80 Genera imaged (out of 116 valid genera and morphogenera)".
-    String imagedHeading = Html.esc(StatusSet.imagedHeading(taxaPage.getStatusSetStr(), imagedChildrenCount, childrenCount,
+    String imagedHeading = Html.esc(StatusSet.imagedHeading(taxaPage.getStatusSetStr(), headImaged, headTotal,
         Rank.getPluralRank(pageRank), Rank.getSingularRank(Rank.getPluralRank(pageRank)), overview == null ? null : overview.getName(),
         StatusSet.fossilSubfamilies(request)));
 %>
 
   <div id="totals_and_tools_container">
     <div id="totals_and_tools">
-        <h2 class="display_count" data-imaged="<%= imagedChildrenCount %>" data-total="<%= childrenCount %>"><%= imagedHeading %></h2>
+        <h2 class="display_count" data-imaged="<%= headImaged %>" data-total="<%= headTotal %>"><%= imagedHeading %><% if (!imagedAlsoListed.isEmpty()) { %> <span id="imaged_also_listed">&middot; also listed: <%= Html.esc(imagedAlsoListed) %></span><% } %></h2>
         <p class="image_source_note">Each name is shown with its best images in AntWeb, which may be of a specimen collected elsewhere.</p>
 <%
     if (false && overview instanceof Geolocale) { 
