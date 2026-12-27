@@ -911,14 +911,16 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
   D-609, 2026-12-24, which replaces "only when the results have fewer than 10 species" of 2026-12-18). View images
   and Compare images are different tools. A tool with a different function is not removed until its replacement is
   live.
-- **Names shown:** View images and Compare images have the switch Names (Valid, Curated, All specimen names; D-LST-1)
-  with the number of species with images on each button; they open with the choice of the page they were opened
+- **Names shown:** View images, Compare images and the field guide of a search have the switch Names (Valid, Curated, All specimen names; D-LST-1)
+  with the number of species (on the first two: with images) on each button; they open with the choice of the page they were opened
   from, and with All specimen names from a search (decision D-715, 2026-12-27).
 - **Settled:** 2026-12-18; the limit 2026-12-24 (Brian Fisher, decision D-609); flows/search.md.
 - **Shown:** the tool bar of every result view; the tool row of taxon and place pages.
 - **Shared rule:** `web/search/compareImagesLink.jsp` (`web/search/compareImagesLink.jsp:1`) for the tool bar;
-  `CompareImages.MAX_SPECIES` (`src/org/calacademy/antweb/search/CompareImages.java:29`).
-- **Test:** `junit:CompareImagesTest`; `e2e:test_compare_images.py`.
+  `CompareImages.MAX_SPECIES` (`src/org/calacademy/antweb/search/CompareImages.java:29`); the switch Names:
+  `CompareImages.namesSql` and `namesCounts`, `AdvancedSearch.curatedNames`, `web/search/namesSwitch.jsp`.
+- **Test:** `junit:CompareImagesTest`; `junit:ImagedSpeciesAgreeDbTest#testTheNamesSwitch`; `e2e:test_compare_images.py`;
+  `e2e:test_names_switch.py`.
 
 ### D-LST-5 Maps of a search
 

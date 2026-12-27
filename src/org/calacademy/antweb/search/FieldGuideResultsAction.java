@@ -294,7 +294,7 @@ public final class FieldGuideResultsAction extends ResultsAction {
         for (int i = 0; i < genera.size(); i++) in.append(i == 0 ? "?" : ", ?");
         String hasImage = !withImages ? "0" : "(t.status in ('valid', 'morphotaxon', 'indetermined') and exists (select 1 from specimen s, image i"
             + " where s.taxon_name = t.taxon_name and i.image_of_id = s.code and " + org.calacademy.antweb.ImageCounts.antImageSql("i") + "))";
-        String query = "select t.genus, t.species, t.status, " + hasImage + " as imaged from taxon t"
+        String query = "select t.genus, t.species, t.status, " + hasImage + " as imaged, t.fossil from taxon t"
             + " where t.taxarank = 'species' and t.genus in (" + in + ")";
         try (PreparedStatement ps = connection.prepareStatement(query)) {
             int i = 0;
@@ -304,7 +304,7 @@ public final class FieldGuideResultsAction extends ResultsAction {
                 DBUtil.profileQuery("FieldGuideResultsAction.speciesInfo", startTime, query);
                 while (rset.next()) {
                     String key = FieldGuideOptions.key(rset.getString(1), rset.getString(2));
-                    if (Status.VALID.equals(rset.getString(3))) valid.add(key);
+                    if (Status.VALID.equals(rset.getString(3)) && rset.getInt(5) != 1) valid.add(key);   // living species, as every list's Valid (D-LST-1)
                     if (rset.getBoolean(4)) imaged.add(key);
                 }
             }

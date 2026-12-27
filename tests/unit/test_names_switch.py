@@ -28,7 +28,7 @@ def test_the_switch_stays_where_there_is_nothing_to_show_and_on_the_chooser():
 
 def test_a_page_with_the_switch_hands_its_choice_on():
     tools = read("web", "common", "pageToolLinks.jsp")
-    assert tools.count("+ tqNames") == 3 and 'tqTarget.contains("images.do") || tqTarget.contains("browse.do")' in tools
+    assert tools.count("+ tqNames") == 3 and 'tqTarget.contains("/images.do") || tqTarget.contains("/browse.do")' in tools
     heading = read("web", "common", "overviewHeading.jsp")
     assert heading.count("+ ohNames") == 2 and 'ohTarget.contains("taxonomicPage.do")' in heading
 

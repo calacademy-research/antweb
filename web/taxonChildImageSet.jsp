@@ -175,7 +175,7 @@ Examples of species with images that don't have h1 images:
               boolean rowHasAnt = false;
               for (SpecimenImage shot : org.calacademy.antweb.ImageRowMaps.antShots(rowShots))
                 if (shot != null && shot.getNumber() != 0 && shot.getShot() != null && !"null".equals(shot.getShot())) rowHasAnt = true;
-              rowShots = rowHasAnt ? org.calacademy.antweb.ImageRowMaps.antShots(rowShots) : rowShots.subList(0, Math.min(4, rowShots.size()));
+              rowShots = rowHasAnt ? org.calacademy.antweb.ImageRowMaps.antShots(rowShots) : rowShots.subList(0, Math.min(3, rowShots.size()));
             }
             for (SpecimenImage specimenImage : rowShots) {
 

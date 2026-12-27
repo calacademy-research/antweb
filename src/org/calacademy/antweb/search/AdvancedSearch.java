@@ -800,6 +800,13 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         return curatedNames(getPagedWhere());
     }
 
+    /** The valid names of a search that are fossils' (CompareImages.FOSSIL_NAME): in All specimen names only. */
+    private List<String> fossilNames(String where) throws SQLException {
+        List<String> fossils = new ArrayList<>();
+        for (String[] row : distinct("sp.taxon_name", 1, where + " and sp.status = '" + org.calacademy.antweb.Status.VALID + "' and " + CompareImages.FOSSIL_NAME)) if (row[0] != null) fossils.add(row[0]);
+        return fossils;
+    }
+
     /** The curated morphospecies among the names of a search (ListView.vettedCondition, the rule of the view Curated). */
     private List<String> curatedNames(String where) throws SQLException {
         List<String> curated = new ArrayList<>(), morpho = new ArrayList<>();
@@ -826,7 +833,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
      *  every name, or null. */
     private void names(CompareImages compare, Statement stmt, String whereAll, String choice, List<String> curated, boolean anywhere, String caste, List<String[]> known) throws SQLException {
         List<String[]> rows = choice == null && known != null ? known : imagedByNameAndCaste(stmt, whereAll, anywhere ? namesImagedAnywhere(stmt, whereAll) : null);
-        compare.setNames(choice, CompareImages.namesCounts(CompareImages.ofCaste(rows, caste), curated));
+        compare.setNames(choice, CompareImages.namesCounts(CompareImages.ofCaste(rows, caste), curated, fossilNames(whereAll)));
     }
 
     // imagedByName with one row a name and caste (CompareImages.ofCaste, casteCounts): one query for the rows of the

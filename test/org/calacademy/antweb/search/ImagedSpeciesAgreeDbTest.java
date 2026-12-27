@@ -444,7 +444,11 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
         exec(connection, "insert into proj_taxon (project_name, taxon_name, source) values ('someants', '" + SUB + "mystrium mg02', 'speciesList')");
         exec(connection, "insert into proj_taxon (project_name, taxon_name, source) values ('allantwebants', '" + SUB + "mystrium mg03', 'speciesList')");
         exec(connection, "update specimen set status = 'indetermined' where species = '(indet)'");
-        Map<String, Integer> numbers = new TreeMap<>(Map.of("valid", 13, "curated", 15, "all", 16));
+        // a valid fossil: Valid and Curated are living species, as on every list (D-LST-1); mg03 is on a system list only,
+        // which is no curator's entry (ListView.vettedCondition)
+        specimen("amber1", "succineum", null, "Madagascar", "h");
+        exec(connection, "replace into taxon (taxon_name, taxarank, status, subfamily, genus, species, fossil) values ('" + SUB + "mystrium succineum', 'species', 'valid', '" + SUB + "', 'mystrium', 'succineum', 1)");
+        Map<String, Integer> numbers = new TreeMap<>(Map.of("valid", 13, "curated", 15, "all", 17));
         for (String from : new String[] {"search", "all"}) for (String choice : new String[] {null, "valid", "curated", "all", "nonsense"}) {
             String shown = "valid".equals(choice) || "curated".equals(choice) ? choice : "all";
             for (String one : new String[] {"1", "0", "compare"}) {

@@ -67,3 +67,10 @@ def test_a_search_of_its_own_opens_with_all_specimen_names():
 
 def test_the_overview_page_has_no_choice_of_names_to_hand_on():
     assert "namesView" not in _tool(_get(PAGE.replace("/images.do", "/description.do")), "taxon_view_images")
+
+
+def test_a_place_list_hands_its_choice_on():
+    page = _get("/taxonomicPage.do?rank=species&countryName=Comoros&statusSet=valid")
+    assert "namesView=valid" in _tool(page, "place_view_images")
+    _numbers, shown, _hrefs = _switch(_get(_tool(page, "place_view_images")))
+    assert shown == ["valid"]

@@ -43,7 +43,7 @@
     // lists them (27 Dec 2026: the Specimens tab after View images of Eburopone had one the genus page does not count)
     tq.append("&redFlagOption=").append(org.calacademy.antweb.search.FieldValues.FORM_RED_FLAG);
     String tqTarget = HttpUtil.getTarget(request);
-    boolean tqTabHasNames = tqTarget != null && (tqTarget.contains("images.do") || tqTarget.contains("browse.do")) && !Rank.SPECIES.equals(taxon.getRank()) && !Rank.SUBSPECIES.equals(taxon.getRank());
+    boolean tqTabHasNames = tqTarget != null && (tqTarget.contains("/images.do") || tqTarget.contains("/browse.do")) && !Rank.SPECIES.equals(taxon.getRank()) && !Rank.SUBSPECIES.equals(taxon.getRank());
     String tqBase = AntwebProps.getDomainApp() + "/" + tq;
     // the caste chosen on this page goes along to View images (D-699)
     String tqCasteChoice = org.calacademy.antweb.search.CompareImages.casteChoiceOfPage(org.calacademy.antweb.Caste.getCaste(request));
