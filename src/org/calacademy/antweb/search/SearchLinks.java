@@ -14,6 +14,25 @@ public final class SearchLinks {
 
     private SearchLinks() { }
 
+    /** The Images page of a taxon the search was opened from (pageToolLinks.jsp); kept from view to view, so every
+     *  view links back to it (searchSummary.jsp; the Navigator, 27 Dec 2026: there was no way back). */
+    public static final String IMAGES_PAGE = "imagesPage";
+
+    /** The address of an images page of this site without its domain ("images.do?genus=..."), from a page's full
+     *  address or from the parameter; null for anything else, so the link never leaves the site. */
+    public static String imagesPage(String target) {
+        if (target == null || target.length() > 600) return null;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+            "(?:https?://[A-Za-z0-9.:-]+)?/?(images\\.do\\?[A-Za-z0-9=&%+._~()*,-]+)").matcher(target);
+        return m.matches() ? m.group(1) : null;
+    }
+
+    /** "&imagesPage=..." for a link from an images page, "" from any other page. */
+    public static String imagesPageParam(String target) {
+        String page = imagesPage(target);
+        return page == null ? "" : "&" + IMAGES_PAGE + "=" + java.net.URLEncoder.encode(page, java.nio.charset.StandardCharsets.UTF_8);
+    }
+
     /** Parameters that belong to one view of a search, not to the search: a link to another view leaves them out.
      *  The sort (sortBy, sortOrder) is kept, and so is imagesFrom (Compare images and View images share it); one (View
      *  images, "Show: One per species | All specimens", 2026-12-22) is View images' own: the tool bar writes a choice
@@ -25,7 +44,7 @@ public final class SearchLinks {
      *  search said "This search also has: one = 1" and forced the next search to one per species): one, imagesFrom,
      *  fourth, imgView; the field guide's options are left out of every link (without()). */
     static final Set<String> NOT_FOR_THE_FORM = Set.of("page", "sorted", "t", "x", "y", "ticked", "ciBack", "mode", "chosen", "allName", "allSearchType",
-        "one", "imagesFrom", "fourth", "imgView");
+        "one", "imagesFrom", "fourth", "imgView", IMAGES_PAGE);
 
     /** The name criteria of a view of ticked names, and those of the search it came from (allName, allSearchType). */
     private static final Set<String> TICKED_PARAMS = Set.of("name", "searchType", "allName", "allSearchType");

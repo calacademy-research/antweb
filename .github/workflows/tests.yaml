@@ -72,6 +72,8 @@ jobs:
         run: python3 tests/unit/test_back_to_search.py
       - name: Every download of specimen records needs a login, 5,000 for users, all for administrators (tests/unit/test_downloads_need_login.py)
         run: python3 tests/unit/test_downloads_need_login.py
+      - name: A taxon's Images tab has the choice of the fourth image, as a place's (tests/unit/test_taxon_images_fourth_map.py)
+        run: python3 tests/unit/test_taxon_images_fourth_map.py
       - name: Small maps draw their places as red dots that can be seen (tests/unit/test_small_map_dots.py, runs smallMap.js in node)
         run: python3 tests/unit/test_small_map_dots.py
       - name: Rows whose small map is not shown say so, and the page says it once (tests/unit/test_small_map_not_shown.py, runs smallMap.js in node)
@@ -586,6 +588,8 @@ jobs:
         run: python3 tests/unit/test_map_species_colours.py
       - name: Split dots where species share a locality on the coloured map (tests/unit/test_map_split_dots.py, runs drawMap.js in node)
         run: python3 tests/unit/test_map_split_dots.py
+      - name: Small faults of the production review of 26 Dec 2026 (tests/unit/test_review_faults_2026_12_27.py)
+        run: python3 tests/unit/test_review_faults_2026_12_27.py
       - name: Taxon pages review of 2026-12-21, maps, notes, tools, tabs (tests/unit/test_taxon_pages_review.py, runs drawMap.js in node)
         run: python3 tests/unit/test_taxon_pages_review.py
       - name: The nine review branches of 2026-12-21 combined, pages two branches changed (tests/unit/test_review_batch_combined.py)
@@ -2470,7 +2474,7 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/ResultViewsTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.ResultViewsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (22 tests)" /tmp/out.txt
+            grep -q "^OK (23 tests)" /tmp/out.txt
             # ResultCountsTest (2026-12-22): the count line of each result view, the notice of ticked names, the Searched line
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/ResultCountsTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.ResultCountsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
@@ -2545,7 +2549,7 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/ImageRowMapsTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.ImageRowMapsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (18 tests)" /tmp/out.txt
+            grep -q "^OK (23 tests)" /tmp/out.txt
             # TypeOfSearchTest (2026-12-21): the type search: Type of (protonym), no name-status filter, what a row shows
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/TypeOfSearchTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.TypeOfSearchTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }

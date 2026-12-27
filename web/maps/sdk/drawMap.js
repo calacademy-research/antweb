@@ -404,8 +404,17 @@
     return "A shared locality counts for each of its " + (byGenus ? "genera" : "species") + ": these numbers add up to " + more
       + " more than the " + dots + (dots === 1 ? " dot" : " dots") + " on the map.";
   }
+  // Why the map has fewer dots than its count line has localities (production review, 26 Dec 2026: "321 on the map"
+  // over a legend that said "292 dots"): localities at the same coordinates are one dot. countLine: the line over the
+  // map of a search (ResultCounts.mapColoured, "...; 321 on the map, ..."); a line without that number: nothing to say.
+  function samePlaceNote(countLine, dots) {
+    const m = /; ([\d,]+) on the map/.exec(countLine || ""), onMap = m ? Number(m[1].replace(/,/g, "")) : 0;
+    if (!(dots > 0) || !(onMap > dots)) return "";
+    return "The " + onMap.toLocaleString("en-US") + " localities on the map are " + dots.toLocaleString("en-US")
+      + (dots === 1 ? " dot" : " dots") + ": localities at the same coordinates share one.";
+  }
 
-  global.antwebMapSplit = { placeKey, splitPlaces, pieSegments, drawPie, splitPopupHtml, splitNote, onePerPlaceNote, sharedNote, markers: [] };
+  global.antwebMapSplit = { placeKey, splitPlaces, pieSegments, drawPie, splitPopupHtml, splitNote, onePerPlaceNote, sharedNote, samePlaceNote, markers: [] };
 
   // note: the legend's last line; counts false: the names without "(N localities)" (a taxon's map whose page sent
   // no counts). what: "species" or "genera", for the heading of a narrow map's legend.
@@ -426,8 +435,10 @@
     box.onAdd = function () {
       const div = document.createElement("div");
       div.className = "antweb_map_legend";
+      // up to half of the map's height (production review, 26 Dec 2026: at 240 px the last sentence was cut on a map of 650)
+      const high = Math.max(240, Math.floor((box0 && box0.offsetHeight ? box0.offsetHeight : 0) / 2));
       div.style.cssText = "background:#fff;padding:6px 8px;border-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.3);"
-        + (narrow ? "font:12px/1.5 sans-serif;max-width:70vw" : "font:12px/1.5 sans-serif;max-width:260px;max-height:240px;overflow:auto");
+        + (narrow ? "font:12px/1.5 sans-serif;max-width:70vw" : "font:12px/1.5 sans-serif;max-width:260px;max-height:" + high + "px;overflow:auto");
       const rows = legend.map(([name, c, k]) => `<div><span style="display:inline-block;width:10px;height:10px;`
         + `border-radius:50%;background:${c};margin-right:6px;vertical-align:-1px"></span>`
         + `${OTHER_LINE.test(name) ? esc(name) : sciNameHtml(name)}`
@@ -523,10 +534,13 @@
       legend = legend.map(([name, c, k]) => [name, c, OTHER_LINE.test(name) ? rest : (name in sent ? sent[name] : k)]);
       counted = true;
     }
+    // the dots one can see: one per pair of coordinates (two localities of one species at one spot are one)
+    const seen = new Set(order.map(i => placeKey(latArray[i], lonArray[i])).filter(k => k)).size;
+    const sums = [!onePerPlace && split.shared.length ? sharedNote(byGenus, legend.reduce((t, row) => t + (Number(row[2]) || 0), 0), seen) : "",
+                  onePerPlace ? "" : samePlaceNote(summary && summary.textContent, seen)].filter(t => t).join(" ");
     addLegend(bucket, legend, !onePerPlace && split.shared.length ? splitNote(byGenus, summary && summary.textContent) : "",
               counted, byGenus ? "genera" : "names",   // "names": "(indet)" is one of them and is not a species
-              !onePerPlace && split.shared.length
-                ? sharedNote(byGenus, legend.reduce((t, row) => t + (Number(row[2]) || 0), 0), order.filter(i => !split.joined[i]).length + split.shared.length) : "");
+              sums);
     if (onePerPlace) noteUnderMap(bucket, onePerPlaceNote(byGenus));
     fitToDots(bucket);
   };

@@ -13,12 +13,13 @@
         // the line with its names and places linked (AdvancedSearchAction.getSearchLineHtml escapes every part)
         Object ssHtml = request.getAttribute("searchSummaryHtml");
         request.setAttribute("searchSummaryShown", Boolean.TRUE);   // searchNoResults.jsp does not repeat it
+        String ssImagesPage = org.calacademy.antweb.search.SearchLinks.imagesPage(request.getParameter(org.calacademy.antweb.search.SearchLinks.IMAGES_PAGE));
         String ssEdit = org.calacademy.antweb.util.AntwebProps.getDomainApp() + "/filters.do?" + org.calacademy.antweb.search.SearchLinks.formQuery(ssQuery);
 %>
 <%-- Row 2 of the top part (22 Dec 2026): "Searched: <the search as typed>   Edit search" and, at the right end of the
      same line, the Feedback button (it had a line of its own under the tools). A div, not a p: the button's dialog
      and form are blocks. On a view narrowed by ticks the line still shows the whole search
      (AdvancedSearchAction.getSearchLineOfAll); the notice under it names the ticked names. --%>
-<div id="search_summary" style="clear:both; display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 16px; margin:6px 0 8px; font-size:14px; color:#333;"><span id="search_summary_line" style="flex:1 1 auto; min-width:0; overflow-wrap:anywhere;"><% if (!ssText.isEmpty()) { %><span id="search_summary_label" style="color:#666">Searched:</span> <span id="search_summary_text"><%= ssHtml instanceof String ? (String) ssHtml : org.calacademy.antweb.util.Html.esc(ssText) %></span> &nbsp; <% } %><a id="edit_search" href="<%= org.calacademy.antweb.util.Html.escAttr(ssEdit) %>" title="Open the search form with these criteria filled in">Edit search</a></span><span id="search_feedback" style="margin-left:auto;"><%@ include file="/common/feedbackButton.jsp" %></span></div>
+<div id="search_summary" style="clear:both; display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 16px; margin:6px 0 8px; font-size:14px; color:#333;"><span id="search_summary_line" style="flex:1 1 auto; min-width:0; overflow-wrap:anywhere;"><% if (ssImagesPage != null) { %><a id="back_to_images_page" href="<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.AntwebProps.getDomainApp() + "/" + ssImagesPage) %>">&lt; Back to the Images page</a> &nbsp; <% } %><% if (!ssText.isEmpty()) { %><span id="search_summary_label" style="color:#666">Searched:</span> <span id="search_summary_text"><%= ssHtml instanceof String ? (String) ssHtml : org.calacademy.antweb.util.Html.esc(ssText) %></span> &nbsp; <% } %><a id="edit_search" href="<%= org.calacademy.antweb.util.Html.escAttr(ssEdit) %>" title="Open the search form with these criteria filled in">Edit search</a></span><span id="search_feedback" style="margin-left:auto;"><%@ include file="/common/feedbackButton.jsp" %></span></div>
 <%  }
   } %>

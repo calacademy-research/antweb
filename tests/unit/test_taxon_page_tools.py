@@ -20,6 +20,10 @@ def main():
     assert "output=viewImages" in src and "output=compareImages" in src
     assert "overview.getSearchCriteria()" in src, "the page's place or project is not kept"
     assert src.index('id="taxon_view_images"') < src.index("getComparison.do?"), "the new tools should come first"
+    # 27 Dec 2026: from the Images page both tools take the page's address along, and the result views link back to it
+    assert src.count("+ tqImagesPage") == 2, "View images and Compare images do not take the Images page along"
+    top = open(os.path.join(ROOT, "web/search/searchSummary.jsp"), encoding="utf-8").read()
+    assert 'id="back_to_images_page"' in top and "SearchLinks.imagesPage(" in top, "no way back to the Images page"
     print("taxon pages: View images and Compare species beside the old tools")
 
 

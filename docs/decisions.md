@@ -135,6 +135,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-562 · 2026-12-23 · current · The chooser counts a species as having images by "any image that is not a label" (ventral-only and...
 - D-566 · 2026-12-23 · current · Images page header "N Species Imaged", "(N imaged)" on browse, the "Non-imaged" lists and the taxon list's...
 - D-712 · 2026-12-26 · current · "Image Search" is removed: the administrators' button on a genus Images page. It listed every...
+- D-714 · 2026-12-26 · current · The Images page of a genus, species or subfamily has the choice of the fourth image...
 - D-041 · 2026-10-20 · for later · Imaging progress page wanted: valid species + subspecies imaged / total, overall and by bioregion,...
 
 
@@ -6368,6 +6369,14 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** "I hope you can get that organized so we are spending our day working and not waiting"; the 23 take about 41 of the 68 minutes.
 - **Status:** current; adds to D-544.
 - **Applied:** `tests/e2e/areas.toml` [night], `gate.py` (works the choice out again); the daily full run moves from 13:17 to 22:17 Pacific; `tests/unit/test_night_tests.py`; recorded in: chat of 2026-12-26
+
+### D-714 · 2026-12-26 19:21 · images
+
+- **Decision:** The Images page of a genus, species or subfamily has the choice of the fourth image that place pages have (D-524): Label, Map of specimen, and Map of species (genus page) or Map of genus (subfamily page). From these pages every option leads back to the page it started from.
+- **Brian's words:** "For any Image page like species genus and subfamily, I thought we had a plan to show an option to switch out the label image for a map of the specimen ... or map of species (for genus page)"; "make sure you click on each option and see if you can get back to the staring page"; "unified look: we have the option to switch out labels only partly applied"
+- **Reason:** one look on every images page; View images and Compare images had no link back to the Images page.
+- **Status:** current; widens D-524.
+- **Applied:** `web/common/fourthImageSwitch.jsp`, `ImageRowMaps`, `SearchLinks.imagesPage` ("Back to the Images page"); `tests/e2e/test_compare_images.py`; class 2; recorded in: chat of 2026-12-26
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 
