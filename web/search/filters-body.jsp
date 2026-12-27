@@ -350,7 +350,7 @@ function afPrefill(form, search, noteBox) {
                 isIgnoreInsufficientCriteria: 1, collGroupOpen: 1, specGroupOpen: 1, geoGroupOpen: 1, typeGroupOpen: 1,
                 // how a view shows things and the marks of a ticked view are never criteria (22 Dec 2026: "This search
                 // also has: one = 1" forced the next search to one per species)
-                one: 1, imagesFrom: 1, fourth: 1, imgView: 1, fgNames: 1, fgImaged: 1, fgCaste: 1, ticked: 1, allName: 1, allSearchType: 1, ciBack: 1};
+                one: 1, imagesFrom: 1, fourth: 1, imgView: 1, fgNames: 1, fgImaged: 1, fgCaste: 1, ticked: 1, allName: 1, allSearchType: 1, ciBack: 1, imagesPage: 1};
     var params = new URLSearchParams(search), values = {}, filled = 0, kept = [];
     params.forEach(function (v, k) { if (v !== "" && !(k in values)) values[k] = v; });
     function baseOf(name) { return name === "searchType" ? "name" : name.replace(/SearchType$/, ""); }

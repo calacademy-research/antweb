@@ -7,6 +7,8 @@ view, the caste, enlarging) are in test_browser.py. Read-only.
 """
 import json
 import re
+
+import pytest
 from urllib.parse import quote_plus
 
 from antweb import BASE_URL, TIMEOUT, new_session
