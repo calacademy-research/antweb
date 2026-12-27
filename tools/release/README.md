@@ -134,3 +134,16 @@ By hand, the gate still runs as before (`python3 tools/release/gate.py N`), with
 `--daily-update-checked` when those were read by hand, and `--daily-update-ended` inside 04:45 to 08:15 when
 today's run was read as ended.
 Tests: tests/unit/test_release_gate.py.
+
+## A full run that failed only because of its tests
+
+Brian Fisher, 26 Dec 2026: "when a correction changes only test files, only the failed and corrected tests are run
+again". 11 of 21 full runs of 25 and 26 December had failed, several of them because a test, not the site, was out of date.
+
+1. Correct the test, push. Staging keeps the site it has (or stage the new head: the same site).
+2. `gh workflow run e2e.yaml --ref BRANCH -f correction_of=RUN_ID` (RUN_ID: the full run that failed). It takes minutes.
+3. The gate accepts it for check 2 when, worked out again from GitHub: the full run was of an earlier commit of the
+   branch and staging had that commit all the time; since then only files of `TEST_FILES` in `correction.py` changed; at
+   most 10 tests failed; every failed and every corrected test ran again and passed on the same site.
+
+Anything else changed (a page, a script, `conftest.py`, `antweb.py`, a recorded page): a full run.

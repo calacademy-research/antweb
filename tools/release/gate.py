@@ -13,6 +13,9 @@ tools/release/README.md):
               staging_had_head); a failed test is allowed only if check 3 lists it. A PR that changes only files outside the site (NO_SITE_PATHS:
               docs, unit tests, production smoke and speed checks, release tools, the place tools run only by hand)
               needs no staging run.
+              A full run that failed only because of its tests needs no second full run: when only test files changed
+              since (never the site, the tests' helpers or recorded pages), a correction run of the failed and the
+              corrected tests completes it (tools/release/correction.py; Brian Fisher, 2026-12-26).
  3. known     Every failure of that run is in tests/e2e/known-failures.toml, and no entry there has expired.
  4. nightly   A PR that changes nightly code (NIGHTLY_PATHS) has run through a staging nightly: --nightly-checked,
               or a PR comment line "nightly-checked: <head sha>", says Claude read the morning compute.log for this
@@ -69,11 +72,13 @@ import ast
 import datetime as dt
 import fnmatch
 import importlib.util
+import io
 import json
 import os
 import re
 import subprocess
 import sys
+import tarfile
 import tomllib
 import urllib.error
 import urllib.request
@@ -272,6 +277,11 @@ TRUSTED = {"OWNER", "MEMBER", "COLLABORATOR"}
 _spec = importlib.util.spec_from_file_location("test_first", Path(__file__).with_name("test_first.py"))
 test_first = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(test_first)
+
+# check 2 shares its rules for a correction run (test files only) with the End-to-end tests workflow
+_spec = importlib.util.spec_from_file_location("correction", Path(__file__).with_name("correction.py"))
+correction = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(correction)
 
 
 # ---- the checks, as plain functions (tests/unit/test_release_gate.py) ----
@@ -1089,6 +1099,74 @@ def class1_e2e_run(sha, files, staged):
     return None, [], None, state
 
 
+def correction_named(notes):
+    """(full run's id, set of pytest arguments) from a correction run's own notice, or (None, set())."""
+    for a in notes:
+        m = re.match(r"of run (\d+): (.+)", a.get("message") or "", re.S) if a.get("title") == correction.NOTICE else None
+        if m:
+            return m.group(1), set(m.group(2).split())
+    return None, set()
+
+
+def correction_state(head, run, notes, get, notes_of, text_at, e2e_files, staged_as):
+    """(ok, text) for one finished correction run of the head (tools/release/correction.py; Brian Fisher, 2026-12-26):
+    it passed, and what it claims holds when worked out again here from GitHub: the run it corrects was a FULL run of a
+    commit the head follows, staging had that commit for the whole of it, only test files changed since, it ran every
+    failed and every corrected test, and staging had the same site while it ran. get(path): the GitHub API; notes_of(run
+    id): annotations; text_at(sha): path -> text; e2e_files(sha): {path: text}; staged_as(run, shas): staging had the
+    files of one of these commits while the run ran."""
+    of, ran = correction_named(notes)
+    if of is None:
+        return False, "no correction run"
+    if run.get("conclusion") != "success":
+        return False, f"correction run {run['id']}: {run.get('conclusion')}"
+    full = get(f"repos/{REPO}/actions/runs/{of}")
+    full_notes = notes_of(of)
+    base = full["head_sha"]
+    if full.get("name") != "End-to-end tests" or run_kind(full_notes) != "full":
+        return False, f"run {of} was not a full run"
+    if not staged_as(full, [base]):
+        return False, f"staging did not have {base[:7]} for the whole of the full run {of}"
+    compare = get(f"repos/{REPO}/compare/{base}...{head}")
+    changed = [f["filename"] for f in compare["files"]] + [f["previous_filename"] for f in compare["files"] if f.get("previous_filename")]
+    failed, count = correction.failed_functions(full_notes)
+    wanted = correction.targets(failed, changed, text_at(base), text_at(head), e2e_files(head))
+    why = correction.refusal(failed, count, full, changed, compare["status"], wanted)
+    if why:
+        return False, why
+    left_out = [t for t in wanted if t not in ran and t.split("::", 1)[0] not in ran]
+    if left_out:
+        return False, "the correction run left out " + ", ".join(left_out[:4])
+    if not staged_as(run, [base, head]):
+        return False, "staging did not have the same site during the correction run"
+    return True, (f"full e2e run {of} of {base[:7]} ({count} failed); since then only test files changed; the failed and "
+                  f"corrected tests passed, run {run['id']}")
+
+
+def correction_e2e(head):
+    """correction_state of the head's newest finished correction run, or (False, text)."""
+    def e2e_files(sha):
+        # one fetch instead of a request for each of 140 files
+        subprocess.run(["git", "fetch", "-q", "--depth=1", "origin", sha], cwd=ROOT, capture_output=True, text=True, check=True)
+        data = subprocess.run(["git", "archive", sha, "tests/e2e"], cwd=ROOT, capture_output=True, check=True).stdout
+        with tarfile.open(fileobj=io.BytesIO(data)) as tar:
+            return {m.name: tar.extractfile(m).read().decode() for m in tar if m.isfile() and fnmatch.fnmatch(m.name, correction.E2E)}
+
+    def text_at(sha):
+        return lambda path: safe_gh(lambda: raw_file(path, sha))[0]
+
+    def staged_as(run, shas):
+        return any(staging_had_head(sha, run) for sha in shas)
+
+    for run in reversed(runs_for(head, "End-to-end tests")):
+        if run["status"] != "completed" or run["conclusion"] == "cancelled" or run.get("event") != "workflow_dispatch":
+            continue
+        notes = annotations_of(run["id"])
+        if correction_named(notes)[0]:
+            return correction_state(head, run, notes, gh, annotations_of, text_at, e2e_files, staged_as)
+    return False, "no correction run"
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("pr", type=int)
@@ -1145,7 +1223,15 @@ def main(argv=None):
         run, notes = full_e2e_run(head)   # class 2 and 3 (and class 1 that changes the test selection): the full run
     failed = failed_tests(notes) if run else set()
     entries = read_known_failures()
-    if no_site_code(files):
+    corrected, correction_text = False, ""
+    if not no_site_code(files) and not (run and run["conclusion"] == "success"):
+        corrected, correction_text = safe_gh(lambda: correction_e2e(head))[0] or (False, "")
+    if correction_text and not corrected and correction_text != "no correction run":
+        print("  correction run not accepted: " + correction_text)
+    if corrected:
+        failed = set()   # the failed tests passed in the correction run
+        check(2, "staging", True, correction_text)
+    elif no_site_code(files):
         check(2, "staging", True, "no site code changed (" + ", ".join(sorted({Path(f).parts[0] for f in files})[:4]) + "): no staging run needed")
     elif quick_ok and not run:
         check(2, "staging", False, "class 1: no finished e2e run of the head that ran while staging had the head" +

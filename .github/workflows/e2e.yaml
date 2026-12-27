@@ -12,6 +12,9 @@ on:
         description: "Full run (every test). Off: the quick run for this branch's changes against master"
         type: boolean
         default: true
+      correction_of:
+        description: "Run id of a full run that failed only because of its tests: only the failed and the corrected tests (tools/release/correction.py)"
+        default: ""
       antweb_url:
         description: "AntWeb to test (write probes are refused on production)"
         default: "https://staging.antweb.org"
@@ -31,6 +34,8 @@ on:
 permissions:
   contents: write
   pull-requests: read
+  actions: read   # a correction run reads the full run it corrects (tools/release/correction.py)
+  checks: read
 
 jobs:
   e2e:
@@ -85,12 +90,19 @@ jobs:
           EVENT: ${{ github.event_name }}
           PR: ${{ github.event.pull_request.number }}
           INPUT_FULL: ${{ inputs.full }}
+          CORRECTION_OF: ${{ inputs.correction_of }}
           SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           full=false
           changed=/tmp/changed-files.txt
           : > "$changed"
+          if [ -n "$CORRECTION_OF" ]; then
+            if [ "$ANTWEB_URL" != "https://staging.antweb.org" ]; then echo "::error::a correction run is for staging"; exit 1; fi
+            echo "E2E_FULL=false" >> "$GITHUB_ENV"
+            python3 tools/release/correction.py --run "$CORRECTION_OF" --sha "$SHA"
+            exit 0
+          fi
           case "$EVENT" in
             schedule) full=true ;;
             workflow_dispatch)
@@ -169,7 +181,7 @@ jobs:
       # The survey (about 6 minutes) is a report; test_actions.py checks the same pages against the
       # baseline. It runs daily, on demand and for survey/record, not on pull requests.
       - name: Survey (report in the job summary)
-        if: ${{ github.event_name != 'pull_request' || env.MODE != 'test' || hashFiles('tests/e2e/expectations.json') == '' || hashFiles('tests/e2e/snapshots.json') == '' }}
+        if: ${{ (github.event_name != 'pull_request' && inputs.correction_of == '') || env.MODE != 'test' || hashFiles('tests/e2e/expectations.json') == '' || hashFiles('tests/e2e/snapshots.json') == '' }}
         run: python tests/e2e/survey.py
       - name: Record baseline (first run, or mode=record)
         if: ${{ env.MODE == 'record' || hashFiles('tests/e2e/expectations.json') == '' || hashFiles('tests/e2e/snapshots.json') == '' }}
@@ -198,5 +210,5 @@ jobs:
           else
             read -r -a targets <<< "$E2E_TARGETS"
             echo "Quick run, areas: ${E2E_AREAS:-none}; ${#targets[@]} test files"
-            E2E_RUN=quick pytest "${targets[@]}" "${args[@]}"
+            E2E_RUN=$([ -n "${E2E_CORRECTION:-}" ] && echo correction || echo quick) pytest "${targets[@]}" "${args[@]}"
           fi
