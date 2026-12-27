@@ -96,6 +96,7 @@ public class MapCountsTest extends TestCase {
     public void testSearchOfATaxonsMap() {
         String genus = MapLinks.taxonQuery("dorylinae", "eburopone", null, null, null, null);
         assertTrue(genus, genus.endsWith("&subfamilySearchType=equals&subfamily=dorylinae&genusSearchType=equals&genus=eburopone"));
+        assertTrue("red-flagged specimens are not in the numbers", genus.contains("&redFlagOption=exclude&"));
         String species = MapLinks.taxonQuery("dorylinae", "eburopone", "easoana", "", "Madagascar", "Toamasina");
         assertTrue(species, species.endsWith("&genusSearchType=equals&genus=eburopone&speciesSearchType=equals&species=easoana&country=Madagascar&adm1=Toamasina"));
         assertTrue(MapLinks.taxonQuery("dorylinae", null, null, null, "Kenya", null).endsWith("&subfamilySearchType=equals&subfamily=dorylinae&country=Kenya"));

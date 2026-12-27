@@ -20,7 +20,8 @@ public final class MapLinks {
 
     private MapLinks() { }
 
-    private static final String SEARCH = "searchMethod=advancedSearch&advanced=true&familySearchType=equals&family=Formicidae";
+    // redFlagOption=exclude: the maps count no red-flagged specimen, and a search whose address does not say so shows them
+    private static final String SEARCH = "searchMethod=advancedSearch&advanced=true&familySearchType=equals&family=Formicidae&redFlagOption=exclude";
 
     private static String part(String name, String value) {
         return Utility.isBlank(value) ? "" : "&" + name + "SearchType=equals&" + name + "=" + Html.url(value);

@@ -7,7 +7,7 @@ import pytest
 from public_pages import assert_ok, fetch
 
 GENUS = "mystrium"
-SEARCH = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&familySearchType=equals&family=Formicidae&genusSearchType=equals&genus=" + GENUS
+SEARCH = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&familySearchType=equals&family=Formicidae&redFlagOption=exclude&genusSearchType=equals&genus=" + GENUS
 
 
 def _get(path):

@@ -266,6 +266,9 @@ public final class MapResultsAction extends ResultsAction {
         for (ResultItem item : searchResults) {
             if (item == null || item.getCode() == null) continue;
             String key = localityKey(item);
+            // neither a locality code nor a name: the dot stands for the specimens at its coordinates
+            if (key == null && MapCounts.located(item.getDecimalLongitude(), item.getDecimalLatitude()))
+                key = MapCounts.dotKey(null, item.getDecimalLongitude(), item.getDecimalLatitude());
             keyOfCode.put(item.getCode(), key);
             if (key == null || (counted != null && !counted.contains(item.getCode()))) continue;
             specimens.merge(key, 1, Integer::sum);

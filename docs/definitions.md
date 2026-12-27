@@ -195,10 +195,10 @@ Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widen
 ### D-NUM-9 Collection events
 
 - **Definition:** habitat, microhabitat and method summaries count collection events; a specimen without a
-  collection code is a collection event of its own. The Collections list of a search has one row for each collection code
-  and counts the specimens without a code apart. Maps give no number of collections.
+  collection code is a collection event of its own. The Collections list of a search has one row for each collection code,
+  whatever its case, and counts the specimens without a code apart. Maps give no number of collections.
 - **Settled:** 2026-10-27 (B72); numbers.md section 3.
-- **Shown:** species pages, field guides.
+- **Shown:** species pages, field guides; the Collections list of a search.
 - **Shared rule:** `Species.COLLECTION_EVENTS` (`src/org/calacademy/antweb/Species.java:829`).
 - **Test:** `junit:CountRules20261027Test#testSpecimensWithoutACollectionCodeAreCollectionEventsOfTheirOwn`.
 
@@ -216,7 +216,7 @@ Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widen
 ### D-NUM-12 Recorded localities
 
 - **Definition:** a recorded locality is a place as it was recorded: a distinct locality code, whatever its case. A
-  specimen without a code counts by its locality name within its country and province; one with neither has no recorded
+  specimen without a code counts by its locality name, whatever its case, within its country and province; one with neither has no recorded
   locality. Localities are never merged: codes with the same name or the same coordinates are different localities.
   One code used by several institutions, or with several coordinates, is one locality. Codes that AntWeb made from
   coordinates at upload ("loc...") count like any other. The physical places may be fewer: AntWeb does not judge that.
