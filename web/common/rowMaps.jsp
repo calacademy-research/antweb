@@ -16,6 +16,7 @@
 (function () {
   var data = JSON.parse(document.getElementById('row_maps_data').textContent);
   var boxes = document.querySelectorAll('.row_map');
+  var anywhere = <%= request.getAttribute("rowMapsAnywhere") != null %>;
   var ofSpecimen = <%= ImageRowMaps.SPECIMEN.equals(request.getAttribute("rowMapsKind")) %>;
   // a small place: its box, the one view of every map of the page (ImageRowMaps.placeView); null for a large place
   var placeView = <%= rowMapsView == null ? "null" : rowMapsView %>;
@@ -30,9 +31,10 @@
   for (var i = 0; i < boxes.length; i++) {
     var box = boxes[i], key = box.getAttribute('data-key'), pts = (data.points || {})[key];
     // one place: its surroundings stay in view (a species' place zoom 8, as the small maps of taxon pages; a
-    // specimen's place, which may be anywhere, zoom 6, as View images' map of the specimen)
-    if (pts && pts.length && ofSpecimen) { AntwebSmallMap.draw(box, { points: [], marker: pts[0], markerTip: key.toUpperCase(), zoomOne: 6 }); continue; }
-    if (pts && pts.length) { AntwebSmallMap.draw(box, { points: pts, zoomOne: 8, view: placeView }); continue; }
+    // specimen's place, which may be anywhere, zoom 6, as View images' map of the specimen). A page without a place:
+    // zoom 5, so that the country can be read (27 Dec 2026: a species of one place in Mozambique showed only "Lugela").
+    if (pts && pts.length && ofSpecimen) { AntwebSmallMap.draw(box, { points: [], marker: pts[0], markerTip: key.toUpperCase(), zoomOne: anywhere ? 5 : 6 }); continue; }
+    if (pts && pts.length) { AntwebSmallMap.draw(box, { points: pts, zoomOne: anywhere ? 5 : 8, view: placeView }); continue; }
     var note = document.createElement('div');
     note.className = 'row_map_note';
     if (ofSpecimen) { note.textContent = 'No coordinates for this specimen'; box.appendChild(note); box.parentNode.className += ' row_map_none'; continue; }

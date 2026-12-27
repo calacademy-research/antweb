@@ -414,7 +414,15 @@
       + (dots === 1 ? " dot" : " dots") + ": localities at the same coordinates share one.";
   }
 
-  global.antwebMapSplit = { placeKey, splitPlaces, pieSegments, drawPie, splitPopupHtml, splitNote, onePerPlaceNote, sharedNote, samePlaceNote, markers: [] };
+  // Both at once, in one sentence (27 Dec 2026: the two made the legend five lines high and it covered dots).
+  function dotsNote(byGenus, countLine, sum, dots) {
+    const shared = sharedNote(byGenus, sum, dots), same = samePlaceNote(countLine, dots);
+    if (!shared || !same) return shared || same;
+    return same.slice(0, same.indexOf(":")).replace("localities on the map", "localities") + ": the same coordinates share one, counted for each of its "
+      + (byGenus ? "genera" : "species") + ".";
+  }
+
+  global.antwebMapSplit = { placeKey, splitPlaces, pieSegments, drawPie, splitPopupHtml, splitNote, onePerPlaceNote, sharedNote, samePlaceNote, dotsNote, markers: [] };
 
   // note: the legend's last line; counts false: the names without "(N localities)" (a taxon's map whose page sent
   // no counts). what: "species" or "genera", for the heading of a narrow map's legend.
@@ -536,8 +544,8 @@
     }
     // the dots one can see: one per pair of coordinates (two localities of one species at one spot are one)
     const seen = new Set(order.map(i => placeKey(latArray[i], lonArray[i])).filter(k => k)).size;
-    const sums = [!onePerPlace && split.shared.length ? sharedNote(byGenus, legend.reduce((t, row) => t + (Number(row[2]) || 0), 0), seen) : "",
-                  onePerPlace ? "" : samePlaceNote(summary && summary.textContent, seen)].filter(t => t).join(" ");
+    const sums = onePerPlace ? "" : dotsNote(byGenus, summary && summary.textContent,
+      split.shared.length ? legend.reduce((t, row) => t + (Number(row[2]) || 0), 0) : 0, seen);
     addLegend(bucket, legend, !onePerPlace && split.shared.length ? splitNote(byGenus, summary && summary.textContent) : "",
               counted, byGenus ? "genera" : "names",   // "names": "(indet)" is one of them and is not a species
               sums);
