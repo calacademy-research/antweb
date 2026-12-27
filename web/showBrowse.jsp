@@ -21,7 +21,7 @@
 
   String titleString, title;
     //AntwebUtil.log("showBrowse.jsp title:" + title + " project:" + project);
-  titleString = "Browsing " + taxon.getRank() +  " " + taxon.getPrettyName() + " in " + overview.getTitle() + " - AntWeb";
+  titleString = TaxonPages.listTitle(taxon.getRank(), taxon.getPrettyName(), overview.getTitle()) + " - AntWeb";
 
   String metaString = "<meta name='keywords' content='" + taxon.getPrettyName() + ", AntWeb, ants,ant,formicidae '/>";
   metaString+= "<meta name='description' content='List of " + taxon.getRank() +  " " + taxon.getPrettyName() + " from AntWeb.'/>";

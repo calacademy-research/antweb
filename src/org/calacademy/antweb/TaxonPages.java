@@ -336,6 +336,25 @@ public final class TaxonPages {
         return "Maps by " + (one == null ? "name" : one.toLowerCase(Locale.ROOT));
     }
 
+    /** The heading and browser title of that page, as its button: "Maps by species of genus Mystrium" (27 Dec 2026; it
+     *  was "Map Comparison"). Plain text. */
+    public static String mapsByHeading(String nextRank, String rank, String prettyName) {
+        return mapsByLabel(nextRank) + " of " + rank + " " + prettyName;
+    }
+
+    /** The browser title of the tab Genera, Species or Specimens of a taxon (browse.do), as its link: "Species of genus
+     *  Mystrium in All AntWeb" (27 Dec 2026; it was "Browsing genus Mystrium in All AntWeb"). Plain text. */
+    public static String listTitle(String rank, String prettyName, String place) {
+        String of = Rank.FAMILY.equals(rank) ? "Subfamilies" : Rank.SUBFAMILY.equals(rank) ? "Genera" : Rank.GENUS.equals(rank) ? "Species" : "Specimens";
+        return of + " of " + rank + " " + prettyName + (place == null || place.isBlank() ? "" : " in " + place);
+    }
+
+    /** The browser title of a field guide of a taxon or a place: its heading (FieldGuide.getTitle). Plain text. */
+    public static String fieldGuideTitle(String title) {
+        String t = title == null ? "" : title.replaceAll("\\s+", " ").trim();
+        return "Field Guide" + (t.isEmpty() ? "" : " " + t) + " - AntWeb";
+    }
+
     /**
      * The new comparison (Compare images) offers every species of the taxon to choose from: from genus
      * rank down. A subfamily's page listed thousands (9,635 checkboxes on Myrmicinae); there the genus pages offer it.
