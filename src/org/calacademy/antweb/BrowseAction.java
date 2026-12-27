@@ -44,6 +44,7 @@ public class BrowseAction extends DescriptionAction {
     // Up to 2 of each comparison built at the same time for visitors who are not logged in (finding F2).
     private static final ConcurrencyLimiter s_mapComparisonLimiter = new ConcurrencyLimiter(2);
     private static final ConcurrencyLimiter s_getComparisonLimiter = new ConcurrencyLimiter(2);
+    private static final ConcurrencyLimiter s_rowMapsLimiter = new ConcurrencyLimiter(2);   // setRowMaps, no place
 
     /**
      * True when the taxon is of exactly this rank. Not instanceof: Species extends Genus extends Subfamily extends
@@ -72,7 +73,17 @@ public class BrowseAction extends DescriptionAction {
         } else {
             String condition = ImageRowMaps.taxonCondition(taxon.getRank(), taxon.getSubfamily(), taxon.getGenus(), place);
             if (condition == null) return;
-            maps = ImageRowMaps.loadTaxon(connection, ImageRowMaps.rowsOf(taxon.getRank()), condition);
+            // In all of AntWeb a query reads every specimen of the genus or subfamily: not for robots, and two at a time
+            // (review of #547); the page then shows the labels and says why.
+            if (place == null && (HttpUtil.isBot(request) || !s_rowMapsLimiter.tryAcquire())) {
+                request.setAttribute("rowMapsBusy", Boolean.TRUE);
+                return;
+            }
+            try {
+                maps = ImageRowMaps.loadTaxon(connection, ImageRowMaps.rowsOf(taxon.getRank()), condition, place == null);
+            } finally {
+                if (place == null) s_rowMapsLimiter.release();
+            }
         }
         if (maps == null) return;   // a failed query: the labels, never an error
         request.setAttribute("rowMapsJson", maps.toJson());

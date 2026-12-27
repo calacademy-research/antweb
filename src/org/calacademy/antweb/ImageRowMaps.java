@@ -292,12 +292,17 @@ public final class ImageRowMaps {
     }
 
     /**
-     * The places of the rows of a taxon's Images tab (condition: taxonCondition). The species of a genus as on a place,
-     * and at 1 degree when 0.1 is still too many (Pheidole); the genera of a subfamily from 0.1 degree on: their maps
-     * hold a continent or the world, where a tenth of a degree is no longer seen.
+     * The places of the rows of a taxon's Images tab (condition: taxonCondition), from the grid of finestOfTaxon to 1
+     * degree when a finer one has too many places (Pheidole).
      */
-    public static Points loadTaxon(Connection connection, String rowRank, String condition) {
-        return load(connection, rowRank, condition, Rank.GENUS.equals(rowRank) ? 1 : 2, 0);
+    public static Points loadTaxon(Connection connection, String rowRank, String condition, boolean anywhere) {
+        return load(connection, rowRank, condition, finestOfTaxon(rowRank, anywhere), 0);
+    }
+
+    /** The decimals the maps of a taxon's Images tab start with. In all of AntWeb (no place) one step coarser, so a genus
+     *  costs at most two queries and a subfamily one (review of #547): those maps hold a continent or the world. */
+    public static int finestOfTaxon(String rowRank, boolean anywhere) {
+        return (Rank.GENUS.equals(rowRank) ? 1 : 2) - (anywhere ? 1 : 0);
     }
 
     /** From the finest grid (decimals of a degree) to the coarsest: the first that fits in MAX_POINTS, else the coarsest. */

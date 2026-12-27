@@ -61,6 +61,18 @@ def test_without_a_place_the_words_do_not_say_here():
     assert '"in all of AntWeb" : "here"' in read("web", "taxonChildImages.jsp")
 
 
+def test_maps_of_all_of_antweb_are_limited_and_bigger_map_shows_the_same():
+    """Review of #547: without a place the query reads every specimen of the taxon; and on a museum's or a project's page
+    the small maps are of all of AntWeb, so Bigger map does not name the museum or project."""
+    action = read("src", "org", "calacademy", "antweb", "BrowseAction.java")
+    body = action.split("private static void setRowMaps(")[1].split("\n    }\n")[0]
+    assert "HttpUtil.isBot(request) || !s_rowMapsLimiter.tryAcquire()" in body
+    assert re.search(r"finally \{\s*if \(place == null\) s_rowMapsLimiter\.release\(\);", body)
+    assert 'id="row_maps_busy"' in read("web", "taxonChildImages.jsp"), "the page says why there is no map"
+    cell = read("web", "taxonChildImageSet.jsp")
+    assert 'request.getAttribute("rowMapsAnywhere") != null ? "" : "&" + overview.getParams()' in cell
+
+
 def test_the_flow_document_describes_it():
     doc = read("docs", "flows", "taxon-pages.md")
     assert "fourth=map" in doc and "fourth=specimen" in doc and "ImageRowMaps.loadTaxon" in doc

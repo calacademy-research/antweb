@@ -273,4 +273,12 @@ public class ImageRowMapsTest extends TestCase {
         assertEquals(0.1, ImageRowMaps.grid(1), 0);
         assertEquals(1.0, ImageRowMaps.grid(0), 0);
     }
+
+    /** Review of #547: the maps of all of AntWeb start one step coarser, so a subfamily costs one query. */
+    public void testTheGridTheMapsOfATaxonStartWith() {
+        assertEquals(2, ImageRowMaps.finestOfTaxon("species", false));
+        assertEquals(1, ImageRowMaps.finestOfTaxon("species", true));
+        assertEquals(1, ImageRowMaps.finestOfTaxon("genus", false));
+        assertEquals(0, ImageRowMaps.finestOfTaxon("genus", true));
+    }
 }

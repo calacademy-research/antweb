@@ -82,7 +82,7 @@
           String fourthRows = ImageRowMaps.rowsOf(taxon.getRank());
           if (fourthRows != null) {
             String fourthWhere = ImageRowMaps.placeCondition(overview == null ? null : overview.getSearchCriteria()) == null ? "in all of AntWeb" : "here";
-            String fourthShown = ImageRowMaps.shownOnTaxon(taxon.getRank(), thumb_choice, request.getParameter(ImageRowMaps.FOURTH)); %>
+            String fourthShown = request.getAttribute("rowMapsBusy") != null ? ImageRowMaps.LABEL : ImageRowMaps.shownOnTaxon(taxon.getRank(), thumb_choice, request.getParameter(ImageRowMaps.FOURTH)); %>
         <%@ include file="/common/fourthImageSwitch.jsp" %>
 <%        } %>
         
@@ -115,6 +115,9 @@
 
 <div id="page_data">
     <div id="domain" style="display:none;"><%= AntwebProps.getDomainApp() %></div>
+<% if (request.getAttribute("rowMapsBusy") != null) {   // BrowseAction.setRowMaps: too many such maps at once %>
+<p id="row_maps_busy" style="clear:both; margin:8px 0; padding:6px 10px; border-left:4px solid #c8a200; background:#fff8dc;">The maps cannot be made at the moment, so the labels are shown. Please reload the page in a minute.</p>
+<% } %>
 <% if (request.getAttribute("rowMapsJson") != null) { %>
 <p id="row_maps_notice" style="display:none; clear:both; margin:8px 0; padding:6px 10px; border-left:4px solid #c8a200; background:#fff8dc;"></p>
 <% } %>

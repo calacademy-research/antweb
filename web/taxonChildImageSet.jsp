@@ -213,7 +213,7 @@ Examples of species with images that don't have h1 images:
                   : org.calacademy.antweb.ImageRowMaps.key(thisChild.getRank(), thisChild.getTaxonName(), thisChild.getGenus());
               String rowMapBig = AntwebProps.getDomainApp() + (rowMapOfSpecimen ? "/bigMap.do?specimen=" + org.calacademy.antweb.util.Html.url(rowMapKey)
                   : "/bigMap.do?taxonName=" + org.calacademy.antweb.util.Html.url(thisChild.getTaxonName())
-                  + (overview == null ? "" : "&" + overview.getParams()) + (request.getAttribute("rowMapsAnywhere") == null ? "&geolocaleFocus=true" : ""));
+                  + (overview == null || request.getAttribute("rowMapsAnywhere") != null ? "" : "&" + overview.getParams()) + (request.getAttribute("rowMapsAnywhere") == null ? "&geolocaleFocus=true" : ""));
 %>
 <div class="slide medium last ratio row_map_cell">
     <div class="row_map" data-key="<%= org.calacademy.antweb.util.Html.escAttr(rowMapKey) %>"></div>
