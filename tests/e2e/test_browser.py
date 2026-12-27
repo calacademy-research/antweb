@@ -4823,7 +4823,7 @@ def test_compare_images_shows_another_view_for_a_species_without_head_profile_or
 # The tests find a red-flagged ant of Madagascar on the server with the classic form's own option (Red Flag: only);
 # the local test site gets two from tools/localsite/red-flag-fixture.sql. Without one they are skipped.
 RED_SEARCH = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&familySearchType=equals"
-RED_LINE = re.compile(r"^([\d,]+) red-flagged specimens? not shown: show (them|it)\.$")
+RED_LINE = re.compile(r"^([\d,]+) red-flagged specimens? not shown: show (them|it) or show only (?:them|it)\.$")
 RED_LINE_MAP = re.compile(r"^([\d,]+) red-flagged specimens? not counted; marked on the map where (it has|they have) coordinates\.$")
 RED_VIEWS = [("Specimens", "&resultRank=specimen&output=list"), ("Species list", "&resultRank=species&output=list"),
              ("View images", "&resultRank=specimen&output=viewImages&one=0"), ("Map", "&resultRank=specimen&output=mapSpecimen"),
@@ -4890,6 +4890,8 @@ def test_red_flagged_specimens_are_left_out_by_default_and_one_line_shows_them(d
         default = _red_total(page)
         left_out, href = _red_line(page)
         assert left_out > 0, "a genus with a red-flagged specimen: no line says some are not shown"
+        only = page.locator("#red_flags_only").get_attribute("href")   # the red-flagged alone (27 Dec 2026)
+        assert "redFlagOption=only" in only and "redFlagOption=exclude" not in only, only
         assert "redFlagOption=include" in href and "redFlagOption=exclude" not in href and "page=" not in href, href
         assert page.locator(".red_flagged_mark").count() == 0 and page.locator("div.specimen_layout[data-red-flag]").count() == 0
         summary = page.locator("#search_summary_line").inner_text()

@@ -111,6 +111,15 @@ public final class SearchLinks {
     }
 
     /**
+     * The same search and view with the red-flagged specimens alone (the line's second link, 27 Dec 2026: "show them"
+     * leads to thousands of specimens without a way to the three): the option "Only red-flagged" of the search form.
+     */
+    public static String onlyRedFlagged(String query) {
+        String rest = without(query, Set.of("redFlagOption", "page"), false);
+        return rest + (rest.isEmpty() ? "" : "&") + "redFlagOption=" + org.calacademy.antweb.home.SpecimenDb.FLAG_ONLY;
+    }
+
+    /**
      * The same search and view for another name (OldNameNote: the current valid name of an old one): the query without
      * its names and its page, with the genus, species and subspecies of this name.
      */

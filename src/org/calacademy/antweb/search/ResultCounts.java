@@ -869,4 +869,9 @@ public final class ResultCounts {
     public static String redFlaggedShowLink(int n) {
         return n == 1 ? "show it" : "show them";
     }
+
+    /** The words of the line's second link, to the red-flagged specimens alone: "show only them", "show only it". */
+    public static String redFlaggedOnlyLink(int n) {
+        return n == 1 ? "show only it" : "show only them";
+    }
 }

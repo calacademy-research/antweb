@@ -305,6 +305,8 @@ public class ResultCountsTest extends TestCase {
         assertEquals("show them", ResultCounts.redFlaggedShowLink(12));
         assertEquals("1 red-flagged specimen not shown:", ResultCounts.redFlaggedNotShown(1));
         assertEquals("show it", ResultCounts.redFlaggedShowLink(1));
+        assertEquals("show only them", ResultCounts.redFlaggedOnlyLink(12));
+        assertEquals("show only it", ResultCounts.redFlaggedOnlyLink(1));
         assertEquals("1,234 red-flagged specimens not shown:", ResultCounts.redFlaggedNotShown(1234));
         assertNull(ResultCounts.redFlaggedNotShown(0));
         assertNull(ResultCounts.redFlaggedNotShown(-1));
