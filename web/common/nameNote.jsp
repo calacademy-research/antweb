@@ -16,10 +16,10 @@
       if (nnShown != null && !nnShown.strip().isEmpty()) {
         nnLink = "<a href=\"" + AntwebProps.getDomainApp() + "/description.do?taxonName="
             + org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.url(taxon.getCurrentValidTaxonName())) + "\">"
-            + org.calacademy.antweb.util.SciName.html(taxon.getRank(), org.calacademy.antweb.util.Html.esc(nnShown)) + "</a>";
+            + org.calacademy.antweb.util.SciName.html(org.calacademy.antweb.TaxonPages.noteRank(taxon), org.calacademy.antweb.util.Html.esc(nnShown)) + "</a>";
       }
     }
-    String nnHtml = org.calacademy.antweb.TaxonPages.nameNoteHtml(nnKind, taxon.getRank(), taxon.getPrettyName(), taxon.getStatus(), nnLink,
+    String nnHtml = org.calacademy.antweb.TaxonPages.nameNoteHtml(nnKind, org.calacademy.antweb.TaxonPages.noteRank(taxon), org.calacademy.antweb.TaxonPages.noteName(taxon), taxon.getStatus(), nnLink,
         org.calacademy.antweb.TaxonPages.antcatUrl(taxon.getAntcatId()));
     if (taxon instanceof org.calacademy.antweb.Specimen) nnHtml = org.calacademy.antweb.TaxonPages.specimenNameNoteHtml(nnHtml);
     if (nnHtml != null) { %>

@@ -221,6 +221,19 @@ public final class TaxonPages {
             .replace("Specimens identified to genus only.", "Identified to genus only.");
     }
 
+    /** The name the note is about, as a page writes it. A specimen's own getPrettyName is in capitals ("SOLENOPSIS
+     *  INVICTA X RICHTERI"), so until 26 Dec 2026 a hybrid's specimen page said "Identified to genus only." */
+    public static String noteName(Taxon taxon) {
+        if (!(taxon instanceof Specimen)) return taxon.getPrettyName();
+        String name = taxon.getTaxonName();
+        return name == null || name.isBlank() ? taxon.getPrettyName() : Taxon.getPrettyTaxonName(name);
+    }
+
+    /** The rank of that name: a specimen's name is a species' or a subspecies'. */
+    public static String noteRank(Taxon taxon) {
+        return taxon instanceof Specimen ? Rank.SPECIES : taxon.getRank();
+    }
+
     /** The kind of a taxon's name (nameKind) from the taxon itself. */
     public static String nameKind(Taxon taxon) {
         if (taxon == null) return NAME_CURRENT;

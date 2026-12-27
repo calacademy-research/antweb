@@ -9,6 +9,7 @@ import java.util.Set;
 import junit.framework.TestCase;
 
 import org.calacademy.antweb.MapSample;
+import org.calacademy.antweb.Specimen;
 import org.calacademy.antweb.TaxonPages;
 
 /**
@@ -427,6 +428,17 @@ public class TaxonPagesTest extends TestCase {
         String hybrid = TaxonPages.specimenNameNoteHtml(TaxonPages.nameNoteHtml(
             TaxonPages.nameKind("indetermined", "myrmicinaesolenopsis invicta_x_richteri", false), "species", "Solenopsis invicta x richteri", "indetermined", null));
         assertTrue(hybrid, hybrid.contains("Identified as a hybrid of two species. The specimen counts for the genus, not as a species."));
+        // from a specimen itself, as the page has it: its own pretty name is in capitals, and the note missed the hybrid (26 Dec 2026)
+        Specimen specimen = new Specimen();
+        specimen.setRank("specimen");
+        specimen.setSubfamily("myrmicinae");
+        specimen.setGenus("solenopsis");
+        specimen.setSpecies("invicta_x_richteri");
+        specimen.setStatus("indetermined");
+        assertEquals("Solenopsis invicta x richteri", TaxonPages.noteName(specimen));
+        String page = TaxonPages.specimenNameNoteHtml(TaxonPages.nameNoteHtml(
+            TaxonPages.nameKind(specimen), TaxonPages.noteRank(specimen), TaxonPages.noteName(specimen), specimen.getStatus(), null));
+        assertTrue(page, page.contains("Identified as a hybrid of two species."));
         String indet = TaxonPages.specimenNameNoteHtml(TaxonPages.nameNoteHtml(TaxonPages.NAME_INDET, "species", "Solenopsis (indet)", "indetermined", null));
         assertTrue(indet, indet.contains(">Identified to genus only.<"));
         String morpho = TaxonPages.specimenNameNoteHtml(TaxonPages.nameNoteHtml(TaxonPages.NAME_MORPHO, "species", "Forelius mem_sp1", "morphotaxon", null));
