@@ -520,6 +520,7 @@ public final class SearchAction extends DispatchAction {
             AdvancedSearch search = AdvancedSearchAction.tickedView(searchAction.buildSearch(connection, searchParameters), request);
             // Images from (2026-12-22): all of AntWeb for the species of a search with a place, or imagesFrom=search
             String imagesFrom = request.getParameter(CompareImages.IMAGES_FROM);
+            search.setNamesView(request.getParameter(CompareImages.NAMES_VIEW));   // the switch Names (D-715)
             if (view) search.setViewCaste(request.getParameter(CompareImages.VIEW_CASTE));   // one caste (D-699)
             int imagesPage = SearchPaging.pageFromParam(request.getParameter("page"));
             // View images (2026-12-22): one specimen per species unless the address says one=0 (all specimens), the
@@ -532,6 +533,7 @@ public final class SearchAction extends DispatchAction {
         } finally {
             DBUtil.close(connection, this, dbMethodName);
         }
+        if (compare.getNamesCounts() != null) request.setAttribute("namesSwitch", compare);   // search/namesSwitch.jsp
         request.setAttribute("compareImagesJson", compare.toJson(AntwebProps.getImgDomainApp(), AntwebProps.getDomainApp()));
         // nothing to show (not the chooser, not a pasted list of codes, whose rows say what became of each code)
         // Its count line then says so and nothing follows (22 Dec 2026): "No specimens match this search." or "None of

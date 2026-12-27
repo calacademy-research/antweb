@@ -38,18 +38,22 @@
     if (Utility.notBlank(taxon.getGenus())) tq.append("&genusSearchType=equals&genus=").append(org.calacademy.antweb.util.Html.url(taxon.getGenus()));
     if (Utility.notBlank(taxon.getSpecies())) tq.append("&speciesSearchType=equals&species=").append(org.calacademy.antweb.util.Html.url(taxon.getSpecies()));
     tq.append(tqWhere);
+    String tqTarget = HttpUtil.getTarget(request);
+    boolean tqTabHasNames = tqTarget != null && (tqTarget.contains("images.do") || tqTarget.contains("browse.do")) && !Rank.SPECIES.equals(taxon.getRank()) && !Rank.SUBSPECIES.equals(taxon.getRank());
     String tqBase = AntwebProps.getDomainApp() + "/" + tq;
     // the caste chosen on this page goes along to View images (D-699)
     String tqCasteChoice = org.calacademy.antweb.search.CompareImages.casteChoiceOfPage(org.calacademy.antweb.Caste.getCaste(request));
     // from an Images page its address goes along, so the result has a link back to it (SearchLinks.imagesPage, 27 Dec 2026)
     String tqImagesPage = org.calacademy.antweb.search.SearchLinks.imagesPageParam(HttpUtil.getTarget(request));
+    // the choice of the page's switch Names goes along (D-715); the Overview and Map tabs have no such switch
+    String tqNames = tqTabHasNames ? org.calacademy.antweb.search.CompareImages.namesParam(taxon.getStatusSetStr()) : "";
     String tqCaste = tqCasteChoice == null ? "" : "&" + org.calacademy.antweb.search.CompareImages.VIEW_CASTE + "=" + tqCasteChoice;
 %>
-            <div class="tool_label"><a id="taxon_view_images" rel="nofollow" href="<%= org.calacademy.antweb.util.Html.escAttr(tqBase + "&output=viewImages" + tqCaste + tqImagesPage) %>">View images</a></div>
+            <div class="tool_label"><a id="taxon_view_images" rel="nofollow" href="<%= org.calacademy.antweb.util.Html.escAttr(tqBase + "&output=viewImages" + tqCaste + tqNames + tqImagesPage) %>">View images</a></div>
 <%   // Compare images (the link said "Compare side by side" until 2026-12-21: one name everywhere) lists every species of the taxon to choose from: from genus rank down (2026-12-21: a
      // subfamily listed thousands, 9,635 checkboxes on Myrmicinae). TaxonPages.offersCompareSideBySide.
      if (org.calacademy.antweb.TaxonPages.offersCompareSideBySide(taxon.getRank())) { %>
-            <div class="tool_label"><a id="taxon_compare_species" rel="nofollow" href="<%= org.calacademy.antweb.util.Html.escAttr(tqBase + "&output=compareImages" + tqImagesPage) %>">Compare images</a></div>
+            <div class="tool_label"><a id="taxon_compare_species" rel="nofollow" href="<%= org.calacademy.antweb.util.Html.escAttr(tqBase + "&output=compareImages" + tqNames + tqImagesPage) %>">Compare images</a></div>
 <%   }
    } %>
 <%-- The old tools stay until their replacements do what they did (Brian Fisher 2026-12-18), under names that say what

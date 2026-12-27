@@ -1,0 +1,69 @@
+"""The switch Names on View images and Compare images (Brian Fisher, 27 Dec 2026, D-715), on the running site: the Images
+page of Eburopone said 17 species imaged, the two tools opened from it 32. Anonymous and read-only."""
+import html as _html
+import re
+
+import pytest
+
+from antweb import BASE_URL, TIMEOUT, new_session
+
+PAGE = "/images.do?subfamily=dorylinae&genus=eburopone&rank=genus&project=allantwebants"
+
+
+def _get(path):
+    r = new_session().get(BASE_URL + path, timeout=max(TIMEOUT, 120))
+    assert r.status_code == 200, (path, r.status_code)
+    return r.text
+
+
+def _tool(text, tool):
+    href = _html.unescape(re.search(r'<a id="' + tool + r'"[^>]*href="([^"]+)"', text).group(1))
+    return href[href.index("/advancedSearch.do"):]
+
+
+def _switch(text):
+    """{choice: number}, the choice shown, {choice: address}."""
+    box = re.search(r'<div class="names_switch" id="ci_names".*?</span></div>', text, re.S)
+    assert box, "no switch Names"
+    links = re.findall(r'<a data-names="(\w+)"[^>]*href="([^"]+)"([^>]*)>.*?<b class="ci_n">([\d,]+)</b>', box.group(0), re.S)
+    numbers = {k: int(n.replace(",", "")) for k, _h, _a, n in links}
+    assert list(numbers) == ["valid", "curated", "all"], numbers
+    hrefs = {k: _html.unescape(h)[_html.unescape(h).index("/advancedSearch.do"):] for k, h, _a, _n in links}
+    return numbers, [k for k, _h, a, _n in links if "aria-current" in a], hrefs
+
+
+def _imaged(choice):
+    """The number in the header of the Images page: "17 Species imaged (out of 28 species, valid and curated)"."""
+    text = re.sub(r"<[^>]+>", "", _get(PAGE + "&statusSet=" + choice))
+    return int(re.search(r"([\d,]+)\s+(?:Valid\s+)?species\s+imaged", text, re.I).group(1).replace(",", ""))
+
+
+@pytest.mark.parametrize("tool", ["taxon_view_images", "taxon_compare_species"])
+def test_the_tools_show_the_names_of_the_page_they_were_opened_from(tool):
+    expected = {c: _imaged(c) for c in ("valid", "curated", "all")}
+    for choice in ("curated", "valid", "all"):
+        page = PAGE if choice == "curated" else PAGE + "&statusSet=" + choice   # curated is the page's default
+        numbers, shown, _hrefs = _switch(_get(_tool(_get(page), tool)))
+        assert shown == [choice], (choice, shown)
+        assert numbers == expected, (choice, numbers, expected)
+
+
+def test_a_choice_changes_the_view_and_all_names_is_one_click_away():
+    text = _get(_tool(_get(PAGE), "taxon_view_images"))
+    numbers, _shown, hrefs = _switch(text)
+    line = re.search(r'"countLine":"([\d,]+) species with images', text)
+    assert line and int(line.group(1).replace(",", "")) == numbers["curated"], line and line.group(0)
+    every = _get(hrefs["all"])
+    assert _switch(every)[1] == ["all"] and _switch(every)[0] == numbers
+    line = re.search(r'"countLine":"([\d,]+) species with images', every)
+    assert line and int(line.group(1).replace(",", "")) == numbers["all"]
+
+
+def test_a_search_of_its_own_opens_with_all_specimen_names():
+    text = _get("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen"
+                "&genusSearchType=equals&genus=eburopone&output=viewImages")
+    assert _switch(text)[1] == ["all"]
+
+
+def test_the_overview_page_has_no_choice_of_names_to_hand_on():
+    assert "namesView" not in _tool(_get(PAGE.replace("/images.do", "/description.do")), "taxon_view_images")

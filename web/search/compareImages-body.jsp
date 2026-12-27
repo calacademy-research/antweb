@@ -216,6 +216,7 @@
 <%@ include file="/search/resultTop.jsp" %>
 <% if (ciEmpty) { %>
 <%@ include file="/search/searchNoResults.jsp" %>
+<div style="clear:both; margin:8px 0;"><%@ include file="/search/namesSwitch.jsp" %></div>
 <%   // From: This search with nothing to show (22 Dec 2026): the way back to the images from all of AntWeb, since
      // the row of controls with the From switch is not shown on an empty page
      if (request.getAttribute("resultEmptyFromAll") != null) {
@@ -243,7 +244,7 @@
      CompareImages.toJson): View images "13 species with images · 184 specimens with images · 1–300 shown" with the
      pager at its right end; Compare images "463 specimens · 21 workers with a head image", following the View and Caste switches,
      with Change species at its right end when the species were chosen here. --%>
-<div class="result_count_row"><p id="result_count" class="result_count ci_search"></p><div id="ci_count_end" class="result_count_end"></div></div>
+<div class="result_count_row"><p id="result_count" class="result_count ci_search"></p><% if (!ciEmpty) { %><%@ include file="/search/namesSwitch.jsp" %><% } %><div id="ci_count_end" class="result_count_end"></div></div>
 <%-- View images: the unidentified material of the search, said apart under the count line (Brian Fisher, 23 Dec 2026:
      "50 specimens identified only to genus (4 imaged): show them"; it is never among the species with images). The
      link: the same search, that material only, by specimen; when no criterion can say it, no link. --%>

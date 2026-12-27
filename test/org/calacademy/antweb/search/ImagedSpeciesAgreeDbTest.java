@@ -440,6 +440,7 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
             exec(connection, "update specimen set status = 'morphotaxon' where species = '" + mg + "'");
         }
         exec(connection, "insert into geolocale_taxon (geolocale_id, taxon_name, source) values (1, '" + SUB + "mystrium mg01', 'curator')");
+        exec(connection, "insert into project (project_name) values ('someants')");
         exec(connection, "insert into proj_taxon (project_name, taxon_name, source) values ('someants', '" + SUB + "mystrium mg02', 'speciesList')");
         exec(connection, "insert into proj_taxon (project_name, taxon_name, source) values ('allantwebants', '" + SUB + "mystrium mg03', 'speciesList')");
         exec(connection, "update specimen set status = 'indetermined' where species = '(indet)'");

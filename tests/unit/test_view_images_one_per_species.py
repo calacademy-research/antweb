@@ -61,7 +61,7 @@ def test_the_summary_says_which():
 def test_place_pages_open_view_images_one_per_species():
     heading = read("web", "common", "overviewHeading.jsp")
     # one per species is the default of View images since 2026-12-22: the link names no one=
-    assert re.search(r'id="place_view_images"[^>]*ohSearch \+ "&output=viewImages"\)', heading)
+    assert re.search(r'id="place_view_images"[^>]*ohSearch \+ "&output=viewImages" \+ ohNames\)', heading)
     # the tool bar adds one= only when the address carries a choice (SearchLinks.keptOne)
     bar = read("web", "search", "compareImagesLink.jsp")
     assert "&amp;one=" not in bar and "SearchLinks.keptOne(" in bar

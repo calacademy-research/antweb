@@ -850,6 +850,68 @@ public final class CompareImages {
         return onePerSpecies ? speciesWithImages(names).size() : imagedSpecimens(names);
     }
 
+    /** The switch Names of View images and Compare images in the address (Brian Fisher, 27 Dec 2026, D-715): the views
+     *  of a list, StatusSet.LIST_VALID or LIST_VETTED ("curated"); none, or anything else, is every specimen name.
+     *  A name of its own: "name" and "statusSet" are criteria of the search. */
+    public static final String NAMES_VIEW = "namesView";
+
+    /** The choice of an address or of a page (StatusSet): "valid", "curated", or null for all specimen names. */
+    public static String namesChoice(String param) {
+        String c = org.calacademy.antweb.StatusSet.listChoice(low(param));
+        return org.calacademy.antweb.StatusSet.LIST_VALID.equals(c) || org.calacademy.antweb.StatusSet.LIST_VETTED.equals(c) ? c : null;
+    }
+
+    /** "&namesView=curated" for a link from a page showing this choice of names; "" for all specimen names. */
+    public static String namesParam(String pageChoice) {
+        String c = namesChoice(pageChoice);
+        return c == null ? "" : "&" + NAMES_VIEW + "=" + c;
+    }
+
+    /** The condition of a choice, to put after a where; curated: the taxon names of the curated morphospecies. */
+    public static String namesSql(String choice, java.util.Collection<String> curated) {
+        if (choice == null) return "";
+        String valid = "sp.status = '" + org.calacademy.antweb.Status.VALID + "'";
+        if (org.calacademy.antweb.StatusSet.LIST_VALID.equals(choice) || curated.isEmpty()) return " and " + valid;
+        return " and (" + valid + " or sp.taxon_name in (" + quotedNames(curated) + "))";
+    }
+
+    /** The numbers on the switch: of these names (imagedByNameSql, in every view) the species each choice shows. */
+    public static Map<String, Integer> namesCounts(List<String[]> rows, java.util.Collection<String> curated) {
+        java.util.Set<String> kept = new java.util.HashSet<>();
+        for (String name : curated) kept.add(low(name));
+        int valid = 0, vetted = 0, all = 0;
+        for (String[] r : speciesWithImages(rows)) {
+            ++all;
+            if (org.calacademy.antweb.Status.VALID.equals(low(r[5]))) ++valid;
+            else if (kept.contains(low(r[4]))) ++vetted;
+        }
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        counts.put(org.calacademy.antweb.StatusSet.LIST_VALID, valid);
+        counts.put(org.calacademy.antweb.StatusSet.LIST_VETTED, valid + vetted);
+        counts.put(org.calacademy.antweb.StatusSet.LIST_ALL, all);
+        return counts;
+    }
+
+    private String namesChoice = null;
+    private Map<String, Integer> namesCounts = null;
+
+    /** Set where the switch is shown: when a choice is made, or when the choices differ. */
+    public void setNames(String choice, Map<String, Integer> counts) {
+        namesChoice = choice;
+        boolean differ = !counts.get(org.calacademy.antweb.StatusSet.LIST_VALID).equals(counts.get(org.calacademy.antweb.StatusSet.LIST_ALL));
+        namesCounts = choice != null || differ ? counts : null;
+    }
+
+    /** The choice shown: "valid", "curated" or "all". */
+    public String getNamesChoice() {
+        return namesChoice == null ? org.calacademy.antweb.StatusSet.LIST_ALL : namesChoice;
+    }
+
+    /** The numbers of the switch by choice; null: no switch. */
+    public Map<String, Integer> getNamesCounts() {
+        return namesCounts;
+    }
+
     private String viewCaste = null;
     private Map<String, Integer> casteCounts = null;
 

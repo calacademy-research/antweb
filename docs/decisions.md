@@ -136,6 +136,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-566 · 2026-12-23 · current · Images page header "N Species Imaged", "(N imaged)" on browse, the "Non-imaged" lists and the taxon list's...
 - D-712 · 2026-12-26 · current · "Image Search" is removed: the administrators' button on a genus Images page. It listed every...
 - D-714 · 2026-12-26 · current · The Images page of a genus, species or subfamily has the choice of the fourth image...
+- D-715 · 2026-12-27 · current · View images and Compare images have the switch Names of the lists, with the number of species...
 - D-041 · 2026-10-20 · for later · Imaging progress page wanted: valid species + subspecies imaged / total, overall and by bioregion,...
 
 
@@ -6377,6 +6378,14 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** one look on every images page; View images and Compare images had no link back to the Images page.
 - **Status:** current; widens D-524.
 - **Applied:** `web/common/fourthImageSwitch.jsp`, `ImageRowMaps`, `SearchLinks.imagesPage` ("Back to the Images page"); `tests/e2e/test_compare_images.py`; class 2; recorded in: chat of 2026-12-26
+
+### D-715 · 2026-12-27 04:28 · images
+
+- **Decision:** View images and Compare images have the switch Names of the lists, with the number of species with images on each button: "Valid 1 | Curated 17 | All specimen names 32". They open with the choice of the page they were opened from; a search of its own opens with All specimen names. The same switch, in the same place, is to come on the other views of a search (Species list, Map, Field guide).
+- **Brian's words:** 04:17 "we need to think of an elegant solution that allows us a more universal approach: I think what you offered works, if someone will read all the details: we can start with that to see if we can find a simpler approach"; 04:28 "yes; great solution"
+- **Reason:** the Images page of Eburopone said 17 species imaged, the two tools opened from it 32: the page's choice was dropped without a word. A switch needs no sentence to be read.
+- **Status:** current
+- **Applied:** `web/search/namesSwitch.jsp`, `CompareImages.namesCounts`, `AdvancedSearch.curatedNames` (the rule of the view Curated, D-LST-1); `ImagedSpeciesAgreeDbTest`, `tests/e2e/test_names_switch.py`; class 2; recorded in: chat of 2026-12-27
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 
