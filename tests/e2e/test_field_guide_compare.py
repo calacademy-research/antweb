@@ -44,15 +44,21 @@ def _tool_link(page, action):
 
 @needs("noupload")
 def test_field_guide_of_a_genus(curator, genus_page):
+    """The page's button: the field guide of the search for the genus (D-715). The old address stays open for old links."""
     genus, page = genus_page
-    path = _tool_link(page, "fieldGuide")
-    assert path.startswith("/fieldGuide.do?"), path
-    assert params(path).get("genus", "").lower() == genus and params(path).get("rank") == "genus", path
+    guides = [p for p in links(page, "advancedSearch") if params(p).get("output") == "fieldGuide"]
+    assert guides, "no Field guide link on the genus page"
+    path = guides[0]
+    assert params(path).get("genus", "").lower() == genus, path
     r = fetch(path, session=curator)
     assert_ok(r, path)
+    assert '<h1 id="view_heading">Field guide</h1>' in r.text, h1(r.text)
+    assert genus in r.text.lower(), f"{path}: the genus is not on its field guide"
+    old = f"/fieldGuide.do?genus={genus}&rank=genus&project=allantwebants"
+    r = fetch(old, session=curator)
+    assert_ok(r, old)
     assert title(r).startswith("Field Guide ") and title(r) != "Field Guide - AntWeb", title(r)
     assert "<h2>Field Guide " in r.text or any(h.startswith("Field Guide") for h in h1(r.text)), h1(r.text)
-    assert genus.lower() in r.text.lower(), f"{path}: the genus is not on its field guide"
 
 
 @needs("noupload")
