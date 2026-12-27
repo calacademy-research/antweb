@@ -101,7 +101,7 @@ public final class SearchAction extends DispatchAction {
           //A.log("searchType:" + searchType + " target:" + target);
           if (searchType != null) {
             return super.execute(mapping, form, request, response);
-          } else if (searchMethod == null && !HttpUtil.isPost(request) && (request.getQueryString() == null || request.getQueryString().isEmpty())) {
+          } else if ((searchMethod == null || searchMethod.isEmpty()) && !HttpUtil.isPost(request) && (request.getQueryString() == null || request.getQueryString().isEmpty())) {
              // the bare address: a page to search from, not an error (2026-12-27)
              return new ActionForward(target != null && target.contains("recentSearchResults.do")
                  ? "/recentSearchResults.do?searchMethod=recentImageSearch&daysAgo=30" : "/filters.do", true);
@@ -110,7 +110,7 @@ public final class SearchAction extends DispatchAction {
              String shortTarget = target;
              shortTarget = target.substring(0);
              s_log.warn("execute() case#:" + caseNumber + " searchType null for target:" + shortTarget + "...");
-             return HttpUtil.sendMessage(request, mapping, "This address is not a complete search. <a href=\"" + AntwebProps.getDomainApp() + "/filters.do\">Open Advanced search</a> to start one (case " + caseNumber + ").");
+             return HttpUtil.sendMessage(request, mapping, "This address is not a complete search. <a href=\"" + AntwebProps.getDomainApp() + "/filters.do\">Open Advanced search</a> to start one.");
           }           
         } catch (SearchException e) {
           s_log.error("execute() se:" + e);

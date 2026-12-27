@@ -38,6 +38,10 @@ function map(div, w, names) {
 }
 const out = { big: map("big", 900, ["Aa bb", "Aa bb"]), two: map("two", 900, ["Aa bb", "Cc dd"]), small: map("small", 232, ["Aa bb", "Aa bb"]) };
 marks = []; box.antwebMapMarks("no such map", [1], [2], ["flagged"], ["a"], ["b"], [""]); out.none = marks.length;
+// the legend's corner: Madagascar at the lower right hides under it; an empty map or dots everywhere: as before
+const right = [[720, 400], [730, 450], [740, 500]], c = box.antwebLegendCorner;
+out.corner = [c(970, 650, 276, 272, right), c(970, 650, 276, 272, []), c(970, 650, 276, 272, right.concat([[100, 400]])),
+  c(970, 650, 276, 272, right.concat([[100, 400], [100, 410], [50, 50]]))];
 console.log(JSON.stringify(out));
 """
 
@@ -55,6 +59,10 @@ def run():
     return json.loads(r.stdout)
 
 
+def test_the_legend_takes_the_corner_with_the_fewest_dots():
+    assert run()["corner"] == ["bottomleft", "bottomright", "topleft", "topleft"]
+
+
 def test_marks_popups_and_legend():
     out = run()
     big = out["big"]
@@ -66,7 +74,7 @@ def test_marks_popups_and_legend():
     assert "Possible outlier" in outlier["popup"] and "o1" in outlier["popup"] and "o2" in outlier["popup"], "specimens of one place share a mark"
     assert "<i>\"" not in outlier["popup"] and "Aa <i>" not in outlier["popup"], "a name is not escaped"
     assert 'd="M' in flagged["html"] and 'd="M' not in outlier["html"] and flagged["html"] != outlier["html"], "the two differ in shape"
-    assert "locality" in big["legend"] and "possible outlier" in big["legend"] and big["legend"].count("(2)") == 2, big["legend"]
+    assert "locality" in big["legend"] and "possible outlier" in big["legend"] and big["legend"].count("(2 specimens)") == 2, big["legend"]
     # with a legend of species there is no line "locality"; the small maps have the marks, smaller, and no legend
     marks_legend = out["two"]["legend"].split(" || ")[-1]
     assert "possible outlier" in marks_legend and ">locality<" not in marks_legend and not marks_legend.rstrip().endswith("locality</div>")

@@ -466,6 +466,34 @@
       return div;
     };
     box.addTo(bucket.map);
+    if (!narrow) bucket.legendBox = box;
+    if (bucket.map.on) bucket.map.on("dragstart", () => { bucket.legendTouched = true; });
+  }
+
+  // The corner where the legend hides the fewest dots (the reviewers of 27 Dec 2026: on the map of Eburopone it lay over
+  // Madagascar, where most of the dots are, beside an empty ocean). Lower right as before when no corner is better.
+  // corners: [[position, x, y]], the upper left point of the box in the map; dots: [[x, y]] in the map.
+  function legendCorner(width, height, boxWidth, boxHeight, dots) {
+    const corners = [["bottomright", width - boxWidth - 10, height - boxHeight - 85],   // over the zoom buttons
+                     ["bottomleft", 10, height - boxHeight - 85],                        // over the marks' own legend
+                     ["topleft", 10, 10]];
+    let best = null;
+    for (const [position, x, y] of corners) {
+      const hidden = dots.filter(d => d[0] > x - 6 && d[0] < x + boxWidth + 6 && d[1] > y - 6 && d[1] < y + boxHeight + 6).length;
+      if (!best || hidden < best.hidden) best = { position, hidden };
+    }
+    return best.position;
+  }
+  global.antwebLegendCorner = legendCorner;
+  function placeLegend(bucket) {
+    if (bucket && bucket.legendTouched) return;   // the reader has moved the map: the legend stays
+    const map = bucket && bucket.map, box = bucket && bucket.legendBox;
+    if (!box || !box.getContainer || !map.latLngToContainerPoint || !map.getSize) return;
+    const div = box.getContainer(), size = map.getSize();
+    if (!div || !div.offsetWidth || !size || !size.x) return;
+    const dots = bucket.dots.filter(d => d.getLatLng).map(d => { const p = map.latLngToContainerPoint(d.getLatLng()); return [p.x, p.y]; });
+    const position = legendCorner(size.x, size.y, div.offsetWidth, div.offsetHeight, dots);
+    if (position !== "bottomright") box.setPosition(position);
   }
 
   // What a dot of a taxon's map is, said under the map (it stood in the legend and stretched it, 23 Dec 2026).
@@ -552,6 +580,9 @@
               sums);
     if (onePerPlace) noteUnderMap(bucket, onePerPlaceNote(byGenus));
     fitToDots(bucket);
+    // once the map stands still on its dots (the fit is animated), and again when its size was corrected (below)
+    if (bucket.map.once) bucket.map.once("moveend", () => placeLegend(bucket));
+    setTimeout(() => placeLegend(bucket), 1200);
   };
 
   // --- Single Point ---
@@ -611,7 +642,7 @@
       const line = (svg, words) => `<span style="display:inline-block;width:14px;margin-right:6px;vertical-align:-2px">${svg}</span>${words}`;
       div.innerHTML = (bucket.hasLegend ? "" : `<div>${line(`<svg width="14" height="14" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="${DOT_STYLE.fillColor}"/></svg>`, "locality")}</div>`)
         + ["outlier", "flagged"].filter(k => all[k].length).map(k => `<div><button type="button" data-mark="${k}" title="Show on the map"`
-          + ` style="background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left">${line(markSvg(k, 14), esc(MARKS[k].words) + ` <span style="color:#666">(${all[k].length})</span>`)}</button></div>`).join("");
+          + ` style="background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left">${line(markSvg(k, 14), esc(MARKS[k].words) + ` <span style="color:#666">(${all[k].length} ${all[k].length === 1 ? "specimen" : "specimens"})</span>`)}</button></div>`).join("");
       if (div.querySelectorAll) div.querySelectorAll("button[data-mark]").forEach(b => b.addEventListener("click", () => {
         const at = all[b.getAttribute("data-mark")];
         if (at.length === 1) bucket.map.setView(at[0], 4); else bucket.map.fitBounds(at, { padding: [40, 40], maxZoom: 6 });
