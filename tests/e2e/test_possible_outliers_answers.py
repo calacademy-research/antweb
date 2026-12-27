@@ -9,11 +9,11 @@ time, in this order.
 The place the tests answer for (fixture `place`): an open row of the test group, one species at one place whose
 specimens all carry zztest codes and are still filed under that species. Where staging has no such row, the fixture
 makes its own with the suite's existing hooks: the test uploader uploads the group's baseline (zztest0001, zztest0002
-at Antananarivo) plus zztest0011, the same species in the middle of the South Pacific (staging_accounts.upload_specimens),
+at Antananarivo) plus zztest0011, the same species in the middle of the South Pacific, without a country (staging_accounts.upload_specimens),
 and the test administrator counts the outliers again (utilData.do?action=distributionOutliers, followed on
 jobStatus.do like test_background_jobs.py). Afterwards it uploads the baseline again and counts once more, so the
-group and the list are as before. Where that gives no row either (the count is busy, the species is introduced in
-Madagascar, or the shown limit is above the distance), the tests are skipped and say why.
+group and the list are as before. Where that gives no row either (the count is busy, or the shown limit is
+above the distance), the tests are skipped and say why.
 
 What is checked (Brian Fisher's rules of 2026-12-17):
   - a POST without the form token is refused (HTTP 403) and the row stays open;
@@ -47,6 +47,8 @@ PATH = "/possibleOutliers.do"
 ISSUE = "Distribution outlier: wrong identification or place"
 FAR_CODE = 11                       # zztest0011, the fixture's own far specimen
 FAR_LAT, FAR_LON = "-48.88", "-123.39"   # the South Pacific, farther than 2,000 km from any land
+# The far specimen names no country: coordinates outside a named country are red-flagged by the upload, and the count
+# leaves red-flagged specimens out (it said Madagascar until 2026-12-26 and never became a row; tests/unit/test_outlier_fixture_row.py).
 ROW = re.compile(r'<tr class="outlier-row" data-taxon="([^"]*)" data-place="([^"]*)" data-state="(open|answered)">(.*?)</tr>', re.S)
 WHO_WHEN = r" \(([^,()]+), (\d{4}-\d\d-\d\d)\)"
 
@@ -136,7 +138,7 @@ def _upload_text(taxon, far):
     sub, genus, species = (taxon.get("subfamily") or "").capitalize(), taxon["genus"].capitalize(), taxon["species"]
     text = baseline_text(sub, genus, species)
     if far:
-        text += "\t".join([code(FAR_CODE), sub, genus, species, "Madagascar", FAR_LAT, FAR_LON, "AntWeb e2e test"]) + "\n"
+        text += "\t".join([code(FAR_CODE), sub, genus, species, "", FAR_LAT, FAR_LON, "AntWeb e2e test"]) + "\n"
     assert text.startswith(BASELINE_HEADER)
     return text
 
@@ -184,14 +186,17 @@ def place():
         assert_upload_complete(upload_specimens(up, up_token, _upload_text(taxon, far=True)))
         text = _upload_text(taxon, far=True)
         try:
+            exists, page = specimen_page(up, code(FAR_CODE))
+            assert exists, f"the far specimen {code(FAR_CODE)} was not loaded"
+            assert "Red Flag" not in page, f"the upload red-flagged {code(FAR_CODE)}: the count leaves it out"
             _count_again(admin, admin_token)
             row = _usable(up)
         finally:
             if row is None:
                 assert_upload_complete(upload_specimens(up, up_token, _upload_text(taxon, far=False)))
         if row is None:
-            pytest.skip("no row of the test group after uploading a far specimen and counting again: the species may be "
-                        "introduced in Madagascar, or the shown limit of the page is above the distance")
+            pytest.skip("no row of the test group after uploading a far specimen and counting again: the distance to the "
+                        "species' other records may not be far for its range, or below the shown limit of the page")
     elif sorted(row["codes"]) == [code(1), code(2)]:
         taxon = _taxon_of(row["taxon"])
         text = _upload_text(taxon, far=False)   # the group's resting state
