@@ -231,10 +231,9 @@ def test_legend_says_why_the_map_has_fewer_dots_than_localities():
     r = run()
     legend = r["samePlace"]["legend"]
     assert not r["samePlace"]["error"], r["samePlace"]["error"]
-    assert "The 6 localities on the map are 3 dots: localities at the same coordinates share one." in legend, legend
-    m = re.search(r"these numbers add up to (\d+) more than the (\d+) dots", legend)
-    total = sum(int(n) for n in re.findall(r"\((\d+) localit(?:y|ies)\)", legend))
-    assert m and int(m.group(2)) == 3 and total - int(m.group(1)) == 3, (total, legend)
+    # one sentence for both reasons (27 Dec 2026: two sentences made the legend five lines high; it covered dots)
+    assert "The 6 localities are 3 dots: the same coordinates share one, counted for each of its species." in legend, legend
+    assert "add up to" not in legend, legend
     # as many dots as localities, or a page that does not say how many are on the map: no such sentence
     for key in ("agree", "big", "told", "enlarged"):
         assert "share one." not in r[key]["legend"], (key, r[key]["legend"])
