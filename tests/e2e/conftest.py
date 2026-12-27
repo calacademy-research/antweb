@@ -36,6 +36,11 @@ def _in_parallel_run(config):
 def pytest_collection_modifyitems(config, items):
     """Markers from areas.toml; in a parallel run every test not in [parallel] goes to one serial group."""
     cfg = areas.load()
+    leave_out = os.environ.get("E2E_LEAVE_OUT", "").split()   # select_tests.py --night
+    if leave_out:
+        out = [i for i in items if areas.entry_matches(i.path.name, getattr(i, "originalname", None) or i.name.split("[", 1)[0], leave_out)]
+        config.hook.pytest_deselected(items=out)
+        items[:] = [i for i in items if i not in out]
     parallel_run = _in_parallel_run(config)
     for item in items:
         file_name = item.path.name

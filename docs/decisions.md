@@ -107,7 +107,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-604 · 2026-12-24 · replaced by D-631 · For the later list, not now: three numbers for types: type specimens, names represented by types, and...
 - D-603 · 2026-12-24 · replaced by D-615 · Type specimens: one rule everywhere. A specimen counts as a type when it has a type status, whatever...
 
-### images (26)
+### images (27)
 
 - D-702 · 2026-12-26 · current · The images pages open with the shot the visitor chose last (All, Head, Profile, Dorsal)...
 - D-017 · 2026-10-17 · current · A decision on access, security or server operations. Details kept privately.
@@ -134,6 +134,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-561 · 2026-12-23 · current · The Imaged column uses "any image that is not a label", by the one shared rule also used by the Compare...
 - D-562 · 2026-12-23 · current · The chooser counts a species as having images by "any image that is not a label" (ventral-only and...
 - D-566 · 2026-12-23 · current · Images page header "N Species Imaged", "(N imaged)" on browse, the "Non-imaged" lists and the taxon list's...
+- D-712 · 2026-12-26 · current · "Image Search" is removed: the administrators' button on a genus Images page. It listed every...
 - D-041 · 2026-10-20 · for later · Imaging progress page wanted: valid species + subspecies imaged / total, overall and by bioregion,...
 
 
@@ -705,7 +706,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-655 · 2026-12-24 · for later · The enlarged map of a genus page uses the same rule as the map of a search: where species share a...
 
 
-### releases (15)
+### releases (17)
 
 - D-204 · 2026-11-05 · current · The release gate is enforced by GitHub after a week of clean runs.
 - D-214 · 2026-11-06 · current · Release 9.3.0 is held until the home page numbers (#327) go out.
@@ -721,6 +722,8 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-651 · 2026-12-24 · current · The types change (branch fix/types-one-rule, pull request #532) is merged on 25 December 2026. This...
 - D-672 · 2026-12-24 · current · Code of the daily update may be merged after a clean run of staging's daily update that Claude...
 - D-692 · 2026-12-25 · current · Pull request 538 (the memory fix) was merged before its full test run had ended. One case, not a new rule...
+- D-711 · 2026-12-26 · current · When a correction after a full test run changes only test files, only the failed and the...
+- D-713 · 2026-12-26 · current · 23 slow tests of uploads, recounts and outlier answers are left out of a pull request's full...
 - D-570 · 2026-12-23 · for later · No new features until the new search tools are right: finish agreed work; audit pages since #483 against...
 
 
@@ -6341,6 +6344,30 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Status:** current; completes D-707. The words "edit your search" are a second link beside Edit search (D-708) on the page of an unknown name only.
 - **Later:** a spelling suggestion ("Did you mean Mystrium rogeri?"); links to historical type labels; the same approach for every empty search result.
 - **Applied:** `TypesNote`, `web/search/searchNoResults.jsp`; `TypeOfSearchTest`, `RedFlagDefaultDbTest`, `tests/e2e/test_search_old_name.py`; class 1; recorded in: chat of 2026-12-26
+
+### D-711 · 2026-12-26 18:33 · releases
+
+- **Decision:** When a correction after a full test run changes only test files, only the failed and the corrected tests are run again.
+- **Brian's words:** "yes add the rule please: May I add this rule: when a correction changes only test files, only the failed and corrected tests are run again?"
+- **Reason:** three full runs of 26 Dec were repeated for faults in the tests, not in the site.
+- **Status:** current; adds to D-544.
+- **Applied:** `tools/release/correction.py`, `gate.py`; `tests/unit/test_release_correction.py`; recorded in: chat of 2026-12-26
+
+### D-712 · 2026-12-26 19:29 · images
+
+- **Decision:** "Image Search" is removed: the administrators' button on a genus Images page. It listed every specimen of the genus, with and without images.
+- **Brian's words:** 19:25 "that is my point: no one checked if it is working: it gets all specimens with and without images"; 19:29 "yes remove it"
+- **Reason:** its link used a setting the search does not know; View images and "With images only" do the job.
+- **Status:** current
+- **Applied:** `web/common/pageToolLinks.jsp`; `tests/unit/test_links_to_the_search.py` (every link to the search uses settings it knows); class 1; recorded in: chat of 2026-12-26
+
+### D-713 · 2026-12-26 19:34 · releases
+
+- **Decision:** 23 slow tests of uploads, recounts and outlier answers are left out of a pull request's full run unless the change touches uploads, counts or outliers. Every night all tests run.
+- **Brian's words:** 19:34 "yes: May I leave those 11 tests out of daytime runs when the change doesn't touch uploads, counts or outliers?"; 19:37 "yes: May I leave those 12 tests out of daytime runs too, on the same condition?"
+- **Reason:** "I hope you can get that organized so we are spending our day working and not waiting"; the 23 take about 41 of the 68 minutes.
+- **Status:** current; adds to D-544.
+- **Applied:** `tests/e2e/areas.toml` [night], `gate.py` (works the choice out again); the daily full run moves from 13:17 to 22:17 Pacific; `tests/unit/test_night_tests.py`; recorded in: chat of 2026-12-26
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 

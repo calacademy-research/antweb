@@ -13,6 +13,9 @@ tools/release/README.md):
               staging_had_head); a failed test is allowed only if check 3 lists it. A PR that changes only files outside the site (NO_SITE_PATHS:
               docs, unit tests, production smoke and speed checks, release tools, the place tools run only by hand)
               needs no staging run.
+              A full run that failed only because of its tests needs no second full run: when only test files changed
+              since (never the site, the tests' helpers or recorded pages), a correction run of the failed and the
+              corrected tests completes it (tools/release/correction.py; Brian Fisher, 2026-12-26).
  3. known     Every failure of that run is in tests/e2e/known-failures.toml, and no entry there has expired.
  4. nightly   A PR that changes nightly code (NIGHTLY_PATHS) has run through a staging nightly: --nightly-checked,
               or a PR comment line "nightly-checked: <head sha>", says Claude read the morning compute.log for this
@@ -42,6 +45,25 @@ tools/release/README.md):
               Brian's account commented "Test-first: exempt <head sha> (Brian <date>: <words>)". Docs, tests and the version
               files alone need nothing.
 
+12. class     The PR text has a line "Class: N, because ..." and N is the class the gate works out from the changed files
+              (CLASS_RULES below), or higher. A lower N fails. The checks of the higher of the two apply.
+13. agreed    The PR text has a line "Agreed by Brian: <date>, <his words>".
+14. yes       Class 3 only: a line "Brian's yes: <date>, <his words>" in the PR text, or in a comment of a member or
+              collaborator, after he was shown in plain words what changes, how many records, and how to undo it.
+
+15. defs      A PR that changes source, pages (JSP), scripts or the API (DEFINITION_PATHS) has a line "Definitions:"
+              in its text that names the settled definitions it uses (the "### " headings of docs/definitions.md at
+              the head; an unknown name fails), or "Definitions: none (no count, label, list or filter changes)"
+              (Brian Fisher, 2026-12-23 08:46). The Claude review checks the change against the file (check 5).
+
+The three classes (Brian Fisher's merge rule of 2026-12-23; the highest class of any changed file is the PR's):
+ Class 1 DISPLAY  layout, CSS, wording, links, how existing records are shown. Check 2 takes, besides a full run, the
+                  pull request's own quick run (the tests of the changed areas, tests/e2e/areas.toml) when it ran
+                  while staging had the head: start it again (Re-run) once the head is staged.
+ Class 2 RESULTS  search, counts, maps, API output, daily-update code: every check as before (the FULL run).
+ Class 3 DATA     writes to records, database structure, logins, permissions, security, server settings: as class 2,
+                  plus check 14.
+
 Read-only: it only reads the GitHub API (through the gh command line tool), the repository, and one GET of the
 production daily update status (no sign-in).
 """
@@ -50,11 +72,13 @@ import ast
 import datetime as dt
 import fnmatch
 import importlib.util
+import io
 import json
 import os
 import re
 import subprocess
 import sys
+import tarfile
 import tomllib
 import urllib.error
 import urllib.request
@@ -104,6 +128,130 @@ NIGHTLY_PATHS = [
 ]
 
 
+# The class of a pull request (Brian Fisher's merge rule, 2026-12-23): 1 DISPLAY, 2 RESULTS, 3 DATA. Each changed file
+# gets the class of the FIRST rule below whose pattern matches its path (fnmatch: * also crosses "/"); the pull request
+# gets the highest class of its files. The class 3 rules stand first, so where two rules match the higher one decides.
+# A file that no rule matches is class 3 ("if unsure, use the higher and say why"): add a rule for it here.
+CLASS_NAMES = {1: "DISPLAY", 2: "RESULTS", 3: "DATA"}
+CLASS_RULES = [
+    # documentation is display wherever it lies (README.md of a tool, docs of the docker setup)
+    (1, "*.md"),
+    # ---- class 3, DATA: writes records, database structure, logins, permissions, security, server settings ----
+    # database structure (db/upgrade) and the lookup tables loaded into it. A db/upgrade/**.sql that only ADDS new
+    # empty tables or columns outside RECORD_TABLES is class 2 (upgrade_class; Brian Fisher, 2026-12-23 07:40)
+    (3, "db/*"),
+    (3, "*.sql"),                            # SQL scripts, wherever they lie
+    (3, "src/*/upload/*"),                   # specimen, species list, image and TaxonWorks uploads
+    (3, "src/*[Uu]pload*"),                  # upload code elsewhere (imageUploader, *UploadDb.java, UploadMgr)
+    (3, "src/*/curate/*"),                   # curator tools: they save logins, groups, projects, places, species lists
+    (3, "src/*Login*"),                      # logins
+    (3, "src/*Password*"),                   # passwords and their reset
+    (3, "src/*Curator*"),                    # curator accounts and what they may do
+    (3, "src/*ApiKey*"),                     # API keys
+    (3, "src/*Token*"),                      # remember-me and form tokens
+    (3, "src/*Csrf*"),                       # the form token check
+    (3, "src/*Turnstile*"),                  # the robot check on forms
+    (3, "src/*Security*"),                   # security
+    (3, "src/*Permission*"),                 # permissions
+    (3, "src/*Access*"),                     # who may see or change what (SpeciesListAccess)
+    (3, "src/*Session*"),                    # sessions (SessionRequestFilter, EditSessionAction)
+    (3, "src/*Filter.java"),                 # servlet filters: every request passes them (remember-me, JSP allow list)
+    (3, "WEB-INF/struts-config*.xml"),       # which action answers an address, and the roles it asks for
+    (3, "WEB-INF/web.xml"),                  # filters, security constraints
+    (3, "docker/*"),                         # the containers: Tomcat, MySQL, Caddy, the API image, crontab
+    (3, "docker-compose*.yml"),              # the containers' settings
+    (3, "*Caddyfile*"),                      # the web server in front of the site
+    (3, "*Dockerfile*"),                     # an image's build, wherever it lies
+    (3, "*.dockerignore"),                   # what goes into an image
+    (3, ".github/workflows/deploy*.yaml"),   # the deploys to production and staging
+    (3, ".github/scripts/deploy.sh"),        # what a deploy runs on the server
+    (3, ".github/known_hosts"),              # the servers' pinned host keys
+    (3, "bin/*"),                            # server scripts (dumps, restart checker, clean-up)
+    (3, "etc/*"),                            # server settings
+    (3, "*.cron"),                           # cron lines installed on a server
+    (3, "*crontab*"),                        # the container's crontab
+    (3, "api/*keys*"),                       # the API's keys
+    (3, "api/*load_*"),                      # loads measurement records into the database
+    (3, "api/*deploy*"),                     # the API's deploy script
+    (3, "tools/place/*"),                    # place tools: they correct place records
+    (3, "tools/data/*"),                     # data correction tools and their lists
+    (3, "tools/staging/*"),                  # staging refresh, scrub and test accounts
+    (3, "tools/api/*"),                      # test API key and the usage login
+    (3, "tools/imagepick/*"),                # image scores written every night
+    # ---- class 2, RESULTS: reads data, can change the numbers, lists and maps people see ----
+    *((2, p) for p in NIGHTLY_PATHS),        # code of the daily update (it also waits for a staging run of it: check 4)
+    (2, "src/*/search/*"),                   # search
+    (2, "src/*Count*"),                      # counts
+    (2, "src/*Map*.java"),                   # maps
+    (2, "web/maps/*"),                       # the map pages and their scripts
+    (2, "api/*"),                            # the Python API
+    # every other source file. A Java file is class 3 when its changed lines write to records (java_sql_class)
+    (2, "src/*"),
+    (2, "WEB-INF/*"),                        # libraries, message texts, tag libraries: every page uses them
+    (2, "META-INF/*"),                       # the web application's manifest
+    (2, "build.xml"),                        # how the site is compiled
+    (2, "tools/*"),                          # release tooling and other tools (unsure between 1 and 2: the higher)
+    (1, ".github/workflows/tests.yaml"),     # only runs the unit tests: nearly every display PR adds a step to it
+    (1, ".github/workflows/test-first.yaml"),  # only runs tests (check 11)
+    (2, ".github/*"),                        # workflows other than the deploys, their scripts and settings
+    # ---- class 1, DISPLAY: layout, CSS, wording, links, how existing records are shown ----
+    # pages (JSP), scripts, styles, images, documents; also the upload, curate and login pages: they are the display,
+    # their writes go through Java
+    (1, "web/*"),
+    (1, "docs/*"),                           # documentation
+    (1, "doc/*"),                            # old documentation
+    (1, "tests/*"),                          # unit, end-to-end and smoke tests
+    (1, "test/*"),                           # Java unit tests
+    (1, "release-notes/*"),                  # release notes
+    (1, ".version"),                         # the version shown in the header
+    (1, ".gitignore"),                       # what git leaves out
+]
+# Java files of class 2 are judged by the changed lines of the pull request's diff (java_sql_class): class 3 when one
+# writes to a table that holds records, changes or removes structure, or writes to a table the gate cannot name. The
+# curator actions under curate/ write through other classes without SQL of their own: class 3 by their path above.
+JAVA_SQL = "src/*.java"
+# Database upgrade files that are read at the head (upgrade_class): class 2 when every statement only adds something new
+# and empty (CREATE TABLE, ALTER TABLE ... ADD COLUMN / ADD KEY) to a table that holds no records; class 3 otherwise
+# (Brian Fisher, 2026-12-23 07:40: "adding new empty columns or tables that hold no specimen, taxon, image or place
+# records (such as feedback) is class 2, not class 3. Changing or removing existing columns stays class 3").
+UPGRADE_SQL = "db/upgrade/*.sql"
+# The tables that hold records (docs/data-model.md, section 2, the tables of sections 3 to 7: names and specimens,
+# places, species lists of places, images, page text; of section 8 the uploads and what they fill; of section 9 the
+# accounts: logins and groups are class 3 too). A statement on one of them, or with a foreign key to one, is class 3.
+RECORD_TABLES = {
+    "specimen", "taxon", "homonym", "taxon_prop",
+    "geolocale", "project", "museum", "bioregion", "statistics", "place_update",
+    "geolocale_taxon", "proj_taxon", "museum_taxon", "bioregion_taxon", "geolocale_taxon_dispute", "proj_taxon_dispute",
+    "geolocale_taxon_log", "geolocale_taxon_log_detail", "proj_taxon_log", "proj_taxon_log_detail",
+    "taxon_set_parked", "place_genus_curation", "place_specimen_name", "list_removal_log",
+    "image", "group_image", "image_upload", "image_uploaded", "image_upload_refused", "image_like", "place_image_count",
+    "imaging_progress", "imaging_unimaged", "artist", "copyright", "license", "artist_group", "measurement",
+    "description_edit", "description_hist", "description_homonym", "event",
+    "upload", "upload_line", "worldants_upload", "specimen_name_update", "distribution_outlier",
+    "distribution_outlier_answer", "genus_concept_rule", "object_map",
+    "ant_group", "group_count", "login", "login_project", "login_country", "password_reset", "remember_token", "api_key",
+}
+# ... and their relatives: any table with one of these in its name (image_score, specimen_backup_2026, adm1, country)
+RECORD_ROOTS = ("specimen", "taxon", "homonym", "image", "imaging", "geolocale", "place", "adm1", "country", "museum",
+                "bioregion", "project", "proj_", "description", "upload", "login", "group", "password", "token", "api_key",
+                "species", "dwc", "darwin_core", "object_")
+
+# A class 1 pull request that changes how the quick run chooses its tests needs the full run (check 2).
+E2E_SELECTION_FILES = ["tests/e2e/areas.toml", "tests/e2e/areas.py", "tests/e2e/select_tests.py", "tests/e2e/conftest.py",
+                       ".github/workflows/e2e.yaml"]
+# Check 15 (Brian Fisher, 2026-12-23 08:46: "a pull request that changes a count, label, list or filter names the
+# definitions it uses"). The settled definitions are the "### " headings of DEFINITIONS_FILE; a pull request that
+# changes one of DEFINITION_PATHS (what can show a count, label, list or filter) needs the "Definitions:" line.
+DEFINITIONS_FILE = "docs/definitions.md"
+DEFINITION_PATHS = ["src/*", "web/*.jsp", "web/*.js", "api/*"]
+DEFINITIONS_LINE = re.compile(r"(?im)^\W*definitions\W*:(.*)$")
+DEFINITIONS_NONE = "Definitions: none (no count, label, list or filter changes)"
+CLASS_LINE = re.compile(r"(?im)^\W*class\W*:\W*([0-9]+)(.*)$")
+AGREED_LINE = re.compile(r"(?im)^\W*agreed by brian\W*:(.*)$")
+YES_LINE = re.compile(r"(?im)^\W*brian['\u2019`]s yes\W*:(.*)$")
+YES_NEEDS = ("show Brian in plain words what changes, how many records, and how to undo it; then add his answer to the "
+             "pull request text as a line \"Brian's yes: <date>, <his words>\"")
+
 # Files that are not part of the site: a PR that changes only these needs no staging run (check 2). Production smoke
 # and speed checks, unit tests, docs and the release tools run on GitHub or by hand, never on the site. So do the place
 # tools that are only ever run by hand (tested by tests/unit; review of #393): not the place report the host's cron runs
@@ -129,6 +277,11 @@ TRUSTED = {"OWNER", "MEMBER", "COLLABORATOR"}
 _spec = importlib.util.spec_from_file_location("test_first", Path(__file__).with_name("test_first.py"))
 test_first = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(test_first)
+
+# check 2 shares its rules for a correction run (test files only) with the End-to-end tests workflow
+_spec = importlib.util.spec_from_file_location("correction", Path(__file__).with_name("correction.py"))
+correction = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(correction)
 
 
 # ---- the checks, as plain functions (tests/unit/test_release_gate.py) ----
@@ -450,6 +603,349 @@ def red_on_base_staging(failed, changed_functions):
     return any(n.split("[", 1)[0].rsplit("::", 1)[-1] in changed_functions for n in failed)
 
 
+# ---- the class of a pull request (checks 12 to 14, and what check 2 asks for) ----
+
+def file_class(path):
+    """(class, pattern) of the first rule of CLASS_RULES that matches the path; (3, None) when none does."""
+    for cls, pattern in CLASS_RULES:
+        if fnmatch.fnmatchcase(path, pattern):
+            return cls, pattern
+    return 3, None
+
+
+def record_table(name):
+    """True for a table that holds specimen, taxon, image or place records, uploads or accounts (RECORD_TABLES), or
+    is named after one (RECORD_ROOTS)."""
+    name = (name or "").strip("`\"").split(".")[-1].strip("`\"").lower()
+    return name in RECORD_TABLES or any(root in name for root in RECORD_ROOTS)
+
+
+_SQL_NAME = r"((?:[`\"]?\w+[`\"]?\.)?[`\"]?\w+[`\"]?)"
+_ADD_ONLY = re.compile(r"add\s+(?:column\s+)?(?!(?:constraint|primary|foreign|partition|check|fulltext|spatial)\b)\w|"
+                       r"add\s+(?:unique\s+)?(?:key|index)\b", re.I)
+
+
+def _split_top(text, sep):
+    """text cut at each sep that is not inside brackets."""
+    parts, depth, start = [], 0, 0
+    for i, ch in enumerate(text):
+        depth += (ch == "(") - (ch == ")")
+        if ch == sep and depth == 0:
+            parts.append(text[start:i])
+            start = i + 1
+    return parts + [text[start:]]
+
+
+def upgrade_class(sql):
+    """(class, why) of a database upgrade file from its SQL. Class 2 only when every statement adds something new and
+    empty to a table that holds no records: CREATE TABLE (not from a select or like another table), or ALTER TABLE
+    whose every part is ADD COLUMN, ADD KEY or ADD INDEX; no foreign key to a record table. Anything else (DROP,
+    MODIFY, CHANGE, RENAME, UPDATE, DELETE, INSERT, a statement on a record table, SQL the gate does not know, no
+    text) is class 3, with the statement that decided it."""
+    if sql is None:
+        return 3, "could not be read at the head (removed?), so the higher class"
+    text = re.sub(r"/\*.*?\*/", " ", sql, flags=re.S)
+    text = re.sub(r"(?m)(--|#).*$", " ", text)
+    text = re.sub(r"'(?:[^'\\]|\\.|'')*'", "''", text)    # the texts of defaults and comments say nothing
+    added = []
+    for statement in (" ".join(part.split()) for part in text.split(";")):
+        if not statement:
+            continue
+        short = statement[:60]
+        m = re.match(r"(?i)create\s+table\s+(?:if\s+not\s+exists\s+)?" + _SQL_NAME + r"\s*\((.*)$", statement)
+        if m:
+            if re.search(r"(?i)\bselect\b", statement):
+                return 3, f"a table filled from a select is not empty: {short}"
+        else:
+            m = re.match(r"(?i)alter\s+table\s+" + _SQL_NAME + r"\s+(.*)$", statement)
+            if not m:
+                return 3, f"not only new empty tables or columns: {short}"
+            for part in _split_top(m.group(2), ","):
+                if not _ADD_ONLY.match(part.strip()):
+                    return 3, f"changes or removes what exists, or is not known to the gate: {' '.join(part.split())[:60]}"
+        if record_table(m.group(1)):
+            return 3, f"on a table that holds records ({m.group(1)}): {short}"
+        ref = next((t for t in re.findall(r"(?i)\breferences\s+" + _SQL_NAME, statement) if record_table(t)), None)
+        if ref:
+            return 3, f"a foreign key to a table that holds records ({ref}): {short}"
+        added.append(m.group(1).strip("`\""))
+    if not added:
+        return 3, "no SQL statement found, so the higher class"
+    return 2, "only adds new empty tables or columns, none on a table that holds records (" + ", ".join(dict.fromkeys(added)) + ")"
+
+
+_JAVA_NAME = r"([`\w.\u00a7]+)"
+_JAVA_CONCAT_NAME = re.compile(r'"\s*\+\s*([A-Za-z_]\w*)\s*\+\s*"')
+_JAVA_SQL = [   # (kind, pattern) on a string of the code, one space between words
+    ("create", re.compile(r"(?i)\bcreate\s+(?:temporary\s+)?table\s+(?:if\s+not\s+exists\s+)?" + _JAVA_NAME)),
+    ("alter", re.compile(r"(?i)\balter\s+table\s+" + _JAVA_NAME + r"(.*)$")),
+    ("structure", re.compile(r"(?i)\b(?:drop|truncate|rename)\s+table\b|\bdrop\s+(?:index|view|database|column)\b|"
+                             r"\bcreate\s+(?:unique\s+)?index\b()")),
+    ("rows", re.compile(r"(?i)\binsert\s+(?:ignore\s+)?into\s+" + _JAVA_NAME)),
+    ("rows", re.compile(r"(?i)\breplace\s+into\s+" + _JAVA_NAME)),
+    ("rows", re.compile(r"(?i)\bdelete\s+(?:[\w\u00a7]+\s+)?from\s+" + _JAVA_NAME + r"((?:\s+[\w\u00a7]+)?(?:\s+(?:inner\s+|left\s+)?join\s+[`\w.\u00a7]+)*)")),
+    ("rows", re.compile(r"(?i)\bupdate\s+" + _JAVA_NAME + r"\b(.{0,160}?)\bset\s+[`\w.\u00a7]+\s*=")),
+]
+_JAVA_ADD = re.compile(r"(?i)add(?:\s+column)?\s*(?:$|(?!(?:constraint|primary|foreign|partition|check|fulltext|spatial)\b)\w)|"
+                       r"add\s+(?:unique\s+)?(?:key|index)\b")
+
+
+def _java_strings(lines, constants):
+    """The strings of some lines of Java, each as the code builds it: "a " + NAME + " b" and "a " + "b" (also across
+    lines) joined, a String constant of the file put in for its name, any other name as \u00a7name\u00a7. Comment lines
+    are left out."""
+    code = "\n".join(l for l in lines if not l.lstrip().startswith(("*", "//", "/*")))
+
+    def name(m):
+        value = constants().get(m.group(1))
+        return value if value is not None else "\u00a7" + m.group(1) + "\u00a7"
+    for _ in range(50):   # "a" + X + "b" + Y + "c": one name per pass
+        code, n = _JAVA_CONCAT_NAME.subn(name, code)
+        if not n:
+            break
+    code = re.sub(r'"\s*\+\s*"', "", code)
+    return [" ".join(t.split()) for t in re.findall(r'"((?:[^"\\]|\\.)*)"', code)]
+
+
+def _java_writes(strings):
+    """(class, why, tables): 3 and why for the first SQL write in the strings that is class 3; else 2, None and the
+    tables without records that the strings write to (rows, or new empty tables and columns)."""
+    tables = []
+    for text in strings:
+        for kind, pattern in _JAVA_SQL:
+            for m in pattern.finditer(text):
+                short = m.group(0)[:60]
+                if kind == "structure":
+                    return 3, f"changes or removes database structure: {short}", []
+                names = [m.group(1)]
+                if kind == "rows" and m.lastindex and m.lastindex > 1:   # the tables joined in an update or delete
+                    names += re.findall(r"[`\w.\u00a7]+", m.group(2))
+                for n in names:
+                    if "\u00a7" in n:
+                        return 3, f"writes to a table not known ({n.strip(chr(167))}) from the changed lines: {short}", []
+                    if record_table(n):
+                        return 3, f"writes to a table that holds records ({n.strip('`')})", []
+                if kind == "create" and re.search(r"(?i)\bselect\b", text):
+                    return 3, f"a table filled from a select is not empty: {short}", []
+                if kind == "alter":
+                    for part in _split_top(m.group(2), ","):
+                        if part.strip() and not _JAVA_ADD.match(part.strip()):
+                            return 3, f"changes or removes what exists, or is not known to the gate: alter table {m.group(1)} {part.strip()[:40]}", []
+                tables.append(m.group(1).strip("`"))
+    return 2, None, list(dict.fromkeys(tables))
+
+
+def java_sql_class(patch, content=None):
+    """(class, why) of a Java file from the patch of the pull request's diff (GitHub's PR files list). Class 3 when an
+    added or removed line, or an unchanged line GitHub shows next to one (the cheap form of "the method it touches"),
+    has in a string an SQL write that is class 3: rows written to a table that holds records (record_table), structure
+    changed or removed, a table the lines do not name. Without a patch (None: GitHub gives none for too large a diff)
+    the whole file at the head is judged that way. Class 2 otherwise; why then names the tables without records it writes to or adds empty
+    tables and columns to (Brian Fisher, 2026-12-23 07:40), or is None. content(): the file's text at the head, asked
+    only when a string is built with a name, to read the file's String constants (TABLE = "feedback")."""
+    known = {}
+
+    def constants():
+        if not known:
+            text = (content() if content else None) or ""
+            known.update({"": ""}, **dict(re.findall(r'\bString\s+(\w+)\s*=\s*"([^"]*)"\s*;', text)))
+        return known
+    if patch is None:
+        text = content() if content else None
+        if text is None:
+            return 3, "no patch from GitHub (the diff is too large) and the file could not be read at the head: the higher class"
+        known.update({"": ""}, **dict(re.findall(r'\bString\s+(\w+)\s*=\s*"([^"]*)"\s*;', text)))
+        cls, why, _ = _java_writes(_java_strings(text.splitlines(), constants))
+        if cls == 3:
+            return 3, "no patch from GitHub (the diff is too large), so the whole file counts, and a line of it " + why
+        return 2, "no patch from GitHub (the diff is too large): the whole file was read, no class 3 SQL write in it"
+    lines = [l for l in patch.splitlines() if not l.startswith(("@@", "+++", "---", "\\"))]
+    changed = [l[1:] for l in lines if l.startswith(("+", "-"))]
+    # added and removed lines apart: a removed line and its replacement are two forms of one statement
+    for part in ([l[1:] for l in lines if l.startswith("+")], [l[1:] for l in lines if l.startswith("-")]):
+        cls, why, _ = _java_writes(_java_strings(part, constants))
+        if cls == 3:
+            return 3, "a changed line " + why
+    if changed:
+        cls, why, _ = _java_writes(_java_strings([l[1:] for l in lines if not l.startswith("-")], constants))
+        if cls == 3:
+            return 3, "changed next to a line that " + why
+    tables = _java_writes(_java_strings(changed, constants))[2]
+    if tables:
+        return 2, "its changed lines write only to tables without records, or add new empty tables or columns (" + ", ".join(tables) + ")"
+    return 2, None
+
+
+def pr_class(files, content_of=None, patch_of=None):
+    """(class, deciding files, notes) of a pull request from its changed paths: the highest class of any file, the
+    files that have it, and why for each file that is not decided by a plain rule (no rule matches; a database
+    upgrade file, upgrade_class; a Java file with SQL writes in its changed lines, java_sql_class). content_of(path):
+    the file's text at the head, or None when it cannot be read (removed, an API fault). patch_of(path): the file's
+    patch in the pull request's diff, "" when nothing in it changed, None when GitHub gives none (too large); without
+    patch_of every Java file of class 2 counts as having none."""
+    classes, notes = {}, []
+    for f in files:
+        cls, pattern = file_class(f)
+        classes[f] = cls
+        if pattern is None:
+            notes.append(f"{f}: no rule for this kind of file, so the higher class")
+        elif fnmatch.fnmatchcase(f, UPGRADE_SQL):   # always read: what it does is what Brian is shown, or not
+            classes[f], why = upgrade_class(content_of(f) if content_of else None)
+            notes.append(f"{f}: {why}")
+        elif cls == 2 and fnmatch.fnmatchcase(f, JAVA_SQL):
+            classes[f], why = java_sql_class(patch_of(f) if patch_of else None,
+                                             lambda f=f: content_of(f) if content_of else None)
+            if why:
+                notes.append(f"{f}: {why}")
+    top = max(classes.values(), default=1)
+    return top, [f for f in files if classes[f] == top], notes
+
+
+def class_line(cls, deciding, notes, most=6):
+    """The line the gate prints: "Class 2 (RESULTS): file, file" and the reasons that are not a plain rule."""
+    shown = ", ".join(deciding[:most]) + (f" and {len(deciding) - most} more" if len(deciding) > most else "")
+    return f"Class {cls} ({CLASS_NAMES[cls]}): {shown or 'no files changed'}" + "".join(f"\n  ({n})" for n in notes[:most])
+
+
+def _words(text):
+    """The words of a line of the PR text, without markdown marks; "" for the unfilled template ("<date>, ...")."""
+    words = (text or "").strip().strip("*_` \t").strip()
+    return "" if re.fullmatch(r"<[^>]*>(\W*<[^>]*>)*", words) else words
+
+
+def declared_class(body):
+    """The number of the first "Class: N" line of the PR text; None without one, for another number than 1 to 3, and
+    for the unfilled template "Class: 1, 2 or 3, because ..."."""
+    m = CLASS_LINE.search(body or "")
+    if not m or m.group(1) not in ("1", "2", "3") or re.match(r"\s*,\s*2\b", m.group(2)):
+        return None
+    return int(m.group(1))
+
+
+def class_check(computed, declared):
+    """(ok, text) for check 12: the declared class is the computed one or higher."""
+    if declared is None:
+        return False, f"no 'Class: N, because ...' line in the PR text (the files make it class {computed})"
+    if declared < computed:
+        return False, (f"the PR text says class {declared}, the changed files make it class {computed} "
+                       f"({CLASS_NAMES[computed]}): a lower class is not accepted; correct the line")
+    if declared > computed:
+        return True, f"the PR text says class {declared}, higher than the files' class {computed}: class {declared} applies"
+    return True, f"class {declared} in the PR text, as computed"
+
+
+def agreed_by_brian(body):
+    """The words of the "Agreed by Brian:" line of the PR text, or None when it is missing or empty."""
+    return next((w for w in map(_words, AGREED_LINE.findall(body or "")) if w), None)
+
+
+def brians_yes(body, comments=()):
+    """The words of a "Brian's yes:" line in the PR text or in a comment of a member or collaborator, or None."""
+    texts = [body or ""] + [c.get("body") or "" for c in comments if c.get("author_association") in TRUSTED]
+    return next((w for t in texts for w in map(_words, YES_LINE.findall(t)) if w), None)
+
+
+def yes_check(cls, words):
+    """(ok, text) for check 14: class 3 needs Brian's yes in his words."""
+    if cls < 3:
+        return True, f"class {cls}: not needed (class 3 only)"
+    if words:
+        return True, f"Brian's yes: {words[:120]}"
+    return False, "class 3 (DATA) needs Brian's yes: " + YES_NEEDS
+
+
+def needs_definitions(files):
+    """True when the PR changes source, a page, a script or the API: what can show a count, label, list or filter."""
+    return any(fnmatch.fnmatchcase(f, p) for f in files for p in DEFINITION_PATHS)
+
+
+def definition_names(text):
+    """The names of the settled definitions: the "### " headings of docs/definitions.md."""
+    return [m.strip().rstrip("#").strip() for m in re.findall(r"(?m)^###[ \t]+(\S.*)$", text or "")]
+
+
+def _same_definition(name, heading):
+    """A name of the PR text against a heading: the heading itself, or the heading without its part in brackets
+    ("Images (settled 2026-10-12)") or after a colon; letter case and spaces do not count."""
+    norm = lambda t: " ".join(t.lower().split())
+    forms = {norm(heading), norm(re.sub(r"\s*\([^)]*\)\s*$", "", heading)), norm(heading.split(":", 1)[0])}
+    return norm(name) in forms
+
+
+def definitions_check(files, body, definitions):
+    """(ok, text) for check 15. definitions: the text of docs/definitions.md at the head, or None when the file is not
+    there (yet) or could not be read: the names are then not checked, and the line says so."""
+    if not needs_definitions(files):
+        return True, "no source, page (JSP), script or API file changed: no line needed"
+    lines = [w for w in map(_words, DEFINITIONS_LINE.findall(body or "")) if w]
+    if not lines:
+        return False, (f"no 'Definitions:' line in the PR text: name the definitions of {DEFINITIONS_FILE} the change "
+                       f"uses, or write \"{DEFINITIONS_NONE}\"")
+    line = lines[0].rstrip(".").strip()
+    if re.match(r"(?i)none\b", line):
+        return True, "none (no count, label, list or filter changes, says the PR text; the review checks that)"
+    valid = definition_names(definitions)
+    if not valid:
+        return True, (f"{line[:100]}: not checked, {DEFINITIONS_FILE} " +
+                      ("is not in the repository at the head yet (or could not be read)" if definitions is None
+                       else "has no '### ' headings"))
+    named = [line] if any(_same_definition(line, h) for h in valid) else \
+        [n.strip().strip("`*_\"' ").rstrip(".").strip() for n in re.split(r"[,;]", line) if n.strip().strip("`*_\"' .")]
+    unknown = [n for n in named if not any(_same_definition(n, h) for h in valid)]
+    if unknown:
+        return False, (f"not a definition of {DEFINITIONS_FILE}: {', '.join(unknown)[:120]}. The definitions: "
+                       + ", ".join(valid))
+    return True, f"{', '.join(named)[:120]} ({DEFINITIONS_FILE})"
+
+
+def run_kind(notes):
+    """"full" or "quick": what the run's "e2e timing" annotation says (tests/e2e/conftest.py, E2E_RUN); None without."""
+    for a in notes:
+        if a.get("title") == "e2e timing":
+            m = re.match(r"(full|quick) run", a.get("message") or "")
+            if m:
+                return m.group(1)
+    return None
+
+
+NIGHT_NOTICE = "e2e night tests"
+
+
+def night_tests_missing(notes, files, load_areas=None):
+    """The slow [night] tests (tests/e2e/areas.toml) that a full run left out although the pull request's files touch
+    what they test (Brian Fisher, 2026-12-26 19:34); [] when the run may stand. Worked out from the files, not taken
+    from the run."""
+    left_out = set()
+    for a in notes:
+        if a.get("title") == NIGHT_NOTICE:
+            left_out |= set((a.get("message") or "").replace("left out:", "").split())
+    if not left_out:
+        return []
+    if load_areas is None:
+        spec = importlib.util.spec_from_file_location("e2e_areas", ROOT / "tests/e2e/areas.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        load_areas = mod
+    return sorted(left_out - set(load_areas.night_left_out(files)))
+
+
+def quick_run_counts(cls, files):
+    """True when check 2 may take a quick run: class 1 only, and the PR does not change how the quick run chooses
+    its tests (E2E_SELECTION_FILES)."""
+    return cls == 1 and not any(f in E2E_SELECTION_FILES for f in files)
+
+
+def e2e_run_accepted(cls, files, run, notes):
+    """True when this finished End-to-end tests run of the head is one check 2 can take for the class (whether staging
+    had the head while it ran is checked apart). Any class: a full run. Class 1 also: the pull request's own quick run
+    (event pull_request: the workflow chose the tests of the changed areas from the PR's files, against staging). A
+    quick run started by hand is not taken: the API does not say which site or which changes it was for."""
+    kind = run_kind(notes)
+    if kind == "full":
+        return True
+    return kind == "quick" and quick_run_counts(cls, files) and run.get("event") == "pull_request"
+
+
 def has_rollback(body):
     return bool(re.search(r"(?im)^\W*rollback\W*:", body or ""))
 
@@ -563,11 +1059,19 @@ def tree_of(sha):
     return _TREES[sha]
 
 
-def staging_had_head(head, run):
+def staging_had_head(head, run, start=None):
     """Whether staging ran the head's code for the whole full e2e run (e2e_while_staged), from the last staging deploys:
-    of the head itself or of its "merge -s ours" staging commit (the head's tree)."""
+    of the head itself or of its "merge -s ours" staging commit (the head's tree). start: when the run began, if not
+    when it was created (a class 1 quick run started again after staging: latest_start)."""
     staging_runs = gh(f"repos/{REPO}/actions/workflows/deploy-staging.yaml/runs?branch=staging&per_page={STAGING_HISTORY}")["workflow_runs"]
-    return e2e_while_staged(run["created_at"], run.get("updated_at") or run["created_at"], staging_runs, tree_of, tree_of(head))
+    start = start or run["created_at"]
+    return e2e_while_staged(start, run.get("updated_at") or start, staging_runs, tree_of, tree_of(head))
+
+
+def latest_start(run):
+    """When the run's latest attempt began: a run started again (Re-run) keeps created_at and gets a new run_started_at.
+    The annotations read are the latest attempt's too."""
+    return max(run.get("run_started_at") or "", run["created_at"])
 
 
 STAGING_HISTORY = 15   # staging deploys read for check 2 (the newest ones)
@@ -594,6 +1098,97 @@ def full_e2e_run(sha):
         if any((a.get("title") == "e2e timing" and (a.get("message") or "").startswith("full run")) for a in notes):
             return run, notes
     return None, []
+
+
+QUICK_RUNS_READ = 6   # the newest finished e2e runs of the head read for a class 1 PR
+
+
+def class1_e2e_run(sha, files, staged):
+    """For a class 1 PR: (run, annotations, kind, state). The newest finished e2e run of the head that check 2 can take
+    (e2e_run_accepted) and that ran while staging had the head (staged(run, start)); state is "staged". Without one:
+    (None, [], None, "not staged") when a run could be taken but none ran while staged, else (None, [], None, "none")."""
+    state = "none"
+    done = [r for r in reversed(runs_for(sha, "End-to-end tests")) if r["status"] == "completed" and r["conclusion"] != "cancelled"]
+    for run in done[:QUICK_RUNS_READ]:
+        notes = annotations_of(run["id"])
+        if not e2e_run_accepted(1, files, run, notes):
+            continue
+        kind = run_kind(notes)
+        if staged(run, latest_start(run) if kind == "quick" else None):
+            return run, notes, kind, "staged"
+        state = "not staged"
+    return None, [], None, state
+
+
+def correction_named(notes):
+    """(full run's id, set of pytest arguments) from a correction run's own notice, or (None, set())."""
+    for a in notes:
+        m = re.match(r"of run (\d+): (.+)", a.get("message") or "", re.S) if a.get("title") == correction.NOTICE else None
+        if m:
+            return m.group(1), set(m.group(2).split())
+    return None, set()
+
+
+def correction_state(head, run, notes, get, notes_of, text_at, e2e_files, staged_as):
+    """(ok, text) for one finished correction run of the head (tools/release/correction.py; Brian Fisher, 2026-12-26):
+    it passed, and what it claims holds when worked out again here from GitHub: the run it corrects was a FULL run of a
+    commit the head follows, staging had that commit for the whole of it, only test files changed since, it ran every
+    failed and every corrected test, and staging had the same site while it ran. get(path): the GitHub API; notes_of(run
+    id): annotations; text_at(sha): path -> text; e2e_files(sha): {path: text}; staged_as(run, shas): staging had the
+    files of one of these commits while the run ran."""
+    of, ran = correction_named(notes)
+    if of is None:
+        return False, "no correction run"
+    if run.get("conclusion") != "success":
+        return False, f"correction run {run['id']}: {run.get('conclusion')}"
+    full = get(f"repos/{REPO}/actions/runs/{of}")
+    full_notes = notes_of(of)
+    base = full["head_sha"]
+    if full.get("name") != "End-to-end tests" or run_kind(full_notes) != "full":
+        return False, f"run {of} was not a full run"
+    if not staged_as(full, [base]):
+        return False, f"staging did not have {base[:7]} for the whole of the full run {of}"
+    compare = get(f"repos/{REPO}/compare/{base}...{head}")
+    changed = [f["filename"] for f in compare["files"]] + [f["previous_filename"] for f in compare["files"] if f.get("previous_filename")]
+    failed, count = correction.failed_functions(full_notes)
+    wanted = correction.targets(failed, changed, text_at(base), text_at(head), e2e_files(head))
+    why = correction.refusal(failed, count, full, changed, compare["status"], wanted)
+    if why:
+        return False, why
+    left_out = [t for t in wanted if t not in ran and t.split("::", 1)[0] not in ran]
+    if left_out:
+        return False, "the correction run left out " + ", ".join(left_out[:4])
+    if not staged_as(run, [base, head]):
+        return False, "staging did not have the same site during the correction run"
+    return True, (f"full e2e run {of} of {base[:7]} ({count} failed); since then only test files changed; the failed and "
+                  f"corrected tests passed, run {run['id']}")
+
+
+def correction_e2e(head, files=()):
+    """correction_state of the head's newest finished correction run, or (False, text)."""
+    def e2e_files(sha):
+        # one fetch instead of a request for each of 140 files
+        subprocess.run(["git", "fetch", "-q", "--depth=1", "origin", sha], cwd=ROOT, capture_output=True, text=True, check=True)
+        data = subprocess.run(["git", "archive", sha, "tests/e2e"], cwd=ROOT, capture_output=True, check=True).stdout
+        with tarfile.open(fileobj=io.BytesIO(data)) as tar:
+            return {m.name: tar.extractfile(m).read().decode() for m in tar if m.isfile() and fnmatch.fnmatch(m.name, correction.E2E)}
+
+    def text_at(sha):
+        return lambda path: safe_gh(lambda: raw_file(path, sha))[0]
+
+    def staged_as(run, shas):
+        return any(staging_had_head(sha, run) for sha in shas)
+
+    for run in reversed(runs_for(head, "End-to-end tests")):
+        if run["status"] != "completed" or run["conclusion"] == "cancelled" or run.get("event") != "workflow_dispatch":
+            continue
+        notes = annotations_of(run["id"])
+        if correction_named(notes)[0]:
+            missing = night_tests_missing(annotations_of(correction_named(notes)[0]), files)
+            if missing:
+                return False, "the full run left out tests of what this pull request changes: " + ", ".join(missing[:3])
+            return correction_state(head, run, notes, gh, annotations_of, text_at, e2e_files, staged_as)
+    return False, "no correction run"
 
 
 def main(argv=None):
@@ -624,17 +1219,58 @@ def main(argv=None):
     print(f"Release gate, PR #{args.pr} ({pr['title']}), head {head[:7]}, "
           f"{dt.datetime.now(PACIFIC):%Y-%m-%d %H:%M} Pacific")
 
+    comments = gh_all(f"repos/{REPO}/issues/{args.pr}/comments?per_page=100")
+    removed = {f["filename"] for f in pr_files if f.get("status") == "removed"}
+
+    def content_of(path):   # None: removed, or GitHub did not answer (the higher class then)
+        return None if path in removed else safe_gh(lambda: raw_file(path, head))[0]
+
+    def patch_of(path):   # None: GitHub gives no patch for a file that is too large (the higher class then)
+        f = next(f for f in pr_files if f["filename"] == path)
+        return f["patch"] if f.get("patch") is not None else ("" if f.get("changes") == 0 else None)
+
+    computed, deciding, class_notes = pr_class(files, content_of, patch_of)
+    declared = declared_class(pr.get("body"))
+    cls = max(computed, declared or 0)   # the checks of the higher of the two apply
+    print(class_line(computed, deciding, class_notes))
+
     tests = runs_for(head, "Tests")
     check(1, "tests", bool(tests) and tests[-1]["conclusion"] == "success",
           f"Tests {tests[-1]['conclusion'] or tests[-1]['status']}" if tests else "no Tests run for the head")
 
-    run, notes = full_e2e_run(head)
+    quick_ok, kind, run_state = quick_run_counts(cls, files), "full", None
+    if quick_ok and not no_site_code(files):
+        # class 1: a full run, or the pull request's own quick run, that ran while staging had the head
+        run, notes, kind, run_state = class1_e2e_run(head, files, lambda r, start: staging_had_head(head, r, start))
+        kind = kind or "full"
+    else:
+        run, notes = full_e2e_run(head)   # class 2 and 3 (and class 1 that changes the test selection): the full run
     failed = failed_tests(notes) if run else set()
     entries = read_known_failures()
-    if no_site_code(files):
+    missing = night_tests_missing(notes, files) if run and kind == "full" else []
+    corrected, correction_text = False, ""
+    if not no_site_code(files) and not missing and not (run and run["conclusion"] == "success"):
+        corrected, correction_text = safe_gh(lambda: correction_e2e(head, files))[0] or (False, "")
+    if correction_text and not corrected and correction_text != "no correction run":
+        print("  correction run not accepted: " + correction_text)
+    if corrected:
+        failed = set()   # the failed tests passed in the correction run
+        check(2, "staging", True, correction_text)
+    elif no_site_code(files):
         check(2, "staging", True, "no site code changed (" + ", ".join(sorted({Path(f).parts[0] for f in files})[:4]) + "): no staging run needed")
+    elif missing:
+        check(2, "staging", False, "the full run left out tests of what this pull request changes: " + ", ".join(missing[:3])
+              + " (start a full run by hand: it runs every test)")
+    elif quick_ok and not run:
+        check(2, "staging", False, "class 1: no finished e2e run of the head that ran while staging had the head" +
+              (" (the runs found ran before it was staged)" if run_state == "not staged" else "") +
+              ": stage the head, then start the pull request's End-to-end tests run again (Re-run), or add the full-e2e label")
+    elif quick_ok:
+        check(2, "staging", run["conclusion"] == "success" or (bool(failed) and not unlisted(failed, entries)),
+              f"class 1: {kind} e2e {run['conclusion']} ({len(failed)} failed) while staged, run {run['id']}")
     elif not run:
-        check(2, "staging", False, "no finished full e2e run for the head (add the full-e2e label)")
+        check(2, "staging", False, "no finished full e2e run for the head (add the full-e2e label)" +
+              (" (class 1, but it changes how the quick run chooses its tests)" if cls == 1 else ""))
     elif not staging_had_head(head, run):
         check(2, "staging", False, "the head was not on staging for its whole full e2e run, or that run is older than the last "
               f"{STAGING_HISTORY} staging deploys (stage it, then run the full e2e again)")
@@ -651,7 +1287,6 @@ def main(argv=None):
           or f"{len(entries)} known failures listed, none expired")
 
     nightly = nightly_files(files)
-    comments = gh_all(f"repos/{REPO}/issues/{args.pr}/comments?per_page=100")
     if nightly and nightly_checked_by_comment(comments, head):
         args.nightly_checked = True   # "nightly-checked: <head sha>" in a PR comment
     check(4, "nightly", not nightly or args.nightly_checked,
@@ -700,6 +1335,17 @@ def main(argv=None):
             red_run, lookup_error = safe_gh(find_red_run)
     check(11, "testfirst", *test_first_state(files, exempt_words, runs_for(head, "Test first"), red_run, e2e_error,
                                               author, lookup_error, commits_error))
+
+    check(12, "class", *class_check(computed, declared))
+    agreed = agreed_by_brian(pr.get("body"))
+    check(13, "agreed", bool(agreed), f"Agreed by Brian: {agreed[:120]}" if agreed
+          else "no 'Agreed by Brian: <date>, <his words>' line in the PR text")
+    check(14, "yes", *yes_check(cls, brians_yes(pr.get("body"), comments)))
+
+    definitions = None
+    if needs_definitions(files):   # None: not in the repository at the head (yet), or GitHub did not answer
+        definitions = safe_gh(lambda: raw_file(DEFINITIONS_FILE, head))[0]
+    check(15, "defs", *definitions_check(files, pr.get("body"), definitions))
 
     ok = all(results)
     print("GATE OPEN" if ok else "GATE CLOSED")

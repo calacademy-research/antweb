@@ -44,6 +44,31 @@ What `deploy.sh` decides (see the architecture overview for detail): no restart 
 
 A deploy waits for running uploads, up to 30 minutes. Before any step that restarts AntWeb, `deploy.sh` asks the running application on `http://127.0.0.1:8081/util.do?action=isBusy` (anonymous, read-only, plain text). The answer is `idle` or `busy:` with the kinds of work running: a specimen upload, an image upload (also between two files of an unfinished upload, until 10 minutes without a new file), the TaxonWorks nightly upload, the nightly name update, a background job, a data job or the nightly run. While it is busy the deploy asks again every 30 seconds ("AntWeb is busy: ...; waiting before the restart" in the Deploy log). After 30 minutes in all it restarts anyway, with a warning in the GitHub run ("restarting anyway"): then check the upload. No answer (AntWeb down or starting) means no wait. A deploy that does not restart AntWeb never waits. Check by hand: `curl -s http://127.0.0.1:8081/util.do?action=isBusy` on the server. Added 2026-10-27, after a deploy on 10-26 cut a curator image upload short.
 
+## Release gate and the three classes
+
+`python3 tools/release/gate.py N` says whether pull request N may be merged: first the class, then one line per check, then GATE OPEN or GATE CLOSED (all checks: `tools/release/README.md`). Merge only on GATE OPEN. Rule of Brian Fisher, 2026-12-23.
+
+The gate works out the class from the changed files (table `CLASS_RULES` at the top of `gate.py`) and prints it with the files that decided it. The highest class of any file is the pull request's; a kind of file with no rule is class 3, and the line says so.
+
+| Class | What it is | Before merge |
+|---|---|---|
+| 1 DISPLAY | pages (JSP, also of upload, curate and login), CSS, scripts, images, wording, docs, tests, the workflows that only run tests (tests.yaml, test-first.yaml) | as class 2, but check 2 also takes the pull request's own quick run (the tests of the changed areas) when it ran while staging had the head: stage the head, then start that End-to-end tests run again (Re-run). A quick run started by hand does not count |
+| 2 RESULTS | search, counts, maps, API, daily-update code, other Java, tools, workflows; a `db/upgrade` file that only adds new empty tables or columns to tables without records (feedback) | full end-to-end run while staged, review without blocker, daily-update code waits for one staging daily update |
+| 3 DATA | uploads, curator tools, Java whose changed lines write to tables that hold records or change database structure, other `db/upgrade` files, logins, permissions, security, struts-config and web.xml, docker, deploy workflows, `bin/`, `etc/`, place and data tools | as class 2, plus Brian's yes after he is shown in plain words what changes, how many records, and how to undo it |
+
+Every pull request text has these lines (checks 7, 12, 13, 14):
+
+```
+Class: 2, because the search changes
+Agreed by Brian: 2026-12-23, "yes, go ahead"
+Rollback: revert the merge
+Brian's yes: 2026-12-23, "yes, drop the 41 rows"      (class 3 only; a comment of a member with this line counts too)
+```
+
+A "Class:" number lower than the computed class closes the gate; a higher one is accepted and its checks apply.
+
+Definitions (check 15; Brian Fisher, 2026-12-23): the settled definitions of numbers, images, specimens, species, places, types and names are in `docs/definitions.md`, one "### " heading each. A pull request that changes source, a page (JSP), a script or the API also has a line `Definitions: Imaged specimen, Valid species` naming the ones it uses, or `Definitions: none (no count, label, list or filter changes)`; a name that is not a heading of the file closes the gate, and so does a missing line. The Claude review gets the file with every pull request, checks each changed count, label, list or filter against it, and reports a mismatch (or a wrong "none") as blocking, which closes check 5. Until the file is in the repository the gate asks for the line but does not check the names, and says so.
+
 ## Production smoke run and morning check
 
 Release gate checks 9 and 10 (added 2026-11-07). Both are **read-only**: GET requests only, never a sign-in, no form data. The write tests (the end-to-end suite) never run against production; `tests/unit/test_smoke_read_only.py` fails a pull request that adds a write, a sign-in or the e2e helpers to `tests/smoke/`. Code: `tests/smoke/prod_smoke.py` (standard library only); its own test with a stand-in server: `tests/unit/test_prod_smoke_logic.py`.
@@ -209,7 +234,7 @@ This replaces staging's database with a production dump, for a restore test or t
 
 Notes before starting:
 - The dump holds personal data (logins, email addresses, password hashes). Keep copies in root-only folders and delete them at the end.
-- Pick a time away from 05:00 to 08:00 (nightly), 13:17 (daily end-to-end run) and any staging deploy. Tell anyone using staging.
+- Pick a time away from 05:00 to 08:00 (nightly), 22:17 to 23:40 (nightly end-to-end run) and any staging deploy. Tell anyone using staging.
 - The dump was made with `--databases ant`, so it loads into the database `ant` and replaces every table it contains. Tables that exist only on staging stay.
 - Accounts that exist only on staging (for example the end-to-end test login) are replaced by production's `login` table. Check step 7.
 
@@ -386,7 +411,7 @@ install -d -m 700 /root/staging-refresh && echo 'NAME' > /root/staging-refresh/k
 
 Expect the name. That login keeps its staging password (and email, rights, projects) after each refresh; every other login is scrubbed.
 
-**Step 8. First refresh, by hand.** Not between 04:45 and 08:15, not near 13:17 (daily end-to-end run). It runs as a background service, so a dropped ssh connection does not stop it; `--keep-safety` keeps the safety dump for a rollback after checking.
+**Step 8. First refresh, by hand.** Not between 04:45 and 08:15, not near 22:17 to 23:40 (nightly end-to-end run). It runs as a background service, so a dropped ssh connection does not stop it; `--keep-safety` keeps the safety dump for a rollback after checking.
 
 ```
 systemd-run --unit=staging-refresh-manual --collect /root/antweb-next/tools/staging/refresh-from-prod.sh --keep-safety && journalctl -t staging-refresh -f

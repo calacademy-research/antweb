@@ -34,6 +34,11 @@ USERS = ["web/common/copyright.jsp", "web/about-body.jsp", "web/citing_antweb-bo
          "web/imageUploader/imageUploader-body.jsp", "web/imageUploader/imageUploadReport-body.jsp"]
 
 
+# The same rule for printed images is written on three pages (a reader found the About page's words out of order, 26 Dec 2026).
+CREDIT = 'each image must include attribution to its photographer, the specimen code of the image, and "from'
+CREDIT_PAGES = ["web/about-body.jsp", "web/citing_antweb-body.jsp", "web/common/imageUse.jsp"]
+
+
 def read(rel):
     with open(os.path.join(ROOT, rel), encoding="utf-8", errors="replace") as f:
         return f.read()
@@ -67,6 +72,8 @@ def main():
     assert "License.html()" in read("web/common/licenseStatement.jsp"), "licenseStatement.jsp must print License.html()"
     for rel in USERS:
         assert INCLUDE in read(rel), f"{rel} must state the licence with {INCLUDE}"
+    for rel in CREDIT_PAGES:
+        assert CREDIT in read(rel), f"{rel} must say how to credit a printed image: {CREDIT}"
     assert "util.License.LINE" in read("src/org/calacademy/antweb/imageUploader/ImageUpload.java"), \
         "new image uploads must record License.LINE in image_upload.license"
     assert "License.LINE" in read("web/bigPicture-body.jsp"), "the image page's citation box must use License.LINE"

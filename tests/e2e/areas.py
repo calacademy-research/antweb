@@ -129,3 +129,18 @@ def select(changed_paths, cfg=None) -> dict:
     if not chosen_areas:
         reasons.append("no area matched: the quick set only")
     return {"full": False, "targets": targets, "areas": chosen_areas, "reasons": reasons}
+
+
+def night_left_out(changed_paths, cfg=None) -> list[str]:
+    """The [night] tests a full run of a pull request with these changed files leaves out: all of them, or none when
+    the files are not known or one touches what these tests are about (their areas, unless_paths, a test file of theirs)."""
+    cfg = cfg or load()
+    night = cfg.get("night", {})
+    tests = night.get("tests", [])
+    globs = list(night.get("unless_paths", []))
+    for name in night.get("unless_areas", []):
+        globs += areas(cfg)[name]["paths"]
+    globs += [f"{E2E_REL}/{split_entry(t)[0]}" for t in tests]
+    if not changed_paths or any(glob_match(p, g) for p in changed_paths for g in globs):
+        return []
+    return list(tests)

@@ -42,7 +42,7 @@ Information Facility (GBIF) and Wikipedia.
 
 <p><jsp:include page="/common/licenseStatement.jsp" flush="true"/> We encourage use of AntWeb images.</p>
 
-<p>In print, each image must include attribution, the specimen code of the image, to its photographer and "from <a href="https://www.antweb.org">www.antweb.org</a>" in each figure caption.</p>
+<p>In print, each image must include attribution to its photographer, the specimen code of the image, and "from <a href="https://www.antweb.org">www.antweb.org</a>" in each figure caption.</p>
 
 <p>For websites, images must include photographer attribution and be clearly identified as coming from www.antweb.org, with a backward link to the respective source page. Photographer and other copyright information is provided on the big image page. Some photos and drawings belong to the indicated persons or organizations and have their own copyright statements; where such a statement differs, follow it.</p>
 
@@ -52,7 +52,7 @@ Information Facility (GBIF) and Wikipedia.
 
 <p><jsp:include page="/common/citeInclude.jsp" flush="true"/></p>
 
- the "Accessed" date should be the date you accessed the content, in "day Month Year" format.</p>
+<p>The "Accessed" date should be the date you accessed the content, in "day Month Year" format.</p>
 
 <br><span style="text-decoration:underline"><b>Taxonomic names in AntWeb</b></span></p>
 <p>Taxonomic names in AntWeb are provided from two
