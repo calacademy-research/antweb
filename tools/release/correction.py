@@ -57,7 +57,11 @@ def unplaced(notes, files):
     test that no file has any more. files: {path: text} of the end-to-end tests at the full run's commit."""
     known = set()
     for text in files.values():
-        known |= {n.name for n in ast.walk(ast.parse(text)) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+        try:
+            tree = ast.parse(text)
+        except SyntaxError:
+            continue   # a file that cannot be read explains no failure
+        known |= {n.name for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
     for a in notes:
         m = re.match(r"\d+ failed: (.*)", a.get("message") or "", re.S) if a.get("title") == "e2e failed tests" else None
         if m:
@@ -106,6 +110,16 @@ def targets(failed, changed, old, new, files):
             inside = [c for c, members in classes.items() if name in members]
             wanted |= {f"{path}::{c}::{name}" for c in inside} or {f"{path}::{name}"}
     return sorted(t for t in wanted if "::" not in t or t.split("::", 1)[0] not in wanted)
+
+
+def base_files(files, changed, old):
+    """{path: text} of the end-to-end tests at the full run's commit: today's, with the changed ones as they were."""
+    out = {p: t for p, t in files.items() if p not in changed}
+    for path in changed:
+        text = old(path) if fnmatch.fnmatch(path, E2E) else None
+        if text is not None:
+            out[path] = text
+    return out
 
 
 def refusal(failed, count, run, changed, status, chosen, lost=()):
@@ -162,8 +176,15 @@ def main(argv=None):
     changed = [f["filename"] for f in compare["files"]] + [f["previous_filename"] for f in compare["files"] if f.get("previous_filename")]
     failed, count = failed_functions(notes)
     files = {str(p.relative_to(ROOT)): p.read_text() for p in sorted(ROOT.glob(E2E))}
-    chosen = targets(failed, changed, _file_at(run["head_sha"]), files.get, files)
-    why = refusal(failed, count, run, changed, compare["status"], chosen, unplaced(notes, files))
+    was = _file_at(run["head_sha"])
+    if not_test_files(changed) or len(compare["files"]) >= MOST_FILES:   # refused below without reading a file
+        chosen, lost = [], []
+    else:
+        try:
+            chosen, lost = targets(failed, changed, was, files.get, files), unplaced(notes, base_files(files, changed, was))
+        except SyntaxError as e:
+            chosen, lost = [], [f"a test file that cannot be read now ({e.filename or ''} line {e.lineno})"]
+    why = refusal(failed, count, run, changed, compare["status"], chosen, lost)
     if why:
         print(f"::error::no correction run: {why}. Start a full run.")
         return 1

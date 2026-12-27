@@ -88,6 +88,11 @@ def test_a_failure_that_is_no_test_asks_for_a_full_run():
     notes = [{"title": "e2e failed tests", "message": "2 failed: test_one; tests/e2e/test_broken.py"}]
     assert c.unplaced(notes, {P: OLD}) == ["tests/e2e/test_broken.py"], "a file that could not be read"
     assert c.unplaced([{"title": "e2e failed tests", "message": "1 failed: test_two[x-1]"}], {P: OLD}) == []
+    broken = {P: OLD, Q: "def test_broken(:\n"}
+    assert c.unplaced(notes, broken) == ["tests/e2e/test_broken.py"], "a file with a syntax error stops nothing"
+    old = {P: OLD, Q: "def test_gone():\n    pass\n"}
+    base = c.base_files({P: NEW}, [P, Q, "docs/x.md"], old.get)
+    assert base == old and c.unplaced([{"title": "e2e failed tests", "message": "1 failed: test_gone"}], base) == [], "a test removed since"
     run = {"status": "completed", "conclusion": "failure"}
     assert "no test function" in c.refusal({"test_one"}, 2, run, [P], "ahead", [P], ["tests/e2e/test_broken.py"])
     assert "cut short" in c.refusal({"test_one"}, 1, run, [P] * 300, "ahead", [P])
