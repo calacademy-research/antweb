@@ -108,7 +108,7 @@ Examples of species with images that don't have h1 images:
               imageRoot = code;
               if (thisChild.getIsFossil()) dagger = "&dagger;"; else dagger = "";
 %>
-<div class="ratio_name"><% if (thisChild.getIsValid()) { %><span class="is_valid"></span><% } %><a href="<%= AntwebProps.getDomainApp() %>/images.do?<%= thisChild.getBrowserParams() %>"><%= thisChild.getPrettyName() %></a></div>
+<div class="ratio_name"><% if (thisChild.getIsValid()) { %><span class="is_valid"></span><% } %><a href="<%= AntwebProps.getDomainApp() %>/images.do?<%= thisChild.getBrowserParams() %>"><%= org.calacademy.antweb.util.SciName.html(thisChild.getRank(), org.calacademy.antweb.util.Html.esc(thisChild.getPrettyName())) %></a></div>
 <%
             } %>
 <div class="ratio_has_images">
@@ -287,7 +287,7 @@ Examples of species with images that don't have h1 images:
 
                 <div class="hover medium" onclick="window.location='images.do?<%= org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.js(thisChild.getBrowserParams())) %>';"></div>
                 <div class="top_gradient medium"></div>
-                <div class="name"><% if (thisChild.getIsValid()) { %><span class="is_valid"></span><% } %><a href="images.do?<%= thisChild.getBrowserParams() %>"><%= thisChild.getPrettyName() %></a></div>
+                <div class="name"><% if (thisChild.getIsValid()) { %><span class="is_valid"></span><% } %><a href="images.do?<%= thisChild.getBrowserParams() %>"><%= org.calacademy.antweb.util.SciName.html(thisChild.getRank(), org.calacademy.antweb.util.Html.esc(thisChild.getPrettyName())) %></a></div>
 <%                } %>
     <div class="ratio_icon"><a href="#" onclick="showRatioOverlay('r<%= index %>','s<%= index %>','n<%= index %>'); return false;"><img src="image/ratio_slideshow.png" title="Click to see additional images"></a></div>
         <div class="clear"></div>

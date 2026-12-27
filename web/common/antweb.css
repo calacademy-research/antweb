@@ -1844,6 +1844,7 @@ h2.display_count {
     width:297px;
 }
 
+.phone_author { display:none; }   /* responsive.css shows it on a phone, in place of the column */
 .list_extras.author_date {
     text-align:left;
     width:130px; /* was 170; narrower since 2026-11-02 (one line per row) */

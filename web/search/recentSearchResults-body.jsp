@@ -334,17 +334,12 @@ table.ri input { vertical-align: middle; }
 
 <td class="adv_search_name">
 <a href="<%= AntwebProps.getDomainApp() %>/description.do?taxonName=<%= Html.escAttr(Html.url(((ResultItem) row).getName())) %>">
-<logic:notEmpty name="row" property="genus">
-<%= Html.esc(new Formatter().capitalizeFirstLetter((String) prettygenus)) %>
-</logic:notEmpty>
-
-<logic:notEmpty name="row" property="species">
-<%= Html.esc(prettyspecies) %>
-</logic:notEmpty>
-
-<logic:notEmpty name="row" property="subspecies">
-<%= Html.esc(prettysubspecies) %>
-</logic:notEmpty>
+<%  // in italics by the site's rule (SciName; 27 Dec 2026): genus, species, subspecies, those the row has
+    StringBuilder rowName = new StringBuilder();
+    for (String part : new String[] {prettygenus == null ? null : new Formatter().capitalizeFirstLetter(prettygenus), prettyspecies, prettysubspecies}) {
+      if (part != null && !part.isBlank()) rowName.append(rowName.length() == 0 ? "" : " ").append(part.trim());
+    } %>
+<%= SciName.name(Html.esc(rowName.toString())) %>
 </a>
 </td>
 

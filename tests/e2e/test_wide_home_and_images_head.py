@@ -152,3 +152,23 @@ def test_every_home_page_photo_is_there_with_its_specimen(desktop):
         finally:
             page.close()
     assert len(seen) == 12, seen
+
+
+@pytest.mark.parametrize("path", ["/taxonomicPage.do?countryName=Madagascar&rank=species", "/taxonomicPage.do?countryName=Madagascar&rank=genus"],
+                         ids=["species", "genera"])
+def test_phone_list_shows_the_counts_and_says_it_swipes(phone, path):
+    """A taxon list on a phone: the author stands under the name, the first count column is in view, and a line says
+    that the table scrolls sideways (the reviewers of 27 Dec 2026)."""
+    page = _open_settled(phone, path)
+    try:
+        m = page.evaluate("""() => {
+            const row = document.querySelector('#page_data .specimen_layout'), box = document.querySelector('.aw-list-scroll').getBoundingClientRect();
+            const author = [...document.querySelectorAll('#page_data .phone_author')][0], column = row.querySelector('.list_extras.author_date');
+            const count = row.querySelector('.list_extras.specimens').getBoundingClientRect(), hint = document.querySelector('.aw-scroll-hint');
+            return { author: !!author && author.getClientRects().length > 0, column: column.getClientRects().length, countRight: Math.round(count.right),
+                     boxRight: Math.round(box.right), hint: hint ? hint.textContent : null, hidden: hint ? hint.hidden : null }; }""")
+        assert m["author"] and m["column"] == 0, m
+        assert m["countRight"] <= m["boxRight"], f"the first count is cut: {m}"
+        assert m["hint"] and "swipe" in m["hint"] and not m["hidden"], m
+    finally:
+        page.close()

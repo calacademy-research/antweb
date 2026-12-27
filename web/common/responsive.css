@@ -734,6 +734,10 @@
         width: 110px;
         text-indent: -60px;
     }
+    /* The author stands under the name, so that the counts come into view (the reviewers of 27 Dec 2026: "Specie", cut). */
+    .aw-list .list_extras.author_date { display: none; }
+    .aw-list .phone_author { display: block; text-indent: 0; font-size: 11px; font-weight: normal; color: #555; }
+    .aw-list .phone_author.fewer_icons { margin-left: -30px; }   /* genera and subfamilies: one icon before the name */
     /* Tables of numbers that scroll sideways (Statistics): the numbers of neighbouring columns touched
        ("179,765146,855"; the reviewers of 27 Dec 2026). */
     .aw-table-scroll td + td,

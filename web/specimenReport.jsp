@@ -257,7 +257,7 @@ if (sortedBy == null) {
 %>
 <%-- aw-list-scroll / aw-list: on narrow screens the rows scroll sideways inside this box instead of
      the whole page; see responsive.css. Plain divs at desktop width. --%>
-<div class="aw-list-scroll"><div class="aw-list">
+<div class="aw-list-scroll aw-say-scroll"><div class="aw-list">
 <%
  for (Taxon thisSpecimen : specimenReportTaxaArray) {
     Specimen thisChild = (Specimen) thisSpecimen;

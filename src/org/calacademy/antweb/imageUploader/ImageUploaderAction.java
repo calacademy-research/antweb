@@ -132,10 +132,7 @@ public final class ImageUploaderAction extends AntwebAction {
                         url += "&amp;rank=" + theRank;
 
                         String taxonHrefStr = ":  <a  href='" + url + "'>"
-                            + Html.esc(format.capitalizeFirstLetter(theGenus) + " " + theSpecies);
-                        if (hasSubspecies) {
-                          taxonHrefStr += " " + Html.esc(theSubspecies);
-                        }
+                            + SciName.name(Html.esc(format.capitalizeFirstLetter(theGenus) + " " + theSpecies + (hasSubspecies ? " " + theSubspecies : "")));
                         taxonHrefStr += "</a>";
                         out.append(taxonHrefStr);
                     }

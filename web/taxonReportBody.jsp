@@ -147,7 +147,7 @@
 <br>
 <%-- aw-list-scroll / aw-list: on narrow screens the list scrolls sideways inside this box
      (header and rows together) instead of the whole page; see responsive.css. Plain divs at desktop width. --%>
-<div class="aw-list-scroll"><div class="aw-list">
+<div class="aw-list-scroll aw-say-scroll"><div class="aw-list">
     <div class="sd_data">
 
 	  <%
@@ -296,8 +296,10 @@
         <%@include file="/common/isFromSpecimen.jsp" %> 
 
           <a href="<%= AntwebProps.getDomainApp() %>/description.do?<%= browserParams %>"><%= childDagger %><%= org.calacademy.antweb.util.SciName.html(child.getRank(), child.getPrettyName()) %></a><%= org.calacademy.antweb.ListView.removedMarkHtml(listDisputes, child.getTaxonName()) %>
-        </div> 
-        <div class="list_extras author_date"><%= (new Formatter()).clearNull(child.getAuthorDate()) %></div>
+<% String rowAuthor = new Formatter().clearNull(child.getAuthorDate());   // on a phone under the name, not a column (responsive.css, 27 Dec 2026)
+   if (rowAuthor != null && !rowAuthor.isBlank()) { %>          <span class="phone_author<%= Rank.getRankLevel(pageRank) <= Rank.getRankLevel("species") ? "" : " fewer_icons" %>"><%= rowAuthor %></span>
+<% } %>        </div> 
+        <div class="list_extras author_date"><%= rowAuthor %></div>
     <% if (childTaxonSet.exists()) {         
 
           String childCountStr = null;
