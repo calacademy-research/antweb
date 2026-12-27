@@ -445,4 +445,17 @@ public class TaxonPagesTest extends TestCase {
         assertTrue(morpho, morpho.contains("an undescribed species under a working code name"));
         assertNull(TaxonPages.specimenNameNoteHtml(null));
     }
+
+    /** A page is named as the button that opens it (the Navigator, 27 Dec 2026): "Maps by species" opened "Map
+     *  Comparison", "Species" opened "Browsing genus ...", "Field guide" a page that did not name its taxon. */
+    public void testPagesAreNamedAsTheirButtons() {
+        assertEquals("Maps by species of genus Mystrium", TaxonPages.mapsByHeading("Species", "genus", "Mystrium"));
+        assertEquals("Maps by genus of subfamily Dorylinae", TaxonPages.mapsByHeading("Genera", "subfamily", "Dorylinae"));
+        assertEquals("Species of genus Mystrium in All AntWeb", TaxonPages.listTitle("genus", "Mystrium", "All AntWeb"));
+        assertEquals("Genera of subfamily Dorylinae in Comoros", TaxonPages.listTitle("subfamily", "Dorylinae", "Comoros"));
+        assertEquals("Specimens of species Mystrium rogeri in All AntWeb", TaxonPages.listTitle("species", "Mystrium rogeri", "All AntWeb"));
+        assertEquals("Specimens of subspecies Ochetellus itoi abbotti", TaxonPages.listTitle("subspecies", "Ochetellus itoi abbotti", null));
+        assertEquals("Field Guide for Species of Genus Mystrium in Comoros - AntWeb", TaxonPages.fieldGuideTitle("for Species of Genus Mystrium  in Comoros"));
+        assertEquals("Field Guide - AntWeb", TaxonPages.fieldGuideTitle(null));
+    }
 }

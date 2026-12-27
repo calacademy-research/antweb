@@ -108,7 +108,7 @@ def test_species_browse_lists_specimens():
     path = f"/browse.do?genus={genus}&species={species}&rank=species"
     r = fetch(path)
     assert_ok(r, path)
-    assert title(r).startswith("Browsing species "), title(r)
+    assert title(r).startswith("Specimens of species "), title(r)
     assert links(r.text, "specimen"), f"{path}: no specimen links"
 
 
@@ -117,7 +117,7 @@ def test_genus_browse_lists_species():
     r = fetch(path)
     assert_ok(r, path)
     genus = params(path)["genus"]
-    assert title(r).startswith("Browsing genus ") and genus.lower() in title(r).lower(), title(r)
+    assert title(r).startswith("Species of genus ") and genus.lower() in title(r).lower(), title(r)
     children = [p for p in links(r.text, "description") if params(p).get("rank") in ("species", "subspecies")]
     assert children, f"{path}: no species links"
     assert all(params(p).get("genus", genus).lower() == genus.lower() for p in children), children[:5]
