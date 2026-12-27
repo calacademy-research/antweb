@@ -104,7 +104,7 @@ public class PlaceViewTotalDb {
      * again by the next run instead of waiting for Sunday. 2026-11-09: the adm1 rule (B26 fixed: an adm1's specimens by
      * its country and name).
      */
-    public static final String RULES = "2026-12-27 museum holdings";   // D-725: a museum's numbers count everything it holds; was "2026-12-11 species names"
+    public static final String RULES = "2026-12-11 species names";   // was "2026-11-09 adm1 by country"; bumped so every place stores its species names once
 
     /** A place counted longer ago than this is counted again, whatever its fingerprint. */
     static final int MAX_AGE_DAYS = 7;
@@ -211,6 +211,8 @@ public class PlaceViewTotalDb {
      * What a museum's page says beside its list totals (Brian Fisher, 27 Dec 2026, D-725), stored with them: of its
      * Genera the extinct ones and those with no species identified, and of its Species the valid and curated ones.
      */
+    static final String HELD_RULES = "2026-12-27";   // the museums' part of RULES, in their fingerprint
+
     public static final String[] HELD = {"genusfossil", "genusnospecies", "speciescurated"};
 
     /** {extinct genera, genera with no species identified, valid and curated species} of a museum; -1: not counted yet. */
@@ -628,7 +630,8 @@ public class PlaceViewTotalDb {
     }
 
     /** The parts of a fingerprint, by their first letter (the log line's reasons). */
-    static final String[][] PARTS = {{"l", "list rows"}, {"s", "specimen names"}, {"d", "removed names"}, {"c", "curated morphospecies"}};
+    static final String[][] PARTS = {{"l", "list rows"}, {"s", "specimen names"}, {"d", "removed names"}, {"c", "curated morphospecies"},
+        {"h", "what a museum holds"}};
 
     /**
      * A place's fingerprint: its list rows with the taxon rows of their names (l), the specimen names collected there as
@@ -663,6 +666,8 @@ public class PlaceViewTotalDb {
             f.append(";d").append(checksum("d.taxon_name", "proj_taxon_dispute d where d.project_name = ?", overview.getName()));
         }
         f.append(";c").append(curatedPart(overview, curated));
+        // 27 Dec 2026 (D-725): the rule changed for museums only, so only they are counted again (not RULES: every place)
+        if (overview instanceof Museum) f.append(";h").append(HELD_RULES);
         f.append(";r").append(RULES);
         return f.length() > 255 ? f.substring(0, 255) : f.toString();
     }
@@ -809,10 +814,8 @@ public class PlaceViewTotalDb {
      * counted before anything is stored: when a count fails, nothing of this place was written.
      */
     private void countAndStore(Overview place, String[] tk, String fingerprint) throws SQLException {
-        if (place instanceof Museum) {
-            countAndStoreHeld(place, tk, fingerprint);
-            return;
-        }
+        if (place instanceof Museum) countAndStoreHeld(place, tk);
+        else {
         // subfamilies too (2026-11-04: North America showed 15 stored, its Curated list 11)
         TaxaPage species = listPage(place, Rank.SPECIES, StatusSet.defaultChoice(place));
         List<String> speciesNames = new ArrayList<>();
@@ -820,6 +823,7 @@ public class PlaceViewTotalDb {
         store(place, listRows(place, Rank.GENUS), species.getChildrenCount(), listRows(place, Rank.SUBFAMILY),
             storesValidSpecies(place) ? listRows(place, Rank.SPECIES, StatusSet.LIST_VALID) : -1);
         storeNames(place, speciesNames);   // 2026-12-11: the place page's bar of species imaged
+        }
         writeState(tk, fingerprint, true);
     }
 
@@ -827,7 +831,7 @@ public class PlaceViewTotalDb {
      * A museum (D-725): its lists open with All specimen names, whose headers count species, genera and subfamilies and
      * say the other rows apart (PlaceNameGroups); the page's numbers are those of the headers.
      */
-    private void countAndStoreHeld(Overview place, String[] tk, String fingerprint) throws SQLException {
+    private void countAndStoreHeld(Overview place, String[] tk) throws SQLException {
         String all = StatusSet.defaultChoice(place);
         TaxaPage species = listPage(place, Rank.SPECIES, all);
         List<String> names = new ArrayList<>();
@@ -853,7 +857,6 @@ public class PlaceViewTotalDb {
             stmt.executeBatch();
         }
         storeNames(place, names);
-        writeState(tk, fingerprint, true);
     }
 
     /** Removes one place's totals and state (its rows only). */
