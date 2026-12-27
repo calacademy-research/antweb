@@ -53,9 +53,19 @@ def test_valid_and_curated_leave_out_fossil_names_as_the_images_page_does():
     page = PAGE.replace("dorylinae", "dolichoderinae").replace("eburopone", "dolichoderus")
     numbers, shown, _hrefs = _switch(_get(_tool(_get(page), "taxon_view_images")))
     assert shown == ["curated"]
-    # all specimen names: the Images page still counts "Dolichoderus (indet)" as a species (192, here 191; 27 Dec 2026)
-    for choice in ("valid", "curated"):
-        assert numbers[choice] == _imaged(choice, page), (choice, numbers)
+    expected = {c: _imaged(c, page) for c in ("valid", "curated", "all")}   # all: "Dolichoderus (indet)" is no species
+    assert numbers == expected, (numbers, expected)
+
+
+def test_the_images_page_says_what_is_not_a_species_as_the_list_does():
+    """Comoros, 27 Dec 2026: the list said "121 species · 8 names identified only to genus", its Images page 129 species."""
+    where = "/taxonomicPage.do?rank=species&countryName=Comoros&statusSet=all"
+    listed, images = _get(where), _get(where + "&images=true")
+    species = int(re.search(r'id="all-names-species" data-n="(\d+)"', listed).group(1))
+    assert int(re.search(r'class="display_count" data-imaged="\d+" data-total="(\d+)"', images).group(1)) == species
+    other = re.search(r'id="all-names-genus-only" data-n="\d+">([^<]+)<', listed)
+    if other:
+        assert other.group(1) in re.search(r'<span id="imaged_also_listed">(.*?)</span>', images, re.S).group(1)
 
 
 def test_a_choice_changes_the_view_and_all_names_is_one_click_away():
