@@ -84,6 +84,10 @@
             String fourthWhere = ImageRowMaps.placeCondition(overview == null ? null : overview.getSearchCriteria()) == null ? "in all of AntWeb" : "here";
             String fourthShown = request.getAttribute("rowMapsBusy") != null ? ImageRowMaps.LABEL : ImageRowMaps.shownOnTaxon(taxon.getRank(), thumb_choice, request.getParameter(ImageRowMaps.FOURTH)); %>
         <%@ include file="/common/fourthImageSwitch.jsp" %>
+<%          // a museum's or project's page: its maps are not of the museum or project (no such field in the query)
+            if (ImageRowMaps.MAP.equals(fourthShown) && request.getAttribute("rowMapsAnywhere") != null && overview != null && !Project.ALLANTWEBANTS.equals(overview.getName())) { %>
+        <p id="row_maps_anywhere" style="clear:both; margin:4px 0; font-size:13px; color:#555;">The maps show every specimen in AntWeb, not only those of <%= Html.esc(overview.getTitle()) %>.</p>
+<%          } %>
 <%        } %>
         
         <%@include file="/common/pageToolLinks.jsp" %>

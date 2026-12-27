@@ -49,7 +49,7 @@ def test_field_guide_of_a_genus(curator, genus_page):
     assert params(path).get("genus", "").lower() == genus and params(path).get("rank") == "genus", path
     r = fetch(path, session=curator)
     assert_ok(r, path)
-    assert title(r) == "Field Guide - AntWeb", title(r)
+    assert title(r).startswith("Field Guide ") and title(r) != "Field Guide - AntWeb", title(r)
     assert "<h2>Field Guide " in r.text or any(h.startswith("Field Guide") for h in h1(r.text)), h1(r.text)
     assert genus.lower() in r.text.lower(), f"{path}: the genus is not on its field guide"
 
@@ -63,7 +63,7 @@ def test_field_guide_of_a_place(curator):
     path = guides[0] if guides else "/fieldGuide.do?countryName=Comoros&rank=genus"
     r = fetch(path, session=curator)
     assert_ok(r, path)
-    assert title(r) == "Field Guide - AntWeb", title(r)
+    assert title(r).startswith("Field Guide ") and title(r) != "Field Guide - AntWeb", title(r)
     assert "Field Guide of Genera in Comoros" in r.text, h1(r.text)
 
 
@@ -87,8 +87,8 @@ def test_map_comparison_of_a_genus(curator, genus_page):
     assert path.startswith("/mapComparison.do?"), path
     r = fetch(path, session=curator)
     assert_ok(r, path)
-    assert title(r) == "Map Comparison - AntWeb", title(r)
-    assert "<h2>Map Comparison for " in r.text, f"{path}: no 'Map Comparison for' heading"
+    assert title(r).startswith("Maps by species of genus ") and title(r).endswith(" - AntWeb"), title(r)
+    assert "<h2>Maps by species of genus " in r.text, f"{path}: the heading is not the button's name"
 
 
 # The field guide of a search (2026-12-21): the tool bar's Field guide is a link that runs the search by species from
