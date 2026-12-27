@@ -166,28 +166,28 @@ public class ResultCountsTest extends TestCase {
     /** Field guide: the line says what the guide shows, and how to see the names a choice leaves out. */
     public void testFieldGuide() {
         // Names: Valid (the default)
-        assertEquals("10 valid species of 27 species", ResultCounts.fieldGuide(27, 10, 10, true, false));
-        assertEquals("Choose All names to see the others.", ResultCounts.fieldGuideHint(27, 10, 10, true, false));
-        assertEquals("1 valid species of 2 species", ResultCounts.fieldGuide(2, 1, 1, true, false));
-        assertEquals("1,104 valid species of 2,087 species", ResultCounts.fieldGuide(2087, 1104, 1104, true, false));
+        assertEquals("10 valid species of 27 species", ResultCounts.fieldGuide(27, 10, 10, "valid", false));
+        assertNull(ResultCounts.fieldGuideHint(10, 10, false));
+        assertEquals("1 valid species of 2 species", ResultCounts.fieldGuide(2, 1, 1, "valid", false));
+        assertEquals("1,104 valid species of 2,087 species", ResultCounts.fieldGuide(2087, 1104, 1104, "valid", false));
         // every name is a valid species: nothing left out, no hint
-        assertEquals("15 valid species", ResultCounts.fieldGuide(15, 15, 15, true, false));
-        assertNull(ResultCounts.fieldGuideHint(15, 15, 15, true, false));
+        assertEquals("15 valid species", ResultCounts.fieldGuide(15, 15, 15, "valid", false));
+        assertNull(ResultCounts.fieldGuideHint(15, 15, false));
         // All names
-        assertEquals("27 species", ResultCounts.fieldGuide(27, 27, 27, false, false));
-        assertNull(ResultCounts.fieldGuideHint(27, 27, 27, false, false));
+        assertEquals("27 species", ResultCounts.fieldGuide(27, 27, 27, null, false));
+        assertNull(ResultCounts.fieldGuideHint(27, 27, false));
         // Only species with images: the number left, only when that option is on
-        assertEquals("10 valid species of 27 species" + DOT + "6 with images", ResultCounts.fieldGuide(27, 10, 6, true, true));
-        assertEquals("Choose All names, or switch off Only species with images, to see the others.", ResultCounts.fieldGuideHint(27, 10, 6, true, true));
-        assertEquals("27 species" + DOT + "13 with images", ResultCounts.fieldGuide(27, 27, 13, false, true));
-        assertEquals("Switch off Only species with images to see the others.", ResultCounts.fieldGuideHint(27, 27, 13, false, true));
-        assertEquals("15 valid species" + DOT + "12 with images", ResultCounts.fieldGuide(15, 15, 12, true, true));
-        assertEquals("Switch off Only species with images to see the others.", ResultCounts.fieldGuideHint(15, 15, 12, true, true));
-        assertEquals("Choose All names to see the others.", ResultCounts.fieldGuideHint(27, 10, 10, true, true));
+        assertEquals("10 valid species of 27 species" + DOT + "6 with images", ResultCounts.fieldGuide(27, 10, 6, "valid", true));
+        assertEquals("Switch off Only species with images to see the others.", ResultCounts.fieldGuideHint(10, 6, true));
+        assertEquals("27 species" + DOT + "13 with images", ResultCounts.fieldGuide(27, 27, 13, null, true));
+        assertEquals("Switch off Only species with images to see the others.", ResultCounts.fieldGuideHint(27, 13, true));
+        assertEquals("15 valid species" + DOT + "12 with images", ResultCounts.fieldGuide(15, 15, 12, "valid", true));
+        assertEquals("Switch off Only species with images to see the others.", ResultCounts.fieldGuideHint(15, 12, true));
+        assertNull(ResultCounts.fieldGuideHint(10, 10, true));
         // nothing left: the yellow bar says how to see them (FieldGuideOptions.note), the line has no hint
-        assertEquals("0 valid species of 15 species", ResultCounts.fieldGuide(15, 0, 0, true, false));
-        assertNull(ResultCounts.fieldGuideHint(15, 0, 0, true, false));
-        assertNull(ResultCounts.fieldGuide(0, 0, 0, true, false));
+        assertEquals("0 valid species of 15 species", ResultCounts.fieldGuide(15, 0, 0, "valid", false));
+        assertNull(ResultCounts.fieldGuideHint(0, 0, false));
+        assertNull(ResultCounts.fieldGuide(0, 0, 0, "valid", false));
     }
 
     /** The notice of a view narrowed by ticks names the ticked names once. */

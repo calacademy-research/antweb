@@ -106,7 +106,8 @@
       String ohTarget = HttpUtil.getTarget(request);
       String ohNames = ohTarget != null && ohTarget.contains("taxonomicPage.do")
           ? org.calacademy.antweb.search.CompareImages.namesParam(StatusSet.getStatusSet(request, overview)) : "";
-      String ohSearch = AntwebProps.getDomainApp() + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen" + ohWhere;
+      String ohSearch = AntwebProps.getDomainApp() + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen" + ohWhere
+          + "&redFlagOption=" + org.calacademy.antweb.search.FieldValues.FORM_RED_FLAG;   // red-flagged specimens stay out (D-571, 27 Dec 2026)
 %>
                 <div class="tool_label"><a id="place_view_images" rel="nofollow" href="<%= Html.escAttr(ohSearch + "&output=viewImages" + ohNames) %>" title="One specimen of each species: the one picked to stand for it, or the one AntWeb suggests; All specimens is one click away">View images</a></div>
 <%    if (ohSpecies > 0 && ohSpecies <= 10) { %>

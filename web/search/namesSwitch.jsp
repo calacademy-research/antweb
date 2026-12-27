@@ -9,7 +9,7 @@
   if (request.getAttribute("namesSwitch") instanceof org.calacademy.antweb.search.CompareImages) {
     org.calacademy.antweb.search.CompareImages nsCompare = (org.calacademy.antweb.search.CompareImages) request.getAttribute("namesSwitch");
     String nsQuery = org.calacademy.antweb.util.HttpUtil.getQueryStringNoQuestionMark(request);
-    nsQuery = (nsQuery == null ? "" : nsQuery.replaceAll("(^|&)(namesView|page)=[^&]*", "")).replaceFirst("^&", "");
+    nsQuery = (nsQuery == null ? "" : nsQuery.replaceAll("(^|&)(namesView|page|fgNames)=[^&]*", "")).replaceFirst("^&", "");
 %><div class="names_switch" id="ci_names" role="group" aria-label="Names shown"><span class="ci_label">Names</span> <span class="fourth_switch"><%
     for (java.util.Map.Entry<String, Integer> nsOne : nsCompare.getNamesCounts().entrySet()) {
       boolean nsOn = nsOne.getKey().equals(nsCompare.getNamesChoice());

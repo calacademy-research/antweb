@@ -5513,21 +5513,21 @@ def test_audit_list_by_genus_counts_valid_genera_and_shows_unrecognized_genera_a
 
 def test_audit_field_guide_says_of_n_species_with_the_number_of_the_species_list(desktop):
     """Item 5: the field guide of a search says "N valid species of M species" (it said "of M names"), M the number
-    of species of the Species list; All names: "M species"."""
+    of species of the Species list; All specimen names, the default since 27 Dec 2026: "M species"."""
     for search, specimens in ((INDET_A, 220), (AUDIT_E, 12)):
         page = _indet_species_list(desktop, search, specimens)
         try:
             species = _first_number(_indet_text(page, "#result_count"), r"^([\d,]+) species")
-            _goto(page, search + "&output=fieldGuide")
+            _goto(page, search + "&output=fieldGuide&namesView=valid")
             line = _indet_text(page, "#fg_counts")
             assert "names" not in line.split("Choose")[0], line
             m = re.match(r"[\d,]+ valid species( of ([\d,]+) species)?", line)
             assert m, line
             if m.group(2):
                 assert int(m.group(2).replace(",", "")) == species, f"Field guide: {line!r}; the Species list has {species} species"
-            _goto(page, search + "&output=fieldGuide&fgNames=all")
+            _goto(page, search + "&output=fieldGuide")
             line = _indet_text(page, "#fg_counts")
-            assert _first_number(line, r"^([\d,]+) species") == species, f"Field guide, All names: {line!r}; the Species list has {species} species"
+            assert _first_number(line, r"^([\d,]+) species") == species, f"Field guide, All specimen names: {line!r}; the Species list has {species} species"
             assert _unexpected(page.errors) == [], page.errors
         finally:
             page.close()
@@ -5677,10 +5677,10 @@ def test_species_of_a_search_is_one_number_on_every_view(desktop):
         line = page.locator("#map_summary").inner_text()
         if re.match(r"[\d,]+ species", line):   # a search with no coordinates has no such line
             assert _first_number(line, r"^([\d,]+) species") == species, f"Map: {line!r}; the Species list has {species} species"
-        _goto(page, search + "&output=fieldGuide&fgNames=all")
-        line = page.locator("#fg_counts").inner_text()
-        assert _first_number(line, r"^([\d,]+) species") == species, f"Field guide, All names: {line!r}; the Species list has {species} species"
         _goto(page, search + "&output=fieldGuide")
+        line = page.locator("#fg_counts").inner_text()
+        assert _first_number(line, r"^([\d,]+) species") == species, f"Field guide, All specimen names: {line!r}; the Species list has {species} species"
+        _goto(page, search + "&output=fieldGuide&namesView=valid")
         line = page.locator("#fg_counts").inner_text()
         m = re.search(r"of ([\d,]+) species", line)
         if m:

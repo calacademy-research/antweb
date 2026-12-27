@@ -152,17 +152,17 @@ def test_a_the_ticked_list_shows_its_rows_ticked():
     assert '"ticked"' in bar[bar.index("var VIEW = ["):bar.index("var SHOWN")] and "var key = tbTicksKey(location.search);" in page
 
 
-def test_b_the_field_guide_opens_on_valid_names_with_a_count_line():
+def test_b_the_field_guide_opens_on_every_name_with_a_count_line():
     java = read("src", "org", "calacademy", "antweb", "search", "FieldGuideOptions.java")
-    assert '!"all".equals(fgNames)' in java
+    assert "CompareImages.namesChoice(namesView != null ? namesView : fgNames)" in java   # none: every name (27 Dec 2026, D-715)
     assert "public static String countLine(" in java
     page = read(*GUIDE)
     assert 'id="fg_counts"' in page
     assert page.index('id="fg_counts"') < page.index('id="fg_options"')
     assert page.index('/search/resultTop.jsp') < page.index('id="fg_counts"')
-    # the line says what the guide shows (22 Dec 2026): "10 valid species of 27 species   Choose All names to see the others."
+    # the line says what the guide shows (22 Dec 2026): "10 valid species of 27 species", and the switch Names
     # ("of 27 names" until the audit rows of 23 Dec 2026: the number of species of the other views, speciesOfViews)
-    assert 'ResultCounts.fieldGuide(namesOfSearch, validOfSearch, speciesOfSearch, options.validOnly, options.imagedOnly, speciesOfViews)' in read("src", "org", "calacademy", "antweb", "search", "SearchAction.java")
+    assert 'ResultCounts.fieldGuide(namesOfSearch, namedOfSearch, speciesOfSearch, options.names, options.imagedOnly, speciesOfViews)' in read("src", "org", "calacademy", "antweb", "search", "SearchAction.java")
     assert 'id="fg_hint"' in page and 'request.getAttribute("fieldGuideHint")' in page
 
 

@@ -780,6 +780,11 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
         namesView = CompareImages.namesChoice(param);
     }
 
+    /** The curated morphospecies among the names of this search (the field guide's switch Names). */
+    public List<String> curatedNames() throws SearchException, SQLException {
+        return curatedNames(getPagedWhere());
+    }
+
     /** The curated morphospecies among the names of a search (ListView.vettedCondition, the rule of the view Curated). */
     private List<String> curatedNames(String where) throws SQLException {
         List<String> curated = new ArrayList<>(), morpho = new ArrayList<>();

@@ -161,27 +161,27 @@ public class AuditRowsTest extends TestCase {
 
     public void testTheFieldGuideSaysOfNSpeciesWithTheNumberOfTheOtherViews() {
         // Names: Valid (the default): the species of the search, as the Species list and the Map count them
-        assertEquals("10 valid species of 26 species", ResultCounts.fieldGuide(26, 10, 10, true, false, 26));
-        assertEquals("1 valid species of 2 species", ResultCounts.fieldGuide(2, 1, 1, true, false, 2));
-        assertEquals("10 valid species of 26 species" + DOT + "6 with images", ResultCounts.fieldGuide(26, 10, 6, true, true, 26));
-        assertEquals("0 valid species of 15 species", ResultCounts.fieldGuide(15, 0, 0, true, false, 15));
+        assertEquals("10 valid species of 26 species", ResultCounts.fieldGuide(26, 10, 10, "valid", false, 26));
+        assertEquals("1 valid species of 2 species", ResultCounts.fieldGuide(2, 1, 1, "valid", false, 2));
+        assertEquals("10 valid species of 26 species" + DOT + "6 with images", ResultCounts.fieldGuide(26, 10, 6, "valid", true, 26));
+        assertEquals("0 valid species of 15 species", ResultCounts.fieldGuide(15, 0, 0, "valid", false, 15));
         // a species and its subspecies have one page in the guide and are two names on the Species list: the line
         // says the number of the other views
-        assertEquals("10 valid species of 27 species", ResultCounts.fieldGuide(26, 10, 10, true, false, 27));
-        assertEquals("27 species", ResultCounts.fieldGuide(26, 26, 26, false, false, 27));
-        assertEquals("27 species" + DOT + "13 with images", ResultCounts.fieldGuide(26, 26, 13, false, true, 27));
+        assertEquals("10 valid species of 27 species", ResultCounts.fieldGuide(26, 10, 10, "valid", false, 27));
+        assertEquals("27 species", ResultCounts.fieldGuide(26, 26, 26, null, false, 27));
+        assertEquals("27 species" + DOT + "13 with images", ResultCounts.fieldGuide(26, 26, 13, null, true, 27));
         // every species is valid: nothing to add
-        assertEquals("15 valid species", ResultCounts.fieldGuide(15, 15, 15, true, false, 15));
+        assertEquals("15 valid species", ResultCounts.fieldGuide(15, 15, 15, "valid", false, 15));
         // without that number (not read): the guide's own
-        assertEquals("10 valid species of 26 species", ResultCounts.fieldGuide(26, 10, 10, true, false));
-        assertFalse(ResultCounts.fieldGuide(26, 10, 10, true, false).contains("names"));
-        assertNull(ResultCounts.fieldGuide(0, 0, 0, true, false, 0));
+        assertEquals("10 valid species of 26 species", ResultCounts.fieldGuide(26, 10, 10, "valid", false));
+        assertFalse(ResultCounts.fieldGuide(26, 10, 10, "valid", false).contains("names"));
+        assertNull(ResultCounts.fieldGuide(0, 0, 0, "valid", false, 0));
         // the yellow bars say species too
         assertEquals("This search has 1,104 valid species of 2,087 species; the field guide shows the first 200 by name. Add criteria to the search, or tick species on the Species list, to choose which.",
-            org.calacademy.antweb.search.FieldGuideOptions.note(1104, 2087, true, false, 200));
-        assertEquals("None of the 15 species of this search is a valid species with images. Choose All names, or switch off Only species with images, to see them.",
-            org.calacademy.antweb.search.FieldGuideOptions.note(0, 15, true, true, 200));
-        assertEquals("The 1 species of this search is not a valid species. Choose All names to see it.", org.calacademy.antweb.search.FieldGuideOptions.note(0, 1, true, false, 200));
+            org.calacademy.antweb.search.FieldGuideOptions.note(1104, 2087, "valid", false, 200));
+        assertEquals("None of the 15 species of this search is a valid species with images. Choose All specimen names, or switch off Only species with images, to see them.",
+            org.calacademy.antweb.search.FieldGuideOptions.note(0, 15, "valid", true, 200));
+        assertEquals("The 1 species of this search is not a valid species. Choose All specimen names to see it.", org.calacademy.antweb.search.FieldGuideOptions.note(0, 1, "valid", false, 200));
     }
 
     // ---- item 4: "A search that finds non-ants must say they are not ants, not call them unrecognized names, and
