@@ -246,20 +246,30 @@ public class TypeOfSearchTest extends TestCase {
             assertEquals("Type of Mystrium rogeri", TypeOf.line("Mystrium rogeri"));
             // the page of a type search that finds nothing (D-710)
             java.util.function.Function<String, String> antcat = n -> n.startsWith("Ochetellus") ? "https://www.antcat.org/catalog/442368" : null;
-            String none = org.calacademy.antweb.search.TypesNote.html("Ochetellus itoi", 0, "x", antcat);
-            assertTrue(none, none.contains(">No type specimens of this name are currently recorded in AntWeb.</p>"));
-            assertTrue(none, none.contains(">Originally described as <i>Iridomyrmex itoi</i>.<br>") && !none.contains("Ochetellus itoi"));
-            assertTrue(none, none.contains("href=\"https://www.antcat.org/catalog/442368\">View type material and depository information in AntCat</a>."));
-            String filtered = org.calacademy.antweb.search.TypesNote.html("Ochetellus itoi", 3, "/advancedSearch.do?typeOf=a&output=list", antcat);
-            assertTrue(filtered, filtered.contains("No type specimens match your current filters. <a id=\"show_all_types\"")
-                && filtered.contains("href=\"/advancedSearch.do?typeOf=a&amp;output=list\">Show all 3 type specimens</a>.") && !filtered.contains("AntCat"));
-            assertTrue(org.calacademy.antweb.search.TypesNote.html("Ochetellus itoi", 1, "x", antcat).contains(">Show the 1 type specimen</a>."));
-            String two = org.calacademy.antweb.search.TypesNote.html("Ochetellus itoi, Xx yy", 0, "x", antcat);
-            assertTrue(two, two.contains("of these names") && two.contains("<i>Ochetellus itoi</i>: originally described as <i>Iridomyrmex itoi</i>. ") && !two.contains("yy"));
-            String unknown = org.calacademy.antweb.search.TypesNote.html("Xx <b>", 0, "x", antcat);
-            assertTrue(unknown, unknown.contains("No matching type specimens found.") && unknown.contains("please check the spelling") && !unknown.contains("<b>"));
-            assertTrue(org.calacademy.antweb.search.TypesNote.html("Ochetellus itoi", -1, "x", antcat).contains("No matching type specimens found."));
-            assertEquals("", org.calacademy.antweb.search.TypesNote.html(null, 0, "x", antcat));
+            int[] nothing = {0, 0, 0};
+            String none = org.calacademy.antweb.search.TypesNote.html("Ochetellus itoi", nothing, "s?a", "e?a", antcat);
+            assertTrue(none, none.contains(">AntWeb has no type specimens recorded for this name.</p>"));
+            assertTrue(none, none.contains(">Originally described as <i>Iridomyrmex itoi</i>.</p>") && !none.contains("Ochetellus itoi"));
+            assertTrue(none, none.contains("href=\"https://www.antcat.org/catalog/442368\">View type material and depository information in AntCat</a></p>"));
+            String filtered = org.calacademy.antweb.search.TypesNote.html("Ochetellus itoi", new int[] {3, 0, 2}, "/advancedSearch.do?typeOf=a&output=list", "e?a", antcat);
+            assertTrue(filtered, filtered.contains(">No type specimens match your current filters.</p>") && !filtered.contains("AntCat")
+                && filtered.contains("href=\"/advancedSearch.do?typeOf=a&amp;output=list&amp;redFlagOption=exclude\">Show all 3 type specimens</a></p>"));
+            assertTrue(org.calacademy.antweb.search.TypesNote.html("Ochetellus itoi", new int[] {1, 0, 0}, "s?a", "e?a", antcat).contains(">Show the type specimen</a>"));
+            assertTrue(org.calacademy.antweb.search.TypesNote.html("Ochetellus itoi", new int[] {3, 1, 0}, "s?a", "e?a", antcat).contains(">Show all 3 type specimens and 1 record whose type status requires review</a>"));
+            // records requiring review and red-flagged ones are not counted as type specimens, and stay within reach
+            String review = org.calacademy.antweb.search.TypesNote.html("Ochetellus itoi", new int[] {0, 2, 1}, "s?a", "e?a", antcat);
+            assertTrue(review, review.contains("No confirmed type specimens are recorded for this name.") && review.contains(">Show 2 records whose type status requires review</a>"));
+            String flagged = org.calacademy.antweb.search.TypesNote.html("Ochetellus itoi", new int[] {0, 0, 2}, "s?a", "e?a", antcat);
+            assertTrue(flagged, flagged.contains("No unflagged type specimens are recorded for this name.") && flagged.contains("href=\"s?a&amp;redFlagOption=only\">Show 2 red-flagged type records</a>"));
+            String two = org.calacademy.antweb.search.TypesNote.html("Ochetellus itoi, Xx yy", nothing, "s?a", "e?a", antcat);
+            assertTrue(two, two.contains("for these names.") && two.contains("<i>Ochetellus itoi</i>, originally described as <i>Iridomyrmex itoi</i>:<br>") && !two.contains("yy"));
+            String unknown = org.calacademy.antweb.search.TypesNote.html("Xx yy", nothing, "s?a", "/filters.do?typeOf=Xx+yy", antcat);
+            assertTrue(unknown, unknown.contains(">AntWeb does not recognize this name.</p>") && unknown.contains("Check the spelling or <a id=\"types_edit\"")
+                && unknown.contains("href=\"/filters.do?typeOf=Xx+yy\">edit your search</a>."));
+            assertTrue(org.calacademy.antweb.search.TypesNote.html("Ochetellus itoi", null, "s?a", "e?a", antcat).contains("No matching type specimens found."));
+            assertEquals("", org.calacademy.antweb.search.TypesNote.html(null, nothing, "s?a", "e?a", antcat));
+            assertEquals("Type of <i>Ochetellus itoi</i> (described as <i>Iridomyrmex itoi</i>)", TypeOf.lineHtml("Ochetellus itoi"));
+            assertEquals("Type of 2 names: <i>Aa bb</i>, <i>Cc dd</i>", TypeOf.lineHtml("Aa bb, Cc dd"));
             assertEquals("searchMethod=advancedSearch&advanced=true&typeOf=Ochetellus+itoi&output=viewImages", org.calacademy.antweb.search.TypesNote.allTypesQuery(
                 "searchMethod=advancedSearch&advanced=true&typeOf=Ochetellus+itoi&country=Peru&museumCode=CASC&imagesOnly=on&redFlagOption=exclude&output=viewImages&page=2"));
         } finally {

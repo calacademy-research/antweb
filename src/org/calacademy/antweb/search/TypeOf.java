@@ -300,4 +300,22 @@ public final class TypeOf {
         if (names.size() > 3) shown.append(", ...");
         return "Type of " + names.size() + " names: " + shown;
     }
+
+    /** line as HTML, the names in italics. */
+    public static String lineHtml(String typeOf) {
+        List<String> names = names(typeOf);
+        if (names.isEmpty()) return null;
+        if (names.size() == 1) {
+            String first = describedAs(names.get(0));
+            return "Type of " + italic(names.get(0)) + (first == null ? "" : " (described as " + italic(first) + ")");
+        }
+        StringBuilder shown = new StringBuilder();
+        for (int i = 0; i < names.size() && i < 3; i++) shown.append(i > 0 ? ", " : "").append(italic(names.get(i)));
+        if (names.size() > 3) shown.append(", ...");
+        return "Type of " + names.size() + " names: " + shown;
+    }
+
+    private static String italic(String name) {
+        return "<i>" + org.calacademy.antweb.util.Html.esc(name) + "</i>";
+    }
 }

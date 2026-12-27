@@ -64,7 +64,7 @@ def test_a_type_search_without_a_type_in_antweb_leads_to_antcat():
         assert "abbotti" in page   # the types have been added since
         return
     block, text = _types_none(page)
-    assert "No type specimens of this name are currently recorded in AntWeb." in text and "No specimens match" not in page, text
+    assert "AntWeb has no type specimens recorded for this name." in text and "No specimens match" not in page, text
     assert "Originally described as Iridomyrmex itoi abbotti ." in text, text
     assert re.search(r'href="https://www\.antcat\.org/catalog/\d+">View type material and depository information in AntCat</a>', block), block
 
@@ -73,6 +73,13 @@ def test_a_type_search_without_a_type_in_antweb_leads_to_antcat():
 def test_a_type_search_whose_filters_leave_the_types_out_shows_them_all(filters):
     """D-710: CASENT0909545 is a syntype of Iridomyrmex itoi from Japan; another country, museum or genus hides it."""
     block, text = _types_none(_get(SEARCH + "specimen&typeOf=Iridomyrmex+itoi" + filters))
-    assert re.search(r"No type specimens match your current filters\. Show (the 1 type specimen|all \d+ type specimens)", text), text
+    assert re.search(r"No type specimens match your current filters\. Show (the type specimen|all \d+ type specimens)$", text), text
     link = htmllib.unescape(re.search(r'id="show_all_types"[^>]*href="([^"]+)"', block).group(1))
     assert "casent0909545" in _get(link[link.index("/advancedSearch.do"):]).lower(), link
+
+
+def test_a_type_search_for_a_name_antweb_does_not_have_says_so():
+    block, text = _types_none(_get(SEARCH + "specimen&typeOf=Mystrium+rogerixx&country=Peru"))
+    assert text.startswith("AntWeb does not recognize this name. Check the spelling or edit your search"), text
+    edit = htmllib.unescape(re.search(r'id="types_edit"[^>]*href="([^"]+)"', block).group(1))
+    assert "/filters.do?" in edit and "typeOf=Mystrium" in edit and "country=Peru" in edit, edit

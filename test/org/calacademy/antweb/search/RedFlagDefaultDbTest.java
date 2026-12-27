@@ -245,7 +245,8 @@ public class RedFlagDefaultDbTest extends TestCase {
         exec(connection, "update specimen set type_status = 'holotype of Pheidole a Forel, 1900' where code = 'rf1'");
         exec(connection, "update specimen set type_status = 'paratype of Pheidole a Forel, 1900' where code = 'rf5'");
         exec(connection, "update specimen set type_status = 'holotype of Pheidole b Forel, 1900' where code = 'rf7'");
-        assertEquals(2, org.calacademy.antweb.search.TypesNote.recorded(connection, "Pheidole a"));
-        assertEquals(0, org.calacademy.antweb.search.TypesNote.recorded(connection, "Pheidole c"));
+        exec(connection, "update specimen set type_status = 'possibly holotype of Pheidole a Forel, 1900' where code = 'rf2'");
+        assertEquals("counted, requires review, red-flagged", "[1, 1, 1]", java.util.Arrays.toString(org.calacademy.antweb.search.TypesNote.recorded(connection, "Pheidole a")));
+        assertEquals("[0, 0, 0]", java.util.Arrays.toString(org.calacademy.antweb.search.TypesNote.recorded(connection, "Pheidole c")));
     }
 }
