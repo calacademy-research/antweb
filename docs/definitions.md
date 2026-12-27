@@ -209,7 +209,7 @@ Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widen
   without coordinates", the last a link to those specimens. The numbers in the legend are map points too. REPLACED
   (2026-12-27): "localities" for both coordinate pairs (genus maps) and locality codes (search maps).
 - **Settled:** 2026-12-27 (12:12 and 12:19); D-719.
-- **Shown:** over every large map of a search, a taxon, a country, an adm1 or a museum; map legends.
+- **Shown:** over every large map of a search, a taxon, a country, an adm1, a museum or a group; map legends.
 - **Shared rule:** `MapCounts` (`src/org/calacademy/antweb/MapCounts.java:23`).
 - **Test:** `junit:MapCountsTest`; `e2e:test_map_counts.py`.
 
@@ -953,8 +953,8 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
   by species with a legend ("why are all the dots red and not colored by species with a legend"). The bold line over
   the map leads with its number of names ("the number of names should also be listed in bold"), then the numbers of
   D-NUM-11 and D-NUM-12. Localities at one map point share a dot, whose popup names them.
-- **Settled:** 2026-12-16 (one colour for localities), 2026-12-22 (colours by species, names line);
-  flows/search.md.
+- **Settled:** 2026-12-16 (one colour for localities), 2026-12-22 (colours by species, names line),
+  2026-12-27 (one dot per map point, D-719); flows/search.md.
 - **Shown:** the Map view of a search; large taxon maps.
 - **Shared rule:** `MapMode` (`src/org/calacademy/antweb/search/MapMode.java:29`) and `ResultCounts.map`
   (`src/org/calacademy/antweb/search/ResultCounts.java:1`).

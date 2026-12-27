@@ -88,7 +88,7 @@ out.taxonOld = map("taxonOld", 900, ["1", "2", "3"], ["2", "2", "2"], ["Mystrium
 out.taxonPhone = map("taxonPhone", 370, ["1", "2", "3"], ["2", "2", "2"], ["Mystrium rogeri", "Mystrium rogeri", "Mystrium mysticum"], ["a", "b", "c"], ["d1", "d2", "d3"], "species",
   ["Mystrium rogeri", "Mystrium mysticum"], [3, 2]);
 // the page's count line (#map_summary) already says what a split dot is: the legend does not say it again
-summary = "4 species: 6 specimens \u00b7 3 unique map points6 recorded localities. One dot per map point, split where species share it.";
+summary = "4 species: 6 specimens \u00b7 3 unique map points. 6 recorded localities. One dot per map point, split where species share it.";
 out.told = map("told", 900, lats, lons, names, codes);
 summary = "";
 height = 650;

@@ -143,7 +143,7 @@ $("#accordion a").click(function() {
         var homeGenus = homePhoto.genus.charAt(0).toUpperCase() + homePhoto.genus.slice(1);
         $("#specimen_link").prop('href', "https://www.antweb.org/bigPicture.do?imageId=" + homePhoto.imageId);
         $('#the_specimen').text(homePhoto.specimen);
-        $("#species_link").prop('href', "https://www.antweb.org/images.do?rank=species&genus=" + homePhoto.genus + "&name=" + homePhoto.species + "&project=allantwebants");
+        $("#species_link").prop('href', "https://www.antweb.org/images.do?rank=species&genus=" + encodeURIComponent(homePhoto.genus) + "&name=" + encodeURIComponent(homePhoto.species) + "&project=allantwebants");
         $('#the_species').text(homeGenus + " " + homePhoto.species);
     }
 

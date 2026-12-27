@@ -17,6 +17,12 @@ def code(text):
     return re.sub(r"<%--.*?--%>|/\*.*?\*/|(?<!:)//[^\n]*", "", text, flags=re.S)
 
 
+def test_a_collections_row_without_a_code_has_no_link():
+    """An empty code as a criterion is no criterion: the link would open every specimen of the search."""
+    page = open(os.path.join(ROOT, "web", "search", "placeRows-body.jsp"), encoding="utf-8").read()
+    assert "String rowHref = row.code.isEmpty() ||" in page
+
+
 def test_one_class_writes_the_line_of_every_map():
     """The genus map said 306 localities and the search map 333 for the same specimens: each counted by itself."""
     for path in ("src/org/calacademy/antweb/Map.java", "src/org/calacademy/antweb/TaxonPages.java",

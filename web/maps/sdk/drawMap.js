@@ -190,10 +190,10 @@
 
   // The popup of a map point: its one locality, or "3 recorded localities here:" and each of the first ten.
   const LOCALITIES_IN_POPUP = 10;
-  function placePopupHtml(parts) {
+  function placePopupHtml(parts, kind) {
     if (parts.length < 2) return parts[0] || "";
     const more = parts.length - LOCALITIES_IN_POPUP;
-    return `<div class="antweb_map_places"><b>${parts.length.toLocaleString("en-US")} recorded localities here:</b>`
+    return `<div class="antweb_map_places"><b>${parts.length.toLocaleString("en-US")} ${kind === "collection" ? "collections" : "recorded localities"} here:</b>`
       + parts.slice(0, LOCALITIES_IN_POPUP).map(html => `<div style="margin-top:6px">${html}</div>`).join("")
       + (more > 0 ? `<div style="margin-top:6px">and ${more.toLocaleString("en-US")} more</div>` : "") + `</div>`;
   }
@@ -218,7 +218,7 @@
       if (!places.has(key)) places.set(key, { lat: latArray[i], lon: lonArray[i], html: [] });
       places.get(key).html.push(html);
     }
-    places.forEach(p => addDot(bucket, p.lat, p.lon, placePopupHtml(p.html)));
+    places.forEach(p => addDot(bucket, p.lat, p.lon, placePopupHtml(p.html, k)));
     fitToDots(bucket);
   };
 

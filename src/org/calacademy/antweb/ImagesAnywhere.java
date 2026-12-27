@@ -291,7 +291,7 @@ public final class ImagesAnywhere {
 
     /** The specimens of a name that is on the page without being on the place's list (added from the specimens collected
      *  there: ListView.PlaceSpecimens); below 0: not known. */
-    private static int addedCount(TaxonSet ts, Taxon child, ListView.PlaceSpecimens here) {
+    private static int addedCount(Taxon child, ListView.PlaceSpecimens here) {
         return here != null && here.has(child.getTaxonName()) ? here.count(child.getTaxonName()) : -1;
     }
 
@@ -312,13 +312,13 @@ public final class ImagesAnywhere {
      */
     public static String tileCounts(Taxon child, Overview overview, ListView.PlaceSpecimens here) {
         TaxonSet ts = child.getTaxonSet();
-        if (!onList(ts, overview)) return addedTile(addedCount(ts, child, here), addedImages(child), tileScope(overview), true);
+        if (!onList(ts, overview)) return addedTile(addedCount(child, here), addedImages(child), tileScope(overview), true);
         return tileCounts(tileThings(ts), tileCount(ts), childImageCount(child), tileScope(overview));
     }
 
     public static String tileCountsText(Taxon child, Overview overview, ListView.PlaceSpecimens here) {
         TaxonSet ts = child.getTaxonSet();
-        if (!onList(ts, overview)) return addedTile(addedCount(ts, child, here), addedImages(child), tileScope(overview), false);
+        if (!onList(ts, overview)) return addedTile(addedCount(child, here), addedImages(child), tileScope(overview), false);
         return tileCountsText(tileThings(ts), tileCount(ts), childImageCount(child), tileScope(overview));
     }
 

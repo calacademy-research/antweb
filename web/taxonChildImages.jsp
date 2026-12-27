@@ -47,8 +47,8 @@
             <ul>
             <% TaxonSet taxonSet = taxon.getTaxonSet(); %>
                 <% for (int subLevel = 2; subLevel <= 4; subLevel++) {   // no empty items: each took its gap (D-723)
-                     String subText = String.valueOf(taxonSet.getNextSubtaxon(subLevel));
-                     if (!subText.isBlank()) { %>
+                     String subText = taxonSet.getNextSubtaxon(subLevel);
+                     if (subText != null && !subText.isBlank()) { %>
                 <li><%= subText %></li>
                 <%   }
                    } %>

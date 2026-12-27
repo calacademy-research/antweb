@@ -1,6 +1,6 @@
 <%-- Body of documentation/mapCounts.jsp (mapCounts.do): plain words for readers on specimens, unique map points, specimens
      without coordinates, recorded localities and collections, as MapCounts and search/PlaceRows count them. No data is
-     read. Docs: docs/definitions.md D-NUM-9, D-NUM-11 to D-NUM-13. Tests: tests/unit/test_map_counts.py. --%><%@ page import="org.calacademy.antweb.util.AntwebProps" %>
+     read. Docs: docs/definitions.md D-NUM-9, D-NUM-11, D-NUM-12. Tests: tests/unit/test_map_counts.py. --%><%@ page import="org.calacademy.antweb.util.AntwebProps" %>
 <% String mcApp = AntwebProps.getDomainApp();
    String mcSearch = mcApp + "/advancedSearch.do?searchMethod=advancedSearch&amp;advanced=true&amp;familySearchType=equals&amp;family=Formicidae&amp;"; %>
 <style>
@@ -15,7 +15,7 @@
 <h1>How the numbers over a map are counted</h1>
 <p>A large map says, for example: <b>1,404 specimens &middot; 302 unique map points &middot; 17 specimens without coordinates</b>, and under it <b>333 recorded localities</b>. Each number counts something different.</p>
 <h2>Specimens</h2>
-<p>One specimen record is one catalogued specimen, with its own specimen code. Red-flagged specimens are not counted, although the map marks them.</p>
+<p>One specimen record is one catalogued specimen, with its own specimen code. Red-flagged specimens are not counted, although the map marks them, unless your search asks for them.</p>
 <h2>Unique map points</h2>
 <p>A map point is one pair of latitude and longitude. Specimens with exactly the same coordinates share one point, whatever locality they were recorded under. This is the number of different places you can see on the map. In the legend, the number behind a name is its map points.</p>
 <h2>Specimens without coordinates</h2>

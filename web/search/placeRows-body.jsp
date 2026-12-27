@@ -44,7 +44,7 @@ table.pr .pr_at { white-space: nowrap; }
         if (byCollection) { only.put("collectionCodeSearchType", "equals"); only.put("collectionCode", row.code); }
         else if (!row.code.isEmpty()) { only.put("localityCodeSearchType", "equals"); only.put("localityCode", row.code); }
         // a code with a blank or a comma is read as a list of codes by the search: no link then; nor without a code
-        String rowHref = only.isEmpty() || row.code.matches("(?s).*[\\s,;].*") ? null : prPath + "?" + SearchLinks.narrowed(prQuery, only, "on".equals(request.getParameter("imagesOnly")));
+        String rowHref = row.code.isEmpty() || row.code.matches("(?s).*[\\s,;].*") ? null : prPath + "?" + SearchLinks.narrowed(prQuery, only, "on".equals(request.getParameter("imagesOnly")));
         String n = Formatter.commaFormat(row.specimens); %>
 <tr><td><% if (!row.code.isEmpty()) { %><a href="<%= Html.escAttr(prApp + (byCollection ? "/collection.do?name=" : "/locality.do?code=") + Html.url(row.code)) %>"><%= Html.esc(row.code) %></a><% } else { %>no code<% } %></td>
 <%      if (byCollection) { %><td class="pr_at"><%= Html.esc(row.date) %></td><% } %>

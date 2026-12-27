@@ -572,6 +572,7 @@ Currently on live we show:
    #home_band). On a phone the photo is a strip at the top, not stretched over the whole long page (responsive.css). */
 .container.home {
     position:relative;
+    z-index:0;
     width:100%;
     max-width:none;
     color:#fff;
@@ -581,6 +582,7 @@ Currently on live we show:
 .container.home::before {
     content:"";
     position:absolute;
+    z-index:-1;
     top:0;
     bottom:0;
     right:0;

@@ -40,7 +40,7 @@
             if ("large".equals(mapSize) && map.getSubtitle() != null && request.getAttribute("mapSummaryShown") == null)
             {
                 // the numbers and the links to the specimens they count (MapCounts, MapLinks; D-719)
-                Taxon countedTaxon = request.getAttribute("mapTaxon") instanceof Taxon ? (Taxon) request.getAttribute("mapTaxon") : null;
+                org.calacademy.antweb.Taxon countedTaxon = request.getAttribute("mapTaxon") instanceof org.calacademy.antweb.Taxon ? (org.calacademy.antweb.Taxon) request.getAttribute("mapTaxon") : null;
                 String countedQuery = org.calacademy.antweb.MapLinks.query(request, countedTaxon, overview);
                 out.println("<h3 id=\"map_summary\">" + org.calacademy.antweb.MapCounts.html(Map.subtitleHtml(map.getSubtitle()), org.calacademy.antweb.MapLinks.withoutHref(countedQuery)) + "</h3>");
                 out.println(org.calacademy.antweb.MapLinks.html(countedQuery));

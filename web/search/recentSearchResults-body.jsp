@@ -13,16 +13,10 @@
 <%@ page import="org.calacademy.antweb.Utility" %>
 <%@ page import="org.calacademy.antweb.util.*" %>
 <%!
-    /** The shot of an image in words; another shot type as it is stored. */
+    /** The shot of an image in words (ImageShots.name, D-IMG-10); another shot type: "Other". */
     private static String shotWord(String shot) {
-        switch (shot == null ? "" : shot.trim().toLowerCase()) {
-            case "h": return "Head";
-            case "p": return "Profile";
-            case "d": return "Dorsal";
-            case "v": return "Ventral";
-            case "l": return "Label";
-            default: return shot;
-        }
+        String name = ImageShots.name(shot);
+        return name.isEmpty() ? "Other" : name;
     }
 %>
 
