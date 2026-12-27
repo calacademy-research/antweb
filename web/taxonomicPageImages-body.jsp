@@ -65,7 +65,8 @@
     // species)", 191 and 273 species): only species count (D-NUM-5), the other names are said after them, as on the list.
     String imagedAlsoListed = "";
     int headImaged = imagedChildrenCount, headTotal = childrenCount;   // the header only: the pages of pictures keep every name
-    if (org.calacademy.antweb.home.PlaceNameGroups.headsAllNames(taxaPage.getStatusSetStr(), Rank.getSingularRank(Rank.getPluralRank(pageRank)), overview == null ? null : overview.getName())) {
+    boolean headSaysOtherNames = org.calacademy.antweb.home.PlaceNameGroups.headsAllNames(taxaPage.getStatusSetStr(), Rank.getSingularRank(Rank.getPluralRank(pageRank)), overview == null ? null : overview.getName());
+    if (headSaysOtherNames) {
         ArrayList<Taxon> imagedNames = new ArrayList<Taxon>();
         for (Taxon c : new ArrayList<Taxon>(childrenList)) if (ImagesAnywhere.isImaged(c, ruleImaged)) imagedNames.add(c);
         org.calacademy.antweb.home.PlaceNameGroups.Tally listedNames = org.calacademy.antweb.home.PlaceNameGroups.tally(childrenList);

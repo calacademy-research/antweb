@@ -31,7 +31,7 @@
 		// "(indet)" and unrecognized names are no species (D-NUM-5): listed, and said apart (27 Dec 2026)
 		int unImagedSpecies = unImagedTaxa.size();
 		String unImagedOthers = "";
-		if (Rank.SPECIES.equals(unImagedRank) || Rank.SUBSPECIES.equals(unImagedRank)) {
+		if (headSaysOtherNames) {   // the page's header, by the same rule (All specimen names)
 		  org.calacademy.antweb.home.PlaceNameGroups.Tally unImagedTally = org.calacademy.antweb.home.PlaceNameGroups.tally(unImagedTaxa);
 		  unImagedSpecies = unImagedTally.species;
 		  unImagedOthers = unImagedTally.notSpeciesText();

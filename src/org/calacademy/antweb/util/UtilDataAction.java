@@ -71,8 +71,9 @@ public class UtilDataAction extends AntwebAction {
 
 
     /** The question of the confirmation page in plain words where a place page links to the job; else its name. */
-    static String question(String action, int num) {
-        Geolocale place = num > 0 ? GeolocaleMgr.getGeolocale(num) : null;
+    static String question(String action, int num, String country) {
+        Geolocale place = num > 0 && country == null ?   // the job goes by the country when the address has one
+             GeolocaleMgr.getGeolocale(num) : null;
         if (place != null && "genGoogleMapFunction".equals(action)) return "Draw the map of " + place.getName() + " again from today's specimens.";
         if (place != null && "delGoogleMapFunction".equals(action)) return "Clear the stored map of " + place.getName() + ".";
         return "Run data job: " + action;
@@ -128,7 +129,7 @@ public class UtilDataAction extends AntwebAction {
         // From a browser, a job runs only by POST (CSRF-checked); a GET link shows a Run button.
         // The Scheduler's own GET calls carry the secureCode and go straight through.
         if (!isScheduler) {
-            ActionForward confirm = PostOnly.confirm(request, mapping, question(action, theForm.getNum()));
+            ActionForward confirm = PostOnly.confirm(request, mapping, question(action, theForm.getNum(), theForm.getParam()));
             if (confirm != null) return confirm;
         }
 

@@ -467,15 +467,16 @@
     };
     box.addTo(bucket.map);
     if (!narrow) bucket.legendBox = box;
-    if (bucket.map.on) bucket.map.on("dragstart", () => { bucket.legendTouched = true; });
   }
 
   // The corner where the legend hides the fewest dots (the reviewers of 27 Dec 2026: on the map of Eburopone it lay over
   // Madagascar, where most of the dots are, beside an empty ocean). Lower right as before when no corner is better.
   // corners: [[position, x, y]], the upper left point of the box in the map; dots: [[x, y]] in the map.
-  function legendCorner(width, height, boxWidth, boxHeight, dots) {
-    const corners = [["bottomright", width - boxWidth - 10, height - boxHeight - 85],   // over the zoom buttons
-                     ["bottomleft", 10, height - boxHeight - 85],                        // over the marks' own legend
+  // taken: the heights of what stands in the lower corners already (the zoom buttons; the marks' own legend).
+  function legendCorner(width, height, boxWidth, boxHeight, dots, taken) {
+    const { right = 75, left = 75 } = taken || {};
+    const corners = [["bottomright", width - boxWidth - 10, height - boxHeight - right - 10],
+                     ["bottomleft", 10, height - boxHeight - left - 10],
                      ["topleft", 10, 10]];
     let best = null;
     for (const [position, x, y] of corners) {
@@ -486,13 +487,19 @@
   }
   global.antwebLegendCorner = legendCorner;
   function placeLegend(bucket) {
-    if (bucket && bucket.legendTouched) return;   // the reader has moved the map: the legend stays
+    if (bucket && bucket.legendTouched) return;   // it has its place
     const map = bucket && bucket.map, box = bucket && bucket.legendBox;
     if (!box || !box.getContainer || !map.latLngToContainerPoint || !map.getSize) return;
     const div = box.getContainer(), size = map.getSize();
     if (!div || !div.offsetWidth || !size || !size.x) return;
-    const dots = bucket.dots.filter(d => d.getLatLng).map(d => { const p = map.latLngToContainerPoint(d.getLatLng()); return [p.x, p.y]; });
-    const position = legendCorner(size.x, size.y, div.offsetWidth, div.offsetHeight, dots);
+    // the dots, and the marks of red-flagged specimens and possible outliers (antwebMapMarks)
+    const dots = bucket.dots.filter(d => d.getLatLng).map(d => d.getLatLng()).concat(bucket.marksAt || [])
+      .map(at => { const p = map.latLngToContainerPoint(at); return [p.x, p.y]; });
+    const inCorner = side => {
+      const corner = map.getContainer().querySelector ? map.getContainer().querySelector(".leaflet-bottom.leaflet-" + side) : null;
+      return corner ? corner.offsetHeight - (corner.contains(div) ? div.offsetHeight + 10 : 0) : 75;
+    };
+    const position = legendCorner(size.x, size.y, div.offsetWidth, div.offsetHeight, dots, { right: inCorner("right"), left: inCorner("left") });
     if (box.getPosition ? box.getPosition() !== position : position !== "bottomright") box.setPosition(position);
   }
 
@@ -579,10 +586,11 @@
               counted, byGenus ? "genera" : "names",   // "names": "(indet)" is one of them and is not a species
               sums);
     if (onePerPlace) noteUnderMap(bucket, onePerPlaceNote(byGenus));
-    fitToDots(bucket);
-    // once the map stands still on its dots (the fit is animated), and again when its size was corrected (below)
+    // once the map stands still on its dots (the fit can be animated), and a last time when its size was corrected
+    // (below); then the legend stays where it is, whatever the reader does with the map
     if (bucket.map.once) bucket.map.once("moveend", () => placeLegend(bucket));
-    setTimeout(() => placeLegend(bucket), 1200);
+    fitToDots(bucket);
+    setTimeout(() => { placeLegend(bucket); bucket.legendTouched = true; }, 1200);
   };
 
   // --- Single Point ---
@@ -622,6 +630,8 @@
     const box = bucket.map.getContainer ? bucket.map.getContainer() : null;
     if (!kinds.length || !box || !box.insertAdjacentElement) return;
     const one = kinds.length === 1 && all[kinds[0]].length === 1 && bucket.dots.length <= 1;
+    const old = box.nextElementSibling;
+    if (old && old.className === "antweb_map_marks_note") old.remove();
     const p = document.createElement("p");
     p.className = "antweb_map_marks_note";
     p.style.cssText = "margin:4px 0 0;font-size:12px;line-height:1.4;color:#444;width:0;min-width:100%";
@@ -640,6 +650,7 @@
       const key = kind + ":" + placeKey(y, x);
       (places[key] = places[key] || { kind, at: [y, x], marks: [] }).marks.push({ kind, name: names[i], code: codes[i], detail: details[i] });
       all[kind].push([y, x]);
+      (bucket.marksAt = bucket.marksAt || []).push([y, x]);
     });
     Object.values(places).forEach(p => {
       const marker = L.marker(p.at, { title: MARKS[p.kind].words, alt: MARKS[p.kind].words, zIndexOffset: p.kind === "flagged" ? 1000 : 500,
