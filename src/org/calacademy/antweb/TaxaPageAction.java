@@ -31,6 +31,10 @@ public final class TaxaPageAction extends AntwebAction {
 
     private static final Log s_log = LogFactory.getLog(TaxaPageAction.class);
 
+    /** genera=nospecies on a museum's genus list: only the genera held with no species identified (D-725, 27 Dec 2026). */
+    public static final String GENERA_PARAM = "genera";
+    public static final String NO_SPECIES = "nospecies";
+
     public ActionForward execute(ActionMapping mapping, ActionForm form,
         HttpServletRequest request, HttpServletResponse response)
         throws IOException, ServletException {
@@ -248,6 +252,13 @@ public final class TaxaPageAction extends AntwebAction {
             }
             // 2026-11-02: the genus rows in the view: Species, Not curated, species imaged, and the rows the view shows.
             if (Rank.GENUS.equals(rank)) taxaPage.findGenusRows(connection, overview, statusSetStr);
+            // 27 Dec 2026 (D-725): the genera a museum holds with no species identified, the list its page's line opens
+            if (Rank.GENUS.equals(rank) && ListView.countsWhatIsHeld(overview, statusSetStr)
+              && NO_SPECIES.equals(request.getParameter(GENERA_PARAM)) && taxaPage.getGenusRows() != null && taxaPage.getChildren() != null) {
+              ListView.GenusRows heldRows = taxaPage.getGenusRows();
+              taxaPage.getChildren().removeIf(t -> !heldRows.noSpeciesIdentified(t));
+              request.setAttribute("onlyNoSpecies", Boolean.TRUE);
+            }
             // 2026-11-03 (B77): the subfamily rows' Genera in the view (the genus rows of their browse pages in that view).
             if (Rank.SUBFAMILY.equals(rank)) taxaPage.findSubfamilyRows(connection, overview, statusSetStr);
 

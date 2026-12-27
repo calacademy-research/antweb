@@ -467,13 +467,21 @@ public class StatusSet extends Status {
     }
 
     /**
-     * The view a list opens with when the address names none: Curated, on every kind of list (Brian Fisher, 2026-11-02;
+     * The view a list opens with when the address names none: Curated, on every kind of list but a museum's, which
+     * opens with All specimen names (D-725, 27 Dec 2026) (Brian Fisher, 2026-11-02;
      * replaces the defaults of 2026-10-30, Valid species on geolocales and curated projects, Valid species +
      * morphospecies elsewhere). The AntCat list (worldants) and Fossil Ants too (2026-11-11; their Curated counts the
      * fossil names, OWN_SET_CHOICES; until then their default was labelled "Valid (with fossils)").
      */
     public static String defaultChoice(String placeType, String overviewName) {
-        return LIST_VETTED;
+        // a museum's lists show what it holds (Brian Fisher, 27 Dec 2026, D-725): "for museums: it is an uncurated view to
+        // what they have"; Valid and Curated stay one click away
+        return org.calacademy.antweb.home.PlaceTotals.MUSEUM.equals(placeType) ? LIST_ALL : LIST_VETTED;
+    }
+
+    /** The Valid header of a museum's species list, whose Species are every species held (D-725), not the curated ones. */
+    public static String validHeadingOfMuseum(String heading) {
+        return heading == null ? null : heading.replace(" species, valid and curated)", " species and morphospecies held)");
     }
 
     /**

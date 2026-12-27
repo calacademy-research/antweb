@@ -35,12 +35,12 @@
 
 <br><br><br><br>
 <h3><u>Status choices of lists</u></h3>
-<!-- Brian Fisher, 2026-10-30: four choices, each the rows of a number on the place page (StatusSet.LIST_CHOICES). -->
-<p id="status-choices">The lists of species, genera and subfamilies of a place offer four choices. The first two list the names counted by the matching number on the place page.
-<p><b>Valid species</b> - Valid names, not fossils. Matches "Valid species / subspecies" on the place page. Opens first on the lists of countries, states and provinces, regions, subregions and curated projects.
-<p><b>Valid species + morphospecies</b> - Valid names and morphospecies, identified to genus. Matches "Species / subspecies / morphospecies" on the place page. Opens first on the lists of bioregions, museums and All AntWeb.
-<p><b>All names</b> - Every name with specimens: valid, morphospecies, indetermined, unidentifiable and unrecognized.
-<p><b>Fossil species</b> - Valid fossil names.
-<p>On a genus list the same choices apply to the genera (valid genera, valid genera + morphogenera, all names, fossil genera). The AntCat list (Bolton World Catalog) and the Fossil Ants project have the views Valid, Curated (valid names and the morphospecies on the list; it opens first), Valid extant and Valid fossil. Their Valid and Curated count the fossil names too.
+<!-- The four views of lists (StatusSet.LIST_CHOICES; Brian Fisher, 2026-11-02, museums 2026-12-27). -->
+<p id="status-choices">The lists of species, genera and subfamilies of a place offer these choices.
+<p><b>Valid</b> - Valid names, not fossils. Matches "Valid species / subspecies" on the place page.
+<p><b>Curated</b> - Valid names and the morphospecies a curator has added to a list. The lists of countries, states and provinces, regions, bioregions and projects open with it, and it matches "Species / subspecies / morphospecies" on their pages.
+<p><b>All specimen names</b> - Every name with specimens: also the other morphospecies, specimens identified only to genus, and names not in AntCat. A museum's lists open with it: they show everything the museum holds.
+<p><b>Fossil</b> - Valid fossil names; shown when the list has any.
+<p>On a genus list the same choices apply to the genera. The AntCat list (Bolton World Catalog) and the Fossil Ants project have the views Valid, Curated (valid names and the morphospecies on the list; it opens first), Valid extant and Valid fossil. Their Valid and Curated count the fossil names too.
 
 

@@ -50,8 +50,9 @@ def places():
 
 
 def default_of(p):
-    """The default view of the place's lists (StatusSet.defaultChoice): Curated everywhere (2026-11-02)."""
-    return "curated"
+    """The default view of the place's lists (StatusSet.defaultChoice): Curated (2026-11-02); a museum's lists open with
+    All specimen names (D-725, 27 Dec 2026)."""
+    return ns.open_view(p)
 
 
 def buttons(html):
@@ -157,7 +158,7 @@ def test_each_choice_header_equals_the_place_page_number():
             if choice == "valid":
                 if n != stats.get("valid", 0):
                     stored.append(f"{p} valid: header {n}, place page Valid species {stats.get('valid', 0)}")
-                of = re.search(r"\(of ([\d,]+) species, valid and curated\)", text)
+                of = re.search(r"\(of ([\d,]+) species(?:, valid and curated| and morphospecies held)\)", text)
                 if n and (not of or ns.n(of.group(1)) != stats["species"]):
                     wrong.append(f"{p} valid: header {text!r}, place page Species {stats['species']}")
         if {"valid", "curated", "all"} <= set(headers) and not headers["valid"] <= headers["curated"] <= headers["all"]:
@@ -314,3 +315,34 @@ def test_genus_browse_and_images_pages_follow_the_choice():
                 if sp is not None and selector(sp)[0] is not None:
                     wrong.append(f"species page /browse.do?{species.group(1)} shows a status selector")
     assert not wrong, f"Madagascar {link} {ns.day_note()}:\n" + "\n".join(wrong)
+
+
+def test_a_museum_shows_what_it_holds():
+    """Brian Fisher, 27 Dec 2026 (D-725, D-726): "for museums: it is an uncurated view to what they have: so if you remove
+    the 5 from the list: how can we know they actually have these exciting records that need to be studied". The lists
+    of CASC open with All specimen names; the genus list's header counts genera, never a placeholder such as
+    "(myrmicinae)"; genera=nospecies lists the genera with no species identified, each with 0 species linked to its
+    specimens; the texts of the page do not say "(the number opens it)"."""
+    page = ns.get("/museum.do?museumCode=CASC")
+    assert "the number opens it" not in page and "Click a number to see its list." in page
+    assert "Every genus this museum holds" in page
+    html = ns.get("/taxonomicPage.do?rank=genus&museumCode=CASC")
+    assert selector(html)[0] == "all", selector(html)
+    rows, text = ns.header(html)
+    listed = ns.list_rows(html)
+    assert rows == len(listed), (text, len(listed))
+    assert re.match(r"[\d,]+ gen(us|era)( \([\d,]+ with no species identified\))?( · [\d,]+ names? [a-zA-Z ]+)*$", text), text
+    held = re.search(r"\(([\d,]+) with no species identified\)", text)
+    few = ns.get("/taxonomicPage.do?rank=genus&museumCode=CASC&statusSet=all&genera=nospecies")
+    few_rows = ns.list_rows(few)
+    assert len(few_rows) == ns.header_counts(few) == (ns.n(held.group(1)) if held else 0), (text, ns.header(few))
+    for r in few_rows:
+        assert "No specimen here is identified to species" in r["html"], r["html"][:300]
+    assert all("genera=" not in unescape(b[2]) for b in buttons(few)), "a view button keeps genera=nospecies"
+    curated = ns.header(ns.get("/taxonomicPage.do?rank=genus&museumCode=CASC&statusSet=curated"))[0]
+    assert curated <= ns.header_counts(html), (curated, text)
+    stats = ns.place_stats(page)
+    if 'data-view-counted="true"' not in page:
+        pytest.skip("CASC's list totals are not counted yet by the daily update")
+    assert stats["genera"] == ns.header_counts(html), (stats, text)
+    assert stats.get("genera-no-species", 0) == len(few_rows), (stats, text)

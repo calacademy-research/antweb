@@ -70,6 +70,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-578 · 2026-12-23 · current · A specimen contributes to taxonomic counts up to the finest rank at which it has been identified, and no...
 - D-585 · 2026-12-23 · current · Audit rows of the counting rule: A search (7 items), B place pages (own PR), C API (own PR after #523;...
 - D-590 · 2026-12-23 · current · A genus known in a place (also bioregion, museum, project) only from an "(indet)", unidentifiable or...
+- D-725 · 2026-12-27 · current · A museum's page and lists show everything it holds; genera with no species identified have their own line.
 - D-611 · 2026-12-24 · current · The unrecognized-genus change goes on as built: a genus known in a place only from an unidentifiable...
 - D-615 · 2026-12-24 · current · Type specimens: the specimen and the name are separate. Only the specimen receives the type mark. A...
 - D-616 · 2026-12-24 · current · The values of the type status field fall in three groups and a remainder. A, name-bearing types:...
@@ -621,6 +622,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 ### design (93)
 
 - D-722 · 2026-12-27 · current · The home page fills the window at every width; the text keeps its column; photos of the day are files of the site.
+- D-726 · 2026-12-27 · current · Place pages: no "(the number opens it)"; one line says that a number opens its list.
 - D-723 · 2026-12-27 · current · Header of the Images pages: tools, counts, then the controls in one row (Names, Caste, Shot, Fourth image).
 - D-705 · 2026-12-26 · current · A historical type label is shown in two rows: Type status (Not type material or Requires review)...
 - D-013 · 2026-10-17 · current · The page editor is TinyMCE 8 on all curator edit forms, one editor and one save path everywhere text is...
@@ -5390,7 +5392,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** A genus known in a place (also bioregion, museum, project) only from an "(indet)", unidentifiable or unrecognized name is out of Genera and of the Valid and Curated genus lists; it stays if the place also has a valid species or a curated morphospecies of it from any source; it appears under All specimen names; it comes back at the next daily update when the name is corrected; the Genera number always equals the list it opens; the genus list's All specimen names header counts genera only and says what else is listed; a placeholder such as "(myrmicinae)" never counts as a genus.
 - **Brian's words:** "Curated is valid names plus curated morphospecies, and an unrecognized name is neither."
 - **Reason:** not recorded in the notes.
-- **Status:** current (widens the 4 Nov exception; goes on as built, unidentifiable names included: D-611)
+- **Status:** current (widens the 4 Nov exception; goes on as built, unidentifiable names included: D-611); replaced in part by D-725 for museums
 - **Applied:** recorded in: chat 23 Dec; full text the project's working notes
 
 ### D-591 · 2026-12-23 16:25 · design
@@ -6471,6 +6473,22 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** #552 lost its first full run (2,294 passed, 1 failed) to one missing line.
 - **Status:** current; adds to D-711.
 - **Applied:** `tools/release/correction.py` (`added_page`, `settle`), `gate.py`; `tests/unit/test_release_correction.py`; class 1 (release tools only); recorded in: chat of 2026-12-27
+
+### D-725 · 2026-12-27 15:35 · counts
+
+- **Decision:** On a museum's page Genera and Species count everything the museum holds, and its lists open with All specimen names, with Valid and Curated one click away. A line "Genera with no species identified" opens the list of those genera. Valid species stays as it is. The Statistics page keeps living and fossil genera apart. Countries, bioregions and projects keep D-590.
+- **Brian's words:** "for museums: it is an uncurated view to what they have: so if you remove the 5 from the list: how can we know they actually have these exciting records that need to be studied" (15:31); "yes to your suggested changes" (15:35).
+- **Reason:** A museum's list says what is in its collection. The Curated list hid five genera of CASC (Alloformica, Daceton, Orectognathus, Paratopula, Vombisidris) known there only from specimens identified to genus.
+- **Status:** current; replaces D-590 in part (museums)
+- **Applied:** `StatusSet.defaultChoice`, `PlaceNameGroups.heldTally`, `PlaceViewTotalDb.countAndStoreHeld`, `web/overview-body.jsp`; class 2; definitions D-NUM-5, D-LST-1, D-LST-14; recorded in: chat of 2026-12-27
+
+### D-726 · 2026-12-27 15:35 · design
+
+- **Decision:** The words "(the number opens it)" and the names of the views leave the texts of the place pages. One line at the head of the table says "Click a number to see its list." The numbers do not change.
+- **Brian's words:** "do you use "(the number opens it)" eleswhere? to me that phrase does not make sense" (15:35); "I approve; thank you" to the new words (15:37).
+- **Reason:** The phrase did not say that a click on the number shows the list.
+- **Status:** current
+- **Applied:** `web/overview-body.jsp`; class 1; recorded in: chat of 2026-12-27
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 

@@ -94,6 +94,8 @@
 	    Rank.getPluralRank(pageRank), overview == null ? -1 : (request.getAttribute("placeViewTotals") instanceof int[] && ((int[]) request.getAttribute("placeViewTotals"))[1] >= 0
 	        ? ((int[]) request.getAttribute("placeViewTotals"))[1] : overview.getSpeciesCount()), overview == null ? null : overview.getName(),
 	    StatusSet.fossilSubfamilies(request));
+	// a museum's Species are every species it holds (Brian Fisher, 27 Dec 2026, D-725)
+	if (overview instanceof Museum && StatusSet.LIST_VALID.equals(taxaPage.getStatusSetStr())) childHeading = StatusSet.validHeadingOfMuseum(childHeading);
 	String childSizeStr = Html.esc(childHeading);
 	// Brian Fisher, 23 Dec 2026 (15:10): All specimen names of a species list "counts species only, then says what else
 	// is listed, for example "120 species · 14 names identified only to genus · 2 unidentifiable or unrecognized names".
@@ -103,6 +105,17 @@
 	    org.calacademy.antweb.home.PlaceNameGroups.Tally allNames = org.calacademy.antweb.home.PlaceNameGroups.tally(children);
 	    childSizeStr = allNames.html();
 	    childHeadAttrs = " id=\"all-names-head\" data-rows=\"" + allNames.total() + "\"";
+	}
+
+	// A museum's genus and subfamily lists in All specimen names, the view they open with: every genus held is counted, the
+	// other rows are said after it ("308 genera (5 with no species identified) · 8 names identified only to subfamily or
+	// family"; D-725, D-LST-14). genera=nospecies: only the genera of the brackets.
+	org.calacademy.antweb.home.PlaceNameGroups.HeldTally held = org.calacademy.antweb.home.PlaceNameGroups.heldTally(overview,
+	    taxaPage.getStatusSetStr(), pageRank, children, taxaPage.getGenusRows());
+	if (held != null) {
+	    boolean onlyNoSpecies = request.getAttribute("onlyNoSpecies") != null;
+	    childSizeStr = onlyNoSpecies ? "<span id=\"held-no-species\" data-n=\"" + held.counted + "\">" + Formatter.commaFormat(held.counted) + (held.counted == 1 ? " genus" : " genera") + " with no species identified</span>" : held.html();
+	    childHeadAttrs = " id=\"held-head\" data-rows=\"" + held.total() + "\"";
 	}
 
 	// Q12 (Brian Fisher, 2026-10-22): "Unimaged" = no photo of the ant anywhere in AntWeb; a name whose specimens have only

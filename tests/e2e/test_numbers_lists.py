@@ -142,8 +142,10 @@ def test_list_headers_equal_place_numbers_of_every_kind():
         if "species" not in stats:
             continue
         headers = {}
-        for rank, stat, status in (("subfamily", "subfamilies", "curated"), ("genus", "genera", "curated"),
-                                   ("species", "valid", "valid"), ("species", "species", "curated"), ("species", None, "all")):
+        opens = ns.open_view(p)   # Curated; a museum's lists open with All specimen names (D-725)
+        for rank, stat, status in (("subfamily", "subfamilies", opens), ("genus", "genera", opens),
+                                   ("species", "valid", "valid"), ("species", "species" if opens == "curated" else None, "curated"),
+                                   ("species", "species" if opens == "all" else None, "all")):
             html = ns.fetch(p.list_url(rank, status))
             if html is None:
                 slow.append(f"{p} {rank} {status}")
@@ -160,10 +162,17 @@ def test_list_headers_equal_place_numbers_of_every_kind():
             if stat is None:
                 continue
             expected = stats.get(stat, 0)
+            n = ns.header_counts(html)
             if n != expected:
                 line = f"{p} rank={rank} {status}: header {n}, place page {stat} {expected}"
                 # Subfamilies, Genera and Species follow the list once the nightly has counted the place (PlaceViewTotalDb)
                 (pending if stat in ("subfamilies", "genera", "species") and not stats["_view_counted"] else wrong).append(line)
+        # a museum (D-725): its genera with no species identified are the rows of the list the line opens
+        if p.kind == "museum" and stats.get("genera-no-species"):
+            html = ns.fetch(p.list_url("genus", "all", "&genera=nospecies"))
+            listed = None if html is None else len(ns.list_rows(html))
+            if listed is not None and not listed == ns.header_counts(html) == stats["genera-no-species"]:
+                wrong.append(f"{p}: Genera with no species identified {stats['genera-no-species']}, its list {ns.header(html)}, {listed} rows")
         # the views nest: every Valid name is Curated, every Curated name in All specimen names
         if len(headers) == 3 and not (headers["valid"] <= headers["curated"] <= headers["all"]):
             wrong.append(f"{p}: species headers Valid {headers['valid']}, Curated {headers['curated']}, All {headers['all']}: not nested")
@@ -178,11 +187,11 @@ def test_list_headers_equal_place_numbers_of_every_kind():
 def test_default_list_forgets_the_last_choice():
     """Brian Fisher, 2026-10-29 (kept 2026-10-30 and 11-02): a view chosen on one page is not carried to the next (it
     was kept in the session). The same session first opens a species list with Fossil, then the list without a view:
-    its header is that of the default view, Curated (test_status_choice.py checks the default itself)."""
+    its header is that of the default view (Curated; of a museum All specimen names; test_status_choice.py checks the default itself)."""
     wrong, checked = [], []
     s = ns.new_session()
     for p in places():
-        default = "curated"
+        default = ns.open_view(p)
         if ns.fetch(p.list_url("species", "fossil"), s) is None:
             continue
         html = ns.fetch(f"/taxonomicPage.do?rank=species&{p.params}", s)

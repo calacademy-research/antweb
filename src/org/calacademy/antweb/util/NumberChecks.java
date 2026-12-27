@@ -333,7 +333,8 @@ public final class NumberChecks {
                 // the page shows the Subfamilies and Genera of the place's own page (StatisticsDb.livingCounts, 2026-12-27)
                 int[] own = new org.calacademy.antweb.home.PlaceViewTotalDb(inv.connection).pageSubfamiliesAndGenera(type, place);
                 long[][] shown = {d[0].clone(), d[1]};
-                for (int i = 0; i < 2; i++) if (own[i] >= 0) shown[0][i] = own[i];
+                // a bioregion only: a museum's page counts its extinct genera too (D-725), Valid Extant the living ones
+                for (int i = 0; !museum && i < 2; i++) if (own[i] >= 0) shown[0][i] = own[i];
                 exp.put(place, museum ? shown : shown[0]);
                 if (!labels.containsKey(place)) continue;
                 String p = inv.why(c, type, place);

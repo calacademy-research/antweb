@@ -77,6 +77,14 @@
         headTotal = listedNames.species;
         imagedAlsoListed = imagedTally.notSpeciesText();   // of the names with an image: those without are said by the line under it
     }
+    // a museum's genera and subfamilies in All specimen names: as its list's header, without the placeholders (D-725)
+    org.calacademy.antweb.home.PlaceNameGroups.HeldTally heldListed = org.calacademy.antweb.home.PlaceNameGroups.heldTally(overview, taxaPage.getStatusSetStr(), pageRank, childrenList, null);
+    if (heldListed != null) {
+        ArrayList<Taxon> heldNames = new ArrayList<Taxon>();
+        for (Taxon c : new ArrayList<Taxon>(childrenList)) if (ImagesAnywhere.isImaged(c, ruleImaged)) heldNames.add(c);
+        headImaged = org.calacademy.antweb.home.PlaceNameGroups.heldTally(overview, taxaPage.getStatusSetStr(), pageRank, heldNames, null).counted;
+        headTotal = heldListed.counted;
+    }
     // Brian Fisher, 2026-10-30: the header names the status choice in the words of the list's header (StatusSet.listHeading):
     // "40 Valid species imaged (out of 98 valid species)", "80 Genera imaged (out of 116 valid genera and morphogenera)".
     String imagedHeading = Html.esc(StatusSet.imagedHeading(taxaPage.getStatusSetStr(), headImaged, headTotal,

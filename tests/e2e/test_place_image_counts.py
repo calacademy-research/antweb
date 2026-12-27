@@ -28,12 +28,11 @@ SECTIONS = ["Taxonomic diversity", "Endemism and introduced species", "Specimen 
 # data-stat of each row and the start of its definition.
 DEFINITIONS = [
     # 2026-11-04: each number is the header of the list it opens (default view Curated; Valid species: view Valid)
-    ("subfamilies", "Subfamilies on this country's AntWeb list in its default view, Curated (the number opens it): valid subfamilies only"),
-    ("genera", "Genera on this country's AntWeb list in its default view, Curated (the number opens it): valid genera, and"
+    ("subfamilies", "Valid subfamilies. Specimens identified only to family"),
+    ("genera", "Valid genera, and"
                " morphogenera with a curated morphospecies here"),
     ("valid", "Currently valid, formally named, living (non-fossil) species and subspecies"),
-    ("species", "Species and subspecies on this country's AntWeb list in its default view, Curated (the number opens it):"
-                " valid names and curated morphospecies"),
+    ("species", "Valid names and curated morphospecies"),
     ("endemic", "Valid species and subspecies recorded for this country and no other country in AntWeb"),
     ("introduced", "Species introduced by humans that are not native to this country's bioregion"),
     # 2026-12-24 (Brian Fisher: the place page equals the search): every ant specimen of the place, under any name
@@ -61,6 +60,7 @@ def page():
 
 def test_sections_in_order(page):
     _html, block, _rows = page
+    block = block.replace('<span class="ps_hint">Click a number to see its list.</span>', "")   # D-726
     heads = [_text(h) for h in re.findall(r"<th[^>]*>(.*?)</th>", block, re.S)]
     assert heads == SECTIONS, f"section headings {heads}"
 

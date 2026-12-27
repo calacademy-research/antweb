@@ -319,6 +319,9 @@
             subtaxonTotal += viewSpecies - nextSubtaxonCount;
             childCountStr = viewSpecies <= 0 ? "<span class='no-species' title='No species of this genus in this view'>&ndash;</span>"
                 : "<a href='" + AntwebProps.getDomainApp() + "/browse.do?" + child.getBrowserParams() + "&statusSet=" + Html.url(genusRows.choice) + "'><span class='numbers'>" + viewSpecies + "</span></a>";
+            // a genus a museum holds with no species identified (D-725): "0", linked to its specimens
+            if (viewSpecies <= 0 && genusRows.noSpeciesIdentified(child)) childCountStr = "<a href='" + AntwebProps.getDomainApp() + "/browse.do?" + child.getBrowserParams()
+                + "&statusSet=" + Html.url(genusRows.choice) + "' title='No specimen here is identified to species: see its specimens'><span class='numbers'>0</span></a>";
             // A placeholder genus row ("(dorylinae)", All specimen names): its specimens identified only to subfamily here,
             // linked to them, as "Adetomyrma (indet)" on the species list (Brian Fisher, 2026-11-04)
             String subfamilyOnlyCell = genusRows.subfamilyOnlyCellHtml(child, overview);

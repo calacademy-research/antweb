@@ -37,10 +37,10 @@ def read(name):
 
 
 OTHER_PAGES = {
-    "subfamiliesDef": '"Subfamilies" + inDefaultView + ": valid subfamilies only. Specimens identified only to family and subfamily names not in AntCat are not counted."',
-    "generaDef": ': valid genera, and morphogenera with a curated morphospecies here. Genera known here only from specimens identified to genus are listed under All specimen names and not counted.")',
-    "validDef": '": its view Valid (the number opens it). Excludes morphospecies and unidentified taxa."',
-    "speciesDef": ': valid names and curated morphospecies (morphospecies a curator has added to a list). Other morphospecies, names identified only to genus and names not in AntCat are listed under All specimen names and not counted here; their specimens are counted under Specimens.")',
+    "subfamiliesDef": '"Valid subfamilies. Specimens identified only to family and subfamily names not in AntCat are not counted."',
+    "generaDef": ': "Valid genera, and morphogenera with a curated morphospecies here. Genera known here only from specimens not identified to species are not counted; see All specimen names in the list."',
+    "validDef": '". Excludes morphospecies and unidentified taxa."',
+    "speciesDef": ': "Valid names and curated morphospecies (morphospecies a curator has added to a list). Other morphospecies, names identified only to genus and names not in AntCat are not counted; see All specimen names in the list. Their specimens are counted under Specimens."',
 }
 
 
@@ -49,9 +49,10 @@ def list_rule(body):
     assert body.count('<tr data-stat="valid"') == 1 and body.count('<tr data-stat="species"') == 1
     assert body.index('<tr data-stat="valid"') < body.index('<tr data-stat="species"'), "the Valid line is not before the Species line"
     # rules 3 and 4: the same links on every page (the two lists have the views valid and curated too)
-    assert 'String curatedView = "&statusSet=" + org.calacademy.antweb.StatusSet.LIST_VETTED;' in body
+    # (the view the place's lists open with: Curated; of a museum All specimen names, D-725)
+    assert 'String openView = "&statusSet=" + org.calacademy.antweb.StatusSet.defaultChoice(overview);' in body
     assert '"species&statusSet=" + org.calacademy.antweb.StatusSet.LIST_VALID' in body
-    for cell in ('listBase + "subfamily" + curatedView', 'listBase + "genus" + curatedView', 'listBase + "species" + curatedView'):
+    for cell in ('listBase + "subfamily" + openView', 'listBase + "genus" + openView', 'listBase + "species" + openView'):
         assert cell in body, cell
     # rule 3 on the two lists: the stored rows of their view Valid (the fourth list total); no line until it is counted;
     # valid_species_count (valid names that are not fossils) only on the other pages
@@ -63,7 +64,13 @@ def list_rule(body):
     assert body.count("overview.getValidSpeciesCount()") == 1, "valid_species_count is shown somewhere besides the Valid line of the other lists"
     # the texts: one per line; every other page's text as it was; on the two lists nothing of living, extant or
     # non-fossil names and no view they do not have
-    assert 'String inDefaultView = " on " + listName + " in its default view, Curated (the number opens it)";' in body
+    # "to me that phrase does not make sense" (Brian Fisher, 27 Dec 2026, D-726): one line at the head says it
+    assert "the number opens it" not in body.replace('no "(the number opens it)" and', ""), "the phrase is back"
+    assert '<span class="ps_hint">Click a number to see its list.</span>' in body
+    # a museum's texts (D-725): what it holds, with the genera that have no species identified on a line of their own
+    assert '"Every genus this museum holds, also when its specimens are not identified to species"' in body
+    assert '"Every species and morphospecies this museum holds."' in body
+    assert '<tr data-stat="genera-no-species"' in body and '"&genera=nospecies"' in body
     texts = dict(re.findall(r'String (subfamiliesDef|generaDef|validDef|speciesDef) = (.*?);\n', body, re.S))
     assert list(texts) == ["subfamiliesDef", "generaDef", "validDef", "speciesDef"], list(texts)
     for name, code in texts.items():
@@ -71,11 +78,11 @@ def list_rule(body):
     assert "ownViews" not in texts["subfamiliesDef"], "the Subfamilies text is the same on every page"
     assert texts["validDef"].startswith('"Currently valid, formally named" + (ownViews ? "" : ", living (non-fossil)") + " species and subspecies on " + listName'), texts["validDef"]
     for name in ("generaDef", "speciesDef"):
-        own = texts[name].split("(ownViews\n      ? ", 1)[1].split("\n      : ", 1)[0]
+        own = texts[name].split("ownViews ? ", 1)[1].split("\n      : ", 1)[0]
         for word in ("living", "extant", "non-fossil", "extinct", "All specimen names", "equals"):
             assert word not in own, f"{name}: the text of the AntCat list and Fossil Ants says {word!r}: {own}"
-    assert '? ": valid genera, and the morphogenera on the list."' in texts["generaDef"]
-    assert '? ": valid names and the morphospecies on the list."' in texts["speciesDef"]
+    assert 'ownViews ? "Valid genera, and the morphogenera on the list."' in texts["generaDef"]
+    assert 'ownViews ? "Valid names and the morphospecies on the list."' in texts["speciesDef"]
     for old in ("placePageValidView", "Valid living species", "defaultViewName", "validViewName", "Valid (with fossils)\"",
                 "so this number equals"):
         assert old not in body, old
@@ -88,7 +95,7 @@ def list_rule(body):
     assert "if (LIST_VALID.equals(ownChoice)) return new StatusSet(Status.VALID);" in own_set
     assert "if (LIST_VETTED.equals(ownChoice)) return new StatusSet(VALID_WITH_FOSSIL);" in own_set
     default = java.split("public static String defaultChoice(String placeType, String overviewName) {", 1)[1].split("\n    }\n", 1)[0]
-    assert default.strip() == "return LIST_VETTED;", default
+    assert default.rstrip().endswith("return org.calacademy.antweb.home.PlaceTotals.MUSEUM.equals(placeType) ? LIST_ALL : LIST_VETTED;"), default
     # the fourth list total: counted and stored for the two lists only
     db = open(os.path.join(ROOT, "src/org/calacademy/antweb/home/PlaceViewTotalDb.java"), encoding="utf-8").read()
     assert 'public static final String VALID_SPECIES = "validspecies";' in db

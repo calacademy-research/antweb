@@ -177,6 +177,86 @@ public final class PlaceNameGroups {
         return !StatusSet.hasOwnStatusSets(overviewName);
     }
 
+    // ---------------------------------------------------------------------------------------- what a museum holds
+
+    /**
+     * The genus or subfamily rows of a museum's list in All specimen names (Brian Fisher, 27 Dec 2026, D-725; D-LST-14: "the
+     * genus list's All specimen names header counts genera only, then says what else is listed. A placeholder such as
+     * "(myrmicinae)" never counts as a genus"): every genus held counts, also one without a specimen identified to
+     * species (said in brackets). The parts add up to the rows.
+     */
+    public static final class HeldTally {
+        final boolean genusRows;
+        public int counted;       // genera (PlaceTotals.isCountedGenus) or valid subfamilies
+        public int fossil;        // of them, extinct
+        public int noSpecies;     // of them, no specimen identified to species (genus rows)
+        public int placeholders;  // "(myrmicinae)", "(formicidae)"
+        public int other;         // names AntCat does not know
+
+        public HeldTally(boolean genusRows) {
+            this.genusRows = genusRows;
+        }
+
+        public void add(String status, String taxonName, String genus, boolean isFossil, boolean hasNoSpecies) {
+            boolean counts = genusRows ? PlaceTotals.isCountedGenus(status, taxonName, genus) : PlaceTotals.isCountedSubfamily(status, taxonName);
+            if (counts) {
+                counted++;
+                if (isFossil) fossil++;
+                if (hasNoSpecies) noSpecies++;
+            } else if (PlaceTotals.isPlaceholder(taxonName) || (genusRows && PlaceTotals.hasParenthesis(genus))) placeholders++;
+            else other++;
+        }
+
+        public int total() {
+            return counted + placeholders + other;
+        }
+
+        private List<String[]> parts() {
+            List<String[]> parts = new ArrayList<>();
+            String noun = genusRows ? (counted == 1 ? " genus" : " genera") : (counted == 1 ? " subfamily" : " subfamilies");
+            parts.add(new String[] {"held-counted", "" + counted, n(counted) + noun
+                + (noSpecies > 0 ? " (" + n(noSpecies) + " with no species identified)" : "")});
+            if (placeholders > 0) parts.add(new String[] {"held-placeholders", "" + placeholders, n(placeholders)
+                + (placeholders == 1 ? " name" : " names") + " identified only to " + (genusRows ? "subfamily or family" : "family")});
+            if (other > 0) parts.add(new String[] {"held-other", "" + other, n(other) + (other == 1 ? " name" : " names") + " not in AntCat"});
+            return parts;
+        }
+
+        /** "308 genera (5 with no species identified) \u00b7 8 names identified only to subfamily or family" */
+        public String text() {
+            StringBuilder b = new StringBuilder();
+            for (String[] p : parts()) b.append(b.length() == 0 ? "" : " \u00b7 ").append(p[2]);
+            return b.toString();
+        }
+
+        /** The same for the header, each part in a span with its id and number; nothing to escape. */
+        public String html() {
+            StringBuilder b = new StringBuilder();
+            for (String[] p : parts()) b.append(b.length() == 0 ? "" : " &middot; ").append("<span id=\"").append(p[0])
+                .append("\" data-n=\"").append(p[1]).append("\">").append(p[2]).append("</span>");
+            return b.toString();
+        }
+    }
+
+    /**
+     * The tally of a museum's genus or subfamily rows, or null when the list is another place's, another view or
+     * another rank (its header stays as it is). rowRank: "genus", "Genera", "subfamily" ...; genusRows: null for
+     * subfamily rows, or when not read (then nothing is said of species).
+     */
+    public static HeldTally heldTally(org.calacademy.antweb.Overview overview, String choice, String rowRank,
+            Collection<? extends Taxon> rows, org.calacademy.antweb.ListView.GenusRows genusRows) {
+        if (!org.calacademy.antweb.ListView.countsWhatIsHeld(overview, choice) || rowRank == null) return null;
+        String r = rowRank.toLowerCase(Locale.ROOT);
+        boolean genus = r.startsWith("gen");
+        if (!genus && !r.startsWith("subfamil")) return null;
+        HeldTally t = new HeldTally(genus);
+        if (rows != null) for (Taxon row : rows) {
+            if (row != null) t.add(row.getStatus(), row.getTaxonName(), row.getGenus(), row.getIsFossil(),
+                genus && genusRows != null && genusRows.noSpeciesIdentified(row));
+        }
+        return t;
+    }
+
     // ---------------------------------------------------------------------------------------------- Not curated
 
     /**

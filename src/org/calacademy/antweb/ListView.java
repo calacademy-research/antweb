@@ -85,7 +85,7 @@ public final class ListView {
                 + " curators' entries or from the literature."},
             {"Curated", "Valid plus the curated morphospecies. A morphospecies is curated once a curator has put it on any"
                 + " species list; it then shows wherever its specimens were collected, unless a curator removed it from"
-                + " that place's list. This is the view a list opens with."},
+                + " that place's list. A list opens with this view; a museum's list opens with All specimen names."},
             {"All specimen names", "Curated plus every other morphospecies and the specimens identified only to genus"
                 + " (\"Acropyga (indet)\"). A genus known here only from such specimens is listed only in this view."},
             {"Fossil", "fossil species and subspecies; the Fossil genus and subfamily lists show the genera and subfamilies"
@@ -805,6 +805,25 @@ public final class ListView {
             return this;
         }
 
+        /** A museum's All specimen names (D-725): the valid species and morphospecies by genus; null in other lists. */
+        Map<String, Integer> identified;
+
+        /** The species of a museum's genera, whatever a curator did (loadGenusRows; also for tests). */
+        public GenusRows withIdentified(Map<String, Integer> speciesByGenus) {
+            this.identified = speciesByGenus;
+            return this;
+        }
+
+        /**
+         * A genus the museum holds without one specimen identified to species: the line "Genera with no species
+         * identified" of its page and the list it opens (Brian Fisher, 27 Dec 2026, D-725). False in every other list.
+         */
+        public boolean noSpeciesIdentified(Taxon genusRow) {
+            if (identified == null || genusRow == null) return false;
+            return org.calacademy.antweb.home.PlaceTotals.isCountedGenus(genusRow.getStatus(), genusRow.getTaxonName(), genusRow.getGenus())
+                && !identified.containsKey(PlaceTaxonNotes.OtherNames.key(genusRow.getSubfamily(), genusRow.getGenus()));
+        }
+
         /** The species in the view with an image of the ant, by genus (the Images cell); null when not read. */
         Map<String, Integer> imaged;
 
@@ -898,7 +917,8 @@ public final class ListView {
 
         /** The genus row's species and subspecies in the view. */
         public int species(String subfamily, String genus) {
-            Integer n = speciesInView.get(PlaceTaxonNotes.OtherNames.key(subfamily, genus));
+            // a museum's All specimen names: species only, as its species list's header; "(indet)" is no species (D-725)
+            Integer n = (identified != null ? identified : speciesInView).get(PlaceTaxonNotes.OtherNames.key(subfamily, genus));
             return n == null ? 0 : n;
         }
 
@@ -971,6 +991,7 @@ public final class ListView {
         }
         GenusRows rows = new GenusRows(choice, view.countByGenus(null), evidence).withSpecimens(specimens)
             .withFossil(fossilNames(connection, overview, choice, subfamily, specimens));
+        if (countsWhatIsHeld(overview, choice)) rows.withIdentified(view.countByGenus(java.util.Arrays.asList(Status.VALID, Status.MORPHOTAXON)));
         boolean hasColumn = org.calacademy.antweb.home.PlaceGenusCurationDb.typeAndKey(overview) != null;
         rows.withCuration(hasColumn, hasColumn ? org.calacademy.antweb.home.PlaceGenusCurationDb.read(connection, overview) : null);
         // Images: of the species of the genus in the view, those with an image of the ant anywhere in AntWeb (labels never
@@ -978,6 +999,15 @@ public final class ListView {
         // 2026-11-17: asked once per 500 names, it was about 5 of the 7.6 s of the Myrmicinae page).
         rows.withImaged(view.countByGenusOf(org.calacademy.antweb.home.StatisticsDb.antImagedNamesKept(connection, view.taxonNames())));
         return rows;
+    }
+
+    /**
+     * Whether a list says what a museum holds: a museum in All specimen names, the view its lists open with (Brian
+     * Fisher, 27 Dec 2026, D-725). Its headers count genera and subfamilies by the rule (PlaceTotals.countsAsGenus,
+     * countsAsSubfamily) and say the other rows apart (home.PlaceNameGroups.HeldTally).
+     */
+    public static boolean countsWhatIsHeld(Overview overview, String choice) {
+        return overview instanceof Museum && StatusSet.LIST_ALL.equals(choice);
     }
 
     /**
@@ -1065,6 +1095,8 @@ public final class ListView {
                 String sf = r.getString(1);
                 String g = r.getString(2);
                 if (sf == null || g == null || !seen.add(PlaceTaxonNotes.OtherNames.key(sf, g))) continue;
+                // a museum's All specimen names: genera only, as its genus list's header (D-725)
+                if (countsWhatIsHeld(overview, choice) && !PlaceTotals.isCountedGenus(r.getString(3), g, g)) continue;
                 if (keep.keep(sf, g, r.getString(3), r.getString(4))) genera.merge(sf.toLowerCase(Locale.ROOT), 1, Integer::sum);
             }
         }

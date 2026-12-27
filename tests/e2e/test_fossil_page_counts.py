@@ -76,9 +76,9 @@ def test_lines_are_those_of_every_place_page(project):
         for word in NOT_SAID:
             assert word not in rows[stat]["def"].lower(), f"{project} {stat}: the text says {word!r}: {rows[stat]['def']!r}"
         if stat != "valid":
-            assert "in its default view, Curated (the number opens it): " in rows[stat]["def"], rows[stat]["def"]
-    assert rows["valid"]["def"] == ("Currently valid, formally named species and subspecies on this project's AntWeb list: its view "
-                                    "Valid (the number opens it). Excludes morphospecies and unidentified taxa."), rows["valid"]["def"]
+            assert "the number opens it" not in rows[stat]["def"], rows[stat]["def"]   # D-726
+    assert rows["valid"]["def"] == ("Currently valid, formally named species and subspecies on this project's AntWeb list. "
+                                    "Excludes morphospecies and unidentified taxa."), rows["valid"]["def"]
     # rule 1: each of the four numbers = the header of the list its own link opens = the rows that list shows
     # (the AntCat list's species lists are long: a list too slow to read is not compared, and said at the end)
     headers, slow = {}, []
@@ -155,7 +155,7 @@ def test_other_project_pages_read_as_before():
         pytest.skip(f"{p}: no Species line")
     for stat in ("subfamilies", "genera", "species"):
         assert view_of(rows[stat]) == (RANK[stat], "curated"), f"{p} {stat}: {view_of(rows[stat])}"
-        assert "in its default view, Curated (the number opens it): " in rows[stat]["def"], rows[stat]["def"]
+        assert "the number opens it" not in rows[stat]["def"], rows[stat]["def"]   # D-726
     if "valid" in rows:
         assert view_of(rows["valid"]) == ("species", "valid"), view_of(rows["valid"])
         assert rows["valid"]["def"].startswith("Currently valid, formally named, living (non-fossil) species and subspecies on"), rows["valid"]["def"]

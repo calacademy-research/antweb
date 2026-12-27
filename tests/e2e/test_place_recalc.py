@@ -83,14 +83,14 @@ def _check_list_totals(path, page):
         shown, link = rows[stat]
         assert shown == stats.get(stat), (path, stat, shown, stats.get(stat))
         query = urlparse(link).query
-        assert f"rank={rank}" in query and "statusSet=curated" in query, (
+        assert f"rank={rank}" in query and ("statusSet=all" if "museum" in path else "statusSet=curated") in query, (
             f"{path}: the {stat} number opens {link!r}, not the place's {rank} list in the default view")
         html = ns.fetch("/taxonomicPage.do?" + query)
         assert html is not None, f"{path} after Update statistics: the {rank} list (/taxonomicPage.do?{query}) could not be read"
         n, text = ns.header(html)
         assert n is not None, f"{path} after Update statistics: the {rank} list has no header ({text!r})"
         listed = len(ns.list_rows(html))
-        if n != shown:
+        if ns.header_counts(html) != shown:   # a museum's header counts its genera or species, then says the other rows
             wrong.append(f"{stat} {shown} on the page, its list's header {text!r}")
         if listed != n:
             wrong.append(f"the {rank} list's header {text!r}, {listed} rows listed")

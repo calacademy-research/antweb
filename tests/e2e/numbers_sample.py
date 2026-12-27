@@ -249,6 +249,20 @@ def header(html):
     return (0, text) if text.startswith("No ") else (None, text)
 
 
+def open_view(p):
+    """The view the lists of a place open with (StatusSet.defaultChoice): a museum's show what it holds, All specimen
+    names (Brian Fisher, 27 Dec 2026, D-725); every other place's Curated."""
+    return "all" if p.kind == "museum" else "curated"
+
+
+def header_counts(html):
+    """What a list's header counts: its number; when it says its parts (All specimen names), the first part: the species,
+    or a museum's genera or subfamilies ("308 genera (5 with no species identified) · 8 names identified only to
+    subfamily or family")."""
+    part = re.search(r'<span id="(?:all-names-species|held-counted|held-no-species)" data-n="(\d+)"', html or "")
+    return int(part.group(1)) if part else header(html)[0]
+
+
 # A red-flagged specimen's row carries data-red-flag="1" (2026-11-17): it keeps its photos but is not counted imaged.
 # Rows: the list divs, and since 2026-12-19 the rows of the compact table of the results by taxon
 # (search/advancedSearchResultsByTaxon-body.jsp, <tr class="tt_row">; it has no photo or red-flag marks).

@@ -542,6 +542,7 @@ public final class OverviewAction extends DescriptionAction {
             // Genera and Species as the place's lists in the default view show them (2026-11-04; -1: not counted yet)
             org.calacademy.antweb.home.PlaceViewTotalDb viewTotals = new org.calacademy.antweb.home.PlaceViewTotalDb(connection);
             request.setAttribute("placeViewTotals", viewTotals.read(overview));
+            if (overview instanceof Museum) request.setAttribute("museumHeld", viewTotals.readHeld(overview));   // D-725
             // the bar of species imaged (2026-12-11): the stored names of the list, the imaged ones counted now
             java.util.List<String> speciesNames = viewTotals.speciesNames(overview);
             if (!speciesNames.isEmpty()) {

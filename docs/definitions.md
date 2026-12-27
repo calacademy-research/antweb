@@ -87,7 +87,7 @@ S-16). The last section lists only what that rule could not settle.
 
 ### D-NUM-5 The general rule of taxonomic counts (site-wide), and its one exception
 
-Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widened), D-155 (red-flagged specimens) ([decisions.md](decisions.md)).
+Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widened), D-725 (not on museums), D-155 (red-flagged specimens) ([decisions.md](decisions.md)).
 
 - **Definition:** GENERAL RULE, site-wide: "a specimen contributes to taxonomic counts up to the finest rank at which
   it has been identified, and no further. Each distinct taxon is counted once."
@@ -106,7 +106,11 @@ Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widen
   ONE EXCEPTION, place pages (the rule of 2026-11-04 stays): "a genus known in a place only from "(indet)" specimens
   is left out of the place page's Genera number and out of the Valid and Curated genus lists. It appears under All
   specimen names. Reason: the default place list is the trusted one, and the number must equal the list it opens.
-  Search results follow the general rule." WIDENED the same day (2026-12-23, 15:10): the exception holds for a genus
+  Search results follow the general rule." NOT ON MUSEUMS since 2026-12-27 (D-725): "for museums: it is an uncurated
+  view to what they have"; a museum's Genera and Species count everything it holds, its lists open with All specimen
+  names, and "Genera with no species identified" says which genera are known there only from such names. Reason: a
+  curator must see from the museum's page that it holds records to study (CASC: Daceton, Orectognathus and three more).
+  WIDENED the same day (2026-12-23, 15:10): the exception holds for a genus
   known in a place only from an "(indet)", unidentifiable or unrecognized name: "NO CHANGE to the Valid and Curated
   genus lists. A genus known in a place only from an unidentifiable or unrecognized name stays out of Genera and out
   of both lists, for the same reason as my 4 November rule. Check that it appears under All specimen names."
@@ -407,8 +411,8 @@ names; projects; the row for specimens identified only to family) ([decisions.md
 - **Definition:** "Genera = valid genera + morphogenera." A genus value with parentheses and a subfamily or family
   name is undetermined, never a genus. Genus names AntCat does not know are not genera; they stay on the lists.
 - **Settled:** 2026-10-30; numbers.md "Genera and subfamilies rule".
-- **Shown:** Genera of every place and, the same numbers, Museum Data and Bioregion Data of the Statistics page (2026-12-27; it
-  counted genera known at a museum only from "(indet)" until then, against D-590), the subfamily rows' "N Genera", upload groups, the API's genusCount.
+- **Shown:** Genera of every place and, the same number, Bioregion Data of the Statistics page (2026-12-27); a museum's
+  Genera are its living and extinct genera together, the Statistics page says them apart (Valid Extant, Valid Fossil); the subfamily rows' "N Genera", upload groups, the API's genusCount.
 - **Shared rule:** `PlaceTotals.countsAsGenus` (`src/org/calacademy/antweb/home/PlaceTotals.java:170`).
 - **Test:** `junit:GeneraRuleDbTest#testJavaAndSqlGenusRulesAgree`.
 
@@ -881,8 +885,9 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
   names** (Curated plus every other name of a specimen collected there), **Fossil** (valid fossil names; shown only
   when the list has fossil names). Shown as buttons, not a menu. The header count always follows the chosen view
   ("89 Valid genera", "95 Genera (valid and curated)"; a species list in All specimen names: D-LST-13). The same
-  default, Curated, on places, bioregions, museums
-  and projects. A genus known in the place only from an "(indet)", unidentifiable or unrecognized name appears only
+  default, Curated, on places, bioregions
+  and projects. A museum's lists open with All specimen names (D-725, 2026-12-27; until then "the same default,
+  Curated, on places, bioregions, museums and projects": a museum's list is not curated, it says what the museum holds). A genus known in the place only from an "(indet)", unidentifiable or unrecognized name appears only
   under All specimen names, on every kind of list (D-NUM-5, the exception as widened 2026-12-23; the genus list's
   header there: D-LST-14); a genus known only from fossils only in
   Fossil. A link to a name that is not on the list opens it in All specimen names.
@@ -1092,9 +1097,10 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 
 ### D-LST-14 The genus header of All specimen names
 
-Decisions: D-590 ([decisions.md](decisions.md)).
+Decisions: D-590, D-725 ([decisions.md](decisions.md)).
 
-- **Definition:** "the genus list's All specimen names header counts genera only, then says what else is listed. A
+- **Definition:** Of a museum, live since the release of 2026-12-27 or 28 (`PlaceNameGroups.heldTally`): "308 genera (5 with no species
+  identified) · 8 names identified only to subfamily or family". Of the other places, not built yet: "the genus list's All specimen names header counts genera only, then says what else is listed. A
   placeholder such as "(myrmicinae)" never counts as a genus." The genera it counts are the rows of the place's
   Curated genus list, so its first number is the place's Genera ("The Genera number always equals the list it
   opens", D-NUM-5). Then, each part left out when there is none: the genera known only from names not identified to

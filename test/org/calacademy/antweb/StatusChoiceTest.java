@@ -97,7 +97,9 @@ public class StatusChoiceTest extends TestCase {
         assertEquals("curated", StatusSet.defaultChoice(new Region()));
         assertEquals("curated", StatusSet.defaultChoice(new Subregion()));
         assertEquals("curated", StatusSet.defaultChoice(new Bioregion()));
-        assertEquals("curated", StatusSet.defaultChoice(new Museum()));
+        assertEquals("what a museum holds (D-725)", "all", StatusSet.defaultChoice(new Museum()));
+        assertEquals("4,247 Valid species (of 8,881 species and morphospecies held)", StatusSet.validHeadingOfMuseum(
+            StatusSet.listHeading("valid", 4247, "Species", "Species", 8881)));
         assertEquals("curated", StatusSet.defaultChoice(null));
         assertEquals(PlaceTotals.GEOLOCALE, StatusSet.placeType(new Country()));
         assertEquals(PlaceTotals.BIOREGION, StatusSet.placeType(new Bioregion()));

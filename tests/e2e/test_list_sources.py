@@ -182,7 +182,7 @@ def test_views_header_and_about_this_list():
 
 
 def test_every_kind_of_list_has_the_four_views():
-    """Bioregions, museums, curated projects and All AntWeb have the same four buttons (Curated current), and no
+    """Bioregions, museums, curated projects and All AntWeb have the same four buttons (Curated current; of a museum All specimen names), and no
     Names from selector."""
     for path in ("/taxonomicPage.do?rank=species&bioregionName=Afrotropical",
                  "/taxonomicPage.do?rank=genus&museumCode=CASC",
@@ -191,7 +191,7 @@ def test_every_kind_of_list_has_the_four_views():
         html = ns.fetch(path, new_session())
         if html is None:
             continue
-        assert current_view(html) == "curated", path
+        assert current_view(html) == ("all" if "museumCode" in path else "curated"), path   # a museum: D-725
         labels = re.findall(r'<a class="view-btn[^"]*" data-status-choice="[^"]+"[^>]*>([^<]*)</a>', html)
         # Fossil only when that list has fossil names (2026-11-02)
         fossil = ns.fetch(path + "&statusSet=fossil", new_session())

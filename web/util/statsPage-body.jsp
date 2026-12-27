@@ -182,7 +182,7 @@ ArrayList<StatSet> fossilMuseumData = (ArrayList<StatSet>) request.getAttribute(
 
 <br><br>
 <h2>Museum Data:</h2>
-<p id="stats-museum-note">Valid ant (Formicidae) taxa on each museum's list, living (Valid Extant) and fossil (Valid Fossil). Other families are not counted, as on the museum pages. Subfamilies and Genera are the numbers of the museum pages. Valid Fossil subfamilies and genera are those with fossil species on the museum's list, extinct and living: the headers of its Fossil lists.</p>
+<p id="stats-museum-note">Valid ant (Formicidae) taxa on each museum's list, living (Valid Extant) and fossil (Valid Fossil). Other families are not counted, as on the museum pages. A museum page counts its living and extinct genera together. Valid Fossil subfamilies and genera are those with fossil species on the museum's list, extinct and living: the headers of its Fossil lists.</p>
 
 <br>
 <h3>Valid Extant:</h3>

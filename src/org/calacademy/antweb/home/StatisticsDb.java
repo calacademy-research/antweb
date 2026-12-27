@@ -153,7 +153,7 @@ museum
     }
     
     public StatSet getExtantMuseumData(Museum museum) throws SQLException {
-      return statSet(museum.getCode(), "", livingCounts("museum_taxon", "code", PlaceImageCountDb.MUSEUM, museum.getCode()));
+      return statSet(museum.getCode(), "", listCounts("museum_taxon", "code", museum.getCode(), 0));
     }
 
     public ArrayList<StatSet> getFossilMuseumData() throws SQLException {
