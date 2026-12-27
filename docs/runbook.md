@@ -234,7 +234,7 @@ This replaces staging's database with a production dump, for a restore test or t
 
 Notes before starting:
 - The dump holds personal data (logins, email addresses, password hashes). Keep copies in root-only folders and delete them at the end.
-- Pick a time away from 05:00 to 08:00 (nightly), 22:17 to 23:40 (nightly end-to-end run) and any staging deploy. Tell anyone using staging.
+- Pick a time away from 05:00 to 08:00 (nightly), 06:17 to 07:40 UTC: 22:17 to 23:40 Pacific in winter, 23:17 to 00:40 in summer (nightly end-to-end run) and any staging deploy. Tell anyone using staging.
 - The dump was made with `--databases ant`, so it loads into the database `ant` and replaces every table it contains. Tables that exist only on staging stay.
 - Accounts that exist only on staging (for example the end-to-end test login) are replaced by production's `login` table. Check step 7.
 
@@ -411,7 +411,7 @@ install -d -m 700 /root/staging-refresh && echo 'NAME' > /root/staging-refresh/k
 
 Expect the name. That login keeps its staging password (and email, rights, projects) after each refresh; every other login is scrubbed.
 
-**Step 8. First refresh, by hand.** Not between 04:45 and 08:15, not near 22:17 to 23:40 (nightly end-to-end run). It runs as a background service, so a dropped ssh connection does not stop it; `--keep-safety` keeps the safety dump for a rollback after checking.
+**Step 8. First refresh, by hand.** Not between 04:45 and 08:15, not near 06:17 to 07:40 UTC: 22:17 to 23:40 Pacific in winter, 23:17 to 00:40 in summer (nightly end-to-end run). It runs as a background service, so a dropped ssh connection does not stop it; `--keep-safety` keeps the safety dump for a rollback after checking.
 
 ```
 systemd-run --unit=staging-refresh-manual --collect /root/antweb-next/tools/staging/refresh-from-prod.sh --keep-safety && journalctl -t staging-refresh -f

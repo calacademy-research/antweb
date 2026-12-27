@@ -57,6 +57,34 @@ public class BrowseAction extends DescriptionAction {
         return taxon != null && rank != null && rank.equals(taxon.getRank());
     }
 
+    /**
+     * The small maps of a taxon's Images tab (Brian Fisher, 2026-12-26: the choice of the fourth image as on place
+     * pages, D-524): the places of the page's species or genera, or of the specimens photographed, for
+     * common/rowMaps.jsp. Nothing is read unless the address asks for a map in Shot "All".
+     */
+    private static void setRowMaps(HttpServletRequest request, Connection connection, Taxon taxon, Overview overview) {
+        String kind = ImageRowMaps.shownOnTaxon(taxon.getRank(), HttpUtil.shotView(request), request.getParameter(ImageRowMaps.FOURTH));
+        if (ImageRowMaps.LABEL.equals(kind)) return;
+        String place = ImageRowMaps.placeCondition(overview.getSearchCriteria());
+        ImageRowMaps.Points maps;
+        if (ImageRowMaps.SPECIMEN.equals(kind)) {
+            maps = ImageRowMaps.loadSpecimens(connection, ImageRowMaps.rowCodes(taxon.getChildren()));
+        } else {
+            String condition = ImageRowMaps.taxonCondition(taxon.getRank(), taxon.getSubfamily(), taxon.getGenus(), place);
+            if (condition == null) return;
+            maps = ImageRowMaps.loadTaxon(connection, ImageRowMaps.rowsOf(taxon.getRank()), condition);
+        }
+        if (maps == null) return;   // a failed query: the labels, never an error
+        request.setAttribute("rowMapsJson", maps.toJson());
+        request.setAttribute("rowMapsKind", kind);
+        if (place == null) {
+            request.setAttribute("rowMapsAnywhere", Boolean.TRUE);
+        } else if (ImageRowMaps.MAP.equals(kind)) {
+            String view = ImageRowMaps.placeViewJson(ImageRowMaps.placeBox(overview));
+            if (view != null) request.setAttribute("rowMapsView", view);
+        }
+    }
+
     /*
     BrowseAction called with browseForm in session:
       browse.do, navigateHierarchy, getComparison, oneView, mapComparison, description.do,
@@ -520,6 +548,8 @@ public class BrowseAction extends DescriptionAction {
 			// A visitor's maps are read after the cut, for the taxa shown only (VisitorLimits).
 			boolean mapsAfterCut = comparison && getChildMaps && VisitorLimits.capFor(accessLogin != null) > 0;
 			taxon.setChildren(connection, overview, statusSet, getChildImages, getChildMaps && !mapsAfterCut, caste, global, subgenus);
+			// The fourth image of a row (fourth=map or specimen, Shot "All"): the maps of the page from one query.
+			if ("images".equals(cacheType) && !(taxon instanceof Homonym)) setRowMaps(request, connection, taxon, overview);
 			// 2026-11-02: the Fossil button only when the children of the list have fossil names here (one EXISTS query)
 			if (!global && !taxon.isSpeciesOrSubspecies()) {
 			  ListView.setHasFossil(request, connection, overview, Rank.getNextRank(taxon.getRank()),

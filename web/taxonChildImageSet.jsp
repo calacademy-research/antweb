@@ -166,7 +166,9 @@ Examples of species with images that don't have h1 images:
 <%
             // Fourth image: Map (a place's Images tab, 2026-12-22; ImageRowMaps): head, profile and dorsal stay, a small
             // map of the name within the place stands where the label was; the label and further shots are left out.
-            boolean rowMap = !isSpecimen && request.getAttribute("rowMapsJson") != null;
+            // A specimen's row (a species' Images tab, 2026-12-27) has the map of the specimen only.
+            boolean rowMap = request.getAttribute("rowMapsJson") != null
+                && (!isSpecimen || org.calacademy.antweb.ImageRowMaps.SPECIMEN.equals(request.getAttribute("rowMapsKind")));
             java.util.List<SpecimenImage> rowShots = thisChild.getImagesSorted("h|h1,p|p1,d|d1,l|l1,*",true);
             if (rowMap) rowShots = org.calacademy.antweb.ImageRowMaps.antShots(rowShots);
             for (SpecimenImage specimenImage : rowShots) {
@@ -211,7 +213,7 @@ Examples of species with images that don't have h1 images:
                   : org.calacademy.antweb.ImageRowMaps.key(thisChild.getRank(), thisChild.getTaxonName(), thisChild.getGenus());
               String rowMapBig = AntwebProps.getDomainApp() + (rowMapOfSpecimen ? "/bigMap.do?specimen=" + org.calacademy.antweb.util.Html.url(rowMapKey)
                   : "/bigMap.do?taxonName=" + org.calacademy.antweb.util.Html.url(thisChild.getTaxonName())
-                  + (overview == null ? "" : "&" + overview.getParams()) + "&geolocaleFocus=true");
+                  + (overview == null ? "" : "&" + overview.getParams()) + (request.getAttribute("rowMapsAnywhere") == null ? "&geolocaleFocus=true" : ""));
 %>
 <div class="slide medium last ratio row_map_cell">
     <div class="row_map" data-key="<%= org.calacademy.antweb.util.Html.escAttr(rowMapKey) %>"></div>

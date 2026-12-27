@@ -76,6 +76,15 @@
         <%@ include file="/common/imageViewsDisplay.jsp" %>
 
   	    <%@ include file="/common/casteViewsDisplay.jsp" %>
+<%
+          // Fourth image (Brian Fisher, 2026-12-26: the choice of place pages, D-524, on a taxon's Images tab too): Label,
+          // Map of specimen, and Map of species (a genus page) or Map of genus (a subfamily page).
+          String fourthRows = ImageRowMaps.rowsOf(taxon.getRank());
+          if (fourthRows != null) {
+            String fourthWhere = ImageRowMaps.placeCondition(overview == null ? null : overview.getSearchCriteria()) == null ? "in all of AntWeb" : "here";
+            String fourthShown = ImageRowMaps.shownOnTaxon(taxon.getRank(), thumb_choice, request.getParameter(ImageRowMaps.FOURTH)); %>
+        <%@ include file="/common/fourthImageSwitch.jsp" %>
+<%        } %>
         
         <%@include file="/common/pageToolLinks.jsp" %>
         <%@ include file="/common/data_download_overlay.jsp" %>
@@ -106,6 +115,9 @@
 
 <div id="page_data">
     <div id="domain" style="display:none;"><%= AntwebProps.getDomainApp() %></div>
+<% if (request.getAttribute("rowMapsJson") != null) { %>
+<p id="row_maps_notice" style="display:none; clear:both; margin:8px 0; padding:6px 10px; border-left:4px solid #c8a200; background:#fff8dc;"></p>
+<% } %>
 <%  // The Fossil view above species rank (2026-12-21): the names are those with fossil species, but each picture is the
     // name's usual one (the family's Images tab in the Fossil view showed living ants without a word).
     if (!taxon.isSpeciesOrSubspecies() && !Rank.GENUS.equals(taxon.getRank()) && StatusSet.LIST_FOSSIL.equals(taxon.getStatusSetStr())) { %>
@@ -309,5 +321,6 @@
     } // totalImaged > 0   
 %>
 <div class="clear"></div>
+<jsp:include page="/common/rowMaps.jsp" />
 <%@ include file="/common/imagesDefinition.jsp" %>
 </div>
