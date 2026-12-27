@@ -69,6 +69,10 @@ public class BrowseAction extends DescriptionAction {
         String place = ImageRowMaps.placeCondition(overview.getSearchCriteria());
         ImageRowMaps.Points maps;
         if (ImageRowMaps.SPECIMEN.equals(kind)) {
+            if (HttpUtil.isBot(request)) {   // the codes of every specimen of a species in one query: not for robots
+                request.setAttribute("rowMapsBusy", Boolean.TRUE);
+                return;
+            }
             maps = ImageRowMaps.loadSpecimens(connection, ImageRowMaps.rowCodes(taxon.getChildren()));
         } else {
             String condition = ImageRowMaps.taxonCondition(taxon.getRank(), taxon.getSubfamily(), taxon.getGenus(), place);

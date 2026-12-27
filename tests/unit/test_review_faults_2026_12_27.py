@@ -33,6 +33,7 @@ def test_the_specimen_list_has_a_key_for_its_icons():
     key = key[:key.index("</p>")]
     for status, icon, words in (("VALID", "valid_name.png", "valid name"), ("MORPHOTAXON", "morphoTaxon.gif", "morphospecies"),
                                 ("INDETERMINED", "indetermined.png", "not identified to species"),
+                                ("UNIDENTIFIABLE", "unidentifiable.jpg", "unidentifiable name"),
                                 ("UNRECOGNIZED", "unrecognized.png", "name AntCat does not have")):
         assert "Status." + status in key and icon in key and words in key, (status, key)
         assert icon in read("web", "common", "statusDisplayCore.jsp"), "the key shows an icon that no row has: " + icon

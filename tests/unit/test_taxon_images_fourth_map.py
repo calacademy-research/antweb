@@ -68,7 +68,12 @@ def test_maps_of_all_of_antweb_are_limited_and_bigger_map_shows_the_same():
     body = action.split("private static void setRowMaps(")[1].split("\n    }\n")[0]
     assert "HttpUtil.isBot(request) || !s_rowMapsLimiter.tryAcquire()" in body
     assert re.search(r"finally \{\s*if \(place == null\) s_rowMapsLimiter\.release\(\);", body)
-    assert 'id="row_maps_busy"' in read("web", "taxonChildImages.jsp"), "the page says why there is no map"
+    page = read("web", "taxonChildImages.jsp")
+    assert 'id="row_maps_busy"' in page, "the page says why there is no map"
+    # second review, 27 Dec 2026: a museum's or project's page shows maps of all of AntWeb: it says so; and the codes
+    # of every specimen of a species are not looked up for robots
+    assert 'id="row_maps_anywhere"' in page and "Project.ALLANTWEBANTS.equals(overview.getName())" in page
+    assert body.index("HttpUtil.isBot(request)) {") < body.index("loadSpecimens(")
     cell = read("web", "taxonChildImageSet.jsp")
     assert 'request.getAttribute("rowMapsAnywhere") != null ? "" : "&" + overview.getParams()' in cell
 
