@@ -158,6 +158,8 @@ public class ImageRowMapsTest extends TestCase {
             ImageRowMaps.mapTarget("/taxonomicPage.do?rank=genus&countryName=Mayotte&imgView=p&images=true&fourth=map", "specimen"));
         assertEquals("/taxonomicPage.do?rank=species&countryName=Mayotte&images=true&imgView=a&fourth=map",
             ImageRowMaps.mapTarget("/taxonomicPage.do?rank=species&countryName=Mayotte&images=true&fourth=specimen", "map"));
+        // Label from another Shot: Shot All, no fourth= (27 Dec 2026)
+        assertEquals("/images.do?rank=genus&genus=a&imgView=a", ImageRowMaps.labelTarget("/images.do?rank=genus&imgView=h&genus=a"));
         assertEquals("only known values", "/x.do?a=1&imgView=a&fourth=map", ImageRowMaps.mapTarget("/x.do?a=1", "zz\"><script>"));
         assertEquals("&imgView=a&fourth=specimen", ImageRowMaps.keep("a", "specimen"));
         assertEquals("&fourth=specimen", ImageRowMaps.keep(null, " Specimen "));

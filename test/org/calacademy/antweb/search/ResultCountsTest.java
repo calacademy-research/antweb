@@ -166,28 +166,28 @@ public class ResultCountsTest extends TestCase {
     /** Field guide: the line says what the guide shows, and how to see the names a choice leaves out. */
     public void testFieldGuide() {
         // Names: Valid (the default)
-        assertEquals("10 valid species of 27 species", ResultCounts.fieldGuide(27, 10, 10, true, false));
-        assertEquals("Choose All names to see the others.", ResultCounts.fieldGuideHint(27, 10, 10, true, false));
-        assertEquals("1 valid species of 2 species", ResultCounts.fieldGuide(2, 1, 1, true, false));
-        assertEquals("1,104 valid species of 2,087 species", ResultCounts.fieldGuide(2087, 1104, 1104, true, false));
+        assertEquals("10 valid species of 27 species", ResultCounts.fieldGuide(27, 10, 10, "valid", false));
+        assertNull(ResultCounts.fieldGuideHint(10, 10, false));
+        assertEquals("1 valid species of 2 species", ResultCounts.fieldGuide(2, 1, 1, "valid", false));
+        assertEquals("1,104 valid species of 2,087 species", ResultCounts.fieldGuide(2087, 1104, 1104, "valid", false));
         // every name is a valid species: nothing left out, no hint
-        assertEquals("15 valid species", ResultCounts.fieldGuide(15, 15, 15, true, false));
-        assertNull(ResultCounts.fieldGuideHint(15, 15, 15, true, false));
+        assertEquals("15 valid species", ResultCounts.fieldGuide(15, 15, 15, "valid", false));
+        assertNull(ResultCounts.fieldGuideHint(15, 15, false));
         // All names
-        assertEquals("27 species", ResultCounts.fieldGuide(27, 27, 27, false, false));
-        assertNull(ResultCounts.fieldGuideHint(27, 27, 27, false, false));
+        assertEquals("27 species", ResultCounts.fieldGuide(27, 27, 27, null, false));
+        assertNull(ResultCounts.fieldGuideHint(27, 27, false));
         // Only species with images: the number left, only when that option is on
-        assertEquals("10 valid species of 27 species" + DOT + "6 with images", ResultCounts.fieldGuide(27, 10, 6, true, true));
-        assertEquals("Choose All names, or switch off Only species with images, to see the others.", ResultCounts.fieldGuideHint(27, 10, 6, true, true));
-        assertEquals("27 species" + DOT + "13 with images", ResultCounts.fieldGuide(27, 27, 13, false, true));
-        assertEquals("Switch off Only species with images to see the others.", ResultCounts.fieldGuideHint(27, 27, 13, false, true));
-        assertEquals("15 valid species" + DOT + "12 with images", ResultCounts.fieldGuide(15, 15, 12, true, true));
-        assertEquals("Switch off Only species with images to see the others.", ResultCounts.fieldGuideHint(15, 15, 12, true, true));
-        assertEquals("Choose All names to see the others.", ResultCounts.fieldGuideHint(27, 10, 10, true, true));
+        assertEquals("10 valid species of 27 species" + DOT + "6 with images", ResultCounts.fieldGuide(27, 10, 6, "valid", true));
+        assertEquals("Switch off Only species with images to see the others.", ResultCounts.fieldGuideHint(10, 6, true));
+        assertEquals("27 species" + DOT + "13 with images", ResultCounts.fieldGuide(27, 27, 13, null, true));
+        assertEquals("Switch off Only species with images to see the others.", ResultCounts.fieldGuideHint(27, 13, true));
+        assertEquals("15 valid species" + DOT + "12 with images", ResultCounts.fieldGuide(15, 15, 12, "valid", true));
+        assertEquals("Switch off Only species with images to see the others.", ResultCounts.fieldGuideHint(15, 12, true));
+        assertNull(ResultCounts.fieldGuideHint(10, 10, true));
         // nothing left: the yellow bar says how to see them (FieldGuideOptions.note), the line has no hint
-        assertEquals("0 valid species of 15 species", ResultCounts.fieldGuide(15, 0, 0, true, false));
-        assertNull(ResultCounts.fieldGuideHint(15, 0, 0, true, false));
-        assertNull(ResultCounts.fieldGuide(0, 0, 0, true, false));
+        assertEquals("0 valid species of 15 species", ResultCounts.fieldGuide(15, 0, 0, "valid", false));
+        assertNull(ResultCounts.fieldGuideHint(0, 0, false));
+        assertNull(ResultCounts.fieldGuide(0, 0, 0, "valid", false));
     }
 
     /** The notice of a view narrowed by ticks names the ticked names once. */
@@ -268,24 +268,22 @@ public class ResultCountsTest extends TestCase {
 
     /** The chooser of Compare images: its button to View images says where it goes (a tester, 22 Dec 2026). */
     public void testTheChooserButtonToViewImages() {
-        assertEquals("View all images in rows (29 specimens)", ResultCounts.viewAllInRows(29));
-        assertEquals("View all images in rows (1,204 specimens)", ResultCounts.viewAllInRows(1204));
-        assertEquals("View all images in rows (1 specimen)", ResultCounts.viewAllInRows(1));
-        assertEquals("View all images in rows", ResultCounts.viewAllInRows(-1));   // the number is not known
+        assertEquals("View all images (29 specimens)", ResultCounts.viewAll(29));
+        assertEquals("View all images (1,204 specimens)", ResultCounts.viewAll(1204));
+        assertEquals("View all images (1 specimen)", ResultCounts.viewAll(1));
+        assertEquals("View all images", ResultCounts.viewAll(-1));   // the number is not known
         // Production review of 9.5.0 (23 Dec 2026): a number counted in all of AntWeb says so wherever it stands, so it
         // is not read as the same thing as the search's own number ("140 species with images" under One per species,
         // "122" under All specimens; the chooser's "194 specimens" beside the Species list's 183)
-        assertEquals("View all images in rows (194 specimens, from all of AntWeb)", ResultCounts.viewAllInRows(194, true));
-        assertEquals("View all images in rows (194 specimens)", ResultCounts.viewAllInRows(194, false));
+        assertEquals("View all images (194 specimens, from all of AntWeb)", ResultCounts.viewAll(194, true));
+        assertEquals("View all images (194 specimens)", ResultCounts.viewAll(194, false));
         assertEquals("4,565 specimens in this search" + DOT + "13 species with images, from all of AntWeb", ResultCounts.compareChooser(4565, 13, true));
         assertEquals("4,565 specimens" + DOT + "13 species with images", ResultCounts.compareChooser(4565, 13, false));
         assertEquals("140 species with images, one specimen each, from all of AntWeb", ResultCounts.viewImages(140, 140, true, 1, 140, 4565, true));
         assertEquals("140 species with images" + DOT + "900 specimens with images, from all of AntWeb" + DOT + "1\u2013300 shown",
             ResultCounts.viewImages(140, 900, false, 1, 300, 4565, true));
         assertEquals("122 species with images, one specimen each", ResultCounts.viewImages(122, 122, true, 1, 122, 4565, false));
-        assertEquals("One row per specimen, with Zoom; to compare species side by side in columns tick up to 10.", ResultCounts.VIEW_ALL_IN_ROWS_TITLE);
-        // the same as a line under the buttons, for touch screens, which show no tooltip (23 Dec 2026)
-        assertEquals("One row per specimen, with Zoom. To compare species side by side in columns, tick up to 10.", ResultCounts.VIEW_ALL_IN_ROWS_HINT);
+        assertEquals("Opens View images with every specimen that has an image", ResultCounts.VIEW_ALL_TITLE);
     }
 
     /** Compare images with Show = One per species: the line counts the species shown (a visitor, 22 Dec 2026: it

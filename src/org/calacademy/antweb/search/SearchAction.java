@@ -444,6 +444,14 @@ public final class SearchAction extends DispatchAction {
 				map = new MapResultsAction().getMap(results.getResults(), null, null, resultRank, output, title, true,
 				    "1".equals(request.getParameter("ticked")), AdvancedSearch.redFlagOptionUsed(searchParameters.getRedFlagOption(),
 				        searchParameters.getSpecimenCode(), searchParameters.getSpecimenCodeSearchType()), connection); // nulls are taxonList, chosenList; ticked: "3 names:"
+				// red-flagged specimens and possible outliers are marked, for everyone (Brian Fisher, 27 Dec 2026, D-718)
+				if (map != null) {
+				    try {
+				        map.addMarks(AdvancedSearchAction.tickedView(searchAction.buildSearch(connection, searchParameters), request).mapMarks());
+				    } catch (SearchException e) {   // the map stays, without marks
+				        s_log.warn("doAdvancedSearch() map marks e:" + e);
+				    }
+				}
 				// a search cut at its limit says so on the map's count line too (a visitor, 22 Dec 2026: the map gave
 				// 50,000 specimens as the total of a search of 66,393), as the Species list does
 				if (map != null && map.getSubtitle() != null && request.getAttribute("resultTruncatedAt") instanceof Integer)
@@ -520,6 +528,7 @@ public final class SearchAction extends DispatchAction {
             AdvancedSearch search = AdvancedSearchAction.tickedView(searchAction.buildSearch(connection, searchParameters), request);
             // Images from (2026-12-22): all of AntWeb for the species of a search with a place, or imagesFrom=search
             String imagesFrom = request.getParameter(CompareImages.IMAGES_FROM);
+            search.setNamesView(request.getParameter(CompareImages.NAMES_VIEW));   // the switch Names (D-715)
             if (view) search.setViewCaste(request.getParameter(CompareImages.VIEW_CASTE));   // one caste (D-699)
             int imagesPage = SearchPaging.pageFromParam(request.getParameter("page"));
             // View images (2026-12-22): one specimen per species unless the address says one=0 (all specimens), the
@@ -532,6 +541,7 @@ public final class SearchAction extends DispatchAction {
         } finally {
             DBUtil.close(connection, this, dbMethodName);
         }
+        if (compare.getNamesCounts() != null) request.setAttribute("namesSwitch", compare);   // search/namesSwitch.jsp
         request.setAttribute("compareImagesJson", compare.toJson(AntwebProps.getImgDomainApp(), AntwebProps.getDomainApp()));
         // nothing to show (not the chooser, not a pasted list of codes, whose rows say what became of each code)
         // Its count line then says so and nothing follows (22 Dec 2026): "No specimens match this search." or "None of
@@ -677,7 +687,7 @@ public final class SearchAction extends DispatchAction {
 
     /** The line of a field guide that does not hold every species of its search; null when it does. */
     public static String fieldGuideNote(int speciesOfSearch) {
-        return FieldGuideOptions.note(speciesOfSearch, speciesOfSearch, false, false, FIELD_GUIDE_MAX_SPECIES);
+        return FieldGuideOptions.note(speciesOfSearch, speciesOfSearch, null, false, FIELD_GUIDE_MAX_SPECIES);
     }
 
     /**
@@ -698,14 +708,14 @@ public final class SearchAction extends DispatchAction {
         String title = searchAction.getSearchTitle(searchParameters);
         // The guide's own choices, from the address (2026-12-22): Names, Only species with images, Caste; a default
         // writes nothing and runs the queries the guide ran before.
-        FieldGuideOptions options = FieldGuideOptions.of(request.getParameter(FieldGuideOptions.NAMES),
+        FieldGuideOptions options = FieldGuideOptions.of(request.getParameter(CompareImages.NAMES_VIEW), request.getParameter(FieldGuideOptions.NAMES),
             request.getParameter(FieldGuideOptions.IMAGED), request.getParameter(FieldGuideOptions.CASTE), searchParameters.getCaste());
         String caste = options.caste;
         java.util.List<String[]> species = null;
         int speciesOfSearch = 0;
         int namesOfSearch = 0;
-        int imagedOfSearch = -1;   // known only when Only species with images read it (no query of its own)
-        int validOfSearch = -1;    // the valid species among the names, when Names: Valid read them
+        int namedOfSearch = 0;     // the names of the choice of the switch Names, with or without images
+        java.util.Map<String, Integer> namesCounts = null;   // the numbers of the switch
         int speciesOfViews = 0;    // the species of the search as the Species list counts them: the N of "of N species"
         Connection connection = null;
         String dbMethodName = DBUtil.getDbMethodName("SearchAction.doFieldGuide()");
@@ -713,27 +723,27 @@ public final class SearchAction extends DispatchAction {
             DataSource dataSource = org.calacademy.antweb.util.AntwebDataSources.get(request.getServletContext(), "mediumConPool");
             connection = DBUtil.getConnection(dataSource, dbMethodName);
             AdvancedSearch search = AdvancedSearchAction.tickedView(searchAction.buildSearch(connection, searchParameters), request);
-            if (!options.filtered()) {
-                species = search.speciesOfSearch(FIELD_GUIDE_MAX_SPECIES);
-                speciesOfSearch = species.size() < FIELD_GUIDE_MAX_SPECIES ? species.size() : search.countSpeciesOfSearch();
-                namesOfSearch = speciesOfSearch;
-            } else {
-                // With a filter: every name of the search (the one query, without its limit; no count query), then ONE
-                // query for the status and the images of the species of their genera; the limit comes after the filters.
-                species = search.speciesOfSearch(Integer.MAX_VALUE);
-                namesOfSearch = species.size();
-                java.util.Set<String> genera = new java.util.TreeSet<>();
-                for (String[] row : species) if (row[1] != null) genera.add(row[1]);
-                java.util.Set<String> valid = new java.util.HashSet<>(), imaged = new java.util.HashSet<>();
-                FieldGuideResultsAction.speciesInfo(connection, genera, options.imagedOnly, valid, imaged);
-                if (options.imagedOnly) imagedOfSearch = options.names(false).filter(species, valid, imaged).size();
-                validOfSearch = options.validOnly ? options.imaged(false).filter(species, valid, imaged).size() : species.size();
-                species = options.filter(species, valid, imaged);
-                speciesOfSearch = species.size();
-                if (species.size() > FIELD_GUIDE_MAX_SPECIES) species = new ArrayList<>(species.subList(0, FIELD_GUIDE_MAX_SPECIES));
-            }
+            // Every name of the search (one query), then one for the status and the images of the species of their
+            // genera and one for the curated morphospecies: the numbers of the switch Names (D-715); the limit comes
+            // after the filters.
+            species = search.speciesOfSearch(Integer.MAX_VALUE);
+            namesOfSearch = species.size();
+            java.util.Set<String> genera = new java.util.TreeSet<>();
+            for (String[] row : species) if (row[1] != null) genera.add(row[1]);
+            java.util.Set<String> valid = new java.util.HashSet<>(), imaged = new java.util.HashSet<>();
+            FieldGuideResultsAction.speciesInfo(connection, genera, options.imagedOnly, valid, imaged);
+            java.util.Set<String> curated = FieldGuideOptions.keysOf(species, search.curatedNames());
+            final java.util.List<String[]> everyName = species;
+            namesCounts = new java.util.LinkedHashMap<>();
+            for (String choice : java.util.List.of(org.calacademy.antweb.StatusSet.LIST_VALID, org.calacademy.antweb.StatusSet.LIST_VETTED, org.calacademy.antweb.StatusSet.LIST_ALL))
+                namesCounts.put(choice, options.names(choice).filter(everyName, valid, curated, imaged).size());
+            namedOfSearch = options.imaged(false).filter(everyName, valid, curated, imaged).size();
+            species = options.filter(everyName, valid, curated, imaged);
+            speciesOfSearch = species.size();
+            if (species.size() > FIELD_GUIDE_MAX_SPECIES) species = new ArrayList<>(species.subList(0, FIELD_GUIDE_MAX_SPECIES));
             // the number the other views say (the audit rows, 23 Dec 2026): one count, by their rule
             speciesOfViews = search.countSpeciesNamesOfSearch();
+            if (!options.imagedOnly) namesCounts.put(org.calacademy.antweb.StatusSet.LIST_ALL, Math.max(speciesOfViews, namesOfSearch));   // the number of the count line
             // a search with no specimens at all (asked only when it has no species): the page says so as every other
             // view does, without tools or options (final review, 24 Dec 2026)
             if (namesOfSearch == 0 && speciesOfViews == 0 && search.countPaged() == 0) request.setAttribute("resultNoSpecimens", Boolean.TRUE);
@@ -771,11 +781,14 @@ public final class SearchAction extends DispatchAction {
         if (taxa.isEmpty() && !filteredAway && request.getAttribute("fieldGuideFailed") == null) request.setAttribute("searchEmptyNote", request.getAttribute("resultNoSpecimens") != null ? ResultCounts.NO_SPECIMENS : "No species of this search has a page to show in a field guide.");
         request.setAttribute("fieldGuideOptions", options);
         // The count line under the tools (22 Dec 2026): what the guide SHOWS, from what was read above: "10 valid
-        // species of 27 species" and, on the same line, how to see the names a choice leaves out (it was a yellow bar
-        // under a line that said "27 species"); All names: "27 species". The specimens would need a query.
-        if (validOfSearch < 0) validOfSearch = namesOfSearch;
-        request.setAttribute("fieldGuideCounts", ResultCounts.fieldGuide(namesOfSearch, validOfSearch, speciesOfSearch, options.validOnly, options.imagedOnly, speciesOfViews));
-        request.setAttribute("fieldGuideHint", ResultCounts.fieldGuideHint(namesOfSearch, validOfSearch, speciesOfSearch, options.validOnly, options.imagedOnly));
+        // species of 27 species" and the switch Names on the same line (the names a choice leaves out were a yellow bar
+        // under a line that said "27 species"); All specimen names: "27 species". The specimens would need a query.
+        request.setAttribute("fieldGuideCounts", ResultCounts.fieldGuide(namesOfSearch, namedOfSearch, speciesOfSearch, options.names, options.imagedOnly, speciesOfViews));
+        request.setAttribute("fieldGuideHint", ResultCounts.fieldGuideHint(namedOfSearch, speciesOfSearch, options.imagedOnly));
+        // the switch Names on that line (search/namesSwitch.jsp, D-715), where the choices differ; ticked names are what was asked for
+        CompareImages namesSwitch = new CompareImages(null);
+        namesSwitch.setNames(options.names, namesCounts);
+        if (namesSwitch.getNamesCounts() != null && !"1".equals(request.getParameter("ticked"))) request.setAttribute("namesSwitch", namesSwitch);
         request.setAttribute("fieldGuideCasteNotes", casteNotes);
 
         request.setAttribute("fieldGuide", fieldGuide);
@@ -783,7 +796,7 @@ public final class SearchAction extends DispatchAction {
         request.setAttribute("chosenTaxa", taxa);
         request.setAttribute("fieldGuideOfSearch", Boolean.TRUE);
         if ("1".equals(request.getParameter("ticked"))) request.setAttribute("fieldGuideTicked", Boolean.TRUE);
-        request.setAttribute("fieldGuideNote", FieldGuideOptions.note(speciesOfSearch, namesOfSearch, options.validOnly, options.imagedOnly, FIELD_GUIDE_MAX_SPECIES));
+        request.setAttribute("fieldGuideNote", FieldGuideOptions.note(speciesOfSearch, namesOfSearch, options.names, options.imagedOnly, FIELD_GUIDE_MAX_SPECIES));
         request.setAttribute("isSearchPage", "true");
         String execTime = HttpUtil.finish(request, startTime);
         searchLog("doFieldGuide() time:" + execTime + " species:" + taxa.size() + " of:" + speciesOfSearch + " title:" + title);

@@ -57,8 +57,8 @@ def test_a_search_of_group_c_lists_designations_that_require_review_and_says_so(
     lines = _type_lines(page)
     assert lines, "no rows: group C has records (type alone, cotype, possibly syntype, mixed values)"
     for line in lines:
-        # as written with its category, or the two rows of a historical type label
-        assert line.endswith("(" + REVIEW + ")") or re.match(r"Type status: Requires review ?Historical type label: ", line), line
+        # as written with its category, the two rows of a historical type label, or a label without a type word (D-717)
+        assert line.endswith("(" + REVIEW + ")") or re.match(r"Type status: Requires review( ?Historical type label: | \u2014 )", line), line
     # a designation that is not counted carries no type mark in its row
     for m in re.findall(r'<span class="sd_type_status[^>]*>(.*?)</span>\s*<span class="sd_current_valid', page, flags=re.S):
         assert "has_type_status_icon" not in m, m[:200]

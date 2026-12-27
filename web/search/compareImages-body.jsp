@@ -216,6 +216,7 @@
 <%@ include file="/search/resultTop.jsp" %>
 <% if (ciEmpty) { %>
 <%@ include file="/search/searchNoResults.jsp" %>
+<div style="clear:both; margin:8px 0;"><%@ include file="/search/namesSwitch.jsp" %></div>
 <%   // From: This search with nothing to show (22 Dec 2026): the way back to the images from all of AntWeb, since
      // the row of controls with the From switch is not shown on an empty page
      if (request.getAttribute("resultEmptyFromAll") != null) {
@@ -243,7 +244,7 @@
      CompareImages.toJson): View images "13 species with images · 184 specimens with images · 1–300 shown" with the
      pager at its right end; Compare images "463 specimens · 21 workers with a head image", following the View and Caste switches,
      with Change species at its right end when the species were chosen here. --%>
-<div class="result_count_row"><p id="result_count" class="result_count ci_search"></p><div id="ci_count_end" class="result_count_end"></div></div>
+<div class="result_count_row"><p id="result_count" class="result_count ci_search"></p><% if (!ciEmpty) { %><%@ include file="/search/namesSwitch.jsp" %><% } %><div id="ci_count_end" class="result_count_end"></div></div>
 <%-- View images: the unidentified material of the search, said apart under the count line (Brian Fisher, 23 Dec 2026:
      "50 specimens identified only to genus (4 imaged): show them"; it is never among the species with images). The
      link: the same search, that material only, by specimen; when no criterion can say it, no link. --%>
@@ -497,14 +498,15 @@
     // what the number beside each name counts (a visitor, 22 Dec 2026: "19 specimens" here, "Imaged 20" on the
     // Species list, which then counted a specimen with a label image only too; since 23 Dec 2026 the Species list
     // and View images count as here: CompareImages.imagedByNameSql)
-    p.textContent = list.length.toLocaleString('en-US') + ' species have images' + (fromAll ? ' (counting images from all of AntWeb)' : '')
-      + '. Tick up to ' + max + ' to compare side by side, or view every image of the search.'
-      + ' The number beside each name: its specimens with an image of the ant (label images do not count).';
+    // short (Brian Fisher, 27 Dec 2026: "a question if we need 'in rows' here"): the count line has said how many
+    // species, the button what it opens; no second line under the buttons on rows and columns
+    p.textContent = 'Tick up to ' + max + ' species to compare side by side. The number beside each name: its specimens with an image of the ant'
+      + (fromAll ? ' in all of AntWeb' : '') + ' (label images do not count).';
     box.appendChild(p);
     var all = document.createElement('a');
     // To View images, Show = All specimens (one=0): the button promises all images, and its number is what that
     // page counts (a tester, 22 Dec 2026: it opened one specimen per species). The words say where it goes
-    // (ResultCounts.viewAllInRows): rows, one a specimen, with Zoom all to one part; columns are for up to 10.
+    // (ResultCounts.viewAll): rows, one a specimen, with Zoom all to one part; columns are for up to 10.
     var q = location.search.replace(/([?&])(output|one|page)=[^&]*/g, '$1').replace(/&&+/g, '&').replace(/\?&/, '?').replace(/[?&]$/, '');
     // The next page keeps the chooser's From (23 Dec 2026: the chooser said "14 species with images", counting all
     // of AntWeb, and View images, whose default with all specimens is This search, "13 species with images").
@@ -512,7 +514,7 @@
     all.href = location.pathname + q + (q ? '&' : '?') + 'output=viewImages&one=0' + keepFrom;
     all.className = 'compare_images_button';
     all.id = 'ci_view_all';
-    all.textContent = data.viewAllLabel || 'View all images in rows';
+    all.textContent = data.viewAllLabel || 'View all images';
     all.title = data.viewAllTitle || '';
     box.appendChild(all);
     var counter = document.createElement('p');
@@ -586,13 +588,6 @@
     });
     box.appendChild(counter);
     box.appendChild(go);
-    // what View all images in rows is, as a line under the two buttons: it was a tooltip only, which a touch
-    // screen never shows (23 Dec 2026). Its number is on the button where the page knows it without a new query.
-    var hint = document.createElement('p');
-    hint.id = 'ci_view_all_hint';
-    hint.className = 'ci_help';
-    hint.textContent = data.viewAllHint || '';
-    if (hint.textContent) { box.appendChild(hint); }
     box.appendChild(document.createElement('br'));
     box.appendChild(filter);
     box.appendChild(ul);

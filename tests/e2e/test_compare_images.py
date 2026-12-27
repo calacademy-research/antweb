@@ -341,12 +341,13 @@ def test_place_images_genus_view_has_a_map_and_subfamily_view_none():
     assert 'id="fourth_image"' in head_only and _row_maps(head_only) is None, "Shot Head: the switch is shown, no map is read"
     map_href = re.search(r'<a id="fourth_map"[^>]*href="([^"]*)"', head_only).group(1)
     assert "imgView=a" in map_href and "fourth=map" in map_href and "imgView=h" not in map_href, map_href
-    assert re.search(r'<a id="fourth_label"[^>]*aria-current="true"', head_only)
+    # no fourth image in Shot Head: none is marked, and Label opens Shot All (three reviewers, 27 Dec 2026)
+    assert not re.search(r'<a id="fourth_\w+"[^>]*aria-current="true"', head_only)
     profile_map = _get(MAYOTTE_IMAGES.replace("&imgView=a", "&imgView=p") + "&fourth=map").text
     assert _row_maps(profile_map) is None and not re.search(r'<a id="fourth_map"[^>]*aria-current="true"', profile_map), \
         "Shot Profile shows no map, so the map is not marked as shown"
     label_href = re.search(r'<a id="fourth_label"[^>]*href="([^"]*)"', profile_map).group(1)
-    assert "imgView=p" in label_href and "fourth=" not in label_href, label_href
+    assert "imgView=a" in label_href and "fourth=" not in label_href, label_href
     # Species to Genera keeps the Shot and the map (2026-12-22)
     species_map = _get(MAYOTTE_IMAGES + "&fourth=map").text
     genera_href = re.search(r'<a id="images_menu_genus"[^>]*href="([^"]*)"', species_map).group(1)

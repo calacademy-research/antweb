@@ -207,6 +207,17 @@ public class Map {
 
         setMapName("map" + thisRand);
         setGoogleMapFunction();
+        if (maxMapPoints > 1 && hasPoints()) {
+            String fromWhere = taxonSpecimensFromWhere(taxon, overview, geolocaleFocus);
+            if (fromWhere != null) addMarks(MapMarks.read(connection, fromWhere.replace(SpecimenDb.getFlagCriteria(), SpecimenDb.getFlagCriteria(SpecimenDb.FLAG_INCLUDE))));
+        }
+    }
+
+    /** Marks red-flagged specimens and possible outliers on this map (MapMarks; Brian Fisher, 27 Dec 2026, D-718): after
+     *  its function, so the map's own dots, counts and legend stay as they are. A map without a dot has none. */
+    public Map addMarks(java.util.List<MapMarks.Mark> marks) {
+        if (googleMapFunction != null && !googleMapFunction.isEmpty()) googleMapFunction += MapMarks.js(getMapName(), marks);
+        return this;
     }
 
     public Map(Locality locality) {
@@ -250,6 +261,11 @@ public class Map {
 
             setPoints(specimens, connection);
             setGoogleMapFunction();
+            if (hasPoints() && specimens.size() <= MapMarks.MAX) {
+                StringBuilder codes = new StringBuilder();
+                for (String code : specimens) codes.append(codes.length() == 0 ? "" : ", ").append(DBUtil.sqlLiteral(code));
+                addMarks(MapMarks.read(connection, " from specimen as sp where sp.code in (" + codes + ")"));
+            }
         }
     }
 

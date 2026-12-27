@@ -4280,9 +4280,9 @@ def test_chooser_button_says_it_opens_rows_of_all_specimens(desktop):
             pytest.skip("no chooser: 10 or fewer Cataulacus species with imaged types on this server")
         button = page.locator("#ci_view_all")
         label = button.inner_text().strip()
-        m = re.fullmatch(r"View all images in rows \(([\d,]+) specimens?\)", label)
+        m = re.fullmatch(r"View all images \(([\d,]+) specimens?\)", label)
         assert m, label
-        assert button.get_attribute("title").startswith("One row per specimen, with Zoom")
+        assert button.get_attribute("title").startswith("Opens View images")
         with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
             button.click()
         assert "output=viewImages" in page.url and "one=0" in page.url, page.url
@@ -4788,6 +4788,7 @@ def test_compare_images_shows_another_view_for_a_species_without_head_profile_or
 # the local test site gets two from tools/localsite/red-flag-fixture.sql. Without one they are skipped.
 RED_SEARCH = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&familySearchType=equals"
 RED_LINE = re.compile(r"^([\d,]+) red-flagged specimens? not shown: show (them|it)\.$")
+RED_LINE_MAP = re.compile(r"^([\d,]+) red-flagged specimens? not counted; marked on the map where (it has|they have) coordinates\.$")
 RED_VIEWS = [("Specimens", "&resultRank=specimen&output=list"), ("Species list", "&resultRank=species&output=list"),
              ("View images", "&resultRank=specimen&output=viewImages&one=0"), ("Map", "&resultRank=specimen&output=mapSpecimen"),
              ("Compare images", "&resultRank=specimen&output=compareImages"), ("Field guide", "&resultRank=specimen&output=fieldGuide")]
@@ -4824,6 +4825,10 @@ def _red_line(page):
         return 0, None
     assert line.count() == 1 and line.is_visible(), "the line is there twice or hidden"
     text = re.sub(r"\s+", " ", line.inner_text()).strip()
+    on_map = RED_LINE_MAP.match(text)
+    if on_map:   # the Map marks them (27 Dec 2026, D-718): no link
+        assert "output=map" in page.url and page.locator("#red_flags_show").count() == 0, page.url
+        return int(on_map.group(1).replace(",", "")), None
     m = RED_LINE.match(text)
     assert m, text
     n = int(m.group(1).replace(",", ""))
@@ -4898,7 +4903,8 @@ def test_red_flagged_line_is_the_same_on_every_view_and_shown_specimens_are_mark
                 if option == "exclude":
                     assert n > 0, f"{view}: no line"
                     assert n == counts[("exclude", "Specimens")], f"{view}: {n} not shown, the Specimens view says {counts[('exclude', 'Specimens')]}"
-                    for part in params.split("&")[1:]:
+                    assert (href is None) == (view == "Map"), (view, href)
+                    for part in params.split("&")[1:] if href else []:
                         assert part in href, f"{view}: the link leaves the view ({part} is not in {href})"
                     assert page.locator(".red_flagged_mark, .ci_red_flag").count() == 0, f"{view}: a mark although none is shown"
                 else:
@@ -5513,21 +5519,21 @@ def test_audit_list_by_genus_counts_valid_genera_and_shows_unrecognized_genera_a
 
 def test_audit_field_guide_says_of_n_species_with_the_number_of_the_species_list(desktop):
     """Item 5: the field guide of a search says "N valid species of M species" (it said "of M names"), M the number
-    of species of the Species list; All names: "M species"."""
+    of species of the Species list; All specimen names, the default since 27 Dec 2026: "M species"."""
     for search, specimens in ((INDET_A, 220), (AUDIT_E, 12)):
         page = _indet_species_list(desktop, search, specimens)
         try:
             species = _first_number(_indet_text(page, "#result_count"), r"^([\d,]+) species")
-            _goto(page, search + "&output=fieldGuide")
+            _goto(page, search + "&output=fieldGuide&namesView=valid")
             line = _indet_text(page, "#fg_counts")
             assert "names" not in line.split("Choose")[0], line
             m = re.match(r"[\d,]+ valid species( of ([\d,]+) species)?", line)
             assert m, line
             if m.group(2):
                 assert int(m.group(2).replace(",", "")) == species, f"Field guide: {line!r}; the Species list has {species} species"
-            _goto(page, search + "&output=fieldGuide&fgNames=all")
+            _goto(page, search + "&output=fieldGuide")
             line = _indet_text(page, "#fg_counts")
-            assert _first_number(line, r"^([\d,]+) species") == species, f"Field guide, All names: {line!r}; the Species list has {species} species"
+            assert _first_number(line, r"^([\d,]+) species") == species, f"Field guide, All specimen names: {line!r}; the Species list has {species} species"
             assert _unexpected(page.errors) == [], page.errors
         finally:
             page.close()
@@ -5677,10 +5683,10 @@ def test_species_of_a_search_is_one_number_on_every_view(desktop):
         line = page.locator("#map_summary").inner_text()
         if re.match(r"[\d,]+ species", line):   # a search with no coordinates has no such line
             assert _first_number(line, r"^([\d,]+) species") == species, f"Map: {line!r}; the Species list has {species} species"
-        _goto(page, search + "&output=fieldGuide&fgNames=all")
-        line = page.locator("#fg_counts").inner_text()
-        assert _first_number(line, r"^([\d,]+) species") == species, f"Field guide, All names: {line!r}; the Species list has {species} species"
         _goto(page, search + "&output=fieldGuide")
+        line = page.locator("#fg_counts").inner_text()
+        assert _first_number(line, r"^([\d,]+) species") == species, f"Field guide, All specimen names: {line!r}; the Species list has {species} species"
+        _goto(page, search + "&output=fieldGuide&namesView=valid")
         line = page.locator("#fg_counts").inner_text()
         m = re.search(r"of ([\d,]+) species", line)
         if m:

@@ -94,8 +94,7 @@
             <div class="clear"></div>
             <div id="tools">
 <%  // View images of the place's specimens, and Compare images when the place has few (Brian Fisher, 2026-12-18:
-    // every kind of entry gets list, view images, map, download; Compare only when there are few species). Status
-    // choice of the page is not carried: search has none. View images opens with One per species (one=1; Brian
+    // every kind of entry gets list, view images, map, download; Compare only when there are few species). View images opens with One per species (one=1; Brian
     // Fisher, 2026-12-22: "what if I just want one of each species?"); its button there shows every specimen.
     String ohWhere = org.calacademy.antweb.search.CompareImages.placeSearch(overview.getSearchCriteria());
     // a museum: the search's museum code field, matched exactly (its name is no search field)
@@ -103,11 +102,16 @@
       ohWhere = "&museumCodeSearchType=equals&museumCode=" + Html.url(((Museum) overview).getCode());
     }
     if (ohWhere != null && !ohWhere.isEmpty()) {
-      String ohSearch = AntwebProps.getDomainApp() + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen" + ohWhere;
+      // the choice of the list's switch Names goes along (Brian Fisher, 27 Dec 2026, D-715); an Overview has none
+      String ohTarget = HttpUtil.getTarget(request);
+      String ohNames = ohTarget != null && ohTarget.contains("taxonomicPage.do")
+          ? org.calacademy.antweb.search.CompareImages.namesParam(StatusSet.getStatusSet(request, overview)) : "";
+      String ohSearch = AntwebProps.getDomainApp() + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen" + ohWhere
+          + "&redFlagOption=" + org.calacademy.antweb.search.FieldValues.FORM_RED_FLAG;   // red-flagged specimens stay out (D-571, 27 Dec 2026)
 %>
-                <div class="tool_label"><a id="place_view_images" rel="nofollow" href="<%= Html.escAttr(ohSearch + "&output=viewImages") %>" title="One specimen of each species: the one picked to stand for it, or the one AntWeb suggests; All specimens is one click away">View images</a></div>
+                <div class="tool_label"><a id="place_view_images" rel="nofollow" href="<%= Html.escAttr(ohSearch + "&output=viewImages" + ohNames) %>" title="One specimen of each species: the one picked to stand for it, or the one AntWeb suggests; All specimens is one click away">View images</a></div>
 <%    if (ohSpecies > 0 && ohSpecies <= 10) { %>
-                <div class="tool_label"><a id="place_compare_species" rel="nofollow" href="<%= Html.escAttr(ohSearch + "&output=compareImages") %>">Compare images</a></div>
+                <div class="tool_label"><a id="place_compare_species" rel="nofollow" href="<%= Html.escAttr(ohSearch + "&output=compareImages" + ohNames) %>">Compare images</a></div>
 <%    }
     } %>
                 <div class="tool_label" id="project_fg">

@@ -164,7 +164,8 @@ def test_08_every_view_has_one_count_line_in_one_style():
         assert page.index(INCLUDE) < page.index('class="result_count_row"'), "/".join(view) + ": the count line is not under the tools"
     # View images and Compare images: from the page's data, the words from the same builders
     page = code(read(*COMPARE))
-    assert '<div class="result_count_row"><p id="result_count" class="result_count ci_search"></p><div id="ci_count_end" class="result_count_end"></div></div>' in page
+    assert '<div class="result_count_row"><p id="result_count" class="result_count ci_search"></p>' in page
+    assert '<div id="ci_count_end" class="result_count_end"></div></div>' in page
     assert "line.textContent = data.countLine || '';" in page
     # it follows the Caste choice, and Show = One per species (countLinesOne)
     assert "var lines = state.one && data.countLinesOne ? data.countLinesOne : data.countLines;" in page

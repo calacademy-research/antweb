@@ -10,7 +10,10 @@
 .fourth_switch > *:last-child { border-radius:0 4px 4px 0; }
 .fourth_switch [aria-pressed="true"], .fourth_switch [aria-current="true"] { background:#556b83; color:#fff !important; }
 #fourth_image { clear:both; display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; padding:6px 0 2px; }
-@media (max-width: 700px) { #fourth_image .fourth_switch a { padding:8px 12px; } }
+/* the switch Names on the count line of a result view (search/namesSwitch.jsp) */
+.names_switch { font-size:14px; } .names_switch .ci_label { font-weight:bold; color:#333; margin-right:4px; }
+.names_switch .fourth_switch b { margin-left:2px; }
+@media (max-width: 700px) { #fourth_image .fourth_switch a { padding:8px 12px; } #ci_names .fourth_switch a { padding:9px 8px; } }
 /* The map in the place of the label (Brian Fisher 2026-12-22: "too much white space"): the tile is a photograph tile
    (.slide.medium: its size, border and phone rule are those of its neighbours; nothing here sets a size) and the map
    covers it edge to edge inside the border, at every window width. "Bigger map" is a small white pill over the

@@ -95,7 +95,7 @@ def test_one_name_for_the_field_guide_button():
     branch of 2026-12-21). The place pages keep their menu by rank."""
     src = read("web/common/pageToolLinks.jsp")
     assert "Create Field Guide" not in src
-    assert re.search(r'<a id="taxon_field_guide" href="[^"]*">Field guide</a>', src)
+    assert re.search(r'<a id="taxon_field_guide" href="[^"]*" rel="nofollow">Field guide</a>', src)
     assert ">Download</span>" in src and ">View images</a>" in src
     place = read("web/common/overviewHeading.jsp")
     tools = place[place.index('<div id="tools">'):place.index('<div id="download_data_overlay"')]

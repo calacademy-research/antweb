@@ -45,7 +45,9 @@ public final class TypeOf {
     // column's collation, utf8mb3_general_ci on the servers): the capitals of a name tell an author from an epithet.
     // The words before the name ("Type of", "HOLOTYPE OF") and the connecting terms are read in any case.
     // A historical type label names its taxon after the label's words: historical type label (...): “Cotypus” of <name>
-    private static final String PREFIX = "(?:(?i:type of )|\u201D of )";
+    // The two statements of 2026-12-27 (TypeStatus.REVIEW_TEXT, SERIES_FORM) name it after a colon
+    private static final String STATEMENT = "(?i:type status requires review: |original type series [(]role unresolved[)]: )";
+    private static final String PREFIX = "(?:(?i:type of )|\u201D of |" + STATEMENT + ")";
     private static final String SUBGENUS = "(?: [(][A-Za-z][a-z]+[)])?";
     private static final String TERM;       // a connecting term, AntCat's list (CleanName.CONNECTING_TERMS)
     private static final String PARTICLE;   // a particle of an author's name ("de Andrade"): not an epithet
@@ -104,6 +106,11 @@ public final class TypeOf {
         org.calacademy.antweb.TypeStatus.HistoricalLabel label = org.calacademy.antweb.TypeStatus.historicalLabel(typeStatus);
         if (label != null && !label.name().isEmpty()) {   // the label's own words may hold "type of" too
             String raw = nameAtStart(label.name());
+            return raw == null ? null : CleanName.clean(raw);
+        }
+        org.calacademy.antweb.TypeStatus.Statement statement = org.calacademy.antweb.TypeStatus.statement(typeStatus);
+        if (statement != null) {
+            String raw = nameAtStart(statement.name());
             return raw == null ? null : CleanName.clean(raw);
         }
         java.util.regex.Matcher m = TYPE_OF.matcher(typeStatus);
@@ -188,7 +195,9 @@ public final class TypeOf {
             String[] n = nameOf(entry);
             if (any.length() > 0) any.append(" or ");
             if (n == null) {
-                any.append("sp.type_status like '% of ").append(GenericSearch.singleQuoted(GenericSearch.likeLiteral(entry))).append("%'");
+                String like = GenericSearch.singleQuoted(GenericSearch.likeLiteral(entry)) + "%'";
+                any.append("(sp.type_status like '% of ").append(like).append(" or sp.type_status like 'type status requires review: ").append(like)
+                   .append(" or sp.type_status like 'original type series (role unresolved): ").append(like).append(")");
                 continue;
             }
             any.append(ofName(n));

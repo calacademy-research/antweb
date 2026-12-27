@@ -48,7 +48,9 @@ def test_choice_is_a_parameter_of_the_address_default_label():
     assert 'request.getParameter(ImageRowMaps.FOURTH)' in page
     assert 'getTargetMinusParam(request, ImageRowMaps.FOURTH)' in page
     # the label link names no parameter: Label is the default; it keeps the Shot of the address
-    assert re.search(r'id="fourth_label"[^>]*href="<%= Html\.escAttr\(fourthTarget\) %>"', page), "the Label link is the address without fourth="
+    assert re.search(r'id="fourth_label"[^>]*href="<%= Html\.escAttr\(fourthLabelTarget\) %>"', page), "the Label link is the address without fourth="
+    assert "fourthNone ? ImageRowMaps.labelTarget(fourthTarget) : fourthTarget" in page and "|| fourthNone ? \"\" : fourthOn" in page, \
+        "with one image a name no choice is marked, and Label opens Shot All"
     assert "session" not in page.split('id="fourth_image"')[1].split("</div>")[0]
 
 
@@ -181,8 +183,8 @@ def test_zoom_is_capped_so_the_surroundings_show():
     js = read("web", "common", "smallMap.js")
     assert re.search(r"maxZoom:\s*o\.zoomMax \|\| POINTS_ZOOM_MAX", js) and "var POINTS_ZOOM_MAX = 8;" in js, "several places close together are not fitted closer than zoom 8"
     place = place_page()
-    assert "zoomOne: 8" in place, "one place of a species: zoom 8, as the small maps of taxon pages (drawMap.js ONE_PLACE_ZOOM)"
-    assert "zoomOne: 6" in place, "the specimen's place: zoom 6, as View images' map of the specimen"
+    assert "zoomOne: anywhere ? 5 : 8" in place, "one place of a species: zoom 8, as the small maps of taxon pages (drawMap.js ONE_PLACE_ZOOM)"
+    assert "zoomOne: anywhere ? 5 : 6" in place, "the specimen's place: zoom 6, as View images' map of the specimen"
     assert "ONE_PLACE_ZOOM = 8" in read("web", "maps", "sdk", "drawMap.js")
 
 
@@ -238,8 +240,8 @@ def test_page_passes_one_view_and_the_script_uses_it_only_when_given():
     page = place_page()
     assert page.count('request.getAttribute("rowMapsView")') == 1, "the view is read once for the page"
     assert "var placeView = " in page
-    assert re.search(r"AntwebSmallMap\.draw\(box, \{ points: pts, zoomOne: 8, view: placeView \}\)", page), "every species or genus map gets the same view"
-    assert re.search(r"if \(pts && pts\.length && ofSpecimen\) \{ AntwebSmallMap\.draw\(box, \{ points: \[\], marker: pts\[0\], markerTip: key\.toUpperCase\(\), zoomOne: 6 \}\)", page), \
+    assert re.search(r"AntwebSmallMap\.draw\(box, \{ points: pts, zoomOne: anywhere \? 5 : 8, view: placeView \}\)", page), "every species or genus map gets the same view"
+    assert re.search(r"if \(pts && pts\.length && ofSpecimen\) \{ AntwebSmallMap\.draw\(box, \{ points: \[\], marker: pts\[0\], markerTip: key\.toUpperCase\(\), zoomOne: anywhere \? 5 : 6 \}\)", page), \
         "the map of the specimen is as before: no view"
     # View images does not pass a view: its maps are as before
     assert "view:" not in read("web", "search", "compareImages-body.jsp").split("AntwebSmallMap.draw(")[1].split("\n")[0]

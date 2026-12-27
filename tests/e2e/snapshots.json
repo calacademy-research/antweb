@@ -103,7 +103,7 @@
   "table_rows": 0,
   "taxon_links": 49,
   "text_length": 10440,
-  "title": "Browsing family Formicidae in All AntWeb - AntWeb"
+  "title": "Subfamilies of family Formicidae in All AntWeb - AntWeb"
  },
  "/browse.do?subfamily=formicinae&rank=subfamily": {
   "headings": [
@@ -117,7 +117,7 @@
   "table_rows": 0,
   "taxon_links": 128,
   "text_length": 12242,
-  "title": "Browsing subfamily Formicinae in All AntWeb - AntWeb"
+  "title": "Genera of subfamily Formicinae in All AntWeb - AntWeb"
  },
  "/collection.do?name=ANTC2113": {
   "headings": [

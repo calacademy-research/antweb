@@ -44,7 +44,7 @@ public final class SearchLinks {
      *  search said "This search also has: one = 1" and forced the next search to one per species): one, imagesFrom,
      *  fourth, imgView; the field guide's options are left out of every link (without()). */
     static final Set<String> NOT_FOR_THE_FORM = Set.of("page", "sorted", "t", "x", "y", "ticked", "ciBack", "mode", "chosen", "allName", "allSearchType",
-        "one", "imagesFrom", "fourth", "imgView", IMAGES_PAGE);
+        "one", "imagesFrom", "fourth", "imgView", IMAGES_PAGE, CompareImages.NAMES_VIEW, CompareImages.VIEW_CASTE);
 
     /** The name criteria of a view of ticked names, and those of the search it came from (allName, allSearchType). */
     private static final Set<String> TICKED_PARAMS = Set.of("name", "searchType", "allName", "allSearchType");

@@ -170,7 +170,13 @@ Examples of species with images that don't have h1 images:
             boolean rowMap = request.getAttribute("rowMapsJson") != null
                 && (!isSpecimen || org.calacademy.antweb.ImageRowMaps.SPECIMEN.equals(request.getAttribute("rowMapsKind")));
             java.util.List<SpecimenImage> rowShots = thisChild.getImagesSorted("h|h1,p|p1,d|d1,l|l1,*",true);
-            if (rowMap) rowShots = org.calacademy.antweb.ImageRowMaps.antShots(rowShots);
+            if (rowMap) {
+              // a specimen with a label image only keeps it beside its map (27 Dec 2026: the row was a lone map)
+              boolean rowHasAnt = false;
+              for (SpecimenImage shot : org.calacademy.antweb.ImageRowMaps.antShots(rowShots))
+                if (shot != null && shot.getNumber() != 0 && shot.getShot() != null && !"null".equals(shot.getShot())) rowHasAnt = true;
+              rowShots = rowHasAnt ? org.calacademy.antweb.ImageRowMaps.antShots(rowShots) : rowShots.subList(0, Math.min(3, rowShots.size()));
+            }
             for (SpecimenImage specimenImage : rowShots) {
 
               //A.log("taxonChildImageSet.jsp code:" +  specImage.getCode() + " number:" + specImage.getNumber()

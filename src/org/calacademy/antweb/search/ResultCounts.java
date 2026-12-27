@@ -621,27 +621,22 @@ public final class ResultCounts {
         return line.replace(words, " on the <a id=\"map_to_species_list\" href=\"" + org.calacademy.antweb.util.Html.escAttr(href) + "\">species list</a> to see each");
     }
 
-    /** The hint of the chooser's button to View images: what that view is, and what the chooser is for. */
-    public static final String VIEW_ALL_IN_ROWS_TITLE = "One row per specimen, with Zoom; to compare species side by side in columns tick up to "
-        + CompareImages.MAX_SPECIES + ".";
-
-    /** The same as a line under the chooser's buttons (23 Dec 2026: a touch screen shows no tooltip). */
-    public static final String VIEW_ALL_IN_ROWS_HINT = "One row per specimen, with Zoom. To compare species side by side in columns, tick up to "
-        + CompareImages.MAX_SPECIES + ".";
+    /** The tooltip of the chooser's button to View images. */
+    public static final String VIEW_ALL_TITLE = "Opens View images with every specimen that has an image";
 
     /**
      * The chooser's button to View images with all specimens (a tester, 22 Dec 2026: "View all images (29
-     * specimens)" did not say that it leaves Compare images): "View all images in rows (29 specimens)". specimens:
+     * specimens)" opened one specimen per species). It said "in rows" until 27 Dec 2026 (Brian Fisher: not needed). specimens:
      * what View images then counts as specimens with images; below 0: not known, no number.
      */
-    public static String viewAllInRows(int specimens) {
-        return viewAllInRows(specimens, false);
+    public static String viewAll(int specimens) {
+        return viewAll(specimens, false);
     }
 
     /** fromAll: the number is counted in all of AntWeb (the chooser's From): "(194 specimens, from all of AntWeb)",
      *  so it is not read as the search's own imaged specimens (the Species list's Imaged column adds up to those). */
-    public static String viewAllInRows(int specimens, boolean fromAll) {
-        return "View all images in rows" + (specimens < 0 ? "" : " (" + count(specimens, "specimen", "specimens") + (fromAll ? FROM_ALL : "") + ")");
+    public static String viewAll(int specimens, boolean fromAll) {
+        return "View all images" + (specimens < 0 ? "" : " (" + count(specimens, "specimen", "specimens") + (fromAll ? FROM_ALL : "") + ")");
     }
 
     /** Compare images over its limit of species, where the species are chosen first: "4,565 specimens · 27 species with images". */
@@ -687,13 +682,13 @@ public final class ResultCounts {
 
     /**
      * Field guide: what the guide SHOWS (22 Dec 2026: the line said "27 species" and a yellow bar under the options
-     * "10 valid species of 27 names", which read as a contradiction). Names: Valid, the default: "10 valid species of
-     * 27 species" ("27 valid species" when every name is one); All names: "27 species"; with Only species with images
-     * the number left: "· 6 with images". all: the names of the search; valid: those that are valid species (not
-     * read when validOnly is off); kept: the names left after the guide's choices. No name: null.
+     * "10 valid species of 27 names", which read as a contradiction). Names: Valid: "10 valid species of
+     * 27 species" ("27 valid species" when every name is one); All specimen names, the default: "27 species"; with Only species with images
+     * the number left: "· 6 with images". all: the names of the search; named: those of the
+     * choice of names; kept: the names left after the guide's choices. No name: null.
      */
-    public static String fieldGuide(int all, int valid, int kept, boolean validOnly, boolean imagedOnly) {
-        return fieldGuide(all, valid, kept, validOnly, imagedOnly, all);
+    public static String fieldGuide(int all, int named, int kept, String names, boolean imagedOnly) {
+        return fieldGuide(all, named, kept, names, imagedOnly, all);
     }
 
     /**
@@ -704,30 +699,24 @@ public final class ResultCounts {
      * AdvancedSearch.countSpeciesNamesOfSearch); the guide gives a species and its subspecies one page, so its own
      * number (all) can be smaller. 0 or less: not read, the guide's own number.
      */
-    public static String fieldGuide(int all, int valid, int kept, boolean validOnly, boolean imagedOnly, int speciesOfSearch) {
+    public static String fieldGuide(int all, int named, int kept, String names, boolean imagedOnly, int speciesOfSearch) {
         if (all <= 0) return null;
         int species = speciesOfSearch > 0 ? speciesOfSearch : all;
         List<String> parts = new ArrayList<>();
-        if (!validOnly) parts.add(n(species) + " species");
-        else if (valid < all) parts.add(n(valid) + " valid species of " + n(species) + " species");
-        else parts.add(n(valid) + " valid species");
+        if (names == null) parts.add(n(species) + " species");
+        else parts.add(n(named) + " " + FieldGuideOptions.word(names) + "species" + (named < all ? " of " + n(species) + " species" : ""));
         if (imagedOnly) parts.add(n(kept) + " with images");
         return join(parts);
     }
 
     /**
-     * What follows the field guide's count line, as plain text on the same line, when a choice leaves names out:
-     * "Choose All names to see the others." (it was a yellow bar). Nothing left out, or nothing left at all (a yellow
-     * bar then says how to see them, FieldGuideOptions.note): null.
+     * What follows the field guide's count line, as plain text on the same line, when Only species with images leaves
+     * names out. The names a choice of the switch Names leaves out need no words (27 Dec 2026, D-715): the switch on
+     * the same line shows the number of each choice. Nothing left out, or nothing left at all (a yellow bar then says
+     * how to see them, FieldGuideOptions.note): null. named: the names of the choice; kept: those left after both.
      */
-    public static String fieldGuideHint(int all, int valid, int kept, boolean validOnly, boolean imagedOnly) {
-        if (all <= 0 || kept <= 0 || kept >= all) return null;
-        boolean byNames = validOnly && valid < all;
-        boolean byImages = imagedOnly && kept < (validOnly ? valid : all);
-        if (byNames && byImages) return "Choose " + FieldGuideOptions.ALL_NAMES_LABEL + ", or switch off " + FieldGuideOptions.IMAGED_LABEL + ", to see the others.";
-        if (byNames) return "Choose " + FieldGuideOptions.ALL_NAMES_LABEL + " to see the others.";
-        if (byImages) return "Switch off " + FieldGuideOptions.IMAGED_LABEL + " to see the others.";
-        return null;
+    public static String fieldGuideHint(int named, int kept, boolean imagedOnly) {
+        return imagedOnly && kept > 0 && kept < named ? "Switch off " + FieldGuideOptions.IMAGED_LABEL + " to see the others." : null;
     }
 
     /** "27 species: " or, of ticked names, "3 names: " / "1 name: "; nothing counted: "". */
@@ -899,6 +888,13 @@ public final class ResultCounts {
     public static String redFlaggedNotShown(int n) {
         if (n <= 0) return null;
         return org.calacademy.antweb.Formatter.commaFormat(n) + (n == 1 ? " red-flagged specimen" : " red-flagged specimens") + " not shown:";
+    }
+
+    /** The line on the view Map, which marks them (27 Dec 2026, D-718): no link, there is nothing more to show. */
+    public static String redFlaggedOnMap(int n) {
+        if (n <= 0) return null;
+        return org.calacademy.antweb.Formatter.commaFormat(n) + (n == 1 ? " red-flagged specimen not counted; marked on the map where it has coordinates."
+            : " red-flagged specimens not counted; marked on the map where they have coordinates.");
     }
 
     /** The words of the line's link: "show them", or "show it" for one specimen. */

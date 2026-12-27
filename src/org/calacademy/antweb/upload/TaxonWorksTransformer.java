@@ -108,10 +108,13 @@ public class TaxonWorksTransformer extends Transformer {
     /**
      * The type status of a record: TaxonWorks' typeStatus (its type material). Only when that is empty and
      * verbatimTypeStatus has exactly one of the agreed forms of a historical type label (TypeStatus.LABEL_FORM and
-     * REVIEW_FORM, 2026-12-26; TaxonWorks has no kind of type material for it), that text as written. Every other verbatimTypeStatus stays
-     * unused (D-504).
+     * REVIEW_FORM, 2026-12-26; TaxonWorks has no kind of type material for it), that text as written. A text that says
+     * the status requires review, or that the specimen is of the original type series with its role unresolved, stands
+     * before a filled typeStatus too (TypeStatus.overridesTypeStatus, 2026-12-27, D-717). Every other
+     * verbatimTypeStatus stays unused (D-504).
      */
     static String typeStatus(String typeStatus, String verbatimTypeStatus) {
+        if (TypeStatus.overridesTypeStatus(verbatimTypeStatus)) return verbatimTypeStatus.trim();
         if (StringUtils.isBlank(typeStatus) && TypeStatus.isHistoricalLabel(verbatimTypeStatus)) return verbatimTypeStatus.trim();
         return typeStatus;
     }

@@ -99,7 +99,7 @@ def test_tool_bar_and_tick_keys_keep_the_choice():
 
 def test_place_pages_link_view_images_without_a_parameter():
     heading = read("web", "common", "overviewHeading.jsp")
-    assert re.search(r'id="place_view_images"[^>]*ohSearch \+ "&output=viewImages"\)', heading)
+    assert re.search(r'id="place_view_images"[^>]*ohSearch \+ "&output=viewImages" \+ ohNames\)', heading)
 
 
 def test_flow_docs_describe_the_default():

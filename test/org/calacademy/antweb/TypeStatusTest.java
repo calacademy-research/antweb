@@ -44,6 +44,13 @@ public class TypeStatusTest extends TestCase {
         {"Type of Holcoponera striatula var. angustiloba Forel, 1899 (Historical type label; not type material)", "D"},
         {"  type of Atta sexdens (Linnaeus, 1758) (historical type label; not type material)  ", "D"},
         {"type of Dolichoderus syntypus Emery, 1889 (historical type label; not type material)", "D"},
+        // the two statements of 2026-12-27 (D-717): under review without a type word on the labels; original series, role unresolved
+        {"type status requires review: Acropyga oceanica", "C"}, {" Type status requires review: Monomorium strangulatum Santschi, 1921 ", "C"},
+        {"type status requires review: Dolichoderus syntypus Emery, 1889", "C"},
+        {"original type series (role unresolved): Aphaenogaster belti Forel, 1895", "B"},
+        {"Original type series (role unresolved): Dolichoderus syntypus", "B"},
+        // near them, but not them: C, as every uncertain text with a type word
+        {"original type series", "C"}, {"original type series (role unresolved)", "C"}, {"type status requires review", "C"},
         // near it, but not it: as before
         // D: the agreed form of 2026-12-26, exactly: the label's words in curly quotation marks, then the name
         {"historical type label (not type material): \u201CCotypus\u201D of Strumigenys horvathi Emery, 1897", "D"},
@@ -142,6 +149,28 @@ public class TypeStatusTest extends TestCase {
             assertFalse(String.valueOf(other), TypeStatus.isHistoricalLabel(other));
         // the patterns go into SQL string literals: no quote, no backslash
         for (String pattern : new String[] {TypeStatus.LABEL_FORM, TypeStatus.REVIEW_FORM}) assertFalse(pattern.contains("'") || pattern.contains("\\"));
+    }
+
+    static final String REVIEW_NO_LABEL = "type status requires review: Acropyga oceanica Emery, 1900";
+    static final String SERIES = "original type series (role unresolved): Aphaenogaster belti Forel, 1895";
+
+    /** The two statements of 2026-12-27 (D-717): what they count as, what the pages say, and which texts stand before a
+     *  structured type status. */
+    public void testReviewWithoutALabelAndTheOriginalTypeSeries() {
+        assertFalse(TypeStatus.isType(REVIEW_NO_LABEL));
+        assertTrue(TypeStatus.isDesignation(REVIEW_NO_LABEL));
+        assertEquals("Requires review \u2014 Acropyga oceanica Emery, 1900", TypeStatus.statement(REVIEW_NO_LABEL).text());
+        assertTrue("type material, counted", TypeStatus.isType(SERIES));
+        assertEquals("not name-bearing", Group.OTHER, TypeStatus.groupOf(SERIES));
+        assertFalse("a red flag counts nowhere", TypeStatus.isTypeSpecimen(SERIES, "red"));
+        assertEquals("Original type series. Individual status as lectotype or paralectotype unresolved. \u2014 Aphaenogaster belti Forel, 1895",
+            TypeStatus.statement(SERIES).text());
+        for (String v : new String[] {REVIEW, REVIEW_NO_LABEL, SERIES, " " + SERIES + " "}) assertTrue(v, TypeStatus.overridesTypeStatus(v));
+        for (String v : new String[] {null, "", OLD, NEW, "syntype of Atta x", "one of type series", "original type series", "type status requires review"}) {
+            assertFalse(String.valueOf(v), TypeStatus.overridesTypeStatus(v));
+            assertNull(String.valueOf(v), TypeStatus.statement(v));
+        }
+        for (String pattern : new String[] {TypeStatus.REVIEW_TEXT, TypeStatus.SERIES_FORM}) assertFalse(pattern.contains("'") || pattern.contains("\\"));
     }
 
     /** An unresolved label stays in C: a type search finds it, the species page's review line counts it. */

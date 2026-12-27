@@ -429,4 +429,63 @@ public class ImagedSpeciesAgreeDbTest extends TestCase {
             assertEquals("the buttons are of this search", 0, ((Number) ((Map<?, ?>) data.get("casteCounts")).get("queen")).intValue());
         }
     }
+
+    /** The switch Names: Valid | Curated | All specimen names (Brian Fisher, 27 Dec 2026, D-715: the Images page of
+     *  Eburopone said 17 species, View images and Compare images 32): the number on each button is what its choice
+     *  shows, on both views, from this search and from all of AntWeb; another choice does not change the numbers. */
+    @SuppressWarnings("unchecked")
+    public void testTheNamesSwitch() throws Exception {
+        for (String mg : new String[] {"mg01", "mg02", "mg03"}) {   // morphospecies, imaged; mg01 and mg02 on a curator's list
+            specimen(mg + "a", mg, null, "Madagascar", "h");
+            exec(connection, "update specimen set status = 'morphotaxon' where species = '" + mg + "'");
+        }
+        exec(connection, "insert into geolocale_taxon (geolocale_id, taxon_name, source) values (1, '" + SUB + "mystrium mg01', 'curator')");
+        exec(connection, "insert into project (project_name) values ('someants')");
+        exec(connection, "insert into proj_taxon (project_name, taxon_name, source) values ('someants', '" + SUB + "mystrium mg02', 'speciesList')");
+        exec(connection, "insert into proj_taxon (project_name, taxon_name, source) values ('allantwebants', '" + SUB + "mystrium mg03', 'speciesList')");
+        exec(connection, "update specimen set status = 'indetermined' where species = '(indet)'");
+        // a valid fossil: Valid and Curated are living species, as on every list (D-LST-1); mg03 is on a system list only,
+        // which is no curator's entry (ListView.vettedCondition)
+        specimen("amber1", "succineum", null, "Madagascar", "h");
+        exec(connection, "replace into taxon (taxon_name, taxarank, status, subfamily, genus, species, fossil) values ('" + SUB + "mystrium succineum', 'species', 'valid', '" + SUB + "', 'mystrium', 'succineum', 1)");
+        Map<String, Integer> numbers = new TreeMap<>(Map.of("valid", 13, "curated", 15, "all", 17));
+        for (String from : new String[] {"search", "all"}) for (String choice : new String[] {null, "valid", "curated", "all", "nonsense"}) {
+            String shown = "valid".equals(choice) || "curated".equals(choice) ? choice : "all";
+            for (String one : new String[] {"1", "0", "compare"}) {
+                String at = from + " " + choice + " " + one;
+                AdvancedSearch search = search();
+                search.setNamesView(choice);
+                CompareImages compare = "compare".equals(one) ? search.compareImages(1, from) : search.viewImages(1, one, from);
+                assertEquals(at, numbers, new TreeMap<>(compare.getNamesCounts()));
+                assertEquals(at, shown, compare.getNamesChoice());
+                Map<String, Object> data = data(compare);
+                java.util.Set<String> names = new java.util.TreeSet<>();
+                for (Map<String, Object> row : (List<Map<String, Object>>) data.get("compare".equals(one) ? "chooser" : "rows")) names.add(String.valueOf(row.get("name")));
+                assertEquals(at + " " + names, numbers.get(shown).intValue(), names.size());
+            }
+        }
+        // one caste: the numbers of the names with an image of that caste
+        exec(connection, "update specimen set caste = 'queen' where code in ('mg01a', 'mg03a', 'sp01a')");
+        AdvancedSearch queens = search();
+        queens.setViewCaste("queen");
+        assertEquals(new TreeMap<>(Map.of("valid", 1, "curated", 2, "all", 3)), new TreeMap<>(queens.viewImages(1, "1", "search").getNamesCounts()));
+    }
+
+    /** No switch where it changes nothing (every name is valid), and none on a pasted list of codes. */
+    public void testNoNamesSwitchWhereItChangesNothing() throws Exception {
+        assertNull(search().viewImages(1, "1", "search").getNamesCounts());
+        AdvancedSearch codes = search();
+        codes.setSpecimenCode("sp01a, sp02a");
+        codes.setSpecimenCodeSearchType("equals");
+        codes.setNamesView("valid");
+        assertNull(codes.viewImages(1, null, null).getNamesCounts());
+        // a choice without images: the switch stays, so there is a way back
+        exec(connection, "update specimen set status = 'morphotaxon'");
+        AdvancedSearch none = search();
+        none.setNamesView("valid");
+        CompareImages empty = none.viewImages(1, "1", "search");
+        assertEquals(0, empty.imageCount());
+        assertEquals(Integer.valueOf(0), empty.getNamesCounts().get("valid"));
+        assertEquals(Integer.valueOf(13), empty.getNamesCounts().get("all"));
+    }
 }

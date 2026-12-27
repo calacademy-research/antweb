@@ -788,6 +788,10 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
   lectoparatype, allolectotype, "possibly...", "unknown type of...", "one of type series", any value with a question
   mark, and mixed values that name two different kinds, such as "Holotype, Paratype", until reviewed one by one) is
   kept, searchable and shown as written, and not counted; topotype and homotype are never counted as types.
+  "original type series (role unresolved): <name>" (since 2026-12-27, D-717) is group B: type material of a name
+  with a designated lectotype, where nobody knows which specimen is the lectotype; not name-bearing. "type status
+  requires review: <name>" (D-717) is group C: under review, and its labels have no type word. For CAS both, and every
+  text that says the status requires review, stand before the type status that TaxonWorks gives as well.
   A type label whose status is unresolved is group C too, in the form 'historical type label (requires review):
   “label words” of <name>' (the name may be missing). **Group D** (historical type label, not type material; since
   2026-12-26, D-704) is a specimen with a type label that is confirmed not to be type material: 'historical type label
@@ -907,11 +911,16 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
   D-609, 2026-12-24, which replaces "only when the results have fewer than 10 species" of 2026-12-18). View images
   and Compare images are different tools. A tool with a different function is not removed until its replacement is
   live.
+- **Names shown:** View images, Compare images and the field guide of a search have the switch Names (Valid, Curated, All specimen names; D-LST-1)
+  with the number of species (on the first two: with images) on each button; they open with the choice of the page they were opened
+  from, and with All specimen names from a search (decision D-715, 2026-12-27).
 - **Settled:** 2026-12-18; the limit 2026-12-24 (Brian Fisher, decision D-609); flows/search.md.
 - **Shown:** the tool bar of every result view; the tool row of taxon and place pages.
 - **Shared rule:** `web/search/compareImagesLink.jsp` (`web/search/compareImagesLink.jsp:1`) for the tool bar;
-  `CompareImages.MAX_SPECIES` (`src/org/calacademy/antweb/search/CompareImages.java:29`).
-- **Test:** `junit:CompareImagesTest`; `e2e:test_compare_images.py`.
+  `CompareImages.MAX_SPECIES` (`src/org/calacademy/antweb/search/CompareImages.java:29`); the switch Names:
+  `CompareImages.namesSql` and `namesCounts`, `AdvancedSearch.curatedNames`, `web/search/namesSwitch.jsp`.
+- **Test:** `junit:CompareImagesTest`; `junit:ImagedSpeciesAgreeDbTest#testTheNamesSwitch`; `e2e:test_compare_images.py`;
+  `e2e:test_names_switch.py`.
 
 ### D-LST-5 Maps of a search
 
@@ -1092,7 +1101,7 @@ Decisions: D-590 ([decisions.md](decisions.md)).
   is lowered over time. One answer per species at a locality covers all its specimens there, whatever the upload
   group.
 - **Settled:** 2026-12-17; data-model.md (outlier tables); project record of that day.
-- **Shown:** the outliers pages (curators and admins).
+- **Shown:** the outliers pages (curators and admins); on every map, for everyone, a yellow dot with a dark ring where a proposal is open (`MapMarks`, D-718).
 - **Shared rule:** `OutlierRules` (`src/org/calacademy/antweb/curate/OutlierRules.java:41`).
 - **Test:** `junit:OutlierRulesTest`.
 

@@ -138,6 +138,12 @@ public final class ImageRowMaps {
         return t + (t.contains("?") ? "&" : "?") + "imgView=a&fourth=" + (SPECIMEN.equals(choice) ? SPECIMEN : MAP);
     }
 
+    /** The address of the Label choice from another Shot than "All" (27 Dec 2026: there "Label" was marked as chosen
+     *  though the page showed no fourth image, and the link did nothing): Shot "All" with the labels. */
+    public static String labelTarget(String target) {
+        return mapTarget(target, MAP).replaceAll("&fourth=" + MAP + "$", "");
+    }
+
     /** What the Species and Genera links of the Images menu keep of the address: the Shot it names
      *  and the map as fourth image; only known values, so nothing of the address is copied into the page. */
     public static String keep(String imgViewParam, String fourthParam) {

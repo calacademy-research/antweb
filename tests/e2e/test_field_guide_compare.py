@@ -8,6 +8,7 @@ small genus and of a place, the image comparison and the map comparison of the g
 the site shows (the genus page's tools, the place list's Field Guides menu).
 Read-only.
 """
+import html as _html
 import re
 
 import pytest
@@ -43,15 +44,21 @@ def _tool_link(page, action):
 
 @needs("noupload")
 def test_field_guide_of_a_genus(curator, genus_page):
+    """The page's button: the field guide of the search for the genus (D-715). The old address stays open for old links."""
     genus, page = genus_page
-    path = _tool_link(page, "fieldGuide")
-    assert path.startswith("/fieldGuide.do?"), path
-    assert params(path).get("genus", "").lower() == genus and params(path).get("rank") == "genus", path
+    guides = [p for p in links(page, "advancedSearch") if params(p).get("output") == "fieldGuide"]
+    assert guides, "no Field guide link on the genus page"
+    path = guides[0]
+    assert params(path).get("genus", "").lower() == genus, path
     r = fetch(path, session=curator)
     assert_ok(r, path)
+    assert '<h1 id="view_heading">Field guide</h1>' in r.text, h1(r.text)
+    assert genus in r.text.lower(), f"{path}: the genus is not on its field guide"
+    old = f"/fieldGuide.do?genus={genus}&rank=genus&project=allantwebants"
+    r = fetch(old, session=curator)
+    assert_ok(r, old)
     assert title(r).startswith("Field Guide ") and title(r) != "Field Guide - AntWeb", title(r)
     assert "<h2>Field Guide " in r.text or any(h.startswith("Field Guide") for h in h1(r.text)), h1(r.text)
-    assert genus.lower() in r.text.lower(), f"{path}: the genus is not on its field guide"
 
 
 @needs("noupload")
@@ -122,65 +129,79 @@ def _entries(text):
     return out
 
 
+def _names_switch(text):
+    """{choice: (number, shown, address)} of the switch Names on the count line (search/namesSwitch.jsp, D-715)."""
+    row = text[text.index('class="result_count_row"'):text.index('id="fg_options"')]
+    return {k: (int(n.replace(",", "")), "aria-current" in rest, _html.unescape(href)[_html.unescape(href).index("/advancedSearch.do"):])
+            for k, href, rest, n in re.findall(r'<a data-names="(\w+)" rel="nofollow" href="([^"]*)"([^>]*)>[^<]*<b class="ci_n">([\d,]+)</b>', row)}
+
+
+def _count_line(text):
+    return re.sub(r"<[^>]+>|&nbsp;", " ", re.search(r'<p id="fg_counts"[^>]*>(.*?)</p>', text, re.S).group(1)).strip()
+
+
 def test_field_guide_options_row():
     r = fetch(SEARCH_FIELD_GUIDE)   # a visitor
     assert_ok(r, SEARCH_FIELD_GUIDE)
     row = r.text[r.text.index('id="fg_options"'):]
     row = row[:row.index("</div>")]
-    for word in ("Names", ">Valid<", ">All names<", ">Only species with images<", "Caste", ">Worker<", ">Queen<", ">Male<"):
+    for word in (">Only species with images<", "Caste", ">Worker<", ">Queen<", ">Male<"):
         assert word in row, f"the row of options lacks {word}"
-    # the defaults are marked: Valid (since 22 Dec 2026; before, All names), Worker; the links carry the choice and keep the search
-    assert re.search(r'id="fg_names_valid"[^>]*aria-current="true"', row), "Valid is not marked as the default"
-    assert not re.search(r'id="fg_names_all"[^>]*aria-current="true"', row)
-    # the count line says what the guide shows (22 Dec 2026): Valid is the default, "10 valid species of 27 names" or,
-    # when every name is one, "27 valid species"
-    counts = re.search(r'<p id="fg_counts"[^>]*>([^<]*)', r.text)
-    assert counts and re.match(r"[\d,]+ valid species( of [\d,]+ species)?\s", counts.group(1) + " "), "no count line under the tool bar"
-    assert r.text.index('id="results_tool_bar"') < r.text.index('id="fg_counts"')
-    assert r.text.index('id="fg_counts"') < r.text.index('id="fg_options"')
+    # the count line says what the guide shows: every species of the search (27 Dec 2026, D-715; valid names only before)
+    line = _count_line(r.text)
+    assert re.fullmatch(r"[\d,]+ species", line), line
+    assert r.text.index('id="results_tool_bar"') < r.text.index('id="fg_counts"') < r.text.index('id="fg_options"')
     assert re.search(r'id="fg_caste_worker"[^>]*aria-current="true"', row), "Worker is not marked as the default"
     assert not re.search(r'id="fg_imaged"[^>]*aria-current="true"', row)
-    every = re.search(r'id="fg_names_all"[^>]*href="([^"]*)"', row).group(1)
-    assert "fgNames=all" in every and "output=fieldGuide" in every and "genus=Mystrium" in every
-    assert "fgNames" not in re.search(r'id="fg_names_valid"[^>]*href="([^"]*)"', row).group(1), "the default is written in the address"
-    # the tool bar's other views do not carry the field guide's choices
-    path = SEARCH_FIELD_GUIDE + "&fgNames=all&fgImaged=1&fgCaste=queen"
+    switch = _names_switch(r.text)
+    assert list(switch) == ["valid", "curated", "all"] and [k for k in switch if switch[k][1]] == ["all"], switch
+    assert switch["all"][0] == int(line.split()[0].replace(",", "")), (line, switch)
+    assert "output=fieldGuide" in switch["valid"][2] and "genus=Mystrium" in switch["valid"][2]
+    # the tool bar's other views do not carry the field guide's own choices; the choice of names goes along
+    path = SEARCH_FIELD_GUIDE + "&namesView=valid&fgImaged=1&fgCaste=queen"
     r = fetch(path)
     assert_ok(r, path)
     bar = r.text[r.text.index('id="results_tool_bar"'):]
     bar = bar[:bar.index("</nav>")]
-    assert "fgNames" not in bar and "fgImaged" not in bar and "fgCaste" not in bar
-    # All names, Only species with images: "27 species · 13 with images"
-    counts = re.search(r'<p id="fg_counts"[^>]*>([^<]*)', r.text)
-    assert counts and re.match(r"[\d,]+ species · [\d,]+ with images", counts.group(1).strip()), counts and counts.group(1)
+    assert "fgImaged" not in bar and "fgCaste" not in bar and "namesView=valid" in bar
+    assert re.match(r"[\d,]+ valid species( of [\d,]+ species)? · [\d,]+ with images", _count_line(r.text)), _count_line(r.text)
     row = r.text[r.text.index('id="fg_options"'):]
     row = row[:row.index("</div>")]
-    for id_ in ("fg_names_all", "fg_imaged", "fg_caste_queen"):
+    for id_ in ("fg_imaged", "fg_caste_queen"):
         assert re.search(r'id="%s"[^>]*aria-current="true"' % id_, row), f"{id_} is not marked"
     # each switch keeps the other choices
     male = re.search(r'id="fg_caste_male"[^>]*href="([^"]*)"', row).group(1)
-    assert "fgCaste=male" in male and "fgNames=all" in male and "fgImaged=1" in male
+    assert "fgCaste=male" in male and "namesView=valid" in male and "fgImaged=1" in male
 
 
-def test_field_guide_valid_names_only():
-    everything = _entries(fetch(SEARCH_FIELD_GUIDE + "&fgNames=all").text)
-    r = fetch(SEARCH_FIELD_GUIDE)   # Valid is the default (22 Dec 2026)
-    assert_ok(r, SEARCH_FIELD_GUIDE)
-    valid = _entries(r.text)
-    assert [n for n, _, _, _ in _entries(fetch(SEARCH_FIELD_GUIDE + "&fgNames=valid").text)] == [n for n, _, _, _ in valid], "an old link with fgNames=valid shows another guide"
-    if len(valid) < len(everything):
-        # on the count line, as plain text, not in a yellow bar (22 Dec 2026)
-        line = re.search(r'<p id="fg_counts"[^>]*>(.*?)</p>', r.text, re.S)
-        assert line and re.match(r"[\d,]+ valid species of [\d,]+ species\s", line.group(1)), line and line.group(1)
-        assert '<span id="fg_hint" style="font-weight:normal;">Choose All names to see the others.</span>' in line.group(1), "no hint on the names left out"
-        assert 'id="field_guide_note"' not in r.text, "a yellow bar repeats the count line"
-    all_line = re.search(r'<p id="fg_counts"[^>]*>([^<]*)</p>', fetch(SEARCH_FIELD_GUIDE + "&fgNames=all").text)
-    assert all_line and re.fullmatch(r"[\d,]+ species", all_line.group(1).strip()), all_line and all_line.group(1)
-    assert 3 <= len(valid) <= len(everything), (len(valid), len(everything))
-    for name, _, _, _ in valid:
-        assert "(indet)" not in name, f"Valid shows {name}"
+def test_field_guide_names():
+    """Each choice shows as many entries as its number; an old link's fgNames=valid shows the valid names."""
+    r = fetch(SEARCH_FIELD_GUIDE)
+    switch, shown = _names_switch(r.text), {}
+    for choice in ("valid", "curated", "all"):
+        text = fetch(switch[choice][2]).text
+        shown[choice] = [n for n, _, _, _ in _entries(text)]
+        assert [k for k, v in _names_switch(text).items() if v[1]] == [choice]
+        # a species and its subspecies are one entry: the number of names can be a little larger
+        assert 0 < len(shown[choice]) <= switch[choice][0], (choice, len(shown[choice]), switch[choice])
+    assert len(shown["valid"]) == switch["valid"][0] and len(shown["curated"]) == switch["curated"][0]
+    assert set(shown["valid"]) <= set(shown["curated"]) <= set(shown["all"]) and len(shown["valid"]) < len(shown["all"])
+    assert [n for n, _, _, _ in _entries(fetch(SEARCH_FIELD_GUIDE + "&fgNames=valid").text)] == shown["valid"], "an old link with fgNames=valid shows another guide"
+    for name in shown["valid"]:
         assert not re.search(r"\d", name), f"Valid shows a morphospecies code: {name}"
-    assert set(n for n, _, _, _ in valid) <= set(n for n, _, _, _ in everything)
+    assert not any("(indet)" in name for name in shown["all"])
+
+
+def test_the_field_guide_of_a_genus_page_shows_the_names_of_that_page():
+    """Brian Fisher, 27 Dec 2026: "click field guide: you only get one species" (Eburopone: one valid species, 95 names)."""
+    page = fetch("/browse.do?genus=eburopone&rank=genus&project=allantwebants").text
+    link = _html.unescape(re.search(r'<a id="taxon_field_guide" href="([^"]*)"', page).group(1))
+    link = link[link.index("/advancedSearch.do"):]
+    assert "namesView=curated" in link and "redFlagOption=exclude" in link and "output=fieldGuide" in link, link
+    text = fetch(link).text
+    switch = _names_switch(text)
+    assert [k for k, v in switch.items() if v[1]] == ["curated"]
+    assert len(_entries(text)) == switch["curated"][0] > switch["valid"][0]
 
 
 def test_field_guide_only_species_with_images():

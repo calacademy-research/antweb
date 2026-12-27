@@ -56,6 +56,18 @@ class PhoneWidthPagesTest(unittest.TestCase):
         block = css[start:css.index("}", start)]
         self.assertIn("clear: both", block)
 
+    def test_four_images_of_a_row_stand_two_by_two_on_a_phone(self):
+        # production review of 27 Dec 2026 (Eburopone mg06): a square photograph made its table cell 2 px taller than
+        # the others, so the third image stood under the second and the map alone in a third row
+        css = read("web/common/responsive.css")
+        start = css.index("#page_data .slide.medium.ratio {")
+        block = css[start:css.index("}", start)]
+        self.assertIn("display: block", block)
+        self.assertIn("overflow: hidden", block)
+
+    def test_a_specimen_with_a_label_only_keeps_it_beside_its_map(self):
+        self.assertIn("rowShots = rowHasAnt ?", read("web/taxonChildImageSet.jsp"))
+
     def test_footer_links_to_other_sites_do_not_hand_over_the_window(self):
         layout = read("web/layouts/layout.jsp")
         footer = layout[layout.index('id="site_footer"'):]

@@ -26,7 +26,11 @@ import org.calacademy.antweb.home.SpecimenDb;
  *                    "C until reviewed one by one" (05:05). A repeat of one kind ("Paratype, Paratype") is not mixed;
  *                    "Type/Syntype" is A for now.
  *                    Also a type label whose status is unresolved, in the agreed form "historical type label (requires
- *                    review): <the label's words> of <name>" (REVIEW_FORM, 2026-12-26).
+ *                    review): <the label's words> of <name>" (REVIEW_FORM, 2026-12-26), and a specimen whose labels
+ *                    have no type word: "type status requires review: <name>" (REVIEW_TEXT, 2026-12-27, D-717).
+ *    B also          a specimen of the original type series whose role is not known, because a lectotype is designated
+ *                    and nobody knows which specimen it is: "original type series (role unresolved): <name>" (SERIES_FORM,
+ *                    2026-12-27, D-717): type material, not name-bearing. "one of type series" stays in C.
  *    D LABEL_ONLY    a type label on a specimen that is confirmed not to be type material (Brian, 2026-12-26 10:25:
  *                    "Historical type label — not type material"): "Not counted as types, not under 'requires review',
  *                    searchable on its own." Only the agreed forms (LABEL_FORM): "historical type label (not type
@@ -90,6 +94,13 @@ public final class TypeStatus {
      *  can be missing, when no label names a taxon. */
     public static final String REVIEW_FORM = "^historical type label [(]requires review[)]: " + LABEL_WORDS + "( of [^ ].*)?$";
 
+    /** 0c. A specimen under review whose labels have no type word (Brian, 2026-12-27, D-717): C. */
+    public static final String REVIEW_TEXT = "^type status requires review: [A-Za-z].*$";
+
+    /** 0d. In the original type series, role as lectotype or paralectotype not known (Brian, 2026-12-27, D-717): B. It
+     *  stands before UNCERTAIN, which its words "type series" would meet. */
+    public static final String SERIES_FORM = "^original type series [(]role unresolved[)]: [A-Za-z].*$";
+
     /** 1. The value says it is not a type, or is a placeholder. */
     public static final String DENIES =
         "(^|[^a-z])not (a |the )?(type|labell?ed)|(^|[^a-z])no type|(^|[^a-z])non[- ]?type|^(no|none|n/?a|-+|[?]+)$";
@@ -126,7 +137,7 @@ public final class TypeStatus {
     public static final String ANY_TYPE_WORD = "t+y+p(e|es|us|i)([^a-z]|$)";
 
     private static Pattern p(String regex) { return Pattern.compile(regex, Pattern.CASE_INSENSITIVE); }
-    private static final Pattern P_LABEL_FORM = p(LABEL_FORM), P_REVIEW_FORM = p(REVIEW_FORM), P_DENIES = p(DENIES), P_SAME_NEST = p(SAME_NEST), P_LEADS = p(LEADS),
+    private static final Pattern P_LABEL_FORM = p(LABEL_FORM), P_REVIEW_FORM = p(REVIEW_FORM), P_REVIEW_TEXT = p(REVIEW_TEXT), P_SERIES = p(SERIES_FORM), P_DENIES = p(DENIES), P_SAME_NEST = p(SAME_NEST), P_LEADS = p(LEADS),
         P_UNCERTAIN = p(UNCERTAIN), P_NAME_BEARING = p(NAME_BEARING_WORD), P_OTHER = p(OTHER_WORD), P_ANY = p(ANY_TYPE_WORD);
     private static final Pattern[] P_KINDS = new Pattern[KINDS.length];
     static { for (int i = 0; i < KINDS.length; i++) P_KINDS[i] = p(KINDS[i]); }
@@ -142,6 +153,34 @@ public final class TypeStatus {
     /** The value has exactly one of the agreed forms of a historical type label (LABEL_FORM, REVIEW_FORM). */
     public static boolean isHistoricalLabel(String typeStatus) {
         return typeStatus != null && (P_LABEL_FORM.matcher(typeStatus.trim()).find() || P_REVIEW_FORM.matcher(typeStatus.trim()).find());
+    }
+
+    /**
+     * The value is an explicit statement that stands before a structured type status (Brian, 2026-12-27, D-717: "yes I
+     * approve"): under review (REVIEW_FORM, REVIEW_TEXT) or original type series, role unresolved (SERIES_FORM).
+     * "Not type material" (LABEL_FORM) is not one: beside a structured type status that status stays (D-664).
+     */
+    public static boolean overridesTypeStatus(String text) {
+        if (text == null) return false;
+        String v = text.trim();
+        return P_REVIEW_FORM.matcher(v).find() || P_REVIEW_TEXT.matcher(v).find() || P_SERIES.matcher(v).find();
+    }
+
+    /** What the pages show for REVIEW_TEXT and SERIES_FORM: the words of the status and the name with its author. */
+    public record Statement(String status, String name) {
+        public String text() { return status + " \u2014 " + name; }
+    }
+
+    /** The words of SERIES_FORM on the pages. */
+    public static final String SERIES_LABEL = "Original type series. Individual status as lectotype or paralectotype unresolved.";
+
+    /** The statement of a value in the form REVIEW_TEXT or SERIES_FORM; null for every other value. */
+    public static Statement statement(String typeStatus) {
+        if (typeStatus == null) return null;
+        String v = typeStatus.trim();
+        boolean review = P_REVIEW_TEXT.matcher(v).find();
+        if (!review && !P_SERIES.matcher(v).find()) return null;
+        return new Statement(review ? "Requires review" : SERIES_LABEL, v.substring(v.indexOf(": ") + 2).trim());
     }
 
     /**
@@ -178,7 +217,8 @@ public final class TypeStatus {
         String v = typeStatus.trim();
         if (v.isEmpty()) return Group.NONE;
         if (P_LABEL_FORM.matcher(v).find()) return Group.LABEL_ONLY;
-        if (P_REVIEW_FORM.matcher(v).find()) return Group.HISTORICAL;
+        if (P_REVIEW_FORM.matcher(v).find() || P_REVIEW_TEXT.matcher(v).find()) return Group.HISTORICAL;
+        if (P_SERIES.matcher(v).find()) return Group.OTHER;
         if (P_DENIES.matcher(v).find()) return Group.NOT_A_TYPE;
         if (P_SAME_NEST.matcher(v).find() && !P_LEADS.matcher(v).find()) return Group.NOT_A_TYPE;
         if (P_UNCERTAIN.matcher(v).find()) return P_ANY.matcher(v).find() || kinds(v) > 0 ? Group.HISTORICAL : Group.NOT_A_TYPE;
@@ -224,7 +264,8 @@ public final class TypeStatus {
         String c = column;
         return "(case when " + c + " is null or trim(" + c + ") = '' then 'none'"
             + " when " + rx(c, LABEL_FORM) + " then 'D'"
-            + " when " + rx(c, REVIEW_FORM) + " then 'C'"
+            + " when " + rx(c, REVIEW_FORM) + " or " + rx(c, REVIEW_TEXT) + " then 'C'"
+            + " when " + rx(c, SERIES_FORM) + " then 'B'"
             + " when " + rx(c, DENIES) + " then 'not'"
             + " when " + rx(c, SAME_NEST) + " and not " + rx(c, LEADS) + " then 'not'"
             + " when " + rx(c, UNCERTAIN) + " then if(" + rx(c, ANY_TYPE_WORD) + " or " + kindsMoreThanSql(c, 0) + ", 'C', 'not')"
