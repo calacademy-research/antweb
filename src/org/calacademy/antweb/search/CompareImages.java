@@ -607,7 +607,7 @@ public final class CompareImages {
     private int viewAllSpecimens = -1;
 
     /** The chooser: the specimens View images (all specimens) would show for this search, named on the button that
-     *  leads there (ResultCounts.viewAllInRows); below 0: not counted. */
+     *  leads there (ResultCounts.viewAll); below 0: not counted. */
     public void setViewAllSpecimens(int specimens) {
         viewAllSpecimens = specimens;
     }
@@ -1318,9 +1318,8 @@ public final class CompareImages {
         if (chooser != null) {
             data.put("chooser", chooser);
             data.put("chooserMax", MAX_SPECIES);
-            data.put("viewAllLabel", ResultCounts.viewAllInRows(viewAllSpecimens, "all".equals(imagesFrom)));
-            data.put("viewAllTitle", ResultCounts.VIEW_ALL_IN_ROWS_TITLE);
-            data.put("viewAllHint", ResultCounts.VIEW_ALL_IN_ROWS_HINT);
+            data.put("viewAllLabel", ResultCounts.viewAll(viewAllSpecimens, "all".equals(imagesFrom)));
+            data.put("viewAllTitle", ResultCounts.VIEW_ALL_TITLE);
         }
         data.put("columns", specimenOrder != null ? new ArrayList<>() : cols);   // by specimen: rows carry it all
         if (specimenOrder != null) {

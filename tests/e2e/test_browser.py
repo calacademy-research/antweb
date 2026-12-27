@@ -4280,9 +4280,9 @@ def test_chooser_button_says_it_opens_rows_of_all_specimens(desktop):
             pytest.skip("no chooser: 10 or fewer Cataulacus species with imaged types on this server")
         button = page.locator("#ci_view_all")
         label = button.inner_text().strip()
-        m = re.fullmatch(r"View all images in rows \(([\d,]+) specimens?\)", label)
+        m = re.fullmatch(r"View all images \(([\d,]+) specimens?\)", label)
         assert m, label
-        assert button.get_attribute("title").startswith("One row per specimen, with Zoom")
+        assert button.get_attribute("title").startswith("Opens View images")
         with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
             button.click()
         assert "output=viewImages" in page.url and "one=0" in page.url, page.url

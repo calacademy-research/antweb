@@ -134,8 +134,8 @@ def test_14_no_source_in_the_status_icon_title():
 def test_15_the_chooser_line():
     page = read(*COMPARE)
     assert "This search has ' + list.length" not in page and "Choose up to" not in page
-    assert "' (counting images from all of AntWeb)'" in page
-    assert "Tick up to ' + max + ' to compare side by side, or view every image of the search.'" in page
+    assert "(fromAll ? ' in all of AntWeb' : '')" in page
+    assert "'Tick up to ' + max + ' species to compare side by side." in page
 
 
 def test_a_the_ticked_list_shows_its_rows_ticked():

@@ -137,6 +137,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-712 · 2026-12-26 · current · "Image Search" is removed: the administrators' button on a genus Images page. It listed every...
 - D-714 · 2026-12-26 · current · The Images page of a genus, species or subfamily has the choice of the fourth image...
 - D-715 · 2026-12-27 · current · View images and Compare images have the switch Names of the lists, with the number of species...
+- D-716 · 2026-12-27 · current · The chooser of Compare images says what to do once: the button is "View all images (55 specimens)"...
 - D-041 · 2026-10-20 · for later · Imaging progress page wanted: valid species + subspecies imaged / total, overall and by bioregion,...
 
 
@@ -6386,6 +6387,14 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** the Images page of Eburopone said 17 species imaged, the two tools opened from it 32: the page's choice was dropped without a word. A switch needs no sentence to be read.
 - **Status:** current
 - **Applied:** `web/search/namesSwitch.jsp`, `CompareImages.namesCounts`, `AdvancedSearch.curatedNames` (the rule of the view Curated, D-LST-1); `ImagedSpeciesAgreeDbTest`, `tests/e2e/test_names_switch.py`; class 2; recorded in: chat of 2026-12-27
+
+### D-716 · 2026-12-27 04:47 · images
+
+- **Decision:** The chooser of Compare images says what to do once: the button is "View all images (55 specimens)", without "in rows", and the line under it on rows and columns is gone.
+- **Brian's words:** "I was looking at one page and have a question if we need \"in rows\" here"
+- **Reason:** the page said the same three times; the words on rows and columns explained nothing a visitor needs before the click.
+- **Status:** current
+- **Applied:** `ResultCounts.viewAll`, `web/search/compareImages-body.jsp`; `ResultCountsTest`; class 1; recorded in: chat of 2026-12-27
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 

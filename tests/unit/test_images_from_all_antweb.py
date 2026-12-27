@@ -82,8 +82,8 @@ def test_the_chooser_does_not_count_all_antweb_as_the_search():
     page = read(*PAGE)
     chooser = page[page.index("function chooserPage()"):page.index("if (data.bySpecimen && data.truncated)")]
     assert "data.imagesFrom === 'all'" in chooser
-    # the button to View images names no number of its own count (ResultCounts.viewAllInRows, from the page's data)
-    assert "data.viewAllLabel || 'View all images in rows'" in chooser
+    # the button to View images names no number of its own count (ResultCounts.viewAll, from the page's data)
+    assert "data.viewAllLabel || 'View all images'" in chooser
 
 
 def test_images_are_widened_by_one_more_query_and_maps_are_not():

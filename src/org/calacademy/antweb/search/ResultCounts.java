@@ -621,27 +621,22 @@ public final class ResultCounts {
         return line.replace(words, " on the <a id=\"map_to_species_list\" href=\"" + org.calacademy.antweb.util.Html.escAttr(href) + "\">species list</a> to see each");
     }
 
-    /** The hint of the chooser's button to View images: what that view is, and what the chooser is for. */
-    public static final String VIEW_ALL_IN_ROWS_TITLE = "One row per specimen, with Zoom; to compare species side by side in columns tick up to "
-        + CompareImages.MAX_SPECIES + ".";
-
-    /** The same as a line under the chooser's buttons (23 Dec 2026: a touch screen shows no tooltip). */
-    public static final String VIEW_ALL_IN_ROWS_HINT = "One row per specimen, with Zoom. To compare species side by side in columns, tick up to "
-        + CompareImages.MAX_SPECIES + ".";
+    /** The tooltip of the chooser's button to View images. */
+    public static final String VIEW_ALL_TITLE = "Opens View images with every specimen that has an image";
 
     /**
      * The chooser's button to View images with all specimens (a tester, 22 Dec 2026: "View all images (29
-     * specimens)" did not say that it leaves Compare images): "View all images in rows (29 specimens)". specimens:
+     * specimens)" opened one specimen per species). It said "in rows" until 27 Dec 2026 (Brian Fisher: not needed). specimens:
      * what View images then counts as specimens with images; below 0: not known, no number.
      */
-    public static String viewAllInRows(int specimens) {
-        return viewAllInRows(specimens, false);
+    public static String viewAll(int specimens) {
+        return viewAll(specimens, false);
     }
 
     /** fromAll: the number is counted in all of AntWeb (the chooser's From): "(194 specimens, from all of AntWeb)",
      *  so it is not read as the search's own imaged specimens (the Species list's Imaged column adds up to those). */
-    public static String viewAllInRows(int specimens, boolean fromAll) {
-        return "View all images in rows" + (specimens < 0 ? "" : " (" + count(specimens, "specimen", "specimens") + (fromAll ? FROM_ALL : "") + ")");
+    public static String viewAll(int specimens, boolean fromAll) {
+        return "View all images" + (specimens < 0 ? "" : " (" + count(specimens, "specimen", "specimens") + (fromAll ? FROM_ALL : "") + ")");
     }
 
     /** Compare images over its limit of species, where the species are chosen first: "4,565 specimens · 27 species with images". */

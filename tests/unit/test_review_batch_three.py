@@ -4,7 +4,7 @@
      2 species, of the 14 codes pasted. In the order of your list." (it started "14 codes pasted.").
   b. View images, All specimens: "Sorted by name, then code" (was "... then specimen code", on a second row at 1,280
      px), and the row of controls is made closer so that it stays one row.
-  c. The chooser of Compare images says under its buttons what "View all images in rows" is (it was a tooltip only,
+  c. The chooser of Compare images says under its buttons what to do, once (until 27 Dec 2026 also what "View all images in rows" is,
      which a touch screen never shows).
   d. That button keeps the chooser's From: with All of AntWeb the next page counted "13 species" where the chooser
      said 14.
@@ -69,18 +69,12 @@ def test_b_sorted_by_name_then_code_on_one_row():
     assert all_["sortedTitle"] == "Sorted by name, then code", "the whole words on hover, should they be cut"
 
 
-HINT = "One row per specimen, with Zoom. To compare species side by side in columns, tick up to 10."
-
-
-def test_c_the_chooser_says_under_its_buttons_what_view_all_is():
-    (start,), = play({"data": chooser(viewAllLabel="View all images in rows", viewAllHint=HINT, imagesFrom="all")})
-    assert start["viewAll"]["text"] == "View all images in rows"
-    assert start["viewAllHint"] == HINT, start["viewAllHint"]
-    java = read("src", "org", "calacademy", "antweb", "search", "CompareImages.java")
-    assert 'data.put("viewAllHint", ResultCounts.VIEW_ALL_IN_ROWS_HINT);' in java
-    page = read(*PAGE)
-    # after the two buttons, before the box that narrows the list
-    assert page.index("box.appendChild(go);") < page.index("box.appendChild(hint);") < page.index("box.appendChild(filter);")
+def test_c_the_chooser_says_what_to_do_once():
+    """Brian Fisher, 27 Dec 2026: "a question if we need 'in rows' here": the button without it, and no second line."""
+    (start,), = play({"data": chooser(viewAllLabel="View all images (55 specimens)", imagesFrom="all")})
+    assert start["viewAll"]["text"] == "View all images (55 specimens)" and start["viewAllHint"] is None, start["viewAllHint"]
+    assert start["chooserIntro"] == ("Tick up to 10 species to compare side by side. The number beside each name: its specimens"
+                                     " with an image of the ant in all of AntWeb (label images do not count)."), start["chooserIntro"]
 
 
 def test_d_view_all_keeps_the_choosers_from():
