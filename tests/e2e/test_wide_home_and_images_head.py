@@ -10,7 +10,7 @@ import pytest
 
 sync_api = pytest.importorskip("playwright.sync_api", reason="Playwright not installed")
 
-from test_browser import playwright, browser, desktop, phone, _open_settled  # noqa: E402,F401  (fixtures)
+from test_browser import playwright, browser, desktop, phone, _goto, _open_settled  # noqa: E402,F401  (fixtures)
 
 GENUS = "/images.do?subfamily=formicinae&genus=camponotus&rank=genus"
 PLACE = "/taxonomicPage.do?countryName=Madagascar&rank=species&images=true&imgView=h"
@@ -54,7 +54,7 @@ def test_home_page_photo_is_a_file_of_this_site(desktop):
         assert url and "/image/home/" in url, url
         size = page.evaluate("""u => new Promise(done => { const i = new Image(); i.onload = () => done(i.naturalWidth);
             i.onerror = () => done(0); i.src = u; })""", url)
-        assert size >= 900, f"the photo of the day did not load or is small ({size} px): {url}"
+        assert size >= 2200, f"the photo of the day did not load or is small ({size} px): {url}"
     finally:
         page.close()
 
@@ -133,3 +133,22 @@ def test_specimen_values_stay_in_their_column(request, width):
             assert m["twoInARow"], f"the photos do not stand side by side: {m}"
     finally:
         page.close()
+
+
+def test_every_home_page_photo_is_there_with_its_specimen(desktop):
+    """The photo changes every day: each day of the turn has its file, and the line names the specimen of the photo."""
+    seen = set()
+    for day in range(1, 13):
+        page = desktop.new_page()
+        try:
+            page.clock.set_fixed_time(f"2027-01-{day:02d}T12:00:00")
+            _goto(page, "/")
+            page.wait_for_function("document.querySelector('#the_specimen').textContent.trim() !== ''")
+            m = page.evaluate(HOME_JS)
+            code = page.locator("#the_specimen").inner_text().strip().lower()
+            assert m["url"].endswith(f"/image/home/{code}.jpg"), (m["url"], code)
+            assert page.request.get(m["url"]).status == 200, m["url"]
+            seen.add(code)
+        finally:
+            page.close()
+    assert len(seen) == 12, seen

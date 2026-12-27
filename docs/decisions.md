@@ -6448,10 +6448,10 @@ One line for each decision: number, date, status, first words. Current ones firs
 
 ### D-722 · 2026-12-27 13:50 · design
 
-- **Decision:** The home page fills the window at every width: the photo, the dark layer and the band under it run from edge to edge, the text keeps its column of 1,000 px. The photos of the day are files of the site, made from the TIFF of the specimen; a photo is shown up to 1,600 px wide with sides that fade into the dark ground, one of 2,000 px or more fills any window. On a phone the photo is a strip at the top.
-- **Brian's words:** 13:03 "the home page looks different, te white space on both sides but the banner on top and bottom fill"; 13:50 "I like both new versions since it scales to the screen size"
+- **Decision:** The home page fills the window at every width: the photo, the dark layer and the band under it run from edge to edge, the text keeps its column of 1,000 px. The photos are twelve favorites of the curators, chosen by Brian, one a day in turn; each is 2,200 px wide or more, a file of the site made from the TIFF of the specimen. On a phone the photo is a strip at the top.
+- **Brian's words:** 13:03 "the home page looks different, te white space on both sides but the banner on top and bottom fill"; 13:50 "I like both new versions since it scales to the screen size"; 14:07 "we could scan the favorites to find great images that are also large enough"; 14:27 his list of twelve specimens
 - **Reason:** the menu and the footer filled the window and the page between them did not.
-- **Before:** 1,000 px wide between white margins; photos of 740 to 1,115 px from the image pages.
+- **Before:** 1,000 px wide between white margins; seven photos, one for each day of the week, of 740 to 1,115 px.
 - **Status:** current
 - **Applied:** `web/common/antweb.css`, `web/common/responsive.css`, `web/common/antweb.jquery.js`, `web/image/home/`; `tests/e2e/test_wide_home_and_images_head.py`; class 1; recorded in: chat of 2026-12-27
 

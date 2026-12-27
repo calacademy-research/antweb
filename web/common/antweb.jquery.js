@@ -115,29 +115,36 @@ $("#accordion a").click(function() {
   }
 
     if ($('.container.home').length>0) {
-        var bgImgArray = [
-            {img: "image/home/casent0264380.jpg", width: 2400, specimen_url: "https://www.antweb.org/bigPicture.do?imageId=121355", specimen: "casent0264380", species_url: "https://www.antweb.org/images.do?rank=species&name=elegantissima&genus=lepisiota&project=allantwebants", species: "Lepisiota elegantissima"},
-            {img: "image/home/casent0191696.jpg", specimen_url: "https://www.antweb.org/bigPicture.do?imageId=60121", specimen: "casent0191696", species_url: "https://www.antweb.org/images.do?rank=species&name=darwinii&genus=camponotus&project=allantwebants", species: "Camponotus darwinii"},
-            {img: "image/home/casent0006837.jpg", specimen_url: "https://www.antweb.org/bigPicture.do?imageId=43794", specimen: "casent0006837", species_url: "https://www.antweb.org/images.do?rank=species&name=iriodum&genus=myrmoteras&project=allantwebants", species: "Myrmoteras iriodum"},
-            {img: "image/home/casent0178570.jpg", specimen_url: "https://www.antweb.org/bigPicture.do?imageId=49569", specimen: "casent0178570", species_url: "https://www.antweb.org/images.do?rank=species&name=ferox&genus=acanthomyrmex&project=allantwebants", species: "Acanthomyrmex ferox"},
-            {img: "image/home/casent0101062.jpg", specimen_url: "https://www.antweb.org/bigPicture.do?imageId=41121", specimen: "casent0101062", species_url: "https://www.antweb.org/images.do?rank=species&name=concavus&genus=acanthomyrmex&project=allantwebants", species: "Acanthomyrmex concavus"},
-            {img: "image/home/casent0172636.jpg", specimen_url: "https://www.antweb.org/bigPicture.do?imageId=32148", specimen: "casent0172636", species_url: "https://www.antweb.org/images.do?rank=species&name=nigricans%20sjoestedti&genus=dorylus&project=allantwebants", species: "Dorylus nigricans sjoestedti"},
-            {img: "image/home/casent0006046.jpg", specimen_url: "https://www.antweb.org/bigPicture.do?imageId=6384", specimen: "casent0006046", species_url: "https://www.antweb.org/images.do?rank=species&name=texana&genus=atta&project=allantwebants", species: "Atta texana"}
+        // Favorite photos of AntWeb's curators, chosen by Brian Fisher on 27 Dec 2026 (D-722); each is 2,200 px wide or
+        // more. Files: web/image/home/<specimen>.jpg, made from the TIFF of the specimen's image page. focus: which part
+        // of the photo's height stays in view (background-position), so that the head is not cut.
+        var homePhotos = [
+            {specimen: "cbumagent41947", imageId: 319236, genus: "cylindromyrmex", species: "tdf01", focus: "45%"},
+            {specimen: "casent0235699", imageId: 81623, genus: "strumigenys", species: "afrc-tz11", focus: "45%"},
+            {specimen: "casent0281511", imageId: 207034, genus: "gnamptogenys", species: "acuminata", focus: "30%"},
+            {specimen: "casent0249724", imageId: 96015, genus: "iridomyrmex", species: "lividus", focus: "35%"},
+            {specimen: "cbumagent41869", imageId: 320304, genus: "sericomyrmex", species: "parvulus_nr", focus: "30%"},
+            {specimen: "casent0012695", imageId: 276849, genus: "aphaenogaster", species: "sahafina", focus: "12%"},
+            {specimen: "cbumagent41750", imageId: 319224, genus: "thaumatomyrmex", species: "tdf01", focus: "30%"},
+            {specimen: "casent0281141", imageId: 116697, genus: "opisthopsis", species: "haddoni", focus: "15%"},
+            {specimen: "casent0094780", imageId: 77698, genus: "tetramorium", species: "pulcherrimum", focus: "45%"},
+            {specimen: "casent0281792", imageId: 108985, genus: "acanthomyrmex", species: "laevis", focus: "30%"},
+            {specimen: "cbumagent41739", imageId: 320018, genus: "pseudomyrmex", species: "tdf05", focus: "50%"},
+            {specimen: "casent0264380", imageId: 121355, genus: "lepisiota", species: "elegantissima", focus: "12%"}
         ];
 
-        var currentdate = new Date();
-        var bg_number = currentdate.getDay();
-
-        // The photo is placed by antweb.css (.container.home::before). Files: web/image/home/, made from the TIFF of the
-        // specimen's image page. A photo is shown up to 1,600 px wide with sides that fade into the dark ground; one that
-        // is 2,000 px wide or more ("width") fills any window.
-        var homeBox = $('.container.home');
-        homeBox[0].style.setProperty('--home-photo', 'url("' + new URL(bgImgArray[bg_number].img, document.baseURI).href + '")');
-        homeBox.toggleClass('home_photo_wide', (bgImgArray[bg_number].width || 0) >= 2000);
-        $("#specimen_link").prop('href', bgImgArray[bg_number].specimen_url);
-        $('#the_specimen').html(bgImgArray[bg_number].specimen);
-        $("#species_link").prop('href', bgImgArray[bg_number].species_url);
-        $('#the_species').html(bgImgArray[bg_number].species);
+        // one photo a day, in turn (the visitor's own date)
+        var now = new Date();
+        var homePhoto = homePhotos[Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 86400000) % homePhotos.length];
+        // The photo is placed by antweb.css (.container.home::before).
+        var homeBox = $('.container.home')[0];
+        homeBox.style.setProperty('--home-photo', 'url("' + new URL('image/home/' + homePhoto.specimen + '.jpg', document.baseURI).href + '")');
+        homeBox.style.setProperty('--home-focus', homePhoto.focus);
+        var homeGenus = homePhoto.genus.charAt(0).toUpperCase() + homePhoto.genus.slice(1);
+        $("#specimen_link").prop('href', "https://www.antweb.org/bigPicture.do?imageId=" + homePhoto.imageId);
+        $('#the_specimen').text(homePhoto.specimen);
+        $("#species_link").prop('href', "https://www.antweb.org/images.do?rank=species&genus=" + homePhoto.genus + "&name=" + homePhoto.species + "&project=allantwebants");
+        $('#the_species').text(homeGenus + " " + homePhoto.species);
     }
 
     var m_names = new Array("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December");

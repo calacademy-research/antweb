@@ -583,19 +583,10 @@ Currently on live we show:
     position:absolute;
     top:0;
     bottom:0;
-    left:50%;
-    width:100%;
-    max-width:1600px;
-    transform:translateX(-50%);
-    background:var(--home-photo, none) no-repeat 50% 30%;
+    right:0;
+    left:0;
+    background:var(--home-photo, none) no-repeat 50% var(--home-focus, 30%);
     background-size:cover;
-}
-.container.home.home_photo_wide::before { max-width:none; }
-@media (min-width:1601px) {   /* a photo of 1,000 to 1,400 px is not stretched further: its sides fade into the ground */
-    .container.home:not(.home_photo_wide)::before {
-        -webkit-mask-image:linear-gradient(to right, transparent, #000 15%, #000 85%, transparent);
-        mask-image:linear-gradient(to right, transparent, #000 15%, #000 85%, transparent);
-    }
 }
 /* Columns, so that the dark layer starts at the very top of the photo (a margin pushed it 12 px down) and the band runs
    down to the footer in a tall window (a white band showed under it). */
