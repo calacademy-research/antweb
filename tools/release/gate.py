@@ -195,8 +195,10 @@ CLASS_RULES = [
     (1, ".github/workflows/test-first.yaml"),  # only runs tests (check 11)
     (2, ".github/*"),                        # workflows other than the deploys, their scripts and settings
     # ---- class 1, DISPLAY: layout, CSS, wording, links, how existing records are shown ----
-    # pages (JSP), scripts, styles, images, documents; also the upload, curate and login pages: they are the display,
-    # their writes go through Java
+    # pages (JSP), scripts, styles, images, documents. The pages that log in or upload go one class up: a form
+    # token or a field that is dropped there breaks what the full run tests (review of #545)
+    (2, "web/*[Ll]ogin*"),
+    (2, "web/*[Uu]pload*"),
     (1, "web/*"),
     (1, "docs/*"),                           # documentation
     (1, "doc/*"),                            # old documentation
@@ -1152,7 +1154,8 @@ def correction_state(head, run, notes, get, notes_of, text_at, e2e_files, staged
     changed = [f["filename"] for f in compare["files"]] + [f["previous_filename"] for f in compare["files"] if f.get("previous_filename")]
     failed, count = correction.failed_functions(full_notes)
     wanted = correction.targets(failed, changed, text_at(base), text_at(head), e2e_files(head))
-    why = correction.refusal(failed, count, full, changed, compare["status"], wanted)
+    why = correction.refusal(failed, count, full, changed, compare["status"], wanted,
+                             correction.unplaced(full_notes, e2e_files(base)))
     if why:
         return False, why
     left_out = [t for t in wanted if t not in ran and t.split("::", 1)[0] not in ran]
