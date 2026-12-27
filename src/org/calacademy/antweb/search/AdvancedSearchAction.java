@@ -63,6 +63,75 @@ public class AdvancedSearchAction extends AntwebAction {
 		return action.getSearchTitle(searchParameters);
 	}
 
+	/**
+	 * The line as HTML, its names and places linked to their pages (Brian Fisher, 25 Dec 2026, D-699: from the images of
+	 * a species "it is hard to get back there but if the header of view images allowed you to click you could then
+	 * navigate easily back to the species page"). Text = getSearchLine (or OfAll with allName), escaped; linked: a
+	 * subfamily, genus, species or subspecies searched as exactly that name, one whole name, a country, its adm1, a
+	 * biogeographic region, a region or a subregion. "Species contains cap", a list and "is not" have no one page: plain.
+	 */
+	public static String getSearchLineHtml(SearchParameters searchParameters, boolean ofAll, String allName, String allSearchType, String domainApp) {
+		AdvancedSearchAction action = new AdvancedSearchAction();
+		action.separator = " \u00b7 ";
+		action.line = true;
+		action.links = new java.util.ArrayList<>();
+		action.searched = searchParameters;
+		if (ofAll) {
+			action.wholeSearch = true;
+			action.allName = allName;
+			action.allSearchType = allSearchType == null || allSearchType.trim().isEmpty() ? "contains" : allSearchType.trim();
+		}
+		String text = action.getSearchTitle(searchParameters);
+		StringBuilder html = new StringBuilder();
+		int at = 0;
+		for (Object[] link : action.links) {
+			int from = (Integer) link[0], to = (Integer) link[1];
+			html.append(Html.esc(text.substring(at, from))).append("<a href=\"").append(Html.escAttr(domainApp + "/" + link[2])).append("\">")
+				.append(Html.esc(text.substring(from, to))).append("</a>");
+			at = to;
+		}
+		return html.append(Html.esc(text.substring(at))).toString();
+	}
+
+	private java.util.List<Object[]> links = null;   // {from, to, page}: the parts of the line that open a page
+	private SearchParameters searched = null;
+
+	private static final java.util.regex.Pattern ONE_NAME = java.util.regex.Pattern.compile("[A-Za-z][A-Za-z-]*");
+
+	private static final java.util.regex.Pattern WHOLE_NAME = java.util.regex.Pattern.compile("[A-Za-z][A-Za-z-]*( [a-z][a-z-]*){0,2}");
+
+	// The one name a search field asks for exactly, in lower case, or null.
+	private static String exactName(String field, String value, String searchType) {
+		if (isEmptyChoice(field, value) || !"is".equals(verb(searchType))) return null;
+		String v = value.trim();
+		return ONE_NAME.matcher(v).matches() ? v.toLowerCase(java.util.Locale.ROOT) : null;
+	}
+
+	/** The page of one criterion of a search (no slash before it), or null when it has none. */
+	static String pageOf(SearchParameters p, String field, String value, String searchType) {
+		if (p == null || value == null || value.trim().isEmpty()) return null;
+		String subfamily = exactName("subfamily", p.getSubfamily(), p.getSubfamilySearchType());
+		String genus = exactName("genus", p.getGenus(), p.getGenusSearchType());
+		String species = exactName("species", p.getSpecies(), p.getSpeciesSearchType());
+		String subspecies = exactName("subspecies", p.getSubspecies(), p.getSubspeciesSearchType());
+		String v = Html.url(value.trim());
+		switch (field) {
+			// one whole name, "Mystrium rogeri": its page, found as the search box finds it (an old name leads to the current one)
+			case "name": return "is".equals(verb(searchType)) && WHOLE_NAME.matcher(value.trim()).matches() ? "description.do?taxonName=" + v : null;
+			case "subfamily": return subfamily == null ? null : "description.do?subfamily=" + subfamily + "&rank=subfamily";
+			case "genus": return genus == null ? null : "description.do?genus=" + genus + "&rank=genus";
+			case "species": return genus == null || species == null ? null : "description.do?genus=" + genus + "&species=" + species + "&rank=species";
+			case "subspecies": return genus == null || species == null || subspecies == null ? null
+				: "description.do?genus=" + genus + "&species=" + species + "&subspecies=" + subspecies + "&rank=subspecies";
+			case "country": return "country.do?name=" + v;
+			case "adm1": return Utility.isBlank(p.getCountry()) ? null : "adm1.do?name=" + v + "&country=" + Html.url(p.getCountry().trim());
+			case "biogeographic region": return "bioregion.do?name=" + v;
+			case "region": return "region.do?name=" + v;
+			case "subregion": return "subregion.do?name=" + v;
+			default: return null;
+		}
+	}
+
 	private boolean wholeSearch = false;
 	private String allName = null;
 	private String allSearchType = null;
@@ -81,6 +150,11 @@ public class AdvancedSearchAction extends AntwebAction {
 
 		addToSearch(sb, "genus", searchParameters.getGenus(), searchParameters.getGenusSearchType());
 		addToSearch(sb, "family", searchParameters.getFamily(), searchParameters.getFamilySearchType());
+		// the Family box cleared (sent empty): every family is searched, and the line says so (23 Dec 2026)
+		if (line && searchParameters.isFamilyCleared() && (searchParameters.getFamily() == null || searchParameters.getFamily().trim().isEmpty())) {
+			if (sb.length() > 0) sb.append(separator);
+			sb.append("Any family");
+		}
 		addToSearch(sb, "subfamily", searchParameters.getSubfamily(), searchParameters.getSubfamilySearchType());
 		if (!wholeSearch) addNames(sb, searchParameters.getName(), searchParameters.getSearchType());
 		else if (!Utility.isBlank(allName)) addNames(sb, allName, allSearchType);   // a view of ticked names: the whole search's names
@@ -134,6 +208,11 @@ public class AdvancedSearchAction extends AntwebAction {
 			sb.append(typeOfLine);
 		}
 		addToSearch(sb, "type", searchParameters.getTypeDesignation(), null);
+		String typeCategoryLine = org.calacademy.antweb.TypeStatus.categoryLine(searchParameters.getTypeCategory());
+		if (typeCategoryLine != null) {
+			if (sb.length() > 0) sb.append(separator);
+			sb.append(typeCategoryLine);
+		}
 		addToSearch(sb, "owned by", searchParameters.getOwnedBy(), null);
 		addToSearch(sb, "located at", searchParameters.getLocatedAt(), null);
 
@@ -146,10 +225,18 @@ public class AdvancedSearchAction extends AntwebAction {
         //A.log("getSearchTitle() validNames:" + searchParameters.getValidNames());
 
         // a type search does not filter by status (TypeOf), so it does not say it does
-        if (!TypeOf.isTypeSearch(searchParameters.getTypes(), searchParameters.getTypeDesignation(), searchParameters.getTypeOf()))
+        if (!TypeOf.isTypeSearch(org.calacademy.antweb.TypeStatus.typesOrCategory(searchParameters.getTypes(), searchParameters.getTypeCategory()), searchParameters.getTypeDesignation(), searchParameters.getTypeOf()))
             addToSearch(sb, "statusSet", searchParameters.getStatusSet(), null);
 
-		addToSearch(sb, "redFlagOption", searchParameters.getRedFlagOption(), null);
+		// Red-flagged specimens (Brian Fisher, 23 Dec 2026): nothing when they are left out (the default); when a
+		// search shows them it says so in these words (it read "Red flag is include", "Red flag is only")
+		String redFlag = searchParameters.getRedFlagOption() == null ? "" : searchParameters.getRedFlagOption().trim();
+		String redFlagWords = org.calacademy.antweb.home.SpecimenDb.FLAG_INCLUDE.equals(redFlag) ? "Red-flagged specimens shown"
+			: org.calacademy.antweb.home.SpecimenDb.FLAG_ONLY.equals(redFlag) ? "Only red-flagged specimens" : null;
+		if (redFlagWords != null) {
+			if (sb.length() > 0) sb.append(separator);
+			sb.append(redFlagWords);
+		} else addToSearch(sb, "redFlagOption", searchParameters.getRedFlagOption(), null);
  		
 		String prefix = ""; //"Results from Searching AntWeb where: ";
 		return prefix + sb;
@@ -207,6 +294,9 @@ public class AdvancedSearchAction extends AntwebAction {
 		String count = entries.size() + " names";
 		String how = contains && !GenericSearch.isNameList(value) ? count + " (contains): "
 			: contains && oneWordEntry ? count + " (is or contains): "
+			// every entry a name of two or three words: each finds that name only, although the form said
+			// "Contains" (the rule of 10 and 16 Dec 2026), and the line says so (final review, 24 Dec 2026)
+			: contains ? count + " (whole names): "
 			: GenericSearch.isNegative(searchType) ? "None of " + count + ": " : count + ": ";
 		sb.append(how + shown);
 	}
@@ -218,10 +308,29 @@ public class AdvancedSearchAction extends AntwebAction {
 		return new Formatter().capitalizeEachWord(field) + (negative ? " is none of " : " is one of ") + entries.size() + " codes (" + shown + ")";
 	}
 
+	/**
+	 * The classic form (search/advancedSearch-body.jsp) sends its empty choices with every search: genus=none and
+	 * subfamily=none (the first, blank option of each list; AdvancedSearch leaves them out of the query) and
+	 * redFlagOption=exclude (the default, what every search does). They are not criteria the person set, so neither
+	 * the Searched line nor the title says them (a tester, 23 Dec 2026: "Genus is None · Subfamily is None · ...
+	 * · Red flag is exclude"). The whole value is compared, whatever its case: a genus such as Nothomyrmecia is
+	 * said as ever. The other lists of the form (bioregion, caste, museum, uploaded by) have "" as their empty choice,
+	 * which was never said.
+	 */
+	public static boolean isEmptyChoice(String field, String value) {
+		if (value == null) return true;
+		String v = value.trim();
+		if (v.isEmpty()) return true;
+		if ("genus".equals(field) || "subfamily".equals(field)) return AdvancedSearch.isNoChoice(v);
+		if ("redFlagOption".equals(field)) return org.calacademy.antweb.home.SpecimenDb.FLAG_EXCLUDE.equalsIgnoreCase(v);
+		return false;
+	}
+
 	private void addToSearch(StringBuffer sb, String field, String value, String searchModifier) {
         //s_log.warn("addToSearch()");		
 	
 		Formatter format = new Formatter();
+		if (isEmptyChoice(field, value) && value != null && value.length() > 0) return;   // a choice of the form that sets nothing
 		if (value != null && value.length() > 0) {
 			if (line) {   // the line of a result view: plain labels; what every search has is not said
 				if ("family".equals(field) && "formicidae".equalsIgnoreCase(value.trim())) return;
@@ -240,7 +349,11 @@ public class AdvancedSearchAction extends AntwebAction {
 				// The value as typed (2026-12-21: "Malaise, sifted litter" read "Malaise, Sifted Litter"); a subfamily
 				// or genus with its capital, as AntWeb writes the name whatever the case of a link.
 				boolean higherName = "family".equals(field) || "subfamily".equals(field) || "genus".equals(field);
-				sb.append(label + " " + verb(searchModifier) + " " + (higherName ? format.capitalizeFirstLetter(value.trim()) : value.trim()));
+				sb.append(label + " " + verb(searchModifier) + " ");
+				int from = sb.length();
+				sb.append(higherName ? format.capitalizeFirstLetter(value.trim()) : value.trim());
+				String page = links == null ? null : pageOf(searched, field, value, searchModifier);
+				if (page != null) links.add(new Object[] {from, sb.length(), page});
 				return;
 			}
 
@@ -437,6 +550,30 @@ public class AdvancedSearchAction extends AntwebAction {
 	}
 
 	/**
+	 * The red-flagged specimens the search of a request leaves out, for the line "12 red-flagged specimens not shown:
+	 * show them." of its result views (ResultCounts.redFlaggedNotShown, search/resultTop.jsp; Brian Fisher, 23 Dec
+	 * 2026): AdvancedSearch.countRedFlaggedNotShown on its own short connection, one count with the search's own
+	 * criteria. 0, without a connection, for a search that leaves none out (they are shown, a list of specimen codes,
+	 * a link without the option); 0 when the count fails: the page then has no line, never an error.
+	 */
+	public int redFlaggedNotShown(HttpServletRequest request, SearchParameters searchParameters) {
+		if (!org.calacademy.antweb.home.SpecimenDb.FLAG_EXCLUDE.equals(AdvancedSearch.redFlagOptionUsed(searchParameters.getRedFlagOption(),
+			searchParameters.getSpecimenCode(), searchParameters.getSpecimenCodeSearchType()))) return 0;
+		Connection connection = null;
+		String dbMethodName = DBUtil.getDbMethodName("AdvancedSearchAction.redFlaggedNotShown()");
+		try {
+			DataSource dataSource = getDataSource(request, "mediumConPool");
+			connection = DBUtil.getConnection(dataSource, dbMethodName);
+			return tickedView(buildSearch(connection, searchParameters), request).countRedFlaggedNotShown();
+		} catch (Exception e) {
+			s_log.warn("redFlaggedNotShown() e:" + e);
+			return 0;
+		} finally {
+			DBUtil.close(connection, this, dbMethodName);
+		}
+	}
+
+	/**
 	 * A view narrowed by ticks on the Species list (address parameter ticked=1, with the name criterion the search
 	 * had before in allName and allSearchType): the search is told, so that a pasted list of codes reports as "not
 	 * found" only what the whole search does not find (22 Dec 2026). From the request's own parameters.
@@ -453,7 +590,8 @@ public class AdvancedSearchAction extends AntwebAction {
 		search.setSubfamily(searchParameters.getSubfamily().trim());
 		search.setName(searchParameters.getName().trim());
 		search.setGenus(searchParameters.getGenus().trim());
-		search.setSpecies(searchParameters.getSpecies().trim());
+		String hybrid = org.calacademy.antweb.util.HybridName.epithet(searchParameters.getSpecies());   // "invicta x richteri" (D-700)
+		search.setSpecies(hybrid != null ? hybrid : searchParameters.getSpecies().trim());
 		search.setSubspecies(searchParameters.getSubspecies().trim());
 		search.setSpeciesSearchType(searchParameters.getSpeciesSearchType());
 		search.setSubspeciesSearchType(searchParameters.getSubspeciesSearchType());
@@ -504,6 +642,7 @@ public class AdvancedSearchAction extends AntwebAction {
 		search.setLocatedAt(searchParameters.getLocatedAt());
 		search.setTypeDesignation(searchParameters.getTypeDesignation());
 		search.setTypeOf(searchParameters.getTypeOf());
+		search.setTypeCategory(searchParameters.getTypeCategory());
 		if (searchParameters.getLocalityName() != null) {
 		  search.setLocalityName(searchParameters.getLocalityName().trim());
 		} else { 

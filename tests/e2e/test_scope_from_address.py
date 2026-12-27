@@ -13,10 +13,11 @@ links the page builds, and name the address's place or none.
 Anonymous, read-only (GET only). Sources: tests/unit/test_scope_from_address.py; logic: PageScopeTest.
 """
 import re
+from urllib.parse import urlparse
 
 import pytest
 
-from antweb import new_session
+from antweb import BASE_URL, new_session
 from public_pages import (assert_ok, fetch, h1, imaged_specimen, links, params, species_example, text, title)
 
 # Where the "other tab" has been: a country, a genus seen in that country, its images filtered to males.
@@ -217,6 +218,17 @@ def test_image_filters_are_in_the_address_and_keep_each_other():
     assert caste_links, "no Caste: Male link"
     for link in caste_links:
         assert params(link).get("imgView") == "p", f"Caste link lost the view: {link}"
+
+
+def test_last_shot_chosen_is_remembered_and_the_address_wins():
+    """A visitor who chose All sees All on an images page whose address names no shot; imgView=h still shows Head."""
+    s = fresh()
+    s.cookies.set("thumbs", "a", domain=urlparse(BASE_URL).hostname)
+    r = fetch(IMAGES, session=s)
+    assert_ok(r, IMAGES)
+    assert view_shown(r.text) == "All", view_shown(r.text)
+    r = fetch(IMAGES + "&imgView=h", session=s)   # the menu's links store the choice: imageViewsDisplay.jsp, rememberThumbs
+    assert view_shown(r.text) == "Head", view_shown(r.text)
 
 
 def test_no_image_heading_names_the_caste():

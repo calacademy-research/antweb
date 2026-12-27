@@ -99,7 +99,13 @@ function tbKeepTicks(link) {
 <nav id="results_tool_bar" class="compare_images_bar" aria-label="Tools for these results">
   <span class="tb_group">
     <a id="tb_list" class="tb_button"<%= "list".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;resultRank=specimen&amp;output=list" title="One row per specimen" aria-label="Specimens">Specimens</a>
-    <a id="tb_species" class="tb_button"<%= "species".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;resultRank=species&amp;output=list" title="One row per species, with its specimens, images, types and places" aria-label="Species list"><span class="tb_full">Species list</span><span class="tb_short" aria-hidden="true">Species</span></a>
+<%  // The button names the list that is shown (final review, 24 Dec 2026: on a list by genus or by subfamily the marked
+    // button still read "Species list"). On those two lists it leads to the list shown; everywhere else to the Species list.
+    String ciListRank = "species".equals(ciCurrent) && ("genus".equals(request.getParameter("resultRank")) || "subfamily".equals(request.getParameter("resultRank"))) ? request.getParameter("resultRank") : "species";
+    String ciListName = org.calacademy.antweb.search.SearchLinks.viewName("species", ciListRank);
+    String ciListShort = "genus".equals(ciListRank) ? "Genera" : "subfamily".equals(ciListRank) ? "Subfamilies" : "Species";
+    String ciListRow = "genus".equals(ciListRank) ? "genus" : "subfamily".equals(ciListRank) ? "subfamily" : "species"; %>
+    <a id="tb_species" class="tb_button"<%= "species".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;resultRank=<%= ciListRank %>&amp;output=list" title="One row per <%= ciListRow %>, with its specimens, images, types and places" aria-label="<%= ciListName %>"><span class="tb_full"><%= ciListName %></span><span class="tb_short" aria-hidden="true"><%= ciListShort %></span></a>
     <a id="tb_view_images" onclick="return tbWithTicked(this);" class="tb_button"<%= "viewImages".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=viewImages" title="The images of these results, one row each: head, profile, dorsal, label or map. One specimen per species first; All specimens is one click away" aria-label="View images"><span class="tb_full">View images</span><span class="tb_short" aria-hidden="true">Images</span></a>
     <a id="tb_map" onclick="return tbWithTicked(this);" class="tb_button"<%= "map".equals(ciCurrent) ? ciMark : "" %> href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;output=mapSpecimen" title="The specimens on a map" aria-label="Map">Map</a>
   </span>
@@ -111,16 +117,19 @@ function tbKeepTicks(link) {
         // file of this search from its parameters. The species list offers its own table by a small link at the end
         // of its count line ("Download this table", advancedSearchResultsByTaxon-body.jsp); before, Download gave
         // the table there and a second link gave the records.
-        // the cap of this visitor (administrators: none), so the title does not name a cap that does not apply
-        // (VisitorLimits.downloadCap, as SearchAction; no login needed since 2026-12-22)
-        int ciCap = org.calacademy.antweb.util.VisitorLimits.downloadCap(org.calacademy.antweb.util.LoginMgr.isLoggedIn(request), org.calacademy.antweb.util.LoginMgr.isAdmin(request));
+        // the cap of this login (5,000; administrators: none), so the title does not name a cap that does not apply
+        // (DownloadLogin.cap, as SearchAction). The file needs a login (Brian Fisher, 23 Dec 2026): a visitor sees
+        // the same button, its title says that a login is needed, and the click leads to the log-in page, which
+        // says why and returns to this view (SearchAction, DownloadLogin.forSearch).
+        int ciCap = org.calacademy.antweb.util.DownloadLogin.cap(org.calacademy.antweb.util.LoginMgr.getAccessLogin(request));
+        boolean ciNeedsLogin = org.calacademy.antweb.util.DownloadLimits.needsLogin(ciCap);
         // What the file will hold, in one wording from one place (ResultCounts.downloadTitle; a visitor, 22 Dec 2026:
-        // the species list's link promised 5,007 specimen records, more than the 5,000 a visitor gets): the specimens of the
+        // the species list's link promised 5,007 specimen records, more than the 5,000 the file holds): the specimens of the
         // search where the view knows them (the page of the specimen list, or request attribute resultSpecimenTotal).
         int ciTotal = ciPaging instanceof org.calacademy.antweb.search.SearchPaging ? ((org.calacademy.antweb.search.SearchPaging) ciPaging).getTotal()
             : request.getAttribute("resultSpecimenTotal") instanceof Integer ? (Integer) request.getAttribute("resultSpecimenTotal") : -1;
-        String ciFileTitle = org.calacademy.antweb.search.ResultCounts.downloadTitle(ciTotal, ciCap);
-        String ciFirstOf = org.calacademy.antweb.search.ResultCounts.firstOf(ciTotal, ciCap); %>
+        String ciFileTitle = ciNeedsLogin ? org.calacademy.antweb.util.DownloadLogin.SEARCH_TITLE : org.calacademy.antweb.search.ResultCounts.downloadTitle(ciTotal, ciCap);
+        String ciFirstOf = ciNeedsLogin ? null : org.calacademy.antweb.search.ResultCounts.firstOf(ciTotal, ciCap); %>
     <a id="tb_download" class="tb_button" rel="nofollow" href="<%= ciApp %>/advancedSearch.do?<%= ciEsc %>&amp;resultRank=specimen&amp;output=download" title="<%= ciFileTitle %>" aria-label="Download">Download</a>
   </span>
 </nav>

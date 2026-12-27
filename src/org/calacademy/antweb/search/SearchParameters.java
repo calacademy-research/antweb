@@ -18,6 +18,16 @@ public final class SearchParameters extends AdvancedSearchForm {
     String fromDate, toDate;
     //String group;
 
+    // The address had "family=" with nothing after it: the Family box of the search page cleared, every family
+    // (SearchAction.advancedSearch sets it; the Searched line then says "Any family").
+    private boolean familyCleared = false;
+    public boolean isFamilyCleared() {
+        return familyCleared;
+    }
+    public void setFamilyCleared(boolean familyCleared) {
+        this.familyCleared = familyCleared;
+    }
+
     public SearchParameters () {
         fromDate = null;
         toDate = null;
@@ -58,6 +68,7 @@ public final class SearchParameters extends AdvancedSearchForm {
         adm1 = asForm.getAdm1();
         typeDesignation = asForm.getTypeDesignation();
         typeOf = asForm.getTypeOf();
+        typeCategory = asForm.getTypeCategory();
         localityName = asForm.getLocalityName();
         localityCode = asForm.getLocalityCode();
         places = asForm.getPlaces();
@@ -181,6 +192,7 @@ public final class SearchParameters extends AdvancedSearchForm {
         adm1 = null;
         typeDesignation = null;
         typeOf = null;
+        typeCategory = null;
         adm2 = null;
         adm2s = null;
         localityName = null;
@@ -291,6 +303,7 @@ public final class SearchParameters extends AdvancedSearchForm {
         + ", adm1=" + adm1
         + ", typeDesignation=" + typeDesignation
         + ", typeOf=" + typeOf
+        + ", typeCategory=" + typeCategory
         + ", adm2=" + adm2
         + ", localityName=" + localityName
         + ", localityCode=" + localityCode

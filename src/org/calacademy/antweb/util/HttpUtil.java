@@ -37,6 +37,20 @@ import org.calacademy.antweb.AntFormatter;
  */
 public abstract class HttpUtil {
 
+    /** The shot view of an images page: imgView= of the address, else the visitor's last choice (cookie thumbs), else Head. */
+    public static String shotView(HttpServletRequest request) {
+        return PageScope.shot(request.getParameter(PageScope.IMG_VIEW), cookieValue(request, "thumbs"));
+    }
+
+    /** The value of a cookie of the request, or null when it has none. */
+    public static String cookieValue(HttpServletRequest request, String name) {
+        jakarta.servlet.http.Cookie[] cookies = request.getCookies();
+        if (cookies == null) return null;
+        for (jakarta.servlet.http.Cookie cookie : cookies) if (name.equals(cookie.getName())) return cookie.getValue();
+        return null;
+    }
+
+
     private static final Log s_log = LogFactory.getLog(HttpUtil.class);
 
     /** The URL as written to getUrl.txt: the secureCode value is never logged. */

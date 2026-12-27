@@ -351,6 +351,7 @@ public class BrowseAction extends DescriptionAction {
 		  if (taxon == null) {
 			  // the not-found page: title, plain sentence, links (2026-12-21)
 			  String typedTaxon = NotFound.taxonTyped(request.getParameter("subfamily"), request.getParameter("genus"), request.getParameter("species"), request.getParameter("subspecies"), request.getParameter("name"));
+			  if (NotFound.openTodaysName(typedTaxon, connection, request, response)) return null;   // an old spelling opens today's page (D-675)
 			  // One sentence (2026-12-22): the name, AntCat's search for an old name, the close names.
 			  message = NotFound.withSuggestions(NotFound.taxon(typedTaxon), typedTaxon);
 			  return NotFound.forward(request, mapping, message, typedTaxon);
@@ -461,6 +462,15 @@ public class BrowseAction extends DescriptionAction {
 		    if (allAntweb != null) taxon.setImages(connection, allAntweb, Caste.DEFAULT);
 		  }
 
+		  // Whose pictures a genus, subfamily or family page shows (2026-12-25): the species and the specimen.
+		  if ("description".equals(cacheType) && !taxon.isSpeciesOrSubspecies() && !(taxon instanceof Homonym)) {
+		    try {
+		      request.setAttribute("overviewSpecimen", TaxonPages.shownSpecimenHtml(connection, taxon.getImages()));
+		    } catch (SQLException e) {
+		      s_log.warn("execute() overviewSpecimen taxon:" + taxon.getTaxonName() + " e:" + e);
+		    }
+		  }
+
 		  // 2026-10-27 (Brian Fisher): the species page says which castes are imaged (specimens from anywhere,
 		  // label images do not count), each linked to the images page of that caste. docs/numbers.md row 120.
 		  if ("description".equals(cacheType) && taxon.isSpeciesOrSubspecies() && !(taxon instanceof Homonym)) {
@@ -540,7 +550,10 @@ public class BrowseAction extends DescriptionAction {
 			if (isRank(taxon, Rank.GENUS) && !global && StatusSet.LIST_NOT_CURATED.equals(statusSetStr)) {
 			  org.calacademy.antweb.home.PlaceGenusCurationDb.Row ncRow = org.calacademy.antweb.home.PlaceGenusCurationDb.read(connection, overview,
 			      taxon.getSubfamily(), taxon.getGenus());
-			  if (ncRow != null) request.setAttribute(PlaceTaxonNotes.NOT_CURATED_HEADER, ncRow.breakdown());
+			  // 2026-12-23 (Brian Fisher, 15:10): unidentifiable and unrecognized names said apart from "identified only to
+			  // genus" (PlaceNameGroups.notCuratedHeader: the stored parts, grouped for the page)
+			  if (ncRow != null) request.setAttribute(PlaceTaxonNotes.NOT_CURATED_HEADER,
+			      org.calacademy.antweb.home.PlaceNameGroups.notCuratedHeader(connection, overview, ncRow));
 			}
 			// The rows added from specimens collected here (not on the list) say how many were collected here, linked to them:
 			// in the view Not curated, and (2026-11-03: they showed a dash) in Curated and All specimen names on country and
@@ -654,6 +667,7 @@ We are showin the full map of ponerinae for every adm1.
             if (taxon == null) {
                 // the not-found page (2026-12-21; it said "for overview:<key>" on the bare message page)
                 String typedTaxon = NotFound.taxonTyped(request.getParameter("subfamily"), request.getParameter("genus"), request.getParameter("species"), request.getParameter("subspecies"), request.getParameter("name"));
+                if (NotFound.openTodaysName(typedTaxon, connection, request, response)) return null;   // an old spelling opens today's page (D-675)
                 message = NotFound.withSuggestions(NotFound.taxon(typedTaxon), typedTaxon);
                 if (UploadAction.isInUploadProcess()) {
                     // An upload is currently in process.  Request that this process be re-attempted shortly.
@@ -685,10 +699,7 @@ We are showin the full map of ponerinae for every adm1.
 
             //session.setAttribute("taxon", taxon);
 
-            if ("getComparison".equals(cacheType) || "mapComparison".equals(cacheType)) {
-                session.setAttribute("showTaxon", taxon);
-                session.setAttribute("mykids", taxon.getChildren());
-            }
+            // Not kept in the visit since 2026-12-25: showTaxon and mykids (no page read them).
 
             //A.log("execute() taxon:" + taxon + " taxonImages:" + taxon.getImages() );
             //OpenGraphMgr.setOGTitle(Taxon.getPrettyTaxonName(taxon.getTaxonName()));
@@ -750,6 +761,7 @@ We are showin the full map of ponerinae for every adm1.
             A.log("execute() message:" + logMessage);
             LogMgr.appendWebLog("taxonNotFound.txt", logMessage, true);
             String typedTaxon = NotFound.taxonTyped(request.getParameter("subfamily"), request.getParameter("genus"), request.getParameter("species"), request.getParameter("subspecies"), request.getParameter("name"));
+            if (NotFound.openTodaysName(typedTaxon, connection, request, response)) return null;   // an old spelling opens today's page (D-675)
             return NotFound.forward(request, mapping, NotFound.withSuggestions(NotFound.taxon(typedTaxon), typedTaxon), typedTaxon);
         } catch (AntwebException e) {
             message = "e:" + Html.esc(e);

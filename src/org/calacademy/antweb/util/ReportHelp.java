@@ -23,7 +23,7 @@ public final class ReportHelp {
         "A hit means a page can show a wrong name, a wrong count or a broken link, or that a name in specimen data "
             + "does not fit the AntCat catalog.",
         "Read the check's explanation. Most hits are fixed at the source: the identification in TaxonWorks (CAS) or in "
-            + "the curator's upload file, or the name in AntCat. The next upload or nightly run then clears the hit. "
+            + "the curator's upload file, or the name in AntCat. The next upload or daily update then clears the hit. "
             + "A hit that stays after the source is fixed is a problem for the AntWeb developers.");
 
     public static final String PARTS = box(
@@ -59,7 +59,7 @@ public final class ReportHelp {
             + "the genus in the Bioregion Map Manager.");
 
     public static final String WORLDANTS_UPLOADS = box(
-        "The last 60 imports of AntCat names into AntWeb (the nightly run at 05:00 Pacific, or Import AntCat names now), "
+        "The last 60 imports of AntCat names into AntWeb (the daily update at 05:00 Pacific, or Import AntCat names now), "
             + "newest first, each with its log file.",
         "AntWeb takes its taxon names from AntCat. If an import fails or finds no changes for days, AntWeb's names "
             + "fall behind AntCat.",

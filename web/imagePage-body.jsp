@@ -42,9 +42,9 @@
   if (org.calacademy.antweb.util.HttpUtil.isStaticCallCheck(request, out)) return;
 
     String the_page = HttpUtil.getTarget(request);
-    // The shot view of the address (imgView=), Head when it names none; not a cookie (2026-12-21).
+    // The shot view of the address (imgView=), else the visitor's last choice, else Head (2026-12-26).
     String head = "h";
-    String thumb_choice = PageScope.shot(request.getParameter(PageScope.IMG_VIEW));
+    String thumb_choice = HttpUtil.shotView(request);
       
     Overview overview = OverviewMgr.getOverview(request);  
           
@@ -93,6 +93,7 @@
 <%  String taxonTab = "images";
     String taxonTabParams = taxon.getBrowserParams(); %>
 <%@ include file="/common/taxonTabs.jsp" %>
+<%@ include file="/common/pageFeedback.jsp" %>
         <%@ include file="/common/viewInAntCat.jsp" %>
 
         <div class="clear"></div>
@@ -116,6 +117,7 @@
         execTime:<%= taxon.getExecTime() %>
     -->
 <%@ include file="/common/nameNote.jsp" %>
+<%@ include file="/common/typeReviewNote.jsp" %>
 <%@ include file="/common/notRecorded.jsp" %>
 <%@ include file="/common/taxonomicHierarchy.jsp" %>
 

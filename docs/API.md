@@ -1,10 +1,23 @@
 # AntWeb API
 
-AntWeb's public API is **version 3.1**. It is read-only, needs no login and answers in JSON
-(or newline-delimited JSON with `ndjson=true`).
+AntWeb's public API is **version 4**. It is read-only and answers in JSON (or newline-delimited JSON
+with `ndjson=true`). **Every data request needs a free API key** (since 23 December 2026, decided by
+Brian Fisher): register at https://www.antweb.org/apiKey.do (it takes a minute, no AntWeb account) and
+send the key in the `X-API-Key` header. A data request without a key gets no data but HTTP 401:
 
-**Base URL:** `https://www.antweb.org/v3.1/`
-**Full documentation, with every parameter and example requests:** https://www.antweb.org/apiV3.1.do
+```json
+{"error": "api_key_required",
+ "message": "The AntWeb API needs a free key. Register at https://www.antweb.org/apiKey.do; it takes a minute. Send the key in the X-API-Key header.",
+ "getAKey": "https://www.antweb.org/apiKey.do", "keyHeader": "X-API-Key", "documentation": "https://www.antweb.org/api.do"}
+```
+
+**Base URL:** `https://www.antweb.org/v4/` (this address itself answers without a key: status, routes, limits)
+**Full documentation, with every parameter and example requests:** https://www.antweb.org/api.do
+**How it works, keys, limits, the server settings:** [flows/api.md](flows/api.md), section "v4 and API keys".
+
+Version 3.1 (`https://www.antweb.org/v3.1/`) ended when version 4 opened on 12 November 2026: its data
+routes answer HTTP 410 with a signpost to version 4. The routes below have the same names in version 4;
+the sections "Paging and limits" and after describe version 3.1 as it was and the server's `maxLimit` setting.
 
 The older versions are retired and no longer served: v3 (`api.antweb.org/v3/`, its code removed
 from this repository on 2026-10-19) and v2.

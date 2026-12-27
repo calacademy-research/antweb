@@ -94,6 +94,30 @@ public final class NotFound {
         return typed.isEmpty() ? "" : typed.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + typed.substring(1);
     }
 
+    /**
+     * The address of today's page for an old spelling (D-675; upload.SpellingHistoryDb.todaysName): the same kind of
+     * page (description.do, browse.do or images.do) in the same place. placeQuery: PageScope.placeQuery of the request.
+     */
+    public static String todaysAddress(String target, String genus, String species, String subspecies, String placeQuery) {
+        String page = target != null && target.contains("browse.do") ? "browse.do" : target != null && target.contains("images.do") ? "images.do" : "description.do";
+        boolean sub = subspecies != null && !subspecies.isEmpty();
+        return AntwebProps.getDomainApp() + "/" + page + "?genus=" + Html.url(genus) + "&species=" + Html.url(species)
+            + (sub ? "&subspecies=" + Html.url(subspecies) : "") + "&rank=" + (sub ? "subspecies" : "species") + placeQuery;
+    }
+
+    /** Sends the visitor to today's page when the name is an old spelling of a valid name; false when it is not. */
+    public static boolean openTodaysName(String typed, java.sql.Connection connection, HttpServletRequest request, jakarta.servlet.http.HttpServletResponse response) {
+        if (connection == null) return false;
+        try {
+            org.calacademy.antweb.upload.SpellingHistory.Name now = new org.calacademy.antweb.upload.SpellingHistoryDb(connection).todaysName(typed);
+            if (now == null) return false;
+            HttpUtil.sendRedirect(todaysAddress(HttpUtil.getTarget(request), now.genus, now.species, now.subspecies, PageScope.placeQuery(request::getParameter)), request, response);
+            return true;
+        } catch (java.sql.SQLException | java.io.IOException | RuntimeException e) {
+            return false;   // the not-found page answers
+        }
+    }
+
     /** The page text (HTML): the sentence, then where to go on. */
     public static String body(String sentenceHtml, String domainApp) {
         return "<p>" + sentenceHtml + "</p>"

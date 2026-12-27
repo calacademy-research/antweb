@@ -610,6 +610,14 @@ We would like to remove getChildImages.  Not needed now in the new UI
           <forward name="success" path="/curate/distributionOutliers.jsp"/>
       </action>
 
+      <!-- Possible distribution outliers: records far outside their species' other records, to check and answer
+           (curators their group, admins all; OutlierReviewAction, 2026-12-17). -->
+      <action path="/possibleOutliers"
+              type="org.calacademy.antweb.curate.OutlierReviewAction"
+              scope="request">
+          <forward name="success" path="/curate/possibleOutliers.jsp"/>
+      </action>
+
       <!-- Old genus concepts: proposals from AntCat's data, approve / reject (admins; genus_concept_rule). -->
       <action path="/genusConceptRules"
               type="org.calacademy.antweb.curate.GenusConceptRulesAction"
@@ -709,10 +717,11 @@ We would like to remove getChildImages.  Not needed now in the new UI
     <!--==========Action Mappings that search==========-->
     
     <!-- This is our Google driven search box -->
-    <!-- Old address of the search page (the form opened without its lists): sent to /advSearch.do (2026-10-19). -->
+    <!-- Old address of the search page (the form opened without its lists): sent to the search page, /filters.do (2026-12-23; to the classic
+         form /advSearch.do from 2026-10-19). -->
     <action path="/search"
             type="org.calacademy.antweb.util.RedirectAction"
-            parameter="/advSearch.do"/>
+            parameter="/filters.do"/>
 
 
 

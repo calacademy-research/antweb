@@ -102,10 +102,9 @@ public final class LoginAction extends AntwebAction {
 
         Login login = null;
         
-        if ("Browse".equals(value)) {
-          login = LoginMgr.getAnonLogin();
-            //browseAnonymously(request, messages);
-        }
+        // The "Browse" button (a login without an account, "Anonymous") is gone (Brian Fisher, 23 Dec 2026): a request
+        // that still posts its value gets the log-in page.
+        if ("Browse".equals(value)) return mapping.findForward("failure");
 
         if ("Create Account".equals(value)) {
 

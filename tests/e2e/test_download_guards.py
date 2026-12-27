@@ -5,7 +5,9 @@ through the API with registered tokens.
   "See all" link; the Madagascar specimen search answers within 5 seconds; sorting applies before paging.
 - getSpecimenList.do (Download Data of a taxon page): a genus or species only; a family is refused with a
   plain message, also for a logged-in curator (zztest uploader); a genus download of a country holds only
-  specimens collected in that country.
+  specimens collected in that country. For logged-in users only (again since 23 Dec 2026, after one day open to
+  visitors; a visitor gets the log-in page: test_downloads_need_login.py), at most 5,000 specimens; the page says so
+  when the taxon has more specimens than the file holds.
 - Show Specimen Taxa of Madagascar lists no non-ant names (Orthoptera uploaded with ant data).
 - robots.txt disallows the search and download actions.
 
@@ -116,6 +118,26 @@ def test_genus_download_of_a_country_holds_only_its_specimens():
     assert not others, f"specimens from other countries in the Comoros file: {sorted(others)[:5]}"
 
 
+@needs("uploader")
+def test_a_big_genus_page_says_the_download_gives_the_first_5000():
+    """Camponotus has far more than 5,000 specimens: the box of its page says so before the file is asked for (to a
+    logged-in user; a visitor's page has no box, the Download leads to the log-in page)."""
+    _deployed()
+    s, _token, _id = login("uploader")
+    r = s.get(BASE_URL + "/description.do?genus=camponotus&rank=genus&project=allantwebants", timeout=max(TIMEOUT, 180))
+    assert r.status_code == 200
+    assert "You must log in to access this functionality" not in r.text
+    assert r.text.count('id="download_data_overlay"') == 1
+    m = re.search(r'<p id="download_cap_note">(.*?)</p>', r.text, re.S)
+    assert m, "no line about the cap on a genus with more than 5,000 specimens"
+    line = re.sub(r"\s+", " ", unescape(m.group(1))).strip()
+    assert re.fullmatch(r"This taxon has [\d,]+ specimens; the download gives the first 5,000\. "
+                        r"For larger data sets, contact antweb@antweb\.org about API access\.", line), line
+    # a small taxon has no such line
+    r = s.get(BASE_URL + "/description.do?genus=nesomyrmex&species=clavipilis&rank=species", timeout=max(TIMEOUT, 120))
+    assert 'id="download_cap_note"' not in r.text and 'id="download_data"' in r.text
+
+
 def test_madagascar_specimen_taxa_has_no_non_ants():
     _deployed()
     r = new_session().get(BASE_URL + "/taxonomicPage.do?rank=species&countryName=Madagascar&specimen=true",
@@ -128,21 +150,10 @@ def test_madagascar_specimen_taxa_has_no_non_ants():
 
 # The Download button of a search's result views (2026-12-21): a direct link, the tab-delimited file of THIS search
 # from its parameters (advancedSearch.do?...&output=download); before, a popup whose frame read the session's last
-# search (getSearchList.do). The cap of 5,000 specimens stays; no login since 2026-12-22.
+# search (getSearchList.do). The cap of 5,000 specimens stays; a login is needed (again since 23 Dec 2026: a visitor
+# gets the log-in page, test_downloads_need_login.py).
 DOWNLOAD_SEARCH = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
                    "&genus=Mystrium&genusSearchType=equals&country=Madagascar")
-
-
-def test_search_download_is_open_to_a_visitor():
-    """Open to every visitor since 2026-12-22 (Brian Fisher, 21 Dec 2026: a login only where a tool is costly), at the
-    cap every user has (5,000 specimens); visitors a few at a time."""
-    _deployed()
-    r = new_session().get(BASE_URL + DOWNLOAD_SEARCH + "&output=download", timeout=max(TIMEOUT, 120))
-    if "Too many searches of this kind are running" in r.text:
-        pytest.skip("a few downloads at a time for visitors")
-    assert "attachment" in r.headers.get("Content-Disposition", ""), "a visitor who is not logged in got no file"
-    assert r.text.startswith("SpecimenCode\t"), r.text[:80]
-    assert len(r.text.splitlines()) <= 5000 + 200
 
 
 @needs("uploader")
@@ -161,6 +172,29 @@ def test_search_download_is_the_file_of_this_search():
     r = s.get(BASE_URL + DOWNLOAD_SEARCH + "&resultRank=species&output=download", timeout=max(TIMEOUT, 120))
     assert "attachment" in r.headers.get("Content-Disposition", ""), r.headers
     table = r.text.splitlines()
-    assert table[0].split("\t")[:4] == ["Species", "Specimens", "Imaged", "Types"], table[0]
+    assert table[0].split("\t")[:4] == ["Species", "Specimens", "Imaged", "Type specimen records"], table[0]
     assert len(table) > 3 and all(t.startswith("Mystrium ") for t in table[1:]), table[:4]
-    assert sum(int(t.split("\t")[1]) for t in table[1:]) >= len(rows) or len(rows) == 5000
+    assert not any("(indet)" in t.split("\t")[0] for t in table[1:]), 'an "(indet)" name is a row of the species table'
+    in_table = sum(int(t.split("\t")[1]) for t in table[1:])
+    # The file of specimens is the whole search; the species table holds the species only (the one rule of taxonomic
+    # counts, Brian Fisher, 23 Dec 2026: "(indet)" is no species). So the numbers of the Species list of this search
+    # must add up to the file: the specimens of the table's species, those identified only to genus (or higher) and
+    # those of names AntCat calls unidentifiable or unrecognized, each said apart on the page, are the specimens of
+    # the search, and the file has a row for each of them (up to the cap of 5,000).
+    r = s.get(BASE_URL + DOWNLOAD_SEARCH + "&resultRank=species&output=list", timeout=max(TIMEOUT, 180))
+    assert r.status_code == 200
+    page = unescape(r.text)
+    line = re.search(r'<p id="result_count"[^>]*>([^<]*)</p>', page)
+    assert line, "the Species list has no count line"
+    m = re.search(r"· ([\d,]+) specimens?\b", line.group(1))
+    assert m, line.group(1)
+    searched = _num(m.group(1))
+    m = re.search(r'<span id="unidentified_count">([\d,]+) specimens? identified (?:only to \w+|to genus or higher)', page)
+    unidentified = _num(m.group(1)) if m else 0
+    m = re.search(r'<span id="not_recognized_count">[\d,]+ [a-z ]+ names? \(([\d,]+) specimens?', page)
+    not_recognized = _num(m.group(1)) if m else 0
+    assert in_table + unidentified + not_recognized == searched, (
+        f"the Species list does not add up: {in_table} specimens of its species + {unidentified} identified only to genus or higher"
+        f" + {not_recognized} of names not recognized != {searched} specimens of the search ({line.group(1)})")
+    whole = [row for row in rows if len(row) >= 10]
+    assert len(whole) == min(searched, 5000), f"the file has {len(whole)} specimens, the search {searched}"

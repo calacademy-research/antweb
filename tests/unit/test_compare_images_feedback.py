@@ -172,6 +172,14 @@ def test_2_the_click_does_not_draw_the_page_again():
     assert "if ((w > 520) !== before) draw();" not in view, "the slider still draws every row again at 520 px"
 
 
+def test_the_headings_of_the_rows_stand_over_their_own_images_on_a_phone():
+    """Production review of 24 Dec 2026: on a phone a row's name takes a line of its own, but the heading "Specimen"
+    did not, so Head stood over the profile images, Profile over the dorsal ones and Dorsal over the labels."""
+    page = read(*PAGE)
+    phone = "".join(line for line in page.splitlines(True) if "@media (max-width: 700px)" in line and ".ci_sname" in line)
+    assert "#compare_images .ci_shead > div:first-child { grid-column:1 / -1; }" in phone, "Specimen takes no line of its own"
+
+
 if __name__ == "__main__":
     failed = 0
     for name, fn in sorted(globals().items()):

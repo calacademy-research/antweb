@@ -164,8 +164,14 @@ public class PlaceChartsTest extends TestCase {
         assertTrue(PlaceCharts.listSlices(new HashMap<>()).isEmpty());
     }
 
-    /** No "(Formicidae)" or "Other" row unless the list has names without a subfamily; that row is not a link. */
-    public void testNoPlaceholderRowUnlessTheListHasSuchNames() {
+    /**
+     * The specimens that have no subfamily of the taxon table have a row, so the Specimens column adds up to the place's
+     * Specimens (Brian Fisher, 24 Dec 2026: "Specimens identified only to family: give them their own row in 'specimens
+     * by subfamily', so that the rows add up to the total"; until then no such row unless the list had names without a
+     * subfamily, and the column was short: Malagasy 389, CASC 90). Never "(Formicidae)" or "Other" as a label; the row
+     * is not a link.
+     */
+    public void testSpecimensWithoutASubfamilyHaveARowThatIsNotALink() {
         Map<String, Integer> by = new LinkedHashMap<>();
         by.put("myrmicinae", 900);
         List<PlaceCharts.Slice> specimens = PlaceCharts.slices("{\"label\":\"Myrmicinae\",\"value\":3000},{\"label\":\"(formicidae)\",\"value\":40},"
@@ -173,9 +179,23 @@ public class PlaceChartsTest extends TestCase {
         String html = PlaceCharts.subfamilies(PlaceCharts.listSlices(by), specimens, "https://x/d.do?rank=subfamily&subfamily=", true);
         assertFalse(html, html.toLowerCase().contains("(formicidae)"));
         assertFalse(html, html.contains(">Other<"));
-        assertFalse(html, html.contains(PlaceCharts.NOT_PLACED));
-        assertEquals(2, html.split("class=\"pc_row2\"", -1).length - 1);
+        assertTrue("a stored chart of before 2026-12-24: its placeholder slices in one row: " + html,
+            html.contains("<span class=\"pc_label\">" + PlaceCharts.NOT_PLACED + "</span>"));
+        assertTrue(html, html.contains(">47<"));
+        assertEquals(3, html.split("class=\"pc_row2\"", -1).length - 1);
         assertTrue(html, html.contains("in its default view"));
+        // since 2026-12-24 the chart has a slice FAMILY_ONLY: its own row, with the species of the list's names without a
+        // subfamily; another value that is no subfamily ("Other") stays apart; the rows add up to the slices
+        List<PlaceCharts.Slice> now = PlaceCharts.slices("{\"label\":\"Myrmicinae\",\"value\":3000},{\"label\":\"" + PlaceCharts.FAMILY_ONLY
+            + "\",\"value\":389},{\"label\":\"Other\",\"value\":7}");
+        Map<String, Integer> withNames = new LinkedHashMap<>(by);
+        withNames.put("", 5);
+        String rows = PlaceCharts.subfamilies(PlaceCharts.listSlices(withNames), now, "https://x/d.do?rank=subfamily&subfamily=", true);
+        assertTrue(rows, rows.contains("<span class=\"pc_label\" title=\"Specimens identified only to family (no subfamily)\">Family only</span>"));
+        assertTrue(rows, rows.contains(">389<") && rows.contains(">5<") && rows.contains(">7<"));
+        assertTrue("the seven of another value: " + rows, rows.contains("<span class=\"pc_label\">" + PlaceCharts.NOT_PLACED + "</span>"));
+        assertFalse(rows, rows.contains("subfamily=family"));
+        assertEquals(3, rows.split("class=\"pc_row2\"", -1).length - 1);
         // the list has such names: one row, its specimens those of the placeholder rows, no link to a subfamily page
         by.put("", 5);
         html = PlaceCharts.subfamilies(PlaceCharts.listSlices(by), specimens, "https://x/d.do?rank=subfamily&subfamily=", true);

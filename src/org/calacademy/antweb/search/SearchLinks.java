@@ -56,6 +56,11 @@ public final class SearchLinks {
     }
 
     private static String without(String query, Set<String> names) {
+        return without(query, names, true);
+    }
+
+    /** fieldGuideToo: also without the field guide's own choices (false for a link that stays on the same view). */
+    private static String without(String query, Set<String> names, boolean fieldGuideToo) {
         StringBuilder q = new StringBuilder();
         if (query == null) return "";
         for (String part : query.split("&")) {
@@ -64,7 +69,7 @@ public final class SearchLinks {
             String name = eq < 0 ? part : part.substring(0, eq);
             if (names.contains(name)) continue;
             // the field guide's own choices (fgNames, fgImaged, fgCaste, 2026-12-22) go to no other view and not to the form
-            if (FieldGuideOptions.PARAMS.contains(name)) continue;
+            if (fieldGuideToo && FieldGuideOptions.PARAMS.contains(name)) continue;
             if (q.length() > 0) q.append('&');
             q.append(part);
         }
@@ -74,6 +79,35 @@ public final class SearchLinks {
     /** The search of a query string, for a link to any of its views: every parameter but those of one view. */
     public static String baseQuery(String query) {
         return without(query, VIEW_PARAMS);
+    }
+
+    /**
+     * The same search and view with red-flagged specimens shown (the link of "12 red-flagged specimens not shown:
+     * show them.", search/resultTop.jsp; Brian Fisher, 23 Dec 2026): the request's own query string with the red
+     * flag option "include", from the first page; every other parameter stays (the view, the sort, ticked names).
+     */
+    public static String withRedFlagged(String query) {
+        String rest = without(query, Set.of("redFlagOption", "page"), false);
+        return rest + (rest.isEmpty() ? "" : "&") + "redFlagOption=" + org.calacademy.antweb.home.SpecimenDb.FLAG_INCLUDE;
+    }
+
+    /**
+     * The same search narrowed to some of its specimens, listed by specimen (the links of the Species list's
+     * "Unidentified material" and of "show them", 23 Dec 2026): the query without its view, with the criteria given
+     * in place of those it had for the same fields (SearchTally: species equals "(indet)", a genus, a name), and
+     * with Images only when imagedOnly. A name criterion replaces the names of a view of ticked names too.
+     */
+    public static String narrowed(String query, java.util.Map<String, String> criteria, boolean imagedOnly) {
+        java.util.Set<String> drop = new java.util.HashSet<>(criteria.keySet());
+        drop.add("imagesOnly");
+        if (criteria.containsKey("name")) { drop.add("allName"); drop.add("allSearchType"); }
+        StringBuilder q = new StringBuilder(without(baseQuery(query), drop));
+        for (java.util.Map.Entry<String, String> e : criteria.entrySet()) {
+            if (q.length() > 0) q.append('&');
+            q.append(e.getKey()).append('=').append(java.net.URLEncoder.encode(e.getValue(), java.nio.charset.StandardCharsets.UTF_8));
+        }
+        if (imagedOnly) q.append("&imagesOnly=on");
+        return q.append("&resultRank=specimen&output=list").toString();
     }
 
     /** The search of a query string for the search form (filters.do): the view chosen (output, resultRank) is kept. */

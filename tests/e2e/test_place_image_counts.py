@@ -36,7 +36,9 @@ DEFINITIONS = [
                 " valid names and curated morphospecies"),
     ("endemic", "Valid species and subspecies recorded for this country and no other country in AntWeb"),
     ("introduced", "Species introduced by humans that are not native to this country's bioregion"),
-    ("specimens", "Ant specimens collected in this country and identified to a species, morphospecies, or unidentified taxon"),
+    # 2026-12-24 (Brian Fisher: the place page equals the search): every ant specimen of the place, under any name
+    ("specimens", "Ant specimens collected in this country, under any name: species, morphospecies, names identified only to genus"
+                  " or family, and names not in AntCat. Red-flagged specimens are not counted."),
 ]
 
 

@@ -31,7 +31,7 @@ class PhoneWidthPagesTest(unittest.TestCase):
     def test_museum_lines_close_their_bold(self):
         page = read("web/overview-body.jsp")
         for line in page.splitlines():
-            if "types at the museum" in line or "type specimens from the museum" in line:
+            if "types at the museum" in line or "type specimen records from the museum" in line:
                 self.assertEqual(line.count("<b>"), line.count("</b>"), line[:80])
 
     def test_pie_titles_are_plain(self):

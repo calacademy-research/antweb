@@ -39,6 +39,7 @@ public class SciName {
      */
     public static String html(String rank, String name) {
         if (name == null) return "";
+        name = HybridName.shown(name);   // "Solenopsis invicta x richteri" (D-700)
         if (name.trim().isEmpty() || !isItalicRank(rank)) return name;
         StringBuilder sb = new StringBuilder();
         boolean open = false;

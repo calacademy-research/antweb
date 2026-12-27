@@ -73,7 +73,9 @@
      the notice of ticked names, the tools. Then the count line and the guide's options, its row of controls. --%>
 <%
    String rtHeading = search_title;
-   boolean rtTools = true;
+   // a search with no specimens at all has no tools and no options, as every other view (final review, 24 Dec 2026)
+   boolean fgNoSpecimens = request.getAttribute("resultNoSpecimens") != null;
+   boolean rtTools = !fgNoSpecimens;
 %>
 <%@ include file="/search/resultTop.jsp" %>
 <%-- The guide's options (Brian Fisher, 2026-12-22), one row under the tool bar: Names, Only species with images,
@@ -83,13 +85,13 @@
      field guide of a search run from its address has them (fieldGuide.do, of a taxon or a place, does not). --%>
 <%
    FieldGuideOptions fgOptions = fgOfSearch && request.getAttribute("fieldGuideOptions") instanceof FieldGuideOptions ? (FieldGuideOptions) request.getAttribute("fieldGuideOptions") : null;
-   if (fgOptions != null && request.getAttribute("fieldGuideFailed") == null) {
+   if (fgOptions != null && request.getAttribute("fieldGuideFailed") == null && !fgNoSpecimens) {
        String fgQuery = HttpUtil.getQueryStringNoQuestionMark(request);
        String fgHere = AntwebProps.getDomainApp() + "/advancedSearch.do?";
        String fgOn = " aria-current=\"true\"";
 %>
 <link rel="stylesheet" type="text/css" href="<%= AntwebProps.getDomainApp() %><%= org.calacademy.antweb.util.Asset.url(application, "/common/smallMap.css") %>">
-<%-- the count line (22 Dec 2026): what the guide shows after its own choices, "10 valid species of 27 names", and as
+<%-- the count line (22 Dec 2026): what the guide shows after its own choices, "10 valid species of 27 species", and as
      plain text on the same line how to see the names left out (ResultCounts.fieldGuide, fieldGuideHint) --%>
 <%     if (request.getAttribute("fieldGuideCounts") != null) { %>
 <div class="result_count_row"><p id="fg_counts" class="result_count"><%= Html.esc((String) request.getAttribute("fieldGuideCounts")) %><% if (request.getAttribute("fieldGuideHint") != null) { %> &nbsp; <span id="fg_hint" style="font-weight:normal;"><%= Html.esc((String) request.getAttribute("fieldGuideHint")) %></span><% } %></p></div>

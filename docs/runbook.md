@@ -659,6 +659,7 @@ All alerts email bfisher@calacademy.org.
 | "Log size check" (email from antweb@antweb.org and an admin alert, after the nightly run) | A log file over 1 GB, or the disk over 85%. | "A log grows too big" (Logs, above). |
 | "AntWeb: N places have a wrong bounding box", or "AntWeb: N pairs of places written alike" on a day with only those (email from antweb@antweb.org, once per list of places: emailed again only when the list names a place the last email did not, after a day with nothing listed, or after AntWeb restarts; a list that only gets shorter is not emailed, nor is an email that was lost, so go by the yellow step; daily update step "Box check" yellow, admin alert) | A state's stored box flags many of its own specimens as out of bounds: the upload report would tell curators to change correct records. | "A state's box flags correct specimens" (below). |
 | "the CAS upload used an older TaxonWorks archive" (email from antweb@antweb.org and an admin alert, after the 05:00 nightly) | TaxonWorks did not build a new archive within 30 minutes of the nightly's request, so the upload used the previous day's archive: edits made in TaxonWorks since then arrive with the next run. | Usually nothing. If it repeats, check TaxonWorks (the archive link in `etc/taxonworks.properties`) or ask its developers. |
+| "Memory is filling up" (email from antweb@antweb.org and an admin alert, `MemoryWatch`, every 5 minutes; again every 6 hours while it lasts, since 2026-12-25) | Three checks in a row found 80% or more of the long-term memory still in use after Java cleaned it up: something is kept that should not be. | "Memory warning" (Emergencies, below). |
 | "Storage mount problem" (email from antweb@antweb.org, hourly check `MountCheck`, at once and every 6 hours while it lasts; one "working again" email) | `/mnt/antweb` cannot be written and read back (file `web/log/specimen/mountcheck-<env>.txt`), or (production) the daily dump's status line `logs/web/db-dump-status.txt` (written by `bin/db-daily-dump.sh`; the app cannot read the root-only `/mnt/backup`) says failed, is over 26 hours old or names a dump under 1 MB. | "Storage mounts (/mnt/antweb, /mnt/backup)" (Emergencies, below). |
 | Disk read above 90 MB/s for 1 hour (antweb-prod) | The nightly sets, or a long database scan. | If outside 05:00 to 08:00: running queries with the DB pattern and `show full processlist;`. |
 | Uptime: www.antweb.org/v3.1/ down 10 minutes from all regions | Cloudflare cannot reach Caddy or the API (droplet down, Caddy or API stopped, firewall, certificate). This check does not cover Tomcat: AntWeb pages can be down while it passes. | "Site down" below. |
@@ -793,6 +794,24 @@ sed -i '/^v4Open=/d' /root/antweb-next/etc/api-db.properties && docker restart a
 ```
 
 **Production** (after staging is clean, with Brian's yes): steps 1 and 4 with `ssh root@165.232.137.86`, `/root/antweb/` in place of `/root/antweb-next/` and `www.antweb.org` in place of `staging.antweb.org`; no steps 2 and 3. Before step 4, in the Cloudflare console for antweb.org (a settings change: Brian's yes first): the rule that keeps `/v3.1/` out of Under Attack Mode and the API rate rule must also cover the path `/v4/` (add `or starts_with(http.request.uri.path, "/v4/")` to each rule's expression; keep `/v3.1/` in both, its front door and its 410 answers are still read). Check from outside afterwards: `https://www.antweb.org/v4/` answers JSON with `"status": "open"`, not a challenge page. The production smoke run and morning check accept both states.
+
+### The API needs a key: the way back
+
+Since 23 December 2026 (Brian Fisher) a v4 data request without a key answers HTTP 401 with where to register (`docs/flows/api.md`, "A key is needed"). If that must be undone quickly (for example a partner's program that cannot get a key in time), one line on the server brings back the small no-key level (5 requests a minute, 25 records an answer, 1,250 records a day per address); no deploy. The file holds passwords: never `cat` it.
+
+```
+# ssh root@165.232.137.86   (production; on staging /root/antweb-next/)
+printf '\nv4KeyRequired=false\n' >> /root/antweb/etc/api-db.properties && docker restart antweb_api_1 && sleep 20 && docker logs antweb_api_1 --since 1m 2>&1 | grep "API v4 needs a key"
+```
+
+Expected: `API v4 needs a key: False`. To require the key again, remove the line:
+
+```
+# ssh root@165.232.137.86   (production)
+sed -i '/^v4KeyRequired=/d' /root/antweb/etc/api-db.properties && docker restart antweb_api_1 && sleep 20 && docker logs antweb_api_1 --since 1m 2>&1 | grep "API v4 needs a key"
+```
+
+Expected: `API v4 needs a key: True`. How many requests still come without a key: apiKeys.do, first row, Refused.
 
 ## One-off data repairs
 
@@ -1491,6 +1510,16 @@ tail -30 /root/antweb/logs/detail/upload.log; docker logs antweb_antweb_1 --sinc
 ```
 
 If the log shows recent progress, wait: large uploads take a long time. If nothing has moved for a long time (no rule yet; judge from the upload's size), restart AntWeb. The upload is rolled back and the curator repeats it. If it was the nightly TaxonWorks upload, it runs again the next night, or an admin starts it by hand at `/utilData.do?action=taxonWorksNightly`.
+
+### Memory warning
+
+`MemoryWatch` found 80% or more of the long-term memory still in use after a clean-up, three times in 15 minutes. On
+2026-12-24 and 25 production filled up this way (maps were kept with every visit) and stopped answering three times.
+
+1. The email lists the kinds of object that take the most; the whole list is `logs/web/memory-histogram-*.txt` (the
+   newest ten are kept). `logs/web/memory.log` has one line an hour: how long has it been rising?
+2. Paste the email to Claude: the list names what is being kept.
+3. If the site is already slow, restart AntWeb (above). The list is saved, so nothing is lost by restarting.
 
 ### Storage mounts (/mnt/antweb, /mnt/backup)
 

@@ -40,12 +40,37 @@ public class AdvancedSearchResults extends GenericSearchResults
 		setResults();
 	}
 
+	// The genera and subfamilies of the WHOLE search, when it has more specimens than these results hold
+	// (SearchAction.getSpecimenSearchLimit; TaxonTable.Whole.taxa, 24 Dec 2026): the lists by genus and subfamily are
+	// made of these and of the specimens held, so no genus of the search is missing. Never specimens: not in
+	// getResults(), not counted.
+	private java.util.List<ResultItem> taxaOfSearch = new ArrayList<>();
+
+	public void setTaxaOfSearch(java.util.List<ResultItem> taxa) {
+		taxaOfSearch = taxa == null ? new ArrayList<>() : new ArrayList<>(taxa);
+		// the status a row shows: its genus row's (a subfamily that is listed is a valid one)
+		for (ResultItem item : taxaOfSearch) {
+			if (item == null || item.getStatus() != null) continue;
+			boolean isGenus = item.getGenus() != null && !item.getGenus().trim().isEmpty();
+			item.setStatus(isGenus ? genusStatusShown(item) : Status.VALID);
+		}
+	}
+
+	/** The rows the lists by genus and subfamily are read from: the specimens held, then the taxa of the whole
+	 *  search, so that each genus is shown by its own row (its name, its genus row's status). */
+	private java.util.List<ResultItem> rowsForTaxa() {
+		if (taxaOfSearch.isEmpty()) return getResults();
+		java.util.List<ResultItem> rows = new ArrayList<>(getResults());
+		rows.addAll(taxaOfSearch);
+		return rows;
+	}
+
 	public ArrayList<ResultItem> getSubfamilyList() {
 		
 		ArrayList<ResultItem> subfamilyList = new ArrayList<>();
 		HashMap<String, ResultItem> subfamilyHash = new HashMap<>();
 		
-        for (ResultItem thisItem : getResults()) {
+        for (ResultItem thisItem : rowsForTaxa()) {
             String subfamily = thisItem.getSubfamily();
             if (Subfamily.isValidAntSubfamily(subfamily)) {
     			subfamilyHash.put(subfamily, thisItem);
@@ -60,16 +85,122 @@ public class AdvancedSearchResults extends GenericSearchResults
 		return subfamilyList;
 	}
 	
+	/**
+	 * The status of a genus as AntWeb holds it (its genus row), for the list by genus of a search (Brian Fisher, 23
+	 * Dec 2026, the audit rows, item 3: "count valid genera and morphogenera only. Unrecognized genera are shown
+	 * apart, never hidden."). null: AntWeb has no genus of that name.
+	 */
+	public interface GenusStatus {
+		String of(String subfamily, String genus);
+	}
+
+	/** From the names AntWeb keeps in memory (TaxonMgr): the genus row of the subfamily and genus, else the genus of
+	 *  that name. While the names are not loaded (a server starting) every genus is taken as valid: nothing is set
+	 *  apart on a guess. */
+	static final GenusStatus GENUS_ROWS = (subfamily, genus) -> {
+		if (!TaxonMgr.isPopulated()) return Status.VALID;
+		String s = subfamily == null ? "" : subfamily.trim().toLowerCase(), g = genus == null ? "" : genus.trim().toLowerCase();
+		Genus row = TaxonMgr.getGenus(s + g);
+		if (row == null) row = TaxonMgr.getGenusFromName(g);
+		return row == null ? null : row.getStatus();
+	};
+
+	private static GenusStatus genusStatus = GENUS_ROWS;
+
+	/** Another source of genus statuses (tests); null: the names in memory. Returns the one in use before. */
+	public static GenusStatus setGenusStatus(GenusStatus source) {
+		GenusStatus before = genusStatus;
+		genusStatus = source == null ? GENUS_ROWS : source;
+		return before;
+	}
+
+	/**
+	 * A genus that counts: its specimen is identified to genus by the one rule (IdentificationLevel: no placeholder,
+	 * an ant) and its genus row is a valid genus or a morphogenus (definitions D-NAM-8, PlaceTotals.isCountedGenus:
+	 * "Genera = valid genera + morphogenera").
+	 */
+	private static boolean countedGenus(ResultItem item) {
+		String subfamily = item.getSubfamily() == null ? "" : item.getSubfamily().trim().toLowerCase();
+		String genus = item.getGenus() == null ? "" : item.getGenus().trim().toLowerCase();
+		return PlaceTotals.isCountedGenus(genusStatus.of(item.getSubfamily(), item.getGenus()), subfamily + genus, genus);
+	}
+
+	/** The genera of the search: valid genera and morphogenera only (the audit rows of 23 Dec 2026; it listed every
+	 *  genus value, a name AntCat does not know too). The others are shown apart: getGenusListApart. */
 	public ArrayList<ResultItem> getGenusList() {
+		return genera(true);
+	}
+
+	/**
+	 * The genus names of the search's ants that are not genera (AntCat does not know them, or calls them a synonym,
+	 * unavailable ...), by name: shown apart under the genera, never hidden, never counted as genera. Not the
+	 * placeholders ("(myrmicinae)": unidentified material) and not the genera of other families (not ants).
+	 */
+	public ArrayList<ResultItem> getGenusListApart() {
+		return genera(false);
+	}
+
+	/** The status the page shows for a genus name shown apart: its genus row's, or "unrecognized" when AntWeb has
+	 *  no genus of that name. */
+	public String genusStatusShown(ResultItem item) {
+		String status = genusStatus.of(item.getSubfamily(), item.getGenus());
+		return status == null || status.trim().isEmpty() ? Status.UNRECOGNIZED : status;
+	}
+
+	/** The status of a subfamily as AntWeb holds it (its subfamily row); null: AntWeb has no such subfamily. While
+	 *  the names are not loaded (a server starting) every subfamily is taken as valid. */
+	static final java.util.function.Function<String, String> SUBFAMILY_ROWS = subfamily -> {
+		if (!TaxonMgr.isPopulated()) return Status.VALID;
+		Subfamily row = TaxonMgr.getSubfamily(subfamily == null ? "" : subfamily.trim().toLowerCase());
+		return row == null ? null : row.getStatus();
+	};
+
+	private static java.util.function.Function<String, String> subfamilyStatus = SUBFAMILY_ROWS;
+
+	/** Another source of subfamily statuses (tests); null: the names in memory. Returns the one in use before. */
+	public static java.util.function.Function<String, String> setSubfamilyStatus(java.util.function.Function<String, String> source) {
+		java.util.function.Function<String, String> before = subfamilyStatus;
+		subfamilyStatus = source == null ? SUBFAMILY_ROWS : source;
+		return before;
+	}
+
+	/**
+	 * The status whose icon a row of the list shows (Brian Fisher, 24 Dec 2026; definitions D-NAM-1: a valid name is
+	 * one AntCat calls valid, shown by every status icon). A row of a list by genus or by subfamily is one specimen
+	 * of that genus or subfamily, and the icon showed that specimen's status: Camponotus with the red icon of an
+	 * unrecognized species name, Tetramorium with the "M" of a morphospecies. By genus: the genus's own status; by
+	 * subfamily: the subfamily's own; "unrecognized" when AntWeb has no such genus or subfamily. By species: the
+	 * row's own.
+	 */
+	public String rowStatusShown(ResultItem item, String resultRank) {
+		if (item == null) return null;
+		if ("genus".equals(resultRank)) return genusStatusShown(item);
+		if ("subfamily".equals(resultRank)) {
+			String status = subfamilyStatus.apply(item.getSubfamily() == null ? "" : item.getSubfamily().trim().toLowerCase());
+			return status == null || status.trim().isEmpty() ? Status.UNRECOGNIZED : status;
+		}
+		return item.getStatus();
+	}
+
+	/** Every genus name shown apart is unrecognized (the heading and the count line then say "unrecognized"). */
+	public boolean allGeneraApartUnrecognized() {
+		for (ResultItem item : getGenusListApart()) if (!Status.UNRECOGNIZED.equals(genusStatusShown(item))) return false;
+		return true;
+	}
+
+	private ArrayList<ResultItem> genera(boolean counted) {
 		
 		ArrayList<ResultItem> genusList = new ArrayList<>();
 		HashMap<String, ResultItem> genusHash = new HashMap<>();
 		
-		Iterator<ResultItem> resIter = results.iterator();
+		Iterator<ResultItem> resIter = rowsForTaxa().iterator();
 		
 		ResultItem thisItem;
 		while (resIter.hasNext()) {
 			thisItem = resIter.next();
+			// "A placeholder such as "(myrmicinae)" in the genus field never counts as a genus." (23 Dec 2026)
+			if (!IdentificationLevel.of(thisItem).countsAsGenus()) continue;
+			if (countedGenus(thisItem) != counted) continue;
 			genusHash.put(thisItem.getGenus(), thisItem);
 		}
 		Set<String> keys = genusHash.keySet();
@@ -85,6 +216,19 @@ public class AdvancedSearchResults extends GenericSearchResults
 	}
 	 
 	public ArrayList<ResultItem> getSpeciesList() {
+		return names(true);
+	}
+
+	/**
+	 * Every name of the search's specimens that is identified to genus, "(indet)" names and names AntCat calls
+	 * unidentifiable or unrecognized included: the list as it was until 23 Dec 2026 (B54). Kept for the curators'
+	 * Species List Tool (SpeciesListToolAction), which is not a result view of a search and was not changed with them.
+	 */
+	public ArrayList<ResultItem> getNameList() {
+		return names(false);
+	}
+
+	private ArrayList<ResultItem> names(boolean speciesOnly) {
 		
 		ArrayList<ResultItem> specList = new ArrayList<>();
 		HashMap<String, ResultItem> specHash = new HashMap<>();
@@ -97,7 +241,7 @@ public class AdvancedSearchResults extends GenericSearchResults
 			thisItem = resIter.next();
             // B54 (Brian Fisher, 2026-10-22): a name not identified to genus is not a species; its specimens stay in
             // the search (and in its specimen total), they are counted by getSpecimensNotIdentifiedToGenus().
-            if (!countsAsSpecies(thisItem)) continue;
+            if (speciesOnly ? !countsAsSpecies(thisItem) : thisItem == null || !PlaceTotals.isIdentifiedToGenus(thisItem.getGenus())) continue;
             String fullName = thisItem.getFullName();	
 			specHash.put(fullName,thisItem);
 		}
@@ -123,9 +267,13 @@ public class AdvancedSearchResults extends GenericSearchResults
 	 * B54, 2026-10-27: the species list of a search by species (and of its Compare, Map and field guide, which keep
 	 * this list in the session as taxonList and choose from it by index) leaves out names not identified to genus,
 	 * the rule of the place pages (PlaceTotals.isIdentifiedToGenus).
+	 * Since 23 Dec 2026 (Brian Fisher, the general rule of taxonomic counts, site-wide): a species is a name
+	 * identified to species, named or morphospecies (IdentificationLevel). "(indet)" names, names identified only to
+	 * subfamily or family and names AntCat calls unidentifiable or unrecognized are not species: they are not in
+	 * the list or its count, and are shown apart under it (SearchTally: Unidentified material).
 	 */
 	public static boolean countsAsSpecies(ResultItem item) {
-		return item != null && PlaceTotals.isIdentifiedToGenus(item.getGenus());
+		return item != null && IdentificationLevel.of(item).countsAsSpecies();
 	}
 
 	/** The specimens of the search whose name is not identified to genus (not counted as species, B54). */

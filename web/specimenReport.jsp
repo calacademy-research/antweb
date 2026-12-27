@@ -245,7 +245,7 @@ if (sortedBy == null) {
     // its Current valid name. From the request's own parameters, never the session.
     String srTypeOf = request.getParameter("typeOf");
     boolean srTypeSearch = isAdvancedSearchPage
-        && org.calacademy.antweb.search.TypeOf.isTypeSearch(request.getParameter("types"), request.getParameter("type"), srTypeOf);
+        && org.calacademy.antweb.search.TypeOf.isTypeSearch(org.calacademy.antweb.TypeStatus.typesOrCategory(request.getParameter("types"), request.getParameter("typeCategory")), request.getParameter("type"), srTypeOf);
 
     // To avoid ConcurrentModificationException
     ArrayList<Taxon> specimenReportTaxa = taxon.getChildren();
@@ -280,6 +280,14 @@ if (sortedBy == null) {
       String redFlagged = "";
       // Will not happen. Not yet implemented in GenericSearch resultItem.
       if ("red".equals(thisChild.getFlag())) redFlagged = "<a title='Red Flag: " + org.calacademy.antweb.util.Html.escAttr(thisChild.getIssue()) + "'><font color=red>*</font></a>";
+      // A row of a search that shows red-flagged specimens (Brian Fisher, 23 Dec 2026: "When shown, each row is marked
+      // as red-flagged"): the word, written under the code (the rows of the taxon pages keep the star).
+      String redFlaggedWord = "";
+      if (isAdvancedSearchPage && thisChild.isRedFlagged()) {
+          redFlagged = "";
+          // (styled by search/resultTop.jsp, as Compare images' .ci_red_flag)
+          redFlaggedWord = "<span class='red_flagged_mark'>" + org.calacademy.antweb.search.ResultCounts.RED_FLAGGED + "</span><br />";
+      }
 	  //A.log("specimenReport.jsp redFlagged:" + thisChild.getFlag());
 
       if (!thisChild.getName().equals("\"\"")) { 
@@ -318,7 +326,7 @@ if (sortedBy == null) {
                         <%= specimenDagger %><%= specimenIntroduced %><%= redFlagged %>
                         <a href="<%= AntwebProps.getDomainApp() %>/specimen.do?code=<%= Html.escAttr(Html.url(thisChild.getName())) %>"><span class="
                           <%= ("code".equals(sortedBy) ? "sorted_by" : "") %>"><%= Html.esc(thisChild.getPrettyName()) %></span></a><br />
-                            <span class="<%= ("images".equals(sortedBy) ? "sorted_by" : "") %>">
+                            <%= redFlaggedWord %><span class="<%= ("images".equals(sortedBy) ? "sorted_by" : "") %>">
 
                    <% if (thisChild instanceof Specimen) {
                         // 2026-10-27 (Brian Fisher): images of the ant + label images, "5 Images + label" (ImageCounts). %>
@@ -425,7 +433,7 @@ if (sortedBy == null) {
                         <span class="<%= ("bioregion".equals(sortedBy) ? "sorted_by" : "") %>">Bioregion: <% if (!Utility.isBlank(((Specimen) thisChild).getBioregion())) { %><%= Html.esc(((Specimen) thisChild).getBioregion()) %><% } %></span><br />
                     </div>
                     <div class="sd_subdata_items">
-                        <% if (!srTypeSearch) { %><span class="<%= ("type".equals(sortedBy) ? "sorted_by" : "") %>">Type Status: <% if (thisChild.getTypeStatus() != null && !"".equals(thisChild.getTypeStatus())) { %><img style="top:1px;position:relative;" src="<%= AntwebProps.getDomainApp() %>/image/has_type_status_icon.png"><% } %> <%= Html.esc(Utility.notBlankValue(thisChild.getTypeStatus())) %></span><br /><% } %>
+                        <% if (!srTypeSearch) { %><span class="<%= ("type".equals(sortedBy) ? "sorted_by" : "") %>">Type Status: <% if (thisChild.getIsType()) { %><img style="top:1px;position:relative;" src="<%= AntwebProps.getDomainApp() %>/image/has_type_status_icon.png"><% } %> <%= Html.esc(Utility.notBlankValue(thisChild.getTypeStatus())) %><% if (!org.calacademy.antweb.TypeStatus.categoryWords(thisChild.getTypeStatus()).isEmpty()) { %> <span class="type_category" style="color:#555;">(<%= Html.esc(org.calacademy.antweb.TypeStatus.categoryWords(thisChild.getTypeStatus())) %>)</span><% } %></span><br /><% } %>
                         <% // A.log("specimenReport.jsp sortedBy:" + sortedBy); %>
                         <span class="<%= ("lifestage".equals(sortedBy) ? "sorted_by" : "") %>">Life Stage: <%= Html.esc(Utility.notBlankValue(new Formatter().capitalizeFirstLetter((String) thisChild.getLifeStage()))) %></span><br />
                         <span class="<%= ("caste".equals(sortedBy) ? "sorted_by" : "") %>">Caste: <%= Html.esc(Utility.notBlankValue(new Formatter().capitalizeFirstLetter((String) thisChild.getCaste()))) %></span><br />
@@ -434,7 +442,7 @@ if (sortedBy == null) {
                  <% if (srTypeSearch) { %>
                     <div class="sd_type_line" style="clear:both; display:flex; flex-wrap:wrap; gap:2px 24px; padding:3px 0 0;">
                         <span class="sd_protonym" style="flex:1 1 220px;">Protonym: <%= Html.esc(org.calacademy.antweb.search.TypeOf.protonym(thisChild.getTypeStatus(), srTypeOf, thisChild.getTaxonName())) %></span>
-                        <span class="sd_type_status <%= ("type".equals(sortedBy) ? "sorted_by" : "") %>" style="flex:2 1 320px;">Type status: <% if (thisChild.getTypeStatus() != null && !"".equals(thisChild.getTypeStatus())) { %><img style="top:1px;position:relative;" src="<%= AntwebProps.getDomainApp() %>/image/has_type_status_icon.png" alt=""><% } %> <%= Html.esc(Utility.notBlankValue(thisChild.getTypeStatus())) %></span>
+                        <span class="sd_type_status <%= ("type".equals(sortedBy) ? "sorted_by" : "") %>" style="flex:2 1 320px;">Type status: <% if (thisChild.getIsType()) { %><img style="top:1px;position:relative;" src="<%= AntwebProps.getDomainApp() %>/image/has_type_status_icon.png" alt=""><% } %> <%= Html.esc(Utility.notBlankValue(thisChild.getTypeStatus())) %><% if (!org.calacademy.antweb.TypeStatus.categoryWords(thisChild.getTypeStatus()).isEmpty()) { %> <span class="type_category" style="color:#555;">(<%= Html.esc(org.calacademy.antweb.TypeStatus.categoryWords(thisChild.getTypeStatus())) %>)</span><% } %></span>
                         <span class="sd_current_valid" style="flex:1 1 220px;">Current valid name: <%= org.calacademy.antweb.search.TypeOf.currentValidLink(thisChild.getTaxonName(), thisChild.getStatus()) %></span>
                     </div>
                  <% } %>

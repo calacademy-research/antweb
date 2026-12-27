@@ -20,6 +20,7 @@ import org.calacademy.antweb.AntwebAction;
 import org.calacademy.antweb.Group;
 import org.calacademy.antweb.Login;
 import org.calacademy.antweb.Taxon;
+import org.calacademy.antweb.upload.SharedNameChoices;
 import org.calacademy.antweb.upload.SharedNameReport;
 import org.calacademy.antweb.upload.SharedNames;
 import org.calacademy.antweb.upload.UploadNameReasons;
@@ -42,6 +43,8 @@ import org.calacademy.antweb.util.*;
  * AntCat taxa) and, collapsed, "Not moved: filed under a name AntCat calls valid" (keptValidHtml) and
  * "Not moved: genus not in AntCat" (noGenusHtml, 2026-11-03) and "Not moved: combination not in AntCat"
  * (noCombinationHtml, with the list for the AntCat editors, 2026-11-03).
+ * choose=(name): the page where a curator says which species a shared name means (chooseHtml, POST; SharedNameChoices,
+ * 2026-12-25, D-693), for the curator's own group; it writes choices, never a specimen.
  */
 public final class NameUpdatesAction extends AntwebAction {
 
@@ -77,6 +80,22 @@ public final class NameUpdatesAction extends AntwebAction {
         try {
             DataSource dataSource = getDataSource(request, "conPool");
             connection = DBUtil.getConnection(dataSource, dbMethodName);
+            // one shared name: the curator says which species it means (Brian Fisher, 25 Dec 2026, D-693)
+            String choose = request.getParameter("choose");
+            if (choose != null && !choose.isBlank() && groupId > 0) {
+                SharedNameChoices choices = new SharedNameChoices(connection);
+                SharedNames names = SharedNames.load(connection);
+                if (HttpUtil.isPost(request)) {
+                    String sentence = saveChoice(request, choices, names, groupId, choose, accessLogin);
+                    request.getSession().setAttribute(FLASH, sentence);
+                    return new ActionForward("/nameUpdates.do?choose=" + Html.url(choose) + "&groupId=" + groupId, true);
+                }
+                String said = (String) request.getSession().getAttribute(FLASH);
+                request.getSession().removeAttribute(FLASH);
+                request.setAttribute("html", chooseHtml(choose, groupId, choices.ready(), choices.choices(names, choose),
+                    choices.rows(groupId, choose), said, Csrf.field(request), AntwebProps.getDomainApp()));
+                return mapping.findForward("success");
+            }
             SpecimenNameUpdateDb db = new SpecimenNameUpdateDb(connection);
             List<SpecimenNameUpdateDb.Run> runs = groupId < 0 ? new ArrayList<>() : db.getRuns(groupId, from, to, MAX_RUNS);
             List<SpecimenNameUpdateDb.Line> lines = groupId < 0 ? new ArrayList<>() : db.getLines(groupId, runs);
@@ -121,9 +140,9 @@ public final class NameUpdatesAction extends AntwebAction {
             + "\"Would change (report only)\" lists what the step would do; nothing has been changed for those.",
         "Without this, a specimen whose name AntCat changed after the upload drops out of both species pages (the old and the "
             + "valid one) and its counts and maps stay under the old name until the group uploads its data again.",
-        "Usually nothing: the counts, lists and maps follow by the end of the nightly run (about 8 AM). If a move looks wrong, "
+        "Usually nothing: the counts, lists and maps follow by the end of the daily update (about 8 AM). If a move looks wrong, "
             + "check the name in AntCat first. If the identification itself is out of date, correct it in TaxonWorks (CAS) or in "
-            + "your upload file; the next upload or nightly run uses it. Morphospecies and indets are never moved, nor are "
+            + "your upload file; the next upload or daily update uses it. Morphospecies and indets are never moved, nor are "
             + "specimens whose name belongs to two or more AntCat taxa (homonyms and the like): those are listed under \"Needs the curator's decision\". "
             + "Specimens filed under a name AntCat calls valid are not moved either; they are listed under "
             + "\"Not moved: filed under a name AntCat calls valid\".");
@@ -134,7 +153,7 @@ public final class NameUpdatesAction extends AntwebAction {
             + "<p><b>Setting on this server:</b> " + Html.esc(settings.mode)
             + (settings.note != null ? " (" + Html.esc(settings.note) + ")" : "")
             + ", maxChanges " + settings.maxChanges
-            + ". File etc/name-update.properties: mode=off, report or apply. In apply mode the nightly run changes nothing "
+            + ". File etc/name-update.properties: mode=off, report or apply. In apply mode the daily update changes nothing "
             + "if more than maxChanges specimens would move; they are then listed here as \"would change\".</p>"
             + "<form method=\"post\" action=\"" + domainApp + "/utilData.do\" style=\"margin:4px 0\">" + Csrf.field(request)
             + "<input type=\"hidden\" name=\"action\" value=\"specimenNameUpdatePreview\">"
@@ -207,15 +226,96 @@ public final class NameUpdatesAction extends AntwebAction {
             }
             b.append("<li class=\"name-update-shared\">").append(SharedNameReport.line(line.oldName, line.uploadedName, shared, line.reason));
             appendCodes(b, line, domainApp);
+            b.append(SharedNameChoices.linkHtml(line.uploadedName == null || line.uploadedName.isEmpty() ? line.oldName : line.uploadedName, line.groupId));
             b.append("</li>");
         }
         if (open) b.append("</ul>");
         return b.toString();
     }
 
+    // ---------------------------------------------------------------- which species a shared name means (D-693)
+
+    private static final String FLASH = "nameUpdatesFlash";
+    /** Specimens listed with a tick box; the button for all of them has no limit. */
+    static final int MAX_CHOICE_ROWS = 1000;
+
+    /** The POST of the form (its token is checked by SessionRequestFilter): one sentence for the page and admin.log. */
+    private static String saveChoice(HttpServletRequest request, SharedNameChoices choices, SharedNames names, int groupId, String taxonName, Login login) throws SQLException {
+        String[] ticked = request.getParameterValues("code");
+        boolean all = "all".equals(request.getParameter("which")) && (ticked == null || ticked.length == 0);   // ticks count more than an untouched "All"
+        int antcatId;
+        try {
+            antcatId = Integer.parseInt(String.valueOf(request.getParameter("antcatId")).trim());
+        } catch (NumberFormatException e) {
+            return "Nothing was changed: please choose a species.";
+        }
+        if (!all && (ticked == null || ticked.length == 0)) return "Nothing was changed: please tick the specimens, or choose all of them.";
+        if (!choices.ready()) return "Nothing was changed: AntWeb does not follow choices on this server yet.";
+        int n = choices.save(groupId, names, taxonName, all ? null : java.util.Arrays.asList(ticked), antcatId, login.getName());
+        String sentence = savedSentence(n, antcatId == SharedNameChoices.TAKEN_BACK);
+        LogMgr.appendLog("admin.log", "nameUpdates choice by " + login.getName() + " (id " + login.getId() + "), group " + groupId + ", "
+            + taxonName.replaceAll("[\\r\\n]", " ") + ", AntCat " + antcatId + ": " + sentence, true);
+        return sentence;
+    }
+
+    static String savedSentence(int n, boolean takenBack) {
+        if (n == 0) return "Nothing was changed.";
+        String specimens = String.format(java.util.Locale.US, "%,d", n) + (n == 1 ? " specimen" : " specimens");
+        return takenBack ? "Not sure again for " + specimens + ". The daily update files " + (n == 1 ? "it" : "them") + " under the uploaded name."
+            : "Saved for " + specimens + ". The daily update (05:00 Pacific) moves " + (n == 1 ? "it" : "them") + " to this species.";
+    }
+
+    /** The page of one shared name: the species it can mean, and the group's specimens under it with tick boxes. No database. */
+    public static String chooseHtml(String taxonName, int groupId, boolean ready, List<SharedNameChoices.Choice> species,
+                                    List<SharedNameChoices.Row> rows, String said, String csrf, String domainApp) {
+        String name = Html.esc(Taxon.getPrettyTaxonName(taxonName));
+        StringBuilder b = new StringBuilder("<div class=\"aw-card\" id=\"choose-species\"><h2>Which species is <i>").append(name).append("</i>?</h2>");
+        if (said != null) b.append("<p id=\"choice-saved\" role=\"status\"><b>").append(Html.esc(said)).append("</b></p>");
+        String back = "<p><a href=\"" + domainApp + "/nameUpdates.do?groupId=" + groupId + "\">Back to the name update report</a></p></div>";
+        if (species.size() < 2) return b.append("<p>AntCat has no second species under this name today, so there is nothing to choose.</p>").append(back).toString();
+        if (rows.isEmpty()) return b.append("<p>").append(Html.esc(groupName(groupId))).append(" has no specimen uploaded under this name.</p>").append(back).toString();
+        b.append("<p>AntCat has more than one species under this name, and the upload gave no author and year that decides. Choose the species "
+            + "these specimens are. The name in your file stays on the specimen page as \"Uploaded As\". The choice also holds at your next upload; "
+            + "an author and year in the column NameAuthorYear of a later file, or another name, replaces it.</p>");
+        if (!ready) b.append("<p><b>Choices are not followed on this server yet.</b></p>");
+        b.append("<form method=\"post\" action=\"").append(domainApp).append("/nameUpdates.do\">").append(csrf)
+         .append("<input type=\"hidden\" name=\"choose\" value=\"").append(Html.escAttr(taxonName)).append("\">")
+         .append("<input type=\"hidden\" name=\"groupId\" value=\"").append(groupId).append("\">");
+        b.append("<fieldset id=\"choice-species\"><legend><b>Species</b></legend>");
+        for (SharedNameChoices.Choice c : species) {
+            b.append("<div><label><input type=\"radio\" name=\"antcatId\" value=\"").append(c.antcatId).append("\" required> <i>")
+             .append(name).append("</i> ").append(Html.esc(String.join("; ", c.authors))).append(": now <i>").append(Html.esc(c.validName))
+             .append("</i></label> (<a href=\"https://www.antcat.org/catalog/").append(c.antcatId).append("\">AntCat</a>)</div>");
+        }
+        b.append("<div><label><input type=\"radio\" name=\"antcatId\" value=\"").append(SharedNameChoices.TAKEN_BACK)
+         .append("\"> Not sure (takes back an earlier choice)</label></div></fieldset>");
+        String all = String.format(java.util.Locale.US, "%,d", rows.size());
+        b.append("<fieldset id=\"choice-which\"><legend><b>Specimens</b></legend>")
+         .append("<div><label><input type=\"radio\" name=\"which\" value=\"all\" checked> All ").append(all).append(rows.size() == 1 ? " specimen" : " specimens").append("</label></div>")
+         .append("<div><label><input type=\"radio\" name=\"which\" value=\"ticked\"> Only the ticked ones</label></div></fieldset>")
+         .append("<p><input type=\"submit\" class=\"aw-btn\" value=\"Save\"></p>")
+         .append("<div class=\"aw-scroll\" style=\"overflow-x:auto\"><table class=\"aw-table\" id=\"choice-specimens\"><tr><th></th><th>Specimen</th><th>Place</th><th>Determined by</th><th>Filed under</th><th>Choice</th></tr>");
+        int shown = 0;
+        for (SharedNameChoices.Row r : rows) {
+            if (shown++ == MAX_CHOICE_ROWS) break;
+            String place = (r.country == null ? "" : r.country) + (r.adm1 == null || r.adm1.isEmpty() ? "" : ": " + r.adm1);
+            String chosen = "";
+            for (SharedNameChoices.Choice c : species) if (r.antcatId != null && c.antcatId == r.antcatId) chosen = c.validName;
+            b.append("<tr><td><input type=\"checkbox\" name=\"code\" value=\"").append(Html.escAttr(r.code)).append("\" aria-label=\"").append(Html.escAttr(r.code)).append("\"></td><td><a href=\"")
+             .append(domainApp).append("/specimen.do?code=").append(Html.url(r.code)).append("\">").append(Html.esc(r.code.toUpperCase(java.util.Locale.ROOT))).append("</a></td><td>")
+             .append(Html.esc(place)).append("</td><td>").append(Html.esc(r.determinedBy == null ? "" : r.determinedBy)).append("</td><td>")
+             .append(Taxon.makeDescriptionLink(r.filed)).append("</td><td>");
+            if (!chosen.isEmpty()) b.append("<i>").append(Html.esc(chosen)).append("</i> (").append(Html.esc((r.decidedBy == null ? "" : r.decidedBy + ", ") + (r.decidedOn == null ? "" : r.decidedOn))).append(")");
+            b.append("</td></tr>");
+        }
+        b.append("</table></div>");
+        if (rows.size() > MAX_CHOICE_ROWS) b.append("<p>The first ").append(String.format(java.util.Locale.US, "%,d", MAX_CHOICE_ROWS)).append(" of ").append(all).append(" are listed. \"All\" covers every one.</p>");
+        return b.append("</form>").append(back).toString();
+    }
+
     /** The one line under the "Not moved: filed under a name AntCat calls valid" heading. */
     public static final String KEPT_VALID_HELP = "These specimens are filed under a name AntCat calls valid, but the name in the "
-        + "curator's file now points to another name in AntCat. The nightly step leaves them where they are; check that the "
+        + "curator's file now points to another name in AntCat. The daily update leaves them where they are; check that the "
         + "name they are filed under is right.";
 
     /**

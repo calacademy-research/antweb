@@ -59,14 +59,16 @@
 <input id="for_web" type="text" value="URL: <%= Html.escAttr(specimen.getPersistentUrl()) %>">
 <div id="page_contents">
 <%@ include file="/common/descEdit/descEditNotice.jsp" %>
+<%@ include file="/common/backToSearch.jsp" %>
 <%@ include file="/common/taxonTitle.jsp" %>
 
 <%-- Overview | Images | Map: the same tabs on the specimen's three views, beside the title as on taxon pages
      (SpecimenShow.tabs); the type status as a labelled badge under the title (was the fifth row of Specimen
      Information, a "Type: yes" row and a red T without a legend). --%>
         <%= SpecimenShow.tabs(AntwebProps.getDomainApp(), specimen.getName(), "overview", hasMap) %>
+        <%@ include file="/common/pageFeedback.jsp" %>
         <div class="clear"></div>
-        <%= SpecimenShow.typeBadge(AntwebProps.getDomainApp(), specimen.getIsType() ? specimen.getTypeStatus() : null, specimen.getTypeNameAntcatId()) %>
+        <%= SpecimenShow.typeBadgeFor(AntwebProps.getDomainApp(), specimen.getIsType(), specimen.getTypeStatus(), specimen.getTypeNameAntcatId()) %>
 </div>
 <%@ include file="/common/taxonomicHierarchy.jsp" %>
 

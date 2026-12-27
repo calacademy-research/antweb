@@ -136,6 +136,8 @@ public class MessageMgr {
     public static final String unavailableQuadrinomial = "unavailableQuadrinomial";
     public static final String unrecognizedInvalidSpecies = "unrecognizedInvalidSpecies";
     public static final String recognizedInvalidSpecies = "recognizedInvalidSpecies";
+    /** 2026-12-24: AntCat changed the spelling of the name; filed under the new spelling, the uploaded name kept. */
+    public static final String respelledInAntcat = "respelledInAntcat";
     /** 2026-10-28: AntCat's current valid name has no taxon in AntWeb yet; the specimen keeps its uploaded name. */
     public static final String currentValidNameNotInAntweb = "currentValidNameNotInAntweb";
     public static final String taxonNameNotFoundInBolton = "taxonNameNotFoundInBolton";
@@ -184,6 +186,8 @@ public class MessageMgr {
     public static final String invalidDateDetermined = "invalidDateDetermined";
     /** 2026-10-29: a date like 05/04/2013, read as month/day though day/month is possible: listed in the Notes to check. */
     public static final String dateReadAsMonthDay = "dateReadAsMonthDay";
+    /** 2026-12-25 (D-690): a date of 1905 that a spreadsheet makes from a year alone: listed in the Notes to check. */
+    public static final String dateMadeFromYear = "dateMadeFromYear";
 
     public static final String makeTaxonNameError = "makeTaxonNameError";
     public static final String correctedBioregion = "correctedBioregion";
@@ -195,6 +199,7 @@ public class MessageMgr {
     public static final String emptyStringSubfamily = "emptyStringSubfamily";
     /** 2026-10-28: genus but no species: filed as "(indet)" (was "Empty String Species (not uploaded)"). */
     public static final String identifiedOnlyToGenus = "identifiedOnlyToGenus";
+    public static final String hybrid = "hybrid";
     /** 2026-10-28: subfamily but no genus or species: filed as "(Subfamily) (indet)" (was "Empty String Genus (not uploaded)"). */
     public static final String identifiedOnlyToSubfamily = "identifiedOnlyToSubfamily";
     /** 2026-10-29: "indet" (undet, sp., (indet)) in the subspecies column: dropped, filed under genus + species. */
@@ -247,11 +252,13 @@ public class MessageMgr {
     public static final int MAX_DETAILS = 10000;
 
     /** Report section titles of the decisions of 2026-10-28 (Brian Fisher). */
+    public static final String HYBRID_HEADING = "Hybrids: counted for their genus, not as a species";
     public static final String IDENTIFIED_ONLY_TO_GENUS_HEADING = "Identified only to genus: filed as indet";
     public static final String IDENTIFIED_ONLY_TO_SUBFAMILY_HEADING = "Identified only to subfamily: filed as (Subfamily) indet";
     public static final String SUBSPECIES_INDET_DROPPED_HEADING = "Name corrected: 'indet' in the subspecies column dropped";
     public static final String SPECIES_INDET_SUBSPECIES_IGNORED_HEADING = "Name corrected: species indet, subspecies ignored, filed as &lt;Genus&gt; (indet)";
     public static final String DATE_READ_AS_MONTH_DAY_HEADING = "Date read as month/day (please check)";
+    public static final String DATE_MADE_FROM_YEAR_HEADING = "Date in 1905 that may be a year changed by a spreadsheet (please check)";
     public static final String CURRENT_VALID_NAME_NOT_IN_ANTWEB_HEADING = "Current valid name in AntCat not yet in AntWeb: kept under the uploaded name";
     /** Brian Fisher, 2026-10-30 (Phil Ward's upload: Schlettererius, Typhoctes, Pepsis...): a line whose name is not an ant
      *  (Taxon.isAnt: its subfamily is not an AntCat subfamily) is listed here once, a note; not under "Preferred
@@ -368,6 +375,7 @@ public class MessageMgr {
       testList.add(new Test(unavailableQuadrinomial, SET, "<b>Unavailable quadrinomial. Submission <font color=green>(uploaded)</font></b>"));
       testList.add(new Test(unrecognizedInvalidSpecies, SET, "<b>Unrecognized Invalid species.  Names not found in AntCat.org. Submission <font color=green>(uploaded)</font></b>"));
       testList.add(new Test(recognizedInvalidSpecies, SET, "<b>Recognized invalid species.  Submission replaced with current valid name from AntCat.org <font color=green>(uploaded)</font></b>"));
+      testList.add(new Test(respelledInAntcat, SET, "<b>Spelling changed in AntCat.org. Submission filed under the new spelling <font color=green>(uploaded)</font></b>"));
       testList.add(new Test(currentValidNameNotInAntweb, SET, "<b>" + CURRENT_VALID_NAME_NOT_IN_ANTWEB_HEADING + " <font color=green>(uploaded)</font></b>"));
       testList.add(new Test(taxonNameNotFoundInBolton, SET, "<b>Taxon names not found in Bolton World Catalog <font color=green>(uploaded)</font></b>"));
       testList.add(new Test(taxonNameNotFoundInAntcatUpload, SET, "<b>Taxon names not found in Antcat upload <font color=red>(not uploaded)</font></b>"));
@@ -393,6 +401,7 @@ public class MessageMgr {
       testList.add(new Test(invalidDateCollectedEnd, STR, "<b>Invalid Date Collected End <font color=green>(uploaded without this date)</font></b>"));
       testList.add(new Test(invalidDateDetermined , STR, "<b>Invalid Date Determined <font color=green>(uploaded without this date)</font></b>"));
       testList.add(new Test(dateReadAsMonthDay, SET, "<b>" + DATE_READ_AS_MONTH_DAY_HEADING + " <font color=green>(uploaded)</font></b>"));
+      testList.add(new Test(dateMadeFromYear, SET, "<b>" + DATE_MADE_FROM_YEAR_HEADING + " <font color=green>(uploaded)</font></b>"));
       testList.add(new Test(makeTaxonNameError, STR, "<b>Error constructing taxon name <font color=red>(not uploaded)</font></b>"));
       testList.add(new Test(latLonNotInCountryBounds, STR, "<b>Lat/Long not within country's bounds</b>", "red"));
       testList.add(new Test(latLonNotInAdm1Bounds, STR, "<b>Lat/Long not within adm1's bounds</b>", "red"));
@@ -400,6 +409,7 @@ public class MessageMgr {
       testList.add(new Test(incorrectElevationFormat, STR, "<b>Incorrect elevation format</b>"));
       testList.add(new Test(codeNotFound, "set", "<b>Code not found <font color=red>(not uploaded)</font></b>"));
       testList.add(new Test(emptyStringSubfamily, "set", "<b>Empty String Subfamily <font color=red>(not uploaded)</font></b>"));
+      testList.add(new Test(hybrid, SET, "<b>" + HYBRID_HEADING + " <font color=green>(uploaded)</font></b>"));
       testList.add(new Test(identifiedOnlyToGenus, SET, "<b>" + IDENTIFIED_ONLY_TO_GENUS_HEADING + " <font color=green>(uploaded)</font></b>"));
       testList.add(new Test(identifiedOnlyToSubfamily, SET, "<b>" + IDENTIFIED_ONLY_TO_SUBFAMILY_HEADING + " <font color=green>(uploaded)</font></b>"));
       testList.add(new Test(subspeciesIndetDropped, SET, "<b>" + SUBSPECIES_INDET_DROPPED_HEADING + " <font color=green>(uploaded)</font></b>"));

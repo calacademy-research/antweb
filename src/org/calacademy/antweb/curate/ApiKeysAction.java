@@ -171,9 +171,10 @@ public final class ApiKeysAction extends AntwebAction {
         + " was sent, Confirmed when the email link was opened, Last used the last request with the key. All times and days are"
         + " UTC (8 hours ahead of Pacific in winter, 7 in summer; a day ends at 4 or 5 PM Pacific), as the API counts them."
         + " Today, 7 days and 30 days count requests; Records is the number of records the API sent in 30 days; Refused counts requests turned away"
-        + " (HTTP 429) for going over a limit in 30 days. The first row adds up all requests made without a key.</p>"
-        + "<p><b>Default limits:</b> without a key, " + ApiKeys.NO_KEY_PER_MINUTE + " requests a minute, " + ApiKeys.NO_KEY_PER_DAY
-        + " a day and " + ApiKeys.NO_KEY_MAX_RECORDS + " records an answer (per IP address). Registered key: "
+        + " (HTTP 429) for going over a limit in 30 days. The first row adds up all requests made without a key: since 23 December 2026"
+        + " they get no data, only the message that the API needs a free key and where to register (HTTP 401), and each one"
+        + " is counted in that row's Refused column.</p>"
+        + "<p><b>Default limits:</b> Registered key: "
         + ApiKeys.REGISTERED_PER_MINUTE + " requests a minute, " + String.format("%,d", ApiKeys.REGISTERED_PER_DAY) + " a day, "
         + ApiKeys.REGISTERED_MAX_RECORDS + " records an answer and " + String.format("%,d", ApiKeys.REGISTERED_RECORDS_PER_DAY)
         + " records a day. Collaborator and admin keys use the limits you set on the key; a blank limit uses the registered default.</p>"

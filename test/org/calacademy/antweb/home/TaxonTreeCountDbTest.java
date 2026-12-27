@@ -244,6 +244,12 @@ public class TaxonTreeCountDbTest extends TestCase {
         assertEquals("Species per Subfamily", 4, PlaceTotals.pieSum(text("select taxon_subfamily_dist_json from project where project_name = " + m)));
         assertEquals("Specimens per Subfamily", 6, PlaceTotals.pieSum(text("select specimen_subfamily_dist_json from project where project_name = " + m)));
         exec("update project set specimen_count = 6 where project_name = " + m);
+        // the places of casent6 (Madagascar and its subregion), as sets 2 and 3 write them: since 2026-12-24 a place's
+        // Specimens are its own ant specimens, whatever their name (PlaceSpecimens: the place page equals the search)
+        for (String id : new String[] {"" + MADAGASCAR, "" + test.org.calacademy.antweb.util.NumbersTestDb.INDIAN_OCEAN}) {
+            org.calacademy.antweb.home.PlaceSpecimens.writeSpecimens(connection, PlaceTotals.GEOLOCALE, id);
+            PlaceTotals.writePies(connection, PlaceTotals.GEOLOCALE, id);
+        }
 
         CountCheck.Result r = invariants();
         for (String check : new String[] {"list.genus", "list.subfamily", "list.family", "place.totals.species", "place.totals.specimens", "place.pies", "species", "taxon.parents"}) {
@@ -265,8 +271,9 @@ public class TaxonTreeCountDbTest extends TestCase {
         CountCheck.Result r = invariants();
         assertEquals(list(r), 0, real(r, "place.endemic.flags"));
         assertEquals(list(r), 0, real(r, "place.totals.species"));
-        assertEquals("the stored Specimens (5) lack its specimen" + list(r), 1, real(r, "place.totals.specimens"));
-        exec("update geolocale set specimen_count = 6 where id = " + MADAGASCAR);
+        // since 2026-12-24 (PlaceSpecimens) the subregion counts every ant specimen of its countries too
+        assertEquals("the stored Specimens (5) of Madagascar and of its subregion lack its specimen" + list(r), 2, real(r, "place.totals.specimens"));
+        exec("update geolocale set specimen_count = 6 where id in (" + MADAGASCAR + ", " + test.org.calacademy.antweb.util.NumbersTestDb.INDIAN_OCEAN + ")");
         assertEquals(0, real(invariants(), "place.totals.specimens"));
     }
 

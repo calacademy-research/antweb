@@ -130,6 +130,16 @@ public final class MapResultsAction extends ResultsAction {
      */
     public Map getMap(ArrayList<ResultItem> searchResults, ArrayList<ResultItem> taxonList, ArrayList<String> chosenList, String resultRank
       , String output, String title, boolean withNames, boolean ticked, Connection connection) {
+        return getMap(searchResults, taxonList, chosenList, resultRank, output, title, withNames, ticked, org.calacademy.antweb.home.SpecimenDb.FLAG_EXCLUDE, connection);
+    }
+
+    /**
+     * redFlagOption: the red flag option of the search whose rows are mapped (AdvancedSearch.redFlagOptionUsed; 23 Dec
+     * 2026): the map of a search that shows red-flagged specimens shows their dots too and marks their popups. Every
+     * other map leaves them out ("exclude"), as before.
+     */
+    public Map getMap(ArrayList<ResultItem> searchResults, ArrayList<ResultItem> taxonList, ArrayList<String> chosenList, String resultRank
+      , String output, String title, boolean withNames, boolean ticked, String redFlagOption, Connection connection) {
         Map map = null;
 		boolean mapLocalities = false;
         String titleAddendum = "";
@@ -211,7 +221,7 @@ public final class MapResultsAction extends ResultsAction {
 
         //if (title.contains("CASC")) s_log.warn("getMap() chosenList.size:" + chosenList.size() + " mapLocalities:" + mapLocalities + " specimenCount:" + specimenCount + " localityCount:" + localityCount + " info:" + info);
 
-		map = new Map(chosenList, mapLocalities, specimenCount, localityCount, info, connection);	
+		map = new Map(chosenList, mapLocalities, specimenCount, localityCount, info, redFlagOption, connection);	
 		// each locality's popup says how many specimens and species of these results are there (2026-12-21)
 		if (mapLocalities) map.setLocalityCounts(localityCounts(countedCodes, chosenList, searchResults));
 
@@ -227,7 +237,11 @@ public final class MapResultsAction extends ResultsAction {
 		        map.setSubtitle(ResultCounts.mapColoured(names, ticked, stats[0], dots.localities, stats[2] > 0 ? dots.localitiesOnMap : 0));
 		    else   // one dot per locality, and why when the reason is the number of species or of dots
 		        map.setSubtitle(ResultCounts.map(names, ticked, stats[0], stats[1], stats[2], stats[3], mapLocalities,
-		            mode == null ? null : ResultCounts.mapWhy(mode, manySpecies, ticked, dots.dots)));
+		            mode == null ? null : ResultCounts.mapWhy(mode, names, manySpecies, ticked, dots.dots)));
+		    // the specimens that are not species (identified only to genus, subfamily or family) are said as on the
+		    // other views (24 Dec 2026: the map said "26 species: 4,565 specimens" and nothing of the 41)
+		    SearchTally mapped = talliedMapped(mappedCodes, searchResults);
+		    map.setSubtitle(ResultCounts.mapUnidentified(map.getSubtitle(), mapped.unidentifiedSpecimens(), mapped.unidentifiedRank()));
 		    searchLine = true;
 		} else if (withNames && mappedCodes != null && map.getSubtitle() != null)
 		    map.setSubtitle(Map.namesLine(namesMapped(mappedCodes, searchResults), ticked, map.getSubtitle()));
@@ -271,9 +285,22 @@ public final class MapResultsAction extends ResultsAction {
 
     /**
      * The names mapped: the distinct names of the specimens, counted as the species list of the same search counts
-     * them (AdvancedSearchResults.getSpeciesList: the full name, morphospecies and "(indet)" names included, names not
-     * identified to genus left out). specimenCodes: the specimens mapped; null for every result.
+     * them (AdvancedSearchResults.getSpeciesList: the species, named and morphospecies, by their full name; "(indet)"
+     * names, names identified only to subfamily or family and names AntCat calls unidentifiable or unrecognized are
+     * not species: the one rule of taxonomic counts, IdentificationLevel, 23 Dec 2026). specimenCodes: the specimens mapped; null for every result.
      */
+    /** The tally (SearchTally, the one rule of taxonomic counts) of the specimens the map stands for. */
+    public static SearchTally talliedMapped(java.util.Collection<String> specimenCodes, java.util.List<ResultItem> searchResults) {
+        java.util.Set<String> counted = specimenCodes == null ? null : new HashSet<>(specimenCodes);
+        java.util.List<ResultItem> rows = new ArrayList<>();
+        if (searchResults != null) for (ResultItem item : searchResults) {
+            if (item == null) continue;
+            if (counted != null && !counted.contains(item.getCode())) continue;
+            rows.add(item);
+        }
+        return SearchTally.of(rows);
+    }
+
     public static int namesMapped(java.util.Collection<String> specimenCodes, java.util.List<ResultItem> searchResults) {
         java.util.Set<String> counted = specimenCodes == null ? null : new HashSet<>(specimenCodes);
         java.util.Set<String> names = new HashSet<>();

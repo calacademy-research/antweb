@@ -27,7 +27,7 @@
 The museum codes that specimen data refer to (the "owned by" column of an upload, for example CASC).
 Each museum has a public page with its counts. Click a code to change the museum's name, title or
 Active setting, or to delete it. Saving changes only the museum list; the counts on the museum pages
-are recounted by the nightly run (or the Recalculate button on the museum page).
+are recounted by the daily update (or the Recalculate button on the museum page).
 </div>
 
 <p><a href="<%= domainApp %>/viewMuseum.do">Add a museum</a></p>

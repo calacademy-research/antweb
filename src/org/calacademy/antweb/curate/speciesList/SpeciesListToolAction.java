@@ -661,7 +661,8 @@ To Do
 
         //s_log.info("doAdvancedSearch() with filters:" + myFilters + " it has " + results.getSpecimens().size() + " specimens");
 
-      return results.getSpeciesList();
+      // every name identified to genus, as before 23 Dec 2026 (the result views of a search list species only)
+      return results.getNameList();
     }
     
 

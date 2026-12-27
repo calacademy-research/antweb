@@ -131,6 +131,24 @@ public class SpecimenShowTest extends TestCase {
         assertTrue(badge, badge.contains("Syntype of Cataulacus (Otomyrmex) regularis var. x Forel, 1892"));   // the status as stored
     }
 
+    /** Brian Fisher, 2026-12-24: the badge names the category of a counted type; a historical or uncertain designation
+     *  (group C) has a badge of its own without the red T; a value that is no type status has none. */
+    public void testTheBadgeSaysTheCategoryAndGroupCHasItsOwnBadge() {
+        String counted = SpecimenShow.typeBadgeFor(APP, true, "Holotype of Pheidole megacephala", 0);
+        assertTrue(counted, counted.contains("id=\"type_badge\"") && counted.contains("has_type_status_icon.png"));
+        assertTrue(counted, counted.contains("id=\"type_category\"") && counted.contains("(name-bearing type)"));
+        assertTrue(SpecimenShow.typeBadgeFor(APP, true, "paratype", 0).contains("(other type material)"));
+        String review = SpecimenShow.typeBadgeFor(APP, false, "Cotypus A. mariae var. natalensis", 0);
+        assertTrue(review, review.contains("id=\"type_review_badge\""));
+        assertTrue(review, review.contains("<b>Type status requires review:</b> Cotypus A. mariae var. natalensis"));
+        assertFalse("no red T on a designation that is not counted", review.contains("has_type_status_icon"));
+        // a red-flagged holotype is not a type (isType false) and is not group C: no badge
+        assertEquals("", SpecimenShow.typeBadgeFor(APP, false, "holotype", 0));
+        assertEquals("", SpecimenShow.typeBadgeFor(APP, false, "worker", 0));
+        assertEquals("", SpecimenShow.typeBadgeFor(APP, false, null, 0));
+        assertFalse(SpecimenShow.typeBadgeFor(APP, false, "type of <b>x", 0).contains("<b>x"));
+    }
+
     public void testTypeBadgeIsLabelledAndLinksTheAntCatRecordWhenKnown() {
         String badge = SpecimenShow.typeBadge(APP, "Syntype of Cataulacus regularis Forel, 1892", 429011);
         assertTrue(badge, badge.contains("id=\"type_badge\""));
@@ -258,5 +276,37 @@ public class SpecimenShowTest extends TestCase {
         assertEquals("&from=images", SpecimenShow.fromParam("images"));
         assertEquals("", SpecimenShow.fromParam("<x>"));
         assertEquals("", SpecimenShow.fromParam(null));
+    }
+
+    /** The field guide's summaries of habitat, microhabitat and method said "1 times found in ..." (23 Dec 2026). */
+    public void testOneTimeIsNotOneTimes() {
+        assertEquals("1 time", SpecimenShow.times("1"));
+        assertEquals("1 time", SpecimenShow.times(" 1 "));
+        assertEquals("2 times", SpecimenShow.times("2"));
+        assertEquals("11 times", SpecimenShow.times("11"));
+        assertEquals("0 times", SpecimenShow.times("0"));
+        assertEquals("1,204 times", SpecimenShow.times("1,204"));
+    }
+
+    /** A specimen row read "Madagascar: Diana: Diana:" where adm2 only repeats adm1 (23 Dec 2026): a name is said once. */
+    public void testAnAdm2ThatRepeatsAdm1IsSaidOnce() {
+        assertNull(SpecimenShow.adm2Once("Diana", "Diana"));
+        assertNull(SpecimenShow.adm2Once("Diana", " diana "));
+        assertNull(SpecimenShow.adm2Once("Nosy Be", "Nosy-Be"));
+        assertEquals("Ambilobe", SpecimenShow.adm2Once("Diana", "Ambilobe"));
+        assertEquals("Diana", SpecimenShow.adm2Once(null, "Diana"));
+        assertNull(SpecimenShow.adm2Once("Diana", null));
+        org.calacademy.antweb.Specimen s = new org.calacademy.antweb.Specimen();
+        s.setCountry("Madagascar");
+        s.setAdm1("Diana");
+        s.setAdm2("Diana");
+        s.setLocalityCode("loc1");
+        s.setLocalityName("Ambre");
+        String row = s.getLocalityInfoString(null);
+        assertTrue(row, row.contains("Madagascar:") && row.contains("Diana:"));
+        assertEquals(row, row.indexOf("Diana:"), row.lastIndexOf("Diana:"));
+        s.setAdm2("Ambilobe");
+        row = s.getLocalityInfoString(null);
+        assertTrue(row, row.contains("Diana:") && row.contains("Ambilobe:"));
     }
 }

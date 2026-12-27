@@ -961,34 +961,15 @@ select g.bioregion from geolocale where name in ('Comoros', 'Ethiopia', 'Macaron
     
         return geolocale;
     }
-    // The place's Specimens number: the sum of the specimen counts of the species and subspecies rows
-    // of its list (Geolocale.getCountSpecimensQuery: collected in the place; regions and subregions: in
-    // their countries, since 2026-10-20).
+    // The place's Specimens number (PlaceSpecimens, since 2026-12-24, Brian Fisher: the place page equals the search
+    // for the same place): its ant specimens that are not red-flagged, whatever their name; regions and subregions:
+    // the specimens of their countries. Until then the sum of the specimen counts of the species and subspecies rows
+    // of its list, which left out uncurated morphospecies, "(indet)" and names AntCat does not know.
     public void getSpecimenCount(Geolocale geolocale) {
-
-      Statement stmt = null;
-      ResultSet rset = null;
       try {
-        stmt = DBUtil.getStatement(getConnection(), "getSpecimenCount()");
-            
-        String query = "select sum(gt.specimen_count) specimen_count" 
-          + " from geolocale_taxon gt, taxon t "
-          + " where gt.taxon_name = t.taxon_name "
-          + " and t.taxarank in ('species', 'subspecies')"
-          + " and t.family = 'formicidae'"   // ants only (2026-10-21, PlaceTotals)
-          + " and gt.geolocale_id = " + geolocale.getId();
-
-        //if (geolocale.getId() == 284) A.log("getSpecimenCount() query:" + query);
-          
-        rset = stmt.executeQuery(query);
-        while (rset.next()) {          
-          geolocale.setSpecimenCount(rset.getInt("specimen_count"));
-        }
-
+        geolocale.setSpecimenCount(PlaceSpecimens.count(getConnection(), PlaceTotals.GEOLOCALE, "" + geolocale.getId()));
       } catch (SQLException e) {
         s_log.error("getSpecimenCount() e:" + e);
-      } finally {
-        DBUtil.close(stmt, rset, "getSpecimenCount()");
       }
     }
     

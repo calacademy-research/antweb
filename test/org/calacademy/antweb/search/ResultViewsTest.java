@@ -2,6 +2,7 @@ package test.org.calacademy.antweb.search;
 
 import junit.framework.TestCase;
 
+import org.calacademy.antweb.search.AdvancedSearch;
 import org.calacademy.antweb.search.AdvancedSearchAction;
 import org.calacademy.antweb.search.AdvancedSearchResults;
 import org.calacademy.antweb.search.MapResultsAction;
@@ -79,6 +80,50 @@ public class ResultViewsTest extends TestCase {
         assertEquals("Genus is <i>Mystrium</i> a b", SearchLinks.titleLine("Genus is <i>Mystrium</i>\n a   b"));
     }
 
+    /** The classic form sends its empty choices with every search: genus=none, subfamily=none (the first, blank option
+     *  of each list) and redFlagOption=exclude (the default). A search of specimen codes from that form read
+     *  "Searched: Genus is None · Subfamily is None · ... · Red flag is exclude", also in the page title (a tester,
+     *  23 Dec 2026). Only what the person set is said; the whole value is compared, so a genus is never mistaken. */
+    public void testTheFormsEmptyChoicesAreNotSaid() {
+        SearchParameters p = new SearchParameters();
+        p.setFamily("formicidae");
+        p.setFamilySearchType("equals");
+        p.setStatusSet("all");
+        p.setGenus("none");
+        p.setGenusSearchType("equals");
+        p.setSubfamily("none");
+        p.setSubfamilySearchType("equals");
+        p.setSpecimenCode("casent0172015");
+        p.setSpecimenCodeSearchType("equals");
+        p.setRedFlagOption("exclude");
+        assertEquals("Specimen code is casent0172015", AdvancedSearchAction.getSearchLine(p));
+        String title = new AdvancedSearchAction().getSearchTitle(p);
+        assertFalse(title, title.contains("None") || title.toLowerCase().contains("exclude") || title.toLowerCase().contains("redflag"));
+        assertTrue(title, title.contains("Specimen Code is Casent0172015"));
+        // whatever the case, and with spaces
+        p.setGenus(" None ");
+        p.setSubfamily("NONE");
+        assertEquals("Specimen code is casent0172015", AdvancedSearchAction.getSearchLine(p));
+        // a red flag choice that is not the default is said
+        p.setRedFlagOption("only");
+        assertEquals("Specimen code is casent0172015 · Only red-flagged specimens", AdvancedSearchAction.getSearchLine(p));
+        p.setRedFlagOption("include");
+        // Brian Fisher, 23 Dec 2026: the line says nothing by default; when they are shown it says so
+        assertEquals("Specimen code is casent0172015 · Red-flagged specimens shown", AdvancedSearchAction.getSearchLine(p));
+        // real names that begin or end like the empty choice are said as ever
+        p.setRedFlagOption(null);
+        p.setGenus("Nothomyrmecia");
+        p.setSubfamily("nonexistinae");
+        assertEquals("Genus is Nothomyrmecia · Subfamily is Nonexistinae · Specimen code is casent0172015", AdvancedSearchAction.getSearchLine(p));
+        assertTrue(AdvancedSearchAction.isEmptyChoice("genus", "none") && AdvancedSearchAction.isEmptyChoice("subfamily", "None"));
+        assertTrue(AdvancedSearchAction.isEmptyChoice("redFlagOption", "exclude"));
+        assertFalse(AdvancedSearchAction.isEmptyChoice("genus", "Nothomyrmecia") || AdvancedSearchAction.isEmptyChoice("species", "none")
+            || AdvancedSearchAction.isEmptyChoice("genus", "exclude") || AdvancedSearchAction.isEmptyChoice("redFlagOption", "only"));
+        // the query leaves the empty choice out whatever its case (it compared "none" exactly)
+        assertTrue(AdvancedSearch.isNoChoice("none") && AdvancedSearch.isNoChoice("None") && AdvancedSearch.isNoChoice(" NONE "));
+        assertFalse(AdvancedSearch.isNoChoice("Nothomyrmecia") || AdvancedSearch.isNoChoice("") || AdvancedSearch.isNoChoice(null));
+    }
+
     /** What was searched, in one line: the title's wording with a middle dot, without what every search has. */
     public void testSearchLine() {
         SearchParameters p = new SearchParameters();
@@ -151,14 +196,14 @@ public class ResultViewsTest extends TestCase {
             item("pheidole", "megacephala", "Comoros", 0, null));
         List<ResultItem> taxa = Arrays.asList(item("pheidole", "megacephala", null, 0, null), item("tetramorium", "simillimum", null, 0, null));
         // the countries as on the page: most specimens first (here two each: by name)
-        assertEquals("Species\tSpecimens\tImaged\tTypes\tComoros\tMayotte\n"
+        assertEquals("Species\tSpecimens\tImaged\tType specimen records\tComoros\tMayotte\n"
             + "Pheidole megacephala\t1\t0\t0\t1\t0\n"
             + "Tetramorium simillimum\t3\t1\t1\t1\t2\n", TaxonTable.tsv(specimens, taxa, "species"));
         List<ResultItem> genera = Arrays.asList(item("tetramorium", null, null, 0, null));
-        assertEquals("Genus\tSpecimens\tImaged\tTypes\tComoros\tMayotte\nTetramorium\t3\t1\t1\t1\t2\n", TaxonTable.tsv(specimens, genera, "genus"));
+        assertEquals("Genus\tSpecimens\tImaged\tType specimen records\tComoros\tMayotte\nTetramorium\t3\t1\t1\t1\t2\n", TaxonTable.tsv(specimens, genera, "genus"));
         // a tab or a line break in a name never breaks a row
         List<ResultItem> odd = Arrays.asList(item("a\tb", "c\nd", null, 0, null));
-        assertEquals("Species\tSpecimens\tImaged\tTypes\nA b c d\t0\t0\t0\n", TaxonTable.tsv(Arrays.asList(), odd, "species"));
+        assertEquals("Species\tSpecimens\tImaged\tType specimen records\nA b c d\t0\t0\t0\n", TaxonTable.tsv(Arrays.asList(), odd, "species"));
     }
 
     /** The specimen list without a sort is by taxon name, then code; names not identified to species ("(indet)")
@@ -233,23 +278,24 @@ public class ResultViewsTest extends TestCase {
             org.calacademy.antweb.Map.namesLine(26, false, org.calacademy.antweb.Map.statsLine(4524, 401, 373, 373, 8000)));
         assertEquals("1 species: 2 specimens at 1 locality; 1 locality has coordinates",
             org.calacademy.antweb.Map.namesLine(1, false, org.calacademy.antweb.Map.statsLine(2, 1, 1, 1, 8000)));
-        assertEquals("3 names: 463 specimens at 106 localities. One dot per species at each locality.",
+        assertEquals("3 names: 463 specimens at 106 localities. One dot per locality, split where species share it.",
             org.calacademy.antweb.Map.namesLine(3, true, org.calacademy.antweb.Map.statsLine(463, 0, 106, 106, 8000)));
-        assertEquals("1 name: 2 specimens at 1 locality. One dot per species at each locality.",
+        assertEquals("1 name: 2 specimens at 1 locality. One dot per locality, split where species share it.",
             org.calacademy.antweb.Map.namesLine(1, true, org.calacademy.antweb.Map.statsLine(2, 0, 1, 1, 8000)));
         assertEquals("1,204 species: 60,000 specimens", org.calacademy.antweb.Map.namesLine(1204, false, "60,000 specimens"));
         // nothing counted (a stored map of a museum), or no line: as it was
         assertEquals("2 specimens", org.calacademy.antweb.Map.namesLine(0, false, "2 specimens"));
         assertNull(org.calacademy.antweb.Map.namesLine(3, true, null));
-        // the names are those of the species list of the same search: distinct names identified to genus, morphospecies
-        // and (indet) names included, among the specimens mapped
+        // the names are those of the species list of the same search: its species, named and morphospecies, among
+        // the specimens mapped; "(indet)" is never a species (Brian Fisher, 23 Dec 2026, the general rule of
+        // taxonomic counts; until then "(indet)" names were counted here)
         java.util.ArrayList<ResultItem> rows = new java.util.ArrayList<>();
         rows.add(nameRow("a1", "mystrium", "Mystrium rogeri"));
         rows.add(nameRow("a2", "mystrium", "Mystrium rogeri"));
         rows.add(nameRow("a3", "mystrium", "Mystrium mg01"));
         rows.add(nameRow("a4", "mystrium", "Mystrium (indet)"));
         rows.add(nameRow("a5", "(formicidae)", "(formicidae) (indet)"));   // not identified to genus: not in the species list
-        assertEquals(3, MapResultsAction.namesMapped(null, rows));
+        assertEquals(2, MapResultsAction.namesMapped(null, rows));
         assertEquals(new AdvancedSearchResultsProbe(rows).speciesCount(), MapResultsAction.namesMapped(null, rows));
         assertEquals(2, MapResultsAction.namesMapped(java.util.List.of("a1", "a2", "a3"), rows));
         assertEquals(0, MapResultsAction.namesMapped(java.util.List.of(), rows));
@@ -260,6 +306,7 @@ public class ResultViewsTest extends TestCase {
         item.setCode(code);
         item.setGenus(genus);
         item.setFullName(fullName);
+        item.setSpecies(fullName.substring(fullName.indexOf(' ') + 1));
         return item;
     }
 
@@ -278,10 +325,10 @@ public class ResultViewsTest extends TestCase {
         assertEquals("60,000 specimens at 9,120 localities; the map shows 8,000 of the 9,010 localities with coordinates (the first 8,000 by species name; narrow the search to see the others)",
             org.calacademy.antweb.Map.statsLine(60000, 9120, 8000, 9010, 8000));
         // a map of specimens: one dot per species at each locality; one word, "localities" (wording review, 22 Dec 2026)
-        assertEquals("412 specimens at 97 localities. One dot per species at each locality.",
+        assertEquals("412 specimens at 97 localities. One dot per locality, split where species share it.",
             org.calacademy.antweb.Map.statsLine(412, 0, 97, 97, 8000));
-        assertEquals("1 specimen at 1 locality. One dot per species at each locality.", org.calacademy.antweb.Map.statsLine(1, 0, 1, 1, 8000));
-        assertEquals("12,000 specimens; the map shows 8,000 of 9,500 localities (the first 8,000 by species name). One dot per species at each locality.",
+        assertEquals("1 specimen at 1 locality. One dot per locality, split where species share it.", org.calacademy.antweb.Map.statsLine(1, 0, 1, 1, 8000));
+        assertEquals("12,000 specimens; the map shows 8,000 of 9,500 localities (the first 8,000 by species name). One dot per locality, split where species share it.",
             org.calacademy.antweb.Map.statsLine(12000, 0, 8000, 9500, 8000));
         // the headings of the lists: lower case nouns
         assertEquals("27 species (from 4,565 specimens)", SearchLinks.listHeading("species", 27, 4565));
@@ -432,5 +479,18 @@ public class ResultViewsTest extends TestCase {
         assertEquals(Q, SearchLinks.formQuery("one=0&" + Q));
         // the views themselves keep imagesFrom (Compare images and View images share it)
         assertTrue(SearchLinks.baseQuery(Q + "&imagesFrom=search").contains("imagesFrom=search"));
+    }
+
+    /** "N red-flagged specimens not shown: show them." (Brian Fisher, 23 Dec 2026): the link is the same search and
+     *  view with red-flagged specimens included, from its first page; every other parameter stays. */
+    public void testTheLinkThatShowsRedFlaggedSpecimensIsTheSameSearchAndView() {
+        assertEquals("searchMethod=advancedSearch&genus=Mystrium&output=mapSpecimen&resultRank=specimen&sortBy=code&redFlagOption=include",
+            SearchLinks.withRedFlagged("searchMethod=advancedSearch&genus=Mystrium&redFlagOption=exclude&output=mapSpecimen&resultRank=specimen&page=3&sortBy=code"));
+        assertEquals("genus=Mystrium&redFlagOption=include", SearchLinks.withRedFlagged("genus=Mystrium"));
+        assertEquals("redFlagOption=include", SearchLinks.withRedFlagged(""));
+        assertEquals("redFlagOption=include", SearchLinks.withRedFlagged(null));
+        // a view of ticked names keeps its names and the search it came from
+        assertEquals("name=A%20b&ticked=1&allName=Mystrium&one=0&redFlagOption=include",
+            SearchLinks.withRedFlagged("name=A%20b&ticked=1&allName=Mystrium&one=0&redFlagOption=exclude"));
     }
 }

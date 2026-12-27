@@ -28,7 +28,7 @@ import org.calacademy.antweb.Formatter;
  * server is busy (DBStatus) and the operating system, Java, memory and disk details. The old "Is Image Upload
  * locked" row (table operation_lock, which nothing writes since image uploads went one file per request on
  * 2026-10-17) and the "Uptime Fail On Purpose" switch were removed on 2026-11-09. Admins, POST only: action=toggleDownTime (upload down time,
- * table server, ServerDb) and action=email (sends the server busy report). isReady and notReadyReason tell the
+ * table server, ServerDb), action=email (sends the server busy report) and action=memory (what fills the memory, MemoryWatch). isReady and notReadyReason tell the
  * Scheduler to wait while an upload or compute runs. Docs: docs/catalog/actions.csv. Tests:
  * tests/e2e/test_admin_staging.py, test_request_handling.py, test_tool_pages_style.py.
  */
@@ -63,6 +63,14 @@ static double getVersion () {
     
         //A.log("execute action:" + action);
         String dbMethodName = DBUtil.getDbMethodName("ServerStatusAction.execute");
+
+        // What fills the memory (2026-12-25). A button, not a link: making the list pauses the site for a few seconds.
+        if ("memory".equals(action)) {
+            ActionForward confirm = PostOnly.confirm(request, mapping, "List what fills the memory (the site pauses for a few seconds).");
+            if (confirm != null) return confirm;
+            request.setAttribute("message", MemoryWatch.report());
+            return mapping.findForward("message");
+        }
 
         try {
             ComboPooledDataSource dataSource1 = (ComboPooledDataSource) getDataSource(request, "conPool");

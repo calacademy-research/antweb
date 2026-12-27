@@ -4,10 +4,10 @@ import java.util.Map;
 import java.util.function.Function;
 
 /**
- * What a page is about, read from its own address and never from the HTTP session (2026-12-21): the kind of place
+ * What a page is about, read from its own address and never from the HTTP session (2026-12-21; the shot view also from the cookie thumbs, 2026-12-26): the kind of place
  * its parameters name (placeKind: the order OverviewMgr.findOverview resolves them in; null when the address names
  * no place, and the page is then about All AntWeb or about no place at all), the shot view of the images pages
- * (imgView=h, p, d or a; Head when absent) and their caste (caste=; all castes when absent), the heading of the
+ * (imgView=h, p, d or a; when absent the visitor's last choice from the View menu, else Head) and their caste (caste=; all castes when absent), the heading of the
  * names with no image, which names the caste chosen, and the place parameters to carry through a redirect
  * (placeQuery) or a form (hiddenFields).
  * Until then the place and the caste were kept in the session and the shot view in a cookie, so a second browser
@@ -80,6 +80,23 @@ public final class PageScope {
         String v = imgView.trim().toLowerCase();
         if ("p".equals(v) || "d".equals(v) || "a".equals(v)) return v;
         return "h";
+    }
+
+    /**
+     * The shot view to show: the one the address names (imgView=), else the visitor's own last choice from the View
+     * menu (remembered: the cookie thumbs), else Head. From 2026-12-21 to 2026-12-26 the images pages ignored the
+     * remembered choice, and a visitor who always wants "All" had to choose it on every page (Brian Fisher and a
+     * curator, 26 Dec 2026). A link that names a shot shows that shot to everybody.
+     */
+    public static String shot(String imgView, String remembered) {
+        return namesShot(imgView) ? shot(imgView) : shot(remembered);
+    }
+
+    /** Whether the parameter names one of the four shot views. */
+    public static boolean namesShot(String imgView) {
+        if (imgView == null) return false;
+        String v = imgView.trim().toLowerCase();
+        return "h".equals(v) || "p".equals(v) || "d".equals(v) || "a".equals(v);
     }
 
     public static String shotName(String shot) {

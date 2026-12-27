@@ -284,4 +284,144 @@ public class SmartSuggestTest extends TestCase {
         // the genus typed in full is still first among its species
         assertEquals("Mystrium", build("Mystrium", List.of()).names.get(0).label);
     }
+
+    // ---------- a place and then a name (Brian Fisher, 2026-12-23): "Tapinoma Malagasy" worked, "Malagasy Tapinoma" did not ----------
+
+    private static final List<String> NAMES2 = Arrays.asList("Mystrium", "Mystrium rogeri", "Mystrium mysticum", "Tapinoma", "Camponotus",
+        "Camponotus hova", "Pheidole");
+    private static final List<String> PLACES2 = Arrays.asList("Madagascar", "South Africa", "Costa Rica", "Toliara, Madagascar", "Africa");
+
+    private static SmartSuggest both(String q) {
+        return both(q, NAMES2, PLACES2);
+    }
+
+    private static SmartSuggest both(String q, List<String> names, List<String> places) {
+        return SmartSuggest.build(q, lookup(names), null, lookup(places), lookup(BIOREGIONS), List.of(), SmartSuggest.PER_GROUP, SmartSuggest.PER_GROUP);
+    }
+
+    /** The label and the address of the one search suggested for a text; "" when none or more than one. */
+    private static String combo(String q) {
+        SmartSuggest s = both(q);
+        return s.combos.size() == 1 ? s.combos.get(0).label + " | " + s.combos.get(0).url : "" + labels(s.combos);
+    }
+
+    /** Either order gives the same suggestion, worded name first, with the same address: a country, a place of two
+     *  words, an adm1, a bioregion; a genus or a species. */
+    public void testAPlaceAndThenANameSuggestTheSameSearchAsTheNameAndThenThePlace() {
+        String[][] pairs = {
+            {"Mystrium Madagascar", "Madagascar Mystrium", "Mystrium in Madagascar"},
+            {"Mystrium rogeri Madagascar", "Madagascar Mystrium rogeri", "Mystrium rogeri in Madagascar"},
+            {"Camponotus South Africa", "South Africa Camponotus", "Camponotus in South Africa"},
+            {"Camponotus hova South Africa", "South Africa Camponotus hova", "Camponotus hova in South Africa"},
+            {"Pheidole Costa Rica", "Costa Rica Pheidole", "Pheidole in Costa Rica"},
+            {"Mystrium Toliara", "Toliara Mystrium", "Mystrium in Toliara, Madagascar"},
+            {"Tapinoma Malagasy", "Malagasy Tapinoma", "Tapinoma in Malagasy (bioregion)"},
+            {"Mystrium rogeri Malagasy", "malagasy  mystrium ROGERI", "Mystrium rogeri in Malagasy (bioregion)"},
+        };
+        for (String[] p : pairs) {
+            assertTrue(p[0] + ": " + combo(p[0]), combo(p[0]).startsWith(p[2] + " | advancedSearch.do?"));
+            assertEquals(p[1], combo(p[0]), combo(p[1]));
+        }
+        assertTrue(combo("Madagascar Mystrium"), combo("Madagascar Mystrium").endsWith("&genus=Mystrium&places=Madagascar"));
+        assertTrue(combo("Malagasy Tapinoma"), combo("Malagasy Tapinoma").endsWith("&genus=Tapinoma&bioregion=Malagasy"));
+        // the text is not empty for Enter: the page of matches lists the search (SmartSearch), not the not-found page
+        assertFalse(both("Malagasy Tapinoma").isEmpty());
+        // Enter opens at once only what was typed exactly: not a split, in either order
+        assertNull(both("Malagasy Tapinoma").direct());
+        assertNull(both("Tapinoma Madagascar").direct());
+    }
+
+    /** Never more than one name and one place: the name is whole (not "Mystr"), nothing is left over, no match no search. */
+    public void testAPlaceAndThenANameIsNeverGuessed() {
+        assertTrue(both("Madagascar Mystr").combos.isEmpty());                 // the name is still being typed
+        assertTrue(both("Madagascar zzzzqq").combos.isEmpty());
+        assertTrue(both("zzzzqq Mystrium").combos.isEmpty());
+        assertTrue(both("zzzzqq Mystrium").isEmpty());                         // not found: "Did you mean" has its turn
+        assertTrue(both("Madagascar Africa Mystrium").combos.isEmpty());       // two places
+        assertTrue(both("Madagascar Mystrium Tapinoma").combos.isEmpty());     // two names
+        assertTrue(both("Madagascar in Mystrium").combos.isEmpty());           // "in" is read only as name in place
+        // a specimen code is a code, whatever else is typed
+        SmartSuggest code = SmartSuggest.build("CASENT 0005966", lookup(NAMES2), null, lookup(PLACES2), lookup(BIOREGIONS),
+            List.of("casent0005966"), SmartSuggest.PER_GROUP, SmartSuggest.PER_GROUP);
+        assertTrue(code.combos.isEmpty());
+        assertEquals("specimen.do?code=casent0005966", code.direct().url);
+    }
+
+    /** The whole text is a name or a place: that, and no split. A word that is both a name and a place: the order
+     *  that worked before (name, then place) decides, alone. */
+    public void testAnExactNameOrPlaceAndTheOldOrderComeBeforeAPlaceAndThenAName() {
+        List<String> names = Arrays.asList("Mystrium", "Mali", "Madagascar mystrium");
+        List<String> places = Arrays.asList("Madagascar", "Mali", "Mystrium", "Mali Mystrium");
+        SmartSuggest name = both("Madagascar Mystrium", names, places);
+        assertTrue(labels(name.combos).toString(), name.combos.isEmpty());
+        assertEquals("description.do?taxonName=Madagascar+mystrium", name.direct().url);
+        SmartSuggest place = both("Mali Mystrium", names, places);
+        assertEquals("place.do?placeName=Mali+Mystrium", place.direct().url);
+        assertEquals(Arrays.asList("Mali in Mystrium"), labels(place.combos));         // as before this change
+        assertEquals(Arrays.asList("Mystrium in Mali"), labels(both("Mystrium Mali", names, places).combos));
+    }
+
+    // ---------- the order of the names (Brian Fisher, 2026-12-24, D-607): the full name typed exactly, then the genus
+    // typed exactly, then a species whose epithet is the typed word, then the names that only contain it; the genus
+    // comes first when a word is both a genus and an epithet. One test for each case. ----------
+
+    private static final List<String> ORDER = Arrays.asList("Formica rufa", "Camponotus formica", "Formica", "Formicoxenus", "Polyrhachis formicaria",
+        "Mystrium rogeri", "Mystrium rogeri fusca", "Rogeria", "Rogeria belti", "Camponotus rogeri");
+
+    private static List<SmartSuggest.Item> ordered(String q) {
+        return SmartSuggest.build(q, lookup(ORDER), lookup(PLACES), List.of(), 50).names;
+    }
+
+    public void testOrderTheFullNameTypedExactlyIsFirst() {
+        List<SmartSuggest.Item> names = ordered("Mystrium rogeri");
+        assertEquals("Mystrium rogeri", names.get(0).label);
+        assertEquals("Mystrium rogeri fusca", names.get(1).label);
+    }
+
+    public void testOrderTheGenusTypedExactlyIsFirst() {
+        List<SmartSuggest.Item> names = ordered("rogeria");
+        assertEquals("Rogeria", names.get(0).label);
+        assertEquals("Rogeria belti", names.get(1).label);
+    }
+
+    public void testOrderAnExactEpithetComesBeforeNamesThatOnlyContainTheWord() {
+        List<SmartSuggest.Item> names = ordered("rogeri");
+        assertEquals("Mystrium rogeri", names.get(0).label);
+        assertEquals("Camponotus rogeri", names.get(1).label);
+        assertEquals("Rogeria", names.get(2).label);       // then what starts with the word, the genus before its species
+        assertEquals("Rogeria belti", names.get(3).label);
+        assertEquals("Mystrium rogeri fusca", names.get(4).label);
+    }
+
+    public void testOrderTheGenusComesFirstWhenAWordIsBothAGenusAndAnEpithet() {
+        List<SmartSuggest.Item> names = ordered("formica");
+        assertEquals("Formica", names.get(0).label);                 // the genus typed exactly
+        assertEquals("Camponotus formica", names.get(1).label);      // then the species whose epithet is the word
+        assertEquals("Formica rufa", names.get(2).label);            // then the names that start with it
+        assertEquals("Polyrhachis formicaria", names.get(3).label);  // then the rest ("Formicoxenus" does not contain the word)
+        assertEquals(4, names.size());
+        // and an old name never comes before a current one of the same kind: the direct match is the genus
+        assertEquals("Formica", SmartSuggest.build("formica", lookup(ORDER), lookup(PLACES), List.of(), 50).direct().label);
+    }
+
+    // ---------- Enter with exactly one match opens it (Brian Fisher, 2026-12-24, D-608): "Mystrium Madagascar" and
+    // Enter opened a page that listed one single choice ----------
+
+    public void testTheOnlyMatchIsOpenedByEnter() {
+        SmartSuggest s = build("Mystrium Madagascar", List.of());
+        assertNull("not what was typed, letter for letter", s.direct());
+        assertNotNull(s.only());
+        assertEquals("Mystrium in Madagascar", s.only().label);
+        assertTrue(s.only().url, s.only().url.contains("places=Madagascar"));
+    }
+
+    public void testSeveralMatchesAreListedNotOpened() {
+        assertNull(build("Myst", List.of()).only());            // three names
+        assertNull(build("Ma", List.of()).only());              // a name and places
+        assertNull(build("zzzz", List.of()).only());            // nothing
+        // more names than the box shows: the line "N more names: show all" is a second choice
+        List<String> many = new java.util.ArrayList<>();
+        for (int i = 0; i < 30; i++) many.add("Pheidole sp" + (char) ('a' + i % 26) + i);
+        assertNull(SmartSuggest.build("Pheidole", lookup(many), lookup(PLACES), List.of(), 1).only());
+    }
 }

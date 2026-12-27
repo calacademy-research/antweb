@@ -68,4 +68,16 @@ public class DidYouMeanTest extends TestCase {
         assertEquals(" Did you mean <a id=\"did_you_mean_1\" href=\"/x.do?a=1&amp;b=2\">A &lt;b&gt;</a> or <a id=\"did_you_mean_2\" href=\"/c.do\">C</a>?",
             DidYouMean.html(two, ""));
     }
+
+    /** Brian Fisher, 2026-12-23: a place and then a name ("Madagascar Mystrium") is read as a name and then a place
+     *  is. With a word misspelt the genus is offered as for the other order ("Mystrium Madagscar": Mystrium). */
+    public void testAPlaceAndThenAMisspeltNameOffersTheGenusAsTheOtherOrderDoes() {
+        assertEquals("Mystrium", of("Mystrum Madagascar").get(0).label);          // as before
+        assertEquals("Mystrium", of("Mystrium Madagscar").get(0).label);          // as before
+        assertEquals(1, of("Madagascar Mystrum").size());
+        assertEquals("Mystrium", of("Madagascar Mystrum").get(0).label);
+        assertEquals("description.do?taxonName=Mystrium", of("Madagascar Mystrum").get(0).url);
+        assertEquals("Mystrium", of("Madagscar Mystrium").get(0).label);
+        assertTrue(of("Madagascar zzzzqq").isEmpty());
+    }
 }

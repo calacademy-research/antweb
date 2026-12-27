@@ -71,7 +71,8 @@ def test_the_heading_and_the_line_say_which():
     view = by_specimen(page)
     assert "line.textContent = data.countLine || '';" in view
     counts = read("src", "org", "calacademy", "antweb", "search", "ResultCounts.java")
-    assert '" species with images, one specimen each"' in counts and '"specimen with images", "specimens with images"' in counts
+    assert '" species with images, one " + casteNoun(caste, 1) + " each"' in counts   # "specimen" when every caste is shown (D-699; ResultCountsTest)
+    assert 'casteNoun(caste, 1) + " with images", casteNoun(caste, 2) + " with images"' in counts
 
 
 def test_images_from_is_shown_whenever_the_search_has_a_place():

@@ -127,9 +127,9 @@ public class FieldGuideOptionsTest extends TestCase {
         assertNull(FieldGuideOptions.note(200, 200, false, false, 200));
         assertEquals("This search has 1,412 species; the field guide shows the first 200 by name. Add criteria to the search, or tick species on the Species list, to choose which.",
             FieldGuideOptions.note(1412, 1412, false, false, 200));
-        assertEquals("This search has 1,104 valid species of 2,087 names; the field guide shows the first 200 by name. Add criteria to the search, or tick species on the Species list, to choose which.",
+        assertEquals("This search has 1,104 valid species of 2,087 species; the field guide shows the first 200 by name. Add criteria to the search, or tick species on the Species list, to choose which.",
             FieldGuideOptions.note(1104, 2087, true, false, 200));
-        assertEquals("This search has 310 species with images of 2,087 names; the field guide shows the first 200 by name. Add criteria to the search, or tick species on the Species list, to choose which.",
+        assertEquals("This search has 310 species with images of 2,087 species; the field guide shows the first 200 by name. Add criteria to the search, or tick species on the Species list, to choose which.",
             FieldGuideOptions.note(310, 2087, false, true, 200));
         // some names left out and the others shown: the count line says it, with how to see the others
         // (ResultCounts.fieldGuide, fieldGuideHint; 22 Dec 2026: it was a yellow bar under a line that said "27 species")
@@ -137,10 +137,10 @@ public class FieldGuideOptionsTest extends TestCase {
         assertNull(FieldGuideOptions.note(1, 2, true, false, 200));
         assertNull(FieldGuideOptions.note(14, 27, true, false, 200));
         assertNull(FieldGuideOptions.note(15, 15, true, false, 200));
-        assertEquals("None of the 15 names of this search is a valid species with images. Choose All names, or switch off Only species with images, to see them.",
+        assertEquals("None of the 15 species of this search is a valid species with images. Choose All names, or switch off Only species with images, to see them.",
             FieldGuideOptions.note(0, 15, true, true, 200));
-        assertEquals("The 1 name of this search is not a valid species. Choose All names to see it.", FieldGuideOptions.note(0, 1, true, false, 200));
-        assertEquals("None of the 3 names of this search is a species with images. Switch off Only species with images to see them.",
+        assertEquals("The 1 species of this search is not a valid species. Choose All names to see it.", FieldGuideOptions.note(0, 1, true, false, 200));
+        assertEquals("None of the 3 species of this search is a species with images. Switch off Only species with images to see them.",
             FieldGuideOptions.note(0, 3, false, true, 200));
         assertNull(FieldGuideOptions.note(0, 0, true, true, 200));
     }

@@ -75,11 +75,13 @@ class FiltersFromTheRequest(unittest.TestCase):
         code = code_lines(read("src", "org", "calacademy", "antweb", "StatusSet.java"))
         self.assertNotIn('Attribute("statusSetSize"', code)
 
-    def test_images_pages_do_not_read_the_thumbs_cookie(self):
+    def test_images_pages_open_with_the_last_shot_chosen(self):
+        """imgView= of the address first, else the cookie thumbs (2026-12-26: ignoring it made people choose All again
+        and again)."""
         for page in ("imagePage-body.jsp", "taxonChildImages.jsp", "taxonomicPageImages-body.jsp"):
             code = code_lines(read("web", page))
-            self.assertNotIn('"thumbs"', code, page + ": the shot view comes from imgView= in the address")
-            self.assertIn("PageScope.shot(", code, page)
+            self.assertIn("HttpUtil.shotView(request)", code, page)
+            self.assertNotIn("PageScope.shot(request", code, page + ": this forgets the visitor's last choice")
 
     def test_view_menu_is_links_with_imgView(self):
         text = read("web", "common", "imageViewsDisplay.jsp")

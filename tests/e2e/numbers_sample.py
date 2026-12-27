@@ -232,11 +232,17 @@ def place_stats(html):
 # ----------------------------------------------------------------------------------------------- lists
 
 def header(html):
-    """The number of a list's header (h2 class display_count) and its text; (None, '') without one."""
-    m = re.search(r'<h2 class="display_count"[^>]*>(.*?)</h2>', html, re.S)
+    """The number of a list's header (h2 class display_count) and its text; (None, '') without one. The number is
+    the rows the header counts. A species list in the view All specimen names says its parts since 2026-12-23 ("120
+    species · 14 names identified only to genus · 2 unidentifiable or unrecognized names", Brian Fisher, 15:10): the
+    number is then their sum, which the page writes in data-rows (the first number of the text is the species only)."""
+    m = re.search(r'<h2 class="display_count"([^>]*)>(.*?)</h2>', html, re.S)
     if not m:
         return None, ""
-    text = text_of(m.group(1))
+    text = text_of(m.group(2))
+    rows = re.search(r'data-rows="(\d+)"', m.group(1))
+    if rows:
+        return int(rows.group(1)), text
     num = re.match(r"([\d,]+)", text)
     if num:
         return n(num.group(1)), text

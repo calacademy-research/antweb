@@ -77,7 +77,7 @@ int openImageUploads = BusyStatus.openImageBatches(System.currentTimeMillis());
   String topReport = AntwebSystem.getTopReport();
   message += topReport;
 %>
-<tr><th scope="row">Memory Stats</th><td><%= memoryStat %></td></tr>
+<tr><th scope="row">Memory Stats</th><td><%= memoryStat %> <%= org.calacademy.antweb.util.Csrf.postButton(request, domainApp + "/serverStatus.do?action=memory", "What fills the memory") %></td></tr>
 <tr><th scope="row">Top</th><td><%= topReport %></td></tr>
 <tr><th scope="row">Connection Pool</th><td><%= request.getAttribute("cpDiagnostics") %></td></tr>
 <tr><th scope="row">Medium Connection Pool</th><td><%= request.getAttribute("cpMediumDiagnostics") %></td></tr>

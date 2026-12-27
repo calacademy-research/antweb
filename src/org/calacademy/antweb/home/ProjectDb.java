@@ -652,29 +652,14 @@ public class ProjectDb extends AntwebDb {
         return project;
     }
 
+    // The project's Specimens number (PlaceSpecimens, since 2026-12-24, Brian Fisher: "Projects: take out red-flagged
+    // specimens, nothing else"): the specimens of the species and subspecies rows of its list, not red-flagged. Until
+    // then the sum of those rows' specimen counts, which count red-flagged specimens too.
     private void getSpecimenAndImageCount(Project project) {
-
-        Statement stmt = null;
         try {
-            stmt = DBUtil.getStatement(getConnection(), "getSpecimenAndImageCount()");
-
-            String query = "select sum(pt.specimen_count) specimen_count "
-                    + " from proj_taxon pt, taxon t "
-                    + " where pt.taxon_name = t.taxon_name "
-                    + " and t.taxarank in ('species', 'subspecies')"
-                    + " and t.family = 'formicidae'"   // ants only (2026-10-21, PlaceTotals)
-                    + " and pt.project_name = '" + project.getName() + "'";
-
-            if ("bayareaants".equals(project.getName())) A.log("getSpecimenAndImageCount() query:" + query);
-
-            ResultSet rset = stmt.executeQuery(query);
-            while (rset.next()) {
-                project.setSpecimenCount(rset.getInt("specimen_count"));
-            }
+            project.setSpecimenCount(PlaceSpecimens.count(getConnection(), PlaceTotals.PROJECT, project.getName()));
         } catch (SQLException e) {
             s_log.error("getSpecimenAndImageCount() e:" + e);
-        } finally {
-            DBUtil.close(stmt, null, "getSpecimenAndImageCount()");
         }
     }
 

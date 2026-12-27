@@ -199,7 +199,8 @@ if (size < 1) { %>
     int imagedSpecimenCount = 0;
     int rowIndex = 0;
     for (Taxon t : taxonChildren) {
-      if (rowIndex >= listFirst && rowIndex <= limit && t.getHasImages()) ++imagedSpecimenCount;
+      // imaged: an image of the ant, a label image alone does not count (ImageCounts.isImaged; 23 Dec 2026)
+      if (rowIndex >= listFirst && rowIndex <= limit && org.calacademy.antweb.ImageCounts.isImaged(t)) ++imagedSpecimenCount;
       ++rowIndex;
     }
     // The count line (22 Dec 2026; one form on every result view, ResultCounts.specimens): "463 specimens · 1–200
@@ -208,7 +209,9 @@ if (size < 1) { %>
     int countTotal = searchPaging != null ? searchPaging.getTotal() : listSize;
     int countFirst = (searchPaging != null ? numberOffset : listFirst) + 1;
     int countLast = searchPaging != null ? numberOffset + listSize : Math.min(listFirst + SearchPaging.PAGE_SIZE, listSize);
-    String countLine = ResultCounts.specimens(countTotal, countFirst, countLast, imagedSpecimenCount);
+    // the search's own number with images when the list has more than one page (24 Dec 2026: "5 of these with
+    // images" was the first 200 rows, where the search had 183)
+    String countLine = ResultCounts.specimens(countTotal, countFirst, countLast, imagedSpecimenCount, searchPaging != null ? searchPaging.getImaged() : -1);
     // a search cut at its limit says so at the end of the line (it was "(Search Results truncated due to result set size).")
     if (request.getAttribute("resultTruncatedAt") instanceof Integer) countLine = ResultCounts.truncated(countLine, (Integer) request.getAttribute("resultTruncatedAt"));
     boolean oldToolPage = "map".equals(mode) || "compare".equals(mode);   // the old prepare pages keep their heading
@@ -238,7 +241,10 @@ if (size < 1) { %>
 </div>
 <% } %>
 <%@ include file="/search/listNotFound.jsp" %>
+    <%-- aw-say-scroll: on a phone a line says that the list scrolls sideways (common/responsive.js) --%>
+    <div class="aw-say-scroll">
     <%@include file="/specimenReport.jsp" %> 
+    </div>
 <%@ include file="/search/searchPager.jsp" %>
 <% } %> 
 

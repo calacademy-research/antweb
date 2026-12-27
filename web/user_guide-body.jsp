@@ -100,7 +100,7 @@ We've heard from a lot of people that they didn't realize that they could browse
 
 <h3 class="ue_link">&#187; Advanced Search</h3>
 <div class="ue_content">
-While not a lot has changed with our <b><a href="/advSearch.do">Advanced Search</a></b>, we just wanted to point out that it's infinitely more powerful than the generic search from the top of the page. Go on, click on in, and really focus what you're looking for. And it goes without saying that the tools mentioned above are there to apply to your search results.
+While not a lot has changed with our <b><a href="/filters.do">Advanced Search</a></b>, we just wanted to point out that it's infinitely more powerful than the generic search from the top of the page. Go on, click on in, and really focus what you're looking for. And it goes without saying that the tools mentioned above are there to apply to your search results.
 </div>
 
 <h3 class="ue_link">&#187; Homepage</h3>

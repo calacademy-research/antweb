@@ -70,9 +70,27 @@ public class TaxonTableTest extends TestCase {
         assertTrue(TaxonTable.countries(many).isEmpty());
     }
 
+    private static ResultItem taxon(String genus, String species, String status) {
+        ResultItem r = taxon(genus, species);
+        r.setStatus(status);
+        return r;
+    }
+
+    /** The definitions audit, 23 Dec 2026 (D-NAM-3): a morphospecies is a name of status morphotaxon, as on the
+     *  lists; the Species list of a search guessed from a digit or underscore in the epithet. A morphospecies code
+     *  without a digit is one; a valid name is never one, whatever its spelling; "(indet)" is counted apart. */
+    public void testMorphospeciesAreDecidedByTheStatusOfTheName() {
+        List<ResultItem> taxa = Arrays.asList(taxon("pheidole", "megacephala", "valid"), taxon("pheidole", "psw-a", "morphotaxon"),
+                                              taxon("pheidole", "mg01", "morphotaxon"), taxon("camponotus", "hova_2", "valid"),
+                                              taxon("pheidole", "psw-b", "morphotaxon"), taxon("camponotus", "(indet)", "indetermined"));
+        List<TaxonTable.Row> rows = TaxonTable.rows(specimens, taxa, "species");
+        assertEquals("2 named, 3 morphospecies, 1 not identified to species.", TaxonTable.summary(taxa, rows, "species"));
+        assertTrue(org.calacademy.antweb.search.ResultCounts.speciesList("species", taxa, rows, 9, false).startsWith("6 species (2 named, 3 morphospecies, 1 not identified)"));
+    }
+
     public void testSummaryLine() {
         List<ResultItem> taxa = Arrays.asList(taxon("pheidole", "megacephala"), taxon("tetramorium", "simillimum"),
-                                              taxon("pheidole", "mg01"));
+                                              taxon("pheidole", "mg01", "morphotaxon"));
         List<TaxonTable.Row> rows = TaxonTable.rows(specimens, taxa, "species");
         assertEquals("2 named, 1 morphospecies. 1 with images, 1 with type specimens.",
                      TaxonTable.summary(taxa, rows, "species"));
@@ -81,12 +99,30 @@ public class TaxonTableTest extends TestCase {
     /** Eye check 19 Dec: "Camponotus (indet)" counted as a named species. A genus not identified to species is its own count. */
     public void testSummaryCountsIndetApart() {
         List<ResultItem> taxa = Arrays.asList(taxon("camponotus", "grandidieri"), taxon("camponotus", "(indet)"),
-                                              taxon("hypoponera", "amd_indet"));
+                                              taxon("hypoponera", "amd_indet", "morphotaxon"));
         List<TaxonTable.Row> rows = TaxonTable.rows(specimens, taxa, "species");
         // the count is in the heading above; a part with zero is left out (wording review, 22 Dec 2026)
         assertEquals("1 named, 1 morphospecies, 1 not identified to species.", TaxonTable.summary(taxa, rows, "species"));
         List<ResultItem> named = Arrays.asList(taxon("camponotus", "grandidieri"));
         assertEquals("1 named.", TaxonTable.summary(named, TaxonTable.rows(specimens, named, "species"), "species"));
         assertEquals("", TaxonTable.summary(named, TaxonTable.rows(specimens, named, "genus"), "genus"));
+    }
+
+    /** A red-flagged type record is shown when a search shows red-flagged specimens, and never counted as a type: not in
+     *  the Types column (page and download) and not in the summary's "with type specimens" (D-TYP-2). */
+    public void testARedFlaggedTypeRecordIsNeverCountedAsAType() {
+        ResultItem red = specimen("tetramorium", "simillimum", "Mayotte", 0, "paratype");
+        red.setRedFlagged(true);
+        ResultItem onlyRed = specimen("pheidole", "megacephala", "Comoros", 0, "holotype");
+        onlyRed.setRedFlagged(true);
+        List<ResultItem> shown = new ArrayList<>(specimens);
+        shown.add(red);
+        shown.add(onlyRed);
+        List<ResultItem> taxa = Arrays.asList(taxon("pheidole", "megacephala"), taxon("tetramorium", "simillimum"));
+        List<TaxonTable.Row> rows = TaxonTable.rows(shown, taxa, "species");
+        assertEquals("the red-flagged holotype is a record of the row", 2, rows.get(0).specimens);
+        assertEquals("and no type", 0, rows.get(0).types);
+        assertEquals("only the holotype without a flag", 1, rows.get(1).types);
+        assertEquals("species with type specimens: tetramorium simillimum only", 1, org.calacademy.antweb.search.SearchTally.of(shown).speciesTyped);
     }
 }

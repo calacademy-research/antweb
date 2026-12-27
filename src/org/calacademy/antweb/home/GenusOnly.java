@@ -22,6 +22,12 @@ import org.calacademy.antweb.util.Html;
  * row for those names, says under the list "N specimens identified only to genus are not listed here: Lioponera (1),
  * Pheidole (2). Show all specimens." Read from the place's list rows (their specimen counts, the numbers the place's
  * Specimens adds up), one query per list page.
+ *
+ * Brian Fisher, 23 Dec 2026 (15:10): "unidentifiable and unrecognized names get their own line, apart from "identified
+ * to genus only"". The names AntCat calls unidentifiable (until then in the line above) or does not know (unrecognized,
+ * until then in no line) are kept apart (unresolved()) and said in a line of their own: "5 specimens under
+ * unidentifiable or unrecognized names are not listed here: Carebara (2), Pheidole (3)." What a row is:
+ * PlaceNameGroups.group.
  */
 public final class GenusOnly {
 
@@ -48,7 +54,25 @@ public final class GenusOnly {
 
     private final Map<String, Genus> byGenus = new LinkedHashMap<>();   // genus taxon name (lower case) -> genus
 
-    public GenusOnly() {}
+    /** The same for the names AntCat calls unidentifiable or does not know; null in that one. */
+    private final GenusOnly unresolved;
+
+    public GenusOnly() {
+        this(new GenusOnly(null));
+    }
+
+    private GenusOnly(GenusOnly unresolved) {
+        this.unresolved = unresolved;
+    }
+
+    /** The specimens under unidentifiable or unrecognized names, by genus (never null). */
+    public GenusOnly unresolved() {
+        return unresolved == null ? new GenusOnly(null) : unresolved;
+    }
+
+    private boolean isUnresolvedKind() {
+        return unresolved == null;
+    }
 
     /** The place type and key of PlaceTotals for an overview, or null (not a place with a list). */
     public static String[] typeAndKey(Overview overview) {
@@ -70,11 +94,21 @@ public final class GenusOnly {
             try (ResultSet r = stmt.executeQuery()) {
                 while (r.next()) {
                     g.add(r.getString("genus"), r.getString("subfamily"), r.getString("genus_part"), r.getString("taxon_name"),
-                        r.getString("species"), r.getString("subspecies"), r.getString("taxarank"), r.getInt("specimen_count"));
+                        r.getString("species"), r.getString("subspecies"), r.getString("taxarank"), r.getInt("specimen_count"), r.getString("status"));
                 }
             }
         }
         return g;
+    }
+
+    /**
+     * Adds one list row with its status: a name AntCat calls unidentifiable or does not know goes to unresolved(), any
+     * other name of the query (an "(indet)" name) here (PlaceNameGroups.group).
+     */
+    public void add(String genusTaxonName, String subfamily, String genus, String taxonName, String species, String subspecies,
+                    String taxarank, int specimens, String status) {
+        boolean apart = unresolved != null && PlaceNameGroups.UNRESOLVED.equals(PlaceNameGroups.group(taxarank, status, genus, species));
+        (apart ? unresolved : this).add(genusTaxonName, subfamily, genus, taxonName, species, subspecies, taxarank, specimens);
     }
 
     /** Adds one list row (also for tests). */
@@ -128,13 +162,17 @@ public final class GenusOnly {
 
     /**
      * The line under a species list, without the link: "3 specimens identified only to genus are not listed here:
-     * Lioponera (1), Pheidole (2)." (null when there are none).
+     * Lioponera (1), Pheidole (2)." (null when there are none). Of unresolved(): "5 specimens under unidentifiable or
+     * unrecognized names are not listed here: Carebara (2), Pheidole (3)."
      */
     public String speciesListText() {
         if (byGenus.isEmpty()) return null;
         StringBuilder b = new StringBuilder();
         int n = totalSpecimens();
-        b.append(n).append(n == 1 ? " specimen identified only to genus is" : " specimens identified only to genus are").append(" not listed here: ");
+        if (isUnresolvedKind()) b.append(n).append(n == 1 ? " specimen under an unidentifiable or unrecognized name is"
+            : " specimens under unidentifiable or unrecognized names are");
+        else b.append(n).append(n == 1 ? " specimen identified only to genus is" : " specimens identified only to genus are");
+        b.append(" not listed here: ");
         boolean first = true;
         for (Genus x : byGenus.values()) {
             if (!first) b.append(", ");

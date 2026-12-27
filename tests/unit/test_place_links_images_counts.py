@@ -25,8 +25,8 @@ def test_region_and_subregion_images_pages_choose_images_like_countries():
     assert "overview instanceof Region || overview instanceof Subregion" not in src, \
         "regions and subregions still skip the choice of a specimen to show"
     assert "skipGetUnpickedDefault" not in src
-    i = src.index("private String getUnpickedDefault(Connection connection, Overview overview, String caste)")
-    assert "speciesNameSet = getSpeciesNameSet(connection, overview);" in src[i:i + 1500]
+    i = src.index("private String getUnpickedDefault(Connection connection, Overview overview, String caste, String statuses)")
+    assert "speciesNameSet = getSpeciesNameSet(connection, overview, statuses);" in src[i:i + 1500]
 
 
 def test_species_images_view_counts_imaged_by_the_one_rule():

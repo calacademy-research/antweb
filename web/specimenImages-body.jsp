@@ -38,17 +38,19 @@
 <input id="for_web" type="text" value="URL: <%= Html.escAttr(HttpUtil.getFullJspTarget(request)) %>">
 <div id="page_contents">
 
+<%@ include file="/common/backToSearch.jsp" %>
 <%@ include file="/common/taxonTitle.jsp" %>
 
 <%-- The same tabs on the specimen's three views, the current one marked (SpecimenShow.tabs). --%>
         <%= SpecimenShow.tabs(AntwebProps.getDomainApp(), specimen.getName(), "images", taxon.hasMap()) %>
+        <%@ include file="/common/pageFeedback.jsp" %>
 <%
     String code = specimen.getName().toLowerCase();
 %>
         <div id="antcat_view">
         </div>
         <div class="clear"></div>
-        <%= SpecimenShow.typeBadge(AntwebProps.getDomainApp(), specimen.getIsType() ? specimen.getTypeStatus() : null, specimen.getTypeNameAntcatId()) %>
+        <%= SpecimenShow.typeBadgeFor(AntwebProps.getDomainApp(), specimen.getIsType(), specimen.getTypeStatus(), specimen.getTypeNameAntcatId()) %>
 <%@ include file="/common/taxonomicHierarchy.jsp" %>
 
     <%-- Debug comment with the specimen's raw fields removed (2026-10-29): uploaded text must not reach the page unescaped. --%>

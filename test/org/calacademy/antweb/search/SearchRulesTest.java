@@ -263,7 +263,9 @@ public class SearchRulesTest extends TestCase {
             new org.calacademy.antweb.search.AdvancedSearchAction().getSearchTitle(p));
         // every entry a name of two or three words: each is that name
         p.setName("Mystrium rogeri\nMystrium mysticum");
-        assertEquals("2 names: Mystrium rogeri, Mystrium mysticum",
+        // and the line says so, since the form said "Contains" (final review, 24 Dec 2026: the classic form with
+        // Contains and two pasted names found those two species only, and "2 names: ..." did not say why)
+        assertEquals("2 names (whole names): Mystrium rogeri, Mystrium mysticum",
             new org.calacademy.antweb.search.AdvancedSearchAction().getSearchTitle(p));
         // with Equals a one-word entry is a whole name or its last word: "is one of" stays
         p.setName("Mystrium rogeri\nStigmatomma");

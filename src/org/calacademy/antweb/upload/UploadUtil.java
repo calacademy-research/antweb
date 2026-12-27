@@ -113,6 +113,23 @@ public class UploadUtil {
     }
 
     /**
+     * The value of a field written in CSV quoting: "a ""b"" c" is a "b" c; null for any other field. A value that is
+     * itself in such quoting (a text pasted from a spreadsheet into TaxonWorks) is read once more. Until 2026-12-25
+     * the doubled marks were stored and shown (CASENT0056016), and a quotation mark at the start was lost.
+     */
+    public static String csvUnquote(String field) {
+        String value = null, f = field == null ? "" : field.trim();
+        for (int i = 0; i < 2; i++) {
+            if (f.length() < 2 || !f.startsWith("\"") || !f.endsWith("\"")) break;
+            String inner = f.substring(1, f.length() - 1);
+            if (inner.replace("\"\"", "").indexOf('"') >= 0) break;
+            if (value != null && !inner.contains("\"\"")) break;   // "Smith" as a whole value: the caller trims it
+            value = f = inner.replace("\"\"", "\"");
+        }
+        return value;
+    }
+
+    /**
      * The upload report line of an indetColumns() correction: line, code (if any), the name as written, and what it is
      * filed as. Species indet: "line 7, SAM-ENT-011940: Ocymyrmex indet karooicus -> Species indet: filed as Ocymyrmex
      * (indet); subspecies 'karooicus' ignored". Subspecies indet: "line 3, UTIC00201495: Gnamptogenys striatula-complex

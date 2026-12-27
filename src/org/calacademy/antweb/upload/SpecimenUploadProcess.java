@@ -59,7 +59,7 @@ public class SpecimenUploadProcess extends AntwebUpload {   //extends SpecimenUp
 
     // This is useful when various values depend on others. They are all loaded now.
     boolean processLine(Hashtable<String, Object> specimenItem, Hashtable<String, Object> taxonItem, int lineNum, String shortFileName, Group group)
-      throws SQLException {
+      throws SQLException { m_uploadGroupId = group == null ? 0 : group.getId();
 
         //UploadHelper.setLineNum(lineNum);
 
@@ -267,7 +267,9 @@ public class SpecimenUploadProcess extends AntwebUpload {   //extends SpecimenUp
 				Cardiocondyla wroughtoni -> Cardiocondyla wroughtonii
 			*/
 			useTaxonName = setStatusAndCurrentValidName(taxonName, taxonItem, specimenItem, shortFileName);                        
-			if (SpecimenUploadParse.GENUS.equals(identifiedOnlyTo)) {
+			if (org.calacademy.antweb.util.HybridName.is(useTaxonName)) {
+			  getMessageMgr().addToMessages(MessageMgr.hybrid, Taxon.makeDescriptionLink(useTaxonName));
+			} else if (SpecimenUploadParse.GENUS.equals(identifiedOnlyTo)) {
 			  getMessageMgr().addToMessages(MessageMgr.identifiedOnlyToGenus, Taxon.makeDescriptionLink(useTaxonName));
 			} else if (SpecimenUploadParse.SUBFAMILY.equals(identifiedOnlyTo)) {
 			  getMessageMgr().addToMessages(MessageMgr.identifiedOnlyToSubfamily, Taxon.makeDescriptionLink(useTaxonName));
@@ -430,6 +432,14 @@ public class SpecimenUploadProcess extends AntwebUpload {   //extends SpecimenUp
       return false;
     }
 
+    /** The line's author and year of the name, from the optional column NameAuthorYear, or null (SharedNameChoices). */
+    protected String nameAuthorYear = null;
+    private int m_uploadGroupId = 0;
+
+    static boolean isNameAuthorColumn(String header) {
+        return "nameauthoryear".equals(header == null ? "" : header.toLowerCase().replaceAll("[\\s_]", ""));
+    }
+
 	private static int s_statusAndCurrentValidNameCount = 0;    
 
     // Similar method in AntwebUpload.
@@ -452,17 +462,21 @@ public class SpecimenUploadProcess extends AntwebUpload {   //extends SpecimenUp
       
       // The decision is CurrentValidNameRule.decide() (shared with the nightly name update,
       // SpecimenNameUpdate); the report lines, the homonym placeholder taxon and the name columns stay here.
-      CurrentValidNameRule.Result rule = CurrentValidNameRule.decide(taxonName, CurrentValidNameRule.uploadLookup(getConnection()));
+      new SharedNameChoices(getConnection()).fromFile((String) specimenItem.get("code"), taxonName, nameAuthorYear, getSharedNames());
+      CurrentValidNameRule.Result rule = CurrentValidNameRule.decide(taxonName,
+          CurrentValidNameRule.uploadLookup(getConnection(), (String) specimenItem.get("code")));
       status = rule.status;
 
       // A name of two or more AntCat taxa (Pachycondyla sauteri: now Cryptopone sauteri or Ectomomyrmex
       // sauteri) is not moved to the one the taxon table happens to hold: kept under the uploaded name and
       // listed for the curator, as the nightly name update does (SharedNameReport; Brian Fisher, 2026-10-20).
-      String keptLine = rule.replacesName()
+      // (a name or a specimen a person decided is not asked about again: SpellingHistory)
+      boolean decided = rule.respelling != null && "yes".equals(rule.respelling.row.decision);
+      String keptLine = rule.replacesName() && !decided
           ? SharedNameReport.uploadLine(taxonName, rule, isInHomonymTable(taxonName), placeholderTest(), getSharedNames()) : null;
       if (keptLine != null) {
         status = rule.uploadedStatus;
-        getMessageMgr().addToMessages(MessageMgr.sharedNameKept, keptLine);
+        getMessageMgr().addToMessages(MessageMgr.sharedNameKept, keptLine + SharedNameChoices.linkHtml(taxonName, m_uploadGroupId));
       } else switch (rule.kind) {
         case INDET:
         case MORPHO: {
@@ -557,6 +571,13 @@ public class SpecimenUploadProcess extends AntwebUpload {   //extends SpecimenUp
                 s_log.warn("setStatusAndCurrentValidTaxonName() currentValidName should be distinct from taxonName:" + originalTaxonName);
             } else if (rule.kind == CurrentValidNameRule.Kind.REPLACE) {
                 newTaxonStr = makeSpecimenUseTaxon(taxonDb, rule.validTaxonName, originalTaxonName, specimenItem, taxonItem);
+                if (rule.respelling != null) {
+                    // AntCat respelled the name (SpellingHistory): its own section, not "invalid".
+                    getUploadDetails().getMessageMgr().addToMessages(MessageMgr.respelledInAntcat,
+                        Html.esc((rule.respelling.row.note == null ? NameUpdateReason.respelled(rule.respelling)
+                            : NameUpdateReason.decidedForSpecimen(rule.respelling.row.oldName, rule.respelling.target, rule.respelling.row.note)).text));
+                    newTaxonStr = null;
+                }
                 // "old -> new: why", worded as on the Name updates page (2026-10-20); once per pair.
                 if (newTaxonStr != null) newTaxonStr = getNameReasons().line(newTaxonStr, originalTaxonName, rule.validTaxonName);
             }

@@ -171,12 +171,29 @@ public final class SpecimenShow {
         StringBuilder b = new StringBuilder("<p id=\"type_badge\" class=\"type_badge\">");
         b.append("<img src=\"").append(domainApp).append("/image/has_type_status_icon.png\" alt=\"\"> ");
         b.append("<b>Type status:</b> ").append(Html.esc(typeStatus.trim()));
+        String category = org.calacademy.antweb.TypeStatus.groupOf(typeStatus).label();
+        if (org.calacademy.antweb.TypeStatus.isType(typeStatus) && !category.isEmpty())
+            b.append(" <span id=\"type_category\" style=\"color:#555;\">(").append(Html.esc(category)).append(")</span>");
         if (name != null && antcatId > 0) {
             b.append(" <a id=\"type_antcat\" href=\"https://www.antcat.org/catalog/").append(antcatId).append("\">(AntCat record)</a>");
         } else if (name != null) {
             b.append(" <a id=\"type_antcat\" href=\"").append(Html.escAttr(antcatSearchUrl(name))).append("\">(search on AntCat)</a>");
         }
         return b.append("</p>").toString();
+    }
+
+    /**
+     * The badge under a specimen's title (Brian Fisher, 2026-12-24): a counted type (isType: TypeStatus group A or B,
+     * not red-flagged) gets the type badge with its category; a historical or uncertain designation (group C) gets a
+     * badge of its own, without the red T, "Type status requires review:" and the status as written; a value that is
+     * no type status at all gets none (it stays in the specimen's data as uploaded).
+     */
+    public static String typeBadgeFor(String domainApp, boolean isType, String typeStatus, int antcatId) {
+        if (isType) return typeBadge(domainApp, typeStatus, antcatId);
+        if (typeStatus == null || org.calacademy.antweb.TypeStatus.groupOf(typeStatus) != org.calacademy.antweb.TypeStatus.Group.HISTORICAL) return "";
+        return "<p id=\"type_review_badge\" class=\"type_review\" style=\"margin:6px 0; padding:4px 8px; border-left:4px solid #b26a00; background:#fff8e6; display:inline-block;\">"
+            + "<b>" + org.calacademy.antweb.TypeStatus.REVIEW_LABEL + ":</b> " + Html.esc(typeStatus.trim())
+            + " <span style=\"color:#555;\">(a historical or uncertain designation; not counted as a type)</span></p>";
     }
 
     /** The address of a museum's page, always by its code (museum.do?code=CASC). */
@@ -239,6 +256,19 @@ public final class SpecimenShow {
 
     private static String unpadded(String date) {
         return date.trim().replaceAll("(?<![0-9])0+(?=[0-9])", "");
+    }
+
+    /** "1 time", "2 times": how often a habitat, microhabitat or method was recorded, in the field guide's
+     *  summaries (Taxon; 23 Dec 2026: "1 times found in ..."). count: the number as stored, a string. */
+    public static String times(String count) {
+        String n = count == null ? "" : count.trim();
+        return n + ("1".equals(n) ? " time" : " times");
+    }
+
+    /** Adm2 for a line that already says Adm1: null when it only repeats it (adm2Repeats), so that a specimen row
+     *  reads "Madagascar: Diana:" and not "Madagascar: Diana: Diana:" (23 Dec 2026). */
+    public static String adm2Once(String adm1, String adm2) {
+        return adm2Repeats(adm1, adm2) ? null : adm2;
     }
 
     /** True when Adm2 only repeats Adm1 (capitals, spaces and hyphens aside): the row is then left out. */

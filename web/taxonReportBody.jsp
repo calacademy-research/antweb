@@ -93,8 +93,8 @@
       asterixNote = "Species: the species and subspecies of the genus in " + locale + " in this view ("
           + StatusSet.choiceLabel(genusRows.choice, "species") + "); a dash when none."
           + (genusRows.showsNotCurated() ? " Not curated: the specimens of the genus collected here (not red-flagged) whose"
-              + " name is not curated: morphospecies no curator has put on a species list, specimens identified only to genus"
-              + " and names not in AntCat. Counted once a day (after an upload it catches up the next morning); click the"
+              + " name is not curated: morphospecies no curator has put on a species list, specimens identified only to genus,"
+              + " and specimens under names AntCat calls unidentifiable or does not know (unrecognized). Counted once a day (after an upload it catches up the next morning); click the"
               + " number to see those names and their specimens." : "");
       asterixTitle = "The species and subspecies of the genus in this view";
     } else if (Rank.SUBFAMILY.equals(pageRank) && subfamilyRows != null) {
@@ -104,8 +104,8 @@
       asterixTitle = "The genera of the subfamily in this view";
     } else if (Rank.GENUS.equals(pageRank)) {
       asterixNote = "Numbers marked * count the species and subspecies of the genus in " + locale
-          + " that are valid names or morphospecies; names identified to genus only (indetermined, unidentifiable)"
-          + " and names not in AntCat (unrecognized) are not species.";
+          + " that are valid names or morphospecies; names identified only to genus (\"(indet)\") and names AntCat calls"
+          + " unidentifiable or does not know (unrecognized) are not species.";
       asterixTitle = asterixNote;   // the * tooltip says what the note under the list says (it said "all statuses")
     }
     // The specimens identified to genus only (species lists), linked to the place's specimen search (as "List all
@@ -214,7 +214,7 @@
                 <div class="list_extras images genus-col"><font size=2><b><a <%= u %> title='<%= org.calacademy.antweb.util.Html.escAttr(imagesColumnTitle) %>' id="sort-images" href='<%= sortLink + org.calacademy.antweb.ListSort.params("images", orderBy, orderDir) %>'>Sp. imaged</a><%= org.calacademy.antweb.ListSort.arrow("images", orderBy, orderDir) %></b></font></div>
              <% } %>
              <% if (showNotCuratedColumn) { u = "notCurated".equals(orderBy) ? underline : ""; %>
-                <div class="list_extras other genus-col"><font size=2><b><a <%= u %> title="Specimens of the genus collected here whose name is not curated: uncurated morphospecies and specimens identified only to genus (counted once a day)" id="sort-notCurated" href='<%= sortLink + org.calacademy.antweb.ListSort.params("notCurated", orderBy, orderDir) %>'>Not curated</a><%= org.calacademy.antweb.ListSort.arrow("notCurated", orderBy, orderDir) %></b></font></div>
+                <div class="list_extras other genus-col"><font size=2><b><a <%= u %> title="Specimens of the genus collected here whose name is not curated: uncurated morphospecies, specimens identified only to genus, and unidentifiable or unrecognized names (counted once a day)" id="sort-notCurated" href='<%= sortLink + org.calacademy.antweb.ListSort.params("notCurated", orderBy, orderDir) %>'>Not curated</a><%= org.calacademy.antweb.ListSort.arrow("notCurated", orderBy, orderDir) %></b></font></div>
              <% } %>
          <% } else { %>
 
@@ -518,6 +518,12 @@
 <% String genusOnlyLine = (Rank.SPECIES.equals(pageRank) && genusOnly != null) ? genusOnly.speciesListText() : null;
    if (genusOnlyLine != null) { %>
 <br><%= ++noteNum %>. <span id="genus-only-note" data-genus-only="<%= genusOnly.totalSpecimens() %>"><%= org.calacademy.antweb.util.Html.esc(genusOnlyLine) %><% if (genusOnlySearch != null) { %> <a rel='nofollow' href='<%= org.calacademy.antweb.util.Html.escAttr(genusOnlySearch) %>'>Show all specimens.</a><% } %></span>
+<% } %>
+<%-- Brian Fisher, 23 Dec 2026 (15:10): unidentifiable and unrecognized names in a line of their own, apart from
+     "identified only to genus" (GenusOnly.unresolved, PlaceNameGroups). --%>
+<% String unresolvedLine = (Rank.SPECIES.equals(pageRank) && genusOnly != null) ? genusOnly.unresolved().speciesListText() : null;
+   if (unresolvedLine != null) { %>
+<br><%= ++noteNum %>. <span id="unresolved-names-note" data-unresolved="<%= genusOnly.unresolved().totalSpecimens() %>"><%= org.calacademy.antweb.util.Html.esc(unresolvedLine) %><% if (genusOnlySearch != null) { %> <a rel='nofollow' href='<%= org.calacademy.antweb.util.Html.escAttr(genusOnlySearch) %>'>Show all specimens.</a><% } %></span>
 <% } %>
 <br><%= ++noteNum %>. <span id="asterisk-note"><%= asterixNote %></span>
 <br><%= ++noteNum %>. <span id="images-definition" class="images-definition"><%= org.calacademy.antweb.util.Html.esc(imagesDefinition) %></span>

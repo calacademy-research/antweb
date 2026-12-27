@@ -140,7 +140,7 @@ def run_count_check(s):
         step = unescape(sp.group(1)) if sp else ""
         if status not in ("queued", "running"):
             break
-        if status == "queued" and "nightly" in step and time.time() - started > 60:
+        if status == "queued" and "daily update" in step and time.time() - started > 60:
             pytest.skip(f"count check job {job} waits for the nightly run: {step}")
         assert time.time() - started < JOB_LIMIT_SECONDS, (
             f"count check job {job} did not finish in {JOB_LIMIT_SECONDS} s (status {status}: {step})")
@@ -596,7 +596,9 @@ def _place_stats(session):
 @needs("admin")
 def test_subtaxon_totals_equal_the_place_numbers():
     """taxonomicPage.do, admin "Subtaxon total" (row 45): the sum of the rows' numbers. For Madagascar with every
-    counted status (All specimen names): rank species = Specimens; rank genus (2026-11-02: a genus row's Species are
+    counted status (All specimen names): rank species at most Specimens (since 2026-12-24 the place page counts every ant
+    specimen like the search; the total adds up the rows of the stored list, without the names added to this view:
+    uncurated morphospecies, "(indet)"; until then they were equal); rank genus (2026-11-02: a genus row's Species are
     those of the view) = the header of the species list in the same view, at most; rank subfamily in Curated (2026-11-03,
     B77: a subfamily row's Genera are the genus rows of its browse page in the view) at most the header of the genus list
     in Curated and at most Genera of the place page (which the count check validates). The equalities, with the rows
@@ -614,7 +616,9 @@ def test_subtaxon_totals_equal_the_place_numbers():
         html = s.get(BASE_URL + LIST + rank + "&statusSet=" + LIST_STATUS[rank], timeout=max(TIMEOUT, 180)).text
         m = re.search(r'data-subtaxon-total="(-?\d+)"', html)
         if rank == "species":
-            h = re.search(r'<h2 class="display_count"[^>]*>\s*([\d,]+)', html)
+            # the rows of the list: since 2026-12-23 the header of All specimen names says its parts and writes their
+            # sum in data-rows ("120 species · 14 names identified only to genus · ...")
+            h = re.search(r'<h2 class="display_count"[^>]*data-rows="(\d+)"', html) or re.search(r'<h2 class="display_count"[^>]*>\s*([\d,]+)', html)
             species_header = int(h.group(1).replace(",", "")) if h else None
         if not m:
             continue
@@ -631,6 +635,6 @@ def test_subtaxon_totals_equal_the_place_numbers():
             if int(m.group(1)) > stats[stat]:
                 wrong.append(f"taxonomicPage rank=subfamily (Curated): Subtaxon total {m.group(1)}, more than the place page's {stat} {stats[stat]}")
             continue
-        if int(m.group(1)) != stats[stat]:
-            wrong.append(f"taxonomicPage rank={rank}: Subtaxon total {m.group(1)}, place page {stat} {stats[stat]}")
+        if not 0 < int(m.group(1)) <= stats[stat]:
+            wrong.append(f"taxonomicPage rank={rank}: Subtaxon total {m.group(1)}, place page {stat} {stats[stat]} (must be <=)")
     assert not wrong, "Madagascar:\n" + "\n".join(wrong)

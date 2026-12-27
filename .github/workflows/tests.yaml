@@ -44,6 +44,8 @@ jobs:
 
       - name: Catalog tool rules (tests/unit/test_catalog_tool.py; version in a page name, status manual)
         run: python3 tests/unit/test_catalog_tool.py
+      - name: Archived AntCat files are outside every clean-up (tests/unit/test_antcat_archive_kept.py; docs/antcat-archive-retention.md)
+        run: python3 tests/unit/test_antcat_archive_kept.py
       - name: Species page header and citation (search bar does not cover Cite this page; citation is the name's own address; one slash in classification links) (tests/unit/test_cite_header.py)
         run: python3 tests/unit/test_cite_header.py
       - name: Place pages, museum wording and chart labels on phones (tests/unit/test_place_wording.py)
@@ -64,6 +66,30 @@ jobs:
         run: python3 tests/unit/test_login_only_where_costly.py
       - name: Enter in the search box opens only a highlighted or exact choice (tests/unit/test_smart_box_enter.py, runs smartBox.js in node)
         run: python3 tests/unit/test_smart_box_enter.py
+      - name: Specimen page links back to the search it was opened from (tests/unit/test_back_to_search.py, runs backToSearch.js in node)
+        run: python3 tests/unit/test_back_to_search.py
+      - name: Every download of specimen records needs a login, 5,000 for users, all for administrators (tests/unit/test_downloads_need_login.py)
+        run: python3 tests/unit/test_downloads_need_login.py
+      - name: Small maps draw their places as red dots that can be seen (tests/unit/test_small_map_dots.py, runs smallMap.js in node)
+        run: python3 tests/unit/test_small_map_dots.py
+      - name: Rows whose small map is not shown say so, and the page says it once (tests/unit/test_small_map_not_shown.py, runs smallMap.js in node)
+        run: python3 tests/unit/test_small_map_not_shown.py
+      - name: Image tiles say what their two numbers count (tests/unit/test_tile_counts.py)
+        run: python3 tests/unit/test_tile_counts.py
+      - name: The Feedback form shows its fields (tests/unit/test_feedback_form.py)
+        run: python3 tests/unit/test_feedback_form.py
+      - name: The Feedback list names who sent each answer, in the site's layout (tests/unit/test_feedback_list.py)
+        run: python3 tests/unit/test_feedback_list.py
+      - name: Feedback answers have a status, a red badge for administrators, a tsv export (tests/unit/test_feedback_management.py)
+        run: python3 tests/unit/test_feedback_management.py
+      - name: The Curate page's lists of links are in alphabetical order, Restart server now last (tests/unit/test_curate_links_alphabetical.py)
+        run: python3 tests/unit/test_curate_links_alphabetical.py
+      - name: The Feedback pill is on taxon and specimen pages, once (tests/unit/test_feedback_on_taxon_and_specimen_pages.py)
+        run: python3 tests/unit/test_feedback_on_taxon_and_specimen_pages.py
+      - name: A species' summary says "found once in", no empty Type specimens line (tests/unit/test_specimen_summary_words.py)
+        run: python3 tests/unit/test_specimen_summary_words.py
+      - name: Classic search form, Show results as on one line at desktop width (tests/unit/test_adv_output_bar.py)
+        run: python3 tests/unit/test_adv_output_bar.py
       - name: Logo, italics in name lists, Compare images line (tests/unit/test_waiting_items_2026_12_11.py)
         run: python3 -m pip install --quiet pillow && python3 tests/unit/test_waiting_items_2026_12_11.py
       - name: Image auto-pick study, quality measures (tests/unit/test_imagepick_score.py)
@@ -94,8 +120,22 @@ jobs:
         run: python3 tests/unit/test_view_images_default.py
       - name: Zoom all to one part on a pasted list of codes, and a shot number changes its image in place (tests/unit/test_compare_images_feedback.py)
         run: python3 tests/unit/test_compare_images_feedback.py
+      - name: A pasted list of codes of fewer species than specimens has the Show switch (tests/unit/test_code_list_one_per_species.py)
+        run: python3 tests/unit/test_code_list_one_per_species.py
       - name: Compare images, the line under a column's name and the chooser's button to View images (tests/unit/test_compare_images_columns.py)
         run: python3 tests/unit/test_compare_images_columns.py
+      - name: Zoom all to one part, a drag moves every image of the view (tests/unit/test_compare_images_pan.py, runs the page's script in node)
+        run: python3 tests/unit/test_compare_images_pan.py
+      - name: Zoom all to one part, one image moved or zoomed alone, Reset, the address keeps it (tests/unit/test_compare_images_move_one.py, runs the page's script in node)
+        run: python3 tests/unit/test_compare_images_move_one.py
+      - name: Small findings of 23 Dec 2026, count line of a ticked code list, Sorted by name then code, the chooser's hint and From, 1 time, adm2 once (tests/unit/test_review_batch_three.py)
+        run: python3 tests/unit/test_review_batch_three.py
+      - name: Country = Port of Entry that finds nothing says where interceptions are listed (tests/unit/test_port_of_entry_search.py)
+        run: python3 tests/unit/test_port_of_entry_search.py
+      - name: Definitions audit of 23 Dec 2026, morphospecies by status, one rule of the suggested specimen, imaged on place pages, another view in a Compare images column (tests/unit/test_definitions_batch.py)
+        run: python3 tests/unit/test_definitions_batch.py
+      - name: Red-flagged specimens left out of the search page by default, the line that shows them, the marks, 23 Dec 2026 (tests/unit/test_red_flag_default.py)
+        run: python3 tests/unit/test_red_flag_default.py
       - name: The words at the top of a search's result views, wording review of 22 Dec 2026 (tests/unit/test_result_views_wording.py)
         run: python3 tests/unit/test_result_views_wording.py
       - name: One top part for the seven result views of a search, 22 Dec 2026 (tests/unit/test_result_top.py)
@@ -106,6 +146,8 @@ jobs:
         run: python3 tests/unit/test_search_form_feedback.py
       - name: What the first full end-to-end run of the one top part found (tests/unit/test_result_top_e2e_fixes.py)
         run: python3 tests/unit/test_result_top_e2e_fixes.py
+      - name: Home page, one band of three columns under the subfamily strip and a two-sentence mission, 23 Dec 2026 (tests/unit/test_home_page_band.py)
+        run: python3 tests/unit/test_home_page_band.py
       - name: The map of a search colours its species when it can show them, 22 Dec 2026 (tests/unit/test_map_mode.py)
         run: python3 tests/unit/test_map_mode.py
       - name: Type search has Type of (protonym) on both forms and a type line in its rows (tests/unit/test_type_of_search.py)
@@ -116,6 +158,8 @@ jobs:
         run: python3 tests/unit/test_phone_width_pages.py
       - name: API documentation says what to do with HTTP 403 and 429 (tests/unit/test_api_docs_refusals.py)
         run: python3 tests/unit/test_api_docs_refusals.py
+      - name: The API page, llms.txt, the registration and admin pages, the docs and the release notes say the API needs a free key (tests/unit/test_api_key_required_docs.py)
+        run: python3 tests/unit/test_api_key_required_docs.py
       - name: Upload group page opens while the curators list is still loading after a restart (tests/unit/test_group_page_curators_loading.py)
         run: python3 tests/unit/test_group_page_curators_loading.py
       - name: Eyetest screenshot tool (page list, file names; tests/unit/test_eyetest_shoot.py)
@@ -292,6 +336,12 @@ jobs:
           docker run --rm --entrypoint python -v "$PWD/tests/unit:/t:ro" -v "$PWD/web/documentation/api:/docs:ro" \
             antweb/api:dev /t/test_api_params.py
 
+      - name: Every example of the API page is a version 4 request that is answered with a key and refused without one (tests/unit/test_api_page_examples.py)
+        run: |
+          docker run --rm --entrypoint python -e REPO_DIR=/repo -v "$PWD/tests/unit:/t:ro" \
+            -v "$PWD/web/documentation/api/apiV3_1-body.jsp:/repo/web/documentation/api/apiV3_1-body.jsp:ro" \
+            antweb/api:dev /t/test_api_page_examples.py
+
       - name: API counts (tests/unit/test_api_counts.py)
         run: |
           docker run --rm --entrypoint python -v "$PWD/tests/unit:/t:ro" antweb/api:dev /t/test_api_counts.py
@@ -341,6 +391,11 @@ jobs:
           docker run --rm --entrypoint python -v "$PWD/tests/unit:/t:ro" -v "$PWD/docker/caddy:/caddy:ro" \
             antweb/api:dev /t/test_api_v4.py
 
+      - name: The API needs a free key (a v4 data request without a key is 401 with where to register, on every route; /v4/ and the v3.1 front door stay 200, site-check never reaches the API; key holders unchanged and counted; refusals counted; v4KeyRequired=false is the rollback) (tests/unit/test_api_key_required.py)
+        run: |
+          docker run --rm --entrypoint python -v "$PWD/tests/unit:/t:ro" -v "$PWD/docker/caddy:/caddy:ro" \
+            antweb/api:dev /t/test_api_key_required.py
+
       - name: API v4 complete sets (metaData.total, returned and complete; afterCode paging that neither skips nor repeats when records change; afterCode with offset is 400; v3.1 unchanged while v4 is closed; ants only by default on every route that reads specimens by place, one definition (the data extract's) and one helper, allFamilies=true, metaData.families) (tests/unit/test_api_paging.py)
         run: |
           docker run --rm --entrypoint python -e REPO_DIR=/repo -v "$PWD/tests/unit:/t:ro" \
@@ -348,6 +403,13 @@ jobs:
             -v "$PWD/web/llms.txt:/repo/web/llms.txt:ro" -v "$PWD/docs/flows/api.md:/repo/docs/flows/api.md:ro" \
             -v "$PWD/tools/export/specimen_extract.py:/repo/tools/export/specimen_extract.py:ro" \
             antweb/api:dev /t/test_api_paging.py
+
+      - name: API v4 lists of names (by default species only, no "(indet)", no placeholder genera, no "(formicidae)" subfamily; allNames=true, a status filter or taxonName give them; specimen records unchanged; totals follow the list; v3.1 unchanged; the pages name the option) (tests/unit/test_api_taxon_lists.py)
+        run: |
+          docker run --rm --entrypoint python -e REPO_DIR=/repo -v "$PWD/tests/unit:/t:ro" \
+            -v "$PWD/web/documentation/api/apiV3_1-body.jsp:/repo/web/documentation/api/apiV3_1-body.jsp:ro" \
+            -v "$PWD/web/llms.txt:/repo/web/llms.txt:ro" -v "$PWD/docs/flows/api.md:/repo/docs/flows/api.md:ro" \
+            antweb/api:dev /t/test_api_taxon_lists.py
 
       - name: API refuses to start without its read-only login (API_REQUIRE_READONLY_LOGIN=true, as on the servers)
         run: |
@@ -481,6 +543,11 @@ jobs:
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.maps.MapPopupDataTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (2 tests)" /tmp/out.txt
+            # MapLegendCountsTest (2026-12-23): the legend of a map of a taxon counts the localities of each name
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/maps/MapLegendCountsTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.maps.MapLegendCountsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (4 tests)" /tmp/out.txt
           '
 
       - name: Java unit tests of the limits on simultaneous maps, comparisons and field guides (ConcurrencyLimiter)
@@ -515,6 +582,8 @@ jobs:
         run: python3 tests/unit/test_map_popups.py
       - name: Search maps colour each species, with a legend (tests/unit/test_map_species_colours.py, runs drawMap.js in node)
         run: python3 tests/unit/test_map_species_colours.py
+      - name: Split dots where species share a locality on the coloured map (tests/unit/test_map_split_dots.py, runs drawMap.js in node)
+        run: python3 tests/unit/test_map_split_dots.py
       - name: Taxon pages review of 2026-12-21, maps, notes, tools, tabs (tests/unit/test_taxon_pages_review.py, runs drawMap.js in node)
         run: python3 tests/unit/test_taxon_pages_review.py
       - name: The nine review branches of 2026-12-21 combined, pages two branches changed (tests/unit/test_review_batch_combined.py)
@@ -704,7 +773,7 @@ jobs:
             grep -q "^OK (4 tests)" /tmp/out.txt
           '
 
-      - name: Feedback on the tools, answers checked, rate-limited, page path only (FeedbackTest)
+      - name: Feedback on the tools, answers checked, rate-limited, page path and view, taxon and specimen pages, who sent it (FeedbackTest)
         # 2026-12-18 (Brian Fisher): which tools people use, without the crawlers the request logs cannot tell apart.
         run: |
           docker run --rm --entrypoint sh -v "$PWD/test:/t:ro" antweb/antweb:dev -c '
@@ -716,7 +785,22 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/util/FeedbackTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.FeedbackTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (5 tests)" /tmp/out.txt
+            grep -q "^OK (16 tests)" /tmp/out.txt
+          '
+
+      - name: Feedback answers have status values and changes, a note, badge and its kept count, digest of open answers, tsv lines (FeedbackStatusTest)
+        # 2026-12-23 (Brian Fisher): a red dot for new answers and a mark that an answer was dealt with.
+        run: |
+          docker run --rm --entrypoint sh -v "$PWD/test:/t:ro" antweb/antweb:dev -c '
+            set -e
+            C=/usr/local/antweb/WEB-INF/classes
+            test -f $C/org/calacademy/antweb/util/Feedback.class
+            CP="$C:/usr/local/antweb/WEB-INF/lib/*:/usr/local/tomcat/lib/*:/t/lib/junit-4.12.jar"
+            mkdir -p /tmp/tc
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/util/FeedbackStatusTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.FeedbackStatusTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (14 tests)" /tmp/out.txt
           '
 
       - name: Java unit tests of small admin and data fixes (count check rotation, LatLon range, https in page text, corrected species list)
@@ -823,7 +907,17 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/ImagesAnywhereTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.ImagesAnywhereTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (19 tests)" /tmp/out.txt
+            grep -q "^OK (20 tests)" /tmp/out.txt
+            # TileCountsTest (2026-12-22): a tile of the Images tab says what its two numbers count
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/TileCountsTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.TileCountsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (5 tests)" /tmp/out.txt
+            # SpecimenSummaryWordsTest (2026-12-22): "found once in", no empty Type specimens line
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/SpecimenSummaryWordsTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.SpecimenSummaryWordsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (4 tests)" /tmp/out.txt
           '
 
       - name: Java unit tests of the taxon pages review (even map sample and its sentence, name notes, tool names, paging; 2026-12-21)
@@ -837,7 +931,7 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/TaxonPagesTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.TaxonPagesTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (15 tests)" /tmp/out.txt
+            grep -q "^OK (19 tests)" /tmp/out.txt
           '
 
       - name: Java unit tests of the image beside a specimen page's details (profile, head, dorsal, other view, label; 2026-12-10)
@@ -954,7 +1048,16 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/RedFlagImagedTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.RedFlagImagedTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (3 tests)" /tmp/out.txt
+            grep -q "^OK (4 tests)" /tmp/out.txt
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/TypeStatusTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.TypeStatusTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (22 tests)" /tmp/out.txt
+            # TypeNameMarkTest (2026-12-24): the name's type mark is apart from the specimen's; TypeStatusTest is compiled first (its example table)
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/TypeNameMarkTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.TypeNameMarkTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (6 tests)" /tmp/out.txt
           '
 
       - name: Java unit tests of the AntCat file download (nightly tries again for up to an hour before set 1, says why, no half-written or cut-off file)
@@ -998,7 +1101,7 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/util/SpecimenShowTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.SpecimenShowTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (19 tests)" /tmp/out.txt
+            grep -q "^OK (22 tests)" /tmp/out.txt
           '
 
       - name: Collection and locality pages (tables, sort and filter script, field names, titles, Cite this page; tests/unit/test_collection_locality_pages.py)
@@ -1050,6 +1153,11 @@ jobs:
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.SciNameTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (7 tests)" /tmp/out.txt
+            # hybrids (D-700): the name as written, counted for the genus, never as a species
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/util/HybridNameTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.HybridNameTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (4 tests)" /tmp/out.txt
           '
       - name: Counts with a thousands separator; no Current View line on the API page (StatSetShowTest, tests/unit/test_reader_numbers_and_words.py)
         run: |
@@ -1181,7 +1289,7 @@ jobs:
         # page's line; region and
         # subregion are the island row's or, where it has none, the record's own (as the one-time update does).
         # PageScopeTest (2026-12-21): what a page is about comes from its address, never the session: the kind of place
-        # the parameters name and their order, the shot view (imgView=) and caste with their defaults, the heading of
+        # the parameters name and their order, the shot view (imgView=, else the last choice) and caste, the heading of
         # the names with no image naming the caste, the hidden fields that carry the place through the compare form.
         # AntcatLocalityTest (2026-11-12): the country the AntCat import files a name under, from AntCat's type locality:
         # "Ecuador (Galapagos Is)" is the Galapagos Islands' name only (the upload's rule for the place in the
@@ -1210,15 +1318,16 @@ jobs:
             CP="/tmp/res:$C:/usr/local/antweb/WEB-INF/lib/*:/usr/local/tomcat/lib/*:/t/lib/junit-4.12.jar"
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc \
               /t/org/calacademy/antweb/upload/TaxonWorksTransformFixtureTest.java \
+              /t/org/calacademy/antweb/upload/TaxonWorksColumnsTest.java \
               /t/org/calacademy/antweb/upload/TaxonWorksNightlyDecisionsTest.java \
               /t/org/calacademy/antweb/upload/NameResolutionRuleTest.java \
-              /t/org/calacademy/antweb/upload/SpecimenNameUpdateTest.java \
+              /t/org/calacademy/antweb/upload/SpecimenNameUpdateTest.java /t/org/calacademy/antweb/upload/SpellingHistoryTest.java \
               /t/org/calacademy/antweb/upload/GenusSynonymRuleTest.java \
               /t/org/calacademy/antweb/upload/GenusConceptRuleTest.java \
               /t/org/calacademy/antweb/upload/GenusConceptProposalsTest.java \
               /t/org/calacademy/antweb/upload/AntcatHistoryTest.java \
               /t/org/calacademy/antweb/upload/SharedNamesTest.java \
-              /t/org/calacademy/antweb/upload/SharedNameReportTest.java \
+              /t/org/calacademy/antweb/upload/SharedNameReportTest.java /t/org/calacademy/antweb/upload/SharedNameChoicesTest.java \
               /t/org/calacademy/antweb/upload/UploadNameReasonsTest.java \
               /t/org/calacademy/antweb/upload/SpecimenNameHistoryTest.java \
               /t/org/calacademy/antweb/curate/UploadAsOptionsTest.java \
@@ -1245,15 +1354,18 @@ jobs:
               /t/org/calacademy/antweb/upload/AntcatStatusTest.java \
               /t/org/calacademy/antweb/util/AmissLinkTest.java \
               /t/org/calacademy/antweb/util/StaleFileTest.java \
+              /t/org/calacademy/antweb/upload/CsvUnquoteTest.java \
+              /t/org/calacademy/antweb/util/VisitMemoryTest.java \
+              /t/org/calacademy/antweb/util/MemoryWatchTest.java \
               /t/org/calacademy/antweb/util/DownloadAgeTest.java \
               /t/org/calacademy/antweb/util/PageScopeTest.java
-            for t in upload.TaxonWorksTransformFixtureTest:10 upload.TaxonWorksNightlyDecisionsTest:15 \
-                     upload.NameResolutionRuleTest:6 upload.SpecimenNameUpdateTest:19 upload.GenusSynonymRuleTest:16 upload.GenusConceptRuleTest:8 upload.GenusConceptProposalsTest:5 \
-                     upload.AntcatHistoryTest:19 upload.SharedNamesTest:5 upload.SharedNameReportTest:6 security.PasswordHashCompatTest:2 \
+            for t in upload.TaxonWorksTransformFixtureTest:13 upload.TaxonWorksColumnsTest:14 upload.TaxonWorksNightlyDecisionsTest:18 \
+                     upload.NameResolutionRuleTest:6 upload.SpecimenNameUpdateTest:19 upload.SpellingHistoryTest:8 upload.GenusSynonymRuleTest:16 upload.GenusConceptRuleTest:8 upload.GenusConceptProposalsTest:5 \
+                     upload.AntcatHistoryTest:19 upload.SharedNamesTest:5 upload.SharedNameReportTest:6 upload.SharedNameChoicesTest:4 security.PasswordHashCompatTest:2 \
                      util.BackgroundJobsTest:16 upload.UploadNameReasonsTest:6 curate.UploadAsOptionsTest:4 \
                      upload.UploadReportExistsTest:3 upload.SpecimenNameHistoryTest:9 util.SpecimenCodesTest:6 util.RelevantQueriesTest:2 util.QueriesReviewTest:15 \
-                     util.JobSummaryTest:8 util.AmissLinkTest:6 util.StaleFileTest:3 util.DownloadAgeTest:3 upload.SubfamilyFromGenusTest:9 upload.LocalityCodePlainTest:6 \
-                     util.CountrySpellingTest:8 util.Adm1SpellingTest:14 util.Adm1NamesNoteTest:4 util.DuplicateStateTest:5 util.PlaceBioregionTest:10 upload.IslandCountryTest:10 upload.IslandParseLineTest:15 upload.AntcatLocalityTest:9 util.QuoteTrimTest:5 util.GeographyNamesTest:6 util.DataExtractTest:19 upload.AntcatStatusTest:3 util.PageScopeTest:10; do
+                     util.JobSummaryTest:8 util.AmissLinkTest:6 util.StaleFileTest:3 upload.CsvUnquoteTest:3 util.VisitMemoryTest:5 util.MemoryWatchTest:7 util.DownloadAgeTest:3 upload.SubfamilyFromGenusTest:9 upload.LocalityCodePlainTest:6 \
+                     util.CountrySpellingTest:8 util.Adm1SpellingTest:14 util.Adm1NamesNoteTest:4 util.DuplicateStateTest:5 util.PlaceBioregionTest:10 upload.IslandCountryTest:10 upload.IslandParseLineTest:15 upload.AntcatLocalityTest:9 util.QuoteTrimTest:5 util.GeographyNamesTest:6 util.DataExtractTest:19 upload.AntcatStatusTest:3 util.PageScopeTest:11; do
               cls=${t%%:*}; n=${t##*:}
               # AntwebProps ends the JVM with status 0 when a settings file is missing: require the summary line.
               java -Dantweb.test=/t -Dantweb.web=/web -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.$cls > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
@@ -1354,6 +1466,12 @@ jobs:
       - name: One meaning of Images on every page (images of the ant, labels apart, Image files; tests/unit/test_image_counts_defined.py)
         run: python3 tests/unit/test_image_counts_defined.py
 
+      - name: The settled definitions, one file with its five fields, code references and tests (tests/unit/test_definitions_file.py)
+        run: python3 tests/unit/test_definitions_file.py
+
+      - name: The record of decisions, numbers, statuses and index in step (tests/unit/test_decisions_file.py)
+        run: python3 tests/unit/test_decisions_file.py
+
       - name: Orphan photos tool, plan, SQL and file steps without a database (tests/unit/test_orphan_photos.py)
         run: python3 tests/unit/test_orphan_photos.py
 
@@ -1366,6 +1484,8 @@ jobs:
       - name: Indet form tool, names, SQL and command flow without a database (tests/unit/test_indet_form.py)
         run: python3 tests/unit/test_indet_form.py
 
+      - name: Spelling history of the archived AntCat files as SQL that only adds rows (tests/unit/test_load_spelling_history.py)
+        run: python3 -m pytest -q tests/unit/test_load_spelling_history.py
       - name: Names the e2e tests expect a test-group upload to write, by the indet rules (tests/unit/test_upload_expected_names.py)
         run: python3 tests/unit/test_upload_expected_names.py
 
@@ -1723,7 +1843,7 @@ jobs:
             # AntwebProps ends the JVM with status 0 when a settings file is missing: require the summary line.
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.Decisions1029Test > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             grep -v "LogMgr\|constructDateStr" /tmp/out.txt | tail -3
-            grep -q "^OK (7 tests)" /tmp/out.txt || { cat /tmp/out.txt; exit 1; }
+            grep -q "^OK (8 tests)" /tmp/out.txt || { cat /tmp/out.txt; exit 1; }
           '
 
       - name: Java unit tests of the views of lists (2026-11-02; views and labels, old values mapped, Curated the default, criteria, headers; StatusChoiceTest)
@@ -1867,6 +1987,8 @@ jobs:
           # object_hist) with their dates; a new name that has page text already is refused and nothing changes.
           # The rename also carries the new name to child places, the region/subregion columns below, synonyms and a
           # country's curator assignments (login_country), in the same transaction; an ambiguous old name carries nothing.
+          # SpellingHistoryDbTest (2026-12-24, D-613): two AntCat files give the changes of name by AntCat ID, and the name
+          # update files the specimens under the new spelling, the uploaded name kept; off creates no table.
           # SpecimenNameHistoryDbTest: the specimen page's Name History query (applied rows of one specimen, newest first,
           # never report-only rows; index by_code; no history when the table is missing).
           # CountInvariantsTest: the count check's invariants over every place (docs/numbers.md), each wrong number found;
@@ -1986,6 +2108,33 @@ jobs:
           # filter, what is left out is counted by family, no family is kept, all families on request, a row that is
           # not an ant in an ants-only file is not verified; the specimens without a country in their own file.
           # In its own schema ant_extracttest (granted above), dropped when it ends.
+          # PlaceIndetGenusDbTest and IndetSearchDbTest (2026-12-23, the general rule of taxonomic counts of Brian Fisher): a genus
+          # known in a place only from "(indet)" specimens is out of the Genera of the place and of its Valid and Curated genus
+          # lists and under All specimen names (the one exception); the three searches he asked for (4 species and 50
+          # "(indet)"; only "(indet)"; subfamily only, family only, names not recognized) give his count lines, and
+          # "(indet)" specimens stay in specimens, images, View images of all specimens and Compare images.
+          # SearchCapTalliesDbTest (2026-12-24): a search above the limit of rows a result holds: the lists by genus and
+          # subfamily are counted over the whole search by one grouped query (every genus listed, all its specimens,
+          # imaged specimens, types and countries; the same numbers as the rows give for a search under the limit).
+          # AuditRowsDbTest (2026-12-23, the audit rows, part A): the same from the database: a search that finds non-ants
+          # (Teleogryllus, Pristocera, stored as "unrecognized") says them apart and shows them; Compare images compares ten
+          # species and an "(indet)" without its chooser; a pasted list of codes counts species only.
+          # PlaceEqualsSearchDbTest (2026-12-24, Brian Fisher: "the place page must equal the search for the same place"):
+          # a country, a state, a bioregion and a museum with the same twelve specimens (a listed species, an uncurated
+          # morphospecies, "(indet)", an unrecognized and an unidentifiable name, one identified only to family, a
+          # red-flagged one, a bee): Specimens, Imaged specimens and the specimens by subfamily written by the daily
+          # update's code equal the numbers of AdvancedSearch for that place; a subregion counts its countries by the
+          # same rule; a project only loses its red-flagged specimens; Species, Genera and Subfamilies still come from
+          # the list; all places at once (the count check) give the one-place numbers.
+          # ImagedSpeciesAgreeDbTest (2026-12-23, last: it adds columns to the fixture's tables): the chooser of Compare
+          # images, View images of all specimens and the Species list count the same species with images and the same
+          # imaged specimens of each name, with images from this search and from all of AntWeb.
+          # TypeStatusDbTest (2026-12-24 12:05, "the extra step is also tested in SQL"): the SQL form of the type status
+          # groups gives every example value of TypeStatusTest the same group as the Java form; an old type label ("type
+          # of ... (historical type label; not type material)") is group C, found by a type search and never counted; the
+          # step for it changes the group of no other value.
+          # TypeStatusDbTest (2026-12-24, review of #532): the SQL form of the type status groups gives every example value
+          # of TypeStatusTest the same group as the Java form, and so do the conditions built on it.
           docker run --rm --network tzcheck --entrypoint sh -v "$PWD/test:/t:ro" -v "$PWD/etc:/e:ro" \
             -v "$PWD/docker/antweb/platform.properties:/p/platform.properties:ro" antweb/antweb:dev -c '
             set -e
@@ -1999,7 +2148,7 @@ jobs:
               /t/org/calacademy/antweb/home/PlaceImageCountDbTest.java /t/org/calacademy/antweb/util/BackgroundJobDbTest.java \
               /t/org/calacademy/antweb/util/DailyUpdateDbTest.java \
               /t/org/calacademy/antweb/home/RegionCountDbTest.java /t/org/calacademy/antweb/home/PageTextRenameDbTest.java \
-              /t/org/calacademy/antweb/upload/SpecimenNameHistoryDbTest.java \
+              /t/org/calacademy/antweb/upload/SpecimenNameHistoryDbTest.java /t/org/calacademy/antweb/upload/SpellingHistoryDbTest.java \
               /t/org/calacademy/antweb/util/NumbersTestDb.java \
               /t/org/calacademy/antweb/util/CountInvariantsTest.java /t/org/calacademy/antweb/util/NumberChecksTest.java \
               /t/org/calacademy/antweb/home/PlaceTotalsDbTest.java \
@@ -2019,6 +2168,7 @@ jobs:
               /t/org/calacademy/antweb/home/ParentRowsDbTest.java \
               /t/org/calacademy/antweb/home/ListRemovalDbTest.java \
               /t/org/calacademy/antweb/home/PlaceViewTotalDbTest.java \
+              /t/org/calacademy/antweb/home/PlaceUnresolvedNamesDbTest.java \
               /t/org/calacademy/antweb/home/ApiKeyDbTest.java \
               /t/org/calacademy/antweb/home/ImagingProgressDbTest.java \
               /t/org/calacademy/antweb/util/OnePlaceJobDbTest.java \
@@ -2034,13 +2184,36 @@ jobs:
               /t/org/calacademy/antweb/curate/OutlierRulesTest.java \
               /t/org/calacademy/antweb/curate/OutlierCountsActionTest.java \
               /t/org/calacademy/antweb/home/OutlierDbTest.java \
-              /t/org/calacademy/antweb/home/OutlierAnswerDbTest.java
-            for t in upload.SpecimenNameUpdateDbTest:17 util.CountCheckTest:9 home.PlaceImageCountDbTest:13 util.BackgroundJobDbTest:4 util.DailyUpdateDbTest:6 home.RegionCountDbTest:4 home.PageTextRenameDbTest:10 upload.SpecimenNameHistoryDbTest:5 util.CountInvariantsTest:14 util.NumberChecksTest:25 home.PlaceTotalsDbTest:17 home.DownloadGuardsDbTest:6 home.UploadRecordDbTest:6 home.NightlyCountOrderDbTest:4 home.TaxonTreeCountDbTest:11 home.ArtistMoveDbTest:2 home.NumberDecisionsDbTest:8 home.PlaceTaxonNotesDbTest:11 home.PlaceGenusCurationDbTest:5 home.GeneraRuleDbTest:12 home.ParentRowsDbTest:4 home.ListRemovalDbTest:4 home.PlaceViewTotalDbTest:19 home.BlankNameCleanupDbTest:5 home.LicenseUpdateDbTest:3 home.ApiKeyDbTest:5 home.ImagingProgressDbTest:11 util.OnePlaceJobDbTest:3 home.GroupSpecimenCountDbTest:8 home.IslandCountryDbTest:7 home.AntcatIslandRowsDbTest:2 home.ListCleanupOrderDbTest:20 util.DataExtractDbTest:21 home.ImagedNamesKeptDbTest:3 home.MuseumOwnerDbTest:4 util.PossibleDuplicateCodesDbTest:1 home.SpeciesOfGenusDbTest:2 home.TaxonBriefDbTest:1 curate.RedFlagsActionTest:6 curate.OutlierRulesTest:14 curate.OutlierCountsActionTest:2 home.OutlierDbTest:7 home.OutlierAnswerDbTest:7; do
+              /t/org/calacademy/antweb/home/OutlierAnswerDbTest.java \
+              /t/org/calacademy/antweb/home/OutlierReviewDbTest.java \
+              /t/org/calacademy/antweb/curate/OutlierReviewActionTest.java \
+              /t/org/calacademy/antweb/home/OutlierSettingDbTest.java \
+              /t/org/calacademy/antweb/curate/OutlierLimitTest.java \
+              /t/org/calacademy/antweb/util/FeedbackStatusDbTest.java \
+              /t/org/calacademy/antweb/search/ImagedSpeciesAgreeDbTest.java \
+              /t/org/calacademy/antweb/search/SuggestCountsDbTest.java \
+              /t/org/calacademy/antweb/search/RedFlagDefaultDbTest.java \
+              /t/org/calacademy/antweb/home/PlaceIndetGenusDbTest.java \
+              /t/org/calacademy/antweb/search/IndetSearchDbTest.java \
+              /t/org/calacademy/antweb/search/AuditRowsDbTest.java \
+              /t/org/calacademy/antweb/TypeStatusTest.java \
+              /t/org/calacademy/antweb/TypeStatusDbTest.java \
+              /t/org/calacademy/antweb/search/SearchCapTalliesDbTest.java \
+              /t/org/calacademy/antweb/home/PlaceEqualsSearchDbTest.java
+            for t in upload.SpecimenNameUpdateDbTest:17 TypeStatusDbTest:5 util.CountCheckTest:9 home.PlaceImageCountDbTest:13 util.BackgroundJobDbTest:4 util.DailyUpdateDbTest:6 home.RegionCountDbTest:4 home.PageTextRenameDbTest:10 upload.SpecimenNameHistoryDbTest:5 util.CountInvariantsTest:14 util.NumberChecksTest:25 home.PlaceTotalsDbTest:17 home.DownloadGuardsDbTest:6 home.UploadRecordDbTest:6 home.NightlyCountOrderDbTest:4 home.TaxonTreeCountDbTest:11 home.ArtistMoveDbTest:2 home.NumberDecisionsDbTest:8 home.PlaceTaxonNotesDbTest:11 home.PlaceGenusCurationDbTest:5 home.GeneraRuleDbTest:12 home.ParentRowsDbTest:4 home.ListRemovalDbTest:4 home.PlaceViewTotalDbTest:19 home.BlankNameCleanupDbTest:5 home.LicenseUpdateDbTest:3 home.ApiKeyDbTest:5 home.ImagingProgressDbTest:11 util.OnePlaceJobDbTest:3 home.GroupSpecimenCountDbTest:8 home.IslandCountryDbTest:7 home.AntcatIslandRowsDbTest:2 home.ListCleanupOrderDbTest:20 util.DataExtractDbTest:21 home.ImagedNamesKeptDbTest:3 home.MuseumOwnerDbTest:4 util.PossibleDuplicateCodesDbTest:1 home.SpeciesOfGenusDbTest:2 home.TaxonBriefDbTest:1 curate.RedFlagsActionTest:6 curate.OutlierRulesTest:16 curate.OutlierCountsActionTest:3 home.OutlierDbTest:9 home.OutlierAnswerDbTest:12 util.FeedbackStatusDbTest:6 search.ImagedSpeciesAgreeDbTest:11 search.SuggestCountsDbTest:4 search.RedFlagDefaultDbTest:7 home.PlaceIndetGenusDbTest:2 search.IndetSearchDbTest:6 home.OutlierReviewDbTest:25 curate.OutlierReviewActionTest:18 home.OutlierSettingDbTest:3 curate.OutlierLimitTest:7 search.AuditRowsDbTest:7 search.SearchCapTalliesDbTest:8 home.PlaceEqualsSearchDbTest:8 upload.SpellingHistoryDbTest:18; do
               cls=${t%%:*}; n=${t##*:}
               java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.$cls > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; grep -E "^[0-9]+\) |^Caused by|Exception:" /tmp/out.txt | head -6 | sed "s/^/::error::$cls: /"; exit 1; }
               grep -v "LogMgr" /tmp/out.txt | tail -3
               grep -qE "^OK \($n tests?\)" /tmp/out.txt || { cat /tmp/out.txt; echo "::error::$cls"; exit 1; }
             done
+            # PlaceUnresolvedNamesDbTest (2026-12-23, Brian Fisher 15:10, part B; after the others: it adds columns to the
+            # tables of the fixture): on the lists of a place the names AntCat calls unidentifiable or does not know are said apart
+            # from the specimens identified only to genus (the header of Not curated, the lines under a species list);
+            # the header of All specimen names counts species only and its parts add up to the rows; a cricket stored
+            # as unrecognized is on no list; a genus known in a place only from an unidentifiable name is out of Genera
+            # and of the Valid and Curated lists and under All specimen names.
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.home.PlaceUnresolvedNamesDbTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; echo "::error::home.PlaceUnresolvedNamesDbTest"; exit 1; }
+            grep -qE "^OK \(4 tests\)" /tmp/out.txt || { cat /tmp/out.txt; echo "::error::home.PlaceUnresolvedNamesDbTest"; exit 1; }
           '
           docker rm -f mysql
 
@@ -2230,20 +2403,42 @@ jobs:
             grep -q "^OK (19 tests)" /tmp/out.txt
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.CompareImagesTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (37 tests)" /tmp/out.txt
+            grep -q "^OK (48 tests)" /tmp/out.txt
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.SmartSuggestTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (17 tests)" /tmp/out.txt
+            grep -q "^OK (26 tests)" /tmp/out.txt
             # NotFoundTest (2026-12-21): the not-found page says what was not found in plain words, with links
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/util/NotFoundTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.NotFoundTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (7 tests)" /tmp/out.txt
+            grep -q "^OK (8 tests)" /tmp/out.txt
             # VisitorLimitsTest (2026-12-22): tools open to visitors show the first 200 taxa; logged-in users all
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/util/VisitorLimitsTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.VisitorLimitsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (5 tests)" /tmp/out.txt
+            # TaxonDownloadTest (2026-12-23): the Download of a taxon page needs a login (cap, line of the page, file name)
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/util/TaxonDownloadTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.TaxonDownloadTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (4 tests)" /tmp/out.txt
+            # DownloadLoginTest (2026-12-23): downloads of specimen records need a login (visitor refused, user 5,000,
+            # administrator all; the sentence of the log-in page; the page to return to)
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/util/DownloadLoginTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.DownloadLoginTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (7 tests)" /tmp/out.txt
+            # DownloadFilesTest (2026-12-23): a generated download file is fetched by its maker or an administrator;
+            # what the cleanup deletes (older than a day, and every file left by the download of a visitor)
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/util/DownloadFilesTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.util.DownloadFilesTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (5 tests)" /tmp/out.txt
+            # AccessChecksTest (2026-12-23 in this step): no login without an account; an open Anonymous session is a visitor
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/security/AccessChecksTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.security.AccessChecksTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (6 tests)" /tmp/out.txt
             # PlaceListSearchTest (2026-12-11): the box of place names (country, island country, adm1, adm2)
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/PlaceListSearchTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.PlaceListSearchTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
@@ -2256,34 +2451,69 @@ jobs:
             grep -q "^OK (7 tests)" /tmp/out.txt
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.FieldValuesTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (4 tests)" /tmp/out.txt
+            grep -q "^OK (7 tests)" /tmp/out.txt
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.Adm1OptionsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (3 tests)" /tmp/out.txt
             # DidYouMeanTest (2026-12-21): close names on the not-found page of the header search box
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.DidYouMeanTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (5 tests)" /tmp/out.txt
+            grep -q "^OK (6 tests)" /tmp/out.txt
             # TaxonTableTest (2026-12-19): the compact species table of the results by taxon (counts, country columns, summary)
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/TaxonTableTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.TaxonTableTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (5 tests)" /tmp/out.txt
+            grep -q "^OK (7 tests)" /tmp/out.txt
             # ResultViewsTest (2026-12-21): the links between the views of one search, what was searched, hints
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/ResultViewsTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.ResultViewsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (20 tests)" /tmp/out.txt
+            grep -q "^OK (22 tests)" /tmp/out.txt
             # ResultCountsTest (2026-12-22): the count line of each result view, the notice of ticked names, the Searched line
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/ResultCountsTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.ResultCountsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (14 tests)" /tmp/out.txt
+            grep -q "^OK (18 tests)" /tmp/out.txt
+            # IdentificationLevelTest, IndetCountsTest (2026-12-23): the one rule of taxonomic counts (the table of Brian Fisher,
+            # row by row; placeholders; unidentifiable and unrecognized names) and the count lines of a search by it
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/IdentificationLevelTest.java /t/org/calacademy/antweb/search/IndetCountsTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.IdentificationLevelTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (6 tests)" /tmp/out.txt
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.IndetCountsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (9 tests)" /tmp/out.txt
+            # AuditRowsTest (2026-12-23, the audit rows of the general rule of taxonomic counts, part A, search): non-ants are
+            # said apart and never called unrecognized names; "(indet)" does not count toward the 10 species of Compare images;
+            # a pasted code list counts species only; the genus list counts valid genera and morphogenera; the field
+            # guide says "of N species"; "other species" of the map legend counts a shared locality once
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/AuditRowsTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.AuditRowsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (10 tests)" /tmp/out.txt
+            # RowStatusIconTest (2026-12-24): the status icon of a row of the lists by genus and by subfamily of a search is the
+            # status of that genus or subfamily itself, the same whatever the search
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/RowStatusIconTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.RowStatusIconTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (3 tests)" /tmp/out.txt
+            # SearchFaultsTest (2026-12-24): the hint and nouns of a genus or subfamily list; View images offers the specimens identified
+            # only to genus only when some have an image; every number says its scope; the map names its genus-only specimens;
+            # the Specimens line gives the number of the search with images; One per species gives both numbers (D-594)
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/SearchFaultsTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.SearchFaultsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (6 tests)" /tmp/out.txt
             # CompareImagesQueriesTest (2026-12-22): Compare images counts the imaged species, not the specimens, before its chooser
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/CompareImagesQueriesTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.CompareImagesQueriesTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (1 test)" /tmp/out.txt
+            # OtherFamiliesTest (2026-12-23): the Family box of the search page, "No ants found. N specimens in other families match", the Searched line
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/OtherFamiliesTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.OtherFamiliesTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (5 tests)" /tmp/out.txt
             # TickedCodeListTest (2026-12-22): a pasted list of codes narrowed by ticks reports only codes the whole search does not find
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/TickedCodeListTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.TickedCodeListTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
@@ -2293,7 +2523,12 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/ViewImagesFromAllTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.ViewImagesFromAllTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (6 tests)" /tmp/out.txt
+            grep -q "^OK (7 tests)" /tmp/out.txt
+            # ViewImagesCasteTest (2026-12-25): one caste of View images, and the links of the Searched line
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/ViewImagesCasteTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.ViewImagesCasteTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (9 tests)" /tmp/out.txt
             # MapModeTest (2026-12-22): a map of many specimens colours its species when they and their dots are few enough
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/MapModeTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.MapModeTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
@@ -2353,6 +2588,25 @@ jobs:
             grep -q "^OK (16 tests)" /tmp/out.txt
           '
 
+      - name: Java unit tests of the names of a place's lists that are not species (PlaceNameGroupsTest, 2026-12-23)
+        # Brian Fisher, 23 Dec 2026 (15:10), part B: what a row of a species list is (species, identified only to
+        # genus, only to subfamily or family, unidentifiable or unrecognized); the header of All specimen names
+        # ("120 species · 14 names identified only to genus · 2 unidentifiable or unrecognized names", parts left out
+        # when none, mixed ranks "identified to genus or higher"); the header of Not curated and the two lines under
+        # a species list say unidentifiable and unrecognized names apart from "identified only to genus".
+        run: |
+          docker run --rm --entrypoint sh -v "$PWD/test:/t:ro" antweb/antweb:dev -c '
+            set -e
+            C=/usr/local/antweb/WEB-INF/classes
+            test -f $C/org/calacademy/antweb/home/PlaceNameGroups.class
+            CP="$C:/usr/local/antweb/WEB-INF/lib/*:/usr/local/tomcat/lib/*:/t/lib/junit-4.12.jar"
+            mkdir -p /tmp/tc
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/home/PlaceNameGroupsTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.home.PlaceNameGroupsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (6 tests)" /tmp/out.txt
+          '
+
       - name: Page decisions of 2026-10-27 (upload lists, curator emails, museum Recalculate, legacy images, Native, search order, help text, field guide caste, bot blocking, menu label, no Universal Analytics) (tests/unit/test_decided_pages.py)
         run: python3 tests/unit/test_decided_pages.py
 
@@ -2394,6 +2648,15 @@ jobs:
       - name: deploy.sh no-restart list (tests/unit/test_deploy_paths.py)
         run: python3 tests/unit/test_deploy_paths.py
 
+      - name: An upload sets again the red flags of outliers answered wrong (tests/unit/test_outlier_flags_after_upload.py)
+        run: python3 tests/unit/test_outlier_flags_after_upload.py
+
+      - name: The texts about the red flag of an outlier answered wrong say what the code does (tests/unit/test_outlier_flag_texts.py)
+        run: python3 tests/unit/test_outlier_flag_texts.py
+
+      - name: The Map link of a possible outlier opens the species' map as bigMap.do reads it (tests/unit/test_outlier_map_link.py)
+        run: python3 tests/unit/test_outlier_map_link.py
+
       - name: AntCat's names file comes from antcat-prod, the same address on production and staging (tests/unit/test_antcat_export_address.py)
         run: python3 tests/unit/test_antcat_export_address.py
 
@@ -2434,6 +2697,9 @@ jobs:
 
       - name: Small text and label fixes found on the live site (tests/unit/test_small_text_fixes.py)
         run: python3 tests/unit/test_small_text_fixes.py
+
+      - name: Settled wording and links, audit of 2026-12-23 (tests/unit/test_decisions_wording.py)
+        run: python3 tests/unit/test_decisions_wording.py
 
       - name: Second round of the review of 2026-12-21, B1 to C12 (tests/unit/test_review_round_two.py)
         run: python3 tests/unit/test_review_round_two.py

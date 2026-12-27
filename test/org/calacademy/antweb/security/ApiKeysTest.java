@@ -239,7 +239,9 @@ public class ApiKeysTest extends TestCase {
         for (String text : new String[] {body, copy, ApiKeysAction.HELP}) {
             assertFalse("no em-dash", text.contains("\u2014"));
         }
-        assertTrue(ApiKeysAction.HELP.contains("5 requests a minute, 50 a day and 25 records an answer"));
+        // 23 Dec 2026: requests without a key get no data (HTTP 401), so the help names no limits for them
+        assertFalse(ApiKeysAction.HELP.contains("5 requests a minute, 50 a day"));
+        assertTrue(ApiKeysAction.HELP.contains("they get no data, only the message that the API needs a free key and where to register (HTTP 401)"));
         assertTrue(ApiKeysAction.HELP.contains("60 requests a minute, 5,000 a day, 500 records an answer and 50,000 records a day"));
         assertTrue(ApiKeysAction.HELP.contains("All times and days are UTC"));
         for (String h : new String[] {"created (UTC)", "confirmed (UTC)", "last used (UTC)", "revoked (UTC)", "requests today (UTC)"}) {

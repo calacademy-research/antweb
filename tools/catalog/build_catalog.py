@@ -387,8 +387,8 @@ def analyse_class(cls, seen=None):
         return None
 
     # Gates: mustBeX(...) calls and if (...) { ... return ... } with an access predicate.
-    for m in re.finditer(r"(?:LoginMgr\.must(BeAdmin|BeCurator|LogIn)|Check\.(admin|curator|login|initLogin|loginValid|initLoginValid|loginForFeature))\(", code):
-        kind = m.group(1) or m.group(2)
+    for m in re.finditer(r"(?:LoginMgr\.must(BeAdmin|BeCurator|LogIn)|Check\.(admin|curator|login|initLogin|loginValid|initLoginValid|loginForFeature)|DownloadLogin\.(forSearch|forTaxon|forSearchList))\(", code):
+        kind = m.group(1) or m.group(2) or m.group(3)   # (DownloadLogin.for...: a download of specimen records, logged-in)
         rule = {"BeAdmin": "admin", "BeCurator": "curator", "admin": "admin", "curator": "curator"}.get(kind, "logged-in")
         meth = next((s[0] for s in spans if s[1] <= m.start() < s[2]), None)
         # Conditional when it sits inside an if-block within the method.

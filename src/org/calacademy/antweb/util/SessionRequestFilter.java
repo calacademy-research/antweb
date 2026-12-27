@@ -238,6 +238,8 @@ public class SessionRequestFilter implements Filter {
         } finally {
             --s_concurrentRequests;
 
+            VisitMemory.release(request);   // the map of the page just sent (up to 5,000 specimens) is not kept in the visit
+
             PageTracker.remove(request);
 
             finish(request, startTime);
@@ -395,6 +397,8 @@ public class SessionRequestFilter implements Filter {
       MountCheck.start();
       // Once, a minute after start: email if bin/reboot_checker.sh restarted AntWeb for no answer (2026-12-18).
       RestartNotice.start();
+      // Every 5 minutes: is the memory filling up? An email before the site stops answering (MemoryWatch, 2026-12-25).
+      MemoryWatch.start();
     }
 
     /** The next LAUNCHTIME:00:00 strictly after now, in the JVM's time zone. */

@@ -192,6 +192,23 @@
         <dispatcher>FORWARD</dispatcher>
     </filter-mapping>
 
+    <!-- A generated download file (the Download of a taxon page, the old Download Data box of a search) is fetched
+         only by the login that made it, or by an administrator (Brian Fisher, 23 Dec 2026). Every request for
+         anything in the two folders passes here before the file is served; a visitor gets the log-in page of a
+         download, another user a refusal. util.DownloadFileFilter, util.DownloadFiles. -->
+    <filter>
+        <filter-name>DownloadFileFilter</filter-name>
+        <filter-class>org.calacademy.antweb.util.DownloadFileFilter</filter-class>
+    </filter>
+    <filter-mapping>
+        <filter-name>DownloadFileFilter</filter-name>
+        <url-pattern>/web/data/specimenData/*</url-pattern>
+        <url-pattern>/web/data/search/*</url-pattern>
+        <dispatcher>REQUEST</dispatcher>
+        <dispatcher>FORWARD</dispatcher>
+        <dispatcher>INCLUDE</dispatcher>
+    </filter-mapping>
+
   <session-config>
     <tracking-mode>COOKIE</tracking-mode>
   </session-config>

@@ -2,7 +2,9 @@
 2026-11-08):
 
 - keys only in the X-API-Key header, stored only as SHA-256, never in a log, an error or a reply; status 'active' only
-- levels: no key 5 a minute, 50 a day, 25 records an answer; registered 60, 5,000, 500, 50,000 records a day;
+- since 2026-12-23 a data request needs a key (401 without one: test_api_key_required.py); the no-key level (5 a
+  minute, 50 a day, 25 records an answer) answers only with v4KeyRequired=false (key_optional() here);
+  registered 60, 5,000, 500, 50,000 records a day;
   per-key columns override the defaults for every level
 - 429 with Retry-After and Brian's text; 401 for a bad or revoked key; 503 without the usage login
 - the daily record limit stops paging with offset; the counts live in the database, so they hold across workers
@@ -114,6 +116,18 @@ def opened():
         api.V4_OPEN = False
 
 
+@contextlib.contextmanager
+def key_optional():
+    """The no-key level as it was until 2026-12-23, when a data request came to need a key (Brian Fisher; 401 without
+    one: tests/unit/test_api_key_required.py). The level answers only with the server setting v4KeyRequired=false,
+    the way back without a code change, and its limits are tested here in that state."""
+    api.V4_KEY_REQUIRED = False
+    try:
+        yield
+    finally:
+        api.V4_KEY_REQUIRED = True
+
+
 def get(url, key=None, ip="198.51.100.7", **headers):
     if key is not None:
         headers["X-API-Key"] = key
@@ -203,7 +217,11 @@ def test_counter_database_down_is_closed_not_open():
     api_v4.usage.engine = create_engine("sqlite:////nonexistent/dir/x.db")
     try:
         with opened(), contextlib.redirect_stdout(io.StringIO()):
-            r = get("/v4/specimens")
+            r = get("/v4/specimens", KEYS["registered"])
+            assert r.status_code == 503 and r.get_json()["error"] == api_v4.STORE_ERROR_MESSAGE, r.status_code
+            # no key level (v4KeyRequired=false): closed too
+            with key_optional():
+                r = get("/v4/specimens")
         assert r.status_code == 503 and r.get_json()["error"] == api_v4.STORE_ERROR_MESSAGE, r.status_code
     finally:
         api_v4.usage.engine = saved
@@ -214,7 +232,7 @@ def test_counter_database_down_is_closed_not_open():
 def test_no_key_five_a_minute_then_429_with_retry_after_and_the_text():
     fresh_usage()
     at(1, second=18)
-    with opened():
+    with opened(), key_optional():
         for i in range(5):
             r = get("/v4/taxa")
             assert r.status_code == 200, (i, r.status_code, r.get_data(as_text=True)[:200])
@@ -227,17 +245,17 @@ def test_no_key_five_a_minute_then_429_with_retry_after_and_the_text():
                           " seconds. For higher limits, get a free API key at https://www.antweb.org/apiKey.do. Larger"
                           " projects: write to antweb@antweb.org. Please cite AntWeb: " + api.CITATION), j["error"]
     # another visitor has their own count
-    with opened():
+    with opened(), key_optional():
         assert get("/v4/taxa", ip="203.0.113.9").status_code == 200
     # the next minute: open again
     at(2)
-    with opened():
+    with opened(), key_optional():
         assert get("/v4/taxa").status_code == 200
 
 
 def test_no_key_fifty_a_day():
     fresh_usage()
-    with opened():
+    with opened(), key_optional():
         for i in range(50):
             at(i // 5 + 3)
             assert get("/v4/taxa?limit=1").status_code == 200, i
@@ -273,7 +291,7 @@ def test_old_country_name_gives_the_current_country_and_the_answer_says_so():
 def test_no_key_twenty_five_records_an_answer():
     fresh_usage()
     at(5)
-    with opened():
+    with opened(), key_optional():
         r = get("/v4/specimens?limit=100")
     j = r.get_json()
     assert r.status_code == 200 and len(j["specimens"]) == 25, (r.status_code, len(j.get("specimens", [])))
@@ -368,7 +386,7 @@ def test_counts_are_in_the_database_and_shared_by_workers():
     tight = [i for i, n in enumerate(KEYS, 1) if n == "tight"][0]
     assert daily[tight] == (2, 0, 1), daily        # two answered (taxa has no rows here), one refused
     assert daily[1] == (1, 4, 0), daily            # registered: one request, 4 records
-    assert daily[0] == (1, 3, 0), daily            # key_id 0: all visitors without a key
+    assert daily[0] == (0, 0, 1), daily            # key_id 0: all visitors without a key: refused (401), no data
     assert all(b.startswith("key:") or (b.startswith("ip:") and len(b) == 67) for b in buckets), buckets
     assert not any("198.51.100.7" in b for b in buckets), "a raw IP is stored"
 
@@ -422,7 +440,7 @@ def test_ipv6_visitors_are_counted_per_64_network():
     assert api_keys.visitor_network("not an ip") == "not an ip"
     fresh_usage()
     at(4, second=10)
-    with opened():
+    with opened(), key_optional():
         # five addresses of one /64 share the five requests a minute
         for i in range(5):
             assert get("/v4/taxa", ip="2001:db8:1:2::%x" % (i + 1)).status_code == 200, i
@@ -522,7 +540,10 @@ def test_every_v4_route_answers_once_open():
             # route answering; never 410, 503 or 401
             assert r.status_code in (200, 400, 404, 500), (name, r.status_code, r.get_data(as_text=True)[:200])
         r = get("/v4/specimens?limit=2")
-        assert r.status_code == 200 and len(r.get_json()["specimens"]) == 2, r.status_code
+        assert r.status_code == 401 and r.get_json()["error"] == "api_key_required", r.status_code    # since 2026-12-23
+        with key_optional():
+            r = get("/v4/specimens?limit=2")
+            assert r.status_code == 200 and len(r.get_json()["specimens"]) == 2, r.status_code
         r = get("/v4/taxaImages?limit=2", KEYS["registered"])
         assert r.status_code == 200, r.status_code
 
@@ -570,7 +591,7 @@ def test_no_key_day_is_1250_records_and_ends_at_midnight_utc():
     fresh_usage()
     assert api_keys.NO_KEY.records_per_day == 1250 and api_keys.NO_KEY.max_records == 25
     assert "timezone.utc" in open(api_keys.__file__).read().split("def utcnow")[1][:120], "API days are UTC days"
-    with opened():
+    with opened(), key_optional():
         got = 0
         for i in range(50):
             NOW[0] = datetime.datetime(2026, 11, 8, 12 + i // 5, i % 5, 30)
@@ -595,12 +616,16 @@ def test_v4_does_not_use_up_and_is_unaffected_by_the_switch():
     fresh_usage()
     run_code = open(api_v4.__file__).read().split("def run(")[1].split("def level_name")[0]
     assert "inner['up']" not in run_code and "g.apiV4Inner = True" in run_code
-    # closed: admin key works; open: no key and registered key work, without any up parameter
+    # closed: admin key works; open: a registered key works, without any up parameter (and up never stands in for a key)
     assert get("/v4/specimens?limit=2", key=KEYS["admin"]).status_code == 200
     with opened():
-        assert get("/v4/specimens?limit=2").status_code == 200
+        assert get("/v4/specimens?limit=2").status_code == 401
+        assert get("/v4/specimens?limit=2&up=1").status_code == 401
         assert get("/v4/specimens?limit=2", key=KEYS["registered"]).status_code == 200
-        assert get("/v4/specimens?up=1").status_code == 400
+        assert get("/v4/specimens?up=1", key=KEYS["registered"]).status_code == 400
+        with key_optional():
+            assert get("/v4/specimens?limit=2").status_code == 200
+            assert get("/v4/specimens?up=1").status_code == 400
     # the flag is set only inside v4's inner request, never for a v3.1 request
     with api.application.test_request_context("/specimens"):
         assert api.down(api.request) == 1
@@ -706,8 +731,12 @@ def test_front_doors():
     fresh_usage()
     j = client.get("/v4/").get_json()
     assert j["name"] == "Antweb API v4" and j["status"] == "closed" and j["keyHeader"] == "X-API-Key", j
-    assert j["limits"]["withoutKey"] == {"requestsPerMinute": 5, "requestsPerDay": 50, "recordsPerAnswer": 25,
-                                         "recordsPerDay": 1250}, j["limits"]
+    # since 2026-12-23 a key is needed: no limits "without a key", but where the free key comes from
+    assert j["keyRequired"] is True and j["limits"]["withoutKey"] == "No data without a key. Free keys: https://www.antweb.org/apiKey.do"
+    with key_optional():
+        k = client.get("/v4/").get_json()
+        assert k["keyRequired"] is False and k["limits"]["withoutKey"] == {
+            "requestsPerMinute": 5, "requestsPerDay": 50, "recordsPerAnswer": 25, "recordsPerDay": 1250}, k["limits"]
     assert j["limits"]["registeredKey"] == {"requestsPerMinute": 60, "requestsPerDay": 5000, "recordsPerAnswer": 500,
                                             "recordsPerDay": 50000}, j["limits"]
     assert {f["name"]: f["darwinCore"] for f in j["fieldNames"]} == {

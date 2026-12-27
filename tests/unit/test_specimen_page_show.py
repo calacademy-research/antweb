@@ -72,7 +72,8 @@ class SpecimenPageShowTest(unittest.TestCase):
 
     def test_the_type_status_is_a_badge_on_all_three_views(self):
         for path in VIEWS.values():
-            self.assertIn("SpecimenShow.typeBadge(", read(path), path)
+            # 2026-12-24: typeBadgeFor: the type badge for a counted type, the review badge for a historical or uncertain designation
+            self.assertIn("SpecimenShow.typeBadgeFor(", read(path), path)
         page = read("web/specimen-body.jsp")
         self.assertNotIn("<li><b>Type: </b></li>", page, 'the "Type: yes" row repeats the type status')
         self.assertNotIn("<li><b>Type status: </b></li>", page, "the type status is the badge by the title, not a row")

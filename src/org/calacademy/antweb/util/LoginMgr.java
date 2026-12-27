@@ -214,13 +214,20 @@ public class LoginMgr extends Manager {
     }
 
 
-    public static Login getAnonLogin() {
-        Login login = new Login();
-        login.setName("Anonymous");
-        login.setCreated(new Date());
-        login.setGroupId(-1);   // Hardcoded anonymous group.    
-        login.setIsAdmin(false);
-        return login;            
+    /**
+     * A login with an account. There is no other kind any more: the "Browse" button of the log-in page and its
+     * login without an id ("Anonymous") are gone (Brian Fisher, 23 Dec 2026).
+     */
+    public static boolean hasAccount(Login login) {
+        return login != null && login.getId() > 0;
+    }
+
+    /**
+     * The login a session counts as holding: the stored one when it has an account, else none. A session that still
+     * holds the old Anonymous login (sessions are kept through a restart, context.xml) is a visitor's.
+     */
+    public static Login sessionLogin(Login stored) {
+        return hasAccount(stored) ? stored : null;
     }
 
     public static Login getLogin(HttpServletRequest request) {
@@ -233,6 +240,14 @@ public class LoginMgr extends Manager {
 		HttpSession session = request.getSession(false);
 		if (session == null) return null;
         Login login = (Login) session.getAttribute("accessLogin");
+        // A login without an account (the old Anonymous login of "Browse", in a session opened before 23 Dec 2026): the
+        // session is a visitor's from here on, with a visitor's idle time. Not invalidated, for the reason below.
+        if (login != null && sessionLogin(login) == null) {
+            session.removeAttribute("accessLogin");
+            session.removeAttribute(Csrf.SESSION_ATTR);
+            session.setMaxInactiveInterval(VISITOR_IDLE_SECONDS);
+            return null;
+        }
         // Sessions ended by a password reset or by an administrator (login.session_version).
         if (login != null && login.getId() > 0 && !PasswordResetMgr.isSessionCurrent(session, login.getId())) {
             s_log.info("getAccessLogin() session ended for login:" + login.getId());
@@ -252,6 +267,8 @@ public class LoginMgr extends Manager {
      * Used by the login form (LoginAction) and by "Keep me logged in" (RememberMeMgr).
      */
     public static final int LOGGED_IN_IDLE_SECONDS = 4 * 60 * 60;
+    /** Tomcat's 30 minutes, for a session whose login was dropped. */
+    public static final int VISITOR_IDLE_SECONDS = 30 * 60;
 
     public static void logIn(HttpServletRequest request, Login login) {
         request.getSession();
@@ -267,6 +284,7 @@ public class LoginMgr extends Manager {
     /** Log the login in on this session (call after request.changeSessionId()). */
     public static void setAccessLogin(HttpServletRequest request, Login login) {
         HttpSession session = request.getSession();
+        login = sessionLogin(login);   // never a login without an account
         session.setAttribute("accessLogin", login);
         if (login != null) PasswordResetMgr.stampSession(session, login.getId());
     }
@@ -303,11 +321,6 @@ public class LoginMgr extends Manager {
 	
 	public static boolean isAdmin(Login accessLogin) {
         return accessLogin != null && accessLogin.isAdmin();
-    }
-
-    public static boolean isAnonLogin(Login login) {
-        if ("Anonymous".equals(login.getName())) return true;
-        return false;
     }
 
     public static boolean isLoggedIn(HttpServletRequest request) {

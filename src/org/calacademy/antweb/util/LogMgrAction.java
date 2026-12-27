@@ -355,8 +355,8 @@ public final class LogMgrAction extends AntwebAction {
         String message = "";
 
         message += "<div class=\"mgr_help\">The server's log files, read only"
-            + " (the last 2000 lines; add &amp;lines=N or &amp;grep=word to the address). The most useful: compute.log (the nightly"
-            + " run from 05:00 Pacific), admin.log (AntCat imports and scheduler runs), taxonworksNightly.log (the nightly CAS"
+            + " (the last 2000 lines; add &amp;lines=N or &amp;grep=word to the address). The most useful: compute.log (the daily"
+            + " update from 05:00 Pacific), admin.log (AntCat imports and scheduler runs), taxonworksNightly.log (the daily CAS"
             + " TaxonWorks upload) and profiler.jsp (timings of uploads and pages). The logs are emptied when the AntWeb"
             + " container is rebuilt. Administrators only.</div>";
 

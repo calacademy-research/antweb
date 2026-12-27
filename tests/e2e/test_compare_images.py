@@ -455,7 +455,18 @@ def test_view_images_of_one_species_and_of_pasted_codes_open_with_all_specimens(
     assert data["total"] > 1 and all(row["name"] == "Mystrium rogeri" for row in data["rows"])
     codes = ["CASENT0001154", "CASENT0001069"]
     pasted = _data(_get(SEARCH + "&output=viewImages&specimenCodeSearchType=equals&specimenCode=" + quote_plus("\n".join(codes))).text)
-    assert pasted.get("fromList") is True and "onePerSpecies" not in pasted and "oneOffered" not in pasted, sorted(pasted)
+    # A pasted list opens with all its specimens, in the pasted order, and never with one per species. Since 23 Dec
+    # 2026 it has the switch (oneOffered) exactly when One per species would show fewer rows: when the specimen that
+    # stands for some imaged row (stand) is another specimen of the list; one=1 then shows one per species, and
+    # the data still carries every row (the page's script leaves the others out).
+    assert pasted.get("fromList") is True and "onePerSpecies" not in pasted, sorted(pasted)
+    assert [row["code"].upper() for row in pasted["rows"]] == codes, [row["code"] for row in pasted["rows"]]
+    fewer = any(row["stand"] != row["code"] for row in pasted["rows"])
+    assert (pasted.get("oneOffered") is True) == fewer and ("oneLine" in pasted) == fewer, (fewer, sorted(pasted))
+    one = _data(_get(SEARCH + "&output=viewImages&one=1&specimenCodeSearchType=equals&specimenCode=" + quote_plus("\n".join(codes))).text)
+    assert one.get("fromList") is True and (one.get("onePerSpecies") is True) == fewer, (fewer, sorted(one))
+    assert [row["code"] for row in one["rows"]] == [row["code"] for row in pasted["rows"]]
+    assert [row["stand"] for row in one["rows"]] == [row["stand"] for row in pasted["rows"]]
 
 
 def _specimens(data):

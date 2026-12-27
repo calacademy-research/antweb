@@ -494,7 +494,7 @@ public class CountCheck {
     }
 
     static final String REGION_RULE_PENDING = "regions and subregions are counted from their countries since 2026-10-20;"
-        + " no nightly run has done it yet";
+        + " no daily update has done it yet";
 
     /** Names whose specimens changed since the last nightly start: uploads, and the name update outside the nightly. */
     Set<String> changedNamesSince(Result result) throws SQLException {
@@ -536,7 +536,7 @@ public class CountCheck {
         result.placeImagesComputed = new org.calacademy.antweb.home.PlaceImageCountDb(connection).isComputed();
         if (!result.placeImagesComputed) {
             result.notes.add("The place image numbers (Images, Imaged specimens) have not been computed yet: they are"
-                + " written by nightly set 4 (place_image_count). Their check starts after the next nightly run.");
+                + " written by set 4 of the daily update (place_image_count). Their check starts after the next daily update.");
         }
         if (tableExists("image")) {
             try (PreparedStatement stmt = connection.prepareStatement("select count(*) from image where upload_date >= ?")) {
@@ -555,21 +555,29 @@ public class CountCheck {
     }
 
     /**
+     * Regions and subregions, the numbers of the PAGE since 2026-12-24 (PlaceSpecimens: the place page equals the
+     * search): every specimen of their countries, each once (alias rsc, column code); 4 parameters (the id).
+     */
+    static String regionPlaceSpecimens() {
+        return "(select distinct rs.code from (" + org.calacademy.antweb.geolocale.Geolocale.regionPlaceSpecimensSql(" and r.id = ?", "specimen", "specimen") + ") rs) rsc";
+    }
+
+    /** A specimen (alias s) a place page counts: an ant (the family is Formicidae or empty), not red-flagged. Written out here, not taken from PlaceSpecimens: the check recounts by its own statement. */
+    static final String PAGE_SPECIMEN = "lower(trim(coalesce(s.family, ''))) in ('', 'formicidae') and (s.flag is null or s.flag != 'red')";
+
+    /**
      * The specimens of a place joined to their images (alias s, i), with the place's own rules;
      * parameters: (regions: 4 times the id), key, column value.
      */
     static String placeImageFrom(Place place) {
-        boolean list = GEOLOCALE.equals(place.type) || PROJECT.equals(place.type);
+        // Geolocales only (checkPlaceImages; the others recount with PlaceImageCountDb.listSource). Since 2026-12-24
+        // (Brian Fisher: the place page equals the search): the place's ant specimens that are not red-flagged,
+        // whatever their name; until then only those of a name on the place's list, of a counted status.
         return " from specimen s"
-            + (place.isFromCountries() ? " join " + regionSpecimens() + " on rsc.code = s.code" : "")
+            + (place.isFromCountries() ? " join " + regionPlaceSpecimens() + " on rsc.code = s.code" : "")
             + " join image i on i.image_of_id = s.code"
-            + (list ? " join " + place.table() + " l on l.taxon_name = s.taxon_name and l." + place.keyColumn() + " = ?"
-                    + " join taxon t on t.taxon_name = s.taxon_name and t.taxarank in ('species', 'subspecies') and t.family = 'formicidae'"
-                  : "")
-            + " where " + org.calacademy.antweb.home.SpecimenDb.notRedFlagged("s")   // as PlaceImageCountDb (2026-11-09)
-            + (list ? "" : " and s.family = 'formicidae'")   // ants only (2026-10-21)
-            + place.placeCondition()
-            + (GEOLOCALE.equals(place.type) ? " and s.status in " + COUNTABLE : "");
+            + " where " + PAGE_SPECIMEN
+            + place.placeCondition();
     }
 
     /** Sets every parameter of the statement to the place key. */
@@ -581,7 +589,6 @@ public class CountCheck {
     private static int setPlaceImageParams(Place place, PreparedStatement stmt) throws SQLException {
         int i = 1;
         if (place.isFromCountries()) for (int n = 0; n < 4; n++) place.setKey(stmt, i++);
-        if (GEOLOCALE.equals(place.type) || PROJECT.equals(place.type)) place.setKey(stmt, i++);
         i = place.bindPlace(stmt, i);
         return i;
     }
@@ -665,7 +672,7 @@ public class CountCheck {
             : place.isFromCountries() && !result.regionRuleCounted ? REGION_RULE_PENDING
             : imagesChanged(result, place) != null ? imagesChanged(result, place)
             : specimensChanged(result, place, changedNames) != null ? specimensChanged(result, place, changedNames)
-            : listChanged ? "the list got a new row after the last nightly run" : null;
+            : listChanged ? "the list got a new row after the last daily update" : null;
         int rows = 0;
         Set<String> shots = new java.util.TreeSet<>(recount.keySet());
         shots.addAll(storedShots.keySet());
@@ -702,17 +709,16 @@ public class CountCheck {
                 stored = r.getInt(1);
             }
         }
+        // Since 2026-12-24 (Brian Fisher: the place page equals the search): the place's ant specimens that are not
+        // red-flagged, whatever their name. Until then the specimens of the species and subspecies rows of its list.
         String query = "select count(*) from specimen s"
-            + (place.isFromCountries() ? " join " + regionSpecimens() + " on rsc.code = s.code" : "")
-            + " join geolocale_taxon l on l.taxon_name = s.taxon_name and l.geolocale_id = ?"
-            + " join taxon t on t.taxon_name = s.taxon_name and t.taxarank in ('species', 'subspecies') and t.family = 'formicidae'"
-            + " where s.status in " + COUNTABLE
+            + (place.isFromCountries() ? " join " + regionPlaceSpecimens() + " on rsc.code = s.code" : "")
+            + " where " + PAGE_SPECIMEN
             + place.placeCondition();
         int recount;
         try (PreparedStatement stmt = connection.prepareStatement(query)) {
             int i = 1;
             if (place.isFromCountries()) for (int n = 0; n < 4; n++) place.setKey(stmt, i++);
-            place.setKey(stmt, i++);
             place.bindPlace(stmt, i);
             try (ResultSet r = stmt.executeQuery()) {
                 r.next();
@@ -732,7 +738,7 @@ public class CountCheck {
             String pending = !result.rulesCounted ? CountInvariants.RULES_PENDING
                 : place.isFromCountries() && !result.regionRuleCounted ? REGION_RULE_PENDING
                 : specimensChanged(result, place, changedNames) != null ? specimensChanged(result, place, changedNames)
-                : listChanged ? "the list got a new row after the last nightly run" : null;
+                : listChanged ? "the list got a new row after the last daily update" : null;
             result.mismatches.add(new Mismatch(place, "place specimens", "Specimens", stored, recount, pending));
         }
         return 1;
@@ -756,11 +762,14 @@ public class CountCheck {
         // Curated projects (2026-10-22): a synonym's specimens count under the valid name on the list (as the rows).
         boolean synonyms = org.calacademy.antweb.home.PlaceTotals.synonymsToValid(place.type, place.key);
         String query = synonyms
-            ? "select coalesce(sum(x.count), 0) from (" + org.calacademy.antweb.home.PlaceTotals.specimensByListNameSql(place.type, "?", "") + ") x"
+            // not red-flagged since 2026-12-24 (Brian Fisher: "Projects: take out red-flagged specimens, nothing else")
+            ? "select coalesce(sum(x.count), 0) from (" + org.calacademy.antweb.home.PlaceTotals.specimensByListNameSql(place.type, "?",
+                " and (s.flag is null or s.flag != 'red')") + ") x"
                 + " join taxon t on t.taxon_name = x.taxonName and t.taxarank in ('species', 'subspecies') and t.family = 'formicidae'"
             : "select count(*) from specimen s"
                 + " join proj_taxon l on l.taxon_name = s.taxon_name and l.project_name = ?"
-                + " join taxon t on t.taxon_name = s.taxon_name and t.taxarank in ('species', 'subspecies') and t.family = 'formicidae'";
+                + " join taxon t on t.taxon_name = s.taxon_name and t.taxarank in ('species', 'subspecies') and t.family = 'formicidae'"
+                + " where (s.flag is null or s.flag != 'red')";
         try (PreparedStatement stmt = connection.prepareStatement(query)) {
             stmt.setString(1, place.key);
             if (synonyms) stmt.setString(2, place.key);
@@ -772,7 +781,7 @@ public class CountCheck {
         if (stored != recount) {
             String pending = !result.rulesCounted ? CountInvariants.RULES_PENDING
                 : specimensChanged(result, place, changedNames) != null ? specimensChanged(result, place, changedNames)
-                : listChangedSince(place, result) ? "the list got a new row after the last nightly run" : null;
+                : listChangedSince(place, result) ? "the list got a new row after the last daily update" : null;
             result.mismatches.add(new Mismatch(place, "place specimens", "Specimens", stored, recount, pending));
         }
         return 1;
@@ -794,14 +803,12 @@ public class CountCheck {
                 stored = r.getInt(1);
             }
         }
-        String query = "select coalesce(sum(x.count), 0) from (" + org.calacademy.antweb.home.PlaceTotals.specimensByListNameSql(place.type, "?",
-                " and s." + place.specimenColumn + " = ? and s.status in " + COUNTABLE) + ") x"
-            + " join taxon t on t.taxon_name = x.taxonName and t.taxarank in ('species', 'subspecies') and t.family = 'formicidae'";
+        // Since 2026-12-24 (Brian Fisher: the place page equals the search): the museum's or bioregion's ant specimens
+        // that are not red-flagged, whatever their name; until then those of a counted status under a name of its list.
+        String query = "select count(*) from specimen s where " + PAGE_SPECIMEN + " and s." + place.specimenColumn + " = ?";
         int recount;
         try (PreparedStatement stmt = connection.prepareStatement(query)) {
-            place.setKey(stmt, 1);
-            place.setKey(stmt, 2);
-            stmt.setString(3, place.specimenValue);
+            stmt.setString(1, place.specimenValue);
             try (ResultSet r = stmt.executeQuery()) {
                 r.next();
                 recount = r.getInt(1);
@@ -810,7 +817,7 @@ public class CountCheck {
         if (stored != recount) {
             String pending = !result.rulesCounted ? CountInvariants.RULES_PENDING
                 : specimensChanged(result, place, changedNames) != null ? specimensChanged(result, place, changedNames)
-                : listChangedSince(place, result) ? "the list got a new row after the last nightly run" : null;
+                : listChangedSince(place, result) ? "the list got a new row after the last daily update" : null;
             result.mismatches.add(new Mismatch(place, "place specimens", "Specimens", stored, recount, pending));
         }
         return 1;
@@ -840,7 +847,7 @@ public class CountCheck {
     }
 
     static final String ANT_IMAGES_PENDING = "the Images column counts ant images only since 2026-10-27 (labels left out);"
-        + " no nightly run has counted it that way yet";
+        + " no daily update has counted it that way yet";
 
     /**
      * The Images column of the place's list (2026-10-21), species and subspecies rows: image_count = the images of the
@@ -902,7 +909,7 @@ public class CountCheck {
                     // red-flagged specimens' images left out since 2026-11-09 (CountInvariants.rulesCounted)
                     if (pending == null && !result.rulesCounted) pending = CountInvariants.RULES_PENDING;
                     if (pending == null) pending = imagesChanged(result, place);
-                    if (pending == null && changedNames.contains(name)) pending = "specimens of this name uploaded or renamed after the last nightly run";
+                    if (pending == null && changedNames.contains(name)) pending = "specimens of this name uploaded or renamed after the last daily update";
                     if (pending == null) pending = specimensChanged(result, place, null);
                     result.mismatches.add(new Mismatch(place, "images", name, s, c, pending));
                 }
@@ -933,7 +940,7 @@ public class CountCheck {
         }
         if (stored != recount) {
             result.mismatches.add(new Mismatch(place, "place totals", "Subfamilies", stored, recount,
-                !result.rulesCounted ? CountInvariants.RULES_PENDING : listChanged ? "the list got a new row after the last nightly run" : null));
+                !result.rulesCounted ? CountInvariants.RULES_PENDING : listChanged ? "the list got a new row after the last daily update" : null));
         }
         return 1;
     }
@@ -956,7 +963,7 @@ public class CountCheck {
     }
 
     private String rowPending(Timestamp created, Result result) {
-        if (created != null && !created.before(result.countedUntil)) return "list row added after the last nightly run";
+        if (created != null && !created.before(result.countedUntil)) return "list row added after the last daily update";
         return null;
     }
 
@@ -967,15 +974,15 @@ public class CountCheck {
      */
     static String specimensChanged(Result result, Place place, Set<String> changedNames) {
         if (result.changed == null) {
-            return result.uploadSinceNightly ? "specimens were uploaded after the last nightly run"
-                : changedNames != null && !changedNames.isEmpty() ? "specimens were renamed after the last nightly run" : null;
+            return result.uploadSinceNightly ? "specimens were uploaded after the last daily update"
+                : changedNames != null && !changedNames.isEmpty() ? "specimens were renamed after the last daily update" : null;
         }
         return result.changed.specimens(place.type, place.key) ? ChangedPlaces.SPECIMENS_REASON : null;
     }
 
     /** The same for images: images of the place's specimens were added after the last nightly count, or null. */
     static String imagesChanged(Result result, Place place) {
-        if (result.changed == null) return result.imagesSinceNightly ? "images were added after the last nightly run" : null;
+        if (result.changed == null) return result.imagesSinceNightly ? "images were added after the last daily update" : null;
         return result.changed.images(place.type, place.key) ? ChangedPlaces.IMAGES_REASON : null;
     }
 
@@ -1023,9 +1030,9 @@ public class CountCheck {
                     if (s == c) continue;
                     String pending = rowPending(r.getTimestamp(3), result);
                     if (pending == null && place.isFromCountries() && !result.regionRuleCounted) pending = REGION_RULE_PENDING;
-                    if (pending == null && changedNames.contains(name)) pending = "specimens of this name uploaded or renamed after the last nightly run";
+                    if (pending == null && changedNames.contains(name)) pending = "specimens of this name uploaded or renamed after the last daily update";
                     // an upload of this place's specimens may have removed some of this name (2026-11-03: of this place only)
-                    if (pending == null && s > c && specimensChanged(result, place, null) != null) pending = "an upload after the last nightly run may have removed specimens";
+                    if (pending == null && s > c && specimensChanged(result, place, null) != null) pending = "an upload after the last daily update may have removed specimens";
                     result.mismatches.add(new Mismatch(place, "specimens", name, s, c, pending));
                 }
             }
@@ -1078,8 +1085,8 @@ public class CountCheck {
                     if (s == c) continue;
                     String pending = rowPending(r.getTimestamp(3), result);
                     if (pending == null && !result.rulesCounted) pending = CountInvariants.RULES_PENDING;
-                    if (pending == null && childPending.containsKey(name)) pending = "a row under it was added, or its specimens changed, after the last nightly run";
-                    if (pending == null && specimensChanged(result, place, null) != null) pending = "an upload after the last nightly run may have removed list rows";
+                    if (pending == null && childPending.containsKey(name)) pending = "a row under it was added, or its specimens changed, after the last daily update";
+                    if (pending == null && specimensChanged(result, place, null) != null) pending = "an upload after the last daily update may have removed list rows";
                     result.mismatches.add(new Mismatch(place, check, name, s, c, pending));
                 }
             }
@@ -1116,9 +1123,9 @@ public class CountCheck {
                     int c = recount.getOrDefault(name, 0);
                     if (s == c) continue;
                     String pending = rowPending(r.getTimestamp(3), result);
-                    if (pending == null && changedNames.contains(name)) pending = "specimens of this name uploaded or renamed after the last nightly run";
+                    if (pending == null && changedNames.contains(name)) pending = "specimens of this name uploaded or renamed after the last daily update";
                     // the Global column counts every specimen in AntWeb: any upload touches it
-                    if (pending == null && s > c && result.uploadSinceNightly) pending = "an upload after the last nightly run may have removed specimens";
+                    if (pending == null && s > c && result.uploadSinceNightly) pending = "an upload after the last daily update may have removed specimens";
                     result.mismatches.add(new Mismatch(place, "global", name, s, c, pending));
                 }
             }

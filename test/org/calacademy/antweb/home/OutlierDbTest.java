@@ -165,12 +165,48 @@ public class OutlierDbTest extends TestCase {
         assertEquals(1, found.get("casent8364516").groupId);
     }
 
+    /** 2026-12-17: a row says where its place is, so the list can be filtered and an answer can be given for a place. */
+    public void testARowCarriesItsPlace() throws Exception {
+        Map<String, OutlierDb.Row> found = byCode(new OutlierDb(connection).compute());
+        OutlierDb.Row fl = found.get("casent8364515");
+        assertEquals(25.76, fl.lat, 0.0001);
+        assertEquals(-80.68, fl.lon, 0.0001);
+        assertEquals("United States", fl.country);
+        assertEquals("Nearctic", fl.bioregion);
+        assertEquals("25.76000,-80.68000", fl.place);
+        OutlierDb.Row kenya = found.get("solake");
+        assertNull(kenya.lat);
+        assertEquals("a place without coordinates is its country", "none:kenya", kenya.place);
+        assertEquals("25.76000,-80.68000", OutlierDb.placeKey(25.76, -80.68, "x"));
+        assertEquals("-0.50000,179.12346", OutlierDb.placeKey(-0.5, 179.123456, null));
+        assertEquals("none:", OutlierDb.placeKey(null, null, null));
+    }
+
+    /** The table of 2026-12-16 had no place columns: it holds nothing that cannot be counted again, so it is made anew. */
+    public void testAnOlderTableIsReplacedByFill() throws Exception {
+        exec(connection, "create table " + OutlierDb.TABLE + " (code varchar(128) not null primary key, taxon_name varchar(128) not null,"
+            + " reason varchar(20) not null, km int null, nearest_code varchar(128) null, group_id int not null default 0, computed datetime null)");
+        exec(connection, "insert into " + OutlierDb.TABLE + " (code, taxon_name, reason, group_id) values ('old1', 'x', 'far', 1)");
+        OutlierDb db = new OutlierDb(connection);
+        assertEquals(2, db.fill());
+        try (Statement s = connection.createStatement();
+             ResultSet r = s.executeQuery("select place, latitude, longitude, country, bioregion from " + OutlierDb.TABLE + " where code = 'casent8364515'")) {
+            assertTrue(r.next());
+            assertEquals("25.76000,-80.68000", r.getString(1));
+            assertEquals(25.76, r.getDouble(2), 0.0001);
+            assertEquals(-80.68, r.getDouble(3), 0.0001);
+            assertEquals("United States", r.getString(4));
+            assertEquals("Nearctic", r.getString(5));
+        }
+        assertNotNull("counts read the new table", db.counts());
+    }
+
     public void testFillCreatesTheTableAndReplacesItsRows() throws Exception {
         OutlierDb db = new OutlierDb(connection);
         assertFalse(db.tableExists());
         assertEquals(2, db.fill());
         assertTrue(db.tableExists());
-        exec(connection, "insert into " + OutlierDb.TABLE + " (code, taxon_name, reason, group_id, computed) values ('old1', 'x', 'far', 1, now())");
+        exec(connection, "insert into " + OutlierDb.TABLE + " (code, taxon_name, reason, group_id, computed, place) values ('old1', 'x', 'far', 1, now(), 'p')");
         // the record corrected since the last run (as on production after 11 December): its row is gone
         exec(connection, "update specimen set taxon_name = '" + G + " mg01' where code = 'casent8364515'");
         assertEquals(1, db.fill());
@@ -212,8 +248,8 @@ public class OutlierDbTest extends TestCase {
         assertEquals("places", 3, c.places);
         assertEquals("{2,000 to 5,000 km=1, more than 5,000 km=1}", c.byDistance.toString());
         assertEquals("one specimen each: by name", "[" + OCC + ", " + SOLA + ", ponerinaeponera far]", c.bySpecies.keySet().toString());
-        exec(connection, "insert into " + OutlierDb.TABLE + " (code, taxon_name, reason, km, nearest_code, group_id, computed)"
-            + " values ('ponfar2', 'ponerinaeponera far', 'far', 1500, 'pon1', 21, now())");
+        exec(connection, "insert into " + OutlierDb.TABLE + " (code, taxon_name, reason, km, nearest_code, group_id, computed, place)"
+            + " values ('ponfar2', 'ponerinaeponera far', 'far', 1500, 'pon1', 21, now(), 'p2')");
         OutlierDb.Counts more = db.counts();
         assertEquals("the species with most specimens first", "ponerinaeponera far", more.bySpecies.keySet().iterator().next());
         assertEquals("{1,000 to 2,000 km=1, 2,000 to 5,000 km=1, more than 5,000 km=1}", more.byDistance.toString());

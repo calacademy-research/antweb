@@ -63,7 +63,7 @@ def test_r2_ticking_a_species_does_not_move_the_rows():
     # (on the list of ticked names it is always shown: it leads back to all species of the search)
     assert "clear.style.visibility = n || <%= ciTicked %> ? 'visible' : 'hidden';" in script
     assert "getElementById('tt_clear').addEventListener('click'" in page, "Clear ticks does nothing"
-    assert 'Clear ticks goes back to all species of the search."' in page and ': "Tick species, then use the buttons above to see only those."' in page
+    assert "ResultCounts.untickedHint(resultRank)" in page and ": ResultCounts.tickHint(resultRank);" in page
 
 
 def test_r3_the_field_guide_pictures_the_caste_asked_for_and_names_the_caste_pictured():
@@ -84,12 +84,14 @@ def test_r3_the_field_guide_pictures_the_caste_asked_for_and_names_the_caste_pic
 def test_r4_one_per_species_says_sorted_by_name():
     page = code(read(*COMPARE))
     assert "'. By name.'" not in page and "By name." not in page
-    assert "data.onePerSpecies ? 'Sorted by name' : 'Sorted by name, then specimen code'" in page
+    assert "data.onePerSpecies ? 'Sorted by name' : 'Sorted by name, then code'" in page
 
 
 def test_r5_a_truncated_search_says_so_at_the_end_of_its_count_line():
     action = read(*SEARCH, "SearchAction.java")
-    assert action.count('request.setAttribute("resultTruncatedAt", SearchAction.getSpecimenSearchLimit())') == 2, "the lists do not say where the search stopped"
+    assert action.count('request.setAttribute("resultTruncatedAt", SearchAction.getSpecimenSearchLimit())') == 1, "the specimen list does not say where the search stopped"
+    # a list by genus or subfamily counted over the whole search is not cut (truncatedAt gives 0; SearchCapTalliesDbTest)
+    assert action.count('request.setAttribute("resultTruncatedAt", truncatedAt(queryRowCount, wholeCounts))') == 1, "the lists by taxon do not say where the search stopped"
     for view in (BY_TAXON, SPECIMENS):
         page = code(read(*view))
         assert 'ResultCounts.truncated(' in page and 'request.getAttribute("resultTruncatedAt")' in page, "/".join(view)
@@ -116,7 +118,8 @@ def test_r6_too_many_searches_at_once_is_answered_with_the_top_part_of_a_result_
     (SearchAction.advancedSearch sets the Searched line first), so this is small."""
     action = read(*SEARCH, "SearchAction.java")
     assert 'BUSY = "Too many searches of this kind are running. Please try again in a minute, or log in."' in action
-    assert action.count("return busy(request, mapping);") == 3, "a throttled search still answers with the bare message page"
+    # (two since 23 Dec 2026: the download of a search needs a login, so no visitor waits for it)
+    assert action.count("return busy(request, mapping);") == 2, "a throttled search still answers with the bare message page"
     assert "HttpUtil.sendMessage(request, mapping,\n" not in action.replace("\r\n", "\n") or "Too many searches of this kind are running" not in action.split("private ActionForward busy(")[0].split("BUSY =")[1]
     busy = action[action.index("private ActionForward busy("):]
     busy = busy[:busy.index("\n    }\n")]

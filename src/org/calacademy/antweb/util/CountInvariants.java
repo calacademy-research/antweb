@@ -28,8 +28,9 @@ import org.calacademy.antweb.home.PlaceTotals;
  *   place.subfamilies, place.genera, place.species   the place's totals = the rows of that rank on its list
  *                                                    (PlaceTotals: counted status; species: species and subspecies)
  *   place.valid              Valid species = valid extant species and subspecies on the list; and Valid <= Species
- *   place.specimens          Specimens = sum of the species and subspecies rows' specimens (every kind of place since
- *                            2026-10-28; museums, bioregions were their specimens, specimen.museum, specimen.bioregion)
+ *   place.specimens          Specimens = the place's ant specimens that are not red-flagged, whatever their name
+ *                            (PlaceSpecimens, 2026-12-24: the page equals the search; from 2026-10-28 until then the
+ *                            sum of the species and subspecies rows of the list); a project: the specimens of its list
  *   place.endemic, place.introduced   = the rows flagged on the list with a counted status (the rows endemic.do and
  *                                       introduced.do show; PlaceTotals.flaggedCondition, 2026-10-27; Endemic: valid
  *                                       names only since 2026-10-28, and Endemic <= Valid species)
@@ -92,6 +93,15 @@ public final class CountInvariants {
     public static final String ADM1_RULE_LOG = "adm1 rule of 2026-11-09";
 
     /**
+     * 2026-12-24 (Brian Fisher: the place page equals the search for the same place; PlaceSpecimens): Specimens, the
+     * specimens by subfamily, Imaged specimens and Images of a place page count its ant specimens that are not
+     * red-flagged, whatever their name (until then the specimens of the names on its list). The daily update writes
+     * these words into its compute.log line once it has counted that way; until then differences of those numbers are
+     * pending (RULES_PENDING).
+     */
+    public static final String PLACE_SPECIMENS_RULE_LOG = "place specimens equal the search, 2026-12-24";
+
+    /**
      * Written to compute.log by nightly set 2 ("Set 2 done", geolocale endemic flags) and set 3 ("Set 3 done", bioregion
      * endemic flags) since 2026-10-28: the endemic flags and numbers follow the endemic rule of 2026-10-28 (valid names
      * only, native rows only; docs/numbers.md section 5). The e2e tests read it (numbers_sample.endemic_rule_counted) to
@@ -128,17 +138,17 @@ public final class CountInvariants {
      */
     static final int LIST_CAP = 300;
 
-    static final String RULES_PENDING = "this number's rule changed (2026-10-21, 2026-10-28, 2026-10-30, 2026-11-09); no nightly run has counted it that way yet";
+    static final String RULES_PENDING = "this number's rule changed (2026-10-21, 2026-10-28, 2026-10-30, 2026-11-09, 2026-12-24); no daily update has counted it that way yet";
     /** Upload groups' Genera (2026-10-30): counted by the rule before it until the nightly recount (set 3). */
-    static final String GENERA_RULE_PENDING = "counted by the rule before 2026-10-30 (every counted status); the next nightly run counts valid genera and morphogenera only";
+    static final String GENERA_RULE_PENDING = "counted by the rule before 2026-10-30 (every counted status); the next daily update counts valid genera and morphogenera only";
     /** The note of the report on the projects the check skips (Project.isSpeciesListOnly). */
     public static final String SPECIES_LIST_ONLY_NOTE = "Port of Entry (project " + org.calacademy.antweb.Project.PORT_OF_ENTRY + ") is not checked: it is a"
-        + " list of species intercepted at ports of entry, kept without specimen or image numbers (Brian Fisher, 2026-10-22), so no nightly"
-        + " step counts them.";
+        + " list of species intercepted at ports of entry, kept without specimen or image numbers (Brian Fisher, 2026-10-22), so no step"
+        + " of the daily update counts them.";
     /** A number whose rule changed on 2026-10-22 (docs/numbers.md Q7, Q8): it still equals the count by the old rule. */
-    static final String ANT_IMAGES_PENDING = "counted every image file, labels included, before 2026-10-27; the next nightly run counts images of the ant";
-    static final String SPECIES_RULE_PENDING = "counted by the rule before 2026-10-28 (the five counted statuses); the next nightly run counts valid names and morphospecies only";
-    static final String Q7_PENDING = "counted by the rule before 2026-10-22 (ants only, Q7); the next nightly run counts it by the new rule";
+    static final String ANT_IMAGES_PENDING = "counted every image file, labels included, before 2026-10-27; the next daily update counts images of the ant";
+    static final String SPECIES_RULE_PENDING = "counted by the rule before 2026-10-28 (the five counted statuses); the next daily update counts valid names and morphospecies only";
+    static final String Q7_PENDING = "counted by the rule before 2026-10-22 (ants only, Q7); the next daily update counts it by the new rule";
 
     public static boolean rulesCounted(List<String> lines) {
         if (lines.isEmpty()) return true;   // no compute.log (unreadable, emptied, rotated): not a reason to call differences pending
@@ -146,7 +156,7 @@ public final class CountInvariants {
         // before 2026-11-09 not ADM1_RULE_LOG nor StatisticsDb.RED_FLAG_IMAGES_RULE_LOG (images of red-flagged specimens not counted)
         for (String line : lines) {
             if (line.contains(RULES_LOG) && line.contains(COUNTING_RULES_LOG) && line.contains(GENERA_RULE_LOG)
-                && line.contains(ADM1_RULE_LOG)
+                && line.contains(ADM1_RULE_LOG) && line.contains(PLACE_SPECIMENS_RULE_LOG)
                 && line.contains(org.calacademy.antweb.home.StatisticsDb.RED_FLAG_IMAGES_RULE_LOG)) return true;
         }
         return false;
@@ -391,16 +401,16 @@ public final class CountInvariants {
         if (check.rule && !rulesCounted) return RULES_PENDING;
         if (key != null && isRegion(type, key) && !result.regionRuleCounted) return CountCheck.REGION_RULE_PENDING;
         if (check.list && key != null && listChanged.getOrDefault(type, new HashSet<>()).contains(key)) {
-            return "the list got a new row after the last nightly run";
+            return "the list got a new row after the last daily update";
         }
         // Brian Fisher, 2026-11-03 (audit of 2026-11-02): an upload or new images make a place's numbers pending only when
         // they touched that place (ChangedPlaces); numbers of the whole site (key null, type site) after any of them
         boolean place = key != null && result.changed != null && !"site".equals(type);
         if (check.upload && (place ? result.changed.specimens(type, key) : result.uploadSinceNightly)) {
-            return place ? ChangedPlaces.SPECIMENS_REASON : "specimens were uploaded after the last nightly run";
+            return place ? ChangedPlaces.SPECIMENS_REASON : "specimens were uploaded after the last daily update";
         }
         if (check.images && (place ? result.changed.images(type, key) : result.imagesSinceNightly)) {
-            return place ? ChangedPlaces.IMAGES_REASON : "images were added after the last nightly run";
+            return place ? ChangedPlaces.IMAGES_REASON : "images were added after the last daily update";
         }
         return null;
     }
@@ -499,17 +509,26 @@ public final class CountInvariants {
             }
         });
 
-        // Every kind of place: the sum of the species and subspecies rows (museums and bioregions since 2026-10-28, Brian
-        // Fisher; before: their specimens, specimen.museum, specimen.bioregion). Their rows are recounted by the count check.
+        // Every kind of place since 2026-12-24 (Brian Fisher: the place page equals the search; PlaceSpecimens): its ant
+        // specimens that are not red-flagged, whatever their name; a project: the specimens of its list, not red-flagged.
+        // From 2026-10-28 until then the sum of the species and subspecies rows of the list. Counted from the specimen
+        // records (one grouped statement per kind of place; geolocales four), so pending after an upload to the place.
         Check specimens = new Check("place.totals.specimens", "Specimens of " + type + " pages", "26, 74, 108");
         {
-            specimens.pendingOn(true, true, PlaceTotals.MUSEUM.equals(type) || PlaceTotals.BIOREGION.equals(type), false);
+            specimens.pendingOn(true, PlaceTotals.PROJECT.equals(type), true, false);
             check(specimens, c -> {
-                Map<String, long[]> summed = rows("select l." + lk + ", sum(l.specimen_count) from " + l + " l join taxon t on t.taxon_name = l.taxon_name"
-                    + " where t.taxarank in " + SP + PlaceTotals.ANTS + " group by l." + lk);
+                Map<String, long[]> counted = new HashMap<>();
+                for (String sql : org.calacademy.antweb.home.PlaceSpecimens.countAllSql(type)) {
+                    for (Map.Entry<String, long[]> e : rows(sql).entrySet()) {
+                        counted.merge(e.getKey(), e.getValue(), (a, b) -> new long[] {a[0] + b[0]});
+                    }
+                }
+                // states and provinces: geo.adm1.country counts each (PlaceSpecimens.countAllSql says why)
+                Map<String, long[]> adm1s = PlaceTotals.GEOLOCALE.equals(type)
+                    ? rows("select id, 1 from geolocale where georank = 'adm1' and coalesce(is_island, 0) = 0") : new HashMap<>();
                 for (String key : inScope.keySet()) {
-                    if (!stored.containsKey(key)) continue;
-                    compare(c, type, key, "Specimens", v(stored, key, 4), v(summed, key, 0), "=", why(c, type, key));
+                    if (!stored.containsKey(key) || adm1s.containsKey(key)) continue;
+                    compare(c, type, key, "Specimens", v(stored, key, 4), v(counted, key, 0), "=", why(c, type, key));
                 }
             });
         }
@@ -538,7 +557,7 @@ public final class CountInvariants {
         }
 
         Check pies = new Check("place.pies", "Pies of " + type + " pages add up to Species and Specimens", "34, 35")
-            .pendingOn(true, true, PlaceTotals.MUSEUM.equals(type) || PlaceTotals.BIOREGION.equals(type), false);
+            .pendingOn(true, true, true, false);   // the specimens' pie is counted from the specimens (2026-12-24)
         check(pies, c -> {
             try (Statement stmt = connection.createStatement();
                  ResultSet r = stmt.executeQuery(track("select " + k + ", taxon_subfamily_dist_json, specimen_subfamily_dist_json, species_count, specimen_count from " + t))) {
@@ -724,7 +743,7 @@ public final class CountInvariants {
                                 String taxon = r.getString(2);
                                 String p = why(c, type, key);
                                 if (p == null && (r.getInt(r.getMetaData().getColumnCount()) == 1 || childAdded.contains(key + "\u0000" + taxon))) {
-                                    p = "a row was added to this list after the last nightly run";
+                                    p = "a row was added to this list after the last daily update";
                                 }
                                 compare(c, type, key, taxon + ": " + level[2] + " = its child rows", r.getLong(3), r.getLong(4), "=", p);
                                 for (int j = 0; j < sums.length; j++) {
@@ -779,7 +798,7 @@ public final class CountInvariants {
                         if (!inScope.containsKey(key)) continue;
                         String name = r.getString(2);
                         String p = why(c, type, key);
-                        if (p == null && changedNames.contains(name)) p = "specimens of this name uploaded or renamed after the last nightly run";
+                        if (p == null && changedNames.contains(name)) p = "specimens of this name uploaded or renamed after the last daily update";
                         compare(c, type, key, name + (syn ? ": specimens here <= Global (with its synonyms)" : ": specimens here <= Global"),
                             r.getLong(3), r.getLong(4), "<=", p);
                     }
@@ -809,9 +828,9 @@ public final class CountInvariants {
                     long recount = v(counted, name, 0);
                     java.sql.Timestamp created = r.getTimestamp(3);
                     String p = null;
-                    if (created != null && !created.before(result.countedUntil)) p = "list row added after the last nightly run";
-                    if (p == null && changedNames.contains(name)) p = "specimens of this name uploaded or renamed after the last nightly run";
-                    if (p == null && stored > recount && result.uploadSinceNightly) p = "an upload after the last nightly run may have removed specimens";
+                    if (created != null && !created.before(result.countedUntil)) p = "list row added after the last daily update";
+                    if (p == null && changedNames.contains(name)) p = "specimens of this name uploaded or renamed after the last daily update";
+                    if (p == null && stored > recount && result.uploadSinceNightly) p = "an upload after the last daily update may have removed specimens";
                     compare(c, "project", "allantwebants", name + ": Global specimens", stored, recount, "=", p);
                 }
             }

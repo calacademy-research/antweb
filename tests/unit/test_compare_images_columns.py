@@ -73,7 +73,7 @@ def counts(cols, hash_):
 
 def test_6_no_worker_of_the_imaged_specimens():
     got = counts([WORKERS, MALE_ONLY, MALE_WITH_HEAD], "#view=h&caste=worker")
-    assert got[0] == "2 workers of 3 imaged specimens", got
+    assert got[0] == "2 workers with a head image of 3 imaged specimens", got
     assert got[1] == "no worker of 1 imaged specimen", got     # it read "no image"
     assert got[2] == "no worker of 3 imaged specimens", got    # a male is shown in its place; it read "no worker image"
 
@@ -94,7 +94,7 @@ def test_6_workers_without_an_image_of_the_view_are_not_denied():
 
 def test_6_caste_all_and_counts_as_before():
     got = counts([WORKERS, MALE_ONLY], "#view=p&caste=all")
-    assert got == ["1 of 3 imaged specimens", "1 imaged specimen"], got
+    assert got == ["1 with a profile image of 3 imaged specimens", "1 imaged specimen"], got
     got = counts([WORKERS, MALE_ONLY], "#view=all&caste=all")
     assert got == ["3 imaged specimens", "1 imaged specimen"], got
 
@@ -226,7 +226,7 @@ def test_e_the_caste_buttons_say_what_they_count():
 def test_e_the_chooser_says_what_its_numbers_count():
     """ "Mystrium eques · 19 specimens" beside the species list's "Imaged 20" (which counts a label image too)."""
     (start,), = play({"data": chooser()})
-    assert "head, profile or dorsal image" in start["chooserIntro"], start["chooserIntro"]
+    assert "its specimens with an image of the ant (label images do not count)" in start["chooserIntro"], start["chooserIntro"]
 
 
 # --- B: Clear ticks and Show all species of the search on a list of ticked names ---------------------------------------
@@ -238,7 +238,7 @@ def test_b_clear_ticks_on_a_ticked_list_goes_back_to_the_whole_list_unticked():
     assert "TICKED_VIEW" in clear and "back_to_all" in clear and "location.href = " in clear, clear
     assert "sessionStorage.setItem(wholeKey(href), '[]')" in clear, "the whole search's ticks are cleared before going there"
     assert '"Tick species to narrow further."' not in page
-    assert "Clear ticks goes back to all species of the search" in page
+    assert "ResultCounts.untickedHint(resultRank)" in page
 
 
 def test_b_show_all_species_keeps_the_ticked_names_ticked():
@@ -274,8 +274,11 @@ def test_f_the_map_of_a_search_has_its_legend_on_a_phone():
     262 px): the map of a search on a phone (about 370 px) lost it too."""
     js = read("web", "maps", "sdk", "drawMap.js")
     fn = js[js.index("function addLegend("):js.index("// --- Specimens ---")]
-    m = re.search(r"box0\.offsetWidth < (\d+)\) return;", fn)
+    # the width under which a map is a small one is in isSmallMap (23 Dec 2026: the split dots ask it too)
+    small = js[js.index("function isSmallMap("):js.index("function placeKey(")]
+    m = re.search(r"box\.offsetWidth < (\d+)\);", small)
     assert m and 262 < int(m.group(1)) <= 320, "the legend is left off maps as wide as a phone"
+    assert "if (isSmallMap(bucket)) return;" in fn
     assert "narrow" in fn and "max-height:" in fn, "on a narrow map the legend is kept low, so the dots stay in view"
 
 
@@ -310,9 +313,38 @@ def test_3_the_from_switch_writes_its_choice_where_this_search_is_the_default():
     assert "imagesFrom" not in params(snaps[-1]["wentTo"]), snaps[-1]["wentTo"]
 
 
+def test_3_show_keeps_a_written_from_and_adds_none_of_its_own():
+    """The Show switch (One per species, All specimens) keeps a From the visitor chose (it stands in the address) and
+    writes none itself: All specimens opened without imagesFrom is This search, its default (22 Dec 2026)."""
+    where = "?searchMethod=advancedSearch&genus=Mystrium&country=Mayotte&output=viewImages"
+    one = dict(onePerSpecies=True, oneOffered=True)
+    snaps, = play({"data": view_rows(imagesFrom="all", **one), "search": where, "steps": [["click", "#ci_show_all"]]})
+    went = params(snaps[-1]["wentTo"])
+    assert went.get("one") == "0" and "imagesFrom" not in went, snaps[-1]["wentTo"]
+    snaps, = play({"data": view_rows(imagesFrom="search", **one), "search": where + "&imagesFrom=search", "steps": [["click", "#ci_show_all"]]})
+    went = params(snaps[-1]["wentTo"])
+    assert went.get("one") == "0" and went.get("imagesFrom") == "search", snaps[-1]["wentTo"]
+    snaps, = play({"data": view_rows(imagesFrom="all", imagesFromExplicit=True, oneOffered=True), "search": where + "&one=0&imagesFrom=all", "steps": [["click", "#ci_show_one"]]})
+    went = params(snaps[-1]["wentTo"])
+    assert went.get("one") == "1" and went.get("imagesFrom") == "all", snaps[-1]["wentTo"]
+
+
 def test_3_the_all_specimens_tooltip_is_true_under_both_from_choices():
     page = read("web", "search", "compareImages-body.jsp")
     assert 'title="Every imaged specimen: of this search, or of all of AntWeb, as chosen under From">All specimens</button>' in page
+
+
+def test_a_the_column_line_says_the_view_its_number_counts():
+    """Final review, 24 Dec 2026 (Mystrium): "55 workers of 103 imaged specimens" under View = Head counted the workers
+    with a head image, and said so nowhere. With every view the words stay as they were."""
+    got = counts([WORKERS, MALE_ONLY], "#view=h&caste=worker")
+    assert got[0] == "2 workers with a head image of 3 imaged specimens", got
+    got = counts([WORKERS, MALE_ONLY], "#view=p&caste=worker")
+    assert got[0] == "1 worker with a profile image of 3 imaged specimens", got
+    got = counts([WORKERS, MALE_ONLY], "#view=all&caste=worker")
+    assert got[0] == "2 workers of 3 imaged specimens", got
+    got = counts([WORKERS, MALE_ONLY], "#view=h&caste=all")
+    assert got[0] == "3 imaged specimens", got     # every imaged specimen has a head image: nothing to add
 
 
 if __name__ == "__main__":

@@ -49,6 +49,8 @@ def test_the_form_says_that_a_list_can_be_pasted():
     # five boxes since 2026-12-11: names, specimen codes, collection codes, places, locality codes
     assert len(hints) == 5 and all("one per line" in h for h in hints), hints
     assert any("names" in h and "Excel" in h for h in hints), hints
+    # final review, 24 Dec 2026: with Contains a pasted list found its names only, and nothing in view said so
+    assert any("also with Contains" in h and "that name only" in h for h in hints), hints
     for box in ("name", "collectionCode", "localityCode", "specimenCode"):
         assert re.search(r'<textarea[^>]*name="%s"[^>]*title="[^"]*one per line' % box, html), "%s: no tooltip" % box
     assert "adv_list_placeholders" in html and "CASENT0101670" in html and "Mystrium rogeri" in html, "no example in the empty boxes"
@@ -167,3 +169,14 @@ def test_collection_codes_one_per_line():
     for sep in ("\n", "\r\n", "\t"):
         r = _get("&collectionCodeSearchType=contains&collectionCode=" + quote_plus(sep.join(codes)))
         assert _found(r) == sum(each), "%r: the list finds %s, its codes %s" % (sep, _found(r), each)
+
+
+def test_a_pasted_list_with_contains_says_that_its_names_are_whole_names():
+    """Final review, 24 Dec 2026: the classic form with "Contains" and the pasted names Mystrium rogeri and Mystrium
+    mysticum finds those two species only (the settled rule of 10 and 16 Dec 2026: a pasted list of names is searched
+    as names). The Searched line says so; with Equals it reads as before."""
+    base = BASE_URL + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&name=Mystrium%20rogeri%0AMystrium%20mysticum&resultRank=species&output=list"
+    html = new_session().get(base + "&searchType=contains", timeout=TIMEOUT).text
+    assert "2 names (whole names): Mystrium rogeri, Mystrium mysticum" in unescape(html), "the Searched line does not say how the names were matched"
+    html = new_session().get(base + "&searchType=equals", timeout=TIMEOUT).text
+    assert "2 names: Mystrium rogeri, Mystrium mysticum" in unescape(html) and "(whole names)" not in html

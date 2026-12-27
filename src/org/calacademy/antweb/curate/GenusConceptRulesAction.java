@@ -104,7 +104,7 @@ public final class GenusConceptRulesAction extends AntwebAction {
             }
             db.save(genus, bioregion, newGenus, GenusConceptRuleDb.APPROVED, who, now, note);
             return "Approved: " + Taxon.getPrettyTaxonName(genus) + " in the " + bioregion + " region is " + Taxon.getPrettyTaxonName(newGenus)
-                + ". The next nightly run moves its " + pair.specimens() + " morphospecies and indet specimens there.";
+                + ". The next daily update moves its " + pair.specimens() + " morphospecies and indet specimens there.";
         }
         String target = pair.newGenus();
         db.save(genus, bioregion, target, GenusConceptRuleDb.REJECTED, who, now, note);
@@ -120,7 +120,7 @@ public final class GenusConceptRulesAction extends AntwebAction {
             + "after AntCat moves the species. An approved rule moves that bioregion's morphospecies and indets of the old genus to "
             + "the new genus, keeping the code part of the name and recording why. Only morphospecies and indets move: AntCat's "
             + "named species have already moved (\"Why\" lists them as the evidence); \"Will move\" lists every name and specimen a rule moves.",
-        "Approve or reject each proposal. Approved rules apply from the next nightly run (and in every upload). Splits, genera "
+        "Approve or reject each proposal. Approved rules apply from the next daily update (and in every upload). Splits, genera "
             + "with valid species left, and new genera AntWeb does not have stay manual.");
 
     public static String proposalsHtml(List<GenusConceptProposals.Pair> listed, String csrfField, String domainApp) {

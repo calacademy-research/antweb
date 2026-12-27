@@ -30,11 +30,15 @@ def test_home_page_sections():
         assert re.search(r'<span class="numbers"[^>]*>[\d,]+</span>\s*(?:<span class="stat-l">)?' + re.escape(label), stats.group(1)), \
             f"home page statistics: no number for {label!r} (web/genInc/statistics.jsp not written?)"
     assert links(stats.group(1), "statsPage"), "no link to statsPage.do"
-    for box in ('id="recent_activity"', 'id="contributors"', 'id="promo_container"'):
+    # the lower section is one band of three columns since 2026-12-23 (tests/unit/test_home_page_band.py)
+    for box in ('id="recent_activity"', 'id="home_band"', 'id="home_contribute"', 'id="home_community"', 'id="home_more"'):
         assert box in r.text, f"home page: no {box}"
     recent = r.text.split('id="recent_activity"', 1)[1]
     assert links(recent, "recentSearchResults"), "no link to the recent images page"
-    for page in ("groups", "curators", "museums", "artists", "worldants"):
+    for old in ("Meet the rest of the team", "AntWeb Community"):
+        assert old not in r.text, f"home page: still has {old!r}"
+    # museums.do is linked from the footer (and the menu), the others from the band
+    for page in ("groups", "curators", "museums", "artists", "staff", "documentation", "worldants"):
         assert links(r.text, page), f"home page: no link to {page}.do"
 
 

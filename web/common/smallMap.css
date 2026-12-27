@@ -26,4 +26,7 @@
 .row_map_cell .row_map_link a:hover, .row_map_cell .row_map_link a:focus { background:#556b83; color:#fff !important; }
 /* a row without a map: nothing to enlarge */
 .row_map_none .row_map_link { display:none; }
+/* a row whose map is not shown on a page with too many map points: the note has the Bigger map link in its words */
+.row_map_cut .row_map_link { display:none; }
+.row_map .row_map_note a { text-decoration:underline; }
 @media (max-width: 700px) { .row_map_cell .row_map_link a { padding:5px 9px; } }

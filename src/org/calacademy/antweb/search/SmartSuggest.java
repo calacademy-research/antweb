@@ -13,7 +13,8 @@ import java.util.regex.Pattern;
  * The smart search box (Brian Fisher, 2026-12-19; design brief Option A, claude/search-and-tools-design-brief.md): one
  * box that suggests, as it is typed, names (TaxonMgr), places (GeolocaleMgr) and specimen codes, in groups, each
  * leading to its page; a name and a place typed together ("Mystrium Madagascar", "Mystrium in Madagascar") also
- * suggest the search of that name in that place. This class only orders and groups what the lookups found
+ * suggest the search of that name in that place, and so does the place typed first ("Madagascar Mystrium",
+ * 2026-12-23). This class only orders and groups what the lookups found
  * (SuggestAction does the lookups). direct() is the one entry that is exactly what was typed: only that is opened
  * at once on Enter (reviewers 2026-12-21); anything else gets the page that lists the matches (SmartSearch).
  * Names: the genus first, then its species and subspecies together by the alphabet; when more match than are shown,
@@ -92,6 +93,16 @@ public final class SmartSuggest {
         return null;
     }
 
+    /**
+     * The one match, when the text has exactly one in all (D-608, Brian Fisher, 2026-12-24: "Mystrium Madagascar" and
+     * Enter opened a page with one single choice): Enter opens it. Null when there are none, several, or more names
+     * than are listed here.
+     */
+    public Item only() {
+        if (moreNames != null || combos.size() + names.size() + places.size() + codes.size() != 1) return null;
+        return !combos.isEmpty() ? combos.get(0) : !names.isEmpty() ? names.get(0) : !places.isEmpty() ? places.get(0) : codes.get(0);
+    }
+
     public boolean isEmpty() {
         return combos.isEmpty() && names.isEmpty() && places.isEmpty() && codes.isEmpty();
     }
@@ -115,7 +126,8 @@ public final class SmartSuggest {
     /**
      * The suggestions for what was typed. nameLookup and placeLookup give the names and places that contain every word
      * of a text (TaxonMgr.getPrettyTaxaNames, GeolocaleMgr.getPlaceNames); codes are the specimen codes that start with
-     * the text, its spaces left out (codeText). A name and a place are also tried on the words split in two.
+     * the text, its spaces left out (codeText). A name and a place are also tried on the words split in two: the name
+     * first, and when that finds nothing the place first.
      */
     public static SmartSuggest build(String q, java.util.function.Function<String, List<String>> nameLookup,
                                      java.util.function.Function<String, List<String>> placeLookup, List<String> codes) {
@@ -172,11 +184,13 @@ public final class SmartSuggest {
         s.namesTotal = ordered.size() + oldOrdered.size();
         String lower = text.toLowerCase(Locale.ROOT);
         // the epithet is the text (review C7, 2026-12-21): current, old; starts with the text: current, old; the rest: current, old
-        for (int pass = 0; pass < 6 && s.names.size() < nameLimit; pass++) {
+        // D-607 (Brian Fisher, 2026-12-24): the name typed exactly (a full name, or a genus) before a species whose
+        // epithet is the text: "formica" is the genus Formica first, then Camponotus formica
+        for (int pass = 0; pass < 8 && s.names.size() < nameLimit; pass++) {
             boolean old = pass % 2 == 1;
             for (String n : old ? oldOrdered : ordered) {
                 if (s.names.size() >= nameLimit) break;
-                if ((epithetIs(n, lower) ? 0 : n.toLowerCase(Locale.ROOT).startsWith(lower) ? 1 : 2) != pass / 2) continue;
+                if (nameRank(n, lower) != pass / 2) continue;
                 s.names.add(old ? new Item("name", n + ": now " + oldToCurrent.get(n), "description.do?taxonName=" + enc(oldToKey.get(n)), n)
                                 : new Item("name", n, "description.do?taxonName=" + enc(n)));
             }
@@ -220,11 +234,30 @@ public final class SmartSuggest {
                 if (!seen) s.combos.add(new Item("combo", label, comboUrl(name, null) + "&bioregion=" + enc(bioregion), name + " in " + bioregion));
             }
         }
+        // a place and then a name ("Malagasy Tapinoma", "South Africa Camponotus hova"; Brian Fisher, 2026-12-23): the
+        // same search, worded the same, name first. Only when the text is not itself a name or a place and the
+        // order above (name, then place) found nothing, so what was suggested before is suggested still. The name
+        // is whole, as above; the place is found as above (whole, else the shortest that starts with the words).
+        if (s.combos.isEmpty() && exact(text, names) == null && exact(text, places) == null && exact(text, bioregions) == null) {
+            for (int k = 1; k < w.length && s.combos.size() < 4; k++) {
+                String left = String.join(" ", java.util.Arrays.copyOfRange(w, 0, k));
+                String right = String.join(" ", java.util.Arrays.copyOfRange(w, k, w.length));
+                String name = exact(right, nameLookup.apply(right));
+                if (name == null) continue;
+                String place = first(left, placeLookup.apply(left));
+                if (place != null) s.combos.add(new Item("combo", name + " in " + place, comboUrl(name, place)));
+                String bioregion = bioregionLookup == null ? null : first(left, bioregionLookup.apply(left));
+                if (bioregion != null)
+                    s.combos.add(new Item("combo", name + " in " + bioregion + " (bioregion)", comboUrl(name, null) + "&bioregion=" + enc(bioregion), name + " in " + bioregion));
+            }
+        }
         return s;
     }
 
     private static String comboUrl(String name, String place) {
-        String base = "advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen";
+        // red-flagged specimens are left out, as by the search page's own search (FieldValues.FORM_RED_FLAG; 23 Dec 2026)
+        String base = "advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae&resultRank=specimen"
+            + "&redFlagOption=" + FieldValues.FORM_RED_FLAG;
         String[] parts = name.trim().split(" ");
         String taxon = parts.length == 1 ? "&genusSearchType=equals&genus=" + enc(name) : "&searchType=equals&name=" + enc(name);
         return base + taxon + (place == null ? "" : "&places=" + enc(place));
@@ -246,8 +279,7 @@ public final class SmartSuggest {
         List<String> sorted = new ArrayList<>(new java.util.LinkedHashSet<>(found));
         // a species whose epithet is the typed word comes first of all (2026-12-21: "rogeri" listed 42 Rogeria names
         // first), among them the shorter name first
-        Comparator<String> order = Comparator.comparing((String n) -> names && epithetIs(n, t) ? 0 : 1)
-            .thenComparing((String n) -> n.toLowerCase(Locale.ROOT).startsWith(t) ? 0 : 1);
+        Comparator<String> order = Comparator.comparing((String n) -> names ? nameRank(n, t) : n.toLowerCase(Locale.ROOT).startsWith(t) ? 2 : 3);
         if (names) {
             order = order.thenComparing((String n) -> n.trim().indexOf(' ') >= 0 ? 1 : 0)
                 .thenComparing((String a, String b) -> a.trim().indexOf(' ') >= 0 && !epithetIs(a, t) ? byWords(a, b) : Integer.compare(a.length(), b.length()));
@@ -260,6 +292,16 @@ public final class SmartSuggest {
             out.add(n);
         }
         return out;
+    }
+
+    /**
+     * The order of a name for a typed text (lower case), D-607: 0 the name is the text (a full name typed exactly, or
+     * a genus typed exactly); 1 a species whose epithet is the text; 2 a name that starts with the text; 3 the rest.
+     * So the genus comes first when a word is both a genus and an epithet.
+     */
+    static int nameRank(String name, String lowerText) {
+        String n = name.toLowerCase(Locale.ROOT).trim();
+        return n.equals(lowerText) ? 0 : epithetIs(name, lowerText) ? 1 : n.startsWith(lowerText) ? 2 : 3;
     }
 
     /** Whether the last word or words of a name are the typed text (lower case): "Mystrium rogeri" for "rogeri". */

@@ -240,27 +240,23 @@ public class RegionCountDbTest extends TestCase {
         assertEquals(3, specimenCount(EASTERN_AFRICA, SP_B));
         assertEquals("the stale count of a name without specimens here is set to 0", 0, specimenCount(EASTERN_AFRICA, SP_X));
         assertEquals(1, specimenCount(EASTERN_AFRICA, SP_A));
-        assertEquals("Eastern Africa: m1, m2, c1, z1", 4, placeSpecimens(EASTERN_AFRICA));
-        assertEquals(4, placeSpecimens(AFRICA));
+        // The Specimens of the PAGE since 2026-12-24 (Brian Fisher: the place page equals the search; PlaceSpecimens):
+        // every ant specimen of its valid countries that is not red-flagged, whatever its name or status; the rows of
+        // the list above keep their rule. So also m3 (filed under a synonym) and k1 (a name not on Kenya's list), as a
+        // search for those countries finds them; not r1 (no valid country).
+        assertEquals("Eastern Africa: m1, m2, m3, c1, z1, k1", 6, placeSpecimens(EASTERN_AFRICA));
+        assertEquals(6, placeSpecimens(AFRICA));
         assertEquals(2, placeSpecimens(SOUTH_AMERICA));
         // Specimens of a subregion never more than the sum of its countries' (here equal, minus the
         // specimen counted on both Tanzania and Zanzibar).
         int countries = 0;
-        for (int c : new int[] {MADAGASCAR, COMOROS, KENYA, TANZANIA, ZANZIBAR, OLD_NAME}) countries += placeSpecimens(c);
-        assertEquals("Madagascar 2, Comoros 1, Tanzania 1, Zanzibar 1", 5, countries);
+        for (int c : new int[] {MADAGASCAR, COMOROS, KENYA, TANZANIA, ZANZIBAR}) countries += placeSpecimens(c);
+        assertEquals("Madagascar 3, Comoros 1, Kenya 1, Tanzania 1, Zanzibar 1", 7, countries);
         assertTrue(placeSpecimens(EASTERN_AFRICA) <= countries);
 
         // "Specimens per Subfamily" chart: the same specimens.
-        String chart = PlaceTotals.specimenPieSql(PlaceTotals.GEOLOCALE);
-        try (java.sql.PreparedStatement s = connection.prepareStatement(chart)) {
-          s.setString(1, "" + EASTERN_AFRICA);
-          try (ResultSet r = s.executeQuery()) {
-            assertTrue(r.next());
-            assertEquals(SUBFAMILY, r.getString("subfamily"));
-            assertEquals(4, r.getInt("count"));
-            assertFalse(r.next());
-          }
-        }
+        String chart = org.calacademy.antweb.home.PlaceSpecimens.pieJson(connection, PlaceTotals.GEOLOCALE, "" + EASTERN_AFRICA);
+        assertEquals(chart, placeSpecimens(EASTERN_AFRICA), PlaceTotals.pieSum(chart));
     }
 
     public void testRegionImagesAreThoseOfItsCountries() throws Exception {
@@ -268,20 +264,21 @@ public class RegionCountDbTest extends TestCase {
         db.updateType(PlaceImageCountDb.GEOLOCALE);
         PlaceImageCountDb.PlaceImages p = db.read(PlaceImageCountDb.GEOLOCALE, "" + EASTERN_AFRICA);
         assertNotNull(p);
-        // m1 (h p l), m2 (h), z1 (d); not m3, k1, r1, b1.
-        assertEquals(5, p.allImages);
+        // m1 (h p l), m2 (h), m3 (h), z1 (d), k1 (h); not r1, b1. Since 2026-12-24 (the place page equals the search) m3
+        // and k1 too: the images of the specimens the page's Specimens number counts.
+        assertEquals(7, p.allImages);
         assertEquals(1, p.labelImages());
-        assertEquals("m1, m2, z1", 3, p.imagedSpecimens);
+        assertEquals("m1, m2, m3, z1, k1", 5, p.imagedSpecimens);
         assertEquals("z1 once", 1, (int) p.shotImages.get("d"));
-        assertEquals(5, db.read(PlaceImageCountDb.GEOLOCALE, "" + AFRICA).allImages);
+        assertEquals(7, db.read(PlaceImageCountDb.GEOLOCALE, "" + AFRICA).allImages);
         assertEquals("b1", 2, db.read(PlaceImageCountDb.GEOLOCALE, "" + SOUTH_AMERICA).allImages);
-        assertEquals(5, intQuery("select image_count from geolocale where id = " + EASTERN_AFRICA));
-        assertEquals(3, intQuery("select imaged_specimen_count from geolocale where id = " + EASTERN_AFRICA));
+        assertEquals(7, intQuery("select image_count from geolocale where id = " + EASTERN_AFRICA));
+        assertEquals(5, intQuery("select imaged_specimen_count from geolocale where id = " + EASTERN_AFRICA));
 
         // One place again (the Recalculate button): the statement with the id as parameter.
         exec("update geolocale set image_count = 99 where id = " + EASTERN_AFRICA);
-        assertEquals(5, db.updatePlace(PlaceImageCountDb.GEOLOCALE, "" + EASTERN_AFRICA).allImages);
-        assertEquals(5, intQuery("select image_count from geolocale where id = " + EASTERN_AFRICA));
+        assertEquals(7, db.updatePlace(PlaceImageCountDb.GEOLOCALE, "" + EASTERN_AFRICA).allImages);
+        assertEquals(7, intQuery("select image_count from geolocale where id = " + EASTERN_AFRICA));
 
         // "N Images" of each name on the subregion's image pages.
         String query = place(EASTERN_AFRICA, "Eastern Africa", "subregion", false).getTaxonImageCountQuery();
@@ -323,7 +320,7 @@ public class RegionCountDbTest extends TestCase {
         for (CountCheck.Mismatch x : m) {
             if ("place specimens".equals(x.check)) {
                 assertEquals(9, x.stored);
-                assertEquals(4, x.recount);
+                assertEquals(6, x.recount);
                 total = true;
             }
         }

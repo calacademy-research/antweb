@@ -77,9 +77,19 @@ public final class PlaceTotals {
     /**
      * Statuses of names whose specimens are identified to genus only (the genus lists say "N specimens identified to genus
      * only", the species lists name them under the list): indetermined ("Lioponera indet") and unidentifiable (an AntCat
-     * name that cannot be recognized, so its specimens are known to genus only).
+     * name that cannot be recognized, so its specimens are known to genus only). This is the stored split of the Not
+     * curated number (place_genus_curation.indet_specimens, PlaceGenusCurationDb.fillGenusSql). Since 2026-12-23 (Brian
+     * Fisher, 15:10: "unidentifiable and unrecognized names get their own line, apart from "identified to genus only"")
+     * the pages say the unidentifiable names with the unrecognized ones: PlaceNameGroups (the header of Not curated,
+     * the lines under a species list, the header of All specimen names).
      */
     public static final String GENUS_ONLY_STATUSES = "('indetermined', 'unidentifiable')";
+
+    /**
+     * The counted statuses of a name that is not a species (COUNTABLE without SPECIES_STATUSES): the names the views
+     * Valid and Curated of a species list leave out, said in the lines under the list (genusOnlySql, GenusOnly).
+     */
+    public static final String NOT_SPECIES_STATUSES = "('indetermined', 'unidentifiable', 'unrecognized')";
 
     /**
      * The statuses of a name that can be endemic (Brian Fisher, 2026-10-22 and 2026-10-28, docs/numbers.md Q3): valid
@@ -436,19 +446,11 @@ public final class PlaceTotals {
         return " left join taxon sf on sf.taxon_name = " + subfamilyColumn + " and sf.taxarank = 'subfamily'";
     }
 
-    /**
-     * "Specimens per Subfamily" pie of one place (parameter: its key): subfamily, count. The specimen counts of the
-     * species and subspecies rows of the list (as the Specimens number; museums and bioregions too since 2026-10-28,
-     * before: the specimens of the museum or bioregion). A slice per subfamily of the taxon table, one Other slice for
-     * the rest (2026-10-21: specimen.subfamily of other families or typos made one slice each, and the JSON outgrew its
-     * column; see pieJson).
+    /*
+     * "Specimens by subfamily" of one place: PlaceSpecimens.slices since 2026-12-24 (Brian Fisher: the place page equals
+     * the search): the place's own specimens by their subfamily, with a slice for those identified only to family. Until
+     * then (specimenPieSql) the specimen counts of the species and subspecies rows of the list, by the name's subfamily.
      */
-    public static String specimenPieSql(String type) {
-        return "select " + SLICE + " subfamily, sum(l.specimen_count) count from " + listTable(type) + " l"
-            + " join taxon t on t.taxon_name = l.taxon_name" + sliceJoin("t.subfamily")
-            + " where l." + listKey(type) + " = ? and t.taxarank in ('species', 'subspecies')" + ANTS
-            + " group by " + SLICE + " having sum(l.specimen_count) > 0 order by " + SLICE;
-    }
 
     // ---------------------------------------------------------------------------------------------- synonyms
 
@@ -573,26 +575,13 @@ public final class PlaceTotals {
     }
 
     /**
-     * The Specimens number of one place (parameter: its key): the sum of the specimen counts of the species and subspecies
-     * rows of its list, ants. Every kind of place since 2026-10-28 (Brian Fisher: museum and bioregion "Specimens" = the
-     * sum of their list rows, like countries); museums and bioregions counted every ant specimen of the museum or
-     * bioregion before (any status, names not on the list too).
+     * Writes the Specimens number of one place: PlaceSpecimens since 2026-12-24 (Brian Fisher: the place page equals the
+     * search for the same place, one rule for every kind of place): its ant specimens that are not red-flagged, whatever
+     * their name. From 2026-10-28 until then the sum of the specimen counts of the species and subspecies rows of its
+     * list (listedSpecimensSql), which left out the names a country's list has no row for.
      */
-    public static String listedSpecimensSql(String type) {
-        return "select coalesce(sum(l.specimen_count), 0) from " + listTable(type) + " l join taxon t on t.taxon_name = l.taxon_name"
-            + " where l." + listKey(type) + " = ? and t.taxarank in ('species', 'subspecies')" + ANTS;
-    }
-
-    /** Writes the Specimens number of one place (listedSpecimensSql). */
     public static int writeListedSpecimens(Connection connection, String type, String key) throws SQLException {
-        int n = count(connection, listedSpecimensSql(type), key);
-        try (PreparedStatement stmt = connection.prepareStatement("update " + placeTable(type)
-                + " set specimen_count = ? where " + placeKey(type) + " = ?")) {
-            stmt.setInt(1, n);
-            stmt.setString(2, key);
-            stmt.executeUpdate();
-        }
-        return n;
+        return PlaceSpecimens.writeSpecimens(connection, type, key);
     }
 
     // ---------------------------------------------------------------------------------------------- genus only
@@ -601,14 +590,16 @@ public final class PlaceTotals {
      * Brian Fisher, 2026-10-28: a genus known at a place only from specimens identified to genus shows "No species" and
      * "N specimens identified to genus only" on the genus list; the species list has no row for those names and says under
      * the list how many such specimens there are, by genus. One place (parameter: its key): columns genus (the list row's
-     * parent, the genus taxon name), taxon_name, specimen_count, subfamily, genus_part, species, subspecies, taxarank: the species and subspecies rows of the list whose names are
-     * identified to genus only (GENUS_ONLY_STATUSES, identified to genus), with their specimen counts.
+     * parent, the genus taxon name), taxon_name, specimen_count, subfamily, genus_part, species, subspecies, taxarank, status: the species and subspecies rows of the list whose names are
+     * not species (NOT_SPECIES_STATUSES, identified to genus), with their specimen counts. Since 2026-12-23 with the
+     * unrecognized names and the status of each row: GenusOnly says the "(indet)" names in one line and the names AntCat
+     * calls unidentifiable or does not know in another (Brian Fisher, 15:10; PlaceNameGroups.group).
      */
     public static String genusOnlySql(String type) {
-        return "select t.parent_taxon_name genus, l.taxon_name, l.specimen_count, t.subfamily, t.genus genus_part, t.species, t.subspecies, t.taxarank"
+        return "select t.parent_taxon_name genus, l.taxon_name, l.specimen_count, t.subfamily, t.genus genus_part, t.species, t.subspecies, t.taxarank, t.status"
             + " from " + listTable(type) + " l"
             + " join taxon t on t.taxon_name = l.taxon_name"
-            + " where l." + listKey(type) + " = ? and t.taxarank in ('species', 'subspecies') and t.status in " + GENUS_ONLY_STATUSES
+            + " where l." + listKey(type) + " = ? and t.taxarank in ('species', 'subspecies') and t.status in " + NOT_SPECIES_STATUSES
             + ANTS + " and " + identifiedToGenus("t") + " and l.specimen_count > 0"
             + " order by t.genus, t.parent_taxon_name, l.taxon_name";   // by genus name: "Lioponera (1), Pheidole (2)"
     }
@@ -665,7 +656,7 @@ public final class PlaceTotals {
         int i = 0;
         for (Slice sl : slices) {
             String color = null;
-            if (sl.subfamily != null && !OTHER.equals(sl.subfamily)) {
+            if (sl.subfamily != null && !OTHER.equals(sl.subfamily) && !PlaceSpecimens.FAMILY_ONLY.equals(sl.subfamily)) {
                 try {
                     org.calacademy.antweb.Subfamily s = org.calacademy.antweb.util.TaxonMgr.getSubfamily(sl.subfamily);
                     if (s != null) color = s.getChartColor();
@@ -675,7 +666,9 @@ public final class PlaceTotals {
             }
             if (color == null) color = NO_COLOR;
             if (i++ > 0) json.append(",");
-            String label = sl.subfamily == null || OTHER.equals(sl.subfamily) ? OTHER : org.calacademy.antweb.Formatter.initCap(sl.subfamily);
+            String label = sl.subfamily == null || OTHER.equals(sl.subfamily) ? OTHER
+                : PlaceSpecimens.FAMILY_ONLY.equals(sl.subfamily) ? PlaceSpecimens.FAMILY_ONLY   // its own row (2026-12-24), in plain words
+                : org.calacademy.antweb.Formatter.initCap(sl.subfamily);
             json.append(org.calacademy.antweb.util.HttpUtil.getJsonElement(i, label, (int) sl.count, color));
         }
         return json.toString();
@@ -749,7 +742,7 @@ public final class PlaceTotals {
         try {
             String table = placeTable(type);
             String species = fit(slices(connection, speciesPieSql(type), key), columnLength(connection, table, "taxon_subfamily_dist_json"));
-            String specimens = fit(slices(connection, specimenPieSql(type), key), columnLength(connection, table, "specimen_subfamily_dist_json"));
+            String specimens = fit(PlaceSpecimens.slices(connection, type, key), columnLength(connection, table, "specimen_subfamily_dist_json"));
             try (PreparedStatement stmt = connection.prepareStatement("update " + table
                     + " set taxon_subfamily_dist_json = ?, specimen_subfamily_dist_json = ? where " + placeKey(type) + " = ?")) {
                 stmt.setString(1, species);

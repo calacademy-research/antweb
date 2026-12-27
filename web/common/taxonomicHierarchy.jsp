@@ -95,7 +95,7 @@
             descUrl = domainApp + facet + "?species=" + taxon.getSpecies() + "&genus=" + taxon.getGenus() + "&rank=species";
             otherProjectUrl = domainApp + "/" + strutsTarget + "?" + browserParams;
             otherViewUrl = domainApp + "/" + otherViewTarget + "?" + browserParams;
-            targetName = taxon.getSpecies(); // no capitalization
+            targetName = taxon.getPrettySpecies(); // no capitalization
             if (Rank.SPECIES.equals(taxon.getRank())) targetUrl = otherViewUrl; else targetUrl = descUrl;
             //if (AntwebProps.isDevMode()) AntwebUtil.log("taxonomicHierarchy.jsp targetUrl:" + java.net.URLEncoder.encode(taxon.getSpecies()) + " taxonClass:" + taxon.getClass());
             out.println("<li>Species: <a href=\"" + targetUrl + "\">" + targetName + "</a></li>"); 

@@ -80,6 +80,62 @@ public class Map {
     // a taxon map (2026-12-21): one line per point for its popup (locality, country, date), and what the legend lists
     private ArrayList<String> pointDetails;
     private String legendBy;
+    private LegendCounts legendCounts;
+
+    /**
+     * The localities of each name on a taxon's map, for its legend (production review of 9.5.0, 23 Dec 2026: the
+     * legend had lost "(N localities)"). The map has ONE dot per pair of coordinates, of the first specimen read
+     * there, so the dots of a name are not its localities (a reviewer, the same day: "Mystrium rogeri (78
+     * localities)" where the map of the search said 149). Here every specimen with coordinates adds its place to its
+     * own name, so a name counts each of its places once, whoever has the dot. Names as the map's points carry them
+     * ("Mystrium rogeri", a subspecies with its third word); by genus: the genus alone, each place once.
+     */
+    public static final class LegendCounts {
+        private final java.util.Map<String, java.util.Set<String>> species = new java.util.LinkedHashMap<>(), genera = new java.util.LinkedHashMap<>();
+
+        public void add(String genus, String speciesName, String subspecies, float lon, float lat) {
+            String g = new Formatter().capitalizeFirstLetter(genus);
+            String name = g + " " + speciesName + (subspecies != null ? " " + subspecies : "");
+            String place = lon + "," + lat;
+            species.computeIfAbsent(name, k -> new java.util.HashSet<>()).add(place);
+            genera.computeIfAbsent(String.valueOf(g), k -> new java.util.HashSet<>()).add(place);
+        }
+
+        /**
+         * The localities of the legend's grey line "other species (N)" (the names beyond its colours), each place
+         * once (Brian Fisher, 23 Dec 2026, the audit rows: "Map legend, "other species": count a shared locality
+         * once."; the page added up the numbers of those names, so a place two of them share counted twice).
+         * dotNames: the name of each dot of the map, as the page gets them; colours: the colours of the legend
+         * (MapMode.MAX_COLOURED_SPECIES). The names with a colour of their own are chosen as the page's script
+         * chooses them (web/maps/sdk/drawMap.js, speciesColours): with more names than colours, the colours less
+         * one go to the names with most dots, then by name. -1: every name has a colour, there is no grey line.
+         */
+        public int otherLocalities(java.util.List<String> dotNames, String legendBy, int colours) {
+            boolean byGenus = "genus".equals(legendBy);
+            java.util.Map<String, Integer> dots = new java.util.HashMap<>();
+            if (dotNames != null) for (String name : dotNames) {
+                String key = name == null ? "" : name.trim();
+                if (key.equals("null") || key.equals("undefined")) key = "";
+                if (byGenus) key = key.split(" ")[0];
+                dots.merge(key.isEmpty() ? "(no name)" : key, 1, Integer::sum);
+            }
+            if (dots.size() <= colours) return -1;
+            java.util.List<String> order = new ArrayList<>(dots.keySet());
+            order.sort((a, b) -> dots.get(a).intValue() != dots.get(b).intValue() ? dots.get(b) - dots.get(a) : a.compareTo(b));
+            java.util.Set<String> own = new java.util.HashSet<>(order.subList(0, Math.max(0, colours - 1)));
+            java.util.Set<String> places = new java.util.HashSet<>();
+            for (java.util.Map.Entry<String, java.util.Set<String>> e : (byGenus ? genera : species).entrySet())
+                if (!own.contains(e.getKey().trim())) places.addAll(e.getValue());
+            return places.size();
+        }
+
+        /** Name to its localities with coordinates, in the order first read; legendBy "genus": by genus. */
+        public java.util.Map<String, Integer> counts(String legendBy) {
+            java.util.Map<String, Integer> out = new java.util.LinkedHashMap<>();
+            for (java.util.Map.Entry<String, java.util.Set<String>> e : ("genus".equals(legendBy) ? genera : species).entrySet()) out.put(e.getKey(), e.getValue().size());
+            return out;
+        }
+    }
     public static final int SPECIMEN_LIST_MAX_POINTS = 8000;   // maps of a list of specimens (search results)
     public static int MAXMAPPOINTS = 5000;  // was safely 1000, but we miss some results from madagasy.  Then was 5000
 
@@ -123,9 +179,24 @@ public class Map {
         this(taxon, overview, connection, maxMapPoints, false);
     }
 
+    // The enlarged map of a genus (Brian Fisher, 24 Dec 2026, D-655: "use the same rule as the search map, the split
+    // dot"): a dot per species at each locality, as the map of a search has, so maps/sdk/drawMap.js splits the dots of
+    // the localities that species share. The other maps of a taxon have one dot per locality.
+    private boolean dotPerName = false;
+
+    /** The enlarged map of a taxon (BigMapAction): of a genus with a dot per species at each locality, else as Map(taxon, ...). */
+    public static Map enlarged(Taxon taxon, LocalityOverview overview, Connection connection, boolean geolocaleFocus) {
+        return new Map(taxon, overview, connection, MAXMAPPOINTS, geolocaleFocus, taxon.isGenusRank());
+    }
+
     private Map(Taxon taxon, LocalityOverview overview, Connection connection, int maxMapPoints, boolean geolocaleFocus) {
+        this(taxon, overview, connection, maxMapPoints, geolocaleFocus, false);
+    }
+
+    private Map(Taxon taxon, LocalityOverview overview, Connection connection, int maxMapPoints, boolean geolocaleFocus, boolean dotPerName) {
         // taxon or specimen
 
+        this.dotPerName = dotPerName;
         setPoints(taxon, overview, connection, maxMapPoints, geolocaleFocus);
         legendBy = TaxonPages.mapLegendBy(taxon.getRank());
 
@@ -183,7 +254,20 @@ public class Map {
     }
 
     public Map(ArrayList<String> specimens, boolean mapLocalities, int searchResultsSize, int localitySize, String info, Connection connection) {
+        this(specimens, mapLocalities, searchResultsSize, localitySize, info, SpecimenDb.FLAG_EXCLUDE, connection);
+    }
+
+    /**
+     * The red flag option of a map of chosen specimens: "exclude" for every stored map (places, museums, groups) and
+     * every list, so a red-flagged specimen is never a dot there. The map of a search follows the search's own
+     * option (Brian Fisher, 23 Dec 2026; search.AdvancedSearch.redFlagOptionUsed): a search that shows red-flagged
+     * specimens maps them, each popup marked "Red-flagged" (pointDetails).
+     */
+    private String redFlagOption = SpecimenDb.FLAG_EXCLUDE;
+
+    public Map(ArrayList<String> specimens, boolean mapLocalities, int searchResultsSize, int localitySize, String info, String redFlagOption, Connection connection) {
         super();
+        this.redFlagOption = redFlagOption;
         setChosenList(specimens);
         // This is not the same as a Map(Locality). These are specimen codes but one for each locality to be mapped.
         setIsMapLocalities(mapLocalities);
@@ -306,9 +390,13 @@ public class Map {
 
         this.points = new ArrayList<>();
         if (specimens.size() > 0) {
-            String firstClause = SpecimenDb.getFlagCriteria();
+            String firstClause = SpecimenDb.getFlagCriteria(redFlagOption);
             if (specimens.size() == 1) firstClause = " 1 = 1 ";
-            String theQuery = "select decimal_latitude, decimal_longitude, code, country, adm1, taxon_name, genus, species, subspecies, localityname, localitycode" 
+            // a map that shows red-flagged specimens marks their popups (one line of detail a dot)
+            boolean markRedFlagged = !SpecimenDb.FLAG_EXCLUDE.equals(redFlagOption) && !isMapLocalities();
+            ArrayList<String> redFlagDetails = new ArrayList<>();
+            boolean anyRedFlagged = false;
+            String theQuery = "select decimal_latitude, decimal_longitude, code, country, adm1, taxon_name, genus, species, subspecies, localityname, localitycode, flag" 
               + " from specimen where " + firstClause;
 
             if (AntwebProps.isDevMode()) {
@@ -372,6 +460,11 @@ public class Map {
                     
                     if (thisLon != 0.0 && thisLat != 0.0) {
                         key = taxonName + ":" + thisLon + ":" + thisLat;
+                        // a red-flagged specimen a search shows has a dot of its own, so its popup can say so even
+                        // where a specimen of the same name without a flag was collected at the same place
+                        String pointFlag = rset.getString("flag");
+                        boolean pointRedFlagged = pointFlag != null && "red".equalsIgnoreCase(pointFlag.trim());
+                        if (markRedFlagged && pointRedFlagged) key += ":red-flagged";
                         
 						String adm1 = rset.getString("adm1");
 						//if ("Minnesota".equals(adm1)) A.slog("setPoints() adm1:" + adm1);
@@ -407,12 +500,16 @@ public class Map {
                               ++pointCount;
                               ++totalPointCount;
                               mapSpecimens.add(specimen);
+                              redFlagDetails.add(pointRedFlagged ? org.calacademy.antweb.search.ResultCounts.RED_FLAGGED : "");
+                              if (pointRedFlagged) anyRedFlagged = true;
                             } else {
                               ++totalPointCount;
                             }
                         }
                     }
                 }
+
+                if (markRedFlagged && anyRedFlagged) pointDetails = redFlagDetails;
 
                 boolean debugMap = false;
                 //debugMap = (pointCount != localityCount) || tracker.size() > 0;
@@ -482,20 +579,31 @@ public class Map {
         try {
             stmt = DBUtil.getStatement(connection, "Map.setPoints(taxon)");
             rset = stmt.executeQuery(query);
-            MapSample<String[]> sample = new MapSample<>(cap);
+            MapSample<ArrayList<String[]>> sample = new MapSample<>(cap);
             java.util.HashSet<String> unmappableLocalities = new java.util.HashSet<>();
+            LegendCounts counted = new LegendCounts();
+            legendCounts = counted;
             int counter = 0;
             while (rset.next()) {
                 ++counter;
                 float lon = rset.getFloat("decimal_longitude");
                 float lat = rset.getFloat("decimal_latitude");
                 if (lon != 0.0 && lat != 0.0) {
-                    if (sample.contains(lon, lat)) continue;
-                    // one point per pair of coordinates; the row kept is the first one read there
+                    // the legend's numbers: every name counts its own places, also where another name's specimen
+                    // was read first and is the dot (LegendCounts)
+                    if (!existenceOnly) counted.add(rset.getString("genus"), rset.getString("species"), rset.getString("subspecies"), lon, lat);
+                    // one point per pair of coordinates, the first row read there; on the enlarged map of a genus
+                    // one per species there (dotPerName), for the localities the sample keeps
+                    ArrayList<String[]> here = sample.item(lon, lat);
+                    if (here == null ? sample.contains(lon, lat)
+                        : !dotPerName || hasName(here, rset.getString("species"), rset.getString("subspecies"))) continue;
                     String[] row = new String[] { String.valueOf(lon), String.valueOf(lat), rset.getString("code"), rset.getString("genus")
                         , rset.getString("species"), rset.getString("subspecies")
                         , TaxonPages.pointDetail(rset.getString("localityname"), rset.getString("country"), rset.getString("datecollectedstart")) };
-                    sample.offer(lon, lat, row);
+                    if (here != null) { here.add(row); continue; }
+                    here = new ArrayList<>(1);
+                    here.add(row);
+                    sample.offer(lon, lat, here);
                     if (existenceOnly) break;
                 } else {
                     unmappableLocalities.add(rset.getString("localitycode"));
@@ -503,7 +611,8 @@ public class Map {
             }
 
             pointDetails = new ArrayList<>();
-            for (String[] row : sample.items()) {
+            java.util.List<ArrayList<String[]>> places = sample.items();
+            for (ArrayList<String[]> place : places) for (String[] row : place) {
                 points.add(new Coordinate(Float.parseFloat(row[0]), Float.parseFloat(row[1])));
                 Specimen spec = new Specimen();
                 spec.setCode(row[2]);
@@ -516,7 +625,7 @@ public class Map {
 
             // Taxon maps do not have a title
             int localityCount = sample.distinct() + unmappableLocalities.size();
-            setSubtitle(TaxonPages.mapSummary(counter, localityCount, points.size(), sample.isCapped()));
+            setSubtitle(TaxonPages.mapSummary(counter, localityCount, places.size(), sample.isCapped()));
 
             setInfo("Specimen:" + counter + " localities:" + localityCount + " distinctMappableCount:" + sample.distinct() + " distinctUnmappableCount:" + unmappableLocalities.size() + " " + reportStats());
         } catch (SQLException e) {
@@ -524,6 +633,12 @@ public class Map {
         } finally {
             DBUtil.close(stmt, rset, this, "Map.setPoints(taxon)");
         }
+    }
+
+    // A row of this species (and subspecies) among the rows kept for a locality (setPoints; row[4], row[5]).
+    private static boolean hasName(java.util.List<String[]> rows, String species, String subspecies) {
+        for (String[] row : rows) if (java.util.Objects.equals(row[4], species) && java.util.Objects.equals(row[5], subspecies)) return true;
+        return false;
     }
 
     /**
@@ -734,6 +849,22 @@ public class Map {
               // a taxon map: a line of detail for each popup, and what its legend lists (genera on a subfamily's map)
               if (pointDetails != null && legendBy != null && !isLocality && !isCollection && !isMapLocalities()) {
                   theString.append(", ").append(jsStringArray(pointDetails)).append(", ").append(jsString(legendBy));
+                  // the localities of each name of the legend, counted from every specimen (LegendCounts): the page
+                  // has one dot per locality and cannot count them from its dots
+                  if (legendCounts != null) {
+                      java.util.Map<String, Integer> byName = legendCounts.counts(legendBy);
+                      java.util.List<String> numbers = new ArrayList<>();
+                      for (Integer n : byName.values()) numbers.add(String.valueOf(n));
+                      theString.append(", ").append(jsStringArray(new ArrayList<>(byName.keySet()))).append(", new Array(").append(String.join(",", numbers)).append(")");
+                      // and the localities of the grey line "other species (N)", each place once (-1: no such line)
+                      java.util.List<String> dotNames = new ArrayList<>();
+                      for (Specimen dot : getMapSpecimens()) dotNames.add(specimenName(dot));
+                      theString.append(", ").append(legendCounts.otherLocalities(dotNames, legendBy, org.calacademy.antweb.search.MapMode.MAX_COLOURED_SPECIES));
+                      if (dotPerName) theString.append(", true");
+                  }
+              } else if (pointDetails != null && !isLocality && !isCollection && !isMapLocalities()) {
+                  // the map of a search that shows red-flagged specimens: the detail line of each popup, no legend choice
+                  theString.append(", ").append(jsStringArray(pointDetails));
               }
 
               theString.append(");");
@@ -800,6 +931,13 @@ public class Map {
         return javaScriptSpecimenArray(specimens, field);
     }
 
+    /** The name of a specimen's dot, as the page gets it: "Mystrium rogeri", a subspecies with its third word. */
+    static String specimenName(Specimen specimen) {
+        String value = new Formatter().capitalizeFirstLetter(specimen.getGenus()) + " " + specimen.getSpecies();
+        if (specimen.getSubspecies() != null) value += " " + specimen.getSubspecies();
+        return value;
+    }
+
     /** new Array('...','...') of one field of each specimen (static: tested without a server). */
     public static String javaScriptSpecimenArray(ArrayList<Specimen> specimens, String field) {
         
@@ -820,8 +958,7 @@ public class Map {
             value = ""; // not the previous specimen's value when this one has none
             switch (field) {
                 case "name":
-                    value = format.capitalizeFirstLetter(specimen.getGenus()) + " " + specimen.getSpecies();
-                    if (specimen.getSubspecies() != null) value += " " + specimen.getSubspecies();
+                    value = specimenName(specimen);
                     break;
                 case "code":
                     value = specimen.getCode();
@@ -863,10 +1000,16 @@ public class Map {
         }
     }
 
+    /** What the dots of a map of specimens are (a reviewer on staging, 23 Dec 2026: it said one dot per species at each
+     *  locality, directly above the legend's line about split dots; since those, species that share a
+     *  locality share one dot, split into their colours). maps/sdk/drawMap.js looks for these words in the count
+     *  line and then leaves its own line about split dots out of the legend. */
+    public static final String DOT_PER_LOCALITY = "One dot per locality, split where species share it.";
+
     /**
      * The line over the map of a list of specimens (a search, a museum, a group), in plain words (2026-12-21, Brian
      * Fisher): "1,033 specimens at 239 localities; 228 localities have coordinates" for a map of localities
-     * (localityCount above 0), "412 specimens at 97 localities. One dot per species at each locality." for a map
+     * (localityCount above 0), "412 specimens at 97 localities. One dot per locality, split where species share it." for a map
      * of specimens (wording review, 22 Dec 2026: one word, "localities", where it said points and places). When the map holds fewer than there are (its cap), it says how many of how many.
      */
     public static String statsLine(int specimenCount, int localityCount, int pointCount, int totalPointCount, int maxPoints) {
@@ -878,7 +1021,7 @@ public class Map {
                 + String.format(java.util.Locale.US, " (the first %,d by species name; narrow the search to see the others)", pointCount);
             return at + String.format(java.util.Locale.US, "%,d %s", pointCount, pointCount == 1 ? "locality has coordinates" : "localities have coordinates");
         }
-        String once = " One dot per species at each locality.";
+        String once = " " + DOT_PER_LOCALITY;
         // how the points shown were chosen (2026-12-21): the rows come by species name and the map stops at its cap
         if (cut) return specimens + String.format(java.util.Locale.US, "; the map shows %,d of %,d localities (the first %,d by species name).",
             pointCount, totalPointCount, pointCount) + once;

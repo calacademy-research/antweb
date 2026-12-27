@@ -45,8 +45,20 @@
         f.className = 'aw-scroll-frame';
         box.parentNode.insertBefore(f, box);
         f.appendChild(box);
+        // Where a page asks for it (an ancestor with class aw-say-scroll: the lists of a search), a line above the
+        // box says that it scrolls sideways while it is wider than the screen; the edge shadow alone was missed
+        // (final review of the search tools, 24 Dec 2026: "the list is cut after Collector").
+        var hint = null;
+        if (box.closest && box.closest('.aw-say-scroll')) {
+            hint = document.createElement('p');
+            hint.className = 'aw-scroll-hint';
+            hint.textContent = 'More columns to the right: swipe the table sideways.';
+            hint.hidden = true;
+            f.parentNode.insertBefore(hint, f);
+        }
         var update = function () {
             var max = box.scrollWidth - box.clientWidth;
+            if (hint) hint.hidden = !(max > 1);
             f.classList.toggle('aw-more-right', max > 1 && box.scrollLeft < max - 1);
             f.classList.toggle('aw-scrolled', box.scrollLeft > 0);
         };
@@ -90,7 +102,10 @@
     }
 
     function wrapWideTables() {
-        if (!matches(NARROW)) return;
+        if (!matches(NARROW)) {   // a window made wide again: no line about scrolling stays
+            document.querySelectorAll('.aw-scroll-hint').forEach(function (h) { h.hidden = true; });
+            return;
+        }
         var phone = matches(PHONE);
         var root = document.getElementById('contents') || document.body;
         // copy first: wrapping changes the live collection

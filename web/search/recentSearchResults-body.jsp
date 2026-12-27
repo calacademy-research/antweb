@@ -265,7 +265,7 @@ Sorry, nothing matches your request.
   String prettygroup = ((ResultItem) row).getGroup();
   String prettyGroupName = ((ResultItem) row).getGroupName();
   String prettygenus = ((ResultItem) row).getGenus();
-  String prettyspecies = ((ResultItem) row).getSpecies();
+  String prettyspecies = org.calacademy.antweb.util.HybridName.shown(((ResultItem) row).getSpecies());
   String prettysubspecies = ((ResultItem) row).getSubspecies();
   String prettyuploaddate = ((ResultItem) row).getUploadDate();
 

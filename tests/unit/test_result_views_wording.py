@@ -49,7 +49,7 @@ def test_3_the_ticked_notice_leads_back_with_show_all_species():
 def test_4_the_map_says_localities():
     java = read("src", "org", "calacademy", "antweb", "Map.java")
     assert '%s on the map' not in java and "drawn once at each place" not in java
-    assert "One dot per species at each locality." in java
+    assert "One dot per locality, split where species share it." in java
     js = read("web", "maps", "sdk", "drawMap.js")
     assert '"locality" : "localities"' in js and '"site" : "sites"' not in js
 
@@ -58,7 +58,8 @@ def test_4b_the_map_heading_says_species_or_names_when_ticked():
     java = read("src", "org", "calacademy", "antweb", "Map.java")
     assert "public static String namesLine(int count, boolean ticked, String line)" in java
     action = read("src", "org", "calacademy", "antweb", "search", "SearchAction.java")
-    assert '"1".equals(request.getParameter("ticked")), connection)' in action, "the map of a search does not say whether its names were ticked"
+    # (since 23 Dec 2026 the search's red flag option follows the ticked mark in the call)
+    assert '"1".equals(request.getParameter("ticked")), AdvancedSearch.redFlagOptionUsed(' in action, "the map of a search does not say whether its names were ticked"
 
 
 def test_5_the_from_switch():
@@ -94,7 +95,7 @@ def test_7_the_buttons_say_ticked():
 def test_8_9_view_images_sorted_line_and_help():
     page = read(*COMPARE)
     # at the right end of the row of controls since 22 Dec 2026, without a full stop
-    assert "'Sorted by name, then specimen code'" in page and "By name, then code." not in page
+    assert "'Sorted by name, then code'" in page and "By name, then code." not in page
     assert "'One row per specimen. '" in page and "One row a specimen." not in page
 
 
@@ -141,8 +142,8 @@ def test_a_the_ticked_list_shows_its_rows_ticked():
     page = read(*BY_TAXON)
     assert 'boolean ttTicked = "1".equals(request.getParameter("ticked"));' in page
     assert 'name="chosen" value="<bean:write name="index"/>"<%= ttTicked ? " checked" : "" %>' in page
-    assert "Clear ticks goes back to all species of the search." in page   # what a tick does there, in words that are true
-    assert "Tick species, then use the buttons above to see only those." in page
+    assert "ResultCounts.untickedHint(resultRank)" in page   # what a tick does there, in words that are true
+    assert ": ResultCounts.tickHint(resultRank);" in page   # "Tick species, ..."; "Tick genera, ..." on a list by genus (24 Dec 2026)
     # the ticked view has its own stored ticks (its names differ from the whole search's); with none stored yet its
     # rows stay ticked, and the stored ticks of the whole list are not touched
     assert "var TICKED_VIEW = <%= ttTicked %>;" in page
@@ -159,8 +160,9 @@ def test_b_the_field_guide_opens_on_valid_names_with_a_count_line():
     assert 'id="fg_counts"' in page
     assert page.index('id="fg_counts"') < page.index('id="fg_options"')
     assert page.index('/search/resultTop.jsp') < page.index('id="fg_counts"')
-    # the line says what the guide shows (22 Dec 2026): "10 valid species of 27 names   Choose All names to see the others."
-    assert 'ResultCounts.fieldGuide(namesOfSearch, validOfSearch, speciesOfSearch, options.validOnly, options.imagedOnly)' in read("src", "org", "calacademy", "antweb", "search", "SearchAction.java")
+    # the line says what the guide shows (22 Dec 2026): "10 valid species of 27 species   Choose All names to see the others."
+    # ("of 27 names" until the audit rows of 23 Dec 2026: the number of species of the other views, speciesOfViews)
+    assert 'ResultCounts.fieldGuide(namesOfSearch, validOfSearch, speciesOfSearch, options.validOnly, options.imagedOnly, speciesOfViews)' in read("src", "org", "calacademy", "antweb", "search", "SearchAction.java")
     assert 'id="fg_hint"' in page and 'request.getAttribute("fieldGuideHint")' in page
 
 

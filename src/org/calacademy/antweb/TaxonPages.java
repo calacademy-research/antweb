@@ -171,6 +171,10 @@ public final class TaxonPages {
             return "<div id=\"name_note\" class=\"name_note name_note_morpho\" style=\"" + NOTE_PLAIN_STYLE
                 + "\">Morphospecies: an undescribed species under a working code name.</div>";
         }
+        if (NAME_INDET.equals(kind) && prettyName != null && prettyName.matches(".* [a-z]+ x [a-z]+")) {
+            return "<div id=\"name_note\" class=\"name_note name_note_hybrid\" style=\"" + NOTE_PLAIN_STYLE
+                + "\">Specimens identified as hybrids. They count for the genus, not as a species.</div>";
+        }
         if (NAME_INDET.equals(kind)) {
             return "<div id=\"name_note\" class=\"name_note name_note_indet\" style=\"" + NOTE_PLAIN_STYLE
                 + "\">Specimens identified to genus only.</div>";
@@ -331,6 +335,28 @@ public final class TaxonPages {
         if (images == null) return shots;
         for (String shot : OVERVIEW_SHOTS) if (images.containsKey(shot)) shots.add(shot);
         return shots;
+    }
+
+    /** "Mystrium camillae, CASENT0123456": the species (linked) and specimen (linked) whose shots a page shows; null without one. */
+    public static String shownSpecimenHtml(java.sql.Connection connection, java.util.Map<String, SpecimenImage> images) throws java.sql.SQLException {
+        java.util.List<String> shots = overviewShots(images);
+        if (shots.isEmpty()) return null;
+        String code = images.get(shots.get(0)).getCode();
+        if (code == null) return null;
+        try (java.sql.PreparedStatement stmt = connection.prepareStatement("select taxon_name from specimen where code = ?")) {
+            stmt.setString(1, code);
+            try (java.sql.ResultSet r = stmt.executeQuery()) {
+                return shownSpecimenHtml(r.next() ? r.getString(1) : null, code);
+            }
+        }
+    }
+
+    public static String shownSpecimenHtml(String taxonName, String code) {
+        String app = org.calacademy.antweb.util.AntwebProps.getDomainApp();
+        String specimen = "<a href=\"" + app + "/specimen.do?code=" + org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.url(code)) + "\">" + org.calacademy.antweb.util.Html.esc(code == null ? "" : code.toUpperCase()) + "</a>";
+        if (taxonName == null || taxonName.isBlank()) return specimen;
+        return "<a href=\"" + app + "/description.do?taxonName=" + org.calacademy.antweb.util.Html.escAttr(org.calacademy.antweb.util.Html.url(taxonName)) + "\">"
+            + org.calacademy.antweb.util.SciName.name(org.calacademy.antweb.util.Html.esc(Taxon.getPrettyTaxonName(taxonName))) + "</a>, " + specimen;
     }
 
     /** "h" -> "Head". */
@@ -498,5 +524,59 @@ public final class TaxonPages {
                 + "&resultRank=specimen&output=list")).append("\">Type specimens of ").append(org.calacademy.antweb.util.Html.esc(shown)).append("</a>");
         }
         return html.append("</p>").toString();
+    }
+    /**
+     * The criteria of a search that finds exactly the records filed under this species or subspecies, as Species.setTypes
+     * counts them (specimen.taxon_name): its subfamily too (a genus of the same name in another subfamily), and for a
+     * species "subspecies=none" (AdvancedSearch: no subspecies; its subspecies have pages and counts of their own).
+     * Test: RedFlagDefaultDbTest.
+     */
+    static String nameCriteria(String rank, String subfamily, String genus, String species, String subspecies) {
+        boolean ssp = "subspecies".equals(rank) && subspecies != null && !subspecies.trim().isEmpty();
+        return (subfamily == null || subfamily.trim().isEmpty() ? ""
+                : "&subfamily=" + org.calacademy.antweb.util.Html.url(subfamily.trim()) + "&subfamilySearchType=equals")
+            + "&genus=" + org.calacademy.antweb.util.Html.url(genus.trim()) + "&genusSearchType=equals"
+            + "&species=" + org.calacademy.antweb.util.Html.url(species.trim()) + "&speciesSearchType=equals"
+            + "&subspecies=" + (ssp ? org.calacademy.antweb.util.Html.url(subspecies.trim()) : "none") + "&subspeciesSearchType=equals";
+    }
+    /**
+     * The line "Type status requires review" of a species or subspecies page (Brian Fisher, 2026-12-24 06:38): the name
+     * has type specimen records whose designation is historical or uncertain (TypeStatus group C: "type" alone,
+     * cotype, "possibly syntype", two kinds in one value, ...). They are kept, shown and searchable but not counted,
+     * and they give the name no type mark, so this line, "clearly different from the type mark", keeps them in sight:
+     * the number of records and a link to a search that lists exactly them. "" when there are none, or above species
+     * rank. Returns escaped HTML. Tests: TaxonPagesTest, tests/e2e/test_type_review.py.
+     */
+    public static String typeReviewHtml(String domainApp, String rank, String subfamily, String genus, String species, String subspecies, int records) {
+        if (records <= 0 || !("species".equals(rank) || "subspecies".equals(rank))) return "";
+        if (genus == null || genus.trim().isEmpty() || species == null || species.trim().isEmpty()) return "";
+        String app = domainApp == null ? "" : domainApp;
+        StringBuilder href = new StringBuilder(app + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&typeCategory=C&redFlagOption="
+            + org.calacademy.antweb.home.SpecimenDb.FLAG_EXCLUDE
+            + nameCriteria(rank, subfamily, genus, species, subspecies) + "&resultRank=specimen&output=list");
+        return "<p id=\"type_review\" class=\"type_review\" style=\"margin:6px 0; padding:4px 8px; border-left:4px solid #b26a00; background:#fff8e6; display:inline-block;\">"
+            + "<b>" + TypeStatus.REVIEW_LABEL + ":</b> <a id=\"type_review_link\" rel=\"nofollow\" href=\"" + org.calacademy.antweb.util.Html.escAttr(href.toString()) + "\">"
+            + records + (records == 1 ? " type specimen record" : " type specimen records") + "</a>"
+            + " <span style=\"color:#555;\">(a historical or uncertain designation; not counted as a type)</span></p>";
+    }
+    /**
+     * The line "Type records flagged for review" of a species or subspecies page (Brian Fisher, 2026-12-24 07:21: "show
+     * a separate line, 'Type records flagged for review', linked to those records. Not counted, no type mark."): the
+     * name has type specimen records on red-flagged specimens. Red-flagged specimens are left out of every count and
+     * give the name no type mark, so a name whose type records are all red-flagged would show no sign of them. The
+     * link is a type search of the name that lists only red-flagged specimens. "" when there are none, or above
+     * species rank. Returns escaped HTML. Tests: TaxonPagesTest, tests/e2e/test_type_review.py.
+     */
+    public static String typeFlaggedHtml(String domainApp, String rank, String subfamily, String genus, String species, String subspecies, int records) {
+        if (records <= 0 || !("species".equals(rank) || "subspecies".equals(rank))) return "";
+        if (genus == null || genus.trim().isEmpty() || species == null || species.trim().isEmpty()) return "";
+        String app = domainApp == null ? "" : domainApp;
+        StringBuilder href = new StringBuilder(app + "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&types=on&redFlagOption="
+            + org.calacademy.antweb.home.SpecimenDb.FLAG_ONLY
+            + nameCriteria(rank, subfamily, genus, species, subspecies) + "&resultRank=specimen&output=list");
+        return "<p id=\"type_flagged\" class=\"type_review\" style=\"margin:6px 0; padding:4px 8px; border-left:4px solid #b00020; background:#fdecea; display:inline-block;\">"
+            + "<b>" + TypeStatus.FLAGGED_LABEL + ":</b> <a id=\"type_flagged_link\" rel=\"nofollow\" href=\"" + org.calacademy.antweb.util.Html.escAttr(href.toString()) + "\">"
+            + records + (records == 1 ? " type specimen record" : " type specimen records") + "</a>"
+            + " <span style=\"color:#555;\">(red-flagged; not counted as a type)</span></p>";
     }
 }
