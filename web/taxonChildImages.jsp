@@ -30,9 +30,10 @@
         ArrayList<Taxon> imagedNames = new ArrayList<Taxon>();
         for (Taxon c : new ArrayList<Taxon>(taxon.getChildren())) if (Taxon.isImagedChild(c)) imagedNames.add(c);
         org.calacademy.antweb.home.PlaceNameGroups.Tally listedNames = org.calacademy.antweb.home.PlaceNameGroups.tally(taxon.getChildren());
-        headImaged = org.calacademy.antweb.home.PlaceNameGroups.tally(imagedNames).species;
+        org.calacademy.antweb.home.PlaceNameGroups.Tally imagedTally = org.calacademy.antweb.home.PlaceNameGroups.tally(imagedNames);
+        headImaged = imagedTally.species;
         headTotal = listedNames.species;
-        imagedAlsoListed = listedNames.notSpeciesText();
+        imagedAlsoListed = imagedTally.notSpeciesText();   // of the names with an image: those without are said by the line under it
     }
     String childImagedHeading = Html.esc(StatusSet.imagedHeading(childChoice, headImaged, headTotal, taxon.getNextRank(),
         Rank.getSingularRank(taxon.getNextRank()), overview == null ? null : overview.getName(), StatusSet.fossilSubfamilies(request)));

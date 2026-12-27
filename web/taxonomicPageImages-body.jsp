@@ -20,6 +20,8 @@
     String pageRank = request.getParameter("rank");
 
     TaxaPage taxaPage = (TaxaPage) request.getAttribute("taxaPage");
+    // the specimens of the names that are on the page without being on the list (ImagesAnywhere.tileCounts)
+    if (taxaPage != null && taxaPage.getPlaceSpecimens() != null) request.setAttribute(PlaceTaxonNotes.PLACE_SPECIMENS, taxaPage.getPlaceSpecimens());
 %>
 
 <bean:define id="showNav" value="taxonomic"/>
@@ -70,9 +72,10 @@
         ArrayList<Taxon> imagedNames = new ArrayList<Taxon>();
         for (Taxon c : new ArrayList<Taxon>(childrenList)) if (ImagesAnywhere.isImaged(c, ruleImaged)) imagedNames.add(c);
         org.calacademy.antweb.home.PlaceNameGroups.Tally listedNames = org.calacademy.antweb.home.PlaceNameGroups.tally(childrenList);
-        headImaged = org.calacademy.antweb.home.PlaceNameGroups.tally(imagedNames).species;
+        org.calacademy.antweb.home.PlaceNameGroups.Tally imagedTally = org.calacademy.antweb.home.PlaceNameGroups.tally(imagedNames);
+        headImaged = imagedTally.species;
         headTotal = listedNames.species;
-        imagedAlsoListed = listedNames.notSpeciesText();
+        imagedAlsoListed = imagedTally.notSpeciesText();   // of the names with an image: those without are said by the line under it
     }
     // Brian Fisher, 2026-10-30: the header names the status choice in the words of the list's header (StatusSet.listHeading):
     // "40 Valid species imaged (out of 98 valid species)", "80 Genera imaged (out of 116 valid genera and morphogenera)".

@@ -37,7 +37,7 @@ def test_all_view_shows_the_list_images_of_a_name():
     # the default view shows the same number
     # (since 2026-12-22 through ImagesAnywhere.tileCounts, which labels it "in AntWeb": childImageCount is the number
     # childImages shows; a specimen's tile is as before)
-    assert "org.calacademy.antweb.ImagesAnywhere.tileCounts(thisChild, overview)" in jsp
+    assert "org.calacademy.antweb.ImagesAnywhere.tileCounts(thisChild, overview, tilePlaceSpecimens)" in jsp
     assert "org.calacademy.antweb.ImageCounts.text(thisChild.getImages())" in jsp
     java = read("src/org/calacademy/antweb/ImagesAnywhere.java")
     assert "tileCountsText(tileThings(ts), tileCount(ts), childImageCount(child), tileScope(overview))" in java

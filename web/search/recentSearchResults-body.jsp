@@ -12,6 +12,19 @@
 <%@ taglib uri="/WEB-INF/struts-logic.tld" prefix="logic" %>
 <%@ page import="org.calacademy.antweb.Utility" %>
 <%@ page import="org.calacademy.antweb.util.*" %>
+<%!
+    /** The shot of an image in words; another shot type as it is stored. */
+    private static String shotWord(String shot) {
+        switch (shot == null ? "" : shot.trim().toLowerCase()) {
+            case "h": return "Head";
+            case "p": return "Profile";
+            case "d": return "Dorsal";
+            case "v": return "Ventral";
+            case "l": return "Label";
+            default: return shot;
+        }
+    }
+%>
 
 <%
      String daysAgo = (String) request.getParameter("daysAgo");
@@ -106,7 +119,7 @@ length = String.valueOf(intLength);
     <div class="page_divider"></div>
 </div>
 
-<html:form method="GET" action="recentSearchResults">
+<div id="recent_images_form"><html:form method="GET" action="recentSearchResults">
 <html:hidden property="searchMethod" value="recentImageSearch"/>
 
 View images uploaded by 
@@ -150,7 +163,7 @@ function clickrecall(thisfield, defaulttext) {
  to <html:text value="YYYY-MM-DD" onclick="clickclear(this, 'YYYY-MM-DD')" onblur="clickrecall(this,'YYYY-MM-DD')" style="width:95px;" property="toDate"/> 
 </span>
 <input type="submit" class="submit" name="recent" value="Update">
-</html:form>
+</html:form></div>
 <!-- /div -->
 <div id="page_data">
 
@@ -202,50 +215,58 @@ function clickrecall(thisfield, defaulttext) {
 <input type="hidden" name="group" value = "<%= Html.escAttr(group) %>" />
 <br />
 
-<div class="adv_search_header <logic:equal name="sortBy" value="code">sorted </logic:equal>recent_image">
+<%-- A table (27 Dec 2026, layout review: the headings were 8 px high and stood over other columns on a phone, a second
+     line of an author ran into the next row, and the shots had no key). --%>
+<style>
+#recent_images_form select { max-width: 100%; }
+table.ri { border-collapse: collapse; width: 100%; font-size: 13px; }
+table.ri th, table.ri td { float: none; width: auto; margin: 0; text-align: left; vertical-align: top; text-transform: none; padding: 4px 12px 4px 0; border-bottom: 1px solid #e6eaec; }
+table.ri th { font-size: 13px; border-bottom: 2px solid #b8c0c4; white-space: nowrap; }
+table.ri td.adv_search_recent_image, table.ri td.adv_search_upload_date { white-space: nowrap; }
+table.ri input { vertical-align: middle; }
+</style>
+<div class="aw-say-scroll"><table class="ri" id="recent_images"><thead><tr>
+<th class="<logic:equal name="sortBy" value="code">sorted </logic:equal>ri_recent_image">
 <%   if (ownerPriv && (searchResults.getResults().size() > 0)) {   %>
 <input type="checkbox" name="selectall" onClick="selectAll(document.deleteImagesForm);">
 <% } %>
 <a href="<%= domainApp %>/recentSearchResults.do?searchMethod=recentImageSearch&sortBy=code">Image</a>
 <logic:equal name="sortBy" value="code"><img border="0" src="<%= domainApp %>/image/sort_arrow_down.png" width="13" height="7" alt="Sort"></logic:equal>
-</div>
+</th>
 
-<div class="adv_search_header <logic:equal name="sortBy" value="shotType">sorted </logic:equal>shot"><a href="<%= domainApp %>/recentSearchResults.do?searchMethod=recentImageSearch&sortBy=shotType">Shot</a>
+<th class="<logic:equal name="sortBy" value="shotType">sorted </logic:equal>ri_shot"><a href="<%= domainApp %>/recentSearchResults.do?searchMethod=recentImageSearch&sortBy=shotType">Shot</a>
 <logic:equal name="sortBy" value="shotType"><img border="0" src="<%= domainApp %>/image/sort_arrow_down.png" width="13" height="7" alt="Sort"></logic:equal>
-</div>
+</th>
 
-<div class="adv_search_header <logic:equal name="sortBy" value="shotNumber">sorted </logic:equal>number"><a href="<%= domainApp %>/recentSearchResults.do?searchMethod=recentImageSearch&sortBy=shotNumber">Number</a>
+<th class="<logic:equal name="sortBy" value="shotNumber">sorted </logic:equal>ri_number"><a href="<%= domainApp %>/recentSearchResults.do?searchMethod=recentImageSearch&sortBy=shotNumber">Number</a>
 <logic:equal name="sortBy" value="shotNumber"><img border="0" src="<%= domainApp %>/image/sort_arrow_down.png" width="13" height="7" alt="Sort"></logic:equal>
-</div>
+</th>
 
 
-<% // What is going on here?  Name doesn't display %>
-<div class="adv_search_header <logic:equal name="sortBy" value="name">sorted </logic:equal>name"><a href="<%= domainApp %>/recentSearchResults.do?searchMethod=recentImageSearch&sortBy=name">Name</a>
+<th class="<logic:equal name="sortBy" value="name">sorted </logic:equal>ri_name"><a href="<%= domainApp %>/recentSearchResults.do?searchMethod=recentImageSearch&sortBy=name">Name</a>
 <logic:equal name="sortBy" value="name"><img border="0" src="<%= domainApp %>/image/sort_arrow_down.png" width="13" height="7" alt="Sort"></logic:equal>
-</div>
+</th>
 
-<div class="adv_search_header <logic:equal name="sortBy" value="artist">sorted </logic:equal>author"><a href="<%= domainApp %>/recentSearchResults.do?searchMethod=recentImageSearch&sortBy=artist">Author</a>
+<th class="<logic:equal name="sortBy" value="artist">sorted </logic:equal>ri_author"><a href="<%= domainApp %>/recentSearchResults.do?searchMethod=recentImageSearch&sortBy=artist">Author</a>
 <logic:equal name="sortBy" value="artist"><img border="0" src="<%= domainApp %>/image/sort_arrow_down.png" width="13" height="7" alt="Sort"></logic:equal>
-</div>
+</th>
 
-<div class="adv_search_header <logic:equal name="sortBy" value="group">sorted </logic:equal>institution"><a href="<%= domainApp %>/recentSearchResults.do?searchMethod=recentImageSearch&sortBy=group">Institution</a>
+<th class="<logic:equal name="sortBy" value="group">sorted </logic:equal>ri_institution"><a href="<%= domainApp %>/recentSearchResults.do?searchMethod=recentImageSearch&sortBy=group">Institution</a>
 <logic:equal name="sortBy" value="group"><img border="0" src="<%= domainApp %>/image/sort_arrow_down.png" width="13" height="7" alt="Sort"></logic:equal>
-</div>
+</th>
 
-<div class="adv_search_header <logic:equal name="sortBy" value="uploadDate">sorted </logic:equal>upload_date"><a href="<%= domainApp %>/recentSearchResults.do?searchMethod=recentImageSearch&sortBy=uploadDate">Upload Date</a>
+<th class="<logic:equal name="sortBy" value="uploadDate">sorted </logic:equal>ri_upload_date"><a href="<%= domainApp %>/recentSearchResults.do?searchMethod=recentImageSearch&sortBy=uploadDate">Upload Date</a>
 <logic:equal name="sortBy" value="uploadDate"><img border="0" src="<%= domainApp %>/image/sort_arrow_down.png" width="13" height="7" alt="Sort"></logic:equal>
-</div>
+</th>
 
 
-<div class="clear"></div>
+</tr></thead><tbody>
+
 
 
 <% if (searchResults.getResults().size() < 1) { %>
 
-Sorry, nothing matches your request.
-
-<% } else if (searchResults.getResults().size() > 0) { %>
-<hr />
+<tr><td colspan="7">Sorry, nothing matches your request.</td></tr>
 
 <% } %>
 
@@ -283,7 +304,8 @@ Sorry, nothing matches your request.
 <bean :define id="prettyuploaddate" name="row" property="uploadDate"/ -->
 
 
-<div class="adv_search_recent_image">
+<tr>
+<td class="adv_search_recent_image">
 <logic:notEmpty name="row" property="code">
 
 <%   if (ownerPriv) {   %>
@@ -295,25 +317,22 @@ Sorry, nothing matches your request.
 <b><%= Html.esc(((String) prettycode).toUpperCase()) %></b>
 </a>
 </logic:notEmpty>
-&nbsp;
-</div>
+</td>
 
 
-<div class="adv_search_shot">
+<td class="adv_search_shot">
 <logic:notEmpty name="row" property="shotType">
-<%= Html.esc(prettyshot) %>
+<%= Html.esc(shotWord(prettyshot)) %>
 </logic:notEmpty>
-&nbsp;
-</div>
+</td>
 
-<div class="adv_search_number">
+<td class="adv_search_number">
 <logic:notEmpty name="row" property="shotNumber">
 <%= Html.esc(prettynumber) %>
 </logic:notEmpty>
-&nbsp;
-</div>
+</td>
 
-<div class="adv_search_name">
+<td class="adv_search_name">
 <a href="<%= AntwebProps.getDomainApp() %>/description.do?taxonName=<%= Html.escAttr(Html.url(((ResultItem) row).getName())) %>">
 <logic:notEmpty name="row" property="genus">
 <%= Html.esc(new Formatter().capitalizeFirstLetter((String) prettygenus)) %>
@@ -327,36 +346,29 @@ Sorry, nothing matches your request.
 <%= Html.esc(prettysubspecies) %>
 </logic:notEmpty>
 </a>
-&nbsp;
-</div>
+</td>
 
-<div class="adv_search_author">
+<td class="adv_search_author">
 <logic:notEmpty name="row" property="artist">
 <%= Html.esc(prettyartist) %>
 </logic:notEmpty>
-&nbsp;
-</div>
+</td>
 
-<div class="adv_search_institution">
+<td class="adv_search_institution">
 <logic:notEmpty name="row" property="group">
 <%= Html.esc(prettygroup) %>
 </logic:notEmpty>
-&nbsp;
-</div>
+</td>
 
-<div class="adv_search_upload_date">
+<td class="adv_search_upload_date">
 <logic:notEmpty name="row" property="uploadDate">
 <%= Html.esc(prettyuploaddate) %>
 </logic:notEmpty>
-&nbsp;
-</div>
+</td>
 
-<logic:notEmpty name="row" property="code">
-&nbsp;
-</logic:notEmpty>
-
-<div class=clear></div>
+</tr>
 </logic:iterate>
+</tbody></table></div>
 
 <%
   if (searchResults.getResults().size() > intLength) {

@@ -210,7 +210,7 @@ public final class RedFlagsAction extends AntwebAction {
         "Specimens that AntWeb red-flagged when they were uploaded, and why: coordinates outside the stated country or adm1, "
             + "or a genus recorded outside the bioregions where it is native. Curators see their own group's specimens; "
             + "administrators see every group.",
-        "A red-flagged specimen keeps its page, but it is left out of searches, species and place counts, and maps until "
+        "A red-flagged specimen keeps its page, but it is left out of lists and of species and place counts until "
             + "its data is corrected, so one wrong coordinate or place name can hide a real record.",
         "Correct the data where it comes from (TaxonWorks for CAS, your upload file for other collections); the next upload "
             + "clears the flag. Nothing is changed on this page. \"Download\" gives the whole list as a tab-separated file "
