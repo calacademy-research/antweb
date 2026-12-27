@@ -247,6 +247,24 @@ def _taxon_tool(page, tool_id):
     return href[href.index("/advancedSearch.do"):]
 
 
+@pytest.mark.parametrize("page,tools", [
+    ("/images.do?genus=mystrium&rank=genus&project=allantwebants", ("taxon_view_images", "taxon_compare_species")),
+    ("/images.do?genus=mystrium&species=rogeri&rank=species&project=allantwebants", ("taxon_view_images", "taxon_compare_species")),
+    ("/images.do?subfamily=amblyoponinae&rank=subfamily&project=allantwebants", ("taxon_view_images",))])
+def test_view_images_and_compare_images_lead_back_to_the_images_page(page, tools):
+    """The Navigator, 27 Dec 2026: from the Images page of a genus, species or subfamily these two had no link back."""
+    import html as _html
+    for tool in tools:
+        text = _get(_taxon_tool(page, tool)).text
+        back = re.search(r'<a id="back_to_images_page"[^>]*href="([^"]+)"', text)
+        assert back, tool + ": no way back to the Images page"
+        href = _html.unescape(back.group(1))
+        assert href.endswith(page), (tool, href)
+        assert "imagesPage" not in re.search(r'<a id="edit_search"[^>]*href="([^"]+)"', text).group(1)
+    overview = page.replace("/images.do", "/description.do")
+    assert 'id="back_to_images_page"' not in _get(_taxon_tool(overview, tools[0])).text
+
+
 def test_taxon_page_view_images_and_compare_species():
     # Brian Fisher 18 Dec: taxon pages offer View images and Compare species beside the old Compare Images
     page = "/description.do?genus=mystrium&rank=genus&countryName=Madagascar"
