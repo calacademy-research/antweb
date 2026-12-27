@@ -32,9 +32,9 @@ def _switch(text):
     return numbers, [k for k, _h, a, _n in links if "aria-current" in a], hrefs
 
 
-def _imaged(choice):
+def _imaged(choice, page=PAGE):
     """The number in the header of the Images page: "17 Species imaged (out of 28 species, valid and curated)"."""
-    text = re.sub(r"<[^>]+>", "", _get(PAGE + "&statusSet=" + choice))
+    text = re.sub(r"<[^>]+>", "", _get(page + "&statusSet=" + choice))
     return int(re.search(r"([\d,]+)\s+(?:Valid\s+)?species\s+imaged", text, re.I).group(1).replace(",", ""))
 
 
@@ -46,6 +46,15 @@ def test_the_tools_show_the_names_of_the_page_they_were_opened_from(tool):
         numbers, shown, _hrefs = _switch(_get(_tool(_get(page), tool)))
         assert shown == [choice], (choice, shown)
         assert numbers == expected, (choice, numbers, expected)
+
+
+def test_valid_and_curated_leave_out_fossil_names_as_the_images_page_does():
+    """Dolichoderus has valid species known only as fossils: the review of #550 found them counted under Valid."""
+    page = PAGE.replace("dorylinae", "dolichoderinae").replace("eburopone", "dolichoderus")
+    numbers, shown, _hrefs = _switch(_get(_tool(_get(page), "taxon_view_images")))
+    assert shown == ["curated"]
+    expected = {c: _imaged(c, page) for c in ("valid", "curated", "all")}
+    assert numbers == expected, (numbers, expected)
 
 
 def test_a_choice_changes_the_view_and_all_names_is_one_click_away():
