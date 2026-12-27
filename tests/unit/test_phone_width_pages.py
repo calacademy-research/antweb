@@ -76,5 +76,16 @@ class PhoneWidthPagesTest(unittest.TestCase):
                 self.assertIn('rel="noopener"', line, line.strip()[:70])
 
 
+def test_names_of_two_lines_and_columns_of_numbers_on_a_phone():
+    """The reviewers of 27 Dec 2026: the second line of a species name stood under the icons, far left of its genus;
+    the numbers of Statistics touched ("179,765146,855")."""
+    import os
+    root = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+    css = open(os.path.join(root, "web", "common", "responsive.css"), encoding="utf-8").read()
+    rule = css[css.index("/* A name of two lines goes on under itself"):]
+    assert "text-indent: -60px" in rule[:500] and "padding-left: 66px" in rule[:500]
+    assert ".aw-table-scroll td + td" in css
+
+
 if __name__ == "__main__":
     unittest.main()

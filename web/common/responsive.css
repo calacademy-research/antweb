@@ -738,6 +738,12 @@
         width: 110px;
         text-indent: -60px;
     }
+    /* Tables of numbers that scroll sideways (Statistics): the numbers of neighbouring columns touched
+       ("179,765146,855"; the reviewers of 27 Dec 2026). */
+    .aw-table-scroll td + td,
+    .aw-table-scroll th + th {
+        padding-left: 8px;
+    }
     /* Specimen lists (specimenReport.jsp): the specimen code column sticks. */
     .aw-list .sd_specimen_code {
         position: sticky;
