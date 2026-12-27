@@ -27,7 +27,13 @@
     // made only here (search.OtherFamilies).
     String snrOther = snrNone && request.getAttribute("resultBusy") == null
         ? org.calacademy.antweb.search.OtherFamilies.html(request, application, org.calacademy.antweb.util.AntwebProps.getDomainApp(), "") : "";
-    if (!snrOther.isEmpty()) { %>
+    // a type search by name that finds nothing: whether the other fields leave the types out or AntWeb has none (D-710)
+    String snrTypes = snrNone && snrOther.isEmpty() && request.getAttribute("resultBusy") == null
+        ? org.calacademy.antweb.search.TypesNote.html(request, application, org.calacademy.antweb.util.AntwebProps.getDomainApp()) : "";
+    if (!snrTypes.isEmpty()) { %>
+<%-- one block: the row sets its children side by side --%><div id="search_nothing" class="result_count_row"><div id="types_note" style="font-size:15px;"><%= snrTypes %></div>
+</div>
+<%  } else if (!snrOther.isEmpty()) { %>
 <div id="search_nothing" class="result_count_row"><%= snrOther %></div>
 <%  } else { %>
 <div id="search_nothing" class="result_count_row"><p class="result_count" style="margin:0; font-size:15px; font-weight:bold;"><%= snrNone ? org.calacademy.antweb.search.ResultCounts.NO_SPECIMENS : org.calacademy.antweb.util.Html.esc((String) snrLine) %><%

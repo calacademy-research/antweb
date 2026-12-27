@@ -237,4 +237,15 @@ public class RedFlagDefaultDbTest extends TestCase {
         assertEquals(List.of("ta3"), counted(t + " s", flagged));
         assertEquals(counted(t + " s", flagged), found(org.calacademy.antweb.TaxonPages.typeFlaggedHtml("", "subspecies", "myrmicinae", "pheidole", "t", "s", 1)));
     }
+
+    /** D-710: a type search whose filters leave the types out says how many AntWeb has, red-flagged ones included. */
+    public void testTheTypesOfANameAreCountedWhateverTheOtherFieldsSay() throws Exception {
+        exec(connection, "alter table specimen add column original_taxon_name varchar(128)");
+        exec(connection, "alter table taxon add column subspecies varchar(64)");
+        exec(connection, "update specimen set type_status = 'holotype of Pheidole a Forel, 1900' where code = 'rf1'");
+        exec(connection, "update specimen set type_status = 'paratype of Pheidole a Forel, 1900' where code = 'rf5'");
+        exec(connection, "update specimen set type_status = 'holotype of Pheidole b Forel, 1900' where code = 'rf7'");
+        assertEquals(2, org.calacademy.antweb.search.TypesNote.recorded(connection, "Pheidole a"));
+        assertEquals(0, org.calacademy.antweb.search.TypesNote.recorded(connection, "Pheidole c"));
+    }
 }

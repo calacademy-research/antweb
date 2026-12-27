@@ -289,7 +289,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-367 · 2026-11-25 · replaced by D-393 · United Kingdom: adm1s are counties and districts; the four nations are not valid adm1s.
 
 
-### search (103)
+### search (104)
 
 - D-063 · 2026-10-21 · current · Search results are paged, 200 a page; "See all" is removed and gets no bulk replacement.
 - D-064 · 2026-10-21 · current · Non-ant specimens stay in AntWeb and stay findable by search; they are kept off place pages (taxa lists,...
@@ -380,6 +380,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-576 · 2026-12-23 · current · If the suggestion counts use too much memory on staging, that part is taken out and the rest of its batch...
 - D-577 · 2026-12-23 · current · When images are zoomed a switch "Move: All together | One image" (All together default; Shift-drag a...
 - D-593 · 2026-12-23 · current · View images: "All specimens" opens with From = This search; "One per species" keeps opening with From =...
+- D-710 · 2026-12-26 · current · A type search that finds nothing says whether the filters leave the types out or AntWeb has none...
 - D-709 · 2026-12-26 · current · The search page has an example for the type specimen of a junior synonym...
 - D-708 · 2026-12-26 · current · A search that finds nothing has one Edit search link, in the Searched line...
 - D-707 · 2026-12-26 · current · The type search takes a later combination of a name too, and leads to AntCat when AntWeb has no type...
@@ -6331,6 +6332,14 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** finding a type under the name it was described with is new, and an example shows it at once.
 - **Status:** current
 - **Applied:** `web/search/filters-body.jsp`; `tests/unit/test_filters_page.py`, `tests/e2e/test_browser.py`; class 1; recorded in: chat of 2026-12-26
+
+### D-710 · 2026-12-26 16:10 · search
+
+- **Decision:** A type search that finds nothing tells two situations apart. AntWeb has types of the name but the filters leave them out: "No type specimens match your current filters. Show all 3 type specimens." AntWeb has none: "No type specimens of this name are currently recorded in AntWeb. Originally described as Iridomyrmex itoi abbotti. View type material and depository information in AntCat." The searched name stands in the search heading and is not repeated.
+- **Brian's words:** "I prefer the second version for AntWeb. It is shorter, easier to scan and gives the researcher a clear next step."; "That distinction would be particularly useful for researchers searching by museum, country or image availability."
+- **Reason:** the researcher sees at once whether to change the search or to look elsewhere.
+- **Status:** current; completes D-707
+- **Applied:** `TypesNote`, `web/search/searchNoResults.jsp`; `TypeOfSearchTest`, `RedFlagDefaultDbTest`, `tests/e2e/test_search_old_name.py`; class 1; recorded in: chat of 2026-12-26
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 

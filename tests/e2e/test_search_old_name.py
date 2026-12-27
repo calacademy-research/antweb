@@ -51,13 +51,28 @@ def test_a_type_search_by_a_later_combination_finds_the_types_of_the_name_as_fir
     assert "casent0909545" in _get(SEARCH + "specimen&typeOf=Iridomyrmex+itoi").lower()
 
 
+def _types_none(page):
+    m = re.search(r'<div id="types_note".*?</div>', page, flags=re.S)
+    assert m, "no sentence about the types"
+    return m.group(0), re.sub(r"\s+", " ", htmllib.unescape(re.sub(r"<[^>]+>", " ", m.group(0)))).strip()
+
+
 def test_a_type_search_without_a_type_in_antweb_leads_to_antcat():
+    """D-710: AntWeb has no type of the name."""
     page = _get(SEARCH + "specimen&typeOf=Ochetellus+itoi+abbotti")
-    if "No specimens match this search." not in page:
+    if 'id="types_none"' not in page:
         assert "abbotti" in page   # the types have been added since
         return
-    note = re.search(r'<ul id="type_of_note".*?</ul>', page, flags=re.S)
-    assert note, "nothing says where to look for the types"
-    text = htmllib.unescape(re.sub(r"<[^>]+>", "", note.group(0)))
-    assert "AntWeb has no type specimen of Ochetellus itoi abbotti (described as Iridomyrmex itoi abbotti)" in text, text
-    assert re.search(r'href="https://www\.antcat\.org/catalog/\d+"', note.group(0)), note.group(0)
+    block, text = _types_none(page)
+    assert "No type specimens of this name are currently recorded in AntWeb." in text and "No specimens match" not in page, text
+    assert "Originally described as Iridomyrmex itoi abbotti ." in text, text
+    assert re.search(r'href="https://www\.antcat\.org/catalog/\d+">View type material and depository information in AntCat</a>', block), block
+
+
+@pytest.mark.parametrize("filters", ["&country=Madagascar", "&museumCode=UTIC", "&genus=mystrium&genusSearchType=equals"])
+def test_a_type_search_whose_filters_leave_the_types_out_shows_them_all(filters):
+    """D-710: CASENT0909545 is a syntype of Iridomyrmex itoi from Japan; another country, museum or genus hides it."""
+    block, text = _types_none(_get(SEARCH + "specimen&typeOf=Iridomyrmex+itoi" + filters))
+    assert re.search(r"No type specimens match your current filters\. Show (the 1 type specimen|all \d+ type specimens)", text), text
+    link = htmllib.unescape(re.search(r'id="show_all_types"[^>]*href="([^"]+)"', block).group(1))
+    assert "casent0909545" in _get(link[link.index("/advancedSearch.do"):]).lower(), link

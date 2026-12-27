@@ -244,10 +244,24 @@ public class TypeOfSearchTest extends TestCase {
             assertEquals("the brackets are balanced", 0, depth);
             assertEquals("Type of Ochetellus itoi (described as Iridomyrmex itoi)", TypeOf.line("Ochetellus itoi"));
             assertEquals("Type of Mystrium rogeri", TypeOf.line("Mystrium rogeri"));
-            String note = org.calacademy.antweb.search.OldNameNote.typesHtml("Ochetellus itoi, Xx yy", n -> n.startsWith("Ochetellus") ? "https://www.antcat.org/catalog/442368" : null);
-            assertTrue(note, note.contains("AntWeb has no type specimen of <i>Ochetellus itoi</i> (described as <i>Iridomyrmex itoi</i>) that matches this search."));
-            assertTrue(note, note.contains("href=\"https://www.antcat.org/catalog/442368\"") && !note.contains("yy"));
-            assertEquals("", org.calacademy.antweb.search.OldNameNote.typesHtml(null, n -> "x"));
+            // the page of a type search that finds nothing (D-710)
+            java.util.function.Function<String, String> antcat = n -> n.startsWith("Ochetellus") ? "https://www.antcat.org/catalog/442368" : null;
+            String none = org.calacademy.antweb.search.TypesNote.html("Ochetellus itoi", 0, "x", antcat);
+            assertTrue(none, none.contains(">No type specimens of this name are currently recorded in AntWeb.</p>"));
+            assertTrue(none, none.contains(">Originally described as <i>Iridomyrmex itoi</i>.<br>") && !none.contains("Ochetellus itoi"));
+            assertTrue(none, none.contains("href=\"https://www.antcat.org/catalog/442368\">View type material and depository information in AntCat</a>."));
+            String filtered = org.calacademy.antweb.search.TypesNote.html("Ochetellus itoi", 3, "/advancedSearch.do?typeOf=a&output=list", antcat);
+            assertTrue(filtered, filtered.contains("No type specimens match your current filters. <a id=\"show_all_types\"")
+                && filtered.contains("href=\"/advancedSearch.do?typeOf=a&amp;output=list\">Show all 3 type specimens</a>.") && !filtered.contains("AntCat"));
+            assertTrue(org.calacademy.antweb.search.TypesNote.html("Ochetellus itoi", 1, "x", antcat).contains(">Show the 1 type specimen</a>."));
+            String two = org.calacademy.antweb.search.TypesNote.html("Ochetellus itoi, Xx yy", 0, "x", antcat);
+            assertTrue(two, two.contains("of these names") && two.contains("<i>Ochetellus itoi</i>: originally described as <i>Iridomyrmex itoi</i>. ") && !two.contains("yy"));
+            String unknown = org.calacademy.antweb.search.TypesNote.html("Xx <b>", 0, "x", antcat);
+            assertTrue(unknown, unknown.contains("No matching type specimens found.") && unknown.contains("please check the spelling") && !unknown.contains("<b>"));
+            assertTrue(org.calacademy.antweb.search.TypesNote.html("Ochetellus itoi", -1, "x", antcat).contains("No matching type specimens found."));
+            assertEquals("", org.calacademy.antweb.search.TypesNote.html(null, 0, "x", antcat));
+            assertEquals("searchMethod=advancedSearch&advanced=true&typeOf=Ochetellus+itoi&output=viewImages", org.calacademy.antweb.search.TypesNote.allTypesQuery(
+                "searchMethod=advancedSearch&advanced=true&typeOf=Ochetellus+itoi&country=Peru&museumCode=CASC&imagesOnly=on&redFlagOption=exclude&output=viewImages&page=2"));
         } finally {
             TypeOf.original = before;
         }
