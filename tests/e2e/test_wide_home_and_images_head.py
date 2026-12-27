@@ -3,7 +3,8 @@
 Measured in a real browser with test_browser.py's fixtures. Home page: the dark layer and the band fill the window from
 the header to the footer, the text keeps its column, the photo of the day is a file of this site; on a phone the photo
 is a strip at the top. Images pages of a genus and of a place: tools, counts, what the counts are of, controls, from top
-to bottom; no control is cut or leaves the page. Anonymous and read-only.
+to bottom; no control is cut or leaves the page. Specimen page: every value stays in its column; on a phone the photos
+stand two by two. Anonymous and read-only.
 """
 import pytest
 
@@ -101,5 +102,34 @@ def test_images_header_reads_from_top_to_bottom(request, width, path):
         if width == "desktop":
             assert len(set(tops)) == 1, f"one row on a computer: {m}"
         assert m["emptyItems"] == 0, m
+    finally:
+        page.close()
+
+
+SPECIMEN_JS = """() => {
+    const long = 'Montane rainforest with a closed canopy on a steep slope above the river, many fallen logs and deep leaf litter; under bark of a rotten log';
+    const rows = [...document.querySelectorAll('#overview_data.plain ul')].filter(u => u.children.length === 2 && u.getClientRects().length);
+    if (rows.length < 5) return { rows: rows.length };
+    rows[3].children[1].textContent = long;      // the worst case: a long habitat or note
+    const shots = [...document.querySelectorAll('#specimen_shots a')].map(e => e.getBoundingClientRect());
+    return { rows: rows.length, view: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth,
+        lefts: [...new Set(rows.map(u => Math.round(u.children[1].getBoundingClientRect().left - u.getBoundingClientRect().left)))],
+        under: rows.filter(u => u.children[1].getBoundingClientRect().top > u.children[0].getBoundingClientRect().top + 4).map(u => u.textContent.trim().slice(0, 40)),
+        shots: shots.length, twoInARow: shots.length > 1 && Math.abs(shots[0].top - shots[1].top) < 2 };
+}"""
+
+
+@pytest.mark.parametrize("width", ["phone", "desktop"])
+def test_specimen_values_stay_in_their_column(request, width):
+    page = _open_settled(request.getfixturevalue(width), "/specimen.do?name=casent0103190")
+    try:
+        m = page.evaluate(SPECIMEN_JS)
+        if m["rows"] < 5:
+            pytest.skip("this specimen has too few fields here")
+        assert not m["under"], f"a value fell under its label: {m}"
+        assert len(m["lefts"]) == 1 and m["lefts"][0] >= 120, f"values do not start at one place: {m}"
+        assert m["scroll"] <= m["view"], m
+        if m["shots"] > 1:
+            assert m["twoInARow"], f"the photos do not stand side by side: {m}"
     finally:
         page.close()

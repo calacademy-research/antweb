@@ -2403,6 +2403,19 @@ padding:0;
 #overview_data.plain ul li {
     margin-left:0;
 }
+/* A field's value stays in its column (27 Dec 2026): a long one (Habitat, Out of Adm1 Bounds, Specimen notes) was a
+   float too wide for the space beside its label and fell under it, to the left edge. */
+#overview_data.plain ul li:first-child {
+    box-sizing:border-box;
+    padding-right:8px;
+}
+#overview_data.plain ul li:nth-child(2):last-child {
+    float:none;
+    overflow:hidden;
+    overflow-wrap:anywhere;
+}
+/* Statistics and Imaging progress: the introduction starts under the title, not beside it (27 Dec 2026). */
+#page_contents #stats_page h1, #page_contents #imaging-progress h1 { float:none; margin-bottom:8px; }
 
 /* style for big picture layout */
 

@@ -919,6 +919,9 @@ body #adv_try_new { clear: both; }
     #page_data:has(> #overview_data #place-stats) > .left:has(> .small_map),
     #page_data:has(> #overview_data.plain) > .left:has(> .small_map) { order: -1; }
     #page_data > #specimen_shots { order: -2; }
+    /* a specimen's photos two by two over the full width (one under the other they took 1,400 px, 27 Dec 2026) */
+    #specimen_shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    #specimen_shots img { width: 100%; height: auto; aspect-ratio: 4 / 3; box-sizing: border-box; }
 }
 
 @media (max-width: 700px) {

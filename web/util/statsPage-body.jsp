@@ -26,7 +26,7 @@
 <h1> AntWeb Statistics</h1>
 <% java.util.Date statsCountedAt = (java.util.Date) request.getAttribute("statsCountedAt"); %>
 <% if (statsCountedAt != null) { %><p id="stats-counted-at">The tables below were counted at <%= new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm z").format(statsCountedAt) %>. They are counted once a day, at the end of the daily update. The numbers under Current Statistics are counted by the daily update too, and again after every upload, so the two can be of different moments.</p><% } %>
-<br><br><br>
+<br>
 
 <h2>Current Statistics:</h2>                    
 <% // The two live numbers come from the caches AntWeb loads in the minutes after a start; until then they are 0.
