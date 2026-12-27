@@ -364,6 +364,62 @@ def test_place_images_map_of_specimen():
     assert gdata and any(gdata["points"].get(k) for k in re.findall(r'class="row_map" data-key="([^"]*)"', genus))
 
 
+EBUROPONE_IMAGES = "/images.do?subfamily=dorylinae&genus=eburopone&rank=genus&project=allantwebants&imgView=a"
+
+
+def _switch_words(html):
+    return re.findall(r'<a id="fourth_\w+"[^>]*>([^<]*)</a>', html)
+
+
+def test_genus_images_tab_has_the_choice_of_the_fourth_image():
+    """2026-12-27 (Brian Fisher, 26 Dec, from the images page of Eburopone): images.do has the choice of place pages
+    (D-524): Label, Map of specimen, Map of species. The maps are of all of AntWeb when the page has no place."""
+    label = _get(EBUROPONE_IMAGES).text
+    assert _switch_words(label) == ["Label", "Map of specimen", "Map of species"], _switch_words(label)
+    assert re.search(r'<a id="fourth_label"[^>]*aria-current="true"', label) and _row_maps(label) is None
+    html = _get(EBUROPONE_IMAGES + "&fourth=map").text
+    assert re.search(r'<a id="fourth_map"[^>]*aria-current="true"', html)
+    data = _row_maps(html)
+    keys = re.findall(r'class="row_map" data-key="([^"]*)"', html)
+    assert data and keys and len(set(keys)) == len(keys), keys[:3]
+    assert all(" " in k for k in keys) and any(data["points"].get(k) for k in keys), "a species row's key is its name: " + str(keys[:3])
+    assert set(data["points"]) and all("eburopone" in k for k in data["points"]), "only the genus's places are read"
+    assert "_l_1_" not in html.split('id="page_data"')[1].split('id="row_maps_data"')[0], "a label image is still shown beside the map"
+    here = _get(EBUROPONE_IMAGES.replace("project=allantwebants", "countryName=Madagascar") + "&fourth=map").text
+    for places in _row_maps(here)["points"].values():
+        assert all(-26 <= lat <= -11 and 43 <= lon <= 51 for lat, lon in places), "a place outside Madagascar"
+
+
+def test_genus_images_tab_map_of_specimen_and_other_shots():
+    html = _get(EBUROPONE_IMAGES + "&fourth=specimen").text
+    data = _row_maps(html)
+    keys = re.findall(r'class="row_map" data-key="([^"]*)"', html)
+    assert data and keys and all(" " not in k for k in keys), "a row's key is its specimen's code: " + str(keys[:3])
+    assert any(len(data["points"].get(k) or []) == 1 for k in keys)
+    head = _get(EBUROPONE_IMAGES.replace("&imgView=a", "&imgView=h") + "&fourth=map").text
+    assert _row_maps(head) is None and len(_switch_words(head)) == 3, "Shot Head: the switch is shown, no map is read"
+
+
+def test_subfamily_images_tab_has_map_of_genus():
+    html = _get("/images.do?subfamily=dorylinae&rank=subfamily&project=allantwebants&imgView=a&fourth=map").text
+    assert _switch_words(html) == ["Label", "Map of specimen", "Map of genus"], _switch_words(html)
+    data = _row_maps(html)
+    keys = re.findall(r'class="row_map" data-key="([^"]*)"', html)
+    assert data and keys and all(" " not in k for k in keys) and data["points"].get("eburopone"), keys[:5]
+
+
+def test_species_images_tab_has_map_of_specimen_only():
+    """The rows of a species are specimens: a map of the species would be the same in every row."""
+    path = "/images.do?genus=mystrium&species=rogeri&rank=species&project=allantwebants&imgView=a"
+    html = _get(path + "&fourth=specimen").text
+    assert _switch_words(html) == ["Label", "Map of specimen"], _switch_words(html)
+    data = _row_maps(html)
+    keys = re.findall(r'class="row_map" data-key="([^"]*)"', html)
+    assert data and keys and any(data["points"].get(k) for k in keys), keys[:3]
+    asked = _get(path + "&fourth=map").text
+    assert _row_maps(asked) is None and re.search(r'<a id="fourth_label"[^>]*aria-current="true"', asked)
+
+
 def _place_view_images(path):
     import html as _html
     m = re.search(r'<a id="place_view_images"[^>]*href="([^"]+)"', _get(path).text)

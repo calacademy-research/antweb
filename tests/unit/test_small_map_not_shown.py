@@ -34,6 +34,17 @@ def read(*parts):
         return f.read()
 
 
+def place_page():
+    """The body of a place's Images tab with the two shared pieces where it includes them (2026-12-27: the switch and the
+    script of the small maps are also on a taxon's Images tab)."""
+    page = read("web", "taxonomicPageImages-body.jsp")
+    for include, piece in (('<%@ include file="/common/fourthImageSwitch.jsp" %>', "fourthImageSwitch.jsp"),
+                           ('<jsp:include page="/common/rowMaps.jsp" />', "rowMaps.jsp")):
+        assert page.count(include) == 1, include
+        page = page.replace(include, read("web", "common", piece))
+    return page
+
+
 def run(notices=(), keys=()):
     node = shutil.which("node")
     assert node, "node is needed (it is on the GitHub runners)"
@@ -46,7 +57,7 @@ def run(notices=(), keys=()):
 def test_the_row_says_it_in_plain_words():
     r = run()
     assert r["NOT_SHOWN"] == "Map not shown here: this page has too many map points to load at once.", r["NOT_SHOWN"]
-    page = read("web", "taxonomicPageImages-body.jsp")
+    page = place_page()
     assert "Map not loaded" not in page and "too many places for its small maps" not in page
     assert "AntwebSmallMap.NOT_SHOWN" in page
     # the row's own Bigger map link, written as text and an address, never as HTML
@@ -76,7 +87,7 @@ def test_the_count_comes_from_the_data_of_the_page():
 
 
 def test_the_page_has_one_place_for_the_line_above_the_first_row():
-    page = read("web", "taxonomicPageImages-body.jsp")
+    page = place_page()
     assert page.count('id="row_maps_notice"') == 1
     notice = page.index('id="row_maps_notice"')
     assert notice < page.index('<%@include file="/taxonChildImageSet.jsp" %>'), "the line belongs above the first row"
