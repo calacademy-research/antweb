@@ -252,7 +252,8 @@ public final class MapResultsAction extends ResultsAction {
     
     /**
      * For a map of localities: the specimens and the distinct species of the results at each locality
-     * (MapCounts.localityKey), keyed by the lower-case code of the specimen that stands for the locality on the map
+     * (MapCounts.localityKey; a locality with two pairs of coordinates has two dots, and both popups give the numbers of the
+     * whole locality, which is what their link "List these specimens" opens), keyed by the lower-case code of the specimen that stands for the locality on the map
      * (localityCodes: one specimen code per locality). specimenCodes: the specimens that count; null for every result.
      * Value: {specimens, species}.
      */

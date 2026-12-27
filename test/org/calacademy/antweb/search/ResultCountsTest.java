@@ -100,7 +100,7 @@ public class ResultCountsTest extends TestCase {
         // coloured: it reads like the small map
         assertEquals("4 names: 2,078 specimens \u00b7 297 unique map points \u00b7 36 specimens without coordinates\n333 recorded localities. One dot per map point, split where species share it.",
             ResultCounts.map(4, true, counts(2078, 297, 36, 333), 297, true, null));
-        assertEquals("None of these 2,078 specimens has coordinates.", ResultCounts.map(4, false, counts(2078, 1, 2078, 333), 0, true, null));
+        assertEquals("None of these 2,078 specimens has coordinates.", ResultCounts.map(4, false, counts(2078, 0, 2078, 333), 0, true, null));
         // not coloured: the line says why, and what to do
         assertEquals("27 species are too many to colour; tick up to 10 on the species list to see each in its own colour.",
             ResultCounts.mapWhy(org.calacademy.antweb.search.MapMode.Mode.TOO_MANY_SPECIES, 27, false, 900));
@@ -134,7 +134,7 @@ public class ResultCountsTest extends TestCase {
         // the reason never stands on a coloured map or on one without a point
         assertEquals("3 names: 463 specimens \u00b7 106 unique map points\n106 recorded localities. One dot per map point, split where species share it.",
             ResultCounts.map(3, true, counts(463, 106, 0, 106), 106, true, "x"));
-        assertEquals("None of these 12 specimens has coordinates.", ResultCounts.map(2, false, counts(12, 1, 12, 3), 0, false, "x"));
+        assertEquals("None of these 12 specimens has coordinates.", ResultCounts.map(2, false, counts(12, 0, 12, 3), 0, false, "x"));
     }
 
     private static org.calacademy.antweb.MapCounts counts(int specimens, int points, int without, int localities) {
@@ -150,7 +150,7 @@ public class ResultCountsTest extends TestCase {
         // nothing counted as a species (specimens not identified to genus): no lead
         assertEquals("12 specimens \u00b7 3 unique map points\n3 recorded localities. One dot per map point, split where species share it.", ResultCounts.map(0, false, counts(12, 3, 0, 3), 3, true, null));
         // no coordinates
-        assertEquals("The 1 specimen of this search has no coordinates.", ResultCounts.map(1, false, counts(1, 1, 1, 1), 0, true, null));
+        assertEquals("The 1 specimen of this search has no coordinates.", ResultCounts.map(1, false, counts(1, 0, 1, 1), 0, true, null));
         assertEquals("No specimens match this search.", ResultCounts.map(0, false, new org.calacademy.antweb.MapCounts(), 0, true, null));
     }
 

@@ -544,7 +544,9 @@ public class Map {
                 // the line of a search, a museum or a place are of all its specimens (MapResultsAction.getMap); here of
                 // the specimens given.
                 pointsDrawn = drawn.size();
-                if (specimenCount > 1)  // Looks silly to report 1 specimen, 1 point
+                // a map by locality is given one specimen a dot, not every specimen: only its maker knows the numbers
+                // (getMap, for searches and for the stored maps of ObjectMapDb), so no line is written here
+                if (specimenCount > 1 && !isMapLocalities())  // Looks silly to report 1 specimen, 1 point
                     setSubtitle(counted.text("", MapCounts.cutNote(pointsDrawn, counted.points(), false)));
 				addToInfo(" chosenListSize:" + chosenListSize);
                 addToInfo(" mapPoints:" + pointCount);
@@ -647,7 +649,7 @@ public class Map {
             }
 
             // Taxon maps do not have a title
-            setSubtitle(TaxonPages.mapSummary(numbers, places.size()));
+            if (!existenceOnly) setSubtitle(TaxonPages.mapSummary(numbers, places.size()));
 
             setInfo("Specimen:" + counter + " localities:" + numbers.localities() + " mapPoints:" + sample.distinct() + " withoutCoordinates:" + numbers.without() + " " + reportStats());
         } catch (SQLException e) {

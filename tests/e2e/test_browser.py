@@ -1803,7 +1803,7 @@ def test_small_taxon_map_has_no_legend_enlarged_map_has(desktop):
         assert page.locator(".antweb_map_legend").count() == 0, "the small map has a legend"
         big = page.locator("a", has_text="Enlarge Map").first.get_attribute("href")
         page.goto(big if big.startswith("http") else BASE_URL + big, wait_until="domcontentloaded")
-        page.wait_for_selector(".antweb_map_legend", timeout=20000)
+        _open_legend(page, 20000)
         assert _unexpected(page.errors) == [], page.errors
     finally:
         page.close()
@@ -2125,7 +2125,16 @@ FOUR_MYSTRIUM = ("/advancedSearch.do?searchMethod=advancedSearch&advanced=true&f
 # The legend's entries: one line per species (or genus), each with its dot of colour. The legend may also carry note
 # lines (the line about split dots, class antweb_map_legend_split, on maps whose count line does not say it): those
 # are not entries (the full run of 23 Dec 2026 counted "Split dots: ..." as a fifth species and as a genus).
-LEGEND_ENTRIES = ".antweb_map_legend > div:not(.antweb_map_legend_split):not(.antweb_map_legend_sum)"
+LEGEND_ENTRIES = ".antweb_map_legend_list > div:not(.antweb_map_legend_split):not(.antweb_map_legend_sum)"
+
+
+def _open_legend(page, timeout=30000):
+    """The legend of a large map is closed at first (Brian Fisher, 27 Dec 2026, D-721); a click opens it."""
+    page.wait_for_selector(".antweb_map_legend details", timeout=timeout)
+    page.wait_for_timeout(1500)   # it takes its corner once the map stands still (drawMap.js, placeLegend)
+    if page.locator(".antweb_map_legend details").get_attribute("open") is None:
+        page.locator(".antweb_map_legend summary").click()
+    page.wait_for_selector(".antweb_map_legend_list", state="visible")
 
 
 def _split_dots(page, script):
@@ -2155,7 +2164,7 @@ def test_map_of_few_species_is_coloured_whatever_the_specimens(desktop):
         m = re.fullmatch(r"4 (?:names|species): ([\d,]+) specimens \u00b7 " + MAP_NUMBERS + r" One dot per map point, split where species share it\.", line)
         assert m, line
         assert int(m.group(1).replace(",", "")) > 1000, "this search no longer has over 1,000 specimens: " + line
-        page.wait_for_selector(".antweb_map_legend", timeout=30000)
+        _open_legend(page, 30000)
         entries = page.locator(LEGEND_ENTRIES)
         assert entries.count() == 4, entries.all_inner_texts()
         texts = entries.all_inner_texts()
@@ -2770,7 +2779,7 @@ def test_enlarged_genus_map_legend_counts_localities_and_stays_narrow(desktop):
     search of the same name counts them) and stays narrow."""
     page = _open_settled(desktop, "/bigMap.do?taxonName=amblyoponinaemystrium&project=allantwebants")
     try:
-        page.wait_for_selector(".antweb_map_legend", timeout=30000)
+        _open_legend(page, 30000)
         legend = page.inner_text(".antweb_map_legend")
         entries = page.locator(LEGEND_ENTRIES).all_inner_texts()
         assert len(entries) >= 2, legend
@@ -2809,7 +2818,7 @@ def test_enlarged_genus_map_splits_its_dots_as_the_map_of_the_search(desktop):
     }).sort()"""
     page = _open_settled(desktop, "/bigMap.do?taxonName=amblyoponinaemystrium&project=allantwebants")
     try:
-        page.wait_for_selector(".antweb_map_legend", timeout=30000)
+        _open_legend(page, 30000)
         genus = page.evaluate(shared)
         assert genus, "the enlarged map of Mystrium has no split dot"
         assert all(";" in s for s in genus), genus[:5]
@@ -2823,6 +2832,30 @@ def test_enlarged_genus_map_splits_its_dots_as_the_map_of_the_search(desktop):
         _goto(page, "/description.do?genus=mystrium&rank=genus&project=allantwebants")
         page.wait_for_selector("#map_dot_note", timeout=30000)
         assert page.evaluate("() => window.antwebMapSplit.markers.length") == 0, "the small map has split dots"
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
+def test_the_legend_of_a_large_map_is_closed_until_it_is_opened(desktop):
+    """Brian Fisher, 27 Dec 2026 (D-721): "for the big map with a big legend ... I think it should be toggled off and if
+    someone wants to see it they toggle it on". One line, "Legend (10 names)"; a click shows the names, another hides
+    them, and the legend stays in its corner."""
+    page = _open_settled(desktop, "/bigMap.do?taxonName=amblyoponinaemystrium&project=allantwebants")
+    try:
+        page.wait_for_selector(".antweb_map_legend details", timeout=30000)
+        page.wait_for_timeout(1500)
+        entries = page.locator(LEGEND_ENTRIES).first
+        assert not entries.is_visible(), "the legend is open at first"
+        summary = page.locator(".antweb_map_legend summary")
+        assert re.fullmatch(r"Legend \(\d+ names\)", summary.inner_text().strip()), summary.inner_text()
+        corner = "() => document.querySelector('.antweb_map_legend').parentElement.className"
+        before = page.evaluate(corner)
+        summary.click()
+        assert entries.is_visible()
+        assert page.evaluate(corner) == before
+        summary.click()
+        assert not entries.is_visible()
         assert _unexpected(page.errors) == [], page.errors
     finally:
         page.close()
@@ -2859,7 +2892,7 @@ def test_enlarged_map_says_how_much_it_shows(desktop):
     subfamily's map lists genera (one word each), and the world is drawn once."""
     page = _open_settled(desktop, "/bigMap.do?taxonName=formicinae&project=allantwebants")
     try:
-        page.wait_for_selector(".antweb_map_legend", timeout=30000)
+        _open_legend(page, 30000)
         summary = page.inner_text("#map_summary")
         assert re.match(r"^[\d,]+ specimens \u00b7 [\d,]+ unique map points", summary), summary
         assert "Mappable" not in summary and "(maximum)" not in summary
@@ -4386,7 +4419,7 @@ def test_compare_images_and_the_map_fit_a_phone(phone):
         wide = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
         assert wide[0] <= wide[1], "Compare images scrolls sideways on a phone: %s" % wide
         _goto(page, query + "&output=mapSpecimen")
-        page.wait_for_selector(".antweb_map_legend", timeout=60000)
+        _open_legend(page, 60000)
         assert page.locator(".antweb_map_legend").first.is_visible()
     finally:
         page.close()
@@ -4402,7 +4435,7 @@ def test_map_species_sharing_a_locality_get_a_split_dot(desktop):
     count line said "one dot per species at each locality" directly above the legend's line about split dots)."""
     page = _open_settled(desktop, FOUR_MYSTRIUM + "&output=mapSpecimen")
     try:
-        page.wait_for_selector(".antweb_map_legend", timeout=30000)
+        _open_legend(page, 30000)
         assert page.locator(LEGEND_ENTRIES).count() == 4
         line = page.locator("#map_summary").inner_text().strip()
         assert line.endswith("One dot per map point, split where species share it."), line

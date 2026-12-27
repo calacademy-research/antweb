@@ -17,7 +17,7 @@ import org.calacademy.antweb.MapCounts;
  * output=collections (Brian Fisher, 27 Dec 2026, D-719: "View localities", "View collections" under the numbers over a
  * map). The localities are those the map counts (MapCounts.localityKey), so the number of rows is the number over the
  * map. A collection is a distinct collection code; the specimens without a code are counted apart, not made into
- * collections. From the rows the search holds, no query. Nothing is merged or changed. Tests: PlaceRowsTest.
+ * collections. From the rows the search holds, no query. Nothing is merged or changed. Tests: MapCountsTest.
  */
 public final class PlaceRows {
 

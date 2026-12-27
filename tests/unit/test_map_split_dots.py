@@ -223,9 +223,9 @@ def test_the_legend_is_not_cut_on_a_tall_map():
     its last sentence was cut in the middle ("add up to 35 more than the 98"). It may take half of the map's height;
     on a low map it keeps to 240 px and scrolls, as before."""
     r = run()
-    assert "max-height:325px" in r["tallMap"]["box"] and "overflow:auto" in r["tallMap"]["box"], r["tallMap"]["box"]
-    assert "max-height:240px" in r["lowMap"]["box"], r["lowMap"]["box"]
-    assert "max-height:240px" in r["big"]["box"], r["big"]["box"]
+    # the legend is closed at first since 27 Dec 2026 (D-721): the limit is on the list that opens
+    for key, high in (("tallMap", 325), ("lowMap", 240), ("big", 240)):
+        assert 'class="antweb_map_legend_list" style="max-height:%dpx;overflow:auto"' % high in r[key]["legend"], (key, r[key]["legend"][:400])
 
 
 def test_taxon_map_legend_counts_localities_from_the_server_and_keeps_the_sentence_out():
@@ -304,14 +304,16 @@ def test_legend_is_narrow_and_on_a_phone_closed_behind_its_heading():
     r = run()
     js = read("web", "maps", "sdk", "drawMap.js")
     add = js[js.index("function addLegend("):js.index("// --- Specimens ---")]
-    assert "max-width:260px" in add, "the legend of a wide map has no width limit"
+    assert 'max-width:" + (narrow ? "70vw" : "260px")' in add, "the legend of a wide map has no width limit"
     phone = r["taxonPhone"]["legend"]
     assert not r["taxonPhone"]["error"], r["taxonPhone"]["error"]
     assert phone.startswith("<details") and " open" not in phone[:phone.index(">")], "on a phone the legend is not closed behind its heading: " + phone[:200]
     assert "<summary" in phone and "Legend (2 names)" in phone, phone[:300]
     assert "overflow:auto" in phone and "max-height" in phone, "the open legend does not scroll inside"
     assert "(3 map points)" in phone
-    assert not r["taxon"]["legend"].startswith("<details"), "the legend of a wide map is closed"
+    # the same on a wide map since 27 Dec 2026 (Brian Fisher, D-721: "I think it should be toggled off")
+    wide = r["taxon"]["legend"]
+    assert wide.startswith("<details") and " open" not in wide[:wide.index(">")], "the legend of a wide map is open at first"
 
 
 def test_small_maps_one_species_and_places_apart_are_untouched():

@@ -296,7 +296,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-367 · 2026-11-25 · replaced by D-393 · United Kingdom: adm1s are counties and districts; the four nations are not valid adm1s.
 
 
-### search (104)
+### search (105)
 
 - D-063 · 2026-10-21 · current · Search results are paged, 200 a page; "See all" is removed and gets no bulk replacement.
 - D-064 · 2026-10-21 · current · Non-ant specimens stay in AntWeb and stay findable by search; they are kept off place pages (taxa lists,...
@@ -382,6 +382,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-565 · 2026-12-23 · current · A species with only a ventral, field or other image of the ant shows that image in its column with the...
 - D-567 · 2026-12-23 · current · The number beside a suggestion equals the number of results the search returns when it is clicked; the...
 - D-568 · 2026-12-23 · current · New search page shows a Family field "Formicidae (ants)" under More filters that can be changed or...
+- D-721 · 2026-12-27 · current · The legend of a large map is closed at first; a click opens it.
 - D-718 · 2026-12-27 · current · Every map marks red-flagged specimens and possible outliers, for visitors and curators alike...
 - D-571 · 2026-12-23 · current · Red-flagged specimens left out by default in every view, count, suggestion number, map and download; one...
 - D-572 · 2026-12-23 · current · Port of Entry stays in the search form's Country list: hidden as a place, never in place lists or totals,...
@@ -6434,6 +6435,15 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** AntWeb can count records reliably; it cannot always tell whether two records mean the same place.
 - **Status:** current
 - **Applied:** `MapCounts.localityKey`, `mapCounts.do`; definition D-NUM-12; `MapCountsTest`; class 2; recorded in: chat of 2026-12-27
+
+### D-721 · 2026-12-27 13:03 · search
+
+- **Decision:** The legend of a large map is closed at first: one line, "Legend (10 names)". A click opens it, another closes it. The two lines that say what the marks of possible outliers and red-flagged specimens mean stay in view.
+- **Brian's words:** "for the big map with a big legend, can there be a way to toggle on and off the legend, I think it should be toggled off and if someone wants to see it they toggle it on"
+- **Reason:** an open legend covers part of the map.
+- **Before:** on a phone it was closed at first since 23 December 2026.
+- **Status:** current
+- **Applied:** `web/maps/sdk/drawMap.js` (`addLegend`, `placeLegend`); `tests/unit/test_map_split_dots.py`, `tests/e2e/test_browser.py`; class 1; recorded in: chat of 2026-12-27
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 

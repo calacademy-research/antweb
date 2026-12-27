@@ -210,7 +210,7 @@ Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widen
   (2026-12-27): "localities" for both coordinate pairs (genus maps) and locality codes (search maps).
 - **Settled:** 2026-12-27 (12:12 and 12:19); D-719.
 - **Shown:** over every large map of a search, a taxon, a country, an adm1 or a museum; map legends.
-- **Shared rule:** `MapCounts` (`src/org/calacademy/antweb/MapCounts.java:28`).
+- **Shared rule:** `MapCounts` (`src/org/calacademy/antweb/MapCounts.java:23`).
 - **Test:** `junit:MapCountsTest`; `e2e:test_map_counts.py`.
 
 ### D-NUM-12 Recorded localities
@@ -222,8 +222,8 @@ Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widen
   coordinates at upload ("loc...") count like any other. The physical places may be fewer: AntWeb does not judge that.
 - **Settled:** 2026-12-27 (12:12 and 12:19); D-720.
 - **Shown:** the second line over every large map ("333 recorded localities"); the Localities list of a search.
-- **Shared rule:** `MapCounts.localityKey` (`src/org/calacademy/antweb/MapCounts.java:52`); the list: `PlaceRows`
-  (`src/org/calacademy/antweb/search/PlaceRows.java:27`).
+- **Shared rule:** `MapCounts.localityKey` (`src/org/calacademy/antweb/MapCounts.java:48`); the list: `PlaceRows`
+  (`src/org/calacademy/antweb/search/PlaceRows.java:22`).
 - **Test:** `junit:MapCountsTest`; `e2e:test_map_counts.py`.
 
 ### D-NUM-10 Caste

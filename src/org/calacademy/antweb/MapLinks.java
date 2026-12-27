@@ -33,7 +33,7 @@ public final class MapLinks {
     /** The search of a taxon's specimens, in a country or adm1 when the map is limited to it; null: no search repeats the map. */
     public static String taxonQuery(String subfamily, String genus, String species, String subspecies, String country, String adm1) {
         if (Utility.isBlank(genus) && Utility.isBlank(subfamily)) return null;
-        return SEARCH + (Utility.isBlank(genus) ? part("subfamily", subfamily) : part("genus", genus) + part("species", species) + part("subspecies", subspecies))
+        return SEARCH + part("subfamily", subfamily) + (Utility.isBlank(genus) ? "" : part("genus", genus) + part("species", species) + part("subspecies", subspecies))
             + place(country, adm1);
     }
 
@@ -43,6 +43,8 @@ public final class MapLinks {
         if (request.getParameter("searchMethod") != null && own != null)
             return SearchLinks.baseQuery(own) + ("1".equals(request.getParameter("ticked")) ? "&ticked=1" : "");
         String country = request.getParameter("countryName"), adm1 = request.getParameter("adm1Name");
+        // an adm1 is one of its country, also when the address does not name the country (D-SPM-1)
+        if (!Utility.isBlank(adm1) && overview instanceof org.calacademy.antweb.geolocale.Adm1) country = ((Geolocale) overview).getParent();
         if (request.getParameter("taxonName") != null) {
             if (taxon == null || overview instanceof Bioregion) return null;
             if (overview instanceof Project && !Project.WORLDANTS.equals(((Project) overview).getName()) && !Project.ALLANTWEBANTS.equals(((Project) overview).getName())) return null;
@@ -62,7 +64,7 @@ public final class MapLinks {
 
     /** The address of the specimens without coordinates of the map; null without a search. */
     public static String withoutHref(String query) {
-        return query == null ? null : address(query.replaceAll("&coordinates=[^&]*", ""), "&coordinates=none&resultRank=specimen&output=list");
+        return query == null ? null : address(query.replaceAll("(^|&)coordinates=[^&]*", ""), "&coordinates=none&resultRank=specimen&output=list");
     }
 
     private static String a(String id, String href, String words) {

@@ -446,7 +446,7 @@
       // up to half of the map's height (production review, 26 Dec 2026: at 240 px the last sentence was cut on a map of 650)
       const high = Math.max(240, Math.floor((box0 && box0.offsetHeight ? box0.offsetHeight : 0) / 2));
       div.style.cssText = "background:#fff;padding:6px 8px;border-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.3);"
-        + (narrow ? "font:12px/1.5 sans-serif;max-width:70vw" : "font:12px/1.5 sans-serif;max-width:260px;max-height:" + high + "px;overflow:auto");
+        + "font:12px/1.5 sans-serif;max-width:" + (narrow ? "70vw" : "260px");
       const rows = legend.map(([name, c, k]) => `<div><span style="display:inline-block;width:10px;height:10px;`
         + `border-radius:50%;background:${c};margin-right:6px;vertical-align:-1px"></span>`
         + `${OTHER_LINE.test(name) ? esc(name) : sciNameHtml(name)}`
@@ -455,11 +455,11 @@
         + (sumNote && counts !== false ? `<div class="antweb_map_legend_sum" style="margin-top:4px;color:#444">${esc(sumNote)}</div>` : "");
       const names = legend.filter(([name]) => !OTHER_LINE.test(name)).length + (legend.length && OTHER_LINE.test(legend[legend.length - 1][0])
         ? Number((/\((\d+)\)/.exec(legend[legend.length - 1][0]) || [0, 0])[1]) : 0);
-      const tall = box0 && box0.offsetHeight ? Math.max(96, Math.round(box0.offsetHeight * 0.45)) : 200;
-      div.innerHTML = narrow
-        ? `<details><summary style="cursor:pointer;font-weight:bold;padding:4px 2px">Legend (${names} ${what || "names"})</summary>`
-          + `<div class="antweb_map_legend_list" style="max-height:${tall}px;overflow:auto">${rows}</div></details>`
-        : rows;
+      const tall = !narrow ? high : box0 && box0.offsetHeight ? Math.max(96, Math.round(box0.offsetHeight * 0.45)) : 200;
+      // closed at first on every large map; a click opens and closes it (Brian Fisher, 27 Dec 2026, D-721: "I think it
+      // should be toggled off and if someone wants to see it they toggle it on"; on a phone since 23 Dec)
+      div.innerHTML = `<details><summary style="cursor:pointer;font-weight:bold;padding:4px 2px">Legend (${names} ${what || "names"})</summary>`
+        + `<div class="antweb_map_legend_list" style="max-height:${tall}px;overflow:auto">${rows}</div></details>`;
       // a tap or a scroll in the legend is not one on the map
       if (L.DomEvent && L.DomEvent.disableClickPropagation) { L.DomEvent.disableClickPropagation(div); L.DomEvent.disableScrollPropagation(div); }
       return div;
@@ -498,7 +498,11 @@
       const corner = map.getContainer().querySelector ? map.getContainer().querySelector(".leaflet-bottom.leaflet-" + side) : null;
       return corner ? corner.offsetHeight - (corner.contains(div) ? div.offsetHeight + 10 : 0) : 75;
     };
+    // the corner is chosen for the open legend, so it does not move when it is opened
+    const details = div.querySelector ? div.querySelector("details") : null, wasOpen = details && details.open;
+    if (details) details.open = true;
     const position = legendCorner(size.x, size.y, div.offsetWidth, div.offsetHeight, dots, { right: inCorner("right"), left: inCorner("left") });
+    if (details) details.open = wasOpen;
     if (box.getPosition ? box.getPosition() !== position : position !== "bottomright") box.setPosition(position);
   }
 

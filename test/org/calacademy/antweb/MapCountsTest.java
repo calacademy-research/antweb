@@ -95,13 +95,14 @@ public class MapCountsTest extends TestCase {
     /** The search with the same specimens as a taxon's map. */
     public void testSearchOfATaxonsMap() {
         String genus = MapLinks.taxonQuery("dorylinae", "eburopone", null, null, null, null);
-        assertTrue(genus, genus.endsWith("&genusSearchType=equals&genus=eburopone"));
+        assertTrue(genus, genus.endsWith("&subfamilySearchType=equals&subfamily=dorylinae&genusSearchType=equals&genus=eburopone"));
         String species = MapLinks.taxonQuery("dorylinae", "eburopone", "easoana", "", "Madagascar", "Toamasina");
         assertTrue(species, species.endsWith("&genusSearchType=equals&genus=eburopone&speciesSearchType=equals&species=easoana&country=Madagascar&adm1=Toamasina"));
         assertTrue(MapLinks.taxonQuery("dorylinae", null, null, null, "Kenya", null).endsWith("&subfamilySearchType=equals&subfamily=dorylinae&country=Kenya"));
         assertNull(MapLinks.taxonQuery(null, "", null, null, null, null));
         String without = MapLinks.withoutHref("genus=x&coordinates=none");
         assertEquals(1, without.split("coordinates=none", -1).length - 1);
+        assertTrue(MapLinks.withoutHref("coordinates=none&genus=x").endsWith("?&genus=x&coordinates=none&resultRank=specimen&output=list"));
         assertNull(MapLinks.withoutHref(null));
         assertTrue(MapLinks.html(null).contains("mapCounts.do"));
         assertFalse(MapLinks.html(null).contains("output=localities"));
@@ -113,6 +114,21 @@ public class MapCountsTest extends TestCase {
         item.setCode(code); item.setLocalityCode(locality); item.setLocalityName(name); item.setCollectionCode(collection);
         item.setCountry("Madagascar"); item.setDecimalLatitude(lat); item.setDecimalLongitude(lon);
         return item;
+    }
+
+    /** The dots of a map by locality: a locality whose first specimen has no coordinates is on the map (until 27 Dec 2026
+     *  it was left out), and one with two pairs of coordinates has two dots. */
+    public void testDotsOfAMapByLocality() {
+        List<ResultItem> rows = new ArrayList<>();
+        rows.add(row("a1", "L1", "Ankerana", "C1", 0f, 0f));
+        rows.add(row("a2", "L1", "Ankerana", "C1", -18.5f, 48.5f));
+        rows.add(row("a3", "l1", "Ankerana", "C1", -18.5f, 48.5f));
+        rows.add(row("a4", "L1", "Ankerana", "C1", -18.6f, 48.5f));
+        rows.add(row("a5", "L2", "Ankerana", "C1", -18.6f, 48.5f));
+        assertEquals(List.of("a2", "a4", "a5"), org.calacademy.antweb.search.MapResultsAction.getLocalitiesFromSpecimens(null, rows));
+        assertEquals(List.of("a4"), org.calacademy.antweb.search.MapResultsAction.getLocalitiesFromSpecimens(new ArrayList<>(List.of("a1", "a4")), rows));
+        // no coordinates at all: one specimen, so the map can say so
+        assertEquals(List.of("a1"), org.calacademy.antweb.search.MapResultsAction.getLocalitiesFromSpecimens(new ArrayList<>(List.of("a1")), rows));
     }
 
     /** The lists have one row for each locality and collection the line counts. */
