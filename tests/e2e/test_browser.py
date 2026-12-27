@@ -2101,7 +2101,7 @@ def test_compare_images_chooser_narrows_and_change_species_returns(desktop):
 
 def test_map_of_a_search_has_the_tool_bar_and_plain_counts(desktop):
     """The map of a search: the tool bar and what was searched instead of a Back link, and its counts in plain words
-    ("1,033 specimens at 239 localities; 228 localities have coordinates")."""
+    ("1,033 specimens \u00b7 228 unique map points", D-719)."""
     page = _open_settled(desktop, RESULT_VIEWS + "&output=mapSpecimen")
     try:
         page.wait_for_selector("#results_tool_bar")
@@ -2111,7 +2111,7 @@ def test_map_of_a_search_has_the_tool_bar_and_plain_counts(desktop):
         assert page.title().startswith("Map: ") and "Genus is Mystrium" in page.title() and page.title().endswith(" - AntWeb"), page.title()
         body = page.inner_text("body")
         assert "Unique Mappable" not in body and "Specimens:" not in body, "the map's counts are still in the old shorthand"
-        assert re.search(r"[\d,]+ specimens(?: at [\d,]+ localit(?:y|ies))?[;.] ", body), "no counts line over the map"
+        assert re.search(r"[\d,]+ specimens \u00b7 [\d,]+ unique map points", body), "no counts line over the map"
         page.wait_for_selector(".leaflet-container canvas, .leaflet-container .leaflet-interactive", timeout=30000)
         assert _unexpected(page.errors) == [], page.errors
     finally:
@@ -2141,6 +2141,10 @@ def _split_dots(page, script):
         raise AssertionError("%s; the page went to: %s" % (e, getattr(page, "went_to", "?"))) from e
 
 
+# what follows the specimens over every map: the map points, and in a line of their own the localities (MapCounts, D-719)
+MAP_NUMBERS = r"[\d,]+ unique map points?(?: \u00b7 [\d,]+ specimens? without coordinates)?\n[\d,]+ recorded localit(?:y|ies)\."
+
+
 def test_map_of_few_species_is_coloured_whatever_the_specimens(desktop):
     """Brian Fisher, 22 Dec 2026: a typed list of four names (2,078 specimens) mapped as red dots without a legend,
     because the switch to one dot per locality was the number of specimens (over 1,000). Four species have a colour
@@ -2148,20 +2152,19 @@ def test_map_of_few_species_is_coloured_whatever_the_specimens(desktop):
     page = _open_settled(desktop, FOUR_MYSTRIUM + "&output=mapSpecimen")
     try:
         line = page.locator("#map_summary").inner_text().strip()
-        m = re.fullmatch(r"4 (?:names|species): ([\d,]+) specimens at [\d,]+ localities; [\d,]+ on the map"
-                         r"(?:, [\d,]+ without coordinates)?\. One dot per locality, split where species share it\.", line)
+        m = re.fullmatch(r"4 (?:names|species): ([\d,]+) specimens \u00b7 " + MAP_NUMBERS + r" One dot per map point, split where species share it\.", line)
         assert m, line
         assert int(m.group(1).replace(",", "")) > 1000, "this search no longer has over 1,000 specimens: " + line
         page.wait_for_selector(".antweb_map_legend", timeout=30000)
         entries = page.locator(LEGEND_ENTRIES)
         assert entries.count() == 4, entries.all_inner_texts()
         texts = entries.all_inner_texts()
-        assert all(re.search(r"^Mystrium \w+ \([\d,]+ localit(?:y|ies)\)$", t.strip()) for t in texts), texts
+        assert all(re.search(r"^Mystrium \w+ \([\d,]+ map points?\)$", t.strip()) for t in texts), texts
         colours = page.locator(LEGEND_ENTRIES + " > span:first-child").evaluate_all(
             "els => els.map(e => getComputedStyle(e).backgroundColor)")
         assert len(set(colours)) == 4, colours   # each species its own colour: the dots are of more than one colour
         # most localities first (the rarest is drawn last and listed last)
-        sites = [int(re.search(r"\(([\d,]+) localit", t).group(1).replace(",", "")) for t in texts]
+        sites = [int(re.search(r"\(([\d,]+) map point", t).group(1).replace(",", "")) for t in texts]
         assert sites == sorted(sites, reverse=True), texts
         assert page.locator("#map_note").count() == 0
         assert _unexpected(page.errors) == [], page.errors
@@ -2175,8 +2178,7 @@ def test_map_of_many_species_says_why_it_is_one_dot_per_locality(desktop):
     page = _open_settled(desktop, RESULT_VIEWS + "&output=mapSpecimen")
     try:
         line = page.locator("#map_summary").inner_text().strip()
-        m = re.fullmatch(r"([\d,]+) species: ([\d,]+) specimens at [\d,]+ localities; [\d,]+ on the map"
-                         r"(?:, [\d,]+ without coordinates)?\. One dot per locality: ([\d,]+) species are too many to colour; "
+        m = re.fullmatch(r"([\d,]+) species: ([\d,]+) specimens \u00b7 " + MAP_NUMBERS + r" One dot per map point: ([\d,]+) species are too many to colour; "
                          r"tick up to 10 on the species list to see each in its own colour\."
                          r"( [\d,]+ of the specimens (?:is|are) identified (?:only to (?:genus|subfamily|family)|to genus or higher)\.)?", line)
         assert m, line
@@ -2772,7 +2774,7 @@ def test_enlarged_genus_map_legend_counts_localities_and_stays_narrow(desktop):
         legend = page.inner_text(".antweb_map_legend")
         entries = page.locator(LEGEND_ENTRIES).all_inner_texts()
         assert len(entries) >= 2, legend
-        assert all(re.search(r"\(\d[\d,]* localit(?:y|ies)\)$", e.strip()) for e in entries), entries
+        assert all(re.search(r"\(\d[\d,]* map points?\)$", e.strip()) for e in entries), entries
         # since 24 Dec 2026 (D-655) the dots are those of the map of a search, split where species share a locality
         assert "the dot shows one of them" not in legend, legend
         assert page.locator("#map_dot_note").count() == 0, page.locator("#map_dot_note").inner_text()
@@ -2786,9 +2788,10 @@ def test_enlarged_genus_map_legend_counts_localities_and_stays_narrow(desktop):
         _goto(page, RED_SEARCH + "&genusSearchType=equals&genus=" + genus + "&speciesSearchType=equals&species=" + quote_plus(species)
               + "&subspeciesSearchType=equals&subspecies=&output=mapSpecimen")
         page.wait_for_timeout(SETTLE_MS)
-        m = re.search(r"([\d,]+) (?:on the map|localit(?:y has|ies have) coordinates)", page.locator("#map_summary").inner_text())
-        if m and len(name.split()) == 2:
-            assert abs(int(m.group(1).replace(",", "")) - n) <= max(1, n // 20), f"{name}: the legend says {n} localities, the map of its search {m.group(0)}"
+        m = re.search(r"([\d,]+) unique map points?", page.locator("#map_summary").inner_text())
+        assert m, page.locator("#map_summary").inner_text()
+        if len(name.split()) == 2:   # the same rule on both maps since 27 Dec 2026 (D-719): the same number
+            assert int(m.group(1).replace(",", "")) == n, f"{name}: the legend says {n} map points, the map of its search {m.group(0)}"
         assert _unexpected(page.errors) == [], page.errors
     finally:
         page.close()
@@ -2810,7 +2813,7 @@ def test_enlarged_genus_map_splits_its_dots_as_the_map_of_the_search(desktop):
         genus = page.evaluate(shared)
         assert genus, "the enlarged map of Mystrium has no split dot"
         assert all(";" in s for s in genus), genus[:5]
-        assert "Split dots: localities that species share." in page.inner_text(".antweb_map_legend")
+        assert "Split dots: map points that species share." in page.inner_text(".antweb_map_legend")
         _goto(page, RED_SEARCH + "&genusSearchType=equals&genus=mystrium&subfamilySearchType=equals&subfamily=amblyoponinae&output=mapSpecimen")
         page.wait_for_selector(".leaflet-container", timeout=30000)
         page.wait_for_timeout(SETTLE_MS)
@@ -2858,13 +2861,13 @@ def test_enlarged_map_says_how_much_it_shows(desktop):
     try:
         page.wait_for_selector(".antweb_map_legend", timeout=30000)
         summary = page.inner_text("#map_summary")
-        assert re.match(r"^[\d,]+ specimens at [\d,]+ localities", summary), summary
+        assert re.match(r"^[\d,]+ specimens \u00b7 [\d,]+ unique map points", summary), summary
         assert "Mappable" not in summary and "(maximum)" not in summary
         if "The map shows" in summary:   # the cap is 5,000 in production (more on staging)
-            assert re.search(r"The map shows [\d,]+ of them, an even sample \(the most it can draw\), so empty areas may still have records\.", summary), summary
+            assert re.search(r"The map shows [\d,]+ of the [\d,]+ map points, an even sample \(the most it can draw\), so empty areas may still have records\.", summary), summary
         # the entries only: the legend of a map by genus also has the line "Split dots: localities that genera share."
         names = page.locator(LEGEND_ENTRIES).evaluate_all(
-            "els => els.map(e => e.textContent.replace(/\\(\\d[\\d,]* localit(?:y|ies)\\)/, '').trim())")
+            "els => els.map(e => e.textContent.replace(/\\(\\d[\\d,]* map points?\\)/, '').trim())")
         assert names and all(" " not in n or n.startswith("other genera") for n in names), names
         assert _unexpected(page.errors) == [], page.errors
     finally:
@@ -3946,7 +3949,7 @@ def test_count_lines_of_the_result_views(desktop):
         with page.expect_navigation(wait_until="domcontentloaded", timeout=90000):
             page.click("#tb_map")
         line = page.locator("#map_summary").inner_text().strip()
-        assert re.match(r"3 names: [\d,]+ specimens at [\d,]+ localit(y|ies)", line), line
+        assert re.match(r"3 names: [\d,]+ specimens \u00b7 [\d,]+ unique map points?", line), line
         assert page.locator("#map_note").count() == 0, "a yellow bar repeats the map's count line"
         assert page.locator("h3#map_summary").count() == 0, "the map's line stands a second time over the map"
         assert _unexpected(page.errors) == [], page.errors
@@ -4402,7 +4405,7 @@ def test_map_species_sharing_a_locality_get_a_split_dot(desktop):
         page.wait_for_selector(".antweb_map_legend", timeout=30000)
         assert page.locator(LEGEND_ENTRIES).count() == 4
         line = page.locator("#map_summary").inner_text().strip()
-        assert line.endswith("One dot per locality, split where species share it."), line
+        assert line.endswith("One dot per map point, split where species share it."), line
         assert page.locator(".antweb_map_legend .antweb_map_legend_split").count() == 0, "the legend repeats the count line"
         colours = _split_dots(page, "() => antwebMapSplit.markers.map(m => m.options.splitColours.length)")
         assert colours and min(colours) >= 2, "no split dot on a map whose species share localities: %s" % colours[:5]

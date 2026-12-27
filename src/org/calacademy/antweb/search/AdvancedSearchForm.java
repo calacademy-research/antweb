@@ -186,6 +186,7 @@ public class AdvancedSearchForm extends TaxaFromSearchForm {
 		types = null;
 		imagesOnly = null;
 		redFlagOption = null;
+		coordinates = null;
 		country = null;
 		bioregion = null;
 		adm1 = null;

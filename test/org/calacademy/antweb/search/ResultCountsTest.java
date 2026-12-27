@@ -97,70 +97,61 @@ public class ResultCountsTest extends TestCase {
     /** A map of more than 1,000 specimens: a colour per species when it can show them, else it says why not
      *  (Brian Fisher, 22 Dec 2026: four species, 2,078 specimens, all dots red and no legend). */
     public void testMapOfManySpecimens() {
-        // coloured: it reads like the small map, with the localities of a big one
-        assertEquals("4 names: 2,078 specimens at 333 localities; 297 on the map, 36 without coordinates. One dot per locality, split where species share it.",
-            ResultCounts.mapColoured(4, true, 2078, 333, 297));
-        assertEquals("4 species: 2,078 specimens at 333 localities; 333 on the map. One dot per locality, split where species share it.",
-            ResultCounts.mapColoured(4, false, 2078, 333, 333));
-        assertEquals("None of these 2,078 specimens has coordinates.", ResultCounts.mapColoured(4, false, 2078, 333, 0));
+        // coloured: it reads like the small map
+        assertEquals("4 names: 2,078 specimens \u00b7 297 unique map points \u00b7 36 specimens without coordinates\n333 recorded localities. One dot per map point, split where species share it.",
+            ResultCounts.map(4, true, counts(2078, 297, 36, 333), 297, true, null));
+        assertEquals("None of these 2,078 specimens has coordinates.", ResultCounts.map(4, false, counts(2078, 1, 2078, 333), 0, true, null));
         // not coloured: the line says why, and what to do
         assertEquals("27 species are too many to colour; tick up to 10 on the species list to see each in its own colour.",
             ResultCounts.mapWhy(org.calacademy.antweb.search.MapMode.Mode.TOO_MANY_SPECIES, 27, false, 900));
         assertEquals("27 names are too many to colour; tick up to 10 on the species list to see each in its own colour.",
             ResultCounts.mapWhy(org.calacademy.antweb.search.MapMode.Mode.TOO_MANY_SPECIES, 27, true, 900));
-        assertEquals("8 species at their localities would be 6,214 dots, more than the 5,000 the map colours; narrow the search, or tick fewer on the species list, to see each in its own colour.",
+        assertEquals("8 species at their map points would be 6,214 dots, more than the 5,000 the map colours; narrow the search, or tick fewer on the species list, to see each in its own colour.",
             ResultCounts.mapWhy(org.calacademy.antweb.search.MapMode.Mode.TOO_MANY_DOTS, 8, false, 6214));
         assertNull(ResultCounts.mapWhy(org.calacademy.antweb.search.MapMode.Mode.ONE_SPECIES, 1, false, 90));
         assertNull(ResultCounts.mapWhy(org.calacademy.antweb.search.MapMode.Mode.NO_DOTS, 4, false, 0));
         assertNull(ResultCounts.mapWhy(org.calacademy.antweb.search.MapMode.Mode.COLOURED, 4, false, 500));
         assertNull(ResultCounts.mapWhy(null, 4, false, 500));
-        assertEquals("27 species: 4,565 specimens at 403 localities; 375 on the map, 28 without coordinates. One dot per locality: 27 species"
-            + " are too many to colour; tick up to 10 on the species list to see each in its own colour.",
-            ResultCounts.map(27, false, 4565, 403, 375, 375, true, ResultCounts.mapWhy(org.calacademy.antweb.search.MapMode.Mode.TOO_MANY_SPECIES, 27, false, 900)));
+        assertEquals("27 species: 4,565 specimens \u00b7 375 unique map points \u00b7 28 specimens without coordinates\n403 recorded localities. One dot per map point: 27 species are too many to colour; tick up to 10 on the species list to see each in its own colour.",
+            ResultCounts.map(27, false, counts(4565, 375, 28, 403), 375, false, ResultCounts.mapWhy(org.calacademy.antweb.search.MapMode.Mode.TOO_MANY_SPECIES, 27, false, 900)));
         // one number of species in the line (the full run of #522, 23 Dec 2026: "26 species: ... 27 species are too
         // many to colour"): the species are those of the line; "(indet)" has a colour in a legend and is no species
         org.calacademy.antweb.search.MapMode.Mode many = org.calacademy.antweb.search.MapMode.Mode.TOO_MANY_SPECIES;
         assertEquals("26 species are too many to colour; tick up to 10 on the species list to see each in its own colour.",
             ResultCounts.mapWhy(many, 26, 27, false, 900));
-        assertEquals("26 species: 4,565 specimens at 403 localities; 375 on the map, 28 without coordinates. One dot per locality: 26 species"
-            + " are too many to colour; tick up to 10 on the species list to see each in its own colour.",
-            ResultCounts.map(26, false, 4565, 403, 375, 375, true, ResultCounts.mapWhy(many, 26, 27, false, 900)));
+        assertEquals("26 species: 4,565 specimens \u00b7 375 unique map points \u00b7 28 specimens without coordinates\n403 recorded localities. One dot per map point: 26 species are too many to colour; tick up to 10 on the species list to see each in its own colour.",
+            ResultCounts.map(26, false, counts(4565, 375, 28, 403), 375, false, ResultCounts.mapWhy(many, 26, 27, false, 900)));
         // the species alone would have colours: the unidentified names are said, so the sentence stays true
         assertEquals("10 species and 1 name of unidentified material are too many to colour; tick up to 10 on the species list to see each in its own colour.",
             ResultCounts.mapWhy(many, 10, 11, false, 900));
         assertEquals("12 names of unidentified material are too many to colour; tick up to 10 on the species list to see each in its own colour.",
             ResultCounts.mapWhy(many, 0, 12, false, 900));
-        assertEquals("8 species and 2 names of unidentified material at their localities would be 6,214 dots, more than the 5,000 the map colours; narrow the search, or tick fewer on the species list, to see each in its own colour.",
+        assertEquals("8 species and 2 names of unidentified material at their map points would be 6,214 dots, more than the 5,000 the map colours; narrow the search, or tick fewer on the species list, to see each in its own colour.",
             ResultCounts.mapWhy(org.calacademy.antweb.search.MapMode.Mode.TOO_MANY_DOTS, 8, 10, false, 6214));
-        // no reason to give (a map of localities that was asked for, one species): as it was
-        assertEquals("1 name: 1,200 specimens at 90 localities; 90 on the map. One dot per locality.",
-            ResultCounts.map(1, true, 1200, 90, 90, 90, true, null));
-        // the reason never stands on a map of specimens or on one without a point
-        assertEquals("3 names: 463 specimens at 106 localities. One dot per locality, split where species share it.",
-            ResultCounts.map(3, true, 463, 0, 106, 106, false, "x"));
-        assertEquals("None of these 12 specimens has coordinates.", ResultCounts.map(2, false, 12, 3, 0, 0, true, "x"));
+        // no reason to give (a map by locality that was asked for, one species)
+        assertEquals("1 name: 1,200 specimens \u00b7 90 unique map points\n90 recorded localities. One dot per map point.",
+            ResultCounts.map(1, true, counts(1200, 90, 0, 90), 90, false, null));
+        // the reason never stands on a coloured map or on one without a point
+        assertEquals("3 names: 463 specimens \u00b7 106 unique map points\n106 recorded localities. One dot per map point, split where species share it.",
+            ResultCounts.map(3, true, counts(463, 106, 0, 106), 106, true, "x"));
+        assertEquals("None of these 12 specimens has coordinates.", ResultCounts.map(2, false, counts(12, 1, 12, 3), 0, false, "x"));
     }
 
-    /** Map: specimens and localities said once; a map of localities says why it is one dot per locality. */
+    private static org.calacademy.antweb.MapCounts counts(int specimens, int points, int without, int localities) {
+        return test.org.calacademy.antweb.MapCountsTest.counts(specimens, points, without, localities);
+    }
+
+    /** Map: the numbers of MapCounts after the number of species (D-530, D-719). */
     public void testMap() {
-        assertEquals("3 names: 463 specimens at 106 localities. One dot per locality, split where species share it.",
-            ResultCounts.map(3, true, 463, 0, 106, 106, false));
-        assertEquals("27 species: 4,565 specimens at 403 localities; 375 on the map, 28 without coordinates. One dot per locality.",
-            ResultCounts.map(27, false, 4565, 403, 375, 375, true));
-        assertEquals("1 name: 1,200 specimens at 90 localities; 90 on the map. One dot per locality.",
-            ResultCounts.map(1, true, 1200, 90, 90, 90, true));
-        assertEquals("1 species: 1 specimen at 1 locality. One dot per locality, split where species share it.",
-            ResultCounts.map(1, false, 1, 0, 1, 1, false));
         // the map's cap
-        String cut = ResultCounts.map(300, false, 90000, 9500, 8000, 9000, true);
-        assertEquals("300 species: 90,000 specimens at 9,500 localities; the map shows 8,000 of the 9,000 localities with coordinates"
-            + " (the first 8,000 by species name; narrow the search to see the others). One dot per locality.", cut);
+        assertEquals("300 species: 9,500 specimens \u00b7 9,000 unique map points\n9,500 recorded localities. The map shows 8,000 of the 9,000 map points,"
+            + " the first by species name (the most it can draw); narrow the search to see the others. One dot per map point.",
+            ResultCounts.map(300, false, counts(9500, 9000, 0, 9500), 8000, false, null));
         // nothing counted as a species (specimens not identified to genus): no lead
-        assertEquals("12 specimens at 3 localities. One dot per locality, split where species share it.", ResultCounts.map(0, false, 12, 0, 3, 3, false));
+        assertEquals("12 specimens \u00b7 3 unique map points\n3 recorded localities. One dot per map point, split where species share it.", ResultCounts.map(0, false, counts(12, 3, 0, 3), 3, true, null));
         // no coordinates
-        assertEquals("None of these 12 specimens has coordinates.", ResultCounts.map(2, false, 12, 0, 0, 0, false));
-        assertEquals("The 1 specimen of this search has no coordinates.", ResultCounts.map(1, false, 1, 0, 0, 0, false));
-        assertEquals("No specimens match this search.", ResultCounts.map(0, false, 0, 0, 0, 0, false));
+        assertEquals("The 1 specimen of this search has no coordinates.", ResultCounts.map(1, false, counts(1, 1, 1, 1), 0, true, null));
+        assertEquals("No specimens match this search.", ResultCounts.map(0, false, new org.calacademy.antweb.MapCounts(), 0, true, null));
     }
 
     /** Field guide: the line says what the guide shows, and how to see the names a choice leaves out. */

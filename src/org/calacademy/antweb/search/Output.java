@@ -26,7 +26,17 @@ public final class Output {
     /** The tab-delimited file of the search: specimen records, or the species table when resultRank is a taxon rank (2026-12-21). */
     public static final String DOWNLOAD = "download";
 
-    private static final java.util.Set<String> KNOWN = java.util.Set.of(LIST, MAP_SPECIMEN, MAP_LOCALITY, COMPARE_IMAGES, VIEW_IMAGES, FIELD_GUIDE, DOWNLOAD);
+    /** The recorded localities and the collections of the search, one row each (PlaceRows, 27 Dec 2026): the links under
+     *  the numbers over a map. */
+    public static final String LOCALITIES = "localities";
+    public static final String COLLECTIONS = "collections";
+
+    /** Localities or Collections. */
+    public static boolean isPlaceRows(String output) {
+        return LOCALITIES.equals(output) || COLLECTIONS.equals(output);
+    }
+
+    private static final java.util.Set<String> KNOWN = java.util.Set.of(LOCALITIES, COLLECTIONS, LIST, MAP_SPECIMEN, MAP_LOCALITY, COMPARE_IMAGES, VIEW_IMAGES, FIELD_GUIDE, DOWNLOAD);
 
     /** The output as the search reads it: one it knows, else the list (2026-12-21: an unknown one gave a blank page); none stays none. */
     public static String known(String output) {

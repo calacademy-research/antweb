@@ -6,7 +6,7 @@ are all the dots red and not colored by species with a legend: does the legend s
 species? is it less than 10 species?". The switch to one red dot per locality was the number of specimens (over
 1,000). It is now what the map can show clearly (search/MapMode.java): a colour per species with the legend when the
 species are no more than the legend's colours (MAX_COLOURED_SPECIES, the length of drawMap.js's SPECIES_PALETTE) and
-the dots (one per species at each locality) no more than MAX_COLOURED_DOTS; else one red dot per locality, and the
+the dots (one per species at each locality) no more than MAX_COLOURED_DOTS; else one red dot per map point, and the
 count line says why (search/ResultCounts.java, the one place of the wording).
 
 This reads the sources. The decision and the words are tested in MapModeTest and ResultCountsTest (Java), the pages in
@@ -66,7 +66,7 @@ def test_4_the_action_asks_the_decision_not_only_the_specimen_count():
     assert "MapMode.SMALL_MAP_SPECIMENS" in body and "int maxChosenListSize = 1000;" not in body
     # a coloured map takes its points from the rows held: one specimen per species at each locality, never every specimen
     assert "chosenList = new ArrayList<>(dots.codes);" in body
-    assert "ResultCounts.mapColoured(" in body and "ResultCounts.mapWhy(" in body
+    assert "ResultCounts.map(names, ticked, counts, map.getPointsDrawn(), !mapLocalities," in body and "ResultCounts.mapWhy(" in body
     # the reason counts the species the line starts with (names), not the names of the legend, which include "(indet)"
     # (the full run of #522: "26 species: ... 27 species are too many to colour")
     assert "ResultCounts.mapWhy(mode, names, manySpecies, ticked, dots.dots)" in body
@@ -80,7 +80,7 @@ def test_5_the_words_are_in_one_place():
     counts = read(*SEARCH, "ResultCounts.java")
     assert "are too many to colour; tick up to \" + n(MapMode.MAX_COLOURED_SPECIES) + \" on the species list" in counts
     assert "n(MapMode.MAX_COLOURED_DOTS)" in counts
-    assert '" One dot per locality"' in counts
+    assert '"One dot per map point"' in counts
     for other in ("MapResultsAction.java", "MapMode.java", "SearchAction.java"):
         text = read(*SEARCH, other)
         text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)

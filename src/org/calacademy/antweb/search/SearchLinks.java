@@ -161,6 +161,7 @@ public final class SearchLinks {
         if (Output.COMPARE_IMAGES.equals(output)) return "compareImages";
         if (Output.MAP_SPECIMEN.equals(output) || Output.MAP_LOCALITY.equals(output)) return "map";
         if (Output.FIELD_GUIDE.equals(output)) return "fieldGuide";
+        if (Output.isPlaceRows(output)) return output;
         boolean byTaxon = resultRank != null && !resultRank.isEmpty() && !ResultRank.SPECIMEN.equals(resultRank);
         return byTaxon ? "species" : "list";
     }
@@ -176,6 +177,8 @@ public final class SearchLinks {
         if ("compareImages".equals(view)) return "Compare images";
         if ("map".equals(view)) return "Map";
         if ("fieldGuide".equals(view)) return "Field guide";
+        if (Output.LOCALITIES.equals(view)) return "Localities";
+        if (Output.COLLECTIONS.equals(view)) return "Collections";
         if ("species".equals(view)) {
             if ("genus".equals(resultRank)) return "Genus list";
             if ("subfamily".equals(resultRank)) return "Subfamily list";

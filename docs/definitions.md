@@ -195,11 +195,36 @@ Decisions: D-578 (the general rule), D-584 and D-590 (the place exception, widen
 ### D-NUM-9 Collection events
 
 - **Definition:** habitat, microhabitat and method summaries count collection events; a specimen without a
-  collection code is a collection event of its own.
+  collection code is a collection event of its own. The Collections list of a search has one row for each collection code
+  and counts the specimens without a code apart. Maps give no number of collections.
 - **Settled:** 2026-10-27 (B72); numbers.md section 3.
 - **Shown:** species pages, field guides.
 - **Shared rule:** `Species.COLLECTION_EVENTS` (`src/org/calacademy/antweb/Species.java:829`).
 - **Test:** `junit:CountRules20261027Test#testSpecimensWithoutACollectionCodeAreCollectionEventsOfTheirOwn`.
+
+### D-NUM-11 Unique map points
+
+- **Definition:** a map point is a distinct pair of latitude and longitude among the specimens; a 0 or a missing value
+  is no coordinates. Every large map counts them the same way: "1,404 specimens · 302 unique map points · 17 specimens
+  without coordinates", the last a link to those specimens. The numbers in the legend are map points too. REPLACED
+  (2026-12-27): "localities" for both coordinate pairs (genus maps) and locality codes (search maps).
+- **Settled:** 2026-12-27 (12:12 and 12:19); D-719.
+- **Shown:** over every large map of a search, a taxon, a country, an adm1 or a museum; map legends.
+- **Shared rule:** `MapCounts` (`src/org/calacademy/antweb/MapCounts.java:28`).
+- **Test:** `junit:MapCountsTest`; `e2e:test_map_counts.py`.
+
+### D-NUM-12 Recorded localities
+
+- **Definition:** a recorded locality is a place as it was recorded: a distinct locality code, whatever its case. A
+  specimen without a code counts by its locality name within its country and province; one with neither has no recorded
+  locality. Localities are never merged: codes with the same name or the same coordinates are different localities.
+  One code used by several institutions, or with several coordinates, is one locality. Codes that AntWeb made from
+  coordinates at upload ("loc...") count like any other. The physical places may be fewer: AntWeb does not judge that.
+- **Settled:** 2026-12-27 (12:12 and 12:19); D-720.
+- **Shown:** the second line over every large map ("333 recorded localities"); the Localities list of a search.
+- **Shared rule:** `MapCounts.localityKey` (`src/org/calacademy/antweb/MapCounts.java:52`); the list: `PlaceRows`
+  (`src/org/calacademy/antweb/search/PlaceRows.java:27`).
+- **Test:** `junit:MapCountsTest`; `e2e:test_map_counts.py`.
 
 ### D-NUM-10 Caste
 
@@ -924,14 +949,15 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
 
 ### D-LST-5 Maps of a search
 
-- **Definition:** a map that plots localities, not species, stays one colour (red). A map of a few names is coloured
+- **Definition:** a map with one dot per map point, not per species, stays one colour (red). A map of a few names is coloured
   by species with a legend ("why are all the dots red and not colored by species with a legend"). The bold line over
-  the map leads with its number of names ("the number of names should also be listed in bold").
+  the map leads with its number of names ("the number of names should also be listed in bold"), then the numbers of
+  D-NUM-11 and D-NUM-12. Localities at one map point share a dot, whose popup names them.
 - **Settled:** 2026-12-16 (one colour for localities), 2026-12-22 (colours by species, names line);
   flows/search.md.
 - **Shown:** the Map view of a search; large taxon maps.
-- **Shared rule:** `MapMode` (`src/org/calacademy/antweb/search/MapMode.java:29`) and `Map.namesLine`
-  (`src/org/calacademy/antweb/Map.java:894`).
+- **Shared rule:** `MapMode` (`src/org/calacademy/antweb/search/MapMode.java:29`) and `ResultCounts.map`
+  (`src/org/calacademy/antweb/search/ResultCounts.java:1`).
 - **Test:** `unit:test_map_mode.py`; `junit:ResultViewsTest`.
 
 ### D-LST-6 Search values
@@ -1116,8 +1142,9 @@ Decisions: D-590 ([decisions.md](decisions.md)).
 ### D-OTH-3 Words on pages
 
 - **Definition:** the site is written "AntWeb". The run at 05:00 is the "daily update", never "nightly". One word
-  for one thing in the result views ("localities", not points or places).
-- **Settled:** 2026-11-07 (daily update), 2026-12-22 (wording of the result views); "AntWeb": project record,
+  for one thing in the result views: a "map point" is a pair of coordinates, a "recorded locality" a place as recorded
+  (D-NUM-11, D-NUM-12); not "points", "places" or "sites" for either.
+- **Settled:** 2026-11-07 (daily update), 2026-12-22 (wording of the result views), 2026-12-27 (map points and recorded localities); "AntWeb": project record,
   December 2026; flows/nightly.md; flows/search.md.
 - **Shown:** every public page and email.
 - **Shared rule:** no shared rule yet: the texts are in the pages; the result views' count lines are in

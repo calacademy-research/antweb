@@ -78,15 +78,6 @@ public class TaxonPagesTest extends TestCase {
         assertEquals(6, sample.distinct());
     }
 
-    public void testMapSentence() {
-        assertEquals("466,130 specimens at 5,167 localities. The map shows 5,000 of them, an even sample (the most it can draw), so empty areas may still have records.",
-            TaxonPages.mapSummary(466130, 5167, 5000, true));
-        assertEquals("1,204 specimens at 310 localities, all on the map.", TaxonPages.mapSummary(1204, 310, 310, false));
-        assertEquals("1,204 specimens at 310 localities. 298 of them have coordinates and are on the map.", TaxonPages.mapSummary(1204, 310, 298, false));
-        assertEquals("1 specimen at 1 locality, on the map.", TaxonPages.mapSummary(1, 1, 1, false));
-        assertEquals("3 specimens at 2 localities. None has coordinates, so there is no map.", TaxonPages.mapSummary(3, 2, 0, false));
-    }
-
     public void testMapPointDetailAndLegend() {
         assertEquals("Ranomafana, Madagascar. Collected 2019-03-04", TaxonPages.pointDetail("Ranomafana", "Madagascar", "2019-03-04 00:00:00"));
         assertEquals("Madagascar", TaxonPages.pointDetail(" ", "Madagascar", null));

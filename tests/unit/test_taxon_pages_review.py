@@ -63,7 +63,7 @@ def run_maps(calls):
 def legend_names(legend_html):
     """The names of a legend, in order, without their tags and site counts."""
     rows = re.findall(r"<div>(.*?)</div>", legend_html)
-    return [re.sub(r"\s*\(\d[\d,]* localit(?:y|ies)\)$", "", re.sub(r"<[^>]+>", "", row)).strip() for row in rows]
+    return [re.sub(r"\s*\(\d[\d,]* map points?\)$", "", re.sub(r"<[^>]+>", "", row)).strip() for row in rows]
 
 
 DOMAIN = "'https://www.antweb.org/'"
@@ -98,7 +98,7 @@ def test_map_popup_shows_locality_country_and_date():
     others = [p for p in r["subfamily"]["popups"] if "specimen.do?name=c1" not in p]
     assert others and not any("Collected" in p or "undefined" in p for p in others + r["old"]["popups"])
     java = read("src/org/calacademy/antweb/Map.java")
-    assert "sp.localityname, sp.country, sp.datecollectedstart" in java, "the map's own query carries the detail"
+    assert "sp.localityname, sp.country, sp.adm1, sp.datecollectedstart" in java, "the map's own query carries the detail"
     assert java.count('getStatement(connection, "Map.setPoints(taxon)")') == 1, "no second query for the popups"
 
 

@@ -183,8 +183,8 @@
 	<%-- The top part every result view shares (search/resultTop.jsp, 22 Dec 2026): heading, Searched line with
 	     Feedback, the notice of ticked names, the tools (the map had only a Back link until 2026-12-21). Then the
 	     count line, in the same place and size as on the other views: the map's own line ("27 species: 4,565
-	     specimens at 403 localities; 375 on the map, 28 without coordinates. One dot per locality.",
-	     search.ResultCounts.map); it stood as a heading over the map (maps/googleMapInclude.jsp, which leaves it
+	     specimens · 375 unique map points · 28 specimens without coordinates", MapCounts, search.ResultCounts.map)
+	     and the links to the same specimens (MapLinks); it stood as a heading over the map (maps/googleMapInclude.jsp, which leaves it
 	     out when it is shown here). A yellow bar only for a real warning (Map.getNote). No divider line. --%>
 <%
       String rtHeading = title;
@@ -198,7 +198,8 @@
         String msQuery = HttpUtil.getQueryStringNoQuestionMark(request);
         String msList = msQuery != null && msQuery.contains("searchMethod=") ? AntwebProps.getDomainApp() + "/advancedSearch.do?"
             + org.calacademy.antweb.search.SearchLinks.baseQuery(msQuery) + "&resultRank=species&output=list" : null;
-%><%= org.calacademy.antweb.search.ResultCounts.linkSpeciesList(Map.subtitleHtml(map.getSubtitle()), msList) %></p></div>
+%><%= org.calacademy.antweb.search.ResultCounts.linkSpeciesList(MapCounts.html(Map.subtitleHtml(map.getSubtitle()), MapLinks.withoutHref(MapLinks.query(request, taxon, overview))), msList) %></p></div>
+	<%= MapLinks.html(MapLinks.query(request, taxon, overview)) %>
 <%    }
       if (map != null && map.getNote() != null) { %>
 	<p id="map_note" class="search_list_not_found" style="clear:both; margin:8px 0; padding:6px 10px; border-left:4px solid #c8a200; background:#fff8dc;"><%= Html.esc(map.getNote()) %></p>

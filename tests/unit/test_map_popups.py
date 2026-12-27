@@ -89,7 +89,7 @@ def test_plain_codes_with_special_characters():
     codes = ["Ahi_<5m", 'KM55""805', "MontagnedesFran\u00e7ais_150", "Bequia_Peggy?s_Rock", "a>b&c#d"]
     form = [quote_plus(c, safe="") for c in codes]   # as java.net.URLEncoder (UTF-8) writes them
     n = len(codes)
-    call = ("drawGoogleMapLocalities('small', 'map6',new Array(" + ",".join(["1.5"] * n) + "),new Array("
+    call = ("drawGoogleMapLocalities('small', 'map6',new Array(" + ",".join(["%d.5" % i for i in range(n)]) + "),new Array("
             + ",".join(["2.5"] * n) + "),new Array(" + ",".join("'x%d'" % i for i in range(n)) + "),new Array("
             + ",".join("'%s'" % f for f in form) + "), " + DOMAIN + ");")
     (popups,) = run([call])
@@ -99,6 +99,20 @@ def test_plain_codes_with_special_characters():
         assert links(popup) == [expected], (code, popup)
         assert not DOUBLE_ENCODED.search(expected), expected
     print("Plain locality codes with <, \", ?, > and \u00e7: map popups link them encoded once.")
+
+
+def test_localities_at_one_map_point_share_a_dot_whose_popup_names_each():
+    """Brian Fisher, 27 Dec 2026 (D-719): one dot per map point. Localities recorded at the same coordinates were dots
+    exactly on top of each other, so only one could be read; now one popup names each of them (the first ten)."""
+    def call(n, name):
+        return ("drawGoogleMapLocalities('small', '" + name + "',new Array(" + ",".join(["-18.4"] * n + ["-19.1"]) + "),new Array("
+                + ",".join(["48.8"] * n + ["48.8"]) + "),new Array(" + ",".join("'place%d'" % i for i in range(n + 1)) + "),new Array("
+                + ",".join("'C%d'" % i for i in range(n + 1)) + "), " + DOMAIN + ");")
+    (three, twelve) = run([call(3, "mp1"), call(12, "mp2")])
+    assert len(three) == 2, three
+    assert "3 recorded localities here:" in three[0] and links(three[0]) == ["/locality.do?code=C%d" % i for i in range(3)], three[0]
+    assert "recorded localities here" not in three[1] and links(three[1]) == ["/locality.do?code=C3"], three[1]
+    assert "12 recorded localities here:" in twelve[0] and len(links(twelve[0])) == 10 and "and 2 more" in twelve[0], twelve[0]
 
 
 def test_missing_code_has_no_link():
@@ -208,6 +222,7 @@ def main():
     test_group_map_popup()
     test_locality_and_collection_popups()
     test_plain_codes_with_special_characters()
+    test_localities_at_one_map_point_share_a_dot_whose_popup_names_each()
     test_missing_code_has_no_link()
     test_specimen_popups_unchanged()
     test_java_sends_encoded_values()

@@ -594,6 +594,8 @@ jobs:
         run: python3 tests/unit/test_map_split_dots.py
       - name: Red-flagged specimens and possible outliers marked on every map (tests/unit/test_map_marks.py, runs drawMap.js in node; D-718)
         run: python3 tests/unit/test_map_marks.py
+      - name: The numbers over every map, their links and the page that explains them (tests/unit/test_map_counts.py; D-719)
+        run: python3 tests/unit/test_map_counts.py
       - name: Small faults of the production review of 26 Dec 2026 (tests/unit/test_review_faults_2026_12_27.py)
         run: python3 tests/unit/test_review_faults_2026_12_27.py
       - name: Taxon pages review of 2026-12-21, maps, notes, tools, tabs (tests/unit/test_taxon_pages_review.py, runs drawMap.js in node)
@@ -943,7 +945,12 @@ jobs:
             javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/TaxonPagesTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.TaxonPagesTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
-            grep -q "^OK (21 tests)" /tmp/out.txt
+            grep -q "^OK (20 tests)" /tmp/out.txt
+            # MapCountsTest (2026-12-27): the numbers over every map, the lists of localities and collections (D-719)
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/MapCountsTest.java
+            java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.MapCountsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
+            cat /tmp/out.txt
+            grep -q "^OK (7 tests)" /tmp/out.txt
           '
 
       - name: Java unit tests of the image beside a specimen page's details (profile, head, dorsal, other view, label; 2026-12-10)
@@ -2489,7 +2496,7 @@ jobs:
             cat /tmp/out.txt
             grep -q "^OK (23 tests)" /tmp/out.txt
             # ResultCountsTest (2026-12-22): the count line of each result view, the notice of ticked names, the Searched line
-            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/search/ResultCountsTest.java
+            javac -nowarn -encoding UTF-8 -proc:none -cp "$CP" -d /tmp/tc /t/org/calacademy/antweb/MapCountsTest.java /t/org/calacademy/antweb/search/ResultCountsTest.java
             java -cp "/tmp/tc:$CP" junit.textui.TestRunner test.org.calacademy.antweb.search.ResultCountsTest > /tmp/out.txt 2>&1 || { cat /tmp/out.txt; exit 1; }
             cat /tmp/out.txt
             grep -q "^OK (18 tests)" /tmp/out.txt

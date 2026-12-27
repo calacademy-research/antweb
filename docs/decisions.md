@@ -55,7 +55,7 @@ an entry keeps its number, date and area here and says "Details kept privately".
 One line for each decision: number, date, status, first words. Current ones first, then "for later", then replaced.
 
 
-### counts (48)
+### counts (50)
 
 - D-068 · 2026-10-22 · current · Q7 ants only everywhere (statsPage, home); Q8 groups.do Species = distinct full names of the counted...
 - D-069 · 2026-10-22 · current · Names not identified to genus never count as species (specimens still counted); a missing subfamily is...
@@ -96,6 +96,8 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-669 · 2026-12-24 · current · Formica megacephala, for Tuesday 29 December: before Brian decides about the 49 records marked...
 - D-677 · 2026-12-24 · current · The unrecognized-genus change stays held. Brian first gets the figure of genera that would still...
 - D-680 · 2026-12-24 · current · The unrecognized-genus change is held in its present form. Brian proposes one policy by evidence: an...
+- D-719 · 2026-12-27 · current · Every map counts unique map points, and recorded localities apart from them; the same numbers on every map.
+- D-720 · 2026-12-27 · current · A recorded locality is a locality code, without one the name in its place; never merged; no data changed.
 - D-600 · 2026-12-23 · for later · Species-richness option for the API (approved spec; roadmap, not built before the search tools are right)....
 - D-619 · 2026-12-24 · for later · Roadmap, a priority for 2027: a "Type of" relationship. The specimen is linked to the AntCat name (by...
 - D-631 · 2026-12-24 · for later · Roadmap, 2027. (1) Four separate measures: type specimen records; individual type specimens; names...
@@ -4844,7 +4846,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** One word for one thing in the result views: "localities" (not points, places or sites).
 - **Brian's words:** | defs D-OTH-3; top
 - **Reason:** not recorded in the notes.
-- **Status:** current
+- **Status:** current; its word for a pair of coordinates was replaced by D-719 ("map points")
 - **Applied:** not recorded.
 
 ### D-523 · 2026-12-22 · lists
@@ -6415,6 +6417,23 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Before:** replaces D-571 for maps only (lists, counts, suggestions and downloads still leave red-flagged specimens out); builds D-466.
 - **Status:** current
 - **Applied:** `MapMarks`, `Map.addMarks`, `web/maps/sdk/drawMap.js` (`antwebMapMarks`); `MapMarksDbTest`, `tests/unit/test_map_marks.py`, `tests/e2e/test_map_marks.py`; class 2; recorded in: chat of 2026-12-27
+
+### D-719 · 2026-12-27 12:19 · counts
+
+- **Decision:** Every large map of AntWeb says the same numbers, counted by one rule: "1,404 specimens · 302 unique map points · 17 specimens without coordinates" and under it "333 recorded localities". The specimens without coordinates are a link to them. Links under the numbers: View localities, View collections, View specimens, How are these counted? The dots and the legend count map points, and say so. No number of collections on the maps.
+- **Brian's words:** 11:50 "we need to think about a solution for the following that is well justified and transparent"; 12:12 "Use unique map points consistently on all maps."; "Make the number without coordinates clickable. Also calculate the number of specimens without coordinates so we can decide which is more useful to display."; 12:19 "for now I think we settled the locality issue for mapping correct?"
+- **Reason:** the map of the genus Eburopone said 306 localities and the map of its search 333 for the same 1,404 specimens: one counted pairs of coordinates, the other locality codes, and both called them localities.
+- **Before:** replaces D-522 for pairs of coordinates (they were called localities). D-530 stays: the line of a search still starts with its number of species or names. D-655 stays (split dots).
+- **Status:** current
+- **Applied:** `MapCounts`, `MapLinks`, `PlaceRows`, `ResultCounts.map`, `web/maps/sdk/drawMap.js`, `web/documentation/mapCounts-body.jsp`; definitions D-NUM-11, D-NUM-12, D-LST-5; `MapCountsTest`, `tests/unit/test_map_counts.py`, `tests/e2e/test_map_counts.py`; class 2; recorded in: chat of 2026-12-27
+
+### D-720 · 2026-12-27 12:19 · counts
+
+- **Decision:** AntWeb counts recorded localities, not physical places: one for each locality code; a specimen without a code counts by its locality name within its country and province. Localities are never merged, also with the same name or coordinates. A page explains the rule, with codes that are missing, shared between institutions or tied to several coordinates. No locality or collection data is changed for this.
+- **Brian's words:** 12:12 "Explain exactly how AntWeb groups them, including what happens when locality codes are missing, duplicated across institutions or associated with different coordinates."; "Do not merge or alter existing locality or collection data as part of this change."
+- **Reason:** AntWeb can count records reliably; it cannot always tell whether two records mean the same place.
+- **Status:** current
+- **Applied:** `MapCounts.localityKey`, `mapCounts.do`; definition D-NUM-12; `MapCountsTest`; class 2; recorded in: chat of 2026-12-27
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 

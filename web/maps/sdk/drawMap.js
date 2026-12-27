@@ -100,7 +100,7 @@
     if (isNaN(y) || isNaN(x)) return null;
 
     const marker = L.circleMarker([y, x], fill ? Object.assign({}, DOT_STYLE, { fillColor: fill }) : DOT_STYLE);
-    if (html) marker.bindPopup(html, { autoClose: true, closeButton: true });
+    if (html) marker.bindPopup(html, { autoClose: true, closeButton: true, maxHeight: 260 });
     marker.on("click", () => marker.openPopup());
     bucket.layer.addLayer(marker);
     bucket.dots.push(marker);
@@ -188,20 +188,37 @@
   }
   global.antwebMapPopup = { popupHtml, formDecode, searchLocalityHref, localityCountsHtml };
 
+  // The popup of a map point: its one locality, or "3 recorded localities here:" and each of the first ten.
+  const LOCALITIES_IN_POPUP = 10;
+  function placePopupHtml(parts) {
+    if (parts.length < 2) return parts[0] || "";
+    const more = parts.length - LOCALITIES_IN_POPUP;
+    return `<div class="antweb_map_places"><b>${parts.length.toLocaleString("en-US")} recorded localities here:</b>`
+      + parts.slice(0, LOCALITIES_IN_POPUP).map(html => `<div style="margin-top:6px">${html}</div>`).join("")
+      + (more > 0 ? `<div style="margin-top:6px">and ${more.toLocaleString("en-US")} more</div>` : "") + `</div>`;
+  }
+  global.antwebMapPopup.placePopupHtml = placePopupHtml;
+
   // --- Localities (and collections: kind "collection") ---
   // counts (optional): { specimens: [...], species: [...] } of the search at each locality (Map.java, 2026-12-21)
   global.drawMapLocalities = function (divName, latArray, lonArray, nameArray, codeArray, kind, counts) {
     const bucket = initMap(divName, latArray?.[0] || 0, lonArray?.[0] || 0, 5);
     const k = kind === "collection" ? "collection" : "locality";
     const at = global.location || {};
+    // One dot per map point (Brian Fisher, 27 Dec 2026, D-719): the localities recorded at the same coordinates are one
+    // dot, and its popup names each of them (they were dots exactly on top of each other: only the last could be read).
+    const places = new Map();
     for (let i = 0; i < latArray.length; i++) {
       let html = popupHtml(k, nameArray?.[i], codeArray?.[i]);
       if (counts && k === "locality") {
         const more = localityCountsHtml(codeArray?.[i], counts.specimens?.[i], counts.species?.[i], at.pathname, at.search);
         if (more) html = html.replace(/<\/div>$/, more + "</div>");
       }
-      addDot(bucket, latArray[i], lonArray[i], html);
+      const key = placeKey(latArray[i], lonArray[i]) || "row" + i;
+      if (!places.has(key)) places.set(key, { lat: latArray[i], lon: lonArray[i], html: [] });
+      places.get(key).html.push(html);
     }
+    places.forEach(p => addDot(bucket, p.lat, p.lon, placePopupHtml(p.html)));
     fitToDots(bucket);
   };
 
@@ -376,12 +393,12 @@
   }
   // markers: the split dots drawn on this page (they are painted on a canvas, so a browser test finds them here)
   // The legend's line about split dots. The count line over the map of a search says it already ("One dot per
-  // locality, split where species share it.", Map.DOT_PER_LOCALITY; a reviewer on staging, 23 Dec 2026: the two lines
+  // map point, split where species share it.", Map.DOT_PER_POINT; a reviewer on staging, 23 Dec 2026: the two lines
   // contradicted each other): there the legend does not repeat it. A map without that line (a taxon's map, a map
   // by genus) keeps the legend's line, in the same words.
   function splitNote(byGenus, countLine) {
     if (!byGenus && /split where species share it/.test(countLine || "")) return "";
-    return "Split dots: localities that " + (byGenus ? "genera" : "species") + " share.";
+    return "Split dots: map points that " + (byGenus ? "genera" : "species") + " share.";
   }
 
   // The legend of a taxon's map (a genus or subfamily page and its Enlarge Map; a reviewer on staging, 23 Dec 2026:
@@ -392,7 +409,7 @@
   // locality (split where they share it) and keeps its counts. So has the enlarged map of a genus since 24 Dec 2026
   // (dotPerName; Brian Fisher: "use the same rule as the search map, the split dot"): no such sentence there.
   function onePerPlaceNote(byGenus) {
-    return "One dot per locality; where several " + (byGenus ? "genera" : "species") + " share a locality the dot shows one of them.";
+    return "One dot per map point; where several " + (byGenus ? "genera" : "species") + " share a map point the dot shows one of them.";
   }
 
   // Why the legend's numbers add up to more than the dots (final review, 24 Dec 2026: 331 localities in the legend
@@ -401,30 +418,12 @@
   function sharedNote(byGenus, sum, dots) {
     const more = sum - dots;
     if (!(more > 0) || !(dots > 0)) return "";
-    return "A shared locality counts for each of its " + (byGenus ? "genera" : "species") + ": these numbers add up to " + more
+    return "A shared map point counts for each of its " + (byGenus ? "genera" : "species") + ": these numbers add up to " + more
       + " more than the " + dots + (dots === 1 ? " dot" : " dots") + " on the map.";
   }
-  // Why the map has fewer dots than its count line has localities (production review, 26 Dec 2026: "321 on the map"
-  // over a legend that said "292 dots"): localities at the same coordinates are one dot. countLine: the line over the
-  // map of a search (ResultCounts.mapColoured, "...; 321 on the map, ..."); a line without that number: nothing to say.
-  function samePlaceNote(countLine, dots) {
-    const m = /; ([\d,]+) on the map/.exec(countLine || ""), onMap = m ? Number(m[1].replace(/,/g, "")) : 0;
-    if (!(dots > 0) || !(onMap > dots)) return "";
-    return "The " + onMap.toLocaleString("en-US") + " localities on the map are " + dots.toLocaleString("en-US")
-      + (dots === 1 ? " dot" : " dots") + ": localities at the same coordinates share one.";
-  }
+  global.antwebMapSplit = { placeKey, splitPlaces, pieSegments, drawPie, splitPopupHtml, splitNote, onePerPlaceNote, sharedNote, markers: [] };
 
-  // Both at once, in one sentence (27 Dec 2026: the two made the legend five lines high and it covered dots).
-  function dotsNote(byGenus, countLine, sum, dots) {
-    const shared = sharedNote(byGenus, sum, dots), same = samePlaceNote(countLine, dots);
-    if (!shared || !same) return shared || same;
-    return same.slice(0, same.indexOf(":")).replace("localities on the map", "localities") + ": the same coordinates share one, counted for each of its "
-      + (byGenus ? "genera" : "species") + ".";
-  }
-
-  global.antwebMapSplit = { placeKey, splitPlaces, pieSegments, drawPie, splitPopupHtml, splitNote, onePerPlaceNote, sharedNote, samePlaceNote, dotsNote, markers: [] };
-
-  // note: the legend's last line; counts false: the names without "(N localities)" (a taxon's map whose page sent
+  // note: the legend's last line; counts false: the names without "(N map points)" (a taxon's map whose page sent
   // no counts). what: "species" or "genera", for the heading of a narrow map's legend.
   // The box keeps a width (production review of 9.5.0, 23 Dec 2026: a long line stretched it over the dots). On a
   // narrow map (a phone) it is closed behind its heading, "Legend (10 names)", and open its list scrolls inside:
@@ -451,7 +450,7 @@
       const rows = legend.map(([name, c, k]) => `<div><span style="display:inline-block;width:10px;height:10px;`
         + `border-radius:50%;background:${c};margin-right:6px;vertical-align:-1px"></span>`
         + `${OTHER_LINE.test(name) ? esc(name) : sciNameHtml(name)}`
-        + (counts === false ? "" : ` <span style="color:#666">(${k} ${k === 1 ? "locality" : "localities"})</span>`) + `</div>`).join("")
+        + (counts === false ? "" : ` <span style="color:#666">(${k} ${k === 1 ? "map point" : "map points"})</span>`) + `</div>`).join("")
         + (splitNote ? `<div class="antweb_map_legend_split" style="margin-top:4px;color:#444">${esc(splitNote)}</div>` : "")
         + (sumNote && counts !== false ? `<div class="antweb_map_legend_sum" style="margin-top:4px;color:#444">${esc(sumNote)}</div>` : "");
       const names = legend.filter(([name]) => !OTHER_LINE.test(name)).length + (legend.length && OTHER_LINE.test(legend[legend.length - 1][0])
@@ -580,7 +579,7 @@
     }
     // the dots one can see: one per pair of coordinates (two localities of one species at one spot are one)
     const seen = new Set(order.map(i => placeKey(latArray[i], lonArray[i])).filter(k => k)).size;
-    const sums = onePerPlace ? "" : dotsNote(byGenus, summary && summary.textContent,
+    const sums = onePerPlace ? "" : sharedNote(byGenus,
       split.shared.length ? legend.reduce((t, row) => t + (Number(row[2]) || 0), 0) : 0, seen);
     addLegend(bucket, legend, !onePerPlace && split.shared.length ? splitNote(byGenus, summary && summary.textContent) : "",
               counted, byGenus ? "genera" : "names",   // "names": "(indet)" is one of them and is not a species
@@ -666,7 +665,7 @@
       div.className = "antweb_map_marks_legend";
       div.style.cssText = "background:#fff;padding:6px 8px;border-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.3);font:12px/1.6 sans-serif";
       const line = (svg, words) => `<span style="display:inline-block;width:14px;margin-right:6px;vertical-align:-2px">${svg}</span>${words}`;
-      div.innerHTML = (bucket.hasLegend ? "" : `<div>${line(`<svg width="14" height="14" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="${DOT_STYLE.fillColor}"/></svg>`, "locality")}</div>`)
+      div.innerHTML = (bucket.hasLegend ? "" : `<div>${line(`<svg width="14" height="14" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="${DOT_STYLE.fillColor}"/></svg>`, "map point")}</div>`)
         + ["outlier", "flagged"].filter(k => all[k].length).map(k => `<div><button type="button" data-mark="${k}" title="Show on the map"`
           + ` style="background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left">${line(markSvg(k, 14), esc(MARKS[k].words) + ` <span style="color:#666">(${all[k].length} ${all[k].length === 1 ? "specimen" : "specimens"})</span>`)}</button></div>`).join("");
       if (div.querySelectorAll) div.querySelectorAll("button[data-mark]").forEach(b => b.addEventListener("click", () => {

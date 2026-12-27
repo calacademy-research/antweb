@@ -276,6 +276,8 @@
       path="/casteDisplayPage" 
       forward="/common/casteDisplayPage.jsp"/>       
 
+    <!-- "How are these counted?" under the numbers over a map (MapCounts, 27 Dec 2026). -->
+    <action path="/mapCounts" forward="/documentation/mapCounts.jsp"/>
     <action path="/worldants" forward="/worldants.jsp"/>
     <action path="/geneva" forward="/geneva.jsp"/>
     <action path="/genoa" forward="/genoa.jsp"/>
@@ -771,6 +773,7 @@ We would like to remove getChildImages.  Not needed now in the new UI
       <forward name="compareImages" path="/search/compareImages.jsp"/>
       <forward name="fieldGuide" path="/search/fieldGuide.jsp"/>
       <forward name="dynamicMap" path="/dynamicMap.jsp"/>
+      <forward name="placeRows" path="/search/placeRows.jsp"/>
     </action>
     <!-- To inactivate, replace with the action below. -->
         

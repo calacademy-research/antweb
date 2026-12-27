@@ -400,6 +400,7 @@ http://localhost/antweb/advancedSearch.do?searchMethod=advancedSearch&advanced=t
             }
 */
 
+            if (withoutCoordinates) where.add(NO_COORDINATES);
             if (getElevation() != null && getElevation().length() > 0) {
                 where.add(getSearchString("sp.elevation", elevationSearchType, elevationValue(elevation)));
             }
@@ -2184,6 +2185,17 @@ add status to specimen
     }
 
     private String imagesOnly = null;
+    /** Specimens without coordinates, as every map reads them (MapCounts.located: a 0 is none). */
+    static final String NO_COORDINATES = "sp.decimal_latitude is null or sp.decimal_longitude is null or sp.decimal_latitude = 0 or sp.decimal_longitude = 0";
+    private boolean withoutCoordinates = false;
+    /** coordinates=none in the address: only specimens without coordinates; any other value: no criterion. */
+    public void setCoordinates(String coordinates) {
+        withoutCoordinates = isWithoutCoordinates(coordinates);
+    }
+    public static boolean isWithoutCoordinates(String coordinates) {
+        return coordinates != null && "none".equalsIgnoreCase(coordinates.trim());
+    }
+
     private String redFlagOption = null;
 
     public String getImagesOnly() {

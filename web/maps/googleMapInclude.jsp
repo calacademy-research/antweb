@@ -38,7 +38,13 @@
 
             // the map of a search writes this line itself, as its count line under the tools (dynamicMap-body.jsp, 22 Dec 2026)
             if ("large".equals(mapSize) && map.getSubtitle() != null && request.getAttribute("mapSummaryShown") == null)
-                out.println("<h3 id=\"map_summary\">" + Map.subtitleHtml(map.getSubtitle()) + "</h3>");
+            {
+                // the numbers and the links to the specimens they count (MapCounts, MapLinks; D-719)
+                Taxon countedTaxon = request.getAttribute("mapTaxon") instanceof Taxon ? (Taxon) request.getAttribute("mapTaxon") : null;
+                String countedQuery = org.calacademy.antweb.MapLinks.query(request, countedTaxon, overview);
+                out.println("<h3 id=\"map_summary\">" + org.calacademy.antweb.MapCounts.html(Map.subtitleHtml(map.getSubtitle()), org.calacademy.antweb.MapLinks.withoutHref(countedQuery)) + "</h3>");
+                out.println(org.calacademy.antweb.MapLinks.html(countedQuery));
+            }
 
             String heightAndWidth;
             if ("dynamic".equals(object)) {

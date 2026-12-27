@@ -231,6 +231,10 @@ public class AdvancedSearchAction extends AntwebAction {
         if (!TypeOf.isTypeSearch(org.calacademy.antweb.TypeStatus.typesOrCategory(searchParameters.getTypes(), searchParameters.getTypeCategory()), searchParameters.getTypeDesignation(), searchParameters.getTypeOf()))
             addToSearch(sb, "statusSet", searchParameters.getStatusSet(), null);
 
+		if (AdvancedSearch.isWithoutCoordinates(searchParameters.getCoordinates())) {
+			if (sb.length() > 0) sb.append(separator);
+			sb.append("Only specimens without coordinates");
+		}
 		// Red-flagged specimens (Brian Fisher, 23 Dec 2026): nothing when they are left out (the default); when a
 		// search shows them it says so in these words (it read "Red flag is include", "Red flag is only")
 		String redFlag = searchParameters.getRedFlagOption() == null ? "" : searchParameters.getRedFlagOption().trim();
@@ -636,6 +640,7 @@ public class AdvancedSearchAction extends AntwebAction {
 		//A.log("getSearchResults imagesOnly:" + searchParameters.getImagesOnly());
 		search.setImagesOnly(searchParameters.getImagesOnly());
 		search.setRedFlagOption(searchParameters.getRedFlagOption());
+		search.setCoordinates(searchParameters.getCoordinates());
 
 		search.setTypes(searchParameters.getTypes());
 		// A project's page links here with project= (the specimens of its species list, AdvancedSearch.projectCondition;

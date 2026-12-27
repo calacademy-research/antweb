@@ -659,7 +659,7 @@ public final class ResultCounts {
     /**
      * The map's line with the specimens that are not species (Brian Fisher, 24 Dec 2026: the map said "26 species:
      * 4,565 specimens" and nothing of the 41 identified only to genus, which every other view says apart): "... One
-     * dot per locality. 41 of the specimens are identified only to genus." They are on the map: they are specimens
+     * dot per map point. 41 of the specimens are identified only to genus." They are on the map: they are specimens
      * of the search. A line that counts no specimen is left as it is.
      */
     public static String mapUnidentified(String line, int unidentified, String rank) {
@@ -725,63 +725,31 @@ public final class ResultCounts {
         return n(names) + " " + (!ticked ? "species" : names == 1 ? "name" : "names") + ": ";
     }
 
-    /**
-     * Map: "3 names: 463 specimens at 106 localities. One dot per locality, split where species share it." for a map of specimens;
-     * for a map of localities (over 1,000 specimens, byLocality) the specimens and the localities are said once and
-     * the line says why: "27 species: 4,565 specimens at 403 localities; 375 on the map, 28 without coordinates. One
-     * dot per locality." (it was a second, yellow line: "4,565 specimens are more than 1,000, so the map shows one
-     * point per locality (403 localities)."). No point: "None of these 12 specimens has coordinates."
-     * localities: the localities of the specimens (a map of localities); points: the dots drawn; totalPoints: the
-     * dots there would be without the map's cap.
-     */
-    public static String map(int names, boolean ticked, int specimens, int localities, int points, int totalPoints, boolean byLocality) {
-        return map(names, ticked, specimens, localities, points, totalPoints, byLocality, null);
-    }
+    /** What the dots of a map of specimens are (the one place of the words: Map.DOT_PER_POINT). */
+    static final String DOT_PER_SPECIES = org.calacademy.antweb.Map.DOT_PER_POINT;
 
     /**
-     * why: on a map of localities, why it is not one of species in their colours (mapWhy; null: no reason to give,
-     * the line ends "One dot per locality."): "... One dot per locality: 27 species are too many to colour; tick up
-     * to 10 on the species list to see each in its own colour."
+     * The lines over the map of a search (the numbers and their words: MapCounts, D-719; the line leads with the number
+     * of species, D-530): "4 names: 2,078 specimens · 292 unique map points · 40 specimens without coordinates", then
+     * "333 recorded localities. One dot per map point, split where species share it." drawn: the map points the map
+     * draws. coloured: a map with a colour per species; else why it is not (mapWhy; null: no reason to give): "... One
+     * dot per map point: 27 species are too many to colour; tick up to 10 on the species list to see each in its own
+     * colour." No point: "None of these 12 specimens has coordinates."
      */
-    public static String map(int names, boolean ticked, int specimens, int localities, int points, int totalPoints, boolean byLocality, String why) {
-        if (specimens <= 0) return NO_SPECIMENS;
-        if (points <= 0) return noCoordinates(specimens);
-        String lead = mapLead(names, ticked);
-        if (!byLocality || localities <= 0)
-            return lead + org.calacademy.antweb.Map.statsLine(specimens, 0, points, totalPoints, 0);
-        String line = lead + count(specimens, "specimen", "specimens") + " at " + count(localities, "locality", "localities") + "; ";
-        if (totalPoints > points) {
-            line += "the map shows " + n(points) + " of the " + n(totalPoints) + " localities with coordinates (the first " + n(points)
-                + " by species name; narrow the search to see the others).";
-        } else {
-            int without = Math.max(0, localities - points);
-            line += n(points) + " on the map" + (without > 0 ? ", " + n(without) + " without coordinates" : "") + ".";
-        }
-        return line + " One dot per locality" + (why == null || why.trim().isEmpty() ? "." : ": " + why.trim());
-    }
-
-    /** What the dots of a map of specimens are (the one place of the words: Map.DOT_PER_LOCALITY). */
-    static final String DOT_PER_SPECIES = org.calacademy.antweb.Map.DOT_PER_LOCALITY;
-
-    /**
-     * A map of more than 1,000 specimens that colours its species (MapMode.Mode.COLOURED; Brian Fisher, 22 Dec 2026):
-     * it reads like the small map's line with the localities of a big one: "4 names: 2,078 specimens at 333
-     * localities; 297 on the map, 36 without coordinates. One dot per locality, split where species share it." localities: the
-     * localities of the specimens; onMap: those with coordinates (none: "None of these N specimens has coordinates.").
-     */
-    public static String mapColoured(int names, boolean ticked, int specimens, int localities, int onMap) {
-        if (specimens <= 0) return NO_SPECIMENS;
-        if (onMap <= 0) return noCoordinates(specimens);
-        int without = Math.max(0, localities - onMap);
-        return mapLead(names, ticked) + count(specimens, "specimen", "specimens") + " at " + count(Math.max(localities, onMap), "locality", "localities")
-            + "; " + n(onMap) + " on the map" + (without > 0 ? ", " + n(without) + " without coordinates" : "") + ". " + DOT_PER_SPECIES;
+    public static String map(int names, boolean ticked, org.calacademy.antweb.MapCounts counts, int drawn, boolean coloured, String why) {
+        if (counts.specimens() <= 0) return NO_SPECIMENS;
+        if (counts.points() <= 0) return noCoordinates(counts.specimens());
+        String cut = org.calacademy.antweb.MapCounts.cutNote(drawn, counts.points(), false);
+        String dots = coloured ? DOT_PER_SPECIES
+            : "One dot per map point" + (why == null || why.isBlank() ? "." : ": " + why.strip());
+        return counts.text(mapLead(names, ticked), (cut.isEmpty() ? "" : cut + " ") + dots);
     }
 
     /**
      * Why a map of more than 1,000 specimens is one red dot per locality and not its species in their colours, and
      * what to do: "27 species are too many to colour; tick up to 10 on the species list to see each in its own
      * colour." (more names than the legend has colours, MapMode.MAX_COLOURED_SPECIES; "27 names" of ticked names);
-     * "8 species at their localities would be 6,214 dots, more than the 5,000 the map colours; narrow the search, or
+     * "8 species at their map points would be 6,214 dots, more than the 5,000 the map colours; narrow the search, or
      * tick fewer on the species list, to see each in its own colour." (MapMode.MAX_COLOURED_DOTS). No reason to give
      * (one species, nothing with coordinates, a coloured map): null.
      */
@@ -807,7 +775,7 @@ public final class ResultCounts {
         }
         if (mode == MapMode.Mode.TOO_MANY_DOTS) {
             String who = other == 0 ? counted : species <= 0 ? unidentified : counted + " and " + unidentified;
-            return who + " at their localities would be " + n(dots) + " dots, more than the " + n(MapMode.MAX_COLOURED_DOTS)
+            return who + " at their map points would be " + n(dots) + " dots, more than the " + n(MapMode.MAX_COLOURED_DOTS)
                 + " the map colours; narrow the search, or tick fewer on the species list, to see each in its own colour.";
         }
         return null;
