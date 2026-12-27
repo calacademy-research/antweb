@@ -239,8 +239,8 @@ def test_tool_names_are_one_set():
     # the tab title names the view and the search since the same day (SearchLinks.viewTitle); this one is the fallback
     assert '"Compare images - AntWeb"' in read("web/search/compareImages.jsp")
     assert '? "View images" : "Compare images";' in read("web/search/compareImages-body.jsp")   # the heading, through resultTop.jsp
-    # "Image Search" opens a specimen list, not images: for administrators only
-    assert tools.index("LoginMgr.isAdmin(request)") < tools.index(">Image Search<")
+    # "Image Search" listed every specimen, with and without images: removed (Brian Fisher, 26 Dec 2026, D-712)
+    assert ">Image Search<" not in tools
 
 
 def test_old_compare_keeps_the_dagger_and_ventral():
