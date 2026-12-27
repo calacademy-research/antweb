@@ -1,6 +1,6 @@
 """The TaxonWorks upload and a historical type label (Brian Fisher, 24 and 26 Dec 2026; D-664, D-665, D-704, D-705). Staging, test group only.
 
-As the test uploader, a TaxonWorks archive (data.tsv) of six records goes through upload.do?action=taxonWorksUpload:
+As the test uploader, a TaxonWorks archive (data.tsv) of nine records goes through upload.do?action=taxonWorksUpload:
 the same transformer and the same specimen upload as the nightly TaxonWorks step of the daily update, which staging's
 daily update does not have.
   zztest0101  typeStatus empty, verbatimTypeStatus the first wording   -> "Not type material", its own badge
@@ -9,6 +9,9 @@ daily update does not have.
   zztest0104  neither                                                  -> no type status
   zztest0105  the form of 26 December, not type material               -> two rows, "Not type material"; category D only
   zztest0106  the form of 26 December, requires review                 -> two rows, "Requires review"; category C only
+  zztest0107  typeStatus empty, "type status requires review: <name>"  -> "Requires review", category C (27 Dec, D-717)
+  zztest0108  a syntype, "original type series (role unresolved): .."  -> the text wins: its sentence, category B, counted
+  zztest0109  a paralectotype, the review text beside it               -> the text wins: "Requires review", not counted
 Then the group goes back to its two-line baseline.
 """
 import html
@@ -27,6 +30,9 @@ LABEL = "type of Formica nitida Razoumowsky, 1789 (historical type label; not ty
 NOT_MATERIAL = "historical type label (not type material): \u201cCotypus\u201d of Strumigenys horvathi Emery, 1897"
 UNRESOLVED = ("historical type label (requires review): \u201cTypus\u201d, \u201ccaptiosa \u2640 type\u201d, "
               "\u201cdesignated lectotype H. Feldhaar\u201d of Crematogaster (Decacrema) captiosa Forel, 1911")
+REVIEW_TEXT = "type status requires review: Acropyga oceanica"
+SERIES = "original type series (role unresolved): Aphaenogaster belti Forel, 1895"
+SERIES_SHOWN = "Original type series. Individual status as lectotype or paralectotype unresolved. \u2014 Aphaenogaster belti Forel, 1895"
 OTHER = "zztest old red label"
 OWN = "paratype of Camponotus maculatus"
 # The header of a real export, as in the unit test's fixture (the transformer refuses an archive that lacks its columns).
@@ -47,7 +53,9 @@ def _archive():
             "institutionCode": "CAS"}
     lines = ["\t".join(columns)]
     for n, status, verbatim in [(101, "", LABEL), (102, "", OTHER), (103, OWN, LABEL), (104, "", ""),
-                                (105, "", NOT_MATERIAL), (106, "", UNRESOLVED)]:
+                                (105, "", NOT_MATERIAL), (106, "", UNRESOLVED),
+                                (107, "", REVIEW_TEXT), (108, "syntype of Aphaenogaster belti", SERIES),
+                                (109, "paralectotype of Acropyga oceanica", REVIEW_TEXT)]:
         row = dict(same, catalogNumber=code(n).upper(), typeStatus=status)
         row[VERBATIM] = verbatim
         row["TW:Internal:collection_object_id"] = str(9100000 + n)
@@ -74,7 +82,7 @@ def test_the_taxonworks_upload_uses_the_agreed_wording_and_no_other_verbatim_typ
         assert_upload_complete(wait_for_job(s, url))
 
         pages = {}
-        for n in (101, 102, 103, 104, 105, 106):
+        for n in range(101, 110):
             there, pages[n] = specimen_page(s, code(n))
             assert there, f"{code(n)} was not loaded"
         assert "Type status: Not type material" in _text(pages[101]), "the first wording is not read"
@@ -89,13 +97,17 @@ def test_the_taxonworks_upload_uses_the_agreed_wording_and_no_other_verbatim_typ
         assert 'id="type_review_badge"' in pages[106]
         # each is found by its own type category and by no other; a type search lists the unresolved one only
         search = "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&resultRank=specimen&output=list&genus=camponotus&genusSearchType=equals&specimenCode="
-        for n, letter in ((105, "D"), (106, "C")):
+        for n in (107, 109):
+            assert "Type status: Requires review \u2014 Acropyga oceanica" in _text(pages[n]), n
+            assert 'id="type_review_badge"' in pages[n] and 'id="type_badge"' not in pages[n], n
+        assert SERIES_SHOWN in _text(pages[108]) and 'id="type_badge"' in pages[108] and "(other type material)" in _text(pages[108])
+        for n, letter in ((105, "D"), (106, "C"), (107, "C"), (108, "B"), (109, "C")):
             for category in ("A", "B", "C", "D"):
                 found = s.get(BASE_URL + search + code(n) + "&typeCategory=" + category, timeout=max(TIMEOUT, 180)).text
                 row = re.search(r"specimen\.do\?code=" + code(n), found, flags=re.I)
                 assert bool(row) == (category == letter), (n, category)
             types = s.get(BASE_URL + search + code(n) + "&types=on", timeout=max(TIMEOUT, 180)).text
-            assert bool(re.search(r"specimen\.do\?code=" + code(n), types, flags=re.I)) == (n == 106), n
+            assert bool(re.search(r"specimen\.do\?code=" + code(n), types, flags=re.I)) == (n != 105), n
         assert OTHER not in _text(pages[102]), "another verbatimTypeStatus was read"
         assert OWN in _text(pages[103]) and "Historical type label" not in _text(pages[103]), "TaxonWorks' own type status must win"
         assert 'id="type_badge"' in pages[103]

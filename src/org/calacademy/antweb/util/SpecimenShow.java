@@ -170,11 +170,17 @@ public final class SpecimenShow {
         String name = typeName(typeStatus);
         StringBuilder b = new StringBuilder("<p id=\"type_badge\" class=\"type_badge\">");
         b.append("<img src=\"").append(domainApp).append("/image/has_type_status_icon.png\" alt=\"\"> ");
-        b.append("<b>Type status:</b> ").append(Html.esc(typeStatus.trim()));
+        b.append("<b>Type status:</b> ").append(Html.esc(statementOr(typeStatus)));
         String category = org.calacademy.antweb.TypeStatus.groupOf(typeStatus).label();
         if (org.calacademy.antweb.TypeStatus.isType(typeStatus) && !category.isEmpty())
             b.append(" <span id=\"type_category\" style=\"color:#555;\">(").append(Html.esc(category)).append(")</span>");
         return b.append(antcatLink(name, antcatId)).append("</p>").toString();
+    }
+
+    /** The words shown for a type status: those of a statement (TypeStatus.statement), else the status as written. */
+    private static String statementOr(String typeStatus) {
+        org.calacademy.antweb.TypeStatus.Statement s = org.calacademy.antweb.TypeStatus.statement(typeStatus);
+        return s == null ? typeStatus.trim() : s.text();
     }
 
     /** The link beside a type status: AntCat's record of the name, else the search for it; "" without a name. */
@@ -192,8 +198,10 @@ public final class SpecimenShow {
         if (typeStatus == null || typeStatus.trim().isEmpty()) return "";
         org.calacademy.antweb.TypeStatus.HistoricalLabel label = org.calacademy.antweb.TypeStatus.historicalLabel(typeStatus);
         if (label != null) return Html.esc(label.status()) + "<br>" + org.calacademy.antweb.TypeStatus.LABEL_ROW + ": " + Html.esc(label.text());
+        if (org.calacademy.antweb.TypeStatus.statement(typeStatus) != null && !org.calacademy.antweb.TypeStatus.isType(typeStatus))
+            return Html.esc(statementOr(typeStatus));   // "Requires review" says its category itself
         String category = org.calacademy.antweb.TypeStatus.categoryWords(typeStatus);
-        return Html.esc(typeStatus) + (category.isEmpty() ? "" : " <span class=\"type_category\" style=\"color:#555;\">(" + Html.esc(category) + ")</span>");
+        return Html.esc(statementOr(typeStatus)) + (category.isEmpty() ? "" : " <span class=\"type_category\" style=\"color:#555;\">(" + Html.esc(category) + ")</span>");
     }
 
     /**
@@ -217,6 +225,10 @@ public final class SpecimenShow {
                 + "<br><b>" + org.calacademy.antweb.TypeStatus.LABEL_ROW + ":</b> " + Html.esc(label.text()) + "</p>";
         }
         if (typeStatus == null || org.calacademy.antweb.TypeStatus.groupOf(typeStatus) != org.calacademy.antweb.TypeStatus.Group.HISTORICAL) return "";
+        org.calacademy.antweb.TypeStatus.Statement statement = org.calacademy.antweb.TypeStatus.statement(typeStatus);
+        if (statement != null)   // a label without a type word (2026-12-27)
+            return "<p id=\"type_review_badge\" class=\"type_review\" style=\"margin:6px 0; padding:4px 8px; border-left:4px solid #b26a00; background:#fff8e6; display:inline-block;\">"
+                + "<b>Type status:</b> " + Html.esc(statement.text()) + " <span style=\"color:#555;\">(not counted as a type)</span>" + antcatLink(typeName(typeStatus), antcatId) + "</p>";
         return "<p id=\"type_review_badge\" class=\"type_review\" style=\"margin:6px 0; padding:4px 8px; border-left:4px solid #b26a00; background:#fff8e6; display:inline-block;\">"
             + "<b>" + org.calacademy.antweb.TypeStatus.REVIEW_LABEL + ":</b> " + Html.esc(typeStatus.trim())
             + " <span style=\"color:#555;\">(a historical or uncertain designation; not counted as a type)</span></p>";

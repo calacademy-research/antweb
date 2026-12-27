@@ -136,7 +136,8 @@ public class TypeOfSearchTest extends TestCase {
     /** One word (a genus) or anything that is not a name: the type status is searched for " of <text>", nothing else. */
     public void testWhatIsNotANameIsSearchedInTheTypeStatusOnly() {
         String c = TypeOf.condition("Cataulacus");
-        assertEquals("(" + org.calacademy.antweb.TypeStatus.designationSql("sp") + " and (sp.type_status like '% of Cataulacus%'))", c);   // any type designation (TypeStatus A, B, C)
+        assertEquals("(" + org.calacademy.antweb.TypeStatus.designationSql("sp") + " and ((sp.type_status like '% of Cataulacus%' or sp.type_status like 'type status requires review: Cataulacus%'"
+            + " or sp.type_status like 'original type series (role unresolved): Cataulacus%')))", c);   // any type designation (TypeStatus A, B, C)
         c = TypeOf.condition("x' or 1=1 -- \\ 100%_");
         assertTrue(c, c.contains("like '% of x'' or 1=1 -- \\\\\\\\ 100\\\\%\\\\_%'"));
         // no pattern search of what was typed; the one regexp_like is the rule of a type status itself (TypeStatus)
@@ -289,6 +290,18 @@ public class TypeOfSearchTest extends TestCase {
         assertTrue(TypeOf.condition("Aa bb", "D").startsWith("(" + org.calacademy.antweb.TypeStatus.categorySql("sp", "D")));
         assertEquals(TypeOf.condition("Aa bb"), TypeOf.condition("Aa bb", "C"));
         assertTrue(TypeOf.condition("Aa bb").startsWith("(" + org.calacademy.antweb.TypeStatus.designationSql("sp")));
+    }
+
+    /** The two statements of 2026-12-27 (D-717) name the taxon after a colon: read in Java and by the MySQL pattern. */
+    public void testTheNameOfTheTwoStatements() {
+        for (String v : new String[] {"type status requires review: Aphaenogaster belti", "original type series (role unresolved): Aphaenogaster belti Forel, 1895"}) {
+            assertEquals(v, "Aphaenogaster belti", TypeOf.stated(v));
+            assertTrue(v, java.util.regex.Pattern.compile(TypeOf.statedPattern(new String[] {"aphaenogaster", "belti"})).matcher(v).find());
+            assertTrue(v, java.util.regex.Pattern.compile(TypeOf.NAMES_A_PROTONYM).matcher(v).find());
+            assertFalse(v, java.util.regex.Pattern.compile(TypeOf.statedPattern(new String[] {"aphaenogaster", "bel"})).matcher(v).find());
+        }
+        String genus = TypeOf.condition("Aphaenogaster");
+        assertTrue(genus, genus.contains("like 'type status requires review: Aphaenogaster%'") && genus.contains("like 'original type series (role unresolved): Aphaenogaster%'"));
     }
 
     public void testTheSearchLine() {

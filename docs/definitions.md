@@ -788,6 +788,10 @@ Decisions: D-593 (View images: the default From of each view) ([decisions.md](de
   lectoparatype, allolectotype, "possibly...", "unknown type of...", "one of type series", any value with a question
   mark, and mixed values that name two different kinds, such as "Holotype, Paratype", until reviewed one by one) is
   kept, searchable and shown as written, and not counted; topotype and homotype are never counted as types.
+  "original type series (role unresolved): <name>" (since 2026-12-27, D-717) is group B: type material of a name
+  with a designated lectotype, where nobody knows which specimen is the lectotype; not name-bearing. "type status
+  requires review: <name>" (D-717) is group C: under review, and its labels have no type word. For CAS both, and every
+  text that says the status requires review, stand before the type status that TaxonWorks gives as well.
   A type label whose status is unresolved is group C too, in the form 'historical type label (requires review):
   “label words” of <name>' (the name may be missing). **Group D** (historical type label, not type material; since
   2026-12-26, D-704) is a specimen with a type label that is confirmed not to be type material: 'historical type label

@@ -88,6 +88,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-642 · 2026-12-24 · current · The unrecognized-genus change is held until the spelling reconciliation is live; then its count is...
 - D-657 · 2026-12-24 · current · A name whose type specimen records are all red-flagged shows a separate line on its species page,...
 - D-664 · 2026-12-24 · current · An old type label on a specimen that is not type material is kept as written in one agreed...
+- D-717 · 2026-12-27 · current · AntWeb reads three TaxonWorks texts on type status: a review text stands before the type status...
 - D-704 · 2026-12-26 · current · A category of its own for historical type labels on specimens that are not type material: not...
 - D-689 · 2026-12-24 · current · The step for old type labels is approved again, with its conditions: on staging the tests pass, one...
 - D-665 · 2026-12-24 · current · The 23 old type labels (D-664) go live on Sunday 27 December on two conditions. One: the full...
@@ -6395,6 +6396,15 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** the page said the same three times; the words on rows and columns explained nothing a visitor needs before the click.
 - **Status:** current
 - **Applied:** `ResultCounts.viewAll`, `web/search/compareImages-body.jsp`; `ResultCountsTest`; class 1; recorded in: chat of 2026-12-27
+
+### D-717 · 2026-12-27 05:29 · counts
+
+- **Decision:** AntWeb reads the VerbatimTypeStatus of TaxonWorks in three more ways; no new field. One: a text that says the type status requires review stands before the structured type status, in the display and in the counts (not counted as a type). Two: "type status requires review: <name>", for specimens whose labels have no type word, is read as such. Three: "original type series (role unresolved): <name>", for specimens of the original series of a name whose lectotype cannot be recognized among them, is shown as "Original type series. Individual status as lectotype or paralectotype unresolved."; it counts as type material, not as a name-bearing type.
+- **Brian's words:** "yes I approve" (to: "Do you approve AntWeb reading the TaxonWorks text in these three ways?")
+- **Reason:** TaxonWorks has no kind of type for "requires review" or for "original series, role unknown"; doubt about the role is not doubt about membership.
+- **Before:** D-616 ("one of type series" is group C, not counted) stays: it is a text without proof that the specimen belongs to the original series. D-664 stays: "not type material" beside a structured type status is not read.
+- **Status:** current
+- **Applied:** `TypeStatus.REVIEW_TEXT`, `SERIES_FORM`, `overridesTypeStatus`; `TaxonWorksTransformer.typeStatus`; `TypeStatusTest`, `TypeStatusDbTest`, `TaxonWorksTransformFixtureTest`, `test_taxonworks_type_label`; class 3; recorded in: chat of 2026-12-27
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 

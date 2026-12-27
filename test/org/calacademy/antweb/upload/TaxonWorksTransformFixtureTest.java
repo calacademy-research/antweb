@@ -195,6 +195,16 @@ public class TaxonWorksTransformFixtureTest extends TestCase {
         assertEquals("TaxonWorks' own type material wins", "syntype of Formica nitida", typeStatusOf("syntype of Formica nitida", LABEL));
     }
 
+    /** Under review, or original type series with its role unresolved: the text stands before a filled typeStatus too
+     *  (Brian Fisher, 2026-12-27, D-717). */
+    public void testAReviewTextAndTheOriginalSeriesStandBeforeTheStructuredTypeStatus() throws Exception {
+        for (String v : new String[] {"type status requires review: Acropyga oceanica", "original type series (role unresolved): Aphaenogaster belti Forel, 1895",
+                "historical type label (requires review): \u201CTypus\u201D of Crematogaster (Decacrema) captiosa Forel, 1911"}) {
+            assertEquals(v, typeStatusOf("", v));
+            assertEquals(v, typeStatusOf("syntype of Aphaenogaster belti", " " + v + " "));
+        }
+    }
+
     /** No other verbatimTypeStatus is read: the type status stays as TaxonWorks exports it (D-504). */
     public void testNoOtherVerbatimTypeStatusIsUsed() throws Exception {
         for (String v : new String[] {"", "paratype of unpublished name", "holotype", "type", "Typus", "not type material",

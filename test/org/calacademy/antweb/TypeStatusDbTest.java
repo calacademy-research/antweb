@@ -110,10 +110,10 @@ public class TypeStatusDbTest extends TestCase {
         assertTrue(ids(TypeStatus.categorySql("t", "c")).contains(9005));
     }
 
-    /** The two steps for the agreed forms change nothing else: without them every other value gets the same group. */
+    /** The three steps for the agreed forms change nothing else: without them every other value gets the same group. */
     public void testTheStepsMoveOnlyTheAgreedForms() throws Exception {
         String now = TypeStatus.groupSql("t.type_status"), before = now;
-        for (String pattern : new String[] {TypeStatus.LABEL_FORM, TypeStatus.REVIEW_FORM}) {
+        for (String pattern : new String[] {TypeStatus.LABEL_FORM, TypeStatus.REVIEW_FORM, TypeStatus.SERIES_FORM}) {   // REVIEW_TEXT shares the step of REVIEW_FORM
             int at = before.indexOf(pattern);
             assertTrue("the pattern is in the SQL", at > 0);
             before = before.substring(0, before.lastIndexOf(" when ", at)) + before.substring(before.indexOf(" when ", at));
@@ -123,10 +123,10 @@ public class TypeStatusDbTest extends TestCase {
         int moved = 0;
         for (int i = 0; i < TypeStatusTest.EXAMPLES.length; i++) {
             String v = TypeStatusTest.EXAMPLES[i][0];
-            if (TypeStatus.isHistoricalLabel(v)) moved++;
+            if (TypeStatus.isHistoricalLabel(v) || TypeStatus.statement(v) != null) moved++;
             else assertEquals(v, old.get(i), neu.get(i));
         }
-        assertEquals("the examples of the agreed forms", 9, moved);
+        assertEquals("the examples of the agreed forms", 14, moved);
     }
 
     /** Counted, requires review, flagged for review, a type search and a type category: the SQL condition finds the
