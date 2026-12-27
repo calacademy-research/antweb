@@ -62,7 +62,7 @@ def _visitor(url):
 ])
 def test_a_visitor_opens_a_taxon_field_guide(url):
     r = _visitor(url)
-    assert re.search(r"<title>\s*Field Guide [^<]*- AntWeb\s*</title>", r.text), f"{url}: not the field guide"
+    assert re.search(r"<title>\s*Field Guide \w[^<]*- AntWeb\s*</title>", r.text), f"{url}: not the field guide"
     assert "mystrium" in r.text.lower()
     assert 'id="visitor_limit_note"' not in r.text, "a small genus is told it was cut"
 
