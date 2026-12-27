@@ -88,6 +88,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-642 · 2026-12-24 · current · The unrecognized-genus change is held until the spelling reconciliation is live; then its count is...
 - D-657 · 2026-12-24 · current · A name whose type specimen records are all red-flagged shows a separate line on its species page,...
 - D-664 · 2026-12-24 · current · An old type label on a specimen that is not type material is kept as written in one agreed...
+- D-704 · 2026-12-26 · current · A category of its own for historical type labels on specimens that are not type material: not...
 - D-689 · 2026-12-24 · current · The step for old type labels is approved again, with its conditions: on staging the tests pass, one...
 - D-665 · 2026-12-24 · current · The 23 old type labels (D-664) go live on Sunday 27 December on two conditions. One: the full...
 - D-668 · 2026-12-24 · current · Names with more than one primary type record: a review list only, for Tuesday 29 December, no...
@@ -288,7 +289,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-367 · 2026-11-25 · replaced by D-393 · United Kingdom: adm1s are counties and districts; the four nations are not valid adm1s.
 
 
-### search (102)
+### search (104)
 
 - D-063 · 2026-10-21 · current · Search results are paged, 200 a page; "See all" is removed and gets no bulk replacement.
 - D-064 · 2026-10-21 · current · Non-ant specimens stay in AntWeb and stay findable by search; they are kept off place pages (taxa lists,...
@@ -379,6 +380,11 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-576 · 2026-12-23 · current · If the suggestion counts use too much memory on staging, that part is taken out and the rest of its batch...
 - D-577 · 2026-12-23 · current · When images are zoomed a switch "Move: All together | One image" (All together default; Shift-drag a...
 - D-593 · 2026-12-23 · current · View images: "All specimens" opens with From = This search; "One per species" keeps opening with From =...
+- D-710 · 2026-12-26 · current · A type search that finds nothing says why and gives the next step...
+- D-709 · 2026-12-26 · current · The search page has an example for the type specimen of a junior synonym...
+- D-708 · 2026-12-26 · current · A search that finds nothing has one Edit search link, in the Searched line...
+- D-707 · 2026-12-26 · current · The type search takes a later combination of a name too, and leads to AntCat when AntWeb has no type...
+- D-706 · 2026-12-26 · current · An advanced search for an old name that finds nothing says what the name is today, with links...
 - D-607 · 2026-12-24 · current · Header search box, order of suggestions: a full name typed exactly comes first ("Formica rufa"), then...
 - D-608 · 2026-12-24 · current · Header search box, Enter: when what was typed has exactly one match, Enter opens it directly ("Mystrium...
 - D-609 · 2026-12-24 · current · Compare images takes up to 10 species, 10 included; above 10, the chooser. Every kind of entry...
@@ -605,6 +611,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 
 ### design (91)
 
+- D-705 · 2026-12-26 · current · A historical type label is shown in two rows: Type status (Not type material or Requires review)...
 - D-013 · 2026-10-17 · current · The page editor is TinyMCE 8 on all curator edit forms, one editor and one save path everywhere text is...
 - D-014 · 2026-10-17 · current · Any curator may edit page text (no extra restriction); settings stay with assigned curators and admins....
 - D-016 · 2026-10-17 · current · Pages are responsive (the old separate mobile layout is removed); HOL links removed; AntShare removed; Ant...
@@ -5962,7 +5969,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Decision:** An old type label on a specimen that is not type material is kept as written in one agreed wording, "type of <original name, author, year> (historical type label; not type material)". Exactly this wording is group C (historical or uncertain designation): shown, found by a type search, never counted. For CAS specimens it is written in TaxonWorks' verbatimTypeStatus, and AntWeb's upload reads that field for this one wording only, and only when typeStatus is empty; every other verbatimTypeStatus stays unread.
 - **Brian's words:** "type of <original name, author, year> (historical type label; not type material)" (the wording, agreed in the chat about AntCat's types and passed on by the coordination board)
 - **Reason:** not recorded in the notes.
-- **Status:** current (amends D-504 for this one wording; amended by D-665: live only on two conditions)
+- **Status:** current for keeping the label; its category is amended by D-704 (amends D-504 for this one wording; amended by D-665: live only on two conditions)
 - **Applied:** not yet; branch feat/historical-type-label (TypeStatus.HISTORICAL_LABEL, TaxonWorksTransformer.typeStatus; TypeStatusTest, TypeStatusDbTest, TaxonWorksTransformFixtureTest); definition D-TYP-2 gets a sentence when it is live; recorded in: chat of 2026-12-24
 
 ### D-665 · 2026-12-24 12:05 · counts
@@ -6277,6 +6284,63 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Reason:** with two groups of one museum, a file could be loaded into the wrong one.
 - **Status:** current
 - **Applied:** on the Upload groups page of the live site; recorded in: chat of 2026-12-26
+
+### D-704 · 2026-12-26 10:25 · counts
+
+- **Decision:** A third category stands beside recognized type status and "requires review": historical type label, not type material. It holds specimens with a type label that are confirmed not to be type material. They are not counted as types, not listed under "requires review", and have a search of their own. Only the exact forms agreed with the AntCat types chat go into it; every other historical or uncertain designation stays under "requires review".
+- **Brian's words:** "Historical type label — not type material" (the name of the category; decided in the chat AntCat: Bradley and types and passed on by the coordination board)
+- **Reason:** a confirmed "no" is an answer, not an open question.
+- **Status:** current (amends D-664: that wording leaves group C)
+- **Applied:** `TypeStatus.LABEL_FORM`, `REVIEW_FORM`, group D; `TypeStatusTest`, `TypeStatusDbTest`, `TaxonWorksTransformer`; class 3, his yes in the chat AntWeb: Operations, 26 December 12:15: "yes: May I merge the historical type label change into the live site once its staging update and full test run are clean?"; recorded in: chat of 2026-12-26
+
+### D-705 · 2026-12-26 10:34 · design
+
+- **Decision:** A historical type label is shown in two rows, both read from the one stored value: "Type status: Not type material" or "Type status: Requires review", with the AntCat link beside it, and "Historical type label:" with the label's own words in curly quotation marks, a dash and the name.
+- **Brian's words:** passed on by the coordination board from the chat AntCat: Bradley and types, 26 December, 10:34
+- **Reason:** the status and the label's own words are two facts; one line mixed them.
+- **Status:** current
+- **Applied:** `SpecimenShow.typeBadgeFor`, `typeStatusCell`; `SpecimenShowTest`; recorded in: chat of 2026-12-26
+
+### D-706 · 2026-12-26 13:25 · search
+
+- **Decision:** An advanced search for an old name that finds nothing says what the name is ("Ochetellus itoi abbotti is a synonym of Ochetellus glaber"), with a link to the same search for the current valid name and a link to the old name in AntCat, whether the name was typed in the Taxon name box or in the boxes Genus, Species and Subspecies.
+- **Brian's words:** "so do it now: It should also say that the name is now Ochetellus glaber, with links to that search and to AntCat."
+- **Reason:** a user asked for it; the search box did it since 21 December (D-508), the advanced search only in part.
+- **Status:** current
+- **Applied:** `search/OldNameNote.java`; `ResultViewsTest`, `tests/e2e/test_search_old_name.py`; class 2; recorded in: chat of 2026-12-26
+
+### D-707 · 2026-12-26 13:37 · search
+
+- **Decision:** The type search ("Type of") takes a later combination of a name too: "Ochetellus itoi" also finds the syntype of Iridomyrmex itoi, the name as first described, and the page says which name that is. When AntWeb has no type specimen of the name, the page says so and leads to AntCat, which says where the types are.
+- **Brian's words:** "so if he wanted to find the type images of Ochetellus itoi abbotti: isn't that what he wanted to find; doesn't our new box allow him to see if we have images of Ochetellus itoi abbotti"
+- **Reason:** a type status names the taxon as first described; a user knows the later combination, and the search found nothing.
+- **Status:** current (completes D-499)
+- **Applied:** `TypeOf.describedAs`, `OldNameNote.typesHtml`; `TypeOfSearchTest`, `tests/e2e/test_search_old_name.py`; class 2; recorded in: chat of 2026-12-26
+
+### D-708 · 2026-12-26 13:41 · search
+
+- **Decision:** A search that finds nothing has one link "Edit search", in the Searched line; the second one beside "No specimens match this search." is gone.
+- **Brian's words:** "I see two edit search links here maybe three should be just one"
+- **Reason:** both led to the same page.
+- **Status:** current
+- **Applied:** `web/search/searchNoResults.jsp`; `tests/e2e/test_browser.py`, `test_lucas_feedback.py`, `test_search_faults_b.py`; class 1; recorded in: chat of 2026-12-26
+
+### D-709 · 2026-12-26 14:58 · search
+
+- **Decision:** The search page's examples include the type specimen of a name that is a junior synonym today: Iridomyrmex itoi, now Ochetellus glaber.
+- **Brian's words:** "I think we should add a example of search for a type specimen of a name that is currently a junior synonym so that it is clear that antweb has this new function that did not really exist before"
+- **Reason:** finding a type under the name it was described with is new, and an example shows it at once.
+- **Status:** current
+- **Applied:** `web/search/filters-body.jsp`; `tests/unit/test_filters_page.py`, `tests/e2e/test_browser.py`; class 1; recorded in: chat of 2026-12-26
+
+### D-710 · 2026-12-26 16:10 · search
+
+- **Decision:** A type search that finds nothing says why, and gives the most useful next step on a line of its own. Types that the filters leave out: "No type specimens match your current filters. Show all 3 type specimens" (one: "Show the type specimen"). Only red-flagged ones: "No unflagged type specimens are recorded for this name. Show 2 red-flagged type records". None: "AntWeb has no type specimens recorded for this name. Originally described as Iridomyrmex itoi abbotti. View type material and depository information in AntCat" (the original combination only when it differs). A name AntWeb does not have: "AntWeb does not recognize this name. Check the spelling or edit your search." Records that require review are offered under those words, never as type specimens. The Searched line sets names in italics.
+- **Brian's words:** 16:10 "I prefer the second version for AntWeb. It is shorter, easier to scan and gives the researcher a clear next step."; 16:18 "Approved with the following refinements"; "No further wording approval needed."; "make this the standard approach to all empty search results: explain why the search returned nothing and provide the most useful next action"
+- **Reason:** the researcher sees at once whether to change the search or to look elsewhere; the standard type count stays what it is.
+- **Status:** current; completes D-707. The words "edit your search" are a second link beside Edit search (D-708) on the page of an unknown name only.
+- **Later:** a spelling suggestion ("Did you mean Mystrium rogeri?"); links to historical type labels; the same approach for every empty search result.
+- **Applied:** `TypesNote`, `web/search/searchNoResults.jsp`; `TypeOfSearchTest`, `RedFlagDefaultDbTest`, `tests/e2e/test_search_old_name.py`; class 1; recorded in: chat of 2026-12-26
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 

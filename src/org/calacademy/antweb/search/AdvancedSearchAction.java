@@ -86,11 +86,14 @@ public class AdvancedSearchAction extends AntwebAction {
 		int at = 0;
 		for (Object[] link : action.links) {
 			int from = (Integer) link[0], to = (Integer) link[1];
-			html.append(Html.esc(text.substring(at, from))).append("<a href=\"").append(Html.escAttr(domainApp + "/" + link[2])).append("\">")
-				.append(Html.esc(text.substring(from, to))).append("</a>");
+			html.append(Html.esc(text.substring(at, from))).append("<a href=\"").append(Html.escAttr(domainApp + "/" + link[2])).append("\">");
+			// a name of genus rank or below in italics (Brian Fisher, 26 Dec 2026, D-710)
+			String part = Html.esc(text.substring(from, to)), page = String.valueOf(link[2]);
+			html.append(page.startsWith("description.do?genus=") || page.startsWith("description.do?taxonName=") && !part.matches("(?i)[a-z]+(inae|idae)") ? "<i>" + part + "</i>" : part).append("</a>");
 			at = to;
 		}
-		return html.append(Html.esc(text.substring(at))).toString();
+		String whole = html.append(Html.esc(text.substring(at))).toString(), types = TypeOf.line(searchParameters.getTypeOf());
+		return types == null ? whole : whole.replace(Html.esc(types), TypeOf.lineHtml(searchParameters.getTypeOf()));
 	}
 
 	private java.util.List<Object[]> links = null;   // {from, to, page}: the parts of the line that open a page

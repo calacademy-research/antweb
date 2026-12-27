@@ -4,7 +4,7 @@
      its AntCat id is known; a user, 2026-12-21; the page stays, no redirect), a morphospecies
      ("Morphospecies: an undescribed species under a working code name.") or a name identified to genus only
      ("Specimens identified to genus only."). Nothing for a current name. Statically included by taxonPage-body.jsp,
-     showBrowse-body.jsp and imagePage-body.jsp (uses taxon). Words and rules: TaxonPages.nameKind, nameNoteHtml.
+     showBrowse-body.jsp and imagePage-body.jsp (uses taxon), and by flagInclude.jsp on a specimen page. Words and rules: TaxonPages.nameKind, nameNoteHtml.
      Tests: test/org/calacademy/antweb/TaxonPagesTest.java, tests/unit/test_taxon_pages_review.py,
      tests/e2e/test_browser.py. --%><%
   {
@@ -21,6 +21,7 @@
     }
     String nnHtml = org.calacademy.antweb.TaxonPages.nameNoteHtml(nnKind, taxon.getRank(), taxon.getPrettyName(), taxon.getStatus(), nnLink,
         org.calacademy.antweb.TaxonPages.antcatUrl(taxon.getAntcatId()));
+    if (taxon instanceof org.calacademy.antweb.Specimen) nnHtml = org.calacademy.antweb.TaxonPages.specimenNameNoteHtml(nnHtml);
     if (nnHtml != null) { %>
 <%= nnHtml %>
 <%  }

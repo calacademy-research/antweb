@@ -128,6 +128,9 @@ public class BrowseAction extends DescriptionAction {
         String genus = browseForm.getGenus();
         //String subgenus = browseForm.getSubgenus();
         String species = browseForm.getSpecies();
+        // "species=invicta x richteri", as the page writes a hybrid's name, opens it too (stored invicta_x_richteri, D-700)
+        String hybrid = org.calacademy.antweb.util.HybridName.epithet(species);
+        if (hybrid != null) species = hybrid;
         String subspecies = browseForm.getSubspecies();
         String[] chosen = browseForm.getChosen();
         String authorDate = browseForm.getAuthorDate();

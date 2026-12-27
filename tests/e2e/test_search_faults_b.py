@@ -81,7 +81,7 @@ def test_a_search_that_finds_nothing_says_so_the_same_way_on_every_view(session,
     assert html.count('id="search_nothing"') == 1, "the sentence is not said once"
     assert 'id="results_tool_bar"' not in html, "tools of a search that found nothing"
     assert not re.search(r"(?<![\d,])0 species", html) and "(from 0 specimens)" not in html, "a count heading over the sentence"
-    assert 'id="edit_search_none"' in html, "no Edit search beside the sentence"
+    assert html.count(">Edit search</a>") == 1, "Edit search stands once, in the Searched line"
 
 
 def test_the_map_of_too_many_species_links_to_the_species_list(session):

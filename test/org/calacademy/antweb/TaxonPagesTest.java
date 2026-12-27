@@ -421,4 +421,16 @@ public class TaxonPagesTest extends TestCase {
         String sql = org.calacademy.antweb.TypeStatus.flaggedSql("specimen");
         assertTrue(sql, sql.contains("specimen.flag = 'red'") && sql.contains("in ('A', 'B', 'C')"));
     }
+
+    /** Joe MacGown's 952 hybrids, 26 Dec 2026: his specimen pages said "Note: Not a Valid Taxon Name" in red. */
+    public void testSpecimenPageSaysWhatKindOfNameItHas() {
+        String hybrid = TaxonPages.specimenNameNoteHtml(TaxonPages.nameNoteHtml(
+            TaxonPages.nameKind("indetermined", "myrmicinaesolenopsis invicta_x_richteri", false), "species", "Solenopsis invicta x richteri", "indetermined", null));
+        assertTrue(hybrid, hybrid.contains("Identified as a hybrid of two species. The specimen counts for the genus, not as a species."));
+        String indet = TaxonPages.specimenNameNoteHtml(TaxonPages.nameNoteHtml(TaxonPages.NAME_INDET, "species", "Solenopsis (indet)", "indetermined", null));
+        assertTrue(indet, indet.contains(">Identified to genus only.<"));
+        String morpho = TaxonPages.specimenNameNoteHtml(TaxonPages.nameNoteHtml(TaxonPages.NAME_MORPHO, "species", "Forelius mem_sp1", "morphotaxon", null));
+        assertTrue(morpho, morpho.contains("an undescribed species under a working code name"));
+        assertNull(TaxonPages.specimenNameNoteHtml(null));
+    }
 }

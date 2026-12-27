@@ -187,6 +187,10 @@ public class TaxonWorksTransformFixtureTest extends TestCase {
      *  for it, so the wording stands in verbatimTypeStatus, and it is the type status when typeStatus is empty. */
     public void testTheHistoricalTypeLabelComesFromVerbatimTypeStatus() throws Exception {
         assertEquals(LABEL, typeStatusOf("", LABEL));
+        // the forms of 2026-12-26, curly quotation marks and all
+        for (String v : new String[] {"historical type label (not type material): \u201CCotypus\u201D of Strumigenys horvathi Emery, 1897",
+                "historical type label (requires review): \u201CTypus\u201D, \u201Ccaptiosa \u2640 type\u201D of Crematogaster (Decacrema) captiosa Forel, 1911"})
+            assertEquals(v, typeStatusOf("", v));
         assertEquals("blanks around it are not kept", LABEL, typeStatusOf(" ", " " + LABEL + " "));
         assertEquals("TaxonWorks' own type material wins", "syntype of Formica nitida", typeStatusOf("syntype of Formica nitida", LABEL));
     }

@@ -83,6 +83,8 @@
     <button type="button" class="af_example" data-fill='{"places":"Comoros\nMayotte","output":"speciesList"}'>Species of Comoros and Mayotte</button>
     <button type="button" class="af_example" data-fill='{"genus":"Mystrium","country":"Madagascar","output":"viewImages"}'>Images of Mystrium in Madagascar</button>
     <button type="button" class="af_example" data-fill='{"genus":"Strumigenys","types":true,"output":"list"}'>Type specimens of Strumigenys</button>
+    <%-- the type search finds a type under the name it was described with (Brian 2026-12-26, D-709) --%>
+    <button type="button" class="af_example" id="af_example_synonym" data-fill='{"typeOf":"Iridomyrmex itoi","output":"list"}'>Type specimen of a junior synonym: Iridomyrmex itoi, now Ochetellus glaber</button>
     <button type="button" class="af_example" data-fill='{"collectedBy":"Fisher","dateCollectedSearchType":"greaterThanOrEqual","dateCollected":"2020-01-01","places":"Madagascar","output":"mapSpecimen"}'>Collected by Fisher in Madagascar since 2020, on a map</button>
     <button type="button" class="af_example" id="af_example_codes" data-fill='{"specimenCode":"CASENT0005966\nCASENT0101240\nCASENT0101670\nCASENT0104561\nCASENT0103190","output":"viewImages"}'>Images of five specimens by code</button>
     <button type="button" class="af_example" id="af_example_names" data-fill='{"name":"Mystrium rogeri\nMystrium mysticum\nMystrium camillae\nMystrium voeltzkowi","output":"compareImages"}'>Compare four Mystrium species</button>
@@ -118,16 +120,17 @@
              name they carry today (TypeOf). Several names: separated by commas. --%>
         <div class="af_row"><label for="af_typeof">Type of (protonym)</label>
           <input type="text" id="af_typeof" name="typeOf" placeholder="e.g. Cataulacus regularis" aria-describedby="af_typeof_hint">
-          <span class="af_hint" id="af_typeof_hint">The cleaned protonym: the name as first described, without subgenus, var. or subsp.</span></div>
+          <span class="af_hint" id="af_typeof_hint">The name as first described, or a later combination of it, without subgenus, var. or subsp.</span></div>
         <label class="af_check"><input type="checkbox" name="types" value="on"> Type specimens only</label>
-        <%-- Type category, 2026-12-24 (Brian Fisher): the three categories of a type status as written (TypeStatus),
-             worked out from the text; the last one is the species page's "Type status requires review". --%>
+        <%-- Type category, 2026-12-24 (Brian Fisher): the categories of a type status as written (TypeStatus),
+             worked out from the text; the third is the species page's "Type status requires review"; the fourth, 2026-12-26 (D-704), is found here only. --%>
         <div class="af_row"><label for="af_typecategory">Type category</label>
           <select id="af_typecategory" name="typeCategory" aria-describedby="af_typecategory_hint">
             <option value="">Any</option>
             <option value="A">Name-bearing type (holotype, lectotype, neotype, syntype)</option>
             <option value="B">Other type material (paratype, paralectotype)</option>
             <option value="C">Type status requires review (historical or uncertain designation)</option>
+            <option value="D">Historical type label &#8212; not type material</option>
           </select>
           <span class="af_hint" id="af_typecategory_hint">Counted as type specimen records: name-bearing types and other type material.</span></div>
       </fieldset>

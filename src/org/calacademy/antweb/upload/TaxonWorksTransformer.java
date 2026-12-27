@@ -107,8 +107,8 @@ public class TaxonWorksTransformer extends Transformer {
 
     /**
      * The type status of a record: TaxonWorks' typeStatus (its type material). Only when that is empty and
-     * verbatimTypeStatus is exactly the agreed wording of a historical type label (TypeStatus.HISTORICAL_LABEL,
-     * 2026-12-24; TaxonWorks has no kind of type material for it), that wording. Every other verbatimTypeStatus stays
+     * verbatimTypeStatus has exactly one of the agreed forms of a historical type label (TypeStatus.LABEL_FORM and
+     * REVIEW_FORM, 2026-12-26; TaxonWorks has no kind of type material for it), that text as written. Every other verbatimTypeStatus stays
      * unused (D-504).
      */
     static String typeStatus(String typeStatus, String verbatimTypeStatus) {

@@ -92,7 +92,7 @@ Examples of species with images that don't have h1 images:
 <div class="data_checkbox" style="float:left; margin-top:2px; display:none;"><input form="getComparison" type="checkbox" name="chosen" value="<%= org.calacademy.antweb.util.Html.escAttr(thisChild.getName()) %>"></div>
 <div class="data_overlay"><a href="<%= AntwebProps.getDomainApp() %>/specimenImages.do?name=<%= code %><%= overviewParams %>"><%= thisChild.getPrettyName() %></a><%= fromPlaceMark %>
 <%
-                if (specChild.getTypeStatus() != null) { %>
+                if (specChild.getIsType()) {   // the type mark: a counted type (TypeStatus), not any text in the field %>
 <img style="margin-top:3px;" src="image/has_type_status.png" title="<%= org.calacademy.antweb.util.Html.escAttr((new Formatter()).capitalizeFirstLetter(specChild.getTypeStatus())) %>">  
              <% }
 
@@ -288,8 +288,8 @@ Examples of species with images that don't have h1 images:
         <div class="data_left">
 <% 
                   if (isSpecimen) {
-                    if ((specChild.getTypeStatus() != null)) { 
-                      if (!"".equals(specChild.getTypeStatus())) {
+                    if (specChild.getTypeStatus() != null) { 
+                      if (specChild.getIsType()) {
                         //A.log("taxonChildImageSet.jsp specChild:" + specChild.getTypeStatus());
 %> <img style="margin-top:3px;" src="image/has_type_status.png" title="<%= org.calacademy.antweb.util.Html.escAttr((new Formatter()).capitalizeFirstLetter(specChild.getTypeStatus())) %>"> <% 
                       }
