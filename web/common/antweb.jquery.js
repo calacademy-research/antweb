@@ -116,20 +116,24 @@ $("#accordion a").click(function() {
 
     if ($('.container.home').length>0) {
         var bgImgArray = [
-            {img: "https://www.antweb.org/image/casent0264380_p_1_high.jpg", specimen_url: "https://www.antweb.org/bigPicture.do?imageId=121355", specimen: "casent0264380", species_url: "https://www.antweb.org/images.do?rank=species&name=elegantissima&genus=lepisiota&project=allantwebants", species: "Lepisiota elegantissima"},
-            {img: "https://www.antweb.org/image/casent0191696_p_1_high.jpg", specimen_url: "https://www.antweb.org/bigPicture.do?imageId=60121", specimen: "casent0191696", species_url: "https://www.antweb.org/images.do?rank=species&name=darwinii&genus=camponotus&project=allantwebants", species: "Camponotus darwinii"},
-            {img: "https://www.antweb.org/image/casent0006837_h_1_high.jpg", specimen_url: "https://www.antweb.org/bigPicture.do?imageId=43794", specimen: "casent0006837", species_url: "https://www.antweb.org/images.do?rank=species&name=iriodum&genus=myrmoteras&project=allantwebants", species: "Myrmoteras iriodum"},
-            {img: "https://www.antweb.org/image/casent0178570_d_1_high.jpg", specimen_url: "https://www.antweb.org/bigPicture.do?imageId=49569", specimen: "casent0178570", species_url: "https://www.antweb.org/images.do?rank=species&name=ferox&genus=acanthomyrmex&project=allantwebants", species: "Acanthomyrmex ferox"},
-            {img: "https://www.antweb.org/image/casent0101062_p_1_high.jpg", specimen_url: "https://www.antweb.org/bigPicture.do?imageId=41121", specimen: "casent0101062", species_url: "https://www.antweb.org/images.do?rank=species&name=concavus&genus=acanthomyrmex&project=allantwebants", species: "Acanthomyrmex concavus"},
-            {img: "https://www.antweb.org/image/casent0172636_h_1_high.jpg", specimen_url: "https://www.antweb.org/bigPicture.do?imageId=32148", specimen: "casent0172636", species_url: "https://www.antweb.org/images.do?rank=species&name=nigricans%20sjoestedti&genus=dorylus&project=allantwebants", species: "Dorylus nigricans sjoestedti"},
-            {img: "https://www.antweb.org/image/casent0006046_h_1_high.jpg", specimen_url: "https://www.antweb.org/bigPicture.do?imageId=6384", specimen: "casent0006046", species_url: "https://www.antweb.org/images.do?rank=species&name=texana&genus=atta&project=allantwebants", species: "Atta texana"}
+            {img: "image/home/casent0264380.jpg", width: 2400, specimen_url: "https://www.antweb.org/bigPicture.do?imageId=121355", specimen: "casent0264380", species_url: "https://www.antweb.org/images.do?rank=species&name=elegantissima&genus=lepisiota&project=allantwebants", species: "Lepisiota elegantissima"},
+            {img: "image/home/casent0191696.jpg", specimen_url: "https://www.antweb.org/bigPicture.do?imageId=60121", specimen: "casent0191696", species_url: "https://www.antweb.org/images.do?rank=species&name=darwinii&genus=camponotus&project=allantwebants", species: "Camponotus darwinii"},
+            {img: "image/home/casent0006837.jpg", specimen_url: "https://www.antweb.org/bigPicture.do?imageId=43794", specimen: "casent0006837", species_url: "https://www.antweb.org/images.do?rank=species&name=iriodum&genus=myrmoteras&project=allantwebants", species: "Myrmoteras iriodum"},
+            {img: "image/home/casent0178570.jpg", specimen_url: "https://www.antweb.org/bigPicture.do?imageId=49569", specimen: "casent0178570", species_url: "https://www.antweb.org/images.do?rank=species&name=ferox&genus=acanthomyrmex&project=allantwebants", species: "Acanthomyrmex ferox"},
+            {img: "image/home/casent0101062.jpg", specimen_url: "https://www.antweb.org/bigPicture.do?imageId=41121", specimen: "casent0101062", species_url: "https://www.antweb.org/images.do?rank=species&name=concavus&genus=acanthomyrmex&project=allantwebants", species: "Acanthomyrmex concavus"},
+            {img: "image/home/casent0172636.jpg", specimen_url: "https://www.antweb.org/bigPicture.do?imageId=32148", specimen: "casent0172636", species_url: "https://www.antweb.org/images.do?rank=species&name=nigricans%20sjoestedti&genus=dorylus&project=allantwebants", species: "Dorylus nigricans sjoestedti"},
+            {img: "image/home/casent0006046.jpg", specimen_url: "https://www.antweb.org/bigPicture.do?imageId=6384", specimen: "casent0006046", species_url: "https://www.antweb.org/images.do?rank=species&name=texana&genus=atta&project=allantwebants", species: "Atta texana"}
         ];
 
         var currentdate = new Date();
         var bg_number = currentdate.getDay();
 
-        $('.container.home').css('background', 'url(' + bgImgArray[bg_number].img + ') no-repeat scroll 0 0 #000');
-        $('.container.home').css('background-size', '1000px auto');
+        // The photo is placed by antweb.css (.container.home::before). Files: web/image/home/, made from the TIFF of the
+        // specimen's image page. A photo is shown up to 1,600 px wide with sides that fade into the dark ground; one that
+        // is 2,000 px wide or more ("width") fills any window.
+        var homeBox = $('.container.home');
+        homeBox[0].style.setProperty('--home-photo', 'url("' + new URL(bgImgArray[bg_number].img, document.baseURI).href + '")');
+        homeBox.toggleClass('home_photo_wide', (bgImgArray[bg_number].width || 0) >= 2000);
         $("#specimen_link").prop('href', bgImgArray[bg_number].specimen_url);
         $('#the_specimen').html(bgImgArray[bg_number].specimen);
         $("#species_link").prop('href', bgImgArray[bg_number].species_url);

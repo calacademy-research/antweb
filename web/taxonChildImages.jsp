@@ -40,15 +40,18 @@
 %>
 
 <div id="totals_and_tools_container">
-    <div id="totals_and_tools">
+    <div id="totals_and_tools" class="images_head">
         <h2 class="display_count" data-imaged="<%= headImaged %>" data-total="<%= headTotal %>"><%= childImagedHeading %><% if (!imagedAlsoListed.isEmpty()) { %> <span id="imaged_also_listed">&middot; also listed: <%= Html.esc(imagedAlsoListed) %></span><% } %><%= optionalCaste %></h2> 
 
         <span id="sub_taxon">
             <ul>
             <% TaxonSet taxonSet = taxon.getTaxonSet(); %>
-                <li><%= taxonSet.getNextSubtaxon(2) %></li>            
-                <li><%= taxonSet.getNextSubtaxon(3) %></li>
-                <li><%= taxonSet.getNextSubtaxon(4) %></li>
+                <% for (int subLevel = 2; subLevel <= 4; subLevel++) {   // no empty items: each took its gap (D-723)
+                     String subText = String.valueOf(taxonSet.getNextSubtaxon(subLevel));
+                     if (!subText.isBlank()) { %>
+                <li><%= subText %></li>
+                <%   }
+                   } %>
                 <% // 2026-12-21: these counts do not follow the view (TaxonPages.subCountsNote)
                    String subCountsNote = taxonSet.getSubtaxonCount(2) > 0 ? TaxonPages.subCountsNote(taxon.getRank()) : "";
                    if (!subCountsNote.isEmpty()) { %>

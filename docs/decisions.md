@@ -618,7 +618,7 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-581 · 2026-12-23 · replaced by D-592 · A message to a working group about the outliers list may be drafted, but he addresses and sends it, and...
 
 
-### design (91)
+### design (93)
 
 - D-705 · 2026-12-26 · current · A historical type label is shown in two rows: Type status (Not type material or Requires review)...
 - D-013 · 2026-10-17 · current · The page editor is TinyMCE 8 on all curator edit forms, one editor and one save path everywhere text is...
@@ -712,7 +712,8 @@ One line for each decision: number, date, status, first words. Current ones firs
 - D-602 · 2026-12-24 · current · The layout fault on genus and subfamily pages (head image and small map dropped below the text on...
 - D-691 · 2026-12-25 · current · Genus, subfamily and family pages show head, profile and dorsal side by side, as species pages do...
 - D-655 · 2026-12-24 · for later · The enlarged map of a genus page uses the same rule as the map of a search: where species share a...
-
+- D-722 · 2026-12-27 · current · The home page fills the window at every width; the text keeps its column; photos of the day are files of the site.
+- D-723 · 2026-12-27 · current · Header of the Images pages: tools, counts, then the controls in one row (Names, Caste, Shot, Fourth image).
 
 ### releases (17)
 
@@ -6444,6 +6445,23 @@ One line for each decision: number, date, status, first words. Current ones firs
 - **Before:** on a phone it was closed at first since 23 December 2026.
 - **Status:** current
 - **Applied:** `web/maps/sdk/drawMap.js` (`addLegend`, `placeLegend`); `tests/unit/test_map_split_dots.py`, `tests/e2e/test_browser.py`; class 1; recorded in: chat of 2026-12-27
+
+### D-722 · 2026-12-27 13:50 · design
+
+- **Decision:** The home page fills the window at every width: the photo, the dark layer and the band under it run from edge to edge, the text keeps its column of 1,000 px. The photos of the day are files of the site, made from the TIFF of the specimen; a photo is shown up to 1,600 px wide with sides that fade into the dark ground, one of 2,000 px or more fills any window. On a phone the photo is a strip at the top.
+- **Brian's words:** 13:03 "the home page looks different, te white space on both sides but the banner on top and bottom fill"; 13:50 "I like both new versions since it scales to the screen size"
+- **Reason:** the menu and the footer filled the window and the page between them did not.
+- **Before:** 1,000 px wide between white margins; photos of 740 to 1,115 px from the image pages.
+- **Status:** current
+- **Applied:** `web/common/antweb.css`, `web/common/responsive.css`, `web/common/antweb.jquery.js`, `web/image/home/`; `tests/e2e/test_wide_home_and_images_head.py`; class 1; recorded in: chat of 2026-12-27
+
+### D-723 · 2026-12-27 13:50 · design
+
+- **Decision:** The header of every Images page (subfamily, genus, species, places) reads from top to bottom: the tools, the count line, what the counts are of, then the controls in one row: Names, Caste, Shot, Fourth image. The row breaks between controls, never inside one. The words of the controls stay as they are.
+- **Brian's words:** 13:03 "genus page (might be the same for species too) the header text layout looks like it could be improved"; 13:50 "the genus page looks better organized"
+- **Reason:** counts, five controls and tools stood in three uneven columns.
+- **Status:** current
+- **Applied:** `web/taxonChildImages.jsp`, `web/taxonomicPageImages-body.jsp`, `web/common/antweb.css` (`.images_head`); `tests/e2e/test_wide_home_and_images_head.py`; class 1; recorded in: chat of 2026-12-27
 
 ## Older answers carried over from the definitions file (S-1 to S-16)
 

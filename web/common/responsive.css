@@ -45,11 +45,7 @@
         padding-right: 10px;
     }
     .container.home {
-        width: auto;
         padding: 0;
-        /* antweb.jquery.js sets the home background inline at 1000 px wide */
-        background-size: cover !important;
-        background-position: 50% 0 !important;
     }
     #citation_info_overlay {
         width: auto;
@@ -776,6 +772,12 @@
     }
 
     /* -- home page (index-body.jsp) ------------------------------------------------- */
+    .container.home::before {      /* the photo is a strip that fades into the dark ground (D-722) */
+        bottom: auto;
+        height: 240px;
+        background-image: linear-gradient(to bottom, rgba(23,29,32,0) 45%, #171d20 100%), var(--home-photo, none);
+        background-position: 50% 30%;
+    }
     #home_upper {
         padding: 10px;
     }

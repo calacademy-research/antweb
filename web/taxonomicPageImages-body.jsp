@@ -85,7 +85,7 @@
 %>
 
   <div id="totals_and_tools_container">
-    <div id="totals_and_tools">
+    <div id="totals_and_tools" class="images_head">
         <h2 class="display_count" data-imaged="<%= headImaged %>" data-total="<%= headTotal %>"><%= imagedHeading %><% if (!imagedAlsoListed.isEmpty()) { %> <span id="imaged_also_listed">&middot; also listed: <%= Html.esc(imagedAlsoListed) %></span><% } %></h2>
         <p class="image_source_note">Each name is shown with its best images in AntWeb, which may be of a specimen collected elsewhere.</p>
 <%

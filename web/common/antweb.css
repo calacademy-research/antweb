@@ -566,12 +566,44 @@ Currently on live we show:
     background-color:#fff;
 }
 
+/* The home page fills the window (Brian Fisher, 27 Dec 2026, D-722: it was 1000 px wide between white margins, the menu and
+   the footer over the full width). The photo of the day (antweb.jquery.js sets --home-photo) lies behind everything in
+   ::before; the bands run from edge to edge and the text keeps its column of 1000 px (padding of #home_upper and
+   #home_band). On a phone the photo is a strip at the top, not stretched over the whole long page (responsive.css). */
 .container.home {
-    width:1000px;
+    position:relative;
+    width:100%;
+    max-width:none;
     color:#fff;
     padding:0;
-    background-position: 50% 0;
+    background-color:#171d20;
 }
+.container.home::before {
+    content:"";
+    position:absolute;
+    top:0;
+    bottom:0;
+    left:50%;
+    width:100%;
+    max-width:1600px;
+    transform:translateX(-50%);
+    background:var(--home-photo, none) no-repeat 50% 30%;
+    background-size:cover;
+}
+.container.home.home_photo_wide::before { max-width:none; }
+@media (min-width:1601px) {   /* a photo of 1,000 to 1,400 px is not stretched further: its sides fade into the ground */
+    .container.home:not(.home_photo_wide)::before {
+        -webkit-mask-image:linear-gradient(to right, transparent, #000 15%, #000 85%, transparent);
+        mask-image:linear-gradient(to right, transparent, #000 15%, #000 85%, transparent);
+    }
+}
+/* Columns, so that the dark layer starts at the very top of the photo (a margin pushed it 12 px down) and the band runs
+   down to the footer in a tall window (a white band showed under it). */
+body > .container.home, .container.home > .home_gradient { display:flex; flex-direction:column; flex:1 0 auto; }
+.container.home > .home_gradient > * { flex:0 0 auto; }
+.container.home > .home_gradient > #home_lower { flex:1 0 auto; background:#253035; }
+#masthead:has(~ .container.home) { margin-bottom:0; }   /* phone: no white strip between the header and the photo */
+@media (min-width:761px) { #home_upper > #stats, #home_upper > #mission, #home_upper > #recent_activity { margin-top:12px; } }
 
 #about {
     position:relative;
@@ -1498,8 +1530,12 @@ input[type="checkbox"] {
     background-color:rgba(255,255,255,0.15);
     text-decoration:none;
 }
+#page_data.home .smart_box_home {   /* starts with the left box, below it */
+    margin-left:max(12px, calc((100% - 976px) / 2));
+    margin-right:12px;
+}
 #home_upper {
-    padding:12px;
+    padding:12px max(12px, calc((100% - 976px) / 2));
     background:transparent;
     border-bottom:1px solid #bebab3;
 }
@@ -1518,7 +1554,7 @@ input[type="checkbox"] {
     grid-template-columns:repeat(3, minmax(0, 1fr));
     column-gap:32px;
     box-sizing:border-box;
-    padding:16px 26px 14px;
+    padding:16px max(26px, calc((100% - 948px) / 2)) 14px;
     background-color:#253035;
     color:#fff;
     font-size:16px;
@@ -2500,3 +2536,29 @@ table.aw-sortable th[aria-sort="descending"]::after { content:" \25BC"; font-siz
 /* Statistics page (statsPage.do, 2026-12-21): row labels left, numbers right; the Sum row is the table's footer. */
 #stats_page table td:first-child { text-align:left; }
 #stats_page table tfoot td { font-weight:bold; border-top:2px solid #253035; }
+
+/* The header of an Images page (taxonChildImages.jsp of a taxon, taxonomicPageImages-body.jsp of a place; Brian Fisher,
+   27 Dec 2026, D-723: "the header text layout looks like it could be improved"; the floats left the counts, five
+   controls and the tools in three uneven columns). From top to bottom: the tools, the count line, what the counts
+   are of, then the controls in one row that breaks between controls, never inside one. */
+.images_head { display:flex; flex-wrap:wrap; align-items:center; column-gap:22px; row-gap:0; font-size:13px; }
+.images_head > .clear, .images_head > br { display:none; }
+.images_head > #tools { order:1; flex:0 0 100%; margin:6px 0 0; }
+#totals_and_tools.images_head > h2.display_count { order:2; flex:0 0 100%; float:none; margin:14px 0 0; padding:0; font-size:16px; line-height:1.35; }
+.images_head #imaged_also_listed { font-size:13px; font-weight:normal; color:#555; }
+.images_head > #sub_taxon, .images_head > .image_source_note { order:3; flex:0 0 100%; float:none; margin:4px 0 0; padding:0; font-weight:normal; color:#555; }
+.images_head #sub_taxon ul { float:none; display:flex; flex-wrap:wrap; column-gap:16px; margin:0; padding:0; }
+.images_head #sub_taxon li { float:none; padding:0; }
+.images_head > #thumb_toggle { display:contents; }
+.images_head #subgenera_toggle, .images_head #status_toggle, .images_head #caste_toggle, .images_head > #fourth_image {
+    float:none; clear:none; display:flex; flex:0 0 auto; align-items:center; box-sizing:border-box; width:auto; max-width:100%;
+    min-height:28px; margin:12px 0 0; padding:0; font-size:13px;
+}
+.images_head #subgenera_toggle { order:4; }
+.images_head #status_toggle.view-switch { order:5; }
+.images_head #caste_toggle { order:6; }
+.images_head #status_toggle:not(.view-switch) { order:7; }
+.images_head > #fourth_image { order:8; }
+.images_head > #row_maps_anywhere { order:9; flex:0 0 100%; }
+.images_head > details { order:20; flex:0 0 100%; margin-top:14px; }
+.images_head #caste_help { margin:0 6px 0 4px !important; }   /* beside the word, as the ? of Names */
