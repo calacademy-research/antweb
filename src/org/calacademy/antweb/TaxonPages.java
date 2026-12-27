@@ -209,6 +209,18 @@ public final class TaxonPages {
         return !NAME_MORPHO.equals(kind) && !NAME_INDET.equals(kind);
     }
 
+    /**
+     * The note of a specimen page: nameNoteHtml's text about one specimen. Until 26 Dec 2026 a specimen page showed a
+     * red "Note: Not a Valid Taxon Name" for a hybrid, an "(indet)" name and a morphospecies alike.
+     */
+    public static String specimenNameNoteHtml(String nameNoteHtml) {
+        if (nameNoteHtml == null) return null;
+        return nameNoteHtml
+            .replace("Specimens identified as hybrids. They count for the genus, not as a species.",
+                     "Identified as a hybrid of two species. The specimen counts for the genus, not as a species.")
+            .replace("Specimens identified to genus only.", "Identified to genus only.");
+    }
+
     /** The kind of a taxon's name (nameKind) from the taxon itself. */
     public static String nameKind(Taxon taxon) {
         if (taxon == null) return NAME_CURRENT;

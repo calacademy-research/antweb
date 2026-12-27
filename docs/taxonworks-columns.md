@@ -61,7 +61,7 @@ Search = the field of the advanced search. Download = the column of the specimen
 | `TW:DataAttribute:CollectionObject:PreparedBy` | 108,304 | the specimen's other fields (no column of its own) | as written | administrators | no | no | no |
 | `TW:DataAttribute:CollectionObject:SpeciesGroup` | 34,416 | specimen.speciesgroup | as written | not shown on the page | no | no | no |
 | `TW:DataAttribute:CollectionObject:SpecimenNotes` | 103,667 | specimen.specimennotes | as written | everyone | Specimen notes | SpecimenNotes | specimenNotes |
-| `TW:DataAttribute:CollectionObject:VerbatimTypeStatus` (optional) | 26,150 | specimen.type_status | only when typeStatus is empty and the text is exactly the agreed historical type label (D-664); every other text is left out (D-504) | everyone | Type status | TypeStatus | type |
+| `TW:DataAttribute:CollectionObject:VerbatimTypeStatus` (optional) | 26,150 | specimen.type_status | only when typeStatus is empty and the text has exactly one of the agreed forms of a historical type label (D-664, D-704); every other text is left out (D-504) | everyone | Type status | TypeStatus | type |
 | `TW:DataAttribute:CollectingEvent:adm1` | 262,501 | specimen.adm1 | written as AntWeb's name of the state | everyone | Adm1 | Adm1 | adm1 |
 | `TW:DataAttribute:CollectingEvent:adm2` | 48,731 | specimen.adm2 | as written | everyone | Adm2 | Adm2 | no |
 | `TW:DataAttribute:CollectingEvent:BiogeographicRegion` | 269,569 | specimen.bioregion | only when AntWeb's own country and state give none; a difference stands in the upload report | everyone | Bioregion | Bioregion | bioregion |

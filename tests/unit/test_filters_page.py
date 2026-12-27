@@ -79,6 +79,8 @@ def test_examples_show_how_to_enter_a_search():
     jsp = read("web/search/filters-body.jsp")
     assert 'id="af_examples"' in jsp and jsp.count('class="af_example"') >= 4
     assert "Comoros" in jsp and "speciesList" in jsp
+    # the type of a name that is a junior synonym today (Brian 2026-12-26, D-709)
+    assert '"typeOf":"Iridomyrmex itoi"' in jsp and "junior synonym" in jsp
     js = read("web/search/smartBox.js")
     assert "EXAMPLES" in js and "Try" in js
 

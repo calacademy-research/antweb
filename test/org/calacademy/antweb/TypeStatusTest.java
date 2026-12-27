@@ -40,11 +40,21 @@ public class TypeStatusTest extends TestCase {
         {"Holotype, Paratype of Neivamyrmex foveolatus Borgmeier, 1953", "C"}, {"holotype, 1 paratype", "C"},
         {"Holotype, Paratype", "C"}, {"lectotype and paralectotypes of Formica x", "C"}, {"syntype (lectotype designated later)", "C"},
         // C: the agreed wording for an old type label on a specimen that is no type material (2026-12-24 07:57), exactly
-        {"type of Formica nitida Razoumowsky, 1789 (historical type label; not type material)", "C"},
-        {"Type of Holcoponera striatula var. angustiloba Forel, 1899 (Historical type label; not type material)", "C"},
-        {"  type of Atta sexdens (Linnaeus, 1758) (historical type label; not type material)  ", "C"},
-        {"type of Dolichoderus syntypus Emery, 1889 (historical type label; not type material)", "C"},
+        {"type of Formica nitida Razoumowsky, 1789 (historical type label; not type material)", "D"},
+        {"Type of Holcoponera striatula var. angustiloba Forel, 1899 (Historical type label; not type material)", "D"},
+        {"  type of Atta sexdens (Linnaeus, 1758) (historical type label; not type material)  ", "D"},
+        {"type of Dolichoderus syntypus Emery, 1889 (historical type label; not type material)", "D"},
         // near it, but not it: as before
+        // D: the agreed form of 2026-12-26, exactly: the label's words in curly quotation marks, then the name
+        {"historical type label (not type material): \u201CCotypus\u201D of Strumigenys horvathi Emery, 1897", "D"},
+        {"historical type label (not type material): \u201CTYPUS\u201D, \u201CCo-Type\u201D of Pheidole x Forel, 1911", "D"},
+        // C: the second form, unresolved, whatever type words the label has; the name can be missing
+        {"historical type label (requires review): \u201CTypus\u201D, \u201Ccaptiosa \u2640 type\u201D, \u201Cdesignated lectotype H. Feldhaar\u201D of Crematogaster (Decacrema) captiosa Forel, 1911", "C"},
+        {"historical type label (requires review): \u201CTypus\u201D", "C"}, {"historical type label (requires review): \u201CHolotypus\u201D", "C"},
+        // no agreed form: straight quotation marks, no name in the first form, words after no quotation mark
+        {"historical type label (not type material): \"Cotypus\" of Strumigenys horvathi Emery, 1897", "not"},
+        {"historical type label (not type material): \u201CCotypus\u201D", "not"},
+        {"historical type label (not type material): Cotypus of Strumigenys horvathi", "not"},
         {"not type material", "not"}, {"historical type label; not type material", "not"},
         {"type of (historical type label; not type material)", "not"},
         {"type of Formica nitida (historical type label; not type material), see notes", "not"},
@@ -110,22 +120,52 @@ public class TypeStatusTest extends TestCase {
         assertEquals(Group.NOT_A_TYPE, TypeStatus.groupOf("Typhlomyrmex pusillus"));
     }
 
-    /** An old type label on a specimen that is not type material: "type of <original name, author, year> (historical
-     *  type label; not type material)" is group C (shown as written, searchable, "Type status requires review") and
-     *  never counts, though its last words say "not type". Only the whole wording: isHistoricalLabel. */
-    public void testTheHistoricalTypeLabelWordingIsCAndNeverCounts() {
-        String v = "type of Formica nitida Razoumowsky, 1789 (historical type label; not type material)";
-        assertTrue(TypeStatus.isHistoricalLabel(v));
-        assertEquals(Group.HISTORICAL, TypeStatus.groupOf(v));
-        assertFalse(TypeStatus.isType(v));
-        assertFalse(TypeStatus.isTypeSpecimen(v, null));
-        assertTrue(TypeStatus.isDesignation(v));
-        assertEquals(TypeStatus.REVIEW_LABEL, TypeStatus.categoryWords(v));
+    static final String OLD = "type of Formica nitida Razoumowsky, 1789 (historical type label; not type material)";
+    static final String NEW = "historical type label (not type material): \u201CCotypus\u201D of Strumigenys horvathi Emery, 1897";
+    static final String REVIEW = "historical type label (requires review): \u201CTypus\u201D, \u201Ccaptiosa \u2640 type\u201D, "
+        + "\u201Cdesignated lectotype H. Feldhaar\u201D of Crematogaster (Decacrema) captiosa Forel, 1911";
+
+    /** A label on a specimen confirmed not to be type material is a category of its own (Brian, 2026-12-26): no type, no
+     *  designation of a type search, not under "requires review". The wording before it is read too. */
+    public void testALabelThatIsNoTypeMaterialIsGroupD() {
+        for (String v : new String[] {OLD, NEW, "  " + NEW + " "}) {
+            assertTrue(v, TypeStatus.isHistoricalLabel(v));
+            assertEquals(v, Group.LABEL_ONLY, TypeStatus.groupOf(v));
+            assertFalse(v, TypeStatus.isType(v));
+            assertFalse(v, TypeStatus.isTypeSpecimen(v, null));
+            assertFalse(v, TypeStatus.isDesignation(v));
+            assertEquals("historical type label \u2014 not type material", TypeStatus.categoryWords(v));
+        }
+        assertEquals("Historical type label \u2014 not type material", TypeStatus.categoryLine("d"));
         for (String other : new String[] {null, "", "type", "not type material", "Typus", "holotype (?)", "paratype of unpublished name",
-                "type of Formica nitida (not type material)", "syntype of Formica nitida (historical type label; not type material)"})
+                "type of Formica nitida (not type material)", "syntype of Formica nitida (historical type label; not type material)", NEW.replace('\u201C', '"')})
             assertFalse(String.valueOf(other), TypeStatus.isHistoricalLabel(other));
         // the patterns go into SQL string literals: no quote, no backslash
-        assertFalse(TypeStatus.HISTORICAL_LABEL.contains("'") || TypeStatus.HISTORICAL_LABEL.contains("\\"));
+        for (String pattern : new String[] {TypeStatus.LABEL_FORM, TypeStatus.REVIEW_FORM}) assertFalse(pattern.contains("'") || pattern.contains("\\"));
+    }
+
+    /** An unresolved label stays in C: a type search finds it, the species page's review line counts it. */
+    public void testAnUnresolvedLabelIsGroupC() {
+        assertTrue(TypeStatus.isHistoricalLabel(REVIEW));
+        assertEquals(Group.HISTORICAL, TypeStatus.groupOf(REVIEW));
+        assertFalse(TypeStatus.isType(REVIEW));
+        assertTrue(TypeStatus.isDesignation(REVIEW));
+    }
+
+    /** The two rows of the pages (Brian, 2026-12-26 10:34). */
+    public void testTheTwoRowsOfAHistoricalLabel() {
+        TypeStatus.HistoricalLabel l = TypeStatus.historicalLabel(NEW);
+        assertEquals("Not type material", l.status());
+        assertEquals("\u201CCotypus\u201D \u2014 Strumigenys horvathi Emery, 1897", l.text());
+        l = TypeStatus.historicalLabel(REVIEW);
+        assertEquals("Requires review", l.status());
+        assertEquals("\u201CTypus\u201D, \u201Ccaptiosa \u2640 type\u201D, \u201Cdesignated lectotype H. Feldhaar\u201D \u2014 Crematogaster (Decacrema) captiosa Forel, 1911", l.text());
+        assertEquals("\u201CTypus\u201D", TypeStatus.historicalLabel("historical type label (requires review): \u201CTypus\u201D").text());
+        l = TypeStatus.historicalLabel(OLD);
+        assertEquals("Not type material", l.status());
+        assertEquals("type of Formica nitida Razoumowsky, 1789", l.text());
+        assertNull(TypeStatus.historicalLabel("Typus"));
+        assertNull(TypeStatus.historicalLabel(null));
     }
 
     /** "type" alone, typus and cotype stay in C; never infer "syntype" from them (Brian, 2026-12-24 06:38). */
@@ -140,11 +180,12 @@ public class TypeStatusTest extends TestCase {
     // Group C made visible (Brian, 2026-12-24 06:38): the search's Type category and the words beside a type status.
 
     public void testTheSearchsTypeCategoryIsAOrBOrCAndReviewIsC() {
+        assertEquals(Group.LABEL_ONLY, TypeStatus.category("D"));
         assertEquals(Group.NAME_BEARING, TypeStatus.category("A"));
         assertEquals(Group.OTHER, TypeStatus.category(" b "));
         assertEquals(Group.HISTORICAL, TypeStatus.category("C"));
         assertEquals(Group.HISTORICAL, TypeStatus.category("review"));
-        for (String none : new String[] {null, "", "on", "not", "D", "holotype"}) assertNull(String.valueOf(none), TypeStatus.category(none));
+        for (String none : new String[] {null, "", "on", "not", "E", "holotype"}) assertNull(String.valueOf(none), TypeStatus.category(none));
         assertNull(TypeStatus.categorySql("sp", ""));
         assertEquals("(" + TypeStatus.groupSql("sp.type_status") + " = 'C')", TypeStatus.categorySql("sp", "c"));
         assertEquals("(" + TypeStatus.groupSql("sp.type_status") + " = 'A')", TypeStatus.categorySql("sp", "A"));

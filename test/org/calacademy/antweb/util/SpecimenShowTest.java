@@ -149,6 +149,24 @@ public class SpecimenShowTest extends TestCase {
         assertFalse(SpecimenShow.typeBadgeFor(APP, false, "type of <b>x", 0).contains("<b>x"));
     }
 
+    /** A historical type label shows two rows, the AntCat link beside the status, never the red T (2026-12-26). */
+    public void testAHistoricalTypeLabelShowsTwoRows() {
+        String no = "historical type label (not type material): \u201CCotypus\u201D of Strumigenys horvathi Emery, 1897";
+        String b = SpecimenShow.typeBadgeFor(APP, false, no, 430001);
+        assertTrue(b, b.contains("id=\"type_label_badge\"") && b.contains("<b>Type status:</b> Not type material <a id=\"type_antcat\" href=\"https://www.antcat.org/catalog/430001\">(AntCat record)</a><br>"));
+        assertTrue(b, b.contains("<b>Historical type label:</b> \u201CCotypus\u201D \u2014 Strumigenys horvathi Emery, 1897"));
+        assertFalse(b, b.contains("has_type_status_icon") || b.contains("requires review"));
+        String review = "historical type label (requires review): \u201CTypus\u201D, \u201Ccaptiosa \u2640 type\u201D of Crematogaster (Decacrema) captiosa Forel, 1911";
+        b = SpecimenShow.typeBadgeFor(APP, false, review, 0);
+        assertTrue(b, b.contains("id=\"type_review_badge\"") && b.contains("<b>Type status:</b> Requires review"));
+        assertTrue(b, b.contains("qq=Crematogaster+captiosa&amp;"));
+        assertEquals("Requires review<br>Historical type label: \u201CTypus\u201D, \u201Ccaptiosa \u2640 type\u201D \u2014 Crematogaster (Decacrema) captiosa Forel, 1911", SpecimenShow.typeStatusCell(review));
+        assertTrue(SpecimenShow.typeStatusCell("paratype").startsWith("paratype <span class=\"type_category\""));
+        assertEquals("worker", SpecimenShow.typeStatusCell("worker"));
+        assertEquals("", SpecimenShow.typeStatusCell(null));
+        assertFalse(SpecimenShow.typeStatusCell("type of <b>x").contains("<b>x"));
+    }
+
     public void testTypeBadgeIsLabelledAndLinksTheAntCatRecordWhenKnown() {
         String badge = SpecimenShow.typeBadge(APP, "Syntype of Cataulacus regularis Forel, 1892", 429011);
         assertTrue(badge, badge.contains("id=\"type_badge\""));

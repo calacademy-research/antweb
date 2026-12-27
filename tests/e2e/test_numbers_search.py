@@ -187,6 +187,11 @@ def _species_key(r):
     return ((r.get("genus") or "").lower(), (r.get("species") or "").lower() or None, sub or None)
 
 
+def is_species(r):
+    name = (r.get("species") or "").strip().lower()
+    return (r.get("status") or "") in ("valid", "morphotaxon") and name != "" and "(indet)" not in name and "(undet)" not in name
+
+
 def by_species(country, genus, s=None):
     html = ns.fetch(search_url(country, genus, "species"), s or new_session())
     m = BY_TAXON.search(ns.text_of(html or ""))
@@ -197,7 +202,7 @@ def by_species(country, genus, s=None):
 
 def test_search_by_species_counts_the_names_of_its_specimens():
     """Row 68: "S Species (from N specimens).": N = the specimen search's N, S = the rows listed = the distinct genus,
-    species and subspecies of the API's records."""
+    species and subspecies of the API's records that are species (valid names and morphospecies)."""
     country, genus, _html, total, api = sample()
     html, species, specimens = by_species(country, genus)
     wrong = []
@@ -206,9 +211,12 @@ def test_search_by_species_counts_the_names_of_its_specimens():
     listed = len(ns.list_rows(html))
     if listed != species:
         wrong.append(f"{species} Species, {listed} rows listed")
-    expected = len({_species_key(r) for r in api.values()})
+    # a name identified only to genus ("(indet)"), a hybrid, an unidentifiable or unrecognized name is no species: the
+    # page lists it apart (the counting rule of 23 Dec 2026, D-NUM-5). On 27 Dec 2026 the sample was Lasius of Romania,
+    # 11 specimens all "Lasius (indet)": the page's 0 species was right
+    expected = len({_species_key(r) for r in api.values() if is_species(r)})
     if species != expected:
-        wrong.append(f"{species} Species, {expected} distinct names in the API's records")
+        wrong.append(f"{species} Species, {expected} distinct species names in the API's records")
     assert not wrong, f"{genus} of {country} {ns.day_note()}:\n" + "\n".join(wrong)
 
 

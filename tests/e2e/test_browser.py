@@ -1776,6 +1776,22 @@ def test_example_then_one_click_on_search_opens_the_species_list(desktop):
         page.close()
 
 
+def test_example_finds_the_type_of_a_junior_synonym(desktop):
+    """Brian Fisher 2026-12-26 (D-709): "add a example of search for a type specimen of a name that is currently a
+    junior synonym so that it is clear that antweb has this new function"."""
+    page = desktop.new_page()
+    try:
+        _goto(page, "/filters.do")
+        page.click("#af_example_synonym")
+        assert page.locator("#af_typeof").input_value() == "Iridomyrmex itoi" and page.locator("#af_typeof").is_visible()
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.click("#af_submit")
+        text = " ".join(page.inner_text("body").split())
+        assert "CASENT0909545" in text and "Protonym: Iridomyrmex itoi" in text and "Current valid name: Ochetellus glaber" in text, text[:600]
+    finally:
+        page.close()
+
+
 def test_small_taxon_map_has_no_legend_enlarged_map_has(desktop):
     """Brian Fisher 2026-12-20: on a genus page the small map was covered by the species legend. The small map shows
     the dots only; Enlarge Map keeps the legend."""
@@ -3486,7 +3502,7 @@ def test_type_of_field_searches_and_is_refilled_by_edit_search(desktop):
     try:
         assert page.locator("label[for='af_typeof']").inner_text().strip() == "Type of (protonym)"
         hint = page.locator("#af_typeof_hint").inner_text()
-        assert hint.strip() == "The cleaned protonym: the name as first described, without subgenus, var. or subsp.", hint
+        assert hint.strip() == "The name as first described, or a later combination of it, without subgenus, var. or subsp.", hint
         page.fill("#af_typeof", "Cataulacus regularis")
         page.check("#af_form input[name='output'][value='list']")
         with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
@@ -3555,7 +3571,7 @@ def test_classic_form_has_the_type_of_field(desktop):
     page = _open_settled(desktop, "/advSearch.do")
     try:
         assert page.locator("input#typeOf[name='typeOf']").count() == 1
-        assert "The cleaned protonym: the name as first described" in page.locator("#typeOf_hint").inner_text()
+        assert "The name as first described, or a later combination of it" in page.locator("#typeOf_hint").inner_text()
     finally:
         page.close()
 
@@ -3963,7 +3979,8 @@ def test_a_search_without_results_has_a_count_line_and_nothing_below(desktop):
         assert page.locator("#view_heading").inner_text().strip() == "Specimens"
         assert page.locator("#search_summary_text").count() == 1 and page.locator("#fb_open").is_visible()
         line = re.sub(r"\s+", " ", page.locator("#search_nothing").inner_text()).strip()
-        assert line == "No specimens match this search. Edit search", line
+        assert line == "No specimens match this search.", line
+        assert page.locator("a", has_text="Edit search").count() == 1, "Edit search stands once, in the Searched line (D-708)"
         assert page.locator("#results_tool_bar").count() == 0 and page.locator("div.specimen_layout").count() == 0
         assert _unexpected(page.errors) == [], page.errors
     finally:
@@ -4562,14 +4579,15 @@ def test_genus_apis_with_the_default_with_apidae_and_with_the_family_cleared(des
         searched = page.locator("#search_summary, .search_summary").first.inner_text()
         assert "Genus is Apis" in searched and "amily" not in searched, searched
         # one sentence (D-568), not "No specimens match this search." and then "12 specimens in other families match"
-        # (final review, 24 Dec 2026): the count line is that sentence, with Edit search
+        # (final review, 24 Dec 2026): the count line is that sentence. Edit search stands once, in the Searched line (D-708)
         nothing = page.locator("#search_nothing").inner_text()
-        assert "No specimens match" not in nothing and "No ants found." in nothing and "Edit search" in nothing, nothing
+        assert "No specimens match" not in nothing and "No ants found." in nothing, nothing
+        assert "Edit search" in searched and page.locator("a", has_text="Edit search").count() == 1, searched
         assert page.locator("#search_nothing #other_families").count() == 1, "the sentence is not the count line"
         other = page.locator("#other_families")
         assert other.count() == 1, "a search for ants that finds nothing does not say that other families match"
         text = re.sub(r"\s+", " ", other.inner_text()).strip()
-        m = re.fullmatch(OTHER_FAMILIES + r" show (?:it|them)\.(?: Edit search)?", text)
+        m = re.fullmatch(OTHER_FAMILIES + r" show (?:it|them)\.", text)
         assert m, text
         assert str(found) in text.replace(",", ""), (text, found)
         page.click("#other_families_link")

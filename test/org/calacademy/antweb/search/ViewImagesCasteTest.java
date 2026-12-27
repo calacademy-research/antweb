@@ -82,8 +82,8 @@ public class ViewImagesCasteTest extends TestCase {
     }
 
     public void testTheNamesOfTheLineOpenTheirPages() {
-        assertEquals("Genus is <a href=\"https://x/description.do?genus=adetomyrma&amp;rank=genus\">Adetomyrma</a>" + DOT
-            + "Species is <a href=\"https://x/description.do?genus=adetomyrma&amp;species=caputleae&amp;rank=species\">caputleae</a>",
+        assertEquals("Genus is <a href=\"https://x/description.do?genus=adetomyrma&amp;rank=genus\"><i>Adetomyrma</i></a>" + DOT
+            + "Species is <a href=\"https://x/description.do?genus=adetomyrma&amp;species=caputleae&amp;rank=species\"><i>caputleae</i></a>",
             html(search("Adetomyrma", "equals", "caputleae", "equals")));
     }
 
@@ -91,7 +91,10 @@ public class ViewImagesCasteTest extends TestCase {
         SearchParameters p = search("", "equals", "", "equals");
         p.setName("Mystrium rogeri");
         p.setSearchType("equals");
-        assertEquals("Name is <a href=\"https://x/description.do?taxonName=Mystrium+rogeri\">Mystrium rogeri</a>", html(p));
+        assertEquals("Name is <a href=\"https://x/description.do?taxonName=Mystrium+rogeri\"><i>Mystrium rogeri</i></a>", html(p));
+        p.setName("Myrmicinae");
+        assertFalse("a subfamily is not in italics", html(p).contains("<i>"));
+        p.setName("Mystrium rogeri");
         p.setSearchType("contains");
         assertFalse(html(p).contains("<a "));
     }

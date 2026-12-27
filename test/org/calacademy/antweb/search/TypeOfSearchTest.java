@@ -227,6 +227,70 @@ public class TypeOfSearchTest extends TestCase {
         assertNull(TypeOf.currentValidName(null, null, names));
     }
 
+    /** A name typed as a later combination also finds the types of the name as first described (D-707): the type status
+     *  says "Syntype of Iridomyrmex itoi Forel, 1900", the visitor knows Ochetellus itoi. */
+    public void testALaterCombinationFindsTheTypesOfTheNameAsFirstDescribed() {
+        java.util.function.Function<String, String> before = TypeOf.original;
+        TypeOf.original = name -> "ochetellus itoi".equals(name) ? "iridomyrmex itoi" : "iridomyrmex itoi".equals(name) ? "iridomyrmex itoi" : null;
+        try {
+            assertEquals("Iridomyrmex itoi", TypeOf.describedAs("Ochetellus itoi"));
+            assertNull(TypeOf.describedAs("Iridomyrmex itoi"));
+            assertNull(TypeOf.describedAs("Mystrium rogeri"));
+            assertNull(TypeOf.describedAs("Ochetellus"));
+            String sql = TypeOf.condition("Ochetellus itoi");
+            assertTrue(sql, sql.contains(TypeOf.statedPattern(new String[] {"ochetellus", "itoi"})) && sql.contains(TypeOf.statedPattern(new String[] {"iridomyrmex", "itoi"})));
+            int depth = 0;
+            for (char c : sql.replaceAll("'[^']*'", "").toCharArray()) { if (c == '(') depth++; if (c == ')') depth--; assertTrue(depth >= 0); }
+            assertEquals("the brackets are balanced", 0, depth);
+            assertEquals("Type of Ochetellus itoi (described as Iridomyrmex itoi)", TypeOf.line("Ochetellus itoi"));
+            assertEquals("Type of Mystrium rogeri", TypeOf.line("Mystrium rogeri"));
+            // the page of a type search that finds nothing (D-710)
+            java.util.function.Function<String, String> antcat = n -> n.startsWith("Ochetellus") ? "https://www.antcat.org/catalog/442368" : null;
+            int[] nothing = {0, 0, 0};
+            String none = org.calacademy.antweb.search.TypesNote.html("Ochetellus itoi", nothing, "s?a", "e?a", antcat);
+            assertTrue(none, none.contains(">AntWeb has no type specimens recorded for this name.</p>"));
+            assertTrue(none, none.contains(">Originally described as <i>Iridomyrmex itoi</i>.</p>") && !none.contains("Ochetellus itoi"));
+            assertTrue(none, none.contains("href=\"https://www.antcat.org/catalog/442368\">View type material and depository information in AntCat</a></p>"));
+            String filtered = org.calacademy.antweb.search.TypesNote.html("Ochetellus itoi", new int[] {3, 0, 2}, "/advancedSearch.do?typeOf=a&output=list", "e?a", antcat);
+            assertTrue(filtered, filtered.contains(">No type specimens match your current filters.</p>") && !filtered.contains("AntCat")
+                && filtered.contains("href=\"/advancedSearch.do?typeOf=a&amp;output=list&amp;redFlagOption=exclude\">Show all 3 type specimens</a></p>"));
+            assertTrue(org.calacademy.antweb.search.TypesNote.html("Ochetellus itoi", new int[] {1, 0, 0}, "s?a", "e?a", antcat).contains(">Show the type specimen</a>"));
+            assertTrue(org.calacademy.antweb.search.TypesNote.html("Ochetellus itoi", new int[] {3, 1, 0}, "s?a", "e?a", antcat).contains(">Show all 3 type specimens and 1 record whose type status requires review</a>"));
+            // records requiring review and red-flagged ones are not counted as type specimens, and stay within reach
+            String review = org.calacademy.antweb.search.TypesNote.html("Ochetellus itoi", new int[] {0, 2, 1}, "s?a", "e?a", antcat);
+            assertTrue(review, review.contains("No confirmed type specimens are recorded for this name.") && review.contains(">Show 2 records whose type status requires review</a>"));
+            String flagged = org.calacademy.antweb.search.TypesNote.html("Ochetellus itoi", new int[] {0, 0, 2}, "s?a", "e?a", antcat);
+            assertTrue(flagged, flagged.contains("No unflagged type specimens are recorded for this name.") && flagged.contains("href=\"s?a&amp;redFlagOption=only\">Show 2 red-flagged type records</a>"));
+            String two = org.calacademy.antweb.search.TypesNote.html("Ochetellus itoi, Xx yy", nothing, "s?a", "e?a", antcat);
+            assertTrue(two, two.contains("for these names.") && two.contains("<i>Ochetellus itoi</i>, originally described as <i>Iridomyrmex itoi</i>:<br>") && !two.contains("yy"));
+            String unknown = org.calacademy.antweb.search.TypesNote.html("Xx yy", nothing, "s?a", "/filters.do?typeOf=Xx+yy", antcat);
+            assertTrue(unknown, unknown.contains(">AntWeb does not recognize this name.</p>") && unknown.contains("Check the spelling or <a id=\"types_edit\"")
+                && unknown.contains("href=\"/filters.do?typeOf=Xx+yy\">edit your search</a>."));
+            assertTrue(org.calacademy.antweb.search.TypesNote.html("Ochetellus itoi", null, "s?a", "e?a", antcat).contains("No matching type specimens found."));
+            assertEquals("", org.calacademy.antweb.search.TypesNote.html(null, nothing, "s?a", "e?a", antcat));
+            assertEquals("Type of <i>Ochetellus itoi</i> (described as <i>Iridomyrmex itoi</i>)", TypeOf.lineHtml("Ochetellus itoi"));
+            assertEquals("Type of 2 names: <i>Aa bb</i>, <i>Cc dd</i>", TypeOf.lineHtml("Aa bb, Cc dd"));
+            assertEquals("searchMethod=advancedSearch&advanced=true&typeOf=Ochetellus+itoi&output=viewImages", org.calacademy.antweb.search.TypesNote.allTypesQuery(
+                "searchMethod=advancedSearch&advanced=true&typeOf=Ochetellus+itoi&country=Peru&museumCode=CASC&imagesOnly=on&redFlagOption=exclude&output=viewImages&page=2"));
+        } finally {
+            TypeOf.original = before;
+        }
+    }
+
+    /** A historical type label names its taxon after the label's words (2026-12-26): the cleaned protonym, in Java and in
+     *  the MySQL pattern; with category D the condition looks among those labels, else among the designations. */
+    public void testTheNameOfAHistoricalTypeLabel() {
+        String review = "historical type label (requires review): \u201CTypus\u201D, \u201Ctype of Aa bb\u201D of Crematogaster (Decacrema) captiosa Forel, 1911";
+        assertEquals("Crematogaster captiosa", TypeOf.stated(review));
+        assertEquals("Strumigenys horvathi", TypeOf.stated("historical type label (not type material): \u201CCotypus\u201D of Strumigenys horvathi Emery, 1897"));
+        assertNull(TypeOf.stated("historical type label (requires review): \u201CTypus\u201D"));
+        assertTrue(java.util.regex.Pattern.compile(TypeOf.statedPattern(new String[] {"crematogaster", "captiosa"})).matcher(review).find());
+        assertTrue(java.util.regex.Pattern.compile(TypeOf.NAMES_A_PROTONYM).matcher(review).find());
+        assertTrue(TypeOf.condition("Aa bb", "D").startsWith("(" + org.calacademy.antweb.TypeStatus.categorySql("sp", "D")));
+        assertEquals(TypeOf.condition("Aa bb"), TypeOf.condition("Aa bb", "C"));
+        assertTrue(TypeOf.condition("Aa bb").startsWith("(" + org.calacademy.antweb.TypeStatus.designationSql("sp")));
+    }
+
     public void testTheSearchLine() {
         assertEquals("Type of Cataulacus regularis", TypeOf.line("cataulacus regularis"));
         assertEquals("Type of 2 names: Cataulacus regularis, Mystrium rogeri", TypeOf.line("Cataulacus regularis\nMystrium rogeri"));

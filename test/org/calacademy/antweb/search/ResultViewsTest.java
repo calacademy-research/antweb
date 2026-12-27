@@ -6,6 +6,7 @@ import org.calacademy.antweb.search.AdvancedSearch;
 import org.calacademy.antweb.search.AdvancedSearchAction;
 import org.calacademy.antweb.search.AdvancedSearchResults;
 import org.calacademy.antweb.search.MapResultsAction;
+import org.calacademy.antweb.search.OldNameNote;
 import org.calacademy.antweb.search.ResultItem;
 import org.calacademy.antweb.search.SearchAction;
 import org.calacademy.antweb.search.SearchHints;
@@ -410,17 +411,25 @@ public class ResultViewsTest extends TestCase {
         assertTrue(SearchHints.of(p).isEmpty());
     }
 
-    /** A user, 2026-12-21: a search for an old name finds nothing, because its specimens are filed under the current
-     *  valid name. The page of a search that finds nothing says what the name is and which name to search. */
-    public void testAnOldNameInTheNameBoxGetsAHint() {
+    /** A search for an old name that finds nothing (Ochetellus itoi abbotti; a user, 2026-12-21, and D-706): in the Taxon
+     *  name box or in Genus, Species and Subspecies, with links to the same search for today's name and to AntCat. */
+    public void testAnOldNameIsExplainedWithLinks() {
         java.util.function.Function<String, String[]> old = name -> "ochetellus itoi abbotti".equalsIgnoreCase(name)
-            ? new String[] {"Ochetellus itoi abbotti", "Ochetellus glaber", "synonym"} : null;
-        assertEquals(java.util.List.of("Ochetellus itoi abbotti is a synonym of Ochetellus glaber. Specimens are filed under the current valid name: search Ochetellus glaber."),
-            SearchHints.oldNames("ochetellus  itoi abbotti", old));
-        assertEquals(1, SearchHints.oldNames("Mystrium rogeri\nOchetellus itoi abbotti Wheeler, 1906\nOchetellus itoi abbotti", old).size());
-        assertTrue(SearchHints.oldNames("Mystrium rogeri", old).isEmpty());
-        assertTrue(SearchHints.oldNames(null, old).isEmpty());
-        assertTrue(SearchHints.oldNames("Ochetellus itoi abbotti", null).isEmpty());
+            ? new String[] {"Ochetellus itoi abbotti", "Ochetellus glaber", "synonym", "dolichoderinaeochetellus itoi abbotti"} : null;
+        assertEquals(1, OldNameNote.oldNames("ochetellus  itoi abbotti", null, null, null, old).size());
+        assertEquals(1, OldNameNote.oldNames("Mystrium rogeri\nOchetellus itoi abbotti Wheeler, 1906\nOchetellus itoi abbotti", null, null, null, old).size());
+        List<String[]> boxes = OldNameNote.oldNames("", "Ochetellus", "itoi", "abbotti", old);
+        assertEquals(1, boxes.size());
+        assertTrue(OldNameNote.oldNames(null, "Ochetellus", "itoi", "none", old).isEmpty());
+        assertTrue(OldNameNote.oldNames(null, "Ochetellus", "", "", old).isEmpty());
+        assertTrue(OldNameNote.oldNames("Mystrium rogeri", null, null, null, old).isEmpty());
+        String html = OldNameNote.html(boxes, "searchMethod=advancedSearch&genus=ochetellus&genusSearchType=equals&species=itoi&subspecies=abbotti&country=Japan&page=2&output=list", "https://x.org", o -> 442371);
+        assertTrue(html, html.contains("<b><i>Ochetellus itoi abbotti</i> is a synonym of <i>Ochetellus glaber</i>.</b>"));
+        assertTrue(html, html.contains("href=\"https://x.org/advancedSearch.do?searchMethod=advancedSearch&amp;country=Japan&amp;output=list&amp;genus=ochetellus&amp;genusSearchType=equals&amp;species=glaber&amp;speciesSearchType=equals\""));
+        assertTrue(html, html.contains("href=\"https://www.antcat.org/catalog/442371\">See <i>Ochetellus itoi abbotti</i> in AntCat</a>"));
+        assertFalse(OldNameNote.html(boxes, "", "https://x.org", o -> 0).contains("antcat.org"));
+        assertEquals("", OldNameNote.html(OldNameNote.oldNames(null, null, null, null, old), "", "", o -> 1));
+        assertTrue(SearchLinks.withName("a=1", "Camponotus maculatus foo").endsWith("&subspecies=foo&subspeciesSearchType=equals"));
     }
 
     /** 2026-12-21 (review of #508, C5): a date that cannot be (2020-02-31) and an elevation that is no number

@@ -248,7 +248,7 @@ def test_11_the_help_is_closed_behind_tips():
 def test_12_a_view_with_nothing_to_show_says_so_in_its_count_line():
     empty = code(read("web", "search", "searchNoResults.jsp"))
     assert "Sorry, nothing matches your request." not in empty
-    assert "ResultCounts.NO_SPECIMENS" in empty and ">Edit search</a>" in empty
+    assert "ResultCounts.NO_SPECIMENS" in empty and ">Edit search</a>" not in empty   # once, in the Searched line (D-708)
     assert 'id="search_nothing" class="result_count_row"' in empty, "the id tests look for is gone"
     assert 'request.getAttribute("resultEmptyLine")' in empty
     java = read("src", "org", "calacademy", "antweb", "search", "ResultCounts.java")

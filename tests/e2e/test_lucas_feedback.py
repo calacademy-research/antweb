@@ -54,7 +54,7 @@ def test_a_search_without_results_says_what_was_searched_and_gives_hints():
     Edit search, and explains a collector written with initials; a date that is only a year is read as that year."""
     html = _get(SEARCH + "&output=list&genus=Mystrium&genusSearchType=equals&collectedBy=Z.Q.Nobodyatall&collectedBySearchType=equals").text
     # the count line of an empty result since 22 Dec 2026, with Edit search beside it
-    assert "No specimens match this search." in html and 'id="edit_search_none"' in html
+    assert "No specimens match this search." in html and html.count(">Edit search</a>") == 1
     assert 'id="results_tool_bar"' not in html, "a search without results has tools"
     assert 'id="search_summary_text"' in html and "Collected by is " in html, "the empty page does not say what was searched"
     assert 'id="edit_search"' in html and "/filters.do?" in html
