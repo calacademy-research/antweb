@@ -1230,10 +1230,9 @@ Decisions: D-590, D-725 ([decisions.md](decisions.md)).
 - **Settled:** 2026-12-24 04:15, 05:12 and 05:26, Brian Fisher (decisions D-610, D-634, D-635, D-637; D-080, D-156,
   D-554): "a curator of another group sees only the columns AntWeb uses."
 - **Shown:** `logMgr.do` (the specimen page's "Upload File Line", the line links of an upload report).
-- **Shared rule:** no shared rule yet on master: `UploadFileAction.mayReadLine` decides who may open a line. The
-  column rule is UploadLineColumns.java, on branch fix/upload-line-columns-by-group; this entry gets its file and
-  line when that pull request is merged.
-- **Test:** UploadLineColumnsTest on the same branch; no test yet on master.
+- **Shared rule:** `UploadLineColumns` (`src/org/calacademy/antweb/upload/UploadLineColumns.java:22`) decides the
+  columns; `UploadFileAction.mayReadLine` decides who may open a line.
+- **Test:** `junit:UploadLineColumnsTest`; `tests/e2e/test_upload_line_columns.py`.
 
 ## Not settled by the notes
 
