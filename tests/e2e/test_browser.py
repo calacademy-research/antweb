@@ -4074,6 +4074,26 @@ def test_edit_search_does_not_carry_how_a_view_shows_things(desktop):
         page.close()
 
 
+def test_edit_search_keeps_only_specimens_without_coordinates(desktop):
+    """Review of #553, 28 Dec 2026: the link "17 specimens without coordinates" of a map (D-719), then Edit search: the
+    form dropped the criterion without a word and the next search showed every specimen."""
+    page = _open_settled(desktop, "/advancedSearch.do?searchMethod=advancedSearch&advanced=true&family=formicidae"
+                         "&genus=Eburopone&genusSearchType=equals&coordinates=none&output=list")
+    try:
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.click("#edit_search")
+        page.wait_for_selector("#af_kept_note", state="visible")
+        note = page.locator("#af_kept_note").inner_text()
+        assert "only specimens without coordinates" in note, note
+        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+            page.click("#af_submit")
+        assert "coordinates=none" in page.url, page.url
+        assert "Only specimens without coordinates" in page.locator("body").inner_text(), page.url
+        assert _unexpected(page.errors) == [], page.errors
+    finally:
+        page.close()
+
+
 def test_ticking_a_species_does_not_move_the_rows(browser):
     """A visitor, 22 Dec 2026: the first tick changed the tool buttons to "View images (1 ticked)"; at a content width
     of about 750 px the tool bar wrapped, the table dropped 33 px and the next click ticked a neighbour. The buttons
