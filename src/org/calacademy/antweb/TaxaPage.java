@@ -543,13 +543,13 @@ public class TaxaPage implements Serializable {
 		}
 	}
 
-	/** The specimen records here of these rows: the place's specimens of the name, else the number of its list row. */
+	/** The specimen records here of these rows: the place's specimens of the name (0: only red-flagged ones, which never
+	 *  count, D-NUM-6); the number of the list row only where the place's specimens were not read. */
 	public int specimensHere(java.util.Collection<Taxon> rows) {
 		int n = 0;
 		for (Taxon t : rows) {
-			int here = placeSpecimens == null ? 0 : placeSpecimens.count(t.getTaxonName());
-			if (here == 0 && t.getTaxonSet() != null) here = Math.max(0, t.getTaxonSet().getSpecimenCount());
-			n += here;
+			if (placeSpecimens != null) n += placeSpecimens.count(t.getTaxonName());
+			else if (t.getTaxonSet() != null) n += Math.max(0, t.getTaxonSet().getSpecimenCount());
 		}
 		return n;
 	}

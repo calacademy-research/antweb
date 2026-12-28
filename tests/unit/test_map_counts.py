@@ -38,6 +38,21 @@ def test_a_map_with_its_line_has_the_links():
         assert "MapCounts.html(" in page and "MapLinks.html(" in page and "MapLinks.withoutHref(" in page, path
 
 
+def test_on_a_phone_the_links_are_buttons():
+    css = read("web/common/responsive.css")
+    rule = css[css.index("body #map_links a {"):]
+    assert "border: 1px solid" in rule[:rule.index("}")] and "padding: 8px 10px" in rule[:rule.index("}")]
+    before = css[:css.index("body #map_links a {")]
+    assert before.rindex("@media (max-width: 760px)") > before.rindex("==== ") or "@media (max-width: 760px)" in before[-400:]
+
+
+def test_the_list_of_genera_without_species_is_headed_specimens_and_the_ant_is_explained():
+    page = read("web/taxonReportBody.jsp")
+    assert '"nospecies".equals(request.getAttribute("heldOnly")) ? "Specimens" : "Species"' in page
+    key = page[page.index('id="list-icon-key"'):page.index("<!--  Column Headings -->")]
+    assert "yellow_ant.png" in key and "added from specimens collected here, not on the list" in key
+
+
 def test_the_page_that_explains_them():
     page = read("web/documentation/mapCounts-body.jsp")
     for needed in ("Unique map points", "Recorded localities", "Specimens without coordinates", "AntWeb never merges them", "One code with different coordinates",

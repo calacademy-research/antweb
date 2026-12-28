@@ -139,9 +139,19 @@ public final class PlaceCharts {
      * subfamily: those make the row NOT_PLACED, which is no link and carries the specimens of the placeholder slices.
      */
     public static String subfamilies(List<Slice> species, List<Slice> specimens, String linkBase, boolean fromList) {
+        return subfamilies(species, specimens, linkBase, fromList, false);
+    }
+
+    /** museum: the words of a collection, not of a place (D-727: the texts name no view, "a museum page should describe
+     *  the collection"). A chart of the list's stored names is marked data-from-list. */
+    public static String subfamilies(List<Slice> species, List<Slice> specimens, String linkBase, boolean fromList, boolean museum) {
+        String html = subfamiliesChart(species, specimens, linkBase, fromList, museum);
+        return fromList ? html.replaceFirst("class=\"pc_section", "data-from-list=\"1\" class=\"pc_section") : html;
+    }
+
+    private static String subfamiliesChart(List<Slice> species, List<Slice> specimens, String linkBase, boolean fromList, boolean museum) {
         if (species == null) species = new ArrayList<>();
-        String listWords = fromList ? "Species and morphospecies on this place's list in its default view"
-            : "Species and morphospecies on this place's list";
+        String listWords = "Species, subspecies and morphospecies " + (museum ? "held by this museum" : "on this place's list");
         if (specimens == null || specimens.isEmpty()) {
             return bars("Species per subfamily", listWords + ", largest first; a name"
                 + " opens that subfamily here.", species, linkBase);
@@ -176,7 +186,7 @@ public final class PlaceCharts {
             if (plain && FAMILY_ONLY.equals(label)) b.append("<div class=\"pc_row2\"><span class=\"pc_label\" title=\"")
                 .append(Html.escAttr(org.calacademy.antweb.home.PlaceSpecimens.FAMILY_ONLY_TITLE)).append("\">").append(Html.esc(label)).append("</span>");
             else if (plain) b.append("<div class=\"pc_row2\"><span class=\"pc_label\">").append(Html.esc(label)).append("</span>");
-            else b.append("<div class=\"pc_row2\"><a class=\"pc_label\" href=\"").append(href).append("\">").append(Html.esc(label)).append("</a>");
+            else b.append("<div class=\"pc_row2\"><a class=\"pc_label\" href=\"").append(href).append("\">").append(Html.esc(label.replace('_', ' '))).append("</a>");
             Integer a = sp.get(label);
             b.append("<span class=\"pc_cell\">");
             if (a != null && plain) b.append("<span class=\"pc_track\"><span class=\"pc_fill\" style=\"width:").append(pct1(a, maxSp)).append("%\"></span></span>")
@@ -191,7 +201,7 @@ public final class PlaceCharts {
         }
         b.append("</div>");
         return section("Species and specimens per subfamily", listWords + ", and the"
-            + " specimens in AntWeb from this place, by subfamily, most species first; a name opens that subfamily here.", b.toString())
+            + (museum ? " specimens it holds" : " specimens in AntWeb from this place") + ", by subfamily, most species first; a name opens that subfamily here.", b.toString())
             .replaceFirst("class=\"pc_section\"", "class=\"pc_section pc_wide\"");   // the whole width of the charts
     }
 

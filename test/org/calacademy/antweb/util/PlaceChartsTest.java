@@ -183,7 +183,14 @@ public class PlaceChartsTest extends TestCase {
             html.contains("<span class=\"pc_label\">" + PlaceCharts.NOT_PLACED + "</span>"));
         assertTrue(html, html.contains(">47<"));
         assertEquals(3, html.split("class=\"pc_row2\"", -1).length - 1);
-        assertTrue(html, html.contains("in its default view"));
+        assertTrue(html, html.contains("data-from-list=\"1\" class=\"pc_section"));
+        assertTrue(html, html.contains("Species, subspecies and morphospecies on this place's list, and the specimens in AntWeb from this place"));
+        // a museum holds its specimens (reviewers, 27 Dec 2026), and a subfamily name has no underscore
+        by.put("incertae_sedis", 1);
+        String held = PlaceCharts.subfamilies(PlaceCharts.listSlices(by), specimens, "https://x/d.do?rank=subfamily&subfamily=", true, true);
+        assertTrue(held, held.contains("held by this museum, and the specimens it holds, by subfamily"));
+        assertTrue(held, held.contains(">Incertae sedis</a>") && held.contains("subfamily=incertae_sedis"));
+        by.remove("incertae_sedis");
         // since 2026-12-24 the chart has a slice FAMILY_ONLY: its own row, with the species of the list's names without a
         // subfamily; another value that is no subfamily ("Other") stays apart; the rows add up to the slices
         List<PlaceCharts.Slice> now = PlaceCharts.slices("{\"label\":\"Myrmicinae\",\"value\":3000},{\"label\":\"" + PlaceCharts.FAMILY_ONLY
