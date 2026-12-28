@@ -70,6 +70,12 @@ public final class PlaceRows {
     }
 
     public static PlaceRows of(Collection<ResultItem> items, boolean byCollection) {
+        return of(items, byCollection, false);
+    }
+
+    /** cut: the search stopped at its limit, so the items are only a part of its specimens. A name that is one row's
+     *  among them can be other localities' too beyond the cut, so then only a code makes a link. */
+    public static PlaceRows of(Collection<ResultItem> items, boolean byCollection, boolean cut) {
         Map<String, Row> byKey = new HashMap<>();
         Map<String, Integer> byName = new HashMap<>();   // specimens of a locality name, and of a name in its adm1
         int specimens = 0, unnamed = 0;
@@ -96,7 +102,7 @@ public final class PlaceRows {
             if (locality != null) row.localities.add(locality);
         }
         List<Row> rows = new ArrayList<>(byKey.values());
-        for (Row row : rows) row.criteria = criteria(row, byCollection, byName);
+        for (Row row : rows) row.criteria = cut && row.code.isEmpty() ? null : criteria(row, byCollection, byName);
         rows.sort(Comparator.comparing((Row r) -> r.country, String.CASE_INSENSITIVE_ORDER).thenComparing(r -> r.adm1, String.CASE_INSENSITIVE_ORDER)
             .thenComparing(r -> r.name, String.CASE_INSENSITIVE_ORDER).thenComparing(r -> r.code, String.CASE_INSENSITIVE_ORDER));
         return new PlaceRows(byCollection, rows, specimens, unnamed);

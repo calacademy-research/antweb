@@ -430,7 +430,7 @@ public final class SearchAction extends DispatchAction {
             }
           }
           if (Output.isPlaceRows(output) && !results.getResults().isEmpty()) {
-            request.setAttribute("placeRows", PlaceRows.of(results.getResults(), Output.COLLECTIONS.equals(output)));
+            request.setAttribute("placeRows", PlaceRows.of(results.getResults(), Output.COLLECTIONS.equals(output), request.getAttribute("resultTruncatedAt") instanceof Integer));
             return mapping.findForward("placeRows");
           }
           if (Output.isPlaceRows(output)) return mapping.findForward("advanced");

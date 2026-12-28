@@ -368,6 +368,8 @@ function afPrefill(form, search, noteBox) {
         var v = values[name];
         // "none" is a criterion here (the link "specimens without coordinates" of a map, D-719), not an empty value
         if (name === "coordinates" && v === "none") { keep(name, v, "only specimens without coordinates"); return; }
+        // the species itself (the type links of a species page, AdvancedSearch.buildWhere)
+        if (name === "subspecies" && v === "none") { keep(name, v, "the species itself, without its subspecies"); return; }
         if (skip[name] || v === "off" || v === "none" || (name === "statusSet" && v === "all") || (name === "uploadId" && v === "0")) return;
         var isType = name === "searchType" || /SearchType$/.test(name);
         if (isType && !values[baseOf(name)]) return;   // a match type without its value says nothing
