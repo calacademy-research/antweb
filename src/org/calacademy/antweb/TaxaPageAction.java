@@ -259,7 +259,7 @@ public final class TaxaPageAction extends AntwebAction {
             if (Rank.SPECIES.equals(rank) && !withImages && !"false".equals(isImaged) && ListView.countsWhatIsHeld(overview, statusSetStr) && taxaPage.getChildren() != null) {
               java.util.ArrayList<Taxon> unidentified = new java.util.ArrayList<>();
               for (Taxon t : taxaPage.getChildren()) if (org.calacademy.antweb.home.PlaceNameGroups.isUnidentified(t)) unidentified.add(t);
-              request.setAttribute("unidentifiedRecords", taxaPage.specimensHere(unidentified));
+              request.setAttribute("unidentifiedRecords", taxaPage.unidentifiedSpecimens(unidentified));
               request.setAttribute("unidentifiedWords", org.calacademy.antweb.home.PlaceNameGroups.tally(unidentified).unidentifiedWords());
               boolean onlyThem = Rank.GENUS.equals(request.getParameter(IDENTIFIED_PARAM));
               if (onlyThem) request.setAttribute("onlyUnidentified", Boolean.TRUE);

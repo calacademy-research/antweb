@@ -434,23 +434,32 @@ public class ListViewTest extends TestCase {
      * (TaxaPage.findPlaceSpecimens). A name that was not asked for is not a name with 0 specimens: its list row's number
      * counts. A name that was asked for and has none here (only red-flagged ones) counts 0 (D-NUM-6).
      */
-    public void testSpecimensHereOfNamesNotAskedForAreTheListRowsNumbers() {
+    public void testUnidentifiedSpecimensOfNamesNotAskedForAreTheListRowsNumbers() {
         org.calacademy.antweb.Taxon asked = row("formicinaeacropyga (indet)", 9);
         org.calacademy.antweb.Taxon flagged = row("formicinaelasius (indet)", 7);
         org.calacademy.antweb.Taxon notAsked = row("formicinaecamponotus (indet)", 40);
         ListView.PlaceSpecimens some = new ListView.PlaceSpecimens().of(Arrays.asList("formicinaeacropyga (indet)", "formicinaelasius (indet)"));
         some.add("formicinaeacropyga (indet)", "formicinae", "acropyga", "(indet)", null, "species", "indetermined", 8);
-        assertEquals("8 here, 0 (red-flagged only), 40 of the list row", 48, TaxaPage.specimensHere(Arrays.asList(asked, flagged, notAsked), some));
+        assertEquals("8 here, 0 (red-flagged only), 40 of the list row", 48, TaxaPage.unidentifiedSpecimens(Arrays.asList(asked, flagged, notAsked), some));
         ListView.PlaceSpecimens every = new ListView.PlaceSpecimens();
         every.add("formicinaeacropyga (indet)", "formicinae", "acropyga", "(indet)", null, "species", "indetermined", 8);
-        assertEquals("every name of the place was read", 8, TaxaPage.specimensHere(Arrays.asList(asked, flagged, notAsked), every));
-        assertEquals("nothing was read", 56, TaxaPage.specimensHere(Arrays.asList(asked, flagged, notAsked), null));
+        assertEquals("every name of the place was read", 8, TaxaPage.unidentifiedSpecimens(Arrays.asList(asked, flagged, notAsked), every));
+        assertEquals("nothing was read", 56, TaxaPage.unidentifiedSpecimens(Arrays.asList(asked, flagged, notAsked), null));
+        // a species is not counted here: its row also has the specimens filed under its junior synonyms (D-SPM-3)
+        org.calacademy.antweb.Taxon species = row("formicinaecamponotus maculatus", 30);
+        species.setSpecies("maculatus");
+        species.setStatus("valid");
+        assertEquals(48, TaxaPage.unidentifiedSpecimens(Arrays.asList(asked, flagged, notAsked, species), some));
     }
 
     private static org.calacademy.antweb.Taxon row(String nameOfRow, int specimens) {
         org.calacademy.antweb.Taxon t = new org.calacademy.antweb.Taxon() {
             @Override public String getTaxonName() { return nameOfRow; }
         };
+        t.setRank("species");
+        t.setGenus("camponotus");
+        t.setSpecies("(indet)");
+        t.setStatus("indetermined");
         org.calacademy.antweb.TaxonSet set = new org.calacademy.antweb.MuseumTaxon();
         set.setSpecimenCount(specimens);
         t.setTaxonSet(set);
